@@ -35,10 +35,6 @@ function claim(container: HTMLElement) {
 /**
  * **A feature page's skeleton wraps where the pages do** (measured on the twelve pages, and again
  * after the ledes became one sentence).
- * The hero is one column to `lg` and two from it, so the claim's column
- * narrows again at `lg` and the title and lede wrap to more lines there than
- * at `sm`. Bars for a phone and `sm` alone landed the hero a line short at
- * 1024 and a line long at 1280.
  */
 describe("the feature page skeleton", () => {
   it("draws the title five lines on a phone, three from sm, five from lg and four from xl", () => {

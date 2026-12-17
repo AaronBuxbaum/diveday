@@ -28,8 +28,7 @@ function renderFields(
       tideStation={tideStation}
       values={values}
     />,
-    // Inside a form, as both pages render it, so a test can read what the
-    // form would submit.
+    // Inside a form, as both pages render it, so a test can read what the form would submit.
     { container: document.body.appendChild(document.createElement("form")) },
   );
 }
@@ -48,11 +47,8 @@ describe("SiteForecastFields — the tide station echo (issue #1468)", () => {
   });
 
   /**
-   * The distance is the evidence, never the whole sentence: a staffer reading
-   * "81 km" has been told what a database noticed, and what they act on is
-   * what that costs on the water. Eighty kilometres down the Keys moves the
-   * predicted turn by the better part of an hour, on a number that is already
-   * a height turn rather than slack.
+   * The distance is the evidence, never the whole sentence: a staffer reading "81 km" has been told
+   * what a database noticed, and what they act on is what that costs on the water.
    */
   it("prompts a second look at a station that sits implausibly far from the site", () => {
     renderFields(FAR);
@@ -74,11 +70,9 @@ describe("SiteForecastFields — the tide station echo (issue #1468)", () => {
   });
 
   /**
-   * NOAA CO-OPS publishes US waters and nothing else, so a shop in Cozumel,
-   * Bonaire or the Red Sea has no station to pick — and the one that types the
-   * nearest US id is being asked to check something they cannot act on. The
-   * field says where the list ends before the warning can accuse them of a
-   * mistake, in both languages.
+   * NOAA CO-OPS publishes US waters and nothing else, so a shop in Cozumel, Bonaire or the Red Sea
+   * has no station to pick — and the one that types the nearest US id is being asked to check
+   * something they cannot act on.
    */
   it("says the station list is US waters, in both bundles", () => {
     renderFields(null);
@@ -98,9 +92,8 @@ describe("SiteForecastFields — the tide station echo (issue #1468)", () => {
   });
 
   /**
-   * Advice, not a refusal: the id the staffer typed is still the field's value,
-   * the control is not marked invalid, and the sentence is wired onto the input
-   * so it is heard rather than only seen.
+   * Advice, not a refusal: the id the staffer typed is still the field's value, the control is not
+   * marked invalid, and the sentence is wired onto the input so it is heard rather than only seen.
    */
   it("advises on the field without marking it invalid", () => {
     renderFields(FAR);
@@ -111,15 +104,7 @@ describe("SiteForecastFields — the tide station echo (issue #1468)", () => {
   });
 });
 
-/**
- * **A prompt a shop can answer** — issue #1731.
- *
- * Flower Garden Banks reads Galveston at about 190 km and is right; no
- * threshold both spares that and catches the Key Largo reef reading Vaca Key,
- * so the instrument is a per-pairing acknowledgement rather than a bigger
- * number. What the box protects is the *next* warning: a sentence that is
- * always wrong is one a crew stops reading.
- */
+/** **A prompt a shop can answer** — issue #1731. */
 describe("SiteForecastFields — answering the tide station prompt (issue #1731)", () => {
   const confirmedBox = () => document.querySelector('input[name="tideStationConfirmed"]');
 
@@ -145,11 +130,7 @@ describe("SiteForecastFields — answering the tide station prompt (issue #1731)
     expect(screen.getByText("8723970 · Vaca Key, FL")).toBeInTheDocument();
   });
 
-  /**
-   * The box survives the answer. A checked box that vanished would leave the
-   * shop no way to take the acknowledgement back, and the next staffer no way
-   * to see that one had been given.
-   */
+  /** The box survives the answer. */
   it("keeps the answered box on the page, ticked", () => {
     renderFields(FAR, "meters", "en-US", { ...STORED, tideStationConfirmed: true });
     expect(confirmedBox()).toBeChecked();
@@ -167,10 +148,9 @@ describe("SiteForecastFields — answering the tide station prompt (issue #1731)
   });
 
   /**
-   * Still a prompt and never a refusal (ADR 20260907-noaa-tide-predictions'
-   * 2026-09-10 amendment): an unanswered far pairing leaves the id the staffer
-   * typed in the field and the control valid, exactly as it did before the box
-   * existed.
+   * Still a prompt and never a refusal (ADR 20260907-noaa-tide-predictions' 2026-09-10 amendment):
+   * an unanswered far pairing leaves the id the staffer typed in the field and the control valid,
+   * exactly as it did before the box existed.
    */
   it("does not turn the unanswered prompt into a refusal", () => {
     renderFields(FAR, "meters", "en-US", STORED);
@@ -181,13 +161,7 @@ describe("SiteForecastFields — answering the tide station prompt (issue #1731)
   });
 });
 
-/**
- * **"This is the right station" sits a field gap under the question it answers**
- * (docs/design/pixel-craft.md, class 4; K-424). It carried `mt-4` as a direct
- * item of the section's `gap-5` column, where a flex item's margin adds to the
- * gap: 36px under the warning against the section's 20px field gap, and nearer
- * the next section's rule than its own question.
- */
+/** **"This is the right station" sits a field gap under the question it answers**. */
 describe("SiteForecastFields — where the station confirmation sits (K-424)", () => {
   it("takes the section's own gap and no margin of its own", () => {
     renderFields(FAR, "meters", "en-US", STORED);

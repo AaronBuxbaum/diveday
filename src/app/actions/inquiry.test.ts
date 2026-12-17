@@ -17,11 +17,8 @@ import { nextHeadersStub } from "@/test/next-headers";
 const ctx = fileScopedShopContext();
 
 /**
- * **The acknowledgment a diver gets for a date request** (third UX review,
- * item 13) goes to whatever address was typed into a public form. The IP
- * bucket bounds how often one sender can submit; it does not bound how often
- * one inbox is written to in the shop's name. A second bucket, per address,
- * drops the acknowledgment past two a day and never the request itself.
+ * **The acknowledgment a diver gets for a date request** goes to whatever address was typed into a
+ * public form.
  */
 
 const hoisted = vi.hoisted(() => ({ afterTasks: [] as Promise<unknown>[] }));

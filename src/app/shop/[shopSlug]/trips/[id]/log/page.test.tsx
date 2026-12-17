@@ -101,10 +101,8 @@ async function renderLog(print = true) {
 }
 
 /**
- * **The departure log is a sheet** (layer 2): what an owner
- * reviews on screen is the page that comes out, so the sheet holds every fact
- * and no control at all. Nothing interactive reaches paper because nothing
- * interactive is rendered inside it, not because a stylesheet hides it.
+ * **The departure log is a sheet** (layer 2): what an owner reviews on screen is the page that
+ * comes out, so the sheet holds every fact and no control at all.
  */
 describe("the departure log", () => {
   it("opens a readable screen with a separate printable document", async () => {

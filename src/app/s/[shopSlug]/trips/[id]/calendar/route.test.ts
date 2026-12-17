@@ -5,12 +5,9 @@ import { fileScopedShopContext } from "@/test/db";
 const ctx = fileScopedShopContext();
 
 /**
- * **The diver's `.ics`, as a living anchor for the day**.
- *
- * Two of the three assertions here are about the file being *right about where
- * and when*, which is the only thing a calendar entry is for. The third is the
- * restraint: this route is public and holds no booking, so the packing line
- * D05 also asks for cannot be composed here without inventing it.
+ * **The diver's `.ics`, as a living anchor for the day**. Two of the three assertions here are
+ * about the file being *right about where and when*, which is the only thing a calendar entry is
+ * for.
  */
 
 vi.mock("@/db/client", async (importOriginal) => {
@@ -18,10 +15,8 @@ vi.mock("@/db/client", async (importOriginal) => {
   return { ...actual, getDb: vi.fn() };
 });
 
-// `requestTranslator` reads the reader's own locale cookie, which needs a
-// request scope Next only provides in a real render. The words are not what
-// these cases are about — where and when are — so the shop's default locale
-// stands in for the negotiation.
+// `requestTranslator` reads the reader's own locale cookie, which needs a request scope Next only
+// provides in a real render.
 vi.mock("@/i18n/request", async () => {
   const { diverTranslator } = await import("@/i18n/messages");
   return {
@@ -166,9 +161,8 @@ describe("GET /s/[shopSlug]/trips/[id]/calendar", () => {
     const { shop, tripId } = await aDeparture(null);
     const file = await fetchIcs(shop.slug, tripId);
 
-    // 45 minutes before 13:00Z. An event beginning when the lines come off is
-    // an event that makes a punctual diver late, and the trip page already
-    // tells them to arrive for the dock call.
+    // 45 minutes before 13:00Z. An event beginning when the lines come off is an event that makes a
+    // punctual diver late, and the trip page already tells them to arrive for the dock call.
     expect(file).toContain("DTSTART:20300805T121500Z");
     expect(file).toContain("DTEND:20300805T173000Z");
     // Nothing is hidden by the shift: the departure is stated in the same
@@ -207,10 +201,7 @@ describe("GET /s/[shopSlug]/trips/[id]/calendar", () => {
   });
 
   it("says nothing about packing, because it cannot know", async () => {
-    // The restraint D05's boundary asks for. This route is public and holds no
-    // booking, so what *this* diver rented, is bringing, or is provided is not
-    // knowable here — and a generic line would be a fact about the day the
-    // shop never stated.
+    // The restraint D05's boundary asks for.
     const { shop, tripId } = await aDeparture(null);
     const file = await fetchIcs(shop.slug, tripId);
     expect(file).not.toMatch(/Bring/i);

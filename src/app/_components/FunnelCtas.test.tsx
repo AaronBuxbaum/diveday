@@ -12,15 +12,8 @@ const { ClosingCta: GuideClosingCta } = await import("../(marketing)/switching/_
 afterEach(cleanup);
 
 /**
- * **One width for the pair, wherever a page puts it.**
- *
- * Both doors are `w-full sm:w-auto`, and a percentage width resolves against
- * the box it sits in. The pair's own row had no width, so on a phone it took
- * whatever its caller's alignment left it: the pixel probe measured `/product`'s
- * primary at x 24–365 in the hero, 117–272 in the mid-page card
- * (`items-center`) and 24–182 in the closing band (`items-start`), and every
- * switching guide's closing primary at 169px. Below `sm` the pair takes the
- * column's width itself.
+ * **One width for the pair, wherever a page puts it.** Both doors are `w-full sm:w-auto`, and a
+ * percentage width resolves against the box it sits in.
  */
 describe("the funnel's two doors", () => {
   it("keeps the hero's demo action and setup destination tagged to the same source", () => {
@@ -91,10 +84,9 @@ describe("the funnel's two doors", () => {
   });
 
   /**
-   * A switching guide's closing band wraps the pair in an action column of
-   * its own, and the band is `items-start` below `sm`: the column shrank to
-   * its widest door, so the pair's `w-full` resolved against the shrunk box.
-   * The column takes the band's width on a phone, as the pair does.
+   * A switching guide's closing band wraps the pair in an action column of its own, and the band is
+   * `items-start` below `sm`: the column shrank to its widest door, so the pair's `w-full` resolved
+   * against the shrunk box.
    */
   it("sits in a guide's closing column as wide as the band on a phone", () => {
     const pair = render(<FunnelCtas locale="en-US" source="switching-eve-close" setUp={false} />)

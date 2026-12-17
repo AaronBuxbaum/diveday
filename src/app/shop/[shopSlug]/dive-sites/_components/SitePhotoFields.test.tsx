@@ -24,8 +24,7 @@ function renderFields(
   const translator = locale === "en-US" ? t : staffTranslator(locale);
   render(
     <SitePhotoFields t={translator} values={values} />,
-    // Inside a form, as both pages render it, so a test can read what the
-    // form would submit.
+    // Inside a form, as both pages render it, so a test can read what the form would submit.
     { container: document.body.appendChild(document.createElement("form")) },
   );
 }
@@ -59,10 +58,8 @@ describe("SitePhotoFields — a stored photo", () => {
   });
 
   /**
-   * The full-width field's photos are the gallery's cells; a half column's
-   * lone still takes its column. In the gallery's three-across grid a half
-   * column's photo is a third of a half — about 83px wide at 640 — which is
-   * how the trip's arrival photo shrank.
+   * The full-width field's photos are the gallery's cells; a half column's lone still takes its
+   * column.
    */
   it("sets the site's photos in the gallery grid, and lets a half column's still take the column", () => {
     renderFields(null, "meters", "en-US", WITH_PHOTOS);

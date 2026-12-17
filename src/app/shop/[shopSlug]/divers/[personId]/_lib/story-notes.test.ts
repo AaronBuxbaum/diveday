@@ -68,10 +68,7 @@ describe("a seat the desk turned away (H-20261015-who-may-turn-someone)", () => 
     ]);
   });
 
-  /**
-   * Layer 3 review (dde-2 #2): removing the seat afterwards is not the diver
-   * cancelling. The story keeps the turn-away and says the seat went after.
-   */
+  /** Layer 3 review (dde-2 #2): removing the seat afterwards is not the diver cancelling. */
   it("reads a turned-away seat removed afterwards as turned away, then removed", () => {
     const removed = seat({ status: "cancelled", turnedAwayReason: "card" });
     expect(storyNotes(removed, behind, t, "en-US")).toEqual([
@@ -98,10 +95,7 @@ describe("a seat the desk turned away (H-20261015-who-may-turn-someone)", () => 
     ]);
   });
 
-  /**
-   * Security F1: a held seat sits on the matched person's story on a guess.
-   * Nothing about the person at the desk is said there while it stands.
-   */
+  /** Security F1: a held seat sits on the matched person's story on a guess. */
   it("says nothing on a seat still held behind the identity question", () => {
     const held = seat({ status: "no_show", turnedAwayReason: "identity", held: true });
     expect(storyNotes(held, behind, t, "en-US")).toEqual([]);
@@ -161,14 +155,7 @@ describe("which seats count toward the first dive", () => {
   });
 });
 
-/**
- * **The crew's word on the boat outranks the booking's status** (dive-domain
- * review of the demo layer). The story read "sailed" off the booking and the
- * trip alone, so a seat the crew marked `not_boarded` at the dock read
- * "sailed", could be the diver's "first dive with us", and was credited with
- * the gear and the stars. The rule is `seatSailed` (src/features/bookings/seat-sailed.ts), the
- * one every count of who the boat carried already reads.
- */
+/** **The crew's word on the boat outranks the booking's status**. */
 describe("a seat the crew marked ashore at the dock", () => {
   const ashore = seat({ dock: "not_boarded", rented: ["bcd"], rating: 5 });
 

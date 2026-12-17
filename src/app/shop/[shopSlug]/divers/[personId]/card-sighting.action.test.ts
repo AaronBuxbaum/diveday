@@ -16,17 +16,9 @@ import {
 const ctx = fileScopedShopContext();
 
 /**
- * **What the diver record says when a card sighting is refused.**
- *
- * A sighting is the one moment a stranger's typing becomes `verified` — the
- * state readiness, trip admission, every course prerequisite and the nitrox fill
- * gate read (ADR 20260814-self-declared-cards). Everything here is about the
- * *refusals*, because the refusals are what a busy staffer routes around: a
- * refused card **number** used to arrive as `card_sighting_required` — *"Enter
- * the agency and number from the card in front of you"* — to somebody who had
- * just done exactly that. The way past that sentence is to delete the claim and
- * capture the same bad number by hand, which reaches the identical `verified`
- * state with `self_declared_at` thrown away.
+ * **What the diver record says when a card sighting is refused.** A sighting is the one moment a
+ * stranger's typing becomes `verified` — the state readiness, trip admission, every course
+ * prerequisite and the nitrox fill gate read (ADR 20260814-self-declared-cards).
  */
 
 vi.mock("next/navigation", () => ({
@@ -125,11 +117,7 @@ describe("a card sighting whose number is not a card number", () => {
       ),
     );
 
-    // Its own code, not `card-sighting-required`. `NoticeBanner` maps it to the
-    // `sighted-identifier` field, so the sighting form re-opens with the error
-    // on the box that was wrong — and `card=` names *which* box, since a diver
-    // can hold two self-declared cards and both would otherwise open with the
-    // same red sentence under each.
+    // Its own code, not `card-sighting-required`.
     expect(to).toBe(
       `/shop/${shop.slug}/divers/${personId}?notice=card-number-implausible&form=cards&card=${card.id}#certifications`,
     );
@@ -199,10 +187,8 @@ describe("a card sighting whose number is not a card number", () => {
   });
 
   /**
-   * The other half of the same seam: a sighting that malforms some *other*
-   * field collapses to `undefined` rather than a partial object, so nothing is
-   * half-written from it. It keeps the generic refusal, which is honest — the
-   * staffer typed a number, and the number is not what was wrong.
+   * The other half of the same seam: a sighting that malforms some *other* field collapses to
+   * `undefined` rather than a partial object, so nothing is half-written from it.
    */
   it("writes nothing at all from a sighting whose level is not on the ladder", async () => {
     const { db, shop, personId } = await context();
@@ -235,11 +221,7 @@ describe("a card sighting whose number is not a card number", () => {
   });
 });
 
-/**
- * `certificationId` goes straight into `eq(cards.id, …)`. Postgres does
- * not coerce a malformed uuid literal — it raises — so each of these was a 500
- * where the action's own refusal belongs one line later.
- */
+/** `certificationId` goes straight into `eq(cards.id, …)`. */
 describe("a card id that is not a uuid", () => {
   it("refuses the review instead of raising", async () => {
     const { shop, personId } = await context();
@@ -305,11 +287,10 @@ describe("clearing a wrong 'not certified yet'", () => {
   });
 
   /**
-   * A double tap or a replayed submit **succeeded** — the record already says
-   * what the staffer wanted — so it is neither a fresh success (which would put
-   * their name on an act that did not happen) nor the generic `invalid`, whose
-   * copy is *"Check the details and try again"* in a danger tone and reads as
-   * "your correction failed."
+   * A double tap or a replayed submit **succeeded** — the record already says what the staffer
+   * wanted — so it is neither a fresh success (which would put their name on an act that did not
+   * happen) nor the generic `invalid`, whose copy is *"Check the details and try again"* in a
+   * danger tone and reads as "your correction failed."
    */
   it("reports nothing to clear rather than a correction that did not happen", async () => {
     const { shop, personId } = await context();
@@ -322,11 +303,8 @@ describe("clearing a wrong 'not certified yet'", () => {
   });
 
   /**
-   * The gate is deliberately every staff role — this is weaker than capturing a
-   * card, and H-20260814-may-sight-card is the open question about who may *sight* one. What it is
-   * not is JWT-only: an account since demoted, removed or disabled must stop
-   * overriding a diver's own statement, and `requireStaffSession` cannot see
-   * that from the token alone.
+   * The gate is deliberately every staff role — this is weaker than capturing a card, and
+   * H-20260814-may-sight-card is the open question about who may *sight* one.
    */
   it("refuses an account that is no longer active staff at this shop", async () => {
     const { db, shop, personId } = await context();
@@ -352,12 +330,8 @@ describe("clearing a wrong 'not certified yet'", () => {
   });
 
   /**
-   * The asymmetry that mattered more than the one above, and it ran backwards
-   * for an afternoon: the *weakest* act on this page re-read live roles while
-   * the strongest ones did not. A sighting is the single moment a stranger's
-   * typing becomes `verified` — the state readiness, `decideTripAdmission`,
-   * every course prerequisite, the depth advisory and the nitrox fill gate all
-   * read — so a revoked account holding a live token could still do it.
+   * The asymmetry that mattered more than the one above, and it ran backwards for an afternoon: the
+   * *weakest* act on this page re-read live roles while the strongest ones did not.
    */
   it("refuses a revoked account the sighting itself, not just the eraser", async () => {
     const { db, shop, personId } = await context();

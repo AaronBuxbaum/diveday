@@ -351,9 +351,8 @@ describe("scheduleNextBoat", () => {
 });
 
 /**
- * Visual review 2026-10-24, B17: the card repeated the list's first row when
- * that row was the next boat with space. It shows only when it says something
- * the first row does not.
+ * Visual review 2026-10-24, B17: the card repeated the list's first row when that row was the next
+ * boat with space.
  */
 describe("the next-boat card", () => {
   const base = {

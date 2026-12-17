@@ -90,10 +90,9 @@ describe("EmbedBookedNotice", () => {
   });
 
   /**
-   * The load-bearing assertion of this whole component. `/ready/[token]` is
-   * deliberately outside the embed framing allowlist (ADR
-   * 20260726-schedule-embed), so a same-frame click swaps a working widget for
-   * a frame the CSP blocks — a dead end on a shop's own website, in the one
+   * The load-bearing assertion of this whole component. `/ready/[token]` is deliberately outside
+   * the embed framing allowlist (ADR 20260726-schedule-embed), so a same-frame click swaps a
+   * working widget for a frame the CSP blocks — a dead end on a shop's own website, in the one
    * moment a diver has just handed over money.
    */
   it("breaks out of the frame to reach the readiness page", () => {
@@ -104,16 +103,9 @@ describe("EmbedBookedNotice", () => {
   });
 
   /**
-   * The link used to render `href="#"` under `aria-disabled` whenever no
-   * capability could be minted, styled inert with `pointer-events-none`. That
-   * stops a mouse and nothing else: a keyboard Enter still activates an anchor,
-   * and `#` under `target="_top"` is a *navigation* — it replaces the shop's own
-   * page, the one thing this component exists to avoid (`coderabbitai`).
-   *
-   * Now the page reads the booking's live browser link and never mints one;
-   * with none, no link is drawn at all. Pinned rather than
-   * argued: an `href` that is empty or a bare fragment is the shape of the bug,
-   * whatever reintroduces it.
+   * The link used to render `href="#"` under `aria-disabled` whenever no capability could be
+   * minted, styled inert with `pointer-events-none`. Now the page reads the booking's live browser
+   * link and never mints one; with none, no link is drawn at all.
    */
   it("never points the top-level window at a bare fragment", () => {
     renderNotice();
@@ -138,12 +130,7 @@ describe("EmbedBookedNotice", () => {
     );
   });
 
-  /**
-   * **The way back's ring clears the button above it** (pixel-craft class 7,
-   * K-536). The two stood 4px apart, inside the 5px the focus ring reaches, so
-   * a focused "Back to the schedule" drew its top arm on the button's own
-   * green and the two read as one block. 8px clears the ring and the shadow.
-   */
+  /** **The way back's ring clears the button above it**. */
   it("stands the way back 8px under the readiness button", () => {
     renderNotice();
     const stack = screen.getByRole("link", { name: /Back to the schedule/ }).parentElement;
@@ -151,12 +138,7 @@ describe("EmbedBookedNotice", () => {
     expect(stack).not.toHaveClass("gap-1");
   });
 
-  /**
-   * **One block of the page's stack** (pixel-craft class 4, K-162). The trip
-   * page stands its sections on one `space-y-10`; a fragment would hand each of
-   * this notice's lines its own 40px, and its own `mt-10` stood it apart from
-   * the rest of the page's rhythm.
-   */
+  /** **One block of the page's stack**. */
   it("renders as one block with no margin of its own", () => {
     const { container } = renderNotice({ mailState: "confirmationWithWaiver" });
     expect(container.children).toHaveLength(1);
@@ -185,9 +167,8 @@ describe("EmbedBookedNotice", () => {
   });
 
   /**
-   * Backing out of Stripe must not read as a failed booking: the seats were
-   * committed before checkout ever started, so the seat is the fact to state.
-   * The balance itself is on `/ready`, where every other payment state lives.
+   * Backing out of Stripe must not read as a failed booking: the seats were committed before
+   * checkout ever started, so the seat is the fact to state.
    */
   it("says the seat survived an abandoned payment", () => {
     renderNotice({ payNotice: "cancelled" });

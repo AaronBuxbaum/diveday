@@ -6,10 +6,8 @@ import { TripTerms } from "./TripTerms";
 import type { Shop, Trip } from "./types";
 
 /**
- * ADR 20260827-the-divers-thread, decision 2: the money resolves in one block
- * above the button, so nothing under the button may state a figure. This used
- * to carry three lines of arithmetic; the two that were money are
- * `MoneyBlock`'s now.
+ * ADR 20260827-the-divers-thread, decision 2: the money resolves in one block above the button, so
+ * nothing under the button may state a figure.
  */
 
 afterEach(cleanup);
@@ -44,9 +42,7 @@ describe("TripTerms", () => {
   });
 
   it("renders nothing at all when the shop states no window", () => {
-    // Not an apology for the absence: "Cancellation questions? Ask the shop"
-    // invented a worry about money nobody had handed over, and the page's own
-    // contact line answers it in one place for every case.
+    // Not an apology for the absence: "Cancellation questions?
     const { container } = render(
       <TripTerms
         shop={shop}

@@ -14,10 +14,9 @@ import {
 const ctx = fileScopedShopContext();
 
 /**
- * **The five editors that left the hub keep the hub's gates**. Each
- * page is invoked directly, outside Next's request scope, so the db handle,
- * better-auth, request headers and Next's two refusals are stubbed — the
- * refusals throw a readable error, as Next's own do, so the test can say
+ * **The five editors that left the hub keep the hub's gates**. Each page is invoked directly,
+ * outside Next's request scope, so the db handle, better-auth, request headers and Next's two
+ * refusals are stubbed — the refusals throw a readable error, as Next's own do, so the test can say
  * where a refused staffer lands.
  */
 vi.mock("@/db/client", async (importOriginal) => {
@@ -34,9 +33,7 @@ vi.mock("next/navigation", () => ({
     throw new Error("NOT_FOUND");
   }),
 }));
-// The payment half of the rental gate, switchable per test. No seeded role
-// holds shop settings without payment settings today, so the only way to
-// prove the rental pages ask both is to make the second one say no.
+// The payment half of the rental gate, switchable per test.
 const paymentGate = vi.hoisted(() => ({ open: true }));
 vi.mock("@/lib/accounts/authz", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/accounts/authz")>();

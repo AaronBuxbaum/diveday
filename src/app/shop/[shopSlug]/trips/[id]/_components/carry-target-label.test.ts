@@ -3,11 +3,7 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import { carryTargetLabel } from "./carry-target-label";
 import { wordSeatMoveTargets } from "./seat-move";
 
-/**
- * "Carry the wait list" offered boats with no seat as though they could help
- * (dive-domain review r4-4, N9). Each target says what it has left, so a full
- * one reads as full before anyone picks it.
- */
+/** "Carry the wait list" offered boats with no seat as though they could help. */
 describe("carryTargetLabel", () => {
   const target = {
     id: "t",

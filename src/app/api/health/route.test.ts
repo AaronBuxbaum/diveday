@@ -1,10 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// Mocked although the route no longer imports it — that is the point. A future
-// edit that reintroduces a database read here would reintroduce the cost ADR
-// 20260919-health-check-does-not-wake-the-database removed, silently and with
-// every test still green. Asserting `getDb` is never called is what makes that
-// edit fail instead.
+// Mocked although the route no longer imports it — that is the point. A future edit that
+// reintroduces a database read here would reintroduce the cost ADR
+// 20260919-health-check-does-not-wake-the-database removed, silently and with every test still
+// green.
 vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
@@ -44,16 +43,7 @@ describe("GET /api/health", () => {
     await expect(response.json()).resolves.toEqual({ status: "ok", commit: "0123456" });
   });
 
-  /**
-   * The load-bearing assertion of the whole route.
-   *
-   * Route 53's 30-second interval delivers a request about every two seconds
-   * once every checker region is counted, and Neon's compute scales to zero
-   * only after five idle minutes. One `select 1` in this handler is therefore
-   * not one query — it is a compute that is never allowed to sleep, and a
-   * database bill set by the monitor's cadence rather than by anybody using
-   * the product.
-   */
+  /** The load-bearing assertion of the whole route. */
   it("never touches the database, so the probe cannot pin the compute awake", async () => {
     await GET();
     expect(getDb).not.toHaveBeenCalled();

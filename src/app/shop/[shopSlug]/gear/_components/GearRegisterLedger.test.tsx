@@ -12,15 +12,8 @@ const t = staffTranslator("en-US");
 const TODAY = "2026-08-20";
 
 /**
- * A register row with everything a unit can leave unsaid left unsaid — no
- * brand, no size, no clock, nothing reserved. Each test names only the one or
- * two facts it is about.
- *
- * The rows are built here rather than through `gearRegisterGroups`: that
- * function lives beside the query it groups, and importing it would drag
- * `src/db/client.ts` (PGlite, `pg`) into a jsdom render test. Its own pins —
- * exactly one group per unit, out and overdue never paged away — are in
- * `src/db/gear/gear.test.ts`, over the pure rule in `src/lib/gear/gear.test.ts`.
+ * A register row with everything a unit can leave unsaid left unsaid — no brand, no size, no clock,
+ * nothing reserved.
  */
 function unit(label: string, overrides: Partial<GearRegisterRow> = {}): GearRegisterRow {
   return {
@@ -97,9 +90,8 @@ function renderLedger(
 }
 
 /**
- * **The pin the roadmap names for slice 9d** (ADR 20260827-the-shops-shelves):
- * the states are the groups, and a shared fact is said by the heading rather
- * than by every row beneath it.
+ * **The pin the roadmap names for slice 9d** (ADR 20260827-the-shops-shelves): the states are the
+ * groups, and a shared fact is said by the heading rather than by every row beneath it.
  */
 describe("the three groups", () => {
   it("heads each group with its own word and count, and renders nothing for the empty ones", () => {
@@ -272,9 +264,8 @@ describe("the out rows", () => {
 });
 
 /**
- * Service clocks inform, never gate (ADR 20260815-minimal-gear-register), and
- * a healthy unit says nothing — which is what makes the ones that speak
- * visible at all.
+ * Service clocks inform, never gate (ADR 20260815-minimal-gear-register), and a healthy unit says
+ * nothing — which is what makes the ones that speak visible at all.
  */
 describe("the service sentence", () => {
   it("stays silent for a unit whose clocks are fine", () => {
@@ -336,8 +327,7 @@ describe("the all-home line", () => {
     const line = screen.getByRole("status");
     expect(line.textContent).toBe("All home. Every unit is back on the wall.");
     expect(line.className).not.toMatch(/rise-in/);
-    // The success wash, no coral or amber (visual review A07), and one group
-    // heading — nothing else on the surface.
+    // The success wash, no coral or amber, and one group heading — nothing else on the surface.
     expect(line).toHaveClass("bg-success-tint");
     expect(container.querySelectorAll("[class*='accent'], [class*='warning']")).toHaveLength(0);
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
@@ -360,14 +350,7 @@ describe("the all-home line", () => {
     expect(container.textContent).toBe("");
   });
 });
-/**
- * **A row's line reads as columns and one baseline** (pixel-craft classes 1
- * and 3). The unit tag is set in mono, so its character count used to set
- * where the brand and size began: 214, 222.8, 231.2 and 256px across one
- * register at 1280 (K-248). The overdue fact led with a bare svg, which has no
- * baseline, so the fact stood 3px high of the tag beside it and, wrapped on a
- * phone, centred its mark on both lines (K-429).
- */
+/** **A row's line reads as columns and one baseline**. */
 describe("a register row's line", () => {
   it("gives every tag one column, so every descriptor starts on one edge", () => {
     renderLedger({
@@ -398,11 +381,8 @@ describe("a register row's line", () => {
 });
 
 /**
- * **The one reading no group owns** (ADR 20260827-the-shops-shelves, slice 9d
- * as amended after review). Out, Overdue and On the wall each absorbed a
- * retired stat tile; the service tile duplicated nothing, so deleting it with
- * the others left the register answering "what is due for service?" only for
- * the units on the wall page in front of you. It comes back as its own view.
+ * **The one reading no group owns** (ADR 20260827-the-shops-shelves, slice 9d as amended after
+ * review).
  */
 describe("the service-due view", () => {
   function renderServiceDue(rows: GearRegisterRow[]) {

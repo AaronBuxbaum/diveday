@@ -6,10 +6,7 @@ import type { Requirement, SiteRequirement, Trip } from "./types";
 
 afterEach(cleanup);
 
-/**
- * Only the four fields this section reads. The full `getTripWithBooked` row is
- * not what is under test — *which site the gate is attributed to* is.
- */
+/** Only the four fields this section reads. */
 const tripRow = (course: Trip["course"] = null) =>
   ({
     id: "trip-1",
@@ -51,12 +48,7 @@ describe("RequirementsSection — which site the extra gate is attributed to", (
     expect(screen.getByText(/also requires/)).toBeTruthy();
   });
 
-  /**
-   * The regression. `getTripSiteRequirement` unions every site the trip visits,
-   * so on a two-site day whose Deep gate comes from tank two, naming
-   * `trip.diveSite` (tank one's site, copied onto the trip row) sent staff to
-   * the wrong site card to understand or change the rule.
-   */
+  /** The regression. */
   it("names every site a two-site trip visits, never just the first", () => {
     render(
       <RequirementsSection

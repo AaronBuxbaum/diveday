@@ -18,16 +18,8 @@ import {
 const ctx = fileScopedShopContext();
 
 /**
- * Team management is the gate over the gates: whoever can edit roles here can
- * hand themselves every other H-20260724-staff-role-reach surface — refunds, erasure, pricing — on the
- * next request. So a captain reaching `saveStaffRolesAction` with a hand-made
- * form post is the privilege-escalation path in this codebase, and
- * `teamManagementBlock()` is the only thing closing it.
- *
- * `src/features/accounts/staff-accounts.ts` has no gate of its own — `setStaffRoles` and
- * `removeStaffMember` write whatever they are given. Every test below therefore
- * checks the `person_roles` / `user_accounts` rows after the refusal, not just
- * the notice.
+ * Team management is the gate over the gates: whoever can edit roles here can hand themselves every
+ * other H-20260724-staff-role-reach surface — refunds, erasure, pricing — on the next request.
  */
 
 vi.mock("next/navigation", () => ({
@@ -69,10 +61,9 @@ async function accountStatusOf(db: AppDb, personId: string): Promise<string> {
 }
 
 /**
- * One row's roles disclosure, as it posts when it closes: the person it is
- * about, and one `role_<role>` per box left ticked (ADR
- * 20260827-the-shops-shelves, slice 9h — the page-level "Save changes" that
- * batched every row into one submit is gone).
+ * One row's roles disclosure, as it posts when it closes: the person it is about, and one
+ * `role_<role>` per box left ticked (ADR 20260827-the-shops-shelves, slice 9h — the page-level
+ * "Save changes" that batched every row into one submit is gone).
  */
 function rolesForm(personId: string, roles: Role[], extra: Record<string, string> = {}): FormData {
   const formData = new FormData();
@@ -177,9 +168,7 @@ describe("editing the team's roles", () => {
     expect(await rolesOf(db, captain)).toEqual(["captain"]);
   });
 
-  // The two refusals a row's disclosure can produce. Both name the row, and
-  // both carry the fragment that puts the reader back on it — the page banner
-  // never sees either (./notices.test.ts holds the routing half).
+  // The two refusals a row's disclosure can produce.
   it("refuses an empty row on the row itself, writing nothing", async () => {
     const { db, shop, captain, owner } = await context();
     signIn(shop, owner);
@@ -192,11 +181,7 @@ describe("editing the team's roles", () => {
     expect(await rolesOf(db, captain)).toEqual(["captain"]);
   });
 
-  // The lost update. `setStaffRoles` is a delete-then-insert of the whole staff
-  // subset, so without a baseline the second of two people with this page open
-  // silently reverts the first — on the one surface where what gets reverted is
-  // who may reach every other gated surface in the shop. Refused, not merged:
-  // the same answer `ConflictGuardedForm` gives the course editor.
+  // The lost update.
   it("refuses a close whose baseline is no longer the row's roles, writing nothing", async () => {
     const { db, shop, captain, owner } = await context();
     signIn(shop, owner);
@@ -316,10 +301,8 @@ describe("disabling and removing a teammate's access", () => {
 });
 
 describe("editing a teammate's emergency contact", () => {
-  // Personal data about a colleague, so it sits behind the same gate as roles
-  // and account status rather than being writable by anyone who can reach the
-  // settings page. `setStaffEmergencyContact` has no gate of its own, so the
-  // assertion is on the stored row, not the notice.
+  // Personal data about a colleague, so it sits behind the same gate as roles and account status
+  // rather than being writable by anyone who can reach the settings page.
   async function contactOf(db: AppDb, personId: string) {
     const [row] = await db
       .select({
@@ -342,9 +325,8 @@ describe("editing a teammate's emergency contact", () => {
   it("refuses a captain editing the owner's contact", async () => {
     const { db, shop, captain, owner } = await context();
     signIn(shop, captain);
-    // Asserted as *unchanged* rather than empty: the demo seed gives its people
-    // contacts, so "still null" would pass for the wrong reason on a row that
-    // was never null.
+    // Asserted as *unchanged* rather than empty: the demo seed gives its people contacts, so "still
+    // null" would pass for the wrong reason on a row that was never null.
     const before = await contactOf(db, owner);
 
     const to = await redirectedTo(() =>

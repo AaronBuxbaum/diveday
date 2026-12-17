@@ -4,9 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
 
 /**
- * **An ended preview is not a dead end** (diver-public-13): the owner who
- * comes back on day nine can walk straight into the live demo, or ask to be
- * set up, as well as reply to the email.
+ * **An ended preview is not a dead end** (diver-public-13): the owner who comes back on day nine
+ * can walk straight into the live demo, or ask to be set up, as well as reply to the email.
  */
 
 vi.mock("next/server", () => ({ connection: vi.fn(async () => undefined) }));

@@ -14,15 +14,8 @@ const diverT = diverTranslator("en-US");
 type Site = SiteLibraryGroup["sites"][number];
 
 /**
- * A library row with everything a site can leave unsaid left unsaid — the
- * ordinary state of a briefing nobody has finished. Each test names only the
- * one or two fields it is about.
- *
- * The groups are built here rather than through `groupSiteLibrary`: that
- * function lives beside the query it re-files, and importing it would drag
- * `src/db/client.ts` (PGlite, `pg`) into a jsdom render test for one pure
- * `Map`. Its own pin — easiest first, unrated last — is in
- * `src/db/sites/dive-sites.test.ts`.
+ * A library row with everything a site can leave unsaid left unsaid — the ordinary state of a
+ * briefing nobody has finished.
  */
 function site(overrides: Partial<Site> = {}): Site {
   return {
@@ -78,12 +71,8 @@ function renderRow(
 }
 
 /**
- * **The pin the roadmap names for slice 9a** (ADR 20260827-the-shops-shelves):
- * requirement words only above Open Water.
- *
- * The old table wore an "Open Water" badge on most of its rows — the
- * certification every diver on a recreational charter already holds, restated
- * once per row. What survives is the reading that changes what a staffer does.
+ * **The pin the roadmap names for slice 9a** (ADR 20260827-the-shops-shelves): requirement words
+ * only above Open Water.
  */
 describe("the requirement words", () => {
   it("says nothing for a site that asks only for Open Water", () => {
@@ -165,9 +154,8 @@ describe("the difficulty groups", () => {
 });
 
 /**
- * The `◆`/`◇` provenance glyph retires; what a staffer can act on stays.
- * `Badge` is the app's only pill and it marks the exceptional state
- * (20260827-clearwater-surface-language, decision 3).
+ * The `◆`/`◇` provenance glyph retires; what a staffer can act on stays. `Badge` is the app's only
+ * pill and it marks the exceptional state (20260827-clearwater-surface-language, decision 3).
  */
 describe("the template provenance", () => {
   it("says nothing at all about a site sitting at the published version", () => {
@@ -220,12 +208,8 @@ describe("the row", () => {
   });
 
   /**
-   * A site that asks only for Open Water, at the published version, has no
-   * words and no badge to trail. The row still handed `LedgerRow` a wrapper,
-   * and a stacked row with no kind drops its trailing slot to a full-width
-   * line of its own on a phone: an empty line, whose 12px row gap the pixel
-   * probe measured as 24px where the row's lines sit 12px apart, with the
-   * site's name 6px above the row's centre.
+   * A site that asks only for Open Water, at the published version, has no words and no badge to
+   * trail.
    */
   it("hands the row no trailing slot when it has nothing to trail", () => {
     const { container } = renderRow({});

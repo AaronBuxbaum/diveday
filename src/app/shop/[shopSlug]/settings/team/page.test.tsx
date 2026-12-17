@@ -137,12 +137,7 @@ it("shows the seeded portrait beside a team member and tolerates a missing photo
   ).toHaveLength(0);
 });
 
-/**
- * **The page's two sections speak at one volume** (K-314). "Invite someone" is
- * a `SectionCard` title, `LEAD_TITLE_CLASS` (24px); "Current team" stood over
- * the list of staff cards at `SECTION_TITLE_CLASS` (18px), because its comment
- * trusted a typography doc that still said a card's own heading was that rung.
- */
+/** **The page's two sections speak at one volume**. */
 describe("the page's section headings", () => {
   it("heads the current team at the rung a card's own title is drawn at", async () => {
     const heading = STAFF_MESSAGES["en-US"].settings.team.current.heading;
@@ -155,11 +150,7 @@ describe("the page's section headings", () => {
   });
 });
 
-/**
- * Both invite sends redirect with `send-limit` past the hourly cap.
- * The resend comes from a roster row and the invite from the form, so the
- * refusal is the page's banner: the one place both land in view.
- */
+/** Both invite sends redirect with `send-limit` past the hourly cap. */
 describe("the send-limit refusal", () => {
   it("shows a banner saying nothing went out", async () => {
     const text =
@@ -178,11 +169,8 @@ const ACCOUNT_ROW = ["flex", "flex-col", "gap-2", "sm:flex-row"];
 
 describe("a staff card's account row", () => {
   /**
-   * The row holds one of two things: Resend for somebody still invited, or
-   * Disable / Delete for everybody else. It used to hold both slots always,
-   * the first an empty `<div>` for every account past the invitation, so the
-   * pixel probe found that div taking the row's 8px gap on every staff card of
-   * settings-team, pushing the buttons 8px down on a phone.
+   * The row holds one of two things: Resend for somebody still invited, or Disable / Delete for
+   * everybody else.
    */
   it("holds only what it shows, whether or not an invitation is pending", async () => {
     const rows = staffRows(await renderTeam());
@@ -208,12 +196,10 @@ describe("a staff card's account row", () => {
   });
 
   /**
-   * "Disable" gives the unseen lower half of its 44px box to the card's 16px
-   * padding (`outdent`), so the box ends 4px above the row's rule: the outset
-   * ring, 5px past the box, painted over the `divide-y` hairline on every card
-   * and lost its bottom pixel to the list's `overflow-hidden` on the last
-   * (K-43). It rings inside instead. "Enable" is a bordered box with no
-   * outdent, 16px clear of the rule, and keeps the app's ring.
+   * "Disable" gives the unseen lower half of its 44px box to the card's 16px padding (`outdent`),
+   * so the box ends 4px above the row's rule: the outset ring, 5px past the box, painted over the
+   * `divide-y` hairline on every card and lost its bottom pixel to the list's `overflow-hidden` on
+   * the last.
    */
   it("rings Disable inside the card, whose padding its outdent leaves 4px of", async () => {
     const [row] = staffRows(await renderTeam());

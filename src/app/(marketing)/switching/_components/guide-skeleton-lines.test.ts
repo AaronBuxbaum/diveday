@@ -7,14 +7,7 @@ import {
   SPREADSHEET_SKELETON_LINES,
 } from "./guide-skeleton-lines";
 
-/**
- * **Every guide's skeleton knows how its own words wrap** (K-342, K-410).
- *
- * The line counts are measured, so they cannot be derived here; what can be
- * held is their shape. A guide added to the registry without an entry would
- * paint no skeleton at all, and an entry with a paragraph too few or too many
- * would land the page below it a band's worth off.
- */
+/** **Every guide's skeleton knows how its own words wrap**. */
 describe("the switching guides' skeleton line counts", () => {
   it("has an entry for every registered guide, and for nothing else", () => {
     expect(Object.keys(GUIDE_SKELETON_LINES).sort()).toEqual([...MIGRATION_GUIDE_SLUGS].sort());

@@ -23,9 +23,8 @@ const base = {
 };
 
 /**
- * **A cancelled trip says so first, in a plain sentence** (layer E): what
- * happened and when, then the doors, whoever is reading. A staffer who may
- * not reinstate still reads the sentence.
+ * **A cancelled trip says so first, in a plain sentence** (layer E): what happened and when, then
+ * the doors, whoever is reading.
  */
 describe("the cancellation", () => {
   it("says when the trip was canceled, to anyone", () => {

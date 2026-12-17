@@ -14,10 +14,9 @@ import { TRIP_NOTICE_KEYS } from "../trips/[id]/_components/trip-notice-resoluti
 import { AUTH_NOTICES } from "./auth-notices";
 
 /**
- * **A staff refusal code always has words**. `requireShopSurface`
- * types `refusal.notice` to `TodayRefusalNotice | LandedRefusalNotice`; these
- * tests are the runtime half of that promise, so a code added to either list
- * without a sentence fails here rather than rendering a blank banner.
+ * **A staff refusal code always has words**. `requireShopSurface` types `refusal.notice` to
+ * `TodayRefusalNotice | LandedRefusalNotice`; these tests are the runtime half of that promise, so
+ * a code added to either list without a sentence fails here rather than rendering a blank banner.
  */
 
 describe("the refusals that land on Today", () => {

@@ -31,9 +31,8 @@ describe("the order page's posted fields (security review of issue 2233)", () =>
   });
 
   /**
-   * "" means "refund everything that is left", so a form that does not read
-   * must never become "": a repeated amount (one says 5, one says 500) is a
-   * refusal, not a full refund.
+   * "" means "refund everything that is left", so a form that does not read must never become "": a
+   * repeated amount (one says 5, one says 500) is a refusal, not a full refund.
    */
   it("refuses a repeated amount or order id rather than reading it as a full refund", () => {
     expect(

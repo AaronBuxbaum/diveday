@@ -49,17 +49,15 @@ describe("the /about hero", () => {
     const { heroDescription, heroP2 } = messages.marketing.about;
     expect(heroDescription).toContain("Lonergan");
     expect(heroDescription).toContain("1998");
-    // The operator and the skipper are never named, in either language. The
-    // account carries the facts and nothing a reader could take as blame.
+    // The operator and the skipper are never named, in either language.
     for (const value of [heroDescription, heroP2]) {
       expect(value).not.toMatch(/outer edge|skipper|patrón|operador|operator/i);
     }
   });
 
   it.each(LOCALES)("never claims DiveDay would have prevented it in %s", (_l, messages) => {
-    // The tie from the story to the product is what the roll call *does*, not
-    // what it would have done. A conditional perfect is the shape that claim
-    // takes in both languages, so it is the shape refused.
+    // The tie from the story to the product is what the roll call *does*, not what it would have
+    // done.
     const { heroDescription, heroP2 } = messages.marketing.about;
     for (const value of [heroDescription, heroP2]) {
       expect(value).not.toMatch(
@@ -91,14 +89,11 @@ describe("the founder band", () => {
 
 describe("the home page's short telling", () => {
   it.each(LOCALES)("keeps the same limits as the /about hero in %s", (_l, messages) => {
-    // The band under the home hero is the same story cut
-    // to two sentences. It names the Lonergans and the year, never the
-    // operator or skipper, and never says what DiveDay would have done.
+    // The band under the home hero is the same story cut to two sentences.
     const { whyStory, whyTie } = messages.marketing.home;
     expect(whyStory).toContain("Lonergan");
     expect(whyStory).toContain("1998");
-    // The line the owner asked for: it ends on what the
-    // public record says of the pair.
+    // The line the owner asked for: it ends on what the public record says of the pair.
     expect(whyStory).toMatch(
       /Neither of them was ever found|Nunca se encontró a ninguno de los dos/,
     );
@@ -113,17 +108,9 @@ describe("the home page's short telling", () => {
 
 describe("the rest of /about", () => {
   it.each(LOCALES)("names no individual and states no CV in %s", (_l, messages) => {
-    // The one person named is the founder, who signs the "Who we are" band
-    //: the name is `FOUNDER_NAME` in src/features/public-site/company-identity.ts
-    // and never a sentence in the bundle, which is why this still holds.
-    // The people who build DiveDay are described in generalities (Aaron,
-    // 2026-10-07: "use generalities about people in a company"). The founder's
-    // name, the employers that used to carry the page's credibility, and the
-    // head count of the team are the facts that must not come back, in either
-    // language. The Lonergans are the one pair of names the page carries, and
-    // they live in the hero, which is tested above.
-    // The founder band (`people*`) is the one place the page speaks as him
-    //, so his history lives there and nowhere else.
+    // The one person named is the founder, who signs the "Who we are" band: the name is
+    // `FOUNDER_NAME` in src/features/public-site/company-identity.ts and never a sentence in the
+    // bundle, which is why this still holds.
     const published = sentencesOf(withoutFounderBand(messages.marketing.about)).join(" ");
     expect(published).not.toMatch(
       /Aaron|Buxbaum|Google|biotech|self-driving|coches autónomos|autos que se conducen/i,
@@ -132,9 +119,7 @@ describe("the rest of /about", () => {
   });
 
   it.each(LOCALES)("speaks for the company outside the founder band in %s", (locale, messages) => {
-    // No first-person singular anywhere on the page. The founder's own parts
-    // were first-person singular until 2026-10-07; the page is the company's
-    // now, and "we" is the only first person on it.
+    // No first-person singular anywhere on the page.
     const published = sentencesOf(withoutFounderBand(messages.marketing.about)).join(" ");
     const singular =
       locale === "es-ES"
@@ -166,11 +151,9 @@ describe("the rest of /about", () => {
   });
 
   it.each(LOCALES)("carries none of the retired spoken-register headings in %s", (_l, messages) => {
-    // A ratchet, not a style note. From 2026-09-24 to 2026-10-07 every heading
-    // on the page was the shop owner's question repeated back without a mark
-    // (H-20260903-voice-public-pages-speak); the owner retired the register with the copy ("I really really
-    // don't like the copy on About"). Asserted by value so none of them comes
-    // back under a new key.
+    // A ratchet, not a style note. From 2026-09-24 to 2026-10-07 every heading on the page was the
+    // shop owner's question repeated back without a mark (H-20260903-voice-public-pages-speak); the
+    // owner retired the register with the copy ("I really really don't like the copy on About").
     const retired = new Set([
       "Why did you build this",
       "Who am I dealing with",

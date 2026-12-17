@@ -38,11 +38,7 @@ describe("DiverFileGroupDisclosure", () => {
     expect(summary).not.toHaveClass("border-y");
   });
 
-  /**
-   * The whole point of this sweep: one grammar. A group is a door at every
-   * width, so nothing here may reach for a breakpoint to hide the summary or
-   * force the body open — the two classes the retired "legacy" branch used.
-   */
+  /** The whole point of this sweep: one grammar. */
   it("is the same door at every width, in every variant", () => {
     render(
       <>
@@ -92,13 +88,7 @@ describe("DiverFileGroupDisclosure", () => {
     expect(details).toHaveClass("group/diver-file");
   });
 
-  /**
-   * **The door's ends are the column's** (pixel-craft class 3). The summary
-   * paints no fill of its own, so a `px-1` there was an inset with nothing to
-   * hold: the caret started 4px right of the status ledger's kind above it and
-   * the fact ended 4px short of the fix link's end, on every group of the
-   * record.
-   */
+  /** **The door's ends are the column's**. */
   it("starts the caret and ends the fact on the column's own edges", () => {
     render(
       <DiverFileGroupDisclosure id="notes" label="Diver notes" summary="1 note">
@@ -113,10 +103,8 @@ describe("DiverFileGroupDisclosure", () => {
   });
 
   /**
-   * The row's own label is the group's heading, and it carries the fragment the
-   * `?notice=` redirects and the status ledger's fixes land on. A second
-   * uppercase copy of it inside the body was what made the desktop record read
-   * as two headings per group.
+   * The row's own label is the group's heading, and it carries the fragment the `?notice=`
+   * redirects and the status ledger's fixes land on.
    */
   it("makes the row label the group's heading and its fragment target", () => {
     render(
@@ -180,13 +168,7 @@ describe("DiverFileGroupDisclosure", () => {
     expect(value).not.toHaveClass("shrink-0");
   });
 
-  /**
-   * From `sm` up a stacked fact shares the label's line, and the fact is what
-   * gives way. It used to be `sm:shrink-0` beside a `min-w-0 flex-1` label, so
-   * a long fact (an unverified card's amber sentence) kept its whole width and
-   * the label collapsed to what was left: the pixel probe measured "Certification
-   * records" in a 20px box at 640, its words running 71px out under the fact.
-   */
+  /** From `sm` up a stacked fact shares the label's line, and the fact is what gives way. */
   it("keeps the label on one line from sm up and wraps a long fact beside it", () => {
     render(
       <DiverFileGroupDisclosure
@@ -211,11 +193,8 @@ describe("DiverFileGroupDisclosure", () => {
 });
 
 /**
- * A deep link into a group (`#card-awaiting` from the status ledger's "Verify
- * it") opens the door and lands the viewport on the target. The landing is
- * the part that raced: `open` is immediate, the body's `content-visibility`
- * flips a frame later, and a `scrollIntoView` into a still-skipped subtree is
- * a silent no-op. So the scroll defers until the target reports rendered.
+ * A deep link into a group (`#card-awaiting` from the status ledger's "Verify it") opens the door
+ * and lands the viewport on the target.
  */
 describe("a deep link into a group", () => {
   const originalHash = window.location.hash;
@@ -268,9 +247,8 @@ describe("a deep link into a group", () => {
     expect(target.scrollIntoView).not.toHaveBeenCalled();
     expect(frames).toHaveLength(1);
 
-    // The frame where the body is rendered: one scroll, and focus on the first
-    // control inside the target (a `tabindex="-1"` landing is a region, not a
-    // control).
+    // The frame where the body is rendered: one scroll, and focus on the first control inside the
+    // target (a `tabindex="-1"` landing is a region, not a control).
     runFrame();
     expect(target.scrollIntoView).toHaveBeenCalledTimes(1);
     expect(target.scrollIntoView).toHaveBeenCalledWith({ block: "start" });

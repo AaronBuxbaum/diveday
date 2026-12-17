@@ -65,9 +65,7 @@ async function orderCount(db: AppDb, shopId: string) {
 async function context() {
   const { db, shop } = ctx;
   vi.mocked(getDb).mockResolvedValue(db);
-  // Marks the shop connected in the database only — no Stripe call. Without it
-  // every submission would stop at `not_connected` and the role gate would
-  // never be the thing under test.
+  // Marks the shop connected in the database only — no Stripe call.
   await upsertShopStripeAccount(db, shop.id, "acct_authz");
   await setShopStripeAccountStatus(db, "acct_authz", {
     chargesEnabled: true,
@@ -155,11 +153,9 @@ describe("raising an invoice", () => {
   });
 
   it("refuses a captain whose session claims otherwise", async () => {
-    // The session is a JWT minted at sign-in, so its roles can be stale — a
-    // demoted staff member keeps an owner claim until they sign in again — and a
-    // forged one is not a wild scenario for a token the client holds. Sal is a
-    // captain in `person_roles` whatever the token says, and the gate reads
-    // `person_roles`.
+    // The session is a JWT minted at sign-in, so its roles can be stale — a demoted staff member
+    // keeps an owner claim until they sign in again — and a forged one is not a wild scenario for a
+    // token the client holds.
     const { db, shop, captain } = await context();
     const customer = await seededCustomer(db, shop.id);
     vi.mocked(requireStaffSession).mockResolvedValue(
@@ -185,11 +181,9 @@ describe("raising an invoice", () => {
 
     const to = await redirectedTo(() => createOrderAction(invoiceFor(customer)));
 
-    // The far end of the road without a live Stripe key: no invoicing provider
-    // is configured in a unit run, so the submission reaches Stripe's step and
-    // fails there — on the Orders add panel itself, with the invoice still to send. A
-    // captain never sees this notice, which is the point: the two refusals are
-    // distinguishable, and only one of them is about authorization.
+    // The far end of the road without a live Stripe key: no invoicing provider is configured in a
+    // unit run, so the submission reaches Stripe's step and fails there — on the Orders add panel
+    // itself, with the invoice still to send.
     expect(to).toBe(`/shop/${shop.slug}/orders?add=1&notice=stripe-failed`);
   });
 
@@ -197,10 +191,9 @@ describe("raising an invoice", () => {
     const { db, shop, owner } = await context();
     const customer = await seededCustomer(db, shop.id);
     await setShopTaxEnabled(db, shop.id, true);
-    // **A real shop.** The fixture is the canonical demo, and a demo with tax
-    // on and no address supplied bills itself rather than refusing
-    // (`demoShopBillingAddress`) — deliberate, for the one shop with nobody to
-    // ask, and the opposite of the rule under test here.
+    // **A real shop.** The fixture is the canonical demo, and a demo with tax on and no address
+    // supplied bills itself rather than refusing (`demoShopBillingAddress`) — deliberate, for the
+    // one shop with nobody to ask, and the opposite of the rule under test here.
     await db.update(shops).set({ isDemo: false }).where(eq(shops.id, shop.id));
     signIn(shop, owner);
     const before = await orderCount(db, shop.id);

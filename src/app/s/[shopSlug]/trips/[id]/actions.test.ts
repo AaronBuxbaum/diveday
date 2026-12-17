@@ -14,23 +14,10 @@ const capabilityIssueHook = vi.hoisted(() => ({
 }));
 
 /**
- * **The public booking form asks nothing about anybody's diving, and this
- * action reads nothing about it either.**
- *
- * It asked, per diver, between 2026-08-20 and 2026-08-27 (ADR
- * 20260820-attested-at-booking-verified-at-boarding and its 2026-08-27
- * amendment); `/ready/<token>` asks the diver whose booking it is instead.
- * The parse went with the fields rather than being left standing, for the
- * reason the nitrox tick was taken out of this action: an action that accepts
- * what no form renders is a route a hand-crafted POST has and an honest diver
- * does not — here, one that writes a self-declared certification onto a
- * **named person's** record from an anonymous page.
- *
- * The real action on a real database. Only the framework edge (`next/*`), the
- * request's IP and locale are stubbed; `createBookingParty` is the real one,
- * wrapped in a spy so a test can also read what the action asked of it, and
- * the rate limiter is spied the same way so a test can count tokens. The
- * bucket mechanics themselves are `src/lib/platform/rate-limit.test.ts`'s.
+ * **The public booking form asks nothing about anybody's diving, and this action reads nothing
+ * about it either.** It asked, per diver, between 2026-08-20 and 2026-08-27 (ADR
+ * 20260820-attested-at-booking-verified-at-boarding and its 2026-08-27 amendment); `/ready/<token>`
+ * asks the diver whose booking it is instead.
  */
 
 const ctx = fileScopedShopContext();
@@ -87,9 +74,7 @@ vi.mock("./_lib/issue-returning-diver-receipt", async (importOriginal) => {
     issueReturningDiverReceiptForBooking: vi.fn(actual.issueReturningDiverReceiptForBooking),
   };
 });
-// The locale is read off the request's cookies, which do not exist here. The
-// words themselves stay real, so an error message that stopped resolving would
-// still show up as an empty `state.error`.
+// The locale is read off the request's cookies, which do not exist here.
 vi.mock("@/i18n/request", () => ({
   requestLocale: vi.fn(async () => "en-US" as const),
   requestFirstHandLocale: vi.fn(async () => "en-US" as const),
@@ -134,11 +119,7 @@ async function freeDeparture(db: AppDb, shopId: string, capacity = 12) {
   return trip.id;
 }
 
-/**
- * One submission. `level` is written into the field name the form used to
- * render — these are hand-crafted posts by construction now, which is the
- * whole point of asserting on them.
- */
+/** One submission. */
 function submission(
   party: Array<{ email: string; level?: string; agency?: string; number?: string }>,
 ): FormData {
@@ -236,9 +217,7 @@ describe("the booking form's certification fields", () => {
   });
 
   it("costs one token per submission, not one per claim", async () => {
-    // The count-scaled charge existed to price the declaration writes a
-    // booking could make. With none to write, what is left is the protection
-    // against repeated empty submissions.
+    // The count-scaled charge existed to price the declaration writes a booking could make.
     const { db, shop } = ctx;
     const tripId = await freeDeparture(db, shop.id);
 
@@ -272,13 +251,6 @@ describe("the booking form's certification fields", () => {
 /**
  * **The two optional questions are not asked here** (ADR 20260904-reef-all-the-way-down, moved
  * 2026-09-06).
- *
- * "What's this dive for?" and the three offers under it were posted from this
- * form and written onto the lead's row until both moved to `/ready/<token>`,
- * which asks them after the sale, of the diver whose seat it is. A
- * hand-crafted post carrying either field is *ignored* rather than refused or,
- * worse, written: this form is anonymous, so a fabricated answer must never
- * reach a booking and must never cost anybody a seat either.
  */
 describe("what this dive is for, and what would help", () => {
   it("ignores both fields when a hand-crafted post carries them", async () => {
@@ -353,9 +325,8 @@ describe("the age beside Under 18", () => {
 });
 
 /**
- * **The wait list takes a name and an email, nothing else** (security review of layer 2). The panel
- * asks no phone,
- * so a number posted by hand was never given under the SMS consent's words
+ * **The wait list takes a name and an email, nothing else**. The panel asks no phone, so a number
+ * posted by hand was never given under the SMS consent's words
  * (H-20260724-channel-sends-booking-waiver) and must not reach the person row staff text from.
  */
 describe("joining the wait list", () => {
@@ -407,11 +378,10 @@ describe("joining the wait list", () => {
 });
 
 /**
- * **The page a booking lands on is not the page the email carries** (security
- * review of layer r5-4, F1). Whoever submits the form proved only that they
- * know a name and an address, so the link handed to their browser is minted
- * undelivered, and "Your days" (every other seat that person holds) waits for
- * the confirmation email's own link, which only the inbox on file receives.
+ * **The page a booking lands on is not the page the email carries**. Whoever submits the form
+ * proved only that they know a name and an address, so the link handed to their browser is minted
+ * undelivered, and "Your days" (every other seat that person holds) waits for the confirmation
+ * email's own link, which only the inbox on file receives.
  */
 describe("the handoff a booking was opened through", () => {
   // A derived link carries dots; a shape check written for the
@@ -547,9 +517,8 @@ describe("the readiness link after booking", () => {
 });
 
 /**
- * A hotel's link credits the seats booked through it, and only while the
- * shop's partner links are on (the Features page): off, the same cookie
- * books like any unreferred visit.
+ * A hotel's link credits the seats booked through it, and only while the shop's partner links are
+ * on (the Features page): off, the same cookie books like any unreferred visit.
  */
 describe("the partner-link credit", () => {
   async function bookWithPartnerCookie(on: boolean) {
@@ -615,11 +584,7 @@ describe("unnamed companion seats", () => {
   });
 });
 
-/**
- * **The Book tap never waits on the email provider** (diver-public-07). The
- * confirmation and the party's waivers go out after the response, through
- * `after()`, so a slow provider is never a hanging spinner.
- */
+/** **The Book tap never waits on the email provider** (diver-public-07). */
 describe("the confirmation email", () => {
   it("goes out after the redirect, never before it", async () => {
     const { db, shop } = ctx;

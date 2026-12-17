@@ -11,9 +11,8 @@ import {
 const ctx = fileScopedShopContext();
 
 /**
- * A crew member who posts a purchase refund is told they are not authorized,
- * not that the form was invalid, and is not sent through a step-up challenge
- * for a refund the store would refuse anyway.
+ * A crew member who posts a purchase refund is told they are not authorized, not that the form was
+ * invalid, and is not sent through a step-up challenge for a refund the store would refuse anyway.
  */
 
 vi.mock("next/navigation", () => ({

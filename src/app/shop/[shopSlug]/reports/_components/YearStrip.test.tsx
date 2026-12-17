@@ -41,11 +41,9 @@ function renderStrip(months: Parameters<typeof YearStrip>[0]["months"] = []) {
 
 describe("YearStrip", () => {
   /**
-   * **Today's outline is drawn inside its square.** It was a 2px outline at a
-   * 1px offset in a grid whose gutter is 3px, so the ring filled the whole
-   * gutter, sat against the square above it and ran 2px past the grid's edge
-   * at 1280 (K-572). Inset, it never leaves its own square; below `sm`, where
-   * a square is under 4px wide, it thins to 1px so the day's fill still shows.
+   * **Today's outline is drawn inside its square.** It was a 2px outline at a 1px offset in a grid
+   * whose gutter is 3px, so the ring filled the whole gutter, sat against the square above it and
+   * ran 2px past the grid's edge at 1280.
    */
   it("insets today's outline inside its own square, thinner on a phone", () => {
     const { container } = renderStrip();
@@ -80,10 +78,9 @@ describe("YearStrip", () => {
   });
 
   /**
-   * **On a phone the months are chips a thumb can hit**. The weeks a
-   * label spans are about 33px across 390px, under the 44px floor, so below
-   * `sm` a row of chips lists the same months with the same destinations, each
-   * at least 44 by 44px, and the strip's labels are words, not links.
+   * **On a phone the months are chips a thumb can hit**. The weeks a label spans are about 33px
+   * across 390px, under the 44px floor, so below `sm` a row of chips lists the same months with the
+   * same destinations, each at least 44 by 44px, and the strip's labels are words, not links.
    */
   it("lists every month as a 44px chip on a phone, to the same reports", () => {
     renderStrip(MONTHS);
@@ -103,9 +100,8 @@ describe("YearStrip", () => {
     for (const link of links.filter(inStrip)) expect(link).toHaveClass("max-sm:hidden");
   });
   /**
-   * **The month is one row of its days**: no padding squares, no
-   * week rows and no month doors, and the row is as wide as the whole month so
-   * a month still running keeps its squares' size.
+   * **The month is one row of its days**: no padding squares, no week rows and no month doors, and
+   * the row is as wide as the whole month so a month still running keeps its squares' size.
    */
   it("draws a month as one row as wide as the month, with no padding and no months", () => {
     const month = summarizeShopYear({

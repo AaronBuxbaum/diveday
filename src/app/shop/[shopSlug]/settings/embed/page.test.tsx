@@ -18,10 +18,8 @@ vi.mock("@/db/client", async (importOriginal) => {
 // Same reasoning as src/app/api/offline-manifests/sync/route.test.ts: a bare
 // mock avoids ever loading the real better-auth module outside Next's bundler.
 vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
-// `requestLocale` reads `next/headers`' `headers()`, which only resolves
-// inside a real Next request scope — absent here since the page is invoked
-// directly. An empty header set negotiates down to the shop's default
-// locale, same as a real request that sends no Accept-Language.
+// `requestLocale` reads `next/headers`' `headers()`, which only resolves inside a real Next request
+// scope — absent here since the page is invoked directly.
 vi.mock("next/headers", () => nextHeadersStub());
 
 const { getDb } = await import("@/db/client");
@@ -36,9 +34,8 @@ async function seededContext() {
   const db: AppDb = ctx.db;
   const shop = await getShopBySlug(db, "blue-mantis");
   if (!shop) throw new Error("demo shop missing");
-  // A *real* seeded person, not a placeholder id: the page re-checks the
-  // settings gate against live roles now (`canPersonManageShopSettings`),
-  // which reads `people` by this id.
+  // A *real* seeded person, not a placeholder id: the page re-checks the settings gate against live
+  // roles now (`canPersonManageShopSettings`), which reads `people` by this id.
   const personId = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
   return { db, shop, personId };
 }

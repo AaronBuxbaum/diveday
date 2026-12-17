@@ -6,7 +6,6 @@ import { DiverStatusLedger } from "./DiverStatusLedger";
 import { RestoreDiver } from "./RestoreDiver";
 
 // Restoring posts a server action, and with it the whole Next server runtime.
-// This suite is about where the panel stands.
 vi.mock("@/app/actions/undo", () => ({ undoAction: vi.fn() }));
 
 afterEach(cleanup);
@@ -16,10 +15,7 @@ const topGap = (element: Element | null) =>
   [...(element?.classList ?? [])].filter((token) => /^m[ty]-/.test(token));
 
 /**
- * **The deleted panel is the record's first block, and it stands where the
- * first block stands** (pixel-craft class 4). Every other record opens 32px
- * under the acts row — the status ledger's `mt-8` — and this panel took
- * `mt-6`, 24px, while the gap from it down to the ledger was already 32.
+ * **The deleted panel is the record's first block, and it stands where the first block stands**.
  */
 describe("the deleted diver's panel", () => {
   it("sits under the acts row at the status ledger's own gap", () => {

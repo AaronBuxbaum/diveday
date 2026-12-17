@@ -13,9 +13,8 @@ import {
 afterEach(cleanup);
 
 /**
- * **The opened guest's rare acts are one menu**: the
- * profile, Create order, the move, and last Cancel booking in danger ink. No
- * row of it posts anything; a row that asks a question opens its sheet.
+ * **The opened guest's rare acts are one menu**: the profile, Create order, the move, and last
+ * Cancel booking in danger ink.
  */
 describe("the opened guest's More menu", () => {
   const names = () =>
@@ -53,10 +52,9 @@ describe("the opened guest's More menu", () => {
 });
 
 /**
- * **"Move to another trip"** (ADR 20261013-staff-move-a-seat): offered on
- * a booked seat when the page found somewhere to go, as one select of
- * departures already worded with their zone, and never on a seat the day has
- * already recorded.
+ * **"Move to another trip"** (ADR 20261013-staff-move-a-seat): offered on a booked seat when the
+ * page found somewhere to go, as one select of departures already worded with their zone, and never
+ * on a seat the day has already recorded.
  */
 describe("the move to another departure", () => {
   const moveSeat = {
@@ -142,9 +140,8 @@ describe("the move to another departure", () => {
 });
 
 /**
- * **A diver marked aboard a boat that has left** (H-20261015-aboard-diver-removal-at): Remove says why it
- * will not, and offers nothing that posts. `cancelBooking` refuses the same
- * seat under its locks; this is the row saying so before anyone tries.
+ * **A diver marked aboard a boat that has left** (H-20261015-aboard-diver-removal-at): Remove says
+ * why it will not, and offers nothing that posts.
  */
 describe("Remove on a diver marked aboard at sea", () => {
   it("says the diver is aboard and carries no confirm and no submit", () => {
@@ -198,8 +195,7 @@ describe("Remove on a diver marked aboard at sea", () => {
 
 /**
  * **A course seat that carries a charter seat**: Remove and the move both say which departure was
- * sold on this
- * course, before anyone acts, and say nothing on a seat that carries none.
+ * sold on this course, before anyone acts, and say nothing on a seat that carries none.
  */
 describe("a course seat that carries a charter seat", () => {
   const moveSeat = {

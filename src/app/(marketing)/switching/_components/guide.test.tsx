@@ -27,14 +27,7 @@ const offer = { plan: "flat_monthly", monthlyCents: 9_900, basisPoints: 0 } as c
 
 const TAP_TARGET = tapTargetLinkClass.split(" ");
 
-/**
- * **The external-link arrow travels with the last word** (K-232).
- *
- * The footnote rendered `{label} ↗` with an ordinary space, so on a phone a
- * label that filled its first line put the 8px arrow alone on a second: the
- * pixel probe found six such lines across the EVE, FareHarbor and Rezdy
- * guides at 390.
- */
+/** **The external-link arrow travels with the last word**. */
 describe("the sources footnote", () => {
   it("glues the arrow to the label with a no-break space", () => {
     render(
@@ -68,13 +61,7 @@ describe("the sources footnote", () => {
   });
 });
 
-/**
- * **The guide's own text links are 44px targets** (K-192).
- *
- * The pixel probe measured "← All switching guides" at 147.9×17 and "Other
- * switching guides →" at 168.8×20 on every guide at 390: text-height words,
- * a third of the floor (principles.md §2).
- */
+/** **The guide's own text links are 44px targets**. */
 describe("the guide's back links", () => {
   it("gives the hero's back link a 44px target on a line its text's height", () => {
     render(
@@ -89,9 +76,8 @@ describe("the guide's back links", () => {
     );
     const link = screen.getByRole("link", { name: "← All switching guides" });
     expect(link).toHaveClass(...TAP_TARGET);
-    // The line keeps the 14px text's own 20px, so the eyebrow below does not
-    // move; the target bleeds 12px either side into the hero's padding and the
-    // eyebrow's `mt-6`, clear of both.
+    // The line keeps the 14px text's own 20px, so the eyebrow below does not move; the target
+    // bleeds 12px either side into the hero's padding and the eyebrow's `mt-6`, clear of both.
     expect(link.parentElement).toHaveClass("flex", "h-5", "items-center");
   });
 
@@ -115,15 +101,7 @@ function renderClosing() {
   );
 }
 
-/**
- * **One rule at every band join, the concierge's included** (K-200).
- *
- * The closing band always follows `SwitchingConcierge`, and both were bare
- * `py-16 lg:py-20` boxes, so the two paddings stacked into 164px of nothing
- * under the concierge panel (135 at 390) where every other join on the page is
- * 80 | rule | 80. The band is now full-bleed and ruled on top, the shape
- * `SourcesFootnote` and `MovePath` have.
- */
+/** **One rule at every band join, the concierge's included**. */
 describe("the closing band", () => {
   it("is a full-bleed section ruled on top, holding the column's box", () => {
     const { container } = renderClosing();
@@ -145,15 +123,7 @@ function renderContext() {
   return render(<GuideContext locale="en-US" paragraphs={["EVE ran the back office."]} />);
 }
 
-/**
- * **The mid-page card sits between two rules** (K-204).
- *
- * On the leave-it guides and the spreadsheet guide nothing ruled the "you are
- * here" band off from the demo card under it, so the band's bottom padding and
- * the card's top padding stacked: 144px above the card at 1280 (169 on the
- * spreadsheet guide) against 64 below it. The band is now full-bleed and ruled
- * below, as the hero is, so the card sits 64 | card | 64 between rules.
- */
+/** **The mid-page card sits between two rules**. */
 describe("the you-are-here band", () => {
   it("is a full-bleed section ruled below, holding the column's box", () => {
     const { container } = renderContext();
@@ -164,12 +134,7 @@ describe("the you-are-here band", () => {
     expect(band?.firstElementChild).toHaveClass("mx-auto", "max-w-4xl", "px-6");
   });
 
-  /**
-   * **One padding for every eyebrow-and-prose band** (K-518). This band was
-   * `py-14` where the move rail, the coexist and website bands, the concierge
-   * and the closing band are `py-16`, so on a phone the rules above and below
-   * it sat 56px from its words against the 64 every band around it keeps.
-   */
+  /** **One padding for every eyebrow-and-prose band**. */
   it("pads its box as the move rail's, 64px on a phone and 80 from lg", () => {
     const { container } = renderContext();
     const box = container.firstElementChild?.firstElementChild;
@@ -181,11 +146,7 @@ describe("the you-are-here band", () => {
   });
 });
 
-/**
- * **One step from a band's heading to its lede** (K-495). The move rail's lede
- * was `mt-4` where the coexist and website bands' are `mt-5`, a 4px step
- * between bands of one kind at both widths.
- */
+/** **One step from a band's heading to its lede**. */
 describe("the move rail's lede", () => {
   it("sits under its heading at the band lede's step", () => {
     render(<MovePath locale="en-US">{null}</MovePath>);
@@ -197,16 +158,7 @@ describe("the move rail's lede", () => {
   });
 });
 
-/**
- * **A phase's heading shares its marker's centre** (K-205).
- *
- * The marker was a 36px circle and the heading's first line a 32px box nudged
- * down `pt-1`, so the line's centre sat at 20 against the marker's 18: the
- * probe measured the cap centre 1.5–3px low on every phase of every guide. The
- * marker is now the line's own 32px, at the line's top, with no nudge, so both
- * centres are 16px down; the rail still leaves from the marker's centre line,
- * 8px under it.
- */
+/** **A phase's heading shares its marker's centre**. */
 describe("a move phase", () => {
   it("sizes its dot marker to the heading's 32px first line, with no nudge", () => {
     render(
@@ -228,17 +180,8 @@ describe("a move phase", () => {
 });
 
 /**
- * **The guide body's skeleton is the loaded hero and "you are here" band, box
- * for box and line for line** (K-342, K-410).
- *
- * `/switching/[competitor]` painted an empty `<main>` while its body streamed
- * in, 0px against a 6,338–13,076px page, so the footer painted at the top and
- * everything jumped. `/switching/spreadsheet`'s skeleton drew bars, but wrong
- * ones: two headline bars at every width for a title that is one line from
- * `sm`, a two-line lede for four lines on a phone, 44px bars for 48px doors, a
- * one-line note for a two-line one, and facts a line tall. The band under the
- * hero landed 264px low at 390. Both guides now paint this one skeleton, in
- * the loaded page's own boxes, with a bar per line each guide's words wrap to.
+ * **The guide body's skeleton is the loaded hero and "you are here" band, box for box and line for
+ * line**.
  */
 describe("the guide body's skeleton", () => {
   const SPREADSHEET_LIKE = {

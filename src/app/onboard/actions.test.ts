@@ -37,13 +37,10 @@ vi.mock("@/db/accounts/auth", () => ({
   })),
 }));
 vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
-// Everything the action defers — the funnel event, the founder alert, the
-// welcome and verification mail — rides `after()`. Dropped on the floor here:
-// none of it is what either suite is about, and the real one wants a request
-// context this test has no reason to stand up.
+// Everything the action defers — the funnel event, the founder alert, the welcome and verification
+// mail — rides `after()`.
 vi.mock("next/server", () => ({ after: vi.fn() }));
-// The first day the form's two optional fields describe. Stubbed so the suite
-// below can make it fail on demand.
+// The first day the form's two optional fields describe.
 vi.mock("@/features/shop-setup/first-day/store", () => ({ createFirstDay: vi.fn() }));
 vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
@@ -64,9 +61,8 @@ const { peopleWithRemoved, shops, userAccounts } = await import("@/db/schema");
 const { eq } = await import("drizzle-orm");
 
 /**
- * Shaped like a minted token (43 base64url characters), so the action judges
- * it as a link and gets as far as the refusal each case is about. Minted in no
- * database: a case that reaches one is refused there.
+ * Shaped like a minted token (43 base64url characters), so the action judges it as a link and gets
+ * as far as the refusal each case is about.
  */
 const SHAPED_TOKEN = "A".repeat(43);
 
@@ -97,19 +93,12 @@ async function submittedError(ownerEmail: string): Promise<string> {
 
 beforeEach(() => {
   vi.mocked(getDb).mockReset();
-  // The pass-through cases below deliberately reach a db handle that isn't
-  // there and bounce with `create_failed`; that is the assertion, and its
-  // logged stack is noise.
+  // The pass-through cases below deliberately reach a db handle that isn't there and bounce with
+  // `create_failed`; that is the assertion, and its logged stack is noise.
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
-/**
- * **No link, no shop** (ADR 20261009-single-use-setup-links). The page hides
- * the form without an open link, but the action is callable on its own, so it
- * is the action that has to refuse. A value that is not shaped like a token is
- * refused before a database handle is taken, and nothing the caller sent that
- * is not a token's 43 base64url characters is echoed into a `Location:` header.
- */
+/** **No link, no shop** (ADR 20261009-single-use-setup-links). */
 describe("onboardAction without a setup link", () => {
   async function redirectTarget(form: FormData): Promise<string> {
     try {
@@ -144,10 +133,9 @@ describe("onboardAction without a setup link", () => {
   });
 
   /**
-   * A token in a `Location:` header is a token in every request log, proxy
-   * log and history entry the bounce passes through, and an address is
-   * personal data in the same places. So the bounce carries neither: the
-   * token rides an HttpOnly cookie scoped to `/onboard`, and the page reads it
+   * A token in a `Location:` header is a token in every request log, proxy log and history entry
+   * the bounce passes through, and an address is personal data in the same places. So the bounce
+   * carries neither: the token rides an HttpOnly cookie scoped to `/onboard`, and the page reads it
    * from there (security review of ADR 20261009-single-use-setup-links).
    */
   it("carries a token back on a bounce in a cookie, never in the URL", async () => {
@@ -188,17 +176,12 @@ describe("onboardAction and the reserved demo namespace", () => {
     expect(getDb).not.toHaveBeenCalled();
   });
 
-  /**
-   * Anchored, so a lookalike registrable domain is an ordinary sign-up. It gets
-   * as far as the database — which is the point: this guard must not be a
-   * blanket refusal of anything with "demo" in it.
-   */
+  /** Anchored, so a lookalike registrable domain is an ordinary sign-up. */
   it.each(["owner@notdemo.invalid", "owner@demo.invalid.example.com"])(
     "lets %s through to the real onboarding path",
     async (email) => {
-      // `create_failed` is what reaching the (unstubbed) transaction looks
-      // like — proof the guard let this address past, without standing a whole
-      // database up for a namespace test.
+      // `create_failed` is what reaching the (unstubbed) transaction looks like — proof the guard
+      // let this address past, without standing a whole database up for a namespace test.
       expect(await submittedError(email)).toBe("create_failed");
       expect(getDb).toHaveBeenCalled();
     },
@@ -206,17 +189,9 @@ describe("onboardAction and the reserved demo namespace", () => {
 });
 
 /**
- * **The first day is never load-bearing.**
- *
- * `createFirstDay` runs after the shop, the owner and the account are already
- * committed, and it writes two rows a shop could add by hand in half a minute:
- * a hull and a departure. So its failure has exactly one sanctioned outcome —
- * the sign-up stands and the owner lands in their shop — and the shape that
- * would break that is easy to write by accident (an unhandled throw between
- * the transaction and the redirect takes the whole action down, and the owner
- * sees a generic refusal for an account that in fact exists).
- *
- * The `try`/`catch` in the action is the mechanism; this is the assertion.
+ * **The first day is never load-bearing.** `createFirstDay` runs after the shop, the owner and the
+ * account are already committed, and it writes two rows a shop could add by hand in half a minute:
+ * a hull and a departure.
  */
 describe("onboardAction when the first departure cannot be written", () => {
   it("keeps the shop, the owner and the account, and still lands them in it", async () => {

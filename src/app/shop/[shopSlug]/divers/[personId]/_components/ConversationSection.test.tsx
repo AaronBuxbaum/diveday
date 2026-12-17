@@ -109,12 +109,10 @@ describe("a conversation", () => {
   });
 
   /**
-   * The composer used to name only the channel, so a staffer answering a diver
-   * whose message came from an address that is *not* the one on their record —
-   * a work account, a partner's phone, a stranger who wrote about somebody
-   * else's booking — could not see where the answer was going until after they
-   * sent it. The label carries the destination now, in the sentence the
-   * textarea is already announced by rather than as a caption beside it.
+   * The composer used to name only the channel, so a staffer answering a diver whose message came
+   * from an address that is *not* the one on their record — a work account, a partner's phone, a
+   * stranger who wrote about somebody else's booking — could not see where the answer was going
+   * until after they sent it.
    */
   it("names the address it will write to, not only the channel", () => {
     renderSection([
@@ -125,12 +123,7 @@ describe("a conversation", () => {
     expect(screen.getByLabelText("Reply by email to p.sharma@bigcorp.example")).toBeInTheDocument();
   });
 
-  /**
-   * SMS is recorded and cannot be answered yet. The answerable test used to
-   * read "not WhatsApp, or WhatsApp with an open window", so SMS passed it and
-   * then fell to the `else` of the label ternary — offering a composer that
-   * announced itself as **email** and would have written to a phone number.
-   */
+  /** SMS is recorded and cannot be answered yet. */
   it("offers no composer for a channel that cannot be answered", () => {
     renderSection([
       inbound({
@@ -182,10 +175,8 @@ describe("an Ask to move from the booking page", () => {
 });
 
 /**
- * Deleting a diver is soft, so their record and their thread stay readable —
- * the history is the point. What goes is the composer: `sendStaffReply` refuses
- * to write to a removed record, so offering the box would take a staffer's
- * words and refuse them afterwards.
+ * Deleting a diver is soft, so their record and their thread stay readable — the history is the
+ * point.
  */
 describe("a removed diver", () => {
   it("keeps the conversation readable but offers no composer", () => {
@@ -202,11 +193,7 @@ describe("a removed diver", () => {
     ).toBeInTheDocument();
   });
 
-  /**
-   * The removal sentence wins over the WhatsApp one. Both are true of a removed
-   * diver on a stale thread, and the removal is the durable reason: waiting for
-   * a new message would not reopen this composer.
-   */
+  /** The removal sentence wins over the WhatsApp one. */
   it("gives the removal reason, not the closed-window one, when both apply", () => {
     renderSection(
       [

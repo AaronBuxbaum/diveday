@@ -20,11 +20,8 @@ import {
 } from "./prep-test-fixtures";
 
 /**
- * **The list as a whole**: what it draws on a cancelled or an empty departure,
- * how its sections stack, and the cases that cross two sections. Each
- * section's own contract sits in its sibling's test (`PrepTanks.test.tsx`,
- * `PrepKitList.test.tsx`, `PrepFitGaps.test.tsx`, `PrepPickups.test.tsx`,
- * `PrepAssignments.test.tsx`).
+ * **The list as a whole**: what it draws on a cancelled or an empty departure, how its sections
+ * stack, and the cases that cross two sections.
  */
 
 afterEach(cleanup);
@@ -49,11 +46,10 @@ function renderBody(cancelled: boolean) {
 
 describe("PrepBody", () => {
   it("packs nothing on a departure that is not going, and says so", () => {
-    // A blow-out cancels the *trip* and leaves every booking active, so every
-    // count below still computes and every one of them is an instruction
-    // about a check-in that is not happening. The tank tiles are the
-    // dangerous half: a staffer working down a three-boat Saturday reads a
-    // total long after the Cancelled badge has scrolled off the top.
+    // A blow-out cancels the *trip* and leaves every booking active, so every count below still
+    // computes and every one of them is an instruction about a check-in that is not happening. The
+    // tank tiles are the dangerous half: a staffer working down a three-boat Saturday reads a total
+    // long after the Cancelled badge has scrolled off the top.
     renderBody(true);
     expect(screen.getByText(/nothing to pack/i)).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Tanks" })).toBeNull();
@@ -71,12 +67,8 @@ describe("PrepBody", () => {
 });
 
 /**
- * The departure page wraps this body in its `#packing-list` anchor and passes
- * no `emptyState`: the roster directly above already says the boat is empty.
- * On a departure nobody is booked on, the body must therefore render no node
- * at all, which is what lets that wrapper's `empty:hidden` take back the 40px
- * it would otherwise hold open (the pixel probe's phantom gap on the
- * trip-repeating captures, where the wrapper measured 0px tall).
+ * The departure page wraps this body in its `#packing-list` anchor and passes no `emptyState`: the
+ * roster directly above already says the boat is empty.
  */
 describe("an empty departure on the departure page", () => {
   it("renders no node at all when nobody is aboard and the page passes no emptyState", () => {
@@ -101,10 +93,7 @@ describe("an empty departure on the departure page", () => {
   });
 });
 
-/**
- * Issue #2213. The crew loads one snorkel vest per snorkeler seat, said in the
- * rental kit section; a snorkel-only boat is not an empty one.
- */
+/** Issue #2213. */
 describe("snorkel vests", () => {
   it("draws the prep for a snorkel-only boat rather than an empty state", () => {
     const { container } = renderPrep(withSeats(["snorkeler"]));
@@ -113,9 +102,8 @@ describe("snorkel vests", () => {
 });
 
 /**
- * **How the packing list is drawn** (docs/design/pixel-craft.md). jsdom has no
- * layout, so each case pins the classes whose arithmetic the pixel probe
- * measured wrong; the probe re-measures the pixels.
+ * **How the packing list is drawn**. jsdom has no layout, so each case pins the classes whose
+ * arithmetic the pixel probe measured wrong; the probe re-measures the pixels.
  */
 describe("the pulled-for-service notice (issue #2345)", () => {
   it("names how many units went to the bench", () => {
@@ -130,9 +118,8 @@ describe("the pulled-for-service notice (issue #2345)", () => {
 });
 
 /**
- * **A gear form that fails its checks says so** (inventory item 22): every
- * Gear-tab action redirects a refused parse with `?notice=invalid`, which drew
- * no banner, so the tap looked like it did nothing.
+ * **A gear form that fails its checks says so**: every Gear-tab action redirects a refused parse
+ * with `?notice=invalid`, which drew no banner, so the tap looked like it did nothing.
  */
 describe("a refused gear form", () => {
   it("says it did not save", () => {
@@ -142,9 +129,8 @@ describe("a refused gear form", () => {
 });
 
 /**
- * The "Sizes still missing" card no longer explains the list to itself, and
- * the gas-analysis disclaimer left the tab for the pre-departure checklist
- * settings.
+ * The "Sizes still missing" card no longer explains the list to itself, and the gas-analysis
+ * disclaimer left the tab for the pre-departure checklist settings.
  */
 describe("the sizes card on the Gear tab", () => {
   it("says no sentence about the list, and nothing about gas analysis", () => {
@@ -174,11 +160,9 @@ describe("the packing list's geometry", () => {
     const carmen = diverLinks(byDiver).filter((link) => link.textContent === "Carmen Ruiz");
     expect(carmen).toHaveLength(2);
     for (const link of carmen) {
-      // A 44px floor with a fixed give-back is right only for a name on one
-      // line: wrapped, the box outgrows the floor, the margin still hands back
-      // the same, and the second line hangs over the dive-recency note under
-      // it. Padding the box by what the margin hands back keeps the margin box
-      // exactly the name's own lines, however many there are.
+      // A 44px floor with a fixed give-back is right only for a name on one line: wrapped, the box
+      // outgrows the floor, the margin still hands back the same, and the second line hangs over
+      // the dive-recency note under it.
       const giveBack = spacingPx(link, "-my");
       expect(giveBack, link.textContent ?? "").toBeGreaterThan(0);
       expect(spacingPx(link, "py"), link.textContent ?? "").toBe(giveBack);
@@ -242,9 +226,8 @@ describe("a held seat on the Gear tab (issue #2144)", () => {
 });
 
 /**
- * **A boat at sea packs nothing more**. "6 people
- * missing rental sizes" is a question for the dock; the tanks and kit that
- * went out stay, because they are what has to come back.
+ * **A boat at sea packs nothing more**. "6 people missing rental sizes" is a question for the dock;
+ * the tanks and kit that went out stay, because they are what has to come back.
  */
 describe("a boat that has left the dock", () => {
   it("drops the missing-sizes prompt and keeps what went out", () => {

@@ -15,8 +15,7 @@ const ctx = fileScopedShopContext();
 
 /**
  * The order page's three Stripe-invoice doors, which lived inline in `page.tsx` until they moved
- * here. The gates are the contract: refunding is owner/manager work re-read from live roles, and a
- * demo shop never reaches Stripe with its fabricated invoice ids.
+ * here.
  */
 
 vi.mock("next/navigation", () => ({

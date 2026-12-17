@@ -7,11 +7,9 @@ import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/staff-session";
 
 /**
- * The bulk export hands out every release's medical answers at once
- * (`waiver_records.csv`), so it leaves what "Show answers" leaves: one
- * `medical_answers_read` line on the trail of each diver whose answers are in
- * the file, written before the ZIP is served. If the trail cannot be written,
- * the ZIP is not served.
+ * The bulk export hands out every release's medical answers at once (`waiver_records.csv`), so it
+ * leaves what "Show answers" leaves: one `medical_answers_read` line on the trail of each diver
+ * whose answers are in the file, written before the ZIP is served.
  */
 
 vi.mock("@/db/client", async (importOriginal) => {

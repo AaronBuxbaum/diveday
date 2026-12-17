@@ -4,11 +4,7 @@ import type { TripSentence } from "./trip-sentence";
 import type { WaterStanding, WaterStop } from "./water-standing";
 import { closeOutItems, notMadeOfferFor, wrappedSentence } from "./wrapped-close-out";
 
-/**
- * **Wrapped up says what is left, from records** (ADR 20261117-trip-page-clock).
- * Someone not recorded back outranks every close-out; a dive is only said to
- * lack a log when its count shows it happened; a cancelled trip says so.
- */
+/** **Wrapped up says what is left, from records** (ADR 20261117-trip-page-clock). */
 
 const t = staffTranslator("en-US");
 const ZONE = "America/New_York";
@@ -100,9 +96,7 @@ describe("the close-out list", () => {
   });
 
   it("never reads clean while a dive's count is not finished: it names who boarded", () => {
-    // Dive 2 was never counted. Nothing shows it happened, so it does not lack
-    // a log; but the people who boarded at the dock are not recorded back
-    // after it, and that is the first thing left.
+    // Dive 2 was never counted.
     const s = standing({ latest: count(1, true) }, [
       { kind: "dive", state: "done", dive: 1, site: null, count: count(1, true), logged },
       { kind: "dive", state: "ahead", dive: 2, site: null, count: null, logged: null },
@@ -117,8 +111,7 @@ describe("the close-out list", () => {
   });
 
   it("names a later dive nobody counted, though the dock count was skipped", () => {
-    // No dock count; dive 1 counted complete; dive 2 never counted. The people
-    // dive 1 recorded aboard are not recorded back after dive 2.
+    // No dock count; dive 1 counted complete; dive 2 never counted.
     const s = standing({ latest: count(1, true), lastAboard: ["Tom Okafor"] }, [
       { kind: "dive", state: "done", dive: 1, site: null, count: count(1, true), logged },
       { kind: "dive", state: "ahead", dive: 2, site: null, count: null, logged: null },
@@ -131,8 +124,7 @@ describe("the close-out list", () => {
   });
 
   it("never reads clean when people were counted aboard at the dock on a trip with no planned dives", () => {
-    // A snorkel or pool day: the timeline is the dock and Home. Five aboard at
-    // the dock and nobody recorded back; the dock count is where each is put ashore.
+    // A snorkel or pool day: the timeline is the dock and Home.
     const five = ["Tom Okafor", "Lena Fischer", "Sal Reyes", "Ana Ruiz", "Joe Park"];
     const s = standing({ latest: { ...count(0, true), aboard: 5 }, lastAboard: five });
     const items = closeOutItems({ standing: s, rentalsOut: [], reports: [], cancelled: false });
@@ -267,12 +259,7 @@ describe("the close-out list", () => {
   });
 });
 
-/**
- * **A planned dive the crew recorded not made** (the safety contract Aaron accepted 2026-11-19). It
- * closes that dive's roll-call item and
- * nothing else: it is never a finished count, never says everyone is back, and
- * never hides somebody not recorded back or an open missing-diver alert.
- */
+/** **A planned dive the crew recorded not made**. */
 describe("a dive recorded not made", () => {
   const sal = { by: "Sal Reyes", at: at("11:40") };
   const dive1 = (): WaterStop => ({

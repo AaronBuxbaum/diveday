@@ -269,9 +269,8 @@ describe("the dock-day editor", () => {
 });
 
 /**
- * **The emergency reference editor**: the one thing in settings a crew reads
- * when something has gone wrong. Its page states what it is for, as its
- * description, so the form does not say it again.
+ * **The emergency reference editor**: the one thing in settings a crew reads when something has
+ * gone wrong.
  */
 describe("the emergency reference editor", () => {
   const EMERGENCY = STAFF_MESSAGES["en-US"].settings.main.emergency;
@@ -485,8 +484,7 @@ describe("the emergency reference editor", () => {
 
 /**
  * **The count beside the catalog** (H-20260916-rental-fit-describe-shop): how many divers' fits
- * still ask for a piece the shop dropped, said where the catalog is edited and
- * silent at zero. The form offers no way to clear them.
+ * still ask for a piece the shop dropped, said where the catalog is edited and silent at zero.
  */
 describe("the Rentals form", () => {
   it("says how many fits still ask for a dropped piece", async () => {

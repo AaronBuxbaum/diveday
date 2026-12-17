@@ -13,13 +13,12 @@ import {
 const ctx = fileScopedShopContext();
 
 /**
- * The backup destination receives the whole shop every week — waiver evidence
- * and medical answers included — so all three actions hold the export
- * download's owner/manager bar, re-checked against the live database rather
- * than the JWT. The page hides the surface from a captain, but hiding is not
- * a gate: these run the real actions against a real seeded database with only
- * the session and Next's navigation primitives faked, and check the stored
- * row after the refusal rather than the notice alone.
+ * The backup destination receives the whole shop every week — waiver evidence and medical answers
+ * included — so all three actions hold the export download's owner/manager bar, re-checked against
+ * the live database rather than the JWT. The page hides the surface from a captain, but hiding is
+ * not a gate: these run the real actions against a real seeded database with only the session and
+ * Next's navigation primitives faked, and check the stored row after the refusal rather than the
+ * notice alone.
  */
 
 vi.mock("next/navigation", () => ({

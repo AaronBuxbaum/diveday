@@ -19,21 +19,11 @@ import { shopDayBounds } from "@/lib/time/zoned";
 import { seededShopContext } from "@/test/db";
 
 /**
- * **The one thing the `evening` fact's `heads: "closed"` exists for is a state nothing
- * else can reach.**
- *
- * `assembleEveningClose` spends the spine's single coral element on
- * `allHome` — every boat of the day back and every head count closed — and it
- * refuses to say it on arithmetic alone: each station's status has to be
- * `all_home`, because "10 out, 10 back" over a boat nobody counted is a claim
- * the shop's own records do not support. So the demo's evening could be
- * photographed for months without that element ever appearing, which is issue
- * #1122.
- *
- * The assertion worth having is therefore not "rows were written" but the
- * flag itself, read the way the page reads it. Both directions are pinned: the
- * plain evening must *not* claim it, or the parameter would be decorative and
- * the two captures would be the same picture.
+ * **The one thing the `evening` fact's `heads: "closed"` exists for is a state nothing else can
+ * reach.** `assembleEveningClose` spends the spine's single coral element on `allHome` — every boat
+ * of the day back and every head count closed — and it refuses to say it on arithmetic alone: each
+ * station's status has to be `all_home`, because "10 out, 10 back" over a boat nobody counted is a
+ * claim the shop's own records do not support.
  */
 
 vi.mock("@/db/client", async (importOriginal) => {
@@ -44,20 +34,7 @@ vi.mock("@/db/client", async (importOriginal) => {
 const { getDb } = await import("@/db/client");
 const { POST } = await import("./route");
 
-/**
- * One of **today's** departures, a seat on it, and somebody to record against.
- *
- * Today's specifically, and via the same shop-day bounds the fact itself
- * uses: it only ever moves and counts the departures inside the shop's own
- * calendar day, so a fixture built on any other departure asserts against a
- * boat the fact never looked at — which is exactly how the first version of
- * these tests passed for the wrong reason.
- *
- * The **latest** of them, because the fact lays the day out backwards from
- * `now` and stops once a departure would fall out of the shop's own day: the
- * earliest boats are the ones it may not reach, so the first row is exactly
- * the wrong one to build a fixture on.
- */
+/** One of **today's** departures, a seat on it, and somebody to record against. */
 async function aSeatToday(db: Awaited<ReturnType<typeof seededShopContext>>["db"], shop: Shop) {
   const [staff] = await listStaff(db, shop.id);
   if (!staff) throw new Error("seeded shop has no staff");
@@ -100,14 +77,7 @@ async function shopRollCallCount(
   return divers.length + crew.length;
 }
 
-/**
- * Make one recorded result the *whole* of a booking's roll-call history.
- *
- * The seed already writes results for some of today's seats, and the rules
- * under test are about what stands — so a fixture that merely appends is
- * testing the seed's rows as much as its own. Clearing first is what makes the
- * assertion about the rule.
- */
+/** Make one recorded result the *whole* of a booking's roll-call history. */
 async function onlyResult(
   db: Awaited<ReturnType<typeof seededShopContext>>["db"],
   bookingId: string,
@@ -187,13 +157,7 @@ describe("the evening fact", () => {
     expect(evening.allHome).toBe(false);
   });
 
-  /**
-   * **The boat at sea comes home with the rest of the day** (item 1a). The fact moved her behind
-   * the clock with dive 2's
-   * count still open as the seed left it, so the evening read "Boat is back
-   * with dive 2 uncounted: 2 of 11 people", the state
-   * `bringDemoBoatsAtSeaHome` exists so a demo never shows.
-   */
+  /** **The boat at sea comes home with the rest of the day**. */
   it("brings the boat at sea home counted, never back with people uncounted", async () => {
     // The boat at sea rides the history flag, as the e2e reset seeds it.
     const { db, shop } = await seededShopContext({ history: true });
@@ -234,17 +198,15 @@ describe("the evening fact", () => {
     const closeout = await getDayCloseout(db, shop.id, shop.timezone);
     const evening = assembleEveningClose(closeout.departures);
     expect(evening.allHome).toBe(true);
-    // `allHome` is only worth photographing if there were divers to bring
-    // back: `out > 0` is part of the rule, and a day that sent nobody out
-    // would satisfy the rest of it vacuously.
+    // `allHome` is only worth photographing if there were divers to bring back: `out > 0` is part
+    // of the rule, and a day that sent nobody out would satisfy the rest of it vacuously.
     expect(evening.out).toBeGreaterThan(0);
     expect(evening.back).toBe(evening.out);
     expect(evening.stations.every((station) => station.status === "all_home")).toBe(true);
   });
 
   it("leaves the evening's two quiet rows on the day, so the captures have them in frame", async () => {
-    // Both are ordinary states of a finished day (issue #1174's rental fit and
-    // #1184's changed plan), so they are seeded here rather than into the demo
+    // Both are ordinary states of a finished day, so they are seeded here rather than into the demo
     // shop, whose day would otherwise permanently carry an unanswered question.
     const { db, shop } = await seededShopContext();
     vi.mocked(getDb).mockResolvedValue(db);
@@ -267,9 +229,7 @@ describe("the evening fact", () => {
   });
 
   it("refuses any other value of the argument, and never closes the day on it", async () => {
-    // The parameter is read for one exact word. A typo that silently closed
-    // the day would make the two captures the same picture again, and the
-    // first thing anybody would notice is a visual diff they could not explain.
+    // The parameter is read for one exact word.
     const { db, shop } = await seededShopContext();
     vi.mocked(getDb).mockResolvedValue(db);
 
@@ -279,16 +239,10 @@ describe("the evening fact", () => {
   });
 
   /**
-   * **The crew half, which the first version of this fact missed entirely.**
-   *
-   * No seed in the repository writes a crew mark (`roll_call_events`, `subject_kind = 'crew'`), so a fact
-   * that took "the crew roster is whoever already has a result" found nobody
-   * and wrote nothing — while the demo's departures all have crew *assigned*.
-   * The day then reached `allHome` on the shop home with every one of its
-   * manifests still reading `crew_awaiting`: the home celebrating a boat whose
-   * divemaster nobody had counted. `rollCallCompleteness` counts the assigned
-   * crew, so this asserts against the manifest rather than against the row
-   * count, because the row count was never the thing that was wrong.
+   * **The crew half, which the first version of this fact missed entirely.** No seed in the
+   * repository writes a crew mark (`roll_call_events`, `subject_kind = 'crew'`), so a fact that
+   * took "the crew roster is whoever already has a result" found nobody and wrote nothing — while
+   * the demo's departures all have crew *assigned*.
    */
   it("counts the crew the boat was rostered, so the manifests agree with the home", async () => {
     const { db, shop } = await seededShopContext();
@@ -318,9 +272,8 @@ describe("the evening fact", () => {
   });
 
   /**
-   * **A recorded answer is never written over.** The fact invents a `boarded`
-   * for a booking nobody answered for, which is most of the roster — that is
-   * the whole point of it. What it must not do is contradict somebody.
+   * **A recorded answer is never written over.** The fact invents a `boarded` for a booking nobody
+   * answered for, which is most of the roster — that is the whole point of it.
    */
   it("leaves a no-show exactly as the dock recorded them", async () => {
     const { db, shop } = await seededShopContext();
@@ -331,9 +284,7 @@ describe("the evening fact", () => {
     const before = await shopRollCallCount(db, shop.id);
     expect((await POST(seedRequest({ heads: "closed" }))).status).toBe(200);
 
-    // Not one row invented for them. A no-show is a closed count whose answer
-    // was "they never came", and `inAfterDivePopulation` already leaves them
-    // out of every after-dive scan, so nothing was waiting on them.
+    // Not one row invented for them.
     const theirs = await db
       .select({ status: rollCallEventsBothSubjects.status })
       .from(rollCallEventsBothSubjects)
@@ -345,13 +296,8 @@ describe("the evening fact", () => {
   });
 
   /**
-   * **The refusal.** A standing `not_boarded` at an after-dive checkpoint is a
-   * human saying a body did not come back — the loudest row in the product.
-   * The real surface will not let it be cleared without a confirming second
-   * tap that names the person, on a separate control, precisely so a wet thumb
-   * on a rolling boat cannot turn it green by bouncing. A fixture must not do
-   * in a loop what the product refuses to do in one tap, so this fact says
-   * the day is not clean rather than cleaning it.
+   * **The refusal.** A standing `not_boarded` at an after-dive checkpoint is a human saying a body
+   * did not come back — the loudest row in the product.
    */
   it("refuses the whole day rather than resolve a missing diver", async () => {
     const { db, shop } = await seededShopContext();

@@ -7,10 +7,9 @@ import { StaffRolesDisclosure } from "./StaffRolesDisclosure";
 afterEach(cleanup);
 
 /**
- * Slice 9h of ADR 20260827-the-shops-shelves, pinned as rules rather than
- * pixels: closing the row is the save, Escape is the abort, a refusal reopens
- * the row it came from with the words beside the checkboxes, and a row with
- * nothing to say says nothing.
+ * Slice 9h of ADR 20260827-the-shops-shelves, pinned as rules rather than pixels: closing the row
+ * is the save, Escape is the abort, a refusal reopens the row it came from with the words beside
+ * the checkboxes, and a row with nothing to say says nothing.
  */
 const OPTIONS = [
   { value: "owner", label: "Owner", checked: false },
@@ -63,10 +62,9 @@ describe("StaffRolesDisclosure", () => {
   });
 
   /**
-   * Hovered, the roles line lit a pill that hugged its words (`w-fit`, about
-   * 166px on "Owner and Manager"), where every disclosure row around it lights
-   * the row's whole width, 726px at 1280 with the caret at the same x
-   * (K-522). The toggle takes the row's width.
+   * Hovered, the roles line lit a pill that hugged its words (`w-fit`, about 166px on "Owner and
+   * Manager"), where every disclosure row around it lights the row's whole width, 726px at 1280
+   * with the caret at the same x.
    */
   it("lights the row's whole width on hover, like the disclosure rows around it", () => {
     renderRow();
@@ -160,9 +158,8 @@ describe("StaffRolesDisclosure", () => {
   });
 
   it("posts the roles it was rendered with, so a stale close is refused rather than written", async () => {
-    // The lost update this guards: two people with the page open, the second
-    // close reverting whatever the first added. `saveStaffRolesAction` compares
-    // this against the row's live roles and writes nothing when they disagree.
+    // The lost update this guards: two people with the page open, the second close reverting
+    // whatever the first added.
     const action = vi.fn();
     renderRow({ action });
 
@@ -176,11 +173,8 @@ describe("StaffRolesDisclosure", () => {
   });
 
   it("Escape aborts with focus outside the row, where a refusal leaves it", async () => {
-    // The row that gets refused was usually closed by a click elsewhere, so it
-    // is reopened with focus off it entirely; a click on the panel's own
-    // padding lands the same way. An abort that answered only to focus would
-    // be unreachable in both, and the next click elsewhere would write the
-    // edit the reader was trying to abandon.
+    // The row that gets refused was usually closed by a click elsewhere, so it is reopened with
+    // focus off it entirely; a click on the panel's own padding lands the same way.
     const action = vi.fn();
     renderRow({ action });
 
@@ -225,10 +219,9 @@ describe("StaffRolesDisclosure", () => {
   });
 
   it("shows the roles the server now holds after a save the reader did not make here", async () => {
-    // An Undo, or a reload after somebody else's edit: React assigns
-    // `defaultChecked` on mount and never again, so without a remount the boxes
-    // would keep the values they were last clicked to and read back roles the
-    // shop no longer holds.
+    // An Undo, or a reload after somebody else's edit: React assigns `defaultChecked` on mount and
+    // never again, so without a remount the boxes would keep the values they were last clicked to
+    // and read back roles the shop no longer holds.
     const { rerender } = renderRow();
 
     await userEvent.click(toggle());
@@ -257,8 +250,7 @@ describe("StaffRolesDisclosure", () => {
   it("says nothing when there is nothing to say", async () => {
     renderRow();
 
-    // No refusal element at rest — the design's silence, not an empty box
-    // holding space for one.
+    // No refusal element at rest — the design's silence, not an empty box holding space for one.
     expect(screen.queryByRole("alert")).toBeNull();
     await userEvent.click(toggle());
     expect(screen.queryByRole("alert")).toBeNull();

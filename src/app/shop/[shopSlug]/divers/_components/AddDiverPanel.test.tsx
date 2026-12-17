@@ -86,11 +86,9 @@ const seatingArm = { surface: "departure", tripId: TRIP_ID, confirmName: "Nadia 
 const waitlistArm = { ...seatingArm, waitlist: "true" };
 
 /**
- * The third door onto the counter prompt, and the only one where
- * the flag is behind a ternary: `isWaitlist` picks the arm, so one flipped
- * character either stops marking a guessed seat or starts marking every
- * wait-list entry. The sibling prompts are pinned in `SeatDiverPanel.test.tsx`
- * and `AddDiverSection.test.tsx`.
+ * The third door onto the counter prompt, and the only one where the flag is behind a ternary:
+ * `isWaitlist` picks the arm, so one flipped character either stops marking a guessed seat or
+ * starts marking every wait-list entry.
  */
 describe("AddDiverPanel name-match prompt", () => {
   it("marks a seating tap as the guess it is, and marks nothing else on the page", async () => {
@@ -98,13 +96,10 @@ describe("AddDiverPanel name-match prompt", () => {
 
     const candidateForm = screen.getByRole("button", { name: MATCH.fullName }).closest("form");
     expect(candidateForm?.querySelector('input[name="fromNameMatch"]')).toHaveValue("true");
-    // ...along with the name it was guessing from, which is what the booking
-    // compares. `fullName` beside it is the *matched* diver's, so only this
-    // field can tell a guess from a regular the desk spelled right.
+    // ...along with the name it was guessing from, which is what the booking compares.
     expect(candidateForm?.querySelector('input[name="nameMatchQuery"]')).toHaveValue("Nadia Ruis");
-    // Not on "create a new diver anyway", which invents nobody's history, and
-    // not on the hand-entry form below it: a flag on either would block every
-    // seat and teach the counter to tap past it.
+    // Not on "create a new diver anyway", which invents nobody's history, and not on the hand-entry
+    // form below it: a flag on either would block every seat and teach the counter to tap past it.
     expect(container.querySelectorAll('input[name="fromNameMatch"]')).toHaveLength(1);
   });
 
@@ -117,11 +112,8 @@ describe("AddDiverPanel name-match prompt", () => {
   });
 
   it("wait-lists the matched diver's own record, not the name that was typed", async () => {
-    // The tap *means* "this is the same diver", and `addToWaitlistAction`
-    // ignores `personId`: `askForDeparture` resolves the person from the name
-    // and email it is handed. Sending the counter-typed spelling instead would
-    // spawn the second person row this prompt exists to prevent, and put a
-    // stranger's name on the list. The seating arm does the same thing by id.
+    // The tap *means* "this is the same diver", and `addToWaitlistAction` ignores `personId`:
+    // `askForDeparture` resolves the person from the name and email it is handed.
     await renderPage(waitlistArm);
 
     const form = screen.getByRole("button", { name: MATCH.fullName }).closest("form");
@@ -131,16 +123,7 @@ describe("AddDiverPanel name-match prompt", () => {
     expect(form?.querySelector('input[name="personId"]')).toHaveValue(MATCH.id);
   });
 
-  /**
-   * The stored column is E.164. The line the staffer reads is grouped,
-   * and the form beside it still posts the stored value the action matches on —
-   * a display concern that must not reach the write.
-   *
-   * The candidate is a Mexican number, so since #1764 the national part reads
-   * unbroken: DiveDay groups only where it knows the rule, which is North
-   * America. The calling code still stands in front of it, which is the part a
-   * staffer needs to see separated.
-   */
+  /** The stored column is E.164. */
   it("groups the candidate's stored number without changing what the form posts", async () => {
     await renderPage(seatingArm);
 
@@ -150,11 +133,9 @@ describe("AddDiverPanel name-match prompt", () => {
   });
 
   it("names the candidate with no dive day once a sibling has one", async () => {
-    // The third door renders its own dive-day line, so it gets its own pin
-    //: a blank beside a dated sibling reads
-    // as "the one with the date is the real diver" and biases the tap toward
-    // the record that already has cards. With no date anywhere on the list the
-    // line says nothing and is not rendered — `noDiveDayNeedsSaying`.
+    // The third door renders its own dive-day line, so it gets its own pin: a blank beside a dated
+    // sibling reads as "the one with the date is the real diver" and biases the tap toward the
+    // record that already has cards.
     await renderPage(seatingArm, [
       { ...MATCH, lastDiveDayAt: new Date("2026-08-27T00:30:00Z") },
       { ...MATCH, id: "44444444-4444-4444-8444-444444444444", fullName: "Nadia Ruiseco" },
@@ -167,8 +148,7 @@ describe("AddDiverPanel name-match prompt", () => {
   });
 
   it("prints a candidate's date of birth, and nothing where none is on file", async () => {
-    // H-20260916-unconfirmed-identity-withhold-cost. The translator echoes keys here, so the line shows
-    // as its key; the undated sibling must add nothing beside its contact line.
+    // H-20260916-unconfirmed-identity-withhold-cost.
     await renderPage(seatingArm, [
       { ...MATCH, dateOfBirth: "1984-03-09" },
       { ...MATCH, id: "44444444-4444-4444-8444-444444444444", fullName: "Nadia Ruiseco" },
@@ -198,13 +178,7 @@ describe("AddDiverPanel name-match prompt", () => {
   });
 });
 
-/**
- * **The action row stands one field gap under the last field** (pixel-craft
- * class 4, K-182). The row sits inside the trio's `FieldGrid`, whose `gap-y-4`
- * is already that gap; an `mt-6` of its own stacked on it, so "Add a diver"
- * put its buttons 40px under the phone field where every other form in the
- * app puts them 16px under.
- */
+/** **The action row stands one field gap under the last field**. */
 describe("AddDiverPanel action row", () => {
   it("rides the trio's grid and adds no margin of its own", async () => {
     await renderPage({}, []);

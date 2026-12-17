@@ -73,9 +73,6 @@ describe("ScheduleBuilder add panel: one form, two depths (ADR 20260806-one-trip
     const { container } = renderBuilder();
 
     // Collapsed: the questions the board is for are live, the rest inert.
-    // (Inert, not absent — the disclosure hides rather than unmounts. What is
-    // *on screen* is a stylesheet's job and the visual specs' to prove; what
-    // this asserts is the half that decides the payload.)
     expect(screen.getByLabelText("What is it")).toBeEnabled();
     expect(screen.getByLabelText(COPY.seats)).toBeEnabled();
     expect(screen.getByLabelText("Dives")).toBeEnabled();
@@ -103,10 +100,8 @@ describe("ScheduleBuilder add panel: one form, two depths (ADR 20260806-one-trip
   });
 
   /**
-   * The disclosure is a line of the form, so its caret starts on the column
-   * every label and box above it starts on. Unflushed, the link's `sm`
-   * padding set "More options" 12px inside that column at every width
-   * (pixel-craft K-223, schedule-builder-add at 1280: 117 against 105).
+   * The disclosure is a line of the form, so its caret starts on the column every label and box
+   * above it starts on.
    */
   it("starts More options and Fewer options on the form's column", async () => {
     renderBuilder();
@@ -118,15 +113,7 @@ describe("ScheduleBuilder add panel: one form, two depths (ADR 20260806-one-trip
     );
   });
 
-  /**
-   * The private and self-guided boxes are rows of the form, never a label
-   * inside a label. Self-guided also takes a caption track only where it has
-   * a neighbour to share one with: beside the course select, from `sm`, it
-   * spans that field's caption and control rows so its box sits on the
-   * select's row. Stacked under the select on a phone, the same empty track
-   * and its 4px gutter set it 4px lower than the private row (31px from the
-   * select's bottom to its words, against 27; pixel-craft K-330).
-   */
+  /** The private and self-guided boxes are rows of the form, never a label inside a label. */
   it("draws the private and self-guided boxes as rows, with no empty caption on a phone", async () => {
     const { container } = renderBuilder();
     await userEvent.click(screen.getByRole("button", { name: /More options/ }));
@@ -227,9 +214,8 @@ describe("ScheduleBuilder add panel: one form, two depths (ADR 20260806-one-trip
     expect(screen.getAllByLabelText(/^Name/)[0]).toHaveValue("Morning reef");
   });
 
-  // One frame for the expanded form's three groups, so a sibling cannot drift
-  // from the others again: the dive plan had its own corner and phone inset
-  // between Pay at booking and Repeat (pixel-craft K-95).
+  // One frame for the expanded form's three groups, so a sibling cannot drift from the others
+  // again: the dive plan had its own corner and phone inset between Pay at booking and Repeat.
   it("frames the dive plan exactly like Pay at booking and Repeat around it", async () => {
     renderBuilder();
     await userEvent.click(screen.getByRole("button", { name: /More options/ }));
@@ -431,10 +417,9 @@ describe("ScheduleBuilder request plan: copy composed on the client", () => {
   }
 
   /**
-   * The finished sentence, spelled out rather than rebuilt from the bundle —
-   * a fixture that composes the expectation the same way the component does
-   * agrees with any bug both of them share. `diversPerDivemaster` is 4 in the
-   * plan below, so the ratio is fixed too.
+   * The finished sentence, spelled out rather than rebuilt from the bundle — a fixture that
+   * composes the expectation the same way the component does agrees with any bug both of them
+   * share.
    */
   const CASES = [
     {
@@ -474,9 +459,8 @@ describe("ScheduleBuilder request plan: copy composed on the client", () => {
       const panel = screen.getByRole("group", { name: expected.panel });
       expect(within(panel).getByText(expected.crew)).toBeInTheDocument();
       expect(within(panel).getByText(expected.lead)).toBeInTheDocument();
-      // The failure mode in one line: an unresolved template — an ICU plural
-      // `fill()` cannot see, or a `{name}` nobody supplied — reaches the reader
-      // as a brace.
+      // The failure mode in one line: an unresolved template — an ICU plural `fill()` cannot see,
+      // or a `{name}` nobody supplied — reaches the reader as a brace.
       expect(panel.textContent).not.toContain("{");
     });
   }

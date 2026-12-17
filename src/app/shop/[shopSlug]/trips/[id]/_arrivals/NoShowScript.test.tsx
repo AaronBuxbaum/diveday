@@ -4,9 +4,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NoShowConfirm, NoShowSalvage, type NoShowSalvageCopy } from "./NoShowScript";
 
-// The script's confirm posts through `RowActionForm`, which refreshes the row
-// in place on a successful send — so this render needs a stand-in for the
-// router context it has none of.
+// The script's confirm posts through `RowActionForm`, which refreshes the row in place on a
+// successful send — so this render needs a stand-in for the router context it has none of.
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn() }),
   unstable_rethrow: vi.fn(),
@@ -136,11 +135,9 @@ describe("NoShowSalvage", () => {
   });
 
   /**
-   * **The money is a sentence, never a control.** What happens to the fare —
-   * a refund, a credit, a regular the owner waves through — is a decision a
-   * person makes on the shop's own terms, and `markBookingNoShow` writes no
-   * order, payment, refund or checkout row at all. This asserts the surface
-   * keeps that promise rather than trusting the docblock that makes it.
+   * **The money is a sentence, never a control.** What happens to the fare — a refund, a credit, a
+   * regular the owner waves through — is a decision a person makes on the shop's own terms, and
+   * `markBookingNoShow` writes no order, payment, refund or checkout row at all.
    */
   it("states the money and links to it, and offers no charge or refund control", () => {
     const { container } = render(<NoShowSalvage copy={salvage()} />);
@@ -156,8 +153,7 @@ describe("NoShowSalvage", () => {
 
   /**
    * **The rebooking offer goes to the diver in one tap**: beside each day's seating link, one
-   * button that
-   * posts the departure and the diver, and nothing that charges or refunds.
+   * button that posts the departure and the diver, and nothing that charges or refunds.
    */
   it("puts one send button beside each offered day, posting the day and the diver", () => {
     const { container } = render(

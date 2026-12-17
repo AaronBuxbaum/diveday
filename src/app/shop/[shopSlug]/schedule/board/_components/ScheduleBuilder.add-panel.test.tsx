@@ -110,17 +110,8 @@ describe("ScheduleBuilder add panel: price, and options fetched on open", () => 
   });
 
   /**
-   * **The self-guided box goes away once a course is picked**.
-   *
-   * Self-guided means the divers go in unguided in buddy pairs; a certification
-   * dive requires the instructor supervising. `insertTripInstance` refuses the
-   * combination whatever this form posts, so the box would be *ignored* rather
-   * than obeyed — and a control that has no effect is worse than one that is
-   * absent, because a staffer who ticks it believes something about the day
-   * that is not true.
-   *
-   * Asserted on the input itself rather than on the label, because the panel
-   * hides with a class: a `hidden` wrapper still submits its checkbox.
+   * **The self-guided box goes away once a course is picked**. Self-guided means the divers go in
+   * unguided in buddy pairs; a certification dive requires the instructor supervising.
    */
   it("takes the self-guided box away once a course is chosen", async () => {
     loadOptions.mockResolvedValueOnce({
@@ -135,8 +126,7 @@ describe("ScheduleBuilder add panel: price, and options fetched on open", () => 
       return select;
     })) as HTMLSelectElement;
 
-    // The box lives in the disclosed half of the panel, beside the course
-    // picker it now depends on.
+    // The box lives in the disclosed half of the panel, beside the course picker it now depends on.
     await userEvent.click(screen.getByRole("button", { name: /More options/ }));
 
     const selfGuided = () => container.querySelector('input[name="selfGuided"]');
@@ -161,11 +151,9 @@ describe("ScheduleBuilder add panel: price, and options fetched on open", () => 
 });
 
 /**
- * **The tide at the chosen site** (ADR 20260907-noaa-tide-predictions) is one
- * line under the site select, and it is that select's description: set the
- * way every field description is, under its own box, and read with it. A
- * paragraph after the fields put it in the first column at 14px, 22px under
- * a select standing in the second (pixel-craft K-337).
+ * **The tide at the chosen site** (ADR 20260907-noaa-tide-predictions) is one line under the site
+ * select, and it is that select's description: set the way every field description is, under its
+ * own box, and read with it.
  */
 describe("ScheduleBuilder add panel: the tide at the chosen site", () => {
   const days: FixtureDay[] = [
@@ -241,14 +229,7 @@ describe("ScheduleBuilder add panel: the tide at the chosen site", () => {
   });
 });
 
-/**
- * **The add panel already knows the weekday** (ADR 20260906-before-you-ask,
- * decision 3). The rule pinned: a panel opened plainly fills its own fields
- * from the weekday's pattern once the option lists are on screen and says so
- * in one line; the crew come as chips the desk can take off; "start blank"
- * empties what the pattern wrote; and a panel that arrived with a draft, a
- * course, or a site asks for no pattern at all.
- */
+/** **The add panel already knows the weekday** (ADR 20260906-before-you-ask, decision 3). */
 describe("ScheduleBuilder add panel: the weekday pattern", () => {
   const days: FixtureDay[] = [
     {
@@ -375,11 +356,8 @@ describe("ScheduleBuilder add panel: the weekday pattern", () => {
   });
 
   /**
-   * "start blank" finishes the sentence that offers it ("…Change anything, or
-   * start blank"), so it sits a word space after "or", not a word space and
-   * a button's padding (pixel-craft K-223). A `px-0` handed through
-   * `className` loses to the size's padding; `flush` is how a quiet button
-   * lines up with the words around it.
+   * "start blank" finishes the sentence that offers it ("…Change anything, or start blank"), so it
+   * sits a word space after "or", not a word space and a button's padding.
    */
   it("sets start blank inside the sentence that offers it", async () => {
     renderBuilder();

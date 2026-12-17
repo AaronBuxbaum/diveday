@@ -3,10 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
 
 /**
- * **Counter sign-up switched off on Features** (ADR
- * 20261005-optional-shop-features): a printed counter card's QR still lands
- * somewhere, so the register page sends the diver to the crew and draws no
- * form; a hand-built post puts nobody on file and reads no card photo.
+ * **Counter sign-up switched off on Features** (ADR 20261005-optional-shop-features): a printed
+ * counter card's QR still lands somewhere, so the register page sends the diver to the crew and
+ * draws no form; a hand-built post puts nobody on file and reads no card photo.
  */
 
 const OFF_SHOP = {

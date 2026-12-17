@@ -18,11 +18,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/**
- * **A course whose fee includes the gear**: the
- * student is asked for sizes and nothing else. No price beside an item, no
- * estimate, and no "ask the shop what's included", because the course says.
- */
+/** **A course whose fee includes the gear**: the student is asked for sizes and nothing else. */
 describe("RentalFitForm on a course that includes the gear", () => {
   it("asks for sizes with no prices", () => {
     renderDiver(
@@ -93,10 +89,9 @@ describe("RentalFitForm on a course that includes the gear", () => {
 });
 
 /**
- * **A course fee that includes a set of its own**: the sizes
- * form asks about what the fee includes with no price, keeps the shop's price
- * on the scuba unit and the suit when the fee leaves them out, and leaves the
- * personal gear the fee leaves out to the student.
+ * **A course fee that includes a set of its own**: the sizes form asks about what the fee includes
+ * with no price, keeps the shop's price on the scuba unit and the suit when the fee leaves them
+ * out, and leaves the personal gear the fee leaves out to the student.
  */
 describe("RentalFitForm on a course that includes a set of kinds", () => {
   const form = (includedRentalKinds: RentableItemKind[]) =>

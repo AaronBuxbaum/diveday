@@ -6,9 +6,8 @@ import type { ReviewActionResult } from "../actions";
 import { ReviewRowActions, type ReviewRowCopy, ReviewRowProvider } from "./ReviewRowActions";
 
 /**
- * The real action is a server action; what this file is about is which
- * component holds its result, so the action itself is a stub that answers with
- * the review it was posted for.
+ * The real action is a server action; what this file is about is which component holds its result,
+ * so the action itself is a stub that answers with the review it was posted for.
  */
 vi.mock("../actions", () => ({
   reviewRowAction: async (_previous: ReviewActionResult, formData: FormData) => {
@@ -166,10 +165,9 @@ describe("the review row's responsive actions", () => {
   });
 
   /**
-   * **Nothing rare stands on the row.** Hide and the standout toggle used to
-   * sit on every one of twenty published rows; they live behind one disclosure
-   * per row now, and only Publish — the act a waiting row is on the page for —
-   * keeps its own place outside it.
+   * **Nothing rare stands on the row.** Hide and the standout toggle used to sit on every one of
+   * twenty published rows; they live behind one disclosure per row now, and only Publish — the act
+   * a waiting row is on the page for — keeps its own place outside it.
    */
   it("keeps Hide and the standout toggle behind one per-row ⋯", async () => {
     const { container } = render(moderatedBar());
@@ -186,11 +184,7 @@ describe("the review row's responsive actions", () => {
     expect(panel).toContainElement(screen.getByRole("button", { name: copy.hide }));
   });
 
-  /**
-   * **The ⋯ behaves like every menu in the app** (the Reviews bug).
-   * It was a `<details>` that opened inside the row: a second tap did close
-   * it, but Escape and a tap elsewhere did nothing, and the row grew under it.
-   */
+  /** **The ⋯ behaves like every menu in the app** (the Reviews bug). */
   it("closes on a second tap, on Escape and on a tap elsewhere", async () => {
     render(
       <>
@@ -253,16 +247,14 @@ describe("the review row's responsive actions", () => {
 });
 
 /**
- * A hide takes its own row off the group, and off the *page* entirely once a
- * shop has more moderated reviews than fit one — so the toast that offers Undo
- * cannot live in the row. Hoisting the state was not enough on its own.
+ * A hide takes its own row off the group, and off the *page* entirely once a shop has more
+ * moderated reviews than fit one — so the toast that offers Undo cannot live in the row.
  */
 describe("the hide's undo toast", () => {
   it("renders above the lists, where the hidden row no longer is", async () => {
     const { rerender } = render(page({ waiting: [], published: [A] }));
-    // The rare acts wait behind the row's own disclosure, and the reason picker
-    // behind its own inside that; the act is the button inside them (ADR
-    // 20260813-review-moderation-has-a-floor).
+    // The rare acts wait behind the row's own disclosure, and the reason picker behind its own
+    // inside that; the act is the button inside them (ADR 20260813-review-moderation-has-a-floor).
     await userEvent.click(screen.getByLabelText("More for Yara’s review"));
     await userEvent.click(screen.getByRole("button", { name: copy.hide }));
     await userEvent.selectOptions(screen.getByLabelText(copy.hideReasonLabel), "spam");

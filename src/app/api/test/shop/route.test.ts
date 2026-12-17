@@ -21,16 +21,9 @@ import { seededShopContext, unseededTestDb } from "@/test/db";
 import { mintASetupLink } from "@/test/shop-facts/mint-tokens";
 
 /**
- * **The one test door**: a shop's state is a list of named facts.
- *
- * **A trouble state lands only on the caller who asked for it**.
- *
- * The owed-refund state cancels a departure that carries a paid seat, which in
- * the demo is an upcoming departure every other spec and capture may expect to
- * be on the board. It ran on every call, whatever flags the caller passed, so a
- * spec that seeded `?facts=boatSafety` also lost that departure and a capture's
- * picture depended on which spec had seeded first. It is opt-in now, like the
- * other states that move what unrelated pages read.
+ * **The one test door**: a shop's state is a list of named facts. It ran on every call, whatever
+ * flags the caller passed, so a spec that seeded `?facts=boatSafety` also lost that departure and a
+ * capture's picture depended on which spec had seeded first.
  */
 
 vi.mock("@/db/client", async (importOriginal) => {
@@ -164,9 +157,8 @@ describe("POST /api/test/shop", () => {
   }, 60_000);
 
   /**
-   * **A concern returned onto the unit already on the bench**: the
-   * status card's "Returned … with a concern" line needs a unit off the wall
-   * and a return whose words are not the unit's own note.
+   * **A concern returned onto the unit already on the bench**: the status card's "Returned … with a
+   * concern" line needs a unit off the wall and a return whose words are not the unit's own note.
    */
   it("returns the benched regulator with a concern when asked, and not otherwise", async () => {
     const { db, shop } = await seededShopContext();
@@ -259,10 +251,7 @@ describe("POST /api/test/shop", () => {
   }, 60_000);
 
   /**
-   * **A full boat nobody has counted the crew on**: the station's warning
-   * needs every seat aboard. The demo's morning hand-off checks two divers in
-   * on that boat, so a helper that boarded only `booked` seats left them
-   * ashore and the warning never showed.
+   * **A full boat nobody has counted the crew on**: the station's warning needs every seat aboard.
    */
   it("boards every seat on the next boat, checked in or not, and counts no crew", async () => {
     const { db, shop } = await seededShopContext();

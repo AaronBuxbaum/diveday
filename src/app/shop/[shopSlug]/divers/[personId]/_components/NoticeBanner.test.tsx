@@ -75,9 +75,7 @@ describe("NoticeBanner", () => {
   });
 
   /**
-   * A refusal is an `alert`, a confirmation a `status` — the shared tone→role
-   * rule (`noticeRole`). The old banner hard-coded `role="status"`, which
-   * announced a refusal as ambient chatter.
+   * A refusal is an `alert`, a confirmation a `status` — the shared tone→role rule (`noticeRole`).
    */
   it("announces a refusal as an alert, not as ambient status", () => {
     renderBanner("invalid");
@@ -85,10 +83,9 @@ describe("NoticeBanner", () => {
   });
 
   /**
-   * `notice` comes straight off the query string. A bare `NOTICE_KEYS[notice]`
-   * resolves `constructor` to `Object.prototype.constructor` — a function —
-   * and React throws trying to render it as a child. `noticeFromParam` is what
-   * stops that; this is the test that keeps it in place.
+   * `notice` comes straight off the query string. A bare `NOTICE_KEYS[notice]` resolves
+   * `constructor` to `Object.prototype.constructor` — a function — and React throws trying to
+   * render it as a child.
    */
   it.each(["constructor", "__proto__", "toString", "hasOwnProperty"])(
     "renders nothing for a hostile ?notice=%s",
@@ -133,8 +130,7 @@ describe("NoticeBanner", () => {
     });
 
     it("falls back to the generic sentence on a hand-written gate", () => {
-      // The exact forgery from the review: well-formed to the codec, signed by
-      // nobody.
+      // The exact forgery from the review: well-formed to the codec, signed by nobody.
       renderBanner("trip-prerequisite", "specialty_missing-deep");
       const banner = screen.getByRole("alert");
       expect(banner).toHaveTextContent(
@@ -170,10 +166,9 @@ describe("NoticeBanner", () => {
     });
 
     /**
-     * The verified refusal is worth nothing if it lands two screens from the
-     * picker that produced it — this is the code a staffer most needs beside
-     * the control they just used, because the next move is choosing a different
-     * trip.
+     * The verified refusal is worth nothing if it lands two screens from the picker that produced
+     * it — this is the code a staffer most needs beside the control they just used, because the
+     * next move is choosing a different trip.
      */
     it("belongs to the booking form, not to the page", () => {
       expect(resolve("trip-prerequisite")?.form).toBe("book");
@@ -181,18 +176,15 @@ describe("NoticeBanner", () => {
   });
 
   /**
-   * The dead-button bug: `orders?add=1` bounces a shop with no payable Stripe
-   * account back here with `?notice=payment-not-connected`. Before this code
-   * existed in the map, that render produced nothing at all — the "New
-   * payment" button visibly did nothing, every time, on every day-one shop.
+   * The dead-button bug: `orders?add=1` bounces a shop with no payable Stripe account back here
+   * with `?notice=payment-not-connected`.
    */
   describe("payment-not-connected", () => {
     it("explains why the invoice door refused, beside the door", () => {
       renderStatus("payment-not-connected");
       expect(screen.getByRole("alert")).toHaveTextContent(/Payments aren’t connected yet/i);
-      // The story is where the invoice door lives now — the `payments`
-      // section it used to sit beside folded into it (ADR
-      // 20260827-people-not-lists).
+      // The story is where the invoice door lives now — the `payments` section it used to sit
+      // beside folded into it (ADR 20260827-people-not-lists).
       expect(resolve("payment-not-connected")?.form).toBe("story");
     });
 
@@ -229,9 +221,8 @@ describe("resolveDiverNotice", () => {
     expect(resolve("profile-saved")?.form).toBe("fit");
     expect(resolve("fit-flagged")?.form).toBe("fit");
     expect(resolve("not-authorized-fit")?.form).toBe("fit");
-    // Every refund code is gone with the control: money out is the Orders
-    // ledger's act now, and its refusals answer there (ADR
-    // 20260827-people-not-lists).
+    // Every refund code is gone with the control: money out is the Orders ledger's act now, and its
+    // refusals answer there (ADR 20260827-people-not-lists).
     expect(resolve("refunded")).toBeUndefined();
     expect(resolve("refund-failed")).toBeUndefined();
     expect(resolve("refund-in-progress")).toBeUndefined();
@@ -239,9 +230,8 @@ describe("resolveDiverNotice", () => {
     expect(resolve("booked")?.form).toBe("book");
     expect(resolve("course-min-age")?.form).toBe("book");
     expect(resolve("not-authorized-delete")?.form).toBe("remove");
-    // A successful restore unmounts the restore card — the diver stops being
-    // removed — so its confirmation has to live on the page or nobody sees it.
-    // The refusal keeps the card (the restore failed) and stays on it.
+    // A successful restore unmounts the restore card — the diver stops being removed — so its
+    // confirmation has to live on the page or nobody sees it.
     expect(resolve("restored")?.form).toBe("page");
     expect(resolve("restore-refused")?.form).toBe("restore");
     expect(resolve("erase-name-mismatch")?.form).toBe("erase");
@@ -283,9 +273,8 @@ describe("resolveDiverNotice", () => {
   });
 
   it("ignores a ?form= naming no form on this page", () => {
-    // A query param is attacker-supplied: an unknown name must degrade to the
-    // code's own home rather than routing the notice into a section nothing
-    // renders, which would lose it entirely.
+    // A query param is attacker-supplied: an unknown name must degrade to the code's own home
+    // rather than routing the notice into a section nothing renders, which would lose it entirely.
     expect(resolve("invalid", { form: "constructor" })?.form).toBe("page");
     expect(resolve("person-saved", { form: "../../etc" })?.form).toBe("details");
     expect(resolve("verified", { form: "__proto__" })?.form).toBe("cards");
@@ -302,13 +291,7 @@ describe("resolveDiverNotice", () => {
     expect(resolve("captured", { form: "waiver" })?.form).toBe("waiver");
   });
 
-  /**
-   * The same treatment, and the same reason: the card row visibly changes to
-   * "certified". Only the card-sighting form still redirects with this code —
-   * the one-tap review posts in place and answers with an undo toast — so
-   * "Certification marked verified. It counts toward readiness." is gone,
-   * along with the sentence explaining a status word the row already wore.
-   */
+  /** The same treatment, and the same reason: the card row visibly changes to "certified". */
   it("withholds verified's text too, now that the row is the confirmation", () => {
     expect(resolve("verified")).toMatchObject({ form: "cards", tone: "success", silent: true });
     expect(resolve("verified")?.text).toBe("");

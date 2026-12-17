@@ -22,9 +22,6 @@ function Editor({ subhead = "", version = "7" }: { subhead?: string; version?: s
         <input id="subhead" name="subhead" defaultValue={subhead} />
         <label htmlFor="live">Live</label>
         <input id="live" name="live" type="checkbox" />
-        {/* No sections: this fixture is the guard on its own, so the note falls
-            back to the sentence it has always said. The sectioned reading is
-            the describe block at the foot of this file. */}
         <UnsavedChangesNote
           unsavedLabel="Unsaved changes"
           restoredLabel="Put back"
@@ -37,17 +34,13 @@ function Editor({ subhead = "", version = "7" }: { subhead?: string; version?: s
 }
 
 /**
- * The measurement behind all of this: under Cache Components a
- * navigated-away page is *hidden*, not unmounted, so one hop away and back
- * keeps the draft on its own. Four hops does not — Activity holds three
- * routes — and neither does closing the tab. These are the two protections
- * that cover what the framework does not.
+ * The measurement behind all of this: under Cache Components a navigated-away page is *hidden*, not
+ * unmounted, so one hop away and back keeps the draft on its own.
  */
 describe("UnsavedChangesGuard", () => {
   it("says it is listening once mounted, so a spec can type after hydration", () => {
-    // The dirty flag is a React handler; a keystroke before hydration is a
-    // native event nobody hears. The attribute is the signal the e2e suite
-    // waits on before it fills a box (e2e/courses.spec.ts).
+    // The dirty flag is a React handler; a keystroke before hydration is a native event nobody
+    // hears.
     const { container } = render(<Editor />);
     expect(container.querySelector('[data-hydrated="true"]')).not.toBeNull();
   });
@@ -58,9 +51,8 @@ describe("UnsavedChangesGuard", () => {
   });
 
   it("keeps its live region in the page before the first edit, so the first change is announced", () => {
-    // A live region inserted already carrying its text is often not announced
-    //: the region exists, empty, from the first paint, and the
-    // first edit only changes its text.
+    // A live region inserted already carrying its text is often not announced: the region exists,
+    // empty, from the first paint, and the first edit only changes its text.
     const { container } = render(<Editor />);
     const before = container.querySelector('[aria-live="polite"]');
     expect(before).not.toBeNull();
@@ -150,11 +142,7 @@ describe("UnsavedChangesGuard", () => {
     expect(screen.getByText("Put back")).toBeInTheDocument();
   });
 
-  /**
-   * The one field a draft must never carry. It is this render's
-   * optimistic-concurrency token, and an old one aims the save at a generation
-   * of the row somebody else has since replaced.
-   */
+  /** The one field a draft must never carry. */
   it("never writes the row version back into the form", () => {
     window.sessionStorage.setItem(
       KEY,
@@ -185,17 +173,8 @@ describe("UnsavedChangesGuard", () => {
   });
 
   /**
-   * **The bug this pair of tests exists for.**
-   *
-   * The draft used to be deleted on submit, which assumed every save lands.
-   * This editor refuses a half-filled FAQ pair and comes straight back to the
-   * same page, so a writer who typed a question, pressed Save and was told it
-   * needed an answer found the question gone — the exact loss the two-box FAQ
-   * was built to prevent. It reached `main` and failed one Playwright shard
-   * roughly one run in two, because `onSubmit` cleared the debounce timer
-   * without nulling the handle and the unmount flush then wrote the draft back
-   * by accident; whether the work survived came down to whether the writer had
-   * paused for half a second before pressing Save.
+   * **The bug this pair of tests exists for.** The draft used to be deleted on submit, which
+   * assumed every save lands.
    */
   it("keeps the draft across a submit, so a refused save comes back to it", () => {
     vi.useFakeTimers();
@@ -258,12 +237,7 @@ describe("UnsavedChangesGuard", () => {
     expect(screen.queryByText("Unsaved changes")).toBeNull();
   });
 
-  /**
-   * React runs an effect's cleanup when Activity *hides* a page, not only when
-   * it unmounts one. Cancelling the pending write there dropped exactly the
-   * keystrokes this exists to keep, for any writer who typed and tapped a nav
-   * tab inside the half-second debounce.
-   */
+  /** React runs an effect's cleanup when Activity *hides* a page, not only when it unmounts one. */
   it("flushes a pending draft when the page goes away, rather than canceling it", () => {
     vi.useFakeTimers();
     const { unmount } = render(<Editor />);
@@ -296,12 +270,8 @@ describe("UnsavedChangesGuard", () => {
 
   /**
    * **A draft never changes which forms a course asks for**. The forms save with the page's one
-   * Save
-   * from a section closed at rest; a draft that unticked the medical statement
-   * would ride the next price save, and readiness would clear a student it
-   * should hold. Adversarial: the stored draft unticks a required form, ticks
-   * an unrequired one, reorders and changes an age limit, beside a subhead edit
-   * that is put back as usual.
+   * Save from a section closed at rest; a draft that unticked the medical statement would ride the
+   * next price save, and readiness would clear a student it should hold.
    */
   it("never restores the course's form selection, its order or its age limits", () => {
     window.sessionStorage.setItem(
@@ -379,9 +349,8 @@ function SectionedEditor() {
 }
 
 /**
- * ADR 20260827-the-shops-shelves, decision 2: on a form this tall the one Save
- * has to name the section it would be saving. "Unsaved changes" was true and
- * useless — the section it meant was four screens away.
+ * ADR 20260827-the-shops-shelves, decision 2: on a form this tall the one Save has to name the
+ * section it would be saving.
  */
 describe("UnsavedChangesNote on a sectioned editor", () => {
   it("names the one section that holds the edit, then counts them", () => {
@@ -396,10 +365,8 @@ describe("UnsavedChangesNote on a sectioned editor", () => {
   });
 
   /**
-   * `restore()` writes into the boxes and dispatches `input` on each, so a
-   * restored draft looks exactly like typing to the section tracker. The
-   * restored sentence still wins: "these are your own words, put back" is the
-   * fact the writer has no other way to learn.
+   * `restore()` writes into the boxes and dispatches `input` on each, so a restored draft looks
+   * exactly like typing to the section tracker.
    */
   it("still says a draft was put back, rather than naming the sections it filled", () => {
     window.sessionStorage.setItem(

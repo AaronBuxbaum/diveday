@@ -41,9 +41,8 @@ const { requireStaffSession } = await import("@/features/accounts/session");
 const { deleteStaffCredentialAction, saveStaffCredentialAction } = await import("./actions");
 
 /**
- * Issue #2172: a pro rating with no renewal date reads as current, so one old
- * undated card kept a lapsed pro counted toward supervision. A rating is
- * added with its date or not at all; every other kind stays optional.
+ * Issue #2172: a pro rating with no renewal date reads as current, so one old undated card kept a
+ * lapsed pro counted toward supervision.
  */
 async function setup() {
   const { db, shop } = ctx;

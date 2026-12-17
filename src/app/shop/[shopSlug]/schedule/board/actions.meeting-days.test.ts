@@ -16,11 +16,8 @@ import {
 const ctx = fileScopedShopContext();
 
 /**
- * **A departure's days, named one by one.** Day one is the departure's date and
- * each later day is its own date and, when it says so, its own hours:
- * one departure, one roster, one certify. Today and the roll call read the
- * meeting days, so a course may skip days. Days must run forward, and a
- * repeating departure must end before its next one begins.
+ * **A departure's days, named one by one.** Day one is the departure's date and each later day is
+ * its own date and, when it says so, its own hours: one departure, one roster, one certify.
  */
 
 vi.mock("next/navigation", () => ({

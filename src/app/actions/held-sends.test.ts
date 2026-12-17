@@ -61,11 +61,7 @@ function dealForm(tripId: string, recipient: string): FormData {
   return form;
 }
 
-/**
- * ADR 20260906-before-you-ask, decision 2. Discounting is money work wherever
- * the button sits: the gate the immediate deal action carried
- * moved here with the send, and a captain is refused before a row is written.
- */
+/** ADR 20260906-before-you-ask, decision 2. */
 describe("holdSendAction", () => {
   it("refuses a captain the last-minute deal blast", async () => {
     const { db, shop, captain, seat } = await context();
@@ -226,8 +222,7 @@ describe("holdSendAction wait-list invite", () => {
     return form;
   };
 
-  // Security review S1: the gate reads the database, not the session's cached
-  // roles. A token that still says manager for a person who is crew refuses.
+  // Security review S1: the gate reads the database, not the session's cached roles.
   it("refuses a stale session that claims manager for a person the database says is crew", async () => {
     const { db, shop, captain, seat } = await context();
     vi.mocked(requireStaffSession).mockResolvedValue({
@@ -302,10 +297,9 @@ function tellThemForm(
 }
 
 /**
- * Security review of the reschedule notice: the "It was <time>" a diver reads
- * is the server's record of what they were told, never a posted field, and a
- * held send is taken back or sent early only by someone the hold's own gate
- * admits.
+ * Security review of the reschedule notice: the "It was <time>" a diver reads is the server's
+ * record of what they were told, never a posted field, and a held send is taken back or sent early
+ * only by someone the hold's own gate admits.
  */
 describe("Tell them", () => {
   it("refuses when nothing records a move, whatever previous time is posted", async () => {

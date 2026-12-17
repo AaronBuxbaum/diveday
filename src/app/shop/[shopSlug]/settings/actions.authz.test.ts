@@ -25,17 +25,10 @@ import {
 const ctx = fileScopedShopContext();
 
 /**
- * The "Units" card saves three settings behind one button, and only two of them
- * are ordinary staff work. Depth and water temperature are display-and-entry
- * preferences anyone on the crew may set; currency decides what a diver's card
- * is charged in, which is owner/manager work (H-20260724-staff-role-reach).
- *
- * The page hides the currency `<select>` from everyone else, but hiding a field
- * is not a gate — a hand-made form post carries whatever it likes. These tests
- * run the real action against a real seeded database with only the session and
- * Next's navigation primitives faked, and check the `shops` row after the
- * refusal rather than the notice alone: `setShopCurrency` has no gate of its
- * own and writes whatever it is handed.
+ * The "Units" card saves three settings behind one button, and only two of them are ordinary staff
+ * work. Depth and water temperature are display-and-entry preferences anyone on the crew may set;
+ * currency decides what a diver's card is charged in, which is owner/manager work
+ * (H-20260724-staff-role-reach).
  */
 
 vi.mock("next/navigation", () => ({
@@ -84,10 +77,7 @@ function signIn(shop: { id: string; slug: string }, personId: string) {
   );
 }
 
-/**
- * A complete, valid rhythm submission. All six fields every time, because the
- * action parses them as one record — a partial post is exactly what it refuses.
- */
+/** A complete, valid rhythm submission. */
 function dockDayForm(overrides: Record<string, string> = {}) {
   const formData = new FormData();
   const defaults: Record<string, string> = {
@@ -233,13 +223,9 @@ describe("saving the crew schedule's divemaster target", () => {
 });
 
 /**
- * Hiding the settings page from the daily crew is a courtesy, never the gate.
- * A server action is a POST endpoint whose id ships to any browser that has
- * ever rendered the form, so a demoted staffer — or anyone who kept an old tab
- * open — could still post to it. Every mutation re-checks live roles, and each
- * test below asserts the *stored row* after the refusal, not the notice alone:
- * the `setShop*` writers have no gate of their own and write what they are
- * handed.
+ * Hiding the settings page from the daily crew is a courtesy, never the gate. A server action is a
+ * POST endpoint whose id ships to any browser that has ever rendered the form, so a demoted staffer
+ * — or anyone who kept an old tab open — could still post to it.
  */
 describe("every settings mutation refuses the daily crew", () => {
   it("refuses a captain's timezone change", async () => {
@@ -325,10 +311,9 @@ describe("every settings mutation refuses the daily crew", () => {
   });
 
   /**
-   * The four editors that left the hub for pages of their own keep
-   * their gates: a captain's hand-made post is refused, and the stored row
-   * is what proves it, not the notice — each setter writes whatever it is
-   * handed.
+   * The four editors that left the hub for pages of their own keep their gates: a captain's
+   * hand-made post is refused, and the stored row is what proves it, not the notice — each setter
+   * writes whatever it is handed.
    */
   it("refuses a captain's emergency reference, rentals and profile", async () => {
     const { db, shop, captain, owner } = await context();
@@ -342,7 +327,6 @@ describe("every settings mutation refuses the daily crew", () => {
     emergency.set("emergencyPhone-0", "+1 555 0100");
     expect(await redirectedTo(() => saveEmergencyReferenceAction(emergency))).toBe(refused);
     // "Send the link again" mails an outside address: owner/manager work too.
-    // An address waiting for its link, so an ungated resend would mint one.
     await db
       .update(shops)
       .set({
@@ -544,10 +528,8 @@ describe("every settings mutation refuses the daily crew", () => {
   });
 
   /**
-   * H-20261014-stale-roll-call-recipients: the shore contact's alert address saves only with the box that
-   * records their consent, keeps who and when, and clearing it clears both.
-   * The seeded shop is a demo, which sends nothing and says so; the link and
-   * the rest are `shore-alert-actions.test.ts`.
+   * H-20261014-stale-roll-call-recipients: the shore contact's alert address saves only with the
+   * box that records their consent, keeps who and when, and clearing it clears both.
    */
   it("saves a shore contact's alert address only with its consent", async () => {
     const { db, shop, owner } = await context();
@@ -608,10 +590,9 @@ describe("every settings mutation refuses the daily crew", () => {
   });
 
   /**
-   * The four editors that left the hub for pages of their own answer
-   * on those pages, with a plain `?notice=` and no `saved=` row to reopen:
-   * a notice that sent the owner back to the hub would land them on a door,
-   * not on what they just saved.
+   * The four editors that left the hub for pages of their own answer on those pages, with a plain
+   * `?notice=` and no `saved=` row to reopen: a notice that sent the owner back to the hub would
+   * land them on a door, not on what they just saved.
    */
   it("answers each editor that left the hub on its own page", async () => {
     const { shop, owner } = await context();
@@ -637,12 +618,7 @@ describe("every settings mutation refuses the daily crew", () => {
 });
 
 /**
- * The two data-compliance queues moved here from the monthly report, and with
- * them three actions. These refuse by *returning*, not redirecting — the panel
- * that renders their forms is already hidden from anyone who would be refused,
- * so a refusal here is a hand-made post and gets no explanation, only nothing.
- * Which is exactly why each test reads the stored row afterwards: "no redirect
- * happened" would be equally true of a gate that silently let the write land.
+ * The two data-compliance queues moved here from the monthly report, and with them three actions.
  */
 async function queueStuckDeletion(db: AppDb, shopId: string): Promise<string> {
   const [row] = await db
@@ -700,9 +676,8 @@ async function erasureStatus(db: AppDb, shopId: string, id: string) {
 
 describe("the data-compliance queue actions", () => {
   it("refuses a captain's photo-deletion retry", async () => {
-    // The gate that moved: it was `canPersonViewShopReports`, it is now this
-    // page's `canPersonManageShopSettings`. Same `isOwnerOrManager` role set,
-    // so a captain was refused before and must still be.
+    // The gate that moved: it was `canPersonViewShopReports`, it is now this page's
+    // `canPersonManageShopSettings`.
     const { db, shop, captain } = await context();
     const attemptId = await queueStuckDeletion(db, shop.id);
     signIn(shop, captain);
@@ -714,9 +689,8 @@ describe("the data-compliance queue actions", () => {
   });
 
   it("refuses a manager's erasure retry and discharge — owner-only, and that did not move", async () => {
-    // The gate that deliberately did *not* move: discharging attests a diver's
-    // data is gone from Stripe (ADR 20260803-processor-erasure-obligations).
-    // The seed's manager is also the owner, so the owner role comes off first.
+    // The gate that deliberately did *not* move: discharging attests a diver's data is gone from
+    // Stripe (ADR 20260803-processor-erasure-obligations).
     const { db, shop, owner } = await context();
     const obligationId = await oweErasure(db, shop.id, owner);
     await demoteOwnerToManager(db, owner);
@@ -736,11 +710,9 @@ describe("the data-compliance queue actions", () => {
     await dischargeProcessorErasureAction(withId("obligationId", obligationId));
 
     expect(await erasureStatus(db, shop.id, obligationId)).toBe("discharged");
-    // The revalidated path is derived from the session, never from an argument.
-    // These three actions used to take a bound `shopSlug`, and a server action's
-    // arguments are attacker-controlled — a hand-crafted POST could name any
-    // shop and invalidate its cached settings page. The signature (FormData
-    // only) is what makes that unreachable; this pins the slug it actually uses.
+    // The revalidated path is derived from the session, never from an argument. These three actions
+    // used to take a bound `shopSlug`, and a server action's arguments are attacker-controlled — a
+    // hand-crafted POST could name any shop and invalidate its cached settings page.
     expect(vi.mocked(revalidatePath)).toHaveBeenCalledWith(`/shop/${shop.slug}/settings`);
   });
 
@@ -756,11 +728,10 @@ describe("the data-compliance queue actions", () => {
 });
 
 /**
- * The demo's Stripe connection is configuration (ADR
- * 20261009-demo-test-mode-payments): the canonical demo holds DiveDay's own
- * test-mode account and anyone can be its owner, so neither Disconnect, which
- * would deauthorize that account from the platform, nor Refresh, which would
- * read it with the live key, runs there.
+ * The demo's Stripe connection is configuration (ADR 20261009-demo-test-mode-payments): the
+ * canonical demo holds DiveDay's own test-mode account and anyone can be its owner, so neither
+ * Disconnect, which would deauthorize that account from the platform, nor Refresh, which would read
+ * it with the live key, runs there.
  */
 describe("the demo shop's Stripe connection", () => {
   it("cannot be disconnected or refreshed from the demo's settings, even by its owner", async () => {
@@ -786,11 +757,7 @@ describe("the demo shop's Stripe connection", () => {
   });
 });
 
-/**
- * **The shop's pick** rides the profile form as one `pick` field. A saved pick lands on
- * the shop row; one that is not on the public board any more (here: another shop's departure, an
- * id nothing holds) is refused with its own notice, and what the form saved beside it stays.
- */
+/** **The shop's pick** rides the profile form as one `pick` field. */
 describe("saveProfileAction's pick", () => {
   const profile = (pick: string) => {
     const form = new FormData();

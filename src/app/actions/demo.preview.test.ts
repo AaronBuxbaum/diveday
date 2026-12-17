@@ -24,12 +24,10 @@ const BLUE = DEMO_SHOP_BRAND.brandColor as string;
 const ctx = fileScopedShopContext();
 
 /**
- * **A prospect's preview link, from the tap to the founder's inbox** (ADR
- * 20261116-demo-previews). What these hold apart is the whole point of the
- * feature: an open is counted when a browser posts, real use only when a staff
- * session is touched, and the founder is mailed about the second and never the
- * first. A week-old link, a deleted shop and a made-up id all go back to the
- * link's page, which says the preview ended, and none of them signs anyone in.
+ * **A prospect's preview link, from the tap to the founder's inbox** (ADR 20261116-demo-previews).
+ * What these hold apart is the whole point of the feature: an open is counted when a browser posts,
+ * real use only when a staff session is touched, and the founder is mailed about the second and
+ * never the first.
  */
 
 const hoisted = vi.hoisted(() => ({

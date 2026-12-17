@@ -30,9 +30,8 @@ function row(overrides: Partial<WeekLedgerRow> = {}): WeekLedgerRow {
 }
 
 /**
- * The classes that place a box — margins, padding, flex direction, gaps and
- * alignment, at every screen breakpoint — and none that paint it. A hover fill, a
- * sticky offset or a focus ring moves nothing, so a skeleton need not wear it.
+ * The classes that place a box — margins, padding, flex direction, gaps and alignment, at every
+ * screen breakpoint — and none that paint it.
  */
 function boxClasses(element: Element | null | undefined): string {
   return (
@@ -62,13 +61,7 @@ function loadedBoxes(): { rule: string; row: string } {
   return { rule: boxClasses(rule), row: boxClasses(item) };
 }
 
-/**
- * **The ledger's skeleton is drawn in the ledger's own boxes** (K-371). The
- * framed schedule is nothing but this list, so its skeleton is too; a rule or
- * a row drawn in any other box is the list jumping when it lands. Rendered
- * against the real ledger rather than against a copy of its classes, so a
- * change to either one's geometry that is not made to both goes red here.
- */
+/** **The ledger's skeleton is drawn in the ledger's own boxes**. */
 describe("the week ledger's skeleton", () => {
   it("draws two days of two rows, each in the loaded rule's and row's own box", () => {
     const loaded = loadedBoxes();

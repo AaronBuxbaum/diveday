@@ -2,10 +2,8 @@
 import { describe, expect, it, vi } from "vitest";
 
 /**
- * The preview's links are built from the configured origin and never from the
- * request (security review): a Host-header origin is how a link gets pointed
- * at someone else's server. Without a valid configured origin there is no
- * preview, and nothing is read.
+ * The preview's links are built from the configured origin and never from the request: a
+ * Host-header origin is how a link gets pointed at someone else's server.
  */
 
 vi.mock("@/features/accounts/session", () => ({

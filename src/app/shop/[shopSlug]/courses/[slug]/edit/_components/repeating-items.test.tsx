@@ -57,12 +57,7 @@ function cardOf(control: HTMLElement) {
   return { card, header: card?.firstElementChild as HTMLElement | null };
 }
 
-/**
- * **The course editor's days and questions are one card** (docs/design/
- * pixel-craft.md, class 12). On one page the days were unfilled with a bordered
- * red "Remove day" at their head and a 48px "Add day", and the questions grey
- * with a borderless red Remove at their foot and a 44px "Add a question".
- */
+/** **The course editor's days and questions are one card**. */
 describe("the course editor's repeating items", () => {
   it("draws a day on the repeating-item card, its title and Remove in the header", () => {
     render(

@@ -6,10 +6,7 @@ import type { Trip } from "./types";
 
 afterEach(cleanup);
 
-/**
- * Only the fields this form reads. The full `getTripWithBooked` row is not
- * what is under test — where the stored arrival photo is drawn is.
- */
+/** Only the fields this form reads. */
 const trip = {
   id: "trip-1",
   title: "Two-Tank Reef",
@@ -81,13 +78,8 @@ function renderDetails(
 }
 
 /**
- * The arrival photo is the sixth field of the arrival fieldset's two-column
- * grid, so from `sm` up it is a half column. Wrapped in the gallery's
- * three-across grid, the stored photo was a third of that half — 83px wide at
- * 640, 100px at 1280, against the 128×80 thumbnail it replaced — and `h-24`
- * with `object-cover` cropped a landscape dock photo to a portrait sliver
- * while "Remove current photo" wrapped under it. A half column's photo takes
- * the column, as the dive-site editor's map and route stills do.
+ * The arrival photo is the sixth field of the arrival fieldset's two-column grid, so from `sm` up
+ * it is a half column.
  */
 describe("DetailsSection — the stored arrival photo", () => {
   it("takes its half column rather than a third of it", () => {
@@ -105,9 +97,8 @@ describe("DetailsSection — the stored arrival photo", () => {
 
 /**
  * **A departure's days may skip days and keep their own hours**: Today and the roll call read the
- * meeting days, so the edit form
- * offers a date and hours per later day, seeded from the stored days. The
- * boxes' own behavior is `MeetingDaysField.test.tsx`'s.
+ * meeting days, so the edit form offers a date and hours per later day, seeded from the stored
+ * days.
  */
 describe("a departure that meets on several days", () => {
   it("shows each later day's stored date and hours", async () => {
@@ -123,9 +114,8 @@ describe("a departure that meets on several days", () => {
 });
 
 /**
- * A priced course holds the session's price:
- * checkout charges the course fee plus its eLearning fee, so an editable box
- * here set a number nobody is charged.
+ * A priced course holds the session's price: checkout charges the course fee plus its eLearning
+ * fee, so an editable box here set a number nobody is charged.
  */
 describe("a session of a priced course", () => {
   it("states the course's price without submitting a separate session price", () => {
@@ -152,9 +142,8 @@ describe("a session of a priced course", () => {
 });
 
 /**
- * **Ticking decompression diving tells the staffer who holds a figure**:
- * divers the night-before email told a fly-safe wait are counted
- * beside the box, and the save corrects them.
+ * **Ticking decompression diving tells the staffer who holds a figure**: divers the night-before
+ * email told a fly-safe wait are counted beside the box, and the save corrects them.
  */
 describe("DetailsSection — the decompression box and the divers told when to fly", () => {
   it("counts the divers told a fly-safe wait beside the box", () => {

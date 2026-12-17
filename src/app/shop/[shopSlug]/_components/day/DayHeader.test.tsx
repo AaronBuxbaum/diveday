@@ -20,10 +20,7 @@ describe("DayHeader", () => {
     expect(screen.queryByRole("link", { name: BASE.summary })).toBeNull();
     expect(screen.getByText(BASE.summary)).toBeVisible();
   });
-  /**
-   * The date is what the page is called. The greeting that once stood here —
-   * "Good morning, Dana" — said nothing the bar above it does not.
-   */
+  /** The date is what the page is called. */
   it("calls the page by its date, with the weekday above it", () => {
     render(<DayHeader {...BASE} />);
     const heading = screen.getByRole("heading", { level: 1 });

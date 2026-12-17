@@ -31,14 +31,7 @@ function renderEditor(points = POINTS) {
   );
 }
 
-/**
- * **A waypoint is a dot** (docs/design/pixel-craft.md, class 2; K-413). The
- * route is drawn in a `0 0 100 100` box stretched over the map with
- * `preserveAspectRatio="none"`, which is right for the line, whose points are
- * percentages of the frame, and wrong for a circle: at 698×288 its `r="2.4"`
- * rendered a 33×14px oval. The line stays in the stretched box; each waypoint
- * is a round box of its own at its percentage.
- */
+/** **A waypoint is a dot**. */
 describe("RouteEditor's waypoints", () => {
   it("draws no circle in the stretched box, and every waypoint as a round dot", () => {
     const { container } = renderEditor();
@@ -63,14 +56,7 @@ describe("RouteEditor's waypoints", () => {
   });
 });
 
-/**
- * **The route toolbar wraps as two groups, both at the row's end** (class 10;
- * K-268). The status, Zoom's pair, Undo point and Clear route were loose items
- * of one wrapping row with `mr-auto` on the status, whose push only reaches
- * its own line: at 390 the Zoom pair ended at the column's right edge and Undo
- * point wrapped to its left edge below it. And "Clear route", a quiet button,
- * kept its padding, so its label ended 12px inside the column's edge.
- */
+/** **The route toolbar wraps as two groups, both at the row's end**. */
 describe("RouteEditor's toolbar", () => {
   it("wraps Undo point and Clear route together, to the same end as Zoom", () => {
     renderEditor();

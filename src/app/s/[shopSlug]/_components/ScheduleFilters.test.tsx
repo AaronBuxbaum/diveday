@@ -41,13 +41,7 @@ function filters(canDiveFilter: string | null = "open_water") {
   );
 }
 
-/**
- * **On a phone the filters stand in one column** (pixel-craft K-559). The
- * row wrapped by the selects' own widths: at 390 the two selects ended 49px
- * apart (x 175 and 224), the first checkbox rode up beside the second at
- * x 237, and the form packed into three ragged rows. Below `sm` the row is a
- * column, each select the form's full width and the checkboxes under them.
- */
+/** **On a phone the filters stand in one column**. */
 describe("the filter form's layout", () => {
   it("is a column below sm, every control the form's width", () => {
     const { container } = filters();
@@ -72,10 +66,8 @@ describe("the filter form's layout", () => {
 });
 
 /**
- * **One row, one toggle**: the filters
- * sit beside the chips and the month rail, and "More filters" opens the
- * panel under that row. The toggle names its panel and says whether it is
- * open, as the old `<details>` did by itself.
+ * **One row, one toggle**: the filters sit beside the chips and the month rail, and "More filters"
+ * opens the panel under that row.
  */
 describe("the More filters toggle", () => {
   it("opens and closes the panel it controls", () => {

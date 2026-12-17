@@ -68,9 +68,8 @@ const COPY = {
 
 describe("agencyCheckOutcome", () => {
   /**
-   * The extension came back with no page (it timed out, or could not fill the
-   * agency's form): that is the page, said as the page, and it counts toward
-   * the two in a row that stop a "Check all".
+   * The extension came back with no page (it timed out, or could not fill the agency's form): that
+   * is the page, said as the page, and it counts toward the two in a row that stop a "Check all".
    */
   it("reads the extension's silence as a page it could not read, whatever came before", () => {
     for (const reason of ["fill_failed", "timeout", "tab_failed"] as const) {
@@ -84,15 +83,13 @@ describe("agencyCheckOutcome", () => {
   });
 
   /**
-   * DiveDay's own server did not answer: the card may or may not have been
-   * written, so the staffer is told to reload, never that the agency's page
-   * could not be read.
+   * DiveDay's own server did not answer: the card may or may not have been written, so the staffer
+   * is told to reload, never that the agency's page could not be read.
    */
   /**
-   * A captcha, a changed page and an agency this copy of the extension does
-   * not check each have their own sentence and send the staffer to the
-   * agency's own page, and to a "Check all" each leaves that agency's other
-   * cards (domain review R7).
+   * A captcha, a changed page and an agency this copy of the extension does not check each have
+   * their own sentence and send the staffer to the agency's own page, and to a "Check all" each
+   * leaves that agency's other cards.
    */
   it("says a captcha, a changed page and an unchecked agency in their own words, with the agency's link", () => {
     for (const reason of ["captcha", "page_changed", "unsupported"] as const) {

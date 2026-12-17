@@ -15,10 +15,9 @@ import { fileScopedShopContext } from "@/test/db";
 import { sendJoinMail } from "./send-join-mail";
 
 /**
- * **One booking, one email, one link**. The booker's own release
- * rides in the confirmation as the thread's Sign step, on the readiness link
- * that same mail carries: the diver is never handed a waiver link for their
- * own seat, and the Sign step opens only the booker's seat.
+ * **One booking, one email, one link**. The booker's own release rides in the confirmation as the
+ * thread's Sign step, on the readiness link that same mail carries: the diver is never handed a
+ * waiver link for their own seat, and the Sign step opens only the booker's seat.
  */
 
 const { sesSend } = vi.hoisted(() => ({ sesSend: vi.fn() }));
@@ -131,8 +130,7 @@ describe("sendJoinMail", () => {
       shopId: shop.id,
       bookingId: lead.bookingId,
     });
-    // The release is open on that seat, recorded as emailed, and the thread
-    // reaches exactly it.
+    // The release is open on that seat, recorded as emailed, and the thread reaches exactly it.
     const records = await db
       .select({ id: waiverRecords.id, deliveryStatus: waiverRecords.deliveryStatus })
       .from(waiverRecords)

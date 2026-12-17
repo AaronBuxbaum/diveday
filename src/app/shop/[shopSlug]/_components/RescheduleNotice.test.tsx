@@ -80,8 +80,7 @@ it("keeps a successful Undo when its route refresh arrives afterward", async () 
 it.each(["absent", "foreign-shop", "other-kind", "wrong-trip"])(
   "offers no notice or Tell them for an initial %s row",
   async (reason) => {
-    // pendingHeldSend returns null for a foreign shop; its real query gate is
-    // covered separately. The component must not invent an outcome from null.
+    // pendingHeldSend returns null for a foreign shop; its real query gate is covered separately.
     if (reason === "absent" || reason === "foreign-shop") edge.row.mockResolvedValue(null);
     if (reason === "other-kind")
       edge.row.mockResolvedValue({ ...row, payload: { kind: "seat_offer" } });

@@ -19,11 +19,10 @@ import { staffSession } from "@/test/staff-session";
 const ctx = fileScopedShopContext();
 
 /**
- * **"Assign all" against a real database**, with only the session, the cache
- * and the database handle faked (the security and dive-domain reviews of the
- * Gear tab's proposals). Every refusal below is the action's or the write's,
- * never the page's: a forged post or a stale tab reaches this action exactly
- * as these tests do.
+ * **"Assign all" against a real database**, with only the session, the cache and the database
+ * handle faked (the security and dive-domain reviews of the Gear tab's proposals). Every refusal
+ * below is the action's or the write's, never the page's: a forged post or a stale tab reaches this
+ * action exactly as these tests do.
  */
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -84,11 +83,7 @@ async function reefPrep(db: AppDb, shop: Awaited<ReturnType<typeof seededShopCon
 /** The departure being prepped's dates, set by `context()`. */
 let tripWindow = { from: "", until: "" };
 
-/**
- * What holds this unit over the departure's dates. The seeded fleet has a
- * history of its own, so a unit's every reservation is not the question;
- * whether anything now holds it for these dates is.
- */
+/** What holds this unit over the departure's dates. */
 async function reservationsFor(db: AppDb, gearItemId: string) {
   return db
     .select()
@@ -281,11 +276,7 @@ describe("confirmProposedGearUnits", () => {
     expect(await reservationsFor(db, first.gearItemId)).toEqual([]);
   });
 
-  /**
-   * The stale tab. A colleague assigned this diver a unit from another tab;
-   * this one still proposes a second of the same kind. The diver keeps the
-   * one they hold and the stale pick is counted as refused.
-   */
+  /** The stale tab. */
   it("refuses a second unit of a kind the diver already holds", async () => {
     const { db, shop, tripId, prep, picks } = await context();
     const stale = picks.find((pick) => pick.kind === "bcd") ?? picks[0];
@@ -325,12 +316,7 @@ describe("confirmProposedGearUnits", () => {
   });
 });
 
-/**
- * **A proposal is re-read for care at confirm time** (second dive-domain
- * review of the proposals). The tab offered the unit because nothing was wrong
- * with it when the page loaded; one flagged since is refused, never reserved
- * on a confirmation nobody looked at again.
- */
+/** **A proposal is re-read for care at confirm time**. */
 describe("confirming a proposal whose unit needs care since the tab loaded", () => {
   it("refuses that pick as a refused count and reserves the rest", async () => {
     const { db, shop, tripId, picks } = await context();
@@ -347,8 +333,7 @@ describe("confirming a proposal whose unit needs care since the tab loaded", () 
 
 describe("assignGearUnit", () => {
   it("refuses a booking from another departure of the same shop, and reserves nothing", async () => {
-    // The trip the pick names is the caller's word too. The screen keeps only
-    // a booking this departure's prep wants, and the write pins the trip.
+    // The trip the pick names is the caller's word too.
     const { db, shop, tripId, picks } = await context();
     const [elsewhere] = await db
       .select({ id: bookings.id })
@@ -397,9 +382,8 @@ describe("assignGearUnit", () => {
   });
 
   /**
-   * **Life support asks first**: a
-   * hand-picked BCD, regulator or computer that needs care is assigned only
-   * once the staffer says "Assign anyway".
+   * **Life support asks first**: a hand-picked BCD, regulator or computer that needs care is
+   * assigned only once the staffer says "Assign anyway".
    */
   it("asks before a hand-picked life-support unit that needs care, then assigns it anyway", async () => {
     const { db, shop, tripId, picks } = await context();

@@ -1,16 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * **The pulse action's own job**, isolated from the write it wraps: throttle by
- * IP *before* the token is verified, narrow what the form claims, and turn a
- * domain outcome code into the one word the page reads back off the URL.
- *
- * What the write itself does — one live row per booking, withdrawal, the
- * cancelled-booking refusal — is pinned against a real database in
- * `src/features/after-the-dive/recap/recap-pulses.store.test.ts`. What can only be seen here is the *order*: an
- * IP limit that runs after `openRecapSeat` throttles abuse of a link
- * somebody already has and does nothing at all about somebody spraying guesses
- * at the signature (CR-013), and no database test can tell the two apart.
+ * **The pulse action's own job**, isolated from the write it wraps: throttle by IP *before* the
+ * token is verified, narrow what the form claims, and turn a domain outcome code into the one word
+ * the page reads back off the URL.
  */
 
 const { retireRejectedRecapPhoto } = vi.hoisted(() => ({ retireRejectedRecapPhoto: vi.fn() }));
@@ -153,10 +146,8 @@ describe("submitRecapPulseAction", () => {
   });
 
   /**
-   * The authorization shape this action shares with the review beside it: the
-   * booking comes from the signed token, and **nothing** in the form is read as
-   * identity. A crafted post naming another shop's trip changes nothing,
-   * because those fields are never looked at.
+   * The authorization shape this action shares with the review beside it: the booking comes from
+   * the signed token, and **nothing** in the form is read as identity.
    */
   it("takes the booking from the token and reads no identity out of the form", async () => {
     await redirectedTo(
@@ -253,9 +244,8 @@ describe("startTipAction", () => {
 
 /**
  * **Nothing writes through a recap the page would not show**. A recap that waits on a missing
- * diver, a held seat, a diver left
- * at the dock: the page renders a card with no forms, and a form loaded before
- * the hold, or a crafted post, must not reach any of the four writers.
+ * diver, a held seat, a diver left at the dock: the page renders a card with no forms, and a form
+ * loaded before the hold, or a crafted post, must not reach any of the four writers.
  */
 describe("a recap that is not open", () => {
   async function landing(
@@ -310,13 +300,7 @@ describe("a recap that is not open", () => {
   });
 });
 
-/**
- * **The recap link cannot publish to the boat** (security review of layer
- * r5-4, F3). It is signed for 180 days, cannot be revoked and is written to be
- * forwarded, so whoever it reaches may add photos to this diver's own recap,
- * never onto everyone else's under the diver's name. The tick is honored only
- * through the readiness link (`ready/[token]/recap-photo-actions.ts`).
- */
+/** **The recap link cannot publish to the boat**. */
 /**
  * **A refused upload leaves nothing behind** (ADR 20261005-optional-shop-features):
  * with recap photos switched off, `canAddRecapPhoto` refuses, and the diver's
@@ -433,9 +417,8 @@ describe("unshareRecapPhotoAction", () => {
   });
 
   /**
-   * Taking a photo back is never refused for the recap's state: a seat that
-   * leaves the boat already stops publishing, and withdrawing is the safe
-   * direction, so it does not ask `isRecapOpen`.
+   * Taking a photo back is never refused for the recap's state: a seat that leaves the boat already
+   * stops publishing, and withdrawing is the safe direction, so it does not ask `isRecapOpen`.
    */
   it("works on a recap that is not open", async () => {
     vi.mocked(isRecapOpen).mockResolvedValue(false);

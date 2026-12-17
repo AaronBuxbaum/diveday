@@ -78,9 +78,8 @@ const BASE: StaffReview = {
 
 function row(review: Partial<StaffReview>, group: "waiting" | "published" | "hidden" = "waiting") {
   return render(
-    // The row's action state lives above the three lists a review moves
-    // between, so a row rendered without its provider is a row that could not
-    // exist on the page (`ReviewRowProvider`).
+    // The row's action state lives above the three lists a review moves between, so a row rendered
+    // without its provider is a row that could not exist on the page (`ReviewRowProvider`).
     <ReviewRowProvider>
       <ul>
         <ReviewLedgerRow
@@ -100,10 +99,8 @@ function row(review: Partial<StaffReview>, group: "waiting" | "published" | "hid
 }
 
 /**
- * **The group owns the state word; the row never repeats it** (ADR
- * 20260827-people-not-lists, decision 3 — a shared fact belongs to the group
- * header). Every row used to wear a "Published" / "Hidden" / "Waiting on you"
- * pill under a heading that already said which group it was in.
+ * **The group owns the state word; the row never repeats it** (ADR 20260827-people-not-lists,
+ * decision 3 — a shared fact belongs to the group header).
  */
 describe("a review row", () => {
   it("carries no state pill in any group", () => {
@@ -132,9 +129,8 @@ describe("a review row", () => {
   });
 
   /**
-   * A contract with two callers, not decoration: Today's row and the close-out
-   * both deep-link one waiting review as `/reviews#review-<id>`
-   * (`src/features/day/today/today-reader.ts`).
+   * A contract with two callers, not decoration: Today's row and the close-out both deep-link one
+   * waiting review as `/reviews#review-<id>` (`src/features/day/today/today-reader.ts`).
    */
   it("keeps the fragment Today and the close-out link to", () => {
     const { container } = row({});
@@ -187,11 +183,7 @@ describe("a review row", () => {
     expect(container.querySelector(".truncate")).toBeNull();
   });
 
-  /**
-   * A rating with no words renders nothing where the words would be. "Rating
-   * only." stood on fifteen of twenty rows — the absence formatted as
-   * information that principle 9 refuses.
-   */
+  /** A rating with no words renders nothing where the words would be. */
   it("says nothing at all about a bare rating", () => {
     row({ comment: null, isPublished: true }, "published");
     expect(screen.queryByText("Rating only.")).toBeNull();

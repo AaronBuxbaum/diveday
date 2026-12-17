@@ -90,24 +90,11 @@ function toolbarProps(element: unknown) {
   )[0]?.props;
 }
 
-/*
- * `?tripId=` — where the trip pulse's "N orders are awaiting payment ›" lands.
- * The database layer has always been able to filter by departure; until this,
- * the page dropped the param on the floor and the fact opened on every open
- * order the shop had, which is the one thing a pulse fact must never do.
- */
+/* `?tripId=` — where the trip pulse's "N orders are awaiting payment ›" lands. */
 describe("the trip filter", () => {
   const TRIP_TITLE = "Two-Tank Reef — Molasses & French";
 
-  /**
-   * A shop whose seeded reef trip carries one open invoice against a seat.
-   *
-   * The demo seed has open orders (`seed/orders.ts`) and booking-linked orders
-   * (`seed/history.ts`) but no order that is both, so the departure filter has
-   * nothing of its own to find until this writes one. The whole fixture is one
-   * database, shared by every render in a test: trip ids are random per seed,
-   * so a `tripId` read from one `seededTestDb` means nothing in the next.
-   */
+  /** A shop whose seeded reef trip carries one open invoice against a seat. */
   async function shopWithAnInvoicedSeat() {
     const { db, session } = await sessionFor("owner");
     const shopId = session.user.shopId;
@@ -150,9 +137,8 @@ describe("the trip filter", () => {
   it("narrows the list to that departure's orders", async () => {
     const { tripId } = await shopWithAnInvoicedSeat();
 
-    // Unfiltered, the counter sale is on screen too — so the filtered render
-    // below is demonstrably dropping rows rather than finding an already-empty
-    // page.
+    // Unfiltered, the counter sale is on screen too — so the filtered render below is demonstrably
+    // dropping rows rather than finding an already-empty page.
     expect(listedOrders(await renderWith({ status: "open", range: "all" }))).toBeGreaterThan(1);
 
     // The shape the trip pulse's "N orders are awaiting payment ›" links to.
@@ -163,19 +149,15 @@ describe("the trip filter", () => {
     const { tripId } = await shopWithAnInvoicedSeat();
     const element = await renderWith({ tripId, status: "open", range: "all" });
 
-    // The departure has no control of its own — it arrives from the trip
-    // pulse's link — so the toolbar carries it as a hidden rider. Without it,
-    // changing the status silently widens the list back out to the whole shop,
-    // which is what this form's missing `personId` used to do.
+    // The departure has no control of its own — it arrives from the trip pulse's link — so the
+    // toolbar carries it as a hidden rider.
     expect(toolbarProps(element)?.tripId).toBe(tripId);
   });
 
   it("treats a malformed departure id as no filter at all", async () => {
     await shopWithAnInvoicedSeat();
-    // `trips.id` is a `uuid` column: a stray `?tripId=` reaching the query is
-    // not an empty list but a thrown "invalid input syntax for type uuid". The
-    // same courtesy `?from=`/`?to=` already get — a mistyped param is not a
-    // filter, and never a 500.
+    // `trips.id` is a `uuid` column: a stray `?tripId=` reaching the query is not an empty list but
+    // a thrown "invalid input syntax for type uuid".
     const element = await renderWith({ tripId: "nope", status: "open", range: "all" });
     expect(listedOrders(element)).toBeGreaterThan(1);
     expect(ordersHrefs(element).filter((href) => href.includes("tripId="))).toEqual([]);
@@ -183,10 +165,8 @@ describe("the trip filter", () => {
 
   it("still says which departure it filtered for when nothing matches", async () => {
     const { tripId } = await shopWithAnInvoicedSeat();
-    // No order on this trip was ever voided, so this is the empty screen —
-    // which is exactly where "orders for which boat?" needs answering. The
-    // line renders only when the *lookup* found a title, never off `rows[0]`,
-    // and it carries the way back to the departure itself.
+    // No order on this trip was ever voided, so this is the empty screen — which is exactly where
+    // "orders for which boat?" needs answering.
     const element = await renderWith({ tripId, status: "void" });
     expect(listedOrders(element)).toBe(0);
     expect(ordersHrefs(element)).toContain(`/shop/${SHOP_SLUG}/trips/${tripId}`);
@@ -200,9 +180,8 @@ describe("the trip filter", () => {
  */
 describe("the diver filter", () => {
   /**
-   * A shop billing two different divers — so "narrowed to one of them" is a
-   * claim with something to narrow away from. The lean unit-test template is
-   * deliberately order-free (`src/db/seed/index.ts`), so the rows are written here.
+   * A shop billing two different divers — so "narrowed to one of them" is a claim with something to
+   * narrow away from.
    */
   async function shopWithOrders() {
     const { db, session } = await sessionFor("owner");
@@ -248,10 +227,9 @@ describe("the diver filter", () => {
   it("treats a malformed diver id as no filter at all", async () => {
     await shopWithOrders();
     const all = listedOrders(await renderWith({ range: "all" }));
-    // `orders.person_id` is a `uuid` column, so a stray `?personId=nope`
-    // reaching the query is not an empty list but a thrown "invalid input
-    // syntax for type uuid" — a 500 on a page a staffer only mistyped their
-    // way onto. Same courtesy `?status=`, `?from=`, `?to=` and `?tripId=` get.
+    // `orders.person_id` is a `uuid` column, so a stray `?personId=nope` reaching the query is not
+    // an empty list but a thrown "invalid input syntax for type uuid" — a 500 on a page a staffer
+    // only mistyped their way onto.
     const element = await renderWith({ personId: "nope", range: "all" });
     expect(listedOrders(element)).toBe(all);
     // And it leaves no trace: no hidden rider, no filter pinned on the page's

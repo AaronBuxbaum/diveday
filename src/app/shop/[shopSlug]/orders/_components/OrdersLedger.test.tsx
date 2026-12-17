@@ -4,14 +4,10 @@ import { afterEach, describe, expect, it } from "vitest";
 import { type OrderLedgerDay, type OrderLedgerRow, OrdersLedger } from "./OrdersLedger";
 
 /**
- * The day ledger's pins for ADR 20260827-clearwater-surface-language,
- * decision 7 — the rules, never the pixels.
- *
- * The load-bearing one is the first: a group header owns the date, so no row
- * may say it again. That is the defect this slice exists for — eight of
- * Wednesday's orders each printing "Wed, Aug 26" down a column as wide as the
- * diver's name — and the only way it comes back is a row growing a date field,
- * which is what these assertions refuse.
+ * The day ledger's pins for ADR 20260827-clearwater-surface-language, decision 7 — the rules, never
+ * the pixels. That is the defect this slice exists for — eight of Wednesday's orders each printing
+ * "Wed, Aug 26" down a column as wide as the diver's name — and the only way it comes back is a row
+ * growing a date field, which is what these assertions refuse.
  */
 afterEach(cleanup);
 
@@ -67,10 +63,9 @@ describe("a day owns its date", () => {
   });
 
   it("keeps the date out of the row's accessible name too", () => {
-    // The stretched link's `aria-label` replaces the row's text for a screen
-    // reader, so a date smuggled in there is the same repetition one layer
-    // down, where no screenshot would ever show it. The day heading above the
-    // list is what a screen reader hears instead.
+    // The stretched link's `aria-label` replaces the row's text for a screen reader, so a date
+    // smuggled in there is the same repetition one layer down, where no screenshot would ever show
+    // it.
     render(<OrdersLedger days={[day()]} />);
     for (const link of screen.getAllByRole("link")) {
       expect(link.getAttribute("aria-label") ?? "").not.toContain(DATE);
@@ -118,9 +113,8 @@ describe("a row is a diver, what they bought, and an amount", () => {
   });
 
   it("renders no pill on a settled order", () => {
-    // Paid is the expected state on nearly every row; a badge there is a
-    // status column formatted as information (principle 9). `Badge` is the
-    // page's only pill, so "no pill" is checkable as "no status word".
+    // Paid is the expected state on nearly every row; a badge there is a status column formatted as
+    // information (principle 9).
     render(<OrdersLedger days={[day()]} />);
     expect(screen.queryByText("Open")).toBeNull();
     expect(screen.queryByText("Paid")).toBeNull();

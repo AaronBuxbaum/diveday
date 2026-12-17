@@ -1,9 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * **Paste a list** ("Try it Saturday", item 1), the action: staff only and
- * shop scoped, a preview that writes nothing, and a confirm that reads the
- * text again rather than trusting the browser's copy of the preview.
+ * **Paste a list**, the action: staff only and shop scoped, a preview that writes nothing, and a
+ * confirm that reads the text again rather than trusting the browser's copy of the preview.
  */
 
 vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({ db: "handle" })) }));

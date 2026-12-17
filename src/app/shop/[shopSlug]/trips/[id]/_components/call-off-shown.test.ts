@@ -2,10 +2,9 @@ import { describe, expect, it } from "vitest";
 import { callOffShown } from "./call-off-shown";
 
 /**
- * **Call off is offered only while the trip can still be called off** (domain
- * review 2, ruling): the cancel and blow-out writers refuse a boat that may
- * have left the dock, so once it has sailed, or the crew said Home, the card
- * would be a dead end.
+ * **Call off is offered only while the trip can still be called off**: the cancel and blow-out
+ * writers refuse a boat that may have left the dock, so once it has sailed, or the crew said Home,
+ * the card would be a dead end.
  */
 const startsAt = new Date("2026-11-16T09:00:00.000-05:00");
 

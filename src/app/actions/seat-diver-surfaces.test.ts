@@ -4,16 +4,8 @@ import { SEAT_SURFACES, type SeatLanding, type SeatSurfaceId } from "./seat-dive
 
 /**
  * A `SeatLanding` is built from raw form fields precisely when zod *failed* —
- * `seatExistingDiverAction` falls back to the raw `tripId` field (`rawLanding`) so a
- * staffer still lands back on the page they submitted from. Every path below
- * therefore has to survive an id that is not a uuid.
- *
- * Not an open redirect: every template starts with a literal `/shop/`, and the
- * caller is an authenticated staffer submitting their own form. What an
- * unescaped segment *could* still do is rewrite the URL the notice is appended
- * to — a `?` or `#` in the middle of a path turns the rest of it into a query
- * or a fragment, and `../` walks to a different route than the one named
- * (security review finding, nit).
+ * `seatExistingDiverAction` falls back to the raw `tripId` field (`rawLanding`) so a staffer still
+ * lands back on the page they submitted from.
  */
 
 const ids: SeatSurfaceId[] = ["departure", "diver"];
@@ -43,9 +35,8 @@ describe("every seat surface escapes what it puts in a path segment", () => {
         for (const build of [surface.seatedPath, surface.refusedPath] as const) {
           const path = build(landing);
           expect(path.startsWith("/shop/")).toBe(true);
-          // No query and no fragment: a `?` or `#` in the middle of a path
-          // turns everything after it — including the `?notice=` the caller is
-          // about to append — into something else.
+          // No query and no fragment: a `?` or `#` in the middle of a path turns everything after
+          // it — including the `?notice=` the caller is about to append — into something else.
           expect(path).not.toMatch(/[?#]/);
           // And no extra segments: the route it lands on is the route the
           // template names, whatever the form submitted.
@@ -81,17 +72,10 @@ describe("every seat surface escapes what it puts in a path segment", () => {
 });
 
 /**
- * A seating has three outcomes a staffer acts on differently, and each door
- * owes three distinct codes for them. The plain one is the only one that lets
- * the staffer walk away; the other two each name work still at the desk.
- *
- * The held seat is the one that was missing. A seat taken off the counter's
- * "is this the same diver?" prompt is identity-unconfirmed, so the boarding
- * gate refuses it (H-20260724-one-person-per-email) — and every door answered that with the
- * same "Added" it answers an ordinary seat with. The staffer met the hold on
- * the next tap instead: a check-in refusal, with the diver at the counter and
- * the confirm control on the trip roster.
- * A door whose held-seat code collapses back onto its plain one reopens that.
+ * A seating has three outcomes a staffer acts on differently, and each door owes three distinct
+ * codes for them. A seat taken off the counter's "is this the same diver?" prompt is
+ * identity-unconfirmed, so the boarding gate refuses it (H-20260724-one-person-per-email) — and
+ * every door answered that with the same "Added" it answers an ordinary seat with.
  */
 describe("every seat surface says a held seat is held", () => {
   for (const id of ids) {
@@ -103,9 +87,8 @@ describe("every seat surface says a held seat is held", () => {
         new Set([seatedNotice, seatedWaiverUndeliveredNotice, seatedIdentityUnconfirmedNotice])
           .size,
       ).toBe(3);
-      // The one spelling a notice code is allowed to have — a code the landing
-      // page's map cannot match renders no banner at all
-      // (src/lib/platform/staff-notices.ts, `NOTICE_CODE_PATTERN`).
+      // The one spelling a notice code is allowed to have — a code the landing page's map cannot
+      // match renders no banner at all (src/lib/platform/staff-notices.ts, `NOTICE_CODE_PATTERN`).
       expect(seatedIdentityUnconfirmedNotice).toMatch(/^[a-z0-9-]+$/);
     });
   }
@@ -113,9 +96,7 @@ describe("every seat surface says a held seat is held", () => {
 
 /**
  * The `?gate=` signature is bound to the id the landing route owns
- * (src/lib/bookings/trip-admission-gate.ts). A surface that returned the *wrong* one
- * would mint a signature its own reader could never verify — a specific refusal
- * silently downgraded to the generic sentence on every gate refusal.
+ * (src/lib/bookings/trip-admission-gate.ts).
  */
 describe("gate scope matches the id in each landing path", () => {
   const landing: SeatLanding = {
@@ -133,19 +114,15 @@ describe("gate scope matches the id in each landing path", () => {
 
   it("carries no gate on a surface with no departure to bind one to", () => {
     // A submission so broken that zod could not even read a trip id off it.
-    // There is no route to land on that owns one, so there is nothing a
-    // signature could be verified against — better silent than unverifiable.
     const noTrip: SeatLanding = { ...landing, tripId: "" };
     expect(SEAT_SURFACES.departure.gateScope(noTrip)).toBeNull();
   });
 });
 
 /**
- * Both doors answer every refusal the booking transaction can give, and a
- * refusal never collapses onto a success: the shared vocabulary is exhaustive
- * by type, and this pins that each gate keeps a distinct, well-formed code so
- * a page's notice map can find it. The counter used to keep a second map of
- * the same twelve refusals; it speaks the departure door's now.
+ * Both doors answer every refusal the booking transaction can give, and a refusal never collapses
+ * onto a success: the shared vocabulary is exhaustive by type, and this pins that each gate keeps a
+ * distinct, well-formed code so a page's notice map can find it.
  */
 describe("every refusal keeps its own code on both doors", () => {
   const refusals: SeatDiverRefusal[] = [

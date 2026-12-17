@@ -16,10 +16,9 @@ import type { ReadinessByBooking, RentalFitByBooking, WaiverByBooking } from "./
 afterEach(cleanup);
 
 /**
- * A drysuit is the one rental that changes how a diver ascends, and DiveDay
- * already records who holds the specialty — so the roster says when the suit
- * and the card have come apart.
- * Never a gate: the sentence is warning tone beside the depth advisory, and
+ * A drysuit is the one rental that changes how a diver ascends, and DiveDay already records who
+ * holds the specialty — so the roster says when the suit and the card have come apart. Never a
+ * gate: the sentence is warning tone beside the depth advisory, and
  * `src/lib/safety/drysuit-card.test.ts` pins that readiness cannot see it.
  */
 describe("a diver in a drysuit with no drysuit card", () => {
@@ -86,8 +85,7 @@ describe("a diver in a drysuit with no drysuit card", () => {
   });
 
   it("names it for a diver in their own suit, who rents none from us (H-20260916-rental-fit-describe-shop)", () => {
-    // Most drysuit divers own the suit. The advisory used to ask whether the
-    // shop was renting one, which left silent exactly the divers it is about
+    // Most drysuit divers own the suit.
     renderRoster({
       roster: [diver],
       readiness: withCards([]),
@@ -125,8 +123,7 @@ describe("a diver in a drysuit with no drysuit card", () => {
 
 /**
  * **A missing emergency contact is said once, under the name**. The sentence is one of the row's
- * reason lines; the form waits
- * behind the row under its own "Add emergency contact".
+ * reason lines; the form waits behind the row under its own "Add emergency contact".
  */
 describe("the missing emergency contact line", () => {
   it("states the gap under the name and keeps the form behind the row", () => {
@@ -192,9 +189,8 @@ describe("an earlier physician refusal under a cleared release", () => {
 });
 
 /**
- * **A clean release over a referral no physician answered: the seat clears,
- * and the row warns with a link back** (amending H-20261007-after-physician-says-no). The same
- * shape as the refusal above.
+ * **A clean release over a referral no physician answered: the seat clears, and the row warns with
+ * a link back** (amending H-20261007-after-physician-says-no).
  */
 describe("an unanswered referral under a cleared release", () => {
   const referredRow = (status: "ready" | "blocked" = "ready") =>

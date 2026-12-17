@@ -3,10 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 import { staffSession, unreachableDb } from "@/test/staff-session";
 
 /**
- * **A scope the panel never offers mints nothing.** Whose calendar a feed is
- * comes from the session; the scope is the one thing the form controls, so
- * anything outside the two it offers is a refusal before the database is
- * touched — `getDb` throws below, so a lost guard fails loudly.
+ * **A scope the panel never offers mints nothing.** Whose calendar a feed is comes from the
+ * session; the scope is the one thing the form controls, so anything outside the two it offers is a
+ * refusal before the database is touched — `getDb` throws below, so a lost guard fails loudly.
  */
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -52,8 +51,7 @@ describe("calendarFeedAction", () => {
   });
 
   it("revokes from the panel's turn-off form, which carries no rotating flag", async () => {
-    // The revoke form posts only intent and scope. Regression: zod refuses a
-    // missing key even for `unknown`, which read every turn-off as denied.
+    // The revoke form posts only intent and scope.
     vi.mocked(getDb).mockResolvedValue({} as never);
     vi.mocked(requireStaffSession).mockResolvedValue(
       staffSession({

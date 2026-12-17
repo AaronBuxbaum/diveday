@@ -36,10 +36,9 @@ import { ledgerDays, SHOP_SLUG } from "./page.test-support";
 
 const ctx = fileScopedShopContext();
 
-// Same mocking shape as ../settings/page-body.test.tsx: the page is invoked
-// directly, outside Next's request scope, so the three things that only exist
-// inside one (the db handle, better-auth, and request headers) are stubbed and
-// nothing else.
+// Same mocking shape as../settings/page-body.test.tsx: the page is invoked directly, outside Next's
+// request scope, so the three things that only exist inside one (the db handle, better-auth, and
+// request headers) are stubbed and nothing else.
 vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
@@ -113,13 +112,7 @@ async function renderOrders(
   return renderWith();
 }
 
-/**
- * An intent that started long enough ago to count as never having resolved.
- * Anchored to `nowDate()`, not the wall clock: the unit-test harness freezes
- * `DIVEDAY_CLOCK`, and the stuck-payment read (`src/db/platform/unfinished.ts`) measures staleness against
- * that frozen instant — a real `Date.now()` here is a full fortnight in its
- * future and reads as an operation that started moments ago.
- */
+/** An intent that started long enough ago to count as never having resolved. */
 async function stickAnOperation(db: AppDb, session: DiveDaySession) {
   await db.insert(paymentOperationIntents).values({
     shopId: session.user.shopId,
@@ -131,16 +124,14 @@ async function stickAnOperation(db: AppDb, session: DiveDaySession) {
 }
 
 /*
- * The stuck-payment-operations panel, which moved here from the monthly report:
- * reconciling an unconfirmed Stripe call is order work, not a report. What is
- * worth pinning down is the rendering condition and the gate that came with it.
+ * The stuck-payment-operations panel, which moved here from the monthly report: reconciling an
+ * unconfirmed Stripe call is order work, not a report.
  */
 const PANEL = "Payments that need a check";
 
 describe("the stuck-payment-operations panel", () => {
   it("renders nothing when there is nothing to reconcile", async () => {
     // The calm state: an empty queue is nothing on screen, not an empty table.
-    // (The seed's one intent is `succeeded`, so this is the ordinary case.)
     expect(ariaLabelsIn(await renderOrders("owner"))).not.toContain(PANEL);
   });
 
@@ -157,9 +148,8 @@ describe("the stuck-payment-operations panel", () => {
   });
 
   it("hides it from a divemaster, who can read orders but not reconcile them", async () => {
-    // Reading the orders index stays open to every staff role — this panel does
-    // not, which is the one thing that could have gone wrong in moving a
-    // gated section onto an ungated page.
+    // Reading the orders index stays open to every staff role — this panel does not, which is the
+    // one thing that could have gone wrong in moving a gated section onto an ungated page.
     expect(ariaLabelsIn(await renderOrders("divemaster", stickAnOperation))).not.toContain(PANEL);
   });
 });
@@ -351,11 +341,8 @@ describe("the failed-refunds queue", () => {
 });
 
 /**
- * Both back-office notices with a row on a departure: an unconfirmed Stripe
- * checkout for a trip, and money owed on a trip the shop called off with its
- * paid seats still paid. The seeded shop's paid seats are real money once
- * their departure is cancelled, which is all the owed-refund read (`src/db/platform/unfinished.ts`)
- * asks.
+ * Both back-office notices with a row on a departure: an unconfirmed Stripe checkout for a trip,
+ * and money owed on a trip the shop called off with its paid seats still paid.
  */
 async function troubleOnADeparture(db: AppDb, session: DiveDaySession) {
   const shopId = session.user.shopId;
@@ -433,10 +420,9 @@ async function stickABookingsInvoice(db: AppDb, session: DiveDaySession) {
 }
 
 /**
- * The classes in effect on an element inside one of a list's rows: its plain
- * ones always, and its `group-last/op:` ones only on the row that is the
- * list's last child, which is what Tailwind's `:where(.group\/op):last-child *`
- * selects.
+ * The classes in effect on an element inside one of a list's rows: its plain ones always, and its
+ * `group-last/op:` ones only on the row that is the list's last child, which is what Tailwind's
+ * `:where(.group\/op):last-child *` selects.
  */
 function inEffect(className: string | undefined, rowIsLast: boolean): string[] {
   return (className?.split(" ") ?? []).flatMap((token) => {
@@ -446,17 +432,7 @@ function inEffect(className: string | undefined, rowIsLast: boolean): string[] {
 }
 
 describe("the notices' rows", () => {
-  /**
-   * **Only the last row's reference bleeds into the notice's padding**
-   * (pixel-craft class 5; K-388). The summary wraps a 16px `text-xs` line in a
-   * 44px box, and on the last row that box sat on the notice's `py-3`: 13px
-   * from the border to the heading's ink, 27px from "Stripe reference" to the
-   * border. There its bottom 14px overhang the padding. On any other row the
-   * same margin collapsed into the gap below it and pulled the next row up
-   * under the reference, which then read as that row's, with its 44px box and
-   * focus ring reaching into that row's first line. Only the bottom ever
-   * bleeds; bleeding the top too would lift the ring across the row above.
-   */
+  /** **Only the last row's reference bleeds into the notice's padding**. */
   it("lets only the last Stripe reference's target overhang the notice's foot", async () => {
     const tree = await renderOrders("owner", async (db, session) => {
       await troubleOnADeparture(db, session);
@@ -491,12 +467,7 @@ describe("the notices' rows", () => {
     ]);
   });
 
-  /**
-   * **"Open trip" is a 44px target on a 20px line** (pixel-craft class 7;
-   * K-389). Both notices drew it as a plain underlined word, 61.8×20px. The
-   * link takes `tapTargetLinkClass` inside a wrapper exactly one `text-sm`
-   * line tall, so the box a finger meets is 44px and the line stays 20px.
-   */
+  /** **"Open trip" is a 44px target on a 20px line**. */
   it("makes every Open trip a 44px target that keeps its line", async () => {
     const tree = await renderOrders("owner", troubleOnADeparture);
     for (const label of ["Payments that need a check", "Refunds you still owe"]) {
@@ -516,14 +487,7 @@ describe("the notices' rows", () => {
     }
   });
 
-  /**
-   * **Two rows' targets meet and never cross** (pixel-craft class 7; K-389).
-   * Each "Open trip" box is 44px on a 20px line, so it spills 12px above and
-   * below. At `space-y-2` two one-line rows stood 28px apart and their boxes
-   * crossed by 16px; the later link paints over the earlier and took a click
-   * on the earlier one's underline, opening the next diver's departure. A
-   * 20px line plus the gap has to be the 44px target.
-   */
+  /** **Two rows' targets meet and never cross**. */
   it("stands the notices' rows at least a target apart", async () => {
     const tree = await renderOrders("owner", troubleOnADeparture);
     for (const label of ["Payments that need a check", "Refunds you still owe"]) {
@@ -534,15 +498,7 @@ describe("the notices' rows", () => {
     }
   });
 
-  /**
-   * **An owed row is one run of text that never opens a line on a dot**
-   * (pixel-craft class 4; K-569). Its facts were flex items, `<span>· {trip}
-   * </span>` and a muted `· $60.00 · …`, so the row spaced its dots two ways
-   * and, wrapped at 390, began lines "· $60.00". Joined into one flex item they
-   * still moved off the name's line whole on a phone and pushed "Open trip" to
-   * a line of its own. As running text the row breaks only after a dot or
-   * inside the trip's words, and every dot is bound to the word before it.
-   */
+  /** **An owed row is one run of text that never opens a line on a dot**. */
   it("runs an owed row as text whose dots are bound to the word before", async () => {
     const tree = await renderOrders("owner", troubleOnADeparture);
     const rows = findElements<{ className?: string; children?: unknown }>(
@@ -559,11 +515,7 @@ describe("the notices' rows", () => {
     }
   });
 
-  /**
-   * **The danger list binds its dot the same way** (pixel-craft class 4;
-   * K-569). It joined its departure and diver with an ordinary space before
-   * the dot, so at 390 a line could open on "· Priya Sharma".
-   */
+  /** **The danger list binds its dot the same way**. */
   it("binds the dot between a stuck payment's departure and diver", async () => {
     const tree = await renderOrders("owner", stickABookingsInvoice);
     const [row] = findElements<{ children?: unknown }>(
@@ -645,18 +597,12 @@ describe("imported payment history", () => {
   });
 });
 
-/**
- * The day ledger's own pin — ADR 20260827-clearwater-surface-language,
- * decision 7. `OrdersLedger.test.tsx` proves the component renders its group's
- * date once; this proves the page never hands a row one to render, which is
- * the half a component test cannot see.
- */
+/** The day ledger's own pin — ADR 20260827-clearwater-surface-language, decision 7. */
 describe("the day ledger", () => {
   /**
-   * Two orders on one day and one on another, written directly: the lean
-   * unit-test template is deliberately order-free (`src/db/seed/index.ts`), and the
-   * instants below straddle New York's midnight so the grouping is the shop's
-   * day rather than the server's.
+   * Two orders on one day and one on another, written directly: the lean unit-test template is
+   * deliberately order-free (`src/db/seed/index.ts`), and the instants below straddle New York's
+   * midnight so the grouping is the shop's day rather than the server's.
    */
   async function shopWithADayOfOrders() {
     const { db, session } = await sessionFor("owner");
@@ -699,9 +645,8 @@ describe("the day ledger", () => {
     expect(days.length).toBeGreaterThan(1);
 
     for (const day of days) {
-      // The date the header is built from, derived from the group's own key
-      // rather than from a row — a calendar day has no instant in it, so it
-      // formats from its UTC midnight in UTC.
+      // The date the header is built from, derived from the group's own key rather than from a row
+      // — a calendar day has no instant in it, so it formats from its UTC midnight in UTC.
       const date = formatShortDate(calendarDateToUtcMidnight(day.key), "en-US", "UTC");
       expect(day.label).toContain(date);
       for (const row of day.rows) {

@@ -56,9 +56,8 @@ describe("What happened's records (issue #4683)", () => {
 });
 
 /**
- * **A dive recorded not made says so as its value**, with who
- * and when beneath, and **on which day**: on a page read the day
- * after, "Sal, 9:30 AM" would pass for this morning.
+ * **A dive recorded not made says so as its value**, with who and when beneath, and **on which
+ * day**: on a page read the day after, "Sal, 9:30 AM" would pass for this morning.
  */
 describe("a dive recorded not made", () => {
   const notMadeAt = (at: Date) =>

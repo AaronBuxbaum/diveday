@@ -38,10 +38,9 @@ beforeEach(() => {
 });
 
 /**
- * The month-end pass: one email per shop per month, with
- * the three files, only to an address its inbox confirmed (security review
- * B1), only while whoever set it can still export the shop's data (F1), with
- * a line to every owner on each send; a failed send gives the month back.
+ * The month-end pass: one email per shop per month, with the three files, only to an address its
+ * inbox confirmed, only while whoever set it can still export the shop's data (F1), with a line to
+ * every owner on each send; a failed send gives the month back.
  */
 
 const ctx = fileScopedShopContext();

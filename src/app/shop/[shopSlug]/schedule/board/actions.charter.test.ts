@@ -15,9 +15,8 @@ import { addInterest } from "@/test/substrate-fixtures/db/interest-dates-fixture
 const ctx = fileScopedShopContext();
 
 /**
- * **A departure built from a charter request is private**:
- * the boat is the group's, so it never goes on the public schedule, whatever
- * the Private box said. An ordinary request leaves the box in charge.
+ * **A departure built from a charter request is private**: the boat is the group's, so it never
+ * goes on the public schedule, whatever the Private box said.
  */
 
 vi.mock("next/navigation", () => ({

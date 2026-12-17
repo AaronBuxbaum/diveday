@@ -9,13 +9,9 @@ import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 const ctx = fileScopedShopContext();
 
 /**
- * **What the `departTrip` fact is for is a gate answer, not a column.**
- *
- * It exists so a spec can reach the two halves of the counter's no-show door,
- * and those halves are decided by `noShowGate` and `noShowClaim` over the
- * trip's own departure. So the assertions below ask those two rather than
- * comparing timestamps: a fact that moved `startsAt` to a time the gate still
- * refuses would satisfy any check about the column and none about the point.
+ * **What the `departTrip` fact is for is a gate answer, not a column.** It exists so a spec can
+ * reach the two halves of the counter's no-show door, and those halves are decided by `noShowGate`
+ * and `noShowClaim` over the trip's own departure.
  */
 
 vi.mock("@/db/client", async (importOriginal) => {
@@ -151,11 +147,8 @@ describe("the departTrip fact", () => {
   });
 
   it("leaves another shop's departure where it is, on both statements", async () => {
-    // The id arrives in the request body, so the shop it belongs to is the
-    // fact's to establish — and the write re-establishes it rather than
-    // trusting the read two lines above. A real foreign trip rather than an
-    // absent id, because an id that matches nothing cannot tell the two
-    // statements apart.
+    // The id arrives in the request body, so the shop it belongs to is the fact's to establish —
+    // and the write re-establishes it rather than trusting the read two lines above.
     const { db, shop } = ctx;
     const [otherShop] = await db
       .insert(shops)
@@ -186,11 +179,8 @@ describe("the departTrip fact", () => {
   });
 
   it("carries the tenant predicate on the write, which no answer of its own can show", async () => {
-    // Ids are unique, so nothing a caller can send makes the select clear one
-    // trip and the update reach another: the shop filter on the write is
-    // defence in depth and invisible at runtime. Pinned where it lives, the
-    // way the trip-series route pins its crontab against config/crons.json — the
-    // alternative is a rule stated in a comment and enforced by nothing.
+    // Ids are unique, so nothing a caller can send makes the select clear one trip and the update
+    // reach another: the shop filter on the write is defence in depth and invisible at runtime.
     const { readFileSync } = await import("node:fs");
     const path = await import("node:path");
     const source = readFileSync(

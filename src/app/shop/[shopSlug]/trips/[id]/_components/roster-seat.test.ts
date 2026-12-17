@@ -4,9 +4,8 @@ import { entry, readinessRow, seatFacts, signedWaiver } from "./roster-test-fixt
 import type { ReadinessByBooking, WaiverByBooking } from "./types";
 
 /**
- * `rosterSeat` is the first link of the row's builder chain: one seat's own
- * facts, read off the departure's maps. Each later builder's test starts from
- * these (`seatFacts`); this pins the few facts it derives itself.
+ * `rosterSeat` is the first link of the row's builder chain: one seat's own facts, read off the
+ * departure's maps.
  */
 function facts(rosterEntry = entry("a", "Asha Osei"), settled = false) {
   return seatFacts(rosterEntry, {

@@ -40,9 +40,8 @@ const systems = [
 ];
 
 /**
- * "Which one?": asked after a booking system or dive-shop
- * software and nothing else, and already answered for a reader who came from
- * a switching guide's door.
+ * "Which one?": asked after a booking system or dive-shop software and nothing else, and already
+ * answered for a reader who came from a switching guide's door.
  */
 describe("SetupRequestForm, which system", () => {
   it("asks for contact details before optional migration routing", () => {

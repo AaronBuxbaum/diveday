@@ -2,15 +2,9 @@ import { describe, expect, it } from "vitest";
 import { routeSource } from "@/test/route-source";
 
 /**
- * **Which inputs the public trip page consults, pinned as rules.** Its layout
- * is the visual suite's to photograph; what stays here is the capability gate
- * on `?booking=`, the known-diver handoff and the projection the client gets.
- *
- * This reads the route's source because the thing being pinned is a *server*
- * page's composition: there is no render to inspect without a database, a
- * request and a shop, and an e2e spec that scrolls the real page cannot say
- * *why* a section is where it is. The same shape as
- * `scripts/check-intl-providers.mjs`, and for the same reason.
+ * **Which inputs the public trip page consults, pinned as rules.** Its layout is the visual suite's
+ * to photograph; what stays here is the capability gate on `?booking=`, the known-diver handoff and
+ * the projection the client gets.
  */
 
 // Public and embedded routes both render this shared server composition.
@@ -19,9 +13,8 @@ const SOURCE = component("TripDetail.tsx");
 const READS_SOURCE = component("_lib/page-reads.ts");
 
 /**
- * The source of a file the page composes, read by name: under the route's
- * `_components/`, or under `src/components/`. A section that moves out of the
- * page moves its pins with it by changing only the name passed here.
+ * The source of a file the page composes, read by name: under the route's `_components/`, or under
+ * `src/components/`.
  */
 function component(file: string): string {
   return routeSource(import.meta.dirname, file);
@@ -29,18 +22,16 @@ function component(file: string): string {
 
 describe("the trip page's gates", () => {
   it("suppresses the requirement sentence for a course session", () => {
-    // A course states its own admission rule on its own page, and its
-    // itinerary's gate is deliberately not a booking gate — repeating the
-    // site's demand here would read as a bar on the very students the course
-    // exists to create.
+    // A course states its own admission rule on its own page, and its itinerary's gate is
+    // deliberately not a booking gate — repeating the site's demand here would read as a bar on the
+    // very students the course exists to create.
     expect(SOURCE).toContain("const combinedRequirement = trip.course ? null : unionRequirements(");
   });
 
   it("leaves the embed contract exactly where it was", () => {
-    // The frame drops the chrome and the back link, the `confirm` capability
-    // is the whole gate on `?booking=`, and no structured data is emitted in
-    // the frame (the embed points its canonical at this page). Which page it
-    // is comes from the route file, never from the query.
+    // The frame drops the chrome and the back link, the `confirm` capability is the whole gate on
+    // `?booking=`, and no structured data is emitted in the frame (the embed points its canonical
+    // at this page).
     expect(SOURCE).toContain("isEmbed = false,");
     expect(routeSource(import.meta.dirname, "../../embed/trip/[id]/page.tsx")).toContain(
       "<TripDetailPage params={params} searchParams={searchParams} isEmbed />",
@@ -63,18 +54,12 @@ describe("the trip page's gates", () => {
 });
 
 /**
- * **The door remembers who opened it, and nobody else** (ADR
- * 20260906-before-you-ask, decision 3). A cold request renders the form that
- * ships: the known-diver facts are read only through a verified handoff, the
- * panel renders only off that read, and an email typed into the form never
- * reaches the page's own render. Pinned at the source, like the order above,
- * because what is being pinned is which *inputs* a server page consults.
+ * **The door remembers who opened it, and nobody else** (ADR 20260906-before-you-ask, decision 3).
  */
 /**
- * **One crew line on both diver doors** (r4-4 reviews: security N2, dive-domain
- * N5): the page a diver booked from and their own /ready say the same thing
- * about a crew member who is away, "Instructor · to be confirmed", so neither
- * names a person the other hides.
+ * **One crew line on both diver doors** (r4-4 reviews: security N2, dive-domain N5): the page a
+ * diver booked from and their own /ready say the same thing about a crew member who is away,
+ * "Instructor · to be confirmed", so neither names a person the other hides.
  */
 describe("the crew a diver is told about", () => {
   it("is read with the away mark, as /ready reads it", () => {
@@ -114,13 +99,7 @@ describe("the known diver's facts", () => {
   });
 });
 
-/**
- * **The booking form gets the departure's three public facts, not its row**
- * (code review 2026-10-13 layer C). `BookSpotSection` and
- * `TripFullSection` are client components: whatever the page hands them is
- * serialized into the public payload, so the page projects the trip through
- * `bookingFormTrip` at both doors and the components accept nothing wider.
- */
+/** **The booking form gets the departure's three public facts, not its row**. */
 describe("the trip the booking form is handed", () => {
   const SECTIONS = component("BookSpotSection.tsx") + component("TripFullSection.tsx");
 
@@ -129,8 +108,7 @@ describe("the trip the booking form is handed", () => {
     expect(SOURCE).toMatch(
       /<TripFullSection\s+shopSlug=\{shopSlug\}\s+trip=\{bookingFormTrip\(trip\)\}/,
     );
-    // Neither door takes the row itself. (`BookingFinePrint` inside them may:
-    // it is a server component, rendered before anything crosses.)
+    // Neither door takes the row itself.
     expect(SOURCE).not.toContain("context={{\n                    trip,\n");
     expect(SOURCE).not.toContain(
       "<TripFullSection\n                  shopSlug={shopSlug}\n                  trip={trip}",

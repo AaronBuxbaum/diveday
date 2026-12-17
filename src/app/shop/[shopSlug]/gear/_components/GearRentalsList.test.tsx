@@ -14,9 +14,8 @@ const t = staffTranslator("en-US");
 const TODAY = "2026-10-08";
 
 /**
- * Rows built here and folded by the pure rule, rather than read through
- * `listGearRentals`, which would drag PGlite into a jsdom render. The reader's
- * own pins are in `src/features/gear/gear-rentals/store.test.ts`.
+ * Rows built here and folded by the pure rule, rather than read through `listGearRentals`, which
+ * would drag PGlite into a jsdom render.
  */
 function row(overrides: Partial<GearRentalUnit> & { reservationId: string }): GearRentalUnit {
   return {
@@ -172,9 +171,8 @@ describe("GearRentalsList", () => {
 
 /**
  * **The holder's waiver on a counter rental** (H-20261008-counter-rental-waiver-informs): said in
- * the release's own word when it is short of signed, never on a trip rental
- * (the booking's readiness says that on the departure), and silent once
- * signed.
+ * the release's own word when it is short of signed, never on a trip rental (the booking's
+ * readiness says that on the departure), and silent once signed.
  */
 describe("GearRentalsList's counter waiver word", () => {
   const counter = (overrides: Partial<GearRentalUnit> = {}) =>

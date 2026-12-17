@@ -14,9 +14,8 @@ function renderFitGaps(prep: TripPrep) {
 }
 
 /**
- * **How the packing list is drawn** (docs/design/pixel-craft.md). jsdom has no
- * layout, so each case pins the classes whose arithmetic the pixel probe
- * measured wrong; the probe re-measures the pixels.
+ * **How the packing list is drawn**. jsdom has no layout, so each case pins the classes whose
+ * arithmetic the pixel probe measured wrong; the probe re-measures the pixels.
  */
 describe("the packing list's geometry", () => {
   it("names every never-asked diver in one paragraph, as a comma list of links (B54)", () => {

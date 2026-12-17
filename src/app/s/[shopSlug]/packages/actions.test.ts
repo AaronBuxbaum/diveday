@@ -5,10 +5,9 @@ import { fileScopedShopContext } from "@/test/db";
 const ctx = fileScopedShopContext();
 
 /**
- * Buying a dive package is an anonymous endpoint that raises a Stripe invoice
- * on the shop's account, so these pin what a visitor can and cannot steer:
- * which shop (the URL's, bound server-side), which package (only one on
- * sale), and never the price.
+ * Buying a dive package is an anonymous endpoint that raises a Stripe invoice on the shop's
+ * account, so these pin what a visitor can and cannot steer: which shop (the URL's, bound
+ * server-side), which package (only one on sale), and never the price.
  */
 
 const hoisted = vi.hoisted(() => ({

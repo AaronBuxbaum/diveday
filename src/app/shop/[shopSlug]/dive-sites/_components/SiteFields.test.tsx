@@ -37,24 +37,12 @@ function renderFields(
       locale={locale}
       timezone="America/New_York"
     />,
-    // Inside a form, as both pages render it, so a test can read what the
-    // form would submit.
+    // Inside a form, as both pages render it, so a test can read what the form would submit.
     { container: document.body.appendChild(document.createElement("form")) },
   );
 }
 
-/**
- * **A helper sentence is a description under its control, never a hint on its
- * caption** (docs/design/pixel-craft.md, class 12; K-418). `Field`'s `hint` is
- * the inline "(optional)" qualifier, 14px on the caption's own line; the NOAA
- * station's two sentences and link, and the conservation note's sentence, rode
- * there, so the form drew help two ways — 14px after a label, or 12px under a
- * control — and "NOAA tide station" stood two lines above "Dives best" beside
- * it. The maximum depth, the time in the water and the tips heading carried a
- * sentence inside their "(optional · …)", which wrapped into a two-line
- * parenthetical after the label. A description is also what a screen reader
- * hears as the box's description rather than as part of its name.
- */
+/** **A helper sentence is a description under its control, never a hint on its caption**. */
 describe("SiteFields — help under the control (K-418)", () => {
   const describedBy = (control: Element | null) =>
     document.getElementById(control?.getAttribute("aria-describedby") ?? "");

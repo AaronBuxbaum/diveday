@@ -22,12 +22,6 @@ const ctx = fileScopedShopContext();
 
 /**
  * **Who may send the shop's month out to a bookkeeper** (ADR 20261016-bookkeeper-month-end-email).
- * The address schedules diver names,
- * crew names and money to leave the shop every month, so the save takes the
- * export gate (owner or manager, live roles) and the export step-up before it
- * writes anything; a new address gets a confirm link and no files (security
- * review B1); every set, change and removal is logged and emailed to every
- * owner (F1).
  */
 
 vi.mock("next/navigation", () => ({

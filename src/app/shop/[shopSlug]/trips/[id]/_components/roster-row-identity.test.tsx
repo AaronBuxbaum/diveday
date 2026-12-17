@@ -23,14 +23,7 @@ import type { ReadinessByBooking, RentalFitByBooking, RosterEntry, WaiverByBooki
 
 afterEach(cleanup);
 
-/**
- * H-20260724-one-person-per-email's flag gates **disclosure** as well as boarding. A seat attached
- * to an existing person on a guess — a reused
- * email under a different name, or a name tapped off the counter's trigram
- * prompt — used to render that person's whole record under a
- * name nobody had verified. The row still says what the *seat* is; the
- * *person's* particulars wait for the confirmation.
- */
+/** H-20260724-one-person-per-email's flag gates **disclosure** as well as boarding. */
 describe("an unconfirmed identity withholds the matched person's record", () => {
   const flaggedAnswers = (() => {
     const answers = emptyMedicalAnswers(RSTC_QUESTIONNAIRE);
@@ -92,9 +85,8 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
     ["u", readinessRow("blocked", [{ code: "medical_review", params: undefined }])],
   ]) as ReadinessByBooking;
 
-  // The matched person's own blockers are facts about them, not the person at
-  // the counter: a held row says only its
-  // identity question and its payment.
+  // The matched person's own blockers are facts about them, not the person at the counter: a held
+  // row says only its identity question and its payment.
   it("says none of the matched person's own blockers under a held seat", () => {
     renderRoster({
       roster: [matched],
@@ -121,8 +113,7 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
   });
 
   it("withholds on the booking's own flag when readiness could not be read", () => {
-    // Fails closed: the read raised no identity blocker, but the booking
-    // still says it is held.
+    // Fails closed: the read raised no identity blocker, but the booking still says it is held.
     const heldRow = entry("u", "Marisol Vega", {
       dateOfBirth: "2012-05-04",
       emergencyContactName: "Pilar Vega",
@@ -144,10 +135,8 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
   });
 
   it("measures no depth advisory against the matched person, alone or shared with the boat", () => {
-    // `junior_age` would say the matched person is a minor, and a ceiling or
-    // `no_card` what card they hold. Two
-    // confirmed seats share the same sentence, so the held seat must neither
-    // wear the capsule nor be counted into the shared line.
+    // `junior_age` would say the matched person is a minor, and a ceiling or `no_card` what card
+    // they hold.
     const juniorDeep = {
       ...readinessRow("blocked", [{ code: "identity_unconfirmed", params: undefined }]),
       advisories: [
@@ -238,8 +227,7 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
         name: staffTranslator("en-US")("trips.folio.openProfile"),
       }),
     ).toHaveAttribute("href", `/shop/blue-mantis/divers/${matched.person.id}`);
-    // Both answers stand in the open, outside the row's fold (Aaron,
-    // 2026-10-05: the old row offered one answer, behind the mark).
+    // Both answers stand in the open, outside the row's fold.
     const same = screen.getByRole("button", { name: "Same person as Marisol Vega" });
     expect(same).toBeVisible();
     expect(same.closest("details")).toBeNull();
@@ -249,9 +237,7 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
   /**
    * **The armed "Same person" carries the fact it turns on**
    * (H-20260916-unconfirmed-identity-withhold-cost): the matched diver's last dive day here, the
-   * same line the
-   * name-match prompt showed the staffer when the seat was taken. Said every
-   * time, including "none": this is one question about one person.
+   * same line the name-match prompt showed the staffer when the seat was taken.
    */
   describe("the armed confirm's last dive day", () => {
     const renderHeld = (lastDiveDay: Date | null) =>
@@ -289,11 +275,9 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
   });
 
   /**
-   * **"Different person" asks who the new diver is**: a date of
-   * birth or a "They're 18 or older" tick (H-20261007-held-seat-split-into), the date itself on a course
-   * with a minimum age, and an optional email or
-   * phone. Every box but the name starts empty: nothing of the matched
-   * record's is offered as the new diver's.
+   * **"Different person" asks who the new diver is**: a date of birth or a "They're 18 or older"
+   * tick (H-20261007-held-seat-split-into), the date itself on a course with a minimum age, and an
+   * optional email or phone.
    */
   describe("the split form", () => {
     const heldSeat = () =>
@@ -383,7 +367,6 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
       // can share a name, and only the staffer can tell.
       const box = screen.getByRole<HTMLInputElement>("checkbox", {
         // `\s`: a date keeps its units whole with U+00A0 (`keepUnitsWhole`).
-        // The time as well, so a same-day morning and afternoon run differ.
         name: /^Also move the held seats booked as Lucia Vega on Reef Morning \(Sat, Oct\s10, 8:00\sAM\sEDT\) and Wreck Afternoon \(Sun, Oct\s11, 2:00\sPM\sEDT\)$/,
         hidden: true,
       });
@@ -473,9 +456,7 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
     ).toHaveValue("Lucia Vega");
   });
 
-  // Aaron, 2026-10-06: the question needs something to compare, and a way to
-  // ask. The record's own email and phone stand beside it, tappable, outside
-  // the fold; nothing else of the record's comes out.
+  // Aaron, 2026-10-06: the question needs something to compare, and a way to ask.
   it("shows the record's email and phone beside the question, as links", () => {
     renderRoster({
       roster: [
@@ -573,9 +554,8 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
     ).toBeGreaterThan(0);
   });
 
-  // The row's Blocked reason says a doctor must sign off (Aaron,
-  // 2026-10-06: no separate alert panel); the answer itself waits in the fold
-  // and on the signed record.
+  // The row's Blocked reason says a doctor must sign off; the answer itself waits in the fold and
+  // on the signed record.
   it("keeps the flagged medical answer in the row's fold", () => {
     renderRoster({
       roster: [matched],

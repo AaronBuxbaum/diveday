@@ -3,24 +3,10 @@ import { describe, expect, it, vi } from "vitest";
 import { redirectedTo, staffSession, unreachableDb } from "@/test/staff-session";
 
 /**
- * **Every door on the counter takes a session first, and something notices if
- * one stops**.
- *
- * Every exported action is a declaration on the staff pipeline
- * (`defineAction`/`defineAnswer`, `src/features/platform/server-action.ts`),
- * which reads the session before anything else, and the write is scoped by
- * the session's shop. Two nets:
- *
- * 1. **The roster**, read off the source: every export is a declaration, filed
- *    by the gate it names. Read from the file rather than the module's exports,
- *    so a hand-written action cannot slip in beside them.
- * 2. **The behaviour**: with the session refused, every action has to refuse
- *    too, and none of them may reach the database.
- *
- * There is no role list to check here. The counter's actions are the day's work
- * — arrivals, a seat given back, an identity attested — and `src/lib/accounts/authz.ts` is explicit that those stay open to every
- * live staff role; `requireStaffSession` re-reads the account on every call, so
- * "live" is a fact and not a 30-day-old claim.
+ * **Every door on the counter takes a session first, and something notices if one stops**. Every
+ * exported action is a declaration on the staff pipeline (`defineAction`/`defineAnswer`,
+ * `src/features/platform/server-action.ts`), which reads the session before anything else, and the
+ * write is scoped by the session's shop.
  */
 
 vi.mock("next/navigation", () => ({
@@ -85,16 +71,9 @@ describe("who may run each action at the counter", () => {
   });
 });
 
-/**
- * The same six, refused. `requireStaffSession` throws for a caller who is not
- * live staff — a redirect to sign-in (`src/features/accounts/session.ts`) — and an
- * action that swallowed that, or never called it, would read the database anyway.
- */
+/** The same six, refused. */
 describe("a refused session at the counter", () => {
-  /**
-   * One invoker per exported action, because their signatures may differ. Checked for exhaustiveness against the source
-   * in the roster above, so a new action cannot arrive without one.
-   */
+  /** One invoker per exported action, because their signatures may differ. */
   const INVOKE: Record<string, (form: FormData) => Promise<unknown>> = {
     checkInAction: (form) => checkInAction(FOCUS_TRIP_ID, form),
     undoCheckInAction: (form) => undoCheckInAction(FOCUS_TRIP_ID, form),
@@ -130,10 +109,8 @@ describe("a refused session at the counter", () => {
   });
 
   /**
-   * The negative control for the case above: with a session granted, the very
-   * next thing each of them does is open the database. Without this, an action
-   * that had lost its gate *and* its write would pass the refusal case for the
-   * wrong reason.
+   * The negative control for the case above: with a session granted, the very next thing each of
+   * them does is open the database.
    */
   it.each(Object.keys(INVOKE))("%s does reach the database once signed in", async (name) => {
     vi.mocked(getDb).mockImplementation(() => {

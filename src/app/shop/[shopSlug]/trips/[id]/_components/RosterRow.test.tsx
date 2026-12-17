@@ -214,8 +214,7 @@ describe("RosterRow", () => {
 
   /**
    * **A finished departure's row is a record**: the blocked diver who did not sail is listed, not
-   * chased. No
-   * "Blocked" capsule and no reason line asking for a fix.
+   * chased.
    */
   it("in the record, names the diver and asks for nothing", () => {
     render(
@@ -242,9 +241,8 @@ describe("RosterRow", () => {
 });
 
 /**
- * The learning-materials tick (ADR 20261008-course-learning-materials): a
- * capsule on the name line while nobody has ticked it, and one form that
- * posts the opposite of what is stored.
+ * The learning-materials tick (ADR 20261008-course-learning-materials): a capsule on the name line
+ * while nobody has ticked it, and one form that posts the opposite of what is stored.
  */
 describe("RosterRow learning materials", () => {
   function courseContext(over: { open?: boolean } = {}): RosterRowContext {

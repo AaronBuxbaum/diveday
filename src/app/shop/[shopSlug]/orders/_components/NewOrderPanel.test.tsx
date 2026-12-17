@@ -85,11 +85,7 @@ async function renderWith(searchParams: Record<string, string> = {}) {
   });
 }
 
-/**
- * The panel with its billing-location fieldset drawn. That fieldset is its own
- * component (`InvoiceAddressFields`, shared with the counter-rental form), and
- * the element walk does not call components, so the test calls it.
- */
+/** The panel with its billing-location fieldset drawn. */
 async function renderWithAddress(searchParams: Record<string, string> = {}) {
   const tree = await renderWith(searchParams);
   return [
@@ -137,9 +133,7 @@ describe("the prefill ids", () => {
 
 describe("the tax location form", () => {
   it("keeps billing location fields off when tax is disabled", async () => {
-    // Turned off explicitly. The seeded demo now ships with Stripe Tax **on**
-    // (src/db/seed/index.ts), so leaning on the fixture's default made this test
-    // assert the opposite of its own name.
+    // Turned off explicitly.
     const { db, shop } = await shopThatCanBill();
     await setShopTaxEnabled(db, shop.id, false);
     expect(inputNamesIn(await renderWithAddress())).not.toContain("customerAddressLine1");
@@ -161,10 +155,8 @@ describe("the tax location form", () => {
   });
 
   /**
-   * The legend's `px-1` pads the notch it cuts in the fieldset's border, and
-   * also moved its words 4px right of every field under it (x 326 against 322
-   * at 1280, 58 against 54 at 390; K-289). `legendClass` keeps the notch and
-   * pulls the words back onto the content edge.
+   * The legend's `px-1` pads the notch it cuts in the fieldset's border, and also moved its words
+   * 4px right of every field under it.
    */
   it("starts the tax-location legend's words on its fields' edge", async () => {
     const { db, shop } = await shopThatCanBill();

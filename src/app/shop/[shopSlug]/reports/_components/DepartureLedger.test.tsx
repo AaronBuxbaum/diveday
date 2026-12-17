@@ -6,9 +6,8 @@ import { DepartureLedger, type DepartureRow } from "./DepartureLedger";
 afterEach(cleanup);
 
 /**
- * Issue 775's rule, carried through the 2026-10-03 redesign that took the
- * meters out: **the ink is on the gap, not the achievement.** Only waivers
- * still to collect take a tone, and they take it in words.
+ * Issue 775's rule, carried through the 2026-10-03 redesign that took the meters out: **the ink is
+ * on the gap, not the achievement.**
  */
 
 const FULL: DepartureRow = {

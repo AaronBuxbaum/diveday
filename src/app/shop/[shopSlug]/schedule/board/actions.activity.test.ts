@@ -16,12 +16,7 @@ import {
 
 const ctx = fileScopedShopContext();
 
-/**
- * **Who changed the board** (D5). The schedule builder's acts wrote no actor
- * anywhere until the shop's activity log asked "who moved this departure?";
- * each now leaves one line on the departure it changed, naming the staffer —
- * and a refused act leaves none.
- */
+/** **Who changed the board** (D5). */
 
 vi.mock("next/navigation", () => ({
   redirect: vi.fn((to: string) => {

@@ -6,14 +6,7 @@ import type { TripSentence } from "./trip-sentence";
 import { waterPersonStatus, waterSentence } from "./water-copy";
 import { type WaterCount, type WaterStandingInput, waterStanding } from "./water-standing";
 
-/**
- * **On the water says only what the crew recorded** (ADR
- * 20261117-trip-page-clock). Each case is a state a dock operator reads the
- * page in: nothing recorded, the dock count only, a dive count with people
- * outstanding, everyone back, an open missing-diver alert, and a cancelled
- * trip. The failure paths matter most: a person is never "back" without a
- * count saying so, and never "missing" without one either.
- */
+/** **On the water says only what the crew recorded** (ADR 20261117-trip-page-clock). */
 
 const t = staffTranslator("en-US");
 const ZONE = "America/New_York";
@@ -444,9 +437,8 @@ describe("seats the roll call never placed", () => {
 });
 
 /**
- * **A planned dive recorded not made**: the crew's record rides
- * on its dive stop, and only while no count speaks for that dive. A count, any
- * count, outranks it: a dive somebody began counting was made.
+ * **A planned dive recorded not made**: the crew's record rides on its dive stop, and only while no
+ * count speaks for that dive.
  */
 describe("a dive recorded not made", () => {
   const notMade = new Map([[2, { by: "Sal Reyes", at: at("11:40") }]]);

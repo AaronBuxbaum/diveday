@@ -10,9 +10,8 @@ import { nextHeadersStub } from "@/test/next-headers";
 import { redirectedTo } from "@/test/staff-session";
 
 /**
- * **No dead ends**: a direct URL to a staff page whose
- * Features switch is off lands somewhere sensible with no error, and nothing
- * the page held is deleted. One case per switched-off page.
+ * **No dead ends**: a direct URL to a staff page whose Features switch is off lands somewhere
+ * sensible with no error, and nothing the page held is deleted.
  */
 const ctx = fileScopedShopContext();
 

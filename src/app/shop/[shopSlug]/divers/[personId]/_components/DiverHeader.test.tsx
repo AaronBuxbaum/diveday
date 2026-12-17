@@ -52,11 +52,9 @@ function renderHeader({
 }
 
 /**
- * `people.phone` holds E.164 since #1547 (`storedPhone`, src/db/people/person-phone.ts),
- * so this line read `+13055550142` — right, and eleven digits in a row for the
- * staffer reading it aloud while the diver stands at the counter. The grouping
- * is display only: the `tel:` the same anchor carries is still the stored value,
- * which is what a tap dials.
+ * `people.phone` holds E.164 since #1547 (`storedPhone`, src/db/people/person-phone.ts), so this
+ * line read `+13055550142` — right, and eleven digits in a row for the staffer reading it aloud
+ * while the diver stands at the counter.
  */
 describe("the diver's phone number", () => {
   it("groups the stored number and still dials the stored one", () => {
@@ -68,12 +66,7 @@ describe("the diver's phone number", () => {
   });
 });
 
-/**
- * **One act in the masthead** (ADR 20261001-logbook, decision 2). Edit details
- * sat beside Add a booking as a second dropdown; it is the record's first
- * file group now (`DiverDetailsGroup`), so the header's only disclosure is
- * Book's own picker.
- */
+/** **One act in the masthead** (ADR 20261001-logbook, decision 2). */
 describe("DiverHeader actions", () => {
   it("leaves only the identity header when no booking action is available", () => {
     const { container } = renderHeader({ book: null });

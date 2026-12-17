@@ -2,10 +2,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { unreachableDb } from "@/test/staff-session";
 
 /**
- * The shop home's actions, by the one that used to be an inline closure in
- * `page.tsx` and so could not be imported: "Got it" on the first-week
- * orientation — and by the trip id every
- * evening act takes, which is a claim and is shape-checked before any query.
+ * The shop home's actions, by the one that used to be an inline closure in `page.tsx` and so could
+ * not be imported: "Got it" on the first-week orientation — and by the trip id every evening act
+ * takes, which is a claim and is shape-checked before any query.
  */
 
 vi.mock("next/navigation", () => ({
@@ -246,11 +245,7 @@ describe("dismissOrientationAction", () => {
   });
 });
 
-/**
- * **A trip id that is not a uuid never reaches a query** (security review of
- * layer C2). A bound argument is not encrypted, so a crafted id is possible;
- * it gets the act's own refusal rather than a Postgres cast error.
- */
+/** **A trip id that is not a uuid never reaches a query**. */
 describe("the evening acts, given a trip id that is not a uuid", () => {
   const CRAFTED = "1 OR 1=1";
   const form = (fields: Record<string, string>) => {

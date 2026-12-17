@@ -4,8 +4,6 @@ import { MONTH_REPORT_CSV_HEADER, monthReportCsv } from "./month-report-csv";
 
 /**
  * The month's CSV is one table a spreadsheet opens as it comes: one header row, one fact per row.
- * The money by line keeps
- * the page's words.
  */
 describe("monthReportCsv", () => {
   const money = (cents: number) => `$${cents / 100}`;

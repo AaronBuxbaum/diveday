@@ -12,13 +12,10 @@ import {
 } from "@/test/staff-session";
 
 /**
- * **A staff member past the hourly send bound** (`RATE_LIMITS.staffSendByActor`)
- * on each of the one-tap sends to someone outside the shop: a fresh waiver
- * link, a reply to a diver or to a date request, a staff invite and its resend,
- * an invoice resend, a departure's recaps and a note to everyone on a departure.
- *
- * Each is refused with words before anything is written or sent. The real gate
- * runs behind a mocked `auth()`; only the bucket's answer is forced.
+ * **A staff member past the hourly send bound** (`RATE_LIMITS.staffSendByActor`) on each of the
+ * one-tap sends to someone outside the shop: a fresh waiver link, a reply to a diver or to a date
+ * request, a staff invite and its resend, an invoice resend, a departure's recaps and a note to
+ * everyone on a departure.
  */
 
 vi.mock("next/navigation", () => ({

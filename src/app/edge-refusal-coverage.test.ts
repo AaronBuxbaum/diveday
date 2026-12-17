@@ -10,38 +10,8 @@ const PUBLIC_DIR = join(APP_DIR, "..", "..", "public");
 const PROXY_SOURCE = join(APP_DIR, "..", "proxy.ts");
 
 /**
- * **A public route cannot go back to answering 200 for a slug that names
- * nothing** (ADR 20260912-the-public-namespace-refuses-at-the-edge).
- *
- * The bug this guards is not a wrong answer, it is silence. Under
- * `cacheComponents` a `notFound()` in a dynamic page body arrives after the
- * static shell has streamed at 200, so the status has to be decided in
- * `src/proxy.ts` — and the proxy decides it by asking
- * `publicRouteShape(pathname)`, **which passes a pathname it does not
- * recognise straight through**. A route the shape module was never taught is
- * therefore a soft 404 that no assertion anywhere reads: the page renders the
- * right words, every heading assertion in `e2e/` stays green, and a crawler
- * keeps the URL.
- *
- * That is not hypothetical. It is exactly what happened: the refusal shipped
- * for `/s/**`, and `/dive/[region]`, `/switching/[competitor]` and
- * `/demo/[story]` went on answering 200 through three issues and six weeks without a single test
- * going red. Adding a fourth route
- * would have cost nothing and been noticed by nobody.
- *
- * So recognition is pinned to the route tree rather than to memory. The tree
- * is read off the filesystem: a route is created by adding a directory, and
- * nothing about that act reminds anyone to come here.
- *
- * ## The two directions, and why the second one matters as much
- *
- * A dynamic route must be **refusable**: the edge has an opinion about a slug
- * that names nothing. A static route must be **untouchable**: it always has a
- * page to serve, so an edge with an opinion about it is a shipped page taken
- * off the internet. The second direction is not decoration — writing this test
- * caught `/switching/spreadsheet`, a live guide whose slug is deliberately
- * absent from `MIGRATION_GUIDE_SLUGS` because a spreadsheet is not an
- * incumbent, being read as an unregistered competitor and refused.
+ * **A public route cannot go back to answering 200 for a slug that names nothing** (ADR
+ * 20260912-the-public-namespace-refuses-at-the-edge).
  */
 
 /** Every `page.tsx` route under `src/app`, as a URL path. */
@@ -53,9 +23,8 @@ function pageRoutes(dir = APP_DIR, trail: string[] = []): string[] {
   }
   for (const entry of entries) {
     if (!entry.isDirectory()) continue;
-    // Route groups `(marketing)` and private folders `_components` are not URL
-    // segments; the former would add a segment the router never serves, and the
-    // latter holds no routes at all.
+    // Route groups `(marketing)` and private folders `_components` are not URL segments; the former
+    // would add a segment the router never serves, and the latter holds no routes at all.
     if (entry.name.startsWith("_")) continue;
     const segment = entry.name.startsWith("(") ? trail : [...trail, entry.name];
     found.push(...pageRoutes(join(dir, entry.name), segment));
@@ -66,29 +35,14 @@ function pageRoutes(dir = APP_DIR, trail: string[] = []): string[] {
 const isDynamic = (route: string) => route.includes("[");
 
 /**
- * The staff namespace, out of scope as a class rather than route by route.
- *
- * `/shop/**` is auth-gated without exception (ADR
- * 20260803-public-shop-namespace): every page opens with `requireShopSurface`,
- * nothing in it is crawlable, and a staffer who mistypes a trip id reads the
- * refusal rather than a status line. There is no crawl budget to lose and no
- * soft 404 to be read by anything, so the edge deliberately asks nothing about
- * it — which is also what keeps an authenticated page off the anonymous read
- * path.
+ * The staff namespace, out of scope as a class rather than route by route. `/shop/**` is auth-gated
+ * without exception (ADR 20260803-public-shop-namespace): every page opens with
+ * `requireShopSurface`, nothing in it is crawlable, and a staffer who mistypes a trip id reads the
+ * refusal rather than a status line.
  */
 const STAFF_PREFIX = "/shop/";
 
-/**
- * Dynamic public routes the edge deliberately has no opinion about, each with
- * the reason. Adding to this is a decision, not a fix.
- *
- * Every entry today is a bearer-token route, where the URL *is* the capability:
- * the token has to be hashed, compared and checked for expiry, which is a row
- * question and the page's own. None of them can soft-404 in the first place —
- * Biome refuses `notFound` under `(token)`, so each refuses in place with its
- * own expired-link card —
- * and each is `noindex`, so no crawler is reading a status off them.
- */
+/** Dynamic public routes the edge deliberately has no opinion about, each with the reason. */
 const EDGE_EXEMPT = new Map<string, string>(
   [
     "/b/[token]",
@@ -122,11 +76,7 @@ const EDGE_EXEMPT = new Map<string, string>(
   ]),
 );
 
-/**
- * A concrete URL for a route pattern. `probe` is a well-formed slug in every
- * charset this app mints, so a shape that comes back `malformed` or `absent`
- * did so because the *route* is judged, not because the segment was junk.
- */
+/** A concrete URL for a route pattern. */
 const probePath = (route: string) => route.replace(/\[\[?\.{0,3}([^\]]+)\]?\]/g, "probe");
 
 describe("the edge refusal covers the public route tree", () => {
@@ -134,9 +84,7 @@ describe("the edge refusal covers the public route tree", () => {
   const publicRoutes = routes.filter((route) => !route.startsWith(STAFF_PREFIX));
 
   it("finds the route tree", () => {
-    // Guards the guard: an empty or truncated walk makes everything below
-    // vacuous. `/` is the landing page, and its presence proves the walk
-    // started at `src/app` rather than at some directory inside it.
+    // Guards the guard: an empty or truncated walk makes everything below vacuous.
     expect(routes.length).toBeGreaterThan(40);
     expect(routes).toContain("/");
     expect(routes.filter(isDynamic).length).toBeGreaterThan(20);
@@ -160,9 +108,7 @@ describe("the edge refusal covers the public route tree", () => {
   });
 
   it("never has an opinion about a route that always has a page to serve", () => {
-    // The direction that costs an outage rather than crawl budget. A static
-    // route renders whatever the closed lists say, and Next's router prefers it
-    // to any dynamic sibling, so an edge refusal here is a live page 404ing.
+    // The direction that costs an outage rather than crawl budget.
     const failures = publicRoutes
       .filter((route) => !isDynamic(route))
       .filter((route) => publicRouteShape(route) !== null)
@@ -181,15 +127,9 @@ describe("the edge refusal covers the public route tree", () => {
 });
 
 /**
- * **Every route under a shop is still served, now that the edge refuses the
- * paths that are not**.
- *
- * `publicRouteShape` calls a path under `/s/<shop>` that names no route
- * `malformed`, so the 404 wears the shop's frame instead of DiveDay's. That is
- * only safe while the function knows every route in the storefront: a new
- * `page.tsx` or `route.ts` it was never taught would be refused at the edge
- * before it could render. This walks the storefront's own tree, files and
- * handlers alike, and fails on the first one the shape module would refuse.
+ * **Every route under a shop is still served, now that the edge refuses the paths that are not**.
+ * `publicRouteShape` calls a path under `/s/<shop>` that names no route `malformed`, so the 404
+ * wears the shop's frame instead of DiveDay's.
  */
 const SHOP_DIR = join(APP_DIR, "s", "[shopSlug]");
 
@@ -244,11 +184,7 @@ describe("the edge refusal leaves every storefront route served", () => {
   });
 });
 
-/**
- * The proxy's `config.matcher`, read off the source. Next reads `config` from
- * `src/proxy.ts` statically, so it has to be a literal there; importing the
- * module would evaluate the database client for one string.
- */
+/** The proxy's `config.matcher`, read off the source. */
 function proxyMatcher(): string[] {
   const source = readFileSync(PROXY_SOURCE, "utf8");
   const literal = /export const config = \{\s*matcher:\s*(\[[^\]]*\])/.exec(source)?.[1];
@@ -270,14 +206,11 @@ function publicFiles(dir = PUBLIC_DIR): string[] {
 }
 
 /**
- * **A dynamic public URL ending in `.png` still reaches the edge refusal**.
- *
- * The matcher used to skip every path ending `.svg`, `.png`, `.jpg` or `.ico`,
- * which meant `/product/kiosk.png`, `/switching/eve.png` and
- * `/s/<shop>/trips/x.jpg` never met `publicRouteShape` and answered 200 with
- * the not-found page in the body: the soft 404 the test above exists to stop,
- * arrived at through the side door. Only files that are really on disk skip
- * the proxy now, and both directions are pinned here.
+ * **A dynamic public URL ending in `.png` still reaches the edge refusal**. The matcher used to
+ * skip every path ending `.svg`, `.png`, `.jpg` or `.ico`, which meant `/product/kiosk.png`,
+ * `/switching/eve.png` and `/s/<shop>/trips/x.jpg` never met `publicRouteShape` and answered 200
+ * with the not-found page in the body: the soft 404 the test above exists to stop, arrived at
+ * through the side door.
  */
 describe("the proxy matcher skips static files and nothing else", () => {
   const publicRoutes = pageRoutes().filter((route) => !route.startsWith(STAFF_PREFIX));

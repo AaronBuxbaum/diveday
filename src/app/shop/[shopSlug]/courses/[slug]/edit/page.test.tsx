@@ -41,9 +41,8 @@ vi.mock("@/db/training/course-forms", () => ({
   listCourseFormAgeBounds: vi.fn(async () => new Map()),
   courseUpcomingEnrollment: vi.fn(async () => ({ students: 0, sessions: 0 })),
 }));
-// The page asks live roles whether to draw the visibility toggle; this suite is
-// about the template panel and the editor rail, so the answer is stubbed rather
-// than seeded. The gate itself is pinned in `page.authz.test.tsx`.
+// The page asks live roles whether to draw the visibility toggle; this suite is about the template
+// panel and the editor rail, so the answer is stubbed rather than seeded.
 vi.mock("@/db/accounts/authz", () => ({
   canPersonEditCourseTemplates: vi.fn(async () => true),
 }));
@@ -157,9 +156,8 @@ describe("EditCoursePage template update panel", () => {
 });
 
 /**
- * **One form, no rail**: the sections the
- * writer works in every time stand open, the rest are closed rows under them,
- * and the refusal anchors still land on a section of the form.
+ * **One form, no rail**: the sections the writer works in every time stand open, the rest are
+ * closed rows under them, and the refusal anchors still land on a section of the form.
  */
 describe("EditCoursePage sections", () => {
   async function renderEditor(query: { error?: string; field?: string } = {}) {
@@ -238,24 +236,14 @@ describe("EditCoursePage sections", () => {
   });
 
   it("keeps the id a refused day-by-day save is sent back to", async () => {
-    // `saveCourseContentAction` redirects with `?field=scheduleDaysJson`, which
-    // `FieldErrorFocus` resolves through `document.getElementById`. Renaming
-    // this section's id would break the refusal silently.
+    // `saveCourseContentAction` redirects with `?field=scheduleDaysJson`, which `FieldErrorFocus`
+    // resolves through `document.getElementById`.
     const { container } = await renderEditor();
     expect(container.querySelector("#scheduleDaysJson")).not.toBeNull();
   });
 });
 
-/**
- * **The nitrox box sits with the fields above it and its own hint under it**
- * (docs/design/pixel-craft.md, class 4; K-414). Its row carried `mt-5` inside
- * a section whose fields already stand `gap-5` apart, so it sat 40px under the
- * Duration box where every sibling sits 20px; and its hint was a sibling of
- * its own in that gap, 42px under the box, where every other hint on the page
- * sits 4px under its control. Moved under the row, the hint still hung from
- * the row's 44px target, about 23px under the 16px box, and at 14px where
- * every other helper on the editor is a `Field` description's 12px (class 12).
- */
+/** **The nitrox box sits with the fields above it and its own hint under it**. */
 describe("EditCoursePage nitrox box", () => {
   it("keeps the section's field gap and carries its hint, wired to the box", async () => {
     vi.mocked(requireShopSurface).mockResolvedValue({

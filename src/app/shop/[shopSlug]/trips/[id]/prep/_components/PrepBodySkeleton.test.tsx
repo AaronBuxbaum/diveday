@@ -17,14 +17,7 @@ function tanks() {
     ?.firstElementChild;
 }
 
-/**
- * **The packing list's skeleton is the list's own top** (K-188). It predated
- * the per-dive basis line and the tiles' `grid-cols-3`: a heading bar short of
- * the heading with no basis line under it, and three `h-28` boxes in
- * `sm:grid-cols-3`, stacked 360px tall below 640px where the list draws one
- * 98px row. On the departure page that collapse came after a jump to
- * `#packing-list`.
- */
+/** **The packing list's skeleton is the list's own top**. */
 describe("PrepBodySkeleton", () => {
   it("stands a heading line, then the per-dive basis line, then the tiles", () => {
     const [heading, basis, tiles] = Array.from(tanks()?.children ?? []);

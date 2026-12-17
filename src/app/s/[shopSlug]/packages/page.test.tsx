@@ -5,8 +5,7 @@ import { diverTranslator } from "@/i18n/messages";
 
 /**
  * **A shop with nothing on sale answers the URL**. `/s/<shop>/packages` used to be a 404 whenever
- * no package was on sale,
- * so a link a diver was sent, or one that just sold out, read as broken.
+ * no package was on sale, so a link a diver was sent, or one that just sold out, read as broken.
  */
 
 vi.mock("next/server", () => ({ connection: vi.fn(async () => undefined) }));
@@ -75,9 +74,8 @@ describe("the public packages page with nothing on sale", () => {
 });
 
 /**
- * **The page says what a package is**: what it is
- * under the title, whether courses count, and whether it runs out, said either
- * way. "Fun dives only" left a diver to guess what it excluded.
+ * **The page says what a package is**: what it is under the title, whether courses count, and
+ * whether it runs out, said either way.
  */
 describe("the public packages page with a package on sale", () => {
   const card = {
@@ -148,9 +146,8 @@ describe("the public packages page with a package on sale", () => {
   });
 
   /**
-   * **A package says what it saves**, computed from what the
-   * shop's own departures charge a tank and never typed; with nothing to
-   * compare against, or nothing saved, it says nothing.
+   * **A package says what it saves**, computed from what the shop's own departures charge a tank
+   * and never typed; with nothing to compare against, or nothing saved, it says nothing.
    */
   it("says what each card saves against the same dives bought singly", async () => {
     vi.mocked(singleDivePriceOnSale).mockResolvedValueOnce(4750);

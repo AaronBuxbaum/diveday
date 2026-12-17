@@ -12,14 +12,7 @@ import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/staff-session";
 
-/**
- * **The Undo on "Certification marked verified"** (`markCertifiedAction`,
- * `intent=undo`). One action routes three card types to three un-review
- * writers, so each type is tapped and undone here and the row read back: an
- * undo that hit the wrong table would leave a card verified that the staffer
- * believes they took back. A sighted card has nothing to put back and is
- * refused whatever the posted form says.
- */
+/** **The Undo on "Certification marked verified"** (`markCertifiedAction`, `intent=undo`). */
 
 vi.mock("next/navigation", () => ({
   redirect: vi.fn((to: string) => {
@@ -235,10 +228,9 @@ describe("undoing a one-tap card review", () => {
   });
 
   /**
-   * **A stale Undo wipes nothing**. Mark certified, the toast
-   * stays on screen, the card is re-reviewed through the agency check, then the
-   * first toast's Undo (or a replayed post) arrives: the agency-checked review
-   * and its evidence must survive.
+   * **A stale Undo wipes nothing**. Mark certified, the toast stays on screen, the card is
+   * re-reviewed through the agency check, then the first toast's Undo (or a replayed post) arrives:
+   * the agency-checked review and its evidence must survive.
    */
   it("does not let a stale Undo wipe a later agency-checked review", async () => {
     const { db, shop, personId } = await context();

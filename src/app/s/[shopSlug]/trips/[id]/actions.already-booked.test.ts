@@ -4,15 +4,8 @@ import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
 
 /**
- * **An already-booked address, or a party rolled back because one member holds
- * a seat, lands on one neutral page** (Aaron's 2026-10-24 decision). The public form is anonymous:
- * whoever types an address proves
- * nothing about it, so the screen must not say whether that address holds a
- * seat, and must not name the member who does. The answer goes by email: the
- * holder hears about the seat they already hold, the lead hears the party did
- * not book without being told who held a seat, and nobody else hears anything.
- * A fresh booking is unchanged. The real action on a real database; only the
- * framework edge, the request and the mail provider are stubbed.
+ * **An already-booked address, or a party rolled back because one member holds a seat, lands on one
+ * neutral page**.
  */
 const ctx = fileScopedShopContext();
 
@@ -106,9 +99,8 @@ function submission(party: Array<{ name: string; email: string }>): FormData {
 }
 
 /**
- * One submission: where it landed (or the state it handed back), and what the
- * deferred work then mailed. The deferred work runs after the answer exists,
- * exactly as `after()` runs it.
+ * One submission: where it landed (or the state it handed back), and what the deferred work then
+ * mailed.
  */
 async function post(tripId: string, party: Array<{ name: string; email: string }>) {
   pending.length = 0;
@@ -188,9 +180,7 @@ describe("the public booking form, for an address that already holds a seat", ()
   });
 
   it("mails the lead the same words whatever rolled the party back", async () => {
-    // Security review of #2691: lead = the prober's own address, member = the
-    // address probed. A booked member and a party that clashes with itself
-    // (the same address twice) must read identically in the lead's inbox.
+    // Security review of #2691: lead = the prober's own address, member = the address probed.
     const tripId = await freeDeparture();
     await post(tripId, [{ name: "Nora Diaz", email: "nora@example.com" }]);
     const rendered = (sent: Awaited<ReturnType<typeof post>>["sent"]) =>

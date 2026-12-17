@@ -13,10 +13,8 @@ import {
 } from "@/test/staff-session";
 
 /**
- * The two processor-erasure actions are owner-only (`canPersonErasePersonalData`),
- * stricter than the owner-or-manager settings gate the panel is read behind. A
- * refusal is silent by design (data-actions.ts), so each case asserts the row,
- * not a notice: an owed obligation that is still owed, with no attempt made.
+ * The two processor-erasure actions are owner-only (`canPersonErasePersonalData`), stricter than
+ * the owner-or-manager settings gate the panel is read behind.
  */
 
 vi.mock("next/navigation", () => ({

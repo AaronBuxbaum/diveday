@@ -5,9 +5,7 @@ import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
 import { type TripAlternative, TripAlternatives } from "./TripAlternatives";
 
 /**
- * D01's surface: at most two other departures, each printing the
- * visible fact that put it there. Guidance, never a gate — and silent whenever
- * the comparator found nothing genuinely relevant, which is most departures.
+ * D01's surface: at most two other departures, each printing the visible fact that put it there.
  */
 
 afterEach(cleanup);
@@ -26,13 +24,7 @@ function alternative(over: Partial<TripAlternative> = {}): TripAlternative {
 }
 
 describe("TripAlternatives", () => {
-  /**
-   * **The list closes itself, always** (pixel-craft class 6). Left open over
-   * the requirement note, its last row stood in an 89px band ruled only by the
-   * note's rule 33px lower: 13px over its words and 46px under them (K-16
-   * review, site-briefing). The note under it drops its own rule instead
-   * (`page.composition.test.ts`).
-   */
+  /** **The list closes itself, always**. */
   it("closes its list with a rule under the last row", () => {
     render(
       <TripAlternatives

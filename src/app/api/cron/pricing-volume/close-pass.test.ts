@@ -176,9 +176,8 @@ function fakeProvider(status: "ok" | "failed" = "ok") {
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * Stripe's meter as the docs describe it: an identifier is unique for exactly
- * 24 hours and no longer, and a summary sums what was recorded. `lose` drops
- * the next answers after the event is recorded, as a timed-out call would.
+ * Stripe's meter as the docs describe it: an identifier is unique for exactly 24 hours and no
+ * longer, and a summary sums what was recorded.
  */
 function fakeStripe() {
   const state = { now: NOW, lose: 0, summary: "ok" as "ok" | "failed" };

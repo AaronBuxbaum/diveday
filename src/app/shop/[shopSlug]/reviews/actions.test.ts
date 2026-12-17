@@ -1,14 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * The moderation actions' own job, isolated from the writes they wrap: read the
- * form, refuse what cannot be acted on, and **return** what happened rather
- * than redirecting to a `?notice=`. What "matched nothing in this shop" means
- * is covered against a real database in `src/features/after-the-dive/reviews/store.test.ts` (every query
- * here is shop-scoped), so nothing below re-tests the query.
- *
- * `revalidatePath` is mocked to a no-op: outside a request scope the real one
- * throws, and what these tests are about is the result the control settles on.
+ * The moderation actions' own job, isolated from the writes they wrap: read the form, refuse what
+ * cannot be acted on, and **return** what happened rather than redirecting to a `?notice=`.
+ * `revalidatePath` is mocked to a no-op: outside a request scope the real one throws, and what
+ * these tests are about is the result the control settles on.
  */
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -77,9 +73,8 @@ describe("publishReviewsAction", () => {
   });
 
   it("refuses an empty post without touching the database", async () => {
-    // Not something the header act can produce — it carries the ids of the rows
-    // it renders — but a stale page replaying itself can, and it must not read
-    // as a pass that worked.
+    // Not something the header act can produce — it carries the ids of the rows it renders — but a
+    // stale page replaying itself can, and it must not read as a pass that worked.
     expect(await publishReviewsAction(null, selection())).toEqual({ ok: false });
     expect(setReviewsPublished).not.toHaveBeenCalled();
     // Nothing changed, so nothing is re-read.
@@ -143,8 +138,7 @@ describe("reviewRowAction", () => {
       null,
       form({ reviewId: REVIEW_A, publish: "false", reason: "because-i-said-so" }),
     );
-    // Never passed through: the enum is the contract the moderation trail is
-    // written against.
+    // Never passed through: the enum is the contract the moderation trail is written against.
     expect(setReviewPublished).toHaveBeenCalledWith(
       {},
       SHOP_ID,

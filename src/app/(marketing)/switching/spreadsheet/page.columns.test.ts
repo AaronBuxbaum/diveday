@@ -5,17 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { MIGRATION_GUIDE_SLUGS } from "@/lib/public-site/migration-guides";
 import { drawn } from "@/test/server-tree";
 
-/**
- * **One term column on every switching guide** (pixel-craft class 12, K-580).
- *
- * The spreadsheet guide's move rail holds two ruled term/detail tables one
- * phase apart: its own column list, then the shared scope table
- * (`ScopePhase` in `../_components/guide-phases.tsx`). The column list kept
- * `sm:grid-cols-[11rem_1fr]` from the page's card layout while the scope
- * table and the website ledger use `15rem`, so on one rail the detail column
- * started at x 472 and then at x 536, and "Waivers and documents" wrapped in
- * a column too narrow for it.
- */
+/** **One term column on every switching guide**. */
 
 vi.mock("next/cache", () => ({ cacheLife: vi.fn() }));
 vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn(async () => null) }));

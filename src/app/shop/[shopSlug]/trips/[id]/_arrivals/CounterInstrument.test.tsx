@@ -23,10 +23,8 @@ function renderInstrument(overrides: Partial<React.ComponentProps<typeof Counter
 
 describe("the counter instrument", () => {
   /**
-   * The coral budget (ADR 20260827-clearwater-surface-language, decision 11):
-   * the counter has exactly one sanctioned moment and it is this line. It is
-   * earned and transient — condition-derived, never stored — so a boat with
-   * anyone still to come renders no accent ink at all.
+   * The coral budget (ADR 20260827-clearwater-surface-language, decision 11): the counter has
+   * exactly one sanctioned moment and it is this line.
    */
   it("renders no earned line until everyone expected is here", () => {
     const { container } = renderInstrument();
@@ -47,9 +45,7 @@ describe("the counter instrument", () => {
   });
 
   it("plays no entrance on a page that loaded already cleared", () => {
-    // The first-paint guard. `rise-in` is the motion of a moment that just
-    // happened; a boat cleared an hour ago is a fact on arrival, and
-    // re-celebrating it every visit is what makes it stop meaning anything.
+    // The first-paint guard.
     renderInstrument({ here: 4, expected: 4, cantBoard: 0, cleared: true });
     expect(screen.getByRole("status").className).not.toContain("rise-in");
   });

@@ -20,9 +20,8 @@ const { getShopBySlug } = await import("@/db/shop-setup/shops");
 const { POST } = await import("./route");
 const { moveServerClock } = await import("@/features/platform/test-clock");
 
-// `execute` is what the route reclaims dead tuples through; a bare object
-// would make that call throw into the route's own catch and the assertion
-// below would pass for the wrong reason.
+// `execute` is what the route reclaims dead tuples through; a bare object would make that call
+// throw into the route's own catch and the assertion below would pass for the wrong reason.
 const FAKE_DB = { fake: "db", execute: vi.fn() };
 const secret = "e2e-test-secret";
 

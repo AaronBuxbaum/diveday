@@ -1,10 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * A course's Spanish summary is part of the template, so saving or drafting it
- * takes the template gate (`canEditCourseTemplates`), never a bare staff
- * session: a divemaster cannot rewrite the words a diver reads by posting the
- * save directly.
+ * A course's Spanish summary is part of the template, so saving or drafting it takes the template
+ * gate (`canEditCourseTemplates`), never a bare staff session: a divemaster cannot rewrite the
+ * words a diver reads by posting the save directly.
  */
 
 vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));

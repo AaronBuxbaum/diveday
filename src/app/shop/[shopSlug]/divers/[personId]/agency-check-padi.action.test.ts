@@ -12,11 +12,6 @@ const ctx = fileScopedShopContext();
 /**
  * **A PADI card certified by DiveChek** (H-20261014-padi-divechek), the PADI half of
  * `agency-check.action.test.ts`.
- *
- * The extension hands back whatever text the agency's page showed; the verdict
- * is the server's, from the card and the diver as the database holds them.
- * These tests are about what that page text can and cannot do: certify the
- * one card it names, at the level it names, and nothing else.
  */
 
 vi.mock("next/navigation", () => ({
@@ -100,11 +95,7 @@ async function cardRow(db: AppDb, id: string) {
   return row;
 }
 
-/**
- * PADI DiveChek, read from the staffer's own signed-in PADI Pros' Site. The
- * page is a best guess; the rule is the same as every agency's, and
- * one record only.
- */
+/** PADI DiveChek, read from the staffer's own signed-in PADI Pros' Site. */
 describe("agencyCheckAction with PADI DiveChek", () => {
   const DIVECHEK = [
     "DiveChek",

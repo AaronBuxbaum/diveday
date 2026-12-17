@@ -80,11 +80,7 @@ describe("what the card says", () => {
   });
 });
 
-/**
- * **The card says which boat it is** — ADR 20260904-reef-all-the-way-down.
- * `nextBookableDeparture` has always skipped the full boats;
- * until now the eyebrow claimed to be the next departure outright.
- */
+/** **The card says which boat it is** — ADR 20260904-reef-all-the-way-down. */
 describe("next boat with space", () => {
   it("names itself as the next boat with space, in the eyebrow and the region", () => {
     render(card());
@@ -116,9 +112,8 @@ describe("next boat with space", () => {
 
   /**
    * **What the card claims once the reader has narrowed the board**. A lens, a trip type,
-   * `?hasSpace=1` or `?canDive=…&hideAbove=1`
-   * removes departures, so the card's boat is the next bookable one in that
-   * view and the eyebrow has to say which question it answered.
+   * `?hasSpace=1` or `?canDive=…&hideAbove=1` removes departures, so the card's boat is the next
+   * bookable one in that view and the eyebrow has to say which question it answered.
    */
   it("qualifies the eyebrow, and the region with it, when the reader has narrowed the board", () => {
     render(card({ filtered: true }));
@@ -129,13 +124,7 @@ describe("next boat with space", () => {
     expect(screen.getByText("Next boat with space in this view")).toBeInTheDocument();
   });
 
-  /**
-   * **One rung for the identity band's eyebrows** (pixel-craft K-218). This
-   * one was the page header's 11px bold "where you are" rung beside the Right
-   * now and In season panels' 12px semibold group label: three eyebrows on one
-   * row, two type sizes. The card keeps its lagoon ink, which marks it as the
-   * page's subject; the rung is the panels'.
-   */
+  /** **One rung for the identity band's eyebrows**. */
   it("draws its eyebrow on the rung the panels beside it use, in its own lagoon ink", () => {
     render(card());
 
@@ -154,12 +143,7 @@ describe("next boat with space", () => {
   });
 });
 
-/**
- * **A separator sits in the middle of its gap** (pixel-craft K-175). Each
- * fragment used to open with its own "· ", so the row's 8px gap fell before
- * the dot and one space after it: 9px against 6px at 1280, 9 against 5 at
- * 390. The dot is an element of its own now, with the same gap either side.
- */
+/** **A separator sits in the middle of its gap**. */
 describe("the facts line", () => {
   function facts() {
     render(card({ skipped: 1, firstSkippedTime: "7:00 AM" }));

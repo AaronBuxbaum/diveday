@@ -203,9 +203,8 @@ describe("gear ticked at checkout", () => {
 
 /**
  * **What the card is charged for gear, read off the checkout itself**. Stripe is faked at its HTTP
- * edge: a test key, and a `fetch` that
- * records each Checkout Session request and answers it as Stripe would. The
- * per-seat `gear_cents` snapshot is the checkout total's gear half.
+ * edge: a test key, and a `fetch` that records each Checkout Session request and answers it as
+ * Stripe would.
  */
 function fakeStripe() {
   vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_gear_fit");

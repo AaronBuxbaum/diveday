@@ -215,10 +215,9 @@ describe("readSeatRequest", () => {
   });
 
   /**
-   * **A request that is gone is one answer, whatever made it so** (dock review
-   * F5): another shop's id, a deleted or erased row, junk, or a closed request
-   * all read `"gone"`, so the page cannot be used to probe which ids exist, and
-   * a stale link never takes the desk's Trip page down with a 404.
+   * **A request that is gone is one answer, whatever made it so**: another shop's id, a deleted or
+   * erased row, junk, or a closed request all read `"gone"`, so the page cannot be used to probe
+   * which ids exist, and a stale link never takes the desk's Trip page down with a 404.
    */
   it("reads another shop's request exactly as it reads one nobody has", async () => {
     const trip = await firstTrip();
@@ -249,9 +248,8 @@ describe("readSeatRequest", () => {
   });
 
   /**
-   * Round-2 review, finding 3: a seat for a request is refused on a departure
-   * it was never offered, so the band must not offer one, or the refusal
-   * lands back on the same button.
+   * Round-2 review, finding 3: a seat for a request is refused on a departure it was never offered,
+   * so the band must not offer one, or the refusal lands back on the same button.
    */
   it("answers a request never offered this departure as not offered", async () => {
     const trip = await firstTrip();
@@ -349,9 +347,8 @@ describe("readSeatRequest", () => {
 });
 
 /**
- * **A rebook link preselects its diver by id**. `?person=` is
- * read in this shop only, so another shop's id reads exactly like none, and a
- * diver already on the boat is not offered a second seat.
+ * **A rebook link preselects its diver by id**. `?person=` is read in this shop only, so another
+ * shop's id reads exactly like none, and a diver already on the boat is not offered a second seat.
  */
 describe("addBandFor with ?person=", () => {
   const where = async () => {

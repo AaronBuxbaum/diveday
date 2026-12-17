@@ -28,19 +28,15 @@ function renderKitList(prep: TripPrep, { grouping = "item" }: { grouping?: PrepG
 
 describe("PrepKitList", () => {
   it("points its grouping switch at the page it is rendering on", () => {
-    // The switch is a state toggle, not a navigation: on the departure page it
-    // must not jump the reader to `/prep`, which is the same list on a page
-    // that is only the list.
+    // The switch is a state toggle, not a navigation: on the departure page it must not jump the
+    // reader to `/prep`, which is the same list on a page that is only the list.
     renderKitList(prepFor());
     const byDiver = screen.getByRole("link", { name: "By diver" });
     expect(byDiver.getAttribute("href")).toBe("/shop/blue-mantis/trips/t1?group=diver");
   });
 });
 
-/**
- * Issue #2213. The crew loads one snorkel vest per snorkeler seat, said in the
- * rental kit section; a snorkel-only boat is not an empty one.
- */
+/** Issue #2213. */
 describe("snorkel vests", () => {
   it("says how many vests to load on a mixed boat, one per snorkeler", () => {
     const { container } = renderKitList(withSeats(["diver", "snorkeler", "snorkeler", "rider"]));
@@ -54,15 +50,13 @@ describe("snorkel vests", () => {
 });
 
 /**
- * **How the packing list is drawn** (docs/design/pixel-craft.md). jsdom has no
- * layout, so each case pins the classes whose arithmetic the pixel probe
- * measured wrong; the probe re-measures the pixels.
+ * **How the packing list is drawn**. jsdom has no layout, so each case pins the classes whose
+ * arithmetic the pixel probe measured wrong; the probe re-measures the pixels.
  */
 /**
- * **The tab says what is short on the piece, not in a sentence about the list**.
- * Grace rents weights and gave no weight:
- * her weights line carries "Size missing" in the warning ink, by item and by
- * diver.
+ * **The tab says what is short on the piece, not in a sentence about the list**. Grace rents
+ * weights and gave no weight: her weights line carries "Size missing" in the warning ink, by item
+ * and by diver.
  */
 describe("a piece with no size on the Gear tab", () => {
   it("marks the piece itself, in both groupings", () => {
@@ -94,10 +88,8 @@ describe("the packing list's geometry", () => {
   });
 
   it("keeps the piece, recipient and count together in each phone packing item", () => {
-    // Twenty-three cards of a Size row and a For row ran a seeded boat's Gear
-    // tab to 7,000px at 390. One card of rows now, three cells each, and the
-    // recipient may wrap beneath the piece while quantity stays adjacent.
-    // Rendered geometry is verified by the phone capture.
+    // Twenty-three cards of a Size row and a For row ran a seeded boat's Gear tab to 7,000px at
+    // 390.
     const { container } = renderKitList(everyPanelPrep());
     const card = container.querySelector("ul.sm\\:hidden");
     expect(card).not.toBeNull();
@@ -189,9 +181,8 @@ describe("the packing list's geometry", () => {
       const names = [...cell.children];
       expect(names.map((name) => name.textContent)).toEqual(["Carmen Ruiz,", "Grace Mensah"]);
       for (const name of names) {
-        // Its own box: it moves to the next line whole, and wraps inside
-        // itself only when it is wider than the column. Unbreakable, a name
-        // wider than a clipping cell was cut off without a mark.
+        // Its own box: it moves to the next line whole, and wraps inside itself only when it is
+        // wider than the column.
         expect(name.tagName).toBe("SPAN");
         expect(tokens(name)).toContain("inline-block");
         expect(tokens(name)).not.toContain("whitespace-nowrap");

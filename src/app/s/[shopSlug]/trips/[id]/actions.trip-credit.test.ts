@@ -11,11 +11,9 @@ import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 
 /**
- * ADR 20261125-diver-sign-in: a signed-in diver's trip credit settles the seat
- * the booking form just booked, once, however often the form is resubmitted;
- * a session that is not the seat's person spends nothing, and the booking
- * goes on as it always did. The real action on a real database; only the
- * framework edge is stubbed, and the cookie jar holds the diver's session.
+ * ADR 20261125-diver-sign-in: a signed-in diver's trip credit settles the seat the booking form
+ * just booked, once, however often the form is resubmitted; a session that is not the seat's person
+ * spends nothing, and the booking goes on as it always did.
  */
 const ctx = fileScopedShopContext();
 const jar = vi.hoisted(() => ({ session: undefined as string | undefined }));

@@ -11,9 +11,8 @@ import {
 const ctx = fileScopedShopContext();
 
 /**
- * A write that redirects without marking the route stale can leave the page
- * showing the list as it was (`revalidateAndRedirect`'s own contract). Each of
- * the register's three writes marks its page stale.
+ * A write that redirects without marking the route stale can leave the page showing the list as it
+ * was (`revalidateAndRedirect`'s own contract).
  */
 vi.mock("next/navigation", () => ({
   redirect: vi.fn((to: string) => {

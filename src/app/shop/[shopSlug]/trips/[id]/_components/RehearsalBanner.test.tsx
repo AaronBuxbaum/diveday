@@ -3,9 +3,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 /**
- * The rehearsal banner (ADR 20261012-rehearsal-departures): it says when the
- * departure will be deleted, and a rehearsal that carries real evidence says
- * instead that it stays.
+ * The rehearsal banner (ADR 20261012-rehearsal-departures): it says when the departure will be
+ * deleted, and a rehearsal that carries real evidence says instead that it stays.
  */
 
 vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));

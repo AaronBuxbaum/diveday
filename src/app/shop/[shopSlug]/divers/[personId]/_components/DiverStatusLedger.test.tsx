@@ -22,12 +22,7 @@ function renderLedger(rows: DiverStatusRow[], recordPath?: string) {
   );
 }
 
-/**
- * **The record's pinned silence** (ADR 20260827-people-not-lists). A diver
- * with nothing outstanding gets no status section at all — the surface is
- * asserted empty, not merely "without rows", because a heading over nothing or
- * an "all clear" line would each spend the reader's first glance on an absence.
- */
+/** **The record's pinned silence** (ADR 20260827-people-not-lists). */
 describe("a clear diver", () => {
   it("renders nothing at all", () => {
     const { container } = renderLedger([]);
@@ -124,14 +119,10 @@ describe("an open item", () => {
   });
 
   /**
-   * **Away from the record, a fragment is a dead link.**
-   *
-   * Three of the four fixes name a control further down the diver's own page,
-   * which is right there and wrong anywhere else — and the day's diver sheet
-   * (ADR 20260919-one-idea, slice 23e) renders these very rows over a page
-   * that has no `#edit-details` on it. A fix that silently scrolls nowhere is
-   * worse than one that is not offered, so the sheet hands over where the
-   * record lives and the same row becomes the navigation it has to be.
+   * **Away from the record, a fragment is a dead link.** Three of the four fixes name a control
+   * further down the diver's own page, which is right there and wrong anywhere else — and the day's
+   * diver sheet (ADR 20260919-one-idea, slice 23e) renders these very rows over a page that has no
+   * `#edit-details` on it.
    */
   it("makes its fix a navigation when it is rendered away from the record", () => {
     const row: DiverStatusRow = {
@@ -152,15 +143,7 @@ describe("an open item", () => {
     );
   });
 
-  /**
-   * **On a phone the sentence takes the row's whole width** (pixel-craft
-   * class 10). Kind, sentence and fix on one 390px line left the sentence a
-   * 113-130px column between them, and "Waiver is waiting for the diver's
-   * signature." ran four to six lines deep. These rows are exactly what
-   * `LedgerRow`'s `stacked` reading is for: kind and fix share the first
-   * line, the sentence and its departure drop beneath them. The day's diver
-   * sheet renders this same ledger, so it follows.
-   */
+  /** **On a phone the sentence takes the row's whole width**. */
   it("gives every row the stacked phone reading", () => {
     renderLedger([
       {
@@ -186,12 +169,7 @@ describe("an open item", () => {
     ).toHaveClass("max-sm:basis-full");
   });
 
-  /**
-   * **The fix's words end on the column's edge** (pixel-craft class 3). A
-   * `link` `sm` keeps the size's 12px either side, so "Send the waiver"
-   * stopped 12px short of the hairline its row ends on, and of the file
-   * groups' facts below it. `flush` drops the padding and keeps the 44px.
-   */
+  /** **The fix's words end on the column's edge**. */
   it("ends its fix on the row's edge, not 12px inside it", () => {
     renderLedger([
       {

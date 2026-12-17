@@ -6,10 +6,8 @@ import { redirectedTo, staffSession } from "@/test/staff-session";
 
 /**
  * **"Move to another departure" answers in the roster's own words** (ADR
- * 20261013-staff-move-a-seat): a seat that stayed says why, a moved seat says
- * whether the diver heard, and a seat that is not on this departure is refused
- * before anything moves. `moveSeat` is mocked here; `src/db/bookings/bookings-move.test.ts`
- * is the contract for the move itself.
+ * 20261013-staff-move-a-seat): a seat that stayed says why, a moved seat says whether the diver
+ * heard, and a seat that is not on this departure is refused before anything moves.
  */
 
 vi.mock("next/navigation", () => ({

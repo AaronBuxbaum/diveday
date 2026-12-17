@@ -6,11 +6,8 @@ import { TripAboutSection } from "./TripAboutSection";
 afterEach(cleanup);
 
 /**
- * The Details tab's contract: the departure's rows are the whole tab, laid
- * flat and never folded behind a card-level disclosure.
- * A row *is* its own disclosure, so the editors are not a second set of
- * headed sections below the rows restating them, and the rare and destructive
- * acts are one closed list at the foot.
+ * The Details tab's contract: the departure's rows are the whole tab, laid flat and never folded
+ * behind a card-level disclosure.
  */
 describe("Trip About panel", () => {
   const props = {
@@ -54,12 +51,8 @@ describe("Trip About panel", () => {
   });
 
   it("puts the rows' rules 8px past the column, and an editable row's square fill between them with the words inset 8px", () => {
-    // The pixel probe (trip-crew-clash and five more): the row's
-    // summary is its hover fill, and with no room of its own the fill's edge
-    // ran into "THE PLAN" (0px). The ledger's answer, not a rounded chip
-    // hanging past square rules: the rules move out by 8px, the summary spans
-    // them, and the room the words keep is the grid's — the same room a fact
-    // row's grid keeps, so both kinds of row share one left edge.
+    // The pixel probe (trip-crew-clash and five more): the row's summary is its hover fill, and
+    // with no room of its own the fill's edge ran into "THE PLAN" (0px).
     const { container } = render(<TripAboutSection {...props} />);
     const editable = container.querySelector("details#details");
     const fact = container.querySelector("#conditions");
@@ -69,8 +62,7 @@ describe("Trip About panel", () => {
 
     const summary = editable?.querySelector(":scope > summary");
     expect(summary).toHaveClass("hover:bg-surface-sunken");
-    // The fill is the row's whole width and square: no margin, padding or
-    // corner of its own.
+    // The fill is the row's whole width and square: no margin, padding or corner of its own.
     expect(summary?.className).not.toMatch(/(?:^|\s)-?(?:m|p)[xse]-|rounded/);
 
     const summaryGrid = summary?.firstElementChild;
@@ -81,11 +73,9 @@ describe("Trip About panel", () => {
   });
 
   it("sets a row's label, value and 'Edit …' on one baseline from sm", () => {
-    // K-180: the grid was `sm:items-start` and the action `self-start`, so
-    // its 20px line centred in its 44px box while the label and value sat at
-    // the box's top: "Edit details ▾" 12px under the value it edits, and the
-    // label 3px off the value. The 44px box stays (the whole summary is the
-    // target); the three share the first baseline.
+    // K-180: the grid was `sm:items-start` and the action `self-start`, so its 20px line centred in
+    // its 44px box while the label and value sat at the box's top: "Edit details ▾" 12px under the
+    // value it edits, and the label 3px off the value.
     const { container } = render(<TripAboutSection {...props} />);
     const summaryGrid = container.querySelector("details#details > summary")?.firstElementChild;
     const fact = container.querySelector("#conditions");
@@ -100,9 +90,7 @@ describe("Trip About panel", () => {
   });
 
   it("rings an editable row inside its own box", () => {
-    // Three focus classes here compiled and did nothing: the global ring rule
-    // beat them. The app's inset ring is one utility, not a width and offset
-    // spelled at the call site.
+    // Three focus classes here compiled and did nothing: the global ring rule beat them.
     const { container } = render(<TripAboutSection {...props} />);
     const summary = container.querySelector("details#details > summary");
     expect(summary).toHaveClass("focus-visible:focus-ring-inset");

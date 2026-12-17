@@ -13,11 +13,10 @@ import {
 } from "@/test/staff-session";
 
 /**
- * **The shore contact's address on Settings → Emergency reference** (H-20261014-stale-roll-call-recipients and
- * its reviews): saved only with a tick drawn for that address, confirmed by a
- * link sent to it before any alert goes, written to the activity log, and
- * never sent anything from a demo shop. The real action against a real seeded
- * database; only the session, navigation and the provider are faked.
+ * **The shore contact's address on Settings → Emergency reference**
+ * (H-20261014-stale-roll-call-recipients and its reviews): saved only with a tick drawn for that
+ * address, confirmed by a link sent to it before any alert goes, written to the activity log, and
+ * never sent anything from a demo shop.
  */
 const ctx = fileScopedShopContext();
 
@@ -43,9 +42,8 @@ vi.mock("@/db/messages/notifications", async (importOriginal) => {
     }),
   };
 });
-// The per-recipient bucket is a fixed three an hour; the file sends to one
-// address more often than that, so every check is allowed and only the keys
-// asked are recorded.
+// The per-recipient bucket is a fixed three an hour; the file sends to one address more often than
+// that, so every check is allowed and only the keys asked are recorded.
 const limited = vi.hoisted(() => ({ keys: [] as string[] }));
 vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();

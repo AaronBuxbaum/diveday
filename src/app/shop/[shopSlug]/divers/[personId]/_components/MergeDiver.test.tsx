@@ -45,12 +45,7 @@ function renderPanel(list: DiverMergeCandidate[] = candidates, locale = "en-US")
   );
 }
 
-/**
- * Nothing merges from the record any more. Each likely duplicate is a door to
- * the side-by-side preview, where the staffer chooses which record to keep and
- * which value wins; a panel that merged on one tap from here had no room to
- * show what moves.
- */
+/** Nothing merges from the record any more. */
 describe("the possible duplicates panel", () => {
   it("opens the preview for each duplicate, never for the record itself", () => {
     renderPanel();
@@ -208,10 +203,8 @@ describe("the possible duplicates panel", () => {
   });
 
   /**
-   * `people.phone` holds E.164 since #1547, and this list is where an owner
-   * decides two records are the same person by reading their numbers off the
-   * screen. Ungrouped, that decision is taken between two unbroken runs of
-   * eleven digits.
+   * `people.phone` holds E.164 since #1547, and this list is where an owner decides two records are
+   * the same person by reading their numbers off the screen.
    */
   it("groups a candidate's stored number for the eye comparing them", () => {
     renderPanel();

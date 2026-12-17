@@ -11,11 +11,8 @@ import { prepFor, t, viewOf } from "./prep-test-fixtures";
 afterEach(cleanup);
 
 /**
- * **A settled diver folds on a phone**: "All N assigned" for a
- * row with nothing left to do, a full row for anyone who still needs
- * something. The fold is CSS (`lg:` shows the body, the summary row is
- * `lg:hidden`), so these tests read the classes and the disclosure state, not
- * a viewport.
+ * **A settled diver folds on a phone**: "All N assigned" for a row with nothing left to do, a full
+ * row for anyone who still needs something.
  */
 
 const unit = (n: number, extra: Record<string, unknown> = {}) => ({

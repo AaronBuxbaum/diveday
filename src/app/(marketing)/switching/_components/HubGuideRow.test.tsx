@@ -6,10 +6,8 @@ import { HubGuideRow, HubGuideRowSkeleton } from "./HubGuideRow";
 afterEach(cleanup);
 
 /**
- * **A row's skeleton is the row** (K-406): the item's own rule and 8px, then
- * the link's 16px, a 28px title line and a 28px line per summary line, so a
- * row lands where its bars stood. The bars were a 24px title and one 20px
- * summary line, 105px for rows of 111–223.
+ * **A row's skeleton is the row**: the item's own rule and 8px, then the link's 16px, a 28px title
+ * line and a 28px line per summary line, so a row lands where its bars stood.
  */
 describe("a switching hub row's skeleton", () => {
   it("wears the row's item and the link's vertical padding, with a bar per line", () => {
@@ -37,11 +35,10 @@ describe("a switching hub row's skeleton", () => {
 });
 
 /**
- * **The hub's rows: a hover fill that never touches its words or its rules.**
- *
- * The pixel probe (switching-hub) measured each guide row's hover
- * fill leaving 0px between its left edge and the guide's title: the row link
- * was both the fill and the hairline, with no horizontal padding of its own.
+ * **The hub's rows: a hover fill that never touches its words or its rules.** The pixel probe
+ * (switching-hub) measured each guide row's hover fill leaving 0px between its left edge and the
+ * guide's title: the row link was both the fill and the hairline, with no horizontal padding of its
+ * own.
  */
 function renderRow() {
   render(

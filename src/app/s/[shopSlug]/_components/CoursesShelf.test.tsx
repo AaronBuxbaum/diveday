@@ -52,10 +52,7 @@ describe("three cards and one door", () => {
   });
 
   it("makes the door a 44px target on a 20px line, so the header row stays the heading's height", () => {
-    // It was a bare 72.7×20 word (pixel-craft K-237). The floor alone would
-    // stand the baseline row 44px tall and push the heading down 7px. It is
-    // spelled as the storefront's other text doors are ("Follow", the season
-    // link), so all four draw one ring.
+    // It was a bare 72.7×20 word.
     render(
       <CoursesShelf
         dates={dateProps}
@@ -72,12 +69,8 @@ describe("three cards and one door", () => {
 
 describe("a card's focus ring", () => {
   /**
-   * The card's link fills it, and the card clipped its photo with
-   * `overflow-hidden` — which cut the whole global ring, 5px outside the link,
-   * on all four sides. An inset ring is no answer here: the photo is a
-   * positioned box, painted after the link's own outline, so it covered the
-   * top of the ring. The clip moves onto the link instead, which rounds the
-   * photo to the same corners and never clips the link's own outline.
+   * The card's link fills it, and the card clipped its photo with `overflow-hidden` — which cut the
+   * whole global ring, 5px outside the link, on all four sides.
    */
   it("clips the photo on the link, so nothing clips the link's ring", () => {
     render(
@@ -95,12 +88,7 @@ describe("a card's focus ring", () => {
 });
 
 describe("a card's inset", () => {
-  /**
-   * The card's words start where every other card's on the page do — pixel-
-   * craft class 5. The body was `p-4` at every width while the page's cards
-   * step to 20px from `sm` (`SectionCard`'s `p-4 sm:p-5`), so at 1280 a
-   * course's title started at 105 against 109 beside it.
-   */
+  /** The card's words start where every other card's on the page do — pixel- craft class 5. */
   it("pads its body as a card does, 16px then 20px", () => {
     render(
       <CoursesShelf

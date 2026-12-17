@@ -5,12 +5,7 @@ import { diverTranslator } from "@/i18n/messages";
 import { ShopfrontHero } from "./ShopfrontHero";
 import { hasShopfrontStoryContent } from "./ShopfrontStory";
 
-/**
- * The hero's pins for ADR 20260827-clearwater-surface-language, decision 8.
- * Most of them are silences: what the hero renders when the shop has written
- * nothing is the whole point, because day zero is a shipping shape and a hero
- * full of DiveDay filler is what this replaced.
- */
+/** The hero's pins for ADR 20260827-clearwater-surface-language, decision 8. */
 const t = diverTranslator("en-US");
 const es = diverTranslator("es-ES");
 
@@ -87,8 +82,7 @@ describe("the hero renders only what the shop authored", () => {
   });
 
   it("sets the dot as its own hidden fragment, so the row's gap falls evenly either side", () => {
-    // The count opened with " · ", so the 8px gap fell before the dot and one
-    // space after it (pixel-craft K-175, DIVER-1-32).
+    // The count opened with " · ", so the 8px gap fell before the dot and one space after it.
     render(
       <ShopfrontHero
         name="Blue Mantis Divers"

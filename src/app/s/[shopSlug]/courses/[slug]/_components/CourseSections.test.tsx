@@ -8,9 +8,8 @@ import { CourseFaqs, CourseGallery, CourseSchedule } from "./CourseSections";
 import { CourseSessions, courseFootBar } from "./CourseSessions";
 
 /**
- * The course hero's price is a *list* price, so it follows `shops.currency` —
- * a Cozumel shop quotes pesos and a Tokyo shop quotes whole yen (task 35,
- * docs ADR 20260731-shop-currency).
+ * The course hero's price is a *list* price, so it follows `shops.currency` — a Cozumel shop quotes
+ * pesos and a Tokyo shop quotes whole yen (task 35, docs ADR 20260731-shop-currency).
  */
 function course(overrides: Partial<Course> = {}): Course {
   return {
@@ -47,10 +46,8 @@ afterEach(cleanup);
 
 describe("the public h1 joins the display scale", () => {
   /**
-   * ADR 20260827-clearwater-surface-language, decision 8, resolves the
-   * `text-2xl`/`text-4xl` disagreement between `/s/[shopSlug]` and its course
-   * pages **upward**. Nothing else on this page changed in that slice, which is
-   * why this is the only assertion it gets.
+   * ADR 20260827-clearwater-surface-language, decision 8, resolves the `text-2xl`/`text-4xl`
+   * disagreement between `/s/[shopSlug]` and its course pages **upward**.
    */
   it("renders the course title as the page title, not as a section heading", () => {
     render(<CourseHero course={course()} totalCents={null} currency="usd" locale="en-US" t={t} />);
@@ -63,10 +60,8 @@ describe("the public h1 joins the display scale", () => {
 });
 
 /**
- * Visual review 2026-10-24, B34: the hero fills a landscape frame
- * (`object-cover`) rather than standing at its own pixels on a gray
- * letterbox. This supersedes issue #2419's natural-size hero; the gray band
- * either side of a narrow photo read as a broken page.
+ * Visual review 2026-10-24, B34: the hero fills a landscape frame (`object-cover`) rather than
+ * standing at its own pixels on a gray letterbox.
  */
 describe("CourseHero photo", () => {
   it("keeps the photograph after the title and course facts in reading order", () => {
@@ -133,8 +128,7 @@ describe("CourseHero photo", () => {
 
 /** Visual review 2026-10-24, B34: a caption shows only when the photo's record has one. */
 describe("CourseAdmission", () => {
-  // Issue #4329: the medical questions are a link away before booking, and
-  // nowhere on paper.
+  // Issue #4329: the medical questions are a link away before booking, and nowhere on paper.
   it("links to the medical questions when the page has them, and not on paper", () => {
     const { rerender } = render(
       <CourseAdmission
@@ -283,12 +277,10 @@ describe("CourseHero private course", () => {
 });
 
 /**
- * A caption belongs to the photo it was written for, and there is no longer a
- * shape in which it can slide onto a neighbour: the gallery is one object per
- * photo rather than the `imageUrls`/`imageAlts` pair it replaced, where a
- * length mismatch silently shifted every caption after it (DATA-L4, review
- * 20260802). This is the surface that defect was invisible on — the words only
- * a screen reader hears.
+ * A caption belongs to the photo it was written for, and there is no longer a shape in which it can
+ * slide onto a neighbour: the gallery is one object per photo rather than the
+ * `imageUrls`/`imageAlts` pair it replaced, where a length mismatch silently shifted every caption
+ * after it.
  */
 describe("CourseGallery captions (DATA-L4)", () => {
   it("gives each photo the caption written for it", () => {
@@ -333,21 +325,14 @@ describe("CourseGallery captions (DATA-L4)", () => {
   });
 });
 
-/**
- * The day-by-day timeline: a ring on a rail beside each day's title.
- */
+/** The day-by-day timeline: a ring on a rail beside each day's title. */
 describe("CourseSchedule's day marks", () => {
   const days = [
     { title: "Day 1 — theory and pool", items: ["Knowledge review"] },
     { title: "Day 2 — confined water and first open water", items: [] },
   ];
 
-  /**
-   * **The ring is centred on its title's line** (pixel-craft class 2, K-562).
-   * The 11px ring beside a 28px `text-lg` line sat at 6px, 2px above the
-   * title's cap centre; at 8px its centre is the caps', and it starts where
-   * the rail behind it starts.
-   */
+  /** **The ring is centred on its title's line**. */
   it("hangs each day's ring 8px down, where the rail starts", () => {
     const { container } = render(<CourseSchedule days={days} locale="en-US" t={t} />);
 
@@ -363,9 +348,8 @@ describe("CourseSchedule's day marks", () => {
 });
 
 /**
- * **The header carries one number** (layer 7): the
- * group-size line reads with how the course runs, never beside the session
- * row's seat count.
+ * **The header carries one number** (layer 7): the group-size line reads with how the course runs,
+ * never beside the session row's seat count.
  */
 describe("CourseSchedule's group size", () => {
   it("states the group size under the heading, with or without a day plan", () => {
@@ -390,10 +374,9 @@ describe("CourseSchedule's group size", () => {
 });
 
 /**
- * The featured slot in the booking panel answers "when can I start?", so it
- * holds the soonest *bookable* session — featuring a full one would put a
- * waitlist in the page's most prominent slot (and leave the page with no
- * primary action) while an open date hid in a compact row below.
+ * The featured slot in the booking panel answers "when can I start?", so it holds the soonest
+ * *bookable* session — featuring a full one would put a waitlist in the page's most prominent slot
+ * (and leave the page with no primary action) while an open date hid in a compact row below.
  */
 describe("CourseSessions featured date", () => {
   function session(overrides: Partial<Parameters<typeof CourseSessions>[0]["sessions"][number]>) {
@@ -524,11 +507,7 @@ describe("CourseSessions featured date", () => {
     ).toBeInTheDocument();
   });
 
-  /**
-   * **The panel's corner is on the ladder** (pixel-craft class 6, K-378). It
-   * was `rounded-3xl`, 24px, a rung the ladder does not have, under a hero
-   * panel at the panel rung's 20px on the same page.
-   */
+  /** **The panel's corner is on the ladder**. */
   it("rounds the dates panel at the panel rung", () => {
     const { container } = render(<CourseSessions sessions={[]} {...props} />);
 

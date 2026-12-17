@@ -13,13 +13,7 @@ import { seededShopContext } from "@/test/db";
 import { phaseCountingDb, report } from "@/test/render-phases";
 
 /**
- * **What the page that sells a seat, and the tap that buys one, send**
- * (diver-public-08). The trip page is measured through its own reader,
- * `readTripPage`, so a read added to the page is a read counted here; the
- * Book tap through `bookSpot` itself, up to the redirect (the confirmation
- * mail goes out after the response, so it is not counted). Ceilings are
- * today's numbers; a rise says why beside the constant.
- *
+ * **What the page that sells a seat, and the tap that buys one, send** (diver-public-08).
  * `DIVEDAY_PRINT_QUERY_COUNTS=1 pnpm test <this file> --silent=false` prints each.
  */
 
@@ -162,15 +156,12 @@ describe("what selling and buying a seat sends", () => {
   });
 });
 
-// Measured 2026-12-04 (diver-public-08) on the seeded shop, for an anonymous
-// visitor and a party of one on a free departure. The trip page's own reader
-// reads three statements and one phase more than the hand-made replay it
-// replaces in `staff-render-cost.test.ts` measured, which had drifted from it.
+// Measured 2026-12-04 (diver-public-08) on the seeded shop, for an anonymous visitor and a party of
+// one on a free departure.
 const TRIP_PAGE_CEILING = 24;
 const TRIP_PAGE_PHASE_CEILING = 4;
-// The Book tap opens the lead's release before the redirect, so the page she
-// lands on can sign it: twenty statements, two of them the light "is one
-// owed?" read (`joinWaiverOwed`), the rest the erasure fence and the record's
-// own locked open, and one phase.
+// The Book tap opens the lead's release before the redirect, so the page she lands on can sign it:
+// twenty statements, two of them the light "is one owed?" read (`joinWaiverOwed`), the rest the
+// erasure fence and the record's own locked open, and one phase.
 const BOOK_CEILING = 48;
 const BOOK_PHASE_CEILING = 7;

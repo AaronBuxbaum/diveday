@@ -14,15 +14,7 @@ import { SettingsRail } from "./SettingsRail";
 import { SettingsDoorRow, SettingsRow } from "./SettingsRows";
 import { SettingsSelection } from "./SettingsSelection";
 
-/**
- * The rail and pane of ADR 20260827-clearwater-surface-language, decision 6.
- *
- * What is pinned here is the *rule*, never the drawing: that the map covers
- * every section and every door the hub has, that the two selection mechanisms
- * stay separate, that a door row says nothing at rest, and that the captions
- * the copy-restraint filter took out are gone from every locale rather than
- * merely unused in one.
- */
+/** The rail and pane of ADR 20260827-clearwater-surface-language, decision 6. */
 
 let pathname = "/shop/blue-mantis/settings";
 vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
@@ -66,9 +58,8 @@ function renderRail(options: RailOptions = {}) {
 
 describe("the map covers the whole hub", () => {
   it("derives the section ids from the rail's section rows, in the rail's order", () => {
-    // One registry: a section cannot exist without its row, nor a
-    // row point at a section the hub does not know. Pinned literally so adding
-    // or retiring a section is a visible edit to this list.
+    // One registry: a section cannot exist without its row, nor a row point at a section the hub
+    // does not know.
     expect([...SECTION_IDS]).toEqual([
       "timezone",
       "units",
@@ -99,9 +90,8 @@ describe("the map covers the whole hub", () => {
   });
 
   it("never names a group what a section already answers to", () => {
-    // A group's heading and a section's row are both `id`s on the one page, so
-    // a shared name is a duplicate id: axe refuses it, and `#rentals` would
-    // land on whichever came first. The Rentals group once was exactly that.
+    // A group's heading and a section's row are both `id`s on the one page, so a shared name is a
+    // duplicate id: axe refuses it, and `#rentals` would land on whichever came first.
     const fragments = new Set<string>(SECTION_IDS);
     for (const group of SETTINGS_GROUPS) expect(fragments.has(group.id), group.id).toBe(false);
   });
@@ -212,10 +202,9 @@ describe("the rail as it renders", () => {
   });
 
   /**
-   * The rail moves to the current row from an effect, after the page paints,
-   * so a screenshot fired early caught it at the top (`settings-embed` moved
-   * between two runs that never touched Settings). The mark is what the visual
-   * suite waits on, so it has to arrive once the move has run.
+   * The rail moves to the current row from an effect, after the page paints, so a screenshot fired
+   * early caught it at the top (`settings-embed` moved between two runs that never touched
+   * Settings).
    */
   it("updates the persistent rail when a form returns to another saved section", () => {
     const tree = (saved: "units" | null) => (
@@ -272,9 +261,7 @@ describe("the rail as it renders", () => {
   });
 
   it("ends a row that opens its own page in the door's chevron, and only that row", () => {
-    // Aaron, 2026-10-03: the rail should say which rows open a new page. A
-    // sub-route row wears the door glyph every other door wears; a hub section
-    // scrolls in place and carries nothing.
+    // Aaron, 2026-10-03: the rail should say which rows open a new page.
     renderRail();
     const chevron = (name: string) =>
       screen.getByRole("link", { name }).querySelector("svg[aria-hidden='true']");
@@ -301,17 +288,14 @@ describe("the rail as it renders", () => {
   });
 
   it("draws every group, each under its own label", () => {
-    // The whole reason the rail exists: the groups below the first are not
-    // a second page. A regression that dropped them would still look right on
-    // the hub, where the pane repeats the map below the fold.
+    // The whole reason the rail exists: the groups below the first are not a second page.
     renderRail();
     const nav = screen.getByRole("navigation", { name: "Settings sections" });
     for (const group of SETTINGS_GROUPS) {
       const label = nav.querySelector(`#settings-rail-${group.id}`);
       expect(label, `${group.id} has no label on the rail`).toBeTruthy();
-      // Sticky inside the rail's own scroll area: 42 rows do not fit beside a
-      // bar on any viewport, so the group being read has to stay named at the
-      // top of the column.
+      // Sticky inside the rail's own scroll area: 42 rows do not fit beside a bar on any viewport,
+      // so the group being read has to stay named at the top of the column.
       expect(label).toHaveClass("sticky", "top-0", "settings-rail-label");
     }
     expect(nav.querySelectorAll("ul")).toHaveLength(SETTINGS_GROUPS.length);
@@ -325,13 +309,10 @@ describe("the rail as it renders", () => {
 });
 
 /**
- * **The current row is on screen when the page opens.** The rail scrolls in a
- * box of its own, and the settings layout keeps it across a click inside the
- * rail, but every other way in (a direct link, ⌘K's "Go to", the hub's own
- * rows) landed with the box at its top: 19 grey rows and no selected one on
- * Trip tags, Print and WhatsApp, whose rows sit 140–750px below
- * the box's fold. The rail brings its own box to the row, and never the page:
- * `scrollIntoView` would scroll the window as well.
+ * **The current row is on screen when the page opens.** The rail scrolls in a box of its own, and
+ * the settings layout keeps it across a click inside the rail, but every other way in (a direct
+ * link, ⌘K's "Go to", the hub's own rows) landed with the box at its top: 19 grey rows and no
+ * selected one on Trip tags, Print and WhatsApp, whose rows sit 140–750px below the box's fold.
  */
 describe("the rail keeps the current row in view", () => {
   type Box = { top: number; height: number };
@@ -520,9 +501,8 @@ describe("the rail keeps the current row in view", () => {
   });
 
   it("centres an untouched rail's row even when it is already in view", () => {
-    // Where the box sits is the layout's answer alone, never what an earlier
-    // reveal left behind: that history put the rail one row apart in two
-    // captures of the same page.
+    // Where the box sits is the layout's answer alone, never what an earlier reveal left behind:
+    // that history put the rail one row apart in two captures of the same page.
     pathname = `${BASE}/settings/team`;
     stubBoxes({
       scroller: { top: 56, height: 744 },
@@ -594,15 +574,7 @@ describe("the rail keeps the current row in view", () => {
     expect(scroller.scrollTop).toBe(254);
   });
 
-  /**
-   * **It lands a whole row under the stuck label, never half of one** (K-221).
-   * Centring the row put the box's scroll wherever the arithmetic fell, and
-   * the label stuck at the box's top cut the row that happened to be passing
-   * under it: on Trip tags the bottom half of "Trip packing
-   * checklist" showed under "YOUR SHOP", a state only a hand could have left
-   * the rail in. The rail finishes the move on a row's edge: the first row
-   * the label would cut starts at the label's bottom edge.
-   */
+  /** **It lands a whole row under the stuck label, never half of one**. */
   it.each([0, 8, 16])("lands a whole row under the stuck label with a %ipx margin", (margin) => {
     // The deepest sub-route on the map, far below the box's fold.
     const deepest = railGroups()
@@ -628,9 +600,8 @@ describe("the rail keeps the current row in view", () => {
         right: 344,
         toJSON: () => ({}),
       }) as DOMRect;
-    // One group's worth of layout, read at call time so it follows scrollTop:
-    // rows 44px apart, and the group's label stuck at the box's top once the
-    // box has scrolled past where it rests.
+    // One group's worth of layout, read at call time so it follows scrollTop: rows 44px apart, and
+    // the group's label stuck at the box's top once the box has scrolled past where it rests.
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
       this: HTMLElement,
     ) {
@@ -650,8 +621,6 @@ describe("the rail keeps the current row in view", () => {
     });
     render(
       <>
-        {/* Include the desktop mb-2 gap (8px), no gap, and a larger gap.
-            Tailwind is absent in jsdom, so supply this part of the layout. */}
         <style>{`.settings-rail-label { margin-bottom: ${margin}px; }`}</style>
         {rail()}
       </>,
@@ -736,8 +705,7 @@ describe("what the rail hides", () => {
     const rows = settingsRailRowsFor(new Set());
     const ids = new Set(rows.map((row) => row.id));
     for (const id of Object.keys(gated)) expect(ids.has(id)).toBe(false);
-    // And keeps the ones nobody is gated out of, so an empty gate set is not
-    // simply an empty rail.
+    // And keeps the ones nobody is gated out of, so an empty gate set is not simply an empty rail.
     expect(ids.has("diveSites")).toBe(false);
     expect(ids.has("integrations")).toBe(true);
   });

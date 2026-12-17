@@ -5,11 +5,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ACTION_KIND_META } from "@/features/day/today";
 import type { TodayActionKind } from "@/lib/day/today-kinds";
 
-// The spine composes WaiverSendControl/ResendConfirmationControl/
-// PaymentActionControl, each of which statically imports its own `"use server"`
-// action file. Those import `requireStaffSession` -> better-auth, which fails
-// to resolve under vitest's module graph — mocking them here is what makes the
-// spine renderable in this environment at all.
+// The spine composes WaiverSendControl/ResendConfirmationControl/ PaymentActionControl, each of
+// which statically imports its own `"use server"` action file.
 vi.mock("@/app/actions/invoices", () => ({ resendInvoiceAction: vi.fn() }));
 vi.mock("@/app/actions/notifications", () => ({ resendConfirmationAction: vi.fn() }));
 vi.mock("@/app/actions/held-sends", () => ({
@@ -17,9 +14,8 @@ vi.mock("@/app/actions/held-sends", () => ({
   undoHeldSendAction: vi.fn(),
   releaseHeldSendAction: vi.fn(),
 }));
-// The rental-fit row binds its keep action, which lives in the home's sibling
-// `actions.ts` — a `"use server"` module whose imports reach better-auth and
-// the database. Same reason as the three above.
+// The rental-fit row binds its keep action, which lives in the home's sibling `actions.ts` — a
+// `"use server"` module whose imports reach better-auth and the database.
 vi.mock("@/app/shop/[shopSlug]/actions", () => ({
   keepRentalFitAction: vi.fn(),
   acknowledgeCrewAwayAction: vi.fn(),
@@ -47,13 +43,8 @@ afterEach(() => {
 });
 
 /**
- * **The evening reading** — ADR 20260827-clearwater-surface-language, decision
- * 4, and H-20260827-close-out-remain-own, which removed `/close-out` in the same change that shipped
- * this.
- *
- * There is nothing to press to end the day: it is over when the boats are
- * home. These hold how a station reads once it settles, the coral budget's
- * one-element rule, and the log door's owner gate.
+ * **The evening reading** — ADR 20260827-clearwater-surface-language, decision 4, and
+ * H-20260827-close-out-remain-own, which removed `/close-out` in the same change that shipped this.
  */
 describe("the evening reading", () => {
   it("does not reserve action space on a settled station without a roll-call door", () => {
@@ -78,8 +69,7 @@ describe("the evening reading", () => {
       ]),
     });
 
-    // The station itself is there, and says which state it is in — in words,
-    // never in colour alone.
+    // The station itself is there, and says which state it is in — in words, never in colour alone.
     expect(screen.getByText("Still out")).toBeInTheDocument();
   });
 
@@ -136,9 +126,8 @@ describe("the evening reading", () => {
   });
 
   it("keeps a settled station's diver-only sentence when the crew were never counted", () => {
-    // **The other half of #1346.** The moment is withheld, but the station
-    // does not invent a crew count either: it says exactly what the records
-    // support, which is how many divers came back.
+    // **The other half of #1346.** The moment is withheld, but the station does not invent a crew
+    // count either: it says exactly what the records support, which is how many divers came back.
     renderSpine({
       departures: [],
       evening: evening([closed({ tripId: "t1", booked: 10, crew: [{}, {}] })]),
@@ -149,11 +138,9 @@ describe("the evening reading", () => {
   });
 
   it("says nobody was aboard rather than counting a boat that carried no divers back", () => {
-    // **Issue #1689's review, finding 7.** The numbers sentence is gated on
-    // who sailed, never on the roster — a one-seat boat whose only diver was
-    // marked absent printed "0 of 0 back", which reads as a head count of an
-    // empty boat somebody closed. The per-status wording is the honest answer,
-    // and it is the one sentence this key is ever asked for.
+    // **Issue #1689's review, finding 7.** The numbers sentence is gated on who sailed, never on
+    // the roster — a one-seat boat whose only diver was marked absent printed "0 of 0 back", which
+    // reads as a head count of an empty boat somebody closed.
     renderSpine({
       departures: [],
       evening: evening([closed({ tripId: "t1", booked: 1, sailed: 0 })]),
@@ -164,11 +151,9 @@ describe("the evening reading", () => {
   });
 
   it("says the plan changed as its own sentence on its own line, and nothing when it did not", () => {
-    // **Its own line, and a capital letter.** It used to ride the status line
-    // as a lower-case fragment, which on a station whose status detail is a
-    // full sentence read as one run-on: "No roll call was run… the plan
-    // changed: dive 2 moved to Benwood". The framing is said once, by the
-    // sentence, with the clauses inside it (principle 9).
+    // **Its own line, and a capital letter.** It used to ride the status line as a lower-case
+    // fragment, which on a station whose status detail is a full sentence read as one run-on: "No
+    // roll call was run… the plan changed: dive 2 moved to Benwood".
     renderSpine({
       departures: [],
       evening: evening([
@@ -212,20 +197,13 @@ describe("the evening reading", () => {
       evening: evening([closed({ tripId: "t1" })]),
     });
 
-    // A submitting control, never a link: the size is already known, so
-    // pointing at the diver's record to retype it would be the surface asking
-    // a question it can answer.
+    // A submitting control, never a link: the size is already known, so pointing at the diver's
+    // record to retype it would be the surface asking a question it can answer.
     expect(screen.getByRole("button", { name: "Keep it" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Open diver record" })).toBeNull();
   });
 
-  /**
-   * **A settled station's facts hang beside its mark** (pixel-craft class 3,
-   * K-593). The status, the count and who closed it were three flex siblings
-   * of the mark, so at 390 "Last roll call closed by Sal Moretti" wrapped back
-   * under the check glyph (x 38) rather than under "All home" (x 65). They
-   * are one text block beside the mark now; every word of them still renders.
-   */
+  /** **A settled station's facts hang beside its mark**. */
   it("hangs a settled station's count and who closed it beside its mark", () => {
     renderSpine({
       departures: [],
@@ -242,9 +220,8 @@ describe("the evening reading", () => {
   });
 
   it("hangs an open head count's sentence the same way, in its tone, beside the open mark", () => {
-    // The failure path of the same line: a boat whose count did not close
-    // keeps its word, its per-reason sentence and its danger ink, beside the
-    // hollow mark rather than the tick.
+    // The failure path of the same line: a boat whose count did not close keeps its word, its
+    // per-reason sentence and its danger ink, beside the hollow mark rather than the tick.
     renderSpine({
       departures: [],
       evening: evening([
@@ -268,10 +245,8 @@ describe("the evening reading", () => {
   });
 
   /**
-   * The rest of the states that are not "All home" share that line: a boat
-   * still out and an open dock count in warning ink, a boat that never left in
-   * muted ink. Each keeps its word and its sentence beside the hollow mark, and
-   * none of them names who closed a head count nobody closed.
+   * The rest of the states that are not "All home" share that line: a boat still out and an open
+   * dock count in warning ink, a boat that never left in muted ink.
    */
   it.each([
     {
@@ -338,10 +313,8 @@ describe("the evening reading", () => {
   });
 
   /**
-   * **The two counts explain each other**. The sentence under the date
-   * counts what is due before the next boat; the list counts everything. Read
-   * side by side, "1 thing … before the 1:00 PM" over "2 things" looked like a
-   * contradiction, so the list says how many of its rows are the boat's.
+   * **The two counts explain each other**. The sentence under the date counts what is due before
+   * the next boat; the list counts everything.
    */
   it("names how many of its rows are due before the next boat when that is not all of them", () => {
     renderSpine({
@@ -488,8 +461,7 @@ describe("the evening reading", () => {
     const line = screen.getAllByText("All boats are home: 10 passengers and 2 crew out, 12 back.");
     expect(line).toHaveLength(1);
     expect(line[0]).toHaveAttribute("role", "status");
-    // The all-clear in the success wash the gear "All home" band uses, never
-    // coral or amber ink (visual review A07).
+    // The all-clear in the success wash the gear "All home" band uses, never coral or amber ink.
     expect(line[0]).toHaveClass("bg-success-tint", "text-success-strong");
     expect(line[0].className).not.toMatch(/accent|warning/);
   });
@@ -553,9 +525,8 @@ describe("the evening reading", () => {
 });
 
 /**
- * **The empty queue names no season**. It used to append a
- * June-to-August-is-summer sentence for every shop, which is the wrong season
- * for a southern-hemisphere or tropical shop. The body is the empty-body copy alone.
+ * **The empty queue names no season**. It used to append a June-to-August-is-summer sentence for
+ * every shop, which is the wrong season for a southern-hemisphere or tropical shop.
  */
 describe("the empty queue", () => {
   const EMPTY_BODY =

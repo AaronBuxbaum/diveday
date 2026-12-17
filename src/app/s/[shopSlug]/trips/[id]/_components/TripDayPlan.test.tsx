@@ -11,10 +11,8 @@ import type { DiveBriefing } from "./types";
 vi.mock("@/components/MapFrame", () => ({ MapFrame: () => null }));
 
 /**
- * The pitch, above the form: the run of dives and the faces the shop put on
- * those sites (ADR 20260827-the-divers-thread, decision 2). Both beats are
- * silent when there is nothing to say — an empty "Look for" is a heading
- * apologising for its own emptiness.
+ * The pitch, above the form: the run of dives and the faces the shop put on those sites (ADR
+ * 20260827-the-divers-thread, decision 2).
  */
 
 afterEach(cleanup);
@@ -139,10 +137,9 @@ describe("TripDayPlan", () => {
   });
 
   /**
-   * **The row is the door to its site** (pixel-craft class 7, K-168): the whole
-   * row opens the site's page whichever line names it (the dive's own name, or
-   * the site under a dive the shop named itself), not a 17px link on the words.
-   * A dive with no site yet stays a plain row.
+   * **The row is the door to its site**: the whole row opens the site's page whichever line names
+   * it (the dive's own name, or the site under a dive the shop named itself), not a 17px link on
+   * the words.
    */
   it("makes a dive with a site the door to that site's page, and leaves one without a plain row", () => {
     render(
@@ -182,12 +179,10 @@ describe("TripDayPlan", () => {
 });
 
 /**
- * **The day's profile, before anybody has booked**.
- *
- * Two facts the shop already publishes and the page never said — how long each
- * dive runs, and how long the day sits on the surface between two of them — and
- * one question a page with no diver on file can still answer: does this day go
- * deeper than the card I hold?
+ * **The day's profile, before anybody has booked**. Two facts the shop already publishes and the
+ * page never said — how long each dive runs, and how long the day sits on the surface between two
+ * of them — and one question a page with no diver on file can still answer: does this day go deeper
+ * than the card I hold?
  */
 describe("TripDayPlan's profile", () => {
   const profile = {
@@ -225,9 +220,8 @@ describe("TripDayPlan's profile", () => {
   });
 
   /**
-   * **The day's two ends, before paying**. The same
-   * `dockDayTimeline` `/ready` lays out: a 7:00 AM boat with a 30-minute dock
-   * call, due back 11:00 AM by its own published end. The dives stay clockless.
+   * **The day's two ends, before paying**. The same `dockDayTimeline` `/ready` lays out: a 7:00 AM
+   * boat with a 30-minute dock call, due back 11:00 AM by its own published end.
    */
   it("says when to be at the dock and when the boat is due back, in one line", () => {
     render(
@@ -348,12 +342,7 @@ describe("TripDayPlan's profile", () => {
     expect(screen.queryByTestId("trip-day-rhythm")).not.toBeInTheDocument();
   });
 
-  /**
-   * **The run closes itself unless the next thing on the page is a rule**
-   * (pixel-craft class 6). On a bare day, with a pitch opening on its door, the
-   * run may leave its closing rule open; anything under the list inside this
-   * section (the months' caption) is not a rule, so the run closes over it.
-   */
+  /** **The run closes itself unless the next thing on the page is a rule**. */
   const lines = () => [...screen.getByRole("list").children];
 
   it("asks the reader nothing about their card, even on a deep day", () => {
@@ -491,8 +480,7 @@ describe("TripDayPlan's profile", () => {
 
 /**
  * **A first-timer's trip page carries her afternoon and her gear**: the plan is the course's own
- * day list, read off the
- * course row, never copy of this page's.
+ * day list, read off the course row, never copy of this page's.
  */
 describe("TripDayPlan's course plan", () => {
   const afternoon = {
@@ -746,9 +734,8 @@ describe("TripSiteNotes", () => {
     );
 
     expect(screen.getByText(/Welcoming dive/)).toBeInTheDocument();
-    // The tone's standing explainer sentence is gone (2026-08-28 design
-    // review): the fit word states the fit, and every sentence under it is the
-    // shop's own.
+    // The tone's standing explainer sentence is gone: the fit word states the fit, and every
+    // sentence under it is the shop's own.
     expect(screen.queryByText(/approachable crew-led day/)).not.toBeInTheDocument();
     // So are the captions that restated the prose beneath them.
     expect(screen.queryByText("How the dive unfolds")).not.toBeInTheDocument();
@@ -764,11 +751,7 @@ describe("TripSiteNotes", () => {
     expect(screen.getByText(site.conservationNote)).toBeInTheDocument();
   });
 
-  /**
-   * Visual review 2026-10-24, B50: three landmarks in a two-up grid left one
-   * large empty cell. Fewer than four are a list, photos or not; four or more
-   * with a photo keep the grid.
-   */
+  /** Visual review 2026-10-24, B50: three landmarks in a two-up grid left one large empty cell. */
   it("lists fewer than four landmarks, and grids four or more with a photo", () => {
     const mark = (n: number) => ({
       name: `Mark ${n}`,

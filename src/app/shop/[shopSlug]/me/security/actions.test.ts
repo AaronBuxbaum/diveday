@@ -25,13 +25,8 @@ import { passkeyAuthenticator } from "@/test/passkey-authenticator";
 import { redirectedTo, staffSession } from "@/test/staff-session";
 
 /**
- * The second-factor doors on Settings > Security, run against a real database
- * and the real in-memory rate limiter, with only the session and Next's
- * request primitives faked.
- *
- * Every test mints its own account: the limiter buckets by account id and
- * the frozen clock never refills a bucket, so a shared account would carry one
- * test's spent attempts into the next.
+ * The second-factor doors on Settings > Security, run against a real database and the real
+ * in-memory rate limiter, with only the session and Next's request primitives faked.
  */
 
 vi.mock("next/navigation", () => ({
@@ -328,11 +323,9 @@ describe("verifyStepUpAction", () => {
   });
 
   /**
-   * A decision, pinned: a step-up does **not** spend the TOTP time step
-   * (`consumeTotpStep: false`), so a staffer who has just signed in is not
-   * locked out of the next challenge for the rest of the window. The cost is
-   * that the code stays good for that window. Changing this is a security
-   * call, not a refactor. Aaron confirmed the rule on 2026-10-15.
+   * A decision, pinned: a step-up does **not** spend the TOTP time step (`consumeTotpStep: false`),
+   * so a staffer who has just signed in is not locked out of the next challenge for the rest of the
+   * window.
    */
   it("leaves the code's time step unspent", async () => {
     const { db, shop } = ctx;

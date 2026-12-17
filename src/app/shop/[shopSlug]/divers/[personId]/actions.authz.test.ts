@@ -75,10 +75,7 @@ const { deletePersonAction, eraseGuardianEmailAction, erasePersonAction, mergeDi
   await import("./record-actions");
 const { mergeDiverRecords } = await import("@/db/people/diver-merge");
 
-/**
- * A seeded diver — someone with no *staff* role. `anonymizeDiver` refuses to
- * erase a staff member outright, so picking one would test the wrong refusal.
- */
+/** A seeded diver — someone with no *staff* role. */
 async function seededDiverId(db: AppDb, shopId: string): Promise<string> {
   const staffIds = await db
     .select({ personId: personRoles.personId })
@@ -143,13 +140,8 @@ function signIn(shop: { id: string; slug: string }, personId: string) {
 }
 
 /**
- * **There is no refund control on this record any more** (ADR
- * 20260827-people-not-lists: "Orders remain first-class on the Orders ledger;
- * here they are the row's money facts"). The block that used to stand here
- * covered `refundPaymentAction`'s owner/manager gate; the act moved whole to
- * `/shop/[slug]/orders/[id]`, whose own `refundAction` re-checks
- * `canPersonRefund` against live roles before it looks the order up, and which
- * can send back a partial amount this one never could.
+ * **There is no refund control on this record any more** (ADR 20260827-people-not-lists: "Orders
+ * remain first-class on the Orders ledger; here they are the row's money facts").
  */
 describe("removing a diver from the roster", () => {
   it("refuses a captain and leaves the person on the roster", async () => {
@@ -215,8 +207,7 @@ describe("erasing a diver's personal and medical data", () => {
   });
 
   it("refuses an owner whose account was disabled, even on a deleted record", async () => {
-    // The session still says owner; the account behind it does not. The gate
-    // re-reads `user_accounts`, which is what closes the JWT window.
+    // The session still says owner; the account behind it does not.
     const { db, shop, diver, owner } = await context();
     const before = await personRow(db, diver);
     signIn(shop, owner);
@@ -237,13 +228,9 @@ describe("erasing a diver's personal and medical data", () => {
   });
 
   /**
-   * The state gate, which is not an authorization gate and is deliberately
-   * tested beside them: erasure is offered on a **deleted** record only, so the
-   * owner who may do it is still refused while the diver is on the roster
-   * (ADR 20260802-diver-data-erasure). The record's page
-   * renders the control by the same rule, but a tab left open on a diver who was
-   * deleted and then restored would post this exactly — which is the whole
-   * reason the action does not take the page's word for it.
+   * The state gate, which is not an authorization gate and is deliberately tested beside them:
+   * erasure is offered on a **deleted** record only, so the owner who may do it is still refused
+   * while the diver is on the roster (ADR 20260802-diver-data-erasure).
    */
   it("refuses an owner while the diver is still on the roster", async () => {
     const { db, shop, diver, owner } = await context();
@@ -318,11 +305,7 @@ describe("erasing a diver's personal and medical data", () => {
   });
 });
 
-/**
- * **A co-signing guardian's address, erased on its own** (H-20261007-guardian-email-erasure).
- * Owner-only like the diver's erasure, typed back to confirm, and on a live
- * record — the child stays a diver.
- */
+/** **A co-signing guardian's address, erased on its own** (H-20261007-guardian-email-erasure). */
 describe("erasing a guardian's email from a diver's releases", () => {
   async function coSigned(db: AppDb, shopId: string, personId: string) {
     const [template] = await db
@@ -426,17 +409,7 @@ describe("erasing a guardian's email from a diver's releases", () => {
 
 /**
  * **Answering a diver is open to every live staff role** (decided 2026-09-10 as an
- * H-20260724-staff-role-reach amendment). `replyToDiverAction` carried
- * `canPersonAnswerShopInbox` on top of the live-staff check until then; with
- * that predicate deleted, this is the test that catches the gate coming back
- * by accident, and the one that names the check still standing —
- * `requireDiverActionContext`'s `isLiveStaff`.
- *
- * The send itself goes nowhere: no notification provider is configured under
- * test, so `sendStaffReply` records the attempt and reports `not_configured`.
- * That is the right evidence anyway — what a refused captain leaves behind is
- * *no row at all*, so the row on `staff_replies` with their name on it is the
- * authorization decision, not the delivery.
+ * H-20260724-staff-role-reach amendment).
  */
 describe("answering a diver from their record", () => {
   /** A seeded diver with an address a message can arrive from. */

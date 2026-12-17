@@ -20,26 +20,8 @@ import {
 const ctx = fileScopedShopContext();
 
 /**
- * **Reading a private pulse is owner/manager work**.
- *
- * The moderation queue on `reviews/page.tsx` is public words and stays open to
- * every staff role. The "Asked us to fix" panel above it is not: it is the
- * diver's own sentence, under the diver's name, beside a link to their record,
- * and it frequently names crew. So the panel took an owner/manager boundary,
- * and marking a pulse addressed took it with them.
- *
- * The gate is `canReadPrivateRecapPulse`, the pulse's own predicate, rather
- * than the reports gate the panel first borrowed: the recap form promises the
- * diver a reader set in as many words, so widening revenue access must not
- * widen this (`src/lib/accounts/authz.test.ts` holds the sentence to the role set).
- *
- * The page hides the panel from everybody else, and hiding is not a gate — a
- * hand-made form post reaches the action all the same (ADR-0006). Nothing
- * below `markPulseAddressedAction` re-checks either: `markRecapPulseAddressed`
- * proves the *shop* owns the row and then writes whatever it is handed. So the
- * gate in the action is the only thing between a captain and somebody's
- * complaint, and these tests run the real action against a real seeded shop to
- * pin both halves of the refusal — the notice, and the pulse still open after.
+ * **Reading a private pulse is owner/manager work**. The moderation queue on `reviews/page.tsx` is
+ * public words and stays open to every staff role.
  */
 
 vi.mock("next/navigation", () => ({
@@ -69,11 +51,8 @@ async function pulseFor(db: AppDb, bookingId: string) {
 }
 
 /**
- * Seeded shop, one live pulse on one of its own bookings, and both actors,
- * with `getDb()` pointed at the same database the assertions read.
- *
- * The seed files no pulses of its own — nobody has complained to the demo shop
- * — so the fixture files one the way a diver does, through `submitRecapPulse`.
+ * Seeded shop, one live pulse on one of its own bookings, and both actors, with `getDb()` pointed
+ * at the same database the assertions read.
  */
 async function context() {
   const { db, shop } = ctx;
@@ -168,11 +147,7 @@ describe("marking a private pulse addressed", () => {
   });
 });
 
-/**
- * **Answering a review in public is owner/manager work** (batch 4, K2). The
- * row hides the form from everyone else, and hiding is not a gate: these run
- * the real action against a real seeded shop.
- */
+/** **Answering a review in public is owner/manager work** (batch 4, K2). */
 describe("replying to a review in public", () => {
   async function replyContext() {
     const { db, shop } = ctx;
@@ -249,11 +224,7 @@ describe("replying to a review in public", () => {
   });
 });
 
-/**
- * **Hiding a crew thanks is owner/manager work, and records who** (security
- * review of layer 2, M2). A thanks line is private text aimed at one staff
- * member, so a crew login can neither hide nor show one.
- */
+/** **Hiding a crew thanks is owner/manager work, and records who**. */
 describe("hiding a thanks to the crew", () => {
   async function thanksContext() {
     const { db, shop } = ctx;

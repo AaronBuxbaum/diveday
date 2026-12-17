@@ -28,15 +28,7 @@ function renderRail() {
 
 const classes = (element: Element | null | undefined) => [...(element?.classList ?? [])];
 
-/**
- * **The rail's skeleton is drawn from the rail's own numbers** (pixel-craft
- * class 11: 0px of shift on load). It was `py-10 space-y-6`, 12px label bars
- * and 16px rows on a 24px pitch, where the rail is `py-6 space-y-5`, a 24px
- * label box and 44px rows: its first bar sat 16px below the label that
- * replaced it, and every row after that further off (K-345). The skeleton and
- * the rail now read one frame, one label box and one row box, so a change to
- * either is a change to both.
- */
+/** **The rail's skeleton is drawn from the rail's own numbers**. */
 describe("the settings rail's loading skeleton", () => {
   it("stands in the full-width phone bar and desktop rail", () => {
     const column = render(<SettingsRailSkeleton />).container.firstElementChild;
@@ -51,8 +43,7 @@ describe("the settings rail's loading skeleton", () => {
   it("frames its groups as the rail's scroll box does", () => {
     const frame = render(<SettingsRailSkeleton />).container.firstElementChild?.firstElementChild;
     const scroller = renderRail().querySelector("[data-settings-rail-scroller]");
-    // Everything that pins the rail; the skeleton does not scroll, so it clips
-    // instead.
+    // Everything that pins the rail; the skeleton does not scroll, so it clips instead.
     const geometry = classes(scroller).filter(
       (name) =>
         ![

@@ -113,8 +113,7 @@ describe("closureWarningFor", () => {
     expect(closureWarningFor(context, "2026-07-22", [], onTheDay)).toBeNull();
   });
 
-  // Issue #4025: every day a departure holds the hull warns, not only the day
-  // it leaves.
+  // Issue #4025: every day a departure holds the hull warns, not only the day it leaves.
   it("warns on the middle day of a liveaboard whose only yard day is that one", () => {
     const saturday = {
       ...context,

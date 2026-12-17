@@ -79,12 +79,8 @@ describe("TookACallFields", () => {
   });
 
   /**
-   * **The reason every branch is mounted from the start.** The kept draft is
-   * applied once, on mount, over the controls that exist at that moment
-   * (`applyFormFields`). Mounted conditionally, a call interrupted halfway
-   * would come back with the caller's answers restored and the departure they
-   * had already chosen silently gone — a partial restore, which is worse than
-   * none because nothing on screen says a field was dropped.
+   * **The reason every branch is mounted from the start.** The kept draft is applied once, on
+   * mount, over the controls that exist at that moment (`applyFormFields`).
    */
   it("takes a kept draft back in one pass, departure and all", () => {
     const form = renderInForm(<TookACallFields copy={copy} departures={departures} />);

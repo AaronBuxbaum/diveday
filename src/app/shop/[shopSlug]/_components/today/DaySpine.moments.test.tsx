@@ -5,11 +5,8 @@ import { prerender } from "react-dom/static";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { assembleDaySpine, type TodayAction } from "@/features/day/today";
 
-// The spine composes WaiverSendControl/ResendConfirmationControl/
-// PaymentActionControl, each of which statically imports its own `"use server"`
-// action file. Those import `requireStaffSession` -> better-auth, which fails
-// to resolve under vitest's module graph — mocking them here is what makes the
-// spine renderable in this environment at all.
+// The spine composes WaiverSendControl/ResendConfirmationControl/ PaymentActionControl, each of
+// which statically imports its own `"use server"` action file.
 vi.mock("@/app/actions/invoices", () => ({ resendInvoiceAction: vi.fn() }));
 vi.mock("@/app/actions/notifications", () => ({ resendConfirmationAction: vi.fn() }));
 vi.mock("@/app/actions/held-sends", () => ({
@@ -17,9 +14,8 @@ vi.mock("@/app/actions/held-sends", () => ({
   undoHeldSendAction: vi.fn(),
   releaseHeldSendAction: vi.fn(),
 }));
-// The rental-fit row binds its keep action, which lives in the home's sibling
-// `actions.ts` — a `"use server"` module whose imports reach better-auth and
-// the database. Same reason as the three above.
+// The rental-fit row binds its keep action, which lives in the home's sibling `actions.ts` — a
+// `"use server"` module whose imports reach better-auth and the database.
 vi.mock("@/app/shop/[shopSlug]/actions", () => ({
   keepRentalFitAction: vi.fn(),
   acknowledgeCrewAwayAction: vi.fn(),
@@ -49,16 +45,10 @@ afterEach(() => {
   cleanup();
 });
 
-/**
- * The two good-news moments (principles.md §3). These assertions moved here
- * from `TodayQueue.test.tsx` when the queue became the spine; the conditions
- * are restated in spine terms and nothing was dropped.
- */
+/** The two good-news moments (principles.md §3). */
 /**
  * **A claim a wind row would contradict waits for the wind**. The high-wind rows stream in after
- * the queue, so the two good-news claims render only once the forecast has
- * answered. Rendered on the server, as the page streams it: `signal` stops the
- * render with the forecast still out, so the fallbacks stand where it lands.
+ * the queue, so the two good-news claims render only once the forecast has answered.
  */
 describe("the good-news moments, beside a forecast still arriving", () => {
   const windRow = action({
@@ -194,11 +184,7 @@ describe("the good-news moments", () => {
   });
 });
 
-/**
- * **Day zero is a state of this spine, never a wizard** — ADR
- * 20260827-first-light, decision 6. The setup ledger leads the same column of
- * work every other morning is, rather than replacing the page with a mode.
- */
+/** **Day zero is a state of this spine, never a wizard** — ADR 20260827-first-light, decision 6. */
 describe("the first morning", () => {
   const ledger = <p data-testid="first-run">First morning</p>;
 
@@ -216,9 +202,7 @@ describe("the first morning", () => {
   });
 
   it("stands the queue's own good-news state down: this shop has no roster to praise", () => {
-    // "Nothing is waiting on you" is a claim about a week of divers. A shop
-    // that has never had a departure has none, and it read directly beneath
-    // the step telling it to schedule its first trip.
+    // "Nothing is waiting on you" is a claim about a week of divers.
     renderSpine({ firstRun: ledger, departures: [], actions: [] });
     expect(screen.queryByText("Nothing is waiting on you")).toBeNull();
   });
@@ -230,13 +214,9 @@ describe("the first morning", () => {
 });
 
 /**
- * **The shop's first booking ever, and then never again** — ADR
- * 20260827-first-light, decision 6, taking the coral budget's "the home, once
- * ever" row (20260827-clearwater-surface-language, decision 11).
- *
- * Whether the moment is *live* is `shopFirstBooking`'s question and is pinned
- * in `src/features/bookings/first-booking.test.ts`; what this file owns is the surface's own
- * rule — one coral element at a time, and which one wins when two are true.
+ * **The shop's first booking ever, and then never again** — ADR 20260827-first-light, decision 6,
+ * taking the coral budget's "the home, once ever" row (20260827-clearwater-surface-language,
+ * decision 11).
  */
 describe("the first booking ever", () => {
   const mark: FirstBooking = {
@@ -294,9 +274,8 @@ describe("the first booking ever", () => {
 });
 
 describe("the role lens", () => {
-  // Third review, item 5: a captain's Today opened on "22 jobs for the front
-  // desk", rows the role cannot see, above a fold of rows it can. The count of
-  // what is withheld is not a line any more; the fold is the one desk number.
+  // Third review, item 5: a captain's Today opened on "22 jobs for the front desk", rows the role
+  // cannot see, above a fold of rows it can.
   it("prints no count of the work a role does not see", () => {
     renderSpine({ actions: [action({ id: "on-boat", departure: boat("t1") })] });
     expect(screen.queryByText(/jobs? for the front desk/)).toBeNull();
@@ -328,8 +307,7 @@ describe("the two horizon rows", () => {
     expect(fold).not.toBeNull();
     expect(fold?.open).toBe(false);
     expect(screen.getByText(/1 departure · 1 thing/)).toBeInTheDocument();
-    // Folding hides; it never drops. Tomorrow's station is in the DOM, drawn by
-    // the same renderer as today's, one native toggle away.
+    // Folding hides; it never drops.
     expect(within(fold as HTMLElement).getByRole("link", { name: /Night Dive/ })).toHaveAttribute(
       "href",
       "/shop/blue-mantis/trips/t2",
@@ -365,11 +343,8 @@ describe("the two horizon rows", () => {
   });
 
   /**
-   * **A phone's pair of horizon rows is ruled like any ledger list** (pixel-craft
-   * class 6, K-230): a rule above Tomorrow, between the two, and under This
-   * week. With the week row present Tomorrow's own top rule was taken away, so
-   * the pair had rules between and below and none above, unlike every list on
-   * the page.
+   * **A phone's pair of horizon rows is ruled like any ledger list**: a rule above Tomorrow,
+   * between the two, and under This week.
    */
   it("keeps Tomorrow's top rule on a phone when This week follows it", () => {
     const { container } = renderSpine({
@@ -388,14 +363,7 @@ describe("the two horizon rows", () => {
     expect(week.className).toContain("max-sm:[&>summary]:border-b");
   });
 
-  /**
-   * **Hovering a horizon panel changes something you can see** (pixel-craft
-   * class 7, K-261). From `sm` up the panels are `bg-surface-sunken`, and the
-   * rows inside them hovered to `bg-surface-sunken` too — #ececf1 on #ececf1,
-   * a hover that painted nothing. The panel's own edge steps instead, on both
-   * doors alike; the rows keep their fills for the phone, where no panel is
-   * painted under them.
-   */
+  /** **Hovering a horizon panel changes something you can see**. */
   it("answers a hover on either horizon door with the panel's edge, not a fill the panel hides", () => {
     const { container } = renderSpine({
       actions: [
@@ -413,10 +381,7 @@ describe("the two horizon rows", () => {
         .filter((name) => /has-\[.*:hover.*\]:inset-ring-border-strong$/.test(name));
     expect(step(fold)).toHaveLength(1);
     expect(step(weekPanel)).toEqual(step(fold));
-    // Only where a pointer can hover. `hover:` carries Tailwind's
-    // `@media (hover: hover)` gate and a `:hover` inside `has-[]` does not, so
-    // on a touch tablet a tap that opened Tomorrow left the whole panel ringed
-    // until the next tap somewhere else. The step names the gate itself.
+    // Only where a pointer can hover.
     expect(step(fold)[0]).toMatch(/^sm:\[@media\(hover:hover\)\]:has-\[/);
     // Resting, the edge is there and clear, so the hover moves no pixel.
     expect(fold).toHaveClass("sm:inset-ring", "sm:inset-ring-transparent");

@@ -5,9 +5,8 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import { ExecutedDivesTable, surfaceIntervalText, waterTimes } from "./ExecutedDivesTable";
 
 /**
- * The departure log's dive rows, on the document a shop hands an insurer:
- * no "Not recorded" where nothing could be, and a
- * same-day dive as one date and a time range.
+ * The departure log's dive rows, on the document a shop hands an insurer: no "Not recorded" where
+ * nothing could be, and a same-day dive as one date and a time range.
  */
 
 afterEach(cleanup);

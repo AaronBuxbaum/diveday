@@ -169,9 +169,8 @@ describe("pullCourseTemplateUpdatesAction", () => {
 
 /**
  * **The forms a course asks for are saved by the editor's one Save**. The section's own form and
- * Save are gone; the page
- * posts `formsSection` with the list it drew, and a refused list refuses the
- * whole save before anything is written.
+ * Save are gone; the page posts `formsSection` with the list it drew, and a refused list refuses
+ * the whole save before anything is written.
  */
 describe("saveCourseContentAction, with the forms a course asks for", () => {
   const FORM_A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -250,10 +249,9 @@ describe("saveCourseContentAction, with the forms a course asks for", () => {
   });
 
   /**
-   * **A forms list the database would refuse refuses the whole save first**:
-   * the page's words and its
-   * prices are written before the forms, so a refusal found only in the forms
-   * write would land after them.
+   * **A forms list the database would refuse refuses the whole save first**: the page's words and
+   * its prices are written before the forms, so a refusal found only in the forms write would land
+   * after them.
    */
   it("refuses a list naming a bound on a medical form before writing the page or its prices", async () => {
     const { editCourse } = await import("@/features/training/courses/store");
@@ -336,8 +334,7 @@ describe("saveCourseContentAction, with the forms a course asks for", () => {
 
 /**
  * **The summary's Spanish rides the same Save**: a refused box refuses the save before anything is
- * written, and an
- * accepted one is written after the English it translates.
+ * written, and an accepted one is written after the English it translates.
  */
 /** **What the course fee includes**: a set of rental kinds, behind one box. */
 describe("saveCourseContentAction, with the gear the fee includes", () => {
@@ -505,11 +502,7 @@ describe("saveCourseContentAction, with the summary's Spanish", () => {
 
 /**
  * **"Is this course for sale" is trip-definition work** (H-20260724-staff-role-reach, ADR
- * 20260724-role-authorization). The page draws the toggle only for a reader
- * whose roles allow it (`page.authz.test.tsx`); this is the gate itself, since a
- * form that is not rendered is not a form that cannot be posted. It was an
- * inline closure in `page.tsx` until the 2026-10-11 review moved it here, and
- * these cases came with it.
+ * 20260724-role-authorization).
  */
 describe("setCourseVisibilityAction", () => {
   const ACTIVE_COURSE = { id: COURSE_ID, slug: "open-water-diver", isActive: true };
@@ -528,10 +521,7 @@ describe("setCourseVisibilityAction", () => {
     expect(revalidatePath).toHaveBeenCalledWith("/shop/blue-mantis/courses");
   });
 
-  /**
-   * A tab opened while the reader still had the role, posted after it was taken
-   * away. The action re-asks live roles and refuses; the row never moves.
-   */
+  /** A tab opened while the reader still had the role, posted after it was taken away. */
   it("refuses the post from a role that may not define trips", async () => {
     vi.mocked(canPersonEditCourseTemplates).mockResolvedValue(false);
     await expect(
@@ -543,9 +533,8 @@ describe("setCourseVisibilityAction", () => {
   });
 
   /**
-   * **The live row decides the flip.** Binding the render's `isActive` meant a
-   * tab left open while a colleague hid the course posted "hide it" again and
-   * put it back on the diver-facing catalog.
+   * **The live row decides the flip.** Binding the render's `isActive` meant a tab left open while
+   * a colleague hid the course posted "hide it" again and put it back on the diver-facing catalog.
    */
   it("flips the standing the row has now, not the one the page was rendered with", async () => {
     // Somebody else hid it between the render and the tap.
@@ -556,9 +545,8 @@ describe("setCourseVisibilityAction", () => {
   });
 
   /**
-   * A slug that no longer names the course the page was rendered for, or a
-   * bound id edited on the way through the client: either way the pair no
-   * longer agrees, and nothing is toggled.
+   * A slug that no longer names the course the page was rendered for, or a bound id edited on the
+   * way through the client: either way the pair no longer agrees, and nothing is toggled.
    */
   it("refuses when the slug and the bound id no longer name the same course", async () => {
     vi.mocked(getCourseBySlug).mockResolvedValue({ ...ACTIVE_COURSE, id: "other-course" } as never);

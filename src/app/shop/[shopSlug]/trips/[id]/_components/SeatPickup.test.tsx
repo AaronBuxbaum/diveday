@@ -34,9 +34,7 @@ describe("SeatPickup", () => {
     expect(screen.getByText(t("trips.roster.setPickup"))).toBeTruthy();
   });
 
-  // Hotel pickups switched off (the Features page): the roster passes no
-  // action. The form goes, but a pickup already set is still said, because the
-  // crew still collects that diver.
+  // Hotel pickups switched off (the Features page): the roster passes no action.
   it("still says a pickup already set, with no form, while hotel pickups are off", () => {
     render(<SeatPickup booking={booking({ pickupTime: "07:15" })} t={t} />);
     expect(screen.getByText(`${t("trips.roster.hotelNotSpecified")} · 07:15`)).toBeTruthy();

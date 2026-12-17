@@ -103,7 +103,6 @@ describe("tripSentence", () => {
       }).headline,
     ).toBe("The crew said Underway at 9:02 AM.");
     // No evidence: what the schedule says, nothing about where anyone is.
-    // Nothing recorded: say so, and what the schedule says, never "the boat is out".
     expect(say(water)).toMatchObject({ headline: "No roll call yet.", emphasis: null });
     expect(say(water).sub).toMatch(/^Scheduled back at /);
   });

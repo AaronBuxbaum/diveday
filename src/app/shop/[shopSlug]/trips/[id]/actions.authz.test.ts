@@ -59,8 +59,7 @@ vi.mock("@/features/accounts/session", () => ({
   requireStaffSession: vi.fn(),
 }));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
-// The money seam. Mocked so a refusal can be checked where the refund would
-// actually have been issued, rather than inferred from a notice string.
+// The money seam.
 vi.mock("@/db/money/refunds", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/money/refunds")>();
   return { ...actual, refundBookingOnCancellation: vi.fn() };
@@ -208,12 +207,9 @@ describe("setting what a trip admits", () => {
   });
 
   /**
-   * **Tightening a gate under a roster that is already booked.** Readiness is
-   * computed live, so those divers turn up blocked on Today, the board, the
-   * roster, and the manifest the moment this saves — nothing here has to
-   * re-check them. What was missing is that the staffer who tightened it walked
-   * away not knowing, and found out when a diver did. It stays a notice, never
-   * a refusal: a shop may legitimately tighten a gate and then work the roster.
+   * **Tightening a gate under a roster that is already booked.** Readiness is computed live, so
+   * those divers turn up blocked on Today, the board, the roster, and the manifest the moment this
+   * saves — nothing here has to re-check them.
    */
   it("tells an owner how many booked divers a tightened requirement just blocked", async () => {
     const { db, shop, tripId, owner } = await context();
@@ -231,19 +227,8 @@ describe("setting what a trip admits", () => {
   });
 
   /**
-   * **The notice was quietest exactly where it had the most to say.**
-   *
-   * The count filtered blockers to `BLOCKER_CATEGORY === "certification"`, and
-   * this form has four toggles. Ticking "Requires waiver" on a roster nobody
-   * had signed, or "Requires payment" on a roster nobody had paid, blocked
-   * every diver aboard and reported zero — then rendered the plain success
-   * notice, which actively tells the staffer nobody was affected. Those two
-   * are the toggles most likely to block a whole roster at once, because
-   * certification varies diver by diver while "has anyone paid yet" does not.
-   *
-   * Nothing could have caught it: a test asserting the notice fires when the
-   * certification gate tightens passes whether or not the other categories
-   * count.
+   * **The notice was quietest exactly where it had the most to say.** The count filtered blockers
+   * to `BLOCKER_CATEGORY === "certification"`, and this form has four toggles.
    */
   it("counts the divers a payment gate just blocked, not only certification ones", async () => {
     const { db, shop, tripId, owner } = await context();
@@ -277,12 +262,9 @@ describe("setting what a trip admits", () => {
   });
 
   /**
-   * **The other half of issue #692.** A payment gate on a departure with no
-   * price asks nobody for money and blocks every diver who books it, forever —
-   * `checkoutCharge` returns null, the booking action never reaches Stripe, and
-   * `payment_due` stands with no route out from the diver's side. Refused
-   * rather than saved and explained afterwards: there is no case where the
-   * combination means anything.
+   * **The other half of issue #692.** A payment gate on a departure with no price asks nobody for
+   * money and blocks every diver who books it, forever — `checkoutCharge` returns null, the booking
+   * action never reaches Stripe, and `payment_due` stands with no route out from the diver's side.
    */
   it("refuses a payment gate on a departure with no price, and stores nothing", async () => {
     const { db, shop, tripId, owner } = await context();
@@ -306,8 +288,7 @@ describe("setting what a trip admits", () => {
     signIn(shop, owner);
     await clearPrice(db, tripId);
 
-    // The rule is about the *combination*. An unpriced charter that demands a
-    // waiver and a card is ordinary, and must stay saveable.
+    // The rule is about the *combination*.
     await redirectedTo(() => saveRequirementsAction(tripId, requirementsForm("rescue")));
 
     const saved = await requirementsOf(db, tripId);
@@ -315,12 +296,7 @@ describe("setting what a trip admits", () => {
     expect(saved?.requiresPayment).toBe(false);
   });
 
-  /**
-   * The difference, not the total. A departure where nobody had signed yet was
-   * already showing those divers as blocked, so re-saving the same gate has
-   * changed nothing for anybody and must say so — reporting them again would
-   * be a different lie.
-   */
+  /** The difference, not the total. */
   it("reports nobody when a save leaves every diver exactly as blocked as they were", async () => {
     const { shop, tripId, owner } = await context();
     signIn(shop, owner);
@@ -471,19 +447,9 @@ describe("removing a paid diver from the manifest", () => {
 });
 
 /**
- * **Every action in this file has a written-down answer, open or closed.**
- *
- * `tripConfigGate` was introduced for the configuration actions and named
- * for them, so it reads as "the trips gate" — and the nineteen actions that are
- * not about *configuring* a trip naturally did not take it. Two of those moved
- * money and nobody had noticed, because a test asserting "a captain may not
- * lower the certification gate" passes whether or not anything else is gated.
- *
- * So this is a roster of intent rather than a behaviour test. A new action that
- * is not listed here fails, which is the point: defaulting open by omission is
- * exactly how the last-minute blast and the payment write-off got in. Adding a
- * name to `OPEN_TO_ALL_STAFF` is a claim someone has to make deliberately, in a
- * diff a reviewer reads.
+ * **Every action in this file has a written-down answer, open or closed.** `tripConfigGate` was
+ * introduced for the configuration actions and named for them, so it reads as "the trips gate" —
+ * and the nineteen actions that are not about *configuring* a trip naturally did not take it.
  */
 describe("who may run each action on the trip page", () => {
   /** The dive itself and who it admits — never the crew's to change. */
@@ -513,33 +479,22 @@ describe("who may run each action on the trip page", () => {
   const MEDICAL = ["sendNewWaiverAction"];
 
   /**
-   * Open roster work with one certification call inside it. "Coming as" is
-   * any staffer's (said at the dock to whoever holds the roster), but "Change
-   * anyway" past a missing card is refused on `canPersonOverrideCertBlock`,
-   * owner, manager or instructor (ADR 20261007-participant-types).
+   * Open roster work with one certification call inside it. "Coming as" is any staffer's (said at
+   * the dock to whoever holds the roster), but "Change anyway" past a missing card is refused on
+   * `canPersonOverrideCertBlock`, owner, manager or instructor (ADR 20261007-participant-types).
    */
   const CERT_CALL = ["setParticipantTypeAction"];
 
-  /**
-   * The day's work, and deliberately open. Running the boat, the roster, the
-   * notes, the wait list and the head count is what the crew are for, and
-   * `src/lib/accounts/authz.ts` is explicit that these stay open. `removeBookingAction`
-   * is the subtle one and has its own case above: a captain may free a seat,
-   * and the refund that would otherwise fire is handed up to an owner.
-   */
+  /** The day's work, and deliberately open. */
   const OPEN_TO_ALL_STAFF = [
     "recordTripPrintPdfAction",
     "saveConditionsAction",
     "clearConditionsAction",
     "cancelTripAction",
-    // Cancelling one departure for weather is the crew's, and putting it back
-    // is not — an asymmetry that reads like an oversight and is H-20260724-staff-role-reach's own
-    // decision: its 2026-07-24 `dive-domain-expert` review lists reinstate
-    // among trip *definition* and one departure's weather cancellation among
-    // the day-of operating actions. So `cancelTripAction` takes the ordinary
-    // preamble and `reinstateTripAction` calls `tripConfigGate`, and this
-    // roster listed reinstate here anyway until issue #788 — precisely the
-    // failure a name-only check cannot see.
+    // Cancelling one departure for weather is the crew's, and putting it back is not — an asymmetry
+    // that reads like an oversight and is H-20260724-staff-role-reach's own decision: its
+    // 2026-07-24 `dive-domain-expert` review lists reinstate among trip *definition* and one
+    // departure's weather cancellation among the day-of operating actions.
     "addInternalNoteAction",
     "deleteInternalNoteAction",
     "restoreInternalNoteAction",
@@ -557,27 +512,17 @@ describe("who may run each action on the trip page", () => {
     "invitePastDiverAction",
     "removeBookingAction",
     "undoRemoveBookingAction",
-    // Attesting that a flagged booking really is the diver it was attached to
-    // is a lighter-weight diver merge, and merge is owner-or-manager — so this
-    // was re-examined in the RFH-07 security pass and deliberately left open.
-    // The flag is raised at the counter, by the trigram name prompt and by a
-    // shared inbox, and a staffer who cannot clear the flag they just raised
-    // strands a walk-in until a manager walks past. What carries it instead is
-    // the trail `confirmBookingIdentity` now writes under the staffer's name,
-    // on the departure and on the matched diver's record — `src/lib/accounts/authz.ts`'s
-    // own standard for the most sensitive read in the product.
+    // Attesting that a flagged booking really is the diver it was attached to is a lighter-weight
+    // diver merge, and merge is owner-or-manager — so this was re-examined in the RFH-07 security
+    // pass and deliberately left open.
     "confirmDiverIdentityAction",
-    // The other answer to the same flag, open for the same reason: the staffer
-    // who raised it answers it. It hands over less than confirming does (the
-    // seat moves off the matched record and starts empty), a wrong split is
-    // undone by an owner or manager's merge, and `splitBookingIdentity` writes
-    // its trail on the departure and on the matched diver's record.
+    // The other answer to the same flag, open for the same reason: the staffer who raised it
+    // answers it.
     "splitDiverIdentityAction",
     "repointDiverIdentityAction",
     "markRosterWaiverInPersonAction",
-    // A course form signed on paper: the release's paper path, on the same
-    // terms (ADR 20261008-course-forms). The record names the staffer who
-    // took it, and `recordPaperCourseForm` refuses anyone not active staff.
+    // A course form signed on paper: the release's paper path, on the same terms (ADR
+    // 20261008-course-forms).
     "recordPaperCourseFormAction",
     "saveRosterEmergencyContactAction",
     // Day-of crew assignment (H-20260724-staff-role-reach, #2678 away ack, #4474 move) stays open.
@@ -600,9 +545,7 @@ describe("who may run each action on the trip page", () => {
     "updateBookingPickupAction",
     "updateBookingDietaryNoteAction",
     // **A rider added at the dock** (batch 4, D6) is the counter's walk-in at the rail: whoever
-    // holds the roster when somebody turns up, on the same terms as seating a walk-in. All that
-    // limits the seat is in the one seating path it goes through (capacity, the certificate, a
-    // sailed or canceled departure), it never seats a diver, and the trail names who did it.
+    // holds the roster when somebody turns up, on the same terms as seating a walk-in.
     "addDockRiderAction",
     // **A note to everyone on a departure** (batch 4, J4): "the marina lot is
     // closed" is known first by whoever is at the dock, and the precedent is
@@ -611,9 +554,8 @@ describe("who may run each action on the trip page", () => {
     // diver's own, three per departure, never to a canceled or sailed one, and
     // held with Undo (H-20261025-departure-note-limits puts the role question to the owner).
     "holdDepartureNoteAction",
-    // **Lost and found** (batch 4, J2), from the Boat tab and the shop's list:
-    // crew bookkeeping that gates nothing. The one message it can send goes
-    // once, to the diver whose seat it was found at, in DiveDay's own words.
+    // **Lost and found** (batch 4, J2), from the Boat tab and the shop's list: crew bookkeeping
+    // that gates nothing.
     "recordLostItemAction",
     "lostItemRowAction",
   ];
@@ -692,11 +634,9 @@ describe("who may run each action on the trip page", () => {
 });
 
 /**
- * The money actions themselves, which had no gate at all: a captain could
- * mint a percentage coupon on the shop's connected Stripe account and mail it
- * to a list of divers, on a departure whose price they are explicitly not
- * allowed to change. The deal blast is a held send now, and its
- * gate is tested beside it (`src/app/actions/held-sends.test.ts`).
+ * The money actions themselves, which had no gate at all: a captain could mint a percentage coupon
+ * on the shop's connected Stripe account and mail it to a list of divers, on a departure whose
+ * price they are explicitly not allowed to change.
  */
 describe("changing a seat into diving past a missing card", () => {
   async function snorkelerSeat(db: AppDb, shopId: string, tripId: string) {

@@ -12,15 +12,7 @@ import {
   unpaidBookingCount,
 } from "./shared";
 
-/**
- * The status vocabulary money wears, and the one place it is proved whole.
- *
- * `ORDER_STATUS_TONES` lives in `src/i18n/order-labels.ts`, which may not
- * import `src/components` (`pnpm check:architecture`) and therefore cannot say
- * `Record<OrderStatus, BadgeTone>` out loud. It is `as const` instead, so every
- * `<Badge tone={…}>` call site re-proves assignability — and this file, which
- * *may* import both, is where that proof is made once and directly.
- */
+/** The status vocabulary money wears, and the one place it is proved whole. */
 describe("money status vocabulary", () => {
   /** Assignable to `BadgeTone` or this does not compile — the point of the test. */
   const orderTones: Record<string, BadgeTone> = ORDER_STATUS_TONES;
@@ -40,9 +32,8 @@ describe("money status vocabulary", () => {
   });
 
   /**
-   * The regression this pass fixed: `refunded` was amber on the Orders index,
-   * grey on the order detail page, and grey again in two hand-rolled pills on
-   * the diver record. One refund, four readings.
+   * The regression this pass fixed: `refunded` was amber on the Orders index, grey on the order
+   * detail page, and grey again in two hand-rolled pills on the diver record.
    */
   it("colors a refund the same whichever record carries it", () => {
     expect(ORDER_STATUS_TONES.refunded).toBe("warning");
@@ -50,16 +41,13 @@ describe("money status vocabulary", () => {
   });
 
   it("keeps a written-off invoice distinguishable from a voided one", () => {
-    // Both used to render the same grey. `uncollectible` is money the shop
-    // billed and will not receive; `void` is an invoice that never counted.
+    // Both used to render the same grey.
     expect(ORDER_STATUS_TONES.uncollectible).toBe("danger");
     expect(ORDER_STATUS_TONES.void).toBe("neutral");
   });
 
   it("still knows paid is a success, though the index chooses not to show it", () => {
-    // The index's `status === "paid" ? null : <Badge…>` is a caller's call. A
-    // hole in the map would instead have made paid *grey* on the order detail
-    // page and the diver's Payments list, which do show it.
+    // The index's `status === "paid" ? null: <Badge…>` is a caller's call.
     expect(ORDER_STATUS_TONES.paid).toBe("success");
   });
 });
@@ -122,11 +110,7 @@ describe("bookingMoneyStatusTone", () => {
   });
 });
 
-/**
- * The signals the record's top cards wear a "Needs attention" badge for. Both
- * are asked of the same rows the sections below render, so a card and the list
- * under it can never disagree about the same seat.
- */
+/** The signals the record's top cards wear a "Needs attention" badge for. */
 describe("unpaidBookingCount", () => {
   /** Just enough of a diver profile for the money readers; nothing else is touched. */
   function profile(input: {

@@ -151,12 +151,7 @@ describe("the counter's welcome word (UX audit 2026-10-07, item 46)", () => {
     expect(below).not.toHaveTextContent("Say hello");
   });
 
-  /**
-   * **A card a staffer typed and nobody has verified is what the diver says**
-   * (dive-domain review of the demo layer). It carries no self-declared stamp,
-   * and the line used to read it as a plain "Open Water" in muted text: a
-   * checked card, to the crew greeting them. Nitrox never rides the line.
-   */
+  /** **A card a staffer typed and nobody has verified is what the diver says**. */
   it("says a pending card a staffer typed is the diver's word, in the warning tone", async () => {
     const seat = await firstTimerAtTheCounter();
     await seat.db
@@ -350,10 +345,7 @@ function reasonsOffered(below: HTMLElement) {
 }
 
 describe("the paper pass on an arrived row (fourth review, item 48)", () => {
-  /**
-   * Two controls at the row's end broke a short name over two lines at 390.
-   * The pass now sits under the name; the row's end holds "Checked in" alone.
-   */
+  /** Two controls at the row's end broke a short name over two lines at 390. */
   it("puts Print a pass under a cleared, checked-in diver's name, not beside Checked in", async () => {
     const { db, shop } = ctx;
     const now = nowDate();

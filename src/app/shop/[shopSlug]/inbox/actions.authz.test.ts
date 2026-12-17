@@ -119,9 +119,7 @@ describe("deleting a message from a sender nobody on the roster holds", () => {
   });
 
   it("lets a captain do it — the inbox carries no predicate since 2026-09-10", async () => {
-    // Issues #1505/#1518 deleted `canPersonAnswerShopInbox` rather than
-    // relaxing it. This is the test that goes red if a gate comes back here
-    // without the ADR amendment that would have to come with it.
+    // Issues #1505/#1518 deleted `canPersonAnswerShopInbox` rather than relaxing it.
     const { db, shop, message, captain } = await context();
     signIn(shop, captain);
 
@@ -132,17 +130,7 @@ describe("deleting a message from a sender nobody on the roster holds", () => {
   });
 
   it("404s a session whose claimed shop is not the acting person's", async () => {
-    // A real owner, a session claiming a shop they do not belong to. The
-    // binding between the claim and the person is asserted before the delete
-    // runs, so this never reaches the query at all — it is `notFound()`, the
-    // same answer every cross-tenant staff surface gives, rather than a notice
-    // about a message.
-    //
-    // That assert is the outer of two refusals, not a replacement for the
-    // inner one: `deleteStrangerInboundMessage`'s own `where` still refuses a
-    // foreign `shopId`, pinned directly in
-    // `src/db/messages/inbound-messages.test.ts` ("refuses to answer or delete another
-    // shop's message"), so removing either one leaves a test red.
+    // A real owner, a session claiming a shop they do not belong to.
     const { db, shop, message, owner } = await context();
     const otherShop = { id: "00000000-0000-4000-8000-000000000000", slug: "other-shop" };
     signIn(otherShop, owner);
@@ -155,11 +143,6 @@ describe("deleting a message from a sender nobody on the roster holds", () => {
 
   it("leaves a diver's own message alone, whoever posts its id", async () => {
     // The id is real, live, and this shop's — it just has a person behind it.
-    // Nothing about the post says where the staffer got it, and the reply
-    // composer on every diver record renders one into a hidden input, so the
-    // refusal has to come from the query. Losing this row would take what a
-    // diver wrote out of their conversation with no way back and close the
-    // 24-hour window the shop has to answer them.
     const { db, shop, owner } = await context();
     const [linked] = await db
       .select({ id: inboundMessages.id })
@@ -295,9 +278,8 @@ describe("marking a message done, and taking it back", () => {
 });
 
 /**
- * UX review 2026-10-13, item 19: marking the sender of "Running about 15 min
- * late" running late from the Inbox row. Only a message id is posted; the
- * person and the seat come from the server's own reads.
+ * UX review 2026-10-13, item 19: marking the sender of "Running about 15 min late" running late
+ * from the Inbox row.
  */
 describe("marking a message's sender running late", () => {
   /** The late form posts the message and the seat the desk chose. */
