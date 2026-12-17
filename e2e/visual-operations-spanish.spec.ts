@@ -1,4 +1,6 @@
 /** Spanish operations states and keyboard interactions, captured at both harness widths. */
+
+import type { Locator, Page } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { escapeRegExp } from "../src/lib/platform/escape-regexp";
 import { formatMoneyCents } from "../src/lib/time/format";
@@ -13,6 +15,19 @@ const t = staffTranslator(SPANISH);
 const money = (cents: number) => formatMoneyCents(cents, "usd", SPANISH);
 const photograph = (page: Parameters<typeof capture>[0], name: string) =>
   capture(page, name, "light", { locale: SPANISH });
+
+// A background refresh of the page can close a disclosure the
+// keyboard just opened, so the opening is retried until its content shows.
+async function openByKeyboard(page: Page, summary: Locator, shown: Locator) {
+  await expect(async () => {
+    const open = await summary.evaluate((node) => node.closest("details")?.open ?? false);
+    if (!open) {
+      await summary.focus();
+      await page.keyboard.press("Enter");
+    }
+    await expect(shown).toBeVisible({ timeout: 1_500 });
+  }).toPass({ timeout: 10_000 });
+}
 
 test.describe("recorded money", () => {
   test.use({ privateShopSlug: "spanish-money-review", privateShopFacts: ["operationsVisual"] });
@@ -47,9 +62,7 @@ test.describe("recorded money", () => {
     await photograph(page, "operations-received-draft");
     await page.goto(`/shop/${privateShop.slug}/orders`);
     const day = page.locator("summary").filter({ hasText: t("orders.purchaseDay.title") });
-    await day.focus();
-    await page.keyboard.press("Enter");
-    await expect(page.getByText(t("orders.purchaseDay.scope"), { exact: true })).toBeVisible();
+    await openByKeyboard(page, day, page.getByText(t("orders.purchaseDay.scope"), { exact: true }));
     const identity = page.getByText("Shore Recovery Diver", { exact: true });
     await expect(identity).toBeVisible();
     await photograph(page, "operations-receipt-day");
@@ -77,16 +90,7 @@ test.describe("recovery and goodwill", () => {
     await page.goto(`/shop/${privateShop.slug}/trips/${fact.sourceTripId}?blowout=1`);
     const roster = page.locator("summary").filter({ hasText: t("blowout.classroom.divers") });
     const copy = page.getByRole("region", { name: t("blowout.classroom.offerCopy"), exact: true });
-    // A background refresh of the trip page can close a disclosure the
-    // keyboard just opened, so the opening is retried until the copy shows.
-    await expect(async () => {
-      const open = await roster.evaluate((summary) => summary.closest("details")?.open ?? false);
-      if (!open) {
-        await roster.focus();
-        await page.keyboard.press("Enter");
-      }
-      await expect(copy).toBeVisible({ timeout: 1_500 });
-    }).toPass({ timeout: 10_000 });
+    await openByKeyboard(page, roster, copy);
     const inquiry = copy.getByRole("link");
     const href = await inquiry.getAttribute("href");
     expect(href).toMatch(/^https:\/\//);
