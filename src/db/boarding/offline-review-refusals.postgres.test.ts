@@ -1,5 +1,6 @@
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
+import "@/test/harness";
 import { offlineReviewRefusals, rollCallEventsBothSubjects, tripAssignments } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
@@ -9,7 +10,6 @@ import { buildOfflineManifestCopies } from "@/features/boarding/offline-manifest
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { recordCrewRollCall, recordRollCall } from "./manifests";
 
-vi.mock("next/headers", async () => (await import("@/test/next-headers")).nextHeadersStub());
 beforeAll(() => vi.stubEnv("DIVEDAY_OFFLINE_ROLL_CALL_WITNESS", "1"));
 afterAll(() => vi.unstubAllEnvs());
 

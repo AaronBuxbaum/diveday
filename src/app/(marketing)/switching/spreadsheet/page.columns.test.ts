@@ -2,13 +2,12 @@
 import { cleanup, render } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import "@/test/harness";
 import { MIGRATION_GUIDE_SLUGS } from "@/lib/public-site/migration-guides";
 import { drawn } from "@/test/server-tree";
 
 /** **One term column on every switching guide**. */
 
-vi.mock("next/cache", () => ({ cacheLife: vi.fn() }));
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn(async () => null) }));
 vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US") }));
 vi.mock("@/app/actions/demo", () => ({ enterDemoAction: vi.fn() }));
 

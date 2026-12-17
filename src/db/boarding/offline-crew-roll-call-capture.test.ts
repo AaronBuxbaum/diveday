@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
+import "@/test/harness";
 import { boats } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { editTripSection, getTripRoster, listStaff } from "@/db/trips/trips";
@@ -14,7 +15,6 @@ import { fileScopedShopContext } from "@/test/db";
 import { getTripManifest, recordCrewRollCall, recordRollCall } from "./manifests";
 import { crewSubject } from "./roll-call-subject";
 
-vi.mock("next/headers", async () => (await import("@/test/next-headers")).nextHeadersStub());
 const ctx = fileScopedShopContext();
 beforeAll(() => vi.stubEnv("DIVEDAY_OFFLINE_ROLL_CALL_WITNESS", "1"));
 afterAll(() => vi.unstubAllEnvs());

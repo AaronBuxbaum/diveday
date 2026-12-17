@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { nextHeadersStub } from "@/test/next-headers";
+import { requestWith } from "@/test/harness";
 import { POST } from "./route";
 
 /**
@@ -10,8 +10,6 @@ import { POST } from "./route";
  * be a bearer token, so most of this file is about what gets there redacted
  * rather than dropped outright.
  */
-
-vi.mock("next/headers", () => nextHeadersStub({ headers: { "x-forwarded-for": "203.0.113.7" } }));
 
 function report(body: unknown, headers: HeadersInit = {}): Request {
   const text = typeof body === "string" ? body : JSON.stringify(body);
@@ -31,6 +29,7 @@ function loggedLines(): Record<string, unknown>[] {
 
 describe("POST /api/csp-report", () => {
   beforeEach(() => {
+    requestWith({ headers: { "x-forwarded-for": "203.0.113.7" } });
     vi.spyOn(console, "log").mockImplementation(() => {});
     vi.spyOn(console, "warn").mockImplementation(() => {});
   });

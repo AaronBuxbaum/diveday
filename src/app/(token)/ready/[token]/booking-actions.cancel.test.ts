@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { redirectedTo as landingOf } from "@/test/harness";
 
 /**
  * A party lead's own cancel on /ready (batch 6 item 10): the seats
@@ -7,11 +8,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * is a released seat with an address of its own; a seat without one is not.
  */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((path: string) => {
-    throw new Error(`REDIRECT:${path}`);
-  }),
-}));
 vi.mock("@/db/bookings/bookings", () => ({ addPartySeat: vi.fn(), selfCancelBooking: vi.fn() }));
 vi.mock("@/db/money/refunds", () => ({ refundBookingOnCancellation: vi.fn() }));
 vi.mock("@/db/platform/operations", () => ({
@@ -42,14 +38,7 @@ const TOKEN = "ready-token";
 const LEAD = "0f2a9c1e-1111-4222-8333-444444444444";
 
 async function redirectedTo(): Promise<string> {
-  try {
-    await cancelMyBookingAction(TOKEN);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "";
-    if (message.startsWith("REDIRECT:")) return message.slice("REDIRECT:".length);
-    throw error;
-  }
-  throw new Error("action returned without redirecting");
+  return landingOf(() => cancelMyBookingAction(TOKEN));
 }
 
 beforeEach(() => {

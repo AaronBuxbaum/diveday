@@ -1,6 +1,6 @@
 import { APIError } from "better-auth/api";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { nextHeadersStub } from "@/test/next-headers";
+import { redirectedTo } from "@/test/harness";
 
 /** The sign-in form's one action. */
 
@@ -16,12 +16,6 @@ const hoisted = vi.hoisted(() => ({
   })),
 }));
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/headers", () => nextHeadersStub());
 vi.mock("@/db/accounts/auth", () => ({
   getAuth: vi.fn(async () => ({
     api: hoisted,
@@ -37,14 +31,7 @@ function form(fields: Record<string, string>): FormData {
 }
 
 async function landing(data: FormData): Promise<string> {
-  try {
-    await authenticate(data);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    if (message.startsWith("REDIRECT:")) return message.slice("REDIRECT:".length);
-    throw error;
-  }
-  throw new Error("expected authenticate to redirect");
+  return redirectedTo(() => authenticate(data));
 }
 
 beforeEach(() => {
@@ -114,9 +101,11 @@ describe("authenticate", () => {
         form({ email: "o@example.com", password: "pw", callbackUrl: "/shop/blue-mantis/trips" }),
       ),
     ).toBe("/sign-in?error=two-factor&callbackUrl=%2Fshop%2Fblue-mantis%2Ftrips");
-    await expect(
-      confirmSignIn(form({ totpCode: "123456", callbackUrl: "/shop/blue-mantis/trips" })),
-    ).rejects.toThrow("REDIRECT:/shop/blue-mantis/trips");
+    expect(
+      await redirectedTo(() =>
+        confirmSignIn(form({ totpCode: "123456", callbackUrl: "/shop/blue-mantis/trips" })),
+      ),
+    ).toBe("/shop/blue-mantis/trips");
   });
 
   it("honors no foreign target: another origin, another shop or traversal land on the shop home", async () => {
@@ -185,18 +174,20 @@ describe("authenticate", () => {
     ["rate_limited", "rate-limit"],
   ])("routes the code result %s beside the correct form", async (status, error) => {
     hoisted.completeDiveDaySignIn.mockResolvedValueOnce({ status, shopSlug: "" });
-    await expect(
-      confirmSignIn(
-        form({ totpCode: "123456", email: "forged@example.com", password: "never-forward" }),
+    expect(
+      await redirectedTo(() =>
+        confirmSignIn(
+          form({ totpCode: "123456", email: "forged@example.com", password: "never-forward" }),
+        ),
       ),
-    ).rejects.toThrow(`REDIRECT:/sign-in?error=${error}`);
+    ).toBe(`/sign-in?error=${error}`);
     expect(hoisted.completeDiveDaySignIn).toHaveBeenLastCalledWith(
       expect.objectContaining({ body: { totpCode: "123456" } }),
     );
   });
 
   it("Back cancels the pending sign-in before redirecting", async () => {
-    await expect(cancelSignIn()).rejects.toThrow("REDIRECT:/sign-in");
+    expect(await redirectedTo(() => cancelSignIn())).toBe("/sign-in");
     expect(hoisted.cancelDiveDaySignIn).toHaveBeenCalled();
   });
 

@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
+import "@/test/harness";
 import { getTripManifest, recordCrewRollCall } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
 import { boats } from "@/db/schema";
@@ -14,7 +15,6 @@ import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/pos
 import { changeTripCrew, editTripSection, getTripCrewIds, listStaff, setTripCrew } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 
-vi.mock("next/headers", async () => (await import("@/test/next-headers")).nextHeadersStub());
 beforeAll(() => vi.stubEnv("DIVEDAY_OFFLINE_ROLL_CALL_WITNESS", "1"));
 afterAll(() => vi.unstubAllEnvs());
 

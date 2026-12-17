@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
+import "@/test/harness";
 import { getTripManifest, recordRollCall } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
 import { getDiverMergePreview, mergeDiverRecords } from "@/db/people/diver-merge";
@@ -12,7 +13,6 @@ import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/pos
 import { listStaff, moveTrip } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 
-vi.mock("next/headers", async () => (await import("@/test/next-headers")).nextHeadersStub());
 beforeAll(() => vi.stubEnv("DIVEDAY_OFFLINE_ROLL_CALL_WITNESS", "1"));
 afterAll(() => vi.unstubAllEnvs());
 

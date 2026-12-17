@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { redirectedTo as landingOf } from "@/test/harness";
 
 /**
  * "Sign Mia's waiver" from the lead's readiness link (H-20261014-parent-signs-minor-release). The posted seat
@@ -6,11 +7,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * may open it. A held lead is refused before anything is read off the form.
  */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((path: string) => {
-    throw new Error(`REDIRECT:${path}`);
-  }),
-}));
 vi.mock("@/features/bookings/seat-claims/store", () => ({
   openMinorSeatWaiver: vi.fn(),
 }));
@@ -30,14 +26,7 @@ const SEAT = "1f2a9c1e-1111-4222-8333-444444444444";
 async function redirectedTo(seat: string = SEAT): Promise<string> {
   const form = new FormData();
   form.set("bookingId", seat);
-  try {
-    await signMinorWaiverAction(TOKEN, form);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "";
-    if (message.startsWith("REDIRECT:")) return message.slice("REDIRECT:".length);
-    throw error;
-  }
-  throw new Error("action returned without redirecting");
+  return landingOf(() => signMinorWaiverAction(TOKEN, form));
 }
 
 function withLead(identityHeld = false) {

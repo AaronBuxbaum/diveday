@@ -1,10 +1,7 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, expect, it, vi } from "vitest";
-
-vi.mock("next/headers", () => ({ headers: vi.fn(async () => new Headers()) }));
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn() }));
-
-const { auth } = await import("@/db/accounts/auth");
+import { auth } from "@/db/accounts/auth";
+import "@/test/harness";
 
 import { withErasureCoordinatedBookingSend } from "@/db/boarding/erasure-coordinated-send";
 import { createBooking } from "@/db/bookings/bookings";

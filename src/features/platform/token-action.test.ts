@@ -1,30 +1,28 @@
 // @vitest-environment node
 
+import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { redirectedTo } from "@/test/staff-session";
+import { NotFound, redirectedTo } from "@/test/harness";
 
-const mocks = vi.hoisted(() => ({ revalidatePath: vi.fn(), allowed: true }));
+const mocks = vi.hoisted(() => ({ allowed: true }));
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-  notFound: vi.fn(() => {
-    throw new Error("NOT_FOUND");
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock("@/lib/platform/request-ip", () => ({ clientIp: async () => "203.0.113.9" }));
 vi.mock("@/lib/platform/rate-limit", () => ({
   checkRateLimit: async () => ({ allowed: mocks.allowed }),
   rateLimitKey: (...parts: string[]) => parts.join(":"),
 }));
 
-const { defineTokenAction, defineTokenAnswer, go, leave, throttledLinkDoor } = await import(
-  "./token-action"
-);
-type TokenDoor<Opened> = import("./token-action").TokenDoor<z.ZodString, Opened>;
+import {
+  type TokenDoor as Door,
+  defineTokenAction,
+  defineTokenAnswer,
+  go,
+  leave,
+  throttledLinkDoor,
+} from "./token-action";
+
+type TokenDoor<Opened> = Door<z.ZodString, Opened>;
 
 type Opened = { bookingId: string; token: string };
 const open = vi.fn(async (token: string) =>
@@ -58,10 +56,12 @@ describe("defineTokenAction", () => {
       { n: "fit" },
       expect.objectContaining({ bound: "live" }),
     );
-    expect(mocks.revalidatePath.mock.calls.map(([path]) => path).sort()).toEqual([
-      "/ready/live",
-      "/recap/live",
-    ]);
+    expect(
+      vi
+        .mocked(revalidatePath)
+        .mock.calls.map(([path]) => path)
+        .sort(),
+    ).toEqual(["/ready/live", "/recap/live"]);
   });
 
   it("lands a closed door's refusal, revalidating nothing and running nothing", async () => {
@@ -70,15 +70,15 @@ describe("defineTokenAction", () => {
 
     expect(await redirectedTo(() => action("dead", form({})))).toBe("/ready/dead?error=rate");
     expect(run).not.toHaveBeenCalled();
-    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+    expect(revalidatePath).not.toHaveBeenCalled();
   });
 
   it("answers a bound value the schema refuses with a 404 before opening anything", async () => {
     const action = defineTokenAction({ door, run: async () => go("/never") });
 
-    await expect((action as unknown as (bound: unknown) => Promise<never>)(42)).rejects.toThrow(
-      "NOT_FOUND",
-    );
+    await expect(
+      (action as unknown as (bound: unknown) => Promise<never>)(42),
+    ).rejects.toBeInstanceOf(NotFound);
     expect(open).not.toHaveBeenCalled();
   });
 
@@ -126,7 +126,7 @@ describe("defineTokenAction", () => {
     );
     await expect(
       (action as unknown as (...args: unknown[]) => Promise<never>)("live", "forged", form({})),
-    ).rejects.toThrow("NOT_FOUND");
+    ).rejects.toBeInstanceOf(NotFound);
   });
 
   it("throws a refused form with no invalid, as readForm does", async () => {
@@ -181,7 +181,7 @@ describe("leave", () => {
     expect(
       await redirectedTo(async () => leave(go("/waivers/t?error=signed", { revalidate: ["/a"] }))),
     ).toBe("/waivers/t?error=signed");
-    expect(mocks.revalidatePath).toHaveBeenCalledWith("/a");
+    expect(revalidatePath).toHaveBeenCalledWith("/a");
   });
 });
 

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { redirectedTo as landingOf } from "@/test/harness";
 
 /**
  * "Add a seat" from the shared readiness link (security review of layer 8,
@@ -8,19 +9,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * charge pays first) is pinned in `src/features/boarding/ready.test.ts`.
  */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((path: string) => {
-    throw new Error(`REDIRECT:${path}`);
-  }),
-}));
 vi.mock("@/db/bookings/bookings", () => ({ addPartySeat: vi.fn(), selfCancelBooking: vi.fn() }));
 vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
-vi.mock("@/features/platform/navigation", () => ({
-  revalidateAndRedirect: vi.fn((_path: string, target: string) => {
-    throw new Error(`REDIRECT:${target}`);
-  }),
-}));
 vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
   return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })) };
@@ -45,14 +36,7 @@ function form(seatName: string): FormData {
 }
 
 async function redirectedTo(): Promise<string> {
-  try {
-    await addSeatFromReady(TOKEN, form("Milo Reyes"));
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "";
-    if (message.startsWith("REDIRECT:")) return message.slice("REDIRECT:".length);
-    throw error;
-  }
-  throw new Error("action returned without redirecting");
+  return landingOf(() => addSeatFromReady(TOKEN, form("Milo Reyes")));
 }
 
 beforeEach(() => {

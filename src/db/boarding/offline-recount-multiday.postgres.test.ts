@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
+import "@/test/harness";
 import { boats, rollCallEventsBothSubjects, tripAssignments, tripsWithDeleted } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
@@ -17,7 +18,6 @@ import {
 } from "./manifests";
 import { effectiveCausalRowsForDb } from "./roll-call-causal-store";
 
-vi.mock("next/headers", async () => (await import("@/test/next-headers")).nextHeadersStub());
 beforeAll(() => vi.stubEnv("DIVEDAY_OFFLINE_ROLL_CALL_WITNESS", "1"));
 afterAll(() => vi.unstubAllEnvs());
 
