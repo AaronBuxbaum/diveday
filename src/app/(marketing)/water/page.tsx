@@ -23,10 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-/**
- * **The water today** (glossary): the list of areas, by region. Each area's
- * page carries the numbers; this page only gets a diver to theirs.
- */
+/** **The water today** (glossary): the list of areas, by region. */
 export default async function WaterIndexPage() {
   await connection();
   const t = diverTranslator(await requestLocale());
