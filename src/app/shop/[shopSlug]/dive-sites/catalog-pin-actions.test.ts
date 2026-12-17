@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import "@/test/harness";
 import { getDb } from "@/db/client";
+import { requireStaffSession } from "@/features/accounts/session";
+import { signInAtFakeGate } from "@/test/fake-session";
+import { redirectedTo } from "@/test/harness";
 
-const mocks = vi.hoisted(() => ({ gate: vi.fn(), read: vi.fn(), shop: vi.fn() }));
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: mocks.gate }));
+const mocks = vi.hoisted(() => ({ read: vi.fn(), shop: vi.fn() }));
 vi.mock("@/db/shop-setup/shops", () => ({ shopByIdCached: mocks.shop }));
 vi.mock("@/db/sites/dive-sites", () => ({ getGlobalDiveSiteTemplate: mocks.read }));
 vi.mock("@/i18n/request", () => ({ requestLocale: async () => "en-US" }));
@@ -13,7 +14,7 @@ import { catalogPinDetailsAction } from "./catalog-pin-actions";
 beforeEach(() => {
   vi.mocked(getDb).mockResolvedValue("db" as never);
   vi.clearAllMocks();
-  mocks.gate.mockResolvedValue({ user: { shopId: "s", personId: "p", shopSlug: "demo" } });
+  signInAtFakeGate("captain", { personId: "p", shop: { id: "s", slug: "demo" } });
   mocks.shop.mockResolvedValue({ id: "s", defaultLocale: "en-US", depthUnit: "m" });
   mocks.read.mockResolvedValue({
     version: { briefing: { description: "A".repeat(500), difficultyLevel: "beginner" } },
@@ -23,15 +24,15 @@ beforeEach(() => {
 describe("catalog detail action", () => {
   it("gates the shop live before the current published template read", async () => {
     const result = await catalogPinDetailsAction("reef");
-    expect(mocks.gate).toHaveBeenCalledOnce();
+    expect(requireStaffSession).toHaveBeenCalledOnce();
     expect(mocks.read).toHaveBeenCalledExactlyOnceWith("db", "reef");
     expect(result?.description).toHaveLength(360);
     expect(Object.keys(result ?? {})).toEqual(["details", "description"]);
   });
 
   it("never reads the catalog on a demoted session refusal", async () => {
-    mocks.gate.mockRejectedValueOnce(new Error("not found"));
-    await expect(catalogPinDetailsAction("reef")).rejects.toThrow("not found");
+    signInAtFakeGate("diver", { personId: "p", shop: { id: "s", slug: "demo" } });
+    expect(await redirectedTo(() => catalogPinDetailsAction("reef"))).toBe("/sign-in");
     expect(mocks.read).not.toHaveBeenCalled();
   });
 

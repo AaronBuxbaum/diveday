@@ -25,9 +25,6 @@ vi.mock("@/features/platform/form-drafts", () => ({
   discardFormDraft: vi.fn(),
   readFormDraft: vi.fn(async () => null),
 }));
-vi.mock("@/features/accounts/session", () => ({
-  requireStaffSession: vi.fn(),
-}));
 
 const t = Object.assign((key: string) => key, {
   raw: (key: string) => key,

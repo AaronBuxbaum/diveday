@@ -1,23 +1,21 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import "@/test/harness";
+import { describe, expect, it } from "vitest";
 import type { DiveDaySession } from "@/db/accounts/auth";
-import { peopleWithRemoved, shops } from "@/db/schema";
+import { peopleWithRemoved, personRoles, shops, userAccounts } from "@/db/schema";
 import { readFormDraft, recordFormDraft } from "@/features/platform/form-drafts";
-import { fileScopedShopContext } from "@/test/db";
+import { fileScopedShopContext, type TestShop } from "@/test/db";
+import { signInAsPerson } from "@/test/harness";
 import { staffSession } from "@/test/staff-session";
 
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
-
-import { requireStaffSession } from "@/features/accounts/session";
 import { bindFormDraft } from "./form-draft-props";
 
 const ctx = fileScopedShopContext();
-let currentSession: DiveDaySession;
 
-beforeEach(() => {
-  vi.mocked(requireStaffSession).mockImplementation(async () => currentSession);
-});
+async function signInWith(identity: DiveDaySession) {
+  const shop = { id: identity.user.shopId, slug: identity.user.shopSlug } as TestShop;
+  const { session } = await signInAsPerson(identity.user.personId, { db: ctx.db, shop });
+  session.user.sessionId = identity.user.sessionId;
+}
 
 function actionsFrom(origin: DiveDaySession) {
   return bindFormDraft(origin.user).actions;
@@ -41,6 +39,14 @@ async function identities(otherShop: boolean) {
     .values({ shopId: secondShop.id, fullName: "Second staff" })
     .returning();
   if (!first || !second) throw new Error("missing staff");
+  await db.insert(personRoles).values([
+    { personId: first.id, role: "captain" },
+    { personId: second.id, role: "captain" },
+  ]);
+  await db.insert(userAccounts).values([
+    { personId: first.id, email: "first-staff@example.invalid" },
+    { personId: second.id, email: "second-staff@example.invalid" },
+  ]);
   const origin = staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: first.id });
   const replacement = staffSession({
     shopId: secondShop.id,
@@ -58,7 +64,7 @@ describe("draft originating identity", () => {
     async (otherShop) => {
       const { origin, replacement } = await identities(otherShop);
       const actions = actionsFrom(origin);
-      currentSession = origin;
+      await signInWith(origin);
       await actions.save("new_diver", [["fullName", "First saved input"]]);
       await recordFormDraft(ctx.db, {
         shopId: replacement.user.shopId,
@@ -73,7 +79,7 @@ describe("draft originating identity", () => {
       const queuedSave = pendingResponse.then(() =>
         actions.save("new_diver", [["fullName", "Old form's final input"]]),
       );
-      currentSession = replacement;
+      await signInWith(replacement);
       release();
       await queuedSave;
       expect(
@@ -96,7 +102,7 @@ describe("draft originating identity", () => {
   it("a delayed Start over never discards the replacement account's draft", async () => {
     const { origin, replacement } = await identities(true);
     const actions = actionsFrom(origin);
-    currentSession = origin;
+    await signInWith(origin);
     await actions.save("new_diver", [["fullName", "First saved input"]]);
     await recordFormDraft(ctx.db, {
       shopId: replacement.user.shopId,
@@ -104,7 +110,7 @@ describe("draft originating identity", () => {
       form: "new_diver",
       fields: [["fullName", "Replacement staff's own draft"]],
     });
-    currentSession = replacement;
+    await signInWith(replacement);
     await actions.discard("new_diver");
     expect(
       (await readFormDraft(ctx.db, replacement.user.shopId, replacement.user.personId, "new_diver"))
@@ -115,9 +121,9 @@ describe("draft originating identity", () => {
   it("an old form cannot write or discard after the same person signs in with a new session", async () => {
     const { origin } = await identities(false);
     const actions = actionsFrom(origin);
-    currentSession = origin;
+    await signInWith(origin);
     await actions.save("new_diver", [["fullName", "First saved input"]]);
-    currentSession = { user: { ...origin.user, sessionId: "replacement-session" } };
+    await signInWith({ user: { ...origin.user, sessionId: "replacement-session" } });
     await actions.save("new_diver", [["fullName", "Stale form input"]]);
     await actions.discard("new_diver");
     expect(
@@ -128,7 +134,7 @@ describe("draft originating identity", () => {
   it("a matching originating session can save filtered fields and discard its own draft", async () => {
     const { origin } = await identities(false);
     const actions = actionsFrom(origin);
-    currentSession = origin;
+    await signInWith(origin);
     await actions.save("new_diver", [
       ["fullName", "Allowed name"],
       ["cardNumber", "4242"],
