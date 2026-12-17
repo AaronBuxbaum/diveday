@@ -1,5 +1,6 @@
 import type { Page, Route } from "@playwright/test";
 import { CAPTAIN_NAME } from "../src/db/seed/cast";
+import { DEMO_TODAY_TRIP_ID } from "../src/db/seed/identifiers";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { OFFLINE_MANIFEST_SHELL_VERSION } from "../src/lib/boarding/offline-manifests";
 import { ROLL_CALL_PROTOCOL_HEADERS } from "../src/lib/boarding/roll-call-protocol";
@@ -13,7 +14,6 @@ import {
   openTripFromBoard,
   openTripTab,
   rosterRow,
-  tripPathByTitle,
 } from "./helpers";
 
 const staff = staffTranslator("en-US");
@@ -151,17 +151,9 @@ test("a new shell worker replaces the older cache without losing encrypted roll 
   await context.route("**/manifest-sw.js", workerRoute);
 
   try {
-    const tripPath = await tripPathByTitle(
-      page,
-      "blue-mantis",
-      "Two-Tank Reef — Molasses & French",
+    await page.goto(
+      `/shop/blue-mantis/trips/${DEMO_TODAY_TRIP_ID}/manifest?checkpoint=after_dive_1`,
     );
-    await page.goto(`${tripPath}/manifest`);
-    await openDeckDetails(page);
-    await page
-      .getByRole("link", { name: "After dive 1" })
-      .evaluate((link: HTMLElement) => link.click());
-    await expect(page).toHaveURL(/checkpoint=after_dive_1/);
     await openDeckDetails(page);
     await offlineCopySaved(page);
     await openOnThisPhone(page);
