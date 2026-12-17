@@ -183,7 +183,7 @@ function inkExtent(svg: Element): Extent {
  * The illustration rule (ADR 20260901-diveday-reimagined, decision 1): one
  * hand, at most one coral detail per drawing and only where the caller spent
  * it, never below 20px, never on a safety or payment surface (that walk lives
- * in `illustration.test.ts`), never as a status.
+ * in `safetySurfaceHand`), never as a status.
  */
 describe("SiteMark", () => {
   it("draws every code the hand carries, decoratively, with one coral detail each by default", () => {

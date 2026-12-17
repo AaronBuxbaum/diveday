@@ -20,7 +20,7 @@ import type { TripStageResult } from "../actions";
  *
  * The manifest is a safety surface, so this carries no drawing, no coral and
  * no motion — the boat that drifts on the shop home and the storefront is
- * deliberately absent here, and `illustration.test.ts` refuses a drawing
+ * deliberately absent here, and `safetySurfaceHand` refuses a drawing
  * import under any path containing "manifest" so the ban is structural rather
  * than remembered.
  */

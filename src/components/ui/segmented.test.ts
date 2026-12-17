@@ -1,12 +1,5 @@
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { SEGMENT_CORNER, SEGMENT_RAISED, segmentClass, segmentedTrackClass } from "./segmented";
-
-const HERE = dirname(fileURLToPath(import.meta.url));
-const SRC_DIR = join(HERE, "..", "..");
-const CSS = readFileSync(join(SRC_DIR, "app", "globals.css"), "utf8");
 
 const tokens = (classes: string) => classes.split(/\s+/).filter(Boolean);
 
@@ -21,15 +14,10 @@ const tokens = (classes: string) => classes.split(/\s+/).filter(Boolean);
  * the corner, so the pill reads as a separate rounded tile dropped on the
  * track rather than a part of it.
  *
- * The first test pins the *derivation*: the corner is spelled from the same
- * tokens the track's border and padding are, so a track that changes its
- * padding fails here until its segments are re-derived.
- *
- * The second pins the *number*, 7px, and that is deliberate. The docs quote
- * it (pixel-craft.md's numbers table, forms-and-controls.md's rungs), and a
- * token change that re-derives correctly still leaves those saying 7. So a
- * change to `--radius-inset` fails here even when the corner is right. The
- * fix is to update the docs and this number together, not to drop the pin.
+ * This pins the *derivation*: the corner is spelled from the same tokens the
+ * track's border and padding are, so a track that changes its padding fails
+ * here until its segments are re-derived. The `segment-corner` contract in
+ * `scripts/check-stylesheet.mjs` pins the number the docs quote.
  */
 describe("the segment's corner", () => {
   it("subtracts exactly the track's own border and padding from the track's radius", () => {
@@ -41,18 +29,6 @@ describe("the segment's corner", () => {
     expect(track.filter((token) => /^border(-\d+)?$/.test(token))).toEqual(["border"]);
     expect(track.filter((token) => /^p-/.test(token))).toEqual(["p-1"]);
     expect(SEGMENT_CORNER).toBe("rounded-[calc(var(--radius-inset)-var(--spacing)-1px)]");
-  });
-
-  it("comes to 3px on today's tokens — 8, less 1px of border and 4px of padding", () => {
-    const inset = CSS.match(/--radius-inset:\s*([\d.]+)rem;/);
-    expect(inset, "globals.css declares --radius-inset in rem").not.toBeNull();
-    // `p-1` is one `--spacing`, and the app leaves Tailwind's 0.25rem alone —
-    // except under enlarged device text, where it holds spacing at the phone's
-    // ordinary 4px so only type scales (and 4px is what the 3px corner needs).
-    expect(CSS.match(/--spacing:/g)).toHaveLength(1);
-    expect(CSS).toMatch(/html\[data-device-text-size\] \{\s*--spacing: min\(0\.25rem,/);
-    const px = Number(inset?.[1]) * 16 - 0.25 * 16 - 1;
-    expect(px).toBe(3);
   });
 
   it("is on every segment, selected or not, and never the control rung", () => {

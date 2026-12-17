@@ -1,7 +1,4 @@
 // @vitest-environment jsdom
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { RowLink, Table, TBody, Td, THead, Th, Tr } from "./table";
@@ -111,7 +108,7 @@ describe("Table", () => {
     expect(screen.getByRole("columnheader", { name: "Site" })).toHaveAttribute("scope", "col");
   });
 
-  it("fades the scroll region's far edge while there is more table to scroll to", () => {
+  it("marks the scroll region the stylesheet fades while there is more table to scroll to", () => {
     // A 1152px log table in a 974px shell was cut mid-word at the card edge
     // with nothing to say it scrolls (K-91). The fade is a scroll-driven
     // animation on the region's own inline scroll, so a table that fits has an
@@ -127,18 +124,6 @@ describe("Table", () => {
     );
     const scrollRegion = screen.getByRole("table").parentElement;
     expect(scrollRegion).toHaveClass("overflow-x-auto", "table-scroll-shell");
-
-    const css = readFileSync(
-      join(dirname(fileURLToPath(import.meta.url)), "../../app/globals.css"),
-      "utf8",
-    ).replace(/\/\*[\s\S]*?\*\//g, "");
-    const rule = css.match(/(?<!\.paper-sheet )\.table-scroll-shell\s*\{([^}]*)\}/)?.[1] ?? "";
-    expect(rule).toMatch(/animation-timeline:\s*scroll\(self inline\)/);
-    expect(rule).toMatch(/mask-image:/);
-    // On a sheet the table is the paper's width: no scroll, so no fade.
-    const sheet = css.match(/\.paper-sheet \.table-scroll-shell\s*\{([^}]*)\}/)?.[1] ?? "";
-    expect(sheet).toMatch(/mask-image:\s*none/);
-    expect(sheet).toMatch(/animation:\s*none/);
   });
 });
 

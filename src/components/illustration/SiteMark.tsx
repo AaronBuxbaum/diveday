@@ -15,7 +15,7 @@ import type { ReefDrawingCode } from "@/lib/after-the-dive/site-mark";
  * Decorative by contract: `aria-hidden`, beside a time and a title that carry
  * the fact. The ADR's illustration rule says where this may never appear — a
  * manifest, a roll call, a cert check, a waiver, a payment, or beside a
- * refusal — and `illustration.test.ts` walks the tree to hold it there.
+ * refusal — and `safetySurfaceHand` holds it there.
  *
  * **The coral detail is budgeted, not automatic.** The system sheet allows a
  * surface "one drawn creature's single warm detail", and a spine of three

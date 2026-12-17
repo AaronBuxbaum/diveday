@@ -134,7 +134,7 @@ Removing the guest's unresolved tasks would hide the job, while removing repeate
 **Decided 2026-09-19 (H-20260919-physical-thing-diveday-day)** ([ADR 20260919-one-idea](../architecture/decisions/20260919-one-idea.md), [canvas](canvases/20260919-one-idea/README.md)). Three whole products were drawn: the departure is its hour with the strip zoomed to the voyage (I), its hull with every seat's initials and state (II), or its voyage on the chart with the legs as a timeline (III); one page, the roll call's tap untouched beneath. **The pick: Tide's hour with Deck's hull inside it** — the departure opens with its time over the sky and the strip zoomed to the voyage, then the seats laid out bow to stern.
 
 **Reef, 2026-09-02:** the water band sits behind this header too — a wash, not a drawing. The
-manifest beneath it keeps neither drawing nor coral (`illustration.test.ts`).
+manifest beneath it keeps neither drawing nor coral (`safetySurfaceHand`).
 
 **Built 2026-08-29** — ADR
 [20260827-the-departure-is-two-working-surfaces](../architecture/decisions/20260827-the-departure-is-two-working-surfaces.md)
@@ -235,7 +235,7 @@ Missing or conflicting evidence takes priority and remains unresolved until expl
 
 **Proposed 2026-09-04** (same ADR and canvas): a catch-up strip and a five-word stage strip at the top, the blocked word on the row, no drawing, coral or motion.
 
-**Reef, 2026-09-02:** no drawing and no coral, mechanically — `src/components/illustration/illustration.test.ts`
+**Reef, 2026-09-02:** no drawing and no coral, mechanically — `scripts/lint-rules/safetySurfaceHand.grit`
 walks `src/app` and `src/components` (the offline manifest lives in the second) for both. The
 roll call's glass fills with `shallows`, the token minted for a fill that carries no fact.
 
