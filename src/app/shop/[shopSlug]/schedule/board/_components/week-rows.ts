@@ -1,18 +1,7 @@
 /**
- * **The week's rows: a day each, except a run of days already gone by with
- * nothing on them, which is one row**.
- *
- * The week starts Monday, so on a Saturday the desk scrolled past five "No
- * boats" rows to reach today. Those days are settled, have nothing to add to
- * (a departure is put on the board ahead, never behind) and say the same
- * thing five times, so they fold into one line: "Mon to Fri · No boats".
- * The week itself still starts Monday, the pager and its `?week=` are
- * untouched, and a day that is today, still ahead, or carries anything at all
- * keeps its own row. A single quiet past day keeps its own row too: folding
- * one row into one row buys nothing.
- *
- * A plain module, not part of `WeekBoard.tsx`, so it is tested without a
- * render.
+ * **The week's rows: a day each, except a run of days already gone by with nothing on them, which
+ * is one row**. The week starts Monday, so on a Saturday the desk scrolled past five "No boats"
+ * rows to reach today.
  */
 export type WeekRow<Day> = { kind: "day"; day: Day } | { kind: "quiet"; days: Day[] };
 

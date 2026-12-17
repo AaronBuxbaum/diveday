@@ -14,17 +14,7 @@ import { shopDaysBounds } from "@/lib/time/zoned";
 import type { StaffPageBodyProps } from "../../../_components/declare-staff-page";
 import { ClosingStation } from "../../../_components/today/ClosingStation";
 
-/**
- * **A past day, read-only**: "how did Saturday go". The day's
- * departures as the home's evening closed them — the same `getDayCloseout`
- * over that date, the same settled stations — and nothing to do on any of
- * them: no recap editor, no takings, no tomorrow. Under Schedule, beside the
- * board. Today is the shop home, so today's date goes there; a day still to
- * come has no close-out and no page.
- *
- * Every staff member may read it, as every staff member reads the home's
- * evening; the departure log is read from trip Details.
- */
+/** **A past day, read-only**: "how did Saturday go". */
 export async function PastDayPageBody({
   surface: { db, shop },
   params: { shopSlug, date },
@@ -38,8 +28,7 @@ export async function PastDayPageBody({
 
   // Both per-trip readers answer an empty map for no trips, so an empty day reads nothing.
   const { stations, headCountCloses, notBack } = await getPastDay(db, shop, date, now);
-  // What a day read later must say that the evening could leave unsaid. The
-  // departure log stays the record; these lines only point at it.
+  // What a day read later must say that the evening could leave unsaid.
   const stationNotes = (station: (typeof stations)[number]) => {
     const headCountClose = headCountCloses.get(station.tripId) ?? null;
     const notes = pastDayStationNotes({

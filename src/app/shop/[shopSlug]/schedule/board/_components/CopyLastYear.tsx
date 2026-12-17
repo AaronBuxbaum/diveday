@@ -22,12 +22,7 @@ export function LastYearTally({ text }: { text: string | null | undefined }) {
   );
 }
 
-/**
- * **"Last year this week: 6 departures. Copy them here"** (fifth loop, item
- * 30): an empty week still to come, where last year had boats, offers them
- * back in one act. The action refuses a week that is no longer empty, so a
- * second tap copies nothing twice.
- */
+/** **"Last year this week: 6 departures. */
 export function CopyLastYear({
   copy,
 }: {

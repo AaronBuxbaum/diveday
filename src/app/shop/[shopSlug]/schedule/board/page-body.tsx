@@ -46,15 +46,7 @@ import {
   loadWeekdayPatternAction,
 } from "./loader-actions";
 
-/**
- * The staff operations board — KPI tiles and the add/move/copy/remove
- * departure builder. Split out of the old `/schedule` (Lens 17,
- * docs/product/features/story-backlog.md): that route rendered this staff content
- * *or* the public schedule depending on session, which meant a signed-out
- * diver and a signed-in owner could never both point at the same URL and
- * mean the same thing. `/schedule` is now the public, canonical page this
- * board's own "View public page" link previews.
- */
+/** The staff operations board — KPI tiles and the add/move/copy/remove departure builder. */
 export async function ScheduleBoardPageBody({
   surface: { session, db, shop },
   params: { shopSlug },
@@ -87,8 +79,7 @@ export async function ScheduleBoardPageBody({
   const now = nowDate();
   const todayIso = toDateInputValue(utcToWallTime(now, tz));
 
-  // Which week the desktop grid draws. Total by construction: a malformed or missing `?week=`
-  // lands on the one the shop is in rather than refusing the page (`src/lib/crew-and-boats/week-board.ts`).
+  // Which week the desktop grid draws.
   const weekStartIso = resolveWeekStart(week, todayIso);
   const returnWeek = week ? weekStartIso : undefined;
 
@@ -162,9 +153,8 @@ export async function ScheduleBoardPageBody({
       }
     : null;
 
-  // The price box follows the shop's currency, same as the full trip form:
-  // whole-number entry and a symbol-only placeholder for a zero-decimal
-  // currency, where "$0.00" would be wrong twice over.
+  // The price box follows the shop's currency, same as the full trip form: whole-number entry and a
+  // symbol-only placeholder for a zero-decimal currency, where "$0.00" would be wrong twice over.
   const currency = toShopCurrency(shop.currency);
   const defaults = shop.tripDefaults;
   const priceInput = {
@@ -177,10 +167,7 @@ export async function ScheduleBoardPageBody({
     },
   };
 
-  // The date an add panel opens on when the URL names none. Read off
-  // `upcomingScheduleRange` since the stream that used to supply the first row
-  // of a cursor page went: it is the same fact — the shop's next
-  // departure — from the query that was already being made for it.
+  // The date an add panel opens on when the URL names none.
   const firstUpcomingDateIso = range.first
     ? toDateInputValue(utcToWallTime(range.first, tz))
     : null;
@@ -231,11 +218,6 @@ export async function ScheduleBoardPageBody({
         copy={scheduleViewsCopy(st)}
       />
 
-      {/* The four-tile overview row is gone on purpose: "Departures 46 /
-          Booked 196" aggregated a horizon nobody acts on as a number, and on
-          a phone it pushed the first departure two screens down. The board
-          rows carry the operational facts (design/principles.md, principle 10:
-          remove until it breaks). */}
       <ScheduleBoardNoticeView
         notice={builderNotice}
         initialNotice={rescheduleNotice}
@@ -248,13 +230,7 @@ export async function ScheduleBoardPageBody({
         <EmptyState
           title={t("schedule.noUpcomingStaff")}
           body={t("schedule.noTripsStaff")}
-          // Gated on the same live check the header's add link uses. It was
-          // ungated while the header carried a gated twin, which was survivable
-          // — a captain who tapped it got the builder's view-only notice. Now
-          // that the header stands down here it is the page's only control, and
-          // a lone primary that leads to a refusal is a worse empty state than
-          // no button at all. A staffer who cannot schedule sees the sentence
-          // and nothing to press, which is the truth.
+          // Gated on the same live check the header's add link uses.
           action={
             canConfigure ? (
               <Link

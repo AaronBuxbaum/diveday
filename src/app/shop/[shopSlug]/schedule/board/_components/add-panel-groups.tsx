@@ -35,10 +35,8 @@ import type {
 } from "./builder-types";
 
 /**
- * The frame of each group the add panel's "More options" opens: Pay at
- * booking, the Dive plan and Repeat. One spelling, so a sibling cannot drift
- * from the others: the Dive plan once carried its own 20px corner and 16px
- * phone inset between two of these (pixel-craft K-95).
+ * The frame of each group the add panel's "More options" opens: Pay at booking, the Dive plan and
+ * Repeat.
  */
 export const GROUP_FRAME = "rounded-lg border border-border bg-surface p-5";
 
@@ -60,12 +58,6 @@ export function PayAtBookingGroup({
         `controlClass`'s `w-full` (two `w-*` would race by stylesheet
         order): `sm:w-*` alone let each box on a phone fill whatever its
         suffix left, four widths in one stack (K-332). */}
-      {/* A legend names this payment control group; it must remain a
-        fieldset rather than becoming a generic SectionCard. */}
-      {/* The paid-booking fields sit two by two from `sm` and in one row only
-          from `lg` (visual review A44): four in a row at `md` wrapped every
-          label. The deposit and its window, then the minimum and its deadline;
-          "Free cancellation until" is short enough to sit on one line at 1280. */}
       <fieldset hidden={!expanded} disabled={!expanded} className={GROUP_FRAME}>
         <legend className={`${legendClass} text-sm font-medium`}>{copy.payAtBookingLegend}</legend>
         <p className="text-sm text-muted">{copy.payAtBookingDescription}</p>
@@ -181,9 +173,6 @@ export function CourseSelect({
           : undefined
       }
     >
-      {/* While the catalogue is in flight the box pulses where its options
-          will be and says no word (visual review A33): "Loading…" read as an
-          option. The board usually hands the catalogue in with the page. */}
       <select
         name="courseId"
         value={courseId}
@@ -194,8 +183,6 @@ export function CourseSelect({
         <option value="">{copy.ordinaryTrip}</option>
         {options === null ? (
           <>
-            {/* The catalogue is still in flight; the course this panel was
-                opened for is the one option that must already be here. */}
             {initialCourse ? <option value={initialCourse.id}>{initialCourse.title}</option> : null}
           </>
         ) : (
@@ -242,8 +229,6 @@ export function RepeatGroup({
 }) {
   return (
     <>
-      {/* A legend names this recurrence control group; it must remain a
-        fieldset rather than becoming a generic SectionCard. */}
       <fieldset hidden={!expanded} disabled={!expanded} className={GROUP_FRAME}>
         <legend className={`${legendClass} text-sm font-medium`}>{copy.repeatLegend}</legend>
         <RepeatFields
@@ -300,7 +285,6 @@ export function PatternCrew({
                 onClick={() => setCrew((current) => current.filter((c) => c.id !== member.id))}
                 className="ms-1 rounded-full px-1 text-muted hover:text-foreground"
               >
-                {/* The crew row's drawn cross (pixel-craft K-545), at the chip's 14px. */}
                 <DiveDayIcon name="close" className="size-3.5" />
               </button>
             </li>
@@ -349,9 +333,8 @@ export function PatternNote({
 }
 
 /**
- * The brief a request-led panel opens with: how many divers the requests
- * represent, the boat and crew that fits them, and each request as a ticked
- * box that posts with the departure.
+ * The brief a request-led panel opens with: how many divers the requests represent, the boat and
+ * crew that fits them, and each request as a ticked box that posts with the departure.
  */
 export function RequestPlanBrief({
   copy,
@@ -371,10 +354,6 @@ export function RequestPlanBrief({
       </legend>
       <p className="text-sm text-muted">{copy.requestPlanDescription ?? ""}</p>
       <p className="mt-2 text-sm font-medium">
-        {/* Two independent counts in one line, so two pairs and a template
-              that holds only their order — a single `{n} divers … {n} seats`
-              string cannot inflect both, and at one of each it read "About 1
-              divers are represented. Suggested starting capacity: 1 seats." */}
         {fill(copy.requestPlanRecommendation ?? "", {
           diversPart: fill(
             pluralForm(requestPlan.estimatedDivers, {
@@ -453,9 +432,8 @@ export function RequestPlanBrief({
 }
 
 /**
- * What kind of day this is: the dive mode (only when the shop offers more than
- * one), the hull (only with boats), and the shop's own trip tag (only with a
- * vocabulary). A single mode is submitted rather than asked.
+ * What kind of day this is: the dive mode (only when the shop offers more than one), the hull (only
+ * with boats), and the shop's own trip tag (only with a vocabulary).
  */
 export function DayKindSelects({
   copy,
@@ -583,10 +561,9 @@ export function DescriptionAndPrivacy({
       <Field
         label={copy.descriptionLabel}
         hint={copy.optional}
-        // `hidden` on the field itself, never a wrapper `<div>`: `FieldGrid`
-        // aligns a row's captions and controls by making each `Field` a direct
-        // grid item, and a wrapper steals that place and drops the row out of
-        // alignment (docs/design/forms-and-controls.md).
+        // `hidden` on the field itself, never a wrapper `<div>`: `FieldGrid` aligns a row's
+        // captions and controls by making each `Field` a direct grid item, and a wrapper steals
+        // that place and drops the row out of alignment (docs/design/forms-and-controls.md).
         className={expanded ? undefined : "hidden"}
       >
         <textarea
@@ -598,11 +575,6 @@ export function DescriptionAndPrivacy({
           className={textareaClassFor(2)}
         />
       </Field>
-      {/* A box's row, never a `Field`: `Field` wraps a child that is not one
-            control in a `<label>` of its own, so a row inside one is a label in
-            a label, and `items-center` hung the box between the words and their
-            hint rather than on the words (K-13). The wrapper carries `hidden`,
-            as the field did. */}
       <ExpandedBox
         expanded={expanded}
         name="isPrivate"
@@ -619,10 +591,7 @@ export function DescriptionAndPrivacy({
   );
 }
 
-/**
- * One of More options' boxes. The wrapper carries `hidden` and the box is
- * `disabled` while collapsed, so a collapsed form submits nothing from it.
- */
+/** One of More options' boxes. */
 function ExpandedBox({
   expanded,
   name,
@@ -664,12 +633,6 @@ export function PanelFooter({
 }) {
   return (
     <>
-      {/* The rare half, collapsed by default (design principles #8). The hint
-            names what is behind it — a bare "More options" would hide the
-            multi-day and repeat mechanisms behind a shrug. `flush` starts the
-            caret on the column every label above it starts on (K-223); the 12px
-            of padding it gives up comes back in the row's gap, so the hint stays
-            24px after the words. */}
       <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
         <button
           type="button"
@@ -677,9 +640,6 @@ export function PanelFooter({
           aria-expanded={expanded}
           className={buttonClass({ variant: "link", size: "sm", flush: true })}
         >
-          {/* The affordance a ghost button has none of: which way this goes,
-                before you press it. Decorative — `aria-expanded` is the state a
-                screen reader is told. */}
           <DisclosureCaret className={expanded ? "rotate-90" : ""} />{" "}
           {expanded ? copy.fewerOptions : copy.moreOptions}
         </button>

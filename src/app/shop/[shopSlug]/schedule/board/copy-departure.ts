@@ -11,11 +11,8 @@ export const duplicateSchema = z.object({
 });
 
 /**
- * **"Same crew"**: the source's crew, roles and
- * all, onto the copy through `setTripCrew`, so a clash or a course's
- * instructor rule refuses exactly as a hand assignment would. All or nothing:
- * the copy stands either way, and `false` tells the board to say the crew did
- * not come. True when the box was unticked or the source had no crew.
+ * **"Same crew"**: the source's crew, roles and all, onto the copy through `setTripCrew`, so a
+ * clash or a course's instructor rule refuses exactly as a hand assignment would.
  */
 export async function copyCrewIfAsked(
   db: AppDb,

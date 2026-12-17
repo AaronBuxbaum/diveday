@@ -2,14 +2,9 @@ import { SectionTabs } from "@/components/SectionTabs";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 
 /**
- * **Schedule is one place with five views** — ADR 20261001-logbook: the week of
- * departures, the month around it, one day across every boat, the same week by who is
- * crewing it, and the tab where shifts and days away are added. Staffing used to be its
- * own page with its own heading; it is the Crew view now, one tap from the
- * week it is about.
- *
- * Both views read `?week=`, so switching keeps the reader on the week they
- * were looking at. A staff component takes its words as props.
+ * **Schedule is one place with five views** — ADR 20261001-logbook: the week of departures, the
+ * month around it, one day across every boat, the same week by who is crewing it, and the tab where
+ * shifts and days away are added.
  */
 const SCHEDULE_VIEWS = ["week", "month", "boats", "crew", "plan"] as const;
 
@@ -52,10 +47,7 @@ export function ScheduleViews({
   copy,
 }: {
   shopSlug: string;
-  /**
-   * Whether the shop keeps a crew schedule (`shops.crew_schedule_enabled`).
-   * Off, the crew and shifts views are not drawn.
-   */
+  /** Whether the shop keeps a crew schedule (`shops.crew_schedule_enabled`). */
   crewSchedule: boolean;
   current: ScheduleView;
   /** The week on screen, carried to the other view. */

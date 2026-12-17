@@ -42,9 +42,8 @@ export type {
 } from "./builder-types";
 
 /**
- * A week-grid departure as the shared move/copy/remove panels want it —
- * a day cell or a spanning course bar alike, which is why the grid states them
- * as one type.
+ * A week-grid departure as the shared move/copy/remove panels want it — a day cell or a spanning
+ * course bar alike, which is why the grid states them as one type.
  */
 function panelTripOf(departure: WeekDeparture): PanelTrip {
   return {
@@ -65,14 +64,7 @@ type PanelTrip = {
   dayCount: number;
 };
 
-/**
- * Take a departure off the board. Two deliberate steps: the row menu's
- * "Remove" only discloses this, and this holds the only real submit.
- *
- * Module scope, and shared by both compositions — the vertical day stream and
- * the `xl` week grid render the same three panels, so a change to a refusal or
- * a field lands in one place rather than in two that drift.
- */
+/** Take a departure off the board. */
 function RemovePanel({
   trip,
   copy,
@@ -101,11 +93,6 @@ function RemovePanel({
         >
           {copy.removeConfirmButton}
         </SubmitButton>
-        {/* Focus lands on the way back out, as Move's and Copy's lands on
-            their first field: the "⋯" list that opened this unmounts, and
-            focus left with it would fall to the top of the page. The safe
-            answer rather than the destructive one, so an Enter pressed out of
-            habit keeps the trip. */}
         <button
           type="button"
           ref={focusOnMount}
@@ -119,25 +106,7 @@ function RemovePanel({
   );
 }
 
-/**
- * **What moving this departure will cost**, above the two fields that would do
- * it.
- *
- * Fetched when the panel mounts rather than shipped with the board: a page of
- * departures times seven counts, for panels that are all closed, is a query
- * bill nobody asked for — the same reasoning the add panel's selects already
- * follow (`loadOptions`).
- *
- * **Nothing at all while it loads, and nothing at all when there is nothing to
- * say.** No skeleton and no spinner: the block is one to four short lines, and
- * a placeholder for them would be more furniture than the thing it stands in
- * for. It sits above the fields because a consequence a reader meets *after*
- * the button they are reaching for has not been read; the date input takes
- * focus on mount, so the shift lands before there is any pointer target to
- * miss.
- *
- * Read-only end to end — see `src/features/bookings/move-preflight/rules.ts`.
- */
+/** **What moving this departure will cost**, above the two fields that would do it. */
 function MoveImpact({
   tripId,
   target,
@@ -146,9 +115,8 @@ function MoveImpact({
 }: {
   tripId: string;
   /**
-   * Where the fields say the departure is going, or null while they say where
-   * it already is (which is how the panel opens) or hold no complete pair at
-   * all. Only the two crew lines depend on it — see `getMovePreflight`.
+   * Where the fields say the departure is going, or null while they say where it already is (which
+   * is how the panel opens) or hold no complete pair at all.
    */
   target: { date: string; startTime: string } | null;
   copy: BuilderCopy;
@@ -163,11 +131,10 @@ function MoveImpact({
   // form, and the two strings are the whole of what the answer turns on.
   const targetDate = target?.date ?? null;
   const targetTime = target?.startTime ?? null;
-  // The newest `loadPreflight`, read when asking rather than subscribed to:
-  // every server action on this page refreshes the route (the session read
-  // re-sets its cookie cache), which hands in a fresh function object, so a
-  // dependency on it re-asked after each answer and a panel left open polled
-  // the server without end.
+  // The newest `loadPreflight`, read when asking rather than subscribed to: every server action on
+  // this page refreshes the route (the session read re-sets its cookie cache), which hands in a
+  // fresh function object, so a dependency on it re-asked after each answer and a panel left open
+  // polled the server without end.
   const ask = useEffectEvent((id: string, to: { date: string; startTime: string } | null) =>
     loadPreflight(id, to),
   );
@@ -175,10 +142,8 @@ function MoveImpact({
     let live = true;
     ask(tripId, targetDate && targetTime ? { date: targetDate, startTime: targetTime } : null).then(
       (result) => {
-        // `live` is what makes the re-read safe: a staff member picking three
-        // dates in a row has three requests in flight, and without this the
-        // slowest one wins whichever it was. The cleanup runs before each new
-        // effect, so only the newest can still write.
+        // `live` is what makes the re-read safe: a staff member picking three dates in a row has
+        // three requests in flight, and without this the slowest one wins whichever it was.
         if (live) setPreflight(result);
       },
       // A failed read leaves the panel exactly as it was before this existed —
@@ -227,11 +192,6 @@ function MoveImpact({
             : copy.impactBlockedNotScheduled}
         </p>
       ) : null}
-      {/*
-       * One `role="alert"` per person rather than one wrapping the set, so a
-       * screen reader announces each name the way it announces the refusal
-       * above — two clashing divemasters are two facts, not one paragraph.
-       */}
       {alertLines.map((line) => (
         <p key={line} className="text-sm font-medium text-warning" role="alert">
           {line}
@@ -251,20 +211,12 @@ function MoveImpact({
   );
 }
 
-/**
- * One section's sentences. The money section is the only one that can produce
- * two — the amount already taken, and the window that governs giving it back —
- * and the window is dropped entirely when the departure sets none.
- */
+/** One section's sentences. */
 function impactLines(section: MovePreflightSection, copy: BuilderCopy): string[] {
   switch (section.kind) {
-    // One line per person, which is why neither crew section has a plural pair: a joined list
-    // would need a locale in a component that takes every word preformatted, and a *count* of
-    // crew tells a reader nothing.
-    //
-    // The clash names the other departure too. Without it the reader has to
-    // leave the panel to find out whether "another departure" is the 07:00 or
-    // the 15:00, which is the question they opened the panel to settle.
+    // One line per person, which is why neither crew section has a plural pair: a joined list would
+    // need a locale in a component that takes every word preformatted, and a *count* of crew tells
+    // a reader nothing.
     case "boat":
       return section.clashes.map((clash) =>
         fill(copy.impactBoatClash, { boat: clash.boat, departure: clash.departure }),
@@ -344,23 +296,9 @@ function MovePanel({
   ) => Promise<MovePreflight | null>;
   onCancel: () => void;
 }) {
-  // **The date and the time are state here only because two lines of the
-  // preview depend on them**: whether this boat's crew are
-  // already on another whose window overlaps where this one is going, and
-  // whether any of them said they are away then. Everything else the panel
-  // shows is a property of the departure and the same wherever it lands.
-  //
-  // The *time* matters as much as the date, which is why it is state too: a
-  // morning boat and an afternoon boat on one day are an ordinary double
-  // shift, and only an overlap is a problem — the same rule `setTripCrew`
-  // refuses on.
-  //
-  // `onChange` rather than a debounce: a `date` or `time` input publishes a
-  // value only once all its segments are filled, so a staff member picking one
-  // produces one read, not one per keystroke. The pair the departure already
-  // sits on reads as no target at all — moving a boat to where it is changes
-  // nothing, and a standing double-booking there is the staffing week's
-  // problem rather than this panel's.
+  // **The date and the time are state here only because two lines of the preview depend on them**:
+  // whether this boat's crew are already on another whose window overlaps where this one is going,
+  // and whether any of them said they are away then.
   const [date, setDate] = useState(trip.dateIso);
   const [startTime, setStartTime] = useState(trip.startTime);
   const unchanged = date === trip.dateIso && startTime === trip.startTime;
@@ -453,10 +391,6 @@ function CopyPanel({
           copy={{ typedAs: copy.typedAs }}
         />
       </Field>
-      {/* **The crew comes along unless unticked**:
-          Thursday's boat copied to Friday was crewed again by hand. Someone
-          already on another boat then, or the course's rules, refuse the crew
-          as a whole and the copy says so. */}
       <div className="sm:col-span-2">
         <ChoiceRow type="checkbox" name="sameCrew" value="on" defaultChecked>
           {copy.copySameCrew}
@@ -474,24 +408,7 @@ function CopyPanel({
   );
 }
 
-/**
- * The staff schedule board, as a builder rather than a list.
- *
- * Departures sit under the shop-local day they sail on, and each row's actions —
- * slide it to another day or time, copy it forward, take it back off the board —
- * sit behind one quiet "⋯" disclosure per row, so the board at rest is the
- * schedule, not a grid of buttons. "Add a departure" opens under whichever day header the
- * staff member pressed it on, pre-dated to that day, so putting a second boat on
- * Thursday is one click and a title rather than a trip through a full form.
- *
- * Only one panel is open at a time. That is not just tidiness: every panel is a
- * separate `<form>` posting a whole edit, and two open at once invites a staff
- * member to fill in both and lose the one they didn't submit.
- *
- * Everything past when-and-how-many — dives, sites, requirements, crew,
- * conditions, prices, the roster — stays on the trip's own page, one click away
- * on the title. This surface is deliberately shallow.
- */
+/** The staff schedule board, as a builder rather than a list. */
 
 /** The header's add panel is the only add key: a day's "+ Add" opens it on that day (`?add=1&date=`). */
 const isAddKey = (key: string | null) => key === "add:top";
@@ -534,10 +451,7 @@ export type ScheduleBuilderContext = {
   requestPlan?: BuilderRequestPlan | null;
   /** The full departure whose wait list this add carries (its demand banner's link). */
   carryFrom?: string;
-  /**
-   * Whether to arrive with the add panel already open, and how deep. Links to
-   * create a departure open this panel at the requested depth.
-   */
+  /** Whether to arrive with the add panel already open, and how deep. */
   openAdd: "closed" | "quick" | "expanded";
   returnWeek?: string;
   /**
@@ -600,10 +514,9 @@ function ScheduleBuilderVisit({ context }: { context: ScheduleBuilderContext }) 
     [openAdd, askedByUrl],
   );
 
-  // Cancelling that panel mirrors the link that opened it: clear the opening
-  // params so the same link opens it again, and hand focus back to the header
-  // control (server-rendered, so reached by its data attribute rather than a
-  // ref). Cursor/notice params survive — only what opened the panel goes.
+  // Cancelling that panel mirrors the link that opened it: clear the opening params so the same
+  // link opens it again, and hand focus back to the header control (server-rendered, so reached by
+  // its data attribute rather than a ref).
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -616,23 +529,12 @@ function ScheduleBuilderVisit({ context }: { context: ScheduleBuilderContext }) 
   };
 
   // The week grid's own disclosures, read back out of the one `open` key.
-  // Keys are `<kind>:<tripId>` (`menu`, `move`, `copy`, `remove`), so a control
-  // in the grid hands focus back to its own menu key.
-  // **Spans as well as cells.** A multi-day course is drawn once, as a bar
-  // across the days it owns, *instead of* the entries for those days — so if
-  // the bar were left out of this lookup the desktop board would be the one
-  // place in the app where a course cannot be moved, copied or removed at all.
   const weekDepartures: WeekDeparture[] = week
     ? [...week.days.flatMap((day) => day.entries), ...week.spans]
     : [];
   /**
-   * **The panel a disclosure opens, resolved once.** It renders under the row
-   * that opened it (`WeekBoard`'s `panel`), never at the foot of the week.
-   *
-   * **Spans as well as cells.** A multi-day course is drawn once as a bar
-   * across the days it owns, *instead of* the entries for those days, so a
-   * lookup that missed spans would make the board the one place in the app
-   * where a course cannot be moved, copied or removed at all.
+   * **The panel a disclosure opens, resolved once.** It renders under the row that opened it
+   * (`WeekBoard`'s `panel`), never at the foot of the week.
    */
   const sharedPanel = ((): {
     kind: "move" | "copy" | "remove";
@@ -654,9 +556,8 @@ function ScheduleBuilderVisit({ context }: { context: ScheduleBuilderContext }) 
   const toggle = (panel: string) => {
     setOpen((current) => (current === panel ? null : panel));
   };
-  // A row's "⋯" list: choosing an act swaps the list for that act's panel,
-  // and the list closes itself (outside tap, Escape) through
-  // `useMenuDismissal` in `WeekBoard`. Stable, because that hook lists it.
+  // A row's "⋯" list: choosing an act swaps the list for that act's panel, and the list closes
+  // itself (outside tap, Escape) through `useMenuDismissal` in `WeekBoard`.
   const chooseRowAction = useCallback(
     (kind: "move" | "copy" | "remove", tripId: string) => {
       setOpen(`${kind}:${tripId}`);
@@ -667,10 +568,8 @@ function ScheduleBuilderVisit({ context }: { context: ScheduleBuilderContext }) 
     setOpen((current) => (current?.startsWith("menu:") ? null : current));
   }, [setOpen]);
 
-  // The add panel's selects, fetched the first time any add panel opens and
-  // kept for the rest of the visit — the catalogue does not change while a
-  // staff member schedules a week. A failed fetch clears the guard so the next
-  // open tries again rather than leaving the selects empty forever.
+  // The add panel's selects, fetched the first time any add panel opens and kept for the rest of
+  // the visit — the catalogue does not change while a staff member schedules a week.
   const [options, setOptions] = useState<BuilderOptions | null>(initialOptions);
   const optionsRequested = useRef(initialOptions !== null);
   useEffect(() => {
@@ -709,18 +608,9 @@ function ScheduleBuilderVisit({ context }: { context: ScheduleBuilderContext }) 
   };
 
   return (
-    // `data-schedule-builder` is the copy-free hook a test asks "has the
-    // board finished streaming?" with — true whether or not the week has
-    // anything on it, which `data-week-board` is not. The `aria-label` beside
-    // it is localised, so a Spanish run cannot name the region; that is the
-    // same gap `data-day-stream` and `data-week-board` already carry, and the
-    // Spanish visual captures are where it bites.
+    // `data-schedule-builder` is the copy-free hook a test asks "has the board finished streaming?"
+    // with — true whether or not the week has anything on it, which `data-week-board` is not.
     <section data-schedule-builder="" aria-label={copy.ariaLabel} className="mb-8">
-      {/* No top "Add a departure" band: that control lives in the page
-          header's action cluster (a Link to `?add=1` in page.tsx) rather than
-          holding a stratum of its own whose only content duplicated the "+
-          Add" every day header already carries (principle 8/9). The panel it
-          opens still renders here, keyed "add:top", via `openAdd`. */}
 
       {/* Creating a departure is owner/manager/instructor work (H-20260724-staff-role-reach); crew
           still read the board, so it says whose job this is rather than
@@ -731,9 +621,6 @@ function ScheduleBuilderVisit({ context }: { context: ScheduleBuilderContext }) 
         </p>
       )}
 
-      {/* Keyed "add:top" rather than by its date: the header link and the
-          first day's own "+ Add" would otherwise share a panel key and render
-          two identical forms at once. */}
       {canConfigure && open === "add:top" ? (
         <AddPanel
           builder={addPanelBuilder}
@@ -757,11 +644,6 @@ function ScheduleBuilderVisit({ context }: { context: ScheduleBuilderContext }) 
           the row (`isUsualCrew` below), so what any row still prints about crew
           is, by construction, the exception. */}
 
-      {/* The week. Every form it opens renders inside it, under the row or
-          the day that opened it (`panel`): a move under its departure, a
-          day's add under that day's boats. One node per open key, so what is
-          typed into a panel's uncontrolled inputs survives anything that
-          re-lays the rows around it. */}
       {week ? (
         <div className="mt-4">
           <WeekBoard

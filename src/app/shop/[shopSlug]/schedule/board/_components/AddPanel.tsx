@@ -95,8 +95,6 @@ function AddPanelTimingFields({
     <>
       <FieldGrid columns={3} className="gap-y-4">
         <Field label={copy.date}>
-          {/* Read here as well as submitted: the repeat fieldset below pre-checks
-              this date's own weekday, so it has to see the date change. */}
           <DateField
             name="date"
             required
@@ -128,10 +126,6 @@ function AddPanelTimingFields({
           />
         </Field>
       </FieldGrid>
-      {/* Under the date row, where the rest of "when" already lives — not in
-          the Seats/Dives cell. Expanding must only ever *add* a field below;
-          a cell whose label changes out from under the cursor reads as the
-          form rewriting itself. */}
       <MeetingDaysField
         copy={{
           daysLabel: copy.daysLabel,
@@ -314,10 +308,6 @@ export function AddPanel({
           assignedCrewCount={crew.length}
           setCapacity={setCapacity}
         />
-        {/* Handed off, not duplicated: expanded, the count is the dive plan's
-            own select. Two enabled boxes named `plannedDives` would let
-            whichever is last in the DOM win silently, so this one goes
-            disabled — and the panel holds the value either way. */}
         <Field label={copy.dives} className={expanded ? "hidden" : undefined}>
           <input
             name="plannedDives"
@@ -332,18 +322,8 @@ export function AddPanel({
           />
         </Field>
       </FieldGrid>
-      {/* A departure minted here is on the public schedule the moment it is on
-          the board, so this is where the price belongs — the board used to
-          have no price box at all and then flag its own work with a "No price
-          set" badge. Still optional: the badge
-          stays for the departure someone puts up before the season's rate is
-          settled. The box is narrow, its helper line is not, so only the input
-          is capped, by `max-w-28`: a `w-28` beside `controlClass`'s `w-full`
-          races by stylesheet order and lost (visual review A33). */}
       <PriceInputGroup copy={copy} price={price} coursePriceLabel={coursePriceLabel} />
       <PayAtBookingGroup copy={copy} price={price} expanded={expanded} />
-      {/* Two columns in both states: `columns={expanded ? 1 : 2}` made the
-          Course select jump from half-width to full on every toggle. */}
       <FieldGrid columns={2} className="gap-y-4">
         <CourseSelect
           copy={copy}
@@ -353,32 +333,6 @@ export function AddPanel({
           courseId={courseId}
           setCourseId={setCourseId}
         />
-        {/* Offered at creation, not only on the trip's own edit form. The shape
-            this exists for is a *standing* unguided charter — created once as a
-            series template and materialized weekly — so a mark you can only
-            apply after the fact is a mark the case it was built for never gets
-            in time. */}
-        {/* **Absent once a course is picked**, not merely
-            ignored: the mark silences the shop's own divemaster target, and a
-            departure running a course has an instructor of record, so that
-            target is exactly the signal that should keep applying to it.
-            `insertTripInstance` refuses the combination whatever this form
-            posts, and a control that has no effect is worse than one that is
-            not there.
-
-            **Below the course select, deliberately**, though it reads as an
-            odd place for it. Above, a staffer could tick this, scroll down,
-            pick a course, and never see the box disappear — on a phone at the
-            desk it goes off the top of the fold and they leave believing
-            something about the day that is not true. The control that governs
-            it is now read first. The input stays uncontrolled, so switching
-            back to an ordinary trip restores whatever they had ticked. */}
-        {/* Beside the course select, in its control row: the wrapper takes a
-            field's two rows (an empty caption, then the box) the way `Field`
-            does, without `Field`'s wrapping label around a label (K-13).
-            Only from `sm`, where there is a neighbour's caption to share: on a
-            phone it stacks under the select, and the empty caption track and
-            its 4px gutter set the box 4px lower than the private row (K-330). */}
         <div
           className={`grid min-w-0 sm:row-span-2 sm:grid-rows-subgrid sm:gap-y-1 ${expanded && courseId === "" ? "" : "hidden"}`}
         >
@@ -393,9 +347,6 @@ export function AddPanel({
             <span className="block text-xs font-normal text-muted">{copy.selfGuidedHint}</span>
           </ChoiceRow>
         </div>
-        {/* One site for the day, or — expanded — `dive-N-siteId` per dive.
-            Never both: dive one's select is seeded from this one on the first
-            expansion and writes back to it, so the two never disagree. */}
         <Field
           label={copy.diveSite}
           hint={copy.optional}
@@ -455,8 +406,7 @@ export function AddPanel({
           type="checkbox"
           name="alsoUsualStart"
           value={pattern.alsoUsual.startTime}
-          // The pattern line's box: the two sunken lines in this panel share
-          // one inset (pixel-craft class 12).
+          // The pattern line's box: the two sunken lines in this panel share one inset.
           className={`${INSET_NOTE_BOX} bg-surface-sunken`}
         >
           <span className="block">

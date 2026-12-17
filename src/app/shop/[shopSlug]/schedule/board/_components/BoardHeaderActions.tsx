@@ -7,14 +7,8 @@ import { callPanelHref } from "@/lib/messages/took-a-call";
 import { publicSchedulePath } from "@/lib/public-site/public-routes";
 
 /**
- * **One primary, the board's own act; its peers at one weight**
- * "Add a departure" leads for a role that can
- * make one; a role that cannot sees "Add a
- * booking" lead instead. The rest are equal secondary buttons
- * from `md`, and one "More" menu below it, so a phone shows the
- * primary alone beside it. A link to `?add=1`, not a button: the
- * open-the-panel state lives in ScheduleBuilder; `data-board-add`
- * is how the panel's Cancel hands focus back here.
+ * **One primary, the board's own act; its peers at one weight** "Add a departure" leads for a role
+ * that can make one; a role that cannot sees "Add a booking" lead instead.
  */
 export function BoardHeaderActions({
   st,

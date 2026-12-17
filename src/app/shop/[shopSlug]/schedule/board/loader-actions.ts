@@ -68,9 +68,7 @@ export const loadTideWindowAction = defineAnswer({
       input.diveMode === "shore" || input.diveMode === "pool" ? input.diveMode : "boat";
     const [entry] = await tideWindowsForDeparture({
       startsAt: wallTimeToUtc(wall, shop.timezone),
-      // Nothing has sailed: this departure is being typed, not read back. The
-      // panel's own default start time is 8:30 AM, so without this the composer
-      // answers nothing for the rest of any working day.
+      // Nothing has sailed: this departure is being typed, not read back.
       proposed: true,
       plannedDives: 1,
       diveMode,
@@ -137,10 +135,9 @@ export const loadBuilderOptionsAction = defineAnswer({
     return {
       courses,
       diveSites,
-      // A shop with boat diving off keeps its hull rows — turning the option back
-      // on should restore the fleet, not ask for it again — but the builder must
-      // not offer them, or a departure lands on a boat the shop has said it does
-      // not run.
+      // A shop with boat diving off keeps its hull rows — turning the option back on should restore
+      // the fleet, not ask for it again — but the builder must not offer them, or a departure lands
+      // on a boat the shop has said it does not run.
       boats: shop?.hasBoatDiving === false ? [] : boats,
       lenses,
       hasBoatDiving: shop?.hasBoatDiving ?? true,
@@ -220,17 +217,8 @@ export const loadWeekdayPatternAction = defineAnswer({
 });
 
 /**
- * **What moving this departure will cost**, fetched when the Move panel opens: a board page
- * carries a page of departures, and seven counts per closed panel is a query bill nobody asked for.
- *
- * **Reads only** — the boundary this feature is defined by. It calls no
- * mutation, writes nothing, and the move that follows is not conditioned on
- * anything it returned; `moveDepartureAction` below is unchanged by it, which
- * is what keeps the gear preview from becoming a pre-check the exclusion
- * constraint would then have to disagree with.
- *
- * Scoped by the session's own shop, never the slug, and null for anyone who
- * cannot define trips — the same gate as the panel itself.
+ * **What moving this departure will cost**, fetched when the Move panel opens: a board page carries
+ * a page of departures, and seven counts per closed panel is a query bill nobody asked for.
  */
 export const loadMovePreflightAction = defineAnswer({
   gate: "staff",
@@ -238,13 +226,8 @@ export const loadMovePreflightAction = defineAnswer({
   input: z.tuple([
     z.string(),
     /**
-     * The date and time the panel's fields currently name, when together they
-     * are not where the departure already sits. Null on mount, and whenever
-     * either field is empty or half-typed — which is the shape a date or time
-     * input holds until every segment is filled.
-     *
-     * The two crew lines depend on it, so the panel re-calls this as the fields change. A native
-     * date or time input publishes only a complete value, so it needs no debounce.
+     * The date and time the panel's fields currently name, when together they are not where the
+     * departure already sits.
      */
     z.custom<{ date: string; startTime: string } | null>().optional(),
   ]),
@@ -255,9 +238,8 @@ export const loadMovePreflightAction = defineAnswer({
     const shopId = session.user.shopId;
     if (!(await canPersonConfigureTrips(db, shopId, session.user.personId))) return null;
     const shop = await getShopById(db, shopId);
-    // The zone is the shop's, read here rather than taken from the caller: a
-    // date and a time of day are only an instant once somebody says where. A
-    // pair the reader cannot parse is simply no target, exactly as no pair is.
+    // The zone is the shop's, read here rather than taken from the caller: a date and a time of day
+    // are only an instant once somebody says where.
     const wall = target ? parseWallTime(target.date, target.startTime) : null;
     return getMovePreflight(
       db,

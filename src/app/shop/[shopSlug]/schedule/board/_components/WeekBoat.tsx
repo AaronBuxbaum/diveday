@@ -13,22 +13,9 @@ import { ConflictFlag, FLAG_CLASS, RollCallFlag } from "./week-flags";
 import { WEEK_ROW_BOX_CLASS } from "./week-geometry";
 
 /**
- * **Move / copy / remove, dropped from the "⋯" itself.** A course bar wears
- * the same one as a boat: the bar replaces the entries for the days it owns,
- * so without it a multi-day course could not be moved at all. A boat already
- * home is refused all three by `src/db/trips/trips-schedule.ts`, so it is offered
- * none.
- *
- * **The list opens under the button that opened it.** It used to render as a
- * strip at the foot of the whole week and take focus there, so a tap on a
- * Friday "⋯" scrolled the page 700px to a bar that named the departure in
- * words, and the row the reader was looking at sat off screen above it. A
- * second tap on the same "⋯" re-opened the strip instead of closing it: the
- * outside-tap listener did not count the trigger as inside.
- *
- * The trigger and the list share one root, so `useMenuDismissal` treats a tap
- * on either as inside: the trigger's own click is the only thing that
- * toggles. Escape and an outside tap close it as every staff menu does.
+ * **Move / copy / remove, dropped from the "⋯" itself.** A course bar wears the same one as a boat:
+ * the bar replaces the entries for the days it owns, so without it a multi-day course could not be
+ * moved at all.
  */
 function RowActions({
   departure,
@@ -110,13 +97,7 @@ function focusOnMount(el: HTMLElement | null) {
   el?.focus({ preventScroll: true });
 }
 
-/**
- * The quieter toned mark, and only while the departure can still be booked.
- * Glyph and word together: hue is never the whole signal. It is absent when
- * the week's warning has collapsed into the banner above the grid — the
- * caller decides that, once, over the whole week — and when the roll-call
- * flag above has the slot.
- */
+/** The quieter toned mark, and only while the departure can still be booked. */
 function PriceFlag({
   departure,
   shopSlug,
@@ -162,10 +143,8 @@ function Seats({ seats, label, sailed }: { seats: WeekSeats; label: string; sail
           {
             key: "sold",
             fraction: seatFill(seats),
-            // Sold out is a win worth noticing, the same call
-            // `TripCapacityBadge` makes: "success" stands out where the
-            // ordinary fill recedes. Never the only carrier — the count says
-            // 12 of 12.
+            // Sold out is a win worth noticing, the same call `TripCapacityBadge` makes: "success"
+            // stands out where the ordinary fill recedes.
             className: sailed ? "bg-border-strong" : isSoldOut(seats) ? "bg-success" : "bg-primary",
           },
         ]}
@@ -191,23 +170,7 @@ export type WeekBoatBoard = {
   copy: WeekBoardCopy;
 };
 
-/**
- * One departure on a day's row — a boat, or a multi-day course on the day it
- * starts. Both wear the same move/copy/remove menu and the same flags, which
- * is what `WeekDeparture` exists to make unrepresentable otherwise.
- *
- * **Time, then what it is, then how full.** From `md` up the row is four
- * columns: the time in a slot sized for "12:00 PM" (so every title starts at
- * one x), the title over its facts, the seats, and the "⋯". Below `md` the
- * time, the seats and the "⋯" share the first line and the title and its
- * facts take the row's whole measure under them, because a phone has no room
- * for a title between a time and a count.
- *
- * The title leads, not the facts. The row used to open on the seat bar and a
- * run of facts — "Molasses Reef · Mantis I · 9 of 12 · $95" — with the name
- * of the trip underneath it, so the line a reader scans for was the second
- * one on every row.
- */
+/** One departure on a day's row — a boat, or a multi-day course on the day it starts. */
 export function WeekBoat({
   board,
   departure,
@@ -228,14 +191,8 @@ export function WeekBoat({
   /** "3 days", on a course that owns more than the day it starts. */
   runs: string | null;
   /**
-   * The crew to print, or null to print nothing — the caller has already
-   * asked `isUsualCrew`, so this row never re-decides it. `names` is empty for
-   * a departure nobody is assigned to, which is a line that renders and not a
-   * line that is skipped.
-   *
-   * **A course bar passes null.** Its `meta` already names who is teaching it
-   * (`instructorName`), and a bar that also carried a crew line would say one
-   * fact twice on the one shape that has no hull to be about.
+   * The crew to print, or null to print nothing — the caller has already asked `isUsualCrew`, so
+   * this row never re-decides it.
    */
   crewLine: { names: string } | null;
 }) {
@@ -253,11 +210,9 @@ export function WeekBoat({
   const sailed = departure.status === "sailed";
   const actions = canConfigure && !sailed;
   return (
-    // **The row is the departure's door** (pixel-craft class 7) — the ledger
-    // row's construction (`LedgerRow`, src/components/ui/ledger.tsx): a
-    // stretched link, last in the row, named by the title, over a row that
-    // hovers and presses as one. What else in the row is a control — the
-    // "⋯", a flag — stands above the door (`z-10`).
+    // **The row is the departure's door** — the ledger row's construction (`LedgerRow`,
+    // src/components/ui/ledger.tsx): a stretched link, last in the row, named by the title, over a
+    // row that hovers and presses as one.
     <div
       className={`group/boat pressable-row relative ${WEEK_ROW_BOX_CLASS} hover:bg-surface has-[a:focus-visible]:bg-surface`}
     >
@@ -269,21 +224,12 @@ export function WeekBoat({
             : "grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[4.75rem_minmax(0,1fr)_auto]"
         }`}
       >
-        {/* The first line is 32px whatever is on it (pixel-craft class 1), so
-            the rail's weekday and "No boats" beside it read level with it. */}
         <p
           className={`col-start-1 row-start-1 flex min-h-8 items-center text-base leading-tight font-semibold whitespace-nowrap tabular-nums ${sailed ? "text-muted" : ""}`}
         >
           {time}
         </p>
         <div className="col-span-full row-start-2 min-w-0 md:col-span-1 md:col-start-2 md:row-start-1 md:pt-1">
-          {/* **Two lines, never one clipped one.** A week's titles share their
-              prefix — "Dawn Two-Tank — …", "Morning Two-Tank — …" — so a
-              truncation eats exactly the half that says which boat this is.
-
-              **A course's length is in the title's own run** (pixel-craft
-              class 8), so it follows the last word at every width, and it is
-              never clamped: nothing else on its row says how long it runs. */}
           <p
             className={`text-base leading-snug font-semibold group-hover/boat:text-primary ${runs ? "" : "line-clamp-2"} ${sailed ? "text-muted" : ""}`}
           >
@@ -312,17 +258,12 @@ export function WeekBoat({
               )}
             </p>
           ) : null}
-          {/* **Rostered and away**, on boats and
-              course bars alike and whatever the usual crew: the staffing
-              week's warning, said where the departure is planned. */}
           {departure.crewAway ? (
             <p className="mt-0.5 flex items-start gap-1.5 text-sm font-medium text-warning">
               <DiveDayIcon name="warning" className="mt-0.5 size-3.5 shrink-0" />
               <span>{departure.crewAway}</span>
             </p>
           ) : null}
-          {/* One slot, one grammar: an open head count outranks a missing
-              price rather than stacking two marks on one row. */}
           {departure.rollCallOpen ? (
             <RollCallFlag
               departure={{ ...departure, rollCallOpen: departure.rollCallOpen }}
@@ -360,9 +301,6 @@ export function WeekBoat({
           <span aria-hidden="true" className="col-start-3 row-start-1 -me-2 w-11 md:col-start-4" />
         ) : null}
       </div>
-      {/* Last, so it paints over everything before it that is positioned, and
-          under only what asks to be above it. `data-departure-door` is the
-          copy-free hook a spec takes a departure by. */}
       <Link
         href={`/shop/${shopSlug}/trips/${departure.tripId}`}
         aria-label={departure.title}

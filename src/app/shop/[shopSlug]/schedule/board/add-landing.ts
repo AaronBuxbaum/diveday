@@ -10,17 +10,10 @@ import type { TripDetailsResult } from "@/lib/trips/trip-details";
 const boardPath = (shopSlug: string) => shopPath(shopSlug, "schedule", "board");
 
 /**
- * **Carry the wait list on add**. The add panel opened from a full
- * departure's demand banner carries that departure's id (`carryFrom`); once the
- * new departure exists, every interest still waiting on the source is copied to
- * it and the staffer lands on it with the `waitlist-carried` notice, so adding
- * the boat and walking away no longer strands the divers waiting. Nobody is
- * messaged here, as with the roster's own carry form.
- *
- * The id is navigation context, not authority: `carryInterests` reads both
- * departures inside this shop and refuses a different course. A refusal
- * changes nothing and falls through to the ordinary landing, where the
- * source's own "Carry the wait list" form still stands.
+ * **Carry the wait list on add**. The add panel opened from a full departure's demand banner
+ * carries that departure's id (`carryFrom`); once the new departure exists, every interest still
+ * waiting on the source is copied to it and the staffer lands on it with the `waitlist-carried`
+ * notice, so adding the boat and walking away no longer strands the divers waiting.
  */
 async function landCarryingWaitlist(
   db: AppDb,
@@ -41,15 +34,8 @@ async function landCarryingWaitlist(
 }
 
 /**
- * Where a staff member lands once the departure is on the board: back on the
- * board, on the week the new departure sails in (`week`), with the departure
- * named in the notice. Added for a date in another week, it would otherwise
- * land on this one and the new departure would be out of view.
- *
- * The exception is a shop's first departure ever, which hands over to Today's
- * `FirstBookableCard`. "First" must stay *exactly* the home page's own test
- * (`src/app/shop/[shopSlug]/page.tsx`) — total equals what was just created,
- * demo shops excluded — or one of the two renders a card the other denies.
+ * Where a staff member lands once the departure is on the board: back on the board, on the week the
+ * new departure sails in (`week`), with the departure named in the notice.
  */
 export async function landAfterAdd(
   db: AppDb,
@@ -91,9 +77,8 @@ export async function landAfterAdd(
 }
 
 /**
- * Where a refused add lands: the builder notice that names the reason, and
- * the outcome analytics counts it under. Null for a refusal with no sentence
- * of its own, which lands on the generic "invalid".
+ * Where a refused add lands: the builder notice that names the reason, and the outcome analytics
+ * counts it under.
  */
 export function addRefusalLanding(refusal: Exclude<TripDetailsResult, { ok: true }>): {
   builder: string;

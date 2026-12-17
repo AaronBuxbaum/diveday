@@ -2,9 +2,8 @@ import type { FormDraftActions } from "@/components/FormDraft";
 import type { TripDiveFieldsCopy } from "@/components/TripDiveFields";
 
 /**
- * **The schedule builder's shapes** — what the board page hands
- * `ScheduleBuilder`, and what its add panel (`AddPanel`) reads. Types only, so
- * the server page and the server actions import them without the client code.
+ * **The schedule builder's shapes** — what the board page hands `ScheduleBuilder`, and what its add
+ * panel (`AddPanel`) reads.
  */
 type BuilderOption = { id: string; title: string };
 
@@ -41,9 +40,8 @@ export type BuilderOptions = {
 };
 
 /**
- * Everything the price box needs that is neither copy nor a value — all of it
- * derived server-side from the shop's currency and the reader's locale, since
- * a Client Component may format neither.
+ * Everything the price box needs that is neither copy nor a value — all of it derived server-side
+ * from the shop's currency and the reader's locale, since a Client Component may format neither.
  */
 export type BuilderPriceInput = {
   /** `step`, from the currency's fraction digits: "1" for a zero-decimal one. */
@@ -74,12 +72,8 @@ export type BuilderActions = {
 };
 
 /**
- * Every word the builder shows, resolved server-side from the staff bundle
- * (`staffTranslator`, since this is a Client Component and cannot translate
- * itself). Values that vary per day or per trip stay as `{placeholder}`
- * templates and are filled in at render time with `fill` below — the
- * template text itself is still a fully-translated, complete sentence, never
- * a prefix/suffix pair assembled from parts.
+ * Every word the builder shows, resolved server-side from the staff bundle (`staffTranslator`,
+ * since this is a Client Component and cannot translate itself).
  */
 export type BuilderCopy = {
   /** "typed as “{raw}”" — the forgiving time fields' reading line. */
@@ -163,19 +157,10 @@ export type BuilderCopy = {
   moveIt: string;
   /* ---- the move panel's impact preview ---- */
   impactTitle: string;
-  /**
-   * Named, one line per person — never a count. The clash takes
-   * `{name}` and `{departure}`; the blackout takes `{name}`. Neither needs a
-   * plural pair, because each renders once per person.
-   */
+  /** Named, one line per person — never a count. */
   impactCrewClash: string;
   impactCrewAway: string;
-  /**
-   * A tight turnaround: advice, one line per near miss, under the
-   * clash lines. The hull's takes `{boat}`, `{minutes}` and `{departure}`; the
-   * crew member's takes `{name}` in place of `{boat}`. Minutes as "min", so no
-   * plural pair.
-   */
+  /** A tight turnaround: advice, one line per near miss, under the clash lines. */
   impactTurnaroundBoat: string;
   impactTurnaroundCrew: string;
   /**
@@ -277,11 +262,8 @@ export type BuilderCopy = {
 };
 
 /**
- * A course the panel opens already pointed at, handed over by the staff course
- * catalogue's "schedule a session" control (`?course=<id>` on the board). Its
- * title is carried with the id because the select's options arrive on their own
- * fetch — without it the preselected course would render as a blank row until
- * the catalogue landed.
+ * A course the panel opens already pointed at, handed over by the staff course catalogue's
+ * "schedule a session" control (`?course=<id>` on the board).
  */
 export type BuilderInitialCourse = {
   id: string;
@@ -297,10 +279,7 @@ export type BuilderInitialSite = {
   name: string;
 };
 
-/**
- * Interest context handed from Requests to the one trip-creation form. Checked
- * rows become invitations only; they do not become bookings or consume seats.
- */
+/** Interest context handed from Requests to the one trip-creation form. */
 export type BuilderRequestPlan = {
   estimatedDivers: number;
   suggestedCapacity: number;
@@ -339,10 +318,8 @@ export type BuilderPattern = {
 /** Everything the panel needs that only matters once "More options" is open. */
 export type BuilderMoreOptions = {
   /**
-   * The seven weekday names, Sunday first, spelled for the request locale — the
-   * repeat fieldset's day picker. Calendar data, so `Intl` provides them rather
-   * than the message bundle; they are resolved on the server because that is
-   * where the negotiated locale lives.
+   * The seven weekday names, Sunday first, spelled for the request locale — the repeat fieldset's
+   * day picker.
    */
   weekdayNames: string[];
   /** Meeting-day bounds for a multi-day departure (src/lib/trips/trip-days.ts). */

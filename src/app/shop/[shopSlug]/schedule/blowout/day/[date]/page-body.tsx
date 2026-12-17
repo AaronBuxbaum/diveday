@@ -111,8 +111,7 @@ export async function DayBlowoutPageBody({
   const reviewed = review && review.callable.length > 0 ? review.callable : null;
   const alternativeOptions = nonBoatPickerOptions(nonBoatOffers, locale, shop.timezone, t);
   const pick: DayBlowoutPick | null = isDayBlowoutPick(query.pick) ? query.pick : null;
-  // A selection carried back from the review wins over a preset; neither means
-  // nothing is selected.
+  // A selection carried back from the review wins over a preset; neither means nothing is selected.
   const ticked = new Set(
     submitted.length > 0
       ? submitted

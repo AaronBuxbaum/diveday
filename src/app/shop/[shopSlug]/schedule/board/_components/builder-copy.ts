@@ -198,11 +198,7 @@ export function scheduleBuilderCopy(
   };
 }
 
-/**
- * The rare half of the add panel: bounds the domain owns, and the per-dive
- * cards' shared words. Resolved here because a Client Component can neither
- * translate itself nor import the domain's limits at render time.
- */
+/** The rare half of the add panel: bounds the domain owns, and the per-dive cards' shared words. */
 export function scheduleBuilderMore(st: StaffTranslator, locale: string): BuilderMoreOptions {
   return {
     weekdayNames: weekdayNames(locale),

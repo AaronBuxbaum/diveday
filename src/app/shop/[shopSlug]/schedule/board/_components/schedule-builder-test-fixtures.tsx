@@ -240,12 +240,7 @@ export function baseTrip(overrides: Partial<FixtureTrip> = {}): FixtureTrip {
   };
 }
 
-/**
- * A day of fixture departures, in the shape these specs have always written
- * them. It was `BuilderDay` until the board lost its second composition;
- * the type went with the stream and the fixtures stayed, because
- * what a spec wants to say is still "on this day, these boats".
- */
+/** A day of fixture departures, in the shape these specs have always written them. */
 export type FixtureDay = {
   dateIso: string;
   label: string;
@@ -254,19 +249,7 @@ export type FixtureDay = {
   boatWarning?: string | null;
 };
 
-/**
- * **The one board, built from a spec's own days.**
- *
- * Every flow below used to drive the vertical day stream, because the fleet
- * ran one pixel under `xl` and that is what rendered there. The stream is gone
- * and the week renders at every width, so the fixtures are converted rather
- * than rewritten: a spec still says "a Saturday with these two boats" and gets
- * the composition the product actually has.
- *
- * The day's `label` carries through untouched — it is what names the per-day
- * "Add a departure on …" button, in the week exactly as in the stream, which
- * is why most of these specs needed nothing but this.
- */
+/** **The one board, built from a spec's own days.** */
 export function weekFrom(days: FixtureDay[], overrides: Partial<BuilderWeek> = {}): BuilderWeek {
   const first = days[0]?.dateIso ?? "2026-08-01";
   return {
@@ -330,20 +313,15 @@ export const actions = {
 export const PRICE: BuilderPriceInput = { step: "0.01", max: 100_000, placeholder: "$0.00" };
 
 /**
- * The board no longer ships the catalogue with every render: the add panel
- * asks for its two option lists when it opens. Every test here gets the same
- * stub, and the one that cares asserts it is not called until then.
+ * The board no longer ships the catalogue with every render: the add panel asks for its two option
+ * lists when it opens.
  */
 export const loadOptions = vi.fn(async () => ({
   courses: [{ id: "course-1", title: "Open Water Diver", agency: "padi", priceLabel: null }],
   diveSites: [{ id: "site-1", title: "Molasses Reef" }],
 }));
 
-/**
- * The move panel's impact preview. Quiet by default — most tests
- * here are about other panels entirely, and a departure with no consequences
- * renders no block, which is the shape the component must stay correct in.
- */
+/** The move panel's impact preview. */
 export const loadMovePreflight = vi.fn(
   async (
     _tripId: string,

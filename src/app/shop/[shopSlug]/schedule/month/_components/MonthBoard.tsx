@@ -10,12 +10,7 @@ import { isSoldOut, seatFill } from "@/lib/trips/week-seats";
 /** How many departures a day's square lists before it says how many more. */
 const SHOWN_PER_DAY = 3;
 
-/**
- * **The month, a square per day** (Monday first, as the week board). Each departure is its time,
- * its title and a bar filling with the seats sold beside the count; a sold-out boat fills in the
- * success tone. The day's number opens every boat that day. Below `sm` the grid would be too
- * narrow to read, so the month is a list of the days something sails.
- */
+/** **The month, a square per day** (Monday first, as the week board). */
 export function MonthBoard({
   weeks,
   today,

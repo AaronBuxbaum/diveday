@@ -32,11 +32,8 @@ export type BoardSearchParams = {
   /** Opens the add panel pointed at a dive site (the library's own control). */
   site?: string;
   /**
-   * Which week the desktop grid draws, as any date inside it — normalised
-   * to that week's Monday (`src/lib/crew-and-boats/week-board.ts`). Deliberately separate
-   * from the stream's `after` cursor: the grid is a second *reading*
-   * of the same departures, not a second stream, and the two never mix.
-   * Slice 9e's staffing week reads the same parameter.
+   * Which week the desktop grid draws, as any date inside it — normalised to that week's Monday
+   * (`src/lib/crew-and-boats/week-board.ts`).
    */
   week?: string;
 };

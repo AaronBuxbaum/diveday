@@ -4,13 +4,8 @@ import { noticeFromParam } from "@/lib/platform/staff-notices";
 import { formatCalendarDate, isValidCalendarDate } from "@/lib/time/calendar-date";
 
 /**
- * What the board says after a builder action, keyed by the `outcome.reason`
- * code the mutation returns (see `moveTrip`/`duplicateTrip`/`deleteTrip` in
- * src/db/trips/trips.ts). Every outcome gets a sentence — including the refusals,
- * which are the interesting ones: a departure that won't move or won't delete
- * is protecting a roster or a head count, and the staff member needs to know
- * which, not just that nothing happened. The message itself is a lookup into
- * the staff bundle, never English baked into this map (docs `i18n-copy` skill).
+ * What the board says after a builder action, keyed by the `outcome.reason` code the mutation
+ * returns (see `moveTrip`/`duplicateTrip`/`deleteTrip` in src/db/trips/trips.ts).
  */
 const BUILDER_NOTICE_KEYS: Record<
   string,
@@ -91,10 +86,9 @@ export function builderNoticeMessage(
 }
 
 /**
- * The board's notice after a builder action, from the redirect's own params:
- * the named form whenever the action passed a title back, the series count
- * when a repeating submission put up several dates. Undefined when `?builder=`
- * names no known outcome. Gear warnings require a separately verified action result.
+ * The board's notice after a builder action, from the redirect's own params: the named form
+ * whenever the action passed a title back, the series count when a repeating submission put up
+ * several dates.
  */
 export function builderNoticeFor({
   builder,
