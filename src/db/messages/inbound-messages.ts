@@ -30,23 +30,9 @@ import { nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips/trips";
 
 /**
- * The shop inbox's readers and writers (ADR 20260907-two-way-inbox).
- *
- * Three rules every function here keeps:
- *
- * - **The tenant comes first.** A message is recorded against a shop the
- *   receiving route already resolved (a reply-to token, a WhatsApp Business
- *   Account), and the sender is matched to a person **inside that shop** only.
- *   Nothing here takes an address and finds a shop from it.
- * - **Attribution needs a vouched address.** A message whose sender the
- *   channel did not authenticate (`senderAuthenticated: false`) is filed as a
- *   stranger, never matched onto a diver's record.
- * - **A redelivery is a no-op.** `provider_message_id` is unique per channel,
- *   and `recordInboundMessage` says `duplicate` rather than inserting twice —
- *   Meta and SNS both retry on any non-2xx, and both occasionally deliver
- *   twice on a 200.
- * - **Every read is live.** `deleted_at is null` on the inbox, the thread, the
- *   counts, and the per-person window check.
+ * The shop inbox (ADR 20260907-two-way-inbox). The tenant comes first: senders match inside the resolved shop only.
+ * An unauthenticated sender is filed as a stranger. `provider_message_id` makes a redelivery `duplicate` (Meta and
+ * SNS both retry). Every read is live.
  */
 
 export type RecordInboundMessageInput = {
@@ -63,21 +49,9 @@ export type RecordInboundMessageInput = {
   emailMessageId?: string | null;
   /** The provider's id of the outbound message this answers, when a header names one. */
   inReplyToProviderMessageId?: string | null;
-  /**
-   * Whether the channel vouches for the address this arrived from. WhatsApp
-   * always does — Meta reports the number the message was sent from, and only
-   * that number's owner can send from it. Email only when SES authenticated
-   * it: a `From:` header is written by whoever sent the mail, so an
-   * unauthenticated one is filed as a stranger rather than put on the record
-   * of the diver it names. Required, so a writer can never vouch by
-   * forgetting: the schema's default is false for the same reason.
-   */
+  /** Whether the channel vouches for the address (WhatsApp always; email only when SES authenticated it). Required. */
   senderAuthenticated: boolean;
-  /**
-   * The provider judged it spam (SES's spam verdict failed). Filed all the
-   * same, but stored so the after-hours ping neither fires on it nor counts
-   * it. Defaults to false; only the email route has a verdict.
-   */
+  /** SES's spam verdict failed: filed, but the after-hours ping ignores it. */
   spamFlagged?: boolean;
 };
 
@@ -87,29 +61,10 @@ export type RecordInboundMessageResult =
   | { status: "invalid_address" };
 
 /**
- * The person an address belongs to, inside one shop. Null for a stranger.
- *
- * Email is an exact match on the lowercased address. A phone is decided by
- * `phoneMatches`, which reads the stored number against the shop's own country
- * (`shops.address_country`) and then compares for equality — so the shop is
- * read here, once, and handed to the rule.
- *
- * The SQL above it is a **prefilter, not the rule**: it narrows to rows whose
- * stored digits end in the inbound number's last seven, which is a deliberate
- * superset. Seven because `normalizePhoneAddress` already refuses anything
- * shorter, so it is the longest tail that cannot cut off a real national
- * number in any country DiveDay knows — the old ten was the North American
- * national-number length in disguise, and it hid every shorter one. A loose
- * prefilter fetches a few more rows per inbound message inside one shop;
- * `phoneMatches` is what decides, and it is strict. Among several matches — a
- * duplicate record the merge tool has not met yet — the oldest live diver wins,
- * so a message keeps landing on the record the shop has been using longest.
- *
- * Both reads lock what they match (`for key share`), which waits on a merge
- * holding the row `for update` and then re-reads it: a record merged away while
- * the message was arriving is no longer live, and the message is not filed on
- * it. The lock lasts only as long as the caller's transaction, which is why
- * `recordInboundMessage` runs the match and the insert in one.
+ * The person an address belongs to inside one shop, or null. Email matches the lowercased address; a phone is
+ * decided by `phoneMatches` against the shop's country, after a last-seven-digits prefilter (a deliberate
+ * superset). The oldest live diver wins a tie. Both reads take `for key share`, so a record being merged away is
+ * re-read as not live; hence the match and insert share a transaction.
  */
 export async function matchPersonByAddress(
   db: DbExecutor,
@@ -169,18 +124,7 @@ function normalizeAddress(channel: InboundChannel, raw: string): string | null {
   return channel === "email" ? normalizeEmailAddress(raw) : normalizePhoneAddress(raw);
 }
 
-/**
- * A stored subject, with control characters taken out.
- *
- * Cleaned where the row is written rather than in the notification schema,
- * because every reader of the row inherits it — the inbox list, the record's
- * conversation, an export — whereas the schema only protects the send path.
- *
- * Each control character becomes a **space** and the runs are then collapsed,
- * so a subject folded across lines reads "a b" rather than "ab". Truncation
- * comes last, so the 500 cap applies to the cleaned string. Only `\p{Cc}` is
- * touched: ordinary spaces, accents and emoji all survive.
- */
+/** A subject with each control character (`\p{Cc}`) a space, runs collapsed, then capped at 500; cleaned at write so every reader inherits it. */
 function sanitizeSubject(subject: string | null | undefined): string | null {
   return (
     subject
@@ -191,20 +135,12 @@ function sanitizeSubject(subject: string | null | undefined): string | null {
   );
 }
 
-/**
- * The words, without a NUL. Postgres refuses `\u0000` in a text column, and a
- * diver's mail can carry one (`=00` in quoted-printable, a base64 byte): left
- * in, the insert throws, the webhook answers 500, and SNS retries a message
- * that can never be filed. Every other character is the sender's.
- */
+/** Postgres refuses NUL in text, and a refused insert would make SNS retry forever. */
 function sanitizeBody(body: string): string {
   return truncateInboundBody(body.replaceAll("\u0000", ""));
 }
 
-/**
- * File one inbound message. Attribution and the reply link are resolved
- * here, in one place, so the two webhook routes cannot disagree about either.
- */
+/** File one inbound message; attribution and reply link are resolved here for both webhooks. */
 export async function recordInboundMessage(
   db: DbExecutor,
   input: RecordInboundMessageInput,
@@ -268,20 +204,9 @@ type RecordMoveAskResult =
   | { status: "not_found" };
 
 /**
- * **A diver asks to move a seat** (H-20261014-ask-to-move). Past the free-cancellation window a
- * cancel forfeits the money, so the booking page offers "Ask to move" instead:
- * a request, not a move. It lands in the Inbox as a `page` message naming the
- * booking, with the diver's optional note as its words, and staff decide —
- * moving a paid seat stays staff-side.
- *
- * The booking is read inside the shop and must belong to a live diver; the
- * address recorded is the one on file, so the row says who to call. One ask
- * per booking and departure (`moveAskProviderId`): a repeat while it stands
- * is `already`, never a second row. Once staff answered or deleted it, or the
- * seat moved (`moveBooking` answers it), it no longer stands, and asking
- * again files a new row. The old row and its replies remain history, while its
- * internal provider key is retired so the new row owns the standing request.
- * A row id is the request generation, even if both asks have the same time.
+ * A diver asks to move a seat (H-20261014-ask-to-move): a request filed in the Inbox, never a move. One standing
+ * ask per booking and departure (`moveAskProviderId`); once answered, deleted or moved, a new ask files a new row
+ * and retires the old row's provider key.
  */
 export async function recordMoveAsk(
   db: DbExecutor,
@@ -290,11 +215,7 @@ export async function recordMoveAsk(
     bookingId: string;
     /** The departure on the validated page; refused if staff moved the seat meanwhile. */
     expectedTripId?: string;
-    /**
-     * The ask comes from a called-off departure's card (`askToMoveFromCancelledAction`,
-     * H-20261022-called-off-boat-offers): the seat must be on a cancelled departure, the one state an
-     * ordinary ask refuses, and a boat that never sails is not refused as sailed.
-     */
+    /** From a called-off departure's card (H-20261022-called-off-boat-offers): the seat must be on a cancelled departure. */
     calledOff?: true;
     note?: string | null;
     now: Date;
@@ -426,11 +347,7 @@ export async function recordMoveAsk(
   });
 }
 
-/**
- * Whether an ask sent at `receivedAt` predates the call-off at `cancelledAt`,
- * so it was about a boat that was still going (H-20261022-called-off-boat-offers).
- * A departure not called off has no `cancelledAt`, and nothing lapses.
- */
+/** Whether an ask predates the departure's call-off (H-20261022-called-off-boat-offers). */
 function askLapsedByCallOff(receivedAt: Date, cancelledAt: Date | null): boolean {
   return cancelledAt !== null && receivedAt.getTime() < cancelledAt.getTime();
 }
@@ -446,11 +363,7 @@ function carriedMoveAskNote(note: string, carried: string): string {
 /** The diver's own words and send time, never a staff reply or contact details. */
 export type PendingMoveAsk = { note: string; sentAt: Date };
 
-/**
- * The standing request for this live booking and its current departure (H-20261014-ask-to-move).
- * A known departure is an expectation, never permission to read an old request:
- * the booking is joined again so a concurrent move cannot expose a stale receipt.
- */
+/** The standing request for this live booking's current departure (H-20261014-ask-to-move); re-joined against a concurrent move. */
 export async function getPendingMoveAsk(
   db: DbExecutor,
   shopId: string,
@@ -545,11 +458,7 @@ export type InboxRow = {
   personName: string | null;
 };
 
-/**
- * The shop inbox, one page at a time: every live message, the unanswered
- * ones first, newest first within each half — a worklist rather than a feed
- * (ADR 20260827-people-not-lists). The count shares the row query's scope.
- */
+/** The shop inbox, paged: unanswered first, newest first (ADR 20260827-people-not-lists). */
 export async function pagedInboxMessages(db: AppDb, shopId: string, options: { page?: number }) {
   const where = liveMessage(shopId);
   return offsetPage<InboxRow>({
@@ -563,11 +472,7 @@ export async function pagedInboxMessages(db: AppDb, shopId: string, options: { p
       db
         .select({ message: inboundMessages, personName: peopleWithRemoved.fullName })
         .from(inboundMessages)
-        // The shop condition is repeated on the join rather than inherited
-        // from `personId`, which is only ever written by a shop-scoped match.
-        // That is true today and is exactly the shape that stops being true
-        // quietly: a reader should be able to see the tenant condition in the
-        // query it is reading, not have to trust a writer three modules away.
+        // Shop condition repeated on the join so the tenant scope is visible here, not trusted to a writer.
         .leftJoin(
           includingRemoved(peopleWithRemoved),
           and(
@@ -603,11 +508,7 @@ export type ThreadEntry =
       sentByName: string | null;
     };
 
-/**
- * One diver's conversation with the shop, oldest first: what they wrote and
- * what the shop wrote back, interleaved by time. Both halves live, both
- * scoped to the shop the record belongs to.
- */
+/** One diver's conversation with the shop, oldest first, both halves live and shop-scoped. */
 export async function personThread(
   db: DbExecutor,
   shopId: string,
@@ -624,11 +525,7 @@ export async function personThread(
       db
         .select({ reply: staffReplies, sentByName: peopleWithRemoved.fullName })
         .from(staffReplies)
-        // The shop condition on the join for the same reason as
-        // `pagedInboxMessages` above: `sentByPersonId` is only ever written
-        // from a shop-scoped session, and the query a reader is reading should
-        // say so rather than trust a writer three modules away. Left join, so
-        // an id from another shop yields a null name, never that shop's.
+        // Shop condition on the join, as in `pagedInboxMessages`; left join, so another shop's id yields a null name.
         .leftJoin(
           includingRemoved(peopleWithRemoved),
           and(
@@ -670,10 +567,7 @@ export async function getInboundMessage(db: DbExecutor, shopId: string, messageI
   return row ?? null;
 }
 
-/**
- * When this diver last wrote on a channel — the fact Meta's 24-hour window is
- * measured from. Null when they never have.
- */
+/** When this diver last wrote on a channel (Meta's 24-hour window), or null. */
 export async function lastInboundAt(
   db: DbExecutor,
   shopId: string,
@@ -721,10 +615,7 @@ export async function markInboundAnswered(
   return updated.length > 0;
 }
 
-/**
- * Put a message back on the worklist: the inbox's "Move back to waiting", for a
- * message somebody marked done too early. Idempotent; a no-op outside the shop.
- */
+/** "Move back to waiting"; idempotent, a no-op outside the shop. */
 export async function reopenInboundMessage(
   db: DbExecutor,
   shopId: string,
@@ -750,19 +641,8 @@ export async function reopenInboundMessage(
 }
 
 /**
- * Soft delete a message from a sender nobody on the roster holds (ADR
- * 20260820-every-delete-is-soft). A no-op outside the shop, and a
- * no-op on a row that has a diver behind it.
- *
- * **`person_id is null` is in the `where`, not in the caller's promise.** The
- * surface renders the Delete on a stranger's row only (`_components/InboxRow.tsx`),
- * but that is JSX, and the action it submits takes a posted id: a diver-linked
- * id is one copy-paste from any staffer who can open a diver record, where the
- * reply composer prints it into a hidden input. Deleting one of those would
- * take what a diver wrote out of their own conversation with no way back, drop
- * Today's unanswered count, and — when it is their newest inbound — close the
- * 24-hour window the shop has to answer them at all (`src/lib/messages/inbox.ts`). The
- * name says stranger because the query does.
+ * Soft delete a stranger's message (ADR 20260820-every-delete-is-soft). `person_id is null` is in the `where`, not
+ * left to the caller: a posted diver-linked id would erase their side of the conversation and close the 24-hour window.
  */
 export async function deleteStrangerInboundMessage(
   db: DbExecutor,
@@ -781,11 +661,7 @@ export async function deleteStrangerInboundMessage(
 }
 
 export type RecordStaffReplyInput = {
-  /**
-   * The row's own id, when the caller minted one first. `sendStaffReply` does:
-   * the notification's idempotency key is `staff-reply/<id>`, so a queued
-   * retry has to name the row the reply already is rather than a second one.
-   */
+  /** Pre-minted by `sendStaffReply`, whose idempotency key `staff-reply/<id>` must name this row. */
   id?: string;
   shopId: string;
   personId: string;
@@ -794,18 +670,9 @@ export type RecordStaffReplyInput = {
   toAddress: string;
   body: string;
   locale: string;
-  /**
-   * The staffer who typed it, or **null when DiveDay answered on the shop's
-   * behalf** — a reply-keyword confirmation (ADR 20260909-reply-keywords).
-   */
+  /** Null when DiveDay answered for the shop (ADR 20260909-reply-keywords). */
   sentByPersonId: string | null;
-  /**
-   * Whether a sent reply also answers the message it was written to. True for
-   * everything a staffer sends, and for an automatic reply that leaves the
-   * shop nothing to do. **False for one that hands work over** — a diver
-   * asking to be moved is still waiting on a person, and stamping that
-   * message answered would take it off the worklist that exists to reach it.
-   */
+  /** Whether a sent reply answers its message; false for one that hands work over, so it stays on the worklist. */
   marksAnswered?: boolean;
   delivery:
     | { status: "sent"; providerMessageId: string }
@@ -814,11 +681,7 @@ export type RecordStaffReplyInput = {
   sentAt?: Date;
 };
 
-/**
- * Record what went out and how it went. A sent reply also answers the
- * message it was written to; a failed one leaves it unanswered, because it
- * is — the row keeps the failure so the record can say so.
- */
+/** Record a reply; a failed one leaves the message unanswered and keeps the failure. */
 export async function recordStaffReply(db: DbExecutor, input: RecordStaffReplyInput) {
   const sentAt = input.sentAt ?? nowDate();
   const [reply] = await db
@@ -846,12 +709,7 @@ export async function recordStaffReply(db: DbExecutor, input: RecordStaffReplyIn
   return reply;
 }
 
-/**
- * **A diver texted CANCEL about a seat** (notifications-09). The word opted
- * them out of texts, as carriers require, and did nothing to the seat, so the
- * desk hears it in the Inbox, against the seat it was probably about. One row
- * per seat per inbound text; a redelivery files nothing.
- */
+/** A diver texted CANCEL about a seat: it opted them out of texts only, so the desk hears it against the seat. One row per seat per text. */
 export async function recordCancelByText(
   db: DbExecutor,
   input: {
