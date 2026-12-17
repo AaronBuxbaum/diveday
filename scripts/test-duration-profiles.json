@@ -3650,7 +3650,8 @@
         "scripts/lint-rules/cronGate.test.mjs": 2000,
         "scripts/lint-rules/medicalAlertsHand.test.mjs": 2000,
         "scripts/lint-rules/seatsOnSale.test.mjs": 2000,
-        "scripts/lint-rules/buttonClassOverride.test.mjs": 2000
+        "scripts/lint-rules/buttonClassOverride.test.mjs": 2000,
+        "scripts/lint-rules/chromeOffset.test.mjs": 2000
       },
       "validation": {
         "heldOutRun": "49172660443",

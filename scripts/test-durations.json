@@ -184,6 +184,7 @@
   "scripts/lint-rules/fakeLink.test.mjs": 1500,
   "scripts/lint-rules/forgivingNeverList.test.mjs": 2500,
   "scripts/lint-rules/buttonClassOverride.test.mjs": 2500,
+  "scripts/lint-rules/chromeOffset.test.mjs": 2500,
   "scripts/lint-rules/formEncType.test.mjs": 1610,
   "scripts/lint-rules/fullScreenOverlay.test.mjs": 1558,
   "scripts/lint-rules/grit-messages.test.mjs": 257,

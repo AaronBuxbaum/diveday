@@ -930,6 +930,20 @@
     },
     {
       "includes": [
+        "src/app/**/*.ts",
+        "src/app/**/*.tsx",
+        "src/components/**/*.ts",
+        "src/components/**/*.tsx",
+        "src/features/**/*.ts",
+        "src/features/**/*.tsx",
+        "e2e/**/*.ts",
+        "e2e/**/*.tsx",
+        "!**/*.test.*"
+      ],
+      "plugins": ["./scripts/lint-rules/chromeOffset.grit"]
+    },
+    {
+      "includes": [
         "src/app/(token)/**",
         "!src/app/(token)/**/*.test.ts",
         "!src/app/(token)/**/*.test.tsx"
