@@ -57,11 +57,7 @@ function usePublishAll() {
   return context;
 }
 
-/**
- * The group header's act. Posts the ids of exactly the rows rendered beneath
- * it, so what the label promises and what the pass touches are the same set —
- * there is no invisible selection to get out of step with the screen.
- */
+/** The group header's act. */
 export function PublishAllButton({
   reviewIds,
   label,
@@ -95,14 +91,7 @@ export type BulkPublishCopy = {
   error: string;
 };
 
-/**
- * What the last pass did.
- *
- * **Rendered unconditionally**, which is the whole point: a publish-all has no
- * single control to sit beside — what moved is N rows across the list — and the
- * case that most needs a sentence is the one that clears the queue and takes
- * the button away with it.
- */
+/** What the last pass did. */
 export function PublishAllStatus({
   copy,
   className = "",

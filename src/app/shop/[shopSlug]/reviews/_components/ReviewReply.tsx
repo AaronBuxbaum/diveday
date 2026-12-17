@@ -33,17 +33,7 @@ export type ReviewReplyCopy = {
   error: string;
 };
 
-/**
- * **The shop's public reply under one published review** (batch 4, K2).
- *
- * Shows the reply as it stands, or a quiet "Reply in public" for a review that
- * has none, and opens to one textarea. Only offered where a reply can render:
- * a published review with words. `canReply` is the owner/manager gate as the
- * page read it; the action checks it again, because hiding a form is not a gate.
- *
- * Settles in place, like the row's other acts, and says what happened beside
- * itself in a polite live region.
- */
+/** **The shop's public reply under one published review** (batch 4, K2). */
 export function ReviewReply({
   reviewId,
   reply,

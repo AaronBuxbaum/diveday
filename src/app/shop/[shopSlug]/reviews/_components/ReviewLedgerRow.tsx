@@ -90,9 +90,7 @@ export function ReviewLedgerRow({
       moreLabel={t("reviews.rowMoreSrLabel", { name: review.diverName })}
     />
   );
-  // A published row's acts are only the "⋯" (Publish is for the rest). In the
-  // trailing slot it stacked under the review on a phone, alone on a ~60px row
-  // of its own (`staff-reviews`); beside the stars it costs no height.
+  // A published row's acts are only the "⋯" (Publish is for the rest).
   const actionsBesideStars = ratingOnly || review.isPublished;
   return (
     <LedgerRow as="li" stacked pad="lg" trailing={actionsBesideStars ? undefined : actions}>
@@ -110,9 +108,6 @@ export function ReviewLedgerRow({
             </Badge>
           ) : null}
         </div>
-        {/* A rating with no words renders no line at all. "Rating only." stood
-            on fifteen of twenty rows — an absence formatted as information
-            (principle 9), and the missing quote already says it. */}
         {review.comment ? (
           <p
             className={
@@ -124,9 +119,6 @@ export function ReviewLedgerRow({
             {review.comment}
           </p>
         ) : null}
-        {/* The thanks the diver left a crew member: private to
-            the shop and that crew member, so it is said here and never on the
-            public page, and it reaches the crew only once passed on. */}
         {review.crewThanksFor ? (
           <p className="mt-1 break-words text-xs text-muted text-pretty">
             {t(
@@ -184,9 +176,6 @@ export function ReviewLedgerRow({
             ),
           })}
         </p>
-        {/* The case the shop stated when it took this one down. It is the row's
-            reason for being in the Hidden group at all, so it renders in full
-            rather than being clipped with the words above it. */}
         {review.isHidden && review.hiddenReason ? (
           <p className="mt-1 text-xs text-muted">
             {review.hiddenReasonNote
@@ -203,8 +192,6 @@ export function ReviewLedgerRow({
               : null}
           </p>
         ) : null}
-        {/* The shop's public reply (batch 4, K2): only under a published
-            review with words, the one kind of review a reply renders under. */}
         {reply && review.isPublished && review.comment ? (
           <ReviewReply
             reviewId={review.id}
