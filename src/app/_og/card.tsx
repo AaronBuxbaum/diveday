@@ -118,8 +118,8 @@ export const OG_WORDMARK = (
 
 /**
  * **How long a CDN may hold a public link-preview card**. Next answers a dynamic `opengraph-image`
- * with `public, max-age=0, must-revalidate`, so every crawler fetch read the shop, the trip and its
- * booked list, fetched the logo and rasterized.
+ * with `public, max-age=0, must-revalidate`, so without this every crawler fetch would read the
+ * shop, the trip and its booked list, fetch the logo and rasterize.
  */
 export const OG_CACHE = {
   shop: { "cache-control": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400" },
