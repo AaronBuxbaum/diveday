@@ -25,10 +25,9 @@ import { nowDate } from "@/lib/time/clock";
  * fetch rather than trusted from the moment the link was minted.
  */
 export async function GET(request: NextRequest, context: { params: Promise<{ token: string }> }) {
-  // **What a poll costs, on the same line every page writes.** A route handler has no render
-  // pass to count in, so
-  // the feed opens a scope of its own and names it by the route template —
-  // never the URL, which is the capability.
+  // **What a poll costs, on the same line every page writes.** A route handler has no render pass
+  // to count in, so the feed opens a scope of its own and names it by the route template — never
+  // the URL, which is the capability.
   const { result } = await withQueryStats(async () => {
     reportRenderQueries("/calendar/[token]", after);
     return calendarFeed(request, context);
@@ -45,10 +44,8 @@ async function calendarFeed(
   const now = nowDate();
 
   const feed = await verifyCalendarFeed(db, { token: tokenFromFeedSegment(token) });
-  // One response for every failure — unknown token, revoked link, or a person
-  // who has since lost their staff role. A subscriber must not be able to tell
-  // "no such feed" from "your access was removed", and a calendar client shows
-  // the status code to nobody anyway.
+  // One response for every failure — unknown token, revoked link, or a person who has since lost
+  // their staff role.
   if (!feed) return new NextResponse("Not found", { status: 404 });
 
   const trips = await listFeedTrips(db, {
@@ -86,9 +83,7 @@ async function calendarFeed(
       // Inline, not an attachment: a subscribing client fetches this
       // repeatedly and must never be told to save it as a file.
       "Content-Disposition": `inline; filename="${feed.shopSlug}-${feed.scope}.ics"`,
-      // The response is credentialed and per-person; nothing in front of us
-      // may hold a copy. Clients poll on their own schedule regardless, so
-      // there is no freshness to gain by letting them cache.
+      // The response is credentialed and per-person; nothing in front of us may hold a copy.
       "Cache-Control": "private, no-store",
       // A feed URL must never end up in a search index or a referrer log.
       "X-Robots-Tag": "noindex, nofollow",
