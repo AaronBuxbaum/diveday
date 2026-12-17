@@ -75,8 +75,6 @@ export async function TripTagsSettingsPageBody({
                     className={controlClass}
                   />
                 </Field>
-                {/* Save comes first so Enter renames. Delete takes the same
-                    lensId through its own formAction and names the history it affects. */}
                 <div className="flex flex-wrap items-center gap-x-6 gap-y-2 w-full sm:w-auto justify-end">
                   <SubmitButton
                     pendingLabel={t("words.busy.saving")}
