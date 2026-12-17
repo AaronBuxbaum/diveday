@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 import type { ReadyPageData } from "@/features/boarding/ready";
 
 /**
@@ -8,18 +10,11 @@ import type { ReadyPageData } from "@/features/boarding/ready";
  * recap the `/recap` upload writes to, with the tick honored only here.
  */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((path: string) => {
-    throw new Error(`REDIRECT:${path}`);
-  }),
-}));
 vi.mock("@/features/platform/navigation", () => ({
   revalidateAndRedirect: vi.fn((_path: string, to: string) => {
     throw new Error(`REDIRECT:${to}`);
   }),
 }));
-// All upload data operations below are mocked, so this unit needs only an opaque handle.
-vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
 vi.mock("@/db/people/people", () => ({ recordDiverOwnLocaleForBooking: vi.fn() }));
 vi.mock("@/features/after-the-dive/recap/store", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/after-the-dive/recap/store")>();
@@ -130,4 +125,8 @@ describe("uploadRecapPhotoFromReadyAction", () => {
     expect(await landing(photoForm(true))).toBe("/ready/readiness-token");
     expect(storeRecapImage).not.toHaveBeenCalled();
   });
+});
+
+beforeEach(() => {
+  vi.mocked(getDb).mockResolvedValue({} as never);
 });

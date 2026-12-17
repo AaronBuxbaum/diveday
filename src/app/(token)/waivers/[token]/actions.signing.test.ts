@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import "@/test/harness";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { issueCapability } from "@/db/accounts/capabilities";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
@@ -30,19 +31,9 @@ const ctx = fileScopedShopContext();
  * waiver record: the throttle, a dead link, a refused field, a draft, and a signature.
  */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((path: string) => {
-    throw new Error(`REDIRECT:${path}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/server", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next/server")>();
   return { ...actual, after: vi.fn() };
-});
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
 });
 vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.9") }));
 vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
@@ -73,10 +64,9 @@ vi.mock("next/headers", () => ({
   })),
 }));
 
-const { getDb } = await import("@/db/client");
-const { checkRateLimit } = await import("@/lib/platform/rate-limit");
-const { issueWaiverRequest } = await import("@/db/waivers/waivers");
-const { completeWaiverAction, saveWaiverDraftAction } = await import("./actions");
+import { issueWaiverRequest } from "@/db/waivers/waivers";
+import { checkRateLimit } from "@/lib/platform/rate-limit";
+import { completeWaiverAction, saveWaiverDraftAction } from "./actions";
 
 /** The phone that opened the counter link first, holding its claim cookie. */
 async function onThisPhone(db: Parameters<typeof openOnDevice>[0], token: string) {
@@ -100,7 +90,6 @@ async function redirectedTo(run: () => Promise<unknown>): Promise<string> {
 /** A fresh waiver link for an adult on the seeded shop, with no booking behind it. */
 async function openLink() {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   // A seeded person without a birth date may already have a current release.
   // This test needs an unsigned adult, independent of seed order and history.
   const person = await createPerson(db, {
@@ -237,7 +226,6 @@ describe("the signing doors", () => {
 
   it("refuses to sign or draft a seat's release through a release link (issue #3983)", async () => {
     const { db, shop } = ctx;
-    vi.mocked(getDb).mockResolvedValue(db);
     const { bookingId } = await bookedSeat("Morgan Waiver");
     const issued = await issueWaiverRequest(db, { shopId: shop.id, bookingId });
     if (!issued.ok) throw new Error("waiver request refused");
@@ -263,7 +251,6 @@ describe("the signing doors", () => {
 
   it("signs a seat on its counter link, spends it, and grants no trip prep", async () => {
     const { db, shop } = ctx;
-    vi.mocked(getDb).mockResolvedValue(db);
     const { bookingId } = await bookedSeat("Casey Counter");
     const link = await issueCounterLink(db, { shopId: shop.id, bookingId });
     await onThisPhone(db, link.token);
@@ -303,7 +290,6 @@ describe("the signing doors", () => {
 
   it("tells a counter phone its answers were not saved when the thread signed first (issue #4044)", async () => {
     const { db, shop } = ctx;
-    vi.mocked(getDb).mockResolvedValue(db);
     const { bookingId } = await bookedSeat("Jordan Twodoor");
     const link = await issueCounterLink(db, { shopId: shop.id, bookingId });
     await onThisPhone(db, link.token);
@@ -333,7 +319,6 @@ describe("the signing doors", () => {
 
   it("refuses a counter signature under another name without spending the link", async () => {
     const { db, shop } = ctx;
-    vi.mocked(getDb).mockResolvedValue(db);
     const { bookingId } = await bookedSeat("Robin Counter");
     const link = await issueCounterLink(db, { shopId: shop.id, bookingId });
     await onThisPhone(db, link.token);
@@ -357,7 +342,6 @@ describe("the signing doors", () => {
     "never sends a counter signer to a readiness link carried in %s",
     async (cookie) => {
       const { db, shop } = ctx;
-      vi.mocked(getDb).mockResolvedValue(db);
       const { bookingId, readiness } = await bookedSeat("Taylor Readiness");
       const link = await issueCounterLink(db, { shopId: shop.id, bookingId });
       await onThisPhone(db, link.token);

@@ -1,4 +1,5 @@
 import { and, eq, isNull } from "drizzle-orm";
+import "@/test/harness";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
@@ -19,19 +20,9 @@ const ctx = fileScopedShopContext();
  * lead's token, and every other link or seat reaches nothing.
  */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((path: string) => {
-    throw new Error(`REDIRECT:${path}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/server", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next/server")>();
   return { ...actual, after: vi.fn(), connection: vi.fn(async () => undefined) };
-});
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
 });
 vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.11") }));
 vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
@@ -52,11 +43,10 @@ vi.mock("next/headers", () => ({
   cookies: vi.fn(async () => ({ get: () => undefined, set: cookieSet, delete: () => undefined })),
 }));
 
-const { getDb } = await import("@/db/client");
-const { signMinorWaiverAction } = await import("./party-actions");
-const { completeMinorWaiver, saveMinorWaiverDraft } = await import("./party-waiver-actions");
-const { default: PartySeatWaiverPage } = await import("./party/[seatId]/waiver/page");
-const { default: PartySeatDoctorPage } = await import("./party/[seatId]/waiver/doctor/page");
+import { default as PartySeatDoctorPage } from "./party/[seatId]/waiver/doctor/page";
+import { default as PartySeatWaiverPage } from "./party/[seatId]/waiver/page";
+import { signMinorWaiverAction } from "./party-actions";
+import { completeMinorWaiver, saveMinorWaiverDraft } from "./party-waiver-actions";
 
 const t = diverTranslator("en-US");
 
@@ -74,7 +64,6 @@ async function redirectedTo(run: () => Promise<unknown>): Promise<string> {
 /** A parent, their declared-minor child and an adult friend, and the parent's link. */
 async function family(tag: string, tripIndex = 0) {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   const trip = (await upcomingTripsWithCounts(db, shop.id))[tripIndex];
   if (!trip) throw new Error("seeded shop has no upcoming trip");
   const party = await createBookingParty(db, [

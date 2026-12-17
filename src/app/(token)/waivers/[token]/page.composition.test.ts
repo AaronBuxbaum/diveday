@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import "@/test/harness";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
@@ -24,19 +25,9 @@ import {
 const ctx = fileScopedShopContext();
 const context = waiverContextFor(ctx);
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((path: string) => {
-    throw new Error(`REDIRECT:${path}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/server", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next/server")>();
   return { ...actual, after: vi.fn(), connection: vi.fn(async () => undefined) };
-});
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
 });
 vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.9") }));
 vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
@@ -79,12 +70,11 @@ vi.mock("next/headers", () => ({
   })),
 }));
 
-const { getDb } = await import("@/db/client");
-const { recordWaiverDraft, completeWaiver } = await import("@/db/waivers/waivers");
-const { getWaiverSignerOnFile } = await import("@/db/waivers/waiver-signing");
-const { completeWaiverAction, saveWaiverDraftAction } = await import("./actions");
-const { default: WaiverPage } = await import("./page");
-const { default: ThreadWaiverPage } = await import("../../ready/[token]/waiver/page");
+import { getWaiverSignerOnFile } from "@/db/waivers/waiver-signing";
+import { completeWaiver, recordWaiverDraft } from "@/db/waivers/waivers";
+import { default as ThreadWaiverPage } from "../../ready/[token]/waiver/page";
+import { completeWaiverAction, saveWaiverDraftAction } from "./actions";
+import { default as WaiverPage } from "./page";
 
 afterEach(() => {
   cookieJar.clear();
@@ -117,7 +107,6 @@ const renderThreadWaiverPage = async (token: string) =>
 
 async function openLink() {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   const person = await createPerson(db, {
     shopId: shop.id,
     fullName: "Jordan Waiver",
@@ -133,7 +122,6 @@ async function openLink() {
 
 async function bookedSeat(fullName: string) {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   const [trip] = await upcomingTripsWithCounts(db, shop.id);
   if (!trip) throw new Error("seeded shop has no upcoming trip");
   const slug = `${fullName.toLowerCase().replace(/\W+/g, ".")}.${crypto.randomUUID().slice(0, 6)}`;
@@ -202,7 +190,6 @@ describe("the waiver's pacing", () => {
       ["clear", clearAnswers],
     ] as const) {
       const fixture = await context();
-      vi.mocked(getDb).mockResolvedValue(fixture.db);
       const issued = await issueWaiverRequest(fixture.db, {
         shopId: fixture.shop.id,
         personId: fixture.booking.personId,

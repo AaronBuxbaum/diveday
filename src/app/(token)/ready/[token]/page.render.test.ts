@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, gt, lt } from "drizzle-orm";
+import "@/test/harness";
 import Link from "next/link";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RetryReturningDiverMemory } from "@/app/_components/RetryReturningDiverMemory";
@@ -42,15 +43,6 @@ import {
 
 const inFlight: Promise<unknown>[] = [];
 
-vi.mock("next/navigation", async (original) => ({
-  ...(await original<typeof import("next/navigation")>()),
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-  notFound: vi.fn(() => {
-    throw new Error("NOT_FOUND");
-  }),
-}));
 vi.mock("next/server", async (original) => ({
   ...(await original<typeof import("next/server")>()),
   after: vi.fn(),
@@ -58,10 +50,6 @@ vi.mock("next/server", async (original) => ({
 }));
 vi.mock("@/features/platform/render-connection", () => ({
   connectionForRoute: vi.fn(async () => undefined),
-}));
-vi.mock("@/db/client", async (original) => ({
-  ...(await original<typeof import("@/db/client")>()),
-  getDb: vi.fn(),
 }));
 vi.mock("@/i18n/request", () => ({
   requestLocale: vi.fn(async () => "en-US"),
@@ -121,15 +109,16 @@ vi.mock("./day-of-actions", async (original) => ({
 }));
 
 const ctx = fileScopedShopContext({ history: true });
-const { getDb } = await import("@/db/client");
-const ready = await import("@/features/boarding/ready");
-const recap = await import("@/features/after-the-dive/recap");
-const seatClaims = await import("@/features/bookings/seat-claims");
-const courseForms = await import("@/db/training/course-forms");
-const bookingActions = await import("./booking-actions");
-const gearActions = await import("./gear-actions");
-const paperworkActions = await import("./paperwork-actions");
-const dayOfActions = await import("./day-of-actions");
+
+import * as courseForms from "@/db/training/course-forms";
+import * as recap from "@/features/after-the-dive/recap";
+import * as ready from "@/features/boarding/ready";
+import * as seatClaims from "@/features/bookings/seat-claims";
+import * as bookingActions from "./booking-actions";
+import * as dayOfActions from "./day-of-actions";
+import * as gearActions from "./gear-actions";
+import * as paperworkActions from "./paperwork-actions";
+
 const realReady = await vi.importActual<typeof import("@/features/boarding/ready")>(
   "@/features/boarding/ready",
 );
@@ -148,7 +137,6 @@ type BookedCard = NonNullable<Awaited<ReturnType<typeof ready.getBookedCard>>>;
 type ReadyData = NonNullable<Awaited<ReturnType<typeof ready.getReadyPageData>>>;
 
 async function seatBeforeTheDive(): Promise<Seat> {
-  vi.mocked(getDb).mockResolvedValue(ctx.db);
   const [seat] = await ctx.db
     .select({ bookingId: bookings.id, tripId: trips.id })
     .from(bookings)
@@ -168,7 +156,6 @@ async function seatBeforeTheDive(): Promise<Seat> {
 }
 
 async function seatAfterTheDive(): Promise<Seat> {
-  vi.mocked(getDb).mockResolvedValue(ctx.db);
   const seats = await ctx.db
     .select({ bookingId: bookings.id, tripId: trips.id })
     .from(bookings)

@@ -1,11 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((path: string) => {
-    throw new Error(`REDIRECT:${path}`);
-  }),
-}));
-vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
 vi.mock("@/features/messages/unsubscribe", () => ({ unsubscribeByToken: vi.fn() }));
 vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
 vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
@@ -13,9 +9,9 @@ vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
   return { ...actual, checkRateLimit: vi.fn() };
 });
 
-const { checkRateLimit } = await import("@/lib/platform/rate-limit");
-const { unsubscribeByToken } = await import("@/features/messages/unsubscribe");
-const { confirmUnsubscribe } = await import("./actions");
+import { unsubscribeByToken } from "@/features/messages/unsubscribe";
+import { checkRateLimit } from "@/lib/platform/rate-limit";
+import { confirmUnsubscribe } from "./actions";
 
 async function landing(): Promise<string> {
   try {
@@ -38,4 +34,8 @@ describe("confirmUnsubscribe", () => {
     expect(await landing()).toBe("/unsubscribe/tok");
     expect(unsubscribeByToken).toHaveBeenCalledOnce();
   });
+});
+
+beforeEach(() => {
+  vi.mocked(getDb).mockResolvedValue({} as never);
 });

@@ -1,4 +1,5 @@
 import { and, eq, gt, isNotNull, isNull, ne } from "drizzle-orm";
+import "@/test/harness";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -40,20 +41,7 @@ const fileCtx = fileScopedShopContext();
  * that is not the student's — never a session.
  */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-  notFound: vi.fn(() => {
-    throw new Error("NOT_FOUND");
-  }),
-}));
 vi.mock("next/server", () => ({ connection: vi.fn(async () => undefined) }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 vi.mock("@/i18n/request", () => ({
   requestLocale: vi.fn(async () => "en-US"),
   requestFirstHandLocale: vi.fn(async () => null),
@@ -64,11 +52,10 @@ vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
   return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })) };
 });
 
-const { getDb } = await import("@/db/client");
-const { checkRateLimit } = await import("@/lib/platform/rate-limit");
-const { default: CourseFormsPage } = await import("./page");
-const { saveDayOfDetailsFromReady } = await import("../day-of-actions");
-const { signCourseFormFromReady } = await import("../paperwork-actions");
+import { checkRateLimit } from "@/lib/platform/rate-limit";
+import { saveDayOfDetailsFromReady } from "../day-of-actions";
+import { signCourseFormFromReady } from "../paperwork-actions";
+import { default as CourseFormsPage } from "./page";
 
 afterEach(() => vi.clearAllMocks());
 
@@ -78,7 +65,6 @@ const BODY =
 /** A live course seat with a readiness link, and one or two forms required. */
 async function enrolled(options: { forms?: number; dateOfBirth?: string } = {}) {
   const { db, shop } = fileCtx;
-  vi.mocked(getDb).mockResolvedValue(db);
   const [seat] = await db
     .select({
       bookingId: bookings.id,
@@ -227,7 +213,6 @@ describe("the course-form page", () => {
 
   it("sends a booking with no course back to the thread", async () => {
     const { db, shop } = fileCtx;
-    vi.mocked(getDb).mockResolvedValue(db);
     const [seat] = await db
       .select({ bookingId: bookings.id })
       .from(bookings)

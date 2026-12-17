@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 
 const recapPageStateCached = vi.fn();
 const checkRateLimit = vi.fn();
@@ -12,7 +14,6 @@ vi.mock("@/lib/platform/rate-limit", () => ({
   RATE_LIMITS: { capabilityAction: { limit: 60, windowSeconds: 3600 } },
 }));
 vi.mock("@/lib/platform/request-ip", () => ({ clientIp: async () => "203.0.113.9" }));
-vi.mock("@/db/client", () => ({ getDb: async () => ({}) }));
 vi.mock("@/db/after-the-dive/recap-links", () => ({
   openRecapLink: async (_db: unknown, token: string) => (token === "good" ? "booking-1" : null),
 }));
@@ -100,4 +101,8 @@ describe("the recap's log entry file", () => {
     expect(response.status).toBe(429);
     expect(recapPageStateCached).not.toHaveBeenCalled();
   });
+});
+
+beforeEach(() => {
+  vi.mocked(getDb).mockResolvedValue({} as never);
 });

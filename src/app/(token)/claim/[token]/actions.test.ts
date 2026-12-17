@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
+import "@/test/harness";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
 
@@ -11,20 +12,11 @@ const { mail, pending } = vi.hoisted(() => ({
   pending: [] as Array<() => unknown>,
 }));
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((path: string) => {
-    throw new Error(`REDIRECT:${path}`);
-  }),
-}));
 vi.mock("next/server", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/server")>()),
   after: vi.fn((callback: () => unknown) => {
     pending.push(callback);
   }),
-}));
-vi.mock("@/db/client", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/db/client")>()),
-  getDb: vi.fn(async () => ctx.db),
 }));
 vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.9") }));
 vi.mock("@/i18n/request", async (importOriginal) => ({
@@ -53,14 +45,14 @@ vi.mock("@/db/messages/notifications", async (importOriginal) => {
   };
 });
 
-const { eq } = await import("drizzle-orm");
-const { createBookingParty } = await import("@/db/bookings/bookings");
-const { verifyBookingCapability } = await import("@/db/bookings/booking-capabilities");
-const { bookings, peopleWithRemoved, waiverRecords } = await import("@/db/schema");
-const { nowDate } = await import("@/lib/time/clock");
-const { issuePartySeatClaims } = await import("@/features/bookings/seat-claims/store");
-const { upcomingTripsWithCounts } = await import("@/db/trips/trips-queries.test-support");
-const { claimSeatAction } = await import("./actions");
+import { eq } from "drizzle-orm";
+import { verifyBookingCapability } from "@/db/bookings/booking-capabilities";
+import { createBookingParty } from "@/db/bookings/bookings";
+import { bookings, peopleWithRemoved, waiverRecords } from "@/db/schema";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { issuePartySeatClaims } from "@/features/bookings/seat-claims/store";
+import { nowDate } from "@/lib/time/clock";
+import { claimSeatAction } from "./actions";
 
 async function party() {
   const { db, shop } = ctx;

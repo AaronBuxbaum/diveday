@@ -1,13 +1,11 @@
 import type { ReactElement } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import "@/test/harness";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReadyPageData } from "@/features/boarding/ready";
 
 vi.mock("@/features/platform/render-connection", () => ({
   connectionForRoute: vi.fn(async () => undefined),
-}));
-vi.mock("@/db/client", async (original) => ({
-  ...(await original<typeof import("@/db/client")>()),
-  getDb: vi.fn(async () => ({})),
 }));
 vi.mock("@/db/bookings/booking-capabilities", async (original) => ({
   ...(await original<typeof import("@/db/bookings/booking-capabilities")>()),
@@ -27,10 +25,12 @@ vi.mock("@/features/bookings/seat-claims/store", async (original) => ({
   issuePartySeatClaims: vi.fn(async () => []),
 }));
 vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US") }));
-const { getBookedCard, getReadyPageData } = await import("@/features/boarding/ready");
-const { issuePartySeatClaims } = await import("@/features/bookings/seat-claims/store");
-const { ReadyBookedShell } = await import("./_components/ReadyBookedShell");
-const { default: ReadyTokenPage } = await import("./page");
+
+import { getBookedCard, getReadyPageData } from "@/features/boarding/ready";
+import { issuePartySeatClaims } from "@/features/bookings/seat-claims/store";
+import { ReadyBookedShell } from "./_components/ReadyBookedShell";
+import { default as ReadyTokenPage } from "./page";
+
 const trip = {
   id: "trip",
   title: "Reef",
@@ -83,4 +83,8 @@ describe("the booked opening with optional date actions", () => {
         });
     },
   );
+});
+
+beforeEach(() => {
+  vi.mocked(getDb).mockResolvedValue({} as never);
 });

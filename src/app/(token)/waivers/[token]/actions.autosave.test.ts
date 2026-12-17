@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import "@/test/harness";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { capabilities, waiverRecords } from "@/db/schema";
@@ -23,19 +24,9 @@ const ctx = fileScopedShopContext();
  * not the shop Wi-Fi's.
  */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((path: string) => {
-    throw new Error(`REDIRECT:${path}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/server", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next/server")>();
   return { ...actual, after: vi.fn() };
-});
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
 });
 vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.9") }));
 vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
@@ -62,14 +53,12 @@ vi.mock("next/headers", () => ({
   })),
 }));
 
-const { getDb } = await import("@/db/client");
-const { checkRateLimit, rateLimitKey } = await import("@/lib/platform/rate-limit");
-const { closedCounterCode } = await import("@/db/waivers/waivers");
-const { autosaveWaiverDraftAction } = await import("./actions");
+import { closedCounterCode } from "@/db/waivers/waivers";
+import { checkRateLimit, rateLimitKey } from "@/lib/platform/rate-limit";
+import { autosaveWaiverDraftAction } from "./actions";
 
 async function counterSeat() {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   const [trip] = await upcomingTripsWithCounts(db, shop.id);
   if (!trip) throw new Error("seeded shop has no upcoming trip");
   const party = await createBookingParty(db, [
@@ -143,7 +132,6 @@ describe("saving a counter draft on each step (issue 3985)", () => {
 
   it("saves from any phone, and the first phone to save keeps the code's claim (issue 4064)", async () => {
     const { db, shop } = ctx;
-    vi.mocked(getDb).mockResolvedValue(db);
     const [trip] = await upcomingTripsWithCounts(db, shop.id);
     if (!trip) throw new Error("seeded shop has no upcoming trip");
     const party = await createBookingParty(db, [
