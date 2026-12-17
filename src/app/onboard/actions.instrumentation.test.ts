@@ -7,9 +7,7 @@ const ctx = fileScopedShopContext();
 
 /**
  * **The founder's new-shop alert** (docs ADR 20260727-sentry-error-monitoring-q7fk2p,
- * 20260805-demo-try-alerts). The `trial_started` event that used to fire beside it is gone:
- * `/onboard` opens only behind a setup link, so it counted the founder's own form fills, and the
- * funnel's conversion is `setup_requested` now (ADR 20261007-setup-request-form).
+ * 20260805-demo-try-alerts).
  */
 
 const hoisted = vi.hoisted(() => ({ afterTasks: [] as Promise<unknown>[] }));
@@ -99,10 +97,9 @@ async function signUp(form = onboardForm()): Promise<string> {
 }
 
 /**
- * Hydrate a database for the tests that actually reach one, and only those. And the rate-limit test
- * never reaches a database at all: it is refused before `getDb()` is called, so hydrating one for
- * it was pure cost. The snapshot-hydrated database rather than `unseededTestDb`: that one migrates
- * from nothing, which is slower still.
+ * Hydrate a database for the tests that actually reach one, and only those: the rate-limit test is
+ * refused before `getDb()` is called. The snapshot-hydrated database rather than `unseededTestDb`,
+ * which migrates from nothing and is slower still.
  */
 async function useDb(): Promise<TestDb> {
   const db = ctx.db;
@@ -292,8 +289,8 @@ describe("onboardAction instrumentation", () => {
   });
 
   it("still signs the new owner in when the alert cannot even open a database", async () => {
-    // The regression this shape was changed for: `getDb()` is awaited as an argument to
-    // `sendNotification`, so it rejects before any `.catch` on the returned promise exists.
+    // `getDb()` is awaited as an argument to `sendNotification`, so it rejects before any `.catch`
+    // on the returned promise exists.
     const db = ctx.db;
     await mintLink(db);
     vi.mocked(getDb)

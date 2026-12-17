@@ -63,7 +63,7 @@ export async function onboardAction(formData: FormData) {
   // The form's two optional first-day fields, judged by the one module that judges them: a bounded
   // name and an `HH:MM`. A refusal on the password must not cost a shop the boat it typed, so these
   // ride the bounce like every other non-secret field — but a bounce writes a `Location:` header,
-  // and the raw form value is whatever a crafted POST put in the box.
+  // and the raw value is whatever a crafted POST put there, so only the parsed value rides.
   const firstDay = parseFirstDayFields({
     boat: raw.boat,
     departure: raw.departure,
