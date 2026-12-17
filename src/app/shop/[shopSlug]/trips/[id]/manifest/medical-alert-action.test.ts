@@ -20,7 +20,6 @@ import {
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
   seededStaffPersonId,
-  staffSession,
 } from "@/test/staff-session";
 import {
   clearAnswers,
@@ -28,35 +27,18 @@ import {
   waiverContextFor,
 } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 
-// The request's own headers, per test: the emergency read refuses a cross-site call.
-const request = vi.hoisted(() => ({ headers: new Headers() }));
-vi.mock("next/headers", () => ({ headers: async () => request.headers }));
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-  notFound: vi.fn(() => {
-    throw new Error("NOT_FOUND");
-  }),
-}));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 // The real writer, wrapped so one test can make the trail refuse the line.
 vi.mock("@/db/platform/operations", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/platform/operations")>();
   return { ...actual, recordDiverActivity: vi.fn(actual.recordDiverActivity) };
 });
-vi.mock("@/features/accounts/session", async () =>
-  (await import("@/test/staff-session")).sessionMockOverStaffSession(),
-);
-const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { recordDiverActivity } = await import("@/db/platform/operations");
-const { emergencyShowSeatMedicalAlertAction, showSeatMedicalAlertAction } = await import(
-  "./medical-alert-action"
-);
+
+import { recordDiverActivity } from "@/db/platform/operations";
+import { afterTheSessionGate, requestWith, signInAsPerson, signOut } from "@/test/harness";
+import {
+  emergencyShowSeatMedicalAlertAction,
+  showSeatMedicalAlertAction,
+} from "./medical-alert-action";
 
 const ctx = fileScopedShopContext();
 const waiverContext = waiverContextFor(ctx);
@@ -69,7 +51,6 @@ const ALERT = "Bee-sting allergy. EpiPen in the blue dry bag.";
 async function alerted() {
   const context = await waiverContext();
   const { db, shop, booking, person } = context;
-  vi.mocked(getDb).mockResolvedValue(db);
   const issued = await issueWaiverRequest(db, { shopId: shop.id, bookingId: booking.id, now });
   if (!issued.ok) throw new Error("expected a waiver link");
   const signed = await completeWaiver(db, issued.key, {
@@ -90,12 +71,6 @@ async function alerted() {
     owner: await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL),
     captain,
   };
-}
-
-function signIn(shop: { id: string; slug: string }, personId: string) {
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId }),
-  );
 }
 
 async function readLines(
@@ -144,8 +119,8 @@ async function linesBy(db: Awaited<ReturnType<typeof alerted>>["db"], actorPerso
 
 describe("showSeatMedicalAlertAction", () => {
   it("hands the owner the words and puts the read on the diver's trail", async () => {
-    const { db, shop, trip, booking, person, owner } = await alerted();
-    signIn(shop, owner);
+    const { db, trip, booking, person, owner } = await alerted();
+    await signInAsPerson(owner);
     await expect(
       showSeatMedicalAlertAction({ tripId: trip.id, bookingId: booking.id }),
     ).resolves.toEqual({
@@ -157,7 +132,7 @@ describe("showSeatMedicalAlertAction", () => {
 
   it("hands them to a captain a manager put on this departure, and refuses them off it or self-rostered", async () => {
     const { db, shop, trip, booking, person, captain, owner } = await alerted();
-    signIn(shop, captain);
+    await signInAsPerson(captain);
     await expect(
       showSeatMedicalAlertAction({ tripId: trip.id, bookingId: booking.id }),
     ).resolves.toEqual({
@@ -199,7 +174,7 @@ describe("showSeatMedicalAlertAction", () => {
       .insert(tripAssignments)
       .values({ shopId: shop.id, tripId: elsewhere, personId: captain, assignedByPersonId: owner })
       .onConflictDoNothing();
-    signIn(shop, captain);
+    await signInAsPerson(captain);
     // Crewing another departure and naming it with this seat reads nothing.
     await expect(
       showSeatMedicalAlertAction({ tripId: elsewhere, bookingId: booking.id }),
@@ -210,8 +185,8 @@ describe("showSeatMedicalAlertAction", () => {
   });
 
   it("writes one read per reader, diver and departure within ten minutes, and shows the words every time", async () => {
-    const { db, shop, trip, booking, person, owner } = await alerted();
-    signIn(shop, owner);
+    const { db, trip, booking, person, owner } = await alerted();
+    await signInAsPerson(owner);
     for (let tap = 0; tap < 3; tap++) {
       await expect(
         showSeatMedicalAlertAction({ tripId: trip.id, bookingId: booking.id }),
@@ -234,8 +209,8 @@ describe("showSeatMedicalAlertAction", () => {
   });
 
   it("shows nothing when the trail cannot take the line", async () => {
-    const { db, shop, trip, booking, person, owner } = await alerted();
-    signIn(shop, owner);
+    const { db, trip, booking, person, owner } = await alerted();
+    await signInAsPerson(owner);
     vi.mocked(recordDiverActivity).mockResolvedValueOnce(false);
     await expect(
       showSeatMedicalAlertAction({ tripId: trip.id, bookingId: booking.id }),
@@ -246,12 +221,12 @@ describe("showSeatMedicalAlertAction", () => {
   });
 
   it("answers nothing for a seat whose release carries none", async () => {
-    const { db, shop, trip, booking, person, owner } = await alerted();
+    const { db, trip, booking, person, owner } = await alerted();
     await db
       .update(waiverRecords)
       .set({ medicalAlert: null })
       .where(eq(waiverRecords.personId, person.id));
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     await expect(
       showSeatMedicalAlertAction({ tripId: trip.id, bookingId: booking.id }),
     ).resolves.toEqual({
@@ -266,16 +241,16 @@ describe("showSeatMedicalAlertAction", () => {
   });
 
   it("refuses another shop's owner naming this departure's seat before reading anything", async () => {
-    const { db, shop, trip, booking, person, owner } = await alerted();
+    const { db, trip, booking, person, owner } = await alerted();
     const other = await otherShopOwner(db);
-    signIn(other.shop, other.personId);
+    await signInAsPerson(other.personId, { shop: other.shop });
     await expect(
       showSeatMedicalAlertAction({ tripId: trip.id, bookingId: booking.id }),
     ).resolves.toEqual({ ok: false });
     expect(await readLines(db, person.id)).toEqual([]);
     expect(await linesBy(db, other.personId)).toEqual([]);
     // The same seat still opens for this shop's own owner: the refusal was the shop.
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     await expect(
       showSeatMedicalAlertAction({ tripId: trip.id, bookingId: booking.id }),
     ).resolves.toEqual({ ok: true, text: ALERT });
@@ -301,10 +276,10 @@ describe("emergencyShowSeatMedicalAlertAction", () => {
   }
 
   it("hands a captain off the crew the words today and records both of two reads in a row", async () => {
-    request.headers = new Headers();
-    const { db, shop, trip, booking, person, captain } = await alerted();
+    requestWith({ headers: new Headers() });
+    const { db, trip, booking, person, captain } = await alerted();
     await leavingAt(db, trip.id, nowDate());
-    signIn(shop, captain);
+    await signInAsPerson(captain);
     for (let read = 0; read < 2; read++) {
       await expect(
         emergencyShowSeatMedicalAlertAction({ tripId: trip.id, bookingId: booking.id }),
@@ -324,9 +299,9 @@ describe("emergencyShowSeatMedicalAlertAction", () => {
   });
 
   it("refuses tomorrow as not yet open and yesterday as over, and records neither", async () => {
-    request.headers = new Headers();
-    const { db, shop, trip, booking, person, captain } = await alerted();
-    signIn(shop, captain);
+    requestWith({ headers: new Headers() });
+    const { db, trip, booking, person, captain } = await alerted();
+    await signInAsPerson(captain);
     await leavingAt(db, trip.id, new Date(nowDate().getTime() + DAY_MS));
     await expect(
       emergencyShowSeatMedicalAlertAction({ tripId: trip.id, bookingId: booking.id }),
@@ -339,16 +314,18 @@ describe("emergencyShowSeatMedicalAlertAction", () => {
   });
 
   it("gives a refusal no window reason to someone the rule never admits", async () => {
-    request.headers = new Headers();
+    requestWith({ headers: new Headers() });
     const { db, shop, trip, booking, person } = await alerted();
     await leavingAt(db, trip.id, new Date(nowDate().getTime() + DAY_MS));
     const outsider = await seededStaffPersonId(db, shop.id, SEEDED_CAPTAIN_EMAIL);
     // Disabled since the page loaded: the session still stands, the live roles do not.
-    await db
-      .update(userAccounts)
-      .set({ status: "disabled" })
-      .where(eq(userAccounts.personId, outsider));
-    signIn(shop, outsider);
+    await signInAsPerson(outsider);
+    afterTheSessionGate(() =>
+      db
+        .update(userAccounts)
+        .set({ status: "disabled" })
+        .where(eq(userAccounts.personId, outsider)),
+    );
     await expect(
       emergencyShowSeatMedicalAlertAction({ tripId: trip.id, bookingId: booking.id }),
     ).resolves.toEqual({ ok: false });
@@ -356,38 +333,40 @@ describe("emergencyShowSeatMedicalAlertAction", () => {
   });
 
   it("refuses a call from another site before reading anything", async () => {
-    const { db, shop, trip, booking, person, captain } = await alerted();
+    const { db, trip, booking, person, captain } = await alerted();
     await leavingAt(db, trip.id, nowDate());
-    signIn(shop, captain);
+    await signInAsPerson(captain);
     for (const headers of [
       new Headers({ "sec-fetch-site": "cross-site" }),
       new Headers({ origin: "https://evil.example", host: "app.diveday.test" }),
       new Headers({ origin: "null", host: "app.diveday.test" }),
     ]) {
-      request.headers = headers;
+      requestWith({ headers: headers });
       await expect(
         emergencyShowSeatMedicalAlertAction({ tripId: trip.id, bookingId: booking.id }),
       ).resolves.toEqual({ ok: false });
     }
     // The same call from the app's own origin goes through, and so does one
     // from DiveDay's public origin behind a proxy that rewrote Host (L1).
-    request.headers = new Headers({ origin: "https://app.diveday.test", host: "app.diveday.test" });
+    requestWith({
+      headers: new Headers({ origin: "https://app.diveday.test", host: "app.diveday.test" }),
+    });
     await expect(
       emergencyShowSeatMedicalAlertAction({ tripId: trip.id, bookingId: booking.id }),
     ).resolves.toEqual({ ok: true, text: ALERT });
-    request.headers = new Headers({ origin: publicAppUrl() ?? "", host: "internal:3000" });
+    requestWith({ headers: new Headers({ origin: publicAppUrl() ?? "", host: "internal:3000" }) });
     await expect(
       emergencyShowSeatMedicalAlertAction({ tripId: trip.id, bookingId: booking.id }),
     ).resolves.toEqual({ ok: true, text: ALERT });
     expect(await readLines(db, person.id, "medical_alert_emergency_read")).toHaveLength(2);
-    request.headers = new Headers();
+    requestWith({ headers: new Headers() });
   });
 
   it("refuses a caller with no staff session, as a bearer page has none", async () => {
-    request.headers = new Headers();
+    requestWith({ headers: new Headers() });
     const { db, trip, booking, person } = await alerted();
     await leavingAt(db, trip.id, nowDate());
-    vi.mocked(requireStaffSession).mockRejectedValueOnce(new Error("REDIRECT:/sign-in"));
+    signOut();
     await expect(
       emergencyShowSeatMedicalAlertAction({ tripId: trip.id, bookingId: booking.id }),
     ).rejects.toThrow("REDIRECT:/sign-in");
@@ -395,28 +374,28 @@ describe("emergencyShowSeatMedicalAlertAction", () => {
   });
 
   it("refuses another shop's owner on the day, and writes nothing on either trail", async () => {
-    request.headers = new Headers();
-    const { db, shop, trip, booking, person, captain } = await alerted();
+    requestWith({ headers: new Headers() });
+    const { db, trip, booking, person, captain } = await alerted();
     await leavingAt(db, trip.id, nowDate());
     const other = await otherShopOwner(db);
-    signIn(other.shop, other.personId);
+    await signInAsPerson(other.personId, { shop: other.shop });
     await expect(
       emergencyShowSeatMedicalAlertAction({ tripId: trip.id, bookingId: booking.id }),
     ).resolves.toEqual({ ok: false });
     expect(await readLines(db, person.id, "medical_alert_emergency_read")).toEqual([]);
     expect(await linesBy(db, other.personId)).toEqual([]);
     // This shop's captain, off the crew, still gets the emergency read in the same window.
-    signIn(shop, captain);
+    await signInAsPerson(captain);
     await expect(
       emergencyShowSeatMedicalAlertAction({ tripId: trip.id, bookingId: booking.id }),
     ).resolves.toEqual({ ok: true, text: ALERT });
   });
 
   it("refuses a junk id and a trail that cannot take the line", async () => {
-    request.headers = new Headers();
-    const { db, shop, trip, booking, person, captain } = await alerted();
+    requestWith({ headers: new Headers() });
+    const { db, trip, booking, person, captain } = await alerted();
     await leavingAt(db, trip.id, nowDate());
-    signIn(shop, captain);
+    await signInAsPerson(captain);
     await expect(
       emergencyShowSeatMedicalAlertAction({ tripId: trip.id, bookingId: "not-a-uuid" }),
     ).resolves.toEqual({ ok: false });

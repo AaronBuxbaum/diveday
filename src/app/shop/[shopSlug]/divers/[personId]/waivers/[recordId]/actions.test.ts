@@ -8,33 +8,17 @@ import {
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
   seededStaffPersonId,
-  staffSession,
 } from "@/test/staff-session";
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-  notFound: vi.fn(() => {
-    throw new Error("NOT_FOUND");
-  }),
-}));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 // The real writer, wrapped so one test can make the trail refuse the line.
 vi.mock("@/db/platform/operations", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/platform/operations")>();
   return { ...actual, recordDiverActivity: vi.fn(actual.recordDiverActivity) };
 });
-vi.mock("@/features/accounts/session", async () =>
-  (await import("@/test/staff-session")).sessionMockOverStaffSession(),
-);
-const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { recordDiverActivity } = await import("@/db/platform/operations");
-const { showMedicalAnswersAction, showMedicalAlertOnRecordAction } = await import("./actions");
+
+import { recordDiverActivity } from "@/db/platform/operations";
+import { signInAsPerson } from "@/test/harness";
+import { showMedicalAlertOnRecordAction, showMedicalAnswersAction } from "./actions";
 
 const ctx = fileScopedShopContext();
 
@@ -45,7 +29,6 @@ const ctx = fileScopedShopContext();
  */
 async function context() {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   // A signed release on a seat nobody holds (H-20260724-one-person-per-email), given a questionnaire:
   // the seed signs its releases without one.
   const [record] = await db
@@ -74,12 +57,6 @@ async function context() {
   };
 }
 
-function signIn(shop: { id: string; slug: string }, personId: string) {
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId }),
-  );
-}
-
 async function readLines(db: Awaited<ReturnType<typeof context>>["db"], personId: string) {
   return db
     .select({ actor: activityEvents.actorPersonId })
@@ -94,8 +71,8 @@ async function readLines(db: Awaited<ReturnType<typeof context>>["db"], personId
 
 describe("showMedicalAnswersAction", () => {
   it("records who read the answers, then hands them over", async () => {
-    const { db, shop, record, owner } = await context();
-    signIn(shop, owner);
+    const { db, record, owner } = await context();
+    await signInAsPerson(owner);
 
     const result = await showMedicalAnswersAction({
       personId: record.personId,
@@ -109,8 +86,8 @@ describe("showMedicalAnswersAction", () => {
   });
 
   it("writes a line for every read, not one per diver", async () => {
-    const { db, shop, record, owner } = await context();
-    signIn(shop, owner);
+    const { db, record, owner } = await context();
+    await signInAsPerson(owner);
 
     await showMedicalAnswersAction({ personId: record.personId, recordId: record.id });
     await showMedicalAnswersAction({ personId: record.personId, recordId: record.id });
@@ -119,10 +96,10 @@ describe("showMedicalAnswersAction", () => {
   });
 
   it("hands the answers to a manager who is not the owner", async () => {
-    const { db, shop, record, owner } = await context();
+    const { db, record, owner } = await context();
     await demoteOwnerToManager(db, owner);
     try {
-      signIn(shop, owner);
+      await signInAsPerson(owner);
 
       const result = await showMedicalAnswersAction({
         personId: record.personId,
@@ -141,8 +118,8 @@ describe("showMedicalAnswersAction", () => {
    * removed between the role check and the write, say), no answer is shown.
    */
   it("shows nothing when the read cannot be put on the trail", async () => {
-    const { db, shop, record, owner } = await context();
-    signIn(shop, owner);
+    const { db, record, owner } = await context();
+    await signInAsPerson(owner);
     const before = await readLines(db, record.personId);
     vi.mocked(recordDiverActivity).mockResolvedValueOnce(false);
 
@@ -156,8 +133,8 @@ describe("showMedicalAnswersAction", () => {
   });
 
   it("refuses a role below manager and writes nothing", async () => {
-    const { db, shop, record, captain } = await context();
-    signIn(shop, captain);
+    const { db, record, captain } = await context();
+    await signInAsPerson(captain);
 
     await expect(
       showMedicalAnswersAction({ personId: record.personId, recordId: record.id }),
@@ -168,8 +145,8 @@ describe("showMedicalAnswersAction", () => {
   });
 
   it("refuses a release that is not this diver's, and writes nothing", async () => {
-    const { db, shop, record, owner } = await context();
-    signIn(shop, owner);
+    const { db, record, owner } = await context();
+    await signInAsPerson(owner);
 
     await expect(
       showMedicalAnswersAction({ personId: owner, recordId: record.id }),
@@ -213,8 +190,8 @@ describe("showMedicalAlertOnRecordAction", () => {
   }
 
   it("records the read, then hands the owner the words", async () => {
-    const { db, shop, record, owner } = await alerted();
-    signIn(shop, owner);
+    const { db, record, owner } = await alerted();
+    await signInAsPerson(owner);
     await expect(
       showMedicalAlertOnRecordAction({ personId: record.personId, recordId: record.id }),
     ).resolves.toEqual({ ok: true, text: ALERT });
@@ -222,8 +199,8 @@ describe("showMedicalAlertOnRecordAction", () => {
   });
 
   it("refuses a captain here, crew or not, and writes nothing", async () => {
-    const { db, shop, record, captain } = await alerted();
-    signIn(shop, captain);
+    const { db, record, captain } = await alerted();
+    await signInAsPerson(captain);
     await expect(
       showMedicalAlertOnRecordAction({ personId: record.personId, recordId: record.id }),
     ).resolves.toEqual({ ok: false });
@@ -231,8 +208,8 @@ describe("showMedicalAlertOnRecordAction", () => {
   });
 
   it("shows nothing when the trail cannot take the line", async () => {
-    const { db, shop, record, owner } = await alerted();
-    signIn(shop, owner);
+    const { db, record, owner } = await alerted();
+    await signInAsPerson(owner);
     vi.mocked(recordDiverActivity).mockResolvedValueOnce(false);
     await expect(
       showMedicalAlertOnRecordAction({ personId: record.personId, recordId: record.id }),
@@ -241,8 +218,8 @@ describe("showMedicalAlertOnRecordAction", () => {
   });
 
   it("answers nothing for a release with no alert, or another diver's", async () => {
-    const { db, shop, record, owner } = await context();
-    signIn(shop, owner);
+    const { db, record, owner } = await context();
+    await signInAsPerson(owner);
     await expect(
       showMedicalAlertOnRecordAction({ personId: record.personId, recordId: record.id }),
     ).resolves.toEqual({ ok: false });

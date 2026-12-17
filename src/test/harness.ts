@@ -1,8 +1,7 @@
 import { and, eq } from "drizzle-orm";
-import { beforeEach, vi } from "vitest";
-import type { DiveDaySession } from "@/db/accounts/auth";
-import { readActiveStaffRoles } from "@/db/accounts/authz";
-import type { AppDb } from "@/db/client";
+import { beforeEach, onTestFinished, vi } from "vitest";
+import { auth, type DiveDaySession } from "@/db/accounts/auth";
+import { type AppDb, getDb } from "@/db/client";
 import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
 import { people } from "@/db/schema";
 import { staffDefs } from "@/db/seed/cast";
@@ -109,6 +108,7 @@ export async function signInAsPerson(
     .from(people)
     .where(and(eq(people.shopId, shop.id), eq(people.id, personId)));
   if (!person) throw new Error(`no person ${personId} in ${shop.slug}`);
+  const { readActiveStaffRoles } = await import("@/db/accounts/authz");
   const liveRoles = await readActiveStaffRoles(db, shop.id, personId);
   if (!liveRoles && !options.claims?.roles) {
     throw new Error(
@@ -146,4 +146,30 @@ export async function redirectedTo(run: () => Promise<unknown>): Promise<string>
     throw error;
   }
   throw new Error("returned without redirecting");
+}
+
+export function afterTheSessionGate(change: () => Promise<unknown>): void {
+  const authMock = vi.mocked(auth);
+  const dbMock = vi.mocked(getDb);
+  const realAuth = authMock.getMockImplementation();
+  const realDb = dbMock.getMockImplementation();
+  if (!realAuth || !realDb)
+    throw new Error("afterTheSessionGate needs the harness's auth and getDb");
+  let stage: "before" | "gate" | "read" | "changed" = "before";
+  authMock.mockImplementation(async () => {
+    if (stage === "before") stage = "gate";
+    return realAuth();
+  });
+  dbMock.mockImplementation(async () => {
+    if (stage === "read") {
+      stage = "changed";
+      await change();
+    }
+    if (stage === "gate") stage = "read";
+    return realDb();
+  });
+  onTestFinished(() => {
+    authMock.mockImplementation(realAuth);
+    dbMock.mockImplementation(realDb);
+  });
 }

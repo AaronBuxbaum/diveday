@@ -6,8 +6,6 @@ import { setBookingPayment } from "@/db/money/payments";
 import { tripsWithDeleted } from "@/db/schema";
 import { createTrip, createTripSeries, getTripWithBooked } from "@/db/trips/trips";
 import { editSeriesCadence } from "@/db/trips/trips-series";
-import { passesGate } from "@/features/accounts/person-gate";
-import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { wallTimeToUtc } from "@/lib/time/zoned";
@@ -19,7 +17,6 @@ import {
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
   seededStaffPersonId,
-  staffSession,
 } from "@/test/staff-session";
 
 // One seeded database for the file and a rolled-back transaction per test.
@@ -34,20 +31,6 @@ const ctx = fileScopedShopContext();
  * a notice string.
  */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", () => ({
-  requireShopSurface: vi.fn(),
-  requireStaffSession: vi.fn(),
-}));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/db/money/refunds", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/money/refunds")>();
@@ -61,16 +44,14 @@ vi.mock("@/db/money/refunds", async (importOriginal) => {
   };
 });
 
-const { getDb } = await import("@/db/client");
-const { requireShopSurface, requireStaffSession } = await import("@/features/accounts/session");
-const { refundBookingOnShopCancellation, refundBookingsForShopCancelledTrip } = await import(
-  "@/db/money/refunds"
-);
-const { callBlowoutAction, releaseBlowoutRefundsAction } = await import("./blowout-actions");
-const { callDayBlowoutAction } = await import("../../schedule/blowout/day/[date]/actions");
-const { cancelOffCadenceSeriesAction, cancelSeriesAction } = await import(
-  "../../trips/[id]/series-actions"
-);
+import {
+  refundBookingOnShopCancellation,
+  refundBookingsForShopCancelledTrip,
+} from "@/db/money/refunds";
+import { signInAsPerson } from "@/test/harness";
+import { callDayBlowoutAction } from "../../schedule/blowout/day/[date]/actions";
+import { cancelOffCadenceSeriesAction, cancelSeriesAction } from "../../trips/[id]/series-actions";
+import { callBlowoutAction, releaseBlowoutRefundsAction } from "./blowout-actions";
 
 const SEEDED_INSTRUCTOR_EMAIL = "marcus@demo.invalid";
 const HOUR = 60 * 60 * 1_000;
@@ -84,21 +65,8 @@ beforeEach(() => {
 /** Sign in as `email`'s person; the real gates re-read their live roles from the database. */
 async function signInAs(email: string) {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   const personId = await seededStaffPersonId(db, shop.id, email);
-  const session = staffSession({ shopId: shop.id, shopSlug: shop.slug, personId });
-  vi.mocked(requireStaffSession).mockResolvedValue(session);
-  vi.mocked(requireShopSurface).mockImplementation(async (_shopSlug, options) => {
-    if (options?.allow && !(await passesGate(db, shop.id, personId, options.allow))) {
-      throw new Error(
-        `REDIRECT:${noticeUrl(
-          shopPath(shop.slug, ...(options.refusal.landing ?? [])),
-          options.refusal.notice,
-        )}`,
-      );
-    }
-    return { session, db, shop } as never;
-  });
+  await signInAsPerson(personId);
   return personId;
 }
 

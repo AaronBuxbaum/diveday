@@ -2,12 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { shops } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
-import {
-  redirectedTo,
-  SEEDED_OWNER_EMAIL,
-  seededStaffPersonId,
-  staffSession,
-} from "@/test/staff-session";
+import { redirectedTo, SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
 
@@ -16,26 +11,14 @@ const ctx = fileScopedShopContext();
  * shop's own zone, so it has to be read in that zone: `new Date("2026-12-01T09:00")`
  * reads it in the server's, and a Honolulu shop's 9 AM start became 9 AM UTC.
  */
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 vi.mock("@/db/money/shop-promos", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/money/shop-promos")>();
   return { ...actual, createShopPromoCode: vi.fn(async () => ({ ok: true }) as const) };
 });
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 
-const { getDb } = await import("@/db/client");
-const { createShopPromoCode } = await import("@/db/money/shop-promos");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { createPromoAction } = await import("./actions");
+import { createShopPromoCode } from "@/db/money/shop-promos";
+import { signInAsPerson } from "@/test/harness";
+import { createPromoAction } from "./actions";
 
 function promoForm(window: Record<string, string>) {
   const form = new FormData();
@@ -51,12 +34,9 @@ function promoForm(window: Record<string, string>) {
 
 async function signInOwnerOfHonoluluShop() {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   await db.update(shops).set({ timezone: "Pacific/Honolulu" }).where(eq(shops.id, shop.id));
   const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: owner }),
-  );
+  await signInAsPerson(owner);
   vi.mocked(createShopPromoCode).mockClear();
   return shop;
 }

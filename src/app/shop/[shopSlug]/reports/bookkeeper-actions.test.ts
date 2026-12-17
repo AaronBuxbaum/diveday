@@ -15,7 +15,6 @@ import {
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
   seededStaffPersonId,
-  staffSession,
 } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
@@ -24,17 +23,6 @@ const ctx = fileScopedShopContext();
  * **Who may send the shop's month out to a bookkeeper** (ADR 20261016-bookkeeper-month-end-email).
  */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/db/client")>()),
-  getDb: vi.fn(),
-}));
 vi.mock("@/features/accounts/step-up", () => ({
   hasRequiredStepUp: vi.fn(async () => true),
 }));
@@ -68,10 +56,9 @@ vi.mock("@/lib/messages/notifications", async (importOriginal) => {
   return { ...actual, publicAppUrl: () => "https://diveday.example" };
 });
 
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { getDb } = await import("@/db/client");
-const { hasRequiredStepUp } = await import("@/features/accounts/step-up");
-const { saveBookkeeperAction } = await import("./bookkeeper-actions");
+import { hasRequiredStepUp } from "@/features/accounts/step-up";
+import { signInAsPerson } from "@/test/harness";
+import { saveBookkeeperAction } from "./bookkeeper-actions";
 
 const idle = { status: "idle" } as const;
 
@@ -84,16 +71,7 @@ async function asOwner({ demo = false } = {}) {
   const [shop] = await db.select().from(shops).where(eq(shops.id, ctx.shop.id));
   if (!shop) throw new Error("shop missing");
   const personId = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-  vi.mocked(getDb).mockResolvedValue(db);
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({
-      shopId: shop.id,
-      shopSlug: shop.slug,
-      personId,
-      roles: ["owner"],
-      name: "Dana Reyes",
-    }),
-  );
+  await signInAsPerson(personId, { claims: { roles: ["owner"] } });
   return { db, shop, personId };
 }
 
@@ -117,9 +95,7 @@ describe("saveBookkeeperAction", () => {
   it("refuses a captain at the export gate before any write", async () => {
     const { db, shop } = await asOwner();
     const captain = await seededStaffPersonId(db, shop.id, SEEDED_CAPTAIN_EMAIL);
-    vi.mocked(requireStaffSession).mockResolvedValue(
-      staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: captain, roles: ["captain"] }),
-    );
+    await signInAsPerson(captain, { claims: { roles: ["captain"] } });
     await expect(saveBookkeeperAction(idle, form("books@ledger.example"))).rejects.toThrow(
       "notice=reports-not-authorized",
     );

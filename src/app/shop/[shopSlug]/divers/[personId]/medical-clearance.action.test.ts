@@ -7,12 +7,7 @@ import { attachDiverMedicalForm, contactOnFile } from "@/db/waivers/waivers-medi
 import { issueWaiverRequest } from "@/db/waivers/waivers-requests";
 import { DAY_MS, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import {
-  redirectedTo,
-  SEEDED_OWNER_EMAIL,
-  seededStaffPersonId,
-  staffSession,
-} from "@/test/staff-session";
+import { redirectedTo, SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { clearAnswers, waiverContextFor } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 
 // One seeded database for the file and a rolled-back transaction per test
@@ -26,26 +21,10 @@ const waiverContext = waiverContextFor(ctx);
  * physician evaluated the diver's current condition; the action passes it
  * through as typed and the domain refuses the earlier letter without it.
  */
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", async () =>
-  (await import("@/test/staff-session")).sessionMockOverStaffSession(),
-);
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
-const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { recordMedicalClearanceAction, rejectDiverMedicalFormAction } = await import(
-  "./waiver-actions"
-);
+import { signInAsPerson } from "@/test/harness";
+import { recordMedicalClearanceAction, rejectDiverMedicalFormAction } from "./waiver-actions";
 
 const referral = { ...clearAnswers, responses: { ...clearAnswers.responses, q3: true } };
 const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
@@ -54,11 +33,8 @@ const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 async function reSignedDiver() {
   const context = await waiverContext();
   const { db, shop, booking, person } = context;
-  vi.mocked(getDb).mockResolvedValue(db);
   const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: owner }),
-  );
+  await signInAsPerson(owner);
   const first = new Date(nowMs() - 30 * DAY_MS);
   const second = new Date(nowMs() - 10 * DAY_MS);
   const issued = await issueWaiverRequest(db, {
@@ -126,11 +102,8 @@ describe("recording with the form the diver sent", () => {
   async function diverSentForm() {
     const context = await waiverContext();
     const { db, shop, booking, person } = context;
-    vi.mocked(getDb).mockResolvedValue(db);
     const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-    vi.mocked(requireStaffSession).mockResolvedValue(
-      staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: owner }),
-    );
+    await signInAsPerson(owner);
     const signedAt = new Date(nowMs() - 2 * DAY_MS);
     const issued = await issueWaiverRequest(db, {
       shopId: shop.id,

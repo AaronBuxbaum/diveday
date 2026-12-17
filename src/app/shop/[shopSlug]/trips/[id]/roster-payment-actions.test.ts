@@ -1,15 +1,9 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
-import { shopClock } from "@/features/day/shop-clock";
 import { fileScopedShopContext } from "@/test/db";
-import {
-  redirectedTo,
-  SEEDED_CAPTAIN_EMAIL,
-  seededStaffPersonId,
-  staffSession,
-} from "@/test/staff-session";
+import { redirectedTo, SEEDED_CAPTAIN_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import {
   paymentForm,
   unpaidSeatAt120,
@@ -17,28 +11,11 @@ import {
 
 const ctx = fileScopedShopContext();
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", () => ({
-  requireShopSurface: vi.fn(),
-  requireStaffSession: vi.fn(),
-}));
-
-const { getDb } = await import("@/db/client");
-const { requireShopSurface, requireStaffSession } = await import("@/features/accounts/session");
-const { markPaymentAction } = await import("./roster-payment-actions");
+import { signInAsPerson } from "@/test/harness";
+import { markPaymentAction } from "./roster-payment-actions";
 
 async function partlyRefundedSeat() {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   const trip = (await upcomingTripsWithCounts(db, shop.id)).find(
     (t) => t.title === "Two-Tank Reef — Christ of the Abyss",
   );
@@ -55,14 +32,7 @@ async function partlyRefundedSeat() {
   });
   if (!payment) throw new Error("payment missing");
   const captain = await seededStaffPersonId(db, shop.id, SEEDED_CAPTAIN_EMAIL);
-  const session = staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: captain });
-  vi.mocked(requireStaffSession).mockResolvedValue(session);
-  vi.mocked(requireShopSurface).mockImplementation(async () => ({
-    session,
-    db,
-    shop,
-    clock: shopClock(shop),
-  }));
+  await signInAsPerson(captain);
   return { db, shopId: shop.id, tripId: trip.id, bookingId, payment };
 }
 

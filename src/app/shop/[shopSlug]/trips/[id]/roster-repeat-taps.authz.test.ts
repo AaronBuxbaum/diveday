@@ -2,70 +2,29 @@ import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { setBookingPayment } from "@/db/money/payments";
 import { bookings, cards, courses, trips } from "@/db/schema";
-import { passesGate } from "@/features/accounts/person-gate";
-import { shopClock } from "@/features/day/shop-clock";
-import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { fileScopedShopContext } from "@/test/db";
-import {
-  redirectedTo,
-  SEEDED_OWNER_EMAIL,
-  seededStaffPersonId,
-  staffSession,
-} from "@/test/staff-session";
+import { redirectedTo, SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 // One seeded database for the file and a rolled-back transaction per test.
 const ctx = fileScopedShopContext();
 
 /** Repeat taps on roster buttons: the second one must read as a calm repeat, not a failure or a second event. */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", () => ({
-  requireShopSurface: vi.fn(),
-  requireStaffSession: vi.fn(),
-}));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/db/money/refunds", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/money/refunds")>();
   return { ...actual, refundBookingOnCancellation: vi.fn() };
 });
 
-const { getDb } = await import("@/db/client");
-const { requireShopSurface, requireStaffSession } = await import("@/features/accounts/session");
-const { refundBookingOnCancellation } = await import("@/db/money/refunds");
-const { trackEvent } = await import("@/lib/platform/analytics");
-const { removeBookingAction } = await import("./roster-seating-actions");
-const { certifyDiverFromRosterAction } = await import("./course-actions");
+import { refundBookingOnCancellation } from "@/db/money/refunds";
+import { trackEvent } from "@/lib/platform/analytics";
+import { signInAsPerson } from "@/test/harness";
+import { certifyDiverFromRosterAction } from "./course-actions";
+import { removeBookingAction } from "./roster-seating-actions";
 
 async function context() {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   return { db, shop, owner: await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL) };
-}
-
-function signIn(shop: (typeof ctx)["shop"], personId: string) {
-  const { db } = ctx;
-  const session = staffSession({ shopId: shop.id, shopSlug: shop.slug, personId });
-  vi.mocked(requireStaffSession).mockResolvedValue(session);
-  vi.mocked(requireShopSurface).mockImplementation(async (_shopSlug, options) => {
-    if (options?.allow && !(await passesGate(db, shop.id, personId, options.allow))) {
-      throw new Error(
-        `REDIRECT:${noticeUrl(
-          shopPath(shop.slug, ...(options.refusal.landing ?? [])),
-          options.refusal.notice,
-        )}`,
-      );
-    }
-    return { session, db, shop, clock: shopClock(shop) };
-  });
 }
 
 describe("a second tap on Certify", () => {
@@ -99,7 +58,7 @@ describe("a second tap on Certify", () => {
   it("says the diver already holds the level, and writes no second card", async () => {
     const { db, shop, owner } = await context();
     const seat = await courseSeat(db, shop.id);
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const post = () => {
       const formData = new FormData();
       formData.set("bookingId", seat.bookingId);
@@ -127,7 +86,7 @@ describe("a second tap on Certify", () => {
     const { db, shop, owner } = await context();
     const seat = await courseSeat(db, shop.id);
     await db.update(courses).set({ isIntroCourse: true }).where(eq(courses.id, seat.courseId));
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const formData = new FormData();
     formData.set("bookingId", seat.bookingId);
     formData.set("personId", seat.personId);
@@ -167,7 +126,7 @@ describe("removing a paid diver twice", () => {
     const bookingId = await paidBookingId(db, shop.id, tripId);
     vi.mocked(refundBookingOnCancellation).mockResolvedValue({ status: "refunded" } as never);
     vi.mocked(trackEvent).mockClear();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const post = () => {
       const formData = new FormData();
       formData.set("bookingId", bookingId);

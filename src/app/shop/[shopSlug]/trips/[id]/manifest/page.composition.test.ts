@@ -6,7 +6,6 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import { withholdHeldSeatParticulars } from "@/lib/bookings/held-seat";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { nextHeadersStub } from "@/test/next-headers";
 import { redirectedTo } from "@/test/staff-session";
 import { TripPacket } from "../_components/packet/TripPacket";
 import { RollCallButton } from "../_components/RollCallButton";
@@ -31,20 +30,9 @@ import {
 
 const ctx = fileScopedShopContext();
 
-vi.mock("next/headers", () => nextHeadersStub());
 vi.mock("next/server", () => ({ after: vi.fn() }));
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-  notFound: vi.fn(() => {
-    throw new Error("NOT_FOUND");
-  }),
-}));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn(async () => ctx.db) };
-});
+
+import "@/test/harness";
 
 async function crewedTripDaysAway(ctx: Context): Promise<string> {
   const rows = await ctx.db.execute<{ id: string }>(sql`

@@ -17,32 +17,13 @@ import {
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
   seededStaffPersonId,
-  staffSession,
 } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-  notFound: vi.fn(() => {
-    throw new Error("NOT_FOUND");
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", () => ({
-  requireShopSurface: vi.fn(),
-  requireStaffSession: vi.fn(),
-}));
-
-const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { markPaymentAction } = await import("./roster-payment-actions");
+import { getDb } from "@/db/client";
+import { signInAsPerson } from "@/test/harness";
+import { markPaymentAction } from "./roster-payment-actions";
 
 const PRICE_CENTS = 12_000;
 const STATUSES_A_HAND_MAY_SET = ["unpaid", "deposit_paid", "paid", "waived", "refunded"];
@@ -152,14 +133,10 @@ async function markByHand(
   entryId: string | null,
 ) {
   vi.mocked(getDb).mockResolvedValue(inside);
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({
-      shopId: world.shopId,
-      shopSlug: world.shopSlug,
-      personId: world.people[door.actor],
-      roles: [door.actor],
-    }),
-  );
+  await signInAsPerson(world.people[door.actor], {
+    db: inside,
+    claims: { roles: [door.actor], shop: { id: world.shopId, slug: world.shopSlug } },
+  });
   const form = new FormData();
   form.set("bookingId", world.bookingId);
   form.set("status", door.status);

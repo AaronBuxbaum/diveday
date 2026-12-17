@@ -1,31 +1,20 @@
 import { eq } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
-import type { DiveDaySession } from "@/db/accounts/auth";
+import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { shops } from "@/db/schema";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { listShopStaff } from "@/features/accounts/staff-accounts";
 import { fileScopedShopContext } from "@/test/db";
 import { findElements } from "@/test/jsx-inspect";
-import { nextHeadersStub } from "@/test/next-headers";
 import { PaymentsSetupCard } from "./_components/PaymentsSetupCard";
 
 const ctx = fileScopedShopContext();
 
 // The page is invoked directly, outside Next's request scope, so the three
 // things that only exist inside one are stubbed (as in ./page.test.tsx).
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
-vi.mock("next/headers", () => nextHeadersStub());
 
-const { getDb } = await import("@/db/client");
-const { auth } = (await import("@/db/accounts/auth")) as unknown as {
-  auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
-};
-const OrdersIndexPage = (await import("./page")).default;
+import { signInAsPerson } from "@/test/harness";
+import OrdersIndexPage from "./page";
 
 /** The Orders index as the seeded owner sees it, after `prepare` has run. */
 async function ownerOrders(prepare?: (db: AppDb, shopId: string) => Promise<void>) {
@@ -35,17 +24,7 @@ async function ownerOrders(prepare?: (db: AppDb, shopId: string) => Promise<void
   const owner = (await listShopStaff(db, shop.id)).find((staff) => staff.roles.includes("owner"));
   if (!owner) throw new Error("the seed has no owner");
   if (prepare) await prepare(db, shop.id);
-  vi.mocked(getDb).mockResolvedValue(db);
-  vi.mocked(auth).mockResolvedValue({
-    user: {
-      personId: owner.personId,
-      shopId: shop.id,
-      shopSlug: shop.slug,
-      name: owner.fullName,
-      email: "staff@demo.invalid",
-      roles: owner.roles,
-    },
-  });
+  await signInAsPerson(owner.personId, { claims: { roles: owner.roles } });
   return OrdersIndexPage({
     params: Promise.resolve({ shopSlug: shop.slug }),
     searchParams: Promise.resolve({}),

@@ -1,11 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { eq, ne } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { bookings, courses, peopleWithRemoved, shops, tripsWithDeleted } from "@/db/schema";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
-import { staffSession } from "@/test/staff-session";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).
@@ -16,34 +15,17 @@ const ctx = fileScopedShopContext();
  * (H-20261008-padi-elearning-check).
  */
 
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", () => ({
-  requireShopSurface: vi.fn(),
-  requireStaffSession: vi.fn(),
-}));
-
-const { getDb } = await import("@/db/client");
-const { requireShopSurface, requireStaffSession } = await import("@/features/accounts/session");
-const { elearningCheckAction } = await import("./elearning-actions");
+import { signInAsPerson } from "@/test/harness";
+import { elearningCheckAction } from "./elearning-actions";
 
 const EMAIL = "lena.ortiz@example.com";
 const PAGE = `Lena Ortiz\t${EMAIL}\tAdvanced Open Water Diver Online\tComplete`;
 
 async function context() {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   const [staff] = await listStaff(db, shop.id);
   if (!staff) throw new Error("the seeded shop has no staff");
-  vi.mocked(requireShopSurface).mockResolvedValue({
-    session: staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: staff.person.id }),
-  } as never);
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: staff.person.id }),
-  );
+  await signInAsPerson(staff.person.id);
   const upcoming = await upcomingTripsWithCounts(db, shop.id, new Date(0));
   const session = upcoming.find((trip) => trip.title.startsWith("Advanced Open Water Diver"));
   const funDive = upcoming.find((trip) => trip.title.startsWith("Two-Tank Reef — Molasses"));
@@ -284,12 +266,7 @@ describe("elearningCheckAction", () => {
       .values({ name: "Other tenant", slug: otherShopSlug, timezone: "UTC" })
       .returning({ id: shops.id, slug: shops.slug });
     if (!otherShop) throw new Error("other tenant insert returned no row");
-    vi.mocked(requireShopSurface).mockResolvedValue({
-      session: staffSession({ shopId: otherShop.id, shopSlug: otherShop.slug, personId: staffId }),
-    } as never);
-    vi.mocked(requireStaffSession).mockResolvedValue(
-      staffSession({ shopId: otherShop.id, shopSlug: otherShop.slug, personId: staffId }),
-    );
+    await signInAsPerson(staffId, { claims: { shop: otherShop } });
 
     const result = await elearningCheckAction(tripId, null, check(bookingId, PAGE));
 

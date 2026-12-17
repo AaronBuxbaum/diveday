@@ -8,7 +8,6 @@ import {
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
   seededStaffPersonId,
-  staffSession,
 } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
@@ -17,17 +16,6 @@ const ctx = fileScopedShopContext();
  * The order page's three Stripe-invoice doors.
  */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 vi.mock("@/features/accounts/step-up", () => ({
   hasRequiredStepUp: vi.fn(async () => true),
 }));
@@ -48,24 +36,20 @@ vi.mock("@/features/shop-setup/integrations", () => ({
   dispatchIntegrationsAfterResponse: vi.fn(),
 }));
 
-const { getDb } = await import("@/db/client");
-const { dispatchIntegrationsAfterResponse } = await import("@/features/shop-setup/integrations");
-const { hasRequiredStepUp } = await import("@/features/accounts/step-up");
-const { stepUpChallengeUrl } = await import("@/features/accounts/security-step-up");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { refreshOrderStatus, refundOrder, voidOrder } = await import("@/db/money/orders");
-const { refreshAction, refundAction, voidAction } = await import("./actions");
+import { refreshOrderStatus, refundOrder, voidOrder } from "@/db/money/orders";
+import { stepUpChallengeUrl } from "@/features/accounts/security-step-up";
+import { hasRequiredStepUp } from "@/features/accounts/step-up";
+import { dispatchIntegrationsAfterResponse } from "@/features/shop-setup/integrations";
+import { signInAsPerson } from "@/test/harness";
+import { refreshAction, refundAction, voidAction } from "./actions";
 
 const ORDER_ID = "00000000-0000-4000-8000-000000000001";
 
 async function as(email: string, { demo }: { demo: boolean }) {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   await db.update(shops).set({ isDemo: demo }).where(eq(shops.id, shop.id));
   const personId = await seededStaffPersonId(db, shop.id, email);
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId }),
-  );
+  await signInAsPerson(personId);
   return { back: shopPath(shop.slug, "orders", ORDER_ID) };
 }
 

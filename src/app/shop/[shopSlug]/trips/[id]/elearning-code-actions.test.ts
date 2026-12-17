@@ -5,7 +5,6 @@ import { courseCodesByBooking, recordCourseCodes } from "@/db/training/course-co
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
-import { staffSession } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
 
@@ -14,30 +13,20 @@ const ctx = fileScopedShopContext();
  * 20261120-course-elearning-codes).
  */
 
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => {
     throw new Error(`REDIRECT ${url}`);
   },
 }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 
-const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { setElearningCodeAction } = await import("./elearning-code-actions");
+import { signInAsPerson } from "@/test/harness";
+import { setElearningCodeAction } from "./elearning-code-actions";
 
 async function context() {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   const [staff] = await listStaff(db, shop.id);
   if (!staff) throw new Error("the seeded shop has no staff");
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: staff.person.id }),
-  );
+  await signInAsPerson(staff.person.id);
   const upcoming = await upcomingTripsWithCounts(db, shop.id, new Date(0));
   const session = upcoming.find((trip) => trip.title.startsWith("Advanced Open Water Diver"));
   if (!session) throw new Error("the seeded shop is missing a course session");

@@ -4,43 +4,20 @@ import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
 import type { AppDb } from "@/db/client";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import { activityEvents, bookings, tripRequirements, tripsWithDeleted } from "@/db/schema";
-import { passesGate } from "@/features/accounts/person-gate";
-import { shopClock } from "@/features/day/shop-clock";
-import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
   seededStaffPersonId,
-  staffSession,
 } from "@/test/staff-session";
 import {
   moneyForm,
   paymentForm,
   unpaidSeatAt120,
 } from "@/test/substrate-fixtures/db/roster-payment-action.test-support";
-import type { SeededContext } from "./actions.authz.test-support";
 
 const ctx = fileScopedShopContext();
-
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-
-vi.mock("@/features/accounts/session", () => ({
-  requireShopSurface: vi.fn(),
-  requireStaffSession: vi.fn(),
-}));
 
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
@@ -49,15 +26,11 @@ vi.mock("@/db/money/refunds", async (importOriginal) => {
   return { ...actual, refundBookingOnCancellation: vi.fn() };
 });
 
-const { getDb } = await import("@/db/client");
-
-const { requireShopSurface, requireStaffSession } = await import("@/features/accounts/session");
-const { markPaymentAction } = await import("./roster-payment-actions");
+import { signInAsPerson } from "@/test/harness";
+import { markPaymentAction } from "./roster-payment-actions";
 
 async function context() {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
-  activeSurface = { db, shop };
   return {
     db,
     shop,
@@ -65,27 +38,6 @@ async function context() {
     owner: await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL),
     captain: await seededStaffPersonId(db, shop.id, SEEDED_CAPTAIN_EMAIL),
   };
-}
-
-let activeSurface: Pick<SeededContext, "db" | "shop"> | null = null;
-
-function signIn(shop: { id: string; slug: string }, personId: string) {
-  if (!activeSurface) throw new Error("test surface is not initialized");
-  const surface = activeSurface;
-  const session = staffSession({ shopId: shop.id, shopSlug: shop.slug, personId });
-  vi.mocked(requireStaffSession).mockResolvedValue(session);
-  vi.mocked(requireShopSurface).mockImplementation(async (_shopSlug, options) => {
-    if (options?.allow && !(await passesGate(surface.db, shop.id, personId, options.allow))) {
-      throw new Error(
-        `REDIRECT:${noticeUrl(
-          shopPath(shop.slug, ...(options.refusal.landing ?? [])),
-          options.refusal.notice,
-        )}`,
-      );
-    }
-    const { db, shop: row } = surface;
-    return { session, db, shop: row, clock: shopClock(row) };
-  });
 }
 
 describe("money on the trip page", () => {
@@ -111,10 +63,10 @@ describe("money on the trip page", () => {
     if (!booking) throw new Error("seeded trip has no bookings");
 
     // The owner writes the refund off, as they may.
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     await redirectedTo(() => markPaymentAction(tripId, paymentForm(booking.id, "refunded")));
 
-    signIn(shop, captain);
+    await signInAsPerson(captain);
     const to = await redirectedTo(() => markPaymentAction(tripId, paymentForm(booking.id, "paid")));
 
     expect(to).toContain("notice=invalid");
@@ -131,10 +83,10 @@ describe("money on the trip page", () => {
     const [booking] = await db.select().from(bookings).where(eq(bookings.tripId, tripId)).limit(1);
     if (!booking) throw new Error("seeded trip has no bookings");
 
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     await redirectedTo(() => markPaymentAction(tripId, paymentForm(booking.id, "waived")));
 
-    signIn(shop, captain);
+    await signInAsPerson(captain);
     const to = await redirectedTo(() =>
       markPaymentAction(tripId, paymentForm(booking.id, "waived")),
     );
@@ -145,7 +97,7 @@ describe("money on the trip page", () => {
 
   it("lets a captain record counter cash but not write a seat off", async () => {
     const { db, shop, tripId, captain } = await context();
-    signIn(shop, captain);
+    await signInAsPerson(captain);
     const first = { fullName: "Rafael Okoye", email: "rafael.okoye@example.com" };
     const booking = { id: await unpaidSeatAt120(db, shop.id, tripId, first) };
 
@@ -201,7 +153,7 @@ describe("money on the trip page", () => {
 
   it("refuses an amount it cannot read, and money with no method, without writing", async () => {
     const { db, shop, tripId, captain } = await context();
-    signIn(shop, captain);
+    await signInAsPerson(captain);
     const [booking] = await db.select().from(bookings).where(eq(bookings.tripId, tripId)).limit(1);
     if (!booking) throw new Error("seeded trip has no bookings");
     const before = await getBookingPayment(db, shop.id, booking.id);
@@ -223,7 +175,7 @@ describe("money on the trip page", () => {
 
   it("lets an owner mark a seat paid with no money, as the write-off it is", async () => {
     const { db, shop, tripId, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const [booking] = await db.select().from(bookings).where(eq(bookings.tripId, tripId)).limit(1);
     if (!booking) throw new Error("seeded trip has no bookings");
     await redirectedTo(() => markPaymentAction(tripId, paymentForm(booking.id, "unpaid")));
@@ -266,7 +218,7 @@ describe("money on the trip page", () => {
       [owner, paymentForm(bookingId, "unpaid")],
       [owner, paymentForm(bookingId, "refunded")],
     ] as const) {
-      signIn(shop, who);
+      await signInAsPerson(who);
       expect(await redirectedTo(() => markPaymentAction(tripId, form))).toContain(
         "notice=payment-online",
       );
@@ -278,7 +230,7 @@ describe("money on the trip page", () => {
   it("asks for the amount and the method apart", async () => {
     const { db, shop, tripId, captain } = await context();
     const bookingId = await unpaidSeatAt120(db, shop.id, tripId);
-    signIn(shop, captain);
+    await signInAsPerson(captain);
     expect(
       await redirectedTo(() => markPaymentAction(tripId, moneyForm(bookingId, "paid", "lots"))),
     ).toContain("notice=payment-amount");
@@ -298,7 +250,7 @@ describe("money on the trip page", () => {
   it("refuses crew a Paid mark short of the balance, and lets them record it as a deposit", async () => {
     const { db, shop, tripId, captain } = await context();
     const bookingId = await unpaidSeatAt120(db, shop.id, tripId);
-    signIn(shop, captain);
+    await signInAsPerson(captain);
 
     expect(
       await redirectedTo(() => markPaymentAction(tripId, moneyForm(bookingId, "paid", "0.01"))),
@@ -325,7 +277,7 @@ describe("money on the trip page", () => {
   it("lets an owner mark Paid on part of the fare, and names the write-off", async () => {
     const { db, shop, tripId, owner } = await context();
     const bookingId = await unpaidSeatAt120(db, shop.id, tripId);
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const to = await redirectedTo(() =>
       markPaymentAction(tripId, moneyForm(bookingId, "paid", "100")),
     );
@@ -347,12 +299,12 @@ describe("money on the trip page", () => {
   it("keeps a hand-taken deposit when an owner writes the balance off", async () => {
     const { db, shop, tripId, owner, captain } = await context();
     const bookingId = await unpaidSeatAt120(db, shop.id, tripId);
-    signIn(shop, captain);
+    await signInAsPerson(captain);
     await redirectedTo(() =>
       markPaymentAction(tripId, moneyForm(bookingId, "deposit_paid", "50", "card")),
     );
 
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const writeOff = paymentForm(bookingId, "paid");
     writeOff.set("paymentEntryId", (await getBookingPayment(db, shop.id, bookingId))?.id ?? "");
     await redirectedTo(() => markPaymentAction(tripId, writeOff));
@@ -367,10 +319,10 @@ describe("money on the trip page", () => {
   });
 
   it("names the owner who wrote a seat off in the activity log", async () => {
-    const { db, shop, tripId, owner } = await context();
+    const { db, tripId, owner } = await context();
     const [booking] = await db.select().from(bookings).where(eq(bookings.tripId, tripId)).limit(1);
     if (!booking) throw new Error("seeded trip has no bookings");
-    signIn(shop, owner);
+    await signInAsPerson(owner);
 
     await redirectedTo(() => markPaymentAction(tripId, paymentForm(booking.id, "waived")));
     await redirectedTo(() => markPaymentAction(tripId, paymentForm(booking.id, "refunded")));

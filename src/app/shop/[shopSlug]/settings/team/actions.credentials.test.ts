@@ -19,26 +19,12 @@ import {
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
   seededStaffPersonId,
-  staffSession,
 } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext({ history: true });
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
-
-const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { deleteStaffCredentialAction, saveStaffCredentialAction } = await import("./actions");
+import { signInAsPerson } from "@/test/harness";
+import { deleteStaffCredentialAction, saveStaffCredentialAction } from "./actions";
 
 /**
  * A pro rating with no renewal date reads as current, so a rating is saved with its renewal date or
@@ -46,12 +32,9 @@ const { deleteStaffCredentialAction, saveStaffCredentialAction } = await import(
  */
 async function setup() {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
   const captain = await seededStaffPersonId(db, shop.id, SEEDED_CAPTAIN_EMAIL);
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: owner }),
-  );
+  await signInAsPerson(owner);
   return { db, shop, captain };
 }
 

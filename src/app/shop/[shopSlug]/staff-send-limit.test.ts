@@ -4,12 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { bookings, userAccounts } from "@/db/schema";
 import { inviteStaffMember } from "@/features/accounts/staff-accounts";
 import { fileScopedShopContext } from "@/test/db";
-import {
-  redirectedTo,
-  SEEDED_OWNER_EMAIL,
-  seededStaffPersonId,
-  staffSession,
-} from "@/test/staff-session";
+import { redirectedTo, SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 /**
  * **A staff member past the hourly send bound** (`RATE_LIMITS.staffSendByActor`) on each of the
@@ -18,24 +13,10 @@ import {
  * everyone on a departure.
  */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-  notFound: vi.fn(() => {
-    throw new Error("NOT_FOUND");
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/server", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next/server")>();
   return { ...actual, after: vi.fn() };
 });
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn() }));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
@@ -75,35 +56,31 @@ vi.mock("@/db/waivers/waivers", async (importOriginal) => {
   return { ...actual, retireMedicalRefusal: vi.fn() };
 });
 
-const { getDb } = await import("@/db/client");
-const { auth } = await import("@/db/accounts/auth");
-const { checkRateLimit, RATE_LIMITS } = await import("@/lib/platform/rate-limit");
-const { sendNotification } = await import("@/db/messages/notifications");
-const { sendStaffReply } = await import("@/db/messages/staff-reply");
-const { sendInterestReply } = await import("@/features/bookings/interest-replies");
-const { resendOrderInvoice } = await import("@/db/money/orders");
-const { deliverWaiverBatch } = await import("@/db/waivers/waiver-issue");
-const { retireMedicalRefusal } = await import("@/db/waivers/waivers");
-const { sendNewWaiverAction } = await import("./trips/[id]/roster-waiver-actions");
-const { replyToDiverAction } = await import("./divers/[personId]/details-actions");
-const { inviteStaffAction, resendInviteAction } = await import("./settings/team/actions");
-const { resendInvoiceAction } = await import("@/app/actions/invoices");
-const { sendTripRecaps } = await import("@/features/after-the-dive/recap/recap-send.store");
-const { holdSend } = await import("@/db/messages/held-sends");
-const { sendRecapAction } = await import("./actions");
-const { replyToRequestAction } = await import("./requests/actions");
-const { holdDepartureNoteAction } = await import("./trips/[id]/departure-note-actions");
+import { resendInvoiceAction } from "@/app/actions/invoices";
+import { holdSend } from "@/db/messages/held-sends";
+import { sendNotification } from "@/db/messages/notifications";
+import { sendStaffReply } from "@/db/messages/staff-reply";
+import { resendOrderInvoice } from "@/db/money/orders";
+import { deliverWaiverBatch } from "@/db/waivers/waiver-issue";
+import { retireMedicalRefusal } from "@/db/waivers/waivers";
+import { sendTripRecaps } from "@/features/after-the-dive/recap/recap-send.store";
+import { sendInterestReply } from "@/features/bookings/interest-replies";
+import { checkRateLimit, RATE_LIMITS } from "@/lib/platform/rate-limit";
+import { signInAsPerson } from "@/test/harness";
+import { sendRecapAction } from "./actions";
+import { replyToDiverAction } from "./divers/[personId]/details-actions";
+import { replyToRequestAction } from "./requests/actions";
+import { inviteStaffAction, resendInviteAction } from "./settings/team/actions";
+import { holdDepartureNoteAction } from "./trips/[id]/departure-note-actions";
+import { sendNewWaiverAction } from "./trips/[id]/roster-waiver-actions";
 
 const ctx = fileScopedShopContext();
 
 beforeEach(async () => {
   vi.clearAllMocks();
-  vi.mocked(getDb).mockResolvedValue(ctx.db);
   vi.mocked(checkRateLimit).mockResolvedValue({ allowed: false, retryAfterMs: 60_000 });
   const owner = await seededStaffPersonId(ctx.db, ctx.shop.id, SEEDED_OWNER_EMAIL);
-  vi.mocked(auth).mockResolvedValue(
-    staffSession({ shopId: ctx.shop.id, shopSlug: ctx.shop.slug, personId: owner }) as never,
-  );
+  await signInAsPerson(owner);
 });
 
 async function aSeatedBooking() {

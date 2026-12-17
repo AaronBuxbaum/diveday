@@ -1,12 +1,10 @@
 import { eq } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
-import type { DiveDaySession } from "@/db/accounts/auth";
+import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { shops } from "@/db/schema";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { listShopStaff } from "@/features/accounts/staff-accounts";
 import { fileScopedShopContext } from "@/test/db";
-import { nextHeadersStub } from "@/test/next-headers";
 import { redirectedTo } from "@/test/staff-session";
 
 /**
@@ -15,25 +13,7 @@ import { redirectedTo } from "@/test/staff-session";
  */
 const ctx = fileScopedShopContext();
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-  notFound: vi.fn(() => {
-    throw new Error("NOT_FOUND");
-  }),
-}));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
-vi.mock("next/headers", () => nextHeadersStub());
-
-const { getDb } = await import("@/db/client");
-const authModule = (await import("@/db/accounts/auth")) as unknown as {
-  auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
-};
+import { signInAsPerson } from "@/test/harness";
 
 type Page = (props: {
   params: Promise<Record<string, string>>;
@@ -56,17 +36,7 @@ async function openSwitchedOff(
   await db.update(shops).set(set(false)).where(eq(shops.id, shop.id));
   const owner = (await listShopStaff(db, shop.id)).find((staff) => staff.roles.includes("owner"));
   if (!owner) throw new Error("the seed has no owner");
-  vi.mocked(getDb).mockResolvedValue(db);
-  authModule.auth.mockResolvedValue({
-    user: {
-      personId: owner.personId,
-      shopId: shop.id,
-      shopSlug: shop.slug,
-      name: owner.fullName,
-      email: "staff@demo.invalid",
-      roles: owner.roles,
-    },
-  });
+  await signInAsPerson(owner.personId, { claims: { roles: owner.roles } });
   const page = (await load()).default as Page;
   try {
     return await redirectedTo(() =>

@@ -1,14 +1,9 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import type { PaymentStatus } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
-import {
-  redirectedTo,
-  SEEDED_CAPTAIN_EMAIL,
-  seededStaffPersonId,
-  staffSession,
-} from "@/test/staff-session";
+import { redirectedTo, SEEDED_CAPTAIN_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import {
   moneyForm,
   unpaidSeatAt120,
@@ -16,28 +11,11 @@ import {
 
 const ctx = fileScopedShopContext();
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", () => ({
-  requireShopSurface: vi.fn(),
-  requireStaffSession: vi.fn(),
-}));
-
-const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { markPaymentAction } = await import("./roster-payment-actions");
+import { signInAsPerson } from "@/test/harness";
+import { markPaymentAction } from "./roster-payment-actions";
 
 async function crewOnSeatAt120(status: PaymentStatus, heldCents: number) {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   const trip = (await upcomingTripsWithCounts(db, shop.id)).find(
     (t) => t.title === "Two-Tank Reef — Christ of the Abyss",
   );
@@ -55,9 +33,7 @@ async function crewOnSeatAt120(status: PaymentStatus, heldCents: number) {
   });
   if (!payment) throw new Error("payment missing");
   const captain = await seededStaffPersonId(db, shop.id, SEEDED_CAPTAIN_EMAIL);
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: captain, roles: ["captain"] }),
-  );
+  await signInAsPerson(captain, { claims: { roles: ["captain"] } });
   const mark = async (to: PaymentStatus, amount: string) => {
     const form = moneyForm(bookingId, to, amount);
     form.set("paymentEntryId", payment.id);

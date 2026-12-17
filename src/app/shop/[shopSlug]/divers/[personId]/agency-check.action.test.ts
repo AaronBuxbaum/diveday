@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { recordSelfDeclaredCards } from "@/db/certifications/self-declared-cards";
 import type { AppDb } from "@/db/client";
 import { reviewNitroxCertification, unreviewNitroxCertification } from "@/db/gear/nitrox";
-import { cards, peopleWithRemoved } from "@/db/schema";
+import { cards, peopleWithRemoved, personRoles } from "@/db/schema";
 import { addAgencyListedCards } from "@/features/certifications/agency-check";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -12,7 +12,6 @@ import {
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
   seededStaffPersonId,
-  staffSession,
 } from "@/test/staff-session";
 import { wholeCard } from "@/test/whole-card";
 
@@ -22,38 +21,18 @@ const ctx = fileScopedShopContext();
 
 /** **A card certified by the agency's own page** (H-20261008-cert-check-extension). */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-  notFound: vi.fn(() => {
-    throw new Error("NOT_FOUND");
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), refresh: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", async () =>
-  (await import("@/test/staff-session")).sessionMockOverStaffSession(),
-);
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
-const { getDb } = await import("@/db/client");
-const { refresh } = await import("next/cache");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { addAgencyListedCardsAction, agencyCheckAction } = await import("./agency-check-actions");
+import { refresh } from "next/cache";
+import { afterTheSessionGate, signInAsPerson } from "@/test/harness";
+import { addAgencyListedCardsAction, agencyCheckAction } from "./agency-check-actions";
 
 const NAUI_PAGE = "Verify Diver Certification\nLena Ortiz\n1990-04-12\nAdvanced Scuba Diver";
 
 async function context() {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: owner }),
-  );
+  await signInAsPerson(owner);
   const personId = await diver(db, shop.id, "Lena Ortiz");
   return { db, shop, owner, personId };
 }
@@ -213,12 +192,9 @@ describe("agencyCheckAction", () => {
    * the record (`requireDiverActionContext`), whichever page the button was on.
    */
   it("refuses an account that is no longer staff here, wherever it was pressed", async () => {
-    const { db, shop, personId } = await context();
+    const { db, shop, owner, personId } = await context();
     const card = await pendingCard(db, shop.id, personId);
-    const stranger = await diver(db, shop.id, "Revoked Rae");
-    vi.mocked(requireStaffSession).mockResolvedValue(
-      staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: stranger }),
-    );
+    afterTheSessionGate(() => db.delete(personRoles).where(eq(personRoles.personId, owner)));
 
     await expect(agencyCheckAction(personId, null, check(card.id, NAUI_PAGE))).rejects.toThrow(
       `REDIRECT:/shop/${shop.slug}/divers/${personId}?notice=not-authorized-cards`,
@@ -230,9 +206,7 @@ describe("agencyCheckAction", () => {
     const { db, shop, personId } = await context();
     const card = await pendingCard(db, shop.id, personId);
     const captain = await seededStaffPersonId(db, shop.id, SEEDED_CAPTAIN_EMAIL);
-    vi.mocked(requireStaffSession).mockResolvedValue(
-      staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: captain, roles: ["captain"] }),
-    );
+    await signInAsPerson(captain, { claims: { roles: ["captain"] } });
 
     const result = await agencyCheckAction(personId, null, check(card.id, NAUI_PAGE));
 

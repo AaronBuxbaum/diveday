@@ -1,7 +1,7 @@
 import { and, eq, inArray, ne } from "drizzle-orm";
 import Link from "next/link";
 import type { ReactElement } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { Badge } from "@/components/ui/badge";
 import { tapTargetLinkClass } from "@/components/ui/button";
 import { LedgerGroup } from "@/components/ui/ledger";
@@ -29,7 +29,6 @@ import { nowDate } from "@/lib/time/clock";
 import { formatShortDate } from "@/lib/time/format";
 import { fileScopedShopContext } from "@/test/db";
 import { ariaLabelsIn, findElements, hiddenInputNamesIn, ordersHrefs } from "@/test/jsx-inspect";
-import { nextHeadersStub } from "@/test/next-headers";
 import { demoteOwnerToManager } from "@/test/staff-session";
 import { PayoutLines } from "./_components/PayoutLines";
 import { ledgerDays, SHOP_SLUG } from "./page.test-support";
@@ -39,19 +38,9 @@ const ctx = fileScopedShopContext();
 // Same mocking shape as ../settings/page-body.test.tsx: the page is invoked directly, outside
 // Next's request scope, so the three things that only exist inside one (the db handle, better-auth,
 // and request headers) are stubbed and nothing else.
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
-vi.mock("next/headers", () => nextHeadersStub());
 
-const { getDb } = await import("@/db/client");
-const authModule = (await import("@/db/accounts/auth")) as unknown as {
-  auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
-};
-const auth = authModule.auth;
-const OrdersIndexPage = (await import("./page")).default;
+import { signInAsPerson } from "@/test/harness";
+import OrdersIndexPage from "./page";
 
 /** A session for the seeded staff member who really holds `role`, roles and all. */
 async function sessionFor(role: Role): Promise<{ db: AppDb; session: DiveDaySession }> {
@@ -107,8 +96,7 @@ async function renderOrders(
 ) {
   const { db, session } = await sessionFor(role);
   if (seed) await seed(db, session);
-  vi.mocked(getDb).mockResolvedValue(db);
-  vi.mocked(auth).mockResolvedValue(session);
+  await signInAsPerson(session.user.personId, { claims: { roles: session.user.roles } });
   return renderWith();
 }
 
@@ -565,8 +553,7 @@ describe("imported payment history", () => {
   it("renders imported source records in their own clearly unverified Orders section", async () => {
     const { db, session } = await sessionFor("owner");
     const source = await addImportedHistory(db, session);
-    vi.mocked(getDb).mockResolvedValue(db);
-    vi.mocked(auth).mockResolvedValue(session);
+    await signInAsPerson(session.user.personId, { claims: { roles: session.user.roles } });
     const element = await renderWith();
 
     expect(ariaLabelsIn(element)).toContain(PANEL);
@@ -635,8 +622,7 @@ describe("the day ledger", () => {
         updatedAt: new Date(at),
       })),
     );
-    vi.mocked(getDb).mockResolvedValue(db);
-    vi.mocked(auth).mockResolvedValue(session);
+    await signInAsPerson(session.user.personId, { claims: { roles: session.user.roles } });
   }
 
   it("puts the date in the group header and in no row on that day", async () => {

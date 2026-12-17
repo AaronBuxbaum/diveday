@@ -1,23 +1,13 @@
 import { Children, isValidElement, type ReactNode } from "react";
-import { expect, it, vi } from "vitest";
-import type { DiveDaySession } from "@/db/accounts/auth";
+import { expect, it } from "vitest";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { fileScopedShopContext } from "@/test/db";
-import { nextHeadersStub } from "@/test/next-headers";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
-vi.mock("@/db/client", async (original) => ({
-  ...(await original<typeof import("@/db/client")>()),
-  getDb: vi.fn(),
-}));
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
-vi.mock("next/headers", () => nextHeadersStub());
-const { getDb } = await import("@/db/client");
-const authModule = (await import("@/db/accounts/auth")) as unknown as {
-  auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
-};
-const Page = (await import("./page")).default;
+
+import { signInAsPerson } from "@/test/harness";
+import Page from "./page";
 
 function hasBanner(node: ReactNode): boolean {
   return Children.toArray(node).some((child) => {
@@ -41,17 +31,7 @@ it.each(["constructor", "toString", "hasOwnProperty"])(
     const shop = await getShopBySlug(db, "blue-mantis");
     if (!shop) throw new Error("demo shop missing");
     const personId = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-    vi.mocked(getDb).mockResolvedValue(db);
-    authModule.auth.mockResolvedValue({
-      user: {
-        personId,
-        shopId: shop.id,
-        shopSlug: shop.slug,
-        name: "Dana Reyes",
-        email: SEEDED_OWNER_EMAIL,
-        roles: ["owner"],
-      },
-    });
+    await signInAsPerson(personId, { claims: { roles: ["owner"] } });
     const control = await Page({
       params: Promise.resolve({ shopSlug: shop.slug }),
       searchParams: Promise.resolve({ notice: "nonsense" }),

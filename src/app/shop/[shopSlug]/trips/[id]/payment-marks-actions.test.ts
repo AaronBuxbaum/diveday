@@ -5,15 +5,13 @@ import type { AppDb } from "@/db/client";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import { activityEvents, collectionEntries, shops } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
-import { shopClock } from "@/features/day/shop-clock";
 import { closePricingMonth } from "@/features/money/pricing-volume";
-import { fileScopedShopContext, type seededShopContext } from "@/test/db";
+import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
   seededStaffPersonId,
-  staffSession,
 } from "@/test/staff-session";
 import {
   paymentForm,
@@ -23,33 +21,12 @@ import {
 // One seeded database for the file and a rolled-back transaction per test.
 const ctx = fileScopedShopContext();
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", () => ({
-  requireShopSurface: vi.fn(),
-  requireStaffSession: vi.fn(),
-}));
-
-const { getDb } = await import("@/db/client");
-const { requireShopSurface, requireStaffSession } = await import("@/features/accounts/session");
-const { markPaymentAction } = await import("./roster-payment-actions");
-const { markPartyPaidAction, previewPartyPaymentAction } = await import("./party-payment-actions");
-
-type SeededContext = Awaited<ReturnType<typeof seededShopContext>>;
-let activeSurface: Pick<SeededContext, "db" | "shop"> | null = null;
+import { signInAsPerson } from "@/test/harness";
+import { markPartyPaidAction, previewPartyPaymentAction } from "./party-payment-actions";
+import { markPaymentAction } from "./roster-payment-actions";
 
 async function context() {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
-  activeSurface = { db, shop };
   const all = await upcomingTripsWithCounts(db, shop.id);
   const trip = all.find((t) => t.title === "Two-Tank Reef — Christ of the Abyss");
   if (!trip) throw new Error("expected seeded trip missing");
@@ -60,19 +37,6 @@ async function context() {
     owner: await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL),
     captain: await seededStaffPersonId(db, shop.id, SEEDED_CAPTAIN_EMAIL),
   };
-}
-
-function signIn(shop: { id: string; slug: string }, personId: string) {
-  if (!activeSurface) throw new Error("test surface is not initialized");
-  const surface = activeSurface;
-  const session = staffSession({ shopId: shop.id, shopSlug: shop.slug, personId });
-  vi.mocked(requireStaffSession).mockResolvedValue(session);
-  vi.mocked(requireShopSurface).mockImplementation(async () => ({
-    session,
-    db: surface.db,
-    shop: surface.shop,
-    clock: shopClock(surface.shop),
-  }));
 }
 
 async function activityLines(db: AppDb, bookingId: string, code: string) {
@@ -118,7 +82,7 @@ describe("marking a party paid", () => {
   it("lets a captain pay the whole party, one activity line per seat", async () => {
     const { db, shop, tripId, captain } = await context();
     const { leadBookingId, friends } = await partyOfThree(db, shop.id, tripId);
-    signIn(shop, captain);
+    await signInAsPerson(captain);
     const to = await redirectedTo(() =>
       markPartyPaidAction(tripId, partyForm(leadBookingId, "360")),
     );
@@ -144,7 +108,7 @@ describe("marking a party paid", () => {
       {
         const { db, shop, tripId, ...people } = await context();
         const { leadBookingId, friends } = await partyOfThree(db, shop.id, tripId);
-        signIn(shop, people[role]);
+        await signInAsPerson(people[role]);
         const to = await redirectedTo(() =>
           markPartyPaidAction(tripId, partyForm(leadBookingId, "150")),
         );
@@ -170,7 +134,7 @@ describe("marking a party paid", () => {
   it("takes nothing when the form carries no owed total, or a stale one (issue 2605)", async () => {
     const { db, shop, tripId, owner } = await context();
     const { leadBookingId, friends } = await partyOfThree(db, shop.id, tripId);
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const missing = partyForm(leadBookingId, "100");
     missing.delete("expectedOwed");
     expect(await redirectedTo(() => markPartyPaidAction(tripId, missing))).toContain(
@@ -189,7 +153,7 @@ describe("marking a party paid", () => {
   it("refuses more than the party owes, and writes nothing", async () => {
     const { db, shop, tripId, owner } = await context();
     const { leadBookingId, friends } = await partyOfThree(db, shop.id, tripId);
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const to = await redirectedTo(() =>
       markPartyPaidAction(tripId, partyForm(leadBookingId, "360.01")),
     );
@@ -202,7 +166,7 @@ describe("marking a party paid", () => {
   it("asks for the amount and the method, never taking a blank as a write-off", async () => {
     const { db, shop, tripId, owner } = await context();
     const { leadBookingId } = await partyOfThree(db, shop.id, tripId);
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     expect(
       await redirectedTo(() => markPartyPaidAction(tripId, partyForm(leadBookingId, ""))),
     ).toContain("notice=payment-amount");
@@ -226,7 +190,7 @@ describe("marking a party paid", () => {
       provider: "stripe",
       providerRef: "pi_party_online",
     });
-    signIn(shop, captain);
+    await signInAsPerson(captain);
     const to = await redirectedTo(() =>
       markPartyPaidAction(tripId, partyForm(leadBookingId, "100")),
     );
@@ -241,7 +205,7 @@ describe("marking a party paid", () => {
   it("finds no party for a seat that is not on this departure's roster", async () => {
     const { db, shop, tripId, owner } = await context();
     await partyOfThree(db, shop.id, tripId);
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const to = await redirectedTo(() =>
       markPartyPaidAction(tripId, partyForm("00000000-0000-4000-8000-000000000000", "100")),
     );
@@ -251,7 +215,7 @@ describe("marking a party paid", () => {
   it("previews the split without writing it, then carries the ask on the URL", async () => {
     const { db, shop, tripId, captain } = await context();
     const { leadBookingId, friends } = await partyOfThree(db, shop.id, tripId);
-    signIn(shop, captain);
+    await signInAsPerson(captain);
     const to = await redirectedTo(() =>
       previewPartyPaymentAction(tripId, partyForm(leadBookingId, "$150.00", "card")),
     );
@@ -268,7 +232,7 @@ describe("marking a party paid", () => {
   it("refuses to preview an overpayment", async () => {
     const { db, shop, tripId, captain } = await context();
     const { leadBookingId } = await partyOfThree(db, shop.id, tripId);
-    signIn(shop, captain);
+    await signInAsPerson(captain);
     expect(
       await redirectedTo(() => previewPartyPaymentAction(tripId, partyForm(leadBookingId, "1000"))),
     ).toContain("notice=party-over");
@@ -285,7 +249,7 @@ describe("a Paid mark the server refuses", () => {
     const { db, shop, tripId, captain } = await context();
     const booking = { id: await unpaidSeatAt120(db, shop.id, tripId) };
 
-    signIn(shop, captain);
+    await signInAsPerson(captain);
     const form = paymentForm(booking.id, "paid");
     form.set("amount", "$45.50");
     // No method: the action asks for it again.
@@ -302,7 +266,7 @@ describe("a Paid mark the server refuses", () => {
     const { db, shop, tripId, captain } = await context();
     const booking = { id: await unpaidSeatAt120(db, shop.id, tripId) };
 
-    signIn(shop, captain);
+    await signInAsPerson(captain);
     const form = paymentForm(booking.id, "paid");
     form.set("amount", "lots");
     form.set("method", "cash");
@@ -327,7 +291,7 @@ describe("a Paid mark the server refuses", () => {
       method: "cash",
     });
     if (!before) throw new Error("payment missing");
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const form = paymentForm(bookingId, "deposit_paid");
     form.set("amount", "20");
     form.set("method", "cash");
@@ -358,7 +322,7 @@ describe("a Paid mark the server refuses", () => {
       method: "cash",
     });
     if (!before) throw new Error("payment missing");
-    signIn(shop, captain);
+    await signInAsPerson(captain);
     expect(
       await redirectedTo(() => markPaymentAction(tripId, paymentForm(bookingId, "unpaid"))),
     ).toContain("notice=not-authorized");
@@ -396,7 +360,7 @@ describe("a Paid mark the server refuses", () => {
         method: "cash",
       });
       if (!before) throw new Error("payment missing");
-      signIn(shop, owner);
+      await signInAsPerson(owner);
       const refund = paymentForm(bookingId, "refunded");
       refund.set("refundAmount", "30");
       refund.set("paymentEntryId", before.id);
@@ -441,7 +405,7 @@ describe("a Paid mark the server refuses", () => {
         method: "cash",
       });
       if (!before) throw new Error("payment missing");
-      signIn(shop, owner);
+      await signInAsPerson(owner);
       const receipt = paymentForm(bookingId, "paid");
       receipt.set("amount", "30");
       receipt.set("method", "cash");
@@ -479,7 +443,7 @@ describe("a Paid mark the server refuses", () => {
       providerRef: "cs_partial",
     });
     if (!before) throw new Error("payment missing");
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const form = paymentForm(bookingId, "refunded");
     form.set("refundAmount", "30");
     form.set("paymentEntryId", before.id);
@@ -528,7 +492,7 @@ describe("a Paid mark the server refuses", () => {
     const original = await closePricingMonth(db, { ...input, month: { year: 2031, month: 6 } });
     expect(original.feeCents).toBe(360);
     vi.stubEnv("DIVEDAY_CLOCK", "2031-07-15T12:00:00Z");
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const form = paymentForm(bookingId, "refunded");
     form.set("refundAmount", "30");
     form.set("paymentEntryId", before.id);
@@ -586,11 +550,11 @@ describe("a Paid mark the server refuses", () => {
     const form = paymentForm(bookingId, "refunded");
     form.set("refundAmount", "30");
     form.set("paymentEntryId", before.id);
-    signIn(shop, captain);
+    await signInAsPerson(captain);
     expect(await redirectedTo(() => markPaymentAction(tripId, form))).toContain(
       "notice=not-authorized",
     );
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     form.delete("paymentEntryId");
     expect(await redirectedTo(() => markPaymentAction(tripId, form))).toContain("notice=invalid");
     expect(await getBookingPayment(db, shop.id, bookingId)).toMatchObject({
@@ -613,7 +577,7 @@ describe("a Paid mark the server refuses", () => {
         method: "cash",
       });
       if (!before) throw new Error("payment missing");
-      signIn(shop, owner);
+      await signInAsPerson(owner);
       const form = paymentForm(bookingId, "refunded");
       form.set("refundAmount", amount);
       form.set("paymentEntryId", before.id);
@@ -641,7 +605,7 @@ describe("a Paid mark the server refuses", () => {
       provider: "mixed",
       providerRef: "cs_returned",
     });
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     expect(
       await redirectedTo(() => markPaymentAction(tripId, paymentForm(bookingId, "refunded"))),
     ).toContain("notice=payment");
@@ -663,7 +627,7 @@ describe("a Paid mark the server refuses", () => {
     const { db, shop, tripId, captain } = await context();
     const booking = { id: await unpaidSeatAt120(db, shop.id, tripId) };
 
-    signIn(shop, captain);
+    await signInAsPerson(captain);
     const to = await redirectedTo(() =>
       markPaymentAction(tripId, paymentForm(booking.id, "refunded")),
     );
@@ -698,7 +662,7 @@ describe("the party payment actions' gate", () => {
     ];
     const run = async (personId: string, lead: Parameters<typeof unpaidSeatAt120>[3]) => {
       const { leadBookingId, friends } = await partyOfThree(db, shop.id, tripId, lead);
-      signIn(shop, personId);
+      await signInAsPerson(personId);
       const landings: string[] = [];
       for (const [name, amount, owed] of attempts) {
         const to = await redirectedTo(() =>
@@ -768,7 +732,7 @@ describe("promotional credit remains a source-owned payment", () => {
           })
         ).ok,
       ).toBe(true);
-      signIn(shop, owner);
+      await signInAsPerson(owner);
       const before = await getBookingPayment(db, shop.id, bookingId);
       const entries = await db
         .select()

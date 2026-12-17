@@ -1,32 +1,22 @@
 import { eq } from "drizzle-orm";
 import { isValidElement } from "react";
 import { describe, expect, it, vi } from "vitest";
-import type { DiveDaySession } from "@/db/accounts/auth";
 import type { AppDb } from "@/db/client";
+import { getDb } from "@/db/client";
 import { personRoles } from "@/db/schema";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { Role } from "@/lib/accounts/authz";
 import { nowDate } from "@/lib/time/clock";
 import { seededTestDb } from "@/test/db";
-import { nextHeadersStub } from "@/test/next-headers";
+import { Redirected, signInAsPerson } from "@/test/harness";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { SAFETY_LIST_IDS, SafetyLists } from "./_components/SafetyLists";
 
 // Invoked directly, outside Next's request scope: the db handle, better-auth and request headers
 // are stubbed and nothing else.
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
-vi.mock("next/headers", () => nextHeadersStub());
 
-const { getDb } = await import("@/db/client");
-const { auth } = (await import("@/db/accounts/auth")) as unknown as {
-  auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
-};
-const SafetyReportPage = (await import("./page")).default;
+import SafetyReportPage from "./page";
 
 function textIn(node: unknown, found: string[] = []): string[] {
   if (typeof node === "string") found.push(node);
@@ -112,16 +102,7 @@ async function renderTree(viewerRoles: Role[], searchParams: { year?: string } =
   await db.delete(personRoles).where(eq(personRoles.personId, viewer));
   await db.insert(personRoles).values(viewerRoles.map((role) => ({ personId: viewer, role })));
   vi.mocked(getDb).mockResolvedValue(db);
-  vi.mocked(auth).mockResolvedValue({
-    user: {
-      personId: viewer,
-      shopId: shop.id,
-      shopSlug: "blue-mantis",
-      name: "Viewer",
-      email: SEEDED_OWNER_EMAIL,
-      roles: viewerRoles,
-    },
-  });
+  await signInAsPerson(viewer, { db, shop, claims: { roles: viewerRoles } });
   return SafetyReportPage({
     params: Promise.resolve({ shopSlug: "blue-mantis" }),
     searchParams: Promise.resolve(searchParams),
@@ -195,7 +176,7 @@ describe("the Safety page", () => {
   it.each([["captain"], ["instructor"], ["divemaster"], ["crew"]] as const)(
     "turns a %s back to Today",
     async (role) => {
-      await expect(renderAs([role])).rejects.toThrow(/NEXT_REDIRECT/);
+      await expect(renderAs([role])).rejects.toBeInstanceOf(Redirected);
     },
   );
 });

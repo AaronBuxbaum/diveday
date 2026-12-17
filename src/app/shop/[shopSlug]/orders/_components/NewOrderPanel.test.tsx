@@ -1,6 +1,5 @@
 import { eq } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
-import type { DiveDaySession } from "@/db/accounts/auth";
+import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { bookings, tripsWithDeleted } from "@/db/schema";
@@ -9,32 +8,21 @@ import { reseedShopMoneyInCurrency, setShopTaxEnabled } from "@/db/shop-setup/sh
 import { listShopStaff } from "@/features/accounts/staff-accounts";
 import { fileScopedShopContext } from "@/test/db";
 import { findElements, inputNamesIn } from "@/test/jsx-inspect";
-import { nextHeadersStub } from "@/test/next-headers";
 
 const ctx = fileScopedShopContext();
 
 // Same mocking shape as ../page.test.tsx: the page is invoked directly,
 // outside Next's request scope, so the three things that only exist inside one
 // (the db handle, better-auth, and request headers) are stubbed and nothing else.
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
-vi.mock("next/headers", () => nextHeadersStub());
 
-const { getDb } = await import("@/db/client");
-const authModule = (await import("@/db/accounts/auth")) as unknown as {
-  auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
-};
-const auth = authModule.auth;
-const { OrderEditor } = await import("./OrderEditor");
-const { InvoiceForm } = await import("./InvoiceForm");
-const { invoiceTargetKey } = await import("../_lib/order-form");
-const { NewOrderPanel } = await import("./NewOrderPanel");
-const { InvoiceAddressFields } = await import("./InvoiceAddressFields");
-const { requireShopSurface } = await import("@/features/accounts/session");
-const { staffTranslator } = await import("@/i18n/staff-messages");
+import { requireShopSurface } from "@/features/accounts/session";
+import { staffTranslator } from "@/i18n/staff-messages";
+import { signInAsPerson } from "@/test/harness";
+import { invoiceTargetKey } from "../_lib/order-form";
+import { InvoiceAddressFields } from "./InvoiceAddressFields";
+import { InvoiceForm } from "./InvoiceForm";
+import { NewOrderPanel } from "./NewOrderPanel";
+import { OrderEditor } from "./OrderEditor";
 
 const SHOP_SLUG = "blue-mantis";
 
@@ -61,17 +49,7 @@ async function shopThatCanBill() {
     .where(eq(tripsWithDeleted.shopId, shop.id))
     .limit(1);
   if (!booking) throw new Error("the seed has no bookings");
-  vi.mocked(getDb).mockResolvedValue(db);
-  vi.mocked(auth).mockResolvedValue({
-    user: {
-      personId: owner.personId,
-      shopId: shop.id,
-      shopSlug: SHOP_SLUG,
-      name: owner.fullName,
-      email: "staff@demo.invalid",
-      roles: owner.roles,
-    },
-  });
+  await signInAsPerson(owner.personId, { claims: { roles: owner.roles } });
   return { bookingId: booking.id, db, shop };
 }
 

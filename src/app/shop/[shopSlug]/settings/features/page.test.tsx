@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
 import { SubmitButton } from "@/components/SubmitButton";
-import type { DiveDaySession } from "@/db/accounts/auth";
 import type { AppDb } from "@/db/client";
 import { claudeUsage } from "@/db/schema";
 import { getShopBySlug } from "@/db/shop-setup/shops";
@@ -14,28 +13,18 @@ import type { Role } from "@/lib/accounts/authz";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { findElements, hrefsIn, inputNamesIn } from "@/test/jsx-inspect";
-import { nextHeadersStub } from "@/test/next-headers";
 
 const ctx = fileScopedShopContext();
 
 // Same mocking shape as ../page-body.test.tsx: the page is invoked directly, outside Next's request
 // scope, so only the db handle, better-auth and request headers are stubbed.
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
-vi.mock("next/headers", () => nextHeadersStub());
 
-const { getDb } = await import("@/db/client");
-const authModule = (await import("@/db/accounts/auth")) as unknown as {
-  auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
-};
-const FeaturesPage = (await import("./page")).default;
-const { darkWhileOnKey } = await import("./feature-rows");
-const { ReplyNotesForm } = await import("./ReplyNotesForm");
-const { ReplyNotesBox } = await import("./ReplyNotesBox");
-const { REPLY_NOTES_DRAWN_FIELD, REPLY_NOTES_FIELD } = await import("./save-plan");
+import { Redirected, signInAsPerson } from "@/test/harness";
+import { darkWhileOnKey } from "./feature-rows";
+import FeaturesPage from "./page";
+import { ReplyNotesBox } from "./ReplyNotesBox";
+import { ReplyNotesForm } from "./ReplyNotesForm";
+import { REPLY_NOTES_DRAWN_FIELD, REPLY_NOTES_FIELD } from "./save-plan";
 
 const SHOP_SLUG = "blue-mantis";
 
@@ -50,17 +39,7 @@ async function renderFeatures(
   const member = (await listShopStaff(db, shop.id)).find((staff) => staff.roles.includes(role));
   if (!member) throw new Error(`the seed has no ${role}`);
   if (seed) await seed(db, shop.id);
-  vi.mocked(getDb).mockResolvedValue(db);
-  authModule.auth.mockResolvedValue({
-    user: {
-      personId: member.personId,
-      shopId: shop.id,
-      shopSlug: SHOP_SLUG,
-      name: member.fullName,
-      email: "staff@demo.invalid",
-      roles: member.roles,
-    },
-  });
+  await signInAsPerson(member.personId, { claims: { roles: member.roles } });
   return FeaturesPage({
     params: Promise.resolve({ shopSlug: SHOP_SLUG }),
     searchParams: Promise.resolve(searchParams),
@@ -177,7 +156,7 @@ describe("the Features page", () => {
   });
 
   it("does not render at all for a divemaster", async () => {
-    await expect(renderFeatures("divemaster")).rejects.toThrow(/NEXT_REDIRECT/);
+    await expect(renderFeatures("divemaster")).rejects.toBeInstanceOf(Redirected);
   });
 
   it("links to a row's value settings only while its switch is on", async () => {

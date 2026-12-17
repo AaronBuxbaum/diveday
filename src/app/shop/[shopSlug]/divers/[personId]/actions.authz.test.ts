@@ -22,7 +22,6 @@ import {
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
   seededStaffPersonId,
-  staffSession,
 } from "@/test/staff-session";
 import { diverSignatureFields } from "@/test/waiver-signature";
 
@@ -51,29 +50,17 @@ const ctx = fileScopedShopContext();
  * behind the gate line.
  */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-  notFound: vi.fn(() => {
-    throw new Error("NOT_FOUND");
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", async () =>
-  (await import("@/test/staff-session")).sessionMockOverStaffSession(),
-);
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
-const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { replyToDiverAction, savePersonAction } = await import("./details-actions");
-const { deletePersonAction, eraseGuardianEmailAction, erasePersonAction, mergeDiverAction } =
-  await import("./record-actions");
-const { mergeDiverRecords } = await import("@/db/people/diver-merge");
+
+import { mergeDiverRecords } from "@/db/people/diver-merge";
+import { afterTheSessionGate, signInAsPerson } from "@/test/harness";
+import { replyToDiverAction, savePersonAction } from "./details-actions";
+import {
+  deletePersonAction,
+  eraseGuardianEmailAction,
+  erasePersonAction,
+  mergeDiverAction,
+} from "./record-actions";
 
 /** A seeded diver — someone with no *staff* role. */
 async function seededDiverId(db: AppDb, shopId: string): Promise<string> {
@@ -123,7 +110,6 @@ async function personRow(db: AppDb, personId: string) {
 
 async function context() {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   return {
     db,
     shop,
@@ -133,12 +119,6 @@ async function context() {
   };
 }
 
-function signIn(shop: { id: string; slug: string }, personId: string) {
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId }),
-  );
-}
-
 /**
  * **There is no refund control on this record any more** (ADR 20260827-people-not-lists: "Orders
  * remain first-class on the Orders ledger; here they are the row's money facts").
@@ -146,7 +126,7 @@ function signIn(shop: { id: string; slug: string }, personId: string) {
 describe("removing a diver from the roster", () => {
   it("refuses a captain and leaves the person on the roster", async () => {
     const { db, shop, diver, captain } = await context();
-    signIn(shop, captain);
+    await signInAsPerson(captain);
 
     const to = await redirectedTo(() => deletePersonAction(diver, new FormData()));
 
@@ -158,7 +138,7 @@ describe("removing a diver from the roster", () => {
 
   it("lets an owner remove the diver", async () => {
     const { db, shop, diver, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
 
     const to = await redirectedTo(() => deletePersonAction(diver, new FormData()));
 
@@ -173,7 +153,7 @@ describe("erasing a diver's personal and medical data", () => {
   it("refuses a captain, and their name is still on the record afterwards", async () => {
     const { db, shop, diver, captain } = await context();
     const before = await personRow(db, diver);
-    signIn(shop, captain);
+    await signInAsPerson(captain);
     const formData = new FormData();
     formData.set("confirmName", before.fullName);
 
@@ -194,7 +174,7 @@ describe("erasing a diver's personal and medical data", () => {
     const { db, shop, diver } = await context();
     const manager = await makeManager(db, shop.id);
     const before = await personRow(db, diver);
-    signIn(shop, manager);
+    await signInAsPerson(manager);
     const formData = new FormData();
     formData.set("confirmName", before.fullName);
 
@@ -210,12 +190,11 @@ describe("erasing a diver's personal and medical data", () => {
     // The session still says owner; the account behind it does not.
     const { db, shop, diver, owner } = await context();
     const before = await personRow(db, diver);
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     await redirectedTo(() => deletePersonAction(diver, new FormData()));
-    await db
-      .update(userAccounts)
-      .set({ status: "disabled" })
-      .where(eq(userAccounts.personId, owner));
+    afterTheSessionGate(() =>
+      db.update(userAccounts).set({ status: "disabled" }).where(eq(userAccounts.personId, owner)),
+    );
     const formData = new FormData();
     formData.set("confirmName", before.fullName);
 
@@ -235,7 +214,7 @@ describe("erasing a diver's personal and medical data", () => {
   it("refuses an owner while the diver is still on the roster", async () => {
     const { db, shop, diver, owner } = await context();
     const before = await personRow(db, diver);
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const formData = new FormData();
     formData.set("confirmName", before.fullName);
 
@@ -252,7 +231,7 @@ describe("erasing a diver's personal and medical data", () => {
   it("lets an owner erase a deleted diver, once they have typed the name back", async () => {
     const { db, shop, diver, owner } = await context();
     const before = await personRow(db, diver);
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     // Through the real removal, not a hand-written `deleted_at`: the two acts
     // are one sequence now, and this is the order a staffer runs them in.
     await redirectedTo(() => deletePersonAction(diver, new FormData()));
@@ -270,7 +249,7 @@ describe("erasing a diver's personal and medical data", () => {
   it("tells an owner why a held incident report stops the erasure (issue 3805)", async () => {
     const { db, shop, diver, owner } = await context();
     const before = await personRow(db, diver);
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     await redirectedTo(() => deletePersonAction(diver, new FormData()));
     const [trip] = await db
       .select({ id: tripsWithDeleted.id })
@@ -348,7 +327,7 @@ describe("erasing a guardian's email from a diver's releases", () => {
   it("refuses a manager, and the address is still on the release", async () => {
     const { db, shop, diver } = await context();
     const id = await coSigned(db, shop.id, diver);
-    signIn(shop, await makeManager(db, shop.id));
+    await signInAsPerson(await makeManager(db, shop.id));
     const formData = new FormData();
     formData.set("email", "jonas@example.com");
     formData.set("confirmEmail", "jonas@example.com");
@@ -364,7 +343,7 @@ describe("erasing a guardian's email from a diver's releases", () => {
   it("refuses an owner whose typed address does not match", async () => {
     const { db, shop, diver, owner } = await context();
     const id = await coSigned(db, shop.id, diver);
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const formData = new FormData();
     formData.set("email", "jonas@example.com");
     formData.set("confirmEmail", "jonas@example.org");
@@ -378,7 +357,7 @@ describe("erasing a guardian's email from a diver's releases", () => {
   it("refuses an address that is not on this diver's releases, typed back or not", async () => {
     const { db, shop, diver, owner } = await context();
     const id = await coSigned(db, shop.id, diver);
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const formData = new FormData();
     formData.set("email", "someone@example.com");
     formData.set("confirmEmail", "someone@example.com");
@@ -392,7 +371,7 @@ describe("erasing a guardian's email from a diver's releases", () => {
   it("lets an owner erase it from a live diver's release, and the diver stays", async () => {
     const { db, shop, diver, owner } = await context();
     const id = await coSigned(db, shop.id, diver);
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const formData = new FormData();
     formData.set("email", "jonas@example.com");
     formData.set("confirmEmail", " JONAS@example.com ");
@@ -463,7 +442,7 @@ describe("answering a diver from their record", () => {
     const { db, shop, captain } = await context();
     const diver = await diverWithEmail(db, shop.id);
     const messageId = await waitingMessage(db, shop.id, diver.email);
-    signIn(shop, captain);
+    await signInAsPerson(captain);
 
     const to = await redirectedTo(() =>
       replyToDiverAction(diver.id, reply(messageId, "You’re on the 1pm boat now.")),
@@ -487,8 +466,8 @@ describe("answering a diver from their record", () => {
     const messageId = await waitingMessage(db, shop.id, diver.email);
     // Demoted off every staff role between sign-in and the post — the window
     // `isLiveStaff` exists to close, and the only gate left on this action.
-    await db.delete(personRoles).where(eq(personRoles.personId, captain));
-    signIn(shop, captain);
+    await signInAsPerson(captain);
+    afterTheSessionGate(() => db.delete(personRoles).where(eq(personRoles.personId, captain)));
 
     const to = await redirectedTo(() =>
       replyToDiverAction(diver.id, reply(messageId, "You’re on the 1pm boat now.")),
@@ -532,7 +511,7 @@ describe("merging two diver records", () => {
         .returning();
       if (!twin) throw new Error("twin insert failed");
       await db.insert(personRoles).values({ personId: twin.id, role: "diver" });
-      signIn(shop, actor);
+      await signInAsPerson(actor);
       const formData = new FormData();
       formData.set("survivorId", twin.id);
 
@@ -573,7 +552,7 @@ describe("a form posted on a record merged away while it was open", () => {
       actorPersonId: owner,
     });
     expect(merged.ok).toBe(true);
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const formData = new FormData();
     formData.set("fullName", "Written To The Wrong Record");
 

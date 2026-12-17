@@ -7,7 +7,6 @@ import {
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
   seededStaffPersonId,
-  staffSession,
 } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
@@ -16,22 +15,10 @@ const ctx = fileScopedShopContext();
  * **"Copy them here"**: the act is the builder's, so the builder's gate; a refusal writes nothing.
  */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn() }));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
-const { getDb } = await import("@/db/client");
-const { auth } = await import("@/db/accounts/auth");
-const { copyLastYearWeekAction } = await import("./copy-week-actions");
+import { signInAsPerson } from "@/test/harness";
+import { copyLastYearWeekAction } from "./copy-week-actions";
 
 // Far past the seed's own departures: Monday, June 3, 2030, and a year before.
 const WEEK = "2030-06-03";
@@ -40,7 +27,6 @@ const WEEK_TO = new Date("2030-06-11T00:00:00Z");
 
 async function context() {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   const start = new Date("2029-06-05T13:00:00Z");
   const end = new Date(start.getTime() + 3 * 3_600_000);
   const [source] = await db
@@ -58,12 +44,6 @@ async function context() {
     owner: await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL),
     captain: await seededStaffPersonId(db, shop.id, SEEDED_CAPTAIN_EMAIL),
   };
-}
-
-function signIn(shop: { id: string; slug: string }, personId: string) {
-  vi.mocked(auth).mockResolvedValue(
-    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId }) as never,
-  );
 }
 
 async function weekTrips(db: typeof ctx.db, shopId: string) {
@@ -84,7 +64,7 @@ const formFor = (weekStart: string) => {
 describe("copyLastYearWeekAction", () => {
   it("copies last year's week for an owner and logs each copy under their name", async () => {
     const { db, shop, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     expect(await redirectedTo(() => copyLastYearWeekAction(formFor(WEEK)))).toContain(
       `week=${WEEK}&builder=week-copied&count=1`,
     );
@@ -104,7 +84,7 @@ describe("copyLastYearWeekAction", () => {
 
   it("refuses a captain and copies nothing", async () => {
     const { db, shop, captain } = await context();
-    signIn(shop, captain);
+    await signInAsPerson(captain);
     expect(await redirectedTo(() => copyLastYearWeekAction(formFor(WEEK)))).toContain(
       "builder=not-authorized",
     );
@@ -113,7 +93,7 @@ describe("copyLastYearWeekAction", () => {
 
   it("refuses a week that does not start on a Monday", async () => {
     const { db, shop, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     expect(await redirectedTo(() => copyLastYearWeekAction(formFor("2030-06-04")))).toContain(
       "builder=invalid",
     );

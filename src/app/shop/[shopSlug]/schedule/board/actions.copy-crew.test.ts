@@ -10,7 +10,6 @@ import {
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
   seededStaffPersonId,
-  staffSession,
 } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
@@ -20,40 +19,19 @@ const ctx = fileScopedShopContext();
  * crew on the copy through `setTripCrew`, and the copy still stands when that write refuses.
  */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-// The real gate, behind a mocked `auth()`: `requireShopSurface` re-reads the
-// staffer's live roles from the seeded database, as it does in production.
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn() }));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
-const { getDb } = await import("@/db/client");
-const { auth } = await import("@/db/accounts/auth");
-const { duplicateDepartureAction } = await import("./actions");
+import { signInAsPerson } from "@/test/harness";
+import { duplicateDepartureAction } from "./actions";
 
 async function context() {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   return {
     db,
     shop,
     owner: await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL),
     captain: await seededStaffPersonId(db, shop.id, SEEDED_CAPTAIN_EMAIL),
   };
-}
-
-function signIn(shop: { id: string; slug: string }, personId: string) {
-  vi.mocked(auth).mockResolvedValue(
-    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId }) as never,
-  );
 }
 
 /** A live future departure nobody has booked: free to move or delete. */
@@ -156,7 +134,7 @@ describe("copying a departure with its crew", () => {
     await db
       .insert(tripAssignments)
       .values({ shopId: shop.id, tripId: trip.id, personId: captain });
-    signIn(shop, owner);
+    await signInAsPerson(owner);
 
     const kept = await copyAWeekOn(shop, db, trip, true);
     expect(kept.to).toContain("builder=copied");
@@ -194,7 +172,7 @@ describe("copying a departure with its crew", () => {
     await db
       .insert(tripAssignments)
       .values({ shopId: shop.id, tripId: busy.id, personId: captain });
-    signIn(shop, owner);
+    await signInAsPerson(owner);
 
     const { to, copyId } = await copyAWeekOn(shop, db, trip, true);
     expect(to).toContain("builder=copied-no-crew");
@@ -207,7 +185,7 @@ it("keeps the new departure but warns instead of copying off-shift crew", async 
   const trip = await emptyFutureTrip(db, shop.id);
   await db.delete(tripAssignments).where(eq(tripAssignments.tripId, trip.id));
   await db.insert(tripAssignments).values({ shopId: shop.id, tripId: trip.id, personId: captain });
-  signIn(shop, owner);
+  await signInAsPerson(owner);
   const copied = await copyAWeekOn(shop, db, trip, true, false);
   expect(copied.to).toContain("copied-no-crew");
   expect(await crewOf(db, copied.copyId)).toEqual([]);

@@ -1,16 +1,14 @@
 import { Children, isValidElement, type ReactElement, type ReactNode } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { StaffNoticeBanner } from "@/components/StaffNoticeBanner";
 import { StoredPhoto } from "@/components/StoredPhoto";
 import { LEAD_TITLE_CLASS } from "@/components/ui/typography";
-import type { DiveDaySession } from "@/db/accounts/auth";
 import type { AppDb } from "@/db/client";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import type { StaffMember } from "@/features/accounts/staff-accounts";
 import { STAFF_MESSAGES } from "@/i18n/staff-messages";
 import { fileScopedShopContext } from "@/test/db";
 import { findElements } from "@/test/jsx-inspect";
-import { nextHeadersStub } from "@/test/next-headers";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { StaffIdentity } from "./_components/StaffIdentity";
 
@@ -19,20 +17,10 @@ const ctx = fileScopedShopContext();
 // Same mocking shape as ../embed/page.test.tsx: the page is invoked directly,
 // outside Next's request scope, so the three things that only exist inside one
 // (the db handle, better-auth, and request headers) are stubbed and nothing else.
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
-vi.mock("next/headers", () => nextHeadersStub());
 
-const { getDb } = await import("@/db/client");
-const authModule = (await import("@/db/accounts/auth")) as unknown as {
-  auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
-};
-const auth = authModule.auth;
-const { AddCredentialDisclosure } = await import("./_components/AddCredentialDisclosure");
-const TeamSettingsPage = (await import("./page")).default;
+import { signInAsPerson } from "@/test/harness";
+import { AddCredentialDisclosure } from "./_components/AddCredentialDisclosure";
+import TeamSettingsPage from "./page";
 
 type StaffRowProps = { member: StaffMember; [prop: string]: unknown };
 type HostProps = { className?: unknown; children?: ReactNode };
@@ -94,17 +82,7 @@ async function renderTeam(searchParams: Record<string, string> = {}) {
   const shop = await getShopBySlug(db, "blue-mantis");
   if (!shop) throw new Error("demo shop missing");
   const personId = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-  vi.mocked(getDb).mockResolvedValue(db);
-  vi.mocked(auth).mockResolvedValue({
-    user: {
-      personId,
-      shopId: shop.id,
-      shopSlug: "blue-mantis",
-      name: "Dana Reyes",
-      email: SEEDED_OWNER_EMAIL,
-      roles: ["owner", "manager"],
-    },
-  });
+  await signInAsPerson(personId, { claims: { roles: ["owner", "manager"] } });
   return TeamSettingsPage({
     params: Promise.resolve({ shopSlug: "blue-mantis" }),
     searchParams: Promise.resolve(searchParams),
