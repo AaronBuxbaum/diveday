@@ -558,6 +558,7 @@ word in a message bundle fails `pnpm check:repo`. The Spanish reasoning is
 - Diver sign-in
 - Passkey
 - Pending sign-in challenge
+- Permission
 - Recovery code
 - Step-up
 

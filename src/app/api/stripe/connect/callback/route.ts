@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { canPersonManagePaymentSettings } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { getShopById } from "@/db/shop-setup/shops";
@@ -35,10 +35,11 @@ export async function GET(request: Request) {
   // round trip (H-20260724-staff-role-reach, ADR 20260724-role-authorization): the state cookie is
   // valid for up to ten minutes, long enough for the initiator to be
   // demoted or disabled before Stripe redirects back.
-  const canPayments = await canPersonManagePaymentSettings(
+  const canPayments = await canPerson(
     dbForShop,
     session.user.shopId,
     session.user.personId,
+    "managePaymentSettings",
   );
   if (!canPayments) {
     return landOnSettings("not-authorized");

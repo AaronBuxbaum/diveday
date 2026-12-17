@@ -80,7 +80,7 @@ For `src/app/` and `src/components/`; the rules themselves are in `.claude/rules
   departure's **log** is generated from there (`trips/[id]/log`, owner-only).
 - **The back-office queues** are **not on Reports** — each sits with the object it is about and
   renders *nothing* when empty: stuck payment operations on the Orders index behind
-  `canPersonManagePaymentSettings`; stuck media deletions and owed processor erasures lead Settings'
+  `canPerson(…, "managePaymentSettings")`; stuck media deletions and owed processor erasures lead Settings'
   "Data" group in `settings/page-body.tsx`. `/shop/[shopSlug]/reports` is the
   shop's own reading of itself and nothing else: the month by default, the year at `?range=year`,
   one segmented control between them, and **no money at all on the year** (ADR 20260908-one-hand,

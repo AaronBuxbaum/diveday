@@ -1,7 +1,6 @@
 "use server";
 
 import { z } from "zod";
-import { canPersonManageShopSettings } from "@/db/accounts/authz";
 import { type ActionContext, defineAction, land } from "@/features/platform/server-action";
 import {
   acceptSetupLine,
@@ -15,7 +14,7 @@ const lineForm = z.object({ key: z.string().max(64).default("") });
 /** **Set up from the website** (ADR 20261018-claude-assists; the `setup` assist). */
 const gate = [
   {
-    allow: canPersonManageShopSettings,
+    allow: "manageShopSettings",
     refusal: { notice: "settings-not-authorized" },
   },
 ] as const;

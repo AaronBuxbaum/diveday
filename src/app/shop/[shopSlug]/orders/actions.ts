@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { canPersonRefund } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import { stepUpChallengeUrl } from "@/features/accounts/security-step-up";
 import { hasRequiredStepUp } from "@/features/accounts/step-up";
 import { refundPaidAfterCloseCheckout } from "@/features/money/checkouts-paid-after-close";
@@ -33,7 +33,7 @@ export const refundPaidAfterCloseAction = defineAction({
     const session = ctx.session;
     const db = ctx.db;
     const back = shopPath(session.user.shopSlug, "orders");
-    if (!(await canPersonRefund(db, session.user.shopId, session.user.personId))) {
+    if (!(await canPerson(db, session.user.shopId, session.user.personId, "refund"))) {
       return land(back, "not-authorized-refund");
     }
     if (!(await hasRequiredStepUp(db, session, "money"))) {
@@ -76,7 +76,7 @@ export const matchStripeRefundAction = defineAction({
     const session = ctx.session;
     const db = ctx.db;
     const back = shopPath(session.user.shopSlug, "orders");
-    if (!(await canPersonRefund(db, session.user.shopId, session.user.personId))) {
+    if (!(await canPerson(db, session.user.shopId, session.user.personId, "refund"))) {
       return land(back, "not-authorized-refund");
     }
     if (!(await hasRequiredStepUp(db, session, "money"))) {

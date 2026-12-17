@@ -492,8 +492,8 @@ them is wrong — fix it. `pnpm check:docs` refuses a backticked code path that 
   ([ADR](../architecture/decisions/20260723-owner-reporting.md))
 - <a id="staff-role-authorization-delivered-2026-07-24"></a> **Staff role authorization** (delivered 2026-07-24): **Real role boundaries on payment settings,
   refunds, waiver templates, diver deletion, and trip configuration** — five predicates in
-  `src/lib/accounts/authz.ts` (`canManagePaymentSettings`, `canRefund`, `canManageWaiverTemplates`,
-  `canDeleteDiver` → owner/manager …
+  `src/lib/accounts/authz.ts` (`can(…, "managePaymentSettings")`, `can(…, "refund")`, `can(…, "manageWaiverTemplates")`,
+  `can(…, "deleteDiver")` → owner/manager …
   ([ADR](../architecture/decisions/20260724-role-authorization.md))
 - **Account lifecycle emails** (delivered 2026-07-26): **Welcome, verify-email, and password reset**
   — `/onboard` now sends a welcome note and a verify-email link right after account creation;

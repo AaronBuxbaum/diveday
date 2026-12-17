@@ -72,7 +72,7 @@ instead of converging on the first.
   when the queue is non-empty. *(Amended 2026-08-06: this shipped on the owner Reports page — then
   the revenue-adjacent, already-gated surface. Orders has since become the surface the object
   belongs to, and the report went back to being only a report. Reading orders is open to every staff
-  role but this panel is not: it is behind `canPersonManagePaymentSettings`, the identical
+  role but this panel is not: it is behind `canPerson(…, "managePaymentSettings")`, the identical
   `isOwnerOrManager` role set the reports gate was built from, and the query does not run for anyone
   else.)* A stale intent also appears as an `urgency: "now"` Today row (task 157) linking to
   whichever of the trip roster or this panel can act on it.

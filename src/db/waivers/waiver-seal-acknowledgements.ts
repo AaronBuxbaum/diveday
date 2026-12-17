@@ -1,5 +1,5 @@
 import { and, eq, inArray } from "drizzle-orm";
-import { canPersonManageWaiverTemplates } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import type { DbExecutor } from "@/db/client";
 import { recordDiverActivity } from "@/db/platform/operations";
 import {
@@ -81,7 +81,7 @@ export async function acknowledgeBrokenWaiverSeal(
     return { ok: false, reason: "note_required" };
   }
   return db.transaction(async (tx): Promise<AcknowledgeBrokenWaiverSealResult> => {
-    if (!(await canPersonManageWaiverTemplates(tx, input.shopId, input.actorPersonId))) {
+    if (!(await canPerson(tx, input.shopId, input.actorPersonId, "manageWaiverTemplates"))) {
       return { ok: false, reason: "not_authorized" };
     }
     const [row] = await tx

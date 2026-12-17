@@ -16,7 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn() }));
 vi.mock("@/db/client", () => ({ getDb: vi.fn() }));
 vi.mock("@/db/shop-setup/shops", () => ({ getShopById: vi.fn() }));
-vi.mock("@/db/accounts/authz", () => ({ canPersonReadMedicalClearanceDocument: vi.fn() }));
+vi.mock("@/db/accounts/authz", () => ({ canPerson: vi.fn() }));
 vi.mock("@/db/waivers/waivers", () => ({ getMedicalClearanceDocument: vi.fn() }));
 vi.mock("@/db/platform/operations", () => ({ recordDiverActivity: vi.fn(async () => true) }));
 vi.mock("@/lib/platform/storage", async (importOriginal) => {
@@ -27,7 +27,7 @@ vi.mock("@/lib/platform/storage", async (importOriginal) => {
 const { auth } = await import("@/db/accounts/auth");
 const { getDb } = await import("@/db/client");
 const { getShopById } = await import("@/db/shop-setup/shops");
-const { canPersonReadMedicalClearanceDocument } = await import("@/db/accounts/authz");
+const { canPerson } = await import("@/db/accounts/authz");
 const { getMedicalClearanceDocument } = await import("@/db/waivers/waivers");
 const { recordDiverActivity } = await import("@/db/platform/operations");
 const { readS3Object } = await import("@/lib/platform/storage");
@@ -50,7 +50,9 @@ function everythingInPlace() {
   } as never);
   vi.mocked(getDb).mockResolvedValue({} as never);
   vi.mocked(getShopById).mockResolvedValue(SHOP as never);
-  vi.mocked(canPersonReadMedicalClearanceDocument).mockResolvedValue(true);
+  vi.mocked(canPerson).mockImplementation(
+    async (...asked) => asked[3] === "readMedicalClearanceDocument",
+  );
   vi.mocked(getMedicalClearanceDocument).mockResolvedValue({
     url: "https://media.example.com/medical-clearances/abc.pdf",
     personId: "diver-1",
@@ -138,7 +140,9 @@ describe("GET /api/medical-clearances/[recordId]", () => {
     vi.mocked(auth).mockResolvedValue({
       user: { personId: "person-2", shopId: SHOP.id, roles: ["divemaster"] },
     } as never);
-    vi.mocked(canPersonReadMedicalClearanceDocument).mockResolvedValue(false);
+    vi.mocked(canPerson).mockImplementation(
+      async (...asked) => asked[3] !== "readMedicalClearanceDocument",
+    );
 
     await expectRefused(await GET(request(), params()));
     // And the record was never even looked up: the gate runs first, so a
@@ -158,7 +162,7 @@ describe("GET /api/medical-clearances/[recordId]", () => {
     everythingInPlace();
     vi.mocked(getShopById).mockResolvedValue(undefined as never);
     await expectRefused(await GET(request(), params()));
-    expect(canPersonReadMedicalClearanceDocument).not.toHaveBeenCalled();
+    expect(canPerson).not.toHaveBeenCalled();
   });
 
   it("404s rather than 500s when storage is not configured", async () => {

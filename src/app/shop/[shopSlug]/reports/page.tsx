@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { canPersonViewShopReports } from "@/features/reports/reports-page";
 import { staffPage } from "../_components/declare-staff-page";
 import { ReportsPageBody } from "./page-body";
 
@@ -15,10 +14,10 @@ export const metadata: Metadata = {
 };
 
 // Checked against the database, not the JWT, so a revoked manager loses revenue access immediately
-// (see canPersonViewShopReports). The nav already hides this destination from non-owners/managers
+// (see canPerson(…, "viewShopReports")). The nav already hides this destination from non-owners/managers
 // (ADR 20260724-role-gated-surfaces-hide-not-explain); this landing is for a bookmark, a deep link,
 // or a role that changed.
 export default staffPage(ReportsPageBody, {
-  allow: canPersonViewShopReports,
+  allow: "viewShopReports",
   refusal: { notice: "reports-not-authorized" },
 });

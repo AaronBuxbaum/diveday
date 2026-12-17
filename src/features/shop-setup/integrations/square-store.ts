@@ -1,5 +1,5 @@
 import { and, eq, isNull } from "drizzle-orm";
-import { canPersonManageShopSettings, loadActiveStaffRoles } from "@/db/accounts/authz";
+import { canPerson, loadActiveStaffRoles } from "@/db/accounts/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
 import { integrationSyncRecords, orders, shopIntegrations, shops } from "@/db/schema";
@@ -87,7 +87,7 @@ export async function squareLocationsForShop(
   personId: string,
   fetchImpl: typeof fetch = fetch,
 ) {
-  if (!(await canPersonManageShopSettings(db, shopId, personId))) return null;
+  if (!(await canPerson(db, shopId, personId, "manageShopSettings"))) return null;
   const config = squareConfigFromEnvironment();
   if (!config) return null;
   const access = await squareAccess(db, shopId, config, fetchImpl);
@@ -113,7 +113,7 @@ export async function chooseSquareLocation(
 ): Promise<boolean> {
   if (
     !squareId.safeParse(input.locationId).success ||
-    !(await canPersonManageShopSettings(db, input.shopId, input.personId))
+    !(await canPerson(db, input.shopId, input.personId, "manageShopSettings"))
   )
     return false;
   const config = squareConfigFromEnvironment();

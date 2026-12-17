@@ -1,5 +1,5 @@
 import { and, eq, exists, isNull, or, sql } from "drizzle-orm";
-import { canPersonErasePersonalData } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { type WaiverRecord, waiverDrafts, waiverRecords } from "@/db/schema/index";
 import { eraseWaiverGuardianEmail } from "@/db/waivers/waiver-records";
@@ -33,7 +33,7 @@ export async function eraseGuardianEmail(
   const email = normalized(input.email);
   if (!email) return { ok: false, reason: "not_found" };
   return db.transaction(async (tx) => {
-    if (!(await canPersonErasePersonalData(tx, input.shopId, input.actorPersonId))) {
+    if (!(await canPerson(tx, input.shopId, input.actorPersonId, "erasePersonalData"))) {
       return { ok: false, reason: "not_authorized" } as const;
     }
     const sameAddress = sql`lower(trim(${waiverRecords.guardianEmail})) = ${email}`;

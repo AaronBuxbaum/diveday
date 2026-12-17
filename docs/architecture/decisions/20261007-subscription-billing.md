@@ -122,7 +122,7 @@ The five events handled are `checkout.session.completed`, `customer.subscription
 `customer.subscription.updated`, `customer.subscription.deleted` and `invoice.paid`.
 
 **Settings > Billing (`/shop/[shopSlug]/settings/billing`) is the owner's alone.**
-`canManageBilling` and `canPersonManageBilling` re-read the live roles, both on the page and in
+`can(…, "manageBilling")` and `canPerson(…, "manageBilling")` re-read the live roles, both on the page and in
 each action. A manager is refused, as is a session whose JWT still says owner.
 
 - The page shows the plan and price (from `earlyAccessPrice`), the status, and the next charge or

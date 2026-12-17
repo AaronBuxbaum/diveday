@@ -24,7 +24,7 @@ vi.mock("@/features/platform/navigation", () => ({
 }));
 vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 vi.mock("@/db/accounts/authz", () => ({
-  canPersonEditCourseTemplates: vi.fn(async () => true),
+  canPerson: vi.fn(async (...asked) => asked[3] === "editCourseTemplates"),
 }));
 vi.mock("@/db/shop-setup/shops", () => ({ getShopById: vi.fn(async () => ({ currency: "USD" })) }));
 vi.mock("@/db/platform/media-deletions", () => ({ queueAndAttemptMediaDeletion: vi.fn() }));
@@ -56,7 +56,7 @@ const { readTranslations, recordTranslation } = await import(
   "@/db/shop-setup/shop-text-translations"
 );
 const { requireStaffSession } = await import("@/features/accounts/session");
-const { canPersonEditCourseTemplates } = await import("@/db/accounts/authz");
+const { canPerson } = await import("@/db/accounts/authz");
 const { queueAndAttemptMediaDeletion } = await import("@/db/platform/media-deletions");
 const { storeCourseImage } = await import("@/lib/platform/storage");
 const { courseFormListRefusal, setCourseFormRequirements } = await import(
@@ -149,7 +149,9 @@ describe("pullCourseTemplateUpdatesAction", () => {
   });
 
   it("refuses a staffer who cannot edit course templates, and pulls nothing", async () => {
-    vi.mocked(canPersonEditCourseTemplates).mockResolvedValueOnce(false);
+    vi.mocked(canPerson).mockImplementationOnce(
+      async (...asked) => asked[3] !== "editCourseTemplates",
+    );
 
     expect(await redirectedTo("replace-template-copy")).toBe(
       "/shop/blue-mantis/courses/open-water-diver/edit?error=not-authorized",
@@ -288,7 +290,9 @@ describe("saveCourseContentAction, with the forms a course asks for", () => {
   });
 
   it("refuses a staffer who cannot edit course templates, and writes nothing", async () => {
-    vi.mocked(canPersonEditCourseTemplates).mockResolvedValueOnce(false);
+    vi.mocked(canPerson).mockImplementationOnce(
+      async (...asked) => asked[3] !== "editCourseTemplates",
+    );
 
     expect(await posted([["formId", FORM_A]])).toBe(
       "/shop/blue-mantis/courses/open-water-diver/edit?error=not-authorized",
@@ -509,7 +513,7 @@ describe("setCourseVisibilityAction", () => {
 
   beforeEach(() => {
     vi.mocked(getCourseBySlug).mockResolvedValue(ACTIVE_COURSE as never);
-    vi.mocked(canPersonEditCourseTemplates).mockResolvedValue(true);
+    vi.mocked(canPerson).mockImplementation(async (...asked) => asked[3] === "editCourseTemplates");
   });
 
   it("flips the course in the session's shop and revalidates the editor and the roster", async () => {
@@ -523,7 +527,7 @@ describe("setCourseVisibilityAction", () => {
 
   /** A tab opened while the reader still had the role, posted after it was taken away. */
   it("refuses the post from a role that may not define trips", async () => {
-    vi.mocked(canPersonEditCourseTemplates).mockResolvedValue(false);
+    vi.mocked(canPerson).mockImplementation(async (...asked) => asked[3] !== "editCourseTemplates");
     await expect(
       setCourseVisibilityAction({ slug: "open-water-diver", courseId: COURSE_ID }),
     ).rejects.toThrow(

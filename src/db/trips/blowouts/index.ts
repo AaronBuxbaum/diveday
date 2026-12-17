@@ -9,7 +9,6 @@
  */
 
 /** Who may call a whole day off: the day blow-out page's gate (`requireShopSurface`'s `allow`). */
-export { canPersonCallDayBlowout } from "@/db/accounts/authz";
 export {
   type BlowoutRefundMode,
   callDayBlowout,

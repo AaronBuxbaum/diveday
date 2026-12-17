@@ -101,7 +101,7 @@ test.describe("staff", () => {
     await page.getByRole("button", { name: /Fit resolved/ }).click();
     await expect(page.getByRole("status")).toContainText("packs from their stated sizes again");
 
-    // Editing the stated fit is allowed for an owner (canOverrideGearRequest).
+    // Editing the stated fit is allowed for an owner (`overrideGearRequest`).
     await page
       .getByRole("region", { name: "Gear and sizes" })
       .getByText("Edit", { exact: true })

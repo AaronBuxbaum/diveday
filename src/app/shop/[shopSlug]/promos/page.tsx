@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { canPersonManagePaymentSettings } from "@/features/money/promos-page";
 import { staffPage } from "../_components/declare-staff-page";
 import { PromosPageBody } from "./page-body";
 
@@ -17,6 +16,6 @@ export const metadata: Metadata = {
 // Lands on Today, with its own notice code so the reader gets the promo-specific explanation
 // (`promos.notice.notAuthorized`).
 export default staffPage(PromosPageBody, {
-  allow: canPersonManagePaymentSettings,
+  allow: "managePaymentSettings",
   refusal: { notice: "promos-not-authorized" },
 });

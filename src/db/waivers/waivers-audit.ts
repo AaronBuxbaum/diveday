@@ -318,7 +318,7 @@ export async function getSignedWaiverForDiver(
     shopId: string;
     personId: string;
     recordId: string;
-    /** `canReadMedicalAnswers`: every answer and the physician's name, or only the prompts that flagged. */
+    /** `can(…, "readMedicalAnswers")`: every answer and the physician's name, or only the prompts that flagged. */
     readsMedicalAnswers: boolean;
     /**
      * Leave every answer out even for a reader allowed them: the signed

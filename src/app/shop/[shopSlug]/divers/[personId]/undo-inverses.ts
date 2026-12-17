@@ -3,7 +3,8 @@
  * rows of the one undo registry (`src/app/actions/undo-registry.ts`) rather than server actions of
  * their own.
  */
-import { canPersonDeleteDiver } from "@/db/accounts/authz";
+
+import { canPerson } from "@/db/accounts/authz";
 import { restoreDiverNote as restoreDeletedDiverNote } from "@/db/platform/operations";
 import { type CardRestoreOutcome, restoreCard } from "@/features/certifications/card-restore";
 import { restoreDiver } from "@/features/people/divers";
@@ -92,7 +93,7 @@ export async function restoreDiverRemoval(
     "restore",
   );
   const roster = ctx.path("divers");
-  const allowed = await canPersonDeleteDiver(db, staff.user.shopId, staff.user.personId);
+  const allowed = await canPerson(db, staff.user.shopId, staff.user.personId, "deleteDiver");
   const restored = allowed && (await restoreDiver(db, staff.user.shopId, personId));
   if (offer.undoFrom === "roster") {
     const notice = !allowed ? "not-authorized" : restored ? "restored" : "restore-refused";

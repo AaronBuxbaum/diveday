@@ -42,7 +42,7 @@ describe("RentalFitKeepControl", () => {
 
   it("binds the reservation and nothing else", () => {
     // The diver and the size are not the client's to supply. A bound size is a size any staff role
-    // could post against any diver in the shop, which is the act `canOverrideGearRequest` reserves
+    // could post against any diver in the shop, which is the act `can(…, "overrideGearRequest")` reserves
     // for owner, manager, instructor and divemaster.
     render(<RentalFitKeepControl reservationId="r1" label="Keep it" pendingLabel="Keeping" />);
 

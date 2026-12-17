@@ -4,7 +4,7 @@ import { YEAR_CARD_SIZE, YearCard } from "@/app/_og/year-card";
 import { yearCardCopy } from "@/app/_og/year-card-copy";
 import { requireShopSurface } from "@/features/accounts/session";
 import { allowSvgRasterization } from "@/features/public-site/og-rasterizer";
-import { canPersonViewShopReports, getShopYear } from "@/features/reports/reporting";
+import { getShopYear } from "@/features/reports/reporting";
 import { summarizeShopYear } from "@/features/reports/shop-year";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
@@ -19,7 +19,7 @@ import { nowDate } from "@/lib/time/clock";
 export async function GET(request: Request, { params }: { params: Promise<{ shopSlug: string }> }) {
   const { shopSlug } = await params;
   const { db, shop } = await requireShopSurface(shopSlug, {
-    allow: canPersonViewShopReports,
+    allow: "viewShopReports",
     refusal: { notice: "reports-not-authorized" },
   });
   const now = nowDate();

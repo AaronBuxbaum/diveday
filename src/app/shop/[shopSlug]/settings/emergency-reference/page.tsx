@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { canPersonManageShopSettings } from "@/features/safety/emergency-reference-page";
 import { staffPage } from "../../_components/declare-staff-page";
 import { EmergencyReferenceSettingsPageBody } from "./page-body";
 
@@ -10,6 +9,6 @@ export const instant = true;
 export const metadata: Metadata = { title: "Emergency reference — DiveDay" };
 
 export default staffPage(EmergencyReferenceSettingsPageBody, {
-  allow: canPersonManageShopSettings,
+  allow: "manageShopSettings",
   refusal: { notice: "settings-not-authorized" },
 });

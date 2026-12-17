@@ -1,3 +1,4 @@
+import { canPerson } from "@/db/accounts/authz";
 import { isOrientationDismissed } from "@/db/accounts/user-accounts";
 import type { AppDb } from "@/db/client";
 import { shopStripeAccountForRender } from "@/db/money/stripe-accounts";
@@ -9,7 +10,6 @@ import { shopFirstBooking } from "@/features/bookings/first-booking";
 import { shopCrewTarget } from "@/features/crew-and-boats/crew-schedule";
 import { shopClock } from "@/features/day/shop-clock";
 import { listFreshFormDrafts } from "@/features/platform/form-drafts";
-import { canPersonViewShopReports } from "@/features/reports/reporting";
 import { seasonScale } from "@/features/reports/season-scale";
 import { firstRunFrom, readFirstRun } from "@/features/shop-setup/first-run";
 import type { StaffTranslator } from "@/i18n/staff-messages";
@@ -68,7 +68,7 @@ async function readTodayFirstWave({
   ] = await Promise.all([
     listFreshFormDrafts(db, shop.id, personId, now),
     // Who may read the shop's money, asked live: the JWT's roles are snapshotted at sign-in, so a demoted manager would keep seeing owed-refund rows. Gates the queue's money rows, the close-out's, and the takings.
-    canPersonViewShopReports(db, shop.id, personId),
+    canPerson(db, shop.id, personId, "viewShopReports"),
     // One readiness pass shared by both shop-day reads; it costs about ten queries.
     sharedInHorizonReadiness(db, shop.id, now),
     readArrivalLookup(db, shop.id, arrivalQuery, now),

@@ -1,6 +1,6 @@
 import { and, asc, eq, getViewSelectedFields, inArray, isNotNull, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { canPersonExportIncidentRecord } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import { listExecutedDives } from "@/db/after-the-dive/executed-dives";
 import { listTripBuddyTeamEvents, listTripBuddyTeams } from "@/db/boarding/buddy-teams";
 import { getTripManifests } from "@/db/boarding/manifests";
@@ -108,7 +108,7 @@ async function assembleIncidentExport(
   generatedByPersonId: string,
   generatedAt: Date = nowDate(),
 ): Promise<{ doc: IncidentExportDocument; crewIds: string[] } | null> {
-  if (!(await canPersonExportIncidentRecord(db, shopId, generatedByPersonId))) return null;
+  if (!(await canPerson(db, shopId, generatedByPersonId, "exportIncidentRecord"))) return null;
   const manifests = await getTripManifests(db, shopId, tripId);
   const departure = manifests?.[0];
   if (!manifests || !departure) return null;
@@ -486,7 +486,7 @@ export async function getTripLogPage(
   | { allowed: false }
   | { allowed: true; doc: IncidentExportDocument | null; crewPhotos: (string | null)[] }
 > {
-  if (!(await canPersonExportIncidentRecord(db, shopId, personId))) return { allowed: false };
+  if (!(await canPerson(db, shopId, personId, "exportIncidentRecord"))) return { allowed: false };
   const result = await assembleIncidentExport(db, shopId, tripId, personId);
   if (!result) return { allowed: true, doc: null, crewPhotos: [] };
   const photos = new Map(

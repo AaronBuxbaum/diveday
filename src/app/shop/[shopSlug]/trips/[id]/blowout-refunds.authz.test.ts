@@ -6,6 +6,7 @@ import { setBookingPayment } from "@/db/money/payments";
 import { tripsWithDeleted } from "@/db/schema";
 import { createTrip, createTripSeries, getTripWithBooked } from "@/db/trips/trips";
 import { editSeriesCadence } from "@/db/trips/trips-series";
+import { passesGate } from "@/features/accounts/person-gate";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
@@ -27,7 +28,7 @@ const ctx = fileScopedShopContext();
 /**
  * **Calling a departure off is the crew's; the refunds it triggers are not**
  * (H-20261013-call-off-queues-refunds). Four doors call departures off and the same rule holds
- * at each: a caller without the refund right (`canRefund`, H-20260724-staff-role-reach) cancels and
+ * at each: a caller without the refund right (`can(…, "refund")`, H-20260724-staff-role-reach) cancels and
  * tells the divers but leaves every capture where it is, and a refund holder
  * sends it back. The seam asserted is the Stripe-bound refund call itself, not
  * a notice string.
@@ -88,7 +89,7 @@ async function signInAs(email: string) {
   const session = staffSession({ shopId: shop.id, shopSlug: shop.slug, personId });
   vi.mocked(requireStaffSession).mockResolvedValue(session);
   vi.mocked(requireShopSurface).mockImplementation(async (_shopSlug, options) => {
-    if (options?.allow && !(await options.allow(db, shop.id, personId))) {
+    if (options?.allow && !(await passesGate(db, shop.id, personId, options.allow))) {
       throw new Error(
         `REDIRECT:${noticeUrl(
           shopPath(shop.slug, ...(options.refusal.landing ?? [])),

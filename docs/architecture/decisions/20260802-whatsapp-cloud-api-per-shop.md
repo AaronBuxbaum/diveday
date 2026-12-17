@@ -82,7 +82,7 @@ Two facts about the WhatsApp Cloud API constrain the design further:
   the WhatsApp failure is reported rather than SMS's `not_configured`, which would otherwise claim
   nothing was set up about a channel the shop did set up.
 
-- **Connecting is owner/manager work** (`canManageMessagingSettings`), re-checked against live roles
+- **Connecting is owner/manager work** (`can(…, "manageMessagingSettings")`), re-checked against live roles
   on every mutation — the same accountability weight as payment settings, since the credential sends
   as the business.
 

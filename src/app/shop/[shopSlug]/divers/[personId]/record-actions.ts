@@ -1,10 +1,6 @@
 "use server";
 import { z } from "zod";
-import {
-  canPersonDeleteDiver,
-  canPersonErasePersonalData,
-  canPersonMergeDiver,
-} from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import {
   DIVER_MERGE_FIELDS,
   type DiverMergeChoices,
@@ -39,7 +35,7 @@ export const mergeDiverAction = defineAction({
     const context = await requireDiverActionContext(ctx, personId, "not-authorized-merge", "merge");
     personId = context.personId;
     const { base, db, staff } = context;
-    if (!(await canPersonMergeDiver(db, staff.user.shopId, staff.user.personId))) {
+    if (!(await canPerson(db, staff.user.shopId, staff.user.personId, "mergeDiver"))) {
       return land(backTo(base, "not-authorized-merge"));
     }
     const survivorId = uuidParam(form.survivorId);
@@ -99,7 +95,7 @@ export const deletePersonAction = defineAction({
     const { base, db, staff } = context;
     // Soft-deleting a person frees their email and pulls them from shop work —
     // owner/manager only (H-20260724-staff-role-reach, ADR 20260724-role-authorization).
-    if (!(await canPersonDeleteDiver(db, staff.user.shopId, staff.user.personId))) {
+    if (!(await canPerson(db, staff.user.shopId, staff.user.personId, "deleteDiver"))) {
       return land(backTo(base, "not-authorized-delete", "remove"));
     }
     // Someone who also works here and is crew on a boat ahead or still out would stay on that
@@ -131,7 +127,7 @@ export const erasePersonAction = defineAction({
     const context = await requireDiverActionContext(ctx, personId, "not-authorized-erase", "erase");
     personId = context.personId;
     const { base, db, staff } = context;
-    if (!(await canPersonErasePersonalData(db, staff.user.shopId, staff.user.personId))) {
+    if (!(await canPerson(db, staff.user.shopId, staff.user.personId, "erasePersonalData"))) {
       return land(backTo(base, "not-authorized-erase", "erase"));
     }
     // `includeRemoved`: a diver already off the active roster is exactly who an
@@ -201,7 +197,7 @@ export const eraseGuardianEmailAction = defineAction({
     );
     personId = context.personId;
     const { base, db, staff } = context;
-    if (!(await canPersonErasePersonalData(db, staff.user.shopId, staff.user.personId))) {
+    if (!(await canPerson(db, staff.user.shopId, staff.user.personId, "erasePersonalData"))) {
       return land(backTo(base, "not-authorized-guardian-email", "guardian-email"));
     }
     if (!email || typed.toLowerCase() !== email.toLowerCase()) {

@@ -20,9 +20,6 @@ import { isUuid } from "@/lib/platform/uuid";
 import { nowDate } from "@/lib/time/clock";
 import { assembleDisputeSheet, DISPUTE_ACTIVITY_CODES, type DisputeSheet } from "./rules";
 
-/** The page's gate, re-exported so the sheet page reads through this one module. */
-export { canPersonExportDisputeSheet } from "@/db/accounts/authz";
-
 /**
  * Every select names its columns: that is the privacy control, since `waiver_records` holds medical
  * answers and the sheet leaves the shop. Every table is shop-scoped; null means no sheet.

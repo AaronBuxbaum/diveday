@@ -3,7 +3,7 @@ import { buttonClass } from "@/components/ui/button";
 import { FactLine } from "@/components/ui/FactLine";
 import { InsetGroup } from "@/components/ui/ledger";
 import { ShopNotice } from "@/components/ui/outcome";
-import { canPersonErasePersonalData } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { readUnfinished } from "@/db/platform/unfinished";
 import type { MediaDeletionKind, ProcessorErasureTarget } from "@/db/schema";
@@ -127,7 +127,7 @@ export async function DataGroup({
     // actions enforce it themselves and return silently on refusal — this only
     // keeps a manager from being shown a button they would be bounced from
     // (ADR 20260724-role-gated-surfaces-hide-not-explain).
-    canPersonErasePersonalData(db, shop.id, personId),
+    canPerson(db, shop.id, personId, "erasePersonalData"),
     readShopConnections(db, shop.id),
   ]);
   const { media_deletion: pendingMediaDeletions, processor_erasure: owedProcessorErasures } =

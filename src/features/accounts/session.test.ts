@@ -175,9 +175,8 @@ describe("requireShopSurface", () => {
   it("passes a live gate the staff member's real roles satisfy", async () => {
     const owner = await seededStaffPersonId(context.db, context.shop.id, SEEDED_OWNER_EMAIL);
     signIn({ personId: owner });
-    const { canPersonManageShopSettings } = await import("@/db/accounts/authz");
     const surface = await requireShopSurface(context.shop.slug, {
-      allow: canPersonManageShopSettings,
+      allow: "manageShopSettings",
       refusal: { notice: "settings-not-authorized" },
     });
     expect(surface.shop.id).toBe(context.shop.id);
@@ -187,10 +186,9 @@ describe("requireShopSurface", () => {
     const captain = await seededStaffPersonId(context.db, context.shop.id, SEEDED_CAPTAIN_EMAIL);
     // A stale or forged JWT claiming owner: the gate re-reads the database.
     signIn({ personId: captain, roles: ["owner", "manager"] });
-    const { canPersonManageShopSettings } = await import("@/db/accounts/authz");
     const error = await refusal(() =>
       requireShopSurface(context.shop.slug, {
-        allow: canPersonManageShopSettings,
+        allow: "manageShopSettings",
         refusal: { notice: "settings-not-authorized" },
       }),
     );
@@ -201,10 +199,9 @@ describe("requireShopSurface", () => {
   it("sends a refusal to the landing it was given when Today is the wrong door", async () => {
     const captain = await seededStaffPersonId(context.db, context.shop.id, SEEDED_CAPTAIN_EMAIL);
     signIn({ personId: captain });
-    const { canPersonManageShopSettings } = await import("@/db/accounts/authz");
     const error = await refusal(() =>
       requireShopSurface(context.shop.slug, {
-        allow: canPersonManageShopSettings,
+        allow: "manageShopSettings",
         refusal: { notice: "not-authorized", landing: ["gear"] },
       }),
     );
@@ -215,10 +212,9 @@ describe("requireShopSurface", () => {
   it("builds the refusal inside this shop's namespace whatever the landing says", async () => {
     const captain = await seededStaffPersonId(context.db, context.shop.id, SEEDED_CAPTAIN_EMAIL);
     signIn({ personId: captain });
-    const { canPersonManageShopSettings } = await import("@/db/accounts/authz");
     const error = await refusal(() =>
       requireShopSurface(context.shop.slug, {
-        allow: canPersonManageShopSettings,
+        allow: "manageShopSettings",
         refusal: { notice: "not-authorized", landing: ["../../admin"] },
       }),
     );

@@ -1,7 +1,6 @@
 "use server";
 
 import { z } from "zod";
-import { canPersonMergeDiver } from "@/db/accounts/authz";
 import { runAssist } from "@/features/ai/assists";
 import { readUnsurePair } from "@/features/ai/desk-assists";
 import { SAME_PERSON_FEATURE, samePersonCall, samePersonRead } from "@/features/people/same-person";
@@ -13,7 +12,7 @@ import { staffTranslator } from "@/i18n/staff-messages";
 export const readSamePersonAction = defineAnswer({
   gate: ({ sourceId }) => [
     {
-      allow: canPersonMergeDiver,
+      allow: "mergeDiver",
       refusal: { notice: "not-authorized-merge", landing: ["divers", sourceId] },
     },
   ],

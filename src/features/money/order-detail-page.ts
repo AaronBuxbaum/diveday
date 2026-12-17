@@ -1,8 +1,4 @@
-import {
-  canPersonExportDisputeSheet,
-  canPersonManageOrders,
-  canPersonRefund,
-} from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { getOrder, isVoidableCounterOrder } from "@/db/money/orders";
 import { getOrderBookingContext } from "@/features/money/order-booking";
@@ -33,14 +29,14 @@ export async function getOrderDetailPage(
   const { bookingId } = order.order;
   const [refund, disputeSheet, voidCounter, header, booking, purchaseRefunds, localManage] =
     await Promise.all([
-      canPersonRefund(db, shopId, personId),
-      bookingId ? canPersonExportDisputeSheet(db, shopId, personId) : false,
-      isVoidableCounterOrder(order.order) ? canPersonManageOrders(db, shopId, personId) : false,
+      canPerson(db, shopId, personId, "refund"),
+      bookingId ? canPerson(db, shopId, personId, "exportDisputeSheet") : false,
+      isVoidableCounterOrder(order.order) ? canPerson(db, shopId, personId, "manageOrders") : false,
       loadOrderHeader(db, { shopId, orderId: order.order.id, personId }),
       bookingId ? getOrderBookingContext(db, shopId, bookingId) : null,
       order.order.counterReceipt ? purchaseRefundHistory(db, shopId, orderId) : [],
       order.order.collection === "local_invoice"
-        ? canPersonManageOrders(db, shopId, personId)
+        ? canPerson(db, shopId, personId, "manageOrders")
         : false,
     ]);
   const squareReceipt = await getSquareReceiptState(db, shopId, orderId);

@@ -1,4 +1,4 @@
-import { canPersonConfigureTrips } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import { ratingCredentialsByPerson } from "@/db/accounts/staff-credentials";
 import { openBoardingObservationsByTrip } from "@/db/boarding/boarding-observations";
 import {
@@ -130,7 +130,7 @@ export async function getTripOverview(
   );
   const crewAssignmentsRead = getTripCrewAssignments(db, shop.id, tripId);
   const scheduleDaysRead = listTripScheduleDays(db, shop.id, tripId);
-  const canConfigureRead = canPersonConfigureTrips(db, shop.id, actorPersonId);
+  const canConfigureRead = canPerson(db, shop.id, actorPersonId, "configureTrips");
   const seriesRead = getTripSeriesSummary(db, shop.id, tripId);
   const crewEvidenceRead = Promise.all([crewAssignmentsRead, scheduleDaysRead]).then(
     async ([assignments, days]) => {

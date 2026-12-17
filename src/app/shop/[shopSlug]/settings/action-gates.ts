@@ -1,4 +1,3 @@
-import { canPersonManagePaymentSettings, canPersonManageShopSettings } from "@/db/accounts/authz";
 import type { ActionGate } from "@/features/platform/server-action";
 
 /*
@@ -16,7 +15,7 @@ import type { ActionGate } from "@/features/platform/server-action";
  * still rewrite the shop's timezone, address, or packing list.
  */
 export const SETTINGS_GATE: ActionGate = {
-  allow: canPersonManageShopSettings,
+  allow: "manageShopSettings",
   refusal: { notice: "not-authorized", landing: ["settings"] },
 };
 
@@ -25,7 +24,7 @@ export const SETTINGS_GATE: ActionGate = {
  * (H-20260724-staff-role-reach, ADR 20260724-role-authorization), re-checked against live roles.
  */
 export const PAYMENT_SETTINGS_GATE: ActionGate = {
-  allow: canPersonManagePaymentSettings,
+  allow: "managePaymentSettings",
   refusal: { notice: "not-authorized", landing: ["settings"] },
 };
 

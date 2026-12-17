@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { canPersonManageShopSettings } from "@/features/boarding/dock-day-page";
 import { staffPage } from "../../_components/declare-staff-page";
 import { DockDaySettingsPageBody } from "./page-body";
 
@@ -10,6 +9,6 @@ export const instant = true;
 export const metadata: Metadata = { title: "Dock-day rhythm — DiveDay" };
 
 export default staffPage(DockDaySettingsPageBody, {
-  allow: canPersonManageShopSettings,
+  allow: "manageShopSettings",
   refusal: { notice: "settings-not-authorized" },
 });

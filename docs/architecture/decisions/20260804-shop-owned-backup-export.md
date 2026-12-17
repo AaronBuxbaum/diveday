@@ -41,7 +41,7 @@ the shop-wide `trips.ics` from `calendar-sync` — never a second bundle format 
   (codes, never sentences — ADR 20260731-domain-layer-copy-leaks) shown on the settings page;
   the next weekly tick is the retry policy.
 - **Surface**: `/shop/[shopSlug]/settings/backup` — configure, test-run, disconnect, and read the
-  delivery history — gated exactly like the export download (`canPersonExportShopData`,
+  delivery history — gated exactly like the export download (`canPerson(…, "exportShopData")`,
   re-checked in the database). *(Amended 2026-08-06: that surface is now the Backups half of
   `/shop/[shopSlug]/settings/export`, and this path is a 308 to it — the two shared a bundle and a
   gate, so they became one route. See ADR 20260806-one-data-out-surface.)*

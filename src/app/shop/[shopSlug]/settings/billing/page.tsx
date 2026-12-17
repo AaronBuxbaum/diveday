@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { canPersonManageBilling } from "@/features/money/billing-page";
 import { staffPage } from "../../_components/declare-staff-page";
 import { BillingSettingsPageBody } from "./page-body";
 
@@ -10,6 +9,6 @@ export const instant = true;
 export const metadata: Metadata = { title: "Billing — DiveDay" };
 
 export default staffPage(BillingSettingsPageBody, {
-  allow: canPersonManageBilling,
+  allow: "manageBilling",
   refusal: { notice: "billing-not-authorized" },
 });

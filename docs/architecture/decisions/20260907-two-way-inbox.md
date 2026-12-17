@@ -85,7 +85,7 @@ URL the app then acts on without checking it against what the stack provisioned.
 9. **The inbox is owner-and-manager work, and answering happens on the record.** Added
    2026-09-07 with the surface (issue #1429, layer 3). `canAnswerShopInbox` is its own gate rather
    than a reuse of Reports': what a staffer types leaves *as the shop*, over the shop's own sender,
-   which is the accountability `canManageMessagingSettings` already puts on connecting that sender
+   which is the accountability `can(…, "manageMessagingSettings")` already puts on connecting that sender
    — and the list holds messages from addresses nobody on the roster holds, arriving with a
    stranger's contact details, which is the argument that put the requests board behind a gate.
    `/shop/<slug>/inbox` is therefore a **worklist and nothing more**: it ranks and it opens

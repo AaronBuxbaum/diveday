@@ -21,7 +21,7 @@
   (`src/db/day/shop-activity.ts`), not a trail of its own, and keeps nothing they do not: a line leaves
   the log when its row is pruned, and an erased diver's lines read `[redacted]` there as they do
   everywhere. Refunds, write-offs and the schedule builder's acts (add, repeat, move, copy, delete)
-  record their actor for it. Owners and managers only (`canViewShopActivity`); reached from
+  record their actor for it. Owners and managers only (`can(…, "viewShopActivity")`); reached from
   Settings' Team group at `/settings/activity`.
 
 - **Rental set** — typically: **BCD** (jacket, sized), **regulator** ("reg", with octopus and
@@ -339,8 +339,8 @@
   a roster/manifest line, and sticky: editing sizes never clears it, only an explicit resolve does.
   See [20260724-gear-fit-fallback](../../architecture/decisions/20260724-gear-fit-fallback.md).
 - **Gear-request override** — rewriting what a diver themselves asked for. Reserved to owners,
-  managers, instructors, and **divemasters** (`canOverrideGearRequest`) — sizing a diver is in-water
-  judgement. Deliberately wider than `canConfigureTrips`, which excludes divemasters. Substituting
+  managers, instructors, and **divemasters** (`can(…, "overrideGearRequest")`) — sizing a diver is in-water
+  judgement. Deliberately wider than `can(…, "configureTrips")`, which excludes divemasters. Substituting
   a real available item, recording a diver's *first* fit (there is nothing on file to override),
   and **raising** the needs-staff-fit flag stay open to every staff member: those are the day's
   work, not an override. **Clearing** that flag is gated — it asserts the stated size packs after

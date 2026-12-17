@@ -6,14 +6,13 @@ import {
 } from "./check-page-length.mjs";
 import { bodySpecifier, declaredBody, declaredUuids } from "./staff-page-declaration.mjs";
 
-const DECLARED = `import { canPersonManageGear } from "@/features/gear";
-import { staffPage } from "../../_components/declare-staff-page";
+const DECLARED = `import { staffPage } from "../../_components/declare-staff-page";
 import { GearPageBody } from "./page-body";
 
 export const instant = true;
 
 export default staffPage(GearPageBody, {
-  allow: canPersonManageGear,
+  allow: "manageShopSettings",
   refusal: { notice: "gear-not-authorized" },
   uuids: ["id", "ticketId"],
 });

@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { canPersonManageOrders } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import { createOrder, type NewOrderLineItem } from "@/db/money/orders";
 import { getShopCurrency, getShopTaxEnabled } from "@/db/money/stripe-accounts";
 import { orderLineItemKind } from "@/db/schema";
@@ -62,7 +62,7 @@ export const createOrderAction = defineAction({
     // is the Orders index with the reason, the same door this page's other refusal
     // uses: a captain can still read orders, so bouncing them to Today would be
     // further than the refusal warrants.
-    if (!(await canPersonManageOrders(db, session.user.shopId, session.user.personId))) {
+    if (!(await canPerson(db, session.user.shopId, session.user.personId, "manageOrders"))) {
       return land(orders, "not-authorized");
     }
     // Billing is money coming in: no step-up.

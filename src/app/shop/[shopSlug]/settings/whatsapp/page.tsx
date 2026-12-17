@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { canPersonManageMessagingSettings } from "@/features/messages/whatsapp-settings-page";
 import { staffPage } from "../../_components/declare-staff-page";
 import { WhatsAppSettingsPageBody } from "./page-body";
 
@@ -16,6 +15,6 @@ export const instant = true;
 export const metadata: Metadata = { title: "WhatsApp — DiveDay" };
 
 export default staffPage(WhatsAppSettingsPageBody, {
-  allow: canPersonManageMessagingSettings,
+  allow: "manageMessagingSettings",
   refusal: { notice: "whatsapp-not-authorized" },
 });

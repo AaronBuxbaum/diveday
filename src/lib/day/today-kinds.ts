@@ -246,7 +246,7 @@ export const KIND_AUDIENCE: Record<TodayActionKind, readonly Role[]> = {
   boat_safety_expired: ["owner", "manager"],
   // The owner's and the captain's: one gets it fixed, the other skippers it.
   boat_snag: ["owner", "manager", "captain"],
-  // The two roles that may read every report (`canReadEveryIncidentReport`):
+  // The two roles that may read every report (`can(…, "readEveryIncidentReport")`):
   // the line names who started a draft, so nobody else is told of it.
   incident_report_unfiled: ["owner", "manager"],
   gear_service_due: [

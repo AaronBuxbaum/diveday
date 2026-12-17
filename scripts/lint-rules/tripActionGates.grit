@@ -5,14 +5,14 @@ or {
     JsModuleSource(),
     JsStringLiteralExpression()
   } as $authz where {
-    $authz <: r"(?s)[\"'][^\"']*accounts/authz[\"']",
+    $authz <: r"(?s)[\"'][^\"']*accounts/(?:authz|person-gate)[\"']",
     register_diagnostic(span=$authz, message="tripActionGates: a trip page action file imports no role predicate. The action names its rule in its declaration: gate: tripConfigGate, or asks: or weighs: a gate from ./trip-config, read in run through ctx.allowed() and ctx.refuse(). actions.authz.test.ts reads each action's rule off its declaration, so a role check written in a body is one it cannot see.", severity="error")
   },
   or {
     JsReferenceIdentifier(),
     JsName()
   } as $role where {
-    $role <: r"canPerson\w*",
+    $role <: r"canPerson\w*|passesGate",
     register_diagnostic(span=$role, message="tripActionGates: a trip page action asks no role predicate in its body. Declare the rule instead: gate: tripConfigGate, or asks: or weighs: a gate from ./trip-config, read in run through ctx.allowed() and ctx.refuse(). actions.authz.test.ts reads each action's rule off its declaration.", severity="error")
   },
   JsStringLiteralExpression() as $notice where {

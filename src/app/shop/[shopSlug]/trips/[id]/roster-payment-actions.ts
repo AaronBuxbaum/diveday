@@ -25,7 +25,7 @@ import { refundGate, tripBound, tripPage } from "./trip-config";
 
 /**
  * Whether a payment status *records* money or *decides about* it — a free seat
- * and a refund-without-a-refund are the write-off that `canRefund` gates
+ * and a refund-without-a-refund are the write-off that `can(…, "refund")` gates
  * everywhere else.
  *
  * An exhaustive `Record`, not a `Set`: a sixth status added to the column would
@@ -67,7 +67,7 @@ export const markPaymentAction = defineAction({
     // open to every staff member. `waived` is a free seat and `refunded` marks a
     // booking refunded *without moving any money* — taking it out of
     // `COLLECTED_PAYMENT_STATUSES` and silently reducing the shop's reported
-    // revenue for the month. Both are the write-off that `canRefund` gates
+    // revenue for the month. Both are the write-off that `can(…, "refund")` gates
     // everywhere else, and this action accepted the whole enum from the form
     //
     // **The gate is on the transition, not the destination.** Asking only "is

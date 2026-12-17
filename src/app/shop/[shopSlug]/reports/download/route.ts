@@ -1,8 +1,8 @@
+import { canPerson } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { getShopById } from "@/db/shop-setup/shops";
 import { requireStaffSession } from "@/features/accounts/session";
 import {
-  canPersonViewShopReports,
   formatReportMoney,
   getYearMonthInputs,
   summarizeMonth,
@@ -28,7 +28,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ shop
   const db = await getDb();
   const shop = await getShopById(db, session.user.shopId);
   if (!shop || shop.slug !== shopSlug) return new Response("Not found", { status: 404 });
-  if (!(await canPersonViewShopReports(db, shop.id, session.user.personId))) {
+  if (!(await canPerson(db, shop.id, session.user.personId, "viewShopReports"))) {
     return new Response("Reports are limited to the shop's owner or manager.", { status: 403 });
   }
   const currency = toShopCurrency(shop.currency);

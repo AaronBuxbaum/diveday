@@ -1,4 +1,3 @@
-export { canPersonManageShopSettings } from "@/db/accounts/authz";
 export {
   type BoardStage,
   boardNamesShown,

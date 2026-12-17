@@ -2,7 +2,6 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { canPersonManageBoats } from "@/db/accounts/authz";
 import { queueAndAttemptMediaDeletion } from "@/db/platform/media-deletions";
 import { getShopById } from "@/db/shop-setup/shops";
 import {
@@ -192,7 +191,7 @@ export const createBoatAction = defineAction({
   run: async (ctx, form) => {
     const session = ctx.session;
     const page = shopPath(session.user.shopSlug, "boats");
-    await registerBlock(session, canPersonManageBoats);
+    await registerBlock(session, "manageBoats");
 
     const name = form.name;
     const capacity = boatCapacity(form.capacity);
@@ -230,7 +229,7 @@ export const updateBoatAction = defineAction({
   run: async (ctx, form) => {
     const session = ctx.session;
     const page = shopPath(session.user.shopSlug, "boats");
-    await registerBlock(session, canPersonManageBoats);
+    await registerBlock(session, "manageBoats");
 
     const rawBoatId = form.boatId;
     const boatId = typeof rawBoatId === "string" ? uuidParam(rawBoatId) : null;
@@ -310,7 +309,7 @@ export const deleteBoatAction = defineAction({
   run: async (ctx, form) => {
     const session = ctx.session;
     const page = shopPath(session.user.shopSlug, "boats");
-    await registerBlock(session, canPersonManageBoats);
+    await registerBlock(session, "manageBoats");
 
     const rawBoatId = form.boatId;
     const boatId = typeof rawBoatId === "string" ? uuidParam(rawBoatId) : null;

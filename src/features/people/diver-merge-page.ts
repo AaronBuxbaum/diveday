@@ -5,7 +5,6 @@ import { assistsAvailable } from "@/features/ai/assists";
 import { readUnsurePair } from "@/features/ai/desk-assists";
 
 /** Who may merge two records: the merge page's gate (`requireShopSurface`'s `allow`). */
-export { canPersonMergeDiver } from "@/db/accounts/authz";
 
 /**
  * **The merge preview page**: the preview, and — only when it

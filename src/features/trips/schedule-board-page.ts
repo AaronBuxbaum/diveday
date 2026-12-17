@@ -1,4 +1,4 @@
-import { canPersonConfigureTrips } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import { openBoardingObservationsByTrip } from "@/db/boarding/boarding-observations";
 import {
   listDateInterestsByIds,
@@ -189,7 +189,7 @@ export async function getScheduleBoardPage(
   },
 ) {
   const { weekStartIso, now } = input;
-  const canConfigureRead = canPersonConfigureTrips(db, shop.id, personId);
+  const canConfigureRead = canPerson(db, shop.id, personId, "configureTrips");
   const weekRead = weekBoard(db, shop.id, weekStartIso, shop.timezone, now);
   const [
     draft,

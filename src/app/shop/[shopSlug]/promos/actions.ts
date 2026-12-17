@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { canPersonManagePaymentSettings } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import {
   createShopPromoCode,
@@ -27,10 +27,11 @@ import { parseWallTime, wallTimeToUtc } from "@/lib/time/zoned";
  */
 async function requirePromoManager() {
   const session = await requireStaffSession();
-  const allowed = await canPersonManagePaymentSettings(
+  const allowed = await canPerson(
     await getDb(),
     session.user.shopId,
     session.user.personId,
+    "managePaymentSettings",
   );
   // `shopPath`, not a template: the slug rides in on the session but is still
   // an ordinary string being spliced into a redirect target, and every segment

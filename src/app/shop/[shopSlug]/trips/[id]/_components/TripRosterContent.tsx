@@ -76,7 +76,7 @@ type TripRosterActions = {
   confirmDiverIdentityAction: FormAction;
   splitDiverIdentityAction: FormAction;
   repointDiverIdentityAction: FormAction;
-  /** Drawn only for an owner or manager (`canRetireMedicalRefusal`). */
+  /** Drawn only for an owner or manager (`can(…, "retireMedicalRefusal")`). */
   sendNewWaiverAction?: FormAction;
   certifyDiverAction?: FormAction;
   saveCourseNextStepAction?: FormAction;
@@ -163,7 +163,7 @@ export type TripRosterContentContext = {
   addGuestHref?: string;
   /** The live roles may send a wait-list invite (`seat_wanted`'s audience), as the action will. */
   mayInviteFromWaitlist: boolean;
-  /** The role may discount (`canPersonManagePaymentSettings`): "with a discount" on the Offer. */
+  /** The role may discount (`canPerson(…, "managePaymentSettings")`): "with a discount" on the Offer. */
   mayDiscount: boolean;
   /** The shop's currency, for a fixed-amount discount. */
   currency: string | null;

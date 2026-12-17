@@ -17,7 +17,7 @@
  */
 import { and, desc, eq, gte, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import {
-  canPersonPrintMedicalAlerts,
+  canPerson,
   canPersonReadMedicalAlertOnTrip,
   emergencyMedicalAlertStanding,
 } from "@/db/accounts/authz";
@@ -338,7 +338,7 @@ export type PrintedMedicalAlerts = {
  * **Reads one departure's medical alert words for "Print with medical
  * alerts"** (H-20261023-medical-alert-for-the), writing nothing.
  * `not_found` for a departure that is not this
- * shop's live one; `forbidden` unless `canPersonPrintMedicalAlerts` admits the
+ * shop's live one; `forbidden` unless `canPerson(…, "printMedicalAlerts")` admits the
  * printer now (an active staff member). A held seat has no words.
  *
  * The words are in memory only: they reach no screen or paper until the caller
@@ -363,7 +363,7 @@ export async function readMedicalAlertsForPrint(
     .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId)))
     .limit(1);
   if (!trip) return { ok: false, reason: "not_found" };
-  if (!(await canPersonPrintMedicalAlerts(db, input.shopId, input.printerId))) {
+  if (!(await canPerson(db, input.shopId, input.printerId, "printMedicalAlerts"))) {
     return { ok: false, reason: "forbidden" };
   }
   const [printer] = await db
@@ -398,7 +398,7 @@ export async function recordMedicalAlertsPrint(
   },
 ): Promise<{ ok: true; printed: PrintedMedicalAlerts } | { ok: false }> {
   const texts = new Map<string, string>();
-  if (!(await canPersonPrintMedicalAlerts(db, input.shopId, input.printerId))) {
+  if (!(await canPerson(db, input.shopId, input.printerId, "printMedicalAlerts"))) {
     return { ok: false };
   }
   for (const { bookingId, personId } of input.read.divers) {
@@ -412,7 +412,7 @@ export async function recordMedicalAlertsPrint(
     const text = input.read.printed.texts.get(bookingId);
     if (recorded && text !== undefined) texts.set(bookingId, text);
   }
-  if (!(await canPersonPrintMedicalAlerts(db, input.shopId, input.printerId))) {
+  if (!(await canPerson(db, input.shopId, input.printerId, "printMedicalAlerts"))) {
     return { ok: false };
   }
   if (texts.size !== input.read.printed.texts.size) return { ok: false };

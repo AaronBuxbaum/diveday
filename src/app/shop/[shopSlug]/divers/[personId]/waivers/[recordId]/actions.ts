@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { canPersonReadMedicalAlert, canPersonReadMedicalAnswers } from "@/db/accounts/authz";
+import { canPerson, canPersonReadMedicalAlert } from "@/db/accounts/authz";
 import { recordDiverActivity } from "@/db/platform/operations";
 import { recordMedicalAlertTrailLine } from "@/db/safety/medical-alerts";
 import { getSignedWaiverForDiver } from "@/db/waivers/waivers";
@@ -25,7 +25,7 @@ export type ShowMedicalAnswersResult =
  * prefetch and reloads would log reads nobody made, so the page carries no
  * answer at all, only the prompts that flagged, which every staff role sees.
  *
- * Owners and managers only (`canReadMedicalAnswers`, the bulk export's wall),
+ * Owners and managers only (`can(…, "readMedicalAnswers")`, the bulk export's wall),
  * re-read from the database on each tap rather than trusted from the render.
  * The trail is written before the answers are read back and is not
  * swallowed: if the shop cannot record the read, nothing is shown. Every
@@ -41,7 +41,7 @@ export const showMedicalAnswersAction = defineAnswer({
     const waiverId = uuidParam(recordId);
     if (!diverId || !waiverId) return { ok: false };
     const actor = ctx.personId;
-    if (!(await canPersonReadMedicalAnswers(db, shopId, actor))) return { ok: false };
+    if (!(await canPerson(db, shopId, actor, "readMedicalAnswers"))) return { ok: false };
     const waiver = await getSignedWaiverForDiver(db, {
       shopId: shopId,
       personId: diverId,

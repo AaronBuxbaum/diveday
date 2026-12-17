@@ -1,6 +1,6 @@
 import { strToU8, zipSync } from "fflate";
+import { canPerson } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
-import { canPersonExportShopData } from "@/db/export";
 import { getShopById } from "@/db/shop-setup/shops";
 import { stepUpChallengeUrl } from "@/features/accounts/security-step-up";
 import { requireStaffSession } from "@/features/accounts/session";
@@ -17,7 +17,7 @@ import { monthEndFiles } from "../month-end-files";
 export async function GET(request: Request) {
   const session = await requireStaffSession();
   const db = await getDb();
-  if (!(await canPersonExportShopData(db, session.user.shopId, session.user.personId))) {
+  if (!(await canPerson(db, session.user.shopId, session.user.personId, "exportShopData"))) {
     return new Response("Month-end files are limited to the shop's owner or manager.", {
       status: 403,
     });

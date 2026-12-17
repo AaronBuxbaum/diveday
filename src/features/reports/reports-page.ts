@@ -10,8 +10,6 @@ import {
 } from "@/features/reports/reporting";
 import type { MonthRef } from "@/lib/time/calendar";
 
-export { canPersonViewShopReports } from "@/features/reports/reporting";
-
 type ShopMoney = { currency: string; timeZone: string };
 
 /**

@@ -1,5 +1,5 @@
 import { and, asc, eq, exists, gt, isNull, lte, or, sql } from "drizzle-orm";
-import { canPersonManageSafetyChecklist, requireActiveStaffId } from "@/db/accounts/authz";
+import { canPerson, requireActiveStaffId } from "@/db/accounts/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
 import { violatesUniqueIndex } from "@/db/platform/query-helpers";
@@ -28,7 +28,6 @@ import {
 } from "./offline-replay";
 
 /** Who may edit the checklist: its page's gate (`requireShopSurface`'s `allow`). */
-export { canPersonManageSafetyChecklist };
 
 export type ChecklistItem = {
   id: string;
@@ -161,7 +160,7 @@ export async function createChecklistItem(
   input: { shopId: string; personId: string; label: string },
 ): Promise<CreateChecklistItemOutcome> {
   const label = input.label.trim();
-  if (!(await canPersonManageSafetyChecklist(db, input.shopId, input.personId))) {
+  if (!(await canPerson(db, input.shopId, input.personId, "manageSafetyChecklist"))) {
     return { ok: false, reason: "not_authorized" };
   }
   try {
@@ -202,7 +201,7 @@ export async function reorderChecklistItems(
   db: AppDb,
   input: { shopId: string; personId: string; orderedIds: string[] },
 ): Promise<{ ok: true } | { ok: false; reason: "not_authorized" }> {
-  if (!(await canPersonManageSafetyChecklist(db, input.shopId, input.personId))) {
+  if (!(await canPerson(db, input.shopId, input.personId, "manageSafetyChecklist"))) {
     return { ok: false, reason: "not_authorized" };
   }
   await db.transaction(async (tx) => {
@@ -225,7 +224,7 @@ export async function deleteChecklistItem(
   db: AppDb,
   input: { shopId: string; personId: string; itemId: string },
 ): Promise<{ ok: true } | { ok: false; reason: "not_authorized" }> {
-  if (!(await canPersonManageSafetyChecklist(db, input.shopId, input.personId))) {
+  if (!(await canPerson(db, input.shopId, input.personId, "manageSafetyChecklist"))) {
     return { ok: false, reason: "not_authorized" };
   }
   await db

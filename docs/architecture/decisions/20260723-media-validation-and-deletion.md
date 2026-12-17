@@ -69,7 +69,7 @@ found two related problems in `src/lib/platform/storage/index.ts` and its caller
   `urgency: "now"` row on Today. *(Amended 2026-08-06: this shipped on the monthly Reports page,
   beside the stuck-payment-operations panel. Both queues left when the report became only a report:
   payments to the Orders index, deletions here. The gate is unchanged in substance —
-  `canPersonManageShopSettings` is the same `isOwnerOrManager` role set `canPersonViewShopReports`
+  `canPerson(…, "manageShopSettings")` is the same `isOwnerOrManager` role set `canPerson(…, "viewShopReports")`
   was.)*
 - **A bounded orphan-cleanup job rides the existing daily cron tick**
   (`src/app/api/cron/reminders/route.ts`, `retryPendingMediaDeletions`), retrying up to 50 stuck

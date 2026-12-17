@@ -115,7 +115,7 @@ does not roll back an erasure a diver asked for. No network call happens inside 
   reports gate: the identical `isOwnerOrManager` role set, so nobody gained or lost sight of it.)*
 - **Read behind the surface's own owner/manager gate; acted on behind the erasure gate.** Retrying
   makes a destructive call against the shop's Stripe account and discharging asserts a diver's data
-  is gone, so both need `canPersonErasePersonalData`. A manager who can read the panel sees the
+  is gone, so both need `canPerson(…, "erasePersonalData")`. A manager who can read the panel sees the
   outstanding work and can neither fire the delete nor sign it off.
 - **Idempotent on `(shop_id, target, external_id)`,** per shop, because two Stripe accounts are two
   different places.

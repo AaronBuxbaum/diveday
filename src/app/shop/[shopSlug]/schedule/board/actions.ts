@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { canPersonConfigureTrips } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { recordShopActivity } from "@/db/day/shop-activity";
 import type { getShopById } from "@/db/shop-setup/shops";
@@ -60,7 +60,7 @@ const boardPath = (ctx: ActionContext) => ctx.path("schedule", "board");
  * from the session's JWT.
  */
 async function requireBoardAuthor(ctx: ActionContext) {
-  if (!(await canPersonConfigureTrips(ctx.db, ctx.shopId, ctx.personId))) {
+  if (!(await canPerson(ctx.db, ctx.shopId, ctx.personId, "configureTrips"))) {
     arrive(land(`${boardPath(ctx)}?builder=not-authorized`));
   }
   return { session: ctx.session, db: ctx.db, shop: await ctx.shop() };

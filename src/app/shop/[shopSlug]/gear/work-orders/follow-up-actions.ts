@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { canPersonManageOrders } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import { counterPaymentActivity, recordShopActivity } from "@/db/day/shop-activity";
 import type { WorkOrderLine } from "@/db/schema";
 import {
@@ -128,7 +128,7 @@ export const sendWorkOrderBillAction = defineAction({
   async run(ctx, { workOrderId }) {
     const landing = ticket(ctx, workOrderId);
     // Asked here rather than as a declared gate: the refusal lands on the ticket.
-    if (!(await canPersonManageOrders(ctx.db, ctx.shopId, ctx.personId))) {
+    if (!(await canPerson(ctx.db, ctx.shopId, ctx.personId, "manageOrders"))) {
       return land(landing, "bill-not-authorized");
     }
     const bill = await billableTicket(ctx, workOrderId);

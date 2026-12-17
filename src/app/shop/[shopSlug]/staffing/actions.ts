@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { canPersonManageStaffAccounts } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import { flushUrgentCrewNotices, recordCrewNotices } from "@/db/crew-and-boats/crew-notices";
 import {
   decideCrewAssignmentRequest,
@@ -48,7 +48,7 @@ async function requireStaffingManager(
   ctx: ActionContext,
   week: Record<string, string | undefined>,
 ): Promise<StaffSession> {
-  if (!(await canPersonManageStaffAccounts(ctx.db, ctx.shopId, ctx.personId))) {
+  if (!(await canPerson(ctx.db, ctx.shopId, ctx.personId, "manageStaffAccounts"))) {
     arrive(land(ctx.path("staffing"), "not-authorized", { extra: week }));
   }
   return ctx.session;
@@ -56,7 +56,7 @@ async function requireStaffingManager(
 
 /** Staff of any role; whether they may manage the roster decides whose shifts they may write. */
 async function requireStaffingActor(ctx: ActionContext) {
-  const canManage = await canPersonManageStaffAccounts(ctx.db, ctx.shopId, ctx.personId);
+  const canManage = await canPerson(ctx.db, ctx.shopId, ctx.personId, "manageStaffAccounts");
   return { session: ctx.session, canManage };
 }
 
@@ -143,10 +143,11 @@ export const saveAwayAction = defineAction({
     const parsed = awaySchema.safeParse(Object.fromEntries(formData));
     if (!parsed.success) return land(path, reasonNotice("invalid"), { extra: at });
     const db = ctx.db;
-    const canManageRoster = await canPersonManageStaffAccounts(
+    const canManageRoster = await canPerson(
       db,
       session.user.shopId,
       session.user.personId,
+      "manageStaffAccounts",
     );
     const shop = await getShopById(db, session.user.shopId);
     const approvalRequired = shop?.timeOffApprovalEnabled ?? false;
@@ -212,10 +213,11 @@ export const deleteAwayAction = defineAction({
       shopId: session.user.shopId,
       blockId,
       actorPersonId: session.user.personId,
-      canManageRoster: await canPersonManageStaffAccounts(
+      canManageRoster: await canPerson(
         db,
         session.user.shopId,
         session.user.personId,
+        "manageStaffAccounts",
       ),
     });
     return land(path, reasonNotice(outcome.ok ? "away-deleted" : outcome.reason), { extra: at });

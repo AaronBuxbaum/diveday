@@ -3,7 +3,7 @@ import { redirectedTo, staffSession } from "@/test/staff-session";
 
 const mocks = vi.hoisted(() => ({
   getDb: vi.fn(),
-  canPersonManageStaffAccounts: vi.fn(),
+  canPerson: vi.fn(),
   requireStaffSession: vi.fn(),
   createStaffShift: vi.fn(),
   getShopById: vi.fn(),
@@ -15,7 +15,7 @@ vi.mock("next/navigation", () => ({
   }),
 }));
 vi.mock("@/db/accounts/authz", () => ({
-  canPersonManageStaffAccounts: mocks.canPersonManageStaffAccounts,
+  canPerson: mocks.canPerson,
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/db/client", () => ({ getDb: mocks.getDb }));
@@ -38,7 +38,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.getDb.mockResolvedValue({});
   mocks.getShopById.mockResolvedValue({ timezone: "America/New_York" });
-  mocks.canPersonManageStaffAccounts.mockResolvedValue(false);
+  mocks.canPerson.mockResolvedValue(false);
   mocks.requireStaffSession.mockResolvedValue(
     staffSession({ shopId, shopSlug, personId, roles: ["owner"] }),
   );
@@ -58,7 +58,7 @@ describe("staffing shift action authorization", () => {
     expect(destination).toBe(
       "/shop/blue-mantis/staffing?notice=not-authorized&week=2026-11-02&view=plan",
     );
-    expect(mocks.canPersonManageStaffAccounts).toHaveBeenCalledWith({}, shopId, personId);
+    expect(mocks.canPerson).toHaveBeenCalledWith({}, shopId, personId, "manageStaffAccounts");
     expect(mocks.createStaffShift).not.toHaveBeenCalled();
   });
 

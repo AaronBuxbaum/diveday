@@ -12,7 +12,7 @@ import { nowDate } from "@/lib/time/clock";
  *
  * One live reply per review, written, rewritten or deleted by an owner or a
  * manager — the gate lives in the action that calls these
- * (`canPersonReplyToReviews`), as every staff gate does. Here the shop comes
+ * (`canPerson(…, "replyToReviews")`), as every staff gate does. Here the shop comes
  * from the session and is re-checked in every query, so a form replayed
  * against another shop's review changes nothing.
  *

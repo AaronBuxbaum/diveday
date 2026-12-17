@@ -2,7 +2,7 @@ import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { rosterFacts } from "@/features/boarding/roster-facts";
 import { isDiverFilter, isDiverSort, listDiverSummaries } from "@/features/people/divers";
-import { canDeleteDiver, canImportShopData, canMergeDiver } from "@/lib/accounts/authz";
+import { can } from "@/lib/accounts/authz";
 import { listDiverMergeDuplicateIds } from "./merge-duplicate-ids";
 
 /**
@@ -26,14 +26,14 @@ export async function getDiversPage(
 ) {
   const { now } = input;
   const liveRoles = await loadActiveStaffRoles(db, shop.id, personId);
-  const can = {
-    delete: liveRoles !== null && canDeleteDiver(liveRoles),
-    import: liveRoles !== null && canImportShopData(liveRoles),
-    merge: liveRoles !== null && canMergeDiver(liveRoles),
+  const may = {
+    delete: liveRoles !== null && can(liveRoles, "deleteDiver"),
+    import: liveRoles !== null && can(liveRoles, "importShopData"),
+    merge: liveRoles !== null && can(liveRoles, "mergeDiver"),
   };
   const sort = isDiverSort(input.sort) ? input.sort : "name";
   const requested = isDiverFilter(input.filter) ? input.filter : "all";
-  const filter = requested === "removed" && !can.delete ? "all" : requested;
+  const filter = requested === "removed" && !may.delete ? "all" : requested;
   const diverPage = await listDiverSummaries(db, shop.id, {
     query: input.query,
     page: input.page,
@@ -45,11 +45,11 @@ export async function getDiversPage(
   });
   const pageIds = diverPage.divers.map((diver) => diver.id);
   const [possibleDuplicateIds, facts] = await Promise.all([
-    can.merge ? listDiverMergeDuplicateIds(db, shop.id, pageIds) : Promise.resolve([]),
+    may.merge ? listDiverMergeDuplicateIds(db, shop.id, pageIds) : Promise.resolve([]),
     rosterFacts(db, shop.id, pageIds, { now }),
   ]);
   return {
-    can,
+    can: may,
     sort,
     filter,
     diverPage,

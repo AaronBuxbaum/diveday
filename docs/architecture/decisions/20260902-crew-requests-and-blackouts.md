@@ -40,7 +40,7 @@ and moment). Both carry `deleted_at`, like every table holding something a user 
 **Amended 2026-10-17 (Aaron, issue #2673): the note is read by its person and by owners and
 managers only.** A reason for being away ("hospital appointment") is personal. The one reader,
 `listCrewAvailabilityBlocks`, takes who is reading and sends the note only to the person themself
-or to staff for whom `canManageStaffAccounts` holds (`awayNoteFor`, `src/lib/crew-and-boats/crew-requests.ts`);
+or to staff for whom `can(…, "manageStaffAccounts")` holds (`awayNoteFor`, `src/lib/crew-and-boats/crew-requests.ts`);
 everyone else is sent the dates. Today, the board, crew chips and the diver pages read dates only
 (`"dates_only"`). The full-shop export carries the note, and it is owner and manager only.
 

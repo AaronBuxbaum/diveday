@@ -1,7 +1,6 @@
 "use server";
 
 import { z } from "zod";
-import { canPersonManageSafetyChecklist } from "@/db/accounts/authz";
 import {
   createChecklistItem,
   deleteChecklistItem,
@@ -18,7 +17,7 @@ import {
 
 const gate: ActionGates = [
   {
-    allow: canPersonManageSafetyChecklist,
+    allow: "manageSafetyChecklist",
     refusal: { landing: ["settings"], notice: "not-authorized" },
   },
 ];

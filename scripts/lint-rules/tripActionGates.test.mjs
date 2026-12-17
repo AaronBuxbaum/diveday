@@ -12,19 +12,26 @@ describe("tripActionGates", () => {
   it.each([
     [
       "a role predicate imported into an action file",
-      'import { canPersonRefund } from "@/db/accounts/authz";',
+      'import { canPerson } from "@/db/accounts/authz";',
     ],
-    ["the roles module imported", 'import { canRefund } from "@/lib/accounts/authz";'],
+    [
+      "the gate runner imported into an action file",
+      'import { passesGate } from "@/features/accounts/person-gate";',
+    ],
+    ["the roles module imported", 'import { can } from "@/lib/accounts/authz";'],
     ["a role module read at run time", 'const authz = await import("@/db/accounts/authz");'],
     [
       "a role predicate asked in an open action's body",
       OPEN(
-        "    if (!(await canPersonRefund(ctx.db, ctx.shopId, ctx.personId))) return land(back);",
+        '    if (!(await canPerson(ctx.db, ctx.shopId, ctx.personId, "refund"))) return land(back);',
       ),
     ],
+    ["a role predicate read off a namespace", OPEN("    await roles.canPerson(ctx.db);")],
     [
-      "a role predicate read off a namespace",
-      OPEN("    await roles.canPersonConfigureTrips(ctx.db);"),
+      "a permission asked through the gate runner in an open action's body",
+      OPEN(
+        '    if (!(await passesGate(ctx.db, ctx.shopId, ctx.personId, "refund"))) return land(back);',
+      ),
     ],
     [
       "a not-authorized landing written in an open action's body",
@@ -52,15 +59,15 @@ describe("tripActionGates", () => {
   });
 
   it("refuses each spelling once in a planted refusal", () => {
-    const body = `import { canPersonRefund } from "@/db/accounts/authz";\n${OPEN(
-      '    if (!(await canPersonRefund(ctx.db, ctx.shopId, ctx.personId))) return land(back, "not-authorized");',
+    const body = `import { canPerson } from "@/db/accounts/authz";\n${OPEN(
+      '    if (!(await canPerson(ctx.db, ctx.shopId, ctx.personId, "refund"))) return land(back, "not-authorized");',
     )}`;
     expect(lint(body).length).toBe(3);
   });
 
   it("names the declaration's asks in its message", () => {
     const { diagnostics } = lintFixtures({
-      [FILE]: 'import { canPersonRefund } from "@/db/accounts/authz";\n',
+      [FILE]: 'import { canPerson } from "@/db/accounts/authz";\n',
     });
     const [refusal] = diagnostics.filter((diagnostic) => diagnostic.rule === "tripActionGates");
     expect(refusal?.message).toContain("asks:");
@@ -85,8 +92,7 @@ describe("tripActionGates", () => {
   });
 
   it("leaves the trip gate module and other action files alone", () => {
-    const body =
-      'import { canPersonRefund } from "@/db/accounts/authz";\nexport const g = canPersonRefund;';
+    const body = 'import { canPerson } from "@/db/accounts/authz";\nexport const g = canPerson;';
     expect(lint(body, "src/app/shop/[shopSlug]/trips/[id]/trip-config.ts")).toEqual([]);
     expect(lint(body, "src/app/shop/[shopSlug]/trips/[id]/blowout-actions.ts")).toEqual([]);
   });

@@ -63,7 +63,7 @@ trip-row lock, never as a pre-check.
   roster. Becoming a diver is checked against the diver limit and runs the booking-time card check
   (`tripAdmissionFor`) inside the transaction. A seat that would be refused comes back
   `cert_blocked`, naming the missing card, and goes through only on an explicit "Change anyway",
-  which only an owner, manager or instructor is offered or allowed (`canOverrideCertBlock`). The
+  which only an owner, manager or instructor is offered or allowed (`can(…, "overrideCertBlock")`). The
   boarding gate is not skipped by it: a seat the rail already recorded boarded at departure is
   re-checked as a diver inside the transaction, and the change rolls back (`boarded_not_ready`, no
   override) when the boarding gate would refuse it.

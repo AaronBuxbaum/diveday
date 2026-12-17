@@ -13,7 +13,7 @@ import {
 } from "@/test/staff-session";
 
 /**
- * The two processor-erasure actions are owner-only (`canPersonErasePersonalData`), stricter than
+ * The two processor-erasure actions are owner-only (`canPerson(…, "erasePersonalData")`), stricter than
  * the owner-or-manager settings gate the panel is read behind.
  */
 

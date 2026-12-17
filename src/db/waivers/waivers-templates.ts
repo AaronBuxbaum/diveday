@@ -273,7 +273,7 @@ export async function getWaiverTemplateQuestions(
 /**
  * A signed record's shop questions for staff: the sealed snapshot, whether its version asked any, and current
  * questions it did not ask (`questionsNotAskedBy`; dive-domain reviews 1 S1, 2 S3). Scoped to shop and diver; a held
- * seat (H-20260724-one-person-per-email) shows none. The caller decides who reads (`canPersonReadShopAnswers`).
+ * seat (H-20260724-one-person-per-email) shows none. The caller decides who reads (`canPerson(…, "readShopAnswers")`).
  */
 export async function getSignedRecordShopAnswers(
   db: DbExecutor,

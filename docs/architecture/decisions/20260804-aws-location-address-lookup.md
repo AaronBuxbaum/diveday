@@ -57,7 +57,7 @@ server, which removes the entire browser-key problem rather than managing it.
   every field, empty ones included, so a place with no postcode clears the postcode box. Half of one
   address and half of another is worse than either. The boxes stay editable afterwards.
 - **Four guards on the action, each doing separate work:** the staff session; the live-checked
-  `canManageShopSettings` gate (the action is reached only from a page a captain cannot open, so
+  `can(…, "manageShopSettings")` gate (the action is reached only from a page a captain cannot open, so
   leaving it ungated would make it the way around that); a per-staff-member rate limit
   (`RATE_LIMITS.addressLookup`), because the billing risk is a type-ahead firing per keystroke as
   much as it is an attacker; and a length bound, so the box can never push a large body at a metered

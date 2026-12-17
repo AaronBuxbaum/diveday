@@ -10,7 +10,7 @@ someone outside its staff, every month with nobody pressing Send.
 
 ## Decision
 
-- **One download.** A zip of the three files, behind `canPersonExportShopData` (live roles) and
+- **One download.** A zip of the three files, behind `canPerson(…, "exportShopData")` (live roles) and
   the export step-up.
 - **One address, behind the same gate**, set on Reports and stored with who set it and when.
 - **The inbox confirms first** (security review B1, the shore contact's model, H-20261014-stale-roll-call-recipients). A new or

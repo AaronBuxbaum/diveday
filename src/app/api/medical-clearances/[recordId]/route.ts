@@ -1,5 +1,5 @@
 import { auth } from "@/db/accounts/auth";
-import { canPersonReadMedicalClearanceDocument } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { recordDiverActivity } from "@/db/platform/operations";
 import { getShopById } from "@/db/shop-setup/shops";
@@ -37,7 +37,7 @@ import {
  *
  * ## The gate
  *
- * Owner or manager (`canReadMedicalClearanceDocument`), which is **not** who
+ * Owner or manager (`can(…, "readMedicalClearanceDocument")`), which is **not** who
  * may record a clearance. The reasoning is written at the capability; the
  * short of it is that recording is counter work and reading is not, and
  * nothing operational needs this file — readiness already answers "is this
@@ -65,7 +65,7 @@ export async function GET(
   const db = await getDb();
   const shop = await getShopById(db, session.user.shopId);
   if (!shop) return notFound();
-  if (!(await canPersonReadMedicalClearanceDocument(db, shop.id, session.user.personId))) {
+  if (!(await canPerson(db, shop.id, session.user.personId, "readMedicalClearanceDocument"))) {
     return notFound();
   }
 

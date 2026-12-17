@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { canPersonExportShopData } from "@/db/export";
 import { staffPage } from "../../_components/declare-staff-page";
 import { DataOutSettingsPageBody } from "./page-body";
 
@@ -18,6 +17,6 @@ export const metadata: Metadata = { title: "Data export — DiveDay" };
 // ORDER IS LOAD-BEARING: the gate is awaited to completion, alone, before a single one of this
 // page's own reads is *started*.
 export default staffPage(DataOutSettingsPageBody, {
-  allow: canPersonExportShopData,
+  allow: "exportShopData",
   refusal: { notice: "export-not-authorized" },
 });

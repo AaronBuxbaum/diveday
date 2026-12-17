@@ -1,10 +1,4 @@
 import { z } from "zod";
-import {
-  canPersonConfigureTrips,
-  canPersonOverrideCertBlock,
-  canPersonRefund,
-  canPersonRetireMedicalRefusal,
-} from "@/db/accounts/authz";
 import type { ActionContext, ActionGate, ActionGates } from "@/features/platform/server-action";
 
 /** The departure a page binds in front of every action on it. Each action checks the id its own way. */
@@ -21,7 +15,7 @@ export function tripPage({ path }: Pick<ActionContext, "path">, tripId: string):
  * 20260724-role-authorization).
  */
 export function tripConfigGate(bound: TripBound): ActionGates {
-  return [onTrip(canPersonConfigureTrips, bound)];
+  return [onTrip("configureTrips", bound)];
 }
 
 type TripBound = string | { readonly tripId: string };
@@ -32,13 +26,13 @@ function onTrip(allow: ActionGate["allow"], bound: TripBound): ActionGate {
 }
 
 export function refundGate(bound: TripBound): ActionGate {
-  return onTrip(canPersonRefund, bound);
+  return onTrip("refund", bound);
 }
 
 export function medicalRefusalGate(bound: TripBound): ActionGate {
-  return onTrip(canPersonRetireMedicalRefusal, bound);
+  return onTrip("retireMedicalRefusal", bound);
 }
 
 export function certBlockGate(bound: TripBound): ActionGate {
-  return onTrip(canPersonOverrideCertBlock, bound);
+  return onTrip("overrideCertBlock", bound);
 }

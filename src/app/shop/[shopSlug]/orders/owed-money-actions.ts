@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { canPersonRefund } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { refundOrder } from "@/db/money/orders";
 import { listUnfinished } from "@/db/platform/unfinished";
@@ -31,7 +31,7 @@ async function moneyGate(formData: FormData) {
   const session = await requireStaffSession();
   const db = await getDb();
   const back = shopPath(session.user.shopSlug, "orders");
-  if (!(await canPersonRefund(db, session.user.shopId, session.user.personId))) {
+  if (!(await canPerson(db, session.user.shopId, session.user.personId, "refund"))) {
     revalidateAndRedirect(back, noticeUrl(back, "not-authorized-refund"));
   }
   if (!(await hasRequiredStepUp(db, session, "money"))) {

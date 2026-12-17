@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { canPersonManageRentalSettings } from "@/features/gear/rental-settings-page";
 import { staffPage } from "../../_components/declare-staff-page";
 import { RentalItemsSettingsPageBody } from "./page-body";
 
@@ -10,6 +9,6 @@ export const instant = true;
 export const metadata: Metadata = { title: "Rentals — DiveDay" };
 
 export default staffPage(RentalItemsSettingsPageBody, {
-  allow: canPersonManageRentalSettings,
+  allow: ["manageShopSettings", "managePaymentSettings"],
   refusal: { notice: "settings-not-authorized" },
 });

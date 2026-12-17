@@ -19,15 +19,15 @@ one.
 
 ## Decision
 
-For the four surfaces gated entirely behind `canManageWaiverTemplates` / `canViewShopReports` /
-`canExportShopData` / `canImportShopData` (`src/lib/accounts/authz.ts`), a denied staff member never reaches
+For the four surfaces gated entirely behind `can(…, "manageWaiverTemplates")` / `can(…, "viewShopReports")` /
+`can(…, "exportShopData")` / `can(…, "importShopData")` (`src/lib/accounts/authz.ts`), a denied staff member never reaches
 the page's content at all:
 
 - `ShopNavLinks` (the "More" menu), `KeyboardShortcuts`' `g`-then-key list, and `CommandPalette`'s
   "Go to" group each take the viewer's role (computed once in `src/app/shop/[shopSlug]/layout.tsx`
   via the same pure `src/lib/accounts/authz.ts` predicates, no extra query) and omit the entry outright —
   see `ShopNavGates` in `src/components/ShopNavLinks.tsx`.
-- The page itself still re-checks the live, database-read role (`canPersonManageWaiverTemplates` et
+- The page itself still re-checks the live, database-read role (`canPerson(…, "manageWaiverTemplates")` et
   al. in `src/db/`) as the actual authority, exactly as before — only the failure branch changed,
   from rendering a `ShopNotice` in place of the controls to `redirect()` to the shop's Today page.
   Server actions that mutate these surfaces (`saveWaiverAction`, `chooseJurisdictionAction`) do the

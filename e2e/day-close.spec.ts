@@ -133,7 +133,7 @@ test.describe("the evening on the home", () => {
    * nothing. The half worth an end-to-end test is the gate: `/shop/**` is one
    * shell and the evening is the same composition for every staff role, so
    * the only thing between a captain and the shop's takings is
-   * `canPersonViewShopReports` resolved on the server. A component test can
+   * `canPerson(…, "viewShopReports")` resolved on the server. A component test can
    * assert only that the spine renders what the page handed it.
    *
    * Two tests rather than one signed-out-and-in-again: a fresh context per

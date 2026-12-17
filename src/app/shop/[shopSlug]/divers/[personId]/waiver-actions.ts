@@ -108,7 +108,7 @@ export const markWaiverInPersonAction = defineAnswer({
  * find an owner before anybody boards. What makes that safe is that the act is
  * *attributed* — `medical_cleared_by_person_id` names whoever pressed it — and
  * that it can only ever lift a hold the questionnaire itself created. If this
- * ever needs narrowing, the gate belongs beside `canErasePersonalData` in
+ * ever needs narrowing, the gate belongs beside `can(…, "erasePersonalData")` in
  * `src/lib/accounts/authz.ts` and applies to the paper attestation too; splitting them
  * would leave the weaker door open.
  *

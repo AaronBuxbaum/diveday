@@ -19,7 +19,7 @@ import {
   teachesSessionAsRostered,
   trustedCrewOfTrips,
 } from "@/db/training/training-mark-resolve";
-import { canConfigureTrips } from "@/lib/accounts/authz";
+import { can } from "@/lib/accounts/authz";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { groupCrewAssignments, inWaterCrewRole } from "@/lib/crew-and-boats/crew-roles";
 import { nowDate } from "@/lib/time/clock";
@@ -46,7 +46,7 @@ export async function setTrainingPlanAssignment(
     // A plan names the crew; a crew change must not interleave with it.
     await lockCrewSchedule(tx, input.shopId, "plan");
     const roles = await loadActiveStaffRoles(tx, input.shopId, input.actorPersonId);
-    if (!roles || !canConfigureTrips(roles)) return { ok: false };
+    if (!roles || !can(roles, "configureTrips")) return { ok: false };
     const [trip] = await tx
       .select({
         id: tripsWithDeleted.id,

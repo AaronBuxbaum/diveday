@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { canPersonImportShopData } from "@/features/records/import";
 import { staffPage } from "../../_components/declare-staff-page";
 import { ImportPageBody } from "./page-body";
 
@@ -17,6 +16,6 @@ export const metadata: Metadata = { title: "Import — DiveDay" };
 // Settings, not Today — Import is a Settings sub-page, and its parent is
 // where the refusal is legible. Same pattern as promos/WhatsApp/team.
 export default staffPage(ImportPageBody, {
-  allow: canPersonImportShopData,
+  allow: "importShopData",
   refusal: { notice: "import-not-authorized" },
 });

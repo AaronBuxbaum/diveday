@@ -1,4 +1,4 @@
-import { canViewShopReports, type Role } from "@/lib/accounts/authz";
+import { can, type Role } from "@/lib/accounts/authz";
 import type { TodayActionKind } from "@/lib/day/today-kinds";
 import { DEFAULT_SEND_WINDOW, isWithinSendWindow } from "@/lib/messages/send-window";
 import {
@@ -228,7 +228,7 @@ export type WeeklyDigestSafety = { openRollCalls: number; uncrewed: number; inci
 
 export const NO_SAFETY: WeeklyDigestSafety = { openRollCalls: 0, uncrewed: 0, incidents: 0 };
 
-/** The same week for a Reports reader (`canViewShopReports`) and for everyone else. */
+/** The same week for a Reports reader (`can(…, "viewShopReports")`) and for everyone else. */
 export type WeeklyDigestFactGrades = {
   reports: WeeklyDigestFacts;
   staff: WeeklyDigestFacts;
@@ -236,7 +236,7 @@ export type WeeklyDigestFactGrades = {
 
 /** Which grade of the week this person may read, by their live roles. */
 export function weeklyDigestGrade(roles: readonly Role[]): keyof WeeklyDigestFactGrades {
-  return canViewShopReports(roles) ? "reports" : "staff";
+  return can(roles, "viewShopReports") ? "reports" : "staff";
 }
 
 /** The staff-grade money: nothing, so the money section is never built. */

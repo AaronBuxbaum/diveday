@@ -676,7 +676,7 @@ async function erasureStatus(db: AppDb, shopId: string, id: string) {
 
 describe("the data-compliance queue actions", () => {
   it("refuses a captain's photo-deletion retry", async () => {
-    // The gate is this page's `canPersonManageShopSettings`.
+    // The gate is this page's `canPerson(…, "manageShopSettings")`.
     const { db, shop, captain } = await context();
     const attemptId = await queueStuckDeletion(db, shop.id);
     signIn(shop, captain);

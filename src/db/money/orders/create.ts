@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { canPersonManageOrders } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordOrderCollection } from "@/db/money/collection-ledger";
 import { grantPackageEntitlementsForPaidOrder } from "@/db/money/dive-packages";
@@ -171,7 +171,7 @@ export async function createOrder(
   // recalls. Same fail-closed second layer `anonymizeDiver` keeps under the
   // erasure gate — the route above is expected to check too, but "the route
   // forgot" must not be enough.
-  if (!(await canPersonManageOrders(db, input.shopId, input.createdByPersonId))) {
+  if (!(await canPerson(db, input.shopId, input.createdByPersonId, "manageOrders"))) {
     return { ok: false, reason: "not_authorized" };
   }
   return issueOrder(db, input, invoicing, { sendEmail: true });

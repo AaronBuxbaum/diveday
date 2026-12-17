@@ -6,4 +6,4 @@ export type {
   DisputeSignatureMethod,
 } from "./rules";
 
-export { canPersonExportDisputeSheet, getDisputeSheet, recordDisputeSheetOpened } from "./store";
+export { getDisputeSheet, recordDisputeSheetOpened } from "./store";

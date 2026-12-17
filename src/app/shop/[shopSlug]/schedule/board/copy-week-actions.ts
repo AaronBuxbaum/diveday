@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { canPersonConfigureTrips } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import { recordShopActivity } from "@/db/day/shop-activity";
 import { copyWeekFromYearBefore } from "@/db/trips/trips";
 import { text } from "@/features/platform/form-parse";
@@ -22,7 +22,7 @@ export const copyLastYearWeekAction = defineAction({
     const { session, db } = ctx;
     const shop = await ctx.shop();
     const back = ctx.path("schedule", "board");
-    if (!(await canPersonConfigureTrips(db, ctx.shopId, ctx.personId))) {
+    if (!(await canPerson(db, ctx.shopId, ctx.personId, "configureTrips"))) {
       return land(`${back}?builder=not-authorized`);
     }
     if (!isValidCalendarDate(weekStart) || calendarDateWeekday(weekStart) !== 1) {

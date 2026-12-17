@@ -8,10 +8,12 @@ vi.mock("@/db/sites/dive-site-photos", () => ({
   diveSitePhotoUrlsHeldByShop: vi.fn(async () => new Set()),
 }));
 vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
+vi.mock("@/db/accounts/authz", () => ({
+  canPerson: vi.fn(async (...asked) => asked[3] === "importShopData"),
+}));
 vi.mock("@/features/records/import", async (original) => ({
   previewDiveSiteGuides: (await original<typeof import("@/features/records/import")>())
     .previewDiveSiteGuides,
-  canPersonImportShopData: vi.fn(async () => true),
   previewDiveSiteImport: vi.fn(async () => []),
   previewGearImport: vi.fn(async () => []),
 }));
@@ -34,9 +36,10 @@ vi.mock("@/features/sites/dive-sites", async (original) => ({
   })),
 }));
 
+import { canPerson } from "@/db/accounts/authz";
 import { requireStaffSession } from "@/features/accounts/session";
 import { commitGearImport } from "@/features/gear/gear-import";
-import { canPersonImportShopData, previewDiveSiteImport } from "@/features/records/import";
+import { previewDiveSiteImport } from "@/features/records/import";
 import { commitDiveSiteImport } from "@/features/sites/dive-sites";
 import { reviewExistingImportAction } from "./review-actions";
 
@@ -52,14 +55,14 @@ function form(kind: string, files: string[], mappings: string[][], types: string
 }
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.mocked(canPersonImportShopData).mockResolvedValue(true);
+  vi.mocked(canPerson).mockImplementation(async (...asked) => asked[3] === "importShopData");
   vi.mocked(requireStaffSession).mockResolvedValue(
     staffSession({ shopId: "shop-from-session", personId: "staff-from-session", shopSlug: "reef" }),
   );
 });
 describe("existing import raw-byte authority", () => {
   it("rechecks live permission for both preview and commit", async () => {
-    vi.mocked(canPersonImportShopData).mockResolvedValue(false);
+    vi.mocked(canPerson).mockImplementation(async (...asked) => asked[3] !== "importShopData");
     const data = form("gear", ["Tag\nA"], [["gear_label"]], ["gear"]);
     expect(await reviewExistingImportAction(data)).toEqual({ error: "not_authorized" });
     expect(await reviewExistingImportAction(data, true)).toEqual({ error: "not_authorized" });

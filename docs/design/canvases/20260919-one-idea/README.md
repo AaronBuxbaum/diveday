@@ -157,7 +157,7 @@ are not the same size, and two needed nothing:
   own scope.
 - **money** had the last unclaimed part of decision I · Tide's sentence — *"money is what the day
   made"* — and it is closed (#1930). The day's takings read above the closing block, gated on
-  `canPersonViewShopReports`, derived by `getMonthlyReport` over the shop's own day rather than by a
+  `canPerson(…, "viewShopReports")`, derived by `getMonthlyReport` over the shop's own day rather than by a
   second query. The placement was a human call: `ClosingBlock`'s charter is "two things and nothing
   else", so a figure inside it would have overturned ADR 20260827-clearwater-surface-language
   decision 4 by implication. Aaron decided a sibling above it, in session, on 2026-09-20.

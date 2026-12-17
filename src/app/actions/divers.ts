@@ -1,7 +1,6 @@
 "use server";
 
 import { z } from "zod";
-import { canPersonAddDiver } from "@/db/accounts/authz";
 import { createDiver, findLiveDiverIdByEmail } from "@/features/people/divers";
 import { defineAction, land } from "@/features/platform/server-action";
 import { diverSearchPrefill } from "@/lib/people/person-fields";
@@ -13,7 +12,7 @@ const searchForm = z.object({ query: z.string().default("") });
 export const createDiverFromSearchAction = defineAction({
   gate: [
     {
-      allow: canPersonAddDiver,
+      allow: "addDiver",
       refusal: { notice: "not-authorized", landing: ["divers"] },
     },
   ],

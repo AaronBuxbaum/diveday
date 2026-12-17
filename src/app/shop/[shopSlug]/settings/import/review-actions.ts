@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { canPerson } from "@/db/accounts/authz";
 import { diveSitePhotoUrlsHeldByShop } from "@/db/sites/dive-site-photos";
 import {
   commitGearImport,
@@ -9,7 +10,6 @@ import {
 } from "@/features/gear/gear-import";
 import { defineAnswer } from "@/features/platform/server-action";
 import {
-  canPersonImportShopData,
   type FileReviewRow,
   previewDiveSiteGuides,
   previewDiveSiteImport,
@@ -39,7 +39,7 @@ export const reviewExistingImportAction = defineAnswer({
   input: z.tuple([z.instanceof(FormData), z.boolean().optional()]),
   run: async (ctx, [form, commit = false]): Promise<FileImportReview> => {
     const { db, session } = ctx;
-    if (!(await canPersonImportShopData(db, session.user.shopId, session.user.personId)))
+    if (!(await canPerson(db, session.user.shopId, session.user.personId, "importShopData")))
       return { error: "not_authorized" };
     const kind = form.get("kind");
     const files = form.getAll("file");

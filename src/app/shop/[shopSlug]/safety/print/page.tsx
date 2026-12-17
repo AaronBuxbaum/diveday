@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { canPersonViewShopReports } from "@/features/safety/safety-report";
 import { staffPage } from "../../_components/declare-staff-page";
 import { SafetyPrintPageBody } from "./page-body";
 
@@ -11,6 +10,6 @@ export const metadata: Metadata = {
 };
 
 export default staffPage(SafetyPrintPageBody, {
-  allow: canPersonViewShopReports,
+  allow: "viewShopReports",
   refusal: { notice: "reports-not-authorized" },
 });

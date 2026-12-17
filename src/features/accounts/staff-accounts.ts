@@ -683,7 +683,7 @@ export async function cancelStaffInvite(
 /**
  * Removes someone from the team: strips every staff role (a `diver` row, if
  * any, is untouched) and disables their account. Never soft-deletes the
- * `people` row — that's the separately-gated `canDeleteDiver` action, for a
+ * `people` row — that's the separately-gated `can(…, "deleteDiver")` action, for a
  * different purpose. Refuses if `userAccountId` isn't this exact `personId`'s
  * own account in this shop.
  */

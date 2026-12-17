@@ -265,7 +265,7 @@ describe("account-free ancillary amounts due", () => {
 afterEach(() => vi.restoreAllMocks());
 it("rechecks billing permission after waiting for the payer lock", async () => {
   const { db, input } = await setup();
-  vi.spyOn(authz, "canPersonManageOrders").mockResolvedValueOnce(true).mockResolvedValue(false);
+  vi.spyOn(authz, "canPerson").mockResolvedValueOnce(true).mockResolvedValue(false);
   expect(await createLocalOrder(db, input)).toEqual({ ok: false, reason: "invalid" });
 });
 it("rechecks native currency after waiting for the payer lock", async () => {
@@ -283,7 +283,7 @@ it("rechecks staff permission after the receipt order lock", async () => {
 });
 it("rechecks billing permission after the unpaid void lock", async () => {
   const { db, shop, owner, order } = await opened();
-  vi.spyOn(authz, "canPersonManageOrders").mockResolvedValueOnce(true).mockResolvedValue(false);
+  vi.spyOn(authz, "canPerson").mockResolvedValueOnce(true).mockResolvedValue(false);
   expect(
     await voidLocalOrder(db, { shopId: shop.id, orderId: order.id, actorPersonId: owner }),
   ).toEqual({ ok: false, reason: "invalid" });

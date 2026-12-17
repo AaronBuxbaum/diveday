@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { passesGate } from "@/features/accounts/person-gate";
 import type { ShopSurfaceOptions } from "@/features/accounts/session";
 import { fileScopedShopContext } from "@/test/db";
 import {
@@ -56,11 +57,12 @@ describe("every settings page names its own gate", () => {
 
   it.each(Object.keys(PAGES).map((page) => page.slice(2)))("%s", async (page) => {
     const options = await gateOf(`./${page}`);
-    expect(typeof options?.allow).toBe("function");
+    const allow = options?.allow;
+    if (allow === undefined) throw new Error(`${page} names no gate`);
     const { db, shop } = ctx;
     const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
     const captain = await seededStaffPersonId(db, shop.id, SEEDED_CAPTAIN_EMAIL);
-    expect(await options?.allow?.(db, shop.id, owner)).toBe(true);
-    expect(await options?.allow?.(db, shop.id, captain)).toBe(false);
+    expect(await passesGate(db, shop.id, owner, allow)).toBe(true);
+    expect(await passesGate(db, shop.id, captain, allow)).toBe(false);
   });
 });

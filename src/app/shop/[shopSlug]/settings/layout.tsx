@@ -1,16 +1,11 @@
 import type { ReactNode } from "react";
 import { Suspense } from "react";
-import { canPersonManagePaymentSettings, canPersonManageShopSettings } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import { canAcceptPayments, getShopStripeAccount } from "@/db/money/stripe-accounts";
 import { requireShopSurface } from "@/features/accounts/session";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import {
-  canManageBilling,
-  canManageMessagingSettings,
-  canManageStaffAccounts,
-  canManageWaiverTemplates,
-} from "@/lib/accounts/authz";
+import { can } from "@/lib/accounts/authz";
 import { SettingsRail } from "./_components/SettingsRail";
 import { SettingsRailSkeleton } from "./_components/SettingsRailSkeleton";
 import { SETTINGS_GROUPS, settingsRailGatesFor, settingsRailRowsFor } from "./settings-groups";
@@ -48,25 +43,27 @@ export default function SettingsLayout({
 async function SettingsRailPanel({ params }: { params: Promise<{ shopSlug: string }> }) {
   const { shopSlug } = await params;
   const { session, db, shop } = await requireShopSurface(shopSlug);
-  const canSettings = await canPersonManageShopSettings(
+  const canSettings = await canPerson(
     db,
     session.user.shopId,
     session.user.personId,
+    "manageShopSettings",
   );
   if (!canSettings) return null;
-  const canPayments = await canPersonManagePaymentSettings(
+  const canPayments = await canPerson(
     db,
     session.user.shopId,
     session.user.personId,
+    "managePaymentSettings",
   );
   const roles = session.user.roles;
   const rows = settingsRailRowsFor(
     settingsRailGatesFor({
       canPayments,
-      canManageTeam: canManageStaffAccounts(roles),
-      canManageWaivers: canManageWaiverTemplates(roles),
-      canManageMessaging: canManageMessagingSettings(roles),
-      canBilling: canManageBilling(roles),
+      canManageTeam: can(roles, "manageStaffAccounts"),
+      canManageWaivers: can(roles, "manageWaiverTemplates"),
+      canManageMessaging: can(roles, "manageMessagingSettings"),
+      canBilling: can(roles, "manageBilling"),
       hasBoatDiving: shop.hasBoatDiving,
       isDemo: shop.isDemo,
       selfRegistrationEnabled: shop.selfRegistrationEnabled,

@@ -109,7 +109,7 @@ export type CallBlowoutOutcome =
  * What happens to the money when a call-off cancels paid seats (H-20261013-call-off-queues-refunds).
  * `release` sends the card captures back at once; `queue` leaves them captured
  * for a refund holder to release, because the person who called it off may not
- * move money (`canRefund`, H-20260724-staff-role-reach). A system caller (the head-count sweep) is
+ * move money (`can(…, "refund")`, H-20260724-staff-role-reach). A system caller (the head-count sweep) is
  * never a person with a role and releases.
  */
 export type BlowoutRefundMode = "release" | "queue";

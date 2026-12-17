@@ -1,5 +1,5 @@
 import { and, desc, eq, sql } from "drizzle-orm";
-import { canPersonRefund, loadActiveStaffRoles } from "@/db/accounts/authz";
+import { canPerson, loadActiveStaffRoles } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { recordOrderCollection } from "@/db/money/collection-ledger";
 import {
@@ -10,7 +10,7 @@ import {
 import { getShopCurrency } from "@/db/money/stripe-accounts";
 import { activityEvents, includingRemoved, orders, people, peopleWithRemoved } from "@/db/schema";
 import { enqueueOrderIntegrationEvent } from "@/db/shop-setup/integration-events";
-import { canManageOrders, isStaff } from "@/lib/accounts/authz";
+import { can, isStaff } from "@/lib/accounts/authz";
 import { orderTransitionAllowed } from "@/lib/money/order-transition";
 import { isUuid } from "@/lib/platform/uuid";
 import { nowDate } from "@/lib/time/clock";
@@ -40,7 +40,7 @@ export async function getPurchaseForm(
     customerId && isUuid(customerId) ? getOrderableCustomer(db, shopId, customerId) : null,
     getShopCurrency(db, shopId),
   ]);
-  return { customer, currency, canCreateDue: canManageOrders(roles) };
+  return { customer, currency, canCreateDue: can(roles, "manageOrders") };
 }
 
 type RefundInput = {
@@ -72,7 +72,7 @@ export async function recordPurchaseRefund(db: AppDb, input: RefundInput) {
     input.reason.length > 200
   )
     return invalid;
-  if (!(await canPersonRefund(db, input.shopId, input.actorPersonId)))
+  if (!(await canPerson(db, input.shopId, input.actorPersonId, "refund")))
     return { ok: false, reason: "not_authorized" } as const;
   return db.transaction(async (tx) => {
     const [order] = await tx

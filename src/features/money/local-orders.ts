@@ -1,5 +1,5 @@
 import { and, eq, isNull } from "drizzle-orm";
-import { canPersonManageOrders, loadActiveStaffRoles } from "@/db/accounts/authz";
+import { canPerson, loadActiveStaffRoles } from "@/db/accounts/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordOrderCollection } from "@/db/money/collection-ledger";
 import type { NewOrderLineItem } from "@/db/money/orders";
@@ -72,7 +72,7 @@ export async function createLocalOrder(
     .transaction(async (tx) => {
       await boundLockWaits(tx);
       if (
-        !(await canPersonManageOrders(tx, input.shopId, input.actorPersonId)) ||
+        !(await canPerson(tx, input.shopId, input.actorPersonId, "manageOrders")) ||
         !(await activePayer(tx, input.shopId, input.personId))
       )
         return invalid;
@@ -86,7 +86,7 @@ export async function createLocalOrder(
       if (
         !shop ||
         input.currency !== (await getShopCurrency(tx, input.shopId)) ||
-        !(await canPersonManageOrders(tx, input.shopId, input.actorPersonId))
+        !(await canPerson(tx, input.shopId, input.actorPersonId, "manageOrders"))
       )
         return invalid;
       const [created] = await tx
@@ -331,7 +331,7 @@ export async function voidLocalOrder(
   return db
     .transaction(async (tx) => {
       await boundLockWaits(tx);
-      if (!(await canPersonManageOrders(tx, input.shopId, input.actorPersonId))) return invalid;
+      if (!(await canPerson(tx, input.shopId, input.actorPersonId, "manageOrders"))) return invalid;
       const [locked] = await tx
         .select({ id: orders.id, status: orders.status, collection: orders.collection })
         .from(orders)
@@ -342,7 +342,7 @@ export async function voidLocalOrder(
         locked.collection !== "local_invoice" ||
         locked.status === "void" ||
         !orderTransitionAllowed(locked.status, "void", "counter") ||
-        !(await canPersonManageOrders(tx, input.shopId, input.actorPersonId))
+        !(await canPerson(tx, input.shopId, input.actorPersonId, "manageOrders"))
       )
         return invalid;
       const now = nowDate();

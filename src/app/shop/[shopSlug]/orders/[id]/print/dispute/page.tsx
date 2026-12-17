@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { canPersonExportDisputeSheet } from "@/features/money/dispute-sheet";
 import { staffPage } from "../../../../_components/declare-staff-page";
 import { DisputeSheetPageBody } from "./page-body";
 
@@ -11,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 export default staffPage(DisputeSheetPageBody, {
-  allow: canPersonExportDisputeSheet,
+  allow: "exportDisputeSheet",
   refusal: ({ id }) => ({ notice: "dispute-not-authorized", landing: ["orders", id] }),
   uuids: ["id"],
 });

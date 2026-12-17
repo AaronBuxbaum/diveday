@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { canPersonBackfillIntegrations, canPersonManageShopSettings } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { recordShopActivity } from "@/db/day/shop-activity";
 import { getShopById } from "@/db/shop-setup/shops";
@@ -74,7 +74,12 @@ async function integrationContext() {
   const session = await requireStaffSession();
   const db = await getDb();
   const path = shopPath(session.user.shopSlug, "settings", "integrations");
-  const allowed = await canPersonManageShopSettings(db, session.user.shopId, session.user.personId);
+  const allowed = await canPerson(
+    db,
+    session.user.shopId,
+    session.user.personId,
+    "manageShopSettings",
+  );
   if (!allowed) redirect(noticeUrl(shopPath(session.user.shopSlug), "integrations-not-authorized"));
   return { db, session, path };
 }
@@ -273,7 +278,9 @@ export const sendEarlierCheckoutsAction = defineAction({
   gate: "staff",
   run: async (ctx, _input) => {
     const { db, session, path } = await integrationContext();
-    if (!(await canPersonBackfillIntegrations(db, session.user.shopId, session.user.personId))) {
+    if (
+      !(await canPerson(db, session.user.shopId, session.user.personId, "backfillIntegrations"))
+    ) {
       done(path, "earlier-not-owner");
     }
     const parsed = parseForm(earlierForm, ctx.form);

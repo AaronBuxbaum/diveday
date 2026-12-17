@@ -1,3 +1,4 @@
+import { canPerson } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { counterRentalTicketIdForOrder } from "@/features/gear/counter-rental-reads";
 import {
@@ -6,7 +7,6 @@ import {
   listOpenPaymentDisputes,
   type OpenPaymentDispute,
 } from "@/features/money/payment-disputes";
-import { canPersonViewShopReports } from "@/features/reports/reporting";
 
 /**
  * What the order header reads beyond the order row: the counter-rental ticket an invoice billed
@@ -28,7 +28,7 @@ export async function loadOrderHeader(
   const [rentalTicketId, disputes] = await Promise.all([
     counterRentalTicketIdForOrder(db, input.shopId, input.orderId),
     (async () => {
-      if (!(await canPersonViewShopReports(db, input.shopId, input.personId))) {
+      if (!(await canPerson(db, input.shopId, input.personId, "viewShopReports"))) {
         return { dispute: null, lostDisputes: [] };
       }
       const [[open], lostDisputes] = await Promise.all([

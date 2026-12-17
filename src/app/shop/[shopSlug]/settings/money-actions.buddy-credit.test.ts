@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   setShopPassThroughFee: vi.fn(),
   setShopBuddyCredit: vi.fn(),
   requireStaffSession: vi.fn(),
-  canPersonManagePaymentSettings: vi.fn(async () => true),
+  managePaymentSettings: vi.fn(async () => true),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -33,8 +33,9 @@ vi.mock("@/features/accounts/session", () => ({
   requireStaffSession: mocks.requireStaffSession,
 }));
 vi.mock("@/db/accounts/authz", () => ({
-  canPersonManagePaymentSettings: mocks.canPersonManagePaymentSettings,
-  canPersonManageShopSettings: vi.fn(async () => true),
+  canPerson: vi.fn(async (_db: unknown, _shopId: string, _personId: string, permission: string) =>
+    permission === "managePaymentSettings" ? mocks.managePaymentSettings() : true,
+  ),
 }));
 
 const { saveBuddyCreditAction } = await import("./money-actions");
@@ -83,7 +84,7 @@ describe("saveBuddyCreditAction", () => {
   });
 
   it("is refused to staff who may not manage payments", async () => {
-    mocks.canPersonManagePaymentSettings.mockResolvedValueOnce(false);
+    mocks.managePaymentSettings.mockResolvedValueOnce(false);
     const to = await redirectedTo(() => saveBuddyCreditAction(creditForm("25")));
     expect(to).toBe(noticeUrl(settingsPath, "not-authorized"));
     expect(mocks.setShopBuddyCredit).not.toHaveBeenCalled();

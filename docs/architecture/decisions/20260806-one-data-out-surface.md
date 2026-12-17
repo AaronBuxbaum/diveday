@@ -20,7 +20,7 @@ They are not neighbours that happen to sit near each other. They are the same th
   from `@/db/export`. A backup is literally the export bundle, built by the export loader, on a
   schedule, to a bucket. The surface's own copy already said so out loud —
   `backup.how.weekly` reads *"It's the same bundle as the Data export download."*
-- **The same gate.** Both pages call `canPersonExportShopData(db, shopId, personId)`, checked
+- **The same gate.** Both pages call `canPerson(…, "exportShopData")(db, shopId, personId)`, checked
   against the database rather than the JWT, and bounce to Today with a notice on refusal. There is
   no person who may do one and not the other, and there never could be: both hand over the whole
   roster's medical evidence.
@@ -54,7 +54,7 @@ has to open in turn to answer one question. The settings sub-nav — derived fro
   themselves on every mutation — hiding is not a gate, and a server action is reachable without the
   page.
 - **`/settings/export/download` does not move.** A capability URL need not live under its page; it
-  re-runs `canPersonExportShopData` itself, so nothing about its protection depends on which page
+  re-runs `canPerson(…, "exportShopData")` itself, so nothing about its protection depends on which page
   links it. Not moving it also means no redirect stands between a shop and its own bytes.
 - **`/settings/backup` stays forever as a `permanentRedirect`**, carrying the full query string and
   landing on `#backups`. Removing a surface never removes the destination — the same rule

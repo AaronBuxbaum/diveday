@@ -7,6 +7,7 @@ import { loadActiveStaffRoles, loadActiveStaffRolesByPerson } from "@/db/account
 import type { AppDb } from "@/db/client";
 import { getDb } from "@/db/client";
 import { type getShopById, shopByIdCached } from "@/db/shop-setup/shops";
+import { type PersonGate, passesGate } from "@/features/accounts/person-gate";
 import { type ShopClock, shopClock } from "@/features/day/shop-clock";
 import { isStaff } from "@/lib/accounts/authz";
 import { reportRenderQueries } from "@/lib/platform/observability/query-timing";
@@ -32,7 +33,7 @@ import {
  * `isStaff(session.user.roles)` trusted claims cached at sign-in — a
  * disabled, deleted, or fully-demoted staff member kept every ordinary
  * `/shop/**` surface working for the rest of the session, because only the ~12
- * `canPerson*`-gated actions ever called `loadActiveStaffRoles` themselves.
+ * `canPerson`-gated actions ever called `loadActiveStaffRoles` themselves.
  * This reuses `loadActiveStaffRolesByPerson`, the person-scoped sibling of
  * the same query the H-20260724-staff-role-reach gates already run, so "disabled" means the same
  * thing everywhere in one query shape rather than a second copy of it here.
@@ -91,19 +92,12 @@ export async function isLiveShopStaff(
 }
 
 /**
- * A live, database-checked permission predicate — the shape every H-20260724-staff-role-reach gate in
- * `src/db/accounts/authz.ts` already has (`canPersonViewShopReports`,
- * `canPersonManageWaiverTemplates`, …). Named as a type so `requireShopSurface`
- * takes the gate itself rather than a pre-computed boolean: a boolean parameter
- * would be evaluated by the caller, which is exactly the step that gets
+ * A permission name (`"viewShopReports"`), a list that must all pass, or a live check of its own.
+ * Named as a type so `requireShopSurface` takes the gate itself rather than a pre-computed boolean:
+ * a boolean parameter would be evaluated by the caller, which is exactly the step that gets
  * forgotten.
- *
- * `AppDb`, not the wider `DbExecutor` those gates mostly declare: a surface
- * gate always runs on the pool, never inside a transaction, and the narrower
- * parameter keeps a gate written against `AppDb` (`canPersonExportShopData`)
- * assignable here.
  */
-export type ShopSurfaceGate = (db: AppDb, shopId: string, personId: string) => Promise<boolean>;
+export type ShopSurfaceGate = PersonGate;
 
 /**
  * A gate always comes with somewhere to send the staffer it refuses. Spelling
@@ -204,7 +198,7 @@ export async function requireShopSurface(
   // for you", and neither may fall through to the read below.
   if (!shop || shop.slug !== shopSlug) notFound();
   if (options.allow) {
-    const allowed = await options.allow(db, shop.id, session.user.personId);
+    const allowed = await passesGate(db, shop.id, session.user.personId, options.allow);
     if (!allowed) {
       // Bounced with an explanatory notice rather than teleported silently
       // (UX persona 11 "Kai"): a refusal that says nothing is

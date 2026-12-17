@@ -249,7 +249,7 @@ export async function getSafetyYear(
  * earliest departure the page can step back to, which the page needs before
  * it knows which period it is showing.
  */
-export { canPersonViewShopReports, earliestReportedTripStart } from "@/features/reports/reporting";
+export { earliestReportedTripStart } from "@/features/reports/reporting";
 
 /**
  * **The safety page's figures for one period**: a year is the sum

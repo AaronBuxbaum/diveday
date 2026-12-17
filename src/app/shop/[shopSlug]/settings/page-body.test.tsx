@@ -281,7 +281,7 @@ describe("the data-compliance queues in the Data group", () => {
   });
 
   it("shows a stuck photo deletion to a manager too — same owner/manager gate as before", async () => {
-    // The read gate is this page's `canPersonManageShopSettings`.
+    // The read gate is this page's `canPerson(…, "manageShopSettings")`.
     const element = await renderSettings("manager", async (db, session) => {
       await demoteOwnerToManager(db, session.user.personId);
       await queueStuckDeletion(db, session);

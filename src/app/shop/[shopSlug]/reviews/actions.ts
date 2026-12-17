@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { canPersonReadPrivateRecapPulse, canPersonReplyToReviews } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import { ruleCrewThanks } from "@/features/after-the-dive/crew-thanks";
 import { markRecapPulseAddressed } from "@/features/after-the-dive/recap";
 import { deleteReviewReply, writeReviewReply } from "@/features/after-the-dive/review-replies";
@@ -105,7 +105,9 @@ export const reviewRowAction = defineAnswer({
 
     if (form.intent === "crew-thanks") {
       // Pass the thanks a diver left a crew member on to them, or keep it back.
-      if (!(await canPersonReplyToReviews(ctx.db, session.user.shopId, session.user.personId))) {
+      if (
+        !(await canPerson(ctx.db, session.user.shopId, session.user.personId, "replyToReviews"))
+      ) {
         return { ok: false, reviewId, reason: "error" };
       }
       if (!form.ruling) return { ok: false, reviewId, reason: "error" };
@@ -208,7 +210,9 @@ export const markPulseAddressedAction = defineAction({
     const session = ctx.session;
     const reviews = shopPath(session.user.shopSlug, "reviews");
     const db = ctx.db;
-    if (!(await canPersonReadPrivateRecapPulse(db, session.user.shopId, session.user.personId))) {
+    if (
+      !(await canPerson(db, session.user.shopId, session.user.personId, "readPrivateRecapPulse"))
+    ) {
       return land(reviews, "pulse-not-authorized");
     }
     const parsed = parseForm(pulseForm, ctx.form);
@@ -255,7 +259,7 @@ export const reviewReplyAction = defineAnswer({
     if (!isUuid(reviewId)) return { ok: false, reviewId, reason: "error" };
     const db = ctx.db;
     const { shopId, personId } = session.user;
-    if (!(await canPersonReplyToReviews(db, shopId, personId))) {
+    if (!(await canPerson(db, shopId, personId, "replyToReviews"))) {
       return { ok: false, reviewId, reason: "not-authorized" };
     }
 

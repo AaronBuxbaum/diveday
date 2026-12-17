@@ -104,7 +104,7 @@ export function PaymentStatusControl({
   status: PaymentStatus;
   /**
    * Which statuses this staffer may set. `waived` and `refunded` are decisions
-   * *about* money rather than records of it, and `canRefund` gates that
+   * *about* money rather than records of it, and `can(…, "refund")` gates that
    * write-off everywhere else, so they are absent for anyone else — hidden
    * rather than explained. The action refuses independently; a
    * missing option is not a gate.

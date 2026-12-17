@@ -13,7 +13,7 @@ import {
   or,
   sql,
 } from "drizzle-orm";
-import { canPersonManageOrders } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { issuePersonCourtesyEmailUnsubscribeToken } from "@/db/messages/courtesy-email";
 import { notificationProviderForDb, sendNotification } from "@/db/messages/notifications";
@@ -747,7 +747,7 @@ export async function billAndPickupFacts(
     () => latestReadyNotice(db, input.shopId, input.workOrderId),
     () => getWorkOrderBill(db, input.shopId, input.workOrderId),
     () => getShopStripeAccount(db, input.shopId),
-    () => canPersonManageOrders(db, input.shopId, input.viewerPersonId),
+    () => canPerson(db, input.shopId, input.viewerPersonId, "manageOrders"),
     () =>
       db
         .select({ email: peopleWithRemoved.email })

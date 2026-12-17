@@ -1,6 +1,6 @@
 "use server";
 
-import { canPersonRefund } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { getOrder, refreshOrderStatus, refundOrder, voidOrder } from "@/db/money/orders";
 import { getShopById } from "@/db/shop-setup/shops";
@@ -70,7 +70,7 @@ export const refundAction = defineAction({
     const back = ctx.path("orders", orderId);
     // Money leaving the account is owner/manager work, re-checked against live
     // roles (H-20260724-staff-role-reach, ADR 20260724-role-authorization).
-    if (!(await canPersonRefund(db, session.user.shopId, session.user.personId))) {
+    if (!(await canPerson(db, session.user.shopId, session.user.personId, "refund"))) {
       return land(back, "not-authorized");
     }
     if (!(await hasRequiredStepUp(db, session, "money"))) {

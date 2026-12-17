@@ -6,8 +6,8 @@ import type { ExportFileSpec } from "./tables";
 
 /**
  * Who reads the away notes the shop export hands over: only someone
- * `canExportShopData` admits downloads the bundle, and `authz.test.ts` pins
- * every such role set as a `canReadCrewAwayNote` reader.
+ * `can(…, "exportShopData")` admits downloads the bundle, and `authz.test.ts` pins
+ * every such role set as a `can(…, "readCrewAwayNote")` reader.
  */
 const EXPORT_AWAY_NOTE_READER: AwayNoteReader = { personId: undefined, canReadCrewAwayNote: true };
 

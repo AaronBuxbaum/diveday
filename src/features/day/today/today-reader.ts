@@ -349,7 +349,7 @@ export async function getTodayWork(
   /** Text for the blocked-diver rows (`blockedDiverActions`), in the caller's request locale. */
   t: StaffTranslator,
   locale = "en-US",
-  /** Owner/manager chores (ADR 20260723-owner-reporting): true only from a caller that already checked `canViewShopReports`. */
+  /** Owner/manager chores (ADR 20260723-owner-reporting): true only from a caller that already checked `can(…, "viewShopReports")`. */
   includeOpsAlerts = false,
   /** Horizon evidence from `inHorizonReadiness` when the caller already ran it this request; omitted, the queue runs its own. */
   evidence?: HorizonReadinessEvidence,

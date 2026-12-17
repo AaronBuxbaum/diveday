@@ -321,7 +321,7 @@ export const sendRecapAction = defineAction({
 /**
  * **Keep the size a unit actually went out in** — the evening's one-tap answer, from the leftovers
  * group. It takes only the reservation, never a size: rewriting a diver's stated fit is the act
- * `canOverrideGearRequest` reserves for owner, manager, instructor and divemaster.
+ * `can(…, "overrideGearRequest")` reserves for owner, manager, instructor and divemaster.
  */
 export const keepRentalFitAction = defineAction({
   gate: "staff",

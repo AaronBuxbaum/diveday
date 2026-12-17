@@ -13,13 +13,13 @@ those forms, and a group at the counter needed a way to sign one student at a ti
 **1. A training dive on a charter is an explicit staff mark, never an inference.**
 
 - `bookings.training_enrollment_booking_id` names the diver's live course seat, with who marked it
-  and when. Owner, manager or instructor (`canConfigureTrips`) set it from the Divers tab. It must
+  and when. Owner, manager or instructor (`can(…, "configureTrips")`) set it from the Divers tab. It must
   be a confirmed diving enrollment at this shop, for the same diver, on a session that has not
   ended and ends no earlier than the charter leaves. One enrollment per charter seat.
 - `resolveTrainingMarks` is shared by readers and writers. A valid marked seat asks the enrollment's
   held-at-start forms and uses its records. An invalid mark stays `training_mark_invalid` until
   cleared, rather than making the forms disappear. Mark and clear refresh the manifest.
-- Clearing a mark with forms owed, or an invalid mark, requires `canManageWaiverTemplates` or the
+- Clearing a mark with forms owed, or an invalid mark, requires `can(…, "manageWaiverTemplates")` or the
   enrollment's instructor, rostered by another. The manifest names who cleared it.
 - **Amended 2026-10-17 (#2731, Aaron):** A standing mark may lower the required level to the
   course minimum only when the course certifies it; never for an intro session. Its instructor

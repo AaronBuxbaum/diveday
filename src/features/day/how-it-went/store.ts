@@ -1,5 +1,5 @@
 import { and, asc, eq, isNotNull } from "drizzle-orm";
-import { canPersonExportIncidentRecord } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import { getTripManifests, listCountedAboardBlockedByTrip } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
 import { rentalFitByBooking } from "@/db/gear/rental-fit";
@@ -88,7 +88,7 @@ export async function getHowItWentPage(
 ): Promise<
   { allowed: false } | { allowed: true; page: { meta: HowItWentMeta; recap: HowItWent } | null }
 > {
-  if (!(await canPersonExportIncidentRecord(db, shopId, personId))) return { allowed: false };
+  if (!(await canPerson(db, shopId, personId, "exportIncidentRecord"))) return { allowed: false };
   const [doc, blocked, fits, manifests] = await Promise.all([
     getIncidentExport(db, shopId, tripId, personId, now),
     listCountedAboardBlockedByTrip(db, shopId, [tripId]),

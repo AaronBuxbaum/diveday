@@ -5,14 +5,7 @@ import { addInternalNote, deleteInternalNote } from "@/db/platform/operations";
 import { bookings, tripRequirements, tripsWithDeleted } from "@/db/schema";
 import { staffDefs } from "@/db/seed/cast";
 import { recordLostItem } from "@/features/day/lost-items/store";
-import {
-  canConfigureTrips,
-  canOverrideCertBlock,
-  canRefund,
-  canRetireMedicalRefusal,
-  isStaff,
-  type Role,
-} from "@/lib/accounts/authz";
+import { can, isStaff, type Role } from "@/lib/accounts/authz";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { fileScopedShopContext } from "@/test/db";
 import { seededStaffPersonId, staffSession } from "@/test/staff-session";
@@ -88,10 +81,14 @@ type Rule = {
 
 const RULES = {
   anyStaff: { lets: isStaff },
-  configuresTrips: { lets: canConfigureTrips },
-  refunds: { lets: canRefund },
-  retiresMedicalRefusal: { lets: canRetireMedicalRefusal },
-  overridesCertBlock: { lets: canOverrideCertBlock },
+  configuresTrips: { lets: (roles: readonly Role[] | undefined) => can(roles, "configureTrips") },
+  refunds: { lets: (roles: readonly Role[] | undefined) => can(roles, "refund") },
+  retiresMedicalRefusal: {
+    lets: (roles: readonly Role[] | undefined) => can(roles, "retireMedicalRefusal"),
+  },
+  overridesCertBlock: {
+    lets: (roles: readonly Role[] | undefined) => can(roles, "overrideCertBlock"),
+  },
 } as const satisfies Record<string, Rule>;
 
 type RuleName = keyof typeof RULES;

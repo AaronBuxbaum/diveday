@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { buttonClass } from "@/components/ui/button";
 import { auth } from "@/db/accounts/auth";
-import { canImportShopData } from "@/lib/accounts/authz";
+import { can } from "@/lib/accounts/authz";
 
 /**
  * The other direction of the import/switching link: a switching
@@ -23,7 +23,7 @@ export async function SwitchingImportCta({
 }) {
   const session = await auth();
   const shopSlug = session?.user?.shopSlug;
-  if (!shopSlug || !canImportShopData(session.user.roles)) return null;
+  if (!shopSlug || !can(session.user.roles, "importShopData")) return null;
   return (
     <div className="mt-8">
       <Link

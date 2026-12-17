@@ -62,13 +62,13 @@ nobody checked, so the asymmetry is resolved in favour of the boring failure.
 
 ### 2. Editing a diver's stated fit is gated; flagging is not
 
-New predicate `canOverrideGearRequest` → owner, manager, instructor, **divemaster**. Note this is
-*wider* than `canConfigureTrips` (which excludes divemasters): sizing a diver is in-water
+New predicate `can(…, "overrideGearRequest")` → owner, manager, instructor, **divemaster**. Note this is
+*wider* than `can(…, "configureTrips")` (which excludes divemasters): sizing a diver is in-water
 judgement a DM makes constantly, while defining what a trip *is* is not their call. The two gates
 answer different questions and should not be collapsed.
 
 Enforced in both layers per ADR-0006: `saveProfileAction` re-checks against live roles
-(`canPersonOverrideGearRequest`), and the diver page renders the fit read-only for staff without
+(`canPerson(…, "overrideGearRequest")`), and the diver page renders the fit read-only for staff without
 it. `setNeedsStaffFitAction` applies the same gate to the *clear* direction. That one is easy to
 get wrong and was wrong in the first cut: a clear is the **absence** of a form field, so hiding
 the button changes nothing about what the action receives, and both review passes found a captain
@@ -161,7 +161,7 @@ inversion buried in arithmetic.
   latter is what H-20260724-certification-levels-agency-rules's fail-closed upgrade path depends on. The contact importer reads
   `date_of_birth` back, dropping an implausible one with a warning rather than feeding a garbage
   year to an age gate. The bundle now contains minors' birth dates, which is within the stated
-  posture of `canExportShopData` but worth naming.
+  posture of `can(…, "exportShopData")` but worth naming.
 - H-20260724-initial-gear-policy-sizing is fully implemented. H-20260724-certification-levels-agency-rules's minimum-age piece is now enforced-when-known; the Junior-tier
   *depth* ceilings (12 m / 18 m / 21 m by age band) remain documented-but-unenforced, since those
   need a numeric site depth DiveDay still doesn't store — see

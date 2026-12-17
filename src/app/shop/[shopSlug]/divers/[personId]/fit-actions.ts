@@ -1,10 +1,10 @@
 "use server";
 
 import { z } from "zod";
-import { canPersonOverrideGearRequest, loadActiveStaffRoles } from "@/db/accounts/authz";
+import { canPerson, loadActiveStaffRoles } from "@/db/accounts/authz";
 import { getRentalFit, recordRentalFit, setNeedsStaffFit } from "@/db/gear/rental-fit";
 import { defineAction, land } from "@/features/platform/server-action";
-import { canOverrideGearRequest, isStaff } from "@/lib/accounts/authz";
+import { can, isStaff } from "@/lib/accounts/authz";
 import { rentalFitTextFields } from "@/lib/gear/rental-fit-text";
 import { suitFlagsFromPost } from "@/lib/gear/rentals";
 import { backTo, diverBound, requireDiverActionContext } from "./action-helpers";
@@ -47,7 +47,7 @@ export const saveProfileAction = defineAction({
     const existing = await getRentalFit(db, staff.user.shopId, personId);
     if (
       existing &&
-      !(await canPersonOverrideGearRequest(db, staff.user.shopId, staff.user.personId))
+      !(await canPerson(db, staff.user.shopId, staff.user.personId, "overrideGearRequest"))
     ) {
       return land(backTo(base, "not-authorized-fit", "fit"));
     }
@@ -105,7 +105,7 @@ export const setNeedsStaffFitAction = defineAction({
     if (!parsed.success) return land(backTo(base, "invalid", "fit"));
     const needed = parsed.data.needed === "on";
     // Hiding the button is the page layer; this is the server layer ADR-0006 asks for.
-    if (!needed && !canOverrideGearRequest(roles)) {
+    if (!needed && !can(roles, "overrideGearRequest")) {
       return land(backTo(base, "not-authorized-fit", "fit"));
     }
     const saved = await setNeedsStaffFit(db, {

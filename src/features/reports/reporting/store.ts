@@ -16,7 +16,6 @@ import {
   sql,
   sum,
 } from "drizzle-orm";
-import { readActiveStaffRoles } from "@/db/accounts/authz";
 import type { DbExecutor } from "@/db/client";
 import { tipNetCents } from "@/db/money/tip-amounts";
 import { queryAll } from "@/db/platform/query-helpers";
@@ -37,27 +36,10 @@ import {
 } from "@/db/schema/index";
 import { notRehearsal } from "@/db/trips/trips";
 import { buddyReferredSeatsForWindow } from "@/features/bookings/buddy-referrals";
-import { canViewShopReports } from "@/lib/accounts/authz";
 import { emptyParticipantCounts } from "@/lib/bookings/participant-types";
 import { seatListPriceCents } from "@/lib/money/deposits";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import type { MonthlyReportInput, ReportTrip } from "./rules";
-
-/**
- * Owner reporting exposes shop-wide revenue, so it re-checks authorization
- * against the *database* — the signed-in person's live account and role rows —
- * not the roles baked into the JWT at sign-in. A manager demoted, disabled, or
- * deleted mid-session loses the report immediately, closing the same revocation
- * window the export/import surfaces already close (canPersonExportShopData).
- */
-export async function canPersonViewShopReports(
-  db: DbExecutor,
-  shopId: string,
-  personId: string,
-): Promise<boolean> {
-  const roles = await readActiveStaffRoles(db, shopId, personId);
-  return roles !== null && canViewShopReports(roles);
-}
 
 /**
  * Bookings whose seat earned: the status that holds a seat, and no other. A

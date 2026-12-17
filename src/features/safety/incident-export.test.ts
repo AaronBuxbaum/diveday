@@ -258,7 +258,7 @@ describe("incident-ready export assembly (in-memory PGlite)", () => {
     ).resolves.toBeNull();
   });
 
-  /** The gate lives here as well as on the route (`canExportIncidentRecord`): read-only helpers acquire callers. */
+  /** The gate lives here as well as on the route (`exportIncidentRecord`): read-only helpers acquire callers. */
   it("refuses to assemble the document for anyone but an owner", async () => {
     const { db, shop, reef, staff, nonOwner } = await exportContext();
     // Refused by returning nothing rather than a partial document.

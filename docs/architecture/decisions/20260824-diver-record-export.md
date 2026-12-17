@@ -7,7 +7,7 @@
 ## Context
 
 `anonymizeDiver` (`src/features/records/anonymize.ts`, ADR 20260802-diver-data-erasure) is thorough about the
-destructive half of a diver's data rights: owner-only, deliberately stricter than `canDeleteDiver`,
+destructive half of a diver's data rights: owner-only, deliberately stricter than `can(…, "deleteDiver")`,
 and it even tracks what the payment processor still owes after erasure
 (`processor_erasure_obligations`, ADR 20260803-processor-erasure-obligations). The constructive
 half did not exist. `loadShopExportBundleInput` (ADR 20260722-full-shop-export) is the only export,
@@ -27,7 +27,7 @@ so satisfying one person's rights manufactures a breach risk for everyone else o
 a where-clause and a smaller bundle over the same tables, not a second exporter.** Every query in
 it is scoped to `shopId` *and* to this `personId` (or to a booking/order/review id already proven
 to belong to them); there is no query that reads a table by `shopId` alone. Same gate as the shop
-export, `canPersonExportShopData` (owner/manager, re-checked against the database), reached from
+export, `canPerson(…, "exportShopData")` (owner/manager, re-checked against the database), reached from
 the diver's own record page and downloaded through `divers/[personId]/export/route.ts`.
 
 **Every shared-row question got a decision, not a default**, because a bundle that leaks another

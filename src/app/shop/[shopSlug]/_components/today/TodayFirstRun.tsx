@@ -1,7 +1,7 @@
 import type { Shop } from "@/db/schema";
 import type { FirstRunFacts } from "@/features/shop-setup/first-run";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { canManageShopSettings, type Role } from "@/lib/accounts/authz";
+import { can, type Role } from "@/lib/accounts/authz";
 import { FirstRunChecklist } from "./FirstRunChecklist";
 import { hideFirstRunAction } from "./first-run-actions";
 import { firstRunChecklistCopy } from "./first-run-copy";
@@ -31,7 +31,7 @@ export function TodayFirstRun({
       shopSlug={shopSlug}
       scheduleUrl={scheduleUrl}
       {...firstRun.steps}
-      hideAction={canManageShopSettings(roles) ? hideFirstRunAction : undefined}
+      hideAction={can(roles, "manageShopSettings") ? hideFirstRunAction : undefined}
       copy={firstRunChecklistCopy(t, shop, {
         diveSiteCount: firstRun.steps.diveSiteCount,
         doneCount: firstRun.doneCount,

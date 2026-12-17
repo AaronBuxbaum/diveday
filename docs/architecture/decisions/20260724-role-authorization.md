@@ -16,8 +16,8 @@ and managers configure money and policy, instructors own course sessions, and ca
 run the day on the water — that the code did not enforce. The product owner decided (H-20260724-staff-role-reach, 2026-07-24)
 that yes, real boundaries are needed on five surfaces.
 
-The existing accountable-role gates — `canExportShopData` / `canImportShopData` /
-`canViewShopReports`, all owner/manager (see [full-shop-export](20260722-full-shop-export.md),
+The existing accountable-role gates — `can(…, "exportShopData")` / `can(…, "importShopData")` /
+`can(…, "viewShopReports")`, all owner/manager (see [full-shop-export](20260722-full-shop-export.md),
 [contact-importer](20260723-contact-importer.md), [owner-reporting](20260723-owner-reporting.md)) —
 already establish the pattern this decision extends.
 
@@ -30,11 +30,11 @@ roles that lack it, so a crew member is never shown a button they would be bounc
 hiding is presentation, not a security layer.
 
 Enforcement checks the person's **live** roles, re-read from the database, not the roles baked into
-the JWT — mirroring the export/import/reports surfaces (`canPersonViewShopReports`). A shared
+the JWT — mirroring the export/import/reports surfaces (`canPerson(…, "viewShopReports")`). A shared
 `loadActiveStaffRoles(db, shopId, personId)` in `src/db/accounts/authz.ts` loads the person (not deleted),
-their account (active), and their `person_roles`, and each surface's `canPersonManagePaymentSettings`
-/ `canPersonRefund` / `canPersonManageWaiverTemplates` / `canPersonDeleteDiver` /
-`canPersonConfigureTrips` applies the matching predicate to that live set. So a manager demoted,
+their account (active), and their `person_roles`, and each surface's `canPerson(…, "managePaymentSettings")`
+/ `canPerson(…, "refund")` / `canPerson(…, "manageWaiverTemplates")` / `canPerson(…, "deleteDiver")` /
+`canPerson(…, "configureTrips")` applies the matching predicate to that live set. So a manager demoted,
 disabled, or deleted mid-session loses these surfaces immediately, closing the same revocation
 window H-20260724-staff-disable-latency left open for ordinary mutations but which money, legal text, and roster deletion are
 too sensitive to keep. A denied staff member is authenticated but not allowed: pages render a
@@ -43,11 +43,11 @@ handlers return 403, and server actions refuse (early return or an error state).
 
 | Surface | Predicate | Roles admitted |
 | --- | --- | --- |
-| Payment settings (Stripe Connect, rental catalog/prices) | `canManagePaymentSettings` | owner, manager |
-| Refunds (money leaving the account) | `canRefund` | owner, manager |
-| Waiver templates (the legal instrument) | `canManageWaiverTemplates` | owner, manager |
-| Diver deletion (soft-delete a person, freeing their email) | `canDeleteDiver` | owner, manager |
-| Trip *definition* (create, edit details, admission requirements, whole-series ops, reinstate) | `canConfigureTrips` | owner, manager, instructor |
+| Payment settings (Stripe Connect, rental catalog/prices) | `can(…, "managePaymentSettings")` | owner, manager |
+| Refunds (money leaving the account) | `can(…, "refund")` | owner, manager |
+| Waiver templates (the legal instrument) | `can(…, "manageWaiverTemplates")` | owner, manager |
+| Diver deletion (soft-delete a person, freeing their email) | `can(…, "deleteDiver")` | owner, manager |
+| Trip *definition* (create, edit details, admission requirements, whole-series ops, reinstate) | `can(…, "configureTrips")` | owner, manager, instructor |
 
 Trip *definition* opens to instructors because course sessions and their admission rules are
 instructor-owned work; the other four stay owner/manager because they are money, a legal document,
@@ -69,9 +69,9 @@ still be able to run its day:
 - **A single trip's weather cancellation** (`cancelTripAction`) — the crew's go/no-go call, taking
   today's charter off the board so booked divers are notified. It only flips trip status; no money
   moves (per-booking refunds stay on the owner/manager path). Reinstating a trip and cancelling a
-  whole recurring series are bulk schedule management and stay `canConfigureTrips`.
+  whole recurring series are bulk schedule management and stay `can(…, "configureTrips")`.
 
-So `canConfigureTrips` guards trip *definition* and bulk schedule management; the day-of operating
+So `can(…, "configureTrips")` guards trip *definition* and bulk schedule management; the day-of operating
 actions above are not gated by it. This split came out of the `dive-domain-expert` review, which
 flagged the first cut as one notch too wide.
 

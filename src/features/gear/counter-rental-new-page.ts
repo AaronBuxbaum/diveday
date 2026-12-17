@@ -1,4 +1,4 @@
-import { canPersonManageOrders } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { countGearItems, listAvailableGearUnits } from "@/db/gear/gear";
 import { canAcceptPayments, getShopStripeAccount } from "@/db/money/stripe-accounts";
@@ -60,7 +60,7 @@ export async function getCounterRentalNewPage(
               serviceAsOf: window.until,
               includeUnavailable: true,
             }),
-        canPersonManageOrders(db, shop.id, input.actorPersonId),
+        canPerson(db, shop.id, input.actorPersonId, "manageOrders"),
         (async () => canAcceptPayments(await getShopStripeAccount(db, shop.id)))(),
       ])
     : [[], false, false];

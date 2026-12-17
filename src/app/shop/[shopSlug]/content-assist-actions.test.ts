@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * A course's Spanish summary is part of the template, so saving or drafting it takes the template
- * gate (`canEditCourseTemplates`), never a bare staff session: a divemaster cannot rewrite the
+ * gate (`can(…, "editCourseTemplates")`), never a bare staff session: a divemaster cannot rewrite the
  * words a diver reads by posting the save directly.
  */
 
@@ -13,17 +13,14 @@ vi.mock("@/features/platform/navigation", () => ({
     throw new Error(`REDIRECT:${to}`);
   }),
 }));
-vi.mock("@/db/accounts/authz", () => ({
-  canPersonConfigureTrips: vi.fn(),
-  canPersonEditCourseTemplates: vi.fn(),
-}));
+vi.mock("@/db/accounts/authz", () => ({ canPerson: vi.fn() }));
 vi.mock("@/db/shop-setup/shop-text-translations", () => ({
   recordTranslation: vi.fn(),
   translatableOriginal: vi.fn(async () => "English words"),
 }));
 
 const { requireStaffSession } = await import("@/features/accounts/session");
-const { canPersonEditCourseTemplates } = await import("@/db/accounts/authz");
+const { canPerson } = await import("@/db/accounts/authz");
 const { recordTranslation } = await import("@/db/shop-setup/shop-text-translations");
 const { saveTranslationAction } = await import("./content-assist-actions");
 
@@ -35,7 +32,7 @@ describe("saveTranslationAction on a course", () => {
     vi.mocked(requireStaffSession).mockResolvedValue({
       user: { shopId: "shop-1", shopSlug: "blue-mantis", personId: "person-7" },
     } as never);
-    vi.mocked(canPersonEditCourseTemplates).mockResolvedValue(false);
+    vi.mocked(canPerson).mockResolvedValue(false);
   });
 
   it("asks the course-template gate, and writes nothing when it refuses", async () => {
@@ -44,7 +41,7 @@ describe("saveTranslationAction on a course", () => {
     await expect(
       saveTranslationAction({ kind: "course", id: COURSE_ID, field: "summary" }, {}, form),
     ).rejects.toThrow("REDIRECT:/shop/blue-mantis/courses?notice=not-authorized");
-    expect(canPersonEditCourseTemplates).toHaveBeenCalledWith({}, "shop-1", "person-7");
+    expect(canPerson).toHaveBeenCalledWith({}, "shop-1", "person-7", "editCourseTemplates");
     expect(recordTranslation).not.toHaveBeenCalled();
   });
 });

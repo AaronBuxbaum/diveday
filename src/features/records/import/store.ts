@@ -8,7 +8,6 @@
 
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
-import { readActiveStaffRoles } from "@/db/accounts/authz";
 import { specialtyCardSpecialty } from "@/db/certifications/card-columns";
 import type { AppDb } from "@/db/client";
 import { contactReplaced, revokeLinksSentToOldContact } from "@/db/people/contact-change";
@@ -18,7 +17,6 @@ import { cards, includingRemoved, people, peopleWithRemoved, shops } from "@/db/
 import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
 import { ingestImageUrl } from "@/features/platform/storage";
 import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
-import { canImportShopData } from "@/lib/accounts/authz";
 import { phoneForStorage } from "@/lib/people/phone";
 import {
   storeImportReceiptDocument,
@@ -476,17 +474,4 @@ export async function commitContactImport(
 
     return summary;
   });
-}
-
-/**
- * Re-checked against the database, not the JWT, so a demoted manager loses access at once. Mirrors
- * `canPersonExportShopData`.
- */
-export async function canPersonImportShopData(
-  db: AppDb,
-  shopId: string,
-  personId: string,
-): Promise<boolean> {
-  const roles = await readActiveStaffRoles(db, shopId, personId);
-  return roles !== null && canImportShopData(roles);
 }

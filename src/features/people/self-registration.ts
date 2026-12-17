@@ -151,7 +151,7 @@ export async function registerDiverAtShop(
   // stated fit — every flag to `false`, their size replaced, `fitStatedAt`
   // refreshed so it still read as freshly stated. The boat's packing list then
   // drops that diver's BCD, regulator, wetsuit and weights, and they find out
-  // at the dock. Staff need `canOverrideGearRequest` to rewrite a diver's fit;
+  // at the dock. Staff need `can(…, "overrideGearRequest")` to rewrite a diver's fit;
   // an anonymous form must not be able to at all.
   //
   // A returning diver correcting their sizes does it the way they already

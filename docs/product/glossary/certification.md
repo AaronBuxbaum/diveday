@@ -521,7 +521,7 @@
   **It carries no permissions of its own** — DiveDay's authorization gates are
   unchanged by it, so a shop that wants their AI to hold a Divemaster's permissions files them as
   both, which the roles list has always allowed. The one that bites is
-  `canOverrideGearRequest`, which admits a Divemaster and not an AI although an AI outranks one on
+  `can(…, "overrideGearRequest")`, which admits a Divemaster and not an AI although an AI outranks one on
   every agency ladder: the person who finds a student's BCD two sizes too big *is* the assistant in
   the water with them. Raised on issue #1680 and not decided there. What the rung *does* change is
   who is told what:

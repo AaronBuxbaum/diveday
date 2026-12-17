@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { canPersonCallDayBlowout } from "@/db/trips/blowouts";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
 import { staffPage } from "../../../../_components/declare-staff-page";
 import { DayBlowoutPageBody } from "./page-body";
@@ -13,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 export default staffPage(DayBlowoutPageBody, {
-  allow: canPersonCallDayBlowout,
+  allow: "callDayBlowout",
   refusal: { notice: "day-blowout-not-authorized" },
   segments: { date: isValidCalendarDate },
 });

@@ -1,9 +1,9 @@
 "use server";
 
 import { z } from "zod";
+import { canPerson } from "@/db/accounts/authz";
 import { defineAnswer } from "@/features/platform/server-action";
 import {
-  canPersonImportShopData,
   commitContactImport,
   type ImportSummary,
   previewContactImportMatches,
@@ -50,7 +50,7 @@ export const importContactsAction = defineAnswer({
   invalid: (): ImportActionState => ({ status: "error", code: "invalid_mapping" }),
   run: async (ctx, form): Promise<ImportActionState> => {
     const { db, shopId, personId } = ctx;
-    if (!(await canPersonImportShopData(db, shopId, personId))) {
+    if (!(await canPerson(db, shopId, personId, "importShopData"))) {
       return { status: "error", code: "not_owner_or_manager" };
     }
     const manual = form.manual ? parseManualImportMapping(form.manual) : undefined;
@@ -91,7 +91,7 @@ export const previewContactImportAction = defineAnswer({
   invalid: (): ImportPreview => ({ status: "error" }),
   run: async (ctx, form): Promise<ImportPreview> => {
     const { db, shopId, personId } = ctx;
-    if (!(await canPersonImportShopData(db, shopId, personId))) return { status: "error" };
+    if (!(await canPerson(db, shopId, personId, "importShopData"))) return { status: "error" };
     const manual = form.manual ? parseManualImportMapping(form.manual) : undefined;
     if (manual === null) return { status: "error" };
     const shop = await ctx.shop();

@@ -1,4 +1,4 @@
-import { canPersonConfigureTrips } from "@/db/accounts/authz";
+import { canPerson } from "@/db/accounts/authz";
 import {
   countWaitingDateInterests,
   type DepartureOnTheBoard,
@@ -11,7 +11,7 @@ import { listBoats } from "@/features/crew-and-boats/boats";
 import { type CrewAway, crewAwayByTrip } from "@/features/crew-and-boats/crew-away";
 import { groupDateRequests } from "@/lib/bookings/date-requests";
 
-/** With date requests off and no course inquiry waiting, there is no page (`gone`). The boat permission is the builder's own gate (`canConfigureTrips`). */
+/** With date requests off and no course inquiry waiting, there is no page (`gone`). The boat permission is the builder's own gate (`can(…, "configureTrips")`). */
 export async function getRequestsPage(
   db: AppDb,
   shop: {
@@ -30,7 +30,7 @@ export async function getRequestsPage(
     listOpenDateInterests(db, shop.id, { page }),
     listClosedDateInterests(db, shop.id),
     listBoats(db, shop.id),
-    canPersonConfigureTrips(db, shop.id, personId),
+    canPerson(db, shop.id, personId, "configureTrips"),
   ]);
   const { groups, undated } = groupDateRequests(requestPage.rows, (row) => row);
   const boardByDate = new Map<string, DepartureOnTheBoard[]>();

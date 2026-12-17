@@ -7,7 +7,7 @@ import { activeCrewOn, diveNotMadeStanding } from "@/db/trips/dive-not-made";
 import { listTripLostItems } from "@/features/day/lost-items";
 import { getTripMoney } from "@/features/money/trip-money";
 import type { TripGuests } from "@/features/trips/trip-guests";
-import { canExportIncidentRecord, canViewShopReports } from "@/lib/accounts/authz";
+import { can } from "@/lib/accounts/authz";
 import { tripPacketPath } from "@/lib/platform/print-sheets";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { depthInUnit } from "@/lib/sites/depth-units";
@@ -58,7 +58,7 @@ export async function WrappedPhase({
       cancelled ? [] : listTripUnitsToCheckIn(db, shop.id, tripId),
       listTripIncidentReports(db, shop.id, tripId, personId),
       // The money record is for whoever may read the shop's reports.
-      canViewShopReports(session.user.roles) ? getTripMoney(db, shop, tripId) : null,
+      can(session.user.roles, "viewShopReports") ? getTripMoney(db, shop, tripId) : null,
       // This trip's own guests whose flying guidance needs a follow-up.
       listFlySafeFollowUps(db, { shopId: shop.id, tripId }),
       // What was left aboard, for What happened's row.
@@ -134,7 +134,7 @@ export async function WrappedPhase({
   return (
     <div data-phase-panel="wrapped" className="space-y-6 sm:space-y-10">
       <TripSentenceLine sentence={said} rollCall={null} />
-      {canExportIncidentRecord(session.user.roles) ? (
+      {can(session.user.roles, "exportIncidentRecord") ? (
         <Link href={shopPath(shop.slug, "trips", tripId, "how-it-went")} className={QUIET_ACTION}>
           {t("howItWent.door")}
         </Link>

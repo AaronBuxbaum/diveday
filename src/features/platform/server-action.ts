@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { AppDb } from "@/db/client";
 import { getDb } from "@/db/client";
 import { shopByIdCached } from "@/db/shop-setup/shops";
+import { passesGate } from "@/features/accounts/person-gate";
 import {
   requireStaffSession,
   type ShopSurfaceGate,
@@ -312,7 +313,7 @@ async function openPipeline<Bound extends BoundSchema>(
   const weighed = asked ?? spec.weighs?.(bound as BoundValue<Bound>);
   const asking = {
     ...(weighed && {
-      allowed: () => weighed.allow(opened.db, opened.shopId, opened.personId),
+      allowed: () => passesGate(opened.db, opened.shopId, opened.personId, weighed.allow),
     }),
     ...(asked && { refuse: () => opened.refuseOn(asked) }),
   };
@@ -343,7 +344,8 @@ async function openContext(gate: ActionGates, signedIn?: StaffSession): Promise<
     );
   };
   if (gate !== "staff") {
-    for (const each of gate) if (!(await each.allow(db, shopId, personId))) refuseOn(each);
+    for (const each of gate)
+      if (!(await passesGate(db, shopId, personId, each.allow))) refuseOn(each);
   }
   const shop = async (): Promise<ActionShop> => {
     const row = await shopByIdCached(db, shopId);

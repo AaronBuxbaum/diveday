@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { canPersonManageWaiverTemplates } from "@/db/waivers/waivers";
 import { staffPage } from "../../../_components/declare-staff-page";
 import { BlankReleasePageBody } from "./page-body";
 
@@ -11,6 +10,6 @@ export const metadata: Metadata = {
 };
 
 export default staffPage(BlankReleasePageBody, {
-  allow: canPersonManageWaiverTemplates,
+  allow: "manageWaiverTemplates",
   refusal: { notice: "waivers-not-authorized" },
 });

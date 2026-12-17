@@ -8,7 +8,6 @@ import {
 import { getShopSubscription } from "@/features/money/shop-subscriptions";
 import type { MonthRef } from "@/lib/time/calendar";
 
-export { canPersonManageBilling } from "@/db/accounts/authz";
 export {
   holdsLiveSubscription,
   shopPricing,

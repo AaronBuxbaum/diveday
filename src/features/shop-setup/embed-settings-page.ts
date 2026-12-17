@@ -2,8 +2,6 @@ import type { AppDb } from "@/db/client";
 import { pagedUpcomingTripsWithCounts } from "@/db/trips/trips";
 import { listActiveCourses } from "@/features/training/courses";
 
-export { canPersonManageShopSettings } from "@/db/accounts/authz";
-
 /**
  * The embed settings page's question in one call: the next thirty public
  * departures a widget can frame, and the active courses in the roster's
