@@ -28,10 +28,8 @@ import { LINK_CARD_SIZE } from "@/lib/public-site/site-metadata";
  * root metadata module that renders an image.
  */
 export async function GET() {
-  // Before any ImageResponse is built: Next's image optimizer disables
-  // libvips' SVG loader process-wide, which is what @vercel/og rasterizes
-  // through. See src/features/public-site/og-rasterizer.ts — the failure mode is a severed
-  // socket, not an error page.
+  // Before any ImageResponse is built: Next's image optimizer disables libvips' SVG loader
+  // process-wide, which is what @vercel/og rasterizes through.
   await allowSvgRasterization();
 
   return new ImageResponse(
