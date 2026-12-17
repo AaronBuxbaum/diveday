@@ -300,7 +300,6 @@ describe("a recap that is not open", () => {
   });
 });
 
-/** **The recap link cannot publish to the boat**. */
 /**
  * **A refused upload leaves nothing behind** (ADR 20261005-optional-shop-features):
  * with recap photos switched off, `canAddRecapPhoto` refuses, and the diver's

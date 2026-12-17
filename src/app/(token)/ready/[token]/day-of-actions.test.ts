@@ -155,7 +155,7 @@ describe("the first-timer's word to the crew", () => {
   });
 
   /**
-   * Visual review 2026-10-24, B27: the thread no longer asks for the word, so
+   * The thread no longer asks for the word, so
    * a save that does not carry the field leaves a word on file where it was.
    * Withdrawing the yes still clears it.
    */

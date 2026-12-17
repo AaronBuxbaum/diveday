@@ -47,7 +47,7 @@ export async function generateMetadata({
   }
   // Bearer-token page: the URL itself is the credential, so whoever already has the link can see
   // the whole page — but a link-preview unfurl (Slack, iMessage,...) renders for bystanders who
-  // never clicked it.
+  // never clicked it, so it carries only the trip, the shop and the sites: never a diver's data.
   const { shop, trip, sites } = data;
   const siteNames = sitesSentence(sites, shop.defaultLocale);
   const ogTitle = `${trip.title} · ${shop.name}`;

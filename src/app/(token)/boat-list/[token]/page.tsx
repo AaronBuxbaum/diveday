@@ -28,7 +28,8 @@ export const instant = true;
 /**
  * **The list a trip leader sends the boat** (glossary, "Group list"): the figures a crew plans
  * from, then every diver with their card, nitrox, last dive, sizes and emergency contact. The page
- * is the sheet, so Print gives the crew the same paper they read on screen. It sits outside the
+ * is the sheet, so Print gives the crew the same paper they read on screen. Below the sheet, one
+ * line points a boat that wants every group to arrive like this to the shop; it sits outside the
  * sheet so it never prints.
  */
 export default async function BoatListPage({ params }: { params: Promise<{ token: string }> }) {

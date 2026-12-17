@@ -177,7 +177,7 @@ export function MedicalQuestionnaireFields({
   }, [questionnaire.questions]);
 
   useEffect(() => {
-    // Server HTML remains usable before this component hydrates.
+    // A diver may answer before hydration: re-read the checked radios so that answer survives.
     const root = rootRef.current;
     if (root) {
       const selected = new Map<string, boolean>();

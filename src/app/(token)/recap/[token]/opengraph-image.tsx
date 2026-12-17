@@ -9,7 +9,7 @@ import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
 import { formatShortDate } from "@/lib/time/format";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 
-/** The unfurl card for a shared recap link. */
+/** The unfurl card for a shared recap link: shop, trip, date and sites, never a diver's data. */
 export const alt = diverTranslator(DEFAULT_DIVER_LOCALE)("linkCards.recap.alt");
 
 export const size = { width: 1200, height: 630 };

@@ -78,8 +78,7 @@ export const instant = true;
 
 /**
  * **`/claim/[token]` — the thread's first page for a party member** (ADR 20260827-first-light,
- * decision 4: claim joins the thread). The hand-rolled `max-w-xl` column and `TokenPageHeader` this
- * used to spell for itself are gone; the measure is the shell's (ADR 20260827-the-divers-thread,
+ * decision 4: claim joins the thread); the measure is the shell's (ADR 20260827-the-divers-thread,
  * decision 1).
  */
 export default async function SeatClaimPage({
@@ -93,8 +92,8 @@ export default async function SeatClaimPage({
   const { token } = await params;
   const { error, claimed } = await searchParams;
   const db = await getDb();
-  // Three answers (ADR 20260827-first-light, decision 3): `dead` knows the shop and what happened
-  // to the seat, `unknown` knows nothing and says nothing.
+  // Three answers (ADR 20260827-first-light, decision 3): a live claim; `dead`, which knows the
+  // shop and what happened to the seat; and `unknown`, which knows nothing and says nothing.
   const state = await getClaimPageState(db, token);
   if (state.kind === "unknown") {
     // Nothing resolved, so nothing to negotiate a language against but the visitor's own device.

@@ -106,7 +106,7 @@ describe("the day-of step saves as one", () => {
   });
 
   /**
-   * Visual review 2026-10-24, B27: the step asks one question, the crew note.
+   * The step asks one question, the crew note.
    * The "Anything to add for the crew?" radios are gone; nothing on the form
    * names the stored word, so a save leaves it where it was.
    */

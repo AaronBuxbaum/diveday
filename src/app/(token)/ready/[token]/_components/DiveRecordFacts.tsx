@@ -81,9 +81,8 @@ export function RecordFacts({
         <Fact label={t("recap.crewLabel")}>{trip.crew.join(", ")}</Fact>
       ) : null}
       {recordedSiteNames.length > 0 ? (
-        // Names only. The site's own maximum depth used to sit beside each one under a "Max depth"
-        // label, on a card built to be printed and pasted into a logbook — see this component's doc
-        // comment for why that number is not this diver's.
+        // Names only, never the site's own maximum depth: see this component's doc comment for why
+        // that number is not this diver's.
         <Fact
           label={t(paper ? "recap.printSitesOnTheDay" : "recap.sitesLabel")}
           testId={AFTER_STATE_TEST_IDS.sites}

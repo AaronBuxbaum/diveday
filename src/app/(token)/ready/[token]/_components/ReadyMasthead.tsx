@@ -354,9 +354,9 @@ export function ReadyBookedHeader({
 }
 
 /**
- * **"Tomorrow · Sun, Oct 11 · 7:00 AM – 10:30 AM EDT"** — the relative day first. First, it is the
- * line's lead and can never orphan. The line may still wrap, but only at the separator before the
- * range.
+ * **"Tomorrow · Sun, Oct 11 · 7:00 AM – 10:30 AM EDT"** — the relative day first, as the line's
+ * lead, so it can never orphan; the time range does not break, so the line wraps only at the
+ * separator before it.
  */
 export function MastheadWhen({
   facts,
