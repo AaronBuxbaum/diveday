@@ -66,12 +66,7 @@ const threadSigningDoor: TokenDoor<
   },
 };
 
-/**
- * **Sign your waiver**, from the thread's Sign step. Keeps the release the seat
- * already has when it can still be signed on the shop's current terms (and the
- * draft typed into it), or starts a fresh one when it has expired, lapsed, or
- * needs a guardian's signature beside the diver's; then opens it on this link.
- */
+/** **Sign your waiver**, from the thread's Sign step. */
 export const openWaiverFromReady = defineTokenAction({
   door: readyWriteDoor,
   run: async (ctx, _input, _request) => {
@@ -93,11 +88,7 @@ export const saveWaiverDraftFromReady = defineTokenAction({
   run: async (door, _input, { form }) => saveWaiverDraftThrough(door, form),
 });
 
-/**
- * Sign, then back to the checklist with the step done. A referred signer lands
- * on the release's receipt instead, which carries the physician instructions
- * and the doctor's page, as the waiver link's receipt does.
- */
+/** Sign, then back to the checklist with the step done. */
 export const completeWaiverFromReady = defineTokenAction({
   door: threadSigningDoor,
   run: async (door, _input, { form }) => {

@@ -163,8 +163,6 @@ export function SavePostcard({
           {copy.lineHint}
         </p>
       </div>
-      {/* The record's own footer: whose record it is on the left, what a diver
-          can do with it on the right. */}
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
         {recordedBy}
         <span className="flex flex-wrap items-center gap-2">
@@ -186,12 +184,8 @@ export function SavePostcard({
 }
 
 /**
- * **Draw a card and get it off the page**: the share sheet where the browser
- * takes a file, a PNG download everywhere else. The recap's record and the
- * booked ticket both leave through here, so the two keepsakes
- * share one export and one set of tests. `borrowMark` lifts the record's site
- * drawing off the page; the ticket has none to lift. Throws when nothing
- * reached the diver, which the caller reports.
+ * **Draw a card and get it off the page**: the share sheet where the browser takes a file, a PNG
+ * download everywhere else.
  */
 export async function exportPostcard(
   postcard: PostcardImage,

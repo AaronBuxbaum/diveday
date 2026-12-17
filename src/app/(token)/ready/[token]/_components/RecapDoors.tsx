@@ -353,9 +353,6 @@ export function FieldGuideDoor({
       <ul className="flex flex-col gap-6">
         {groups.map((site) => (
           <li key={site.siteName}>
-            {/* The site's own name above its faces is what keeps this a
-                statement about a place. Without it the list floats free
-                and reads as the day's tally. */}
             <p className="text-sm font-semibold">{site.siteName}</p>
             <ul className="mt-3 grid gap-x-6 gap-y-5 sm:grid-cols-2">
               {site.cards.map((card) => (

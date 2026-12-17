@@ -164,8 +164,6 @@ export default async function CourseFormsPage({
           <FormStatus tone="success">{t("courseForms.signedOne")}</FormStatus>
         </div>
       ) : null}
-      {/* The shop's own words, exactly as stored for this version. Neither
-          translated nor reflowed: they are what the student signs. */}
       <div
         data-course-form-body
         className="mt-6 wrap-anywhere whitespace-pre-wrap border-b border-border pb-8 text-base leading-7"

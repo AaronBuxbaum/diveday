@@ -102,9 +102,8 @@ export type ThreadSpineStep = {
   /** The state in words, for anything not settled — colour never carries a state alone. */
   stateWord: string | null;
   /**
-   * The one fact this step states: a settled line ("Signed and on file"), or
-   * what the shop is still doing. Rendered under the title on a line of its
-   * own, and inside the body on a step that opens.
+   * The one fact this step states: a settled line ("Signed and on file"), or what the shop is still
+   * doing.
    */
   line: string | null;
   /** The step's form. A step with no body is a line and never opens. */
@@ -139,9 +138,8 @@ const OPEN_STEP_HEAD_CLASS = "group-open/step:min-h-12 group-open/step:pb-1";
  * route change would otherwise leave collapsed.
  */
 /**
- * The engine's spine as the figure draws it: each step's title and state word
- * in the diver's language, the one open at rest marked current, and the line
- * and body the page composed for it.
+ * The engine's spine as the figure draws it: each step's title and state word in the diver's
+ * language, the one open at rest marked current, and the line and body the page composed for it.
  */
 export function threadSpineSteps(
   spine: Pick<ThreadSpineModel, "steps" | "current">,
@@ -215,12 +213,6 @@ export function ThreadSpine({
                 >
                   <StepHead step={step} />
                 </summary>
-                {/* `pt-2`: the summary's focus ring reaches 5px below it, and
-                  the body is a later sibling that paints over whatever it
-                  overlaps — flush, "Sign your waiver" hid the ring's bottom
-                  arm (K-161). The open head lends these 8px from its own
-                  bottom (`OPEN_STEP_HEAD_CLASS`), so the fact still stands
-                  12px over the form. */}
                 <div className="pt-2 pb-6">{step.body}</div>
               </AutoOpenDetails>
             ) : (
@@ -259,7 +251,6 @@ function StepHead({ step }: { step: ThreadSpineStep }) {
           </span>
         ) : null}
       </span>
-      {/* Hung on the name's own edge: the mark's width plus its gap. */}
       {step.line ? (
         <span className={`${SETTLED_CHECK_TEXT_INSET} text-sm text-muted`}>{step.line}</span>
       ) : null}

@@ -70,9 +70,8 @@ export function mastheadWhenParts(
 }
 
 /**
- * **Every day a multi-day departure meets, with its own hours**: a
- * pool night at 6 PM and an open-water Saturday at 8 AM are one course, and a
- * diver checks both here. Nothing for a one-day departure.
+ * **Every day a multi-day departure meets, with its own hours**: a pool night at 6 PM and an
+ * open-water Saturday at 8 AM are one course, and a diver checks both here.
  */
 export function MastheadDays({
   facts,
@@ -153,9 +152,6 @@ function MastheadDoors({ facts, t }: { facts: MastheadFacts; t: DiverTranslator 
           facts.walletUrl ? { href: facts.walletUrl, label: t("wallet.addToWallet") } : undefined
         }
       />
-      {/* What this page *is*, said once, at the top. Divers arrive here from a
-          booking submit or an emailed link, and both read as a confirmation, a
-          thing you look at once and close. This one is the same URL all week. */}
       <p className="mt-3 text-sm text-muted">
         {t(facts.courseSession ? "ready.keepThisPageCourse" : "ready.keepThisPage")}
       </p>
@@ -391,10 +387,9 @@ export function MastheadWhen({
 }
 
 /**
- * **The booked card's when, on two lines**. The page a diver
- * screenshots for the dock wrapped its one line inside the time range at 390
- * ("7:00" / "AM to 11:30 AM"); the day and date take a line, and the whole
- * range the next, unbreakable.
+ * **The booked card's when, on two lines**. The page a diver screenshots for the dock wrapped its
+ * one line inside the time range at 390 ("7:00" / "AM to 11:30 AM"); the day and date take a line,
+ * and the whole range the next, unbreakable.
  */
 function BookedWhen({ facts, locale, now }: { facts: MastheadFacts; locale: string; now: Date }) {
   const { day, hours } = mastheadWhenParts(facts, locale, now);

@@ -2,11 +2,8 @@ import type { ReactNode } from "react";
 import { SiteMark } from "@/components/illustration/SiteMark";
 
 /**
- * **The boat's mark beside a line and its detail, on the sunken ground** — the
- * row `BoatStageLine` (where the boat is) draws on the diver's thread.
- *
- * The mark centres on the words whatever they wrap to (K-155), and an `action`
- * stands at the row's end. Presentational and hook-free.
+ * **The boat's mark beside a line and its detail, on the sunken ground** — the row `BoatStageLine`
+ * (where the boat is) draws on the diver's thread.
  */
 export function BoatMarkRow({
   line,

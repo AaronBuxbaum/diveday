@@ -77,11 +77,7 @@ function FactRow({
   value: ReactNode;
   changeWord: string;
   children: ReactNode;
-  /**
-   * The recall line, on the row rather than behind its door. It is the reason
-   * the value beside it reads as it does, so a diver skimming the three facts
-   * has to be able to see it without opening anything.
-   */
+  /** The recall line, on the row rather than behind its door. */
   footnote?: ReactNode;
 }) {
   return (
@@ -120,9 +116,8 @@ export function ChangedFacts({
   fit: DiverRentalFit | null;
   wantsNitrox: boolean;
   /**
-   * The shop fills nitrox and this departure may run on it (`nitroxAvailableOn`,
-   * re-derived by the page). False hides the row entirely rather than showing a
-   * question with one possible answer.
+   * The shop fills nitrox and this departure may run on it (`nitroxAvailableOn`, re-derived by the
+   * page).
    */
   offerNitrox: boolean;
   emergencyContact: { name: string | null; phone: string | null };
@@ -217,9 +212,6 @@ export function ChangedFacts({
                 <option value="on">{t("ready.tanksNitrox")}</option>
               </select>
             </Field>
-            {/* In a `<div>`: a direct child of the phone's `flex-col` row is
-                stretched across the column, and every other Save is as wide
-                as its word (K-470). */}
             <div>
               <SubmitButton pendingLabel={t("words.busy.saving")} className={saveButton}>
                 {t("ready.saveChange")}
@@ -273,7 +265,6 @@ export function ChangedFacts({
           </div>
         </form>
       </FactRow>
-      {/* The one primary act, and the answer this step expects: nothing moved. */}
       <form action={actions.confirm} className="pt-4">
         <SubmitButton pendingLabel={t("words.busy.saving")} className={buttonClass({ size: "sm" })}>
           {t("ready.changesNothing")}

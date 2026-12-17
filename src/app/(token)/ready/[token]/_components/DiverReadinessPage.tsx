@@ -66,9 +66,8 @@ export async function DiverReadinessPage({
   }
 
   /**
-   * The shop's own published identity, in the shape the terminal notices below
-   * hand to `ExpiredLinkCard`. A live token has already resolved the shop, and
-   * a diver holding a phone on a day that went wrong needs somebody to ask.
+   * The shop's own published identity, in the shape the terminal notices below hand to
+   * `ExpiredLinkCard`.
    */
   const { contactEmail, contactPhone } = shop;
   const shopContact = { name: detail.shop.name, contactEmail, contactPhone };
@@ -106,10 +105,8 @@ export async function DiverReadinessPage({
   });
 
   /**
-   * What sits under the opening: the one-shot flash cleanup, the notice, the
-   * device memory of who just booked, and the thread. Under the booked card
-   * (`underBookedHeader`) this is the whole of what this function renders: the
-   * card, the shell and the provider already painted from the booking's own row.
+   * What sits under the opening: the one-shot flash cleanup, the notice, the device memory of who
+   * just booked, and the thread.
    */
   const below = (
     <>
@@ -125,11 +122,7 @@ export async function DiverReadinessPage({
           </ShopNotice>
         </div>
       ) : null}
-      {/* Keep the server's offline snapshot on the phone, on both openings. */}
       <ReadyOfflineCopy copy={readyOfflineWords(t)} />
-      {/* The spine, the arrival card, the packing list and the cancel door
-          read seven more things between them, and arrive behind a body-shaped
-          fallback rather than holding the opening above them (UX audit #5). */}
       <Suspense fallback={<ReadyCards.ReadyThreadFallback />}>{threadBody}</Suspense>
     </>
   );

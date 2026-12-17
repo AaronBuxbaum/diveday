@@ -130,8 +130,6 @@ export function DayOfDetails({
                 </select>
               </Field>
             </div>
-            {/* A diver's post-booking link can be used to supply dive intent.
-                Keep the audience explanation associated with the select below. */}
             <div className="flex flex-col gap-3 py-5">
               <Field label={t("ready.intentHeading")} htmlFor="dive-intent">
                 <select
@@ -258,8 +256,6 @@ export function DayOfDetails({
             {data.helpRequestsOn ? (
               <p className="mt-1 text-sm text-muted">{t("ready.helpBody")}</p>
             ) : null}
-            {/* A handled request names nobody: "{name} will help you" is a
-              promise, and the helper may have left the boat since. */}
             {data.helpRequest?.status === "handled" ? (
               <p className="mt-3 text-base font-medium text-success-strong">
                 {t("ready.helpHandled")}
@@ -309,8 +305,6 @@ export function DayOfDetails({
                       : t("ready.helpSent")}
                   </p>
                 ) : null}
-                {/* Off, the radios are gone, so withdrawing is its own button:
-                    it posts the one answer the save still takes. */}
                 {data.helpRequest && !data.helpRequestsOn ? (
                   <SubmitButton
                     name="kind"

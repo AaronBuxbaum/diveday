@@ -316,9 +316,6 @@ export function AfterState({
           />
         ) : null}
 
-        {/* ——— The quiet doors: hairline rows on the page background, each one a
-          tap away from the form it already had. Same grammar as the prep
-          state's spine, one screen earlier in the same thread. */}
         <ul className="mt-10">
           {/* ——— The other thing worth saying, and it is private. It stands
             **outside the review's `<form>`** — a private field inside a public
@@ -383,10 +380,6 @@ export function AfterState({
             drawer is a heading apologising for having nothing behind it. */}
           <FieldGuideDoor t={t} groups={fieldGuideGroups} />
 
-          {/* The one review ask left: a rating just landed, so offer to
-            carry it further instead of stacking a second, separately-worded
-            ask underneath. It is a door rather than a disclosure — the
-            destination is somebody else's site. */}
           {externalReviewUrl ? (
             <li className="border-t border-border last:border-b">
               <div className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 py-3">
@@ -409,8 +402,6 @@ export function AfterState({
           ) : null}
         </ul>
 
-        {/* ——— One next dive, and one reason it is that one.
-          Renders nothing when the board has nothing this diver can dive. */}
         <NextDiveCard
           t={t}
           shopSlug={shop.slug}

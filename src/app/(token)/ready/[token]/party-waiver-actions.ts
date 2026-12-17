@@ -69,11 +69,7 @@ export const saveMinorWaiverDraft = defineTokenAction({
   run: async (door, _input, { form }) => saveWaiverDraftThrough(door, form),
 });
 
-/**
- * Sign, then back to the lead's party panel, so the next child is one tap
- * away. A referral lands on the release's receipt first, which carries the
- * physician instructions and the doctor's page.
- */
+/** Sign, then back to the lead's party panel, so the next child is one tap away. */
 export const completeMinorWaiver = defineTokenAction({
   door: signDoor,
   run: async (door, _input, { form }) => {

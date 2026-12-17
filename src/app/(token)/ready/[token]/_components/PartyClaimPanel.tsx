@@ -172,8 +172,6 @@ export function PartyClaimPanel({
             ) : null}
             {!seat.claimed && seat.claimUrl ? (
               <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
-                {/* It starts the line, so its word sits on the seat's name and
-                    waiver line above it rather than 12px inside them. */}
                 <Copyable
                   layout="inline"
                   flush
@@ -182,12 +180,6 @@ export function PartyClaimPanel({
                   copiedLabel={t("words.did.copied")}
                   failedLabel={t("seatClaim.copyFailedLabel")}
                 />
-                {/* Collapsed by default, deliberately: the raw URL is a bearer
-                    token, different on every render, and an expanded copy of
-                    it would both invite screenshots of a live credential and
-                    make this panel's visual baseline diff on every run. The
-                    text stays in the DOM for the clipboard-denied fallback
-                    (and for tests), just behind a click. */}
                 <details className="group/showlink text-sm text-muted">
                   {/* The app's disclosure, not the browser's: `list-none` and
                       the WebKit marker rule drop the black triangle, the shared

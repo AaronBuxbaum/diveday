@@ -106,24 +106,13 @@ export function DiveRecord({
       // Flat at rest, like every other panel (Clearwater decision 1).
       className="mt-8 overflow-hidden rounded-panel border border-border bg-surface shadow-bed"
     >
-      {/* The boat's photos, as the card's cover. */}
       <RecordPhotoStrip t={t} photos={photos} tripTitle={trip.title} />
 
-      {/* The postcard's face: the site, drawn, and the heading in the shop's
-          face on the lagoon wash. The band is the wash, so the tile takes the
-          shell to keep its edge.
-
-          It wraps: on a phone the 120px mark and the stamp left the heading
-          101px of the 140 "Dive log entry" needs, and one word broke onto a
-          line of its own (K-596). The stamp drops under the mark instead. */}
       <div
         data-testid={AFTER_STATE_TEST_IDS.face}
         className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 bg-primary-tint px-5 py-4 sm:px-6"
       >
         <div className="flex min-w-0 items-center gap-4">
-          {/* `data-postcard-mark` is `SavePostcard`'s reach into the live DOM:
-              the export borrows this drawing rather than keeping a second copy
-              of the illustration hand. */}
           <span data-postcard-mark className="contents">
             <SiteMark mark={siteMark} size="lg" ground="surface" />
           </span>

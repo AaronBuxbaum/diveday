@@ -47,8 +47,7 @@ export const READY_NOTICES: Record<
   // what makes it count, and the copy says so rather than implying the
   // checklist row has cleared.
   "saved-cert": { tone: "success", key: "ready.certSaved" },
-  // The number is already on file here — most often their own card, entered
-  // twice. Nothing to fix, so this is neutral rather than an error.
+  // The number is already on file here — most often their own card, entered twice.
   "saved-cert-known": { tone: "neutral", key: "ready.certKnown" },
   "saved-not-yet": { tone: "success", key: "ready.certNotYetSaved" },
   "saved-not-yet-card": { tone: "neutral", key: "ready.certNotYetCardOnFile" },
@@ -85,12 +84,10 @@ export const READY_NOTICES: Record<
   // other box. The waiver's sentence, not a second one — the two forms are the
   // same two boxes, and this page already borrows that section's labels.
   "error-contact-pair": { tone: "danger", key: "waiver.errorContactPair" },
-  // Day-of details, one form and one Save: the
-  // recency band, the intent, D18's offers, the note, the pickup, the help
-  // request and the welcome word answer together, so they confirm together.
+  // Day-of details, one form and one Save: the recency band, the intent, D18's offers, the note,
+  // the pickup, the help request and the welcome word answer together, so they confirm together.
   "saved-day-of": { tone: "success", key: "ready.dayOfSaved" },
   "error-day-of": { tone: "danger", key: "ready.dayOfUnavailable" },
-  // A help request the crew has already handled is theirs now; the rest of
-  // the form saved.
+  // A help request the crew has already handled is theirs now; the rest of the form saved.
   "error-help-handled": { tone: "neutral", key: "ready.helpRequestHandled" },
 };

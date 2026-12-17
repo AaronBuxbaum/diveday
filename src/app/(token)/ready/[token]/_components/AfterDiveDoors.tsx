@@ -106,11 +106,7 @@ function ReleasedSeatCard({
   );
 }
 
-/**
- * The released seat's page. A party's lead keeps the links their party claims
- * seats with, because the members' seats are still held (layer 3 re-review,
- * dde-3 #7); everyone else gets the card alone (the panel renders nothing).
- */
+/** The released seat's page. */
 export async function releasedSeat(
   db: AppDb,
   shopId: string,

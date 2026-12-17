@@ -66,12 +66,7 @@ export function PayStepBody({
   );
 }
 
-/**
- * The held package dives, one row per cover and end date. On a
- * settled Pay step it is the whole body, and opening the step is already the
- * diver asking for it; beside a pay button or a balance it stays shut behind
- * its own disclosure, so the money keeps the step.
- */
+/** The held package dives, one row per cover and end date. */
 function PackageBreakdown({
   breakdown,
   behindDisclosure,

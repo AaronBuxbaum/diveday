@@ -154,9 +154,7 @@ export function ThreadSections({ context }: { context: ReadyThreadSectionsContex
             downloadHref={`${publicTripArrivalCardPath(fullShop.slug, fullTrip.id)}?booking=${encodeURIComponent(
               token,
             )}`}
-            // The thread's one map, in the one card about where to go. It used
-            // to sit in a trailing "Your dive shop" card that said this card's
-            // address, phone, email and map link over again.
+            // The thread's one map, in the one card about where to go.
             showMap
           />
         ) : null}
@@ -273,10 +271,6 @@ export function ThreadSections({ context }: { context: ReadyThreadSectionsContex
             </p>
           </section>
         ) : null}
-        {/* Where the day ends up: the recap's
-                log entry is the keepsake this same link turns into once the
-                boat is home, and nothing on the page said so. One line and a
-                miniature of the card, drawn from what is already true. */}
         <LogEntryPreview
           fill
           line={t("ready.logEntryWaiting")}

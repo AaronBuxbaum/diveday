@@ -99,9 +99,8 @@ export function PartySection({
 }
 
 /**
- * The organizer's issued claims as the panel renders them: each unclaimed
- * seat's shareable link, absolute where the app knows its origin. Read by the
- * thread and by the released-seat card (dde-3 #7).
+ * The organizer's issued claims as the panel renders them: each unclaimed seat's shareable link,
+ * absolute where the app knows its origin.
  */
 export function partyClaimSeats(
   claims: Awaited<ReturnType<typeof issuePartySeatClaims>>,

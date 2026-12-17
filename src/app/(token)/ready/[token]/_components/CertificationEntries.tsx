@@ -79,16 +79,7 @@ const NITROX_ENTRY_CODES = new Set<ReadinessBlockerCode>([
   "nitrox_self_declared",
 ]);
 
-/**
- * One collapsed disclosure, the shell every card-entry form on this page wears.
- *
- * Collapsed, because the row above has already said what is outstanding and a
- * diver short three cards was being handed three stacked forms — nine fields of
- * agency/level/number between them, all open at once, on a phone.
- * Shut, the same three read as a list of three things to do, and each one is a
- * tap. `<details>` carries the open state to a screen reader itself, which is
- * why the caret is decorative (`DisclosureCaret`).
- */
+/** One collapsed disclosure, the shell every card-entry form on this page wears. */
 function CertificationDisclosure({
   summary,
   optionalLabel,
@@ -99,11 +90,8 @@ function CertificationDisclosure({
   /** Rendered as a pill beside the summary. Present only on an offer the trip does not require. */
   optionalLabel?: string;
   /**
-   * The step's own card: at rest its summary is the step's one action, a
-   * filled primary like "Sign your waiver" and "Save rental fit". Open, the summary steps out of
-   * sight, its words
-   * head the form, and the form's save is the primary; the summary stays the
-   * focused control, so a keyboard can still close it.
+   * The step's own card: at rest its summary is the step's one action, a filled primary like "Sign
+   * your waiver" and "Save rental fit".
    */
   lead?: boolean;
   children: React.ReactNode;
@@ -117,10 +105,6 @@ function CertificationDisclosure({
           {summary}
         </summary>
         <div className="rounded-inset border border-border bg-surface-sunken/50 p-4">
-          {/* Open, the summary is out of sight, so its words head the form
-              : the step keeps its heading
-              above the fields. Hidden from a screen reader, which still has
-              the summary itself. */}
           <p aria-hidden="true" className="mb-3 text-base font-semibold">
             {summary}
           </p>
@@ -290,9 +274,8 @@ function CertificationEntry({
               minLength={2}
               maxLength={60}
               autoComplete="off"
-              // A card number is printed in caps and read off plastic at arm's
-              // length; a phone keyboard's own autocorrect is nothing but a
-              // source of wrong digits here.
+              // A card number is printed in caps and read off plastic at arm's length; a phone
+              // keyboard's own autocorrect is nothing but a source of wrong digits here.
               autoCapitalize="characters"
               autoCorrect="off"
               spellCheck={false}
