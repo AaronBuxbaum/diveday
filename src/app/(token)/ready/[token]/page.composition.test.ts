@@ -30,6 +30,8 @@ function countOf(marker: string): number {
 }
 
 const MASTHEAD = component("ReadyMasthead.tsx");
+const READY_LAYOUT = component("layout.tsx");
+const BOOKED_SHELL = component("ReadyBookedShell.tsx");
 
 /**
  * The sections under the spine, composed by the page as one `<ThreadSections>`
@@ -42,6 +44,27 @@ const SECTIONS = component("ThreadSections.tsx");
 function threadCountOf(marker: string): number {
   return countOf(marker) + SECTIONS.split(marker).length - 1;
 }
+
+/**
+ * **A held seat is greeted as booked**. The matched person's
+ * name would tell the booker whose record their email reached. Readiness may
+ * retry only the explicit shop-scoped opt-in receipt; it never creates global
+ * remembered identity from the greeting.
+ */
+describe("a held seat's greeting", () => {
+  it("greets the booked-as name without automatically saving identity", () => {
+    // The booked card greets `getBookedCard`'s name, which applies the held
+    // rule itself (src/features/boarding/ready.test.ts holds it to the full loader's).
+    expect(MASTHEAD).toContain("greetingName={card.greetingName}");
+    expect(MASTHEAD).toContain("firstNameOf(greetingName,");
+    expect(SOURCE).not.toContain("RememberBooker");
+    expect(SOURCE).not.toContain("saveReturningDiver");
+    expect(BOOKED_SHELL).not.toContain("RememberBooker");
+    expect(BOOKED_SHELL).not.toContain("saveReturningDiver");
+    expect(READY_LAYOUT).toContain("<RetryReturningDiverMemory />");
+    expect(countOf("detail.person.fullName")).toBe(0);
+  });
+});
 
 /**
  * **"Anything changed?"** — ADR 20260904-reef-all-the-way-down, D15 with D19
