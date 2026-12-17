@@ -7,6 +7,9 @@ import { signInAtFakeGate } from "@/test/fake-session";
 import { settingsPaneClass } from "./_components/settings-pane";
 import SettingsLayout from "./layout";
 import "@/test/harness";
+import { navigateTo } from "@/test/client-navigation";
+
+beforeEach(() => navigateTo("/shop/blue-mantis/settings"));
 
 /**
  * **The shared left edge is a claim about the DOM, so it is checked in one.** `settingsPaneClass`
@@ -14,9 +17,6 @@ import "@/test/harness";
  * Tailwind compiles to `:not(:first-child)>.…`: the `<main>` drops its auto margins only when its
  * parent is not the first element in the frame.
  */
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/shop/blue-mantis/settings",
-}));
 const passes = vi.hoisted(() => ({ manageShopSettings: false }));
 vi.mock("@/db/accounts/authz", () => ({
   canPerson: vi.fn(

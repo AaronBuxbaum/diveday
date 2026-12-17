@@ -2,8 +2,9 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { rendersFlush } from "@/test/button-flush";
+import { navigateTo, router } from "@/test/client-navigation";
 import { ScheduleBuilder, type ScheduleBuilderContext } from "./ScheduleBuilder";
 import {
   actions,
@@ -15,20 +16,10 @@ import {
   MORE,
   PRICE,
   resetScheduleBuilderFixtures,
-  routerReplace,
-  useSearchParams,
   weekFrom,
 } from "./schedule-builder-test-fixtures";
 
-vi.mock("next/navigation", async () => {
-  const navigation = await import("./schedule-builder-test-fixtures");
-  return {
-    usePathname: navigation.usePathname,
-    useRouter: navigation.useRouter,
-    useSearchParams: navigation.useSearchParams,
-  };
-});
-
+beforeEach(() => navigateTo("/shop/blue-mantis/schedule/board"));
 afterEach(resetScheduleBuilderFixtures);
 
 describe("ScheduleBuilder add panel: price, and options fetched on open", () => {
@@ -445,7 +436,7 @@ describe("ScheduleBuilder top add panel opened by link (?add=)", () => {
   });
 
   it("clears the opening params on Cancel, keeping the rest of the URL", async () => {
-    useSearchParams.mockReturnValue(new URLSearchParams("add=1&after=cursor-2"));
+    navigateTo("/shop/blue-mantis/schedule/board", "add=1&after=cursor-2");
     render(
       <ScheduleBuilder
         context={{
@@ -458,7 +449,7 @@ describe("ScheduleBuilder top add panel opened by link (?add=)", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.queryByPlaceholderText(COPY.titlePlaceholder)).not.toBeInTheDocument();
-    expect(routerReplace).toHaveBeenCalledWith("/shop/blue-mantis/schedule/board?after=cursor-2", {
+    expect(router.replace).toHaveBeenCalledWith("/shop/blue-mantis/schedule/board?after=cursor-2", {
       scroll: false,
     });
   });
@@ -500,7 +491,7 @@ describe("ScheduleBuilder panel focus management (accessibility audit §3)", () 
   });
 
   it("returns to the selected week when the add panel is cancelled", async () => {
-    useSearchParams.mockReturnValue(new URLSearchParams("add=1&week=2026-07-27"));
+    navigateTo("/shop/blue-mantis/schedule/board", "add=1&week=2026-07-27");
     render(
       <ScheduleBuilder
         context={{
@@ -521,9 +512,12 @@ describe("ScheduleBuilder panel focus management (accessibility audit §3)", () 
       />,
     );
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(routerReplace).toHaveBeenCalledWith("/shop/blue-mantis/schedule/board?week=2026-07-27", {
-      scroll: false,
-    });
+    expect(router.replace).toHaveBeenCalledWith(
+      "/shop/blue-mantis/schedule/board?week=2026-07-27",
+      {
+        scroll: false,
+      },
+    );
   });
 
   it("moves focus into the move panel's date field on open, and back to the row's actions control on cancel", async () => {

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { BulkOffer, type BulkOfferBatch } from "./BulkOffer";
 import { offerSeatCopy } from "./offer-seat-copy";
+import "@/test/client-navigation";
 
 const held = vi.hoisted(() => ({
   hold: vi.fn(),
@@ -15,7 +16,6 @@ vi.mock("@/app/actions/held-sends", () => ({
   releaseHeldSendAction: held.release,
   undoHeldSendAction: held.undo,
 }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 const copy = offerSeatCopy(staffTranslator("en-US"));
 const person = (id: string, name: string, email: string | null = `${id}@example.com`) => ({

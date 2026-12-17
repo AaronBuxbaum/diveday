@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it } from "vitest";
+import { navigateTo } from "@/test/client-navigation";
 import { InboxTabs } from "./InboxTabs";
 
-let pathname = "/shop/blue/inbox";
-vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
+beforeEach(() => navigateTo("/shop/blue/inbox"));
 afterEach(cleanup);
 
 it("tracks the active tab on navigation and back without replacing the tab strip", () => {
@@ -15,11 +15,11 @@ it("tracks the active tab on navigation and back without replacing the tab strip
   const view = render(<InboxTabs label="Inbox" tabs={tabs} />);
   const nav = screen.getByRole("navigation", { name: "Inbox" });
   expect(screen.getByRole("link", { name: "Messages" })).toHaveAttribute("aria-current", "page");
-  pathname = "/shop/blue/reviews";
+  navigateTo("/shop/blue/reviews");
   view.rerender(<InboxTabs label="Inbox" tabs={tabs} />);
   expect(screen.getByRole("navigation", { name: "Inbox" })).toBe(nav);
   expect(screen.getByRole("link", { name: "Reviews" })).toHaveAttribute("aria-current", "page");
-  pathname = "/shop/blue/inbox";
+  navigateTo("/shop/blue/inbox");
   view.rerender(<InboxTabs label="Inbox" tabs={tabs} />);
   expect(screen.getByRole("link", { name: "Messages" })).toHaveAttribute("aria-current", "page");
 });

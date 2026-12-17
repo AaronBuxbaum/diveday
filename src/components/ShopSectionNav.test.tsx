@@ -11,15 +11,9 @@ import {
   staffShopRoot,
 } from "@/lib/platform/staff-destinations";
 import { ALL_SWITCHES_ON } from "@/lib/shop-setup/shop-features";
+import { navigateTo, router } from "@/test/client-navigation";
 import { LIVE_REFRESH_INTERVAL_MS, LiveRefresh } from "./LiveRefresh";
 import { type ShopSectionNavCopy, ShopSidebar, ShopTabBar } from "./ShopSectionNav";
-
-const location = vi.hoisted(() => ({ pathname: "" }));
-const router = vi.hoisted(() => ({ refresh: vi.fn() }));
-vi.mock("next/navigation", () => ({
-  usePathname: () => location.pathname,
-  useRouter: () => router,
-}));
 
 const root = staffShopRoot("blue-mantis");
 const gates: StaffDestinationGates = {
@@ -80,13 +74,13 @@ describe.each([
   ["the tab bar", ShopTabBar],
 ])("%s, hydrated after the address moved", (_, Nav) => {
   it("says where the staffer is now, not where the server last saw them", async () => {
-    location.pathname = `${root}/schedule/board`;
+    navigateTo(`${root}/schedule/board`);
     const container = document.createElement("div");
     container.innerHTML = renderToString(<Nav {...props} />);
     document.body.append(container);
     expect(link(container, "Schedule").getAttribute("aria-current")).toBe("page");
 
-    location.pathname = `${root}/trips/departure-1`;
+    navigateTo(`${root}/trips/departure-1`);
     await act(async () => {
       hydrateRoot(container, <Nav {...props} />, { onRecoverableError: () => {} });
     });
@@ -95,12 +89,12 @@ describe.each([
   });
 
   it("moves the light when the staffer left for another section", async () => {
-    location.pathname = root;
+    navigateTo(root);
     const container = document.createElement("div");
     container.innerHTML = renderToString(<Nav {...props} />);
     document.body.append(container);
 
-    location.pathname = `${root}/divers`;
+    navigateTo(`${root}/divers`);
     await act(async () => {
       hydrateRoot(container, <Nav {...props} />, { onRecoverableError: () => {} });
     });
@@ -111,7 +105,7 @@ describe.each([
 
   // The e2e harness waits on this before clicking a row.
   it("says it is hydrated only once React has redrawn it", async () => {
-    location.pathname = root;
+    navigateTo(root);
     const container = document.createElement("div");
     container.innerHTML = renderToString(<Nav {...props} />);
     document.body.append(container);
@@ -128,7 +122,7 @@ describe.each([
 
 describe("the tab bar, on keyboard focus", () => {
   it("scrolls the focused tab the least distance into its rail (issue 3433)", async () => {
-    location.pathname = root;
+    navigateTo(root);
     const scrollIntoView = vi.fn();
     Element.prototype.scrollIntoView = scrollIntoView;
     const container = document.createElement("div");
@@ -146,7 +140,7 @@ describe("the tab bar, on keyboard focus", () => {
 });
 
 it("keeps More open when its first click hydrates the tab bar", async () => {
-  location.pathname = root;
+  navigateTo(root);
   const container = document.createElement("div");
   container.innerHTML = renderToString(<ShopTabBar {...props} />);
   document.body.append(container);
@@ -158,11 +152,11 @@ it("keeps More open when its first click hydrates the tab bar", async () => {
 });
 
 it("updates More's active section when the address moves before hydration", async () => {
-  location.pathname = root;
+  navigateTo(root);
   const container = document.createElement("div");
   container.innerHTML = renderToString(<ShopTabBar {...props} />);
   document.body.append(container);
-  location.pathname = `${root}/safety-checklist`;
+  navigateTo(`${root}/safety-checklist`);
   await act(async () => {
     hydrateRoot(container, <ShopTabBar {...props} />, { onRecoverableError: () => {} });
   });
@@ -171,7 +165,7 @@ it("updates More's active section when the address moves before hydration", asyn
 
 describe("More stays where a tap put it", () => {
   async function openMore() {
-    location.pathname = root;
+    navigateTo(root);
     const container = document.createElement("div");
     document.body.append(container);
     const reactRoot = createRoot(container);
@@ -199,7 +193,7 @@ describe("More stays where a tap put it", () => {
   });
 
   it("keeps More open when Activity replays effects, then closes on a changed address", async () => {
-    location.pathname = root;
+    navigateTo(root);
     const container = document.createElement("div");
     document.body.append(container);
     const reactRoot = createRoot(container);
@@ -233,7 +227,7 @@ describe("More stays where a tap put it", () => {
     await act(async () => {
       reactRoot.render(draw("hidden"));
     });
-    location.pathname = `${root}/safety-checklist`;
+    navigateTo(`${root}/safety-checklist`);
     await act(async () => {
       reactRoot.render(draw("visible"));
     });
@@ -246,7 +240,7 @@ describe("More stays where a tap put it", () => {
 
   it("keeps More open while the visible page refreshes with fresh props", async () => {
     vi.useFakeTimers();
-    location.pathname = root;
+    navigateTo(root);
     const container = document.createElement("div");
     document.body.append(container);
     const reactRoot = createRoot(container);
@@ -299,7 +293,7 @@ describe("More stays where a tap put it", () => {
 
   it("closes when the address moves", async () => {
     const { container, reactRoot } = await openMore();
-    location.pathname = `${root}/safety-checklist`;
+    navigateTo(`${root}/safety-checklist`);
     await act(async () => {
       reactRoot.render(<ShopTabBar {...props} />);
     });

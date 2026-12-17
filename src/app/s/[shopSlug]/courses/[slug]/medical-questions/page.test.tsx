@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
-import { getDb } from "@/db/client";
-import "@/test/harness";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
 import type { Course, Shop } from "@/db/schema";
 import { diverTranslator } from "@/i18n/messages";
+import { NotFound } from "@/test/harness";
 
 /**
  * **The medical questions, read before booking**. The same
@@ -14,15 +14,6 @@ import { diverTranslator } from "@/i18n/messages";
  */
 
 vi.mock("next/server", () => ({ connection: vi.fn(async () => undefined) }));
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/s/blue-mantis/courses/discover-scuba/medical-questions",
-  notFound: vi.fn(() => {
-    throw new Error("NOT_FOUND");
-  }),
-  redirect: vi.fn((href: string) => {
-    throw new Error(`REDIRECT ${href}`);
-  }),
-}));
 vi.mock("@/features/training/courses/store", () => ({ getCourseBySlug: vi.fn() }));
 vi.mock("@/features/platform/shops-cached", () => ({ shopBySlugCached: vi.fn() }));
 vi.mock("@/i18n/request", () => ({
@@ -31,7 +22,10 @@ vi.mock("@/i18n/request", () => ({
 
 import { shopBySlugCached } from "@/features/platform/shops-cached";
 import { getCourseBySlug } from "@/features/training/courses/store";
+import { navigateTo } from "@/test/client-navigation";
 import { default as CourseMedicalQuestionsPage } from "./page";
+
+beforeEach(() => navigateTo("/s/blue-mantis/courses/discover-scuba/medical-questions"));
 
 const t = diverTranslator("en-US");
 const shop = {
@@ -90,12 +84,12 @@ describe("the course's medical questions page", () => {
 
   it("is not found for a hidden course", async () => {
     vi.mocked(getCourseBySlug).mockResolvedValue({ ...course, isActive: false } as never);
-    await expect(CourseMedicalQuestionsPage({ params })).rejects.toThrow("NOT_FOUND");
+    await expect(CourseMedicalQuestionsPage({ params })).rejects.toBeInstanceOf(NotFound);
   });
 
   it("is not found for a course that does not exist", async () => {
     vi.mocked(getCourseBySlug).mockResolvedValue(null as never);
-    await expect(CourseMedicalQuestionsPage({ params })).rejects.toThrow("NOT_FOUND");
+    await expect(CourseMedicalQuestionsPage({ params })).rejects.toBeInstanceOf(NotFound);
   });
 });
 

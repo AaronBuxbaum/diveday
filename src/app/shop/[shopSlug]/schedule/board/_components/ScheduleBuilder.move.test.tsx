@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { groupLabelClass } from "@/components/ui/group-label";
+import { navigateTo } from "@/test/client-navigation";
 import { ScheduleBuilder } from "./ScheduleBuilder";
 import {
   actions,
@@ -17,15 +18,7 @@ import {
   weekFrom,
 } from "./schedule-builder-test-fixtures";
 
-vi.mock("next/navigation", async () => {
-  const navigation = await import("./schedule-builder-test-fixtures");
-  return {
-    usePathname: navigation.usePathname,
-    useRouter: navigation.useRouter,
-    useSearchParams: navigation.useSearchParams,
-  };
-});
-
+beforeEach(() => navigateTo("/shop/blue-mantis/schedule/board"));
 afterEach(resetScheduleBuilderFixtures);
 
 /**

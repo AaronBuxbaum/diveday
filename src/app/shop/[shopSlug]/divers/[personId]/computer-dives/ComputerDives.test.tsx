@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { staffMessagesFor } from "@/i18n/staff-messages";
 import type { ParsedComputerDive } from "@/lib/after-the-dive/computer-import";
 import { ComputerDives } from "./ComputerDives";
+import "@/test/client-navigation";
 
 const actions = vi.hoisted(() => ({
   previewAction: vi.fn(),
@@ -13,10 +14,8 @@ const actions = vi.hoisted(() => ({
   changeAction: vi.fn(),
   exportAction: vi.fn(),
   exportCsvAction: vi.fn(),
-  refresh: vi.fn(),
 }));
 vi.mock("./computer-actions", () => actions);
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: actions.refresh }) }));
 afterEach(cleanup);
 const copy = staffMessagesFor("en-US").computerDives;
 const record: ParsedComputerDive = {

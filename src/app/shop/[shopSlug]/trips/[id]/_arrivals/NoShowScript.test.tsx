@@ -3,13 +3,10 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NoShowConfirm, NoShowSalvage, type NoShowSalvageCopy } from "./NoShowScript";
+import "@/test/client-navigation";
 
 // The script's confirm posts through `RowActionForm`, which refreshes the row in place on a
 // successful send — so this render needs a stand-in for the router context it has none of.
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ refresh: vi.fn() }),
-  unstable_rethrow: vi.fn(),
-}));
 
 afterEach(() => {
   cleanup();

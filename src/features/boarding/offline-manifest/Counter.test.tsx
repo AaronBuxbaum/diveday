@@ -7,14 +7,10 @@ import {
   loadOfflineManifest,
   syncOfflineManifest,
 } from "@/features/boarding/offline";
+import { navigateTo } from "@/test/client-navigation";
 import { OfflineManifestView } from "./OfflineManifestView";
 import { FROZEN_MS, identityResponse, richEnvelope, setOnline } from "./view-fixtures";
 
-let searchParams = new URLSearchParams();
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/offline-manifest",
-  useSearchParams: () => searchParams,
-}));
 vi.mock("@/features/boarding/offline", async () => ({
   offlineStoragePersistence: vi.fn().mockResolvedValue(undefined),
   // The real class, not a stand-in: the view branches on
@@ -47,7 +43,7 @@ vi.mock("@/features/boarding/offline", async () => ({
 }));
 
 beforeEach(() => {
-  searchParams = new URLSearchParams();
+  navigateTo("/offline-manifest");
   setOnline(true);
   // reconcileList learns "the currently authenticated shop" from this same
   // endpoint before syncing any pending event — default to matching the
@@ -84,7 +80,7 @@ async function openDeckDetails() {
  */
 describe("OfflineManifestView — the counter", () => {
   beforeEach(() => {
-    searchParams = new URLSearchParams({ trip: "trip-1" });
+    navigateTo("/offline-manifest", { trip: "trip-1" });
     vi.mocked(syncOfflineManifest).mockResolvedValue(null);
   });
 
@@ -281,7 +277,7 @@ describe("OfflineManifestView — the counter", () => {
  */
 describe("OfflineManifestView — the counter's harder readings", () => {
   beforeEach(() => {
-    searchParams = new URLSearchParams({ trip: "trip-1" });
+    navigateTo("/offline-manifest", { trip: "trip-1" });
     vi.mocked(syncOfflineManifest).mockResolvedValue(null);
   });
 

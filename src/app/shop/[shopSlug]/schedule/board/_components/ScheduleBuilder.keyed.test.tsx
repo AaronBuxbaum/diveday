@@ -2,7 +2,8 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Profiler } from "react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it } from "vitest";
+import { navigateTo, router } from "@/test/client-navigation";
 import { ScheduleBuilder, type ScheduleBuilderContext } from "./ScheduleBuilder";
 import {
   actions,
@@ -14,19 +15,10 @@ import {
   MORE,
   PRICE,
   resetScheduleBuilderFixtures,
-  setMockVisit,
   weekFrom,
 } from "./schedule-builder-test-fixtures";
 
-vi.mock("next/navigation", async () => {
-  const navigation = await import("./schedule-builder-test-fixtures");
-  return {
-    usePathname: navigation.usePathname,
-    useRouter: navigation.useRouter,
-    useSearchParams: navigation.useSearchParams,
-  };
-});
-
+beforeEach(() => navigateTo("/shop/blue-mantis/schedule/board"));
 afterEach(resetScheduleBuilderFixtures);
 
 const days: FixtureDay[] = [
@@ -86,7 +78,7 @@ it("opens a fresh visit to the board with no panel from the visit before", async
   await userEvent.click(screen.getByRole("button", { name: /^Move Two-Tank Reef/ }));
   expect(screen.getByLabelText(COPY.newDate)).toBeInTheDocument();
 
-  setMockVisit("_b_4_");
+  router.bfcacheId = "_b_4_";
   rerender(builder("closed"));
 
   expect(screen.queryByLabelText(COPY.newDate)).not.toBeInTheDocument();

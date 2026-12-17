@@ -2,9 +2,8 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
-
 import { BoardAwake, STALE_AFTER_MS } from "./BoardAwake";
+import "@/test/client-navigation";
 
 beforeEach(() => {
   vi.useFakeTimers();

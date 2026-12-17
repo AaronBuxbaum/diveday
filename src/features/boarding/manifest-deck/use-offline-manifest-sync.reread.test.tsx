@@ -22,6 +22,7 @@ import {
   type OfflineManifestEnvelope,
   type OfflineManifestPayload,
 } from "@/lib/boarding/offline-manifests";
+import { router } from "@/test/client-navigation";
 import { MANIFEST_TRIP_FACTS } from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 import {
   __resetForTests as forgetSavedOfflineReads,
@@ -29,8 +30,6 @@ import {
   useOfflineManifestSync,
 } from "./use-offline-manifest-sync";
 
-const mockRouter = { refresh: vi.fn() };
-vi.mock("next/navigation", () => ({ useRouter: () => mockRouter }));
 vi.mock("@/features/boarding/offline", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/boarding/offline")>();
   return {
@@ -185,7 +184,7 @@ describe("repeated stale roster reads", () => {
   });
   function mountRereadOwner() {
     releaseRereadOwner = subscribeManifestReread(TRIP_ID, () => {
-      mockRouter.refresh();
+      router.refresh();
       return true;
     });
   }
@@ -211,12 +210,12 @@ describe("repeated stale roster reads", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     const { rerender } = renderPage(pagePayload);
-    await waitFor(() => expect(mockRouter.refresh).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(1));
 
     // Two consecutive refusals each need a new read; a third stays bounded.
     rerender({ page: reread });
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
-    await waitFor(() => expect(mockRouter.refresh).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(2));
     rerender({
       page: {
         ...payload,
@@ -224,7 +223,7 @@ describe("repeated stale roster reads", () => {
       },
     });
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
-    expect(mockRouter.refresh).toHaveBeenCalledTimes(2);
+    expect(router.refresh).toHaveBeenCalledTimes(2);
     expect(manifestStaleGeneration(TRIP_ID)).toBe(generation + 3);
     expect(saveOfflineManifest).not.toHaveBeenCalled();
   });
@@ -238,10 +237,10 @@ describe("repeated stale roster reads", () => {
       .mockResolvedValueOnce(issued());
     vi.stubGlobal("fetch", fetchMock);
     const { rerender } = renderPage(pagePayload);
-    await waitFor(() => expect(mockRouter.refresh).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(1));
     rerender({ page: reread });
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
-    await waitFor(() => expect(mockRouter.refresh).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(2));
     rerender({
       page: {
         ...payload,
@@ -249,7 +248,7 @@ describe("repeated stale roster reads", () => {
       },
     });
     await waitFor(() => expect(saveOfflineManifest).toHaveBeenCalledTimes(1));
-    expect(mockRouter.refresh).toHaveBeenCalledTimes(2);
+    expect(router.refresh).toHaveBeenCalledTimes(2);
   });
 
   it("confirms only the committed read after two refusals cancel an older verifier", async () => {
@@ -285,15 +284,15 @@ describe("repeated stale roster reads", () => {
       />
     );
     const freshness = render(freshnessView("initial"));
-    await waitFor(() => expect(mockRouter.refresh).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(1));
     const page = renderPage(pagePayload);
-    await waitFor(() => expect(mockRouter.refresh).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(2));
     const secondToken = readManifestHistoryCookie(document.cookie, TRIP_ID);
     expect(secondToken).toBeTruthy();
     freshness.rerender(freshnessView("second", secondToken));
     await waitFor(() => expect(verifyCalls).toBe(1));
     page.rerender({ page: reread });
-    await waitFor(() => expect(mockRouter.refresh).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(3));
     const thirdToken = readManifestHistoryCookie(document.cookie, TRIP_ID);
     if (!thirdToken) throw new Error("third read did not request a challenge");
     expect(thirdToken).not.toBe(secondToken);
@@ -330,11 +329,11 @@ describe("repeated stale roster reads", () => {
       />
     );
     const freshness = render(freshnessView("initial"));
-    await waitFor(() => expect(mockRouter.refresh).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(1));
     const page = renderPage(pagePayload);
-    await waitFor(() => expect(mockRouter.refresh).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(2));
     page.rerender({ page: reread });
-    await waitFor(() => expect(mockRouter.refresh).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(3));
     page.rerender({
       page: {
         ...payload,
@@ -342,13 +341,13 @@ describe("repeated stale roster reads", () => {
       },
     });
     await waitFor(() => expect(manifestStaleGeneration(TRIP_ID)).toBeGreaterThanOrEqual(3));
-    expect(mockRouter.refresh).toHaveBeenCalledTimes(3);
+    expect(router.refresh).toHaveBeenCalledTimes(3);
     expect(screen.queryByText(status.confirmed)).toBeNull();
     Object.defineProperty(navigator, "onLine", { configurable: true, value: false });
     act(() => window.dispatchEvent(new Event("offline")));
     Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
     act(() => window.dispatchEvent(new Event("online")));
-    await waitFor(() => expect(mockRouter.refresh).toHaveBeenCalledTimes(4));
+    await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(4));
     const token = readManifestHistoryCookie(document.cookie, TRIP_ID);
     if (!token) throw new Error("reconnect did not request a challenge");
     freshness.rerender(freshnessView("reconnected", token));

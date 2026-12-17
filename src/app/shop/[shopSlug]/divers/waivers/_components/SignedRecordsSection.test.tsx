@@ -1,14 +1,12 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { SignedWaiverEntry } from "@/db/waivers/waivers";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { navigateTo } from "@/test/client-navigation";
 import { SignedRecordsSection } from "./SignedRecordsSection";
 
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
-  usePathname: () => "/shop/blue-mantis/divers/waivers",
-}));
+beforeEach(() => navigateTo("/shop/blue-mantis/divers/waivers"));
 
 afterEach(cleanup);
 

@@ -109,6 +109,21 @@ describe("the db-client-mocks list covers helper files", () => {
   });
 });
 
+describe("the harness-module-mocks list leaves the shared fakes alone", () => {
+  it("reads every source file under src but the harness and the client navigation fake", () => {
+    expect(scannedForHarnessModuleMocks("src/test/client-navigation.ts")).toBe(false);
+    expect(scannedForHarnessModuleMocks("src/test/harness.ts")).toBe(false);
+    expect(scannedForHarnessModuleMocks("src/test/client-navigation.test.tsx")).toBe(true);
+    expect(scannedForHarnessModuleMocks("src/test/sneaky-fakes.ts")).toBe(true);
+    expect(scannedForHarnessModuleMocks("src/app/x/page.test.tsx")).toBe(true);
+  });
+
+  it("names the client navigation fake when it refuses a new mock", () => {
+    const [refusal] = compareHarnessModuleMocks({ "src/new.test.tsx": 1 }, {});
+    expect(refusal).toContain("@/test/client-navigation");
+  });
+});
+
 describe("compareClientMocks", () => {
   it("refuses a mock of @/db/client in a file outside the list and names the harness", () => {
     const [refusal] = compareClientMocks({ "src/new.test.ts": 1 }, { "src/old.test.ts": 1 });

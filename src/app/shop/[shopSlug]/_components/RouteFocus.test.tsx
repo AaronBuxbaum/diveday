@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { act, render } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { navigateTo } from "@/test/client-navigation";
 import { RouteFocus, SHOP_MAIN_ID } from "./RouteFocus";
 
-const location = vi.hoisted(() => ({ pathname: "/shop/blue-mantis" }));
-vi.mock("next/navigation", () => ({ usePathname: () => location.pathname }));
+beforeEach(() => navigateTo("/shop/blue-mantis"));
 
 /** The staff shell's shape: a sidebar link, the main region, then RouteFocus. */
 function Shell({ page }: { page: ReactNode }) {
@@ -21,12 +21,11 @@ function Shell({ page }: { page: ReactNode }) {
 }
 
 function navigate(to: string, page: ReactNode, rerender: (ui: ReactNode) => void) {
-  location.pathname = to;
+  navigateTo(to);
   act(() => rerender(<Shell page={page} />));
 }
 
 afterEach(() => {
-  location.pathname = "/shop/blue-mantis";
   document.body.innerHTML = "";
 });
 

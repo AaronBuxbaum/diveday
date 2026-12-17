@@ -4,13 +4,12 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { listOfflineManifests, syncOfflineManifest } from "@/features/boarding/offline";
 import { nowDate } from "@/lib/time/clock";
+import { navigateTo } from "@/test/client-navigation";
 import { OfflineManifestView } from "./OfflineManifestView";
 import { envelope, setOnline } from "./view-fixtures";
 
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/offline-manifest",
-  useSearchParams: () => new URLSearchParams(),
-}));
+beforeEach(() => navigateTo("/offline-manifest"));
+
 vi.mock("@/features/boarding/offline", async () => ({
   OfflineManifestError: (
     await vi.importActual<typeof import("@/features/boarding/offline")>(

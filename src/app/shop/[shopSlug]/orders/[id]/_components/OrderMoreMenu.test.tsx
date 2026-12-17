@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { navigateTo } from "@/test/client-navigation";
 import { OrderMoreMenu } from "./OrderMoreMenu";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/shop/blue-mantis/orders/o1" }));
+beforeEach(() => navigateTo("/shop/blue-mantis/orders/o1"));
+
 vi.mock("../actions", () => ({ refreshAction: vi.fn(async () => {}), voidAction: vi.fn() }));
 
 const { voidAction } = await import("../actions");

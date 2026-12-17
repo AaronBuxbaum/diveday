@@ -8,6 +8,7 @@ import type {
 } from "@/app/shop/[shopSlug]/divers/[personId]/agency-check-actions";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { AgencyCheckableCard } from "@/lib/certifications/agency-check-queue";
+import { router } from "@/test/client-navigation";
 import { AgencyCheckAll } from "./AgencyCheckAll";
 import { AgencyCheckHost, AgencyListedOffersSlot, agencyCheckCardsToRun } from "./AgencyCheckHost";
 import { AgencyCheckRow } from "./AgencyCheckRow";
@@ -25,11 +26,6 @@ vi.mock("@/components/useCertCheckExtension", async (importOriginal) => ({
 }));
 vi.mock("@/app/actions/agency-check-report", () => ({
   reportAgencyCheckPageAction: vi.fn(async () => {}),
-}));
-const routerRefresh = vi.fn();
-vi.mock("next/navigation", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("next/navigation")>()),
-  useRouter: () => ({ refresh: routerRefresh }),
 }));
 const { requestAgencyPage } = await import("@/components/useCertCheckExtension");
 
@@ -105,7 +101,6 @@ it("leaves SSI's manual lookups out of Check all", () => {
 afterEach(() => {
   cleanup();
   vi.mocked(requestAgencyPage).mockReset();
-  routerRefresh.mockReset();
   document.documentElement.removeAttribute("data-diveday-cert-check");
 });
 
@@ -398,7 +393,7 @@ describe("AgencyCheckRow and AgencyCheckAll", () => {
       "later",
       "later",
     ]);
-    expect(routerRefresh).toHaveBeenCalledTimes(1);
+    expect(router.refresh).toHaveBeenCalledTimes(1);
   });
 
   it("counts an imported card the agency confirmed apart from one it certified", async () => {

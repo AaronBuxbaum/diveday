@@ -6,8 +6,8 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import { type ExistingImportCopy, ExistingImportReview } from "./ExistingImportReview";
 import { existingImportCopy } from "./existing-import-copy";
 import { reviewExistingImportAction } from "./review-actions";
+import "@/test/client-navigation";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ bfcacheId: "_b_0_" }) }));
 vi.mock("./review-actions", () => ({ reviewExistingImportAction: vi.fn() }));
 afterEach(() => {
   cleanup();

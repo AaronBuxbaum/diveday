@@ -5,16 +5,14 @@ import { renderToString } from "react-dom/server";
 import { afterEach, expect, it, vi } from "vitest";
 import { GEAR_IMPORT_ALIASES, GEAR_IMPORT_COLUMNS } from "@/features/gear/gear-import";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { router } from "@/test/client-navigation";
 import { ExistingImportReview } from "./ExistingImportReview";
 import { existingImportCopy } from "./existing-import-copy";
 
-const navigation = vi.hoisted(() => ({ bfcacheId: "_b_0_" }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ bfcacheId: navigation.bfcacheId }) }));
 vi.mock("./review-actions", () => ({ reviewExistingImportAction: vi.fn() }));
 
 afterEach(() => {
   cleanup();
-  navigation.bfcacheId = "_b_0_";
 });
 
 const gearHistory = "Tag,serviced_on\nTANK-1,2026-01-01\n";
@@ -58,7 +56,7 @@ it("opens a fresh visit with no file from the visit before", async () => {
   await userEvent.upload(input, serviceCsv());
   expect(await screen.findByLabelText("1. Tag", { exact: true })).toBeInTheDocument();
 
-  navigation.bfcacheId = "_b_3_";
+  router.bfcacheId = "_b_3_";
   rerender(review());
 
   expect(screen.queryByLabelText("1. Tag", { exact: true })).not.toBeInTheDocument();

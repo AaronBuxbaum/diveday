@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { navigateTo } from "@/test/client-navigation";
 import { OverflowActions } from "./OverflowActions";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/details" }));
+beforeEach(() => navigateTo("/details"));
+
 let width = 700;
 const observers = new Set<() => void>();
 beforeEach(() => {

@@ -13,6 +13,7 @@ import type {
   OfflineManifestEnvelope,
   OfflineManifestPayload,
 } from "@/lib/boarding/offline-manifests";
+import { navigateTo } from "@/test/client-navigation";
 import { withSavedMark } from "@/test/saved-roll-call-evidence";
 import { OfflineManifestView } from "./OfflineManifestView";
 import {
@@ -23,11 +24,6 @@ import {
   setOnline,
 } from "./view-fixtures";
 
-let searchParams = new URLSearchParams();
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/offline-manifest",
-  useSearchParams: () => searchParams,
-}));
 vi.mock("@/features/boarding/offline", async () => ({
   offlineStoragePersistence: vi.fn().mockResolvedValue(undefined),
   beginOfflineTenantVerificationRound: vi.fn().mockResolvedValue(1),
@@ -59,7 +55,7 @@ vi.mock("@/features/boarding/offline", async () => ({
 }));
 
 beforeEach(() => {
-  searchParams = new URLSearchParams();
+  navigateTo("/offline-manifest");
   setOnline(true);
   // reconcileList learns "the currently authenticated shop" from this same
   // endpoint before syncing any pending event — default to matching the
@@ -128,7 +124,7 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
   });
 
   it("invariant 1: hides Board for a not-ready diver at departure but shows it after a numbered dive", async () => {
-    searchParams = new URLSearchParams({ trip: "trip-1" });
+    navigateTo("/offline-manifest", { trip: "trip-1" });
     vi.mocked(loadOfflineManifest).mockResolvedValue(
       richEnvelope("trip-1", { readiness: "blocked" }),
     );
@@ -156,7 +152,7 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
     ["not_boarded", "ashore"],
   ] as const) {
     it(`draws a blocked diver recorded ${status} at the dock as ${drawn}, with no tap`, async () => {
-      searchParams = new URLSearchParams({ trip: "trip-1" });
+      navigateTo("/offline-manifest", { trip: "trip-1" });
       vi.mocked(loadOfflineManifest).mockResolvedValue(
         richEnvelope(
           "trip-1",
@@ -206,7 +202,7 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
   }
 
   it("invariant 2: recording boarded after a numbered dive for a not-ready diver succeeds as a pure headcount", async () => {
-    searchParams = new URLSearchParams({ trip: "trip-1", checkpoint: "after_dive_1" });
+    navigateTo("/offline-manifest", { trip: "trip-1", checkpoint: "after_dive_1" });
     const saved = richEnvelope("trip-1", { readiness: "blocked" });
     vi.mocked(loadOfflineManifest).mockResolvedValue(saved);
     vi.mocked(syncOfflineManifest).mockResolvedValue(null);
@@ -254,7 +250,7 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
 
   /** A refusal describes saved readiness, rather than claiming it is current. */
   it("says the readiness it refused on was true when the copy was saved", async () => {
-    searchParams = new URLSearchParams({ trip: "trip-1" });
+    navigateTo("/offline-manifest", { trip: "trip-1" });
     vi.mocked(loadOfflineManifest).mockResolvedValue(richEnvelope("trip-1"));
     vi.mocked(syncOfflineManifest).mockResolvedValue(null);
     vi.mocked(appendOfflineRollCall).mockRejectedValue(new OfflineManifestError("not_allowed"));
@@ -269,7 +265,7 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
   });
 
   it("invariant 3: an expired copy shows no board/not-board buttons, a distinct message, and never fires a haptic or the celebration", async () => {
-    searchParams = new URLSearchParams({ trip: "trip-1" });
+    navigateTo("/offline-manifest", { trip: "trip-1" });
     const expired = richEnvelope(
       "trip-1",
       {},
@@ -300,7 +296,7 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
 
   it("invariant 4 / DOM-H3: recording a diver as not back aboard after a dive neither closes the checkpoint nor celebrates", async () => {
     // Recording the last awaiting diver as missing must never close the checkpoint.
-    searchParams = new URLSearchParams({ trip: "trip-1", checkpoint: "after_dive_1" });
+    navigateTo("/offline-manifest", { trip: "trip-1", checkpoint: "after_dive_1" });
     const saved = richEnvelope("trip-1", { withCarriedNotBoarded: true, crewCalled: true });
     vi.mocked(loadOfflineManifest).mockResolvedValue(saved);
     vi.mocked(syncOfflineManifest).mockResolvedValue(null);
@@ -367,7 +363,7 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
   });
 
   it("invariant 5: pending/rejected sync counts stay visible even once local roll call reads complete", async () => {
-    searchParams = new URLSearchParams({ trip: "trip-1" });
+    navigateTo("/offline-manifest", { trip: "trip-1" });
     const saved = richEnvelope(
       "trip-1",
       {},
@@ -399,7 +395,7 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
 
   /** Deck progress opens the first outstanding named person without recording evidence. */
   it("counts people still to board and opens the first outstanding person", async () => {
-    searchParams = new URLSearchParams({ trip: "trip-1", checkpoint: "departure" });
+    navigateTo("/offline-manifest", { trip: "trip-1", checkpoint: "departure" });
     vi.mocked(loadOfflineManifest).mockResolvedValue(richEnvelope("trip-1"));
     vi.mocked(syncOfflineManifest).mockResolvedValue(null);
 
@@ -415,7 +411,7 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
   });
 
   it("counts who is not yet counted back aboard after a dive, in the live page's words", async () => {
-    searchParams = new URLSearchParams({ trip: "trip-1", checkpoint: "after_dive_1" });
+    navigateTo("/offline-manifest", { trip: "trip-1", checkpoint: "after_dive_1" });
     vi.mocked(loadOfflineManifest).mockResolvedValue(richEnvelope("trip-1"));
     vi.mocked(syncOfflineManifest).mockResolvedValue(null);
 
@@ -437,7 +433,7 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
   it("keeps a blocked diver's block on their own row at the dock and after a dive", async () => {
     for (const checkpoint of ["departure", "after_dive_1"] as const) {
       cleanup();
-      searchParams = new URLSearchParams({ trip: "trip-1", checkpoint });
+      navigateTo("/offline-manifest", { trip: "trip-1", checkpoint });
       vi.mocked(loadOfflineManifest).mockResolvedValue(
         richEnvelope("trip-1", { readiness: "blocked" }),
       );
@@ -466,7 +462,7 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
     ["not_boarded", true],
   ] as const) {
     it(`inks a blocked diver boarded at the dock and recorded ${afterDive} after dive 1 ${red ? "as the alarm" : "plainly"}`, async () => {
-      searchParams = new URLSearchParams({ trip: "trip-1", checkpoint: "after_dive_1" });
+      navigateTo("/offline-manifest", { trip: "trip-1", checkpoint: "after_dive_1" });
       const event = (
         checkpoint: "departure" | "after_dive_1",
         status: "boarded" | "not_boarded",
@@ -517,7 +513,7 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
    * roll-call surface must not tell.
    */
   it("says which seat the counter released, and still lets the crew board them", async () => {
-    searchParams = new URLSearchParams({ trip: "trip-1", checkpoint: "departure" });
+    navigateTo("/offline-manifest", { trip: "trip-1", checkpoint: "departure" });
     vi.mocked(loadOfflineManifest).mockResolvedValue(richEnvelope("trip-1", { notHere: true }));
     vi.mocked(syncOfflineManifest).mockResolvedValue(null);
 
@@ -539,7 +535,7 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
    * after a dive.
    */
   it("says a diver is running late on the dock row, until they are boarded", async () => {
-    searchParams = new URLSearchParams({ trip: "trip-1", checkpoint: "departure" });
+    navigateTo("/offline-manifest", { trip: "trip-1", checkpoint: "departure" });
     const saved = richEnvelope("trip-1", { runningLateAt: "2026-08-01T11:42:00.000Z" });
     vi.mocked(loadOfflineManifest).mockResolvedValue(saved);
     vi.mocked(syncOfflineManifest).mockResolvedValue(null);
@@ -579,7 +575,7 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
   });
 
   it("never says running late after a dive", async () => {
-    searchParams = new URLSearchParams({ trip: "trip-1", checkpoint: "after_dive_1" });
+    navigateTo("/offline-manifest", { trip: "trip-1", checkpoint: "after_dive_1" });
     vi.mocked(loadOfflineManifest).mockResolvedValue(
       richEnvelope("trip-1", { runningLateAt: "2026-08-01T11:42:00.000Z" }),
     );
@@ -591,7 +587,7 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
   });
 
   it("says nothing on a copy where nobody was written off", async () => {
-    searchParams = new URLSearchParams({ trip: "trip-1", checkpoint: "departure" });
+    navigateTo("/offline-manifest", { trip: "trip-1", checkpoint: "departure" });
     vi.mocked(loadOfflineManifest).mockResolvedValue(richEnvelope("trip-1"));
     vi.mocked(syncOfflineManifest).mockResolvedValue(null);
 
@@ -602,7 +598,7 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
   });
 
   it("keeps all device controls in the collapsed On this phone group", async () => {
-    searchParams = new URLSearchParams({ trip: "trip-1" });
+    navigateTo("/offline-manifest", { trip: "trip-1" });
     vi.mocked(loadOfflineManifest).mockResolvedValue(richEnvelope("trip-1"));
     vi.mocked(syncOfflineManifest).mockResolvedValue(null);
 
@@ -624,7 +620,7 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
  */
 describe("OfflineManifestView — after a dive, red only once someone is recorded not back", () => {
   it("draws every unrecorded after-dive exception control, diver and crew, without danger ink", async () => {
-    searchParams = new URLSearchParams({ trip: "trip-1", checkpoint: "after_dive_1" });
+    navigateTo("/offline-manifest", { trip: "trip-1", checkpoint: "after_dive_1" });
     vi.mocked(loadOfflineManifest).mockResolvedValue(richEnvelope("trip-1"));
     vi.mocked(syncOfflineManifest).mockResolvedValue(null);
 
@@ -641,7 +637,7 @@ describe("OfflineManifestView — after a dive, red only once someone is recorde
   });
 
   it("keeps a recorded not-back-aboard loud, crew and diver alike", async () => {
-    searchParams = new URLSearchParams({ trip: "trip-1", checkpoint: "after_dive_1" });
+    navigateTo("/offline-manifest", { trip: "trip-1", checkpoint: "after_dive_1" });
     const saved = richEnvelope("trip-1", { crewCalled: true, crewNotBackAboard: true });
     const priyaMissing: OfflineManifestEnvelope = {
       ...saved,
@@ -713,7 +709,7 @@ describe("OfflineManifestView — the two meanings of not_boarded, worded the sa
   }
 
   it("says “not back aboard” after a dive, and keeps the checkpoint open", async () => {
-    searchParams = new URLSearchParams({ trip: "trip-1", checkpoint: "after_dive_1" });
+    navigateTo("/offline-manifest", { trip: "trip-1", checkpoint: "after_dive_1" });
     vi.mocked(loadOfflineManifest).mockResolvedValue(
       envelopeWithServerResult("after_dive_1", {
         state: "not_boarded",
@@ -739,7 +735,7 @@ describe("OfflineManifestView — the two meanings of not_boarded, worded the sa
   });
 
   it("keeps the dock's own wording — and its done-check — at departure", async () => {
-    searchParams = new URLSearchParams({ trip: "trip-1", checkpoint: "departure" });
+    navigateTo("/offline-manifest", { trip: "trip-1", checkpoint: "departure" });
     vi.mocked(loadOfflineManifest).mockResolvedValue(
       envelopeWithServerResult("departure", {
         state: "not_boarded",
@@ -770,7 +766,7 @@ describe("OfflineManifestView — the two meanings of not_boarded, worded the sa
 /** Selected reference facts retain the live disclosure grammar and held-identity privacy. */
 describe("the row grammar the live manifest already reads", () => {
   beforeEach(() => {
-    searchParams = new URLSearchParams({ trip: "trip-1" });
+    navigateTo("/offline-manifest", { trip: "trip-1" });
     vi.mocked(syncOfflineManifest).mockResolvedValue(null);
   });
 

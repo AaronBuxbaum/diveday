@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Badge } from "@/components/ui/badge";
+import { navigateTo } from "@/test/client-navigation";
 import { TripPageHeader, TripPageHeaderSkeleton } from "./TripPageHeader";
+
+beforeEach(() => navigateTo("/shop/blue-mantis/trips/trip-1/manifest"));
 
 // The way up is read off the URL: a face of a departure links to
 // the board above the departure, never to the departure itself.
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/shop/blue-mantis/trips/trip-1/manifest",
-}));
 
 afterEach(cleanup);
 

@@ -1,12 +1,10 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { navigateTo } from "@/test/client-navigation";
 import { ScheduleFilters, type ScheduleFiltersCopy } from "./ScheduleFilters";
 
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/s/blue-mantis",
-  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
-}));
+beforeEach(() => navigateTo("/s/blue-mantis"));
 
 afterEach(cleanup);
 

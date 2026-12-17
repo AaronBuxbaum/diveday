@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { fill } from "@/i18n/fill";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { rendersFlush } from "@/test/button-flush";
+import { navigateTo } from "@/test/client-navigation";
 import { ScheduleBuilder, type ScheduleBuilderContext } from "./ScheduleBuilder";
 import {
   actions,
@@ -18,15 +19,7 @@ import {
   weekFrom,
 } from "./schedule-builder-test-fixtures";
 
-vi.mock("next/navigation", async () => {
-  const navigation = await import("./schedule-builder-test-fixtures");
-  return {
-    usePathname: navigation.usePathname,
-    useRouter: navigation.useRouter,
-    useSearchParams: navigation.useSearchParams,
-  };
-});
-
+beforeEach(() => navigateTo("/shop/blue-mantis/schedule/board"));
 afterEach(resetScheduleBuilderFixtures);
 
 describe("ScheduleBuilder add panel: one form, two depths (ADR 20260806-one-trip-create-form)", () => {

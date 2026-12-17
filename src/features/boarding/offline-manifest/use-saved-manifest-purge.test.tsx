@@ -14,19 +14,15 @@ import type {
   OfflineRollCallEvent,
 } from "@/lib/boarding/offline-manifests";
 import { pendingOfflineEventCount } from "@/lib/boarding/offline-manifests";
+import { navigateTo } from "@/test/client-navigation";
 import { OfflineManifestList } from "./ManifestList";
 import { useSavedManifest } from "./use-saved-manifest";
 import { envelope, setOnline } from "./view-fixtures";
 
-const search = vi.hoisted(() => ({ params: new URLSearchParams() }));
 const identity = vi.hoisted(() => ({
   resolver: null as ((slug: string | null) => void) | null,
 }));
 
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/offline-manifest",
-  useSearchParams: () => search.params,
-}));
 vi.mock("@/features/boarding/offline", () => ({
   acknowledgeDiscardedOfflineRecords: vi.fn(),
   beginOfflineTenantVerificationRound: vi.fn().mockResolvedValue(1),
@@ -127,7 +123,7 @@ beforeEach(() => {
   });
   syncStore.mockReset().mockResolvedValue(null);
   setOnline(false);
-  search.params = new URLSearchParams();
+  navigateTo("/offline-manifest");
 });
 
 afterEach(cleanup);
@@ -244,7 +240,7 @@ describe("root-list note loss and cross-shop purge", () => {
     expect(root.container.textContent).toContain("FFLINE01");
     root.unmount();
 
-    search.params = new URLSearchParams("trip=current-trip-22223333");
+    navigateTo("/offline-manifest", "trip=current-trip-22223333");
     const opened = renderHook(() => useSavedManifest(t));
     await waitFor(() => expect(identity.resolver).not.toBeNull());
     await act(async () => identity.resolver?.(null));
@@ -258,7 +254,7 @@ describe("root-list note loss and cross-shop purge", () => {
   it("removes a selected foreign trip's visible references after online purge", async () => {
     const foreign = withDiscardedNote("foreign-trip-44445555", "other-shop", "FOREIGN3");
     stored = [foreign];
-    search.params = new URLSearchParams("trip=foreign-trip-44445555");
+    navigateTo("/offline-manifest", "trip=foreign-trip-44445555");
     const opened = renderHook(() => useSavedManifest(t));
     await waitFor(() => expect(opened.result.current.tripNoteLossMessage).toContain("FOREIGN3"));
     expect(opened.result.current.envelope).toBe(foreign);
@@ -285,7 +281,7 @@ describe("root-list note loss and cross-shop purge", () => {
       syncStatus: "pending",
     });
     stored = [foreign];
-    search.params = new URLSearchParams("trip=foreign-trip-55556666");
+    navigateTo("/offline-manifest", "trip=foreign-trip-55556666");
     const opened = renderHook(() => useSavedManifest(t));
     await waitFor(() => expect(opened.result.current.tripNoteLossMessage).toContain("FOREIGN4"));
     await waitFor(() => expect(identity.resolver).not.toBeNull());
@@ -308,7 +304,7 @@ describe("root-list note loss and cross-shop purge", () => {
     stored = [foreign];
     let resolveStaleLoad: ((value: OfflineManifestEnvelope | null) => void) | undefined;
     loadStore.mockImplementationOnce(() => new Promise((resolve) => (resolveStaleLoad = resolve)));
-    search.params = new URLSearchParams("trip=foreign-trip-33334444");
+    navigateTo("/offline-manifest", "trip=foreign-trip-33334444");
     const opened = renderHook(() => useSavedManifest(t));
     await waitFor(() => expect(identity.resolver).not.toBeNull());
     await act(async () => identity.resolver?.("blue-mantis"));

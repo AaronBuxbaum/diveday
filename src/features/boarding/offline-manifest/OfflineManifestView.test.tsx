@@ -11,14 +11,10 @@ import {
 } from "@/features/boarding/offline";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 import { nowDate } from "@/lib/time/clock";
+import { navigateTo } from "@/test/client-navigation";
 import { OfflineManifestView } from "./OfflineManifestView";
 import { envelope, FROZEN_MS, identityResponse, setOnline } from "./view-fixtures";
 
-let searchParams = new URLSearchParams();
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/offline-manifest",
-  useSearchParams: () => searchParams,
-}));
 vi.mock("@/features/boarding/offline", async () => ({
   offlineStoragePersistence: vi.fn().mockResolvedValue(undefined),
   // The real class, not a stand-in: the view branches on
@@ -57,7 +53,7 @@ function purgedFor(slug: string) {
 }
 
 beforeEach(() => {
-  searchParams = new URLSearchParams();
+  navigateTo("/offline-manifest");
   setOnline(true);
   // reconcileList learns "the currently authenticated shop" from this same
   // endpoint before syncing any pending event — default to matching the
@@ -283,7 +279,7 @@ describe("OfflineManifestView — list mode (no ?trip=)", () => {
   });
 
   it("does not expose a selected foreign pending roster after tenant verification", async () => {
-    searchParams = new URLSearchParams({ trip: "trip-a" });
+    navigateTo("/offline-manifest", { trip: "trip-a" });
     const foreignShopEnvelope = envelope("trip-a", "Private synthetic shop trip", {
       shopSlug: "reef-runners",
       shopName: "Private synthetic shop",
@@ -425,7 +421,7 @@ describe("OfflineManifestView — list mode (no ?trip=)", () => {
   // a captain actually bookmarks — a purge that ran only on the list branch
   // would miss exactly the person SEC-D3 exists for.
   it("purges on the single-trip surface too, not only on the list", async () => {
-    searchParams = new URLSearchParams("trip=trip-1");
+    navigateTo("/offline-manifest", "trip=trip-1");
     vi.mocked(loadOfflineManifest).mockResolvedValue(envelope("trip-1", "Two-Tank Reef"));
     vi.mocked(fetch).mockResolvedValue(identityResponse("blue-mantis"));
 
@@ -640,7 +636,7 @@ describe("OfflineManifestView — never claims what it hasn't read", () => {
   // document and replays it for every offline reload whatever `?trip=` was
   // asked for (see the `storeRead` comment in OfflineManifestView.tsx).
   it("says it is opening the copy, not that there isn't one, until the store answers", async () => {
-    searchParams = new URLSearchParams({ trip: "trip-1" });
+    navigateTo("/offline-manifest", { trip: "trip-1" });
     let resolveLoad: (value: OfflineManifestEnvelope | null) => void = () => {};
     vi.mocked(loadOfflineManifest).mockReturnValue(
       new Promise((resolve) => {
@@ -661,7 +657,7 @@ describe("OfflineManifestView — never claims what it hasn't read", () => {
   });
 
   it("does the same for the device-wide list", async () => {
-    searchParams = new URLSearchParams();
+    navigateTo("/offline-manifest");
     let resolveList: (value: OfflineManifestEnvelope[]) => void = () => {};
     vi.mocked(listOfflineManifests).mockReturnValue(
       new Promise((resolve) => {
@@ -684,7 +680,7 @@ describe("OfflineManifestView — never claims what it hasn't read", () => {
 
 describe("OfflineManifestView — single-trip mode (?trip=)", () => {
   it("still opens a specific trip's roll call unchanged", async () => {
-    searchParams = new URLSearchParams({ trip: "trip-1" });
+    navigateTo("/offline-manifest", { trip: "trip-1" });
     vi.mocked(loadOfflineManifest).mockResolvedValue(envelope("trip-1", "Two-Tank Reef"));
     vi.mocked(syncOfflineManifest).mockResolvedValue(null);
 
@@ -717,7 +713,7 @@ describe("OfflineManifestView — when a purge deletes the record on screen", ()
     signedInAs: string;
     afterPurge: OfflineManifestEnvelope | null | Error;
   }) {
-    searchParams = new URLSearchParams({ trip: "trip-1" });
+    navigateTo("/offline-manifest", { trip: "trip-1" });
     let verified = false;
     let held: OfflineManifestEnvelope | null | Error = shown;
     vi.mocked(loadOfflineManifest).mockImplementation(async () => {
@@ -827,7 +823,7 @@ describe("OfflineManifestView — when a purge deletes the record on screen", ()
     // captain is left holding another shop's divers, emergency contacts and
     // readiness blockers on a tablet signed in as someone else — with dead
     // Board buttons, which is the F5 disclosure this whole block exists to end.
-    searchParams = new URLSearchParams({ trip: "trip-1" });
+    navigateTo("/offline-manifest", { trip: "trip-1" });
     const foreign = envelope("trip-1", "Shop A's Trip", {
       shopSlug: "reef-runners",
       shopName: "Reef Runners",

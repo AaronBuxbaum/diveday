@@ -4,7 +4,7 @@ import process from "node:process";
 import { filesUnder } from "./files-under.mjs";
 import { bankCounts, ratchetFlags, readCounts } from "./ratchet.mjs";
 
-// A test under `src/db` runs on a real database and never mocks a module of `@/db`, by alias or by a relative path: the count of such mocks may only fall. A test anywhere under `src` takes `getDb` from `@/test/harness`; a hand-written mock of `@/db/client` (by alias, by a relative path, or as `vi.mock(import(…))`, in a test or in a helper it imports) stays only in the files listed, and only falls. The same holds, on a second list, for a hand-written mock of the other modules the harness fakes: `next/navigation`, `next/cache`, `next/headers`, `@/features/accounts/session` and `@/db/accounts/auth`. The reader over-counts on purpose: a mention in a comment counts too. The harness loads before a test file's own mocks apply, so at its top level it imports only the runner and its request state; the database, the session and the seed load inside the helpers that need them. The opt-in fake gate, `src/test/fake-session.ts`, owns its own mock of the session module and holds to the same rule.
+// A test under `src/db` runs on a real database and never mocks a module of `@/db`, by alias or by a relative path: the count of such mocks may only fall. A test anywhere under `src` takes `getDb` from `@/test/harness`; a hand-written mock of `@/db/client` (by alias, by a relative path, or as `vi.mock(import(…))`, in a test or in a helper it imports) stays only in the files listed, and only falls. The same holds, on a second list, for a hand-written mock of the other modules the harness and its client-hook companion `src/test/client-navigation.ts` fake: `next/navigation`, `next/cache`, `next/headers`, `@/features/accounts/session` and `@/db/accounts/auth`. The reader over-counts on purpose: a mention in a comment counts too. The harness loads before a test file's own mocks apply, so at its top level it imports only the runner and its request state; the database, the session and the seed load inside the helpers that need them. The opt-in fake gate, `src/test/fake-session.ts`, owns its own mock of the session module and holds to the same rule.
 
 const ROOT = process.cwd();
 const GUARD = "db-mocks";
@@ -13,10 +13,11 @@ const HARNESS_GUARD = "harness-module-mocks";
 export const DB_ROOT = "src/db";
 const SRC_ROOT = "src";
 const HARNESS = "src/test/harness.ts";
+const SHARED_NAVIGATION_FAKES = new Set([HARNESS, "src/test/client-navigation.ts"]);
 const CLIENT_FIX =
   'Import from `@/test/harness`: its getDb resolves to the file\'s `fileScopedShopContext()` database (docs/engineering/testing.md, "The test harness").';
 const HARNESS_FIX =
-  'Import from `@/test/harness`: it fakes navigation, the cache, the request and the session, and `signInAs`, `requestWith` and `redirectedTo` set and read them (docs/engineering/testing.md, "The test harness").';
+  'Import from `@/test/harness`: it fakes navigation, the cache, the request and the session, and `signInAs`, `requestWith` and `redirectedTo` set and read them; for `useRouter`, `usePathname` and `useSearchParams` import from `@/test/client-navigation` (docs/engineering/testing.md, "The test harness").';
 const HARNESS_MODULES = [
   "next/navigation",
   "next/cache",
@@ -74,6 +75,10 @@ export function scannedForHarnessModuleMocks(file) {
 
 export function scannedForClientMocks(file) {
   return SOURCE_FILE.test(file) && file !== HARNESS;
+}
+
+export function scannedForHarnessModuleMocks(file) {
+  return SOURCE_FILE.test(file) && !SHARED_NAVIGATION_FAKES.has(file);
 }
 
 function clientTarget(specifier, file) {

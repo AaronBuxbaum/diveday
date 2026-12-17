@@ -20,12 +20,9 @@ vi.mock("@/app/shop/[shopSlug]/actions", () => ({
   acknowledgeCrewAwayAction: vi.fn(),
   helpRequestAction: vi.fn(),
 }));
+
 // The agency check's host (H-20261008-cert-check-extension) wraps the spine and repaints through the
 // router when a "Check all" ends; no app router is mounted here.
-vi.mock("next/navigation", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("next/navigation")>()),
-  useRouter: () => ({ refresh: vi.fn() }),
-}));
 
 import { StaffDestinationIcon } from "@/components/StaffDestinationIcon";
 import { StatusMark } from "@/components/ui/StatusMark";
@@ -42,6 +39,7 @@ import {
   renderSpine,
   stationStage,
 } from "./day-spine-test-fixtures";
+import "@/test/client-navigation";
 
 afterEach(() => {
   cleanup();

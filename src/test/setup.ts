@@ -1,6 +1,7 @@
 import { beforeEach, expect, vi } from "vitest";
 import { __resetForTests as forgetAllFormDrafts } from "@/components/form-draft-memory";
 import type { Environment } from "../lib/platform/env";
+import { testFileImportsClientNavigation } from "./client-navigation-opt-in";
 import { DB_TEST_TIMEOUT_MS, needsDatabaseTimeout } from "./db-timeout";
 import { testFileImportsFakeSession, testFileImportsHarness } from "./harness-opt-in";
 
@@ -56,3 +57,6 @@ if (testFileImportsFakeSession(expect.getState().testPath)) await import("./fake
 beforeEach(() => {
   forgetAllFormDrafts();
 });
+
+if (testFileImportsClientNavigation(expect.getState().testPath))
+  await import("./client-navigation");
