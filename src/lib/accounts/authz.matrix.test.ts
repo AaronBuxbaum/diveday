@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ALL_ROLES, PERMISSIONS, type Permission, can, type Role } from "./authz";
+import { ALL_ROLES, can, PERMISSIONS, type Permission, type Role } from "./authz";
 
 const MATRIX: Record<string, readonly Role[]> = {
   addDiver: [

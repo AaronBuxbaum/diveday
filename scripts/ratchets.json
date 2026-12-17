@@ -23,10 +23,10 @@
     "src": 433,
     "src/app": 30923,
     "src/components": 8481,
-    "src/db": 29260,
-    "src/features": 21666,
+    "src/db": 29214,
+    "src/features": 21654,
     "src/i18n": 2634,
-    "src/lib": 21481,
+    "src/lib": 21440,
     "src/test": 2941,
     "src/worker": 565
   },

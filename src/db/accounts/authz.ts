@@ -3,11 +3,11 @@ import { cache } from "react";
 import type { DbExecutor } from "@/db/client";
 import { people, personRoles, shops, tripAssignments, trips, userAccounts } from "@/db/schema";
 import {
-  type Permission,
   can,
   canEmergencyReadMedicalAlert,
   canReadMedicalAlert,
   isStaff,
+  type Permission,
   type Role,
 } from "@/lib/accounts/authz";
 import { rolesMayActOnKind, type TodayActionKind } from "@/lib/day/today-kinds";

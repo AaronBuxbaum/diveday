@@ -3,11 +3,11 @@ import { messagesFor } from "@/i18n/messages";
 import { DIVER_LOCALES, type DiverLocale } from "@/i18n/settings";
 import {
   ALL_ROLES,
-  type Permission,
   can,
   canEmergencyReadMedicalAlert,
   canReadMedicalAlert,
   isStaff,
+  type Permission,
   type Role,
   STAFF_ROLES,
   staffDestinationGates,
