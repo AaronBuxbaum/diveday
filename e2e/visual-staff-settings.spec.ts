@@ -833,7 +833,11 @@ for (const scheme of ["light", "dark"] as const) {
       // offered to an owner, neither yet minted. Deliberately not the
       // just-minted state — that panel shows a live feed token, which is
       // different on every run and would never match a baseline.
-      test(`the calendar settings render true to the design (${scheme})`, async ({ page }) => {
+      test(`the calendar settings render true to the design (${scheme})`, async ({
+        page,
+        request,
+      }) => {
+        await seedFacts(request, ["noStaffCalendarFeed"]);
         await page.goto("/shop/blue-mantis/me/calendar");
         // Wait on the panel's own button, not the page's <h1>: the panels are
         // Client Components, and per this file's rule a server-rendered
