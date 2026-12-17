@@ -1,11 +1,19 @@
 import { readFileSync } from "node:fs";
-import { importsHarness } from "./projects";
+import { importsFakeSession, importsHarness } from "./projects";
+
+function testFileSource(testPath: string | undefined): string {
+  if (!testPath) return "";
+  try {
+    return readFileSync(testPath, "utf8");
+  } catch {
+    return "";
+  }
+}
 
 export function testFileImportsHarness(testPath: string | undefined): boolean {
-  if (!testPath) return false;
-  try {
-    return importsHarness(readFileSync(testPath, "utf8"));
-  } catch {
-    return false;
-  }
+  return importsHarness(testFileSource(testPath));
+}
+
+export function testFileImportsFakeSession(testPath: string | undefined): boolean {
+  return importsFakeSession(testFileSource(testPath));
 }

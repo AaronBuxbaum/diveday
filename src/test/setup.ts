@@ -2,7 +2,7 @@ import { beforeEach, expect, vi } from "vitest";
 import { __resetForTests as forgetAllFormDrafts } from "@/components/form-draft-memory";
 import type { Environment } from "../lib/platform/env";
 import { DB_TEST_TIMEOUT_MS, needsDatabaseTimeout } from "./db-timeout";
-import { testFileImportsHarness } from "./harness-opt-in";
+import { testFileImportsFakeSession, testFileImportsHarness } from "./harness-opt-in";
 
 if (typeof window !== "undefined") {
   await import("@testing-library/jest-dom/vitest");
@@ -50,6 +50,7 @@ if (needsDatabaseTimeout(expect.getState().testPath)) {
 }
 
 if (testFileImportsHarness(expect.getState().testPath)) await import("./harness");
+if (testFileImportsFakeSession(expect.getState().testPath)) await import("./fake-session");
 
 // FormDraft remembers typed input for the life of a document; a test is a new document.
 beforeEach(() => {
