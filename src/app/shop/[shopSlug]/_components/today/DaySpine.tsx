@@ -405,6 +405,10 @@ export function DaySpine({ context }: { context: DaySpineContext }) {
           sit the header's 32px under it like every first block. */}
       {allHomeLine && evening ? (
         <AllClearLine className={`rise-in tabular-nums${underHeader ? " -mt-4" : ""}`}>
+          {/* **Souls, not seats**. The one sentence in the
+              product about who came home used to leave the crew out of both
+              numbers — and they are the people most reliably still in the
+              water at the end of a day. */}
           {t(evening.firstEver ? "shopHome.spine.firstBoatHome" : "shopHome.spine.allHome", {
             divers: evening.close.divers,
             crew: evening.close.crew,
@@ -457,6 +461,12 @@ export function DaySpine({ context }: { context: DaySpineContext }) {
           decision 6; the coral budget's once-ever row). */}
       {firstBookingMark && firstBooking ? (
         <div>
+          {/* `animate={false}`: this moment is a *state* the owner arrives
+              holding, and it can hold for days — the seat is booked, the boat
+              is Saturday. Replaying the entrance on every visit until then is
+              exactly how a celebration stops meaning anything (the rule
+              `EarnedMomentLine` carries). The two lines above are today's and
+              reset with the day; this one does not. */}
           <EarnedMomentLine tone="ink" animate={false} className="flex items-center gap-2">
             <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-accent" />
             {t("shopHome.spine.firstBooking")}
@@ -550,6 +560,8 @@ export function DaySpine({ context }: { context: DaySpineContext }) {
         drafts={drafts.length > 0 ? <DraftRows drafts={drafts} t={t} /> : null}
         payments={paymentsRow}
       />
+      {/* The other cards an agency check's page listed (layer 3), under the
+          list: the row they came from leaves it once its card is certified. */}
       <AgencyListedOffersSlot shopSlug={shopSlug} />
 
       {highWind ? (
@@ -558,12 +570,18 @@ export function DaySpine({ context }: { context: DaySpineContext }) {
         </Suspense>
       ) : null}
 
+      {/* The whole week is in order — the queue's own good-news moment, and the
+          only thing that stands where the work would be. It never renders for
+          a shop still in first-run: that shop has no roster to make a claim
+          about, and its setup ledger leads the page. */}
       {jobs === 0 && !closing && !firstRun ? (
         <UnlessWindy wind={highWind} show={(wind) => wind.length === 0}>
           <QueueEmpty t={t} shopSlug={shopSlug} />
         </UnlessWindy>
       ) : null}
 
+      {/* **What today made**, and what tomorrow needs from
+          tonight. Neither while a boat is out. */}
       <EveningReadings
         evening={evening}
         currency={currency}
@@ -573,6 +591,17 @@ export function DaySpine({ context }: { context: DaySpineContext }) {
         t={t}
       />
 
+      {/* The two horizons, collapsed. Tomorrow expands in place through the
+          app's one disclosure spelling (`LedgerGroup`'s `folded`); the week is
+          a plain row pointing at the board, because a week is a board
+          question. Neither links to a queue view — there is no longer one. */}
+      {/* Drawn as two tideline panels side by side from `sm` up (the board's
+          "Later, collapsed" row): sunken, no bed, at the panel radius, so the
+          two horizons read as one pair of doors rather than two more rows of
+          today's work. Tomorrow still expands in place — a `<details>` on the
+          `open:` variant takes both columns so its stations get the width —
+          and the week still points at the board, because a week is a board
+          question. A door that stands alone takes the whole row. */}
       {spine.tomorrow.stations.length > 0 || spine.week.jobs > 0 ? (
         <div className="grid sm:grid-cols-2 sm:gap-5 sm:[&>:only-child]:col-span-2">
           {spine.tomorrow.stations.length > 0 ? (

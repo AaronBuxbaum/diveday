@@ -97,33 +97,13 @@ const findMyBookingSchema = z.object({ email: diverEmailSchema });
 export type FindMyBookingFormState = { success?: boolean };
 
 /**
- * "Can't find your link?" — the public way back into a booking
- * whose confirmation never arrived. Every diver surface past the moment of
- * booking is a bearer token from an email (`/ready/[token]`,
- * `/waivers/[token]`, `/recap/[token]`, `/claim/[token]`); this re-issues one.
+ * "Can't find your link?" — the public way back into a booking whose confirmation never arrived.
  *
- * **The response never varies with whether the address has a booking.**
- * Always the identical `{ success: true }`, on the identical code path,
- * whether the email matches or not — the same shape `requestPasswordReset`
- * (`forgot-password/actions.ts`) uses for the same reason: an anonymous
- * capability-minting endpoint that answered differently would be an
- * account-enumeration oracle. A well-formed email does the identical fixed
- * work — resolve the shop, check the per-IP limiter, schedule `after()` —
- * whether it is throttled, matches, or does not, so a throttled request is
- * not measurably cheaper than an allowed one. Only a malformed email short-circuits earlier, the
- * same shape
- * `requestPasswordReset` accepts: it costs no DB read either way, so it
- * leaks nothing about the database.
- *
- * **Only the per-IP limiter is checked here.** The per-*inbox*
- * (`findMyBookingByEmail`) limiter is checked inside `sendFindMyBookingLinks`
- * itself, once it has decided real work is pending — see that function's own
- * doc comment for why checking it here, unconditionally, would let anyone who
- * merely knows an address drain that diver's own recovery budget.
- *
- * The actual work — deciding which bookings exist and mailing them —
- * happens in `sendFindMyBookingLinks`, `after()`-deferred past the response
- * so a match is never measurably slower than a miss.
+ * **The response never varies with whether the address has a booking**: an anonymous
+ * capability-minting endpoint that answered differently would be an account-enumeration oracle, so
+ * a well-formed email always does the same fixed work and the mail goes out `after()` the response.
+ * Only the per-IP limiter is checked here; the per-inbox one lives in `sendFindMyBookingLinks`, so
+ * a stranger who knows an address cannot drain that diver's recovery budget.
  */
 export const requestFindMyBookingAction = defineTokenAnswer({
   door: publicDoor(z.string()),

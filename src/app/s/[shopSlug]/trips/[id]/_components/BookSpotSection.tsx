@@ -258,6 +258,9 @@ export function BookSpotSection({ context }: { context: BookSpotSectionContext }
         <span className="text-sm font-medium text-primary tabular-nums">{capacityText}</span>
       }
     >
+      {/* No `description` any more. It quoted the per-diver price under the
+          heading — the second of the five places this card said the money, on a
+          page whose hero had already said it at figure scale. */}
       <form
         action={formAction}
         className="flex flex-col gap-4"
@@ -328,6 +331,7 @@ export function BookSpotSection({ context }: { context: BookSpotSectionContext }
             {t("rememberUnavailable")}
           </p>
         ) : null}
+        {/* A rider stays aboard and rents nothing, so no gear step. */}
         {showGearFields
           ? Array.from({ length: partySize }, (_, index) => index)
               .filter((index) => rentsGear(typeOf(index)))
@@ -347,6 +351,9 @@ export function BookSpotSection({ context }: { context: BookSpotSectionContext }
                 />
               ))
           : null}
+        {/* This anonymous booking form does not collect certification. After
+            booking, the scoped `/ready/<token>` link lets its bearer submit
+            pending evidence for that booking. */}
         {/* Browser-required acknowledgement only: it is not persisted, does not
             verify age, and does not add a server-side age refusal (H-20260724-minimum-age-gate-fail). */}
         {trip.course?.minimumAge ? (
@@ -360,6 +367,8 @@ export function BookSpotSection({ context }: { context: BookSpotSectionContext }
             {t("ageAttestation", { age: trip.course.minimumAge })}
           </label>
         ) : null}
+        {/* After booking, each diver's `/ready/<token>` link can be used to
+            provide dive intent. */}
         {creditOffered && tripCredit ? (
           <TripCreditChoice
             attemptId={tripCredit.attemptId}
@@ -393,6 +402,9 @@ export function BookSpotSection({ context }: { context: BookSpotSectionContext }
             </Field>
           </FieldGrid>
         ) : null}
+        {/* The money, said once, immediately above the button that commits to
+            it. Five `text-sm` siblings scattered through this form did this job
+            before — see `MoneyBlock`. */}
         {payAtBooking && partySize > 1 ? (
           <div className="border-t border-border pt-4">
             <ChoiceRow
@@ -406,6 +418,7 @@ export function BookSpotSection({ context }: { context: BookSpotSectionContext }
             {groupHold ? <p className="mt-1 text-base text-muted">{t("holdGroupNote")}</p> : null}
           </div>
         ) : null}
+        {/* On credit, the note above already states the fare and what covers it. */}
         {perDiverPriceCents === null || groupHold || usesCredit ? null : (
           <MoneyBlock
             summary={

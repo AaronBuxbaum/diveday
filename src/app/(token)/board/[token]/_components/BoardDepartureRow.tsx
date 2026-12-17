@@ -64,6 +64,7 @@ export function BoardDepartureRow({
       </p>
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          {/* diveday:allow-type-ramp: a boat's name on a lobby screen, read from the door */}
           <h2 className="text-3xl leading-tight font-bold sm:text-4xl 2xl:text-5xl">
             {departure.boatName ?? departure.title}
           </h2>

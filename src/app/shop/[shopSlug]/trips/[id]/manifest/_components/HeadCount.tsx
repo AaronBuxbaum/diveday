@@ -114,6 +114,8 @@ export function HeadCount({
           className="absolute inset-0 origin-bottom bg-shallows transition-transform duration-300 ease-out-soft"
           style={{ transform: `scaleY(${fraction})` }}
         />
+        {/* The figure sits over the water, not in it: the number is the fact
+            and the water is its shape (principle 9). */}
         <span
           className={`absolute inset-0 flex items-center justify-center ${FIGURE_DIAL_CLASS}${
             over ? " text-danger" : ""
@@ -122,6 +124,10 @@ export function HeadCount({
           {aboard}
         </span>
       </div>
+      {/* The rest of the sentence, at reading size and outside the glass: a
+          count is critical text on a roll call (principles.md §1, 16px), and a
+          caption that straddled the water line inside an 80px circle was
+          neither. `aria-hidden`: the progressbar's own text already says it. */}
       {/* **The headline never reassures over a blocked row**. "8 of 8 divers aboard" stood at the top of a
           roster with three rows reading Blocked, and the count of them was a
           sentence in the half of the panel that scrolls away. It is the
@@ -158,6 +164,7 @@ export function HeadCount({
             {t("manifest.headCountBlocked", { count: blocked })}
           </p>
         ) : null}
+        {/* Stays mounted while empty, so a change is announced when one arrives. */}
         <p className="text-muted" aria-live="polite">
           {statusLine}
         </p>

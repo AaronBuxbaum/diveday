@@ -60,6 +60,12 @@ export function CheckpointSwitch({
   return (
     <>
       <CheckpointGapGuard key={checkpoint} prompts={prompts} current={checkpoint}>
+        {/* The boat's one segmented control (`boat-segments.ts`): the stage strip above wears the identical track,
+          segment and selected fill, so the two selectors at the rail read as
+          one idiom. Below `sm` each segment shows its short word, a handle
+          rather than a rename: `DiverRollCall`'s heading underneath spells the
+          condition out, and the full name stays the link's accessible name.
+          `data-key` is what `CheckpointGapGuard` catches. */}
         <nav
           aria-label={t("manifest.checkpointNavAriaLabel")}
           className={`mt-2 ${BOAT_SEGMENT_TRACK_CLASS}`}

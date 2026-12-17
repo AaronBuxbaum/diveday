@@ -192,6 +192,10 @@ export function RegisterForm({
       <fieldset>
         <legend className={LEAD_TITLE_CLASS}>{t("register.sizesHeading")}</legend>
         <p className="mt-1 mb-4 text-sm text-muted">{t("register.sizesHint")}</p>
+        {/* The same cap the action parses with and every later fit form reads
+            (`RENTAL_FIT_TEXT_LIMITS.size`), never a literal: a box wider than
+            the schema's own bound accepts a size the diver's gear form could
+            not save back. */}
         <FieldGrid columns={3}>
           <Field
             hint={t("common.optional")}

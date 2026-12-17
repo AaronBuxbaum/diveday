@@ -100,6 +100,7 @@ function releasedSeatControl({
   return (
     <RowActionForm action={undoNoShow} sendFailedLabel={t("checkIn.sendFailedButton")}>
       <input type="hidden" name="bookingId" value={row.bookingId} />
+      {/* One key per drawn tap: a resend of this form is the same observation. */}
       <input type="hidden" name="observationKey" value={randomUUID()} />
       <SubmitButton
         pendingLabel={t("checkIn.noShow.undoing")}

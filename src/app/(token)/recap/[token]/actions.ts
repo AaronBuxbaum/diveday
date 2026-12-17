@@ -176,19 +176,9 @@ export const submitReviewAction = defineTokenAction({
 /**
  * **A diver tells the shop, and only the shop, what to fix**.
  *
- * Same authorization shape as the review above and for the same reasons: the
- * signed recap token is the only credential, it resolves to a booking, and
- * `submitRecapPulse` derives shop, trip and person from that row rather than
- * accepting any of them from the form. A crafted post naming another shop's
- * trip changes nothing, because nothing in the form is read as identity.
- *
- * Rate-limited by IP **before** the token is verified, so this throttles
- * brute-force token guessing rather than only abuse of a known-good link
- * (CR-013), then per booking.
- *
- * An empty `category` list is the withdrawal — the "Take it back" control posts
- * a form with no checkboxes in it at all (`RecapPulse`), which is why there is
- * no separate intent field to forge.
+ * The signed recap token is the only credential: `submitRecapPulse` derives shop, trip and person
+ * from its booking, never from the form. Rate-limited by IP **before** the token is verified, so it
+ * throttles token guessing, then per booking. An empty `category` list is the withdrawal.
  */
 export const submitRecapPulseAction = defineTokenAction({
   door: recapDoor(

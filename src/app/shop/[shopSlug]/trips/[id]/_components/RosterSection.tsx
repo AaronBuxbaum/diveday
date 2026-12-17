@@ -176,6 +176,7 @@ export function RosterSection({
         ) : null}
         {fixRows && (roster.length > 0 || hasTripFixes) ? (
           <div className="space-y-10">
+            {/* Mounted with the rows, so a deep link scrolls to a row that exists. */}
             <ScrollToHash />
             <HelpRequestProvider copy={helpRequestCopy(t)}>
               <GuestFixList
@@ -210,6 +211,8 @@ export function RosterSection({
                 {t("trips.roster.recordHomeNotCounted", { count: record.homeNotCounted })}
               </p>
             ) : null}
+            {/* The record's groups: empty
+          unless the departure is finished, and then the only ones. */}
             <RosterSeatGroup
               label={t("trips.roster.groupUnaccounted")}
               entries={groups.unaccounted}
