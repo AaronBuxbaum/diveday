@@ -166,8 +166,7 @@ export const createDirectTripInvitationAction = defineAction({
 });
 
 /**
- * **Invites one past diver the departure suggested** (fifth-loop ideas, items 43 and 44;
- * H-20261014-one-to-one-invite): the same one-to-one invite as above, staff-chosen and for this
+ * **Invites one past diver the departure suggested** (H-20261014-one-to-one-invite): the same one-to-one invite as above, staff-chosen and for this
  * named departure, and refused for a person already contacted with an invite inside
  * `INVITE_COOLDOWN_DAYS`.
  */

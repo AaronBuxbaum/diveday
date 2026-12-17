@@ -8,7 +8,7 @@ import { sendDueMonthEndEmails } from "./month-end-pass";
 export const maxDuration = 300;
 
 /**
- * **The bookkeeper's month-end email, daily on the 2nd and 3rd** (fifth loop, item 35; ADR
+ * **The bookkeeper's month-end email, daily on the 2nd and 3rd** (ADR
  * 20261016-bookkeeper-month-end-email).
  */
 export const GET = cronRoute({
