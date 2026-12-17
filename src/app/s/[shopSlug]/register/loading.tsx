@@ -20,9 +20,8 @@ function FieldBars({ label, description = false }: { label: string; description?
 }
 
 /**
- * A `<fieldset>` of `RegisterForm` as bars: the `LEAD_TITLE_CLASS` legend's
- * 32px line, its `mt-1 mb-4` hint (two lines on a phone, one from `sm`), then
- * the fields on `FieldGrid`'s own gutters.
+ * A `<fieldset>` of `RegisterForm` as bars: the `LEAD_TITLE_CLASS` legend's 32px line, its `mt-1
+ * mb-4` hint (two lines on a phone, one from `sm`), then the fields on `FieldGrid`'s own gutters.
  */
 function GroupBars({
   legend,

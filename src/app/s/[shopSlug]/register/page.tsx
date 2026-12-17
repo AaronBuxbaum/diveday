@@ -56,10 +56,8 @@ export default async function RegisterPage({ params }: { params: Promise<{ shopS
   const { shopSlug } = await params;
   const shop = await shopBySlugCached(shopSlug);
   if (!shop) notFound();
-  // Counter sign-up switched off on Features. A printed counter card can still
-  // be taped up, so its QR lands on a page that sends the diver to the crew
-  // rather than on a 404. No form, and nothing the shopfront footer does not
-  // already show: the shop's name, phone and email.
+  // Counter sign-up switched off on Features. A printed counter card can still be taped up, so its
+  // QR lands on a page that sends the diver to the crew rather than on a 404.
   if (!shop.selfRegistrationEnabled) {
     const { t } = await requestTranslator(shop.defaultLocale);
     return (
@@ -92,8 +90,6 @@ export default async function RegisterPage({ params }: { params: Promise<{ shopS
         title={t("register.title", { shop: shop.name })}
         description={t("register.intro")}
       />
-      {/* Without a provider above it the whole page degrades to a blank
-          client-only 200 (scripts/check-intl-providers.mjs). */}
       <DiverIntlProvider
         locale={locale}
         timeZone={shop.timezone}

@@ -42,32 +42,10 @@ const registrationSchema = z.object({
 export type { SelfRegistrationFormState };
 
 /**
- * **The counter's QR, submitted**.
- *
- * `shopSlug` is bound server-side from the page's own URL param, never taken
- * from the form — the discipline every public write on this namespace uses.
- *
- * ### Every failure here is about the submission, never about the person
- *
- * A missing name, an unreadable email, a rate limit, a shop that does not
- * exist: those the visitor may see. "We already have you" and "your answers
- * need a doctor" they may not, because an anonymous visitor who could tell
- * those apart could type any address and learn who dives with this shop
- * (`src/lib/people/self-registration.ts`).
- *
- * So there is exactly one success return, and `registerDiverAtShop` gives this
- * action nothing else to branch on even if a future edit wanted to.
- *
- * ### Three buckets, and the order between them matters
- *
- * Per **IP** catches one visitor spraying addresses, and it is checked first so
- * that a request the wide net was going to refuse never spends a shop token.
- * Per **shop** is what stops a QR card in a busy lobby — or one determined
- * visitor — from being every other shop's problem: a single global bucket would
- * let one counter starve the rest. Both key on the *slug*, before any database
- * read, so a flood costs a hash rather than a query. Per **recipient address**
- * is the third, and unlike the other two an empty bucket drops the *send* and
- * keeps the registration.
+ * **The counter's QR, submitted**. `shopSlug` is bound server-side from the page's own URL param,
+ * never taken from the form — the discipline every public write on this namespace uses. ### Every
+ * failure here is about the submission, never about the person A missing name, an unreadable email,
+ * a rate limit, a shop that does not exist: those the visitor may see.
  */
 export const registerAtShopAction = defineTokenAnswer({
   door: publicDoor(z.string()),
@@ -75,12 +53,10 @@ export const registerAtShopAction = defineTokenAnswer({
   run: async (shopSlug, _input, { form: formData }): Promise<SelfRegistrationFormState> => {
     const t = diverTranslator(await requestLocale());
     const ip = await clientIp();
-    // **The wide net first, and only then the shop's own bucket.** Spending a
-    // shop token on a request the IP bucket was going to refuse is what let one
-    // address drain a counter's 120/hr allowance and leave a real walk-in
-    // throttled — the exact denial the shop bucket exists to prevent
-    //. Every other paired bucket in
-    // `src/lib/platform/rate-limit.ts` goes this way round for the same reason.
+    // **The wide net first, and only then the shop's own bucket.** Spending a shop token on a
+    // request the IP bucket was going to refuse is what let one address drain a counter's 120/hr
+    // allowance and leave a real walk-in throttled — the exact denial the shop bucket exists to
+    // prevent.
     if (
       !(await checkRateLimit(rateLimitKey("self-register-ip", ip), RATE_LIMITS.selfRegisterByIp))
         .allowed
@@ -98,9 +74,7 @@ export const registerAtShopAction = defineTokenAnswer({
       return { error: t("common.rateLimited") };
     }
 
-    // Decide agency first. Optional hidden fields are irrelevant to an uncertified
-    // submission, including malformed stale values or files in a crafted POST.
-    // Match blankAsAbsent's existing first-entry parsing for repeated fields.
+    // Decide agency first.
     const agency = formData.get("agency");
     const uncertified = agency === null || agency === "";
     const relevantForm = new FormData();
@@ -118,11 +92,9 @@ export const registerAtShopAction = defineTokenAnswer({
     // hand-built post puts nobody on file.
     if (!shop?.selfRegistrationEnabled) return { error: t("register.unavailable") };
 
-    // Whether the release goes out at all, decided per recipient: a bucket on
-    // the address or number being *written to*, and for a text (billed to the
-    // shop) the shop's own country, no demo shop, and a daily cap.
-    // Every refusal drops the send and keeps the registration: a mail-bombing
-    // bucket must never become a registration-blocking one.
+    // Whether the release goes out at all, decided per recipient: a bucket on the address or number
+    // being *written to*, and for a text (billed to the shop) the shop's own country, no demo shop,
+    // and a daily cap.
     const email = parsed.data.email?.trim().toLowerCase() ?? null;
     const delivery = await selfRegistrationReleaseDelivery(shop, {
       email,
