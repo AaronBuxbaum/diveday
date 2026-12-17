@@ -43,10 +43,8 @@ export default async function VerifyAccountPage({
   const db = await getDb();
   const t = diverTranslator(await requestLocale());
 
-  // Never trust the query param alone — it's caller-controlled, so a garbage
-  // token with a forged `?confirmed=1` must still read as failed rather than
-  // as a false success (security review finding). Only a token this exact
-  // request actually consumed earns the success notice.
+  // Never trust the query param alone — it's caller-controlled, so a garbage token with a forged
+  // `?confirmed=1` must still read as failed rather than as a false success.
   if (confirmed === "1") {
     const consumed = await wasAccountTokenConsumed(db, { token, purpose: "email_verification" });
     if (consumed) {
@@ -64,11 +62,9 @@ export default async function VerifyAccountPage({
   }
 
   const check = await checkAccountToken(db, { token, purpose: "email_verification" });
-  // **Terse on purpose, and decided rather than inherited**.
-  //
-  // Same as /reset-password: an account token belongs to a person, not a shop,
-  // so there is nobody to name — and a fresh verification email is one tap from
-  // signing in.
+  // **Terse on purpose, and decided rather than inherited**. Same as /reset-password: an account
+  // token belongs to a person, not a shop, so there is nobody to name — and a fresh verification
+  // email is one tap from signing in.
   if (!check) {
     // No shop to attribute an account token to, but always a way back to sign in, the same
     // recovery `/invite` and `/reset-password` offer their own dead links.
