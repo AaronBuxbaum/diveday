@@ -56,13 +56,7 @@ import { unionRequirements } from "@/lib/waivers/requirement";
 import { courseStudentSeatCap } from "./bookings";
 import { lockDateRequestOffer, recordDateRequestOfferBooking } from "./date-request-offer-bookings";
 
-/**
- * **Who wants in**, the writers and the departure reads (ADR
- * 20261017-one-interest-with-a-scope). An interest reserves nothing: `bookings.ts` never
- * reads or writes this table, "booked" is derived at read time for a departure
- * interest, and only staff seating someone *from* an interest stamps `closed_as`, after
- * the seat commits.
- */
+/** Who wants in (ADR 20261017-one-interest-with-a-scope): an interest reserves nothing, and `bookings.ts` never reads it. */
 
 export type DepartureAsk = {
   shopId: string;
@@ -70,18 +64,9 @@ export type DepartureAsk = {
   fullName: string;
   email: string;
   phone?: string;
-  /**
-   * What the joiner optionally said they can dive, recorded on the **person**
-   * as a self-declared pending card (`recordSelfDeclaredCards`). It is shown to
-   * the staffer working this list and never gates the join — a wait list is a
-   * set of interests, and refusing one on an unverified claim would be a gate built
-   * out of somebody's typing (ADR 20260813-wait-list-is-a-lead-list).
-   */
+  /** Self-declared on the person (`recordSelfDeclaredCards`); never gates the join (ADR 20260813-wait-list-is-a-lead-list). */
   declaration?: DiveDeclaration;
-  /**
-   * How many seats the joiner waits for, themselves included. One when
-   * absent; held to the public form's own bounds.
-   */
+  /** Seats waited for, the joiner included; one when absent. */
   partySize?: number;
 };
 
@@ -95,17 +80,8 @@ export type DepartureAskOutcome =
     };
 
 /**
- * Adds a diver to a full trip's wait list: a `departure` interest the diver asked
- * for. An interest is not a booking, must never reserve a manifest seat, and does
- * not entitle the diver to the next seat that frees: `askedAt` records when they
- * asked, and staff offer whoever fits the departure (ADR
- * 20260813-wait-list-is-a-lead-list). The copy the diver reads on joining says
- * exactly that.
- *
- * **The booking transaction does not learn about this table** (ADR
- * 20261017-one-interest-with-a-scope, R1): the trip-row lock below and the counts
- * it reads are the booking door's own, so "join the wait list" and "book" cannot
- * disagree about one boat.
+ * Join a full trip's wait list: no seat reserved, no right to the next one (ADR 20260813-wait-list-is-a-lead-list).
+ * Uses the booking door's trip lock and counts, so "join" and "book" agree (ADR 20261017-one-interest-with-a-scope).
  */
 export async function askForDeparture(db: AppDb, req: DepartureAsk): Promise<DepartureAskOutcome> {
   const email = req.email.trim().toLowerCase();
@@ -135,19 +111,8 @@ export async function askForDeparture(db: AppDb, req: DepartureAsk): Promise<Dep
       .limit(1);
     if (booking) return { ok: false, reason: "already_booked" };
 
-    // After the refusals, before the entry: a diver who is told "you already
-    // have a seat" is not joining a list, and a declaration recorded off a
-    // submission the product turned away would be data collected from a
-    // conversation that did not happen. A repeat joiner (`already_waitlisted`
-    // below) *does* land here, which is right — re-submitting is how they
-    // update what they said.
-    //
-    // Gated on `nameMatches` for the same reason the last-minute list is: this
-    // form is unauthenticated, and an email that matches an existing diver
-    // under a different name may be a second human (H-20260724-one-person-per-email). Certification data
-    // is a fact about a body, and writing it onto a record that might not be
-    // theirs is the one thing every other write on this fork already refuses.
-    // The wait-list entry itself is unaffected.
+    // After the refusals; a repeat joiner lands here to update. Only when `nameMatches`: an unauthenticated
+    // form must not write cert data onto a possibly different person (H-20260724-one-person-per-email).
     if (nameMatches) {
       await recordSelfDeclaredCards(tx, {
         shopId: req.shopId,
@@ -174,11 +139,7 @@ export async function askForDeparture(db: AppDb, req: DepartureAsk): Promise<Dep
       )
       .limit(1);
     if (existing) {
-      // Asking again is how a joiner updates what they said, the party too,
-      // and how a diver the shop invited cold says they want in. Only under
-      // their own name (minor 3): this form is
-      // unauthenticated, and a submit with this address under another name
-      // may be a second human, who must not rewrite the shop's invitation.
+      // Re-asking updates party size or claims a cold invitation, only under the diver's own name.
       if (nameMatches && (existing.partySize !== partySize || existing.askedBy !== "diver")) {
         await tx
           .update(interests)
@@ -209,16 +170,7 @@ export async function askForDeparture(db: AppDb, req: DepartureAsk): Promise<Dep
   });
 }
 
-/**
- * **The desk puts a diver already on file on a full trip's wait list**: the staffer picks the
- * record instead of typing the diver again,
- * so the list never grows a second person row. It is the diver asking, by
- * phone or at the counter, so the entry is theirs (`askedBy: "diver"`) exactly
- * as a typed one is, and a cold invitation already on the list becomes theirs
- * too. No declaration is recorded: the desk said nothing about cards.
- *
- * `not_found` when the person is not one of this shop's live divers.
- */
+/** The desk wait-lists a diver on file (`askedBy: "diver"`), no declaration; `not_found` for another shop's. */
 export async function askForDepartureAsKnownDiver(
   db: AppDb,
   req: { shopId: string; tripId: string; personId: string },
@@ -291,11 +243,7 @@ export async function askForDepartureAsKnownDiver(
   });
 }
 
-/**
- * The departure, locked, when it is full for a party of `askedParty`: the one
- * full/not-full decision both wait-list writers share, under the booking
- * door's own trip-row lock. A refusal says why there is no list to join.
- */
+/** The departure, locked, when full for `askedParty`; both wait-list writers share this decision. */
 async function lockFullDeparture(
   tx: DbExecutor,
   shopId: string,
@@ -305,9 +253,7 @@ async function lockFullDeparture(
   | { ok: true; trip: typeof tripsWithDeleted.$inferSelect; partySize: number }
   | { ok: false; reason: "trip_unavailable" | "trip_available" }
 > {
-  // Same trip-row lock as createBooking: the full/not-full decision must be
-  // serialized against concurrent bookings, or a waitlist join can race a
-  // booking into the wrong outcome.
+  // The booking door's trip lock, so a join cannot race a booking.
   const [trip] = await tx
     .select()
     .from(tripsWithDeleted)
@@ -330,21 +276,8 @@ async function lockFullDeparture(
   const capacity = await sellableCapacity(tx, trip);
   const partySize = Math.max(1, Math.min(askedParty, capacity));
 
-  // `heldSeatCounts`, the same counts `createBookingRecord` reads — this
-  // decision has to be the one the booking door would make, or the two
-  // disagree about the same boat. A seat a staffer released at the counter
-  // is free, so the honest answer to "can I join the wait list?" is
-  // `trip_available`: go and book it.
-  //
-  // A wait list is for a diver's seat, so "available" means a diver could
-  // book one: a boat with room aboard but every diver's seat taken is still
-  // full for this person (ADR 20261007-participant-types).
-  // Measured against certificate-capped passenger places after assigned crew
-  // reserves places aboard, exactly as the booking door is.
-  //
-  // A party waits until the whole party fits (ADR 20260719-trip-waitlist,
-  // amended): its last diver must fit beside the others, so the counts are
-  // read as if the rest were already aboard.
+  // `heldSeatCounts`, as `createBookingRecord` reads: free diver seats answer `trip_available`
+  // (ADR 20261007-participant-types). A party waits until the whole party fits (ADR 20260719-trip-waitlist).
   const held = await heldSeatCounts(tx, shopId, trip.id);
   const withParty = { aboard: held.aboard + partySize - 1, divers: held.divers + partySize - 1 };
   // A course session also seats its students at the crew's ratio, as the
@@ -356,11 +289,7 @@ async function lockFullDeparture(
   ) {
     return { ok: false, reason: "trip_available" };
   }
-  // **The wait list is a Features switch**, asked after the seat question
-  //: a boat with a seat open answers "go and book
-  // it" whatever the switch says. Off, no door anywhere offers the list (the
-  // public trip page, the roster, a new diver's form), and a post that reaches
-  // here anyway finds no list to join. Interests already on file stay.
+  // The wait list is a Features switch, asked after the seat question; existing interests stay.
   const [shop] = await tx
     .select({ on: shops.waitlistEnabled })
     .from(shops)
@@ -377,12 +306,7 @@ const interestPerson = {
   email: peopleWithRemoved.email,
 };
 
-/**
- * Every departure interest on one trip, in the order people asked. Interests stay
- * outside the roster because they have not booked a seat. Carries its own
- * `shop_id`, so none of these can be called safely with only a trip UUID for
- * the wrong shop. `person` is null for a row that lives on a snapshot.
- */
+/** Departure interests on one trip in ask order, shop-scoped; `person` is null for snapshot rows. */
 export async function listDepartureInterests(db: AppDb, shopId: string, tripId: string) {
   return db
     .select({ interest: interests, person: interestPerson })
@@ -403,10 +327,7 @@ export async function listDepartureInterests(db: AppDb, shopId: string, tripId: 
 
 export type DepartureInterestRow = Awaited<ReturnType<typeof listDepartureInterests>>[number];
 
-/**
- * Confirmation pages render only a real interest, never an identity in the URL:
- * scoped to the shop, the trip and the departure scope.
- */
+/** A real interest for a confirmation page, scoped to shop, trip and departure scope. */
 export async function getDepartureInterestForTrip(
   db: AppDb,
   shopId: string,
@@ -440,14 +361,7 @@ type StaffDepartureInterest = {
   partySize?: number;
 };
 
-/**
- * **A shop-asked departure interest for an existing diver** (the Invite button, the
- * counter's offer, the suggestions list): outreach that changes no booking
- * state. One row per person per departure, so a diver who is already waiting
- * keeps the row they have and the call answers with it. Null when the trip, the
- * author or the diver is not this shop's live record, or the diver holds a seat
- * that cannot be reactivated.
- */
+/** A shop-asked departure interest for a diver on file; one row per person per departure. Null when not this shop's. */
 export async function ensureDepartureInterest(
   tx: DbExecutor,
   input: StaffDepartureInterest,
@@ -530,17 +444,8 @@ function normalizeOptional(value: string | null | undefined): string | null {
 }
 
 /**
- * The shop's live diver holding exactly this address, or null.
- *
- * Exact and case-insensitive, never fuzzy, and never on the phone number: a
- * household number is genuinely shared, and a link written from one would point
- * a future erasure at a partner's or a child's interest. `people_shop_email_unique`
- * is a partial unique index on `lower(email)` over this shop's live rows, so
- * there is at most one candidate and no "first match wins" ordering to reason
- * about. Deleted and erased records are excluded on purpose: a soft-deleted
- * duplicate sits outside the unique index, which is exactly where a second row
- * holding the same address could hide, and linking to it would send a later
- * erasure at the wrong record.
+ * The live diver holding exactly this address (case-insensitive, never phone or fuzzy), so erasure never follows
+ * a shared number. `people_shop_email_unique` allows at most one; deleted rows are excluded.
  */
 async function livePersonIdForEmail(
   db: DbExecutor,
@@ -574,28 +479,14 @@ export type DateAsk = {
   message?: string | null;
   /** The staffer who wrote down a phone call; absent for the diver's own form. */
   createdByPersonId?: string | null;
-  /**
-   * A boat for the asker's own group. The caller decides
-   * whether the shop offers it; a course question is never one.
-   */
+  /** A boat for the asker's own group; never for a course. */
   charter?: boolean;
 };
 
 /**
- * Records one diver asking for a date: a `date` interest. Insert-only, there is no
- * edit or withdraw path (a diver just asks again).
- *
- * **No person row is made** (H-20260724-one-person-per-email): this form is unauthenticated, and creating
- * a person from a stranger's typing is how a second human's record gets
- * written. The contact is a snapshot on the interest. When the writer left an email
- * that a live diver of this shop already holds, the `person_id` link is
- * snapshotted onto the row. That is not a convenience: it is the only handle
- * diver erasure has once the diver changes their address (`scrubInterests`, ADR
- * 20260802-diver-data-erasure). An interest with no email, or an address nobody here
- * holds, is stored unlinked, the honest answer.
- *
- * `courseId` and `shopId` are derived server-side from the URL's slugs, never
- * accepted from the caller.
+ * A `date` interest, insert-only. No person row from an unauthenticated form (H-20260724-one-person-per-email);
+ * a live diver's matching email links `person_id` as erasure's handle (ADR 20260802-diver-data-erasure).
+ * `courseId` and `shopId` come from the URL, never the caller.
  */
 export async function askForDate(
   db: DbExecutor,
@@ -604,9 +495,7 @@ export async function askForDate(
   const email = normalizeOptional(input.email)?.toLowerCase() ?? null;
   const courseId = input.courseId ?? null;
   const interest = normalizeOptional(input.interest);
-  // A request must be about something. The check constraint says the same, and
-  // the server action refuses it in the diver's own words before reaching here;
-  // this is the layer that must not depend on either having run.
+  // Also a check constraint and an action check; this layer must not depend on either.
   if (!courseId && !interest) {
     throw new Error("askForDate: a request names either a course or an interest");
   }
@@ -641,15 +530,8 @@ export async function askForDate(
 }
 
 /**
- * **Close a date interest, or open it again**. `booked`
- * is the seat a staffer made from the request; `done` is the staffer's tick;
- * `null` is Reopen. Scoped by shop and scope, so an id from a form reaches
- * nothing outside this shop's date interests. A `booked` stamp never overwrites an
- * earlier close: the first answer is the one the page shows. Returns whether a
- * row changed.
- *
- * **Closing a date interest never closes its departure children**: a diver offered
- * Saturday keeps that offer standing.
+ * Close a date interest (`booked` or `done`) or reopen it (null), shop-scoped; the first close stands. Never closes
+ * its departure children. Returns whether a row changed.
  */
 export async function setDateInterestOutcome(
   db: DbExecutor,
@@ -678,15 +560,7 @@ export async function setDateInterestOutcome(
   return rows.length > 0;
 }
 
-/**
- * Link one successfully seated booking to one offered departure child. A date
- * request can ask for several seats, so each booking gets its own row and only
- * one active linked seat is subtracted from the offer. The request row is the
- * serialization point across all its offered departures: every active booking
- * linked to the request stays on one departure. Once every linked seat is
- * released, another offer may take the party; historical associations remain
- * for safe reactivation. No diver identity is inferred.
- */
+/** Link one seated booking to an offered departure child; the request row serializes its offers. */
 export async function associateDateRequestOfferBooking(
   db: AppDb,
   input: { shopId: string; tripId: string; requestId: string; bookingId: string },
@@ -724,12 +598,7 @@ export async function associateDateRequestOfferBooking(
   });
 }
 
-/**
- * **Whether a departure built from these requests is a private charter** (loop
- * 5, row 11; glossary "Charter inquiry"): any one of them, read inside this
- * shop's date interests, asked for the whole boat. The ids are navigation
- * context, so one from another shop reads as nothing.
- */
+/** Whether any of these date interests asked for the whole boat (glossary "Charter inquiry"). */
 export async function dateInterestsAskForCharter(
   db: AppDb,
   shopId: string,
@@ -752,17 +621,8 @@ export async function dateInterestsAskForCharter(
 }
 
 /**
- * **Attach date interests to a new departure** (the schedule builder's hand-off):
- * one departure child row per interest, `parent_interest_id` pointing back,
- * `asked_by = 'diver'` and `offered_at` null, so the departure's own panel shows
- * them and staff offer the seat from there. Nothing is sent and nothing is
- * reserved. The interest is only a contact source, so the child copies its
- * snapshot, its party and its original `askedAt`, and never its person link.
- *
- * Idempotent: a unique `(trip, parent)` index makes a retried submit harmless,
- * and a diver already on this departure's list keeps the row they have,
- * untouched. A rehearsal answers nobody's request, so it gets none. Returns how
- * many rows were written.
+ * Attach date interests to a new departure as children (`asked_by = 'diver'`, unoffered), copying the snapshot,
+ * never the person link. Idempotent via the `(trip, parent)` index; a rehearsal gets none. Returns rows written.
  */
 export async function attachDateInterestsToDeparture(
   db: AppDb,
@@ -807,12 +667,7 @@ export async function attachDateInterestsToDeparture(
           askedBy: "diver" as const,
           tripId: input.tripId,
           parentInterestId: parent.id,
-          // Never the parent's person link (H-20260724-one-person-per-email): that link is set from an unauthenticated form on the
-          // address alone, as a handle for erasure, and copying it here would
-          // put whoever owns the address on this departure's list by name, in
-          // their (trip, person) slot. The child lives on the request's own
-          // snapshot, as `trip_invitations` did on main; erasure blanks it
-          // with its parent (`scrubInterests`).
+          // Never the parent's person link (H-20260724-one-person-per-email): erasure blanks the child via its parent.
           personId: null,
           name: parent.name,
           email: parent.email,
@@ -828,11 +683,7 @@ export async function attachDateInterestsToDeparture(
   });
 }
 
-/**
- * **The last-minute list** (ADR 20261017-one-interest-with-a-scope): an `anytime`
- * interest is a diver's standing "tell me if something opens", optionally bounded
- * by the dates they said they are around. Shop-wide, never a claim on a boat.
- */
+/** The last-minute list (ADR 20261017-one-interest-with-a-scope): a shop-wide standing ask, never a claim on a boat. */
 
 export type AnytimeAsk = {
   shopId: string;
@@ -842,24 +693,13 @@ export type AnytimeAsk = {
   /** Date-only (YYYY-MM-DD); either bound omitted means "no preference" on that side. */
   availableFrom?: string;
   availableUntil?: string;
-  /**
-   * What the joiner optionally said they can dive. Written onto the **person**
-   * as a self-declared pending card, not onto the interest — see
-   * `recordSelfDeclaredCards`. Absent, or all-empty, records nothing.
-   */
+  /** Self-declared on the person (`recordSelfDeclaredCards`); empty records nothing. */
   declaration?: DiveDeclaration;
 };
 
 export type AnytimeAskOutcome = { interestId: string; personName: string };
 
-/**
- * Adds (or reopens) a diver's shop-wide last-minute-list interest. Unlike
- * `askForDeparture`, this is not scoped to one trip and never checks capacity:
- * it is a standing preference, not a claim on a specific charter. A re-submit
- * (same shop and person) overwrites the stated date range and **reopens an
- * unsubscribed interest**, so a diver can update "when I'm around" by filling the
- * form out again.
- */
+/** Add or reopen a shop-wide last-minute interest; a re-submit overwrites the window and reopens an unsubscribe. */
 export async function askAnytime(db: AppDb, input: AnytimeAsk): Promise<AnytimeAskOutcome> {
   const email = input.email.trim().toLowerCase();
   const fullName = input.fullName.trim();
@@ -875,24 +715,8 @@ export async function askAnytime(db: AppDb, input: AnytimeAsk): Promise<AnytimeA
       origin: "last_minute",
     });
 
-    // Inside the same transaction as the interest itself: a joiner who told the
-    // shop their level and a joiner who did not are two outcomes, not three, so
-    // the card must not be able to land without the interest or the reverse. It
-    // refuses to touch a card the shop actually captured — see the
-    // anti-displacement rule, which is what makes this safe on a path anyone
-    // can post to.
-    //
-    // `nameMatches` is H-20260724-one-person-per-email's borrowed-identity rule, applied to the one write
-    // here that is evidence about a body. This form is unauthenticated, and an
-    // email that already belongs to a diver under a *different* name is a
-    // possible second human — a family sharing an inbox, or somebody typing an
-    // address that is not theirs. Everywhere else that reaches this fork
-    // refuses to write on a mismatch (`seat-claims.ts` will not even record a
-    // phone number, `people.ts` will not record a locale), and certification
-    // data is stronger than either. The **interest** is still created: joining a
-    // marketing list under a borrowed address is the behaviour this feature
-    // found, not one it introduced, and refusing the opt-in would be a new
-    // regression. Only the safety record is withheld.
+    // Same transaction as the interest; the anti-displacement rule makes it safe on an open form.
+    // Only when `nameMatches` (H-20260724-one-person-per-email); the interest itself is still created.
     if (nameMatches) {
       await recordSelfDeclaredCards(tx, {
         shopId: input.shopId,
@@ -929,12 +753,7 @@ export async function askAnytime(db: AppDb, input: AnytimeAsk): Promise<AnytimeA
 /** An open last-minute-list interest and the person it belongs to. */
 export type AnytimeInterestRow = { interest: Interest; person: Person };
 
-/**
- * Every open (not unsubscribed, not closed) anytime interest for a shop, oldest
- * first — none at all while the shop has the list switched off
- * (`shops.last_minute_list_enabled`, ADR 20261005-optional-shop-features), so
- * the trip page's deal sender and the send itself both find nobody to reach.
- */
+/** Open anytime interests, oldest first; none while the list is switched off (ADR 20261005-optional-shop-features). */
 export async function listOpenAnytimeInterests(
   db: DbExecutor,
   shopId: string,
@@ -958,13 +777,7 @@ export async function listOpenAnytimeInterests(
     .orderBy(asc(interests.askedAt), asc(peopleWithRemoved.fullName), asc(interests.id));
 }
 
-/**
- * Just the stated availability windows of a shop's open anytime interests — no
- * people, no ordering. Today's queue reads it to decide whether a "fill these
- * seats" row has anyone behind it at all; the matching is pure arithmetic over
- * the rows (`lastMinuteEntryMatchesTripDate`), done once per departure.
- * Empty while the shop has the list switched off, like the read above.
- */
+/** Open anytime windows only, for Today's queue; empty while the list is off. */
 export async function listOpenAnytimeWindows(
   db: DbExecutor,
   shopId: string,
@@ -1015,23 +828,13 @@ export type AnytimeRecipient = AnytimeInterestRow & {
 export type AnytimeInterestsCovering = {
   /** Open interests whose stated window covers the departure's day, before the eligibility filter. */
   matched: AnytimeInterestRow[];
-  /**
-   * Every interest a bulk offer may reach, in send order: this departure's own
-   * wait-listers first, then the rest in the order they asked. The below-bar
-   * filter has been applied; nothing here is capped.
-   */
+  /** Recipients in send order: this departure's wait-listers first; below-bar filter applied, uncapped. */
   eligible: AnytimeRecipient[];
   /** The panel's third group: the first `limit` of `eligible`, risky names first, and the counts. */
   review: LastMinuteRecipientReview<AnytimeRecipient>;
 };
 
-/**
- * **The specialty cards on file, read only when the departure asks for one**:
- * the fit check folds them as it folds the rung. A live row is a card; the table holds no unsighted
- * claims. The send
- * (`listAnytimeInterestsCovering`) and the Who wants in panel (`getTripGuests`)
- * both read it, so the panel never hides someone the send would reach.
- */
+/** Specialty cards on file, read only when the departure asks for one; shared by the send and the panel. */
 export async function specialtiesForFit(
   db: DbExecutor,
   shopId: string,
@@ -1063,15 +866,8 @@ export async function specialtiesForFit(
 }
 
 /**
- * **Who a bulk offer on this departure would reach, and how to draw them.**
- * Open anytime interests whose window covers the departure's day (in the shop's
- * zone), with an address to write to, filtered by the deal's below-the-bar rule
- * (`filterEligibleLastMinuteRecipients`: never someone under the departure's
- * minimum; for a course, only those who would reach its level), this
- * departure's own wait-listers put first, and the capped preview with
- * below-the-bar names lifted to the top (`reviewLastMinuteRecipients`). The cap
- * is safe *because* of that ordering. The review informs and nothing else: the
- * filter above it is what bounds the send.
+ * Who a bulk offer would reach: open anytime interests covering the day with an address, filtered by
+ * `filterEligibleLastMinuteRecipients`; the review (`reviewLastMinuteRecipients`) only informs.
  */
 export async function listAnytimeInterestsCovering(
   db: DbExecutor,
@@ -1137,14 +933,7 @@ export async function listAnytimeInterestsCovering(
   };
 }
 
-/**
- * Mints a fresh, non-expiring bearer link for one anytime interest (Leo — self-serve
- * email unsubscribe). Called once per deal blast, per recipient, so every
- * last-minute-deal email carries its own working unsubscribe link even if an
- * earlier email's link is later relied on too. A row of `capabilities`
- * (`interest_unsubscribe`); `CAPABILITY_POLICY` says why it never expires and is
- * never single-use.
- */
+/** A fresh non-expiring unsubscribe link per recipient per blast (`interest_unsubscribe`; see `CAPABILITY_POLICY`). */
 export async function issueInterestUnsubscribeToken(
   db: DbExecutor,
   input: { shopId: string; interestId: string },
@@ -1163,13 +952,7 @@ export type InterestUnsubscribeContext = {
   alreadyUnsubscribed: boolean;
 };
 
-/**
- * Resolves a bearer token to its interest, or null for anything that must read as
- * "this link isn't available" — an unknown token or a since-deleted shop.
- * Deliberately does not treat an already-closed interest as invalid (the page still
- * needs to render a real "you're already unsubscribed" state, not a dead link,
- * if a diver clicks an old email's link twice).
- */
+/** Token to interest, or null; an already-closed interest still resolves, to show "already unsubscribed". */
 export async function resolveInterestUnsubscribeToken(
   db: DbExecutor,
   token: string,
@@ -1195,13 +978,7 @@ export async function resolveInterestUnsubscribeToken(
   };
 }
 
-/**
- * The one mutating step a diver's own unsubscribe click drives: resolves the
- * token, then closes the interest it names as `unsubscribed`, kept as history and
- * not deleted. Idempotent — a token clicked twice (or an interest closed another
- * way) just confirms the same outcome rather than erroring, and never rewrites
- * the first close.
- */
+/** Close the token's interest as `unsubscribed`, kept as history; idempotent, never rewriting the first close. */
 export async function unsubscribeAnytimeInterestByToken(
   db: AppDb,
   input: { token: string; now?: Date },
