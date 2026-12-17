@@ -1,7 +1,5 @@
 import { LOGO_MARK_CIRCLES, LOGO_MARK_VIEWBOX } from "@/components/Logo";
 
-// i18n-exempt-file: link-preview card chrome rendered for crawlers with no
-// visitor locale context, the same carve-out every card takes.
 /**
  * The chrome every DiveDay link-preview card wears: the flat Logbook ground,
  * the wordmark, and the tagline footer.

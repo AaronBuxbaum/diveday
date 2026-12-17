@@ -1,4 +1,3 @@
-// i18n-exempt-file: every visible label arrives as an already-translated prop; the session report is data for DiveDay, not copy.
 "use client";
 
 import { useState } from "react";

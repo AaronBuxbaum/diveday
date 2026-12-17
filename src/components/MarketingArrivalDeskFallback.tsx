@@ -102,9 +102,7 @@ export function ArrivalDeskFallback({
                 {held === "card"
                   ? t("fallback.arrivalDesk.cardReason")
                   : t("fallback.arrivalDesk.heldReason", {
-                      // i18n-exempt: sample diver names used only in marketing mockups
                       bookedAs: "Mateo Rossi",
-                      // i18n-exempt: sample diver names used only in marketing mockups
                       name: "Diego Alvarez",
                     })}
               </span>

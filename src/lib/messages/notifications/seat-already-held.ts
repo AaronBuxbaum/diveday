@@ -5,11 +5,6 @@ import { formatShortDate } from "@/lib/time/format";
 import type { NotificationEmail } from "./email";
 import { notificationGreeting } from "./greeting";
 
-// i18n-exempt-file: the terminal renderer for the held-seat note, on
-// the same footing as `./course-certified.ts`: no React component picks words
-// for a sent message, so this resolves its own text through `diverTranslator`
-// in the recipient's locale, and every dynamic value is escaped for the html.
-
 export type SeatAlreadyHeldInput = {
   locale: DiverLocale;
   diverName: string;

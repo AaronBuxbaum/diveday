@@ -30,9 +30,7 @@ export async function seedShopVoice(db: DbExecutor, shopId: string, writerId: st
       .orderBy(...unshownOrder(asc(tripReviews.createdAt), asc(tripReviews.id)))
       .limit(2);
     const answers = [
-      // i18n-exempt: the shop's own words, like its tagline.
       "Thank you! The crew loved having you aboard. Come back when the lionfish are running and we will find you a spot on the Spiegel Grove.",
-      // i18n-exempt: the shop's own words, as above.
       "Thanks for the kind words. We pass them to the whole crew. See you on the water.",
     ];
     if (reviews.length > 0) {
@@ -68,7 +66,6 @@ export async function seedShopVoice(db: DbExecutor, shopId: string, writerId: st
   await db.insert(departureNotes).values({
     shopId,
     tripId: trip.id,
-    // i18n-exempt: a note the shop's staff typed to its divers.
     body: "Seas are calm for tomorrow. Meet at the dock at 7:30, bring a light layer for the ride back, and take your seasickness tablet tonight if you use one.",
     sentByPersonId: writerId,
     recipients: 8,

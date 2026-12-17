@@ -1,4 +1,3 @@
-// i18n-exempt-file: labels and content arrive translated from the caller.
 "use client";
 
 import { type ReactNode, useCallback, useId, useLayoutEffect, useRef, useState } from "react";

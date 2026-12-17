@@ -55,6 +55,8 @@ Legitimate cases: a scanner false positive, a brand name, a code sample. Also ex
 convention and needing no marker:
 
 - **Static `metadata.title`** — Next resolves it before locale negotiation can run.
+- **`src/content/**` and test files** — `check-copy.mjs` does not read them: starter content a shop
+  copies and then owns, and fixtures a test reads back.
 - **The waiver body and medical questionnaire** — legally reviewed wording; translating it is a
   sign-off decision (H-20260730-jurisdiction-waiver-text-medical/H-20260724-current-typed-name-explicit in [human-decisions/](../../../docs/product/human-decisions/README.md)),
   not an engineering one.

@@ -1,5 +1,3 @@
-// i18n-exempt-file: shop-editable starter course content, not app UI copy — see CourseContent's doc comment
-
 import type { CertificationLevel } from "@/lib/boarding/readiness";
 import { courseTemplateSnapshot } from "@/lib/training/course-template-sync";
 import type { CourseContent, CourseGalleryPhoto } from "@/lib/training/courses";

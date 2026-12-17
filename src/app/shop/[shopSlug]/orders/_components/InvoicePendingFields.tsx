@@ -1,4 +1,3 @@
-// i18n-exempt-file: the group label comes from its owning form.
 "use client";
 
 import type { ReactNode } from "react";

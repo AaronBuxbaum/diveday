@@ -32,7 +32,6 @@ import type { Metadata } from "next";
  * pages that spread it.
  */
 export const openGraphSite = {
-  // i18n-exempt: brand name, rendered as-is in every locale
   siteName: "DiveDay",
   type: "website",
 } as const satisfies Metadata["openGraph"];
@@ -63,7 +62,6 @@ export const sharedLinkCardImage = {
   url: "/link-card",
   width: LINK_CARD_SIZE.width,
   height: LINK_CARD_SIZE.height,
-  // i18n-exempt: alt text for crawlers and chat clients, which carry no visitor locale — the same carve-out as static `metadata.title`.
   alt: "DiveDay — dive shop software: who's booked, who's cleared, who's on the boat, one answer all day.",
   type: "image/png",
   // `satisfies`, so a mistyped field is a compile error rather than a tag Next

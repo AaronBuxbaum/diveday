@@ -17,7 +17,6 @@ export type DemoIllustrationScene = keyof typeof DEMO_ILLUSTRATIONS;
 export function demoIllustration(scene: DemoIllustrationScene) {
   return {
     url: `/demo-shop/generated/${scene}.webp`,
-    // i18n-exempt: seeded shop-authored alt text, like the shop's tagline.
     alt: `Generated demo illustration: ${DEMO_ILLUSTRATIONS[scene]}`,
   };
 }

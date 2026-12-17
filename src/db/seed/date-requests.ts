@@ -33,7 +33,6 @@ export async function seedDateRequests(db: DbExecutor, shopId: string): Promise<
       scope: "date" as const,
       askedBy: "diver" as const,
       courseId: null,
-      // i18n-exempt: what a diver typed into the shop's own request form, stored verbatim — a fixture value, not product copy
       interest: "A two-tank on the wrecks",
       personId: null,
       name: "Tomás Ferreira",
@@ -54,7 +53,6 @@ export async function seedDateRequests(db: DbExecutor, shopId: string): Promise<
       scope: "date" as const,
       askedBy: "diver" as const,
       courseId: null,
-      // i18n-exempt: what a diver typed into the shop's own request form, stored verbatim — a fixture value, not product copy
       interest: "A shallow reef morning",
       personId: null,
       name: "Hannah Okafor",
@@ -75,7 +73,6 @@ export async function seedDateRequests(db: DbExecutor, shopId: string): Promise<
       scope: "date" as const,
       askedBy: "diver" as const,
       courseId: null,
-      // i18n-exempt: what a diver typed into the shop's own request form, stored verbatim — a fixture value, not product copy
       interest: "A night dive, if you still run them",
       personId: null,
       name: "Dee Whitlock",
@@ -97,7 +94,6 @@ export async function seedDateRequests(db: DbExecutor, shopId: string): Promise<
       scope: "date" as const,
       askedBy: "diver" as const,
       courseId: null,
-      // i18n-exempt: what a diver typed into the shop's own request form, stored verbatim — a fixture value, not product copy
       interest: "Whatever is best for beginners",
       personId: null,
       name: "Rae Lindqvist",

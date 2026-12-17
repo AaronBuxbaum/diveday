@@ -80,11 +80,11 @@ async function PricingBody({ locale, offer }: { locale: DiverLocale; offer: Plan
     totalNote: t("marketing.pricing.compare.totalNote", { percent: "{percent}" }),
     systems: {
       fareharbor: {
-        name: fareHarborGuide?.competitor ?? "FareHarbor", // i18n-exempt: a product name
+        name: fareHarborGuide?.competitor ?? "FareHarbor",
         estimated: t("marketing.pricing.compare.systems.fareharbor.estimated"),
       },
       diveday: {
-        name: "DiveDay", // i18n-exempt: our product name
+        name: "DiveDay",
       },
     },
   };

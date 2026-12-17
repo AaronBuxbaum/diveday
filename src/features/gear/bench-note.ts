@@ -52,12 +52,10 @@ export function benchNoteCall(input: BenchInput): StructuredCall<typeof Note> {
  * certified or passed; a line saying so is refused (dive-domain review, B4).
  */
 const SAFETY_CLAIM =
-  // i18n-exempt: words the refusal looks for, never shown
   /(^|[^\p{L}])(safe|safely|safety[- ]checked|ready to dive|good to dive|good to go|certified|passed|pass(es)? (every|all)|segur[oa]s?|list[oa]s? para bucear|certificad[oa]s?|aprobad[oa]s?|pas[oó] (la|las|todas))($|[^\p{L}])/iu;
 
 /** A do-not-use in the notes, in either language. */
 const DO_NOT_USE =
-  // i18n-exempt: words the refusal looks for, never shown
   /do not use|don't use|not to be used|no usar|no lo use|no la use|no se debe usar/iu;
 
 export function benchNote(value: { message: string } | null, input: BenchInput): string | null {

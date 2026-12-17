@@ -12,7 +12,6 @@ import type { LandmarkEditorCopy } from "./LandmarkEditor";
  * What `{name}` is replaced back to, so the client can substitute the row's own name into an
  * otherwise fully translated sentence.
  */
-// i18n-exempt: a substitution token, not a word anyone reads.
 const NAME_TOKEN = "{name}";
 
 export function landmarkEditorCopy(t: StaffTranslator): LandmarkEditorCopy {

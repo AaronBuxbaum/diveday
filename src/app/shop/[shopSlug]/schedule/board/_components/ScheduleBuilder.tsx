@@ -73,7 +73,6 @@ function RemovePanel({
 }: {
   trip: PanelTrip;
   copy: BuilderCopy;
-  // i18n-exempt: type annotation, not copy — the scanner misreads the union as a string.
   action: (formData: FormData) => void | Promise<void>;
   onCancel: () => void;
 }) {
@@ -288,7 +287,6 @@ function MovePanel({
   locale: string;
   trip: PanelTrip;
   copy: BuilderCopy;
-  // i18n-exempt: type annotation, not copy — the scanner misreads the union as a string.
   action: (formData: FormData) => void | Promise<void>;
   loadPreflight: (
     tripId: string,
@@ -361,7 +359,6 @@ function CopyPanel({
   locale: string;
   trip: PanelTrip;
   copy: BuilderCopy;
-  // i18n-exempt: type annotation, not copy — the scanner misreads the union as a string.
   action: (formData: FormData) => void | Promise<void>;
   onCancel: () => void;
 }) {

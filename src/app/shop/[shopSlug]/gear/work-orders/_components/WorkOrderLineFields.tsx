@@ -1,4 +1,3 @@
-// i18n-exempt-file: the group label arrives translated from the owning form.
 "use client";
 import type { ReactNode } from "react";
 import { useFormStatus } from "react-dom";

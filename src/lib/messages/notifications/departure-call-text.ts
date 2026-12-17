@@ -2,10 +2,6 @@ import type { ShopCancellationRefundOutcome } from "@/db/money/refunds";
 import { diverTranslator } from "@/i18n/messages";
 import { formatShortDate, formatTimeTz } from "@/lib/time/format";
 
-// i18n-exempt-file: the terminal renderer for the texts a departure call
-// sends, on the same footing as `./rescheduled-text.ts`: the senders decide
-// who is told and hand over the facts; this words them in the diver's locale.
-
 /** The calls a diver hears about on their phone, not only in their inbox (notifications-01). */
 export type DepartureCall = "blowout" | "minimumNotMet" | "conditionsHold" | "going";
 

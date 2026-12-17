@@ -19,15 +19,15 @@
   },
   "comment-total": {
     "//": "Counted comment lines under each folder of src and under e2e. Written by `node scripts/check-comment-total.mjs --write`. Each number may only go down; see scripts/check-comment-total.mjs.",
-    "e2e": 10769,
+    "e2e": 10764,
     "src": 433,
-    "src/app": 30923,
-    "src/components": 8481,
-    "src/db": 29214,
-    "src/features": 21654,
+    "src/app": 30868,
+    "src/components": 8437,
+    "src/db": 29169,
+    "src/features": 21641,
     "src/i18n": 2634,
-    "src/lib": 21440,
-    "src/test": 2941,
+    "src/lib": 21316,
+    "src/test": 2934,
     "src/worker": 565
   },
   "context-budget": {
@@ -368,8 +368,8 @@
   },
   "surface-size": {
     "//": "Non-test source lines under each diver surface. Written by `node scripts/check-page-length.mjs --write`. Each number may only go down unless `--absorb` records why — see scripts/check-page-length.mjs.",
-    "src/app/(token)": 21337,
-    "src/app/s": 19440
+    "src/app/(token)": 21336,
+    "src/app/s": 19437
   },
   "voice": {
     "//": "Voice tells — a machine-written mannerism, or a straight apostrophe or double quote where the house ’ and “ ” belong — still in a message bundle or a route's metadata block, per file. Written by `node scripts/check-voice.mjs --write`. This number may only go down — see scripts/check-voice.mjs.",

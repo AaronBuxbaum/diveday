@@ -5,14 +5,6 @@ import { formatDateTimeTz, formatShortDate } from "@/lib/time/format";
 import type { NotificationEmail } from "./email";
 import { notificationGreeting } from "./greeting";
 
-// i18n-exempt-file: the terminal renderer for two desk messages to a diver
-// (batch 4: a note to a whole departure, J4; something found aboard, J2), on
-// the same footing as `./email.ts` and `./work-order-emails.ts` — no React
-// component picks words for a sent message, so this resolves its own text
-// through `diverTranslator` in the recipient's locale. Every dynamic value is
-// escaped for the html body, and the staffer's own words are only ever a
-// value, never a message template.
-
 export type DepartureNoteMessageInput = {
   locale: DiverLocale;
   diverName: string;

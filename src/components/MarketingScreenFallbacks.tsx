@@ -97,7 +97,6 @@ export function CaptainRollCallFallback({
   state?: "dock" | "afterDive" | "afterDivePending";
 }) {
   const t = diverTranslator(locale);
-  // i18n-exempt: sample diver names used only in marketing mockups
   const divers = ["Priya Sharma", "Tom Okafor"];
   const afterDive = state !== "dock";
   const bothBack = state === "afterDive";
@@ -214,7 +213,6 @@ export function FrontDeskReadinessFallback({
   const rows = [
     {
       kind: t("fallback.kindWaiver"),
-      // i18n-exempt: sample diver name used only in marketing mockups
       name: "Priya Sharma",
       detail: t("fallback.waiverPending"),
       action: unsigned ? t("fallback.nudgeWaiver") : null,
@@ -223,7 +221,6 @@ export function FrontDeskReadinessFallback({
     },
     {
       kind: t("fallback.kindCertifications"),
-      // i18n-exempt: sample diver name used only in marketing mockups
       name: "Diego Alvarez",
       detail: t("fallback.certPending"),
       action: null,
@@ -310,7 +307,6 @@ export function FrontDeskReadinessFallback({
 export function ImportPreviewFallback({ locale }: { locale: DiverLocale }) {
   const t = diverTranslator(locale);
   const rows = [
-    // i18n-exempt: sample diver names and certification levels, marketing mockup only
     { row: 1, name: "Priya Sharma", card: "Open Water", skipped: false },
     { row: 2, name: "Tom Okafor", card: "Rescue Diver", skipped: false },
     { row: 3, name: null, card: null, skipped: true },
@@ -333,7 +329,6 @@ export function ImportPreviewFallback({ locale }: { locale: DiverLocale }) {
               className="inline-flex items-baseline gap-1.5 rounded-full bg-surface-sunken px-3 py-1 text-xs"
             >
               <span className="font-medium">{field}</span>
-              {/* i18n-exempt: the file's own raw column headers, shown verbatim */}
               <span className="font-mono text-muted">{header}</span>
             </span>
           ))}
@@ -395,7 +390,6 @@ export function ExportBundleFallback({ locale }: { locale: DiverLocale }) {
   const t = diverTranslator(locale);
   // Numbers, not pre-grouped strings: the ICU plural formats `#` per locale; a string renders NaN.
   const files = [
-    // i18n-exempt: the bundle's own file names, shown verbatim as they arrive
     { file: "contacts.csv", note: t("fallback.export.contactsNote"), rows: 128 },
     { file: "waiver_records.csv", note: t("fallback.export.waiversNote"), rows: 412 },
     { file: "bookings.csv", note: t("fallback.export.bookingsNote"), rows: 1204 },
@@ -493,7 +487,6 @@ export function RecapPageFallback({
   );
   const feet = (meters: number) => `${Math.round(meters * FEET_PER_METER)} ft`;
   const deepest = feet(PROFILE_MAX_METERS);
-  // i18n-exempt: sample dive figures used only in the marketing mockup
   const stats = [
     [t("fallback.recap.maxDepthLabel"), deepest],
     [t("fallback.recap.avgDepthLabel"), feet(PROFILE_AVG_METERS)],
@@ -519,9 +512,7 @@ export function RecapPageFallback({
               </div>
               <dl className="mt-2 divide-y divide-border border-t border-border text-xs">
                 {[
-                  // i18n-exempt: sample boat and crew used only in the marketing mockup
                   [t("fallback.recap.boatLabel"), "Mantis II · Keiko Tanaka"],
-                  // i18n-exempt: sample site used only in the marketing mockup
                   [t("fallback.recap.sitesLabel"), "French Reef"],
                 ].map(([label, value]) => (
                   <div key={label} className="flex items-baseline gap-3 py-1.5">

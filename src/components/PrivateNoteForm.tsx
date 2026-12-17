@@ -1,4 +1,3 @@
-// i18n-exempt-file: type-only action signature; all visible copy arrives as translated props.
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { Field, type TextareaRows, textareaClassFor } from "@/components/ui/form";

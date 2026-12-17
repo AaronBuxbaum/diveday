@@ -1,4 +1,3 @@
-// i18n-exempt-file: test fixture; only the ScheduleBuilder tests import it, and its words stand in for the bundle's.
 import { cleanup } from "@testing-library/react";
 import { vi } from "vitest";
 import type { MovePreflight } from "@/features/bookings/move-preflight";

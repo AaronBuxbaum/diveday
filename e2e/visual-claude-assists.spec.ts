@@ -34,7 +34,6 @@ import {
  * The diver on the waiting review the `claudeAssists` fact (`review: true`) seeds:
  * the first name, A to Z, among the seats on the latest sailed departure.
  */
-// i18n-exempt: seed data, a diver's name
 const WAITING_REVIEW_DIVER = "Carmen Ruiz";
 
 const staff = staffTranslator("en-US");
@@ -91,7 +90,6 @@ test.describe("light mode — Claude's assists, lit", () => {
           shopSlug: privateShop.slug,
           from: demoEmail("Diego Alvarez"),
           channel: "email",
-          // i18n-exempt: a diver's own words, delivered as the provider would
           body: "Hola, ¿podemos cambiar el buceo al domingo? Gracias",
         },
       });
@@ -140,7 +138,6 @@ test.describe("light mode — Claude's assists, lit", () => {
       await page.goto(`/shop/${privateShop.slug}/settings/features`);
       const notes = page.locator("li#replyNotes");
       const box = notes.getByLabel("What should AI know about your shop?");
-      // i18n-exempt: the shop's own words, typed as a staffer would
       const typed = "Park behind the shop by the tank racks. The gate opens at 7:15.";
       // The staff chrome hydrating says nothing about this box: a fill that lands
       // before React owns it is cut beside the old notes (#2973). The exact value,
@@ -190,7 +187,6 @@ test.describe("light mode — Claude's assists, lit", () => {
       await file.setInputFiles({
         name: "divers.csv",
         mimeType: "text/csv",
-        // i18n-exempt: an imported file's own headers and rows
         buffer: Buffer.from(
           "name,email,Cell Ph,Cert Level\n" +
             "Rosa Vega,rosa.vega@example.com,305 555 0144,Adv OW\n" +
@@ -304,7 +300,6 @@ test.describe("light mode — Claude's assists, lit", () => {
       await seen.getByRole("combobox").fill("seaho");
       await expect(seen.getByRole("option").first()).toBeVisible();
       await capture(page, "sightings-autocomplete", "light");
-      // i18n-exempt: what the crew said, typed as they would
       await seen
         .getByRole("combobox", { name: "Or say what you saw" })
         .fill("two stingrays and a big grouper");

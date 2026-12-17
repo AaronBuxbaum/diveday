@@ -49,7 +49,6 @@ export function WaiverSigningFallback({
   const t = diverTranslator(locale);
   const signed = state === "signed";
   const filling = state === "filling";
-  // i18n-exempt: sample diver name used only in marketing mockups
   const signerName = "Priya Sharma";
   const steps = [
     { label: t("fallback.waiverSigning.railRelease"), done: true },
@@ -94,7 +93,6 @@ export function WaiverSigningFallback({
           <div>
             <p className="border-b border-border pb-1.5 text-xs font-medium text-muted">
               {t("fallback.waiverSigning.version", {
-                // i18n-exempt: the sample shop's own release title, used only in marketing mockups
                 title: "Blue Mantis Diving Release",
                 version: 1,
               })}

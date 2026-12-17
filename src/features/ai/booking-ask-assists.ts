@@ -1,4 +1,3 @@
-// i18n-exempt-file: the date line a prompt carries is written for Claude, never shown on a page
 import { and, eq, isNull } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { matchPersonByAddress } from "@/db/messages/inbound-messages";

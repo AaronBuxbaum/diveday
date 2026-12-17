@@ -30,7 +30,6 @@ export function RegisterForm({
   shopName,
   readCardPhoto,
 }: {
-  // i18n-exempt: type annotation, not copy.
   action: (
     prev: SelfRegistrationFormState,
     formData: FormData,

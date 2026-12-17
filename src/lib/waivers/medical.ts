@@ -1,5 +1,3 @@
-// i18n-exempt-file: the participant questionnaire is safety/legal wording from
-// the published UHMS/DMSC form and stays English pending H-20260730-jurisdiction-waiver-text-medical/H-20260724-current-typed-name-explicit sign-off.
 import type { MedicalAnswers, MedicalJurisdiction } from "@/db/schema";
 
 type MedicalQuestionSection =
