@@ -7,22 +7,7 @@ import type { DiverLocale } from "@/i18n/settings";
 import type { DemoRoleId } from "@/lib/demo/demo-roles";
 import type { FunnelSource } from "@/lib/reports/funnel";
 
-/**
- * A screen's one door into the demo, as the role that screen belongs to. The
- * homepage's four screens each end in one (the doc that chose the voice:
- * "every screen ends in one door into the demo as that role"), and this is
- * the only place a marketing page submits `enterDemoAction` with a `role`
- * other than the owner's — the in-demo switcher is still where a visitor
- * changes role once inside.
- *
- * It is a link-weight control, deliberately: the funnel's primary is the
- * shared `FunnelCtas` pair, the door beside a screen is an aside to it, and a
- * primary-weight button on every screen would spend the hero's decision
- * budget four times over (docs/product/marketing.md, "One primary CTA per
- * screen"). The label names where the reader lands and as whom, and it is
- * not the site-wide "Try the live demo": that label is the generic door, and
- * this one is not generic.
- */
+/** A screen's one door into the demo, as the role that screen belongs to. */
 export function ScreenDoor({
   locale,
   demoRole,

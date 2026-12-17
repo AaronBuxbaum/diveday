@@ -51,8 +51,7 @@ export function RetryReturningDiverMemory() {
   );
 
   useEffect(() => {
-    // This receipt belongs to a diver's public flow. Staff pages on a shared
-    // shop device must never resolve it or persist diver details there.
+    // This receipt belongs to a diver's public flow.
     const scope = scopeForPublicPath(pathname);
     if (!scope) return;
     let active = true;

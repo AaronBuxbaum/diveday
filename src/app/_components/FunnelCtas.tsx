@@ -84,19 +84,11 @@ export function FunnelCtas({
   source: FunnelSource;
   /** Where the demo opens: as which role, on which staff page. Owner on Today when absent. */
   demo?: { role: DemoRoleId; landing: DemoLanding | null };
-  /**
-   * The hero's pair only: the demo's cost and the price line under the doors.
-   * Supply the pricing offer to show the price line; omit it for the homepage
-   * demo note alone. Absent or `false` renders neither footnote.
-   */
+  /** The hero's pair only: the demo's cost and the price line under the doors. */
   footnotes?: false | { offer?: PlanTerms };
   /** Home and Product heroes keep the secondary setup door at quiet link weight. */
   hero?: boolean;
-  /**
-   * Offers the founder's 20-minute call beside Get set up, at quiet link weight. Every page's
-   * closing band says so ({@link ClosingCta}), and a switching guide's concierge panel does in
-   * place of a closing call; no other pair does, so the call appears once a page.
-   */
+  /** Offers the founder's 20-minute call beside Get set up, at quiet link weight. */
   call?: boolean;
   /**
    * `false` leaves Get set up out: a page whose concierge panel already carries it offers only
@@ -160,20 +152,8 @@ export function FunnelCtas({
 }
 
 /**
- * **The one close a marketing page ends on**:
- * a left-aligned heading saying what the shop gets, one line naming who reads
- * a set-up request and the support address, then the shared pair. `/`,
- * `/product`, each feature page, `/pricing`, `/about` and `/switching` each
- * had their own composition (centred with four lines, left with buttons right,
- * the support address three times, a tinted card); a page now passes only its
- * heading, its tag and where the demo opens. `/switching` also passes its own
- * support line, which carries the concierge offer the hub's separate card
- * used to close on, so that page closes once.
- *
- * The container is the marketing shell's (`max-w-7xl px-6`, the nav's and the
- * footer's) by default, so the close starts on the same left edge as every band
- * above it; a page that keeps a narrower column (`/switching`) passes
- * `measure="column"` for the same reason.
+ * **The one close a marketing page ends on**: a left-aligned heading saying what the shop gets, one
+ * line naming who reads a set-up request and the support address, then the shared pair.
  */
 export function ClosingCta({
   locale,
@@ -193,9 +173,8 @@ export function ClosingCta({
   measure?: ClosingCtaMeasure;
 }) {
   const t = diverTranslator(locale);
-  // The address is a link inside the bundle's sentence, so the sentence is
-  // split on it rather than concatenated from fragments a translator cannot
-  // reorder.
+  // The address is a link inside the bundle's sentence, so the sentence is split on it rather than
+  // concatenated from fragments a translator cannot reorder.
   const line = t(supportKey, { email: SUPPORT_EMAIL });
   const at = line.indexOf(SUPPORT_EMAIL);
   return (

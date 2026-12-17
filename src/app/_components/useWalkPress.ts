@@ -123,10 +123,9 @@ export function useWalkPress({
     if (wasDragging) springBack(0);
   };
 
-  // A finger is read from touch events, not pointer events: the browser takes a touch for a
-  // scroll as soon as it leans up or down and cancels its pointer, so a swipe with the slightest
-  // lean never arrived. A touch move is ours to claim while it is still undecided, and a sideways
-  // one is claimed once it is clearly more sideways than up or down.
+  // A finger is read from touch events, not pointer events: the browser takes a touch for a scroll
+  // as soon as it leans up or down and cancels its pointer, so a swipe with the slightest lean
+  // never arrived.
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;

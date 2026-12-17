@@ -5,10 +5,8 @@ import { DiveDayIcon } from "@/components/DiveDayIcon";
 import { useWalkPress } from "./useWalkPress";
 
 /**
- * One moment of the walkthrough: which step's list item to show, which of its
- * drawn screens, and the sentence that names what happens in it. A step can
- * come up twice (the morning list before Priya signs and after), and can hold
- * more than one screen (the desk, then the boat).
+ * One moment of the walkthrough: which step's list item to show, which of its drawn screens, and
+ * the sentence that names what happens in it.
  */
 export type WalkBeat = {
   step: string;
@@ -43,8 +41,7 @@ const TAP_MS = 1800;
 
 /**
  * Card 1 holds its first frame this long before its beat starts, so a reader lands on the shop's
- * page and has time to look at it before it moves (ms). It was 3 s, and a
- * phone reader still saw the page go within a flick of the thumb.
+ * page and has time to look at it before it moves (ms).
  */
 const FIRST_CARD_HOLD_MS = 7000;
 
@@ -52,28 +49,9 @@ const FIRST_CARD_HOLD_MS = 7000;
 const HOLD_AFTER_MS = 4200;
 
 /**
- * **The homepage's booking, one step at a time.** It wraps the server-rendered
- * list of steps (`STEPS` in `src/app/(marketing)/page.tsx`) and changes nothing
- * about it: with no script, or before this one runs, the reader has the full
- * list. Once it runs, it marks the list as a walk (`data-walk`) and says which
- * item and which drawn screen are current; the list's own classes do the
- * hiding, so the server HTML stays the one place the steps are written.
- *
- * It follows one diver, so the beats come from the page in the order the
- * story goes, not the order the list is read in.
- *
- * Motion: it advances itself only when the reader has not asked for reduced
- * motion, only while it is on screen and the tab is visible, and the Pause
- * button is always there. A tap on a screen (its left third goes back, the
- * rest forward), a swipe, the arrow keys and the buttons move it by hand and
- * never start it. A swipe is a drag: the beat follows the finger, then slides
- * out and the next slides in, and a short drag springs back.
- *
- * **The bar is the clock.** One segment per beat; the current one fills over
- * the beat's share of the walk and the beat moves on when it is full, so what
- * the reader sees is what the player waits for. Holding a finger or the mouse
- * down anywhere on the walk freezes it, and letting go carries on from the
- * same place, as stories do.
+ * **The homepage's booking, one step at a time.** It wraps the server-rendered list of steps
+ * (`STEPS` in `src/app/(marketing)/page.tsx`) and changes nothing about it: with no script, or
+ * before this one runs, the reader has the full list.
  */
 export function HomeWalkthrough({
   beats,
@@ -93,8 +71,7 @@ export function HomeWalkthrough({
   const [ready, setReady] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const sliding = useRef(false);
-  // How full the current beat's segment is, 0 to 1. Written straight to the
-  // segment so a frame of the fill is not a render of the page.
+  // How full the current beat's segment is, 0 to 1.
   const progress = useRef(0);
   // What is left of the first card's hold on its first frame, in ms.
   const intro = useRef(0);
@@ -127,9 +104,8 @@ export function HomeWalkthrough({
         );
       }
     }
-    // Slides differ in height, and the page under them would jump by the difference (a phone has
-    // no anchoring to hide it). Reserving the tallest slide's height would leave most of them
-    // with a hand's width of nothing, so the page glides the difference instead.
+    // Slides differ in height, and the page under them would jump by the difference (a phone has no
+    // anchoring to hide it).
     const after = list.getBoundingClientRect().height;
     if (
       before > 0 &&

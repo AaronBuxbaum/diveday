@@ -20,12 +20,9 @@ const DOORS = [
 }[];
 
 /**
- * **The three doors under the walkthrough**, one per part of the day it just
- * showed: each opens the demo as the person who does that part (the desk's
- * divemaster, the boat's captain, the diver), so the reader lands on the
- * screen they were watching rather than on the owner's Today. They are the
- * outline weight, not the primary: the page's primary pair stays the hero's and
- * the close's (docs/product/marketing.md, "One primary CTA per screen").
+ * **The three doors under the walkthrough**, one per part of the day it just showed: each opens the
+ * demo as the person who does that part (the desk's divemaster, the boat's captain, the diver), so
+ * the reader lands on the screen they were watching rather than on the owner's Today.
  */
 export function HomeWalkthroughDoors({ locale }: { locale: DiverLocale }) {
   const t = diverTranslator(locale);

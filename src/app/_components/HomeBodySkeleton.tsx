@@ -4,11 +4,8 @@ import { BANNER_TITLE_CLASS, LEAD_TITLE_CLASS } from "@/components/ui/typography
 import { homeDiverDoorEnabled } from "@/features/public-site/home-diver-door";
 
 /**
- * The hero's title, a line box per line: `text-5xl` / `sm:text-6xl` /
- * `lg:text-7xl` at `leading-none`, so 48, 60 and 72px lines. Reserve the
- * longer Spanish title: five lines on a 390px phone and four at 1280
- * (English uses four and three). This locale-neutral maximum keeps the shell
- * instant while requestLocale resolves; the fifth line is phone-only.
+ * The hero's title, a line box per line: `text-5xl` / `sm:text-6xl` / `lg:text-7xl` at
+ * `leading-none`, so 48, 60 and 72px lines.
  */
 const TITLE_LINE_HEIGHT = "h-12 sm:h-15 lg:h-18";
 const TITLE_LINES = [
@@ -111,7 +108,6 @@ export function HomeBodySkeleton() {
         </div>
       </section>
 
-      {/* The booking, followed step by step — the first step, at height. */}
       <section className="mx-auto w-full max-w-7xl px-6 py-20 lg:py-28">
         <div className="max-w-2xl">
           <SkeletonLineBars
