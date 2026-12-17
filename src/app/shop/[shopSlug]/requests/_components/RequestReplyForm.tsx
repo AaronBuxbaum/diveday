@@ -28,15 +28,7 @@ export type RequestQuoteField = {
 };
 
 /**
- * **Answer a request from DiveDay**: a closed line under the
- * lead that opens to one box and Send. The reply goes on the channel the diver
- * left (`interestReplyRoute`), is recorded against the request and closes it as
- * replied, which moves the row under Done. A reply that did not go comes back
- * here open, with `error` under the box, and the words the staffer typed are
- * theirs to paste again: nothing is kept in the URL.
- *
- * A server form with no client state: the outcome is the redirect's
- * `?notice=`, and `error` is this row's share of it.
+ * **Answer a request from DiveDay**: a closed line under the lead that opens to one box and Send.
  */
 export function RequestReplyForm({
   requestId,

@@ -15,9 +15,8 @@ const outcomeForm = z.object({
 });
 
 /**
- * **Close a request, or reopen it**. Every live
- * staff role reads the Requests page, so every one may tick a
- * lead it has answered. The id is scoped to the session's shop in the writer.
+ * **Close a request, or reopen it**. Every live staff role reads the Requests page, so every one
+ * may tick a lead it has answered.
  */
 export const setRequestOutcomeAction = defineAction({
   gate: "staff",
@@ -46,11 +45,7 @@ const replyForm = z.object({
   quote: single(z.string()).optional(),
 });
 
-/**
- * The outcomes a reply lands back on the Requests page with. `sent` and
- * `closed` are the page's (the row has moved under Done, or was there
- * already); the rest name the row they belong to with `?request=`.
- */
+/** The outcomes a reply lands back on the Requests page with. */
 export type RequestReplyNotice =
   | "reply-sent"
   | "reply-closed"
@@ -62,11 +57,8 @@ export type RequestReplyNotice =
   | "reply-send-limit";
 
 /**
- * **Reply to a request from DiveDay**. Every live staff role
- * reads the Requests page and may answer a lead on it, as with Mark done. The
- * shop comes from the session's surface and the request id is scoped to it in
- * `sendInterestReply`, so an id from another shop is "not found"; the address
- * is the request's own and the form never names one.
+ * **Reply to a request from DiveDay**. Every live staff role reads the Requests page and may answer
+ * a lead on it, as with Mark done.
  */
 export const replyToRequestAction = defineAction({
   gate: "staff",

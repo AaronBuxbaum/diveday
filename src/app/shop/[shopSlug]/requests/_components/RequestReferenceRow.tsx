@@ -38,10 +38,8 @@ export function RequestReferenceRow({
   homeDate: CalendarDate;
   locale: string;
   /**
-   * The day's one act, the same on every request it answers (visual review
-   * A23), so a day reached only by second choices and flexible neighbours
-   * still has a door (layer 3 review, run B). Absent for a reader
-   * the schedule builder refuses.
+   * The day's one act, the same on every request it answers, so a day reached only by second
+   * choices and flexible neighbours still has a door.
    */
   openDeparture?: { href: string; label: string };
   t: StaffTranslator;
@@ -50,18 +48,11 @@ export function RequestReferenceRow({
   const date = formatCalendarDate(homeDate, locale);
   return (
     <LedgerRow as="li">
-      {/* One line from `sm`: the words, then the day's act at the end of the
-          same line; a phone wraps the act under them. */}
       <div className="flex min-w-0 flex-col items-start gap-x-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <p className="min-w-0 text-sm text-muted">
           <span className="font-medium">{name}</span>
           {request.partySize ? ` · ${t("requests.divers", { count: request.partySize })}` : null}
           {" · "}
-          {/* Plain words, not a link (A23): "First choice …" labels the
-            request, and the day it names is a heading on this same page. A
-            second choice *asked for* the other day; a flexible neighbour
-            never named this one at all, so it keeps the words the full row
-            uses for the same fact. */}
           {match === "alternate"
             ? t("requests.alternateOf", { date })
             : t("requests.flexibleAround", { date })}

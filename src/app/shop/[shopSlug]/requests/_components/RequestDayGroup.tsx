@@ -15,17 +15,7 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
  */
 export type RequestAdviceLine = { text: string; tone?: "warning" };
 
-/**
- * The planner's answer for one day, as the sentence the group header shows.
- *
- * `adviseRequests` is untouched (`src/features/bookings/request-advisor.ts`) — this only
- * decides which of its facts a header states. What it drops from the retired
- * "Planning suggestion" card is the head count: the group label above now
- * reads "2 groups · 5 divers", and the card's opening line said the same
- * numbers again one row below (principle 9 — the same fact at two volumes).
- * What survives is what a header cannot say on its own: which hull fits, or
- * that none does, and how many divemasters the shop's own target implies.
- */
+/** The planner's answer for one day, as the sentence the group header shows. */
 export function requestAdviceLines(
   advice: RequestAdvice,
   diversPerDivemaster: number,
@@ -43,9 +33,8 @@ export function requestAdviceLines(
   if (advice.exceedsKnownBoats) {
     lines.push({ text: t("boats.requestBoatExceeded"), tone: "warning" });
   }
-  // The half of the recommendation that survives having no boat: who needs to
-  // be in the water with these people, at the shop's own target
-  // (src/features/crew-and-boats/divemaster-ratio.ts). A day nobody asked for wants nobody.
+  // The half of the recommendation that survives having no boat: who needs to be in the water with
+  // these people, at the shop's own target (src/features/crew-and-boats/divemaster-ratio.ts).
   if (advice.suggestedDivemasters > 0) {
     lines.push({
       text: t("boats.requestCrewSuggestion", {
@@ -98,9 +87,6 @@ export function RequestDayGroup({
       <GroupLabel as="h2" id={id}>
         {label}
       </GroupLabel>
-      {/* Planning advice is a desk job: below `sm` it shows only when it
-          carries a warning (no hull holds the group), and otherwise leaves
-          the phone the people and what they asked for. */}
       {advice.length > 0 ? (
         <p
           className={`mt-2 text-sm text-muted tabular-nums ${
@@ -121,8 +107,6 @@ export function RequestDayGroup({
         <ul className="mt-2 text-sm tabular-nums">
           {onBoard.map((departure) => (
             <li key={departure.href}>
-              {/* The page's one link idiom, the row act's (A23): link ink,
-                  underlined under the pointer only. */}
               <Link
                 href={departure.href}
                 className={buttonClass({ variant: "link", size: "sm", flush: true })}
