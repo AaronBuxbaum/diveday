@@ -114,8 +114,8 @@ For `src/app/` and `src/components/`; the rules themselves are in `.claude/rules
   favicon and then the root card each put 3.07 MiB of renderer into every closure in it. The
   favicon and touch icon are committed PNGs now, re-rendered by `pnpm brand:icons` (issue #1361),
   and DiveDay's card is a route handler named by `sharedLinkCardImage` in `src/lib/public-site/site-metadata.ts`
-  (issue #1709); `src/app/_og/card.test.tsx` refuses a new root metadata module and holds every card
-  to the shared chrome. **Every page that exports an `openGraph` block spreads `openGraphSite`**
+  (issue #1709); Biome rule `ogRootRenderer` refuses `next/og` in a root metadata module, and
+  `ogCardChrome`, `ogShopCard` and `ogOwnCard` hold every card to the shared chrome. **Every page that exports an `openGraph` block spreads `openGraphSite`**
   (`src/lib/public-site/site-metadata.ts`): Next merges `metadata` shallowly, so a page-level block *replaces*
   the root layout's. `sharedLinkCard` (`src/lib/public-site/marketing.ts`) is this plus the card image — and the
   card is deliberately *not* inside `openGraphSite`, because a level that names `images` makes Next

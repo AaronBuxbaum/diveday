@@ -343,7 +343,6 @@
       }
     ],
     "src/app/_components/walk-still-css.test.ts": 1,
-    "src/app/_og/card.test.tsx": 4,
     "src/app/(token)/ready/[token]/page.composition.test.ts": 1,
     "src/app/api/test/shop/depart-trip.test.ts": 1,
     "src/app/api/wallet/routes.composition.test.ts": 1,

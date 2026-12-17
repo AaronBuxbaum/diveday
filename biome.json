@@ -215,6 +215,48 @@
       "plugins": ["./scripts/lint-rules/openGraph.grit"]
     },
     {
+      "includes": [
+        "src/app/**/opengraph-image.tsx",
+        "src/app/**/twitter-image.tsx",
+        "src/app/link-card/route.tsx"
+      ],
+      "plugins": ["./scripts/lint-rules/ogCardChrome.grit"]
+    },
+    {
+      "includes": ["src/app/s/**/opengraph-image.tsx", "src/app/s/**/twitter-image.tsx"],
+      "plugins": ["./scripts/lint-rules/ogShopCard.grit"]
+    },
+    {
+      "includes": [
+        "src/app/**/opengraph-image.tsx",
+        "src/app/**/twitter-image.tsx",
+        "src/app/link-card/route.tsx",
+        "!src/app/s/**"
+      ],
+      "plugins": ["./scripts/lint-rules/ogOwnCard.grit"]
+    },
+    {
+      "includes": [
+        "src/app/icon.ts",
+        "src/app/icon.tsx",
+        "src/app/icon.js",
+        "src/app/icon.jsx",
+        "src/app/apple-icon.ts",
+        "src/app/apple-icon.tsx",
+        "src/app/apple-icon.js",
+        "src/app/apple-icon.jsx",
+        "src/app/opengraph-image.ts",
+        "src/app/opengraph-image.tsx",
+        "src/app/opengraph-image.js",
+        "src/app/opengraph-image.jsx",
+        "src/app/twitter-image.ts",
+        "src/app/twitter-image.tsx",
+        "src/app/twitter-image.js",
+        "src/app/twitter-image.jsx"
+      ],
+      "plugins": ["./scripts/lint-rules/ogRootRenderer.grit"]
+    },
+    {
       "includes": ["src/app/shop/**/route.ts"],
       "plugins": ["./scripts/lint-rules/redirectSlugs.grit"]
     },

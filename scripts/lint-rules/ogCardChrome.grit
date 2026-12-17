@@ -1,0 +1,48 @@
+language js
+
+pattern card_handler() { r"(?s)export\s+(?:default\b|(?:async\s+)?function\s+GET\b|const\s+GET\b).*" }
+
+or {
+  JsExport() as $card where {
+    $card <: card_handler(),
+    not $program <: contains JsModuleSource() as $shared where { $shared <: r"[\"']@/app/_og/card[\"']" },
+    register_diagnostic(span=$card, message="ogCardChrome: a link-preview card wears the shared chrome from @/app/_og/card (OG_WORDMARK, CARD_STYLE, OG_COLORS, ogFooter), so no card drifts from the others. Import it here.", severity="error")
+  },
+  JsExport() as $card where {
+    $card <: card_handler(),
+    not $program <: contains JsModuleSource() as $renderer where { $renderer <: r"[\"']next/og[\"']" },
+    register_diagnostic(span=$card, message="ogCardChrome: a link-preview card renders its bitmap with ImageResponse from next/og. A card file that renders nothing is not a card; delete it or render it.", severity="error")
+  },
+  JsExport() as $card where {
+    $card <: card_handler(),
+    not $program <: contains `await allowSvgRasterization()`,
+    register_diagnostic(span=$card, message="ogCardChrome: a link-preview card calls await allowSvgRasterization() (@/features/public-site/og-rasterizer) before its ImageResponse; without it the renderer severs the socket instead of returning an error (ADR 20260804-og-svg-rasterizer).", severity="error")
+  },
+  or {
+    JsStringLiteralExpression(),
+    JsxString(),
+    JsxText(),
+    JsTemplateChunkElement(),
+    JsReferenceIdentifier(),
+    JsIdentifierBinding(),
+    JsName(),
+    JsxName(),
+    JsLiteralMemberName()
+  } as $round where {
+    $round <: r"(?s).*borderRadius.*",
+    register_diagnostic(span=$round, message="ogCardChrome: a card draws no rounded box of its own; the mark's bubbles come from OG_WORDMARK in @/app/_og/card, derived from LogoMark's geometry.", severity="error")
+  },
+  or {
+    JsStringLiteralExpression(),
+    JsxString(),
+    JsxText(),
+    JsTemplateChunkElement()
+  } as $hex where {
+    $hex <: r"(?s).*#[0-9a-fA-F]{3,8}\b.*",
+    register_diagnostic(span=$hex, message="ogCardChrome: a card names no raw hex colour; use OG_COLORS from @/app/_og/card, the one palette every card shares.", severity="error")
+  },
+  JsVariableDeclarator(id=$own) as $declared where {
+    $own <: r"WORDMARK|CARD_STYLE",
+    register_diagnostic(span=$declared, message="ogCardChrome: a card declares no WORDMARK or CARD_STYLE of its own; import OG_WORDMARK and CARD_STYLE from @/app/_og/card.", severity="error")
+  }
+}

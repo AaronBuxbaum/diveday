@@ -126,3 +126,14 @@ Refuses, in `src/components/person/rows.tsx` only, a `new Intl.*` formatter, `ne
 ## bareUnderline
 
 Refuses a JSX `className` that is exactly `underline` (any quote, braces or not) in production `src` `.tsx` (tests excluded). A link inside a sentence that is only underlined looks the same under the pointer as at rest; `proseLinkClass` in `src/components/ui/button.ts` keeps the sentence's ink and repaints on hover. A class list that holds `underline` among others is left alone. Tests: `scripts/lint-rules/bareUnderline.test.mjs`.
+
+## ogCardChrome, ogShopCard, ogOwnCard, ogRootRenderer
+
+The link-preview cards render in someone else's chat window and nowhere else, so no page, screenshot or visual baseline shows a wrong one. A card is `src/app/**/opengraph-image.tsx`, `src/app/**/twitter-image.tsx` or `src/app/link-card/route.tsx`; the must-contain checks report on its handler export (`export default`, or `GET`).
+
+- `ogCardChrome` (every card): imports from `@/app/_og/card` and from `next/og`, calls `await allowSvgRasterization()` (ADR 20260804-og-svg-rasterizer), and names no `borderRadius`, no raw hex colour in a string, template or JSX text, and declares no `WORDMARK` or `CARD_STYLE` of its own. Comments are not read.
+- `ogShopCard` (cards under `src/app/s/`): never names `OG_TAGLINE`, calls `ogCredit()`, and holds `{OG_WORDMARK}` at most once (the unknown-shop fallback; this count reads the whole file text, comments included).
+- `ogOwnCard` (the other cards): renders `{OG_WORDMARK}` as a JSX child.
+- `ogRootRenderer` (`icon`, `apple-icon`, `opengraph-image`, `twitter-image` in the root of `src/app`, any of `.ts`, `.tsx`, `.js`, `.jsx`): no `next/og` import, static, re-export or dynamic. Next attaches a root metadata module to every page entry, so its renderer would be traced into every route; DiveDay's own card is the route handler `src/app/link-card/route.tsx`.
+
+`src/app/_og/card.test.tsx` keeps the mark's geometry and the list of the six cards. Tests: `scripts/lint-rules/ogCardChrome.test.mjs`, `ogShopCard.test.mjs`, `ogOwnCard.test.mjs` (with a real shop card linted under a covered name to show the `!src/app/s/**` exclusion is load-bearing), `ogRootRenderer.test.mjs`.
