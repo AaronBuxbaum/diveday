@@ -1,9 +1,4 @@
-/**
- * Visual captures: the roster gate and the manifest at sea: roll call, buddy teams and roster refusals.
- *
- * One of the per-feature `e2e/visual-*.spec.ts` files; the capture mechanics are
- * `e2e/visual-harness.ts`, and the procedure is the e2e-and-visual skill.
- */
+/** Visual captures: the roster gate and the manifest at sea: roll call, buddy teams and roster refusals. */
 
 import { AT_SEA_DAY_TITLE } from "../src/db/seed/identifiers";
 import { staffTranslator } from "../src/i18n/staff-messages";
@@ -61,17 +56,14 @@ test.use(VISUAL_STEP_BOUNDS);
 
 for (const scheme of ["light", "dark"] as const) {
   test.describe(`${scheme} mode`, () => {
-    // Base viewport for navigation and clicks; `capture` resizes to each entry
-    // in VIEWPORTS for the screenshots and restores this afterward.
+    // Base viewport for navigation; `capture` resizes for each shot and restores it.
     test.use({ colorScheme: scheme, viewport: { width: 1280, height: 800 } });
 
     test.describe("staff", () => {
       signedInAsOwner();
 
-      // H-20260724-one-person-per-email: a Night-trip seat booked through a shared inbox under a name that
-      // doesn't match the person on file shows the fail-closed "Confirm
-      // identity" affordance and blocker until staff vouch for it — a
-      // safety-critical state worth a baseline.
+      // H-20260724-one-person-per-email: a seat booked through a shared inbox under a name that doesn't match
+      // the person on file shows the fail-closed "Confirm identity" blocker until staff vouch for it.
       test(`the roster identity gate renders true to the design (${scheme})`, async ({ page }) => {
         await page.goto("/shop/blue-mantis/schedule/board");
         await openTripFromBoard(page, "Night Dive — City of Washington");
@@ -83,24 +75,10 @@ for (const scheme of ["light", "dark"] as const) {
       });
 
       /**
-       * **The same seat with its reference panel open** (issue #1700).
-       *
-       * The capture above shoots every row collapsed, and the thing worth
-       * watching is in the open half: the flag gates *disclosure* as well as
-       * boarding, so while it stands the panel prints none of the matched
-       * person's flagged medical prompts, date of birth, emergency contact or
-       * sizes (only their email and phone stand out, to ask with), and one substitute line stands where they would be
-       * (`RosterSection.tsx`'s `showsPersonDetail`). A later hand putting a
-       * stranger's medical answers back on that row would move no pixels in the
-       * collapsed frame at all.
-       *
-       * A second capture rather than an expand on the one above, because that
-       * one is the baseline for the collapsed reading of this state and moving
-       * it would trade one blind spot for another.
-       *
-       * `openRosterDetails` rather than a bare click: the disclosure is
-       * uncontrolled native DOM state, so a click on an already-open row closes
-       * it.
+       * **The same seat with its reference panel open**: while the flag stands the panel withholds the
+       * matched person's medical prompts, date of birth, emergency contact and sizes (only email and phone
+       * stay, to ask with), showing one substitute line (`showsPersonDetail`). The collapsed frame cannot
+       * see that. `openRosterDetails`, since a bare click closes an already-open row.
        */
       test(`the roster's held seat withholds its particulars (${scheme})`, async ({ page }) => {
         await page.goto("/shop/blue-mantis/schedule/board");
@@ -109,14 +87,11 @@ for (const scheme of ["light", "dark"] as const) {
         const row = await rosterRow(page, "June Park");
         await row.getByText("Booked as Hana Park", { exact: false }).waitFor();
         await openRosterDetails(row);
-        // The line that stands in for the withheld fields — waited on rather
-        // than the panel, because the panel is open either way and it is this
-        // sentence the baseline exists for.
+        // The substitute line, which the baseline exists for; the panel is open either way.
         await expect(
           row.getByText(staffCopy("trips.roster.identityWithheldDetails"), { exact: true }),
         ).toBeVisible();
-        // The record's own email and phone, which stay out to ask with
-        // (Aaron, 2026-10-06).
+        // The record's own email and phone stay out, to ask with.
         await expect(row.getByTestId("identity-contact")).toBeVisible();
         // And the control that clears it, in the frame beside them.
         await expect(row.getByRole("button", { name: "Same person as June Park" })).toBeVisible();
@@ -125,38 +100,27 @@ for (const scheme of ["light", "dark"] as const) {
       });
 
       /**
-       * DOM-H3. After a dive, the only control that isn't "Boarded" means
-       * **did not return to the boat** — a different state from the dock's
-       * "never left", with its own wording, its own danger-toned row, and a
-       * checkpoint that stays open. Nothing in the seed reaches it, and the
-       * departure capture above cannot show it, so it gets its own baseline:
-       * this is the screen a captain reads when someone is still in the water,
-       * and it used to be pixel-identical to a settled "Not boarded ☑️" row.
-       * Its own test so the roll-call write is contained — the per-test DB
-       * reset (e2e/fixtures.ts) puts it back.
+       * After a dive, the non-"Boarded" control means **did not return to the boat**: its own wording, a
+       * danger-toned row and a checkpoint that stays open, distinct from the dock's "never left". The screen a
+       * captain reads when someone is still in the water. The per-test reset puts the write back.
        */
       test(`the manifest's after-dive missing-diver state renders true to the design (${scheme})`, async ({
         page,
       }) => {
-        // Board → trip → Manifest, a checkpoint switch, and a roll-call write
-        // before the capture.
+        // Board, trip, Manifest, a checkpoint switch and a roll-call write.
         test.setTimeout(FLOW_TIMEOUT_MS);
         await openReefTrip(page);
         await openTripTab(page, "Manifest");
         await openDeckDetails(page);
-        // Same background-save settle the departure capture waits on, so this
-        // isn't racing that async write either.
+        // Don't race the background offline save.
         await offlineCopySaved(page);
         await page
           .getByRole("link", { name: "After dive 1" })
           .evaluate((link: HTMLElement) => link.click());
         await page.waitForURL(/checkpoint=after_dive_1/);
         await openDeckDetails(page);
-        // Scoped to the diver list: the crew section above it carries controls
-        // with the same words, for a crew member rather than a diver.
-        // Two deliberate steps, the way a crew records it (ADR
-        // 20260827-the-departure-is-two-working-surfaces, decision 3): the
-        // claim lives in the person's own panel, never on the row.
+        // Scoped to the diver list: the crew section carries the same words. Two deliberate steps: the claim
+        // lives in the person's panel, never on the row.
         const missingRow = await manifestRow(page, "Diego Alvarez");
         await openManifestPerson(missingRow);
         const markNotBack = page
@@ -168,18 +132,14 @@ for (const scheme of ["light", "dark"] as const) {
           staffCopy("manifest.deck.savedMissing"),
         );
         await openManifestPerson(await manifestRow(page, "Diego Alvarez"));
-        // The panel the alarm leaves open, with the report's door in it (safety
-        // sheet 2026-10-15, item 2): "Start a missing diver report" under "Mark
-        // back aboard", for the owner signed in here.
+        // The panel the alarm leaves open carries "Start a missing diver report" for the owner.
         const startReport = page
           .getByRole("dialog")
           .getByRole("button", { name: /^Start a missing diver report — / });
         await startReport.evaluate((button) => button.scrollIntoView({ block: "center" }));
         await page.mouse.move(0, 0);
         await capture(page, "manifest-not-back-aboard-panel", scheme);
-        // Closed again for the shot: the alarm this capture is about is what
-        // the *list* shows — the pinned danger line and the one red row — and a
-        // panel left open would photograph a person's contact card instead.
+        // Closed again: the capture is about the list's pinned danger line and red row, not a contact card.
         await page
           .getByRole("dialog")
           .getByRole("button", { name: "Close person details" })
@@ -192,18 +152,12 @@ for (const scheme of ["light", "dark"] as const) {
         await capture(page, "manifest-not-back-aboard", scheme);
       });
 
-      /**
-       * **The boat at sea, mid roll call** (market sheet 2026-10-22, item 1):
-       * the demo always has one underway, dive 1 counted and dive 2's count
-       * at "9 of 11 back aboard" with one buddy pair still to surface. Read
-       * only, so it needs no reset of its own.
-       */
+      /** **The boat at sea, mid roll call**: the demo always has one underway, with one buddy pair still to surface. Read only. */
       test(`the boat at sea's open after-dive count renders true to the design (${scheme})`, async ({
         page,
       }) => {
         test.setTimeout(FLOW_TIMEOUT_MS);
-        // The day's spine carries the departure's title as its door, like the
-        // dawn boat's (`openSailedTrip`).
+        // The day's spine carries the departure's title as its door.
         await page.goto("/shop/blue-mantis");
         await page.getByRole("link", { name: AT_SEA_DAY_TITLE, exact: true }).first().click();
         await expect(page).toHaveURL(/\/trips\/[a-f0-9-]+$/);
@@ -226,18 +180,9 @@ for (const scheme of ["light", "dark"] as const) {
       });
 
       /**
-       * **The plan-change door, open** (issue #1184, delight report D24; ADR
-       * 20260904-reef-all-the-way-down slice 16d). The two fields it adds — a
-       * coded reason a diver will read on their own record, and a note only the
-       * shop sees — live inside the dive log's collapsed disclosure, so no
-       * existing capture can reach them: `manifest-not-back-aboard` stands at
-       * this same checkpoint with the log shut.
-       *
-       * The catch-up strip deliberately has no capture of its own. The seeded
-       * demo leaves the owner a read mark and the desk's morning acts after it,
-       * so the plain `manifest` shot above already carries the strip at the top
-       * of the page — a second full-page shot of the same screen would cost two
-       * baselines to photograph one block twice.
+       * **The plan-change door, open** (ADR 20260904-reef-all-the-way-down): a coded reason the diver reads
+       * and a note only the shop sees, inside the dive log's collapsed disclosure. The catch-up strip already
+       * rides the plain `manifest` shot.
        */
       test.describe("isolated operational fixture", () => {
         test.use({
@@ -249,8 +194,7 @@ for (const scheme of ["light", "dark"] as const) {
           request,
           privateShop,
         }) => {
-          // The dive log lives on the Trip page, On the water (ADR
-          // 20261117-trip-page-clock): a boat out with dive 1 counted.
+          // The dive log lives on the Trip page, On the water, with dive 1 counted.
           test.setTimeout(FLOW_TIMEOUT_MS);
           const { boatOnTheWater } = (await seedFacts(
             request,
@@ -268,25 +212,11 @@ for (const scheme of ["light", "dark"] as const) {
       });
 
       /**
-       * **The Seen group, with something in it** (slice 20r, the living reef).
-       *
-       * The chips themselves ride every after-dive capture above, because they
-       * render at rest. What no existing baseline can reach is the *tally* —
-       * the list under the chips that says the count, which exists only once a
-       * crew has tapped, and which the per-test reset clears again. That list
-       * is the only feedback a tap gets, so it is the half of this surface most
-       * worth pinning.
-       *
-       * Its own test so the write is contained (e2e/fixtures.ts puts it back),
-       * and one tap twice rather than two taps once: the second tap on one chip
-       * is the behaviour a crew relies on and the one a regression would break
-       * silently, by writing a second row that reads as a second turtle.
+       * **The Seen group's tally**, the only feedback a tap gets, which exists only after a crew has tapped.
+       * One chip tapped twice: a second tap must count, not read as a second animal. The reset clears it.
        */
       test(`the manifest's Seen tally renders true to the design (${scheme})`, async ({ page }) => {
-        // Board → trip → Manifest, a checkpoint switch, and two taps. The
-        // first-light boat rather than today's headline charter, because the
-        // group only exists once a departure has sailed and the reef trip is
-        // still five hours out on the frozen clock.
+        // The first-light boat: the group exists only once a departure has sailed.
         test.setTimeout(FLOW_TIMEOUT_MS);
         await openSailedTrip(page);
         await openTripTab(page, "Manifest");
@@ -305,8 +235,7 @@ for (const scheme of ["light", "dark"] as const) {
         const chip = seen.getByRole("button", { name: "Southern stingray", exact: true });
         await chip.evaluate((button) => button.scrollIntoView({ block: "center" }));
         await chip.click();
-        // Waits on what the write renders, never on the click: the click
-        // resolves when the request leaves, not when the row lands.
+        // Wait on what the write renders: the click resolves when the request leaves.
         const tally = seen.getByRole("listitem").filter({ hasText: "Southern stingray" });
         await expect(tally).toContainText("1");
         await chip.click();
@@ -316,9 +245,7 @@ for (const scheme of ["light", "dark"] as const) {
         await grouper.click();
         await expect(seen.getByRole("listitem")).toHaveCount(2);
         await expect(grouper).toBeEnabled();
-        // Sighting writes can supersede the current roster proof. Photograph
-        // the persisted tally after a fresh read, retaining the immediate
-        // feedback assertions above as well as the current-roster check.
+        // Sighting writes can supersede the roster proof: photograph the persisted tally after a fresh read.
         const persisted = liveRosterConfirmation(page, { tripId, checkpoint: "after_dive_1" });
         await page.reload();
         await openDeckDetails(page);
@@ -336,17 +263,9 @@ for (const scheme of ["light", "dark"] as const) {
       });
 
       /**
-       * **One person's panel, open** — the "one tap away" tier of ADR
-       * 20260827-the-departure-is-two-working-surfaces, decision 2. The
-       * `manifest` capture above photographs ten rows at rest, which proves
-       * nothing about what the tap reveals, and everything the row now tucks
-       * away is in here: the emergency contact as reference text, the rental
-       * line, the buddy team, the note field, and — the reason the panel
-       * exists at all — the deliberate second step that records "not back
-       * aboard" (decision 3).
-       *
-       * It replaced a capture of two side-by-side disclosures ("Contact &
-       * gear" / "Add a note") that the row no longer has.
+       * **One person's panel, open** (ADR 20260827-the-departure-is-two-working-surfaces): the contact as
+       * reference text, the rental line, the buddy team, the note field, and the second step that records
+       * "not back aboard".
        */
       test(`a diver row's person panel renders true to the design (${scheme})`, async ({
         page,
@@ -357,36 +276,23 @@ for (const scheme of ["light", "dark"] as const) {
         await offlineCopySaved(page);
         const row = await manifestRow(page, "Tom Okafor");
         await openManifestPerson(row);
-        // Painted before the shot: the facts grid renders its emergency-contact
-        // heading and the note field its input. Scoped to the disclosure — the
-        // print-only copy of the same facts is in the DOM on every row,
-        // carrying the identical heading.
+        // Painted before the shot. Scoped to the dialog: the print-only copy of the facts carries the heading too.
         await expect(page.getByRole("dialog").getByText("Emergency contact")).toBeVisible();
         await expect(page.getByRole("dialog").getByRole("textbox", { name: "Note" })).toBeVisible();
-        // The pointer is left on the summary by the click above, which would
-        // bank a hover-underlined name into the baseline.
+        // The click leaves the pointer on the summary, which would bank a hover underline.
         await page.mouse.move(0, 0);
         await capture(page, "manifest-person-panel", scheme);
       });
 
       /**
-       * A split buddy team after a dive (ADR 20260804-buddy-teams): Tom is
-       * recorded back aboard and a human has recorded his seeded teammate Lena
-       * **not back**, so his row carries the danger capsule and the count panel
-       * adds the "1 buddy team is split" line. Both halves are needed now —
-       * Tom aboard while Lena is merely uncalled is the ordinary mid-count
-       * state and is deliberately calm (ADR
-       * 20260827-the-departure-is-two-working-surfaces, decision 4). The seed
-       * carries the teams but no roll-call events (they would open head-count
-       * gaps on Today), so the divergent state is driven here and the per-test
-       * DB reset puts it back — the same pattern as the missing-diver capture
-       * above.
+       * A split buddy team after a dive (ADR 20260804-buddy-teams): Tom back aboard and his teammate Lena
+       * recorded not back. Lena merely uncalled is the calm mid-count state. The seed has no roll-call
+       * events, so the state is driven here and the reset puts it back.
        */
       test(`the manifest's split buddy team renders true to the design (${scheme})`, async ({
         page,
       }) => {
-        // Board → trip → Manifest, a checkpoint switch, and a roll-call
-        // write before the capture.
+        // Board, trip, Manifest, a checkpoint switch and a roll-call write.
         test.setTimeout(FLOW_TIMEOUT_MS);
         await openReefTrip(page);
         await openTripTab(page, "Manifest");
@@ -394,8 +300,7 @@ for (const scheme of ["light", "dark"] as const) {
         await offlineCopySaved(page);
         const tripId = new URL(page.url()).pathname.match(/\/trips\/([^/]+)\/manifest/)?.[1];
         if (!tripId) throw new Error("The reef trip manifest must identify its trip");
-        // Capture the intended fresh roster, confirmed by the real scoped 204 response after
-        // checkpoint navigation and each write, rather than a transient withdrawal.
+        // The fresh roster, confirmed by the scoped 204 after navigation and each write.
         const checkpointConfirmed = liveRosterConfirmation(page, {
           tripId,
           checkpoint: "after_dive_1",
@@ -448,10 +353,8 @@ for (const scheme of ["light", "dark"] as const) {
         await page.goto("/shop/blue-mantis");
         await page.getByRole("link", { name: AT_SEA_DAY_TITLE, exact: true }).first().click();
         await expect(page).toHaveURL(/\/trips\/[a-f0-9-]+$/);
-        // The roster's live check lands after the offline copy is saved, and
-        // until it does the deck carries "Guest list may be out of date": a
-        // shutter inside that window drew the line, or measured the page with
-        // it and painted without it (#4748).
+        // Until the roster's live check lands, the deck carries "Guest list may be out of date"; don't shoot
+        // inside that window.
         const confirmed = liveRosterConfirmation(page);
         await openTripTab(page, "Manifest");
         await openDeckDetails(page);
@@ -537,12 +440,8 @@ for (const scheme of ["light", "dark"] as const) {
       }
 
       /**
-       * The buddy-teams panel itself — the team builder (ADR
-       * 20260804-buddy-teams). Worth its own capture because it is where the
-       * model became visible: a team of any size, a crew member marked as crew
-       * on the divemaster-led trio, per-member removal, and a checkbox builder
-       * in place of the two dropdowns that could only ever express a pair. The
-       * Boat tab's sheet carries no panel, so no other capture covers it.
+       * The buddy-team builder (ADR 20260804-buddy-teams): any team size, crew marked on the
+       * divemaster-led trio, per-member removal. The Boat tab's sheet carries no panel.
        */
       test(`the manifest's buddy-team builder renders true to the design (${scheme})`, async ({
         page,
@@ -553,40 +452,20 @@ for (const scheme of ["light", "dark"] as const) {
         const panel = page.locator("section", {
           has: page.getByRole("heading", { name: "Buddy teams" }),
         });
-        // The panel rests collapsed behind its summary line — the capture is
-        // of the panel itself, so open it the way a staffer would.
+        // The panel rests collapsed; open it as a staffer would.
         await panel.locator("summary").first().click();
         await expect(panel.getByText("Keiko Tanaka (crew)", { exact: true })).toBeVisible();
         await panel.scrollIntoViewIfNeeded();
         await capture(page, "manifest-buddy-teams-panel", scheme);
       });
 
-      // H-20260724-certification-levels-agency-rules: a site deeper than the seeded 12 m reaches 105 ft. The seeded
-      // cards do not establish junior/full status, so the roster asks the crew
-      // to verify each diver's applicable limit before planning; it stays an
-      // advisory outside the red blocker list.
-      //
-      // **No revert, and none needed.** A dive site is schedule data, not shop
-      // configuration: `resetDemoSchedule` deletes `dive_sites` and re-seeds it
-      // before every test, so the next one reads Molasses Reef back at the
-      // seeded 12m whatever this test did or how it died. The `finally` that
-      // used to set it back was restoring a value the harness restores anyway,
-      // and it was not free — it put a second full form round-trip inside the
-      // same ceiling the capture had already spent, which is precisely how the
-      // nitrox capture at the foot of this file used to fail: the renderer
-      // wedged, the paint waits and the screenshot burned the budget, and the
-      // timeout landed on the revert. A revert that cannot run when it matters
-      // and is not needed when it can is only a way to run out of clock.
+      // H-20260724-certification-levels-agency-rules: a site past the seeded 12 m reaches 105 ft, and the
+      // cards do not establish junior status, so the roster asks the crew to verify each limit, as an
+      // advisory. No revert: the reset re-seeds `dive_sites` before every test.
       test(`the roster's depth warning renders true to the design (${scheme})`, async ({
         page,
       }) => {
-        // One briefing save, then board → trip → Guests before the shot.
-        // Measured failing at HEAD *and* on `main` at one worker, so it was
-        // never a contention problem: the budget was simply never sized for
-        // what the test does. A flat 60s when it was written, which stopped
-        // tracking the budgets the moment they were derived — and by now
-        // *lowered* this test below the plain-capture ceiling it was raised
-        // above. Same allowance as every other flow capture here.
+        // One briefing save, then board, trip and Guests.
         test.setTimeout(FLOW_TIMEOUT_MS);
         await page.goto("/shop/blue-mantis/dive-sites");
         const siteHref = await page
@@ -594,8 +473,7 @@ for (const scheme of ["light", "dark"] as const) {
           .first()
           .getAttribute("href");
         if (!siteHref) throw new Error("no dive-site link for Molasses Reef");
-        // A full navigation lets the site editor hydrate before the first
-        // field interaction; the SPA click path can lose that initial fill.
+        // A full navigation lets the site editor hydrate before the first fill.
         await page.goto(siteHref);
         await page.getByLabel(/Maximum depth/).fill("105");
         await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -605,8 +483,7 @@ for (const scheme of ["light", "dark"] as const) {
 
         await openReefTrip(page);
         await openTripTab(page, "Trip");
-        // At Check-in the depth check rides each guest's own row among their
-        // other reasons; the whole sentence is on the guest opened from it.
+        // At Check-in the depth check rides each guest's row; the sentence is on the guest opened.
         await expect(
           page
             .locator('[data-fix-group="toCome"] li')
@@ -620,11 +497,8 @@ for (const scheme of ["light", "dark"] as const) {
         await capture(page, "trip-guests-depth-warning", scheme);
       });
 
-      // Land-then-undo (docs/design/principles.md §7): deleting a private
-      // staff note is a purely reversible edit, so it lands immediately
-      // behind a toast instead of a blocking confirm. Its own test so the
-      // roster note this adds and removes doesn't leak into another
-      // surface's capture.
+      // Deleting a private note lands behind an undo toast (docs/design/principles.md §7). Its own test so the
+      // note never leaks into another capture.
       test(`the roster's note-delete undo toast renders true to the design (${scheme})`, async ({
         page,
       }) => {
@@ -637,14 +511,10 @@ for (const scheme of ["light", "dark"] as const) {
         await openRosterNotes(row);
         await row.getByLabel("Add a note only staff can see").fill(noteBody);
         await row.getByRole("button", { name: "Add private note" }).click();
-        // Adding a note no longer navigates, so there is no longer a toast
-        // saying it worked — the note appearing in the list above the box *is*
-        // the confirmation, which is the point of the change. Wait for that.
+        // Adding a note does not navigate: the note appearing is the confirmation.
         await row.getByText(noteBody).waitFor();
 
-        // And because nothing navigated, the disclosure is still open — hence
-        // the helper, which would otherwise close it and hide the Delete
-        // button it is about to press.
+        // The disclosure is still open, hence the helper, which checks before clicking.
         await openRosterNotes(row);
         await row.getByRole("button", { name: "Delete" }).click();
         await page.getByText("Private note deleted").waitFor();
@@ -652,21 +522,9 @@ for (const scheme of ["light", "dark"] as const) {
       });
 
       /**
-       * **The boat's own cert gate, refused, on the surface staff work from**
-       * (ADR 20260803-trip-admission-at-booking; the flow itself is
-       * e2e/trip-admission.spec.ts).
-       *
-       * Two captures because the banner says two structurally different things,
-       * and until now neither had a baseline — a refusal is a *state*, not a
-       * route, so `trip-guests` could never show it. A level refusal names the
-       * rung the charter wants and the rung the diver stands on, and offers no
-       * card to add; a card refusal names the missing specialty and says there
-       * is none on the record. One sentence pattern regressing into the other
-       * is exactly the kind of change that reads as fine in a diff and wrong on
-       * the screen.
-       *
-       * The seeded scenarios come from `src/db/seed/cert-gates.ts`, whose whole
-       * point is that each of these boats can be refused for exactly one reason.
+       * **The boat's cert gate, refused, on the staff surface** (ADR 20260803-trip-admission-at-booking).
+       * Two captures for two structurally different sentences: a level refusal names both rungs and offers
+       * no card to add; a card refusal names the missing specialty. The seed lets each boat refuse for one reason.
        */
       test(`the roster's level refusal renders true to the design (${scheme})`, async ({
         page,
@@ -674,8 +532,7 @@ for (const scheme of ["light", "dark"] as const) {
         // A board crawl to a day-31 departure, then a real seating attempt.
         test.setTimeout(FLOW_TIMEOUT_MS);
         const tripId = await seededTripId(page, "blue-mantis", ADVANCED_CHARTER);
-        // Diego Alvarez is on file with a verified Open Water card and nothing
-        // above it, so the refusal can only be about the rung.
+        // Diego's verified Open Water card means the refusal can only be about the rung.
         await page.goto(`/shop/blue-mantis/trips/${tripId}?diverq=Diego+Alvarez`);
         await addFoundGuest(page, "Diego Alvarez");
         await page.getByText(levelRefusalCopy).waitFor();
@@ -687,8 +544,7 @@ for (const scheme of ["light", "dark"] as const) {
       }) => {
         test.setTimeout(FLOW_TIMEOUT_MS);
         const tripId = await seededTripId(page, "blue-mantis", DEEP_CHARTER);
-        // Odile Marchand holds a verified Instructor card — the top rung — and
-        // no specialty card at all, so nothing about her level can explain it.
+        // Odile holds the top rung and no specialty card.
         await page.goto(`/shop/blue-mantis/trips/${tripId}?diverq=Odile+Marchand`);
         await addFoundGuest(page, "Odile Marchand");
         await page.getByText(deepCardRefusalCopy).waitFor();
@@ -696,13 +552,8 @@ for (const scheme of ["light", "dark"] as const) {
       });
 
       /**
-       * A course session's Readiness requirements, stating the gate its *dive
-       * site* carries and saying out loud that it never blocks enrolment (the
-       * carve-out in ADR 20260803-trip-admission-at-booking, amended after the
-       * dive-domain-expert review). `trip-manage` above is a plain charter with
-       * an editable requirements form; this is the frozen variant, where the
-       * rules come from the course and the site and there is no form at all —
-       * a different section, on a page whose baseline could never show it.
+       * A course session's requirements: the gate its site carries, saying it never blocks enrolment, with
+       * no form, since the rules come from the course and the site.
        */
       test(`a course session's requirements render true to the design (${scheme})`, async ({
         page,

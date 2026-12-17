@@ -1,9 +1,4 @@
-/**
- * Visual captures: the front door: marketing, pricing, sign-in and its notices, onboarding, the legal and switching pages, the feature pages, and a freshly set-up shop.
- *
- * One of the per-feature `e2e/visual-*.spec.ts` files; the capture mechanics are
- * `e2e/visual-harness.ts`, and the procedure is the e2e-and-visual skill.
- */
+/** Visual captures: the front door: marketing, pricing, sign-in and its notices, onboarding, the legal and switching pages, the feature pages, and a freshly set-up shop. */
 import type { Page } from "@playwright/test";
 import { LISTED_SHOP_SLUGS } from "../src/db/seed/identifiers";
 import { diverTranslator } from "../src/i18n/messages";
@@ -38,8 +33,7 @@ async function openStillLanding(page: Page) {
 
 for (const scheme of ["light", "dark"] as const) {
   test.describe(`${scheme} mode`, () => {
-    // Base viewport for navigation and clicks; `capture` resizes to each entry
-    // in VIEWPORTS for the screenshots and restores this afterward.
+    // Base viewport for navigation; `capture` resizes for each shot and restores it.
     test.use({ colorScheme: scheme, viewport: { width: 1280, height: 800 } });
 
     test.describe("public", () => {
@@ -109,12 +103,7 @@ for (const scheme of ["light", "dark"] as const) {
         });
       }
 
-      /**
-       * **The counter's QR door** (issue #1236): the form a walk-in fills in
-       * before any booking exists. Three groups — who they are, what they say
-       * their card is, and the sizes that save a fitting — on a page a shop
-       * prints a QR for and puts on the desk.
-       */
+      /** **The counter's QR door**: the form a walk-in fills in before any booking exists. */
       test(`the shopfront's register form renders true to the design (${scheme})`, async ({
         page,
       }) => {
@@ -166,8 +155,7 @@ for (const scheme of ["light", "dark"] as const) {
               await page.goto("/s/blue-mantis/register");
               const form = page.locator("form[data-hydrated='true']");
               await expect(form).toBeVisible();
-              // Existing course-form accessibility coverage uses root text size too.
-              // This is text enlargement, not browser zoom or image scaling.
+              // Root text size, as the course-form accessibility coverage uses: text enlargement, not zoom.
               await page.evaluate(() => {
                 document.documentElement.style.fontSize = "200%";
               });
@@ -275,8 +263,7 @@ for (const scheme of ["light", "dark"] as const) {
                     }),
                   };
                 });
-                // Preserve the complete native capture matrix before reporting a
-                // geometry failure, so the failing state remains reviewable.
+                // Finish the whole capture matrix before reporting a geometry failure, so the state stays reviewable.
                 overflowChecks.push(overflow);
               };
               await expect(level).toBeHidden();
@@ -312,10 +299,8 @@ for (const scheme of ["light", "dark"] as const) {
       }
 
       /**
-       * **The night-before reminder, on the diver's last boat** (ux-delight
-       * sheet 2026-10-22, item 1; H-20261022-reminder-fly-safe-in): the fly-safe rule in hours under
-       * the dock time, never a clock time. The email as sent, from the
-       * preview route's fixture notification.
+       * **The night-before reminder** (H-20261022-reminder-fly-safe-in): the fly-safe rule in hours, never
+       * a clock time. The email as sent, from the preview route's fixture notification.
        */
       test(`the night-before reminder email says the fly-safe hours (${scheme})`, async ({
         page,
@@ -341,10 +326,7 @@ for (const scheme of ["light", "dark"] as const) {
         await capture(page, "landing", scheme);
       });
 
-      // The walkthrough, one capture per beat, each a stopped walk's first frame: Priya picking a boat,
-      // paying by card, the money in Orders, her onboarding, her paperwork, her PADI card checked,
-      // checked in, aboard, and the recap and review.
-      // The beats are one theme's work, so the dark pass does not register the test.
+      // The walkthrough, one capture per beat, each a stopped walk's first frame. Light only.
       if (scheme === "light") {
         test(`the landing walkthrough shows each beat of one diver's day (${scheme})`, async ({
           page,
@@ -376,10 +358,7 @@ for (const scheme of ["light", "dark"] as const) {
         });
       }
 
-      // The other two buyer-facing sales surfaces: the features hub (every
-      // feature page by phase with its checklist folded under it, the groups
-      // no page owns, honest-no scope) and the pricing page with its
-      // objection FAQ. Copy changes here are product changes.
+      // The features hub and the pricing page: copy changes here are product changes.
       test(`the product page renders true to the design (${scheme})`, async ({ page }) => {
         await page.goto("/product");
         await expect(
@@ -393,25 +372,17 @@ for (const scheme of ["light", "dark"] as const) {
         await capture(page, "pricing", scheme);
       });
 
-      // Where a shop the owner has spoken to is opened: two group labels over
-      // the fields, the storefront address written under the shop link, and
-      // the one price sentence (ADR 20260827-first-light, decision 1). Only
-      // behind the setup key (ADR 20260925-shops-are-set-up-by-hand).
+      // Where a shop the owner has spoken to is opened, behind the setup key (ADR
+      // 20260925-shops-are-set-up-by-hand).
       test(`the onboarding form renders true to the design (${scheme})`, async ({ page }) => {
         await page.goto(await mintOnboardFormPath(page));
-        // This route owns a loading.tsx, and `goto` resolves on the document
-        // load event while the body is still streaming — a bare capture here
-        // once shot the skeleton and published it as the baseline
-        // (onboard-light-vw-390, caught only when the next PR's correct
-        // render diffed against it). The page's own <h1> is the readiness
-        // proof: every page renders one, no skeleton does. Same wait on every
-        // capture below whose route owns a loading.tsx.
+        // This route owns a loading.tsx and `goto` resolves while the body streams: the page's own <h1> is the
+        // readiness proof, since no skeleton draws one. Same wait below on every route with a loading.tsx.
         await page.locator("h1").first().waitFor();
         await capture(page, "onboard", scheme);
       });
 
-      // What everyone without the key meets at `/onboard`: one sentence on how
-      // a shop is set up and the door to the set-up form.
+      // What everyone without the key meets at `/onboard`.
       test(`the closed onboarding door renders true to the design (${scheme})`, async ({
         page,
       }) => {
@@ -421,16 +392,14 @@ for (const scheme of ["light", "dark"] as const) {
         await capture(page, "onboard-closed", scheme);
       });
 
-      // Where every "Get set up" door lands (ADR 20261007-setup-request-form):
-      // seven asks, two of them as pills.
+      // Where every "Get set up" door lands (ADR 20261007-setup-request-form).
       test(`the set-up request form renders true to the design (${scheme})`, async ({ page }) => {
         await page.goto("/get-set-up?from=pricing");
         await page.locator("h1").first().waitFor();
         await capture(page, "get-set-up", scheme);
       });
 
-      // The form as a FareHarbor guide's concierge door opens it (2026-10-22):
-      // "A booking system" answered, and "Which one?" asked and answered.
+      // The form as a switching guide's concierge door opens it, "Which one?" answered.
       test(`the set-up form asks which system (${scheme})`, async ({ page }) => {
         await page.goto("/get-set-up?from=switching-fareharbor-concierge");
         await page.locator("h1").first().waitFor();
@@ -447,15 +416,12 @@ for (const scheme of ["light", "dark"] as const) {
         await capture(page, "get-set-up-sent", scheme);
       });
 
-      // DiveDay's door for a diver who lost their link (fourth review, item
-      // 50): the listed shops, each leading to its own find-my-booking.
+      // The door for a diver who lost their link: the listed shops.
       test(`the diver's shop picker renders true to the design (${scheme})`, async ({ page }) => {
         await page.goto("/find-your-booking");
         await page.locator("h1").first().waitFor();
-        // The picker lists every public shop in the shared database, so a shop
-        // another capture made first (the Bookable Moment shop) would change
-        // this picture with test order (#2690). Only the seeded listed shops
-        // stay in the frame; the page is otherwise exactly as it rendered.
+        // The picker lists every public shop in the shared database, so only the seeded ones stay in frame,
+        // or another capture's shop changes the picture with test order.
         await page.getByRole("list", { name: diverCopy("findYourBooking.listLabel") }).waitFor();
         await page.evaluate((kept) => {
           for (const item of document.querySelectorAll("main ul > li")) {
@@ -473,8 +439,7 @@ for (const scheme of ["light", "dark"] as const) {
 
       for (const locale of ["en-US", SPANISH] as const) {
         test.describe(`sign-in challenge ${locale}`, () => {
-          // The browser locale also sets Accept-Language. Keep only setup in
-          // English via the reader cookie, then switch it for the subject flow.
+          // The browser locale also sets Accept-Language: keep only setup in English via the reader cookie.
           test.use({
             locale,
             storageState: {
@@ -572,9 +537,7 @@ for (const scheme of ["light", "dark"] as const) {
         await capture(page, "sign-in", scheme);
       });
 
-      // The same form after a signed-out visitor followed a `/shop/**` link:
-      // Auth.js's `callbackUrl` names the shop, so the page offers that shop's
-      // public schedule instead of leaving a diver at a staff password field.
+      // After a signed-out visitor followed a `/shop/**` link, the page offers that shop's public schedule.
       test(`the sign-in shop escape hatch renders true to the design (${scheme})`, async ({
         page,
       }) => {
@@ -593,35 +556,23 @@ for (const scheme of ["light", "dark"] as const) {
 
       test(`the forgot-password page renders true to the design (${scheme})`, async ({ page }) => {
         await page.goto("/forgot-password");
-        // Streams behind a loading.tsx — wait for the page's h1 (see the
-        // onboard capture above).
         await page.locator("h1").first().waitFor();
         await capture(page, "forgot-password", scheme);
       });
 
-      // The sent door — the only home of the `sent` mark, and the one terminal
-      // state reachable without a real token (ADR 20260827-first-light,
-      // decision 2: the mark is a drawn stroke, never an emoji, so it is now a
-      // thing a baseline can hold to across platforms at all). `?sent=1` is
-      // exactly what the enumeration-safe action redirects to for every
-      // outcome, so this is the real page and not a mock of it.
+      // The sent door: `?sent=1` is what the enumeration-safe action redirects to for every outcome, so this
+      // is the real page.
       test(`the reset-sent door renders true to the design (${scheme})`, async ({ page }) => {
         await page.goto("/forgot-password?sent=1");
-        // Streams behind a loading.tsx — wait for the page's h1 (see the
-        // onboard capture above).
         await page.locator("h1").first().waitFor();
         await capture(page, "forgot-password-sent", scheme);
       });
 
-      // The token pages' one always-reachable state: an unrecognized token
-      // never renders anything but this same closed notice (no live token to
-      // capture the confirm/reset form with — see e2e/account-lifecycle.spec.ts).
+      // An unrecognized token only ever renders this closed notice.
       test(`the invalid email-verification notice renders true to the design (${scheme})`, async ({
         page,
       }) => {
         await page.goto("/verify/not-a-real-token");
-        // Streams behind a loading.tsx — wait for the page's h1 (see the
-        // onboard capture above).
         await page.locator("h1").first().waitFor();
         await capture(page, "verify-invalid", scheme);
       });
@@ -630,8 +581,6 @@ for (const scheme of ["light", "dark"] as const) {
         page,
       }) => {
         await page.goto("/reset-password/not-a-real-token");
-        // Streams behind a loading.tsx — wait for the page's h1 (see the
-        // onboard capture above).
         await page.locator("h1").first().waitFor();
         await capture(page, "reset-password-invalid", scheme);
       });
@@ -640,8 +589,6 @@ for (const scheme of ["light", "dark"] as const) {
         page,
       }) => {
         await page.goto("/unsubscribe/not-a-real-token");
-        // Streams behind a loading.tsx — wait for the page's h1 (see the
-        // onboard capture above).
         await page.locator("h1").first().waitFor();
         await capture(page, "unsubscribe-invalid", scheme);
       });
@@ -650,24 +597,13 @@ for (const scheme of ["light", "dark"] as const) {
         page,
       }) => {
         await page.goto("/confirm-contact/not-a-real-token");
-        // Streams behind a loading.tsx — wait for the page's h1 (see the
-        // onboard capture above).
         await page.locator("h1").first().waitFor();
         await capture(page, "confirm-contact-invalid", scheme);
       });
 
-      // Its own test rather than another stop on a public tour: a trust page
-      // whose baseline is skipped because a long test ran out of budget is the
-      // one baseline you'd most want.
       /**
-       * The two legal pages, published 2026-08-14
-       * (FU-20260812-no-privacy-or-terms-page). Their own captures rather than
-       * a stop on a public tour, for the same reason `/about` has one: these
-       * are long unbroken columns of prose, which is the shape that breaks
-       * quietest — a measure that runs too wide, a dark-mode contrast that
-       * fails on muted body text, a definition list whose term and body run
-       * together. Nothing about them is interactive, so a screenshot is
-       * genuinely the whole test.
+       * The two legal pages: long unbroken columns of prose, the shape that breaks quietest. Nothing on
+       * them is interactive, so the screenshot is the whole test.
        */
       test(`the privacy page renders true to the design (${scheme})`, async ({ page }) => {
         await page.goto("/privacy");
@@ -681,19 +617,15 @@ for (const scheme of ["light", "dark"] as const) {
         await capture(page, "terms", scheme);
       });
 
-      // The page a shop owner opens on their worst morning, so the one whose
-      // dark mode and phone width are worth a baseline: a status mark, a
-      // headline, two ruled rows and a timestamp. The clock is frozen by the
-      // harness, so "Last checked …" is stable pixels rather than a mask
-      // (ADR 20260907-external-uptime-monitor).
+      // The page a shop owner opens on their worst morning. The clock is frozen by the harness, so
+      // "Last checked …" is stable without a mask (ADR 20260907-external-uptime-monitor).
       test(`the status page renders true to the design (${scheme})`, async ({ page }) => {
         await page.goto("/status");
         await page.getByRole("heading", { level: 1 }).waitFor();
         await capture(page, "status", scheme);
       });
 
-      // The page the cold email links to: the offer, the two drawn screens and
-      // the signed close with its three doors in the email's order.
+      // The page the cold email links to.
       test(`the email-link page renders true to the design (${scheme})`, async ({ page }) => {
         await page.goto("/hello");
         await page.getByRole("heading", { level: 1 }).waitFor();
@@ -705,12 +637,8 @@ for (const scheme of ["light", "dark"] as const) {
         await capture(page, "about", scheme);
       });
 
-      // The migration-guides hub: one ruled row per thing a shop might be
-      // leaving, the entry point to the portability wedge on the marketing side.
-      // Also the only baseline covering `ImportPreviewFallback`, the mockup that
-      // makes this page's "exactly what comes across" promise visible instead of
-      // merely stated — its mapped-column chips and skipped row are the parts a
-      // diff here should be read against.
+      // The migration-guides hub, and the only baseline of `ImportPreviewFallback`: read a diff here against
+      // its mapped-column chips and skipped row.
       test(`the switching hub renders true to the design (${scheme})`, async ({ page }) => {
         await page.goto("/switching");
         await page
@@ -719,11 +647,7 @@ for (const scheme of ["light", "dark"] as const) {
         await capture(page, "switching-hub", scheme);
       });
 
-      // The "Switching from EVE" migration guide: the marketing face of the
-      // portability wedge — export click-path, the shared scope table, and the
-      // importer, on the market's most motivated switching pool. Represents the
-      // one shared composition (`src/app/(marketing)/switching/_components/guide.tsx`) that
-      // every guide, incumbent or not, renders as a single numbered move rail.
+      // The EVE guide stands for the shared composition every guide renders as one numbered move rail.
       test(`the EVE switching guide renders true to the design (${scheme})`, async ({ page }) => {
         await page.goto("/switching/eve");
         await page
@@ -734,11 +658,7 @@ for (const scheme of ["light", "dark"] as const) {
         await capture(page, "switching-eve", scheme);
       });
 
-      // The non-incumbent switching guide: shops coming from a spreadsheet — the
-      // market's largest under-served pool. Same shared composition as the
-      // incumbent guides, with its own first phase (columns-that-matter, the
-      // downloadable template) and three rail phases instead of four — there is
-      // no incumbent to cut over from.
+      // The spreadsheet guide: its own first phase, and three rail phases, with no incumbent to cut over from.
       test(`the spreadsheet switching guide renders true to the design (${scheme})`, async ({
         page,
       }) => {
@@ -759,10 +679,7 @@ for (const scheme of ["light", "dark"] as const) {
         await capture(page, "switching-alongside", scheme);
       });
 
-      // The FareHarbor guide: the coexist-led variant of the composition, for a
-      // booking channel a shop keeps rather than a records system it leaves —
-      // the "keep it, or leave it" section (the ruled run-the-day list plus the
-      // leave path) that only the channel guides render.
+      // The FareHarbor guide: the coexist-led variant, with the "keep it, or leave it" section.
       test(`the FareHarbor switching guide renders true to the design (${scheme})`, async ({
         page,
       }) => {
@@ -775,9 +692,7 @@ for (const scheme of ["light", "dark"] as const) {
         await capture(page, "switching-fareharbor", scheme);
       });
 
-      // The Rezdy guide: the second booking-channel guide, same coexist shape
-      // with its own copy (a monthly-plus-per-booking model). Baselined so its
-      // page — and the extra hub row it adds — stay pixel-stable.
+      // The Rezdy guide: the second booking-channel guide.
       test(`the Rezdy switching guide renders true to the design (${scheme})`, async ({ page }) => {
         await page.goto("/switching/rezdy");
         await page
@@ -825,17 +740,11 @@ for (const scheme of ["light", "dark"] as const) {
         await capture(page, "switching-smartwaiver", scheme);
       });
 
-      // The twelve feature pages (`src/lib/public-site/feature-pages.ts`, H-20261005-public-pages-sell). One
-      // template draws them all, so what differs from page to page is the copy
-      // and the screen each one draws (`src/components/MarketingFeatureScreens.tsx`
-      // and the three older drawings it reuses). Every page is captured because
-      // every page draws a different screen, and the screen is the part a diff
-      // here should be read against. Spelled out one by one rather than looped,
-      // so each name is one `scripts/route-coverage.json` can find.
+      // The twelve feature pages share one template, so the screen each draws is what a diff is read
+      // against. Spelled out one by one so `scripts/route-coverage.json` finds each name.
       const openFeaturePage = async (page: Page, slug: FeaturePageSlug) => {
         await page.goto(featurePagePath(slug));
-        // The route owns a loading.tsx, so the page's own <h1> is the readiness
-        // proof, as on the onboarding form: the skeleton draws none.
+        // The route owns a loading.tsx, so the page's own <h1> is the readiness proof.
         await page.getByRole("heading", { level: 1 }).waitFor();
       };
 
@@ -910,22 +819,9 @@ for (const scheme of ["light", "dark"] as const) {
       });
 
       /**
-       * The seeded demo shop's day spine never runs dry, so the shared
-       * `EmptyState` card the spine renders when nothing needs attention
-       * (docs/design/principles.md, terminal-vs-section empty states) has no
-       * other baseline. A freshly onboarded shop is the real "empty queue"
-       * scenario — same flow as e2e/onboard.spec.ts's first-run checklist test.
-       *
-       * **Two captures in one test, deliberately.** `settings-billing` is
-       * this shop's Settings > Billing page — demo shops have no Billing door
-       * and are never billed, so `blue-mantis` (the seeded demo shop the
-       * other settings captures use) can never show a real shop's plan. Both
-       * images contain the shop's slug — the first-run checklist renders the
-       * public schedule URL. The onboardForm fixture owns the setup link and
-       * tears down only the shop that link created, so all five nightly repeats
-       * use the same visible slug without leaking a real shop. The captures
-       * share one onboarded session. A shop with no card shows no standing
-       * badge (ADR 20261124-free-shops-no-trial), so nothing on it drifts.
+       * A freshly onboarded shop: the real empty queue, which the seeded demo never shows, and its Settings >
+       * Billing page, which demo shops lack. The onboardForm fixture tears down only the shop its own setup
+       * link created, so repeats reuse the visible slug safely.
        */
       test(`a freshly onboarded shop's Today tab renders true to the design (${scheme})`, async ({
         page,
@@ -933,12 +829,8 @@ for (const scheme of ["light", "dark"] as const) {
       }) => {
         // A real sign-up flow, then two captures.
         test.setTimeout(FLOW_TIMEOUT_MS);
-        // Deterministic, not Date.now(): this slug renders on screen (the
-        // "Share your public schedule" URL), and neither DIVEDAY_CLOCK nor the
-        // browser-context clock fixture freezes a value read in the Node.js
-        // test process itself — a wall-clock slug here is a permanent visual
-        // diff between CI runs, not a real regression. The onboardForm fixture
-        // tears down only its own signup, so repeat-each can reuse the pixels.
+        // Deterministic, not Date.now(): this slug renders on screen, and no clock fixture freezes a value read
+        // in the Node test process.
         const unique = `today-empty-${scheme}`;
         await page.goto(onboardForm);
         await page
@@ -958,46 +850,18 @@ for (const scheme of ["light", "dark"] as const) {
         await page.getByRole("button", { name: "Create your shop" }).click();
         await page.waitForURL(new RegExp(`/shop/${unique}$`));
         await page.getByRole("heading", { name: "First morning" }).waitFor();
-        // The canvas's `FirstMorning` board: the setup ledger as the day
-        // spine's leading group, under its own group label (ADR
-        // 20260827-first-light, decision 6). The checklist is the page now. The queue's "Nothing is waiting on
-        // you" state — a claim about a roster this shop does not have — used to
-        // render directly beneath it, and the header sentence above said "No
-        // boats out today" of a shop that has never had a board (issue #711).
+        // The setup ledger leads the day spine as its own group (ADR 20260827-first-light).
         await expect(page.getByRole("heading", { name: "Nothing is waiting on you" })).toHaveCount(
           0,
         );
         await capture(page, "today-empty", scheme);
 
-        // **`today-empty-departures` retired here**, with the by-departure view
-        // it photographed: that capture existed to catch `BlockerGroups`'s own
-        // `EmptyState`, and both are gone (ADR
-        // 20260827-clearwater-surface-language, decision 4). The one empty
-        // state left on this page is the spine's, which `today-empty` above
-        // already frames.
-
-        // **The page this shop is told to paste on its website.** Step 4 of the
-        // checklist above hands over this URL, and nothing had ever
-        // photographed what a visitor finds at it before the shop has data —
-        // the seed, the specs and every other capture see a shop with a board.
-        // What was there: an empty state telling a diver to call a number the
-        // page withholds, a discount list for boats that do not exist, and the
-        // one form that would help switched off because the shop had not set a
-        // contact email (issue #710). Free to take here — the shop already
-        // exists and this is one navigation.
+        // **The page this shop is told to paste on its website**, before it has any data.
         await page.goto(`/s/${unique}`);
-        // A shop this new has nothing on the board, so it lands in the quiet
-        // state N-45 designed rather than the empty list it used to show. The
-        // heading it waits for is the one that replaced "No trips on the books
-        // yet" — a sentence that read as a shop which had stopped rather than
-        // one which had not started, which is exactly the wrong thing to say
-        // on the page a shop is told to paste on its own website.
+        // A shop this new lands in the quiet state, worded as a shop that has not started.
         await page.getByRole("heading", { name: "Nothing on the water for a while" }).waitFor();
-        // **Day zero is a shape, not a failure state** (ADR
-        // 20260827-clearwater-surface-language, decision 8). The
-        // schedule heading stays concise without a fabricated tagline or
-        // rating. With no boat to book, the date-request composer supplies
-        // the page's primary action.
+        // **Day zero is a shape, not a failure state** (ADR 20260827-clearwater-surface-language): with no
+        // boat to book, the date-request composer is the primary action.
         await expect(page.getByRole("heading", { level: 1 })).toHaveText(
           diverCopy("schedule.title"),
         );
@@ -1007,49 +871,30 @@ for (const scheme of ["light", "dark"] as const) {
         await expect(page.getByRole("region", { name: "Next boat with space" })).toHaveCount(0);
         await expect(page.getByRole("link", { name: "Book this boat" })).toHaveCount(0);
         await capture(page, "public-schedule-new-shop", scheme);
-        // In the quiet state the composer is the page's one primary and comes
-        // up already open, so there is no disclosure left to click — the shot
-        // above now carries the form rather than a collapsed row. Assert it is
-        // reachable without one, which is the promotion N-45 makes.
+        // In the quiet state the composer comes up open, with no disclosure to click.
         await expect(page.locator("details#request-a-date > summary")).toHaveCount(0);
         await expect(page.getByRole("button", { name: "Send", exact: true })).toBeVisible();
 
-        // **The board before anything is on it.** The `schedule-builder`
-        // baseline is shot against blue-mantis, whose board always has
-        // fourteen departures, so the state a new owner actually opens on had
-        // no capture at all — and it had grown four controls, two of them
-        // primary-weight, one of which ("Add a booking") leads to a departure
-        // picker with no departures in it (issue 797). The header now stands
-        // down here and the empty state holds the one door. Free to take —
-        // the shop and the session already exist.
+        // **The board before anything is on it**: the header stands down and the empty state holds the one door.
         await page.goto(`/shop/${unique}/schedule/board`);
         await page.getByRole("heading", { name: "Nothing upcoming on the board" }).waitFor();
         await capture(page, "schedule-builder-empty", scheme);
 
-        // Same session, straight to Settings > Billing: the one place a new
-        // shop's owner sees its plan (and, with the billing env absent here,
-        // as in every e2e build, "billing isn't turned on").
+        // Settings > Billing, with the billing env absent as in every e2e build.
         await page.goto(`/shop/${unique}/settings/billing`);
         await page.getByRole("heading", { name: "Your plan" }).waitFor();
         await capture(page, "settings-billing", scheme);
 
-        // **The Gear page before a fleet exists** (issue #2412): the empty
-        // register and the one door it holds, which nothing photographed. Free
-        // to take here for the reason the board's empty frame is: the shop and
-        // its session already exist, and no other shop in the suite has no gear.
+        // **The Gear page before a fleet exists**: no other shop in the suite has no gear.
         await page.goto(`/shop/${unique}/gear`);
         await page.getByRole("heading", { name: "No gear on the register yet" }).waitFor();
         await capture(page, "gear-empty", scheme);
       });
 
       /**
-       * The bookable moment: the first departure ever landing on the board is
-       * the exact instant the first-run checklist (and the share link it
-       * carried) leaves Today, so the created notice grows into a share card
-       * exactly once — e2e/first-ten-minutes.spec.ts drives the behavior, this
-       * is the surface. Same fresh-shop-per-scheme pattern (and deterministic
-       * slug reasoning) as the `today-empty` capture above: the slug renders
-       * inside the card, so it must not contain a wall-clock stamp.
+       * The bookable moment: the first departure on the board is the one instant the created notice grows
+       * into a share card (behavior in first-ten-minutes.spec.ts). The slug renders in the card, so it is
+       * fixed per scheme.
        */
       test(`the first bookable moment renders true to the design (${scheme})`, async ({
         page,
@@ -1075,8 +920,7 @@ for (const scheme of ["light", "dark"] as const) {
         await page.getByRole("button", { name: "Create your shop" }).click();
         await page.waitForURL(new RegExp(`/shop/${unique}$`));
 
-        // The first (and only-ever-first) departure, dated off the frozen
-        // clock so the card and queue rows render pixel-identically per run.
+        // Dated off the frozen clock so the card and queue render identically per run.
         await page.goto(`/shop/${unique}/schedule/board?add=1`);
         const tomorrow = new Date(Date.parse(E2E_FROZEN_CLOCK) + 24 * 60 * 60 * 1000)
           .toISOString()
@@ -1090,22 +934,10 @@ for (const scheme of ["light", "dark"] as const) {
         await page.getByRole("heading", { name: "Your shop is bookable" }).waitFor();
         await capture(page, "today-first-bookable", scheme);
 
-        // The orientation's *other* form, on the same shop rather than a
-        // second sign-up. `RoleOrientationCard` above is what a Today with
-        // nothing on it renders; the moment the page has work to show
-        // (`hasWorkToShow`, src/app/shop/[shopSlug]/page.tsx) the same pointer
-        // compresses to `RoleOrientationLine` so the queue keeps the top of
-        // the page. Reaching that state needs a real shop whose owner has not
-        // dismissed orientation *and* a queue row — the demo shop suppresses
-        // orientation entirely and `today-empty` deliberately has no bookings,
-        // so no other capture in this suite can render the line.
-        //
-        // One hand-entered diver is enough: seating owes a waiver on join
-        // (src/features/bookings/seat-diver.ts), the departure is inside the operational
-        // horizon, so Today gains a waiver row.
+        // The orientation's compressed line, which renders once a non-demo shop that has not dismissed
+        // orientation has a queue row. One hand-entered diver owes a waiver, which gives Today that row.
         await page.goto(`/shop/${unique}?call=1`);
-        // The departure card is one big link to its add band; its title is a
-        // second link to the departure itself.
+        // The departure card links to its add band; its title links to the departure.
         await page.locator('a[href*="?add=1"][aria-label*="Two-Tank Morning Reef"]').click();
         await page.waitForURL(/\/trips\/[^/?]+\?add=1/);
         await openNewGuestForm(page);
@@ -1116,52 +948,30 @@ for (const scheme of ["light", "dark"] as const) {
         await page.waitForURL(/\/trips\/[^/?#]+(?:[?#]|$)/);
 
         await page.goto(`/shop/${unique}`);
-        // The setup checklist now stands past the first departure (desk-ops-01) and holds the
-        // orientation back while it does; the owner hides it, as one who is set up would.
+        // The setup checklist holds the orientation back while it stands; the owner hides it.
         await page.getByRole("button", { name: "Hide setup", exact: true }).click();
         await expect(page.getByRole("button", { name: "Hide setup", exact: true })).toHaveCount(0);
         // The line's own tour link, which is what the line exists to keep.
         await page
           .getByRole("link", { name: "Open Schedule to see this week’s departures." })
           .waitFor();
-        // ...and proof it is the line and not the card: the two forms share
-        // that link, so waiting on it alone would pass on either.
+        // ...and proof it is the line, not the card: both share that link.
         await expect(
           page.getByRole("heading", { name: "New here? A few pointers for your role" }),
         ).toHaveCount(0);
-        // **The coral morning, in the same frame** (the canvas's `FirstBooking`
-        // board; ADR 20260827-first-light, decision 6). Marisol Vega is this
-        // shop's first booking ever and her departure is still ahead, so the
-        // once-ever moment is live here — and it is live in exactly one place
-        // in the suite, because every other shop with bookings has more than
-        // one. Deliberately *not* a second capture: it is the same page at the
-        // same viewport, and a duplicate frame buys a name, not a baseline.
+        // The once-ever first-booking moment, live only here (ADR 20260827-first-light): the same page and
+        // viewport, so no second capture.
         await expect(page.getByText("Your first booking")).toBeVisible();
-        // `.first()`: her name is also the subject of the waiver row her own
-        // seat just created, which is the point — the moment names the diver,
-        // the queue names the job.
+        // `.first()`: her name is also on the waiver row her seat created.
         await expect(page.getByText("Marisol Vega").first()).toBeVisible();
         await capture(page, "today-orientation-line", scheme);
       });
     });
 
     /**
-     * The marketing header's second face. `MarketingNavView` renders two
-     * different bars off one session read: signed out it offers "Sign in" and
-     * "Try the live demo" (#934); signed in it drops the sign-in link entirely
-     * and turns the CTA slot into the way back to that staffer's own shop.
-     * Every public capture above is the signed-out bar, so the signed-in one —
-     * the header a shop owner actually sees every time they come back to read
-     * the pricing page — had no baseline at all.
-     *
-     * Its own `test.describe` because `signedInAsOwner()` is a describe-scoped
-     * `storageState`; the sibling "public" block must stay anonymous.
-     *
-     * Shot on `/find-your-booking` rather than the landing page because it is
-     * a short marketing surface (one field), so the duplicated
-     * body below the header costs the least. The header markup is identical
-     * on every marketing route, so this frame is the state, not a special case
-     * of it.
+     * The marketing header signed in: the CTA slot becomes the way back to the staffer's shop. Its own
+     * describe because `signedInAsOwner()` is describe-scoped. On `/find-your-booking`, a short page; the
+     * header is identical on every marketing route.
      */
     test.describe("public, signed in", () => {
       signedInAsOwner();
@@ -1171,19 +981,8 @@ for (const scheme of ["light", "dark"] as const) {
       }) => {
         // Not `/onboard`: a funnel door wears the wordmark and no bar (#2746).
         await page.goto("/find-your-booking");
-        // Wait on the signed-in CTA itself, not the page heading: the heading
-        // renders in the static shell, so it proves nothing about the
-        // session-aware nav having streamed in over MarketingNavFallback.
-        // Scoped to the banner because the footer grew its own session-aware
-        // "Go to shop" link when it was aligned with the nav (#394). That one
-        // streams in from a different server component, so waiting on whichever
-        // resolved first would let the header still be showing its fallback at
-        // capture time — the one thing this frame exists to catch.
-        //
-        // By landmark role rather than by the nav's accessible name: that name
-        // is `t("nav.mainNavigation")`, a message-bundle string, so matching on
-        // its English text would couple this spec to one locale. `banner` is
-        // the `<header>` the nav sits in and carries no copy.
+        // Wait on the signed-in CTA, not the heading: the heading is in the static shell. Scoped to the
+        // banner: the footer streams its own "Go to shop" from another component.
         await page.getByRole("banner").getByRole("link", { name: "Go to shop" }).waitFor();
         await capture(page, "marketing-nav-signed-in", scheme);
       });
