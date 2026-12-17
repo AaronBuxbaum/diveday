@@ -38,98 +38,26 @@ export type NotificationRetryPolicy = "queue" | "disabled";
 /** How long a claimed row is held before another pass may take it back. */
 export const LOCK_MS = 10 * 60 * 1_000;
 
-/**
- * Slack on top of the lock before a `processing` row is handed back. A worker
- * whose lock lapsed one second ago is far more likely to be mid-send than dead,
- * and the cost of guessing wrong is a diver receiving the same message twice.
- */
+/** Slack on the lock before reclaiming a `processing` row: a lapsed worker is more likely mid-send than dead. */
 export const LOCK_GRACE_MS = 5 * 60 * 1_000;
 
 /**
- * How long a transient send failure keeps being retried before it is parked
- * for a human.
- *
- * Stated in wall-clock days rather than as an attempt count, because the two
- * are not interchangeable here and confusing them is what OPS-6 found. The
- * previous bound — a bare `8` — was sized for the 30s → 1h ladder below and
- * meant "give up after about two hours". Nothing drains this queue except the
- * daily `/api/cron/reminders` tick, so under the schedule that actually ships
- * the same 8 attempts meant "give up after eight days": a waiver email that
- * SES refused on Monday would still be quietly re-offered the following
- * Tuesday, long after the trip it was for had sailed.
- *
- * Three days is a deliberate figure, not the old one re-derived. A diver-
- * facing message that has not gone out after three daily passes does not need
- * a fourth silent attempt, while the trip it concerns is still ahead of the
- * shop.
- *
- * That last clause used to read "it needs the staff-visible parked-failure
- * surface", and **there is no such surface, by decision**.
- * `listNotificationDeliveryIssues` feeds the Today panel from
- * `notification_deliveries` and never reads this queue, and that stays: a
- * booking-carrying send already lands its last failure there (the drain
- * records it before the terminal write), and what is left — a password
- * reset, a staff invite, an email verification, a payload that will not
- * open — is the deployment's problem, not something a staffer can act on.
- * So the honest surface is the operator's: every write below that gives a
- * notification up logs `notification.send_abandoned`, every unreadable park
- * logs `notification.queue_payload_unreadable`, and both page through
- * `NotificationSendFailures` in `infra/lib/observability.ts`. Before that, a
- * row that gave up here was cleared and nothing told anybody.
- * Widen this if a real provider outage ever outlasts it — and widen it here,
- * in days, so the code keeps saying how long it actually waits.
+ * How long a transient failure is retried before giving up: three daily passes (OPS-6), in days because only the
+ * daily `/api/cron/reminders` drains this queue. No staff surface by decision: giving up logs
+ * `notification.send_abandoned` and pages via `NotificationSendFailures` (`infra/lib/observability.ts`).
  */
 const RETRY_WINDOW_MS = 3 * DAILY_TICK_INTERVAL_MS;
 
-/**
- * Derived, never hand-tuned: one attempt per drain pass inside the window.
- *
- * Bounds `sendAttemptsOf()` — the passes that reached a provider — and not the
- * raw `attempts` column, which also counts the passes that never got the
- * payload open. See that helper for why the difference matters.
- */
+/** One attempt per drain pass inside the window; bounds `sendAttemptsOf()`, not raw `attempts`. */
 export const RETRY_QUEUE_MAX_ATTEMPTS = dailyPassesWithin(RETRY_WINDOW_MS);
 
 /**
- * How many drain passes a row parked as `sealed_payload_unreadable` keeps
- * being re-offered for, before the drain stops asking.
- *
- * Deliberately not the three days above, because the two faults have
- * different owners. A provider that refuses a send is telling us about
- * itself, and a fourth silent attempt buys nothing a human could act on. A
- * payload that will not open is telling us about *this deployment* — a
- * rotated or mis-set `SECRET_ENCRYPTION_KEY` — and whoever can put the key
- * back has to notice the fault first. Three daily passes is not that window;
- * a fortnight is roughly one person's holiday, which is the real unit here.
- *
- * The pass that reaches the bound is the row's last, and it writes the row off
- * the way every other finished write does: payload and all six auxiliary
- * columns cleared. Why that is the right end for a row nothing will offer again is
- * argued where it happens, at the park in `drainNotificationRetries` below.
- *
- * Counted in `recovery_attempts`. It used to
- * share `attempts` with the three-pass bound above, which is how a row that
- * waited a week for its key arrived at its first real send with its transient
- * budget already spent.
+ * Passes a `sealed_payload_unreadable` row is re-offered for: a fortnight, so someone can restore a rotated
+ * `SECRET_ENCRYPTION_KEY`. Counted in `recovery_attempts`; the last pass writes the row off.
  */
 export const UNREADABLE_RETRY_MAX_ATTEMPTS = dailyPassesWithin(14 * DAILY_TICK_INTERVAL_MS);
 
-/**
- * The passes that actually reached, or tried to reach, a provider.
- *
- * `attempts` counts every pass that claimed the row — it is incremented once,
- * at the claim, so a worker that dies mid-send still spends one. Some of those
- * passes never got as far as a provider: the payload would not open and the
- * row was parked again, and each of those is counted a second time in
- * `recovery_attempts`. The difference is what the three-day transient bound is
- * about, and subtracting is what keeps a fortnight of recovery passes from
- * spending a budget they never used.
- *
- * **A pass that died between the claim and the park counts as a send**, since
- * only `attempts` moved. That is the conservative reading and it is deliberate:
- * nothing in the row can say whether the dead worker had reached SES or not, so
- * the tighter of the two budgets absorbs it.
- */
+/** Passes that reached or tried a provider: `attempts` less `recovery_attempts`; a pass that died after its claim counts. */
 export function sendAttemptsOf(row: { attempts: number; recoveryAttempts: number }) {
   return row.attempts - row.recoveryAttempts;
 }
@@ -139,47 +67,17 @@ export function notificationProviderForDb(provider?: NotificationProvider): Noti
   return provider ?? notificationProviderFromEnvironment();
 }
 
-/**
- * When a failed send becomes eligible again.
- *
- * There used to be an exponential ladder here — 30s, doubling, capped at an
- * hour — and it described a system that does not exist. Nothing polls this
- * queue; the only thing that reads `next_attempt_at` is the daily
- * `/api/cron/reminders` pass, so every rung below a day rounded to the same
- * place and the ladder's only observable effect was to make the code look
- * more responsive than it is (OPS-6).
- *
- * What is real: a retry happens on the next daily pass. A provider that asks
- * for longer (SES/SNS `Retry-After`, a throttle telling us to come back in six
- * hours — or in three days) is still obeyed, by snapping forward to the first
- * pass at or after the delay it named, never by retrying sooner than it
- * allowed. `attempts` no longer participates: spacing successive attempts
- * further apart is meaningless when the floor between any two of them is
- * already a day, and pretending otherwise is what produced an eight-day tail.
- */
+/** The next daily pass, or the first pass after a provider's `Retry-After` (OPS-6); no backoff ladder. */
 export function retryDueAt(delivery: Extract<NotificationDelivery, { status: "failed" }>) {
   const providerDelay = Math.max(0, delivery.retryAfterMs ?? 0);
   return nextDailyTickAtOrAfter(new Date(nowDate().getTime() + providerDelay));
 }
 
-/**
- * The key the queue's payload is sealed under, or `null` when none is set.
- *
- * `SECRET_ENCRYPTION_KEY` is `derived` in `config/env-registry.mjs` — every
- * real deployment gets one from `APP_SECRET_SEED`, and the unit and e2e
- * harnesses set fixed ones. So "no key" means an unconfigured local machine,
- * where nothing is reaching a provider to fail in the first place. It is
- * logged rather than thrown for the reason every other reader of this key
- * degrades: a mis-set key must not take the reminder cron down with it.
- */
+/** The queue's sealing key, or null (only on an unconfigured machine); logged, never thrown, so the cron survives. */
 export function queueSealingKey(where: "queue" | "drain"): SecretKey | null {
   const result = secretKeyFromEnvironment();
   if (result.status === "ok") return result.key;
-  // Through `log()`, not `console.error`: only lines written this way are
-  // buffered to CloudWatch, and only a `$.event` code can be counted by a
-  // metric filter and alarmed on (`infra/lib/observability.ts`). This is the
-  // one signal that says a deployment is dropping every retryable
-  // notification, so stdout alone is not where it belongs.
+  // Through `log()` so CloudWatch can count and alarm on it (`infra/lib/observability.ts`).
   log("notification.queue_seal_unavailable", "error", {
     where,
     reason: result.status === "unset" ? "unset" : result.reason,
@@ -187,20 +85,7 @@ export function queueSealingKey(where: "queue" | "drain"): SecretKey | null {
   return null;
 }
 
-/**
- * Why a notification will never be sent. Codes, never sentences: these are
- * the `reason` field on `notification.send_abandoned`, and an operator reads
- * them off a log line to pick the next move.
- *
- * - `retries_exhausted` — still failing retryably when the three-day window ran out.
- * - `rejected` — a drain attempt failed and the provider said retrying would not help.
- * - `not_configured` — a drain attempt found no provider configured at all.
- * - `payload_unreadable` — the fortnight of unreadable parks is spent.
- * - `missing_payload` — a claimed row had no payload to send.
- * - `retry_subject_unbound` — a claimed row's binding no longer matched its payload.
- * - `no_shop` / `not_queueable` / `queue_seal_unavailable` / `queue_write_failed`
- *   — a retryable first failure that could not be put on the queue at all.
- */
+/** Why a notification will never be sent: the `reason` code on `notification.send_abandoned`. */
 type SendAbandonedReason =
   | "retries_exhausted"
   | "rejected"
@@ -211,16 +96,7 @@ type SendAbandonedReason =
   | QueueRefusal
   | "queue_write_failed";
 
-/**
- * The one line that says a notification is gone for good.
- *
- * A staffer is deliberately never shown these — see `RETRY_WINDOW_MS` — so
- * this line, and the alarm counting it, is the whole of the trace. Ids and
- * codes only (`LogContext`): the kind, the shop, the provider's error code,
- * never the address, the payload or a provider's free-text detail, which can
- * quote an address back. `kind` is absent where the payload could not be read,
- * because the queue keeps no plaintext copy of it.
- */
+/** The one line that says a notification is gone for good: ids and codes only, never addresses or payloads. */
 export function logSendAbandoned(context: {
   reason: SendAbandonedReason;
   shopId?: string;
@@ -232,17 +108,8 @@ export function logSendAbandoned(context: {
 }
 
 /**
- * Read a sealed payload back, or `null` when it cannot be opened.
- *
- * Three ways that happens, and none of them may be treated as "this row has
- * nothing in it": no key, the wrong key, and a tampered value — AES-GCM
- * authenticates, so a modified ciphertext fails to open rather than decrypting
- * to something that then gets sent. The caller parks the row loudly instead
- * (`sealed_payload_unreadable`), because throwing the notification away on a
- * key rotation is exactly the silent loss this whole queue exists to prevent —
- * and the drain re-offers a row parked under that code on each following pass
- * until its bound, so what is retained here is a recovery rather than a claim
- * that somebody will one day go and look.
+ * Open a sealed payload, or null for no key, wrong key or tamper (AES-GCM). The caller parks the row
+ * (`sealed_payload_unreadable`) for re-offer rather than losing the notification.
  */
 export function openQueuedPayload(sealed: string, key: SecretKey): Notification | null {
   const plaintext = openSecret(sealed, key);
@@ -283,24 +150,12 @@ type QueueRefusal =
   | "queue_conflict"
   | "stale_recipient";
 
-/**
- * What a thrown send is recorded as: the error's class, never its message.
- * This becomes the queue row's `last_error` and the delivery
- * record's error, and a thrown message can quote the recipient's address or a
- * driver's bound parameters.
- */
+/** A thrown send's class name only; messages can quote addresses or bound parameters. */
 export function thrownErrorDetail(error: unknown): string {
   return errorClassToken(error);
 }
 
-/**
- * The seat a queued retry is bound to: `bookingId` for a kind tracked per
- * booking, `seatId` for a kind that names its seat without being tracked.
- * Read by field, not by kind, so a seat-naming kind made queueable later is
- * bound without anyone remembering this list. The writer and the drain read
- * it through this one function, so a row is never written under one binding
- * and checked against another.
- */
+/** The seat a queued retry is bound to, read by field; the writer and drain share this one function. */
 export function queuedSeatId(notification: Notification): string | null {
   if ("seatId" in notification && typeof notification.seatId === "string")
     return notification.seatId;
@@ -314,11 +169,7 @@ async function queueRetry(
 ): Promise<"queued" | QueueRefusal> {
   if (!("shopId" in input)) return "no_shop";
   if (!notificationIsQueueable(input)) return "not_queueable";
-  // Sealed before it reaches the column, never after. With no
-  // key there is nowhere safe to put a payload carrying a capability URL, and
-  // storing one in plaintext to preserve a retry would trade a working
-  // credential at rest for a message that was going to be re-sendable by hand
-  // anyway. `queueSealingKey` has already said so in the log.
+  // Sealed before storage; with no key nothing is queued, never plaintext with a capability URL.
   const key = queueSealingKey("queue");
   if (!key) return "queue_seal_unavailable";
   const persist = async (tx: DbExecutor): Promise<"queued" | QueueRefusal> => {
@@ -448,11 +299,7 @@ async function persistQueuedRetry(
       shopId: input.shopId,
       idempotencyKey: notificationIdempotencyKey(input),
       payloadSealed: sealSecret(JSON.stringify(input), key),
-      // Kept beside the sealed blob, not inside it: legal erasure sweeps on
-      // these and cannot read through the seal. `subjectEmail`
-      // is the person the message is *about* when that is not the person it is
-      // addressed to — two kinds, and `kinds.test.ts` refuses a third that
-      // forgets to say so.
+      // Beside the seal so erasure can find them; `kinds.test.ts` keeps `subjectEmail` declared.
       recipientEmail: "to" in input ? input.to : null,
       subjectEmail: notificationSubjectEmail(input),
       subjectPhone: notificationSubjectPhone(input),
@@ -487,14 +334,7 @@ async function persistQueuedRetry(
   return "queued";
 }
 
-/**
- * Queue a retryable first failure, and say so when it cannot be queued.
- *
- * The one shape `sendNotification` and `sendNotificationBatch` share, so the
- * two cannot drift on what a refused retry logs. A thrown insert is logged by
- * the error's *name* only: a driver's message can quote the bound parameters,
- * and those include the recipient's address.
- */
+/** Queue a retryable failure or log why not; shared by single and batch sends; a thrown insert logs the error name only. */
 export async function queueRetryOrLog(
   db: DbExecutor,
   input: Notification,

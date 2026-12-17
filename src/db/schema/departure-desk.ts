@@ -16,28 +16,15 @@ import { peopleWithRemoved, shops } from "./core";
 import { tripsWithDeleted } from "./trips";
 
 /**
- * Two small records a departure leaves behind at the desk (batch 4): what was
- * found aboard after it, and the operational notes sent to everyone on it.
- */
-
-/**
- * Where a found item stands. `open` until it goes home with its owner
- * (`returned`) or the shop gives up on it (`discarded`). Both resolved states
- * are pruned after `RETENTION_DAYS.lost_items` (`src/features/records/retention/rules.ts`).
+ * Resolved states are pruned after `RETENTION_DAYS.lost_items`.
  */
 export const lostItemStatus = pgEnum("lost_item_status", ["open", "returned", "discarded"]);
 
-/** Which channel carried the "we found your…" message. */
 export const lostItemToldChannel = pgEnum("lost_item_told_channel", ["email", "sms", "whatsapp"]);
 
 /**
- * **Something left aboard** ("blue mask, seat 4"), recorded by the crew at the
- * close of a departure, optionally tied to the seat it was found at.
- *
- * `booking_id` and `person_id` travel together: both null for an item nobody
- * has claimed, both set when the crew knows whose it is. The person is who the
- * one-tap message goes to; an erasure deletes the row outright, because its
- * description is free text about that person's belongings.
+ * **Something left aboard**, maybe tied to a seat. `booking_id` and `person_id` travel together;
+ * erasure deletes the row, as its description is about the person's belongings.
  */
 export const lostItems = pgTable(
   "lost_items",
@@ -58,7 +45,7 @@ export const lostItems = pgTable(
     resolvedByPersonId: uuid("resolved_by_person_id").references(() => peopleWithRemoved.id, {
       onDelete: "set null",
     }),
-    /** The last time the owner was told, and how. Null until somebody taps Tell. */
+    /** Null until somebody taps Tell. */
     toldAt: timestamp("told_at", { withTimezone: true }),
     toldChannel: lostItemToldChannel("told_channel"),
     createdAt: appNowTimestamp("created_at").notNull(),
@@ -67,8 +54,7 @@ export const lostItems = pgTable(
   (table) => [
     index("lost_items_shop_status_idx").on(table.shopId, table.status, table.createdAt),
     index("lost_items_shop_trip_idx").on(table.shopId, table.tripId),
-    // Erasure deletes a diver's found items by `(shop_id, person_id)`
-    // (`anonymize.ts`), and the people FK is checked on every person write.
+    // Erasure deletes by `(shop_id, person_id)`.
     index("lost_items_shop_person_idx")
       .on(table.shopId, table.personId)
       .where(sql`${table.personId} is not null`),
@@ -93,13 +79,8 @@ export const lostItems = pgTable(
 );
 
 /**
- * **A note to everyone on a departure** ("Marina lot closed, park at the
- * Elks"): the record that it went, written once the held send leaves
- * (`src/db/trips/departure-notes.ts`). An Undo inside the hold writes nothing here.
- *
- * The body is the staffer's own words, checked before it is held
- * (`departureNoteProblem`, `src/lib/trips/departure-notes.ts`): one line, short, and
- * no link of their own.
+ * **A note to everyone on a departure**, written once the held send leaves; an Undo writes nothing.
+ * The body is checked first (`departureNoteProblem`).
  */
 export const departureNotes = pgTable(
   "departure_notes",
@@ -113,7 +94,7 @@ export const departureNotes = pgTable(
     sentByPersonId: uuid("sent_by_person_id").references(() => peopleWithRemoved.id, {
       onDelete: "set null",
     }),
-    /** Seats it was addressed to, and how many of them a provider accepted. */
+    /** And how many a provider accepted. */
     recipients: integer("recipients").notNull().default(0),
     delivered: integer("delivered").notNull().default(0),
     sentAt: appNowTimestamp("sent_at").notNull(),
@@ -127,11 +108,7 @@ export const departureNotes = pgTable(
 );
 
 /**
- * Where a boarding observation stands. `pending` until the seat
- * allocation runs under the departure's lock; `applied` once the seat is held
- * again; `conflict` while the departure cannot take the diver back, which
- * keeps the observation open and counted until someone sorts it out;
- * `dismissed` when a staffer says it no longer stands.
+ * `conflict` keeps an observation open and counted until sorted out; `dismissed` is a staffer's no.
  */
 export const boardingObservationState = pgEnum("boarding_observation_state", [
   "pending",
@@ -141,30 +118,11 @@ export const boardingObservationState = pgEnum("boarding_observation_state", [
 ]);
 
 /**
- * **"They're here": a released diver seen at the dock**.
- *
- * Intake and allocation are two steps. The desk's tap writes this row and
- * attempts to commit without explicitly locking the departure or seat. Parent
- * foreign-key checks can still wait behind reset or erasure; a timeout before
- * commit is not a durable receipt. The seat
- * is then allocated under the departure's lock (`settleBoardingObservations`,
- * `src/db/boarding/boarding-observations.ts`): at once when the lock is free, otherwise
- * by the retry after the response and the shop tick.
- *
- * While the row is open (`pending` or `conflict`) the seat counts as held in
- * every capacity gate (`heldSeatCounts`), so the freed seat cannot be sold
- * over the diver standing at the dock. A conflict stays open, on the departure
- * and on the board, until the seat comes back or a staffer dismisses it.
- *
- * `trip_id` and `booking_id` carry **no foreign key on purpose**: an insert
- * takes `FOR KEY SHARE` on every referenced row, and a move or a sale holds
- * that departure and seat `FOR UPDATE`, so a key would make the observation
- * wait behind exactly the schedule writes it must never wait behind. Both ids
- * are read and proven this shop's before the insert. Demo cleanup can hard-delete
- * those rows; protecting later intake across cleanup remains unresolved.
- *
- * `client_key` makes intake idempotent: a retried or replayed tap names the
- * same key and writes nothing new; the same key for another seat is refused.
+ * **"They're here": a released diver seen at the dock**. Intake writes the row; the seat is
+ * allocated later under the departure lock (`settleBoardingObservations`). While open the seat
+ * counts as held, so it cannot be sold over them. `trip_id` and `booking_id` have **no FK on
+ * purpose**: `FOR KEY SHARE` would wait behind the schedule's `FOR UPDATE`. `client_key` makes
+ * intake idempotent.
  */
 export const boardingObservations = pgTable(
   "boarding_observations",
@@ -179,14 +137,14 @@ export const boardingObservations = pgTable(
     recordedByPersonId: uuid("recorded_by_person_id").notNull(),
     observedAt: appNowTimestamp("observed_at").notNull(),
     state: boardingObservationState("state").notNull().default("pending"),
-    /** Why the departure cannot take the diver back, while `conflict`. A code, never a sentence. */
+    /** While `conflict`; a code, never a sentence. */
     conflictCode: text("conflict_code"),
     settledAt: timestamp("settled_at", { withTimezone: true }),
     dismissedByPersonId: uuid("dismissed_by_person_id"),
   },
   (table) => [
     uniqueIndex("boarding_observations_client_key_unique").on(table.shopId, table.clientKey),
-    // One open observation per seat: a second staffer's tap joins the first.
+    // One open observation per seat; a second tap joins the first.
     uniqueIndex("boarding_observations_open_seat_unique")
       .on(table.bookingId)
       .where(sql`${table.state} in ('pending', 'conflict')`),

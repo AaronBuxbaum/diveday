@@ -5,37 +5,12 @@ import { hasReturned } from "@/lib/trips/trips";
 import type { ChecklistState, DiverChecklistItem } from "./readiness-summary";
 
 /**
- * **The diver's thread as a spine of steps** — ADR 20260827-the-divers-thread,
- * decision 3.
- *
- * `readiness-summary.ts` turns the readiness engine's blockers into a diver's
- * checklist; this turns that checklist into the *order a diver walks*. The
- * difference is not cosmetic. A checklist is a set of categories that happen
- * to exist; a spine is a fixed sequence — sign → certification → pay → gear →
- * day-of — with one figure over it that says how far along it the diver is,
- * and that figure is the whole reason this module exists.
- *
- * **The figure must always be able to fill.** Every step this module emits is
- * countable and finishable. Optional questions (the note, the hotel pickup and
- * the like) never count as steps of their own. They fold into Day-of details,
- * which settles on the one question asked of everybody (when did you last
- * dive), and the rest ride inside it without gating it.
- *
- * It decides nothing about readiness and re-voices nothing: the states come
- * straight off the checklist the engine already produced, and the two steps
- * that carry no blocker at all (gear, day-of) are booleans the caller
- * computes. Framework-free, no words — the caller resolves every id through
- * `src/i18n/thread-labels.ts`, per the repo's codes-not-sentences rule.
+ * The diver's thread as a fixed spine of steps (ADR 20260827-the-divers-thread, decision 3). Every
+ * emitted step is countable and finishable so the figure can fill; optional questions fold into
+ * day-of. Decides nothing about readiness; ids resolve via `src/i18n/thread-labels.ts`.
  */
 
-/**
- * The fixed order a diver walks. Never re-ordered per booking.
- *
- * `gear` and `changes` are one slot filled two ways — see
- * {@link buildThreadSteps}. Both are listed because this tuple is a
- * *vocabulary* as well as a sequence: `THREAD_STEP_TITLE_KEYS` is a `Record`
- * over it, so a step with no word of its own is a compile error.
- */
+/** The fixed order a diver walks; `gear` and `changes` are one slot filled two ways ({@link buildThreadSteps}). */
 export const THREAD_STEP_ORDER = [
   "sign",
   "certification",
@@ -48,25 +23,15 @@ export const THREAD_STEP_ORDER = [
 export type ThreadStepId = (typeof THREAD_STEP_ORDER)[number];
 
 /**
- * Three states. Each step is finished, the diver's to do, or the shop's to
- * finish. Gear and day-of can be answered from the moment the booking exists.
- * A waiver the shop has not issued is the shop's (`waiver_not_sent` is a
- * `waiting` blocker), not a future the diver waits for, so there is no fourth,
- * "upcoming", state. A later step's dimmed look comes from `current` (the first
- * `your_turn` step) and is a rendering decision, not a state.
+ * Done, the diver's turn, or the shop's. No "upcoming": an unissued waiver is the shop's; dimming
+ * later steps is rendering off `current`.
  */
 export type ThreadStepState = "done" | "your_turn" | "with_shop";
 
 export type ThreadStep = {
   id: ThreadStepId;
   state: ThreadStepState;
-  /**
-   * The checklist item this step re-voices, for the three steps the readiness
-   * engine owns. Absent on `gear`, `changes` and `dayof`, which no blocker
-   * produces. The caller's own booleans decide those, on purpose: a rental fit
-   * reserves nothing and a recency answer gates nobody (docs/product/glossary.md),
-   * so neither may ever become a blocker.
-   */
+  /** The checklist item re-voiced; absent on `gear`, `changes`, `dayof`, which must never become blockers. */
   item?: DiverChecklistItem;
 };
 
@@ -80,11 +45,8 @@ export type ThreadSpine = {
   /** The first step that is the diver's to do: the one open at rest. Null when nothing is. */
   current: ThreadStepId | null;
   /**
-   * The checklist collapsed to its single setup item, so there is no spine to
-   * render at all. The page shows this item's own reassuring line instead of a
-   * figure and a list — never the generic one when the engine had something
-   * more specific to say (`under_minimum_age` carries H-20260724-minimum-age-gate-fail's wording, which a
-   * collapse to `setup_generic` would throw away).
+   * The checklist collapsed to one setup item: no spine, and the item's own line is shown, never the
+   * generic one (`under_minimum_age` carries H-20260724-minimum-age-gate-fail's wording).
    */
   setupItem?: DiverChecklistItem;
 };
@@ -99,54 +61,19 @@ const STATE_FROM_CHECKLIST: Record<ChecklistState, ThreadStepState> = {
 export type ThreadStepsInput = {
   /** `buildDiverChecklist`'s output for this booking, unchanged. */
   checklist: readonly DiverChecklistItem[];
-  /**
-   * This booking carries an order — money is owed, or money has settled.
-   * False on a departure that never asked for payment, which then renders no
-   * Pay step rather than a settled one nobody paid.
-   */
+  /** Money is owed or settled; false renders no Pay step. */
   hasPayableOrder: boolean;
-  /**
-   * `fitStatedAt != null` — the diver has answered the gear question, whatever
-   * they answered. "Bringing my own" is a complete answer.
-   */
+  /** `fitStatedAt != null`; "bringing my own" is a complete answer. */
   rentalFitComplete: boolean;
-  /**
-   * The recency question is answered. Pickup and the note live inside this
-   * step and never gate it: most divers have nothing to say to either, and a
-   * step that could not settle without them is the bar
-   * that could never fill, rebuilt one level down.
-   */
+  /** The recency question is answered; pickup and the note never gate it. */
   dayOfComplete: boolean;
-  /**
-   * **The shop already held this diver's stated fit before this booking
-   * existed** — `rental_fit_profiles.fit_stated_at` predates
-   * `bookings.created_at`. A returning diver, in the only sense the data can
-   * actually prove.
-   *
-   * The narrow test is deliberate. "Has a fit at all" would turn true the
-   * instant a first-timer saved their sizes, and the step would then appear
-   * mid-thread asking whether the thing they had just typed had changed.
-   */
+  /** The shop held this diver's fit before this booking existed (`fit_stated_at` < `created_at`). */
   carriedFacts: boolean;
-  /**
-   * They have answered the question for this seat
-   * (`bookings.carried_facts_confirmed_at`) — by saying nothing changed, or by
-   * changing one of the facts it covers.
-   */
+  /** `bookings.carried_facts_confirmed_at` is set. */
   carriedFactsConfirmed: boolean;
-  /**
-   * What the seat is (ADR 20261007-participant-types). A
-   * rider rents nothing, so has no gear step; a seat that is not diving is
-   * asked nothing that day-of settles on, so its day-of step is already done
-   * and holds only the optional pickup, note and help questions.
-   */
+  /** ADR 20261007-participant-types: a rider has no gear step; a non-diving seat's day-of is already done. */
   participantType: ParticipantType;
-  /**
-   * The enrollment still owes a course form (ADR 20261008-course-forms). With
-   * `COURSE_FORMS_BLOCK_BOARDING` at warn-only no blocker says so, and a sign
-   * step read off the release alone would say done beside a door asking for a
-   * signature. Owed, the step stays the diver's turn.
-   */
+  /** Course form owed (ADR 20261008-course-forms); keeps the sign step the diver's turn while forms are warn-only. */
   courseFormsOwed?: boolean;
 };
 
@@ -159,11 +86,7 @@ export function buildThreadSteps(input: ThreadStepsInput): ThreadSpine {
   const byCategory = new Map(input.checklist.map((item) => [item.category, item]));
   const steps: ThreadStep[] = [];
 
-  // Sign, when the departure has a waiver at all. `trip_requirements.
-  // requires_waiver` defaults true and a blocker forces the category in as
-  // well, so this is every ordinary departure — but a shop that switches
-  // waivers off gets a two-step thread rather than a phantom "Sign" that is
-  // either a lie when marked done or a permanent hole in the figure when not.
+  // Sign only when the departure has a waiver at all.
   const waiver = byCategory.get("waiver");
   if (waiver) {
     const state = STATE_FROM_CHECKLIST[waiver.state];
@@ -174,9 +97,7 @@ export function buildThreadSteps(input: ThreadStepsInput): ThreadSpine {
     });
   }
 
-  // Certification, only where the engine emitted the category — it does so
-  // when the trip gates on a card or when a blocker exists, which is already
-  // the honest test.
+  // Certification only where the engine emitted the category.
   const certification = byCategory.get("certification");
   if (certification) {
     steps.push({
@@ -186,10 +107,7 @@ export function buildThreadSteps(input: ThreadStepsInput): ThreadSpine {
     });
   }
 
-  // Pay, only on a booking that carries an order. A settled payment with no
-  // checklist item behind it (the shop asked for money at booking and the
-  // trip's own requirement does not gate on payment) still earns the step —
-  // otherwise the money a diver just handed over would render nowhere.
+  // Pay on any booking with an order, so a settled payment still renders.
   const payment = byCategory.get("payment");
   if (payment) {
     steps.push({ id: "pay", state: STATE_FROM_CHECKLIST[payment.state], item: payment });
@@ -197,19 +115,8 @@ export function buildThreadSteps(input: ThreadStepsInput): ThreadSpine {
     steps.push({ id: "pay", state: "done" });
   }
 
-  // **One slot, filled two ways** (ADR 20260904-reef-all-the-way-down, D15
-  // with D19 folded in). A diver whose sizes the shop was already holding has
-  // answered the gear question, so a settled "Gear and sizes" row beside a
-  // live "Anything changed?" would be two rows for one fact — the duplication
-  // decision 3 exists to end. A returning diver is asked once; a first-timer's
-  // spine is what it always was; neither ever sees both.
-  //
-  // `changes` is countable and finishable like every other step, which is what
-  // keeps the figure over the spine able to fill. The ThreadPhone artboard
-  // draws "3 of 4 done" over five rows, which would need the fourth `upcoming`
-  // state this module refused above; the ADR is what code obeys ("the thread
-  // gains one step"), so the shipped figure counts five.
-  // A rider stays aboard: no sizes to give, and nothing carried to confirm.
+  // One slot, filled two ways (ADR 20260904-reef-all-the-way-down, D15): a returning diver is asked
+  // "anything changed?", a first-timer gives sizes; never both. A rider has neither.
   if (rentsGear(input.participantType) && input.carriedFacts) {
     steps.push({ id: "changes", state: input.carriedFactsConfirmed ? "done" : "your_turn" });
   } else if (rentsGear(input.participantType)) {
@@ -227,22 +134,9 @@ export function buildThreadSteps(input: ThreadStepsInput): ThreadSpine {
 }
 
 /**
- * **"Everyone's set — see you at the dock."**
- *
- * The party lead booked and paid for these seats and is the person who will
- * notice one is not ready, so the two facts here are theirs: every seat
- * claimed, every seat's waiver signed, plus their own signing step. Never full
- * per-member readiness — a card sitting with the shop for verification is the
- * shop's move, not the party's, and a running commentary on another diver's
- * paperwork is not something one diver's bearer link may hand over.
- *
- * Three refusals, each a rule rather than a nicety:
- *
- * - **Never for a party of one.** There is no "everyone" to be set.
- * - **Never while anything is outstanding**, which is what makes it worth
- *   reading at all.
- * - **Never once the boat sails today.** By then it is yesterday's news, and
- *   the dock call is not — so it yields rather than competing.
+ * "Everyone's set": every seat claimed and waiver signed, plus the lead's own signing; never
+ * per-member readiness over a bearer link. Never for a party of one, while anything is outstanding,
+ * or once the boat sails today.
  */
 export function partyIsAllSet(input: {
   /** Every seat this booking leads, excluding the lead's own. */
@@ -257,15 +151,8 @@ export function partyIsAllSet(input: {
 }
 
 /**
- * The departure is today, in the shop's own zone, and has not sailed away from
- * the diver reading this.
- *
- * A calendar-date comparison rather than a duration: "today's the day" turns
- * true at 00:00 shop time, not twenty-four hours before the departure, which
- * is when a diver packing the night before stops reading this page as a plan
- * and starts reading it as a morning. The end is a moment rather than a date —
- * the standing one-hour late-arrival buffer (AGENTS.md), so a boat that ran
- * long is still out.
+ * The departure is today in the shop's zone and the boat is not yet home: from 00:00 shop time to
+ * the end plus the one-hour late-arrival buffer.
  */
 export function isDiveDay(input: {
   startsAt: Date;
@@ -283,15 +170,8 @@ export function isDiveDay(input: {
 }
 
 /**
- * **The boat is scheduled home**, allowing for the standing one-hour
- * late-arrival buffer (AGENTS.md).
- *
- * A moment rather than a calendar date, and the trip's *end* rather than its
- * start: a diver reading their page on the surface interval is still on their
- * day. This is the clock question and the whole of what a clock can answer —
- * "has the day finished", never "did this person dive it". {@link isDiveDay}
- * stops exactly here, and `isAfterTheDive` (src/features/bookings/seat-ladder.ts) starts from
- * here.
+ * The boat is scheduled home (end plus the one-hour late buffer): "has the day finished", never
+ * "did this person dive it". `isAfterTheDive` starts from here.
  */
 export function theBoatIsHome(input: { endsAt: Date; now?: Date }): boolean {
   const now = input.now ?? nowDate();

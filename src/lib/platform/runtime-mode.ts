@@ -1,57 +1,25 @@
 import { type Environment, liveEnvironment } from "./env";
 
 /**
- * **One answer to "is this the real thing?"**.
- *
- * The e2e harness switches a few product behaviors off the real path: a frozen
- * clock, open `/api/test/*` routes, bundled marine-life photo tiles. Each used
- * to spell its own predicate over `DATABASE_URL`, `NODE_ENV` and `DIVEDAY_E2E`,
- * and the spellings drifted: the tile swap had no `DATABASE_URL` guard at all.
- * This derives the answers once from those facts, so a module asks a question
- * and only this file knows how a harness is switched on.
- *
- * **Fail closed, one rule for every field:** whenever `DATABASE_URL` is set the
- * process is a real deployment and every harness field is off, whatever else is
- * set. A stray `DIVEDAY_E2E=1` or `DIVEDAY_CLOCK` left on a production project
- * changes nothing.
- *
- * Not named "rehearsal": that word is taken by rehearsal departures (ADR
- * 20261012-rehearsal-departures).
- *
- * Takes the environment as a parameter, defaulted to the live one, because the
- * answers must follow a test's stubbed variables; the record is frozen.
+ * One answer to "is this the real thing?" for the e2e harness's switches. Fails closed: whenever
+ * `DATABASE_URL` is set every harness field is off, whatever else is set.
  */
 export type RuntimeMode = Readonly<{
-  /** `DATABASE_URL` is set: a real deployment, every harness field off. */
   realDatabase: boolean;
-  /**
-   * This process is the e2e fleet's own server: `DIVEDAY_E2E=1` with no database. The one
-   * question the sign-in challenge cookie, the dev-only CSP relaxation, the API timing log and
-   * the Claude assist fixtures each used to answer with their own `DIVEDAY_E2E` read.
-   */
+  /** This process is the e2e fleet's own server: `DIVEDAY_E2E=1` with no database. */
   e2eHarness: boolean;
-  /** The instant `DIVEDAY_CLOCK` freezes the application clock at, or null for the live clock. */
   frozenClockMs: number | null;
-  /** `/api/test/*` may be reached at all (the bearer secret is still required on top). */
+  /** The bearer secret is still required on top. */
   testRoutesOpen: boolean;
   /** The e2e capture run: photo URLs are swapped for the committed tile files. */
   capturePhotos: boolean;
-  /**
-   * `DIVEDAY_DISABLE_EXTERNAL_HTTP` is honored: tide stations and predictions answer from
-   * committed fixtures instead of fetching. Needs the harness opt-in or a non-production runtime.
-   */
+  /** Tide answers from committed fixtures. Needs the harness opt-in or a non-production runtime. */
   syntheticFixtures: boolean;
-  /**
-   * The e2e harness may sign a `*.demo.invalid` account in with the demo password even when its
-   * shop is not a demo (`privateShop({ demo: false })`). `is_demo` stays a visitor's
-   * playground; fixture-ness is a property of the process.
-   */
+  /** Fixture-ness is a property of the process, not of `is_demo`. */
   fixtureSignIn: boolean;
   /**
-   * A seeded or minted demo shop starts with PADI checks on: everywhere but a real deployment,
-   * whose demo runs on a prospect's front-desk computer that may be signed in to the real PADI
-   * Pros' Site, where a check would type a made-up diver. Local runs and the
-   * e2e fleet keep them, and the fleet answers PADI from a stand-in page.
+   * Off in a real deployment: a prospect's desk may be signed in to the real PADI Pros' Site, where
+   * a check would type a made-up diver.
    */
   demoPadiChecks: boolean;
   /** Cookies a flow sets itself (locale, demo, party return) carry `Secure`: production, not the e2e fleet. */
@@ -82,8 +50,7 @@ export function runtimeMode(env: Environment = liveEnvironment()): RuntimeMode {
     realDatabase,
     e2eHarness: harness,
     frozenClockMs: Number.isNaN(clock) ? null : clock,
-    // The e2e fleet serves a production build on purpose, so `DIVEDAY_E2E` is
-    // what opens it there; outside a production runtime it is open by default.
+    // The e2e fleet serves a production build on purpose.
     testRoutesOpen: env.NODE_ENV !== "production" || harness,
     capturePhotos: harness,
     syntheticFixtures:

@@ -15,11 +15,8 @@ import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
 
 /**
- * The direction a prior system assigns to an imported financial record. It is
- * deliberately a small, source-evidence vocabulary rather than an Order or
- * Stripe status: `payment` and `refund` can contribute to the unverified
- * import slice of the financial aggregates when their amount and currency are
- * clear; `unknown` remains visible in Orders but never changes a total.
+ * Source evidence only: `payment` and `refund` with a clear amount join the unverified import
+ * slice of the aggregates; `unknown` never changes a total.
  */
 export const importedPaymentDirection = pgEnum("imported_payment_direction", [
   "payment",
@@ -28,22 +25,9 @@ export const importedPaymentDirection = pgEnum("imported_payment_direction", [
 ]);
 
 /**
- * Payment and receipt history carried from another system. This is *not* an
- * `orders` row: it has no live Stripe invoice, no booking-payment effect, and
- * no authority to issue or refund money. Every value is source evidence and
- * renders as an unverified import until a future reconciliation explicitly
- * proves otherwise.
- *
- * `amountCents` / `currency` are deliberately paired and nullable. The import
- * parser fills them only for a self-identifying supported currency; those are
- * the only source rows permitted into aggregate revenue/refund math. The raw
- * `amountLabel` is always retained so staff can see exactly what the source
- * said, including an amount too ambiguous to aggregate.
- *
- * A `stripeReference` is a non-authoritative crosswalk seam, not a synthetic
- * Stripe object. It lets a later reconciliation match a source-exported
- * `in_`/`pi_`/`ch_` identifier against the real connected account without ever
- * inventing a charge or retaining card credentials.
+ * Payment history from another system: never an `orders` row and no authority over money. Amount
+ * and currency are set only for a self-identifying currency; `amountLabel` keeps the source text.
+ * `stripeReference` is a crosswalk seam, never a synthetic Stripe object.
  */
 export const importedPaymentHistory = pgTable(
   "imported_payment_history",
@@ -53,35 +37,31 @@ export const importedPaymentHistory = pgTable(
       .notNull()
       .references(() => shops.id),
     personId: uuid("person_id").notNull(),
-    /** Shop-local calendar day the source says this payment/refund occurred. */
+    /** Shop-local calendar day. */
     occurredOn: date("occurred_on").notNull(),
-    /** Source-derived direction, never a local payment or order status. */
+    /** Never a local payment or order status. */
     direction: importedPaymentDirection("direction").notNull().default("unknown"),
-    /** What the prior system called the sale, trip, or receipt. */
     title: text("title"),
-    /** The source's own status word, preserved rather than mapped. */
+    /** Preserved, never mapped. */
     statusLabel: text("status_label"),
-    /** Source money text, preserved verbatim whether it can be normalized or not. */
+    /** Verbatim. */
     amountLabel: text("amount_label"),
-    /** Parsed only when the amount named a supported currency unambiguously. */
+    /** Only for an unambiguous supported currency. */
     amountCents: integer("amount_cents"),
-    /** Lowercase ISO 4217 code paired with amountCents. */
+    /** Lowercase ISO 4217, paired with `amountCents`. */
     currency: text("currency"),
-    /** Prior processor/order-system payment identifier, not a credential. */
+    /** Not a credential. */
     paymentReference: text("payment_reference"),
-    /** Prior receipt number or reference, not a locally-issued receipt. */
     receiptReference: text("receipt_reference"),
-    /** First-party re-stored receipt document only; raw external URLs are never kept. */
+    /** First-party re-stored only; raw external URLs are never kept. */
     receiptDocumentUrl: text("receipt_document_url"),
-    /** Prior shop or source-system label the row carried. */
     sourceLabel: text("source_label"),
-    /** Prior booking/order identifier that contextualizes the row. */
     sourceReference: text("source_reference"),
-    /** Unverified Stripe object reference retained solely for future reconciliation. */
+    /** Unverified; for future reconciliation only. */
     stripeReference: text("stripe_reference"),
-    /** Stable source/content key that makes re-imports idempotent. */
+    /** Makes re-imports idempotent. */
     dedupeKey: text("dedupe_key").notNull(),
-    /** Always set — this table only receives imports, never hand-created payments. */
+    /** Imports only. */
     importedAt: timestamp("imported_at", { withTimezone: true }).notNull(),
     createdAt: appNowTimestamp("created_at").notNull(),
   },

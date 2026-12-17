@@ -1,67 +1,25 @@
 import { HOUR_MS } from "@/lib/time/clock";
 
 /**
- * **The departure's clock**: every window measured from when a departure is
- * due out or due back is one rung on one ladder, here, and a question about
- * the clock is a named function over it. A module that needs
- * "has it sailed", "is push live", "is the recap due", "which reminder is
- * due", "is this boat on the arrivals desk" or "has the crew's last word gone
- * stale" asks this file; it does not spell its own offset from `startsAt` or
- * `endsAt`.
- *
- * **What this is not.** A rung is an instant on the schedule, never a claim
- * about who is aboard. `back_grace_over` is not "everyone is back" and
- * `recap_due` is not "the day has settled": those are read off roll-call
- * evidence (glossary "Departure clock"), which is why no phase below is named
- * `sailed`, `returned` or `settled`. `trip-stages.ts` is what the crew said
- * and `trip-phase.ts` the staff page's orientation. The one window anchored on
- * *now* rather than on a departure, the operational horizon
- * (`operational-window.ts`), is not here either.
- *
- * Every instant comes from the caller's `now` (the clock, `src/lib/time/clock.ts`)
- * and the trip's own UTC instants; nothing here reads a zone, because an
- * offset of hours from a stored instant is the same in every one.
+ * The departure's clock: every window measured from a departure's due-out or
+ * due-back time is one rung on one ladder here; callers ask a named function,
+ * never spell an offset. A rung is an instant on the schedule, never a claim
+ * about who is aboard (that is roll-call evidence; glossary "Departure clock").
+ * Instants come from the caller's `now`; no zone is read.
  */
 
 /**
- * **The standing late-arrival buffer.** Trips run late, so every "has it
- * sailed / is it back / is it in the past" question in this app allows an hour
- * past the scheduled time before it answers yes (AGENTS.md's hard rule).
- *
- * This constant used to live in `src/features/day/today/closeout.ts`, where its own docstring
- * said it was here "in one place rather than four literals". It was not. The
- * hour was written **fifteen** times: nine separate `const … = 60 * 60 * 1000`
- * declarations (`closeout`, `ready`, `today`, `roster-facts`,
- * `find-my-booking`, `crew-requests`, `thread-steps`, the diver record's
- * status split, and `COUNTER_DEPARTED_BUFFER_MS` at the walk-in counter) plus
- * six bare literals compared inline in `bookings`, `blowouts`, `today`,
- * `trip-overview` and the diver-facing departure page.
- *
- * What makes that worth a paragraph is *how* it stayed correct. Every one of
- * the nine carried a docstring, and each cited a **different** sibling as the
- * authority: `today` pointed at `ready`, `ready` pointed at `selfCancelBooking`,
- * `roster-facts` pointed at the diver record, the diver record and
- * `crew-requests` pointed at AGENTS.md, and `find-my-booking` simply said
- * "same 1-hour buffer every other check uses". A ring of citations with no
- * centre — which is exactly what a rule looks like shortly before one of its
- * copies is edited alone.
- *
- * They also **disagreed at the boundary**. Most sites treated the departure as
- * gone at `startsAt + 1h` exactly; two — the roster's "ahead" flag and the
- * diver record's — held it upcoming for that one millisecond longer. Nothing
- * depended on the difference, which is the point: it is the shape of a
- * decision nobody made. `hasSailed` (`src/lib/trips/trips.ts`) settles it on the majority reading.
+ * The standing late-arrival buffer: every "has it sailed / is it back" question
+ * allows an hour past the scheduled time (AGENTS.md). `hasSailed` settles the
+ * boundary on `startsAt + 1h` exactly.
  */
 export const DEPARTURE_BUFFER_MS = HOUR_MS;
 
 type Anchor = "startsAt" | "endsAt";
 
 /**
- * When a rung counts as crossed. `at`: from its own instant on. `after`: only
- * strictly after it, so the instant itself still belongs to the side before
- * (push is still live on its last millisecond; the recap is due only once its
- * four hours are over). The convention lives on the rung, so no caller picks
- * an operator.
+ * When a rung counts as crossed: `at` from its instant, `after` strictly after
+ * (push is still live on its last millisecond).
  */
 type Crossing = "at" | "after";
 
@@ -124,13 +82,7 @@ export function rungTime<R extends DepartureRung>(rung: R, anchors: RungAnchors<
   return new Date(base.getTime() + ms);
 }
 
-/**
- * Whether `now` is past the rung, by the rung's own {@link Crossing}.
- *
- * A raw rung is not a question: `scheduled_start` is crossed with no hour of
- * grace and `desk_closes` is hours past a boat that sailed. Outside this file
- * only the named questions' own homes call it.
- */
+/** Whether `now` is past the rung. A raw rung is not a question; only the named questions' homes call it. */
 export function hasCrossed<R extends DepartureRung>(
   rung: R,
   anchors: RungAnchors<R>,
@@ -156,11 +108,8 @@ export function hasCrossed<R extends DepartureRung>(
  * - `recap_due` (`recap_due`): the recap is due and manifest push still live.
  * - `past` (`push_closes`): the departure's day is over.
  *
- * These rungs are in this order for every departure, because every start rung
- * sits at or before an hour past the start and every end rung at or after an
- * hour past the end. The arrivals desk and the stage's shelf life are rungs but
- * not phases: they cross the start and end rungs differently on a short trip
- * and a long one.
+ * These rungs keep this order for every departure. The arrivals desk and the
+ * stage's shelf life are rungs, not phases: they order differently by trip length.
  */
 const PHASES = [
   ["week_out", "week_out"],
@@ -184,13 +133,7 @@ export const DEPARTURE_PHASES: readonly DeparturePhase[] = [
 /** A departure's scheduled instants. */
 export type DepartureSchedule = { startsAt: Date; endsAt: Date };
 
-/**
- * The schedule the ladder reads. A row whose end is at or before its start
- * (`trips_ends_after_starts` and the schedule-day check forbid it in the
- * database, and the trip editor answers `end-before-start`) is still read as
- * ending when it starts, for a caller holding a value that never was a row, so
- * it never closes before the departure it is about.
- */
+/** The schedule the ladder reads; an end at or before the start is read as ending when it starts. */
 function ladderSchedule(trip: DepartureSchedule): DepartureSchedule {
   return trip.endsAt.getTime() > trip.startsAt.getTime()
     ? trip
@@ -229,10 +172,8 @@ export function recapIsDue(endsAt: Date, now: Date): boolean {
 }
 
 /**
- * **Has the crew's last stage word gone stale?** Strictly past `stage_stale`.
- * Not `hasReturned`: the line matters most on a boat that is late, so what
- * expires is DiveDay's licence to keep repeating a word the crew has stopped
- * maintaining, not the boat's claim to be out.
+ * Has the crew's last stage word gone stale? Not `hasReturned`: what expires is
+ * DiveDay's licence to repeat the word, not the boat's claim to be out.
  */
 export function stageIsStale(endsAt: Date, now: Date): boolean {
   return hasCrossed("stage_stale", { endsAt }, now);

@@ -10,28 +10,17 @@ import {
 import { wallTimeToUtc } from "@/lib/time/zoned";
 
 /**
- * **The Monday email** — a shop's week, sent to its owner as service mail
- * (H-20260724-channel-sends-booking-waiver: the owner is staff, so this is transactional,
- * not marketing). This module is the whole of *what goes in it*: which weeks
- * it reads, who gets one, when it is due, and which sections have something
- * to say. Pure and framework-free; the reads are `src/features/reports/weekly-digest/store.ts`
- * and the words are `src/lib/messages/notifications/weekly-digest-email.ts`.
- *
- * Codes and numbers only. A section that has nothing to say is not in the
- * list at all, and a list with nothing in it means no email that week.
+ * The Monday email: a shop's week to its owner, as service mail
+ * (H-20260724-channel-sends-booking-waiver). What goes in it, as codes and
+ * numbers; an empty section list means no email that week.
  */
 
 /** Monday, as `calendarDateWeekday` numbers it. */
 const MONDAY = 1;
 
 /**
- * The two weeks a digest is about, in the shop's own calendar.
- *
- * `weekOf` is this week's Monday — the key that keeps the email to one a week
- * (`weekly_digest_sends.week_of`). Last week is the seven days before it, this
- * week the seven days from it, and the instants are the shop-local midnights
- * that bound them, so a Saturday-night departure is counted in the week the
- * shop sailed it rather than the one UTC filed it under.
+ * The two weeks a digest is about, bounded by shop-local midnights. `weekOf`
+ * (this Monday) keys `weekly_digest_sends.week_of`.
  */
 export type DigestWeeks = {
   weekOf: CalendarDate;
@@ -73,23 +62,15 @@ export function digestWeeks(now: Date, timeZone: string): DigestWeeks {
 }
 
 /**
- * Whether the hourly pass should send this shop's email now: it is Monday on
- * the shop's own calendar, inside the hours every automated message keeps
- * (`isWithinSendWindow`, 08:00–20:00 shop time). The first pass past 08:00
- * sends it; the claim row keeps every later pass that day from sending again.
- * A Monday the pass never reached is skipped rather than sent on Tuesday — a
- * week summary that arrives a day late is about a week nobody is reading.
+ * Whether to send now: Monday on the shop's calendar inside `isWithinSendWindow`.
+ * The claim row stops repeats; a missed Monday is skipped, not sent Tuesday.
  */
 export function isWeeklyDigestDue(now: Date, timeZone: string): boolean {
   const today = calendarDateInTimezone(now, timeZone);
   return calendarDateWeekday(today) === MONDAY && isWithinSendWindow(now, timeZone);
 }
 
-/**
- * Whether this person gets the email: their own answer when they gave one,
- * otherwise their role's default — on for an owner, off for everyone else.
- * The owner is the person the email is for; anyone else asked for it.
- */
+/** Their own answer, else their role's default: on for an owner, off for everyone else. */
 export function weeklyDigestWanted(choice: boolean | null, roles: readonly Role[]): boolean {
   return choice ?? roles.includes("owner");
 }
@@ -140,53 +121,28 @@ export type WeeklyDigestFacts = {
   reviews: { received: number; awaitingModeration: number };
   dateRequestsWaiting: number;
   overdueTodayItems: number;
-  /**
-   * What last week made, for the Reports grade only (third UX review, item
-   * 33): revenue after tax and pass-through on last week's departures and the
-   * tips settled on them, Reports' own month query cut to the week, and the
-   * orders still open shop-wide. Zero in the staff grade, so the section is
-   * never built for a crew member.
-   */
+  /** Last week's revenue, tips and open orders, Reports grade only (zero for staff). */
   money: {
     revenueCents: number;
-    /**
-     * What the same week a year before took, on the same basis; null until
-     * the shop has a departure in that week.
-     */
+    /** The same week a year before, or null until there was a departure then. */
     lastYearRevenueCents: number | null;
     tipsCents: number;
     /** What the shop is owed (`readOwed`). */
     owed: WeeklyDigestOwed;
     currency: string;
   };
-  /**
-   * Units whose service clock is overdue or due soon, as Today lists them.
-   * Reports grade only; zero for staff.
-   */
+  /** Units whose service clock is due, Reports grade only. */
   gearServiceDue: number;
-  /**
-   * The week's safety sentence, Reports grade only (fourth UX review, item
-   * 24): roll calls Today still holds open, departures in the horizon with no
-   * crew on them, and incident reports filed last week. Zero for staff.
-   */
+  /** Open roll calls, uncrewed departures, last week's incidents; Reports grade only. */
   safety: WeeklyDigestSafety;
-  /**
-   * Last week's emergency reads of a diver's medical alert:
-   * how many, how many each reader opened, and the first of them in the order
-   * they happened. Reports grade only (the owner and managers, who read the
-   * diver's trail anyway); none for staff, so the section is never built for
-   * crew.
-   */
+  /** Last week's emergency reads of a medical alert; Reports grade only. */
   emergencyReads: WeeklyDigestEmergencyReads;
 };
 
 /**
- * **Every emergency read last week, however many** (domain review 1, S1;
- * security L2). The email is the deterrent that keeps the emergency read from
- * becoming the normal way to read alerts, so a busy week never hides volume:
- * `total` counts them all, `byReader` says who opened how many (the habit
- * shows even when the rows are cut), and `listed` holds the first
- * {@link EMERGENCY_READS_LISTED}, oldest first; the email says how many more.
+ * Every emergency read last week: the email is the deterrent that keeps the
+ * emergency read exceptional, so `total` and `byReader` never hide volume; `listed`
+ * holds the first {@link EMERGENCY_READS_LISTED}.
  */
 export type WeeklyDigestEmergencyReads = {
   total: number;
@@ -208,12 +164,7 @@ export const NO_EMERGENCY_READS: WeeklyDigestEmergencyReads = {
   listed: [],
 };
 
-/**
- * One `medical_alert_emergency_read` line, as the Monday email names it.
- * A name the trail holds blank is `null`, and the email says
- * "a diver", "a staffer" or "a departure" instead: one malformed line never
- * stops the owner's email (domain review 1, N4; security L3).
- */
+/** One emergency-read line; a blank name is `null` so one malformed line never stops the email. */
 type WeeklyDigestEmergencyRead = {
   diver: string | null;
   departureTitle: string | null;
@@ -231,13 +182,7 @@ export type WeakestDeparture = {
   capacity: number;
 };
 
-/**
- * **The boat to send a deal for**: of this week's departures still to leave,
- * the one with the smallest share of its seats booked, under half, that no
- * last-minute deal has gone out for. Earliest first on a tie, since the
- * nearer boat has less time to fill. Null when every boat is at least half
- * full or already had its deal.
- */
+/** The boat to send a deal for: this week's least-booked under half, with no deal yet; earliest on a tie. */
 export function weakestDeparture(
   trips: readonly {
     id: string;
@@ -283,14 +228,7 @@ export type WeeklyDigestSafety = { openRollCalls: number; uncrewed: number; inci
 
 export const NO_SAFETY: WeeklyDigestSafety = { openRollCalls: 0, uncrewed: 0, incidents: 0 };
 
-/**
- * The same week told twice: once for someone who may read Reports and once
- * for everyone else. Reports' gate (`canViewShopReports`) decides two things in
- * the email — last week's bookings and seat fill, whose link is Reports itself,
- * and the money and platform chores Today only shows that gate's holders
- * (`includeOpsAlerts`). Opt-in stays open to all staff; what a crew member who
- * asked for the email reads is the staff-grade week.
- */
+/** The same week for a Reports reader (`canViewShopReports`) and for everyone else. */
 export type WeeklyDigestFactGrades = {
   reports: WeeklyDigestFacts;
   staff: WeeklyDigestFacts;
@@ -426,13 +364,9 @@ export const WEEKLY_DIGEST_SECTION_PATHS: Record<WeeklyDigestSectionKind, readon
 };
 
 /**
- * Hourly from Sunday to Tuesday UTC, at `:04` inside the five minutes every
- * hourly pass shares, so each shop's Monday 08:00 is reached within the hour
- * wherever it is (`isWeeklyDigestDue`). Every pass but the first on a shop's
- * Monday stops at the claim check. The other four days no shop anywhere is in
- * its Monday, so the pass is not scheduled on them at all, and the route skips
- * the database on the Sunday and Tuesday hours that are outside every zone's
- * Monday too (`weeklyDigestMayBeDueSomewhere`).
+ * Sunday to Tuesday UTC at `:04`, so each shop's Monday 08:00 is reached
+ * (`isWeeklyDigestDue`); the claim check stops repeats, and the route skips the
+ * database outside every zone's Monday (`weeklyDigestMayBeDueSomewhere`).
  */
 export const WEEKLY_DIGEST_CRON_CRONTAB = "4 */3 * * 0-2";
 
@@ -443,13 +377,7 @@ const LATEST_ZONE_BEHIND_MINUTES = 12 * 60;
 const MINUTES_PER_DAY = 24 * 60;
 const MINUTES_PER_WEEK = 7 * MINUTES_PER_DAY;
 
-/**
- * Whether **any** shop, in any zone, could be inside its Monday sending hours
- * at `now` — the question the route asks before it opens the database. Monday
- * 08:00 in the earliest zone is Sunday 18:00 UTC; Monday 20:00 in the latest is
- * Tuesday 08:00 UTC. Outside that span `isWeeklyDigestDue` is false for every
- * shop whatever its zone, so the pass has nothing to do.
- */
+/** Whether any zone could be in its Monday sending hours (Sunday 18:00 to Tuesday 08:00 UTC). */
 export function weeklyDigestMayBeDueSomewhere(now: Date): boolean {
   const sinceMonday =
     ((now.getUTCDay() + 6) % 7) * MINUTES_PER_DAY + now.getUTCHours() * 60 + now.getUTCMinutes();

@@ -14,14 +14,7 @@ export const SHOP_CANCELLATION_PAYMENT_STORIES = [
 ] as const;
 export type ShopCancellationPaymentStory = (typeof SHOP_CANCELLATION_PAYMENT_STORIES)[number];
 
-/**
- * **A reminder is a state, one sentence and a link**: the
- * thread page holds everything else, so nothing but the facts that sentence
- * and that link are made of travels here. `open` is how many things the diver
- * still has to finish (their checklist, the medical review, a course's
- * unfinished materials), counted by the sender from the same engine the
- * thread reads.
- */
+/** A reminder is a state, one sentence and a link; `open` counts what the diver still has to finish. */
 const tripReminderFields = {
   bookingId: z.uuid(),
   shopId: z.uuid(),
@@ -38,25 +31,15 @@ const tripReminderFields = {
   /** A medical answer waits on a doctor's sign-off; the sentence says so in place of the count. */
   medicalReview: z.boolean().optional(),
   readinessUrl: z.url().max(2_000).optional(),
-  /**
-   * Whether this reminder may end with the reply line (ADR
-   * 20260909-reply-keywords). A fact about the channel — inbound mail needs a
-   * receiving domain configured — so the sender decides it and the renderer
-   * only obeys.
-   */
+  /** Whether the reminder may end with the reply line (ADR 20260909-reply-keywords); the sender decides. */
   replyKeywords: z.boolean().optional(),
   /** A course session: the sentence says it starts, where a fun dive sails. */
   courseSession: z.boolean().optional(),
-  /**
-   * The fly-safe wait in hours, set only on the night-before reminder for a
-   * diver whose last boat with the shop this is (`readReminderFlySafeHours`).
-   * The rule in hours, never a clock time (H-20261022-reminder-fly-safe-in): a late boat moves the time.
-   */
+  /** Fly-safe wait in hours, never a clock time (H-20261022-reminder-fly-safe-in), on the last night-before reminder. */
   flySafeHours: z.number().int().min(12).max(48).optional(),
 };
 
-// One literal per cadence so the delivery row's `kind` is the cadence itself,
-// which is what dedups a reminder to once-per-booking (src/lib/messages/reminders.ts).
+// One literal per cadence: the delivery row's `kind` dedups a reminder to once per booking.
 export const tripReminder7dSchema = z.object({
   kind: z.literal("trip_reminder_7d"),
   ...tripReminderFields,
@@ -71,23 +54,9 @@ export const tripReminder24hSchema = z.object({
 });
 
 /**
- * **"Your departure moved."** The board's move
- * and the trip page's retime both bumped `trips.revision` so subscribed
- * calendars re-alerted, and told no booked diver — "or a diver stands at the
- * dock at the old time", in the code's own words. One message per booked seat,
- * sent by the diver's usual channel after the same eight-second hold every
- * other staff send takes (a held send, kind `trip_rescheduled`).
- *
- * The new time, the meeting point **only when it moved**, and the diver's own
- * trip-prep link. Delivery history is not tracked per seat, so the previous
- * schedule is retained internally for hold coalescing but never stated as one
- * the recipient received. `previousStartsAt` equal to `startsAt` is a notice
- * that only the meeting point moved: the subject names the place.
- * Addressed to the address on the
- * booking's own person record and nobody else (`src/db/trips/trip-rescheduled.ts`).
- *
- * `revision` is the trip's `revision` after the move, and keys the send: a
- * departure moved twice is news twice, and a retry of one move is one email.
+ * "Your departure moved": one message per booked seat after the eight-second hold (`trip_rescheduled`).
+ * The new time, the meeting point only when it moved, and the trip-prep link; `previousStartsAt` equal
+ * to `startsAt` means only the place moved. Keyed on the trip's `revision` after the move.
  */
 export const tripRescheduledSchema = z.object({
   kind: z.literal("trip_rescheduled"),
@@ -108,11 +77,7 @@ export const tripRescheduledSchema = z.object({
   /** Full rendered-location basis, including the shop-address fallback. */
   meetingPointSnapshot: meetingPointSchema.optional(),
   readinessUrl: z.url().max(2_000).optional(),
-  /**
-   * Set when the seat moved to another departure rather than the departure
-   * moving (ADR 20261013-staff-move-a-seat). It keys the send instead of the
-   * revision, which two departures can share.
-   */
+  /** Set when the seat moved to another departure (ADR 20261013-staff-move-a-seat); keys the send instead. */
   seatMovedAt: z.date().optional(),
 });
 
@@ -126,11 +91,7 @@ export const tripRecapSchema = z.object({
   tripTitle: tripTitleSchema,
   startsAt: z.date(),
   timezone: z.string().trim().min(1).max(100),
-  /**
-   * When the diver may fly (`src/lib/safety/fly-safe.ts`); absent when the record
-   * cannot honestly say, and then the email says nothing about flying.
-   * `reason` picks which sentence the diver reads.
-   */
+  /** When the diver may fly (`src/lib/safety/fly-safe.ts`); absent, the email says nothing about flying. */
   flySafe: z
     .object({
       from: z.date(),
@@ -150,13 +111,7 @@ export const tripRecapSchema = z.object({
 
 export const tripConditionsHoldSchema = z.object({
   kind: z.literal("trip_conditions_hold"),
-  /**
-   * The seat this copy is for, which keys a queued retry and binds it to the
-   * seat's person and trip, so erasure, merge and a cancel reach the row.
-   * `seatId`, not `bookingId`, for the reason
-   * `departureNoteSchema` gives: that name makes a kind tracked per booking on
-   * `notification_deliveries`, and a hold notice is not.
-   */
+  /** The seat, keying a queued retry so erasure, merge and cancel reach it; not tracked per booking. */
   seatId: z.uuid(),
   tripId: z.uuid(),
   shopId: z.uuid(),
@@ -172,11 +127,7 @@ export const tripConditionsHoldSchema = z.object({
   publishedAt: z.date(),
 });
 
-/**
- * **"We're going"**: the hold the crew published is off and the departure
- * sails (notifications-11). Without it a diver heard "on hold" and then
- * nothing until the dock. Keyed like the hold notice, per seat and per clear.
- */
+/** "We're going": the published hold is off and the departure sails. Keyed per seat and per clear. */
 export const tripGoingSchema = z.object({
   kind: z.literal("trip_going"),
   seatId: z.uuid(),
@@ -194,17 +145,8 @@ export const tripGoingSchema = z.object({
 });
 
 /**
- * "This one did not fill, so it is off." The message a diver gets when a
- * departure they booked is cancelled by the minimum-head-count sweep
- * (src/lib/trips/minimum-seats.ts).
- *
- * Deliberately its own kind rather than a reuse of `trip_blowout`. A blow-out
- * is the weather deciding on the morning; this is a deadline the diver was
- * *told about before they paid*, and the message has to say so — "we needed 4
- * and had 2 by the moment we said we would decide" reads as a promise kept,
- * where the blow-out's wording would read as a shop that simply cancelled.
- *
- * Keyed on the trip, so a sweep that somehow ran twice sends once.
+ * A departure cancelled by the minimum-head-count sweep (src/lib/trips/minimum-seats.ts). Not the
+ * blow-out: the diver was told this deadline before paying. Keyed on the trip.
  */
 export const tripMinimumNotMetSchema = z.object({
   kind: z.literal("trip_minimum_not_met"),
@@ -227,13 +169,8 @@ export const tripMinimumNotMetSchema = z.object({
   scheduleUrl: z.url().max(2_000),
 });
 
-// The weather blow-out cascade message (docs ADR 20260804-blowout-cascade):
-// what happened, the diver's money story as a code (the template picks the
-// words), and the alternatives this diver actually qualifies for as links to
-// the public booking pages. Carries a bookingId, so delivery is tracked per
-// booking like every other trip message; `blowoutDiverId` is the cascade
-// row's own id and keys idempotency, so a resumed cascade can never
-// double-send one diver's message.
+// The weather blow-out cascade message (ADR 20260804-blowout-cascade): tracked per booking;
+// `blowoutDiverId` keys idempotency so a resumed cascade never double-sends.
 export const tripBlowoutSchema = z.object({
   kind: z.literal("trip_blowout"),
   blowoutDiverId: z.uuid(),
@@ -246,22 +183,11 @@ export const tripBlowoutSchema = z.object({
   tripTitle: tripTitleSchema,
   startsAt: z.date(),
   timezone: z.string().trim().min(1).max(100),
-  /**
-   * Why the shop called it off: the weather, or a repeating trip whose upcoming
-   * dates the shop cancelled together (`run_ended`). Optional so a message
-   * queued before the cause existed still parses on retry, and reads as the
-   * weather it was.
-   */
+  /** Weather or `run_ended`; optional so an older queued message still parses and reads as weather. */
   cause: z.enum(["weather", "run_ended"]).optional(),
   /**
-   * The diver's money position, as data. Never an amount.
-   *
-   * `refunded` — the capture has been reversed to their card, which is what a
-   * shop-called cancellation now does by itself
-   * (ADR 20260813-shop-cancellation-refunds-itself). `refund_owed` — money was
-   * captured and could not be reversed from here (counter payment,
-   * disconnected account, Stripe refusal), so the shop owes it by hand.
-   * `none` — nothing is owed on this seat.
+   * The money position, never an amount: `refunded` (ADR 20260813-shop-cancellation-refunds-itself),
+   * `refund_owed` (captured, could not be reversed here), or `none`.
    */
   paymentStory: z.enum(SHOP_CANCELLATION_PAYMENT_STORIES),
   /** Soonest-first, already admission-filtered for this diver (src/lib/trips/blowout.ts). */
@@ -279,23 +205,8 @@ export const tripBlowoutSchema = z.object({
 });
 
 /**
- * **"Your booking is canceled."** One seat, canceled by the diver from their
- * trip-prep link or by the shop from the roster, and what happened to the
- * money, so the diver never has to ask whether a refund is coming.
- *
- * Not the blow-out and not the minimum-head-count sweep: those cancel the
- * whole departure and carry their own message. Keyed on the booking, since a
- * booking is canceled once.
- *
- * The money is a code plus, for a refund, the amount actually reversed —
- * never a figure the template has to work out.
- *
- * - `refunded` — Stripe reversed `amountCents` to the diver's card.
- * - `forfeit` — the shop's cancellation window had closed; nothing comes back.
- * - `shop_will_follow_up` — money was captured and DiveDay could not settle
- *   it here (no window on the trip, a counter payment, a refund that failed or
- *   is still in flight, a crew member without refund permission).
- * - `none` — nothing was captured, so the message says nothing about money.
+ * "Your booking is canceled": one seat, and what happened to the money as a code (plus the reversed
+ * amount for `refunded`): `forfeit`, `shop_will_follow_up`, or `none`. Keyed on the booking.
  */
 export const bookingCancelledSchema = z.object({
   kind: z.literal("booking_cancelled"),
@@ -322,11 +233,7 @@ export const bookingCancelledSchema = z.object({
       currency: z.string().trim().length(3),
     }),
   ]),
-  /**
-   * A party lead's cancel: how many of the seats they booked went with it and
-   * how many stayed booked (already claimed, or checked in). Counts only; the
-   * lead's own page names the seats. Absent when there was no party.
-   */
+  /** A party lead's cancel: counts of seats that went and stayed. Absent with no party. */
   party: z
     .object({
       cancelled: z.number().int().min(0).max(1_000),

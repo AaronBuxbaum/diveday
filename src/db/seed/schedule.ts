@@ -85,17 +85,7 @@ import { seedWaiverVersions } from "./waiver-versions";
 import { seedWeeklyRun } from "./weekly-run";
 import { seedWorkOrders } from "./work-orders";
 
-/**
- * **A seeded shop is a named set of scenario groups** (ADR
- * 20261104-seed-is-one-context-and-named-sets). `demo` is the day every seeded
- * shop has; `history` is the trailing quarter, the lists and the paper trail
- * that give owner reporting and the desk something to read. A shape names the
- * sets it holds, and every caller names a shape: the unit-test template's
- * `lean` and `history` variants (`src/test/db-template-build.ts`), the e2e
- * fleet's canonical shop and a visitor's "Try the live demo" mint (`history`),
- * and the shop a spec takes for itself (`lean`). No step reads a flag; a step
- * is in a set or it is not.
- */
+/** A seeded shop is a named set of scenario groups (ADR 20261104-seed-is-one-context-and-named-sets); no step reads a flag. */
 export type SeedSet = "demo" | "history";
 
 export const SEED_SHAPES = {
@@ -112,15 +102,7 @@ export function shapeHas(shape: SeedShape, set: SeedSet): boolean {
 
 type Seeded<F extends (...args: never[]) => unknown> = Awaited<ReturnType<F>>;
 
-/**
- * **One typed context**, built once by {@link seedTheBoard} and read by every
- * later step. The values that used to be threaded from one step's return into
- * the next step's argument list are fields here, so a step names what it reads
- * (`c.bookings.wreck`, `c.staff.instructor`) instead of the orchestrator
- * re-assembling an argument object for each call. Steps still write through
- * their own modules and still return nothing a later step reads: anything a
- * later step needs is made here, in the board, before the first of them runs.
- */
+/** The one typed context, built by {@link seedTheBoard}; steps read fields here and return nothing a later step reads. */
 type SeedContext = {
   shopId: string;
   shape: SeedShape;
@@ -144,17 +126,8 @@ type SeedContext = {
 };
 
 /**
- * One crew member's days away, so the staffing week has a blackout to draw and
- * the "informs, never gates" rule has something to demonstrate (ADR
- * 20260902-crew-requests-and-blackouts).
- *
- * Deliberately **one person, next week, with a note** — not a shop where
- * everybody is on holiday. It is the ordinary case: somebody said they were
- * away, the week shows it quietly, and nobody has been taken off a boat.
- *
- * **Reset-owned**, unlike the shifts beside it: the staffing week is a surface
- * specs write to, so a blackout one worker records must not survive into the
- * next test's board (`resetDemoSchedule`, ADR 20260815-per-test-private-shops).
+ * One crew member away next week, with a note (ADR 20260902-crew-requests-and-blackouts). Reset-owned, so a
+ * spec's blackout never survives into the next test's board (ADR 20260815-per-test-private-shops).
  */
 async function seedCrewAway(db: DbExecutor, shopId: string, personId: string): Promise<void> {
   // One non-teaching day inside the week the page opens on. The following
@@ -173,29 +146,15 @@ async function seedCrewAway(db: DbExecutor, shopId: string, personId: string): P
   });
 }
 
-/**
- * The board every shape shares, and the context the rest of the day reads:
- * who dives here, what the shop teaches, where it dives, what is on the board,
- * and who is booked on it. Each step reads rows the ones before it inserted, so
- * the order below is the fixture (ADR 20260803-seed-scenario-modules).
- */
+/** The board every shape shares; each step reads rows earlier ones inserted, so the order is the fixture (ADR 20260803-seed-scenario-modules). */
 async function seedTheBoard(
   db: DbExecutor,
   shopId: string,
   shape: SeedShape,
   initialStaffRota: boolean,
 ): Promise<SeedContext> {
-  // Look the instructors up by **name**, not by a hardcoded email and no longer
-  // by role. The name is the one key both shops share: a minted demo carries
-  // per-shop-unique emails, and since DOM-M7 the shop has two instructors, so
-  // `where role = 'instructor' limit 1` would return whichever row Postgres
-  // felt like and move the whole seeded demo between runs. `staffDefs` is the
-  // single cast both seeders insert from, so these two names always resolve.
-  // The fleet by name, so a boat departure sails on an actual hull. Without it
-  // every seeded trip carries a null `boat_id` and the hull above the roster
-  // (ADR 20260919-one-idea, decision I · Tide) renders nowhere — an unseeded
-  // feature is an untested one. By name for the same reason the instructors
-  // below are: it is the one key the pinned and the minted demo shops share.
+  // Instructors and boats by name: the one key the pinned and minted shops share (emails differ per shop,
+  // and the shop has two instructors).
   const boatByName = new Map(
     (
       await db
@@ -217,38 +176,24 @@ async function seedTheBoard(
   const reliefInstructor = instructorsByName.get(RELIEF_INSTRUCTOR_NAME);
   if (!instructor) throw new Error("seed: lead instructor missing from stable staff");
   if (!reliefInstructor) throw new Error("seed: relief instructor missing from stable staff");
-  // The owner, looked up the same way and for the same reason. She is the
-  // relief skipper on the three departures the shop's one captain could not
-  // physically be on; `cast.ts`'s `OWNER_NAME` argues it.
+  // The owner skippers the three departures the one captain cannot (`cast.ts`'s `OWNER_NAME`).
   const [owner] = await db
     .select({ id: peopleWithRemoved.id })
     .from(includingRemoved(peopleWithRemoved))
     .where(and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.fullName, OWNER_NAME)));
   if (!owner) throw new Error("seed: owner missing from stable staff");
 
-  // **Reset-owned, not settings.** A blackout is a fact about one week, and the
-  // staffing week is a surface specs write to — so it lives in the resettable
-  // half, where `/api/test/reset` clears it before the next test rather than
-  // leaking one worker's "away" into another's board.
+  // Reset-owned, so `/api/test/reset` clears one worker's blackout before the next test.
   if (!initialStaffRota) await seedCrewAway(db, shopId, instructor.id);
 
-  // Only the canonical blue-mantis demo pins any primary key, and everything
-  // that pins one is gated on this: the visual tests mint a recap link from a
-  // fixed booking id, public sheets print a fixed departure URL, and the two
-  // tied medical-review waiver rows need a fixed order (medical-review.ts).
-  // A freshly-minted demo shop — and the
-  // `privateShop` a spec takes for itself — gets random ids, because a literal
-  // one can exist only once per database and a second shop would collide on it.
+  // Only the canonical demo pins primary keys (visual tests and printed URLs need them); minted and private
+  // shops get random ids, since a literal id exists once per database.
   const [shopRow] = await db
     .select({ slug: shops.slug, timezone: shops.timezone, isDemo: shops.isDemo })
     .from(shops)
     .where(eq(shops.id, shopId));
 
-  // Before anything issues a waiver: the release's own version history, so the
-  // shop's current text is version 3 with two superseded wordings behind it,
-  // the way a trading shop's paperwork actually looks. Every scenario below
-  // snapshots `getCurrentWaiverTemplate`, so this has to settle what "current"
-  // means first (src/db/seed/waiver-versions.ts).
+  // Before any waiver: the release's version history, so "current" is version 3 (src/db/seed/waiver-versions.ts).
   await seedWaiverVersions(db, shopId);
 
   const cast = await seedDivers(db, shopId, instructor.id);
@@ -256,9 +201,7 @@ async function seedTheBoard(
   const catalog = await seedCatalog(db, shopId);
   // A photo of its own on every course, none of them the cover or a site's.
   await seedCoursePhotos(db, shopId);
-  // DiveDay's own catalog first: the shop's Molasses Reef records which
-  // template version it came from, and the library reads that back to offer the
-  // newer one.
+  // The catalog first: Molasses Reef records the template version it came from.
   await seedDiveSiteCatalog(db);
   const sites = await seedDiveSites(db, shopId);
   // Which NOAA station the two Key Largo sites read their tide from; the
@@ -312,12 +255,7 @@ function reefTrip(c: SeedContext) {
   return reef;
 }
 
-/**
- * The shop's weekly run: the owner skippers it and two guides lead the water,
- * enough for the twelve seats at the shop's ratio. A standing crew asked of a
- * date they are busy on is left off it, and a free instructor or divemaster
- * takes their place for that date.
- */
+/** The weekly run: the owner skippers, two guides lead; a busy standing crew member is replaced for that date. */
 async function seedTheWeeklyRun(db: DbExecutor, c: SeedContext): Promise<void> {
   const { shopId } = c;
   const [skipper] = await db
@@ -383,13 +321,7 @@ type SeedStep = {
 const demo = (run: SeedStep["run"]): SeedStep => ({ set: "demo", run });
 const history = (run: SeedStep["run"]): SeedStep => ({ set: "history", run });
 
-/**
- * The rest of the day, after the board, **in the only order it makes sense
- * in**. Each entry is in one set; a shape runs the entries of the sets it holds,
- * in this order. Reordering this list changes the fixture (the `nextCreatedAt`
- * tick is shared across scenarios), so a new scenario is a new entry where its
- * reads are satisfied, usually late and adds-only.
- */
+/** The rest of the day, in order: `nextCreatedAt` is shared, so a new scenario is a new entry, usually late and adds-only. */
 const THE_DAY: readonly SeedStep[] = [
   demo((db, c) =>
     seedMoreTrips(db, c.shopId, {
@@ -402,9 +334,7 @@ const THE_DAY: readonly SeedStep[] = [
       waiverTemplate: c.bookings.waiverTemplate,
     }),
   ),
-  // The shop's trip tags, and which departure wears which
-  // (ADR 20260904-reef-all-the-way-down, decision 2). After `seedMoreTrips`,
-  // because it hangs the words on those departures by title.
+  // Trip tags (ADR 20260904-reef-all-the-way-down), after `seedMoreTrips`, matched by title.
   demo((db, c) => seedLenses(db, c.shopId)),
   demo((db, c) => seedPromos(db, c.shopId, c.bookings.promoRedemptionBooking)),
   demo((db, c) =>
@@ -444,13 +374,9 @@ const THE_DAY: readonly SeedStep[] = [
   demo((db, c) =>
     seedCourseInquiries(db, c.shopId, { courseIdByTitle: c.catalog.courseIdByTitle }),
   ),
-  // The same table's other half: divers asking for a *dive* on a date the
-  // board has nothing on — the rows the requests list groups by day
-  // (src/lib/bookings/date-requests.ts).
+  // Dive requests on dates with nothing on the board (src/lib/bookings/date-requests.ts).
   demo((db, c) => seedDateRequests(db, c.shopId)),
-  // What divers wrote back — the inbox and the record thread (ADR
-  // 20260907-two-way-inbox). After the divers, since every row but the
-  // stranger's names one.
+  // Inbox replies (ADR 20260907-two-way-inbox), after the divers they name.
   demo((db, c) => seedInbox(db, c.shopId, c.customers, c.staff.instructor.id)),
   // The desk's lists — the last-minute list and the charter's wait list — then
   // the confirmations every shape carries.
@@ -464,9 +390,7 @@ const THE_DAY: readonly SeedStep[] = [
   demo((db, c) =>
     seedFrontDesk(db, c.shopId, { tripRows: c.trips, bookingRows: c.bookings.bookingRows }),
   ),
-  // The trailing quarter of already-sailed trips that gives owner reporting
-  // something to report. Off for the lean unit-test template and for a spec's
-  // private shop; on for the demo shop, a visitor's mint and the e2e fleet.
+  // The trailing sailed quarter, for owner reporting.
   history((db, c) => seedHistory(db, c.shopId, c.staff.instructor.id)),
   history((db, c) =>
     seedHistoryCrew(db, c.shopId, c.shop.timezone, c.initialStaffRota, [
@@ -505,22 +429,11 @@ const THE_DAY: readonly SeedStep[] = [
   history(async (db, c) => {
     if (c.shop.isDemo) await seedSharedDemoRecapPhoto(db, c.shopId, reefTrip(c).id);
   }),
-  // The billing states that back-fill never produces: it invoices a paid trip
-  // fee or a paid deposit and nothing else, so "Refunded", "Void",
-  // "Uncollectible" and every retail line kind were unreachable from a shop
-  // with three hundred invoices on file. A dozen standalone counter orders
-  // fill them in (src/db/seed/orders.ts). In the history set because it is the
-  // same "what has this shop billed" story, and because the lean unit-test
-  // template is deliberately order-free.
+  // Billing states back-fill never produces: refunded, void, uncollectible, retail lines (src/db/seed/orders.ts).
   history((db, c) =>
     seedOrders(db, c.shopId, { customers: c.customers, createdByPersonId: c.staff.instructor.id }),
   ),
-  // The desk's own paper trail on today's reef boat: private notes against
-  // three seats and the account of what has been done to the departure
-  // (src/db/seed/desk-trail.ts). Both tables are otherwise written only by
-  // something a visitor does, so the Guests tab opened on "No activity yet"
-  // in every seeded shop. Annotation only — nothing here is read by
-  // readiness, the manifest, or Today.
+  // Private notes and departure activity on today's reef boat (src/db/seed/desk-trail.ts); annotation only.
   history((db, c) =>
     seedDeskTrail(db, c.shopId, {
       trip: reefTrip(c),
@@ -529,11 +442,7 @@ const THE_DAY: readonly SeedStep[] = [
       actorPersonId: c.staff.instructor.id,
     }),
   ),
-  // One unpaid seat on that same boat, so the Overview's pulse has a money
-  // fact to state and the Orders index has something to be narrowed to
-  // (src/db/seed/open-invoice.ts). Deliberately `open`: a booking-linked
-  // paid or refunded order would cascade onto the seat's payment gate,
-  // which is what orders.ts's bookingId-null rule is protecting.
+  // One `open` unpaid seat for the Overview's money fact (src/db/seed/open-invoice.ts); paid or refunded would gate the seat.
   history((db, c) =>
     seedOpenInvoice(db, c.shopId, {
       trip: reefTrip(c),
@@ -543,12 +452,7 @@ const THE_DAY: readonly SeedStep[] = [
     }),
   ),
 
-  // Adds-only from here, unlike every step above: four departures whose cert
-  // gates each refuse for exactly one reason, and the Advanced Open Water
-  // session that proves the course carve-out. Running it after everything else
-  // means no row seeded before it moves, right down to its `nextCreatedAt()`
-  // stamp. It reads the divers, the sites, the catalog, and the crew, and
-  // nothing reads it back.
+  // Adds-only from here: four cert-gated departures and the course carve-out; nothing earlier moves.
   demo((db, c) =>
     seedCertGates(db, c.shopId, {
       customers: c.customers,
@@ -561,11 +465,7 @@ const THE_DAY: readonly SeedStep[] = [
       waiverTemplate: c.bookings.waiverTemplate,
     }),
   ),
-  // Adds-only, like seedCertGates above: two buddy teams on today's reef
-  // trip — a pair and a divemaster-led trio — plus their `formed` trail
-  // entries, and no roll-call events, so nothing seeded before it moves and no
-  // head-count gap opens on Today (src/db/seed/buddy-teams.ts, ADR
-  // 20260804-buddy-teams).
+  // Two buddy teams on today's reef trip and their `formed` entries, no roll call (ADR 20260804-buddy-teams).
   demo((db, c) =>
     seedBuddyPairs(db, c.shopId, {
       customers: c.customers,
@@ -576,11 +476,7 @@ const THE_DAY: readonly SeedStep[] = [
       pairedByPersonId: c.staff.divemasterId ?? c.staff.instructor.id,
     }),
   ),
-  // Adds-only and late, for the same reason as the two above: one departure
-  // tomorrow whose gates all fire at once, and one diver holding none of them,
-  // so the counter has a card with five reasons on it to render
-  // (src/db/seed/counter-blockers.ts). Nothing seeded before it moves, and it
-  // has not sailed, so it opens no head count.
+  // Tomorrow's departure with every gate firing, for a five-reason counter card (src/db/seed/counter-blockers.ts).
   demo((db, c) =>
     seedCounterBlockers(db, c.shopId, {
       siteByName: c.sites.siteByName,
@@ -590,10 +486,7 @@ const THE_DAY: readonly SeedStep[] = [
       assistingInstructorId: c.staff.instructor.id,
     }),
   ),
-  // Same shape and the same reasons: its own departure, added late, four days
-  // out and three of six seats sold — the long-range run a shop states a
-  // minimum head count on, in the state it is worked in (short, deadline still
-  // ahead). See src/db/seed/minimum-seats.ts.
+  // A short minimum-head-count run four days out (src/db/seed/minimum-seats.ts).
   demo((db, c) =>
     seedMinimumSeats(db, c.shopId, {
       siteByName: c.sites.siteByName,
@@ -602,43 +495,23 @@ const THE_DAY: readonly SeedStep[] = [
       ownerId: c.staff.owner.id,
     }),
   ),
-  // Adds-only and late for the same reasons as the three above: two people who
-  // are on the shop-wide last-minute list and nothing else, one claiming Open
-  // Water and one saying they hold no card at all, so the marks a staffer reads
-  // before a discount blast are actually rendered somewhere
-  // (src/db/seed/self-declared.ts). Neither holds a seat, so no readiness count,
-  // roster or head count moves. In the history set, like the list itself.
+  // Two list-only joiners with self-declarations (src/db/seed/self-declared.ts); no seat moves.
   history((db, c) => seedSelfDeclaredJoiners(db, c.shopId)),
-  // Adds-only and late, like the two scenarios above: it stamps a column on
-  // seats that already exist and gates nothing, so no readiness count, head
-  // count or roster membership moves (ADR
-  // 20260821-currency-is-what-catches-people).
+  // A column on existing seats, gating nothing (ADR 20260821-currency-is-what-catches-people).
   demo((db, c) => seedDiveRecency(db, c.shopId)),
-  // Beside the recency answers and written the same way: a column on bookings
-  // that already exist, so no readiness count, head count or roster membership
-  // moves. Scoped to today's reef departure, which is the one board the
-  // aggregate line needs in order to have a visual baseline at all.
+  // Dive intents on today's reef departure, a column only.
   demo((db, c) => seedDiveIntents(db, c.shopId)),
   // Which partner's link sent a seat — beside the recency answers, and written
   // the same way: a column on bookings that already exist.
   demo((db, c) => seedPartnerReferrals(db, c.shopId)),
-  // The links a shop pastes into its course materials, and one student who
-  // has finished them — a column on courses and one on a booking that already
-  // exist, gating nothing (src/db/seed/course-materials.ts).
+  // Course material links and one finished student (src/db/seed/course-materials.ts).
   demo((db, c) => seedCourseMaterials(db, c.shopId, { instructorId: c.staff.instructor.id })),
-  // Adds-only and late, like the group above: a month of the crew's own
-  // sighting log on the two reefs the demo sells, so the trip page's "Seen
-  // here this month" beat has something to say. It writes `trip_sightings`
-  // and nothing else — a table read by that beat, the manifest's Seen group
-  // and the recap's keepsake line, never by readiness, the roll call or a
-  // head count — so nothing seeded before it moves.
+  // A month of the crew's sighting log; read by no readiness or head count.
   demo((db, c) => seedSightings(db, c.shopId)),
   demo((db, c) => seedMonthSightings(db, c.shopId)),
   demo((db, c) => seedConservation(db, c.shopId, c.staff.instructor.id)),
   demo((db, c) => seedSafetyDrills(db, c.shopId)),
-  // Adds-only and late: a snorkeler and a rider on today's reef boat, into the
-  // two places `trips.ts` holds for them (src/db/seed/mixed-boat.ts, ADR
-  // 20261007-participant-types).
+  // A snorkeler and a rider on today's reef boat (ADR 20261007-participant-types).
   demo((db, c) =>
     seedMixedBoat(db, c.shopId, {
       reef: reefTrip(c),
@@ -646,14 +519,7 @@ const THE_DAY: readonly SeedStep[] = [
       recordedById: c.staff.instructor.id,
     }),
   ),
-  // Adds-only and late, like the four above: the desk's trail **per diver**,
-  // so the Activity section on a diver's record opens on a real history rather
-  // than an empty panel (src/db/seed/diver-trail.ts). It writes `activity_events`
-  // and nothing else — a table read only by the Guests tab's collapsed log and
-  // by that section, never by readiness, the manifest, or a head count — so
-  // nothing seeded before it moves. Last of the adds-only group because it
-  // reads every seat the earlier scenarios sold, including the cert-gate and
-  // minimum-seats departures.
+  // The desk's per-diver trail (src/db/seed/diver-trail.ts); last of the adds-only group, as it reads every sold seat.
   demo((db, c) =>
     seedDiverTrail(db, c.shopId, {
       roster: c.bookings.bookingRows,
@@ -665,38 +531,19 @@ const THE_DAY: readonly SeedStep[] = [
       ),
     }),
   ),
-  // The boat at sea, halfway through her roll call, whatever hour the demo is
-  // seeded (src/db/seed/boat-at-sea.ts):
-  // after every scenario that seats a diver, since she takes regulars with no
-  // seat from today on, and before the stage taps, which she carries too.
+  // The boat at sea mid roll call (src/db/seed/boat-at-sea.ts): after every seating, before the stage taps.
   history((db, c) => seedBoatAtSea(db, c.shopId)),
-  // What a booth visitor is shown (src/db/seed/booth.ts): a dive card, a
-  // weather call, two cards the shop
-  // issued, a mask left behind. After the boat at sea, which takes regulars
-  // with no seat from today on, and before the course forms are worded, which
-  // sign for every student already booked.
+  // The booth's stories (src/db/seed/booth.ts): after the boat at sea, before the course forms are worded.
   history((db, c) => seedBoothStories(db, c.shopId)),
-  // The demo's boats say where they are, with every tap stamped relative to
-  // its own departure (ADR 20260904-reef-all-the-way-down, Budget rule 4;
-  // `demoStageTaps`) — after the trips exist and their plans have sites on
-  // them, since the tap stamps the site it reads.
+  // Stage taps relative to each departure (ADR 20260904-reef-all-the-way-down; `demoStageTaps`), after plans have sites.
   demo(async (db, c) => {
     if (c.staff.captainId) await seedTripStage(db, c.shopId, c.staff.captainId);
   }),
-  // Updates-only, and writes no rows at all: how far the boat runs on the three
-  // departures where the answer is not the shop's usual twenty minutes
-  // (src/db/seed/trip-legs.ts). After every scenario that creates a departure,
-  // since it sets a column on their dives; before the waiver seal below, which
-  // nothing may write after. In the history set, so the visitor's mint gets
-  // them too — the one that goes without is `privateShop`, which mints `lean`,
-  // because a stated leg beats the shop's own ride-out figure and that figure
-  // is exactly what a spec taking a shop of its own is usually testing.
+  // Updates-only: non-default boat legs (src/db/seed/trip-legs.ts), before the waiver seal; `lean` shops go without.
   history((db, c) => seedTripLegs(db, c.shopId)),
 
-  // A synthetic, status-only medical-review hold on a future departure gives
-  // the demo and staff training a real fail-closed waiver path without storing
-  // any health answers. It remains unresolved every time the demo resets; the
-  // policy/legal decision behind production medical handling is still H-20260730-jurisdiction-waiver-text-medical, H-20260730-evidence-retention-period-deletion, H-20260724-current-typed-name-explicit.
+  // A status-only medical-review hold: a fail-closed waiver path without health answers. Production medical
+  // handling: H-20260730-jurisdiction-waiver-text-medical, H-20260730-evidence-retention-period-deletion, H-20260724-current-typed-name-explicit.
   demo((db, c) =>
     seedMedicalReview(
       db,
@@ -707,15 +554,8 @@ const THE_DAY: readonly SeedStep[] = [
       c.shop.isCanonical,
     ),
   ),
-  // The morning handoff on today's reef boat: what the desk did after the
-  // owner last looked, plus the two divers who said the crew may know it is
-  // their first trip (src/db/seed/desk-handoff.ts). Written by the instructor
-  // so the owner's own login — the one a
-  // demo signs in with — is the reader who is behind on them. Late, after
-  // every scenario that can block a diver on this boat: its check-ins are
-  // real ones, so they ask readiness the question the counter would. No
-  // waiver row is written, so it may sit
-  // before the evidence pass below.
+  // The morning handoff on today's reef boat (src/db/seed/desk-handoff.ts), written by the instructor so the
+  // owner is behind; after every scenario that can block a diver here.
   history((db, c) =>
     seedDeskHandoff(db, c.shopId, {
       trip: reefTrip(c),
@@ -723,28 +563,18 @@ const THE_DAY: readonly SeedStep[] = [
       actorPersonId: c.staff.instructor.id,
     }),
   ),
-  // Late, after every scenario that books a course session: the shop's own
-  // words on its course forms, and a paper signature for every student
-  // already booked, so no seeded seat changes readiness
-  // (src/db/seed/course-form-wording.ts). In the
-  // history set, so the lean template keeps its forms empty.
+  // Course form wording and a paper signature per booked student (src/db/seed/course-form-wording.ts).
   history((db, c) =>
     seedCourseFormWording(db, c.shopId, { recordedByPersonId: c.staff.instructor.id }),
   ),
-  // Adds-only and late, after every scenario that crews a departure, so each
-  // Saturday asks its standing crew about every other boat already on the
-  // board: the shop's weekly run (src/db/seed/weekly-run.ts). In the history
-  // set, so the lean template keeps its board.
+  // The weekly run (src/db/seed/weekly-run.ts), after every scenario that crews a departure.
   history(seedTheWeeklyRun),
   // Local counter receipts and the accounting trail for the orders above,
   // including the dive card sold by the booth story.
   history((db, c) => seedCounterReceipts(db, c.shopId, c.staff.instructor.id, c.customers)),
   history((db, c) => seedCollectionHistory(db, c.shopId)),
   history((db, c) => seedBookingCollections(db, c.shopId, c.staff.instructor.id)),
-  // Updates-only, after every scenario that creates a departure: a hull on
-  // every boat day and the shop's word on the ones seeded after the first pass
-  // (src/db/seed/hulls.ts, src/db/seed/lenses.ts), so Reports' "By boat" and
-  // "By kind of trip" add up to the month.
+  // Hulls and lenses on every boat day (src/db/seed/hulls.ts), so Reports' splits add up.
   history((db, c) => seedHulls(db, c.shopId)),
   history((db, c) => seedLenses(db, c.shopId)),
 
@@ -752,12 +582,7 @@ const THE_DAY: readonly SeedStep[] = [
   demo((db, c) => seedWaiverQuestions(db, c.shopId)),
   // One diver's medical alert for the crew on tomorrow's boat.
   demo((db, c) => seedMedicalAlert(db, c.shopId)),
-  // Truly last, and updates-only: what the shop's signed evidence looks like
-  // once every scenario above has finished writing releases — signatures dated
-  // across the weeks divers actually signed in rather than all at this instant,
-  // and an integrity seal on everything signed since the shop's account got one
-  // (src/db/seed/waiver-evidence.ts). A seal covers a record's final stored
-  // metadata, so nothing may write a waiver row after this.
+  // Truly last: signature dates and integrity seals (src/db/seed/waiver-evidence.ts). Nothing may write a waiver row after.
   demo((db, c) => seedWaiverEvidence(db, c.shopId)),
   // Adds-only: the shop's replies under its reviews and one note to a departure's
   // divers (src/db/seed/shop-voice.ts). Writes no waiver row.
@@ -768,16 +593,7 @@ const THE_DAY: readonly SeedStep[] = [
   demo((db, c) => seedShopPick(db, c.shopId)),
 ];
 
-/**
- * The resettable half of the demo: customers, their cards, the course catalog,
- * trips, requirements, and bookings. This is the playground a prospective
- * customer pokes at — schedule a trip, cancel a booking, fill a boat — and the
- * exact set of rows resetDemoSchedule restores. Staff already exist (stable
- * half), so the instructor is looked up rather than passed in.
- *
- * The caller names the shape; the board runs for every shape, then each entry
- * of {@link THE_DAY} whose set the shape holds, in order.
- */
+/** The resettable half: the board, then each {@link THE_DAY} entry whose set the shape holds, in order. */
 export async function seedDemoSchedule(
   db: DbExecutor,
   shopId: string,

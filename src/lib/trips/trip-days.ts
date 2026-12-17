@@ -1,44 +1,14 @@
 /**
- * Multi-day departures: the consecutive meeting days one trip holds.
+ * Multi-day departures: the meeting days one trip holds, so a course weekend is
+ * one roster, one set of waivers, one certify. Days share day one's wall-clock
+ * window (DST-safe via `addCalendarDays`) on consecutive days, unless the shop
+ * names dates (in order, within {@link MAX_TRIP_SPAN_DAYS}; never reordered) or
+ * per-day hours (`laterHours`).
  *
- * `trip_schedule_days` has always been able to describe a departure that meets
- * on more than one day — the trip page prints a meeting-day list, the schedule
- * board badges a day count, `moveTrip` slides every day together, and crew
- * double-booking is checked day by day. Nothing could ever *create* one: every
- * write path fell through to the single implicit day `insertTripInstance`
- * mints from `startsAt`/`endsAt`, so an Open Water weekend or a three-day
- * liveaboard had to be put on the board as unrelated one-off trips that share
- * a title and nothing else — separate rosters, separate waivers, separate
- * crew.
- *
- * A trip's days are the same wall-clock window, on consecutive calendar days
- * unless the shop names the dates. Consecutive is the boring default: it is
- * what a course weekend and a multi-day charter look like, it survives a DST
- * boundary (the wall time is what a shop promises, so 08:30 stays 08:30 either
- * side of the change — `addCalendarDays` moves the calendar date, not a fixed
- * 24 hours), and a day that genuinely differs is edited on its own afterwards.
- *
- * **A date per day, when the days are not consecutive**. An Open Water
- * course for working adults meets Sat/Sun, Sat/Sun,
- * Sat, and as consecutive days it would go on the board as three unrelated
- * trips: three rosters, three prep links per student, three recaps, and a
- * certify on whichever roster was last. Named dates keep it one trip, one
- * roster, one certify. Each later date must come after the one before it and
- * within {@link MAX_TRIP_SPAN_DAYS} of day one; anything else is refused,
- * never reordered, because a reordered course is not the one the shop typed.
- *
- * **Gaps read as days ashore** (ADR 20261104-roll-call-by-meeting-day).
- * Today's departure is one with a meeting day on the shop's date
- * (`meetsOnShopDay`); the boat is out only inside a day's window and its
- * return hour (`onTheWaterDay`, `tripPhaseOf`); every roll-call result belongs
- * to the meeting day it was taken on (`rollCallDayOf`), so the open-count
- * detector, the stale-count alert and the manifest count each day on its own.
- * **Still the run's one window**: the counter's check-in queue, running late,
- * `/ready`'s recap state, help requests and the fly-safe line, none of which
- * raise a safety signal between days.
- *
- * **Hours per day**. A later day may name its own start and end time
- * (`laterHours`), defaulting to day one's.
+ * Gaps read as days ashore (ADR 20261104-roll-call-by-meeting-day): today's
+ * departure, "the boat is out" and every roll-call result are per meeting day.
+ * The check-in queue, running late, `/ready`'s recap, help requests and
+ * fly-safe still read the run's one window.
  */
 
 import {
@@ -58,28 +28,13 @@ import { hasReturned } from "./trips";
 /** A departure meets on at least one day, by definition. */
 export const MIN_TRIP_DAYS = 1;
 
-/**
- * A fortnight. Long enough for every liveaboard and course itinerary a dive
- * shop schedules as one departure, short enough that a typo in the box cannot
- * silently mint a year of meeting days.
- */
+/** A fortnight: every itinerary a shop runs as one departure; a typo cannot mint a year of days. */
 export const MAX_TRIP_DAYS = 14;
 
-/**
- * Six weeks from day one to the last day: room for a course that meets over
- * several weekends, short enough that a mistyped year cannot stretch one
- * departure across a season.
- */
+/** Six weeks from day one to the last: room for a weekends course, not a season. */
 export const MAX_TRIP_SPAN_DAYS = 42;
 
-/**
- * The most calendar days one meeting day may come after the one before it:
- * the whole span. Today, the roll call, "the boat is out" and the
- * stale-count alert read a departure's meeting days, so a course on Saturday
- * and the Saturday two weeks on is today's on both and on the water on
- * neither day between. The builder and the edit form offer a date per later
- * day.
- */
+/** The most calendar days one meeting day may come after the one before it: the whole span. */
 export const MAX_MEETING_DAY_GAP_DAYS: number = MAX_TRIP_SPAN_DAYS;
 
 /** One meeting day as wall time in the shop's own zone. */
@@ -105,11 +60,7 @@ const minuteOfDay = (wall: WallTime) => wall.hour * 60 + wall.minute;
 const wallOrder = (wall: WallTime) =>
   ((wall.year * 13 + wall.month) * 32 + wall.day) * 1440 + minuteOfDay(wall);
 
-/**
- * The longest window that runs past midnight: an end before
- * the start is the next morning only up to this many hours on, so a night
- * dive from 20:00 to 01:00 saves, and 13:00 to 09:00 stays a mistake to fix.
- */
+/** An end before the start is next morning only up to this many hours (a 20:00–01:00 night dive). */
 const MAX_OVERNIGHT_WINDOW_HOURS = 12;
 
 /**
@@ -128,21 +79,10 @@ export function wallWindowEnd(start: WallTime, end: WallTime): WallTime | null {
 }
 
 /**
- * The meeting days a submission asks for: `dayCount` consecutive days when
- * `laterDates` is empty, otherwise day one plus one named date for each later
- * day. Each later day keeps day one's wall-clock window unless `laterHours`
- * names its own: a pool night at 18:00 and an open-water Saturday at
- * 08:00 are one course. A window that ends after midnight ends on the morning
- * after its own date ({@link wallWindowEnd}), on day one and on every later
- * day with its own hours.
- *
- * `invalid` is a count out of range, a date or time that does not exist, or a
- * list whose length disagrees with the count (a forged or stale form).
- * `days_out_of_order` is a later date on or before the day before it, more
- * than {@link MAX_MEETING_DAY_GAP_DAYS} after it, or more than
- * {@link MAX_TRIP_SPAN_DAYS} after day one: something the staffer can fix by
- * looking at the dates, so it gets its own sentence. `end_before_start` is a
- * later day whose own hours end before they start, past one night's length.
+ * The meeting days a submission asks for: consecutive, or day one plus one
+ * named date per later day, each with day one's window unless `laterHours`
+ * names its own. `invalid`: out of range, nonexistent, or a forged/stale list.
+ * `days_out_of_order` and `end_before_start` get their own sentences.
  */
 export function meetingDaysFor(
   day: MeetingDayWall,
@@ -203,12 +143,7 @@ export function meetingDaysFor(
   return { ok: true, days };
 }
 
-/**
- * The later days' hours a form sent (`meetingStart`, `meetingEnd`, one pair
- * per later day), or `null` for a forged shape: a value that is not a string,
- * or two lists of different lengths. Neither list is the consecutive run with
- * day one's hours.
- */
+/** The later days' hours a form sent, or `null` for a forged shape. */
 export function laterHoursFromForm(
   starts: readonly unknown[],
   ends: readonly unknown[],
@@ -223,12 +158,7 @@ export function laterHoursFromForm(
   return hours;
 }
 
-/**
- * The later days' own hours of a stored departure, for the edit form:
- * one `HH:MM` pair per day after the first, read in the shop's zone. A day
- * that keeps day one's hours is sent back with them, which saves to the same
- * window.
- */
+/** The later days' own hours of a stored departure, in the shop's zone, for the edit form. */
 export function laterMeetingHours(days: readonly DayWindow[], timeZone: string): MeetingDayHours[] {
   return days.slice(1).map((day) => ({
     start: toTimeInputValue(utcToWallTime(day.startsAt, timeZone)),
@@ -236,11 +166,7 @@ export function laterMeetingHours(days: readonly DayWindow[], timeZone: string):
   }));
 }
 
-/**
- * The later days' dates of a stored departure, for the edit form: empty when
- * the days are consecutive (the count says it all), otherwise one date per
- * day after the first, read in the shop's zone.
- */
+/** The later days' dates for the edit form; empty when consecutive. */
 export function laterMeetingDates(dayStarts: readonly CalendarDate[]): CalendarDate[] {
   const [first, ...rest] = dayStarts;
   if (!first || rest.length === 0) return [];
@@ -249,14 +175,8 @@ export function laterMeetingDates(dayStarts: readonly CalendarDate[]): CalendarD
 }
 
 /**
- * **Whether a departure meets on a shop day**: one of its meeting days
- * starts inside `day`, the exact pair of instants around the shop's calendar
- * date (`ShopClock.day`). A departure with no day rows on file is read from
- * its one window, as it always was.
- *
- * This is "today's departure" for a course that meets on Saturday and the
- * Saturday two weeks on: it is today's on both Saturdays and on none of the
- * days between, which `trips.starts_at` alone cannot say.
+ * Whether a departure meets on a shop day: one of its meeting days starts
+ * inside `day`. A course on two Saturdays is today's on both, none between.
  */
 export function meetsOnShopDay(
   trip: { startsAt: Date },
@@ -272,11 +192,7 @@ export function meetsOnShopDay(
 /** One meeting day's real window (`trip_schedule_days`), as instants. */
 export type DayWindow = { startsAt: Date; endsAt: Date };
 
-/**
- * A departure's meeting days in order, or its one window when it has no day
- * rows on file. Every reader of "which day is it" reads this list, so a plain
- * one-day trip is one day whose window is the trip's own.
- */
+/** A departure's meeting days in order, or its one window when it has no day rows. */
 export function meetingDayWindows(
   trip: DayWindow,
   meetingDays: readonly DayWindow[] | undefined,
@@ -288,21 +204,10 @@ export function meetingDayWindows(
 }
 
 /**
- * **Which meeting day a roll-call result belongs to**. Checkpoints are
- * keyed per booking (`departure`, `after_dive_1`,...), not per day, so day
- * one's "back aboard after dive 1" and day two's are the same key. Read
- * against the whole run, Saturday's count would answer for the Saturday two
- * weeks on, and day two's dive could never open a count at all.
- *
- * So each result belongs to one meeting day by when it was taken: day one
- * owns everything before day two's boundary, and each later day owns
- * everything from its boundary to the next one. A boundary sits halfway
- * between the end of the day before and the start of the day it opens, never
- * after that start: a late dock count on Saturday evening stays Saturday's,
- * and Sunday's boarding count before the boat leaves is Sunday's. A one-day
- * trip has one day and no boundary, so it reads exactly as before.
- *
- * Returns each day's first instant in milliseconds; day one's is `-Infinity`.
+ * Which meeting day a roll-call result belongs to: checkpoints are keyed per
+ * booking, not per day, so each result belongs to the day it was taken. A
+ * boundary sits halfway between days, never after a day's start, so a late
+ * Saturday dock count stays Saturday's. Day one's start is `-Infinity`.
  */
 export function rollCallDayStarts(windows: readonly DayWindow[]): number[] {
   return windows.map((day, index) => {
@@ -314,12 +219,7 @@ export function rollCallDayStarts(windows: readonly DayWindow[]): number[] {
   });
 }
 
-/**
- * Where each later meeting day's roll call begins, as ISO instants, for the
- * offline copy: `rollCallDayStarts` over the run's windows with
- * day one's dropped. Undefined for a departure that meets once or has no
- * windows, which is how an older copy reads too.
- */
+/** Later days' roll-call boundaries as ISO instants, for the offline copy; undefined for one day. */
 export function rollCallDayBoundariesOf(
   windows: readonly DayWindow[] | undefined,
 ): string[] | undefined {
@@ -340,12 +240,7 @@ export function rollCallDayOf(dayStarts: readonly number[], instant: Date): numb
   return day;
 }
 
-/**
- * **Whether the boat is out on a meeting day**: a day's window has
- * started and its return buffer has not passed (`hasReturned`). Between two
- * meeting days nobody is on the water, however long the run's own
- * `starts_at`..`ends_at` window is.
- */
+/** Whether the boat is out on a meeting day; between meeting days nobody is on the water. */
 export function onTheWaterDay(windows: readonly DayWindow[], now: Date): DayWindow | null {
   return (
     windows.find(

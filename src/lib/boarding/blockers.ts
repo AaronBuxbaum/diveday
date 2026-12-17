@@ -3,26 +3,13 @@ import { KIND_SEVERITY, type TodayActionKind } from "@/lib/day/today-kinds";
 import type { ReadinessBlocker, ReadinessBlockerCode } from "./readiness";
 
 /**
- * Pointing a blocked diver's worst blocker at the surface that clears it —
- * the framework-free half of the counter's blocked rows.
- *
- * This file used to carry the whole by-departure "Not ready" queue as well: a
- * second grouping, a second urgency banding, and an `alsoOn` annotation over a
- * page of trips. That view retired with the shop home's recomposition into the
- * day spine (ADR 20260827-clearwater-surface-language, decision 4), and its
- * shapes went with it rather than being left behind as a queue nothing reads.
- * What survives is the one rule two live surfaces still share — the counter's
- * blocked rows and the Today queue's diver rows resolve a blocker through
- * `blockerDestination` (below), so neither can drift about a diver they
- * both show.
+ * Points a blocked diver's worst blocker at the surface that clears it, shared by the counter's
+ * blocked rows and the Today queue through `blockerDestination`.
  */
 
 /**
- * The blocker codes a one-tap send actually resolves. A minor's solo
- * signature is one: the issue path refuses to count that record as standing,
- * so the tap supersedes it and mints a link that asks for both signatures
- * (ADR 20260907-guardian-co-signature). A lapsed release is another, for the
- * same reason: it no longer stands, so the tap mints a fresh link.
+ * Blocker codes a one-tap send resolves, including a minor's solo signature and a lapsed release:
+ * neither stands, so the tap mints a fresh link (ADR 20260907-guardian-co-signature).
  */
 const WAIVER_CODES = new Set<ReadinessBlockerCode>([
   "waiver_not_sent",
@@ -37,12 +24,8 @@ export function isWaiverCode(code: ReadinessBlockerCode): code is WaiverBatchCod
 }
 
 /**
- * Blocked divers are the reason this page exists, so each blocker resolves to
- * the one surface that actually fixes it. Card evidence lives on the person
- * record; waiver, payment, and requirement work lives on the trip roster. The
- * words for `actionLabel`/`groupLabel` live in `src/i18n/today-labels.ts`
- * (`BLOCKER_ACTION_LABEL_KEYS`), keyed by the same
- * `ReadinessBlockerCode` — this map only states kind and target.
+ * Each blocker's fixing surface: cards on the person record, waiver/payment/requirements on the
+ * roster. Words in `src/i18n/today-labels.ts` (`BLOCKER_ACTION_LABEL_KEYS`).
  */
 export const BLOCKER_ACTIONS: Record<
   ReadinessBlockerCode,
@@ -50,27 +33,17 @@ export const BLOCKER_ACTIONS: Record<
 > = {
   requirements_not_configured: { kind: "requirements", target: "trip" },
   identity_unconfirmed: { kind: "identity", target: "trip" },
-  // Targets the diver: the fix is either a corrected date of birth on their
-  // record or a conversation with the family, never a change to the trip.
+  // The diver: a corrected birth date or a family conversation.
   under_minimum_age: { kind: "certification", target: "diver" },
   waiver_not_sent: { kind: "waiver", target: "trip" },
   waiver_lapsed: { kind: "waiver", target: "trip" },
   waiver_runs_out: { kind: "waiver", target: "trip" },
   waiver_pending: { kind: "waiver", target: "trip" },
-  // **The diver, not the departure**: the
-  // physician clearance that ends it is recorded on the diver's own record, and
-  // it is a fact about the person rather than about Saturday's boat. It pointed
-  // at the trip roster, where `medical_review` has no action at all — so the
-  // one blocker in the app that needed a human to walk somewhere sent them to
-  // the surface that could do the least about it.
+  // The diver: physician clearance is recorded on their own record.
   medical_review: { kind: "medical_review", target: "diver" },
-  // The diver too, and for a sharper reason than the row above: the work a
-  // refusal creates is entirely about the person — tell them, move them, refund
-  // them — and none of it happens on the departure they can no longer join.
+  // The diver: a refusal's work (tell, move, refund) is about the person.
   medical_not_cleared: { kind: "medical_not_cleared", target: "diver" },
-  // A release changed after signing is investigated on the
-  // diver's own record, where their signed releases are; a one-tap send is no
-  // fix while a signed one stands, so it is not in WAIVER_CODES.
+  // Investigated on the diver's record; a one-tap send is no fix while a signed one stands.
   waiver_seal_failed: { kind: "waiver", target: "diver" },
   guardian_signature_missing: { kind: "waiver", target: "trip" },
   // The roster is where a paper copy is recorded and the link is sent.
@@ -86,8 +59,7 @@ export const BLOCKER_ACTIONS: Record<
   certification_in_training: { kind: "certification", target: "diver" },
   specialty_missing: { kind: "certification", target: "diver" },
   specialty_pending: { kind: "certification", target: "diver" },
-  // An imported specialty card is one tap from clearing its gate, so this reads
-  // as a confirmation, not a card to chase (ADR 20260725-import-specialty-cards).
+  // One tap from clearing (ADR 20260725-import-specialty-cards).
   specialty_import_unconfirmed: { kind: "certification", target: "diver" },
   nitrox_missing: { kind: "certification", target: "diver" },
   nitrox_pending: { kind: "certification", target: "diver" },
@@ -97,11 +69,7 @@ export const BLOCKER_ACTIONS: Record<
   readiness_unavailable: { kind: "readiness_unavailable", target: "trip" },
 };
 
-/**
- * A diver with three blockers is one piece of work, not three rows. The queue
- * shows the hardest blocker as the headline and keeps the rest as detail, so a
- * single person can't flood the list.
- */
+/** A diver with several blockers is one row: the hardest is the headline, the rest detail. */
 export function primaryBlocker(blockers: readonly ReadinessBlocker[]): ReadinessBlocker | null {
   let best: ReadinessBlocker | null = null;
   for (const blocker of blockers) {
@@ -116,28 +84,8 @@ export function primaryBlocker(blockers: readonly ReadinessBlocker[]): Readiness
 }
 
 /**
- * Where a staffer goes to clear a diver's *worst* blocker, and what the link
- * says when they get there.
- *
- * This is the one blocker->destination rule. It used to be six identical lines
- * in two places — here and `blockerFixFor` (`src/lib/boarding/blockers.ts`) — kept in
- * step by a comment saying they were kept in step. The two callers are the
- * Today queue and the by-departure blocker view, which sit one tap apart and
- * are meant to agree about a diver (`src/features/boarding/blockers.ts` says so at the read);
- * the readiness *data* was already shared, the destination derived from it was
- * not. Each caller still shapes its own result — a `TodayAction` and a
- * `BlockerFix` are different objects with different jobs — but neither decides
- * where the link goes any more.
- *
- * Lives here, below Today (`src/features/day/today`), because the counter's and
- * the palette's fixes (`blockerFixFor`, `src/features/day/palette-answer/rules.ts`) read it
- * from the substrate too, and nothing in `src/lib` may import a feature.
- */
-/**
- * Which words a blocked row's one action wears, as a fact and not a sentence: a waiver row
- * sends in place and keeps the verb for its code; every other row only points at the surface
- * that clears it. `blockerLabelCopy` (`src/i18n/today-labels.ts`) turns it into a `Copy` and
- * the renderer resolves that, so nothing in `src/lib` imports a translator or a key table.
+ * Which words a blocked row's action wears: a waiver row sends in place and keeps the verb; every
+ * other row points. `blockerLabelCopy` (`src/i18n/today-labels.ts`) turns it into a `Copy`.
  */
 export type BlockerLabelRef =
   | { how: "send"; code: ReadinessBlockerCode }
@@ -174,8 +122,7 @@ export function blockerDestination(
     kind,
     target,
     sendsWaiver,
-    // Waiver rows send in place, so they keep the verb; a card row only opens
-    // the person record, so it points instead of pretending to act.
+    // A card row only opens the person record, so it points rather than acts.
     label: sendsWaiver
       ? { how: "send", code: blocker.code }
       : { how: "point", target, fullName: ctx.fullName },
@@ -186,12 +133,7 @@ export function blockerDestination(
   };
 }
 
-/**
- * A blocked row's one action. `sendsWaiver` rows post the send in place
- * (`bookingId` is the payload); every other row navigates to `href`. The label
- * is a verb only on the sends — a navigating row points ("Open Priya's record",
- * "Open roster") rather than pretending to act.
- */
+/** A blocked row's one action: `sendsWaiver` posts in place (`bookingId`); every other row navigates to `href`. */
 export type BlockerFix = {
   label: BlockerLabelRef;
   href: string;
@@ -200,16 +142,8 @@ export type BlockerFix = {
 };
 
 /**
- * The one-tap fix for a diver's *worst* blocker: a missing/pending/expired
- * waiver sends from here; card evidence lives on the person record; payment and
- * setup work lives on the trip roster (anchored to the diver's booking).
- *
- * Shaping only — `blockerDestination` (above) decides where the link goes
- * and what it says, so the counter and the Today queue cannot drift apart about
- * a diver they both show.
- *
- * The label is a reference, not a sentence: the caller that renders it owns the
- * locale (`blockerLabelCopy`, then `resolveCopy`), so nothing here defaults to English.
+ * The one-tap fix for a diver's worst blocker, shaped from `blockerDestination`. The label is a
+ * reference the renderer resolves, so nothing here defaults to English.
  */
 export function blockerFixFor(
   blockers: readonly ReadinessBlocker[],

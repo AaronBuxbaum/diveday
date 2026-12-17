@@ -1,16 +1,7 @@
 /**
- * Domain rules for the gear register: the shop's own rental fleet as physical
- * units, each unit's service clocks, and the date-ranged reservation that
- * joins a unit to a booking (ADR 20260815-minimal-gear-register).
- *
- * The register sits strictly beneath rental fit: a fit says what a diver
- * needs and in what size, a unit says what the shop owns, and only a
- * reservation joins them. A shop with no units on the register keeps the
- * sizes-only prep flow untouched — opt-in is by presence, never a setting.
- *
- * Everything here is framework-free and pure. Truth about availability lives
- * in the database (the `gear_reservations_no_overlap` exclusion constraint),
- * never here — these rules only *word* and *rank* what the rows already say.
+ * The gear register (ADR 20260815-minimal-gear-register): units, their service clocks, and reservations
+ * joining a unit to a booking. Opt-in by presence. Availability truth is the database's
+ * `gear_reservations_no_overlap` constraint; these rules only word and rank rows.
  */
 
 import {
@@ -21,12 +12,7 @@ import {
 } from "@/lib/time/calendar-date";
 import type { RentalItemKind } from "@/lib/trips/dive-prep";
 
-/**
- * What a tracked unit is. The prep list's eight rental kinds plus the physical
- * mask and fins units and register-only
- * fleet categories. Register-only kinds never become rental-fit options until
- * a separate product decision says they should.
- */
+/** What a tracked unit is: the prep list's rental kinds plus register-only categories that never become fit options. */
 export const GEAR_ITEM_KINDS = [
   "bcd",
   "regulator",
@@ -57,27 +43,16 @@ export const GEAR_ITEM_KINDS = [
 export type GearItemKind = (typeof GEAR_ITEM_KINDS)[number];
 
 /**
- * Whether a unit is on the wall or off it for bench work. A unit the shop is
- * finished with is deleted (soft, `gear_items.deleted_at`) — there is no
- * third state and no "retired" (ADR 20260820-every-delete-is-soft).
- */
-/**
- * Every gear status, as a list — for a caller that must render all of them
- * exhaustively rather than ask one at a time (`gearStatusLabels`). The union
- * below is derived from it, so adding a status here is a compile error at every
- * exhaustive map rather than a silently missing word.
+ * On the wall or off it for bench work; finished units are soft-deleted (ADR 20260820-every-delete-is-soft).
+ * The list drives exhaustive maps (`gearStatusLabels`).
  */
 export const GEAR_ITEM_STATUSES = ["in_service", "needs_service"] as const;
 
 export type GearItemStatus = (typeof GEAR_ITEM_STATUSES)[number];
 
 /**
- * The clocks a unit can run: manufacturer service, a tank's two independent
- * compliance clocks (DOT hydrostatic test, annual visual inspection), the
- * nitrox O2-clean renewal, an AED's pads and battery (two printed dates,
- * replaced on their own schedules), the one printed `expiry` a consumable
- * carries (flares, a first-aid kit's contents), and a dated condition note
- * with no clock at all.
+ * The clocks a unit can run: manufacturer service, a tank's hydro and visual, nitrox O2-clean, an AED's
+ * pads and battery, a consumable's printed `expiry`, and a clockless dated note.
  */
 export const GEAR_SERVICE_KINDS = [
   "service",
@@ -92,14 +67,7 @@ export const GEAR_SERVICE_KINDS = [
 
 export type GearServiceKind = (typeof GEAR_SERVICE_KINDS)[number];
 
-/**
- * **A wetsuit's thickness, in whole millimetres**: the bounds
- * the unit form and the departure's details form accept, and the database's
- * own check constraints on `gear_items.thickness_mm` and
- * `trips.wetsuit_thickness_mm` repeat. Skins and 0.5 mm suits are not
- * thermal protection anyone proposes by thickness; nothing rents thicker
- * than a 10 mm.
- */
+/** A wetsuit's thickness bounds in whole millimetres, repeated by the CHECKs on `gear_items` and `trips`. */
 export const WETSUIT_THICKNESS_MM = { min: 1, max: 10 } as const;
 
 /** A posted thickness narrowed to whole millimetres in range, or null. */
@@ -111,13 +79,7 @@ export function parseWetsuitThicknessMm(value: unknown): number | null {
     : null;
 }
 
-/**
- * Fleet display order. The four shared kinds before mask/fins keep the prep
- * list's own order
- * (`KIND_ORDER` in dive-prep.ts) so the register and the packing list read
- * the same way; register-only categories follow, with `other` last as the
- * genuine catch-all.
- */
+/** Fleet display order: the shared kinds in the prep list's `KIND_ORDER`, register-only after, `other` last. */
 export const GEAR_KIND_ORDER = [
   "bcd",
   "regulator",
@@ -145,22 +107,7 @@ export const GEAR_KIND_ORDER = [
   "other",
 ] as const satisfies readonly GearItemKind[];
 
-/**
- * A kind the array above has no position for. `never` while it is complete.
- *
- * The array is the one list here the compiler cannot hold exhaustive on its
- * own, and it is the one the fleet page renders from — every neighbour that
- * could have caught a gap is a total `Record` (`GEAR_SERVICE_KINDS_FOR` below,
- * `src/i18n/gear-labels.ts`), so a 22nd kind would be forced into all of them,
- * save fine, and land in an unlabelled trailing position nobody looks at
- * (`gearKindRank` sorts an unknown kind last rather than throwing, which is
- * right for a value off a database row and wrong as the only defence).
- *
- * Chosen over the cheaper assertion in `gear.test.ts` because the failure
- * arrives at `tsc` alongside the two compile errors that same union member
- * already produces, naming the kind — so all three are fixed in one pass
- * rather than one of them a test run later.
- */
+/** A kind missing from the array above; `never` while complete, so a new kind fails `tsc` here, not silently last. */
 type GearKindWithNoFleetPosition = Exclude<GearItemKind, (typeof GEAR_KIND_ORDER)[number]>;
 
 /** `Record<never, never>` is `{}`; a missing kind makes `{}` a type error naming it. */
@@ -174,14 +121,7 @@ export function gearKindRank(kind: GearItemKind): number {
   return GEAR_KIND_RANK.get(kind) ?? GEAR_KIND_ORDER.length;
 }
 
-/**
- * The conventional renewal interval per clock, in months — what the service
- * form suggests, never what it enforces. Staff always own the date they
- * write: manufacturer intervals genuinely vary (annual vs. two-year regulator
- * service), rental fleets run shorter, and hydro is US DOT's five years.
- * `note` has no clock, and the printed-expiry clocks have no convention to
- * suggest: whoever replaced the pads reads the date off them.
- */
+/** Conventional renewal months per clock, suggested never enforced; printed-expiry clocks have none. */
 export const GEAR_SERVICE_INTERVAL_MONTHS: Record<GearServiceKind, number | null> = {
   service: 12,
   hydro_test: 60,
@@ -195,12 +135,7 @@ export const GEAR_SERVICE_INTERVAL_MONTHS: Record<GearServiceKind, number | null
   note: null,
 };
 
-/**
- * Which clocks the service form offers for a unit of each kind. A tank runs
- * compliance clocks and never a "service"; life support and electronics run
- * the manufacturer service; soft goods only ever get condition notes. This
- * bounds nothing at the database layer — it is the form's relevance list.
- */
+/** Which clocks the service form offers per kind: tanks compliance only, life support service, soft goods notes. */
 export const GEAR_SERVICE_KINDS_FOR: Record<GearItemKind, readonly GearServiceKind[]> = {
   bcd: ["service", "note"],
   regulator: ["service", "note"],
@@ -234,11 +169,7 @@ export const GEAR_SERVICE_KINDS_FOR: Record<GearItemKind, readonly GearServiceKi
 export type GearAssignmentNeed = {
   kind: GearItemKind;
   size: string | null;
-  /**
-   * The stated size is where a packer starts, not what they pull: a drysuit
-   * diver's fins and gloves (`rentalFitLine`). Nothing proposes a unit on it
-   * (`proposeRentalUnits`). Absent rather than `false`.
-   */
+  /** A drysuit diver's fins and gloves: the stated size is a starting point; nothing proposes a unit on it. */
   sizeIsAStart?: true;
 };
 
@@ -249,10 +180,7 @@ export function gearAssignmentNeeds(
   return [{ kind: piece.kind, size: piece.size }];
 }
 
-/**
- * Every rental-fit piece, so the register kinds a diver wears one of can be
- * derived from the fit itself rather than listed twice.
- */
+/** Every rental-fit piece, so fit kinds are derived rather than listed twice. */
 const RENTAL_FIT_PIECES: Record<RentalItemKind, true> = {
   bcd: true,
   regulator: true,
@@ -276,11 +204,7 @@ const ONE_PER_DIVER_KINDS: ReadonlySet<GearItemKind> = new Set(
   ),
 );
 
-/**
- * Whether a diver takes one unit of this kind at most: the kinds the rental
- * fit reaches. A second BCD on one diver is a mistake; a second tank is a
- * two-tank dive, so tanks and register-only kinds are never limited.
- */
+/** Whether a diver takes at most one of this kind: fit kinds only; tanks and register-only kinds are unlimited. */
 export function gearKindIsOnePerDiver(kind: GearItemKind): boolean {
   return ONE_PER_DIVER_KINDS.has(kind);
 }
@@ -292,12 +216,8 @@ const LIFE_SUPPORT_KINDS: ReadonlySet<GearItemKind> = new Set([
 ]);
 
 /**
- * The units a diver breathes or ascends by. A hand pick of one with a lapsed
- * service clock or an open concern asks the staffer to assign it anyway, in
- * so many words. Not
- * `PULL_STARTS_TICKED_KINDS`, on purpose: a dive computer is here because the
- * desk must knowingly hand out a doubtful one, while a cylinder is there
- * because one with a valve problem must come off the rack.
+ * Units a diver breathes or ascends by: a hand pick with a lapsed clock or open concern asks "assign
+ * anyway". Distinct from `PULL_STARTS_TICKED_KINDS` on purpose.
  */
 export function gearKindIsLifeSupport(kind: GearItemKind): boolean {
   return LIFE_SUPPORT_KINDS.has(kind);
@@ -306,34 +226,16 @@ export function gearKindIsLifeSupport(kind: GearItemKind): boolean {
 const PULL_STARTS_TICKED_KINDS: ReadonlySet<GearItemKind> = new Set(["regulator", "bcd", "tank"]);
 
 /**
- * Whether "Pull for service" starts ticked when one unit comes off the boat
- * with a problem: on for what a
- * diver breathes from or floats by (regulator, BCD, cylinder), so a short rack
- * at 7 AM does not hand out the regulator somebody wrote "inflator sticks"
- * against; off for the rest, where a scratched mask is no reason to empty the
- * wall. The set pane's armful keeps every box unticked. Not
- * `LIFE_SUPPORT_KINDS`, on purpose: a cylinder with a valve problem must come
- * off the rack, while a doubtful dive computer is a rental the desk can
- * re-assign knowingly, so it starts unticked.
+ * Whether "Pull for service" starts ticked for a problem unit: regulator, BCD, cylinder. Distinct from
+ * `LIFE_SUPPORT_KINDS`: a doubtful computer may be re-lent knowingly; a bad cylinder comes off the rack.
  */
 export function pullStartsTicked(kind: GearItemKind): boolean {
   return PULL_STARTS_TICKED_KINDS.has(kind);
 }
 
 /**
- * One clock's latest reading: when it last ran, when it next runs out, and —
- * for the units a shop dual-clocks — how many dives it has left.
- *
- * Manufacturers publish both numbers and mean "whichever comes first"
- * (ScubaPro: 24 months **or** 100 dives), and a rental regulator in season
- * reaches the dive count long before the date. `nextDueDives` is that second
- * interval; `divesSince` is what this shop has actually recorded against the
- * unit since `servicedOn`.
- *
- * **`divesSince` is a floor, never a fact.** It is derived from returned
- * reservations joined to their departures' planned dives — records staff keep
- * as well as they keep them — so a unit that went out on a handshake counts as
- * zero. Every surface that shows it says "at least", and nothing gates on it.
+ * One clock's latest reading, with a dive interval for dual-clocked units ("whichever comes first").
+ * `divesSince` is a floor from recorded reservations, never a fact: shown as "at least", gates nothing.
  */
 export type GearServiceClock = {
   kind: GearServiceKind;
@@ -345,25 +247,13 @@ export type GearServiceClock = {
   divesSince?: number | null;
 };
 
-/**
- * A due date within this window reads "due soon" — long enough to catch the
- * next service run, short enough that the warning still means something.
- */
+/** "Due soon" window: catches the next service run. */
 export const GEAR_SERVICE_DUE_SOON_DAYS = 30;
 
-/**
- * The dive-clock twin of {@link GEAR_SERVICE_DUE_SOON_DAYS}. Ten dives is about
- * a busy fortnight for one rental unit — the same "catch the next service run"
- * distance the day window is picked for, measured in the other currency.
- */
+/** The dive-clock twin of {@link GEAR_SERVICE_DUE_SOON_DAYS}. */
 export const GEAR_SERVICE_DUE_SOON_DIVES = 10;
 
-/**
- * How far through the dive interval a unit is, when the shop set one. Carried
- * beside the date so a surface can say which clock ran out — "at least 104 of
- * 100 dives" is a different conversation from "due last Tuesday", and a crew
- * that gets told the wrong one goes looking for the wrong paperwork.
- */
+/** Progress through the dive interval, so a surface says which clock ran out. */
 type GearServiceDives = { since: number; due: number };
 
 export type GearServiceState =
@@ -384,13 +274,7 @@ export type GearServiceState =
       dives?: GearServiceDives;
     };
 
-/**
- * A unit's single most urgent clock, worded as a state. Clocks are
- * independent (a tank's VIP can lapse while its hydro has years left), so the
- * earliest `nextDueOn` wins; clocks with no deadline recorded contribute
- * nothing. Informs, never gates — an overdue unit can still be handed to a
- * diver, because the dock decides, not the software.
- */
+/** A unit's most urgent clock as a state; earliest `nextDueOn` wins. Informs, never gates. */
 export function gearServiceState(
   clocks: readonly GearServiceClock[],
   todayLocal: CalendarDate,
@@ -404,21 +288,10 @@ export function gearServiceState(
   return worst ?? { state: "no_clock" };
 }
 
-/**
- * Where a tank's oxygen cleaning stands on a day: `current` when
- * its newest `o2_clean` record is due on or after the day;
- * `lapsed` when that record ran out; `never` when the tank has none.
- */
+/** A tank's oxygen cleaning on a day: `current`, `lapsed`, or `never`. */
 export type O2CleanStanding = "current" | "lapsed" | "never";
 
-/**
- * **A tank's oxygen cleaning on this day**: its newest
- * `o2_clean` record is due on or after `onDate`, or, written with no due date,
- * was done within the conventional interval
- * (`GEAR_SERVICE_INTERVAL_MONTHS.o2_clean`). Informs the counter's EANx
- * warning, which says a lapsed cleaning apart from one never recorded; gates
- * nothing.
- */
+/** A tank's O2 cleaning on `onDate` (due date, or within `GEAR_SERVICE_INTERVAL_MONTHS.o2_clean`); informs the EANx warning only. */
 export function o2CleanStanding(
   clocks: readonly GearServiceClock[],
   onDate: CalendarDate,
@@ -443,9 +316,7 @@ function clockState(clock: GearServiceClock, todayLocal: CalendarDate): GearServ
         ? { state: "due_soon", ...base, daysLeft: days }
         : { state: "ok", ...base };
 
-  // The dive clock only ever *escalates*. A unit under its dive count is not
-  // thereby fine — its date may still have passed — and a shop that records a
-  // dive interval has said "whichever comes first", not "instead of".
+  // The dive clock only escalates: "whichever comes first", not "instead of".
   const due = clock.nextDueDives;
   const since = clock.divesSince;
   if (!due || since === null || since === undefined) return byDate;
@@ -471,25 +342,9 @@ function outranks(a: GearServiceState, b: GearServiceState): boolean {
 }
 
 /**
- * **The unit is due for service** — pulled to the bench, or a clock that has
- * run out or is about to. One predicate rather than two, because the register
- * says this fact in two places and they must agree by construction: the row's
- * service sentence speaks exactly when this is true (`serviceFact` in
- * `GearRegisterLedger.tsx`), and the register's Service-due view lists exactly
- * the units for which it is (`listGearServiceDueRows`, `src/db/gear/gear.ts`). A
- * chip counting one set over a list built from another is how a heading starts
- * lying, which is the whole failure slice 9d's groups exist to end.
- *
- * The 30-day window is not applied here: {@link gearServiceState} has already
- * spent {@link GEAR_SERVICE_DUE_SOON_DAYS} deciding that `due_soon` means
- * "inside the next service run". Today's queue narrows further to six days on
- * its own (`src/features/day/today/today-reader.ts`) because it is a *today* list; the register is
- * where the month-ahead heads-up lives, and a tank's hydro or visual
- * inspection is a compliance clock a fill station enforces, so losing that
- * distance costs a boat its air.
- *
- * Informs, never gates (ADR 20260815-minimal-gear-register) — this decides
- * what a row *says*, never whether a unit may dive.
+ * The unit is due for service: pulled, or a clock run out or due soon. One predicate so the row's
+ * sentence and the Service-due list agree. The 30-day window lives in {@link gearServiceState}.
+ * Informs, never gates (ADR 20260815-minimal-gear-register).
  */
 export function gearServiceIsDue(
   item: { status: GearItemStatus },
@@ -500,13 +355,8 @@ export function gearServiceIsDue(
 }
 
 /**
- * **A unit the software does not choose on anybody's behalf**: a service clock
- * that has run out, or a return flagged as a service concern that nobody has
- * answered with care since (`serviceConcernStillOpen`). The one reading for
- * both places that ask it: the departure's proposals never propose such a unit
- * (`src/features/gear/gear-proposals.ts`), and the counter refuses to lend it as life
- * support (`src/features/gear/gear-counter-rentals.ts`), where no crew checks it at a
- * dock before it is used.
+ * A unit the software never chooses for anyone: a run-out clock or an open service concern
+ * (`serviceConcernStillOpen`). Proposals skip it and the counter refuses it as life support.
  */
 export function gearServiceKeepsUnitBack(unit: {
   serviceState: { state: string };
@@ -518,11 +368,7 @@ export function gearServiceKeepsUnitBack(unit: {
 /** The inclusive shop-local date range a reservation covers. */
 export type ReservationWindow = { from: CalendarDate; until: CalendarDate };
 
-/**
- * The window a trip's rental gear is spoken for: the shop-local days the
- * departure spans. A multi-day course holds its kit for the whole run; a
- * morning two-tank holds it for the day.
- */
+/** The shop-local days a trip's rental gear is spoken for. */
 export function tripReservationWindow(
   trip: { startsAt: Date; endsAt: Date },
   timeZone: string,
@@ -533,16 +379,8 @@ export function tripReservationWindow(
 }
 
 /**
- * Where a reservation is in its life, derived — never stored, so it can
- * never disagree with the rows. `overdue` and `due_back_today` read the
- * shop's own calendar, not the server's.
- *
- * A lapsed window splits on `checkedOutAt`, and the split is load-bearing:
- * `overdue` means the unit is physically out with a diver — a phone call —
- * while `never_picked_up` means it hung on the wall the whole time and the
- * only honest close is a *release*. Collapsing the two would have the
- * register claim a customer has gear they never took, and teach a crew to
- * skim past its loudest rows.
+ * A reservation's phase, derived and in shop-local days. A lapsed window splits on `checkedOutAt`:
+ * `overdue` (out with a diver: call) vs `never_picked_up` (release it).
  */
 export type GearReservationPhase =
   | "reserved"
@@ -568,31 +406,12 @@ export function reservationPhase(
   return reservation.checkedOutAt ? "out" : "reserved";
 }
 
-/**
- * The three groups the register tells its one story in — ADR
- * 20260827-the-shops-shelves, slice 9d: **Out**, **Overdue**, **On the wall**.
- * The states *are* the groups, which is what let the three stat tiles and the
- * separate returns panel go: each of them was a second rendering of a fact a
- * group heading now owns.
- */
+/** The register's three groups (ADR 20260827-the-shops-shelves): Out, Overdue, On the wall. */
 export type GearRegisterGroupName = "out" | "overdue" | "onWall";
 
 /**
- * Which group a unit is filed under, from the reservation its row talks about
- * ({@link pickDisplayReservation}). Every {@link GearReservationPhase} maps to
- * exactly one group, so a unit can never appear twice or vanish between them —
- * the pin the roadmap names for this slice, held by `gear.test.ts`.
- *
- * Two of the mappings are deliberate widenings of the phase vocabulary:
- *
- * - **A lapsed window is overdue whether or not the unit ever left.** The
- *   `overdue`/`never_picked_up` split stays load-bearing (a phone call vs. a release — dive-domain
- * review), but it survives as the row's
- *   word and act rather than as a fourth group nobody would scan.
- * - **Reserved-but-never-collected sits in Out**, not on the wall, once its
- *   window has begun. The acts belong where the desk works the reservation,
- *   and the row's own "not collected" word corrects the count a boat-rigger
- *   would otherwise read off the heading.
+ * Which group a unit is filed under ({@link pickDisplayReservation}); every phase maps to exactly one
+ * (`gear.test.ts`). A lapsed window is Overdue whether or not it left; uncollected sits in Out once begun.
  */
 export function gearRegisterGroup(
   reservation: {
@@ -620,13 +439,7 @@ export function gearRegisterGroup(
   }
 }
 
-/**
- * Which of a unit's open reservations the register row talks about. A unit
- * can hold several non-overlapping open windows (this weekend's course, next
- * month's charter); the row gets one line, so the most operationally urgent
- * wins: an overdue window first (something is wrong now), then the window
- * covering today, then the nearest upcoming one.
- */
+/** Which open reservation the row talks about: overdue, then covering today, then nearest upcoming. */
 export function pickDisplayReservation<
   T extends { reservedFrom: CalendarDate; reservedUntil: CalendarDate; returnedAt: Date | null },
 >(reservations: readonly T[], todayLocal: CalendarDate): T | null {
@@ -644,13 +457,7 @@ export function pickDisplayReservation<
   return current ?? sorted[0] ?? null;
 }
 
-/**
- * Order candidate units for one diver's kind + size: exact size match first
- * (case-insensitively, sizes being the same free text the fit records), then
- * unsized units, then everything else, each band alphabetical by label so
- * the list reads stably. Ranking only — staff always pick, because a size
- * label matching is not a fit check (H-20260724-initial-gear-policy-sizing).
- */
+/** Candidate units for a kind and size: exact size, unsized, rest; alphabetical. Ranking only (H-20260724-initial-gear-policy-sizing). */
 export function rankUnitsForSize<T extends { label: string; size: string | null }>(
   units: readonly T[],
   wantedSize: string | null,
@@ -666,21 +473,7 @@ export function rankUnitsForSize<T extends { label: string; size: string | null 
   return [...units].sort((a, b) => band(a) - band(b) || a.label.localeCompare(b.label));
 }
 
-/**
- * The same ordering, **cut into the two groups a picker renders as its own
- * headings**: the units that are exactly the size this diver asked for, and
- * everything else that is free.
- *
- * A flat sorted list was ranking the right answer to the top and then asking a
- * staffer to work out where the right answers stopped — on a rack of sixteen
- * free BCDs, "XL" and "L" are one character apart in a dropdown at a counter
- * on the morning of a departure. The split states the boundary the sort was
- * only implying.
- *
- * `exact` is empty when the fit records no size at all, which is the honest
- * answer: with nothing asked for, nothing can match it, and every free unit is
- * equally a candidate. Ranking, never a fit check — staff always pick (H-20260724-initial-gear-policy-sizing).
- */
+/** The same ordering split into exact-size and other free units; `exact` is empty when no size was asked. */
 export function groupUnitsForSize<T extends { label: string; size: string | null }>(
   units: readonly T[],
   wantedSize: string | null,
@@ -696,31 +489,11 @@ export function groupUnitsForSize<T extends { label: string; size: string | null
   return { exact, rest };
 }
 
-/**
- * **How a rental set came home**, in the order a counter reads them.
- *
- * "All good" first and by a distance: it is the answer for almost every set,
- * and the whole point of the pane is that the ordinary evening costs one tap.
- * The two exceptions follow, and they are the only ones that open a further
- * field — a service concern must carry words a technician can act on, which
- * `returnTripGearSet` enforces rather than the form.
- *
- * Framework-free and shared, so the pg enum, the action's schema and the
- * buttons cannot drift into three different lists.
- */
+/** How a rental set came home, "All good" first; shared by the pg enum, the schema and the buttons. */
 export const GEAR_RETURN_OUTCOMES = ["all_good", "fit_adjusted", "service_concern"] as const;
 export type GearReturnOutcome = (typeof GEAR_RETURN_OUTCOMES)[number];
 
-/**
- * **The care that answers a service concern on a unit of this kind.**
- *
- * A kind that runs a manufacturer service is cleared by a `service`, never by
- * a note. A tank never gets one: it is cleared by one of its own checks (a
- * visual inspection, a hydro test or an O2 clean), and still never by a note.
- * A kind whose form offers nothing but a note (a wetsuit, a mask, fins) is
- * cleared by a dated note, because that is the only record those units ever
- * get (dive-domain review of the Gear tab's proposals).
- */
+/** The care that clears a service concern: `service` for serviced kinds, a tank's own checks, else a dated note. */
 export function serviceConcernClearingKinds(kind: GearItemKind): readonly GearServiceKind[] {
   const offered = GEAR_SERVICE_KINDS_FOR[kind] ?? [];
   if (offered.includes("service")) return ["service"];
@@ -730,20 +503,8 @@ export function serviceConcernClearingKinds(kind: GearItemKind): readonly GearSe
 }
 
 /**
- * **Whether a unit's last return still stands as a service concern.**
- *
- * A `service_concern` return is a flag, not a service record (see
- * `gearReturnOutcome` in the schema): it stands until somebody writes the care
- * `serviceConcernClearingKinds` names against the unit after it came home.
- * "After" is the technician's own date in the shop's zone: a later day always
- * counts, and on the day it came home the record must also have been written
- * at or after the return, so a morning service cannot answer a concern raised
- * that evening.
- *
- * Only the **most recent** return that said something counts: a unit that
- * went out again and came home "all good" has been seen since. A return with
- * no outcome (the register's quick Return) said nothing, so the caller skips
- * it rather than let it stand in for the flagged one before it.
+ * Whether a unit's last return still stands as a service concern: until the clearing care is written
+ * after it (same day needs a later timestamp). Only the most recent return that said something counts.
  */
 export function serviceConcernStillOpen(
   kind: GearItemKind,
@@ -761,16 +522,7 @@ export function serviceConcernStillOpen(
   );
 }
 
-/**
- * **A concern returned while the unit is already on the bench**. A
- * set return that flags a unit already pulled leaves the technician's note
- * alone (`pullReturnedUnitsForService`), so the concern would otherwise live
- * only in the rental history further down the page. The status card names
- * each one, newest first, while the unit is off the wall: a service-concern
- * return with words that no later service answered, and not already the
- * unit's own note. "Later" is the rule `serviceConcernStillOpen` keeps: a
- * service on a later day, or on the same day recorded at or after the return.
- */
+/** Concerns returned while the unit is already on the bench, newest first, unanswered by a later service. */
 export function benchReturnConcerns(
   item: { status: "in_service" | "needs_service"; serviceNote: string | null },
   reservations: ReadonlyArray<{

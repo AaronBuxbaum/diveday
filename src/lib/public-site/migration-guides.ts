@@ -2,15 +2,9 @@ import type { DiverMessageKey } from "@/i18n/messages";
 import type { ImportScopeRowId } from "@/lib/records/import";
 
 /**
- * Published switching guides: an outcome to try, an honest fit comparison and
- * a source-backed export or explicitly qualified sample-review path.
- * The current claim review is docs/product/switching-review-20261111.md.
- * Copy lives in every locale's content/marketing.json; this registry contains
- * bundle keys, ordering and primary-source URLs only.
- *
- * IMPORT_HONESTY_TABLE describes importer support, never guaranteed source
- * coverage. Operators obtain their own files; we never request competitor
- * credentials or reach into their account.
+ * Published switching guides (claim review: docs/product/switching-review-20261111.md).
+ * Copy lives in content/marketing.json; this holds bundle keys, order and
+ * source URLs. We never request competitor credentials.
  */
 
 type ExportStep = {
@@ -27,15 +21,9 @@ type CoexistFraming = {
   heading: DiverMessageKey;
   /** One or two sentences setting up the division of labor. */
   intro: DiverMessageKey;
-  /**
-   * Concede the incumbent's real strength (its distribution network / checkout)
-   * and state the honest no-live-sync caveat: the CSV export below is the bridge.
-   */
+  /** Concede the incumbent's real strength and the no-live-sync caveat. */
   bridgeNote: DiverMessageKey;
-  /**
-   * The alternative path: drop the channel entirely and take the booking in
-   * DiveDay. It makes no price comparison; the linked pricing page owns the current offer.
-   */
+  /** Drop the channel and book in DiveDay; no price comparison (the pricing page owns the offer). */
   replace?: { heading: DiverMessageKey; body: DiverMessageKey };
 };
 
@@ -46,32 +34,15 @@ type CutoverSection = {
   steps: { title: DiverMessageKey; detail: DiverMessageKey }[];
 };
 
-/**
- * The website ledger, for an incumbent whose real footprint is on the shop's
- * own site: every button, frame and link the shop pasted from it, beside the
- * DiveDay embed that replaces it (ADR 20260901-diveday-reimagined, decisions
- * 2 and 3). Today only FareHarbor carries one.
- *
- * Booking components are not a website transfer. Website work is a discussion,
- * never an included build or a quoted price.
- */
-/**
- * The fragment of a guide's website ledger, so a link from inside the app (the
- * Settings embed page's "Switching from FareHarbor?") lands on the ledger
- * itself rather than the top of a long guide.
- */
+/** The fragment of a guide's website ledger (ADR 20260901-diveday-reimagined), for in-app links. */
 export const WEBSITE_LEDGER_ID = "website-ledger";
 
 type WebsiteFraming = {
   heading: DiverMessageKey;
   intro: DiverMessageKey;
   /**
-   * One row per thing the shop pasted from the incumbent: their name for it,
-   * our twin. In `theirs`, a proprietary name (Lightframe, Flows, Sites) stays
-   * as the incumbent spells it in every locale and a generic noun (calendar,
-   * QR codes) translates — deliberate, not a half-done pass. In `ours`, the
-   * noun repeats only where it is a *rename* (Lightframe → Lightbox); where the
-   * left cell already says it, the right cell carries only the difference.
+   * One row per thing the shop pasted from the incumbent. A proprietary name in
+   * `theirs` stays as the incumbent spells it in every locale; a generic noun translates.
    */
   ledger: { theirs: DiverMessageKey; ours: DiverMessageKey }[];
   /** Hosting and ownership need separate review when replacing booking components. */
@@ -100,19 +71,10 @@ export type MigrationGuide = {
   /** Honest framing of the incumbent — paragraphs, no marketing puffery. */
   context: DiverMessageKey[];
 
-  /**
-   * Optional coexist framing, for a booking/distribution channel a shop can
-   * keep rather than a records system to leave (today: FareHarbor, Peek Pro, Rezdy).
-   * Rendered as a section above the export steps; absent for the leave-it guides.
-   */
+  /** Coexist framing for a channel a shop can keep (FareHarbor, Peek Pro, Rezdy). */
   coexist?: CoexistFraming;
 
-  /**
-   * Optional website ledger — what the shop pasted from the incumbent and the
-   * DiveDay embed for each, plus the hosted-website comparison and the
-   * website discussion. Rendered under the coexist section; today FareHarbor
-   * only, whose storefront product is what a dive shop's site is built on.
-   */
+  /** The website ledger, today FareHarbor only. */
   website?: WebsiteFraming;
 
   // Source-backed export instructions or an explicitly qualified review plan.
@@ -125,34 +87,17 @@ export type MigrationGuide = {
   /** What the switch itself looks like — every guide shares CUTOVER_SECTION. */
   cutover: CutoverSection;
 
-  /**
-   * Optional one-line, competitor-specific caveat for the import step — e.g. a
-   * system that exports certs as a separate file, or one that holds no cards at
-   * all. The import walkthrough itself is identical for every guide (it's one
-   * importer); this is the single place a guide tailors it honestly.
-   */
+  /** A competitor-specific caveat for the one shared import walkthrough. */
   importerNote?: DiverMessageKey;
 
   /**
-   * Primary sources for the competitor claims on the page — the same references
-   * recorded in competitive-strategy.md. The marketing claims policy
-   * (docs/product/marketing.md) requires switching guides to cite incumbent
-   * facts, so a shop can verify a volatile export path or a competitive claim
-   * rather than take our word for it. Rendered as a "Sources" list on the guide.
-   * Labels are the cited documents' own titles — never translated.
+   * Primary sources for competitor claims (docs/product/marketing.md requires
+   * them). Labels are the documents' own titles, never translated.
    */
   sources: { label: string; url: string }[];
 };
 
-/**
- * The diver-bundle words for {@link IMPORT_HONESTY_TABLE}'s rows
- * (src/lib/records/import/), one entry per row id. Every switching page — the
- * incumbent guides and /switching/spreadsheet — renders the table through this
- * one map, so the scope statement stays verbatim-identical across guides; the
- * staff importer renders the same rows through its own staff-bundle map
- * (src/app/shop/[shopSlug]/settings/import), per the one-bundle-per-surface
- * rule.
- */
+/** Diver-bundle words for {@link IMPORT_HONESTY_TABLE}'s rows, shared verbatim by every switching page. */
 export const IMPORT_SCOPE_ROW_KEYS: Record<
   ImportScopeRowId,
   { what: DiverMessageKey; detail: DiverMessageKey }
@@ -220,21 +165,9 @@ export const IMPORT_SCOPE_ROW_KEYS: Record<
 };
 
 /**
- * Shared by every guide (see `CutoverSection` above). The bundle text is
- * verified against the importer's actual behavior, not aspirational: the
- * re-import claim matches `findOrCreatePerson`'s email-match update-in-place
- * (src/features/records/import/store.ts) and `priorVisitDedupeKey`'s idempotent history key
- * (src/lib/records/import/).
- *
- * `crewFirst` leads, and is deliberately not called `step5` even though it is
- * the fifth step this section grew ("help arrives before the homework"). It
- * answers the question an owner asks before
- * any of the others — what does my crew have to learn — and its own words place
- * it: "before you move a single record". Read fifth, after four steps about
- * moving records, it would contradict itself; read first, it is the review's
- * whole diagnosis applied to the section that carries it. The key is named for
- * what it says rather than where it sits so the next step added here does not
- * have to renumber four others in two locales.
+ * Shared by every guide; the bundle text is verified against the importer
+ * (`findOrCreatePerson`, `priorVisitDedupeKey`). `crewFirst` is named for what
+ * it says, not its position.
  */
 const CUTOVER_SECTION: CutoverSection = {
   heading: "marketing.guides.shared.cutover.heading",
@@ -456,9 +389,6 @@ const fareharbor: MigrationGuide = {
   heroTitle: "marketing.guides.fareharbor.heroTitle",
   heroLede: "marketing.guides.fareharbor.heroLede",
 
-  // Three paragraphs, not four: the fourth ("so there are two honest ways
-  // DiveDay fits a FareHarbor shop…") announced the section immediately below
-  // it, whose own heading and leave-path box say it better and say it twice.
   context: [
     "marketing.guides.fareharbor.context.item1",
     "marketing.guides.fareharbor.context.item2",
@@ -681,23 +611,8 @@ const rezdy: MigrationGuide = {
 };
 
 /**
- * Every guide in this registry is a real, published page — there are no
- * roadmap or "coming soon" entries (marketing claims policy in
- * docs/product/marketing.md is shipped-only). A future incumbent gets an entry
- * here, and a route, once its claims are verified, or its export uncertainty is explicit.
- *
- * Most entries are a straight leave-it migration; the booking-channel guides
- * (FareHarbor, Peek Pro, Rezdy) additionally carry a `coexist` block, because a channel is
- * something a shop can keep and run DiveDay alongside, not a records system to
- * leave — see CoexistFraming above.
- *
- * **Order is by how many shops are actually on the thing**, not by when the
- * guide was written. FareHarbor leads: it is the incumbent a dive shop is most
- * likely to already be running, and the switching hub's own first card is the
- * spreadsheet — which is what everyone else is on. Those two answer the great
- * majority of arrivals, so they are the first two cards on the page rather than
- * the fourth and the first. The records-system guides keep their relative order
- * below them.
+ * Every guide is a real published page (shipped-only claims policy). Ordered by
+ * how many shops are on the incumbent: FareHarbor leads.
  */
 const peek: MigrationGuide = {
   slug: "peek",

@@ -27,39 +27,28 @@ import { tripsWithDeleted } from "./trips";
 
 /**
  * **The shop's own account of something that went wrong on a departure** (ADR
- * 20261012-incident-reports): the report, the people in it, and the dated
- * addenda that follow it once it is filed.
- *
- * Personal and medical data end to end. Kept seven years from the incident
- * (`RETENTION_DAYS.incident_reports`), carried in the shop export, and reached
- * by `anonymizeDiver`, which redacts a diver's identity and keeps the report.
- * Nothing on the dock reads these tables: a report is a record, never a gate.
+ * 20261012-incident-reports). Personal and medical data: kept seven years, exported, and redacted
+ * by erasure. A record, never a gate.
  */
 
 export const incidentReportStatus = pgEnum("incident_report_status", ["draft", "filed"]);
 
 /**
- * Who took the person over after the incident. `none`: nobody — they stayed
- * with the crew. `diver`: the person themselves, released on scene. A null
- * column is a handover nobody has answered yet.
+ * Who took the person over. `none`: they stayed with the crew; `diver`: released on scene. Null is
+ * unanswered.
  */
 export const incidentHandoverKind = pgEnum("incident_handover_kind", INCIDENT_HANDOVER_KINDS);
 
 /**
- * **What kind of incident it was** (ADR 20261012-incident-reports). A missing diver is its own
- * kind, not an injury: it is the one an insurer and a coastguard ask about
- * first. A fatality is its own kind too; `injury` reads "Injury or illness".
- * Null on a draft nobody has answered yet; filing needs it.
+ * A missing diver and a fatality are their own kinds. Null on a draft; filing needs it.
  */
 export const incidentKind = pgEnum("incident_kind", INCIDENT_KINDS);
 
 /**
- * **How serious it was**, in the crew's own judgement on the day — three
- * words, never a clinical scale. Null until answered; filing needs it.
+ * In the crew's own judgement, never a clinical scale. Null until answered; filing needs it.
  */
 export const incidentSeverity = pgEnum("incident_severity", INCIDENT_SEVERITIES);
 
-/** How a person was part of the incident. */
 export const incidentInvolvement = pgEnum("incident_involvement", INCIDENT_INVOLVEMENTS);
 
 export const incidentReports = pgTable(
@@ -71,17 +60,16 @@ export const incidentReports = pgTable(
       .references(() => shops.id),
     tripId: uuid("trip_id").notNull(),
     status: incidentReportStatus("status").notNull().default("draft"),
-    /** When it happened. Entered and shown in the shop's zone; stored as an instant. */
+    /** Shown in the shop's zone; stored as an instant. */
     occurredAt: timestamp("occurred_at", { withTimezone: true }),
-    /** One of the shop's sites, or `location_text` for anywhere else. */
+    /** Or `location_text` for anywhere else. */
     diveSiteId: uuid("dive_site_id"),
     locationText: text("location_text"),
     whatHappened: text("what_happened"),
     kind: incidentKind("kind"),
     severity: incidentSeverity("severity"),
     /**
-     * The three yes/no answers stay **null until answered**: an insurer reads
-     * "no oxygen" and "nobody said" as different facts, so neither is assumed.
+     * **Null until answered**: an insurer reads "no oxygen" and "nobody said" differently.
      */
     firstAidGiven: boolean("first_aid_given"),
     oxygenGiven: boolean("oxygen_given"),
@@ -97,128 +85,84 @@ export const incidentReports = pgTable(
     filedAt: timestamp("filed_at", { withTimezone: true }),
     filedByPersonId: uuid("filed_by_person_id"),
     /**
-     * **A mistaken draft, discarded** (soft, like every delete): an owner took
-     * it off the departure's Details tab and the Reports Safety tab. Only a
-     * draft can be discarded, and the database says so below; a filed report
-     * is amend-only. Who and when are on the departure's activity trail, which
-     * carries no report content.
+     * **A discarded draft** (soft). Only a draft can be discarded; a filed report is amend-only.
      */
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
     /**
-     * **A legal hold**, set and cleared by an owner: the seven-year retention
-     * prune skips a held report until it is released (ADR 20261012-incident-reports). A held report
-     * cannot be
-     * discarded.
+     * **A legal hold**: the retention prune skips it and it cannot be discarded
+     * (ADR 20261012-incident-reports).
      */
     legalHoldAt: timestamp("legal_hold_at", { withTimezone: true }),
     /**
-     * **The missing-diver alert's lease** (H-20261016-missing-diver-report-alerts): stamped
-     * when a pass took the report to tell the owners, so two passes never send
-     * at once. It is a lease, not the proof of a send: a pass that crashed
-     * leaves it stamped, and once it is older than the lease the next pass
-     * takes the report again. A send that did not reach every owner gives it
-     * back at once. `missing_alert_sent_at` is what says the owners were told
-     * (`sendMissingDiverAlerts`). Null on every other kind, and on a report
-     * neither filed nor raised.
+     * **The missing-diver alert's lease** (H-20261016-missing-diver-report-alerts), so two passes never
+     * send at once; not proof of a send, and a stale lease is retaken. `missing_alert_sent_at` says the
+     * owners were told.
      */
     missingAlertedAt: timestamp("missing_alerted_at", { withTimezone: true }),
     /**
-     * When every active owner's email for a filed missing-diver report was
-     * sent. Null until then; the report page says "Not reached yet" while it is.
+     * When every active owner's alert was sent; until then the page says "Not reached yet".
      */
     missingAlertSentAt: timestamp("missing_alert_sent_at", { withTimezone: true }),
     /**
-     * **Who the missing-diver alarm actually reached**: the
-     * `people.id` of every owner whose alarm email was sent, appended at send
-     * time by `sendMissingDiverAlerts`, once per person however many passes
-     * it took. A partial send records the owners it reached; one whose email
-     * failed is not here until a later pass reaches them.
-     *
-     * Found reads exactly this set for the all-clear
-     * (`sendMissingDiverAllClear`), never the owner list as it stands then:
-     * an owner who never saw the alarm is not cleared of it, and one who did
-     * is never skipped. Staff ids only, never an address or a name; the
-     * address is re-read from the person's login at send time.
+     * **Who the missing-diver alarm reached**: staff ids, appended per send. Found's all-clear goes to
+     * exactly this set, never the owner list as it stands then.
      */
     missingAlertReachedPersonIds: jsonb("missing_alert_reached_person_ids")
       .$type<string[]>()
       .notNull()
       .default([]),
     /**
-     * **Owners whose alarm email is being sent right now** (adversarial review): written before the
-     * send, moved to
-     * `missing_alert_reached_person_ids` once it went, and removed when the
-     * provider said it failed. An id left here means nobody knows whether the
-     * mail went (the process died mid-send), so the all-clear goes to them
-     * too: a "found" note an owner may not need is the safe side of an owner
-     * left believing a diver is missing.
+     * **Owners whose alarm email is being sent now**: an id left here (a crash mid-send) also gets the
+     * all-clear, the safe side.
      */
     missingAlertAttemptingPersonIds: jsonb("missing_alert_attempting_person_ids")
       .$type<string[]>()
       .notNull()
       .default([]),
     /**
-     * **"Missing diver, alert owners now"** from the roll-call row: the one tap that tells the
-     * owners
-     * at once, before the report is filled in. The alert then goes as for a
-     * filed report (`sendMissingDiverAlerts`); the report stays a draft until
-     * someone files it. A raised report is never discarded (CHECK below): the
-     * owners were told about it.
+     * **"Missing diver, alert owners now"** from roll call: alerts before the report is filled in. A
+     * raised report is never discarded.
      */
     missingAlertRaisedAt: timestamp("missing_alert_raised_at", { withTimezone: true }),
     missingAlertRaisedByPersonId: uuid("missing_alert_raised_by_person_id"),
     /**
-     * The raised report's affected person, as its `incident_report_people`
-     * row: the owners were told this person is missing,
-     * so the row cannot be removed while this points at it (the foreign key
-     * refuses), and a raised report always has one (CHECK below). Deleting the
-     * report itself still takes its rows with it.
+     * The raised report's affected person row; the FK keeps it while this points at it.
      */
     missingSubjectRowId: uuid("missing_subject_row_id").references(
       (): AnyPgColumn => incidentReportPeople.id,
     ),
     /**
-     * **The diver was found**: recorded once, on a report whose
-     * alert was raised or filed. It stops any alert not yet sent, and sends one
-     * quiet all-clear by email to the owners. Never undone: a diver missing
-     * again is a new disappearance, and a new report.
+     * **The diver was found**: stops unsent alerts and sends one all-clear. Never undone; missing again
+     * is a new report.
      */
     missingFoundAt: timestamp("missing_found_at", { withTimezone: true }),
     missingFoundByPersonId: uuid("missing_found_by_person_id"),
     /**
-     * When the all-clear was first tried: stamped by the first run, never
-     * cleared. Not proof of a send; the report says partial while it is set
-     * and `missing_all_clear_sent_at` is not.
+     * First all-clear attempt, never cleared; not proof of a send.
      */
     missingAllClearClaimedAt: timestamp("missing_all_clear_claimed_at", { withTimezone: true }),
     /**
-     * When the all-clear had gone to every owner it is owed to. Null while any
-     * of them is still owed one (or none were sent).
+     * Null while any owner is still owed an all-clear.
      */
     missingAllClearSentAt: timestamp("missing_all_clear_sent_at", { withTimezone: true }),
     /**
-     * **The owners whose all-clear went**: appended after each
-     * sent email, so a retry (a second Found tap, the hourly pass) sends only
-     * to the owners still owed one, and nobody gets two.
+     * **The owners whose all-clear went**, so a retry sends only to those still owed one.
      */
     missingAllClearSentPersonIds: jsonb("missing_all_clear_sent_person_ids")
       .$type<string[]>()
       .notNull()
       .default([]),
     /**
-     * The all-clear's lease: one run sends at a time. Given back when the run
-     * ends, then the run looks once more for an owner who joined the set
-     * while it held the lease. A run that died leaves it to run out.
+     * The all-clear's lease: one run at a time; a dead run's lease runs out.
      */
     missingAllClearLeasedAt: timestamp("missing_all_clear_leased_at", { withTimezone: true }),
-    /** Who discarded the draft, named beside it on the departure log. */
+    /** Named on the departure log. */
     deletedByPersonId: uuid("deleted_by_person_id"),
   },
   (table): TableExtras => [
     index("incident_reports_shop_trip_idx")
       .on(table.shopId, table.tripId, table.createdAt)
       .where(sql`${table.deletedAt} is null`),
-    // Today's "not filed" line reads the shop's live drafts, oldest first.
     index("incident_reports_live_drafts_idx")
       .on(table.shopId, table.createdAt)
       .where(sql`${table.status} = 'draft' and ${table.deletedAt} is null`),
@@ -227,8 +171,7 @@ export const incidentReports = pgTable(
       sql`(${table.deletedAt} is null) = (${table.deletedByPersonId} is null)`,
     ),
     index("incident_reports_shop_occurred_idx").on(table.shopId, table.occurredAt),
-    // The two people FKs a raise and a find add, which erasure
-    // and a merge check against every row.
+    // The people FKs that erasure and a merge check.
     index("incident_reports_raised_by_idx")
       .on(table.missingAlertRaisedByPersonId)
       .where(sql`${table.missingAlertRaisedByPersonId} is not null`),
@@ -247,8 +190,7 @@ export const incidentReports = pgTable(
       "incident_reports_found_by_whom",
       sql`(${table.missingFoundAt} is null) = (${table.missingFoundByPersonId} is null)`,
     ),
-    // Only a missing-diver report raises an alert or records a find, and only
-    // a report whose alert was raised or filed is found.
+    // Only a missing-diver report raises or finds, and only a raised or filed one is found.
     check(
       "incident_reports_missing_only",
       sql`(${table.missingAlertRaisedAt} is null and ${table.missingFoundAt} is null)
@@ -275,9 +217,7 @@ export const incidentReports = pgTable(
       "incident_reports_oxygen_minutes",
       sql`${table.oxygenMinutes} is null or (${table.oxygenGiven} is true and ${table.oxygenMinutes} between 1 and 1440)`,
     ),
-    // Filing is refused without these, and the database says so too: a filed
-    // report always answers when, where, what, and the three yes/no questions,
-    // and who took over care once emergency services or oxygen were involved.
+    // Filing is refused without these: when, where, what, the three answers, and the handover.
     check(
       "incident_reports_filed_complete",
       sql`${table.status} = 'draft' or (
@@ -303,10 +243,8 @@ export const incidentReports = pgTable(
 );
 
 /**
- * A person in the incident: a diver by their **booking** on this departure, a
- * staffer by their **person** row, or somebody else by name. Exactly one of the
- * three. Names of divers and staff are read live, so an erasure of the person
- * reaches every report they are in without touching this row.
+ * A person in the incident: a booking, a staff person row, or a name, exactly one. Names are read
+ * live, so erasure reaches every report.
  */
 export const incidentReportPeople = pgTable(
   "incident_report_people",
@@ -325,7 +263,7 @@ export const incidentReportPeople = pgTable(
   (table): TableExtras => [
     index("incident_report_people_report_idx").on(table.reportId, table.createdAt),
     index("incident_report_people_booking_idx").on(table.bookingId),
-    // The people FK, which erasure and a merge check against every row.
+    // The people FK that erasure and a merge check.
     index("incident_report_people_person_idx")
       .on(table.personId)
       .where(sql`${table.personId} is not null`),
@@ -344,7 +282,7 @@ export const incidentReportPeople = pgTable(
   ],
 );
 
-/** Append-only: what was learned after the report was filed, dated and attributed. */
+/** Append-only, dated and attributed. */
 export const incidentReportAddenda = pgTable(
   "incident_report_addenda",
   {

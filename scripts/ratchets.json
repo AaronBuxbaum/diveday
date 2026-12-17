@@ -17,6 +17,19 @@
     "src/i18n/locales/en-US/staff/settings.json": 2,
     "src/i18n/locales/en-US/staff/shared.json": 1
   },
+  "comment-total": {
+    "//": "Counted comment lines under each folder of src and under e2e. Written by `node scripts/check-comment-total.mjs --write`. Each number may only go down; see scripts/check-comment-total.mjs.",
+    "e2e": 16154,
+    "src": 433,
+    "src/app": 47675,
+    "src/components": 8481,
+    "src/db": 29260,
+    "src/features": 33406,
+    "src/i18n": 2634,
+    "src/lib": 21481,
+    "src/test": 2941,
+    "src/worker": 565
+  },
   "context-budget": {
     "note": "Words of agent context every session loads before reading any code. A ratchet: a count may never rise, and a fall is banked with `node scripts/check-context-budget.mjs --write`. See the module comment in scripts/check-context-budget.mjs.",
     "budgets": {
@@ -224,36 +237,22 @@
       {
         "why": "the people table export became peopleWithRemoved (the live_people view took the old name); Biome re-wrapped lines around the longer name",
         "files": {
-          "src/db/bookings/booking-capabilities.ts": "1453 -> 1459",
           "src/db/bookings/interest-offers.optout.test.ts": "0 -> 905",
-          "src/db/bookings/interest-offers.ts": "1123 -> 1127",
-          "src/db/platform/operations.ts": "1126 -> 1143",
-          "src/db/safety/fly-safe-correction.ts": "1151 -> 1154",
-          "src/db/waivers/waiver-issue.ts": "1416 -> 1436"
+          "src/db/safety/fly-safe-correction.ts": "1151 -> 1154"
         }
       },
       {
         "why": "the trips table export became tripsWithDeleted (the live_trips view took the old name) and the shared trip SQL helpers take the trip source; Biome re-wrapped lines around the longer name",
         "files": {
           "src/db/bookings/interest-offers.optout.test.ts": "905 -> 912",
-          "src/db/platform/operations.ts": "1143 -> 1144",
           "src/db/safety/fly-safe-correction.ts": "1154 -> 1160",
-          "src/db/trips/trip-rescheduled.ts": "0 -> 902",
-          "src/db/waivers/waiver-issue.ts": "1436 -> 1445"
-        }
-      },
-      {
-        "why": "grouped reads of trips stay on tripsWithDeleted with an explicit deleted_at filter (Postgres cannot group a view's columns by its id), and the predicates that build SQL over a trip take the trip source",
-        "files": {
-          "src/db/sites/dive-sites.ts": "1849 -> 1858"
+          "src/db/trips/trip-rescheduled.ts": "0 -> 902"
         }
       },
       {
         "why": "removedRowsRead: every unfiltered read of peopleWithRemoved/tripsWithDeleted now names its intent with includingRemoved()/includingDeleted(), and the longer call re-wraps lines",
         "files": {
-          "src/db/training/course-forms.ts": "1999 -> 2004",
-          "src/db/trips/trip-rescheduled.ts": "902 -> 903",
-          "src/db/waivers/waiver-issue.ts": "1445 -> 1447"
+          "src/db/trips/trip-rescheduled.ts": "902 -> 903"
         }
       },
       {
@@ -263,23 +262,11 @@
         }
       },
       {
-        "why": "timeLastOrder: an order now names the key that breaks a same-instant tie, and a wrapped orderBy or its ignore line costs one to five lines",
-        "files": {
-          "src/db/waivers/waiver-issue.ts": "1447 -> 1448"
-        }
-      },
-      {
         "why": "e2e-long-literals: a sentence read from the message bundle by key and parameters takes a few more lines than the literal it replaces",
         "files": {
           "e2e/agency-check-extension.spec.ts": "1040 -> 1045",
           "e2e/visual-staff-divers.spec.ts": "917 -> 924",
           "e2e/visual-staff-trips.spec.ts": "1102 -> 1104"
-        }
-      },
-      {
-        "why": "waiver-issue.ts: the drain order's biome-ignore became unshownOrder, and at 103 characters the formatter splits the call over three lines",
-        "files": {
-          "src/db/waivers/waiver-issue.ts": "1448 -> 1449"
         }
       }
     ],
@@ -310,29 +297,29 @@
     "scripts/visual-affected.mjs": 1270,
     "scripts/visual-affected.test.mjs": 1008,
     "scripts/visual-report-lib.test.mjs": 915,
-    "src/db/boarding/buddy-teams.ts": 1293,
+    "src/db/boarding/buddy-teams.ts": 1063,
     "src/db/boarding/roll-call-causal-store.ts": 956,
-    "src/db/bookings/booking-capabilities.ts": 1471,
+    "src/db/bookings/booking-capabilities.ts": 1232,
     "src/db/bookings/interest-offers.optout.test.ts": 912,
-    "src/db/bookings/interest-offers.ts": 1129,
-    "src/db/bookings/interests.ts": 1223,
-    "src/db/export/index.ts": 1638,
-    "src/db/people/diver-merge.ts": 1186,
-    "src/db/people/person-columns.ts": 1825,
-    "src/db/platform/operations.ts": 1156,
+    "src/db/bookings/interest-offers.ts": 961,
+    "src/db/bookings/interests.ts": 1000,
+    "src/db/export/index.ts": 1431,
+    "src/db/people/diver-merge.ts": 1029,
+    "src/db/people/person-columns.ts": 1653,
+    "src/db/platform/operations.ts": 985,
     "src/db/safety/fly-safe-correction.ts": 1162,
-    "src/db/safety/incident-reports.ts": 1609,
-    "src/db/schema/payments.ts": 1509,
-    "src/db/sites/dive-sites.ts": 1858,
-    "src/db/training/course-forms.ts": 2010,
+    "src/db/safety/incident-reports.ts": 1424,
+    "src/db/schema/payments.ts": 1134,
+    "src/db/sites/dive-sites.ts": 1477,
+    "src/db/training/course-forms.ts": 1827,
     "src/db/trips/trip-rescheduled.ts": 906,
-    "src/db/trips/trips-series.ts": 1789,
-    "src/db/waivers/waiver-issue.ts": 1449,
-    "src/db/waivers/waivers-completion.ts": 1507,
+    "src/db/trips/trips-series.ts": 1507,
+    "src/db/waivers/waiver-issue.ts": 1202,
+    "src/db/waivers/waivers-completion.ts": 1204,
     "src/features/boarding/roll-call-gaps.ts": 1056,
     "src/features/bookings/seat-claims/store.ts": 1182,
     "src/features/people/divers/store.test.ts": 2768,
-    "src/lib/boarding/offline-manifests.ts": 1832,
+    "src/lib/boarding/offline-manifests.ts": 1220,
     "src/lib/waivers/waivers.ts": 1307
   },
   "source-reading-tests": {

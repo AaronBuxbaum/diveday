@@ -4,39 +4,15 @@ import { EMERGENCY_READERS_LISTED, EMERGENCY_READS_LISTED } from "@/lib/reports/
 import { calendarDateSchema, emailAddressSchema, localeSchema } from "./kind-fields";
 
 /**
- * Who a reply reaches and where the sender can be written to — the two
- * facts a receiving mailbox expects of a legitimate sender and that no kind
- * above carries on its own (ADR 20260902-sender-standards-for-ses).
- *
- * Both optional, and resolved from the shop row at send time by
- * `src/db/messages/notifications/` rather than threaded through every composer:
- * every DiveDay email leaves as `notifications@ses.dive.day` but greets as the
- * shop, so a diver who hits reply should reach the shop's front desk
- * (`shops.contact_email`), and a commercial send — one carrying an
- * `unsubscribeUrl` — has to name the sender's postal address (CAN-SPAM
- * 16 CFR 316.2). A shop with neither on file sends without them; nothing
- * here guesses a street or an inbox on a shop's behalf.
+ * Reply-To and the postal address (ADR 20260902-sender-standards-for-ses), resolved from the shop row at
+ * send time: a reply reaches the front desk, and a commercial send names a postal address (16 CFR 316.2).
+ * Neither is guessed when missing.
  */
 /**
- * What a staffer wrote back to a diver, on email (ADR 20260907-two-way-inbox).
- * The body is the staffer's own words and the subject is the thread's; the
- * only thing this kind adds to them is the `In-Reply-To`/`References` pair
- * that files the mail into the diver's thread. `replyId` is the
- * `staff_replies` row, minted before the send, so the idempotency key is
- * stable across a retry.
+ * A staffer's emailed reply (ADR 20260907-two-way-inbox); adds only `In-Reply-To`/`References`.
+ * `replyId` is minted before the send, so the key is stable across retries.
  */
-/**
- * The rules a stored `Message-ID` must clear before it can thread a reply.
- *
- * Named and exported through `threadableMessageId` because the schema is not
- * the only reader: the caller that decides whether to *populate* `inReplyTo`
- * has to agree with it exactly. When it restated one clause of this by hand — a
- * control-character test, without the length rules beside it — a diver could
- * poison their own thread by sending mail with a two-character `Message-ID`:
- * the call site passed it, `notify`'s `parse` threw, and the staffer's answer
- * was reported to them as a provider failure that would never clear. Ask the
- * rule, never restate it.
- */
+/** The rules a stored `Message-ID` must clear to thread a reply; callers ask `threadableMessageId`, never restate it. */
 const threadableMessageIdSchema = z
   .string()
   .trim()
@@ -44,13 +20,7 @@ const threadableMessageIdSchema = z
   .max(998)
   .refine((value) => !/\p{Cc}/u.test(value));
 
-/**
- * The stored `Message-ID` if it can thread a reply, `undefined` if it cannot.
- *
- * A value this refuses is dropped and the mail still goes: losing the thread
- * beats losing the answer, and a sender who chose the header gets neither a
- * broken conversation nor a silenced shop.
- */
+/** The stored `Message-ID` if it can thread a reply, else `undefined`: the mail still goes, unthreaded. */
 export function threadableMessageId(value: string | null | undefined): string | undefined {
   if (!value) return undefined;
   const parsed = threadableMessageIdSchema.safeParse(value);
@@ -67,35 +37,16 @@ export const staffReplySchema = z.object({
   subject: z.string().trim().min(1).max(500),
   body: z.string().trim().min(1).max(REPLY_BODY_MAX_LENGTH),
   /**
-   * The diver's own `Message-ID`, angle brackets included, when their mail
-   * carried one — and the one field on any kind that becomes a **raw mail
-   * header** (`In-Reply-To`/`References`, `src/lib/messages/notifications/ses.ts`).
-   *
-   * It arrives from an unauthenticated sender, so it is refused here unless it
-   * is a single line of printable text: a control character in a header value
-   * is how a header injection starts, and the check belongs at the schema
-   * every send passes through rather than at the one call site that happens to
-   * populate it today.
+   * The diver's `Message-ID`, which becomes a raw mail header (`ses.ts`). From an unauthenticated
+   * sender, so only single-line printable text passes: a control character starts header injection.
    */
   inReplyTo: threadableMessageIdSchema.optional(),
 });
 
 /**
- * **The Monday email**: one shop's week, sent to its
- * owner — and to any other staffer who asked for it — as service mail. H-20260724-channel-sends-booking-waiver's
- * transactional basis covers it: the recipient is the shop's own staff, the
- * content is the shop's own operation, and nothing in it sells anything.
- *
- * Every section is a count plus the staff page it opens, decided by
- * `weeklyDigestSections` (`src/lib/reports/weekly-digest.ts`); a section with nothing
- * to say never reaches this payload, and an empty list never sends.
- *
- * `turnOffUrl` is the one-click way out (`/unsubscribe/<token>`), and is
- * deliberately **not** named `unsubscribeUrl`: that field is what marks a kind
- * as commercial (`withPostalFooter`, `src/lib/messages/notifications/render.ts`), and
- * this one is not. The SES adapter still lifts it into the RFC 8058
- * `List-Unsubscribe` pair, because a mail client's own "stop these" button is
- * the cheapest way out of any recurring message.
+ * The Monday email: one shop's week to its staff, service mail (H-20260724-channel-sends-booking-waiver).
+ * Sections come from `weeklyDigestSections`; an empty list never sends. `turnOffUrl` is deliberately
+ * not `unsubscribeUrl` (which marks commercial mail), though SES still sets `List-Unsubscribe`.
  */
 /** A person's or departure's name as the Monday email lists it. */
 const digestName = z.string().trim().min(1).max(200);
@@ -130,10 +81,7 @@ const weeklyDigestSectionSchema = z.discriminatedUnion("kind", [
     seatsFilled: z.number().int().min(0),
     seats: z.number().int().min(0),
     url: z.url().max(2_000),
-    /**
-     * The week's emptiest boat no deal has gone out for, and the trip's deal
-     * form; absent on an older payload.
-     */
+    /** The week's emptiest boat with no deal out, and its deal form; absent on older payloads. */
     weakest: z
       .object({
         title: z.string().trim().min(1).max(200),
@@ -180,13 +128,9 @@ const weeklyDigestSectionSchema = z.discriminatedUnion("kind", [
     url: z.url().max(2_000),
   }),
   z.object({
-    /**
-     * Last week's emergency reads of a diver's medical alert,
-     * Reports grade only: who opened whose alert, for which departure, when.
-     * Names, never the alert's words.
-     */
+    /** Last week's emergency medical-alert reads (Reports grade): names, never the alert's words. */
     kind: z.literal("emergency_reads"),
-    /** Every read last week, however many are listed (domain review 1, S1). */
+    /** Every read last week, however many are listed. */
     total: z.number().int().min(1),
     /** Who opened how many, most first; a blank name is `null`, said as "a staffer". */
     byReader: z
@@ -198,11 +142,7 @@ const weeklyDigestSectionSchema = z.discriminatedUnion("kind", [
       )
       .min(1)
       .max(EMERGENCY_READERS_LISTED),
-    /**
-     * The first of them, oldest first; the email says how many more. A blank
-     * name is `null` and said as "a diver", "a staffer" or "a departure", so
-     * one malformed trail line never fails the owner's email (security L3).
-     */
+    /** The first of them, oldest first; a blank name is `null`, so one malformed line never fails the email. */
     reads: z
       .array(
         z.object({
@@ -241,17 +181,13 @@ export const weeklyDigestSchema = z.object({
   thisWeekTo: calendarDateSchema,
   // One of each kind at most (`weeklyDigestSections`), so the cap is the count of kinds.
   sections: z.array(weeklyDigestSectionSchema).min(1).max(10),
-  /**
-   * Claude's opening sentences (the `monday` assist), each about one of the
-   * sections above and linked to that section's page. Absent while assists are
-   * dark, and the email reads exactly as it did.
-   */
+  /** Claude's opening sentences (the `monday` assist); absent while assists are dark. */
   read: z
     .array(z.object({ section: z.string().max(40), text: z.string().trim().min(1).max(280) }))
     .max(3)
     .optional(),
   /** The recipient's own email settings, where the toggle lives. */
   settingsUrl: z.url().max(2_000),
-  /** The one-click opt-out — see the docblock above for why it is not `unsubscribeUrl`. */
+  /** The one-click opt-out; not `unsubscribeUrl`, see above. */
   turnOffUrl: z.url().max(2_000),
 });

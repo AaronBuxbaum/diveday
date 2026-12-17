@@ -22,13 +22,8 @@ import { peopleWithRemoved, shops } from "./core";
 import { notificationDeliveryStatus, notificationProviderStatus } from "./notifications";
 
 /**
- * Waiver templates, materiality decisions, waiver records (with medical
- * answers) and their deliveries.
- */
-
-/**
- * A template is versioned by insertion, never by mutation. A record captures
- * a text snapshot too, so even a later archive cannot alter signed history.
+ * Versioned by insertion, never mutation; a record snapshots the text, so an archive cannot
+ * alter signed history.
  */
 export const waiverTemplates = pgTable(
   "waiver_templates",
@@ -40,31 +35,22 @@ export const waiverTemplates = pgTable(
     title: text("title").notNull(),
     version: integer("version").notNull(),
     /**
-     * Legal-term generation. Versions still increment for every edit, while
-     * this counter advances only when the publisher says the edit changes what
-     * a diver agreed to. Never infer that answer from a diff.
+     * Legal-term generation: advances only when the publisher says the edit changes what a diver
+     * agreed to. Never inferred from a diff.
      */
     materialGeneration: integer("material_generation").notNull().default(1),
     body: text("body").notNull(),
     /**
-     * **The shop's own questions on this version** (glossary *Shop question*):
-     * an ordered list, asked after the standard medical questionnaire. Part of
-     * the version like the body, so the questions a diver saw are pinned by
-     * `waiver_records.template_id`; a changed list is a new version through the
-     * publisher's materiality choice, and an unchanged one is not. They
-     * inform and never gate. Validated by `parseShopQuestions`.
+     * **The shop's own questions on this version** (glossary *Shop question*), pinned by
+     * `waiver_records.template_id`. They inform and never gate (`parseShopQuestions`).
      */
     questions: jsonb("questions").$type<ShopQuestion[]>().notNull().default([]),
-    /** Soft delete, spelled the one way every other entity spells it (ADR 20260820-every-delete-is-soft). */
+    /** ADR 20260820-every-delete-is-soft. */
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
     createdAt: appNowTimestamp("created_at").notNull(),
   },
   (table) => [
-    // A shop has exactly one waiver — versions increment per shop, not per
-    // (shop, title): recordWaiverTemplate already computes the next version
-    // shop-wide with no title filter, so the DB constraint now matches that
-    // real invariant instead of a looser one that could let two different
-    // titles both claim "version 2" at the same shop (CR-015).
+    // A shop has exactly one waiver: versions increment per shop, not per title.
     uniqueIndex("waiver_templates_shop_version_unique").on(table.shopId, table.version),
     uniqueIndex("waiver_templates_shop_id_id_unique").on(table.shopId, table.id),
   ],
@@ -92,10 +78,8 @@ export const waiverMaterialityDecisions = pgTable(
 );
 
 /**
- * The ways a shop can hand a waiver link over. `link` is not a delivery in the
- * postal sense — nothing was sent — but it is still a fact worth keeping: the
- * staffer took the URL and is passing it on themselves, and the record of that
- * is what stops the diver's record reading "never sent".
+ * How a waiver link was handed over. `link` sent nothing, but records that the staffer passed it
+ * on, so the record never reads "never sent".
  */
 export const waiverDeliveryChannel = pgEnum("waiver_delivery_channel", ["email", "sms", "link"]);
 
@@ -106,12 +90,8 @@ export const waiverRecordStatus = pgEnum("waiver_record_status", [
 ]);
 
 /**
- * **Which kind of door a release was signed through**:
- * `thread` the diver's own readiness link, `counter` a counter code or Copy
- * link (`waiver_link`), `party_door` a party lead signing a child's seat on
- * the lead's link, `release_link` a link mailed or texted to the contact on
- * file, `desk` a paper release a staffer attested. A kind, never a link id:
- * erasure deletes the link rows and has nothing here to chase.
+ * **Which kind of door a release was signed through**: a kind, never a link id, so erasure has
+ * nothing here to chase.
  */
 export const waiverSignedVia = pgEnum("waiver_signed_via", [
   "thread",
@@ -124,10 +104,8 @@ export const waiverSignedVia = pgEnum("waiver_signed_via", [
 export type WaiverSignedVia = (typeof waiverSignedVia.enumValues)[number];
 
 /**
- * A completed diver medical questionnaire. Stores the questionnaire id and
- * version it was answered against (src/lib/waivers/medical.ts) so signed evidence is
- * never re-interpreted by a later edit to the question set; `responses` maps
- * each question id to the diver's yes(true)/no(false) answer.
+ * A completed medical questionnaire, pinned to the questionnaire id and version it answered so
+ * signed evidence is never re-read by a later edit.
  */
 export type MedicalAnswers = {
   questionnaireId: string;
@@ -136,21 +114,19 @@ export type MedicalAnswers = {
 };
 
 /**
- * The guardian section of a minor's release as last saved for later
- * (`waiver_drafts.guardian`). Strings as typed, unvalidated: what a parent
- * finds when they come back to the link, never what the record attests to.
+ * A minor's release guardian section as saved for later: strings as typed, never what the record
+ * attests to.
  */
 export type DraftGuardian = {
   name: string | null;
   relationship: string | null;
   email: string | null;
-  /** The guardian's own consent tick, kept across a refusal exactly as `waiver_drafts.acknowledged` is. */
+  /** Kept across a refusal, as `waiver_drafts.acknowledged` is. */
   acknowledged: boolean;
 };
 
 /**
- * One issued link gets one row. Pending rows may be superseded; completed rows
- * are immutable evidence and never updated or re-used for a new template.
+ * One issued link, one row. Completed rows are immutable evidence.
  */
 export const waiverRecords = pgTable(
   "waiver_records",
@@ -160,50 +136,36 @@ export const waiverRecords = pgTable(
       .notNull()
       .references(() => shops.id),
     /**
-     * Where the shop was standing when the record was filed, when that was
-     * anywhere in particular. `personId` below is what actually satisfies the
-     * sign-once gate, on this booking and every other.
-     *
-     * Null on two paths, both of which have no seat to name: an imported
-     * record (`signatureMethod: "imported"` — a contact import creates people,
-     * not bookings), and a staff-attested paper release recorded from the
-     * diver's own record, where the conversation is about the person and they
-     * may hold no booking at all (ADR 20260811-person-scoped-paper-waivers).
-     * A digital token may be booking-scoped or person-scoped; the public waiver
-     * page handles both contexts without making a schedule part of signing.
+     * Where the release was filed, when anywhere in particular; `personId` satisfies the sign-once
+     * gate. Null for an imported record and a person-scoped paper release
+     * (ADR 20260811-person-scoped-paper-waivers).
      */
     bookingId: uuid("booking_id"),
     /**
-     * The diver the signed release belongs to, denormalized from the booking so
-     * a completed waiver is queryable per person. A diver signs once: a current
-     * completed record satisfies the waiver gate on any of their bookings at the
-     * shop (src/lib/waivers/waivers.ts — effectiveWaiverForBooking), so this is not
-     * redundant with `bookingId`, which still records where the link was issued.
+     * Denormalized from the booking: a current completed record satisfies the waiver gate on any of
+     * the diver's bookings (`effectiveWaiverForBooking`).
      */
     personId: uuid("person_id").notNull(),
     templateId: uuid("template_id").notNull(),
     templateTitle: text("template_title").notNull(),
     templateVersion: integer("template_version").notNull(),
-    /** The material generation the signer agreed to, separate from display version. */
+    /** Separate from the display version. */
     templateGeneration: integer("template_generation").notNull().default(1),
     templateBody: text("template_body").notNull(),
     status: waiverRecordStatus("status").notNull().default("pending"),
-    /** Latest delivery outcome for a digital link; null for paper/imported records. */
+    /** Null for paper and imported records. */
     deliveryStatus: notificationDeliveryStatus("delivery_status"),
     deliveryProviderMessageId: text("delivery_provider_message_id"),
     deliveryProviderStatus: notificationProviderStatus("delivery_provider_status"),
     deliveryProviderStatusAt: timestamp("delivery_provider_status_at", { withTimezone: true }),
     deliveryError: text("delivery_error"),
-    // A release carries no link and no clock of its own:
-    // the capability that opens it does (`release_link`, `waiver_link`).
+    // The capability that opens a release holds its link and clock.
     startedAt: timestamp("started_at", { withTimezone: true }),
     supersededAt: timestamp("superseded_at", { withTimezone: true }),
     signedName: text("signed_name"),
     signatureMethod: text("signature_method"),
     /**
-     * The staff member who attested an in-person / paper signature. Null for a
-     * diver's own self-service completion — set only when a non-diver records a
-     * release the app never saw signed, so the accountable person is on record.
+     * The staffer who attested a paper signature; null for the diver's own completion.
      */
     recordedByPersonId: uuid("recorded_by_person_id"),
     consentedAt: timestamp("consented_at", { withTimezone: true }),
@@ -211,90 +173,48 @@ export const waiverRecords = pgTable(
     medicalAnswers: jsonb("medical_answers").$type<MedicalAnswers>(),
     medicalReviewRequired: boolean("medical_review_required").notNull().default(false),
     /**
-     * **A physician cleared this diver to dive, and a staff member recorded it.**
-     *
-     * Why, at length: `docs/engineering/code-notes/db-schema-waivers.md`, "medicalClearedAt".
+     * **A physician cleared this diver to dive, and staff recorded it.** Why:
+     * `docs/engineering/code-notes/db-schema-waivers.md`, "medicalClearedAt".
      */
     medicalClearedAt: timestamp("medical_cleared_at", { withTimezone: true }),
-    /** The staff member who recorded the clearance — the accountable person, as `recorded_by_person_id` is for a paper signature. */
+    /** The accountable staff member. */
     medicalClearedByPersonId: uuid("medical_cleared_by_person_id"),
     /**
-     * The physician's evaluation, re-stored through DiveDay's own image
-     * pipeline like an imported waiver document. Optional: a shop that keeps
-     * the paper in a folder still records the fact.
-     *
-     * Destroyed by `anonymizeDiver` — it is the diver's own medical document,
-     * the same class of thing as `import_source_medical_document_url`. The
-     * *fact* of the clearance survives the erasure, as the certification
-     * sighting does.
+     * The physician's evaluation, re-stored through DiveDay's pipeline; optional. Destroyed by
+     * erasure; the fact of the clearance survives.
      */
     medicalClearanceDocumentUrl: text("medical_clearance_document_url"),
     /**
-     * **The day the physician actually evaluated the diver**, which is not the
-     * day a staffer typed it in.
-     *
-     * `medical_cleared_at` is a data-entry timestamp, and a `dive-domain-expert`
-     * review was blunt about what happens if that is all a shop holds: a diver
-     * walks up with a "fit to dive" letter from 2023 and DiveDay records a
-     * clearance dated today, saying nothing about the letter's age. Worse, a
-     * letter written in March cannot clear a stent placed in June — so a
-     * clearance is refused unless it post-dates the disclosure it answers
-     * (`recordMedicalClearance`).
-     *
-     * A calendar date, not an instant: what is printed on the form is a day,
-     * and it has no clock in it. It is also half the currency window — a
-     * cleared release stands until the *earlier* of a year from the signature
-     * and a year from the evaluation (`isCompletedWaiverCurrent`), which is the
-     * twelve months agency standards and operators actually work to.
+     * **The day the physician evaluated the diver**, not the entry day: a clearance must post-date
+     * the disclosure it answers (`recordMedicalClearance`), and a cleared release stands until the
+     * earlier of a year from signing and a year from this (`isCompletedWaiverCurrent`).
      */
     medicalClearanceEvaluatedOn: date("medical_clearance_evaluated_on", { mode: "string" }),
     /**
-     * The clinician who signed the evaluation, when the shop keeps the paper
-     * rather than uploading it.
-     *
-     * One of this and the document is required. Without either, the record says
-     * only that one of the shop's own staff pressed a button — which is the
-     * hearsay the paper-waiver attestation's checkbox exists to avoid, and this
-     * act deliberately has no checkbox because attaching the evidence is the
-     * better version of the same assurance.
+     * The clinician who signed the evaluation. One of this and the document is required, or the
+     * record says only that staff pressed a button.
      */
     medicalClearancePhysicianName: text("medical_clearance_physician_name"),
     /**
-     * **The evaluation on file is the form the diver sent**, which a staffer
-     * accepted as the evidence (ADR 20261024-diver-sent-doctors-form),
-     * rather than a file staff attached themselves. Every surface that links the
-     * evaluation says so, so a diver-sourced photo never reads as staff-sourced
-     * evidence; who accepted it is `medical_diver_form_accepted` on the trail.
-     * Survives erasure with the rest of the fact.
+     * **The evaluation on file is the form the diver sent** (ADR 20261024-diver-sent-doctors-form);
+     * every surface says so. Survives erasure with the fact.
      */
     medicalClearanceDocumentFromDiver: boolean("medical_clearance_document_from_diver")
       .notNull()
       .default(false),
     /**
-     * **The physician answered, and the answer was no**.
-     *
-     * Why, at length: `docs/engineering/code-notes/db-schema-waivers.md`, "medicalClearanceDeclinedAt".
+     * **The physician answered no.** Why:
+     * `docs/engineering/code-notes/db-schema-waivers.md`, "medicalClearanceDeclinedAt".
      */
     medicalClearanceDeclinedAt: timestamp("medical_clearance_declined_at", {
       withTimezone: true,
     }),
-    /** The staff member who recorded the refusal — `medical_cleared_by_person_id`'s twin, and accountable the same way. */
+    /** The accountable staff member. */
     medicalClearanceDeclinedByPersonId: uuid("medical_clearance_declined_by_person_id"),
-    // `medical_answer_seal` is retired: a recorded
-    // clearance counts, with no seal of its own. Undeclared for one release,
-    // dropped in the next.
     /**
-     * **The guardian's half of a minor's release** (ADR
-     * 20260907-guardian-co-signature). A diver under the age of majority on
-     * the day they sign (`src/lib/people/guardian.ts`, over `people.date_of_birth`)
-     * has a parent or legal guardian sign the same release, on the same page,
-     * with the same typed-consent evidence the diver's own signature takes —
-     * so these five columns are the diver's `signed_name` /
-     * `signature_method` / `consented_at` / `signed_at` block a second time,
-     * plus who the co-signer is to the diver (a code, `GuardianRelationship`)
-     * and how to reach them.
-     *
-     * Why, at length: `docs/engineering/code-notes/db-schema-waivers.md`, "guardianName".
+     * **The guardian's half of a minor's release** (ADR 20260907-guardian-co-signature): the diver's
+     * signature block a second time, plus the relationship and how to reach them. Why:
+     * `docs/engineering/code-notes/db-schema-waivers.md`, "guardianName".
      */
     guardianName: text("guardian_name"),
     guardianRelationship: text("guardian_relationship"),
@@ -303,137 +223,65 @@ export const waiverRecords = pgTable(
     guardianConsentedAt: timestamp("guardian_consented_at", { withTimezone: true }),
     guardianSignedAt: timestamp("guardian_signed_at", { withTimezone: true }),
     /**
-     * **The guardian's address was erased on their own request**, and by whom
-     * (H-20261007-guardian-email-erasure). The guardian is a third party with no record of
-     * their own, so `eraseGuardianEmail` (`src/features/records/guardian-erasure.ts`) nulls
-     * `guardian_email` alone and leaves the diver, the medical answers and
-     * the co-signature standing. `guardian_email` is inside the version 1
-     * seal, so a release whose seal verified is re-sealed as version 4 — every
-     * signed fact but the address, plus these two columns — and reads as
-     * redacted rather than as tampered. Null on every record nobody asked
-     * about.
+     * **The guardian's address was erased on their own request** (H-20261007-guardian-email-erasure):
+     * only `guardian_email` is nulled, and a verified release is re-sealed as version 4 so it reads
+     * as redacted, not tampered.
      */
     guardianEmailErasedAt: timestamp("guardian_email_erased_at", { withTimezone: true }),
     guardianEmailErasedByPersonId: uuid("guardian_email_erased_by_person_id"),
     /**
-     * **The shop's questions as asked, with the diver's answers** (glossary
-     * *Shop question*): a snapshot `completeWaiver` builds from this record's
-     * own `template_id` row, never from what a client sent, written in the
-     * same pending-guarded update as the signature. Non-null whenever the
-     * pinned template asked at least one question (an optional one left blank
-     * answers null); null when it asked none, never `[]`.
-     *
-     * Inside the version 1 seal **only when not null**, so every seal written
-     * before this column existed still verifies (`signedMetadata`). Informs and
-     * never gates: no status, review, readiness or manifest rule reads it.
-     * Destroyed by erasure, with the rest of the diver's own words.
+     * **The shop's questions as asked, with the diver's answers**, built from the pinned template,
+     * never the client; null when none was asked, never `[]`. Sealed only when not null, so older
+     * seals verify. Informs, never gates; destroyed by erasure.
      */
     shopAnswers: jsonb("shop_answers").$type<ShopAnswer[]>(),
     /**
-     * **The medical alert for the crew** (glossary *Medical alert for the crew*): what the diver
-     * wants the boat to know in an
-     * emergency, in their own words ("Bee-sting allergy. EpiPen in the blue
-     * dry bag."). Trimmed, NFC, at most 500 characters, no control character
-     * but a newline (`readMedicalAlert`); blank is null. Written by
-     * `completeWaiver` in the same pending-guarded update as the signature;
-     * paper and imported releases carry none.
-     *
-     * Medical-class data that **informs and never gates**: no status, medical
-     * review, readiness, admission, roll call or count reads it. Inside the
-     * version 1 seal **only when not null**, so every older seal still
-     * verifies. Read by owner, manager and the crew of the diver's departure
-     * (`canReadMedicalAlert`); destroyed by erasure.
+     * **The medical alert for the crew** (glossary), the diver's own words (`readMedicalAlert`).
+     * Informs and never gates. Sealed only when not null; read per `canReadMedicalAlert`; destroyed by
+     * erasure.
      */
     medicalAlert: text("medical_alert"),
     /**
-     * **The kind of door the signature came through** (`waiverSignedVia`): a counter
-     * code and a mailed link can both sign
-     * one release, and "at the counter or from the diver's own email" is an
-     * evidence question the spent link alone cannot answer once erasure has
-     * deleted it. Written in the same pending-guarded update as the signature
-     * (`completeWaiver`) or the paper insert (`recordInPersonWaiver`); null on
-     * an imported release. Inside the seal **only when not null**, versions 1
-     * to 4, so every older seal still verifies; it names nobody, so erasure
-     * keeps it.
+     * **The kind of door the signature came through** (`waiverSignedVia`), an evidence question a
+     * deleted link cannot answer. Sealed only when not null; names nobody, so erasure keeps it.
      */
     signedVia: waiverSignedVia("signed_via"),
     completedAt: timestamp("completed_at", { withTimezone: true }),
-    /** HMAC over the immutable signed metadata; null means imported (unsealed by design) or a seal someone removed. */
+    /** HMAC over the signed metadata; null means imported or a seal someone removed. */
     integrityHash: text("integrity_hash"),
     integrityVersion: integer("integrity_version"),
     /**
-     * **The seal's last verdict, cached**: what
-     * `verifyWaiverIntegrity` said about this row when `integrity_checked_at`
-     * was stamped. True for a seal that matched, false for one that did not
-     * (an edit after signing, or a seal version this build does not know),
-     * and null with `integrity_checked_at` on a row that has no seal to check.
-     *
-     * Written beside every seal (`waiverIntegrityVerdict`) and re-written by
-     * the nightly `/api/cron/waiver-seals` pass, so the signature log's
-     * "Unsealed or changed" view can filter a failed seal in SQL rather than
-     * recomputing every hash to page one list. A cache, never the evidence:
-     * every reader that shows a row's seal still recomputes it, and a row
-     * edited since its last check reads `invalid` there while this column
-     * catches up on the next pass. Outside the seal itself.
+     * **The seal's last verdict, cached** (`verifyWaiverIntegrity`) so the signature log can filter in
+     * SQL. A cache, never the evidence: every reader recomputes. Outside the seal.
      */
     integrityValid: boolean("integrity_valid"),
     integrityCheckedAt: timestamp("integrity_checked_at", { withTimezone: true }),
     /**
-     * Provenance for an imported record (ADR 20260724-import-waiver-acceptance):
-     * a free-text label of the prior shop/system the row named, and any
-     * source document(s) re-stored through DiveDay's own image pipeline
-     * (never rendered from the raw import URL directly). All null for a
-     * record created any other way.
+     * Provenance for an imported record (ADR 20260724-import-waiver-acceptance); documents are
+     * re-stored, never rendered from the raw URL.
      */
     importedFromLabel: text("imported_from_label"),
     importSourceDocumentUrl: text("import_source_document_url"),
     importSourceMedicalDocumentUrl: text("import_source_medical_document_url"),
     /**
-     * Set when this record was stripped of the signer's name, medical answers,
-     * and source documents as part of erasing the diver
-     * (ADR 20260802-diver-data-erasure), and re-sealed under integrity
-     * **version 2** — the HMAC over exactly the fields that survive erasure.
-     * A v1 seal covers `signed_name` and `medical_answers`, so a stripped
-     * record can never verify against it; without the re-seal every erased
-     * release would read as *tampered* rather than as *erased*. Stamped in the
-     * same statement as the strip, and part of the v2 metadata itself, so the
-     * erasure is inside the seal rather than an unsealed annotation beside it.
+     * Stripped of name, answers and documents by erasure (ADR 20260802-diver-data-erasure) and
+     * re-sealed as version 2, which includes this stamp, so an erased release reads as erased, not
+     * tampered.
      */
     anonymizedAt: timestamp("anonymized_at", { withTimezone: true }),
-    // `doctor_unlock_failures` is retired: no wrong-date
-    // ceiling locks the doctor's page for the rest of a hold; the per-diver
-    // rate limit paces the tries. Undeclared for one release, dropped in the
-    // next.
     /**
-     * **The signed doctor's form the diver sent from the doctor's page**
-     * (ADR 20261024-diver-sent-doctors-form), re-stored under the
-     * private `medical-clearances` prefix exactly like the evaluation staff
-     * attach. Not `medical_clearance_document_url`: that column is evidence
-     * of a recorded answer (`waiver_records_medical_clearance_attributed`),
-     * and this is a file nobody has answered yet.
-     *
-     * One per release, while it waits on a physician. Recording the answer
-     * empties it: the staffer either uses it as the evaluation (moved into
-     * `medical_clearance_document_url`) or attaches their own evidence, and
-     * then this copy is queued for deletion. Destroyed by `anonymizeDiver`.
-     * Outside the seal and out of the export bundle, like the evaluation.
+     * **The doctor's form the diver sent** (ADR 20261024-diver-sent-doctors-form), awaiting a
+     * physician's answer; recording one empties it. Not evidence until then. Outside the seal and
+     * export; destroyed by erasure.
      */
     diverMedicalFormUrl: text("diver_medical_form_url"),
-    /** When the diver sent it. Kept after the file is used or deleted: the fact, not the document. */
+    /** Kept after the file is gone: the fact, not the document. */
     diverMedicalFormSentAt: timestamp("diver_medical_form_sent_at", { withTimezone: true }),
-    /** The shop owner who ordered the erasure — see `people.anonymized_by_person_id`. */
+    /** See `people.anonymized_by_person_id`. */
     anonymizedByPersonId: uuid("anonymized_by_person_id"),
     /**
-     * Set when the release was refiled under another diver record: a diver merge moves every
-     * release of the record merged away
-     * (`refileWaiverRecords`), and a split held seat takes its *unsigned* links
-     * with it (`splitBookingIdentity`). `moved_from_person_id` is the record it
-     * was filed under before, `moved_by_person_id` the staffer who did it.
-     *
-     * Inside the seal (integrity **version 3**, `src/lib/waivers/waiver-integrity.ts`)
-     * whenever the release was sealed: `person_id` is sealed, so a refiled
-     * release can only verify if the move itself is part of what the seal
-     * says. Null on every record that never moved.
+     * Set when the release was refiled under another diver (a merge or a split). Sealed as version 3,
+     * since `person_id` is sealed. Null on every record that never moved.
      */
     movedFromPersonId: uuid("moved_from_person_id"),
     movedAt: timestamp("moved_at", { withTimezone: true }),
@@ -441,10 +289,7 @@ export const waiverRecords = pgTable(
     createdAt: appNowTimestamp("created_at").notNull(),
   },
   (table) => [
-    // Leads on the person column so deleting a person (a demo shop's cascade,
-    // `discardUnusedBuyer`) probes this foreign key by index, not by scanning
-    // every shop's rows; a (shop_id, …) composite cannot serve that probe.
-    // `people-fk-indexes.test.ts` holds the list.
+    // Person first, so deleting a person probes this FK by index (`people-fk-indexes.test.ts`).
     index("waiver_records_person_id_idx").on(table.personId),
     uniqueIndex("waiver_records_booking_live_unique")
       .on(table.bookingId)
@@ -466,13 +311,8 @@ export const waiverRecords = pgTable(
       sql`(${table.integrityHash} is null) = (${table.integrityVersion} is null)`,
     ),
     index("waiver_records_shop_status_idx").on(table.shopId, table.status),
-    // The per-person carry-forward lookup: a diver's completed releases at a shop.
     index("waiver_records_shop_person_status_idx").on(table.shopId, table.personId, table.status),
-    // A physician's answer without an accountable staff member is not a record
-    // of anything, and a document with no answer beside it is a file nobody
-    // claimed. Both outcomes carry the same obligation, and a record can hold
-    // only one of them: a clearance and a refusal on the same row would leave
-    // every reader to guess which one the shop meant.
+    // An answer carries an accountable staffer; a clearance and a refusal never share a row.
     check(
       "waiver_records_medical_clearance_attributed",
       sql`(${table.medicalClearedAt} is null) = (${table.medicalClearedByPersonId} is null)
@@ -482,28 +322,14 @@ export const waiverRecords = pgTable(
           or ${table.medicalClearedAt} is not null
           or ${table.medicalClearanceDeclinedAt} is not null)`,
     ),
-    // Nothing to clear unless the questionnaire referred this diver. Written
-    // against `medical_review_required` rather than `status`, because that
-    // column is the fact about the answers and does not move when the record's
-    // lifecycle does.
+    // Keyed on `medical_review_required`, the fact about the answers, not the lifecycle.
     check(
       "waiver_records_medical_clearance_needs_referral",
       sql`(${table.medicalClearedAt} is null and ${table.medicalClearanceDeclinedAt} is null)
         or ${table.medicalReviewRequired}`,
     ),
-    // An answer — cleared or not cleared — says when the physician evaluated
-    // the diver, and points at either their evaluation or their name. Neither
-    // is optional, because without them the row records only that a staff
-    // member pressed a button. A refusal earns the requirement more than a
-    // clearance does: it is the one that keeps a paying diver off the boat.
-    //
-    // **Except after an erasure**, which destroys both: `anonymizeDiver` nulls
-    // the document URL, and a clearance evidenced only by a document would then
-    // fail this check and take the whole erasure transaction with it. The
-    // erased row is *meant* to be a skeleton — the certification sighting
-    // survives its agency number the same way — so the rule is about a live
-    // record, and the exemption is stated rather than discovered by a failing
-    // erasure in production.
+    // An answer carries the evaluation day and its document or physician, except after an erasure,
+    // which destroys both and must not fail this check.
     check(
       "waiver_records_medical_clearance_evidenced",
       sql`(${table.medicalClearedAt} is null and ${table.medicalClearanceDeclinedAt} is null)
@@ -512,12 +338,7 @@ export const waiverRecords = pgTable(
         and (${table.medicalClearanceDocumentUrl} is not null
           or ${table.medicalClearancePhysicianName} is not null))`,
     ),
-    // A doctor's form the diver sent is only ever for a referral, carries the
-    // day it arrived, and is gone once a physician's answer is recorded: used
-    // as the evaluation or deleted. The answered record's
-    // evidence is `medical_clearance_document_url`, never this column.
-    // "From the diver" describes a document, so there is one, or there was
-    // one before an erasure destroyed it.
+    // A diver-sent form is only for a referral and is gone once an answer is recorded.
     check(
       "waiver_records_clearance_document_from_diver",
       sql`not ${table.medicalClearanceDocumentFromDiver}
@@ -532,24 +353,16 @@ export const waiverRecords = pgTable(
         and ${table.medicalClearedAt} is null
         and ${table.medicalClearanceDeclinedAt} is null)`,
     ),
-    // An erased address stays erased: no writer may put one back on a release
-    // the guardian asked to be taken off (H-20261007-guardian-email-erasure).
+    // An erased address stays erased (H-20261007-guardian-email-erasure).
     check(
       "waiver_records_guardian_email_erased_stays_erased",
       sql`${table.guardianEmailErasedAt} is null or ${table.guardianEmail} is null`,
     ),
-    // A guardian's signature is one act with four facts: when they signed,
-    // when they consented, by which provider, and who they are to the diver.
-    // Either all four are there or none is — a `guardian_signed_at` with no
-    // relationship would render as a co-signature by nobody in particular.
-    // The name and email are deliberately outside this rule: erasure strips
-    // them and the signature's fact survives (ADR 20260907-guardian-co-signature).
     // A verdict is one act with two facts: what the check said and when.
     check(
       "waiver_records_integrity_verdict_whole",
       sql`(${table.integrityValid} is null) = (${table.integrityCheckedAt} is null)`,
     ),
-    // The nightly re-check takes the sealed rows checked longest ago first.
     index("waiver_records_integrity_checked_idx")
       .on(table.integrityCheckedAt)
       .where(sql`${table.integrityHash} is not null and ${table.integrityVersion} is not null`),
@@ -574,31 +387,16 @@ export const waiverRecords = pgTable(
 );
 
 /**
- * **Which door saved a draft**: `thread` the seat's own
- * readiness link (the diver's, or a party lead's on a child's seat),
- * `counter` a counter code or Copy link (`waiver_link`), `release` a link
- * mailed or texted to the contact on file (`release_link`).
+ * **Which door saved a draft**.
  */
 export const waiverDraftDoor = pgEnum("waiver_draft_door", ["thread", "counter", "release"]);
 
 export type WaiverDraftDoor = (typeof waiverDraftDoor.enumValues)[number];
 
 /**
- * **What one door typed into a release before signing**. A counter code, a
- * mailed release link and the seat's thread can all
- * be open on one release, so each keeps its own draft: a parent typing at the
- * counter and a diver typing at home never overwrite each other, and each
- * reopens to exactly what it saved. Never two doors' drafts merged into one.
- *
- * One row per (release, door kind, link): `link_id` is the counter or release
- * link's `capabilities.id`, null for the thread. No foreign key on it: it is
- * only ever compared with a live link's id, and a deleted link matches
- * nothing.
- *
- * Unsubmitted state, never evidence: never sealed, never exported, deleted
- * for every door when the release is signed, when its pending link moves to
- * another diver, and by erasure. Written by `recordWaiverDraft`, read through
- * `getWaiverForToken` for the key's own door only.
+ * **What one door typed into a release before signing**: each door keeps its own draft, never
+ * merged. `link_id` has no FK: it is only compared with a live link's id. Unsubmitted state, never
+ * evidence: never sealed or exported, and deleted on signing, a link move and erasure.
  */
 export const waiverDrafts = pgTable(
   "waiver_drafts",
@@ -613,11 +411,10 @@ export const waiverDrafts = pgTable(
     signerName: text("signer_name"),
     acknowledged: boolean("acknowledged").notNull().default(false),
     medicalAnswers: jsonb("medical_answers").$type<MedicalAnswers>(),
-    /** The guardian section as typed; strings unvalidated (`DraftGuardian`). */
+    /** As typed, unvalidated. */
     guardian: jsonb("guardian").$type<DraftGuardian>(),
-    /** The shop questions as typed, by question id; re-validated on load. */
+    /** Re-validated on load. */
     shopAnswers: jsonb("shop_answers").$type<DraftShopAnswers>(),
-    /** The medical alert for the crew as typed. */
     medicalAlert: text("medical_alert"),
     savedAt: appNowTimestamp("saved_at").notNull(),
   },
@@ -626,7 +423,6 @@ export const waiverDrafts = pgTable(
       .on(table.waiverRecordId, table.door, table.linkId)
       .nullsNotDistinct(),
     index("waiver_drafts_shop_idx").on(table.shopId),
-    // The thread has no link; every other door is one link.
     check(
       "waiver_drafts_link_matches_door",
       sql`(${table.door} = 'thread') = (${table.linkId} is null)`,
@@ -637,21 +433,12 @@ export const waiverDrafts = pgTable(
 
 export type WaiverDraft = typeof waiverDrafts.$inferSelect;
 
-/** The longest note a staffer can leave when acknowledging a broken seal. */
 export const MAX_WAIVER_SEAL_ACKNOWLEDGEMENT_NOTE = 1000;
 
 /**
- * **A broken seal someone looked into**: who, when and what they
- * found, one row per acknowledgement, appended and never edited. It lives
- * outside `waiver_records` on purpose: a row edited straight in the database
- * must not be able to write its own all-clear.
- *
- * `state_digest` pins the release as it stood when it was acknowledged
- * (`waiverSealStateDigest`, `src/db/waivers/waiver-seal-acknowledgements.ts`): the
- * nightly check (`recheckWaiverSeals`) stops counting a broken release only
- * while an acknowledgement matches its current state, so an edit made after
- * the acknowledgement rings again. Nothing here repairs the seal or changes
- * the cached verdict; the signature log still shows the release as changed.
+ * **A broken seal someone looked into**, appended and never edited; outside `waiver_records` so
+ * an edited row cannot write its own all-clear. `state_digest` pins the release, so an edit after
+ * the acknowledgement rings again.
  */
 export const waiverSealAcknowledgements = pgTable(
   "waiver_seal_acknowledgements",
@@ -679,10 +466,8 @@ export const waiverSealAcknowledgements = pgTable(
 );
 
 /**
- * What we know about each *way* a waiver link was handed over — one row per
- * record per channel, holding the current state of that channel.
- *
- * Why, at length: `docs/engineering/code-notes/db-schema-waivers.md`, "waiverDeliveries".
+ * One row per record per channel, holding that channel's current state. Why:
+ * `docs/engineering/code-notes/db-schema-waivers.md`, "waiverDeliveries".
  */
 export const waiverDeliveries = pgTable(
   "waiver_deliveries",
@@ -695,20 +480,16 @@ export const waiverDeliveries = pgTable(
     channel: waiverDeliveryChannel("channel").notNull(),
     status: notificationDeliveryStatus("status").notNull(),
     providerMessageId: text("provider_message_id"),
-    /** Null until a delivery webhook says otherwise, which is the steady state. */
+    /** Null until a delivery webhook reports. */
     providerStatus: notificationProviderStatus("provider_status"),
     providerStatusAt: timestamp("provider_status_at", { withTimezone: true }),
-    /** The provider's own words for a bounce or failure. */
     detail: text("detail"),
     attemptedAt: timestamp("attempted_at", { withTimezone: true }).notNull(),
     createdAt: appNowTimestamp("created_at").notNull(),
   },
   (table) => [
-    // Current state, not history: a second email on the same link replaces the
-    // row rather than stacking one. The unique index is what the upsert's
-    // `onConflictDoUpdate` targets, so it is load-bearing, not a hint.
+    // The upsert's conflict target: current state, not history.
     uniqueIndex("waiver_deliveries_record_channel_unique").on(table.waiverRecordId, table.channel),
-    // The delivery webhook's only entry point: an event names a message id.
     index("waiver_deliveries_provider_message_idx").on(table.providerMessageId),
     index("waiver_deliveries_shop_record_idx").on(table.shopId, table.waiverRecordId),
     sameShopKey(table.shopId, table.waiverRecordId, waiverRecords),

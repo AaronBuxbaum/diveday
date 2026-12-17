@@ -6,44 +6,11 @@ import { Bone, Pending } from "@/components/ui/pending";
 import { SHELL_TITLE_CLASS } from "@/components/ui/typography";
 
 /**
- * The one door into DiveDay.
- *
- * Every auth/lifecycle page — sign-in, forgot/reset password, staff invite,
- * email verification, unsubscribe, onboarding — used to hand-roll its own
- * centered card, and two incompatible idioms had grown (`max-w-sm rounded-lg`
- * left-aligned vs `max-w-xl rounded-2xl` centered). This is the shared
- * anatomy they all wear now:
- *
- *  1. **Identity** — the DiveDay wordmark on chrome-less token pages
- *     (`wordmark`), or a small uppercase `eyebrow` (a shop's name, "Founding
- *     shop") where the sender matters more than the platform. Pages inside the
- *     marketing group, under its bar, pass neither.
- *  2. **The question** — a centered title, with an optional one-line muted
- *     description under it.
- *  3. **The action** — `children`. Forms sit in a panel that is *nothing at
- *     all* on a phone (one centered column needs no box inside the viewport's
- *     box — not a border, not a ground, and not the shadow that used to
- *     survive the breakpoint alone) and becomes a `rounded-2xl` surface from
- *     `sm` up. A page whose whole action is a single button (`panel={false}`)
- *     skips the panel entirely — a border around one control is chrome.
- *  4. **The way out** — `footer`, one quiet centered row of small links below
- *     the panel, never inside it.
- *
- * Terminal outcomes (link expired, email confirmed, unsubscribed) are not
- * this shape — they are `EntryDone` below, the whole-page warm pattern from
- * docs/design/principles.md #4.
- *
- * **This is the one door, and it speaks Clearwater** (ADR
- * 20260827-first-light, decision 1): the panel is flat, the title takes the
- * one shell ramp, footer links are text rather than boxes, and a door renders
- * **one** primary and nothing else button-shaped — sign-in's "Forgot
- * password?" is a link, not a second button. `EntryShell.test.tsx` holds all
- * of that, over the door pages themselves rather than over this file, because
- * a second primary is something a page grows, not something this component
- * can prevent.
- *
- * Words arrive as props; this component reads no translator, so it serves
- * every locale context the pages already resolve.
+ * The one door into DiveDay: identity (`wordmark` or `eyebrow`), the question,
+ * the action (a panel from `sm` up, none on a phone; `panel={false}` for a
+ * one-button door), and the way out (`footer`). One primary per door (ADR
+ * 20260827-first-light), held by `EntryShell.test.tsx` over the door pages.
+ * Words arrive as props, so it serves every locale context.
  */
 function ResolvedEntryShell({
   wordmark = false,
@@ -79,12 +46,6 @@ function ResolvedEntryShell({
           <Wordmark href={homeLink ? "/" : undefined} className="mb-8 justify-center" />
         ) : null}
         {eyebrow ? <p className={`${EYEBROW_CLASS} mb-2`}>{eyebrow}</p> : null}
-        {/* One size at both widths. The title used to step down to `text-2xl`
-            on the `sm` doors, which made the question a diver was being asked
-            smaller on sign-in than on onboarding and smaller again than on the
-            thread page they had just come from — three sizes for one sentence
-            (ADR 20260827-the-divers-thread, decision 1). `width` still decides
-            the column; it no longer decides the type. */}
         <h1 className={`${SHELL_TITLE_CLASS} text-balance`}>{title}</h1>
         {typeof description === "string" ? (
           <p className="mx-auto mt-2 max-w-prose text-balance text-muted">{description}</p>
@@ -109,108 +70,36 @@ function ResolvedEntryShell({
 }
 
 /**
- * **A link a door hands on is a tap target**, whatever the page typed.
- *
- * Every door's way out — the footer's "Back to sign in", a terminal door's one
- * action — arrived from its page as a bare `font-medium text-primary` link:
- * 96.3 × 17px, under the 44px floor, on forgot-password, the staff invite,
- * reset-password, verify and sign-in (the pixel probe's `small-target`). The
- * slot is the layer that owns them all, so it lays `tapTargetLinkClass`'s floor
- * on its links and no page has to remember.
- *
- * Spelled out rather than built from `tapTargetLinkClass`, because Tailwind
- * only generates a class it can read whole in the source; `EntryShell.test.tsx`
- * holds the two in step.
- *
- * **A floor, never a ceiling.** `:where(&)` takes the slot's class out of the
- * selector's weight, so the rule is `:where(.slot) a` at (0,0,1) and any class
- * on the link itself outranks it. The plain `[&_a]:` spelling is `.slot a` at
- * (0,1,1), which beats a link's own `min-h-12`.
- *
- * **The target grows; the line does not.** `inline-flex` makes the link an
- * atomic inline, and an atomic inline's *margin* box is what sizes its line.
- * So `-my-3` hands back (44 − 20) / 2 above and below — the give-back
- * Copyable's panel trigger uses — and the link takes exactly the 20px line it
- * sits on while the box a finger meets is 44px. Without it every line holding
- * a link grew to 44px: a two-row footer's words stood 24px apart instead of 8,
- * and where a sentence wraps its link onto a second line (the closed
- * onboarding door's "Try the live demo", at 1280 and 390) its two lines sat
- * 32px apart instead of 20. With it the footer keeps the `mt-8 gap-2` it has
- * always had, and a terminal door's link sits 24px under the body.
- *
- * **Which links.** The footer reaches every link in it (`_a`), a sentence's
- * included — its rows are only ever text. A terminal door's action reaches
- * only a link that is the whole action (`>a`): `ExpiredLinkCard` hands it a
- * column holding a `buttonClass()` link or a form, then "Need help? Contact
- * {shop}.", and neither is this slot's to size.
+ * A link a door hands on is a 44px tap target, spelled out because Tailwind
+ * reads classes whole; `EntryShell.test.tsx` holds it in step with
+ * `tapTargetLinkClass`. `:where(&)` makes it a floor a link's own class
+ * outranks; `-my-3` grows the target without growing the line. The footer
+ * reaches every link (`_a`); a terminal door only a link that is the whole action (`>a`).
  */
 const FOOTER_LINK_SLOT =
   "[:where(&)_a]:inline-flex [:where(&)_a]:min-h-11 [:where(&)_a]:min-w-11 [:where(&)_a]:items-center [:where(&)_a]:justify-center [:where(&)_a]:-my-3";
 const ACTION_LINK_SLOT =
   "[:where(&)>a]:inline-flex [:where(&)>a]:min-h-11 [:where(&)>a]:items-center [:where(&)>a]:-my-3";
 
-/**
- * The centered column every door shares. Exported so the pending face
- * wears the *same* frame as the shell that replaces it: a skeleton narrower
- * or wider than its page is a sideways layout jump on every navigation into
- * the route (docs/design/principles.md, principle 10).
- */
+/** The centered column every door shares; exported so the pending face wears the same frame. */
 export function entryMainClass(width: "sm" | "lg") {
   return `mx-auto flex w-full ${width === "lg" ? "max-w-xl" : "max-w-md"} flex-1 flex-col justify-center px-6 py-12 sm:py-16`;
 }
 
-/**
- * The form panel: **nothing at all** on a phone, a bordered surface from `sm`
- * up.
- *
- * Below `sm` a shadow with no border, ground or padding reads as a faint box
- * running edge to edge, and as a rendering fault in dark mode. A shadow is the
- * lift of a surface off the page, so it belongs exactly where the surface does:
- * one centered column inside the viewport's own box needs no box of its own.
- *
- * The pending face wears this same constant, so the door and the skeleton
- * that stands in for it cannot drift apart.
- */
+/** The form panel: nothing on a phone, a bordered surface from `sm` up. */
 const entryPanelClass =
   "mt-8 sm:rounded-panel sm:border sm:border-border sm:bg-surface sm:p-8 sm:shadow-bed";
 
 /**
- * **The closed set of marks a terminal door may wear** (ADR
- * 20260827-first-light, decision 2).
- *
- * It was a `string` holding an emoji — a mailbox, an hourglass, a party
- * popper, a crossed-out bell, a calendar — which is the one place in the app
- * where an emoji was the *structure* of a component rather than a word in a
- * sentence, and so the one place it rendered at a different size, weight and
- * hue on every platform the app is opened on. An id instead of a glyph is what
- * makes the mark a decision this file owns: a caller names the situation,
- * never the picture, and no caller can pass markup or type one back in.
- *
- * The ADR names four — `sent` (a reset is in the inbox), `expired` (a dead
- * link), `done` (a confirmed act), `quiet` (nothing more will be sent). The
- * fifth, `cancelled`, is the one its census missed: `/ready/[token]` already
- * drew a distinction the four cannot carry, because a booking cancelled
- * underneath a diver has a link that *works*, and sending them off to ask for
- * a fresh one is the wrong door. Its calendar is the same sentence its emoji
- * said; the amendment is noted for that record rather than resolved by
- * flattening the two states into one clock.
+ * The closed set of marks a terminal door may wear (ADR 20260827-first-light):
+ * a caller names the situation, never the picture. `cancelled` is a fifth: a
+ * booking cancelled underneath a diver has a link that works.
  */
 export const DOOR_GLYPH_IDS = ["sent", "expired", "done", "quiet", "cancelled"] as const;
 
 export type DoorGlyphId = (typeof DOOR_GLYPH_IDS)[number];
 
-/**
- * The strokes themselves — path data rather than markup, keyed so the compiler
- * (not a reviewer) is what refuses an id with no drawing. One `<svg>` renders
- * whichever list the id names, in `currentColor` at a single width, so the mark
- * inherits the tone and the theme of whatever renders it and none of these
- * carries a colour of its own.
- *
- * One hand drew all of them: the 24px box, the 1.8 stroke and the round caps
- * are `SettledCheck`'s and `StaffDestinationIcon`'s, so a door's mark and a
- * settled row's mark are recognisably the same pen and no icon library is
- * anywhere near this.
- */
+/** Path data keyed by id, so the compiler refuses an id with no drawing; drawn in `currentColor`. */
 const DOOR_GLYPH_MARKS: Record<DoorGlyphId, readonly string[]> = {
   // An envelope, flap open toward the reader.
   sent: [
@@ -234,16 +123,8 @@ const DOOR_GLYPH_MARKS: Record<DoorGlyphId, readonly string[]> = {
 };
 
 /**
- * A terminal outcome as the whole page: email confirmed, link expired, emails
- * stopped. The bespoke warm pattern from docs/design/principles.md — a drawn
- * mark in a soft circle, a heading, subtext, and at most one quiet way onward
- * — with no card border, because nothing else renders and a box would only ask
- * "compared to what?". Flat at rest, like every panel in the Clearwater
- * language (ADR 20260827-clearwater-surface-language, decision 1).
- *
- * The mark is decorative and the circle says so: the heading carries the
- * meaning, in the reader's own language, which is exactly what an emoji could
- * not do.
+ * A terminal outcome as the whole page (docs/design/principles.md #4): a drawn
+ * mark, a heading, subtext, at most one way onward, no card border.
  */
 export function EntryDone({
   wordmark = false,
@@ -253,11 +134,7 @@ export function EntryDone({
   text,
   action,
 }: {
-  /**
-   * Show the DiveDay mark above the drawn one — for a dead link that resolves
-   * no shop, where it is the only answer to "whose page is this?". Never alongside a shop's name:
-   * that page is the shop's.
-   */
+  /** The DiveDay mark, for a dead link that resolves no shop; never beside a shop's name. */
   wordmark?: boolean;
   homeLink?: boolean;
   /** Which situation this is — the component owns the drawing. */
@@ -292,9 +169,6 @@ export function EntryDone({
         </svg>
       </div>
       <h1 className={`mt-6 ${SHELL_TITLE_CLASS} text-balance`}>{title}</h1>
-      {/* Balanced like the heading above it: left to break greedily, a
-          two-line body ended on "do." or "one." alone, and verify's split
-          "Sign" from "in" across its two lines. */}
       <p className="mt-3 max-w-prose text-balance text-muted">{text}</p>
       {action ? <div className={`mt-6 text-sm ${ACTION_LINK_SLOT}`}>{action}</div> : null}
     </main>
@@ -302,20 +176,8 @@ export function EntryDone({
 }
 
 /**
- * Body-shaped skeleton matching `EntryShell` (design principle 1): centered
- * title and description bars, then either the form panel (borderless on a
- * phone, a bordered surface from `sm` up — the *same* exported class
- * constants as the real shell, so nothing can drift or shift when the page
- * streams in) or, for the single-button doors (`panel={false}`), a centered
- * button bar.
- *
- * `fields` is a list of slot names, one per stacked label+control pair, so
- * each page's skeleton carries the same number of rows as its real form.
- *
- * A door's words wrap, and a bar cannot: how many lines the title, the
- * description, a panel's sentence and each footer sentence wrap to is the
- * page's to say, in `<ShopPageHeader pending>`'s spelling (`SkeletonLines`: one
- * count, or one below `sm` and one from it).
+ * Body-shaped skeleton on the shell's own class constants; `fields` is one slot
+ * per label+control pair, and line counts are `SkeletonLines`.
  */
 function PendingEntryShell({
   wordmark = false,
@@ -342,32 +204,17 @@ function PendingEntryShell({
   width?: "sm" | "lg";
   panel?: boolean;
   fields?: readonly string[];
-  /**
-   * A panel that holds a sentence and one button rather than a form — the
-   * closed onboarding door — as the number of lines the sentence wraps to.
-   */
+  /** Lines of a panel that holds a sentence and one button rather than a form. */
   body?: SkeletonLines;
   /** A text link after the last field — sign-in's "Forgot password?". */
   trailingLink?: boolean;
-  /**
-   * The footer's row: `true` for one one-line sentence, or the lines each of
-   * its sentences wraps to (`[2, 1]`: a two-line sentence over a one-line one).
-   */
+  /** `true` for one one-line sentence, or the lines each footer sentence wraps to. */
   footnote?: boolean | readonly SkeletonLines[];
 }) {
   return (
     <main className={entryMainClass(width)}>
       <Pending>
-        {/* The shell's `<header>`, bar for line. The wordmark's `mb-8` is the
-            wordmark's own, as the shell's is, so an eyebrow under it stands
-            32px down and 8px over the title; the title bar carried the 32px,
-            which stood a demo door's eyebrow flush under its wordmark
-            (K-576). The bars are the shell's own line boxes, read off
-            `EntryShell`: the wordmark is a 24px lockup (`h-6`), the eyebrow
-            `EYEBROW_CLASS`'s `leading-4` (`h-4`), the `<h1>`
-            `SHELL_TITLE_CLASS` at both widths, whose `text-3xl` line box is
-            36px (`h-9`), and the description an unsized `<p>` at 24px (`h-6`)
-            under the header's own `mt-2`. */}
+        {/* The shell's `<header>`, bar for line, at the shell's own line boxes. */}
         <div>
           {wordmark ? <Bone className="mx-auto mb-8 h-6 w-28" /> : null}
           {eyebrow ? <Bone className="mx-auto mb-2 h-4 w-24" /> : null}
@@ -382,17 +229,7 @@ function PendingEntryShell({
             </div>
           ) : null}
         </div>
-        {/* The form's own rhythm: every door's form is `flex flex-col gap-4`
-            around a `buttonClass()` submit, which is `md`, 48px — so the
-            button bar is `mt-4 h-12`. It was `mt-6 h-11`, drawn before `md`
-            was 48px, and the form moved 4px when it streamed in.
-
-            Sign-in's "Forgot password?" is a 48px link pulled to 32px of flow
-            by its `-my-2`, between two of those 16px gaps: an `h-8` row with
-            a text bar at its end, where the link's words end.
-
-            A door with no form (`body`) holds a `<p>` and its one button
-            `mt-6` under it, so the sentence's line boxes and then `mt-6 h-12`. */}
+        {/* The form's own rhythm: `gap-4` fields over a 48px `md` submit. */}
         {panel ? (
           <div className={entryPanelClass}>
             {fields.map((slot, index) => (
@@ -417,13 +254,7 @@ function PendingEntryShell({
         ) : (
           <Bone shape="control" className="mx-auto mt-8 h-12 w-44" />
         )}
-        {/* The footer's row: `EntryShell`'s footer is `mt-8` over `text-sm`
-            lines, and its 44px links hand back what they add to the line
-            (`FOOTER_LINK_SLOT`), so the row is 20px. The bar stands centred
-            in an `h-5` row at the same margin; it was a bare `h-4` bar, 4px
-            short of the line it stood in for. A footer of several sentences
-            is the shell's `gap-2` column of them, a 20px line box for each
-            line each one wraps to. */}
+        {/* The footer's 20px rows at the shell's `mt-8` and `gap-2`. */}
         {footnote === true ? (
           <div className="mt-8 flex h-5 items-center justify-center">
             <Bone className="h-4 w-44" />
@@ -442,12 +273,7 @@ function PendingEntryShell({
   );
 }
 
-/**
- * The door — or, with `pending`, the same door drawn as bars for a route's
- * `loading.tsx`, on the shell's own column and panel classes. It was a
- * second component, `EntryShellSkeleton`, until the pending face moved in
- * beside the shell it measures itself off.
- */
+/** The door, or with `pending` the same door drawn as bars for a route's `loading.tsx`. */
 export function EntryShell(
   props:
     | ({ pending?: false } & ComponentProps<typeof ResolvedEntryShell>)

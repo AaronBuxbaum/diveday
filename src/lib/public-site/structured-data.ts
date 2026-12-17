@@ -13,15 +13,10 @@ import {
 } from "./public-routes";
 
 /**
- * schema.org JSON-LD for the public booking surface — the schedule, one trip,
- * and a course page (docs ADR 20260729-booking-page-structured-data).
- *
- * Framework-free and built only from data those pages already render to an
- * anonymous visitor. Nothing personal ever enters a graph: no diver names, no
- * emails, no roster counts beyond the open-seat figure the page itself shows.
- * The embed surface (`/s/<slug>/embed/**`) deliberately emits none of this — the
- * standalone page is the canonical URL, and two URLs describing the same Event
- * is exactly the duplication structured data is supposed to prevent.
+ * schema.org JSON-LD for the public booking surface (ADR
+ * 20260729-booking-page-structured-data), built only from data the pages show
+ * an anonymous visitor: nothing personal. The embed emits none (the standalone
+ * page is canonical).
  */
 
 export type JsonLdValue = string | number | boolean | null | JsonLdObject | JsonLdValue[];
@@ -39,11 +34,7 @@ export function absoluteUrl(origin: string | null, path: string): string | null 
   }
 }
 
-/**
- * Drop every key whose value is null/undefined, recursively. A schema.org graph
- * with `"location": null` in it is worse than one without the key: consumers
- * read the null as a claim about the thing, and Google's validator flags it.
- */
+/** Drop null/undefined keys recursively: consumers read a null as a claim. */
 export function pruneJsonLd(value: JsonLdValue | undefined): JsonLdValue | undefined {
   if (Array.isArray(value)) {
     const items = value.map(pruneJsonLd).filter((item): item is JsonLdValue => item != null);
@@ -63,12 +54,7 @@ export type ShopForStructuredData = {
   slug: string;
   contactEmail: string | null;
   contactPhone: string | null;
-  /**
-   * The shop's own currency, for every `Offer` in the graph. Search engines
-   * take `priceCurrency` at face value, so a hardcoded "USD" doesn't just look
-   * wrong on a Cozumel shop's listing — it publishes a price in the wrong
-   * currency to the one audience that can't ask a follow-up question.
-   */
+  /** The shop's own currency for every `Offer`: a hardcoded USD publishes wrong prices. */
   currency: string;
   tagline?: string | null;
   description?: string | null;
@@ -81,27 +67,14 @@ export type ShopForStructuredData = {
   addressCountry: string | null;
 };
 
-/**
- * A stored minor-unit amount as schema.org's decimal price string, with the
- * currency's own number of decimal places — "130.00" for USD, "5000" for JPY.
- * A fixed `.toFixed(2)` would publish a ¥5,000 course as "50.00".
- */
+/** Minor units as schema.org's decimal price, with the currency's own decimals ("5000" for JPY). */
 function offerPrice(cents: number, currency: string): string {
   return minorToMajor(cents, currency).toFixed(currencyFractionDigits(currency));
 }
 
 /**
- * The shop's own `aggregateRating`, or nothing at all — when it has no
- * published reviews, or when too much of its record has been taken down.
- *
- * Never emitted with a count of zero: schema.org treats an aggregateRating as a
- * claim, and "rated, by nobody" is not one DiveDay will make on a shop's
- * behalf. And never emitted for a curated set: a shop moderates its own page,
- * but the moment this tag goes out DiveDay is the party telling a search engine
- * that a number describes a real record. `ratingIsRepresentative` draws that
- * line (ADR 20260813-review-moderation-has-a-floor). The shop's own page keeps
- * showing its stars either way — there they sit above the reviews they are
- * drawn from.
+ * The shop's `aggregateRating`, or nothing: never with a count of zero, and never
+ * for a curated set (`ratingIsRepresentative`, ADR 20260813-review-moderation-has-a-floor).
  */
 function aggregateRatingOf(aggregate: ReviewAggregate | null): JsonLdObject | undefined {
   if (!aggregate || aggregate.average === null || aggregate.count < 1) return undefined;
@@ -116,11 +89,7 @@ function aggregateRatingOf(aggregate: ReviewAggregate | null): JsonLdObject | un
 }
 
 export type ReviewForStructuredData = {
-  /**
-   * First name and last initial — the same already-public byline `ShopReviews`
-   * renders. `""` means the diver has no display name; the `author` node is
-   * omitted rather than invented, since this layer holds no prose.
-   */
+  /** The already-public byline `ShopReviews` renders; `""` omits the `author` node. */
   reviewer: string;
   rating: number;
   comment: string;
@@ -128,13 +97,7 @@ export type ReviewForStructuredData = {
   divedAt: Date;
 };
 
-/**
- * Published reviews as schema.org `Review` objects, or nothing at all for an
- * empty list — the same "omit rather than emit noise" rule `aggregateRatingOf`
- * already follows. Carries only what `ShopReviews` already renders to an
- * anonymous visitor: the reviewer's public display name, their own words, the
- * star rating, and the dive date — no email, no person id, no booking id.
- */
+/** Published reviews as `Review`s, only what `ShopReviews` already shows; nothing for an empty list. */
 export function reviewsJsonLd(
   reviews: readonly ReviewForStructuredData[],
 ): JsonLdObject[] | undefined {
@@ -153,18 +116,7 @@ export function reviewsJsonLd(
   }));
 }
 
-/**
- * The shop's `PostalAddress`, or nothing when no field is set. A shop that has
- * filled in even one field (say, just a country) has told us something real
- * about where it operates, and a partial address is still worth publishing —
- * schema.org has no concept of "half an address" to reject, and Google's
- * validator only asks for the sub-fields that are present. The only claim
- * DiveDay refuses to make is an address out of nothing at all: an unfilled
- * shop gets no `address` key rather than one made of five nulls.
- * `pruneJsonLd` (already run over the final graph) strips whichever
- * sub-fields stayed null, so this only needs to decide whether to emit the
- * object at all.
- */
+/** The shop's `PostalAddress`, partial if need be, or nothing when no field is set. */
 export function shopAddressOf(shop: ShopForStructuredData): JsonLdObject | undefined {
   const { addressStreet, addressLocality, addressRegion, addressPostalCode, addressCountry } = shop;
   if (!addressStreet && !addressLocality && !addressRegion && !addressPostalCode && !addressCountry)
@@ -179,12 +131,7 @@ export function shopAddressOf(shop: ShopForStructuredData): JsonLdObject | undef
   };
 }
 
-/**
- * The shop as a dive operator. `SportsActivityLocation` rather than a bare
- * `Organization` because that is what a dive shop is to a search engine, and it
- * is the type that carries an address and opening hours — the address is
- * modeled (`shopAddressOf`); opening hours are not yet.
- */
+/** The shop as a `SportsActivityLocation`, which carries an address. */
 export function shopJsonLd(
   shop: ShopForStructuredData,
   origin: string | null,
@@ -220,35 +167,19 @@ export type TripForStructuredData = {
   conditionsHold: boolean;
 };
 
-/**
- * One departure as an `Event`. `offers` is present only for a priced trip —
- * an unpriced charter genuinely has no offer to make, and inventing `0` would
- * publish "free" to every consumer that reads it.
- */
+/** One departure as an `Event`; `offers` only for a priced trip (`0` would publish "free"). */
 function tripJsonLd(
   shop: ShopForStructuredData,
   trip: TripForStructuredData,
   origin: string | null,
   aggregate: ReviewAggregate | null = null,
 ): JsonLdObject | null {
-  // **No address, no Event.** Google requires `location.address` on an offline
-  // event; a `Place` carrying only a name is an error in the Rich Results Test
-  // and takes the whole Event out of the rich result. That was every departure
-  // this app has ever published — all the careful work below (the seat count,
-  // availability flipping on a hold, `offers` omitted rather than claiming a
-  // price of zero) thrown away on one missing object.
-  //
-  // A shop with no address on file is a real, deliberate state, so this omits
-  // the Event rather than emitting a broken one — the same call `shopAddressOf`
-  // makes about an address made of five nulls. A missing rich result beats a
-  // warning in the shop's own Search Console.
+  // No address, no Event: Google rejects an offline Event without `location.address`.
   const address = shopAddressOf(shop);
   if (!address) return null;
   const url = absoluteUrl(origin, publicTripPath(shop.slug, trip.id));
   const openSeats = Math.max(0, trip.capacity - trip.booked);
-  // A held or full trip is honestly SoldOut to a consumer: neither can be
-  // booked right now, and InStock on either would send a diver to a page that
-  // refuses them.
+  // A held or full trip is SoldOut: neither can be booked now.
   const available =
     openSeats > 0 && !trip.conditionsHold
       ? "https://schema.org/InStock"
@@ -260,27 +191,14 @@ function tripJsonLd(
     description: trip.description,
     startDate: trip.startsAt.toISOString(),
     endDate: trip.endsAt.toISOString(),
-    // Scheduled even under a conditions hold. A hold pauses *bookings* for a
-    // final call — the departure is still on, at its stated time — and
-    // `EventPostponed` means moved to a later, unnamed date. Telling a diver's
-    // search result "postponed" about a boat that will probably sail is worse
-    // than saying nothing. `availability: SoldOut` below already carries the
-    // consumer-facing fact, which is that they cannot book it right now.
+    // Scheduled even under a conditions hold: the departure is still on; SoldOut carries the fact.
     eventStatus: "https://schema.org/EventScheduled",
     eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
     url,
     maximumAttendeeCapacity: trip.capacity,
     remainingAttendeeCapacity: openSeats,
-    // The reef's name with the shop's postal address. The dive site is the
-    // searchable, differentiating part — a diver looking for "Molasses Reef
-    // dive" should land here — and the shop is where they actually turn up, so
-    // its address is the honest one. Deliberately *not* the site's own
-    // latitude/longitude: those point two miles offshore, and telling Google
-    // the event happens out at sea is worse than telling it about the dock.
-    // `||`, not `??`: `pruneJsonLd` drops null and undefined but keeps an empty
-    // string, so a site row whose name is blank would publish `name: ""` on the
-    // Place — a nameless location, which is worse than falling back to the
-    // shop. This was a truthiness check before and the `??` quietly narrowed it.
+    // The reef's name at the shop's address, not the site's offshore coordinates.
+    // `||`, not `??`: a blank site name must fall back to the shop, not publish `name: ""`.
     location: { "@type": "Place", name: trip.diveSiteName || shop.name, address },
     organizer: shopJsonLd(shop, origin, aggregate),
     offers:
@@ -308,18 +226,9 @@ export function tripPageJsonLd(
 }
 
 /**
- * The schedule page's graph: the shop's upcoming departures as an ordered
- * `ItemList` of `Event`s. An empty schedule emits the shop alone rather than an
- * empty list — "this operator exists, with nothing on the books" is true; "here
- * is a list of zero trips" is noise.
- *
- * `reviews` is the schedule page's own top-level review list — the same rows
- * `<ShopReviews>` renders directly beneath it — and rides at the top of
- * whichever shape this returns (the bare shop node when there are no trips, the
- * `ItemList` itself when there are). It never flows into a per-trip `Event`'s
- * `organizer`: that graph describes one departure, not the shop's full review
- * list, so `tripJsonLd` below is called without it, same as every other
- * `shopJsonLd` call site outside this page's own top-level call.
+ * The schedule page's graph: the shop's upcoming departures as an `ItemList`,
+ * or the shop alone when empty. `reviews` rides on the top-level node only,
+ * never on a per-trip `organizer`.
  */
 export function scheduleJsonLd(
   shop: ShopForStructuredData,
@@ -328,23 +237,12 @@ export function scheduleJsonLd(
   aggregate: ReviewAggregate | null = null,
   reviews: readonly ReviewForStructuredData[] = [],
   options: {
-    /**
-     * The shop's machine-readable availability document, when the shop is
-     * listed (`publicAvailabilityPath`); `null` or absent for a
-     * shop that opted out of search, whose document is a 404. Published as
-     * `subjectOf` — a `DataFeed` (a `Dataset`, so a `CreativeWork`) about this
-     * shop, which is the one schema.org property that means "here is a
-     * machine-readable thing describing this" without claiming it is a
-     * social profile (`sameAs`) or the same page (`url`).
-     */
+    /** The shop's availability document when listed, published as `subjectOf` (a `DataFeed`). */
     availabilityUrl?: string | null;
   } = {},
 ): JsonLdObject {
   const subjectOf = availabilityFeedOf(options.availabilityUrl);
-  // Built before the length test, not after: with no address on file every
-  // Event is omitted, and a list of zero is the same noise an empty schedule
-  // is. Positions are numbered over what survives, so the list never claims a
-  // rank nothing occupies.
+  // Built before the length test: with no address every Event is omitted.
   const events = trips
     .map((trip) => tripJsonLd(shop, trip, origin, aggregate))
     .filter((event): event is JsonLdObject => event !== null);
@@ -385,11 +283,7 @@ export type CourseForStructuredData = {
   durationText: string | null;
 };
 
-/**
- * A course page as a `Course`. `provider` is the shop that teaches it; the
- * agency (PADI, SSI, …) rides in `educationalCredentialAwarded`, which is what
- * a certification actually is — not a second provider.
- */
+/** A course page as a `Course`; the agency rides in `educationalCredentialAwarded`. */
 export function coursePageJsonLd(
   shop: ShopForStructuredData,
   course: CourseForStructuredData,
@@ -430,20 +324,9 @@ export type DiveSiteForStructuredData = {
 };
 
 /**
- * A dive site as a `TouristAttraction` — a `Place` a diver travels to look at,
- * which is what a reef or a wreck is to a search engine (N-48).
- *
- * `geo` is the site's own offshore coordinate, and it is honest here in a way
- * it is not on `tripJsonLd`: that graph describes an **Event**, whose location
- * is the dock a diver turns up at, while this one describes the place itself,
- * which really is two miles out. `containedInPlace` carries the water the shop
- * named it in ("Key Largo National Marine Sanctuary") when the shop wrote one.
- *
- * The departures going there are deliberately **not** modelled as `event`
- * nodes. Every one of them already publishes its own `Event` on its own
- * booking page, with the seat count and the offer this page does not carry,
- * and a second copy under a different URL is the duplication the module header
- * says structured data exists to prevent.
+ * A dive site as a `TouristAttraction`, with its own offshore `geo` (honest here:
+ * this is the place, not an Event). Departures are not modelled here: each
+ * publishes its own `Event` on its booking page.
  */
 export function diveSitePageJsonLd(
   shop: ShopForStructuredData,

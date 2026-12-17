@@ -49,23 +49,8 @@ import {
 } from "./types";
 
 /**
- * Does a tap on the counter's name prompt actually leave the identity in doubt?
- *
- * The prompt's candidates are `lower(full_name) = lower(typed)` **or**
- * `similarity() > 0.4` (`findSimilarDivers`), so the regular a shop has carded
- * fifteen times is on it every time a staffer spells the name right. Flagging
- * that seat put a blocker on the ordinary morning: twenty taps of confirm
- * identity before lunch, and the shop learns to tap it without reading it —
- * which spends exactly the credibility H-20260724-one-person-per-email's blocker needs to keep
- * (`dive-domain-expert`, the RFH-07 layer). So the tap alone no longer decides;
- * the same test the by-email path at `createBookingRecord` uses does, on the
- * name the staffer actually typed.
- *
- * The one case a matching spelling does not settle is the real "which John
- * Smith": when a second diver in this shop answers to that exact name, the
- * prompt listed both and the tap was a coin flip however well the spelling
- * agrees. Counted here rather than sent from the door, because a door
- * asserting its own ambiguity is a door that can forget to.
+ * Whether a counter name-prompt tap leaves identity in doubt (H-20260724-one-person-per-email): the typed name
+ * disagrees with the record, or another diver here has that exact name. A correct spelling of a regular does not.
  */
 async function nameMatchLeavesIdentityInDoubt(
   tx: DbExecutor,
@@ -73,9 +58,7 @@ async function nameMatchLeavesIdentityInDoubt(
   matched: { id: string; fullName: string },
   typedName: string,
 ): Promise<boolean> {
-  // An empty typed name reads as disagreement, not as agreement: a door that
-  // marks a tap as a guess and then sends nothing to compare it with must fail
-  // towards the blocker.
+  // An empty typed name fails towards the blocker.
   if (!personNamesMatch(matched.fullName, typedName)) return true;
   const namesakes = await tx
     .select({ id: people.id })
@@ -95,10 +78,7 @@ async function nameMatchLeavesIdentityInDoubt(
   return namesakes.length > 0;
 }
 
-/**
- * The row a booking with no email inserts for its new person: the typed name,
- * the stored phone, and whatever {@link FreshPersonDetails} the door carried.
- */
+/** The new person row for a booking with no email. */
 export async function noEmailPersonRow(
   tx: DbExecutor,
   req: BookingRequest,
@@ -119,11 +99,7 @@ export function bookingOrigin(req: BookingRequest): "counter" | "public_booking"
   return req.actor === "staff" ? "counter" : "public_booking";
 }
 
-/**
- * Whether this departure takes a seat from this actor at all: still scheduled,
- * not held for conditions, not sailed — and, for a rehearsal, only from staff,
- * who seat its test divers (ADR 20261012-rehearsal-departures).
- */
+/** Whether the departure takes a seat from this actor; a rehearsal only from staff (ADR 20261012-rehearsal-departures). */
 export function tripTakesSeatFrom(
   trip: typeof tripsWithDeleted.$inferSelect | undefined,
   actor: BookingRequest["actor"],
@@ -135,16 +111,7 @@ export function tripTakesSeatFrom(
   return actor === "staff" || !trip.isRehearsal;
 }
 
-/**
- * **What a party books against, read once.** Every seat of a party is on the
- * same departure, so the trip row is locked once, its group holds expired
- * once, and the held seats, sellable capacity, the trip's own requirements and
- * a course session's rule and crew are read once; the party then counts each
- * seat it writes as it goes (`held`), so a seat that no longer fits refuses the
- * whole party at that seat, as the per-seat read did. Per-diver checks (the
- * person, their cards, the course's card and age gates) still run per seat.
- *.
- */
+/** A party's departure, locked and read once; each seat is counted as written (`held`), per-diver checks per seat. */
 type PartyTripGate = {
   trip: typeof tripsWithDeleted.$inferSelect;
   capacity: number;
@@ -185,10 +152,7 @@ async function readTripOccupancy(tx: DbExecutor, trip: typeof tripsWithDeleted.$
   return heldSeatCounts(tx, trip.shopId, trip.id);
 }
 
-/**
- * Lock the party's one departure and read what every seat is measured against.
- * Null when the departure is not there, and the first seat then says why.
- */
+/** Lock the party's departure and read what every seat is measured against; null when missing. */
 export async function openPartyTripGate(
   tx: DbExecutor,
   requests: BookingRequest[],
@@ -211,17 +175,8 @@ export async function openPartyTripGate(
 }
 
 /**
- * The columns that make a seat a member of its party, written with the seat.
- * Every seat past the organizer's own records which booking leads its party
- * (docs ADR 20260804-seat-claim-links) — the fact the claim-link surfaces
- * later read to answer "whose seats may this organizer hand out?". Written
- * even for a reactivated row, so a re-booked party member is claimable again.
- *
- * A party **staff** seat is stamped claimed as it is made (security review
- * N3): staff typed each name, so no claim link from the lead's readiness page
- * may re-point the seat to whoever opens it. The public party form's seats stay
- * claimable, which is what the claim link is for; a seat the lead declared
- * Under 18 has a contact the lead typed, which cannot prove a guardian.
+ * Party columns written with the seat (ADR 20260804-seat-claim-links), even on reactivation. A staff party seat is
+ * stamped claimed (security review N3): staff typed each name, so no claim link may re-point it.
  */
 function partySeatColumns(gate: PartyTripGate | undefined, req: BookingRequest) {
   if (!gate?.leadBookingId) return {};
@@ -235,31 +190,18 @@ function partySeatColumns(gate: PartyTripGate | undefined, req: BookingRequest) 
   };
 }
 
-/**
- * Takes the departure's trip row, then the booking row: the order `lockSeat`
- * (`../seat-locks.ts`) owns. A path that goes on to lock an *existing*
- * booking takes the trip `for no key update`.
- */
+/** Locks trip then booking, `lockSeat`'s order (`../seat-locks.ts`); an existing booking's path takes the trip `for no key update`. */
 export async function createBookingRecord(
   tx: DbExecutor,
   req: BookingRequest,
-  /**
-   * Where this seat's declaration goes instead of straight to the database —
-   * see {@link flushDeclarations} for why the write cannot happen here.
-   */
+  /** Declarations queued for {@link flushDeclarations}. */
   pending: PendingDeclaration[],
   /** A party's shared trip-level reads; absent for a seat booked alone. */
   gate?: PartyTripGate,
 ): Promise<BookingOutcome> {
   if (!gate) await boundLockWaits(tx);
-  // FOR NO KEY UPDATE (not FOR UPDATE, which also blocks every insert that
-  // references the trip by foreign key) serializes concurrent bookings on the
-  // same trip, as the roll-call and series paths do: under READ
-  // COMMITTED two transactions could otherwise both read `booked = capacity-1`
-  // and both insert. The unit suite runs on PGlite, which is single-connection
-  // and therefore cannot exhibit the race — but this is no longer untested.
-  // `src/db/bookings/bookings.postgres.test.ts` races two real connections for the last
-  // seat against a genuine Postgres server in CI, and asserts exactly one wins.
+  // FOR NO KEY UPDATE serializes bookings on one trip without blocking FK inserts; READ COMMITTED would
+  // otherwise let two read `capacity-1` and both insert (`bookings.postgres.test.ts` races this on Postgres).
   const trip = gate ? gate.trip : await lockTripForSeat(tx, req);
   if (!tripTakesSeatFrom(trip, req.actor)) return { ok: false, reason: "trip_unavailable" };
   const dateOffer = req.dateRequestInterestId
@@ -272,9 +214,7 @@ export async function createBookingRecord(
     : null;
   if (typeof dateOffer === "string") return { ok: false, reason: dateOffer };
   const participantType: ParticipantType = req.participantType ?? "diver";
-  // The public form sells only the types this departure prices, and a course
-  // session takes a non-diver only at a price the shop named, read on the
-  // locked row (`participantTypeRefusal`).
+  // Types the departure prices; a course session takes a non-diver only at a named price.
   const typeRefusal = participantTypeRefusal({ actor: req.actor, participantType, trip });
   if (typeRefusal) return { ok: false, reason: typeRefusal };
 
@@ -283,25 +223,9 @@ export async function createBookingRecord(
   let { person, identityUnconfirmed, identityClaim } = resolved;
   const { pendingInsert } = resolved;
 
-  // `seatHeld`, not "every status but cancelled": a seat a staffer marked
-  // absent at the counter is the shop's to sell again, and this count is the
-  // one gate every door that sells a seat lands on.
-  //
-  // **Two limits, both read under the trip-row lock above** (ADR
-  // 20261007-participant-types). Every held seat counts against the boat —
-  // a snorkeler and a rider are bodies like anyone else — and divers alone
-  // count against `diver_capacity`. Never a pre-check: the counts are read
-  // here, inside the transaction that inserts.
-  //
-  // **The boat's passenger places are the lower limit**:
-  // `sellableCapacity` caps `trips.capacity` at the passenger certificate and
-  // the hull's total-occupant capacity after reserving one place per assigned
-  // crew member. Read under the trip lock, so crew edits and new grants
-  // serialize; the boat row is shared-locked after it. A copied, rolled,
-  // reinstated or otherwise over-limit departure still reaches this gate.
-  //
-  // A party reads all of this once, under the one lock it holds
-  // (`openPartyTripGate`), and counts each seat it writes as it goes.
+  // `seatHeld`: an absent seat is the shop's to resell. Both limits read under the trip lock, never pre-checked
+  // (ADR 20261007-participant-types): every body against the boat, divers against `diver_capacity`, all capped by
+  // `sellableCapacity` (certificate and hull, less assigned crew).
   const held = gate ? gate.held : await readTripOccupancy(tx, trip);
   const seatFull = seatRefusal(
     participantType,
@@ -311,11 +235,7 @@ export async function createBookingRecord(
   if (seatFull) {
     return { ok: false, reason: seatFull };
   }
-  // The course session's own gates, after the boat's: staffing, the card, age
-  // and the crew's ratio, decided in one place (`decideCourseAdmission`).
-  // Enrollment is a diver's: a snorkeler or a rider on a course
-  // session is a passenger beside the students, asked none of the card or age
-  // gates and counted against none of the ratio.
+  // Course gates after the boat's (`decideCourseAdmission`); non-divers on a session face none of them.
   const courseRefusal = await courseSeatRefusal(tx, {
     trip,
     actor: req.actor,
@@ -326,42 +246,9 @@ export async function createBookingRecord(
   });
   if (courseRefusal) return { ok: false, reason: courseRefusal };
 
-  // The trip's own cert/specialty/nitrox gate (DOM-M6). Every door that sells a
-  // seat lands here — the public schedule form, `seatDiver`'s four staff doors,
-  // the global add-booking flow, and a self-service reschedule — because they
-  // all go through this one function; no call site re-implements it.
-  //
-  // Deliberately after capacity and the course gates, and before the walk-in's
-  // person row is written: a full boat is refused as full rather than as a
-  // prerequisite failure (a cheaper answer that says nothing about the diver),
-  // and a refused walk-in leaves no orphan person behind.
-  //
-  // On a course session the course gate above *is* the admission rule and this
-  // one stands down — continuing education dives at the sites it certifies
-  // people for, so the itinerary's own gate would refuse the students the
-  // course exists to create (`TripAdmissionInput.courseSession`).
-  // **The sale-time certification gate informs; it does not refuse.**
-  //
-  // It used to return `trip_prerequisite` here and lose the sale. Three answers
-  // reached this line on a gated charter: a rung at or above the requirement
-  // (admitted), the select's own "Rather not say" default (admitted, since the
-  // field is optional), and an honest lower rung — refused. So the only diver
-  // it stopped was the one who answered truthfully and short, and the refusal
-  // handed them the answer to give on the next attempt, which then persisted an
-  // inflated claim onto their record. A gate that can be talked past has to
-  // earn its refusals, and that one was punishing honesty
-  //.
-  //
-  // The disclosure half is what does the work now, and it is stronger than the
-  // stop ever was: the requirement is stated above the form, and each diver's
-  // own answer is measured against it as they give it
-  // (`BookingSections.tsx`'s `belowRequirementFor`).
-  //
-  // **Nothing about boarding changes.** `calculateReadiness` still clears on a
-  // sighted card and nothing else, so this decides who may *buy* a seat, never
-  // who may get on the boat. The advisory is carried out so a caller can say
-  // what the trip asks; `blowout.ts` and `seat-claims.ts` still read
-  // `decideTripAdmission` as a predicate and are untouched.
+  // The trip's cert gate (DOM-M6), for every seat-selling door: after capacity and course gates, before a walk-in's
+  // person row. On a course session it stands down (`TripAdmissionInput.courseSession`). It informs, never refuses:
+  // refusing punished honest short answers. Boarding is unchanged: readiness still needs a sighted card.
   const admission = await tripAdmissionFor(tx, {
     shopId: req.shopId,
     trip,
@@ -435,14 +322,7 @@ export async function createBookingRecord(
   return outcome.ok ? { ...outcome, dateRequestPartyComplete } : outcome;
 }
 
-/**
- * **The seat itself**, once every gate in `createBookingRecord` has passed and
- * the person row exists: a cancelled seat for this diver on this departure is
- * reactivated as a new booking, anything else live is `already_booked`, and
- * otherwise a fresh row is inserted. Either way any prepaid dive covering it is
- * spent here, in the same transaction, and the seat's declaration is queued
- * for `flushDeclarations`.
- */
+/** Write the seat once every gate passed: reactivate a cancelled one, refuse `already_booked`, or insert; spend a prepaid dive. */
 async function writeSeat(
   tx: DbExecutor,
   input: {
@@ -507,30 +387,20 @@ async function writeSeat(
         // A new booking, so no turn-away from the row's last life.
         turnedAwayReason: null,
         turnedAwayAt: null,
-        // A reactivated row is a new booking and takes this booking's type.
-        // An old nitrox request rides along only for a diver: enriched air is
-        // something a diver breathes, and the column's check refuses it on
-        // anybody else's seat.
+        // A reactivated row takes this booking's type; nitrox rides along only for a diver (column check).
         participantType,
         bookedAs: participantType,
         ...(isDiver(participantType) ? {} : { wantsNitrox: false }),
         conditionsBriefedAt: trip.conditionsUpdatedAt,
-        // A reactivated row is a *new* booking and starts this booking's own
-        // answers rather than inheriting its earlier life's — the same
-        // reasoning `partyLeadBookingId` and `referralSource` give below.
+        // A reactivated row starts with this booking's answers.
         diveIntent: req.diveIntent ?? null,
         reEntryAsk: req.reEntryAsk ?? null,
         // Re-booking this seat re-evaluates identity: a matching name now clears
         // any stale flag, a mismatch (re)raises it.
         ...bookingIdentityColumns(identityUnconfirmed, identityClaim, nowDate()),
         deliveryEmail: input.deliveryEmail,
-        // A reactivated row starts a *new* booking and must not inherit party
-        // membership from its earlier life: a stale `party_lead_booking_id`
-        // would list this fresh, independent seat in the old organizer's claim
-        // panel and let them mint a claim link over it — a takeover path, not
-        // a convenience (docs ADR 20260804-seat-claim-links). A party booking
-        // that reactivates a row re-stamps the linkage right after this
-        // returns (`createBookingParty`).
+        // Never inherit party membership: a stale `party_lead_booking_id` would let the old organizer claim this seat
+        // (ADR 20260804-seat-claim-links). `createBookingParty` re-stamps it.
         partyLeadBookingId: null,
         groupHoldUntil: null,
         groupHoldExpiredAt: null,
@@ -540,14 +410,8 @@ async function writeSeat(
         ...partyColumns,
         // "Running late" (J3) was said about the seat's earlier life.
         runningLateAt: null,
-        // Same reasoning as the two lines above: a reactivated row is a *new* booking, so it
-        // carries this booking's referral — including null, which un-credits a partner who did not
-        // send this visit rather than letting a cancelled seat's old attribution ride along.
-        //
-        // The cost, stated: a caller that reactivates a cancelled *public* booking without passing
-        // a referral — a staff reschedule, a seat claim — silently drops a genuine partner's credit
-        // through an act nobody thinks of as touching attribution. Accepted over the alternative,
-        // which is a stale credit surviving a cancellation nobody can see.
+        // This booking's referral, null included: a cancelled seat's old credit must not ride along, at the cost of a
+        // reactivating caller without a referral dropping a genuine one.
         referralSource: partnerReferralSlug(req.referralSource),
         minorDeclaredAt: req.minorDeclared ? nowDate() : null,
         declaredAge: req.minorDeclared ? (req.declaredAge ?? null) : null,
@@ -592,25 +456,8 @@ async function writeSeat(
       minorDeclaredAt: req.minorDeclared ? nowDate() : null,
       declaredAge: req.minorDeclared ? (req.declaredAge ?? null) : null,
       ...partyColumns,
-      // **Stamped by the application clock, not the column's `defaultNow()`.**
-      //
-      // `defaultNow()` is Postgres' clock, which `DIVEDAY_CLOCK` does not
-      // reach — `src/test/db.ts`'s `dbNow` docblock is the long version. That
-      // was harmless while nothing compared this column against an
-      // app-stamped one; the diver's thread now does, asking whether
-      // `rental_fit_profiles.fit_stated_at` predates this booking to decide
-      // whether a diver is returning.
-      //
-      // A comparison that straddles the two clocks "compares a frozen instant
-      // against a live one, and the row is selected only while the two happen
-      // to fall in the right order" — and under the e2e harness the frozen
-      // instant sits weeks behind the wall clock, so *every* fit looked like
-      // last season's and every diver looked like a returning one. Both sides
-      // of that comparison now come from the same clock.
-      //
-      // Production is unchanged: with no override the app clock is the live
-      // one, so this is the same instant `defaultNow()` would have written,
-      // give or take the round trip.
+      // App clock, not `defaultNow()`: the thread compares this to `rental_fit_profiles.fit_stated_at`, and mixing
+      // clocks under the frozen e2e clock made every diver look returning (`src/test/db.ts`'s `dbNow`).
       createdAt: nowDate(),
     })
     .returning();
@@ -623,33 +470,10 @@ async function writeSeat(
     };
   }
 
-  // **A prepaid dive, spent on this seat** (ADR
-  // 20260822-a-package-is-entitlements-not-money).
-  //
-  // Inside this transaction on purpose: the claim has to be serialised with the
-  // seat itself, or two concurrent bookings read the same unused dive and both
-  // take it. `consumeEntitlementsForBooking` takes the executor it is given
-  // for exactly that reason, and each update's `consumed_at is null` predicate
-  // makes the individual claim atomic.
-  //
-  // Settled through `setBookingPayment` like every other paid seat — there is
-  // deliberately **no second path to "paid"**, because `PAYMENT_CLEARED` is
-  // what readiness, the manifest and the counter all consult, and a fourth
-  // spelling of that fact is how three surfaces come to disagree.
-  //
-  // Nothing happens for a shop with no packages, or a diver with no covering
-  // dive left: `consumeEntitlementForBooking` returns null and the booking pays
-  // the ordinary way.
-  //
-  // **Never under an unconfirmed identity.** `persistDeclaration` below already
-  // refuses to write a certification claim when `identityUnconfirmed` is set,
-  // on the H-20260724-one-person-per-email grounds that a statement made under a name disagreeing with the
-  // matched row is not provably about that person. Spending that person's
-  // prepaid property is the same act with a worse failure: anyone who knows a
-  // regular's email could book seats in their name on the public form and drain
-  // their package, and the victim's only notice would be a balance nothing
-  // renders. Withheld, not forfeited:
-  // `settleConfirmedPackageCoverage` spends them when staff clear the flag.
+  // A prepaid dive spent on this seat in this transaction (ADR 20260822-a-package-is-entitlements-not-money),
+  // atomic via `consumed_at is null`, settled through `setBookingPayment` (no second path to paid).
+  // Never under an unconfirmed identity, or a stranger could drain a regular's package;
+  // `settleConfirmedPackageCoverage` spends it once staff confirm.
   await settlePackageCoverage(tx, {
     shopId: req.shopId,
     personId: person.id,
@@ -669,13 +493,7 @@ async function writeSeat(
   };
 }
 
-/**
- * **Who this seat is for**, read under the trip lock before any gate decides.
- *
- * Returns the person row when one exists, or the row to write for a walk-in
- * once every gate has passed (`pendingInsert`; {@link writeWalkIn}), and
- * whether the match stands on something short of proof (H-20260724-one-person-per-email).
- */
+/** Who this seat is for, read under the trip lock; a walk-in's row is written after the gates (`pendingInsert`). */
 async function resolveBookingPerson(
   tx: DbExecutor,
   req: BookingRequest,
@@ -689,29 +507,11 @@ async function resolveBookingPerson(
       identityClaim: IdentityClaim | null;
     }
 > {
-  // Resolve the diver. A returning diver picked by identity reuses that exact
-  // person row (the whole point of "enter once"); a walk-in is looked up by
-  // email so a re-typed regular still collapses onto their record. A
-  // soft-deleted person's email is free (matching createDiver): a rebooking
-  // diver whose record staff removed gets a fresh person row, not a booking
-  // attached to a record that's invisible on the roster. Any new walk-in row is
-  // only written after the capacity gate passes (`pendingInsert`).
+  // A picked diver reuses that row; a walk-in matches by email. A soft-deleted person's email is free.
   let person: typeof peopleWithRemoved.$inferSelect | undefined;
   let pendingInsert: PendingWalkIn | null = null;
-  // Set when this booking attached itself to an existing person on something
-  // short of proof, and must not silently inherit that person's evidence
-  // (H-20260724-one-person-per-email). One way in:
-  //
-  // the identity path carrying `fromNameMatch`, meaning the person id came off
-  // the counter's name prompt rather than out of a search a staffer went
-  // looking in, and the typed name disagreeing with the one on
-  // file, or two divers answering to it. A different name on a known address
-  // is no guess: it gets its own record (below), so it raises nothing.
-  //
-  // This is where the two counter doors part, on purpose: a seat picked from
-  // the search list carries no `fromNameMatch` and lands released, namesake
-  // or not, however the row was found (H-20260916-unconfirmed-identity-withhold-cost; the reasoning is on
-  // `BookingPerson.fromNameMatch`).
+  // Set when the match is short of proof (H-20260724-one-person-per-email): a counter name-prompt tap whose name
+  // disagrees or is shared. A search pick lands released (H-20260916-unconfirmed-identity-withhold-cost).
   let identityUnconfirmed = false;
   // What the staffer is shown beside the matched record while the flag stands,
   // and what a split-off record is named (`splitBookingIdentity`).
@@ -728,11 +528,7 @@ async function resolveBookingPerson(
         ),
       )
       .limit(1)
-      // Waits on a merge holding this row `for update`, then re-reads it: a
-      // record merged away mid-booking is deleted by then and refused here,
-      // instead of taking a seat the merge has already moved past. `key share`
-      // is the weakest lock that does it, so two bookings for one diver never
-      // block each other.
+      // `key share` waits on a merge's lock, then refuses a merged-away row, without blocking other bookings.
       .for("key share");
     // A copied URL, a since-removed diver or a merged-away record must not book into this tenant.
     if (!person) return { ok: false, reason: "person_not_found" };
@@ -764,11 +560,7 @@ async function resolveBookingPerson(
         // As above: a record a merge is moving away is re-read once it lands.
         .for("key share");
       if (person && !personNamesMatch(person.fullName, req.fullName)) {
-        // A different name on an address the shop already holds is another
-        // diver on a shared inbox: a record of their own,
-        // holding no address, since the address stays with the record that
-        // owns it — the same answer a party member on the lead's address and
-        // a public package buyer get. Nothing of the matched diver's travels.
+        // A different name on a known address is another diver: their own record, without the address.
         person = undefined;
         pendingInsert = {
           fullName: req.fullName.trim(),
@@ -788,11 +580,7 @@ async function resolveBookingPerson(
   return { ok: true, person, pendingInsert, identityUnconfirmed, identityClaim };
 }
 
-/**
- * A walk-in's person row, written only once every gate has passed.
- * `deliveryEmail` is the address typed for a diver on somebody else's inbox,
- * kept on the seat rather than the record (`bookings.delivery_email`).
- */
+/** A walk-in's person row, written after the gates; `deliveryEmail` stays on the seat. */
 export type PendingWalkIn = {
   fullName: string;
   email: string | null;

@@ -10,16 +10,10 @@ import {
 import { type CourseRatioRule, courseRatioCapacity } from "./course-ratios";
 
 /**
- * **A training mark** (ADR 20261012-course-forms-on-charters-and-counter): staff said a seat on an
- * ordinary departure carries a training dive for one of the diver's course
- * seats (the enrollment). The seat is then asked that course's forms.
- *
- * This module is the one answer to "does this mark still stand?". The writer
- * asks it before it stores a mark and every reader asks it again, so a mark
- * that stopped being true (the enrollment canceled, its session moved, the
- * diver merged away) is never read as one. A mark that does not stand is
- * never read as "no mark" either: boarding raises `training_mark_invalid`
- * until a staffer clears it.
+ * A training mark (ADR 20261012-course-forms-on-charters-and-counter): a seat on
+ * an ordinary departure carries a training dive for one of the diver's course
+ * seats. Writer and every reader ask this module whether it still stands; a mark
+ * that does not is never read as "no mark": boarding raises `training_mark_invalid`.
  */
 
 /** The marked seat, as the rule reads it. */
@@ -62,10 +56,8 @@ export type TrainingMarkProblem =
   | "ends_before_departure";
 
 /**
- * Whether a mark from `seat` to `enrollment` stands, or the first reason it
- * does not. Boring on purpose: one check per line, every one of them a
- * refusal, and nothing here ever reads the clock — a mark is not undone by
- * time passing, only by a fact changing.
+ * Whether a mark from `seat` to `enrollment` stands, or the first reason it does
+ * not. Never reads the clock: only a fact changing undoes a mark.
  */
 export function trainingMarkProblem(
   seat: TrainingMarkSeat,
@@ -109,12 +101,7 @@ export type TrainingMarkState =
        * it keeps the charter's.
        */
       enrollmentCourse: TrainingDiveCourse | undefined;
-      /**
-       * An instructor of the enrollment's session is aboard this seat's
-       * departure for it: rostered as the
-       * instructor on both by someone else, not counted off the boat at the
-       * crew count, and this seat within the course ratio of those aboard.
-       */
+      /** An instructor of the session is aboard for this seat: rostered by someone else, not counted off, within ratio. */
       courseInstructorAboard: boolean;
       /**
        * An instructor of the course is aboard but this seat does not fit under
@@ -129,13 +116,9 @@ export type TrainingMarkState =
 export type CrewMember = TripCrewAssignment & { personId: string };
 
 /**
- * **The course's instructors aboard**: the people who count as
- * the instructor in the water on the enrollment's session and on this
- * departure too, read the way the session's own ratio reads them
- * (`inWaterCrewRole`). A captain, a deckhand or a divemaster slot does not
- * count on either side, nor does an instructor of some other course. The
- * caller hands in only crew it can trust: rostered by
- * someone else, and not counted off the boat at the departure's crew count.
+ * The course's instructors aboard, read as the session's ratio reads them
+ * (`inWaterCrewRole`). The caller hands in only trusted crew: rostered by
+ * someone else and not counted off the boat.
  */
 export function courseInstructorsAboard(
   sessionCrew: readonly CrewMember[],
@@ -168,18 +151,10 @@ export type TrainingRoomSeat = {
 };
 
 /**
- * **Whether a departure's marked seats fit the instructors' modeled training
- * loads**. Seats are considered by tightest base ratio
- * first, then oldest mark, so a later restrictive course cannot be hidden by
- * earlier looser marks. A bounded backtracking assignment finds a compatible
- * instructor for each seat when the search completes. Each instructor's load
- * must fit the tightest base ratio of every seat assigned to them (a DSD seat
- * can cap later Open Water seats in this conservative model). The trip and its
- * training plan do not establish actual underwater groups or which instructor an assistant
- * supports, so this boarding-time resolver gives no assistant bonus. A marked
- * seat whose course has no known ratio blocks ratio-backed coverage
- * for every marked seat on that departure.
- * This is a conservative estimate, not evidence of the actual groups.
+ * Whether a departure's marked seats fit the instructors' modeled training loads,
+ * tightest ratio first then oldest mark. A bounded backtracking search; no
+ * assistant bonus (actual groups are not recorded); a seat whose course has no
+ * known ratio blocks coverage for every marked seat. A conservative estimate.
  */
 function seatTrainingRoom(
   seats: readonly TrainingRoomSeat[],
@@ -209,18 +184,8 @@ function seatTrainingRoom(
   const aboardFor = (sessionTripId: string) =>
     availableFor(sessionTripId).sort(instructorPreference);
   // The tightest cap among the seats already on each instructor: a taker's new load must fit it too.
-  //
-  // **Deliberate, not an accident of the arithmetic**. A DSD seat caps the
-  // same instructor's Open Water seats at the
-  // DSD ratio, although the DSD seat lowers no level and the published DSD
-  // figure is written for DSD participants. A DSD participant may never have
-  // breathed from a regulator in open water. When the roster resolves DSD and
-  // Open Water seats to one instructor, this conservative model applies the
-  // tighter base ratio across those seats. The roster does not prove they form
-  // one actual group, and the training plan is advisory. No assistant bonus is
-  // counted here because actual group assignments and assistant supervision
-  // are not recorded. Pinned in `training-mark.test.ts` ("keeps the DSD base
-  // cap across an instructor's mixed marked seats").
+  // Deliberate: a DSD seat caps the same instructor's Open Water seats at the DSD
+  // ratio (pinned in `training-mark.test.ts`, "keeps the DSD base cap ...").
   const seated = new Set<string>();
   const overRatio = new Set<string>();
   const orderedSeats = seats
@@ -371,16 +336,9 @@ export type TrainingDiveCourse = {
 };
 
 /**
- * **The level a training dive on this course answers to**. The departure's and its sites' level is
- * lowered
- * only as far as the course reaches: when that level is at or below the card
- * the course certifies, the course's own minimum stands in its place, and a
- * course with no minimum (an Open Water course) asks no card for a level it
- * certifies. Otherwise, and always for an intro session or a course that
- * certifies no level, the departure's level stands: the gate is lowered,
- * never raised. Whether the course has a known ratio is not asked here; a seat
- * of a course without one is never "within the room" (`trainingRoom`), so
- * `trainingDiveLevel` never hands it in.
+ * The level a training dive on this course answers to: lowered only as far as
+ * the course reaches, never raised. An intro session or a course that certifies
+ * no level keeps the departure's level.
  */
 export function trainingDiveRequiredLevel(
   required: CertificationLevel | null,
@@ -395,14 +353,10 @@ export function trainingDiveRequiredLevel(
 }
 
 /**
- * **The site requirement a marked training dive answers to**: the site's level
- * lowered by `trainingDiveRequiredLevel`, everything else as the site states
- * it. Only a site's level is ever lowered; a level the trip itself sets is the
- * shop's statement about that departure and stands, unless it is
- * the default nobody chose, which `tripAndSiteSides` counts as the site's.
- * Readiness
- * (boarding) and trip admission (the sale) both fold the trip's requirement
- * with this, so a mark lowers a level in both gates or in neither.
+ * The site requirement a marked training dive answers to: only a site's level
+ * is lowered (or the trip's unchosen default, see `tripAndSiteSides`).
+ * Readiness and trip admission both fold through this, so a mark lowers a
+ * level in both gates or in neither.
  */
 function trainingDiveSiteRequirement<
   T extends { minimumCertificationLevel: CertificationLevel | null },
@@ -430,26 +384,16 @@ export function trainingDiveAsksNoCard(
   return level !== null && course !== null && trainingDiveRequiredLevel(level, course) === null;
 }
 
-/**
- * A departure's own requirement as the gates read it: the stored row, with the
- * flag saying its level is the default nobody chose. Required,
- * not optional: a reader that dropped it would make the sale refuse a seat
- * readiness clears.
- */
+/** The trip's own requirement as the gates read it; the default flag is required, or the sale would refuse a seat readiness clears. */
 export type TripLevelRequirement = Requirement & {
   minimumCertificationIsDefault: boolean;
 };
 
 /**
- * **A default level counts as the site's, not the trip's**. `insertTripInstance` writes Open Water
- * on every
- * non-course departure and flags it default until a person changes the level.
- * That level is not the shop's statement about the departure, so where a site
- * the departure visits states a level of its own, it moves to the site side, where a training mark may lower it exactly
- * as it lowers a site's level (`trainingDiveSiteRequirement`). Only the level
- * moves: the trip's specialties and nitrox stay the trip's. The union of the
- * two sides is unchanged, so an unmarked seat is held to the default as before.
- * Readiness, the sale and the no-card wording all fold through this.
+ * A default level counts as the site's, not the trip's: `insertTripInstance`
+ * writes Open Water as a default nobody chose, so where a site states a level
+ * it moves to the site side, where a mark may lower it. Only the level moves;
+ * the union is unchanged, so an unmarked seat is held to the default as before.
  */
 function tripAndSiteSides<T extends TripLevelRequirement>(
   trip: T | null | undefined,
@@ -500,13 +444,9 @@ export function trainingDiveAsksNoCardForSite(
 }
 
 /**
- * **Whether a marked seat's training dive can be tied to one site**. A seat-level mark does not say
- * which of a departure's dives is the
- * training dive, so readiness lowers a site's level only on one planned dive at
- * one site (`siteAttributionUnknown`, `src/db/boarding/readiness/`). The sale's mark
- * check (`markableTrainingDives`) asks this same function, so admission cannot
- * sell a seat readiness would refuse at the rail on a two-dive or two-site
- * charter. `siteCount` is distinct dive sites the departure visits.
+ * Whether a marked seat's training dive can be tied to one site: only one planned
+ * dive at one site. The sale (`markableTrainingDives`) asks this same function,
+ * so admission cannot sell a seat readiness would refuse at the rail.
  */
 export function trainingSiteAttributionKnown(
   plannedDives: number | null | undefined,
@@ -516,21 +456,10 @@ export function trainingSiteAttributionKnown(
 }
 
 /**
- * **How far a marked training dive's lowering reaches** (option B).
- *
- * - `site`: one planned dive at one site (`trainingSiteAttributionKnown`). The
- *   site's level is lowered, with a default level folded into it
- *   (`tripAndSiteSides`). Where that site states no level, only the default
- *   is lowered, as on a charter of several dives.
- * - `default`: a charter of two or more planned dives with its sites entered,
- *   where the mark cannot name the training dive. Only the trip-wide default
- *   nobody chose is lowered, because a default with no level of its own never
- *   outranks the course instructor's judgment on any dive of the day. Every
- *   site keeps its own stated level, unlowered.
- * - `null`: no site entered, whatever the dive count, because nobody knows
- *   where the boat is going; or two sites for one dive. Nothing is lowered.
- *
- * Readiness and the sale both read this function, so the two gates agree.
+ * How far a marked training dive's lowering reaches: `site` (one dive, one
+ * site: the site's level, with a default folded in); `default` (two or more
+ * dives with sites: only the unchosen trip-wide default); `null` (no site, or
+ * two sites for one dive: nothing). Readiness and the sale both read this.
  */
 export type TrainingDiveReach = "site" | "default";
 
@@ -557,11 +486,8 @@ function defaultLowered<T extends TripLevelRequirement>(
 }
 
 /**
- * **The requirement a marked training dive boards on**: the trip and its sites
- * folded together, with the course lowering the level only as far as `reach`
- * allows. With no course, it is the plain union. Readiness (boarding) and trip
- * admission (the sale) both fold through this function, so a mark lowers a
- * level in both gates or in neither.
+ * The requirement a marked training dive boards on: trip and sites folded, the
+ * course lowering the level only as far as `reach` allows. Both gates fold through this.
  */
 export function markedTrainingRequirement(
   trip: TripLevelRequirement | null | undefined,

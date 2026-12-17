@@ -3,38 +3,16 @@ import { isNotBackAboard, type RollCallCheckpoint, rollCallCheckpointOrdinal } f
 import { inAfterDivePopulation, type RollCallState } from "./roll-call-population";
 
 /**
- * **Who a checkpoint still owes a statement about** — batch 6.
- *
- * Two warnings read this, and both only warn: opening the next after-dive
- * roll call while the one before it is still open, and the crew saying the
- * boat is heading in (or home) while the last one is. Neither refuses
- * anything; the crew can always open a checkpoint and always say where the
- * boat is.
- *
- * The divers are the ones the checkpoint's own completeness verdict closes on
- * (`rollCallCompleteness`, src/lib/boarding/manifests.ts): no result, plus recorded
- * not back aboard. **The crew follow Today's population rule**
- * (`inAfterDivePopulation`, src/lib/boarding/roll-call-population.ts): a crew member
- * recorded not back aboard always counts, but one with no result here counts
- * only when they were boarded at the dock or have a result at some after-dive
- * checkpoint. A shop that has never adopted crew roll call would otherwise be
- * warned on every tap about crew nobody ever counts (dive-domain review
- * 20261014). The panel itself still holds the checkpoint open for them.
- *
- * The two halves stay apart, so the words can say "11 passengers and 3
- * crew" rather than a sum that hides which list to look at. People recorded
- * not back aboard are counted apart from both: they have been marked, and
- * they are the missing-diver row, which is a different next step from a tap
- * nobody has made yet.
+ * Who a checkpoint still owes a statement about, for two warnings that never refuse: opening the next
+ * after-dive count, and heading in. Divers follow `rollCallCompleteness`; crew follow Today's
+ * `inAfterDivePopulation`, so a shop without crew roll call is not warned about crew nobody counts.
+ * Passengers, crew and not-back-aboard are counted apart: each is a different next step.
  */
 export type CheckpointGap =
   | {
       kind: "unmarked";
       checkpoint: RollCallCheckpoint;
-      /**
-       * Passengers (divers, snorkelers and riders alike) with no result here.
-       * The name is older than the count.
-       */
+      /** Passengers (divers, snorkelers and riders) with no result here. */
       divers: number;
       /** Crew in the after-dive count with no result here. */
       crew: number;
@@ -42,21 +20,12 @@ export type CheckpointGap =
       missing: number;
     }
   | {
-      /**
-       * The last planned dive has no result for anybody while the dive before
-       * it is closed: most often a dive called off with the plan left at the
-       * old count. Still a warning; the words offer the plan as the other way
-       * out (`homewardCheckpointGap`).
-       */
+      /** The last planned dive has no result for anybody after a closed one: likely a dive called off (`homewardCheckpointGap`). */
       kind: "not_counted";
       checkpoint: RollCallCheckpoint;
     };
 
-/**
- * A crew member as a checkpoint reads them. `rollCall` is only the state and
- * whether it was carried forward, so the offline manifest's own reading
- * (`OfflineRollCallResult`) fits as well as the live record.
- */
+/** A crew member as a checkpoint reads them; fits the offline `OfflineRollCallResult` too. */
 type GapCrewMember = {
   id: string;
   rollCall?: { state: "boarded" | "not_boarded"; implied?: boolean } | undefined;
@@ -81,10 +50,7 @@ function recordedState(rollCall: GapCrewMember["rollCall"]): RollCallState {
   return rollCall.state;
 }
 
-/**
- * The crew members `inAfterDivePopulation` counts, by id, read across the
- * departure's whole list (the dock's result, and any after-dive one).
- */
+/** The crew `inAfterDivePopulation` counts, by id, across the departure's whole list. */
 function crewInAfterDiveCount(manifests: readonly GapManifest[]): Set<string> {
   const dock = manifests.find((manifest) => manifest.checkpoint === "departure");
   const afterDives = manifests.filter((manifest) => manifest.checkpoint !== "departure");
@@ -110,11 +76,7 @@ function unmarkedAt(manifest: GapManifest, counted: ReadonlySet<string>): Checkp
     : null;
 }
 
-/**
- * The people one checkpoint of this departure has not accounted for, or null
- * when it has everyone. `manifests` is the departure's ordered list
- * (`rollCallCheckpoints`), dock first; the crew rule reads all of it.
- */
+/** The people one checkpoint has not accounted for, or null. `manifests` is ordered, dock first. */
 export function checkpointGap(
   manifests: readonly GapManifest[],
   checkpoint: RollCallCheckpoint,
@@ -124,16 +86,8 @@ export function checkpointGap(
 }
 
 /**
- * For each after-dive checkpoint after the first, the gap at the after-dive
- * checkpoint before it — what opening it should warn about. Keyed by the
- * checkpoint being opened; one with a closed predecessor has no entry.
- * `manifests` is the departure's ordered list (`rollCallCheckpoints`), dock
- * first.
- *
- * The dock is never the "before": an untaken dock count is already its own
- * row (**No roll call taken**), and the first after-dive count is the physical
- * head count that settles who is aboard whatever the dock said, so warning on
- * the way to it would stand between the crew and the count that fixes it.
+ * For each after-dive checkpoint after the first, the previous after-dive checkpoint's gap, keyed by
+ * the one being opened. Never the dock: the first after-dive head count is what settles it.
  */
 export function previousCheckpointGaps(
   manifests: readonly GapManifest[],
@@ -149,19 +103,8 @@ export function previousCheckpointGaps(
 }
 
 /**
- * **The count that has to be closed before the boat heads in**: the last
- * after-dive checkpoint's gap, or null when it has everyone (or the list has
- * no after-dive checkpoint at all). The last one, not every one: it is the
- * head count of who is aboard now, and a diver missing after dive 1 who is
- * counted aboard after dive 2 is back. A diver still missing is unaccounted
- * at the last checkpoint too, so nothing earlier is lost by asking only it.
- *
- * **A last dive nobody counted, after a closed one, is worded as a plan
- * question**: with no result for anybody there
- * and the dive before it closed, the likeliest story is a dive called off and
- * the plan left at the old count, and "8 people not marked" would send the
- * crew counting a boat that never went in. It stays a warning (`not_counted`)
- * so a skipped count is never silent; the words offer both ways out.
+ * The count to close before the boat heads in: the last after-dive checkpoint's gap, or null. A last
+ * dive nobody counted after a closed one is worded as a plan question but stays a `not_counted` warning.
  */
 export function homewardCheckpointGap(manifests: readonly GapManifest[]): CheckpointGap | null {
   const last = manifests.at(-1);
@@ -191,17 +134,9 @@ export function isHomewardStage(stage: string): stage is (typeof HOMEWARD_STAGES
 }
 
 /**
- * **Counts taken after the one a sheet was printed at**. A sheet
- * printed at after dive 1 while after dive 2 has someone recorded not back
- * aboard would show everyone boarded and give no sign a later count exists.
- *
- * `latest` is the last checkpoint of the departure that anybody has a result
- * at, when it comes after `printed`. `names` is everyone whose **last**
- * result after the printed checkpoint is "not back aboard": someone missing at
- * after dive 2 and not yet marked at after dive 3 stays named, and someone
- * counted aboard later is not. `unmarked` is the divers with no result yet at
- * `latest`. Null when the printed checkpoint is the latest, or when nobody is
- * unresolved and nobody is unmarked there. Divers then crew, manifest order.
+ * Counts taken after the one a sheet was printed at: `latest` is the last checkpoint with any result,
+ * `names` those whose last result since is not back aboard, `unmarked` divers with no result at
+ * `latest`. Null when nothing is unresolved. Divers then crew, manifest order.
  */
 export function laterCheckpointMissing(
   manifests: readonly (GapManifest & {

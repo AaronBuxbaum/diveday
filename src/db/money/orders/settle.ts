@@ -34,10 +34,7 @@ type OrderPatchFields = {
   refundOperation?: PaymentEventOperation;
   hostedInvoiceUrl?: string | null;
   invoicePdfUrl?: string | null;
-  /**
-   * Write nothing unless the locked row is still a Stripe invoice: a counter
-   * claim (`recordPaymentOnOpenOrder`) taken since the caller read it wins.
-   */
+  /** Write nothing unless the locked row is still a Stripe invoice: a counter claim since the caller's read wins. */
   onlyStripeInvoice?: boolean;
 };
 
@@ -47,20 +44,9 @@ type OrderPatch = OrderPatchFields &
     | {
         status?: never;
         /**
-         * Minor units coming back on **this** refund, applied as a delta against
-         * the row this transaction locks — never a figure computed from a snapshot
-         * the caller read earlier.
-         *
-         * `refundOrder` has to commit its claim before calling Stripe, so by the
-         * time it knows what Stripe reversed, the snapshot it captured under the
-         * claim's lock is arbitrarily old. Writing `snapshot.refundedCents + n` as
-         * an absolute would make the lock here decorative: two refunds either side
-         * of the five-minute stale horizon would each write from their own
-         * snapshot, and the later write would erase the earlier refund from the
-         * ledger — leaving `refunded_cents` understating what actually left and
-         * the local over-refund check permitting more against phantom balance.
-         * Given this, the status is derived here too:
-         * only the locked row knows whether anything is left.
+         * Minor units coming back on this refund, applied as a delta to the locked row, never an absolute from the caller's
+         * snapshot: `refundOrder` calls Stripe after committing its claim, so two refunds would otherwise erase one another.
+         * The status is derived here for the same reason.
          */
         reverseCents: number;
         refundedTotalCents?: never;
@@ -69,43 +55,19 @@ type OrderPatch = OrderPatchFields &
         status?: never;
         reverseCents?: never;
         /**
-         * **Stripe's cumulative figure for everything reversed off this order's
-         * charge**, from a `charge.refunded` event — the refund somebody made in
-         * the Stripe dashboard (ADR 20261009-stripe-reversals-reach-diveday).
-         *
-         * Resolved against the locked row into a delta, `target − refunded_cents`,
-         * and only ever upward: a refund DiveDay already recorded is already in
-         * `refunded_cents`, so its own webhook adds nothing, and an older event
-         * delivered after a newer one (a smaller cumulative) is a no-op rather
-         * than a reversal of a reversal.
+         * Stripe's cumulative reversed total from `charge.refunded` (ADR 20261009-stripe-reversals-reach-diveday), applied
+         * as an upward-only delta: DiveDay's own refunds and older events add nothing.
          */
         refundedTotalCents: number;
-        /**
-         * The instant Stripe's `refundedTotalCents` was taken. Each refund failure
-         * this order recorded after it comes off the total, read under the
-         * order's lock so a failure written concurrently is never undone.
-         */
+        /** When Stripe's total was taken; failures recorded after it come off, read under the order's lock. */
         refundedTotalAsOf?: Date;
       }
   );
 
 /**
- * Applies a status/amount change to an order and cascades a completed
- * payment to its booking, both in one transaction so a crash between the
- * two writes can never leave the order "paid" with its booking still
- * unpaid. Re-reads the order fresh inside the transaction — under a
- * `FOR UPDATE` lock, so two concurrent callers (a replayed webhook racing
- * the original delivery) always serialize rather than both reading the same
- * stale `current` row — rather than trusting the possibly-stale `order` the
- * caller looked up. Refuses (and logs a refusal code rather than writing)
- * any transition not in `orderTransitionAllowed`, so a replayed or
- * out-of-order webhook can never move an order backward (security review
- * finding). Always re-applies the booking cascade for a "paid"/"refunded"
- * target status (not just on a transition into it) so a replay is
- * self-healing — idempotent and able to repair a booking-payment write that
- * failed after an earlier run's status update already committed (CR-004). A
- * booking already refunded or waived is never regressed back to paid by a
- * duplicate or out-of-order webhook.
+ * Apply a status/amount change and cascade a payment to the booking in one transaction, re-reading the order
+ * `FOR UPDATE` so a replayed webhook serializes. Refuses transitions outside `orderTransitionAllowed`. Re-applies
+ * the cascade for "paid"/"refunded" so a replay self-heals (CR-004); a refunded or waived booking never regresses.
  */
 export async function applyOrderUpdate(
   db: DbExecutor,
@@ -169,13 +131,7 @@ export async function applyOrderUpdate(
             )
           : 0;
 
-    // The same proration as the tax above, and for a sharper reason. A
-    // pass-through fee is money collected for a third party, so a refund of
-    // half an order gives back half of that levy too — but `passThroughCents`
-    // used to stay whole through every partial refund. The monthly report
-    // subtracts it from revenue in full, so an order refunded far enough
-    // subtracted a fee the shop no longer holds, and net revenue could go
-    // negative on nothing but arithmetic.
+    // Prorate the pass-through fee like tax: it is a third party's money, and the monthly report subtracts it in full.
     const passThroughCents =
       reversedCents === null
         ? current.passThroughCents
@@ -223,10 +179,7 @@ export async function applyOrderUpdate(
         invoicePdfUrl: patch.invoicePdfUrl ?? current.invoicePdfUrl,
         paidAt: status === "paid" ? (current.paidAt ?? now) : current.paidAt,
         voidedAt: status === "void" ? (current.voidedAt ?? now) : current.voidedAt,
-        // Stamped on the *first* money to come back, whether or not it was all
-        // of it — the question this column answers is "when did this order
-        // start being reversed", and a partly-refunded order with a null
-        // `refunded_at` would read as untouched.
+        // Stamped on the first reversal, partial or not, so a partly refunded order never reads as untouched.
         refundedAt:
           status === "refunded" || status === "partly_refunded"
             ? (current.refundedAt ?? now)
@@ -254,12 +207,7 @@ export async function applyOrderUpdate(
       (updated.status === "refunded" || updated.status === "partly_refunded") &&
       updated.bookingId
     ) {
-      // `amountCents` is what the shop still holds, which is the basis a full
-      // refund already wrote (zero) and the basis the revenue query sums. A
-      // partial leaves the remainder there and marks the seat
-      // `partly_refunded` — a state that still clears the boarding gate
-      // (`PAYMENT_CLEARED`, src/lib/boarding/readiness/), because a diver who got
-      // half their money back has still paid.
+      // `amountCents` is what the shop still holds; `partly_refunded` still clears the boarding gate (`PAYMENT_CLEARED`).
       const currentSeat = await getBookingPayment(tx, updated.shopId, updated.bookingId);
       const manualHeldCents = currentSeat?.provider === "mixed" ? currentSeat.manualHeldCents : 0;
       const { heldCents } = await heldOnOtherSources(tx, updated.shopId, updated.bookingId, {
@@ -318,16 +266,8 @@ export async function applyOrderUpdate(
 }
 
 /**
- * True unless `expectedAccountId` is given and disagrees with the row's own
- * `stripeAccountId` — a webhook event's top-level `account` field crossed
- * against the connected account the matched row actually belongs to. Belt
- * and suspenders (security review finding): `stripeInvoiceId`/session ids
- * are already globally unique across every connected account, so this
- * should never actually disagree, but the mark functions otherwise trust a
- * matched-by-id row without ever checking which account the event claims to
- * be from. `undefined` passes — a caller (tests, a fixture-less internal
- * call) that doesn't supply an expected account opts out of the check
- * rather than being refused by it.
+ * Whether a webhook's `account` matches the row's `stripeAccountId` (security review). Ids are globally unique,
+ * so this should never disagree; `undefined` opts out.
  */
 function accountMatches(
   expectedAccountId: string | undefined,
@@ -337,17 +277,8 @@ function accountMatches(
 }
 
 /**
- * What an `invoice.paid` did to the order that owns the invoice.
- *
- * - `settled` — Stripe collected it: the order is paid (or already was).
- * - `counter` — the money came over the counter (`recordPaymentOnOpenOrder`).
- *   Nothing on the event applies to it, a PaymentIntent least of all; when the
- *   event is the out-of-band echo of a claim still in flight, this finished it.
- * - `deferred` — a counter claim is in flight and this is not its echo: the
- *   diver paid online in the same moment. Stripe is about to refuse the mark
- *   and the claim will be given back, so the event waits to be delivered again.
- * - `not_found` — no order here holds this invoice, or the event's account is
- *   not the order's.
+ * What `invoice.paid` did: `settled`; `counter` (counter money, which this echo may finish); `deferred` (a counter
+ * claim is in flight, so Stripe redelivers); `not_found` (no such order, or another account's).
  */
 export type InvoicePaidOutcome =
   | { status: "settled"; order: Order }
@@ -421,12 +352,7 @@ export async function applyInvoicePaid(
   return { status: "counter", order: finished };
 }
 
-/**
- * Remember which PaymentIntent paid this invoice — the one handle a later
- * `charge.refunded` or `charge.dispute.*` event carries back to the order
- * (ADR 20261009-stripe-reversals-reach-diveday). Write-once: a first answer is
- * never overwritten by a later one, and a mismatched account writes nothing.
- */
+/** Record which PaymentIntent paid the invoice, the handle later reversal events carry (ADR 20261009-stripe-reversals-reach-diveday); write-once. */
 export async function recordOrderPaymentIntent(
   db: DbExecutor,
   input: { stripeInvoiceId: string; paymentIntentId: string; expectedAccountId?: string },
@@ -451,28 +377,13 @@ export async function recordOrderPaymentIntent(
 }
 
 /**
- * What a refund made outside DiveDay did to an order.
- *
- * - `refunded` — the order now holds less, and `order.refunded` was enqueued.
- * - `already_recorded` — Stripe's figure is already in `refunded_cents`: the
- *   refund was DiveDay's own, or this is a late, older event.
- * - `not_settled` — the order is still open here, because `invoice.paid` has
- *   not been handled yet. The webhook asks Stripe to deliver again later
- *   rather than drop a refund the order cannot hold yet.
- * - `not_paid` — void: there was never money on it.
+ * A dashboard refund's effect: `refunded`; `already_recorded`; `not_settled` (`invoice.paid` not handled yet, so
+ * Stripe redelivers); `not_paid` (void).
  */
 export type ExternalOrderRefundOutcome =
   | { status: "refunded"; order: Order }
   | { status: "already_recorded" | "not_settled" | "not_paid" };
 
-/**
- * Bring an order's refunded total up to what Stripe says it has reversed —
- * through the same `applyOrderUpdate` every DiveDay refund uses, so the
- * order's balance, its booking's payment row (with the
- * `stripe_dashboard_refund` trail code), Reports and the integrations'
- * `order.refunded` event all move together (ADR
- * 20261009-stripe-reversals-reach-diveday).
- */
 /** Refund failures this order recorded after `asOf`, in cents. */
 async function refundFailuresSince(tx: DbExecutor, orderId: string, asOf: Date): Promise<number> {
   const [row] = await tx
@@ -482,6 +393,7 @@ async function refundFailuresSince(tx: DbExecutor, orderId: string, asOf: Date):
   return Number(row?.failed ?? 0);
 }
 
+/** Raise the refunded total to Stripe's through `applyOrderUpdate`, so balance, seat, Reports and integrations move together. */
 export async function applyStripeRefundedTotalToOrder(
   db: DbExecutor,
   order: Order,
@@ -553,15 +465,7 @@ export type ResendInvoiceOutcome =
   | { status: "sent" }
   | { status: "not_found" | "not_open" | "not_configured" | "failed" };
 
-/**
- * Re-sends an already-created invoice's email — the Today queue's one-tap
- * "resend invoice" row. Never creates a new invoice: a booking with no order
- * yet (never invoiced) or one whose order already closed (paid, voided,
- * refunded) has nothing to resend, and the caller falls back to navigation
- * for those (`openOrdersForBookings` gates this
- * before the control is even rendered), but this still re-checks status
- * itself so a stale page can't resend a closed invoice.
- */
+/** Resend an open invoice's email (Today's "resend invoice"); never creates one, and re-checks status against a stale page. */
 export async function resendOrderInvoice(
   db: DbExecutor,
   shopId: string,
@@ -601,19 +505,7 @@ export async function refreshOrderStatus(
   if (!invoice) return null;
   const result = await invoicing.retrieveInvoice(invoice.stripeAccountId, invoice.stripeInvoiceId);
   if (result.status !== "ok") return null;
-  // **A refunded order refreshes its links and nothing else.** Stripe leaves an
-  // invoice `paid` after a refund — the reversal attaches to the payment intent,
-  // not the invoice, and `paid` there is terminal. So this read answers `paid`
-  // for an order we know is `partly_refunded` or `refunded`, and two things
-  // follow. The status is a transition `orderTransitionAllowed` refuses, so
-  // pressing "Refresh status" logged an illegal-transition error and silently
-  // dropped the URL updates it was pressed for. And `invoice.amount_paid` is
-  // still the *full* figure, so honouring it would overwrite the balance the
-  // refund correctly reduced.
-  //
-  // Both are avoided by not asking: keep the local status and balance, take
-  // only the hosted links, which are the one thing Stripe is still authoritative
-  // about here.
+  // A refunded order refreshes only its links: Stripe leaves the invoice `paid` with the full `amount_paid`, which would be an illegal transition and would undo the refund's balance.
   const refundState = order.status === "partly_refunded" || order.status === "refunded";
   return applyOrderUpdate(db, order, {
     status: refundState ? order.status : mapStripeStatus(result.invoice.status),

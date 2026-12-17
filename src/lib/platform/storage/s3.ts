@@ -49,7 +49,6 @@ function toBlobBody(bytes: ArrayBuffer | Buffer): Blob {
   return new Blob([copy]);
 }
 
-/** AWS S3 Image Storage Provider using native AWS SigV4 signed requests over fetch. */
 export function s3ImageStorageProvider(
   config: S3StorageConfig,
   fetchImpl: typeof fetch = fetch,
@@ -87,9 +86,7 @@ export function s3ImageStorageProvider(
 
         return { status: "stored", url: publicUrl };
       } catch (error) {
-        // A thrown PUT (network, timeout) reads as `failed` exactly like a
-        // refused one; the line is what tells the two apart. The error's name
-        // only -- its message can carry the signed URL.
+        // The error's name only: its message can carry the signed URL.
         log("storage.upload_threw", "warn", {
           errorCode: error instanceof Error ? error.name : "unknown_error",
         });
@@ -99,10 +96,7 @@ export function s3ImageStorageProvider(
   };
 }
 
-/**
- * The origins an object of ours can be addressed by: the configured public
- * base (a CDN domain, once there is one) and the bucket's own REST endpoints.
- */
+/** The configured public base and the bucket's own REST endpoints. */
 function configuredOrigins(config: S3StorageConfig): string[] {
   const origins = [
     `https://${config.bucket}.s3.${config.region}.amazonaws.com`,
@@ -119,15 +113,8 @@ function configuredOrigins(config: S3StorageConfig): string[] {
 }
 
 /**
- * Delete an object from S3 by URL using an AWS SigV4 signed DELETE request.
- *
- * The URL's own origin has to be one of ours. This used to take any URL, throw
- * the host away and use the path as a key in our bucket — so a URL a shop
- * merely *pasted* addressed an object it had never uploaded. Keys are
- * namespaced by content type rather than by shop (`courses/`, `import-waivers/`),
- * so that was a delete primitive over every other shop's media, and over the
- * imported waiver and receipt scans, with no row in the victim's own deletion
- * ledger to show for it.
+ * Deletes an object by URL, only when the URL's origin is ours: keys are namespaced by content type,
+ * not shop, so a pasted URL must never address another shop's object.
  */
 export async function deleteS3Image(
   url: string,
@@ -143,32 +130,9 @@ export async function deleteS3Image(
     const s3Host = `${config.bucket}.s3.${config.region}.amazonaws.com`;
     const encodedKey = encodeS3KeyPath(key);
     const deleteUrl = new URL(`https://${s3Host}/${encodedKey}`);
-    // **The object deleted has to be the object named**, stated as the equality
-    // it actually is rather than as a blocklist. `signS3Request` signs
-    // `url.pathname`, and building a `URL` folds dot segments — so a URL whose
-    // *separators* are encoded arrives here as one path segment the parser has
-    // nothing to fold in, survives `encodeS3KeyPath` (which does not encode
-    // dots), and then folds on the way into the signature:
-    // `.../recap%2F..%2Fimport-waivers%2Fx.pdf` signs `/import-waivers/x.pdf`.
-    //
-    // Note this cannot be written as "refuse a `..` in the pathname" the way it
-    // first reads: by the time there is a pathname the folding has already
-    // happened and there is no `..` left to find. It has to compare the path
-    // against the key it was built from. Dot folding is the only thing the URL
-    // parser changes here — `encodeS3KeyPath` emits unreserved characters and
-    // `%XX`, both of which it passes through — so the equality is exact rather
-    // than approximate, and it also covers whatever else a future encoder
-    // change might let through.
-    //
-    // Unlike the read path below there is no prefix to check against: these
-    // callers delete across nine namespaces, and threading a prefix through
-    // each call site is how a guard ends up wrong at the fourth one.
-    //
-    // Not currently reachable — every URL comes from a column our own storage
-    // layer wrote. It matters anyway because `queueAndAttemptMediaDeletion`
-    // records the URL in the deletion ledger: a folding key would leave a row
-    // asserting one object was removed while S3 lost a different one, and the
-    // ledger is the thing that has to be true.
+    // The object deleted must be the object named: `URL` folds dot segments, so encoded separators
+    // (`recap%2F..%2Fimport-waivers`) fold on the way into the signature. Compared against the key.
+    // Not reachable today, but the deletion ledger must stay true.
     if (deleteUrl.pathname !== `/${encodedKey}`) {
       return { ok: false, error: "url does not name the object it would delete" };
     }
@@ -192,35 +156,14 @@ export async function deleteS3Image(
     }
     return { ok: true };
   } catch (error) {
-    // Kept in `media_deletions.last_error`: a code or a class, never the
-    // thrown message, which can quote what the call was handed.
+    // A code or a class, never the thrown message.
     return { ok: false, error: `delete threw ${thrownErrorToken(error)}` };
   }
 }
 
 /**
- * **Read one private object back out of the media bucket**, signed as the
- * uploader credential.
- *
- * The bucket blocks all public access and `medical-clearances/` has no
- * CloudFront behaviour by construction, so a stored physician's evaluation has
- * no URL anybody can fetch — which is the point, and which also meant the
- * upload bought retention liability with no retrieval value. This is the only
- * way back to those bytes, and it exists to be called by exactly one
- * permission-gated route.
- *
- * **Same origin proof as `deleteS3Image`.** The URL reaching this function
- * comes out of a database column, so a bad row must not become a row this
- * accepts. It is deliberately *not* an SSRF control: the request never goes to
- * the URL's own host, because the host is rebuilt below from `config.bucket`
- * and `config.region`. What the origin check decides is **which stored rows we
- * are willing to act on**, and nothing about where the request goes.
- *
- * That leaves `prefix` as the only control over *which object*, which is why
- * it is applied to the normalized path rather than to the key — see below. IAM
- * grants `s3:GetObject` only on the three private evidence namespaces, so a key
- * outside it would be refused by AWS anyway; the point of naming it here is
- * that the refusal is readable instead of arriving as a 403.
+ * Reads one private object (a physician's evaluation has no public URL), for one permission-gated
+ * route. The origin check decides which stored rows are acted on; the host is rebuilt from config.
  */
 export async function readS3Object(
   url: string,
@@ -236,16 +179,7 @@ export async function readS3Object(
     const key = decodeURIComponent(parsedUrl.pathname.replace(/^\/+/, ""));
     const s3Host = `${config.bucket}.s3.${config.region}.amazonaws.com`;
     const getUrl = new URL(`https://${s3Host}/${encodeS3KeyPath(key)}`);
-    // **Checked on the path that will actually be signed**, not on the key
-    // before it. `signS3Request` signs `url.pathname`, and building a `URL`
-    // folds dot segments — so a guard applied to the pre-normalized key can be
-    // walked out of by encoding the *separators* rather than the dots:
-    // `medical-clearances%2F..%2Fimport-waivers%2Fx.pdf` is one path segment to
-    // the URL parser (nothing to fold), decodes to a key that starts with the
-    // prefix, and then normalizes to `/import-waivers/x.pdf` on the way into
-    // the signature. IAM refuses that today — `GetObject` is granted on this
-    // prefix and no other — but a 403 nobody reads is exactly what naming the
-    // prefix here was meant to replace.
+    // Checked on the path that will be signed: encoded separators fold after a key check.
     if (!getUrl.pathname.startsWith(`/${options.prefix}/`)) {
       return { ok: false, error: "url is not in the expected prefix" };
     }
@@ -268,9 +202,7 @@ export async function readS3Object(
     return {
       ok: true,
       bytes: await response.arrayBuffer(),
-      // What S3 was told at upload, not what the caller guesses now. The
-      // uploader re-encodes to JPEG or proves a real PDF by its magic bytes
-      // before storing, so this value was established against the actual file.
+      // What S3 was told at upload, verified against the bytes then.
       contentType: response.headers.get("content-type") ?? "application/octet-stream",
     };
   } catch (error) {

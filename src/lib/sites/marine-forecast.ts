@@ -9,31 +9,13 @@ const MILLISECONDS_PER_DAY = 86_400_000;
 
 type ForecastPoint = { latitude: number; longitude: number };
 
-/**
- * The eight-point compass, as codes. Not "N"/"NE": those read as English
- * abbreviations but are not universal — Spanish writes O for west and SO/NO for
- * the two corners that touch it, so a hard-coded "W" is a wrong word, not a
- * neutral symbol. The bundle turns each code into the reader's own compass
- * (`src/i18n/unit-labels.ts`).
- */
+/** The eight-point compass as codes: Spanish writes O for west, so "W" is a word, not a symbol. */
 export const CARDINAL_DIRECTIONS = ["n", "ne", "e", "se", "s", "sw", "w", "nw"] as const;
 export type CardinalDirection = (typeof CARDINAL_DIRECTIONS)[number];
 
-/**
- * What the marine model says the sea surface will be doing, in the units it is
- * published in. Numbers and codes only: the shop's own `depth_unit` decides
- * whether a crew reads 0.7 m or 2 ft, and that is a shop preference already on
- * `shops.depth_unit` — never a second setting of the forecast's own, and never
- * a sentence composed down here (DOM-L2, AGENTS.md — `src/lib` returns codes).
- */
+/** The sea surface in the model's units, codes and numbers only; `shops.depth_unit` decides display. */
 export type AutomatedSurfaceConditions = {
-  /**
-   * **Significant wave height** — the mean of the highest third, which is what
-   * every wave model behind Open-Meteo (ECMWF WAM, MFWAM, NOAA GFS-Wave)
-   * publishes and what a marine forecast means by "seas". Individual sets run
-   * roughly 1.5–2× this, so the copy says "2 ft seas" rather than "2 ft waves":
-   * the second reads as a ceiling, and it is an average.
-   */
+  /** Significant wave height (mean of the highest third): "2 ft seas", an average, not a ceiling. */
   waveHeightMeters: number;
   waveDirection: CardinalDirection | null;
   wavePeriodSeconds: number | null;
@@ -55,20 +37,7 @@ type AutomatedSun = {
   sunset: Date | null;
 };
 
-/**
- * How the sea will *read* to a diver, as a code.
- *
- * The raw model output — "0.6 m seas from SE · 5 s period" — is three numbers
- * that mean something precise to a captain and nothing at all to the person
- * deciding whether to bring a seasickness tablet. Significant wave height is
- * itself a statistic (the mean of the highest third), a bearing on a diver's
- * booking page answers a question nobody asked, and a period in seconds is
- * meaningless without knowing what to compare it to. So the numbers stay in the
- * model and the page gets a reading.
- *
- * Ordered calmest to roughest, because the period adjustment below is a step
- * along this list.
- */
+/** How the sea reads to a diver, as a code, calmest to roughest (the period adjustment steps along it). */
 export const SEA_STATES = [
   "glassy",
   "calm",
@@ -113,64 +82,22 @@ export function isHighWind(wind: AutomatedWind | null): boolean {
 }
 
 /**
- * Significant wave height (metres) at or above which each band starts, in the
- * same order as `SEA_STATES` minus its first entry — anything below the first
- * threshold is `glassy`.
- *
- * These are DiveDay's own working estimates for a recreational reef/wreck day,
- * not a standard and not a captain's numbers. Nobody who runs a boat has read
- * them. They are reasoned rather than sourced: the Douglas and WMO sea-state
- * scales exist, but they are coarse exactly where a dive day is decided (their
- * "smooth" band spans 0.1–0.5 m and their "slight" spans 0.5–1.25 m, which is
- * the whole range between a pleasant morning and a boat full of sick divers)
- * and they run to states no recreational trip sails in — so these split that
- * middle finely and collapse the top.
- *
- * What would move them is a working dive professional reading the six bands
- * against their own water and saying where the boundaries actually fall. Until
- * then, treat the numbers as a considered guess that has held up, not as fact.
- *
- * That reading is now a scheduled conversation rather than an open question in
- * the follow-up register: section C2 of the pilot first-call script
- * (`docs/product/pilot-kit/first-call-script.md`) carries the table and the
- * three questions to ask, for the calls H-20261025-product-has-never-had/H-20261025-name-first-three-pilot are about. Answers land back
- * here, in the two period constants below, and in the boundary rows of
- * `marine-forecast.test.ts`.
- *
- * None of this is or may become a boarding gate. The reading informs a diver
- * planning their day; readiness and trip admission never read it, and the crew
- * make the go/no-go call at the dock.
+ * Significant wave height (m) where each band after `glassy` starts. DiveDay's
+ * own unreviewed estimates, finer than the Douglas/WMO scales where a dive day
+ * is decided; to be checked in the pilot first call (section C2 of
+ * `docs/product/pilot-kit/first-call-script.md`). Never a boarding gate:
+ * readiness and admission never read it.
  */
 const SEA_STATE_THRESHOLDS_M: readonly number[] = [0.2, 0.5, 0.9, 1.5, 2.5];
 
 /**
- * Wave *period* is what makes two seas of the same height feel different, so it
- * is the one correction applied to the height band.
- *
- * A short period is wind chop still being made by the wind that is on you now:
- * steep, close together, and slappy — the sea that makes a boat ride miserable
- * and a surface swim hard. A long period is swell that has travelled, arriving
- * as a slow rise and fall the boat rides over. Same height, one band apart in
- * how it reads.
- *
- * The two pivots and the size of the correction are estimates on the same
- * footing as the height bands above: the *direction* is uncontroversial, the
- * magnitude — a whole band, at 5 s and 9 s — is DiveDay's guess, unreviewed by
- * anyone who reads real water for a living. A dive professional's read is what
- * would change them. Like the bands, this only informs; it gates nothing.
+ * Short-period wind chop reads a band rougher, long-period swell a band calmer.
+ * The direction is sound; the pivots and size are unreviewed estimates. Gates nothing.
  */
 const SHORT_PERIOD_SECONDS = 5;
 const LONG_PERIOD_SECONDS = 9;
 
-/**
- * The plain reading of an automated sea forecast, or `null` when there is
- * nothing to read.
- *
- * Softening for a long period stops at `calm`, never `glassy`: a two-metre
- * groundswell rolling in every twelve seconds is a comfortable ride and is not
- * a mirror, and calling it one would be the forecast telling a diver something
- * they can disprove by looking at the water.
- */
+/** The plain reading of a sea forecast, or `null`; long-period softening stops at `calm`, never `glassy`. */
 export function seaStateReading(surface: AutomatedSurfaceConditions | null): SeaState | null {
   if (!surface) return null;
   const band = SEA_STATE_THRESHOLDS_M.filter(
@@ -216,13 +143,7 @@ function payloadCacheFor(fetcher: Fetch) {
   return created;
 }
 
-/**
- * **Keyed by site alone.** Each provider answers the whole ten-day hourly
- * series in one response, so every departure to one site — three boats at three
- * hours on one morning — reads its own hour from the same answer. The entry is
- * the promise itself, so callers arriving together (Today reads every
- * departure's forecast at once) share the one request in flight.
- */
+/** Keyed by site alone: one response holds the whole series, and the cached promise is shared in flight. */
 function payloadCacheKey(point: ForecastPoint) {
   return `${point.latitude}:${point.longitude}`;
 }
@@ -295,16 +216,7 @@ function closestForecastIndex(times: unknown, target: Date) {
   return closestIndex;
 }
 
-/**
- * **Coming from, not going toward.** Open-Meteo documents this verbatim ("wave
- * directions are always reported as the direction the waves come from; 0° =
- * from north"), matching the oceanographic convention its upstream models use
- * — ECMWF's `mwd` and NOAA's `DIRPW` both say the same — and matching what a
- * crew says out loud on a dock. The *toward* convention exists, but it belongs
- * to current direction, not waves. Written down here because the word "from"
- * lives in an ICU template two modules away, which is how a future reader
- * "fixes" it to the wrong one.
- */
+/** Waves are reported as the direction they come from (Open-Meteo, ECMWF `mwd`, NOAA `DIRPW`); the ICU "from" depends on it. */
 function cardinalDirection(degrees: number): CardinalDirection {
   const index = Math.round(degrees / 45);
   // `%` alone keeps the sign of a negative dividend, and Open-Meteo has been
@@ -331,13 +243,9 @@ function surfaceConditions(
 }
 
 /**
- * Both providers' answers for one site: from the five-minute in-process cache
- * when one is there or in flight, otherwise one request to each. A failure is
- * never remembered, and neither is half an answer: an entry where either
- * provider came back empty leaves as soon as it resolves, so the caller that
- * asked gets what there is and the next render asks again. The wind lives in
- * the weather half, so a remembered half answer would silence the high-wind
- * row for every departure to the site for five minutes.
+ * Both providers' answers for one site, from a five-minute cache. Neither a
+ * failure nor a half answer is remembered: a missing weather half would
+ * silence the high-wind row for every departure to the site.
  */
 function providerPayloads(point: ForecastPoint, fetcher: Fetch): Promise<ProviderPayloads | null> {
   const key = payloadCacheKey(point);

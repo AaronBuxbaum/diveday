@@ -26,51 +26,13 @@ import {
 import { MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips/trips";
 
 /**
- * "Get in touch and we will set one" used to be the end of the road: a diver
- * with no workable date was handed a sentence and left to write the email
- * themselves. This asks the questions a shop always ends up asking for and
- * turns them into an interest the desk can act on without a round trip.
- *
- * It stands on **two** surfaces now, which is why it lives here rather than in
- * the course folder it grew up in: a course page, where the request is about
- * the course whose URL it was sent from, and the schedule page, where a diver
- * who wants a two-tank on a Saturday nobody scheduled had no path at all. The
- * only difference between the two is `askInterest` — with no course in the URL,
- * the form has to ask what the request is *about*, because a row that names
- * neither is a request nobody can act on (the check constraint on
- * `interests_scope_columns` says the same thing in SQL).
- *
- * The dates are real `<input type="date">` fields, grouped with the free-text
- * flexible-timing answer: "any weekend in the autumn" is still a true answer,
- * and a date field cannot hold it. A date the diver names is a request rather
- * than a slot — nothing is held — and the staff list at /shop/<shop>/requests
- * is what makes it worth collecting at all (it groups by them: "four people
- * could make the 12th" is a departure waiting to be scheduled).
- *
- * **Four asks at rest, three more behind a word.** The asterisk marks the one
- * thing a request cannot be sent without; every other text box says
- * "(optional)", the folded ones too. The three answers a
- * diver almost never fills in — an alternative date, their diving experience,
- * anything else — sit behind a "More details" disclosure (principle 8,
- * "collapse the rare path"). Every one of them still submits
- * from inside the closed disclosure: a `<details>` hides its content, it does
- * not take it out of the form, so nothing about what the shop receives
- * changes.
- *
- * Submitting records the request server-side (a date interest, via
- * `submitRequest`) and best-effort notifies the shop's own inbox, so a diver on
- * a phone with no mail client configured still sends it.
- *
- * That is the only way to send it: a draft handed to the diver to send themselves is a worse
- * outcome than the row this writes. The shop's own address and phone number stay under the
- * button as live links for anyone who would rather write it themselves.
- *
- * `submitRequest` is bound to its shop (and course, when there is one) by the
- * page, so this component never carries the shop or course identity itself —
- * and so a test can hand it a stub without reaching through a server action's
- * module boundary. Called directly through `useTransition` rather than wired as
- * a `<form action>`: the composer builds its own `FormData` so the
- * required-field guards below can run first.
+ * A diver's request for a date nobody scheduled, recorded as an interest the
+ * desk can act on (grouped on /shop/<shop>/requests). On a course page and on
+ * the schedule page; with no course, `askInterest` asks what it is about
+ * (`interests_scope_columns` refuses a row naming neither). Rare answers sit
+ * behind "More details" and still submit from the closed `<details>`.
+ * Called through `useTransition`, not `<form action>`, so the required-field
+ * guards run first; `submitRequest` is bound by the page.
  */
 export function DateRequestForm({
   submitRequest,
@@ -89,33 +51,14 @@ export function DateRequestForm({
   /** True on the schedule page, where there is no course to be about. */
   askInterest?: boolean;
   sectionId?: string;
-  /**
-   * Null for a shop that has not filled its contact details in yet. The form
-   * still renders and the request still lands as a date interest for staff
-   * to read on the Requests page — only this line stands down. Guarding the
-   * whole form on it switched off the one public conversion available to a
-   * shop with nothing on the books.
-   */
+  /** Null when the shop has no contact details; only the contact line stands down. */
   contactEmail: string | null;
   contactPhone: string | null;
   /** Collapse the low-frequency schedule request behind its own disclosure. */
   collapsible?: boolean;
-  /**
-   * The section's place among its host's sections — its top margin. The host
-   * owns it, because only the host knows the rhythm its sections keep: the
-   * course page's are `mt-14` apart, the storefront's `mt-12`. The section
-   * used to bake `mt-12` in, and stood 48px under the course page's FAQ where
-   * every other section there stands 56px; a margin passed beside a baked one
-   * resolves by stylesheet order, not by which was written. Ignored by the
-   * collapsible row, which is one row of its host's group.
-   */
+  /** The section's top margin, owned by the host's rhythm. Ignored by the collapsible row. */
   className?: string;
-  /**
-   * The section heading's rung, which is the host's: a lead on the course
-   * page, whose sections all head themselves that way, and the brand face at
-   * is. Both are 24px; the face is what differs. Ignored by the
-   * collapsible row, whose `DisclosureRow` owns its heading.
-   */
+  /** The heading's rung, the host's. Ignored by the collapsible row. */
   headingClassName?: string;
   /**
    * Offer "a boat just for our group": a shop that runs boats
@@ -135,9 +78,6 @@ export function DateRequestForm({
   const [preferredDate, setPreferredDate] = useState("");
   const [alternateDate, setAlternateDate] = useState("");
   const [timing, setTiming] = useState("");
-  // One diver is the answer far more often than any other, so it is the one
-  // the box already holds — a diver bringing friends types over it, and nobody
-  // has to fill in a field to say the obvious.
   const [diversInput, setDiversInput] = useState("1");
   const [experience, setExperience] = useState<CourseInquiryExperience | "">("");
   const [message, setMessage] = useState("");
@@ -158,16 +98,8 @@ export function DateRequestForm({
   const headingId = `${sectionId}-heading`;
 
   /**
-   * What a submission requires before it is worth sending.
-   *
-   * Two things, and only two: what it is about (on the schedule page, where
-   * nothing else says) and *some* way to answer them. Email or phone — either
-   * one, never both — because a diver standing on a dock may only have one of
-   * the two, but a lead with neither is a question nobody can reply to. The
-   * experience answer is useful context for the shop, but never a gate.
-   *
-   * All are evaluated before returning, so a submission missing several shows
-   * every refusal at once rather than one, then the next.
+   * Requires what it is about (when asked) and an email or a phone, never both;
+   * evaluates all before returning so every refusal shows at once.
    */
   function requireAnswerable(): boolean {
     const hasInterest = !askInterest || Boolean(interest.trim());
@@ -215,20 +147,13 @@ export function DateRequestForm({
 
       <div className="mt-6 max-w-3xl">
         <FieldGrid columns={2} className="content-start gap-y-5">
-          {/* First, because on this surface it is the question: with no course
-              in the URL, everything else is about *something* the shop cannot
-              guess. */}
           {askInterest ? (
             <Field
               label={copy.whatToDive}
               className="sm:col-span-2"
               error={interestMissing ? t("inquiry.errors.interestRequired") : null}
             >
-              {/* `required` is the native attribute, which is what `Field`
-                  reads to draw the asterisk and what a screen reader announces.
-                  It never blocks a submit here — the send is a `type="button"`
-                  click, so `requireAnswerable` is still the gate and still the
-                  one that says why. */}
+              {/* Native `required` draws the asterisk; the `type="button"` send means `requireAnswerable` stays the gate. */}
               <input
                 name="interest"
                 required
@@ -243,29 +168,6 @@ export function DateRequestForm({
               />
             </Field>
           ) : null}
-          {/* **One question, two ways to answer it**: a day, or a window in
-              words. The fieldset is what makes it one question to a screen
-              reader; what it was missing is the half a sighted reader gets,
-              because the legend was set at exactly a `Field` label's size and
-              weight and read as a fourth field name in a flat list of nine
-              . It leads at the section size, so the answers
-              below it are visibly *its* answers.
-
-              The hint under it is gone rather than reworded: "Choose a
-              preferred date, an alternative, or tell us when your timing is
-              flexible" restated the labels directly beneath it word for word,
-              which is the caption AGENTS.md's copy-restraint rule deletes.
-              Nothing about how the shop uses the dates was in it.
-
-              The alternative date left this group for "More details" below: a
-              second day is a refinement of an answer, and asking for it beside
-              the first made a two-box question out of a one-box one on the
-              surface a diver meets first.
-
-              `FieldGrid` rather than a hand-rolled `grid sm:grid-cols-2`: it is
-              the wrapper the hard rule names, and its subgrid is what puts
-              captions and boxes on shared rows so a pair reads as a pair rather
-              than as two boxes that happen to be adjacent. */}
           {recoveryActivity ? null : (
             <DateOptions
               copy={copy}
@@ -288,11 +190,7 @@ export function DateRequestForm({
               className={controlClass}
             />
           </Field>
-          {/* One hint for the pair, the register form's own: neither box is
-              required on its own, but one of the two is. `description`, not
-              `hint`: a sentence in the caption slot knocks this box out of line
-              with the phone beside it. The refusal below says it again when
-              both are blank. */}
+          {/* `description`, not `hint`: a caption-slot sentence knocks this box out of line with the phone. */}
           <Field
             label={copy.yourEmail}
             hint={t("common.optional")}
@@ -355,11 +253,7 @@ export function DateRequestForm({
           </ChoiceRow>
         ) : null}
 
-        {/* **The rare path, collapsed** (principle 8). Three answers a diver
-            almost never has: a second day, their diving experience, and whatever
-            the boxes above have no room for. They are real fields inside the
-            form — closed, they still submit — so the shop loses nothing and
-            the diver meets four asks instead of seven. */}
+        {/* The rare path, collapsed (principle 8); closed, these still submit. */}
         <details className="group/more mt-6">
           <summary className="-mx-2 inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg px-2 text-sm font-medium text-muted select-none transition-brand [&::-webkit-details-marker]:hidden hover:text-primary">
             <DisclosureCaret className="group-open/more:rotate-90" />
@@ -408,17 +302,6 @@ export function DateRequestForm({
           </FieldGrid>
         </details>
 
-        {/* One button, and then the shop's own details.
-            "Open in your email app" and "Copy message" used to stand beside
-            Send as equal secondary buttons, and both were escape hatches from
-            a form that no longer needs one: Send records the request and
-            notifies the shop, which is strictly more than a mailto can do — it
-            composes a draft the diver still has to send themselves, from an app
-            half of them have never configured on the phone they are holding,
-            and DiveDay never learns whether it left. Three buttons also made
-            the real one a third of the choice. A diver who would rather write it
-            themselves still can: the line underneath is the shop's own address
-            and phone number, both live links. */}
         <div className="mt-8 flex flex-wrap items-center gap-3">
           <button
             type="button"
@@ -435,17 +318,9 @@ export function DateRequestForm({
     </>
   );
 
-  // Collapsed, this is one row of a group of asks rather than a section of its
-  // own — the schedule page's tail, where it sits beside the deal list and the
-  // "can't find your link" door. The row owns the heading (an `h3`, the group's
-  // level) and the chevron, so nothing here spells either.
+  // Collapsed, one row of its host's group; the row owns the heading and chevron.
   if (collapsible) {
-    // An answered row drops its disclosure, exactly as the deal list and the
-    // find-my-link row beside it do. Left as a `DisclosureRow`, the chevron
-    // would go on offering a form that no longer exists — and collapsing it
-    // would hide the only thing telling the reader their request was sent.
-    // The section branch below keeps the sunken inset instead: there the
-    // confirmation replaces a body that was never collapsible.
+    // An answered row drops its disclosure: a chevron would offer a form that no longer exists.
     if (state.success) {
       return (
         <DisclosureRowMessage id={sectionId} heading={copy.sentHeading}>
@@ -529,18 +404,7 @@ function DateOptions({
   );
 }
 
-/**
- * The shop's own address and number — the way out of the form, twice over.
- * Absent entirely for a shop with no contact details on file: an offer to
- * write to nobody is worse than no offer.
- *
- * **Either detail on its own is enough.** The first version hung the whole
- * line off the email address, so a shop with a phone number and no email —
- * an ordinary small dive shop, and the one most likely to want a call — had
- * its number silently dropped from the one place a diver is told what to do
- * when the date they wanted is not on the board. The docblock above already
- * claimed this was the behaviour; only the code disagreed.
- */
+/** The shop's own address and number; either alone is enough, and none renders nothing. */
 function DateRequestContactLine({
   contactEmail,
   contactPhone,

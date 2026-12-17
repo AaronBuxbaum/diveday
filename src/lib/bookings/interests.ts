@@ -16,25 +16,12 @@ export type InterestScope = Interest["scope"];
 export type InterestAskedBy = Interest["askedBy"];
 
 /**
- * The mail class of an offer: **service** reaches the diver whatever their
- * courtesy-email setting and carries no unsubscribe; **commercial** carries the
- * one-click courtesy unsubscribe, takes the 24-hour cold-send window, and is
- * not sent to a person who opted out (H-20261006-staff-trip-invitation-service; 16 CFR 316.2).
- *
- * One pure function, so the rule is read in one place. H-20261006-staff-trip-invitation-service's test is "did the
- * diver ask for this?" (H-20261005-one-interest-table-names D-2 option b):
- *
- * - **Service**: the diver's own ask, answered where they asked it. A seat on
- *   the departure they joined the wait list for (a diver-asked departure row
- *   with no parent), or the reply to their date request (a departure row
- *   copied from their `date` interest).
- * - **Commercial**: everything the shop chose. A cold invitation (`shop`), a
- *   row the shop or the nightly roll carried to another departure (its parent
- *   is a departure row: the diver asked for a different boat), anything from
- *   the last-minute list (`anytime`), and any offer that carries a deal.
- *
- * `parentScope` is the scope of the interest this offer row was copied from,
- * null when it is the diver's own row.
+ * The mail class of an offer (H-20261006-staff-trip-invitation-service; 16 CFR
+ * 316.2): service (the diver's own ask, answered where they asked) reaches them
+ * whatever their courtesy setting; commercial (anything the shop chose: a cold
+ * invitation, a carried row, the last-minute list, a deal) carries the
+ * unsubscribe and the cold-send window. `parentScope`: the scope this offer row
+ * was copied from, null for the diver's own row.
  */
 export function offerMailClass(input: {
   scope: InterestScope;
@@ -60,12 +47,7 @@ export function interestContact(row: {
   };
 }
 
-/**
- * **The anytime half** (ADR 20261017-one-interest-with-a-scope, ADR
- * 20260727-last-minute-fill-promos): matching anytime interests (the last-minute
- * list) to a departing trip, and the below-the-bar review and eligibility
- * folds. Framework-free.
- */
+/** The anytime half (ADRs 20261017-one-interest-with-a-scope, 20260727-last-minute-fill-promos). */
 
 export type LastMinuteListWindow = {
   /** Date-only (YYYY-MM-DD), or null for "no lower bound." */
@@ -74,11 +56,7 @@ export type LastMinuteListWindow = {
   availableUntil: string | null;
 };
 
-/**
- * True when a trip departing on `tripDateIso` (date-only, in the shop's own
- * timezone) falls inside the diver's stated window. Either bound absent means
- * unbounded on that side — a diver who gave no dates matches every trip.
- */
+/** Whether a trip on `tripDateIso` (shop-local date) falls in the diver's window; an absent bound is open. */
 export function lastMinuteEntryMatchesTripDate(
   entry: LastMinuteListWindow,
   tripDateIso: string,
@@ -89,15 +67,8 @@ export function lastMinuteEntryMatchesTripDate(
 }
 
 /**
- * Puts a trip's own wait-listers first in a last-minute-deal recipient list,
- * longest wait first, ahead of everyone else who is merely around that week.
- * They asked about this exact trip and the deal can otherwise sell the seat
- * out from under them. Anyone not on the wait list keeps their original relative
- * order (a stable sort).
- *
- * This is the order one automated mail goes out in, and nothing more: a wait
- * list is a set of interests, not a queue anyone holds a place in
- * (ADR 20260813-wait-list-is-a-lead-list).
+ * A trip's own wait-listers first, longest wait first, then everyone else in
+ * order. Only mail order: a wait list is not a queue (ADR 20260813-wait-list-is-a-lead-list).
  */
 export function orderLastMinuteRecipients<T extends { person: { id: string } }>(
   matches: readonly T[],
@@ -114,24 +85,12 @@ export function orderLastMinuteRecipients<T extends { person: { id: string } }>(
   });
 }
 
-/**
- * **How many of them the staff panel actually draws.** A real shop's list runs
- * to a couple of hundred people, and a `<ul>` that long inside the send form is
- * not a list anybody reads — it is a wall the Send button sits below.
- *
- * Ten, and then a count. The cap is safe *because* of the ordering below: the
- * people a staffer most needs to see are the ones it can never hide.
- */
+/** Rows the staff panel draws; safe because those below the bar are lifted first. */
 export const LAST_MINUTE_RECIPIENT_PREVIEW_LIMIT = 10;
 
 /**
- * What this fold reads off a recipient: the level on file, if any, and whether
- * the diver said in so many words that they hold no card.
- *
- * The second field is not a redundant spelling of `level === null`. "Nothing on
- * file" is silence — an optional question skipped, which is most of a marketing
- * list — while "not certified yet" is an answer, and the two land a diver in
- * opposite places against a departure that asks for a level.
+ * A recipient's level on file and whether they said they hold no card: silence
+ * and "not certified yet" land a diver in opposite places.
  */
 export type LastMinuteRecipientLevel = {
   certification: {
@@ -145,31 +104,15 @@ export type LastMinuteRecipientLevel = {
 };
 
 /**
- * The departure's own gate: the trip's requirement folded with every dive site
- * it visits (`unionRequirements`), which is the same effective gate
- * admission and readiness enforce. A trip with no requirements row has no bar
- * here: callers pass null, and the type itself is never null.
- *
- * The whole shape rather than the minimum level alone, because one recipient —
- * the joiner who says they hold no card — can be below a *card* requirement
- * that no level could ever be compared against.
+ * The departure's effective gate (`unionRequirements`), as admission and
+ * readiness enforce it; the whole shape, since a no-card joiner is below a card
+ * requirement no level compares against.
  */
 export type LastMinuteDepartureBar = CertRequirementSource;
 
 /**
- * One drawn row: the recipient, and whether they rank **below this departure's
- * own bar**.
- *
- * The flag is returned rather than merely counted because the panel has to be
- * able to say it *on the row*. It could be recomputed there — the comparison is
- * two ranks — but then the ordering above and the words beside a name would be
- * two implementations of one question, free to disagree after any edit. A
- * verified Open Water diver on an Advanced departure is the case that made this
- * worth carrying: he is lifted to the top of the list and counted in the
- * summary, and until this flag existed his own row said nothing at all.
- *
- * False for every row when the departure asks for no level: there is no bar, so
- * nobody is under it.
+ * One drawn row and whether it is below this departure's bar, returned so the
+ * ordering and the row's words cannot disagree. False when there is no bar.
  */
 export type LastMinuteRecipientRow<T> = {
   recipient: T;
@@ -191,13 +134,7 @@ export type LastMinuteRecipientReview<T> = {
   notSaid: number;
 };
 
-/**
- * Whether the departure asks for anything at all. Deliberately broader than
- * "has a minimum level": a Deep-and-nitrox charter with the level box left
- * blank is a common real configuration — the crew thinks about the site's card
- * requirement and never types a rung — and it is still a departure a diver can
- * fail to meet.
- */
+/** Whether the departure asks for anything, not only a level: a Deep-and-nitrox charter often leaves it blank. */
 function demandsAnything(requirement: LastMinuteDepartureBar | null): boolean {
   return !requirementDemandsNothing(requirement);
 }
@@ -207,22 +144,8 @@ export function ranksBelow(
   requirement: LastMinuteDepartureBar | null,
 ): boolean {
   const level = recipient.certification?.level;
-  // **A stated "I hold no card" is below every bar there is**, and it is the
-  // one case where saying so needs no ranking: an uncertified diver cannot be
-  // ranked on a ladder they are not on, which is exactly why "none" is not a
-  // rung (ADR 20260814-self-declared-cards). Without this the answer would be
-  // *quieter* on this panel than an Open Water diver's card — lifted by
-  // nothing, marked as nothing, and sitting below the ten-name cap.
-  //
-  // It is also the one verdict this fold can reach on a departure gated by
-  // **cards rather than a rung**. Nothing else here can: a missing Deep card is
-  // not knowable from a level, so the panel says in words that it cannot speak
-  // to that — but "there is no card" needs no lookup to refute a Deep
-  // requirement. A `dive-domain-expert` review found the answer silent on
-  // exactly the departure a shop is most exposed on.
-  //
-  // Only while no level has landed beside it: the stamp is ignored rather than
-  // deleted once one has, and the phrase on the row draws the level then too.
+  // A stated "I hold no card" is below every bar, including card-only ones, with
+  // no ranking (ADR 20260814-self-declared-cards). Only while no level has landed.
   if (!level) {
     return (
       recipient.certification?.noCertificationDeclared === true && demandsAnything(requirement)
@@ -325,10 +248,7 @@ export function isRecipientEligibleForDeal(
     return !ranksBelow(recipient, requirement);
   }
 
-  // Non-course departure: diver must not be below minimum requirement, and
-  // must hold the cards it asks for: a Deep
-  // or nitrox charter with the level box blank does not fit every Open Water
-  // diver on the list. Read the way the rung is, from what is on file.
+  // Non-course departure: not below the minimum, and holding the cards it asks for.
   if (!holdsRequiredCards(recipient, requirement)) return false;
   if (requirement?.minimumCertificationLevel) {
     if (noCert) return false;
@@ -366,34 +286,11 @@ export function filterEligibleLastMinuteRecipients<T extends LastMinuteRecipient
 }
 
 /**
- * **What the staffer needs to know about this blast before they send it**, as
- * one fold: who to draw first, which of them is under the departure's bar, how
- * many were left out, and the two counts the summary sentence is made of.
- *
- * The ordering is the safeguard. Recipients arrive in the send's own order
- * (`orderLastMinuteRecipients` — this trip's wait-listers first), and that order
- * is preserved *within* each group, but anyone whose level ranks below the
- * trip's effective minimum is lifted to the top. Without that, a cap is a way
- * to hide exactly the names that should stop a send, which would make the panel
- * worse than the unbounded version it replaces.
- *
- * **Only the ladder is compared, for everybody who is on it.** `requirement` is
- * the departure's effective gate — its own bar folded with every dive site it
- * visits (`unionRequirements`). A required specialty or nitrox card does
- * not *order*, so it can never make one level "below" another, and the panel
- * says in words that it cannot speak to those cards.
- *
- * **The one recipient who is below without being on the ladder** is the joiner
- * who answered "I'm not certified yet". They are under any requirement a
- * departure sets — a rung, a specialty, or nitrox, since "there is no card"
- * refutes all three without a comparison — and they are lifted like anyone else
- * who is. What they are not is a rung, and nothing here compares them as one.
- * A departure that demands nothing has nobody below it, whatever they said.
- *
- * This informs and nothing else. Nothing here filters the blast, reorders the
- * mail, or gates the button (ADR 20260814-self-declared-cards): a declared level
- * is at best what a stranger typed about themselves on a marketing opt-in, and
- * the decision it feeds is a human's.
+ * What the staffer needs to know before sending: who to draw first, who is
+ * below the departure's bar, how many were left out, and the summary's counts.
+ * Anyone below the effective minimum is lifted to the top, so the cap can never
+ * hide the names that should stop a send. Only the ladder is compared; a
+ * no-card joiner is below any requirement. Informs only (ADR 20260814-self-declared-cards).
  */
 export function reviewLastMinuteRecipients<T extends LastMinuteRecipientLevel>(
   recipients: readonly T[],
@@ -404,10 +301,7 @@ export function reviewLastMinuteRecipients<T extends LastMinuteRecipientLevel>(
   const rest: LastMinuteRecipientRow<T>[] = [];
   let notSaid = 0;
   for (const recipient of recipients) {
-    // Silence only. A joiner who answered "I'm not certified yet" said
-    // something — counting them here would fold the answer back into the
-    // ambiguity it was added to remove, and the sentence beneath the list would
-    // go on describing them as people who never replied.
+    // Silence only: a "not certified yet" answer is not counted as no reply.
     if (!recipient.certification?.level && !recipient.certification?.noCertificationDeclared) {
       notSaid += 1;
     }

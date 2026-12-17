@@ -23,22 +23,15 @@ import { diveSites } from "./dive-sites";
 import { orders } from "./payments";
 import { tripsWithDeleted } from "./trips";
 
-/**
- * What happened on a trip and to a diver: notes, the activity feed (desk
- * lines included), trip change and stage events, form drafts, held sends and
- * read marks.
- */
-
 /** The public fact that changed in a departure's plan ledger. */
 export const tripChangeEventKind = pgEnum("trip_change_event_kind", [
   "meeting_point",
   "conditions",
-  // The day's dive sites, in order: a morning move to another
-  // reef is said on the diver's page with who and when.
+  // The day's dive sites in order, said on the diver's page with who and when.
   "site_change",
 ]);
 
-/** The broad source of a published change, not a staff member's private name. */
+/** The broad source, never a staff member's private name. */
 export const tripChangeEventSource = pgEnum("trip_change_event_source", ["shop", "crew"]);
 
 /** Staff-only context attached to a diver or one specific booking. */
@@ -56,12 +49,9 @@ export const internalNotes = pgTable(
     createdAt: appNowTimestamp("created_at").notNull(),
     seq: bigserial("seq", { mode: "number" }).notNull(),
     /**
-     * Soft delete (ADR 20260820-every-delete-is-soft): a deleted
-     * note keeps its row, so its Undo names the note by id and never carries
-     * its words in a URL.
+     * Soft delete (ADR 20260820-every-delete-is-soft): Undo names the note by id, never its words.
      */
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
-    /** The staffer who deleted it. */
     deletedByPersonId: uuid("deleted_by_person_id"),
   },
   (table) => [
@@ -76,15 +66,12 @@ export const internalNotes = pgTable(
 );
 
 /**
- * The desk-only codes as a SQL list, for the check below. Built from the
- * TypeScript list so the database and the recorder hold one set; a code added
- * there regenerates the check with it.
+ * `DESK_ONLY_CODES` as a SQL list, so the database and the recorder hold one set.
  */
 const deskOnlyCodeList = sql.raw(DESK_ONLY_CODES.map((code) => `'${code}'`).join(", "));
 
 /**
- * Append-only account of operational work, as codes and names: the staff
- * trail, and the desk lines the crew's catch-up strip reads.
+ * Append-only account of operational work as codes and names: the staff trail and the desk lines.
  */
 export const activityEvents = pgTable(
   "activity_events",
@@ -96,112 +83,51 @@ export const activityEvents = pgTable(
     tripId: uuid("trip_id"),
     bookingId: uuid("booking_id").references(() => bookings.id, { onDelete: "set null" }),
     /**
-     * Who did it. Null only for a line no account wrote: the system's own (an
-     * automatic call-off) or the shore contact stopping roll-call alerts from
-     * the link in one (`shore_alert_contact_stopped`, H-20261014-stale-roll-call-recipients re-review), or the
-     * bookkeeper stopping month-end files (`bookkeeper_email_stopped`). Then {@link activityEvents.systemReason} says
-     * why; the check below holds the two together.
+     * Null only for a line no account wrote (the system's, or a shore contact or bookkeeper stopping
+     * mail; H-20261014-stale-roll-call-recipients); then `systemReason` says why.
      */
     actorPersonId: uuid("actor_person_id"),
     /**
-     * **Why the system acted**, as a code from `SYSTEM_REASONS` in
-     * `src/lib/records/activity.ts` (`minimum_not_met`), set exactly when there is no
-     * actor. Never a sentence: the words come from the activity labels bundle.
+     * **Why the system acted**, a `SYSTEM_REASONS` code, set exactly when there is no actor.
      */
     systemReason: text("system_reason"),
     /**
-     * The person this line is **about**, where that is neither the actor nor
-     * reachable through `booking_id` — today, a note written on a diver's
-     * record rather than on one of their seats (`addDiverNote`).
-     *
-     * It is also set on the one departure line about a diver with no seat on
-     * it: a staffer emailing them that date (`departure_offered`); on a
-     * roster line, whose seat it was (`recordSeatChange`); and on a desk line,
-     * the diver the catch-up strip names, joined live. It exists because the
-     * diver record's Activity panel claims a line when the booking is one of
-     * theirs or they are the actor, and a record-scoped note is neither — the
-     * subject lived only inside the free-text `message`, so the line landed on
-     * the trail of the staffer who wrote it and never on the record it was
-     * written on.
-     *
-     * It is read by `pagedDiverActivity` and redacted under by
-     * `anonymizeDiver`'s activity sweep — **both, or neither**. That pairing is
-     * what keeps "the set a shop can read about a person" and "the set an
-     * erasure destroys" the same set by construction rather than by two
-     * functions happening to agree.
+     * The person this line is **about** when neither the actor nor reachable through `booking_id`.
+     * Read by `pagedDiverActivity` and redacted by `anonymizeDiver`, **both or neither**, so what a shop
+     * can read about a person and what an erasure destroys stay one set.
      */
     subjectPersonId: uuid("subject_person_id"),
     /**
-     * The order a line is about, for the one kind of act that touches neither
-     * a departure nor a seat: a refund of a staff order (`order_refunded`).
-     * It is what lets the shop's activity log link the line to the order it
-     * names (`src/db/day/shop-activity.ts`). An id, never an amount or a name: the
-     * order row holds those, and an erasure scrubs them there.
+     * The staff order a line is about (`order_refunded`); an id, never an amount or a name.
      */
     orderId: uuid("order_id").references(() => orders.id, { onDelete: "set null" }),
     /**
-     * **What happened**, as a code from `src/lib/records/activity.ts` — never a
-     * sentence.
-     *
-     * This column used to be `message`, holding English built in `src/db` and
-     * printed verbatim, so a shop's whole trail read English whatever language
-     * its staff had chosen; the guard that forbids prose in the data layer
-     * could not see it, because every one of those sentences interpolated a
-     * name. The words now live in the `activity` staff namespace
-     * and are picked in `src/i18n/activity-labels.ts`.
-     *
-     * `text` rather than an enum deliberately: the set is closed by a
-     * TypeScript union and a test that holds it against both bundles, and a new
-     * line of history should not cost a migration. `isActivityCode` is what a
-     * reader checks it with.
+     * **What happened**, as a code from `src/lib/records/activity.ts`, never a sentence. `text`, not an
+     * enum: a TypeScript union and a test close the set (`isActivityCode`).
      */
     code: text("code").notNull(),
     /**
-     * The **names** the code's sentence needs, as recorded at the time.
-     *
-     * Names rather than ids, because the trail is history: a line saying who
-     * did what in March keeps saying it after somebody is renamed. That is also
-     * why erasure reaches in here — `anonymizeDiver` rewrites the whole row to
-     * `ACTIVITY_REDACTED` rather than editing the payload, and its fuzzy name
-     * sweep matches against this column's text.
+     * The **names** the sentence needs, as recorded at the time; erasure rewrites the row to
+     * `ACTIVITY_REDACTED`.
      */
     params: jsonb("params").$type<Record<string, string>>().notNull().default({}),
     occurredAt: appNowTimestamp("occurred_at").notNull(),
     /**
-     * The order these were written in, for reading a trail whose timestamps tie.
-     *
-     * `occurred_at` alone cannot order this table: two events recorded in one
-     * request share an instant (a note delete writes its own event beside the
-     * one the add left), and the e2e clock is frozen outright, so *every* event
-     * in a test carries the identical timestamp. With nothing to break the tie
-     * Postgres returns whatever the heap hands back — which changes the moment
-     * anything moves rows, and a `VACUUM` does. The trail then reads
-     * backwards: "deleted a private note" above the "added" it followed.
-     *
-     * `id` cannot stand in for this — it is `defaultRandom()`, so ordering by
-     * it is as arbitrary as the heap and merely arbitrary *consistently*. A
-     * sequence is the only thing here that records what actually came first.
+     * Write order: `occurred_at` ties within a request and under a frozen clock, and the random `id`
+     * orders nothing.
      */
     seq: bigserial("seq", { mode: "number" }).notNull(),
   },
   (table) => [
-    // Leads on the person column so deleting a person (a demo shop's cascade,
-    // `discardUnusedBuyer`) probes this foreign key by index, not by scanning
-    // every shop's rows; a (shop_id, …) composite cannot serve that probe.
-    // `people-fk-indexes.test.ts` holds the list.
+    // Person first, so deleting a person probes this FK by index (`people-fk-indexes.test.ts`).
     index("activity_events_subject_person_id_idx").on(table.subjectPersonId),
     index("activity_events_actor_person_id_idx").on(table.actorPersonId),
-    // Every trail line has a person who did it or a reason the system did,
-    // never neither and never both. A desk-only line may have neither: a
-    // diver asking for a hand on their own link, or a seat given back by a
-    // path that hands down no actor, is news to every staffer all the same.
+    // A person who did it or a system reason, never both; a desk-only line may have neither.
     check(
       "activity_events_actor_or_system_reason",
       sql`(${table.actorPersonId} is null) = (${table.systemReason} is not null) or (${table.systemReason} is null and ${table.code} in (${deskOnlyCodeList}))`,
     ),
-    // The catch-up strip's read: one departure's lines after a mark.
     index("activity_events_shop_trip_seq_idx").on(table.shopId, table.tripId, table.seq),
-    // Today's catch-up marks name lines by (shop, id).
     uniqueIndex("activity_events_shop_id_id_unique").on(table.shopId, table.id),
     index("activity_events_shop_trip_idx").on(table.shopId, table.tripId, table.occurredAt),
     index("activity_events_shop_subject_idx").on(
@@ -209,8 +135,6 @@ export const activityEvents = pgTable(
       table.subjectPersonId,
       table.occurredAt,
     ),
-    // The shop-wide activity log (`pagedShopActivity`): one shop's lines,
-    // newest first, with `seq` breaking the frozen-clock ties.
     index("activity_events_shop_occurred_idx").on(table.shopId, table.occurredAt, table.seq),
     check("activity_events_code_not_blank", sql`length(trim(${table.code})) > 0`),
     sameShopKey(table.shopId, table.bookingId, bookings),
@@ -222,10 +146,8 @@ export const activityEvents = pgTable(
 );
 
 /**
- * Publicly safe, append-only facts about material changes to one departure.
- * Snapshots contain only meeting-point, conditions or site-run values (the
- * sites' public names); no contact data,
- * readiness state, waiver, or capability token belongs in this table.
+ * Publicly safe, append-only facts about material changes to one departure: no contact data,
+ * readiness, waiver or token.
  */
 export const tripChangeEvents = pgTable(
   "trip_change_events",
@@ -250,10 +172,7 @@ export const tripChangeEvents = pgTable(
     seq: bigserial("seq", { mode: "number" }).notNull(),
   },
   (table) => [
-    // Leads on the person column so deleting a person (a demo shop's cascade,
-    // `discardUnusedBuyer`) probes this foreign key by index, not by scanning
-    // every shop's rows; a (shop_id, …) composite cannot serve that probe.
-    // `people-fk-indexes.test.ts` holds the list.
+    // Person first (`people-fk-indexes.test.ts`).
     index("trip_change_events_actor_person_id_idx").on(table.actorPersonId),
     index("trip_change_events_shop_trip_idx").on(
       table.shopId,
@@ -267,14 +186,8 @@ export const tripChangeEvents = pgTable(
 );
 
 /**
- * **Where a departure is, in the crew's own word** — ADR
- * 20260904-reef-all-the-way-down, decision 2, Budget rule 4.
- *
- * Five words the crew taps on the manifest, repeated on every surface that
- * draws the boat. Never inferred from a clock and **never a position**: a
- * position is a promise DiveDay cannot keep and a liability a shop does not
- * want, and the ADR rejects tracking in as many words. A stage nobody set is
- * absent, never "Unknown".
+ * **Where a departure is, in the crew's own word** (ADR 20260904-reef-all-the-way-down). Never
+ * inferred from a clock and **never a position**; unset is absent, never "Unknown".
  */
 export const tripStage = pgEnum("trip_stage", [
   "boarding",
@@ -285,16 +198,8 @@ export const tripStage = pgEnum("trip_stage", [
 ]);
 
 /**
- * The stage ledger — append-only, like `trip_change_events` beside it.
- *
- * A stage is added, never edited and never deleted: a crew that taps the wrong
- * word taps the right one, and the newest row wins. So there is no
- * `deleted_at` here (nothing a user points at and asks to remove) and no
- * update path at all. `dive_site_id` is snapshotted at write time from the
- * departure's own plan rather than resolved at render, so a later edit to the
- * plan cannot rewrite a sentence a diver has already read; null is a real
- * answer — a shore day, or a site nobody named — and the reader falls back to
- * the siteless word.
+ * The stage ledger, append-only: the newest row wins. `dive_site_id` is snapshotted at write, so a
+ * later plan edit cannot rewrite what a diver read; null is a real answer.
  */
 export const tripStageEvents = pgTable(
   "trip_stage_events",
@@ -309,14 +214,10 @@ export const tripStageEvents = pgTable(
     recordedByPersonId: uuid("recorded_by_person_id").notNull(),
     recordedAt: appNowTimestamp("recorded_at").notNull(),
     /**
-     * On a `home` tap only: how many seats and crew the record named as not
-     * counted after a dive when the crew said Home, the largest
-     * any Home on the departure stored, so the record says "Home was said with
-     * 2 people not counted". Null on every other word, and on a Home with
-     * nobody left out of a started count.
+     * On a `home` tap only: how many people were not counted when Home was said.
      */
     notCounted: integer("not_counted"),
-    /** The final tiebreak when two taps share an instant, as on the roll call. */
+    /** Final tiebreak when taps share an instant. */
     seq: bigserial("seq", { mode: "number" }).notNull(),
   },
   (table) => [
@@ -336,23 +237,12 @@ export const tripStageEvents = pgTable(
   ],
 );
 
-/** A word on the not-made ledger: the record, or its undo. */
 export const diveNotMadeWord = pgEnum("dive_not_made_word", ["not_made", "undone"]);
 
 /**
- * **A planned dive the crew recorded as not made**,
- * append-only like the stage ledger
- * beside it. Any active crew member on the departure writes it, once the boat
- * has left and before anybody began that dive's count (`recordDiveNotMade`,
- * `src/db/trips/dive-not-made.ts`); a mistake is corrected by an `undone` row, and
- * both stay. The newest word per dive of the meeting day stands: on a
- * departure that meets on several days (a liveaboard, a course's weekends),
- * day one's dive 2 is not day two's, exactly as roll call keeps them apart.
- *
- * It closes only that dive's roll-call item on Wrapped up and that dive's
- * after-dive count on Today. It is never a count: nothing here
- * says who is aboard, it never reads as a finished count or as everyone back,
- * and no missing-diver alert or person not recorded back reads it. A count of the dive outranks it at every reader.
+ * **A planned dive the crew recorded as not made**, append-only; an `undone` row corrects it. The
+ * newest word per dive per meeting day stands. It closes only that dive's count items and is
+ * **never a count**: no missing-diver alert reads it, and a count of the dive outranks it.
  */
 export const diveNotMadeEvents = pgTable(
   "dive_not_made_events",
@@ -362,24 +252,22 @@ export const diveNotMadeEvents = pgTable(
       .notNull()
       .references(() => shops.id),
     tripId: uuid("trip_id").notNull(),
-    /** The planned dive, 1-based, as its after-dive checkpoint numbers it. */
+    /** 1-based, as its after-dive checkpoint numbers it. */
     diveNumber: integer("dive_number").notNull(),
     /**
-     * The meeting day the record was said on (0-based, the roll-call day being
-     * counted then: `rollCallDayOf`); 0 on a departure that meets once.
+     * 0-based meeting day (`rollCallDayOf`).
      */
     meetingDay: integer("meeting_day").notNull(),
     word: diveNotMadeWord("word").notNull(),
     recordedByPersonId: uuid("recorded_by_person_id").notNull(),
     recordedAt: appNowTimestamp("recorded_at").notNull(),
-    /** The final tiebreak when two taps share an instant, as on the stage ledger. */
+    /** Final tiebreak when taps share an instant. */
     seq: bigserial("seq", { mode: "number" }).notNull(),
   },
   (table) => [
     check("dive_not_made_events_dive_number_positive", sql`${table.diveNumber} >= 1`),
     check("dive_not_made_events_meeting_day_nonnegative", sql`${table.meetingDay} >= 0`),
-    // Leads on the person column so deleting a person probes this foreign key
-    // by index (`people-fk-indexes.test.ts`).
+    // Person first (`people-fk-indexes.test.ts`).
     index("dive_not_made_events_recorded_by_person_id_idx").on(table.recordedByPersonId),
     index("dive_not_made_events_shop_trip_idx").on(
       table.shopId,
@@ -395,11 +283,8 @@ export const diveNotMadeEvents = pgTable(
 );
 
 /**
- * A staff form's draft (ADR 20260906-before-you-ask, decision 3): what one
- * person typed into one form, kept a day and applied when they next open it,
- * on any device. One row per person and form; `saved_at` is bumped on every
- * write and read by the retention prune. `fields` holds the draftable subset
- * only (`src/lib/platform/form-drafts.ts`): never a payment detail or a medical answer.
+ * A staff form's draft (ADR 20260906-before-you-ask), kept a day, one per person and form. `fields`
+ * is the draftable subset only: never a payment detail or medical answer.
  */
 export const formDrafts = pgTable(
   "form_drafts",
@@ -421,19 +306,9 @@ export const formDrafts = pgTable(
 );
 
 /**
- * **Where one person had read up to on one departure.** The other half of the
- * catch-up strip: the strip is the events after this mark, and nothing else.
- *
- * A person with no row here is not behind — they are new to this boat, and a
- * first visit is reading rather than catching up. That is why the strip renders
- * nothing at all to them instead of replaying the morning.
- *
- * `last_seen_seq` is a position in `activity_events.seq`: the
- * strip is the desk-flagged lines after it (`src/db/trips/trip-read-marks.ts`).
- *
- * Mutable latest state, not a trail, so it has no `seq` and no history. It is
- * pruned on `last_seen_at` after the same 30 days the desk lines are: a mark
- * that outlives every line it points past says nothing.
+ * **Where one person had read up to on one departure**: the catch-up strip is the desk lines after
+ * it. No row means new to this boat, so the strip shows nothing. Pruned on `last_seen_at` like the
+ * lines.
  */
 export const tripReadMarks = pgTable(
   "trip_read_marks",
@@ -480,7 +355,7 @@ export const todayReadMarks = pgTable(
   ],
 );
 
-/** Exact desk lines seen; cascades when either the mark or the line is pruned. */
+/** Cascades when either the mark or the line is pruned. */
 export const todayReadMarkEvents = pgTable(
   "today_read_mark_events",
   {

@@ -4,40 +4,18 @@ import { useEffect, useEffectEvent } from "react";
 import { useExitAnimation } from "@/components/useExitAnimation";
 import { useFocusTrap } from "@/components/useFocusTrap";
 
-/**
- * What every modal layer's panel carries beside its literal `role="dialog"`; spread them, never
- * spell them. The role stays written at the call site because Biome's ARIA rules read it there
- * to check the panel's `aria-label`/`aria-labelledby`.
- */
+/** Spread, never spelled; `role="dialog"` stays at the call site, where Biome's ARIA rules read it. */
 const DIALOG_PANEL_PROPS = {
   "aria-modal": "true",
   tabIndex: -1,
 } as const;
 
-/**
- * The same panel while it plays its exit animation: **inert**, so nothing in it can be tabbed
- * into, clicked, or read out. A layer that has been dismissed stays mounted for `exitMs`, and
- * the command palette portals to the end of `<body>` — the first stop a Tab reaches when the
- * focus it left behind has been hidden by the navigation that closed it. The e2e keyboard walk
- * hit exactly that (about one run in 250): Tab, Tab, then off the end of the page, in the 200ms
- * between choosing "Add a booking" and the palette unmounting.
- */
+/** Inert while the exit animation plays, so Tab cannot reach a dismissed panel. */
 const CLOSING_DIALOG_PANEL_PROPS = { ...DIALOG_PANEL_PROPS, inert: true } as const;
 
 /**
- * **One keyboard contract for every modal layer**: holds focus inside while open and hands it
- * back on close (`useFocusTrap`, or the `triggerRef` when one is given), closes on Escape, keeps
- * mounted through its exit animation, and — for a sheet that covers the page — stops the page
- * behind it scrolling. The panel's `aria-modal` and `tabIndex` come back as `dialogProps` (plus
- * `inert` once it is closing), so no layer spells them by hand.
- *
- * `Dialog`, the manifest's `PersonSheet` and the command palette each carried their own copy of
- * this; `PersonSheet` additionally sent focus back to its trigger by hand on Escape. One hook is
- * what keeps a fourth from forgetting `preventDefault`, the scroll lock or `aria-modal`.
- *
- * `triggerRef` is for a layer whose opener is a known control (the manifest's name button):
- * whichever way the layer closes — Escape, the scrim, its own close control — focus lands on that
- * control rather than on whatever happened to hold focus when it opened.
+ * One keyboard contract for every modal layer: focus held while open and returned on close (to
+ * `triggerRef` when given), Escape closes, mounted through its exit, optional scroll lock.
  */
 export function useDialogBehaviour({
   open,
@@ -50,11 +28,8 @@ export function useDialogBehaviour({
   open: boolean;
   onClose: () => void;
   containerRef: React.RefObject<HTMLElement | null>;
-  /** The control that opened the layer; focus returns to it on every close. */
   triggerRef?: React.RefObject<HTMLElement | null>;
-  /** How long the exit animation runs; the layer stays mounted for it. */
   exitMs: number;
-  /** Stop the page behind scrolling while the layer is on screen. */
   lockScroll?: boolean;
 }): {
   mounted: boolean;
@@ -77,8 +52,7 @@ export function useDialogBehaviour({
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [open]);
 
-  // Declared after `useFocusTrap`, so on close its cleanup (restoring the previously focused
-  // element) runs first and the trigger wins.
+  // After `useFocusTrap`, so its restore runs first and the trigger wins.
   // biome-ignore lint/correctness/useExhaustiveDependencies: triggerRef is a stable ref object.
   useEffect(() => {
     if (!open || !triggerRef) return;

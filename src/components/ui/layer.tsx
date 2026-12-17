@@ -6,7 +6,6 @@ import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import { useDialogBehaviour } from "@/components/ui/useDialogBehaviour";
 import { motionMs } from "@/lib/platform/motion";
 
-/** Where a scrim holds its panel: the middle, the foot of the screen, or the palette's upper third. */
 export type LayerAnchor = "center" | "bottom" | "top";
 
 const SCRIM_CLASS: Record<LayerAnchor, string> = {
@@ -17,11 +16,8 @@ const SCRIM_CLASS: Record<LayerAnchor, string> = {
 };
 
 /**
- * **The scrim every dismissible layer draws**: the one `fixed inset-0 z-50` spelling, its
- * entrance and exit, and click-away that closes only when the scrim itself is hit. `Dialog`
- * is the centred face; the manifest's `PersonSheet` anchors to the `bottom`, the command
- * palette to the `top`. The caller still portals it, and still spreads `useDialogBehaviour`
- * on its own panel.
+ * The scrim every dismissible layer draws, closing only when the scrim itself is hit. The caller
+ * portals it and spreads `useDialogBehaviour` on its panel.
  */
 export function LayerScrim({
   anchor,
@@ -35,7 +31,6 @@ export function LayerScrim({
   children: React.ReactNode;
 }) {
   return (
-    // Click-away backdrop; Escape and an explicit control also close it.
     // biome-ignore lint/a11y/noStaticElementInteractions: presentational backdrop
     <div
       className={`fixed inset-0 z-50 flex ${SCRIM_CLASS[anchor]} ${closing ? "animate-fade-out" : "animate-fade-in"}`}
@@ -49,25 +44,13 @@ export function LayerScrim({
   );
 }
 
-/** **The lock face**: full-bleed, opaque, no dismissal — the session-ended screen is the one user. */
+/** No dismissal: the session-ended screen. */
 export const LAYER_LOCK_CLASS = "fixed inset-0 z-50 grid place-items-center bg-surface p-6";
 
 /**
- * **`layer.tsx` is where an overlay is drawn.** `Dialog` is the centred face; the
- * scrim spelling (`fixed inset-0 z-50`) lives only here, and
- * the `fullScreenOverlay` lint rule refuses it elsewhere.
- *
- * A small centered dialog for collecting input — distinct from `InlineConfirm`,
- * which principle 7 reserves for a genuinely irreversible action or a send.
- * This is for the shape neither of those cover: a short form that needs its
- * own focused space off the page flow (docs/design/principles.md).
- *
- * Portalled to `document.body` (same reason as `CommandPalette`'s: a header
- * or card ancestor with its own `backdrop-blur`/`transform` would otherwise
- * become the containing block for `position: fixed`, clipping the backdrop to
- * that ancestor's box instead of the viewport). Reuses the entrance/exit
- * timing, focus trap and Escape `CommandPalette` uses (`useDialogBehaviour`) rather
- * than inventing a second.
+ * A small centred dialog for a short form off the page flow. Overlays are drawn only in this file
+ * (`fullScreenOverlay` lint rule). Portalled, so a transformed ancestor never becomes the containing
+ * block for `position: fixed`.
  */
 export function Dialog({
   open,
@@ -100,10 +83,7 @@ export function Dialog({
         role="dialog"
         {...dialogProps}
         aria-labelledby={titleId}
-        // Never taller than the screen: a fixed layer does not scroll with the
-        // page, so the "Add a unit" form on a phone ran past the bottom edge
-        // with its submit cut in half and nothing to scroll. The title stays;
-        // the body scrolls inside the dialog.
+        // Never taller than the screen: a fixed layer does not scroll, so the body scrolls inside.
         className={`flex max-h-[calc(100dvh-2rem)] w-full max-w-md flex-col rounded-panel border border-border bg-surface shadow-2xl outline-none ${closing ? "animate-scale-out" : "animate-scale-in"} ${className}`}
       >
         <h2 id={titleId} className={`${SECTION_TITLE_CLASS} shrink-0 px-5 pt-5 sm:px-6 sm:pt-6`}>

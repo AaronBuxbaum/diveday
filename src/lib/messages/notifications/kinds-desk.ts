@@ -12,11 +12,7 @@ import {
   tripTitleSchema,
 } from "./kind-fields";
 
-/**
- * One piece of a customer's own gear, named in a bench message: the kind as a
- * code (the renderer picks the word in the recipient's language) and the make
- * and model as the shop typed it.
- */
+/** One piece of customer gear in a bench message: the kind as a code, make and model as typed. */
 const customerGearPieceSchema = z.object({
   kind: z.enum(GEAR_KIND_ORDER),
   brandModel: z.string().trim().min(1).max(120).optional(),
@@ -25,28 +21,13 @@ const customerGearPieceSchema = z.object({
 export type CustomerGearPiece = z.infer<typeof customerGearPieceSchema>;
 
 /**
- * **"Your gear is ready"** (ADR 20261008-work-order-follow-up): sent once when
- * a customer's service ticket moves to ready, and again only when a staffer
- * presses Resend. Transactional — the customer left their regulator with the
- * shop and is waiting to hear — so it carries no unsubscribe link.
- *
- * `noticeId` is the `customer_gear_notices` row claimed before the send, which
- * is what holds "once per move to ready"; the key below only keeps one call
- * from doubling. Not queued for retry (`notificationIsQueueable`): the notice
- * row records the outcome staff read on the ticket, and a queue that delivered
- * it later would leave that row saying it failed beside a Resend button.
- *
- * `workPerformed` is the technician's words *for the customer*; the bench
- * notes never reach this payload.
+ * "Your gear is ready" (ADR 20261008-work-order-follow-up): transactional, no unsubscribe. The claimed
+ * `noticeId` row holds once-per-move; not queued, since the row records the outcome staff read.
+ * `workPerformed` is for the customer; bench notes never reach it.
  */
 /**
- * **The one correction to a fly-safe wait a diver was told**.
- * The night-before email said the rule in hours (H-20261022-reminder-fly-safe-in); a departure marked
- * as decompression diving after it went out leaves that figure wrong. One
- * line per seat, once, and no link: the diver's next step is to ask the
- * crew. `seatId`, not `bookingId`, for the reason `departureNoteSchema`
- * gives: the seat's own row (`bookings.fly_safe_corrected_at`) is what keeps
- * it to one, not `notification_deliveries`.
+ * The one correction to a fly-safe wait a diver was told (H-20261022-reminder-fly-safe-in). Once per
+ * seat via `bookings.fly_safe_corrected_at`, no link.
  */
 export const flySafeCorrectionSchema = z.object({
   kind: z.literal("fly_safe_correction"),
@@ -62,20 +43,13 @@ export const flySafeCorrectionSchema = z.object({
 });
 
 /**
- * **A note to everyone on a departure** (batch 4, J4): the staffer's own short
- * line, checked before it was held (`departureNoteProblem`), and the diver's
- * own `/ready` link — the one link it may carry. One send per note per seat.
- * Not queued: a note about this morning's parking that arrives an hour late
- * is worse than none, and `departure_notes.delivered` says how many went.
+ * A note to everyone on a departure, checked by `departureNoteProblem`, carrying only the diver's own
+ * `/ready` link. Not queued: a late note is worse than none.
  */
 export const departureNoteSchema = z.object({
   kind: z.literal("departure_note"),
   noteId: z.uuid(),
-  /**
-   * The seat this copy is for. Deliberately not `bookingId`: that name makes a
-   * kind tracked per booking on `notification_deliveries`, and a note is
-   * counted on its own row instead (`departure_notes.delivered`).
-   */
+  /** Not `bookingId`: a note is counted on `departure_notes.delivered`, not per booking. */
   seatId: z.uuid(),
   shopId: z.uuid(),
   to: emailAddressSchema,
@@ -94,11 +68,7 @@ export const departureNoteSchema = z.object({
   readinessUrl: z.url().max(2_000).optional(),
 });
 
-/**
- * **Something the crew found aboard** (batch 4, J2), told to the diver it was
- * found with, once per tap. Not queued, for the reason the ready-for-pickup
- * message is not.
- */
+/** Something the crew found aboard, told to the diver once per tap. Not queued. */
 export const lostItemFoundSchema = z.object({
   kind: z.literal("lost_item_found"),
   itemId: z.uuid(),
@@ -115,13 +85,6 @@ export const lostItemFoundSchema = z.object({
   toldAt: z.date(),
 });
 
-/**
- * **A date request, acknowledged to the diver who sent it**. Addressed to
- * the address the public form took, so it carries
- * nothing the diver typed: the course title is the shop's, the dates are
- * parsed calendar days, and the phone and hours are the shop's own
- * (`interestReceivedAckEmail`).
- */
 /** Fixed platform acknowledgment; no submitted names, answers or capability fields. */
 export const setupRequestReceiptSchema = z.object({
   kind: z.literal("setup_request_receipt"),
@@ -151,14 +114,8 @@ export const interestReceivedAckSchema = z.object({
 });
 
 /**
- * **The month-end files, to the shop's bookkeeper** (ADR 20261016-bookkeeper-month-end-email). On
- * the 2nd, the previous month's
- * report, orders and crew sheet as CSV attachments, to the one address
- * outside the shop's accounts that an owner or manager set behind the export
- * step-up. The files ride inside this payload, so it is never queued
- * (`notificationIsQueueable`): a queued row would hold a month of diver names
- * and money in the database for the length of its retries. A send that fails
- * releases the month's claim and the next day's pass tries again.
+ * The month-end files to the shop's bookkeeper (ADR 20261016-bookkeeper-month-end-email), as CSV
+ * attachments. Never queued: a row would hold a month of names and money. A failed send releases the claim.
  */
 export const bookkeeperMonthEndSchema = z.object({
   kind: z.literal("bookkeeper_month_end"),
@@ -168,10 +125,7 @@ export const bookkeeperMonthEndSchema = z.object({
   shopName: z.string().trim().min(1).max(120),
   /** The month the files are for, `YYYY-MM`. */
   month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
-  /**
-   * `/unsubscribe/<token>`: the bookkeeper's own stop (second-pass N1), and
-   * the `List-Unsubscribe` target. Minted with this month's claim.
-   */
+  /** `/unsubscribe/<token>`: the bookkeeper's own stop and `List-Unsubscribe` target. */
   stopUrl: z.url().max(2_000),
   attachments: z
     .array(
@@ -188,13 +142,7 @@ export const bookkeeperMonthEndSchema = z.object({
     .max(3),
 });
 
-/**
- * **A student's certification, told to the student** (third UX review, item
- * 14). Sent once, when the instructor's Certify tap writes a new level card
- * (`issueShopCertification` refuses a level the diver already holds, so a
- * second tap sends nothing). Not queued, for the reason the lost-item message
- * is not: a courtesy that missed its moment is not owed a retry row.
- */
+/** A student's new certification, sent once on the instructor's Certify tap. Not queued. */
 export const courseCertifiedSchema = z.object({
   kind: z.literal("course_certified"),
   certificationId: z.uuid(),
@@ -221,12 +169,7 @@ export const courseCertifiedSchema = z.object({
     .optional(),
 });
 
-/**
- * **A dive package someone bought for this diver**. Sent once,
- * on the date the buyer chose in the shop's zone, by the shop tick
- * (`sendDuePackageGifts`), which claims the gift row before the send. The
- * dives are already on the recipient's email; there is nothing to claim.
- */
+/** A dive package bought for this diver, sent once on the buyer's chosen date (`sendDuePackageGifts`). */
 export const packageGiftSchema = z.object({
   kind: z.literal("package_gift"),
   giftId: z.uuid(),
@@ -242,13 +185,8 @@ export const packageGiftSchema = z.object({
 });
 
 /**
- * **What a group's card checkout settled, told to the lead**. The
- * booking confirmation goes out before Stripe reports the payment, so it can
- * never carry the group total; this follows once Stripe says paid. One short
- * receipt, keyed on the checkout, sent by the webhook on the call that
- * completes it. The figure is Stripe's own settled total, never the asked
- * price. Carries no `bookingId` on purpose: the delivery table is per booking
- * and kind, and this is a receipt for a checkout.
+ * What a group's card checkout settled, told to the lead once Stripe says paid; Stripe's settled
+ * total, never the asked price. No `bookingId`: it is a receipt for a checkout.
  */
 export const partyPaymentReceiptSchema = z.object({
   kind: z.literal("party_payment_receipt"),
@@ -267,12 +205,8 @@ export const partyPaymentReceiptSchema = z.object({
 });
 
 /**
- * **The public booking form was tried with the address of someone who already
- * holds a seat on the departure**. The form lands on a neutral page,
- * so the answer goes here, to the inbox that owns the seat. Carries
- * `heldBookingId`, not `bookingId`, on purpose: it is a note about an attempt,
- * not a delivery tracked on that booking. Not queued; the sender throttles it
- * per booking.
+ * The public form was tried with the address of someone already holding a seat; the answer goes to
+ * that inbox. `heldBookingId`, not `bookingId`: not a tracked delivery. Not queued; throttled per booking.
  */
 export const seatAlreadyHeldSchema = z.object({
   kind: z.literal("seat_already_held"),
@@ -290,13 +224,8 @@ export const seatAlreadyHeldSchema = z.object({
 });
 
 /**
- * **A public booking party did not book, because one member already holds a
- * seat on the departure**. The data layer
- * rolls back the whole party, and the form lands on a neutral page that names
- * nobody, so the lead hears the outcome here, by email. The words say neither
- * which member nor that anyone holds a seat (security review): the lead's
- * address is whatever was typed, so the note must not answer "is this address
- * booked" either. Not queued; the sender throttles it per lead and departure.
+ * A public party did not book because one member holds a seat. Says neither which member nor that
+ * anyone holds a seat, so it cannot answer "is this address booked". Not queued; throttled.
  */
 export const partyNotBookedSchema = z.object({
   kind: z.literal("party_not_booked"),
@@ -328,12 +257,8 @@ export const workOrderReadySchema = z.object({
 });
 
 /**
- * **A customer piece coming due for service** (ADR 20261008-work-order-follow-up): about a month
- * before the date, once per piece per clock per date, unless the piece's
- * reminders are off. Courtesy mail rather than transactional — nobody asked
- * for it this time — so it carries `unsubscribeUrl` (and with it the postal
- * footer) and is never sent to a person who turned optional email off.
- * Not queued, for the reason the ready message is not.
+ * A customer piece coming due for service (ADR 20261008-work-order-follow-up): courtesy mail, so it
+ * carries `unsubscribeUrl` and the postal footer and respects the opt-out. Not queued.
  */
 export const gearServiceDueSchema = z.object({
   kind: z.literal("gear_service_due"),
@@ -350,14 +275,9 @@ export const gearServiceDueSchema = z.object({
 });
 
 /**
- * **A crew member's boats changed** (ADR 20261009-crew-hear-about-their-boats):
- * put on a departure, taken off one, or an answer to their own ask — netted
- * and batched by `src/lib/crew-and-boats/crew-notices.ts`, so a copied week is one message.
- *
- * Staff mail, in the staffer's own locale. No `bookingId`, so no delivery row
- * and no `notification_kind` value. `noticeId` is the newest `crew_notices`
- * row the message settles. Not queued (`notificationIsQueueable`): a day-late
- * retry could tell somebody they are on a boat they have since come off.
+ * A crew member's boats changed (ADR 20261009-crew-hear-about-their-boats), batched by
+ * `src/lib/crew-and-boats/crew-notices.ts`. Staff mail, no delivery row. Not queued: a late retry
+ * could put someone on a boat they have left.
  */
 export const crewScheduleChangeSchema = z.object({
   kind: z.literal("crew_schedule_change"),
@@ -385,18 +305,9 @@ export const crewScheduleChangeSchema = z.object({
 });
 
 /**
- * **The desk is pinged when divers write in after hours** (`src/lib/messages/desk-hours.ts`). Staff
- * operational mail to a staffer who
- * asked for it (or whose role defaults to it), so no unsubscribe and no postal
- * footer: `settingsUrl` is the way out, the same footing as the Monday email.
- *
- * **A count and two links, never the messages.** No sender, no subject, no
- * body: the mail lands in a personal inbox that may sit on a shared phone, and
- * everything a diver wrote stays behind the Inbox's own sign-in.
- *
- * `pingedAt` is the claim on `user_accounts.after_hours_pinged_at` that let
- * this send. Not queued (`notificationIsQueueable`): a ping that arrived an
- * hour late would only repeat what the next one says.
+ * The desk pinged when divers write in after hours (`src/lib/messages/desk-hours.ts`). Staff mail,
+ * `settingsUrl` is the way out. A count and two links, never the messages: it may land on a shared
+ * phone. Not queued.
  */
 export const deskAfterHoursSchema = z.object({
   kind: z.literal("desk_after_hours"),
@@ -414,17 +325,8 @@ export const deskAfterHoursSchema = z.object({
 });
 
 /**
- * **Seats sold since the last pass** (glossary "Seat-sold alert"): one email an hour, at most, to
- * an owner or manager of a shop that
- * switched it on, with the count for each departure. Staff operational mail
- * on the desk-ping footing: no unsubscribe, and `settingsUrl` (the Features
- * page) is the way out.
- *
- * **Counts and departures, never divers.** No name, no amount: the mail
- * lands in a personal inbox that may sit on a shared phone. `throughAt` is
- * the claim on `shops.seat_sold_alerted_through` that let this send, so one
- * claim is one message per person. Not queued (`notificationIsQueueable`): an
- * hour-old buzz is not worth a row, and the next pass says what is true then.
+ * Seats sold since the last pass, at most hourly (glossary "Seat-sold alert"). Staff mail; counts and
+ * departures, never divers. One claim (`shops.seat_sold_alerted_through`) is one message. Not queued.
  */
 export const seatSoldDigestSchema = z.object({
   kind: z.literal("seat_sold_digest"),
@@ -454,12 +356,8 @@ export const seatSoldDigestSchema = z.object({
 });
 
 /**
- * **Stripe has turned the shop's card payments off**: one
- * email to each owner per change of state, claimed by
- * `shop_stripe_accounts.payments_restricted_at` (`applyStripeAccountStatus`),
- * so a redelivered `account.updated` sends nothing. Bookings already fall back
- * to paying at the shop; this tells the owner why, and where to look. Staff
- * operational mail: no unsubscribe, no postal footer.
+ * Stripe turned the shop's card payments off: one email per owner per change of state, claimed by
+ * `payments_restricted_at` so a redelivered webhook sends nothing. Staff mail.
  */
 export const stripePaymentsRestrictedSchema = z.object({
   kind: z.literal("stripe_payments_restricted"),
@@ -475,19 +373,8 @@ export const stripePaymentsRestrictedSchema = z.object({
 });
 
 /**
- * **A diver asked to move a seat on a departure leaving within a day** (`alertStaffToMoveAsk`,
- * src/features/bookings/move-ask-alerts.ts). One email to each owner and manager login, only
- * when the departure is within 24 hours; farther out the Inbox is enough.
- * Staff operational mail: no unsubscribe, no postal footer, the same footing
- * as `stripe_payments_restricted`.
- *
- * **The departure and a link, never the diver or their words**, the desk
- * ping's rule: the mail lands in a personal inbox that may sit on a shared
- * phone, and who asked and what they wrote stay behind the Inbox's sign-in.
- *
- * `askedAt` is the ask's own filing time, so an ask filed anew after it was
- * answered is a different message. Not queued: after the boat leaves it says
- * nothing a staffer can act on.
+ * A diver asked to move a seat on a departure within 24 hours (`alertStaffToMoveAsk`). Staff mail;
+ * the departure and a link, never the diver or their words. Not queued.
  */
 export const moveAskSoonSchema = z.object({
   kind: z.literal("move_ask_soon"),
@@ -505,12 +392,7 @@ export const moveAskSoonSchema = z.object({
   askedAt: z.date(),
 });
 
-/**
- * **The link a bookkeeper's address receives before any month-end file goes
- * to it** (security review B1; the shore contact's confirmation is the
- * model). From the shop, in the shop's language, with no files: it says what
- * agreeing means and that ignoring it sends nothing.
- */
+/** The confirmation link a bookkeeper's address receives before any month-end file goes to it. */
 export const bookkeeperConfirmationSchema = z.object({
   kind: z.literal("bookkeeper_confirmation"),
   shopId: z.uuid(),
@@ -523,12 +405,8 @@ export const bookkeeperConfirmationSchema = z.object({
 });
 
 /**
- * **What every owner hears about the bookkeeper's address** (security review
- * B1 and F1, second pass): that it was set, changed, vouched for, confirmed
- * or removed, and by whom, and one line on each month-end send naming where
- * the files went. Staff operational mail, from DiveDay. A shop with no owner
- * login sends it to its managers or its confirmed contact address (N5): the
- * last has no person and no name.
+ * What every owner hears about the bookkeeper's address: set, changed, vouched, confirmed, removed, and
+ * each send. With no owner login it goes to managers or the confirmed contact address.
  */
 export const bookkeeperNoticeSchema = z.object({
   kind: z.literal("bookkeeper_notice"),

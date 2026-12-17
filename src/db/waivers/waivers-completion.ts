@@ -1,8 +1,4 @@
-/**
- * Waivers: the bearer's side — resolving a token, saving a draft, the
- * guardian's co-signature, emergency contacts, and completing the release.
- * Imported through the `./waivers` barrel.
- */
+/** Waivers, the bearer's side: token, draft, guardian co-signature, emergency contact, completion. Import via `./waivers`. */
 
 import { and, desc, eq, getTableColumns, gt, isNotNull, isNull, sql } from "drizzle-orm";
 import {
@@ -77,38 +73,20 @@ export type TokenWaiverState =
     }
   | { state: "completed"; record: typeof waiverRecords.$inferSelect };
 
-/**
- * **Which record a signing request is about**, as a key this module made: the
- * record the diver's readiness link resolved for its own seat
- * (`ThreadWaiverKey`), or the release a link names (`LinkWaiverKey`): a
- * counter link, or a release link to a release with no seat. Never a raw
- * token: a server action's arguments are whatever the browser sends.
- */
+/** Which record a signing request is about, as a key this module made; never a raw token from the browser. */
 export type WaiverKey = ThreadWaiverKey | LinkWaiverKey;
 
 /** Every capability a `LinkWaiverKey` comes from. */
 type LinkPurpose = "waiver_link" | "release_link";
 
 /**
- * **A release opened through a link** (`waiverLinkDoor`), re-checked on every
- * read (revoked, expired, or spent on a release still unsigned opens nothing)
- * and spent in the transaction that records the signature (`completeWaiver`).
- *
- * - `counter`: a `waiver_link`, shown as a QR on the counter tablet for a
- *   seat's release, or handed to staff by Copy link for a release
- *   with no seat. Half an hour, on the first phone to open it.
- * - `release`: a `release_link`, mailed or texted to the contact on file for a
- *   release with no seat. A week; never handed to staff.
- *
- * It carries no readiness authority: neither link is the diver's thread link.
+ * A release opened through a link (`waiverLinkDoor`), re-checked on every read and spent with the signature.
+ * `counter`: a `waiver_link` QR or Copy link, half an hour, first phone. `release`: a mailed `release_link`, a week.
+ * It carries no readiness authority.
  */
 export type LinkWaiverKey = {
   readonly kind: "counter" | "release";
-  /**
-   * Which door opened it. A `counter` key comes from the counter tablet's QR or
-   * Copy link (`waiver_link`); a `release` key from a mailed or texted
-   * `release_link`. The signature spends the link of this purpose and no other.
-   */
+  /** Which door opened it; the signature spends the link of this purpose and no other. */
   readonly purpose: LinkPurpose;
   readonly shopId: string;
   /** The seat the release is for; null for a release with no seat. */
@@ -126,44 +104,27 @@ export type LinkWaiverKey = {
 export type CounterWaiverKey = LinkWaiverKey & { readonly kind: "counter" };
 
 /**
- * **The release signed in the diver's own thread**: the seat's
- * record, pinned by id at the start of the request, so every re-read inside the
- * lock reaches the same row a token would. Only `threadWaiverKey` makes one,
- * and only a caller that has already verified the readiness capability for
- * `bookingId`, or the party lead's for a seat whose parent's door is open
- * (`partySeatWaiverKey`), may call that: the key is the authority, as the
- * token is.
+ * The release signed in the diver's own thread, pinned by id. Only `threadWaiverKey` makes one, and only for a
+ * caller that verified the readiness capability (or the party lead's, `partySeatWaiverKey`): the key is the authority.
  */
 export type ThreadWaiverKey = {
   readonly kind: "thread";
-  /**
-   * Whose link it is: the diver's own (`thread`), or a party lead's on a
-   * child's seat (`party_door`, `partySeatWaiverKey`). Recorded on the
-   * signature (`signed_via`); it widens nothing.
-   */
+  /** Diver's own link or a party lead's (`signed_via`); it widens nothing. */
   readonly via: "thread" | "party_door";
   readonly shopId: string;
   readonly bookingId: string;
   readonly recordId: string;
 };
 
-/**
- * Every thread key `threadWaiverKey` handed out, by identity. A server action's
- * arguments are whatever the browser sends, so an object shaped like a key is
- * not one: `currentRecordForToken` reaches a record only through a key this
- * module made.
- */
+/** Keys `threadWaiverKey` issued, by identity: an object shaped like a key from the browser is not one. */
 const issuedThreadKeys = new WeakSet<ThreadWaiverKey>();
 
 /** Every link key `waiverLinkDoor` handed out, by identity, for the same reason. */
 const issuedLinkKeys = new WeakSet<LinkWaiverKey>();
 
 /**
- * The seat's own current release, for a caller holding a verified readiness
- * capability for `bookingId`. The newest record not superseded, issued for this
- * booking, and naming the person who holds the seat now: a release issued
- * before the seat moved to someone else is not theirs to see or sign. A
- * cancelled seat has no release to sign, as it has no link to issue one.
+ * The seat's own current release for a verified readiness capability: newest unsuperseded, issued for this
+ * booking and naming the seat's current holder. A cancelled seat has none.
  */
 export async function threadWaiverKey(
   db: DbExecutor,
@@ -201,9 +162,7 @@ export async function threadWaiverKey(
     .orderBy(...unshownOrder(desc(waiverRecords.createdAt), desc(waiverRecords.id)))
     .limit(1);
   if (!row) return null;
-  // An unsigned release on terms the shop has since changed would read as
-  // lapsed the moment it was signed: the thread opens none, and the Sign step
-  // starts a fresh one on the current terms instead (`openWaiverInThread`).
+  // An unsigned release on changed terms would read lapsed once signed: open none (`openWaiverInThread` starts fresh).
   if (row.status === "pending") {
     const template = await getCurrentWaiverTemplate(db, input.shopId);
     if (
@@ -226,11 +185,7 @@ export async function threadWaiverKey(
   return key;
 }
 
-/**
- * Whether the seat's own release, as the thread reaches it, was signed and now
- * waits on a physician: the one case the thread's Sign step offers its receipt
- * again (`/ready/<token>/waiver`), where the doctor's page is.
- */
+/** Whether the thread's release was signed and waits on a physician (its receipt has the doctor's page). */
 export async function threadWaiverAwaitsPhysician(
   db: DbExecutor,
   input: { shopId: string; bookingId: string },
@@ -247,13 +202,7 @@ export async function threadWaiverAwaitsPhysician(
   return doctorPageOpen(db, record);
 }
 
-/**
- * The record a key reaches, or null. A thread key reaches only the one record
- * it was resolved to, and only while it is still that seat's. A link key
- * reaches its release while the link stands and the release is still the one
- * it was opened for; a spent link reaches only the receipt of the signature
- * that spent it.
- */
+/** The record a key reaches while it is still that seat's or link's; a spent link reaches only its own receipt. */
 async function currentRecordForToken(db: DbExecutor, key: WaiverKey, now = nowDate()) {
   if (key.kind === "thread") {
     if (!issuedThreadKeys.has(key)) return null;
@@ -270,11 +219,7 @@ async function currentRecordForToken(db: DbExecutor, key: WaiverKey, now = nowDa
   return record;
 }
 
-/**
- * A release with no seat, re-read by id: still this shop's, still seatless,
- * and not superseded (a fresh release, a contact change, a merge or an
- * erasure supersedes the one a link named).
- */
+/** A seatless release re-read by id: still this shop's, still seatless, not superseded. */
 async function seatlessRecord(db: DbExecutor, key: { shopId: string; recordId: string }) {
   const [record] = await db
     .select()
@@ -291,11 +236,7 @@ async function seatlessRecord(db: DbExecutor, key: { shopId: string; recordId: s
   return record ?? null;
 }
 
-/**
- * The record a seat key pins, re-read (inside the lock too): the seat must
- * still be this person's, not cancelled and not held, as it was when the key
- * was made.
- */
+/** The record a seat key pins, re-read inside the lock: still this person's, not cancelled, not held. */
 async function seatRecord(
   db: DbExecutor,
   key: { shopId: string; bookingId: string; recordId: string },
@@ -325,11 +266,7 @@ async function seatRecord(
   return record ?? null;
 }
 
-/**
- * The link behind a key while it still stands: its purpose, this release,
- * this shop, not revoked and not expired. A spent one stands too (`usedAt`),
- * for the receipt; the caller decides what a spent link opens.
- */
+/** The link behind a key while it stands (purpose, release, shop, unrevoked, unexpired); a spent one stands for the receipt. */
 async function standingLink(db: DbExecutor, key: LinkWaiverKey, now: Date) {
   const [link] = await db
     .select({ usedAt: capabilities.usedAt })
@@ -349,19 +286,9 @@ async function standingLink(db: DbExecutor, key: LinkWaiverKey, now: Date) {
 }
 
 /**
- * **What `/waivers/<token>` opens** (ADR 20261105-waiver-folds-into-the-thread). A counter link
- * (`waiver_link`) opens its release while the link stands and the release is
- * still the one it was opened for: a seat's current release, or a release
- * with no seat. A release link (`release_link`) opens only a release with no
- * seat, never a seat's. Null for anything else, a dead link included: the
- * page then asks `staleWaiverRecordForToken` whether it is a release link its
- * owner can be sent a fresh one of. Every action of the page goes through
- * this, never a raw token.
- *
- * A counter link opens on any phone. The first phone to save a
- * step through it claims it (`claimCounterLink`) and keeps the secret as
- * `device`; only that phone is `ownDevice`, and only it is shown the medical
- * answers saved through the code.
+ * What `/waivers/<token>` opens (ADR 20261105-waiver-folds-into-the-thread): a counter link its current release,
+ * a release link only a seatless release; null otherwise. The first phone to save claims a counter link
+ * (`claimCounterLink`), and only it is shown saved medical answers.
  */
 export async function waiverLinkDoor(
   db: DbExecutor,
@@ -394,13 +321,7 @@ export async function waiverLinkDoor(
   return { door: "release", key };
 }
 
-/**
- * **A counter code that has closed**: a `waiver_link` that ran
- * out, or that a newer code replaced, before it was signed. Its way on is a
- * fresh code from the staff, so the page names the shop and nothing else: no
- * record, no person, no answers. Null for a live or spent code, and for
- * anything that is not a counter code.
- */
+/** A counter code that closed unsigned: the page names the shop and nothing else. Null otherwise. */
 export async function closedCounterCode(
   db: DbExecutor,
   token: string,
@@ -428,12 +349,7 @@ async function verifiedCounterDoor(
   return link ? { ...link, purpose: "waiver_link" } : null;
 }
 
-/**
- * The first phone to save a step through a counter link claims it: the
- * secret it keeps in a cookie, or null when the link is already claimed or
- * opens nothing (expired, spent, or its release no longer the one it was
- * opened for).
- */
+/** The first phone to save claims a counter link: its cookie secret, or null when claimed or dead. */
 export async function claimCounterLink(
   db: DbExecutor,
   token: string,
@@ -445,14 +361,7 @@ export async function claimCounterLink(
   return claimCapability(db, { purpose: "waiver_link", token, now });
 }
 
-/**
- * The key a live link makes, or null: the link stands, and the release it
- * names is still the one it was opened for. A seat's must still be that
- * seat's current release, for the person who holds it now, on the shop's
- * current terms (the thread's own rule); one with no seat must still be the
- * person's open release, on the current terms while unsigned. A release link
- * never names a seat's release (`waiverLinkDoor` refuses it).
- */
+/** The key a live link makes, or null: the release must still be the one opened, on current terms while unsigned. */
 async function linkWaiverKey(
   db: DbExecutor,
   kind: LinkWaiverKey["kind"],
@@ -475,9 +384,7 @@ async function linkWaiverKey(
     .where(and(eq(waiverRecords.id, link.subjectId), eq(waiverRecords.shopId, link.shopId)))
     .limit(1);
   if (!record || record.supersededAt) return null;
-  // A link opens the receipt of the signature that spent it and of no other:
-  // a release signed by another route (the thread, the desk, a newer door)
-  // shows nothing to a door that did not sign it (security review).
+  // A link opens only the receipt of the signature that spent it (security review).
   if (link.usedAt ? record.status === "pending" : record.status !== "pending") return null;
   if (record.bookingId) {
     // Still the seat's current release, for the person who holds it now, on
@@ -488,9 +395,7 @@ async function linkWaiverKey(
     });
     if (current?.recordId !== record.id) return null;
   } else if (record.status === "pending") {
-    // An unsigned release on terms the shop has since changed would read as
-    // lapsed the moment it was signed: the link opens nothing, and the next
-    // send opens a fresh release on the current terms.
+    // An unsigned release on changed terms opens nothing; the next send opens a fresh one.
     const template = await getCurrentWaiverTemplate(db, link.shopId);
     if (
       !template ||
@@ -525,16 +430,11 @@ export async function getWaiverForToken(
   if (record.status !== "pending") {
     return { state: "completed", record };
   }
-  // A held seat (`identity_unconfirmed_at`) is reached by no key: its link may
-  // be in someone else's hands, so it opens no form, names nobody and takes
-  // no draft or signature until the desk confirms who it is.
+  // A held seat (`identity_unconfirmed_at`) is reached by no key until the desk confirms who it is.
   return { state: "available", record, draft: await readWaiverDraft(db, draftDoorOf(token)) };
 }
 
-/**
- * **The draft row a key reads and writes**: the thread's own
- * (the diver's link and a party lead's on the seat share it), or one link's.
- */
+/** The draft a key reads and writes: the thread's (shared with a party lead) or one link's. */
 function draftDoorOf(token: WaiverKey): DraftDoor {
   const base = { shopId: token.shopId, recordId: token.recordId };
   if (token.kind === "thread") return { ...base, door: "thread", linkId: null };
@@ -542,18 +442,8 @@ function draftDoorOf(token: WaiverKey): DraftDoor {
 }
 
 /**
- * **The release behind a release link that no longer opens it**, for the
- * rescue card: the link expired, or was revoked (a newer link, a contact
- * change), or its release was superseded, while the release still waits for
- * its signature. The rescue then sends a fresh link to the contact on file,
- * never to the caller (`emailFreshWaiverLink`), so this is what keeps the same
- * dead URL landing on that card on every refresh.
- *
- * Deliberately narrow: a release link to a release with no seat; never a
- * counter link (its way on is a fresh code from the staff), never a live link
- * and never a signed release, so this can't become a second way to reach a
- * signable link or to read signed evidence. It returns the record for context
- * only.
+ * The seatless release behind a dead release link, for the rescue card (which mails a fresh link to the contact
+ * on file). Never a counter link, a live link or a signed release; the record is for context only.
  */
 export async function staleWaiverRecordForToken(
   db: DbExecutor,
@@ -586,16 +476,9 @@ type SaveWaiverDraftInput = {
   medicalAnswers: MedicalAnswers;
   /** The guardian section as typed, for a parent who comes back to the link. */
   guardian?: DraftGuardian;
-  /**
-   * The shop questions as typed, raw by question id. Kept only where a value
-   * reads as a valid answer to a question the record's own template version
-   * asks; omitted, the saved draft is left as it was.
-   */
+  /** Shop answers by question id; kept only when valid for the record's template version. Omitted leaves the draft. */
   shopAnswers?: Readonly<Record<string, string>>;
-  /**
-   * The medical alert for the crew as typed. Kept when signing would keep
-   * it, dropped otherwise; omitted, the saved draft is left as it was.
-   */
+  /** The crew medical alert as typed; omitted leaves the draft. */
   medicalAlert?: string;
   emergencyContact?: EmergencyContactInput;
   now?: Date;
@@ -663,11 +546,7 @@ export type CompleteWaiverOutcome =
   | { ok: true; status: "completed" | "medical_review"; idempotent: boolean }
   | {
       ok: false;
-      /**
-       * A shop question's answer is missing (a required one left blank) or is
-       * not a value its kind can hold. Never about *which* answer was given:
-       * shop questions inform and never gate (dive-domain review B1).
-       */
+      /** A required shop answer is blank or malformed; shop questions never gate (dive-domain review B1). */
       reason: "invalid_shop_answers";
       /** The first refused question in the shop's order, for the page to ring. */
       questionId: string;
@@ -679,45 +558,23 @@ export type CompleteWaiverOutcome =
         | "invalid_signature"
         | "name_mismatch"
         | "invalid_medical"
-        /**
-         * The medical alert for the crew is longer than the box allows or
-         * carries a control character. Never about what it says: the alert
-         * informs and never gates.
-         */
+        /** Too long or holds a control character; the alert never gates. */
         | "invalid_medical_alert"
         /** The diver is a minor on the signing day and no guardian section came with the signature. */
         | "guardian_required"
-        /**
-         * A minor's seat signed on a door the desk never vouched a guardian
-         * for: an emailed door, or a counter code shown before the diver read
-         * as a minor. The desk shows a fresh code.
-         */
+        /** A minor signing on a door the desk never vouched a guardian for. */
         | "guardian_at_counter"
         /** A guardian section came, and it is not a signature: no consent, no relationship, no email, or the diver's own name. */
         | "guardian_invalid"
         /** The booking is a held seat: nothing is signed onto the matched record until the desk confirms. */
         | "identity_unconfirmed"
-        /**
-         * A counter link's release was already signed: this submit's answers
-         * are not saved, and never reported as that signature (attacker
-         * review S1).
-         */
+        /** A counter link's release was already signed; answers not saved (attacker review S1). */
         | "already_signed"
-        /**
-         * The release was signed through another door first:
-         * this submit's answers are not saved, and the diver's trail says
-         * they came in (`waiver_answers_after_signing`).
-         */
+        /** Signed through another door first; answers not saved, trail notes `waiver_answers_after_signing`. */
         | "signed_elsewhere";
     };
 
-/**
- * The guardian's half of a minor's release, as the page collects it (ADR
- * 20260907-guardian-co-signature). `agreed` is the guardian's own consent box,
- * the same assurance the diver's signature takes — a typed name is not a
- * signature until it is ticked.
- */
-/** Local part, `@`, domain with at least one dot — the shape an address has. */
+/** Local part, `@`, domain with a dot. */
 const GUARDIAN_EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export type GuardianInput = {
@@ -727,15 +584,7 @@ export type GuardianInput = {
   agreed: boolean;
 };
 
-/**
- * What the guardian section has to be before it counts as a signature, given
- * the diver it is for. Returns the evidence to write, or the reason it is not.
- *
- * The name check is the co-signature's own version of the name-mismatch rule
- * two lines below for the diver: a minor typing their own name twice is one
- * signature wearing two hats, and the whole point of a second signer is that
- * they are somebody else.
- */
+/** The guardian evidence to write, or why not; a co-signer with the diver's own name is refused. */
 function guardianEvidence(
   guardian: GuardianInput,
   diverFullName: string,
@@ -760,21 +609,9 @@ function guardianEvidence(
   if (!evidence) return { ok: false };
   if (!isGuardianRelationship(guardian.relationship)) return { ok: false };
   const email = guardian.email.trim().toLowerCase();
-  // **Optional, shape-checked when given**. Blank is a family with no
-  // address — a grandparent at a
-  // counter, or a household sharing the one the diver already gave — and
-  // refusing them outright was the wrong end of the promise, since nothing
-  // ever sent to the column. What is *not* relaxed is the shape: the page
-  // dropped `required`, so this is what stands between a hand-built request
-  // and an address on a signed release that nobody can ever reach the guardian
-  // at. A malformed address is still a refusal, never a silent null.
+  // Optional, but a malformed address is refused, never stored silently as null.
   if (email !== "" && !GUARDIAN_EMAIL_SHAPE.test(email)) return { ok: false };
-  // **The online path has no namesake exception and must never grow one**
-  //. The paper path does, because a
-  // named staffer physically watched two people sign; here the shop has no
-  // evidence a second person exists at all, so a co-signer with the diver's
-  // own name is one signature wearing two hats and is refused. `GuardianInput`
-  // deliberately carries no field a request could set to get past this.
+  // The online path has no namesake exception: unlike paper, nobody watched two people sign.
   if (personNamesMatch(evidence.signerName, diverFullName)) return { ok: false };
   return {
     ok: true,
@@ -796,14 +633,7 @@ function completedStatus(
 /** Optional emergency contact captured alongside the waiver, stored on the person. */
 export type EmergencyContactInput = { name?: string; phone?: string };
 
-/**
- * Write the diver's emergency contact to their person record, as a pair or not
- * at all — `readEmergencyContact` holds that rule and says why a half-filled
- * submission is refused rather than merged. Both boxes blank is still the
- * no-change case: a diver who leaves the section alone must never wipe a value
- * the shop already has on file. The person is reached through the record's
- * booking, so a bearer token can only ever touch its own diver.
- */
+/** Write the emergency contact as a pair or not at all (`readEmergencyContact`); blanks never wipe. Reached via the booking. */
 async function saveEmergencyContact(
   db: DbExecutor,
   bookingId: string,
@@ -826,12 +656,7 @@ async function saveEmergencyContact(
   await db.update(peopleWithRemoved).set(patch).where(eq(peopleWithRemoved.id, booking.personId));
 }
 
-/**
- * The diver's emergency contact on file as the bearer waiver page may show it,
- * reached through their booking. Blank and `held` on a held seat (`identity_unconfirmed_at`): the bearer link that
- * reads it may not belong to the diver record the seat was matched to, so the
- * page asks for nothing it could not save.
- */
+/** The contact the bearer page may show; blank and `held` on a held seat (`identity_unconfirmed_at`). */
 export async function getEmergencyContactForBearer(
   db: AppDb,
   shopId: string,
@@ -869,15 +694,7 @@ export async function getEmergencyContactForPerson(
   return row ?? null;
 }
 
-/**
- * Save an emergency contact for a booking's diver, scoped to the shop so a
- * bearer-token surface (the `/ready` page) can only ever write to its own
- * booking's person. Blanks never overwrite an existing value, and a name
- * without a number (or a number without a name) writes nothing at all and
- * returns `false` — `readEmergencyContact` is where that rule lives. Callers
- * that can say so to a person check the pair themselves first, so the refusal
- * arrives as words rather than as a save that quietly did not happen.
- */
+/** Save a booking diver's emergency contact, shop-scoped; pair-or-nothing (`readEmergencyContact`), false when refused. */
 export async function recordBookingEmergencyContact(
   db: AppDb,
   input: {
@@ -885,13 +702,7 @@ export async function recordBookingEmergencyContact(
     bookingId: string;
     name?: string;
     phone?: string;
-    /**
-     * Who is writing. A bearer link on a held seat (`identity_unconfirmed_at`)
-     * may belong to someone other than the diver record it was matched to, so
-     * it never writes onto that record until staff confirm who it is.
-     * Staff on a held seat write the seat's own contact, never the
-     * matched record's.
-     */
+    /** A bearer on a held seat never writes the matched record; staff write the seat's own contact. */
     actor: "bearer" | "staff";
   },
 ): Promise<boolean> {
@@ -909,10 +720,7 @@ export async function recordBookingEmergencyContact(
   if (!booking) return false;
   if (booking.identityUnconfirmedAt) {
     if (input.actor === "bearer") return false;
-    // **A held seat's contact is the seat's**: the matched
-    // record's next of kin may be somebody else's, so the desk's answer for
-    // the person in front of them goes on the booking and is shown in place
-    // of the withheld one. Nothing is written to the matched record.
+    // A held seat's contact goes on the booking, never the matched record.
     const [held] = await db
       .update(bookings)
       .set({
@@ -932,12 +740,7 @@ export async function recordBookingEmergencyContact(
   const [updated] = await db
     .update(peopleWithRemoved)
     .set(patch)
-    // The shop is restated rather than inherited from the read above. That
-    // read proves the *booking* is this shop's; it does not prove
-    // `bookings.person_id` points at a person inside it. This is the write a
-    // bearer-token page reaches, so a row that ever goes wrong that way is
-    // non-exploitable instead of merely unlikely — the same predicate
-    // `recordPersonEmergencyContact` below makes.
+    // Shop restated: the read proved the booking is this shop's, not that its `person_id` is (bearer-reached write).
     .where(
       and(eq(peopleWithRemoved.id, booking.personId), eq(peopleWithRemoved.shopId, input.shopId)),
     )
@@ -945,10 +748,7 @@ export async function recordBookingEmergencyContact(
   return Boolean(updated);
 }
 
-/**
- * Save a person-level emergency contact when the waiver has no booking context.
- * Same pair-or-nothing rule as `recordBookingEmergencyContact`.
- */
+/** Person-level emergency contact without a booking; pair-or-nothing. */
 export async function recordPersonEmergencyContact(
   db: DbExecutor,
   input: { shopId: string; personId: string; name?: string; phone?: string },
@@ -974,24 +774,11 @@ type CompleteWaiverInput = {
   agreed: boolean;
   medicalAnswers: MedicalAnswers;
   emergencyContact?: EmergencyContactInput;
-  /**
-   * The guardian's half, when the page collected one. Required when the
-   * diver is a minor on the signing day; ignored otherwise — an adult's
-   * release carries no co-signer, whatever was typed into a section the
-   * page never rendered for them.
-   */
+  /** The guardian's half; required for a minor on the signing day, ignored for an adult. */
   guardian?: GuardianInput;
-  /**
-   * The diver's answers to the shop's own questions, raw by question id.
-   * Only the ids are trusted: the questions, their prompts, kinds and
-   * options are read from the record's own template version, and the
-   * sealed snapshot is built from those (dive-domain review B1).
-   */
+  /** Shop answers by id; questions come from the record's own template version (dive-domain review B1). */
   shopAnswers?: Readonly<Record<string, string>>;
-  /**
-   * The medical alert for the crew as typed (glossary *Medical alert for
-   * the crew*). Stored trimmed, blank as null; nothing reads what it says.
-   */
+  /** The crew medical alert as typed; stored trimmed, blank as null; nothing reads what it says. */
   medicalAlert?: string;
   now?: Date;
 };
@@ -1002,9 +789,7 @@ async function lockWaiverForWriting(
 ): Promise<"unavailable" | "identity_unconfirmed" | null> {
   // Erasure and person merge take the matching exclusive lock before rows.
   await lockBoardingCertificationEvidence(tx, initial.shopId, "boarding");
-  // Writers that issue a link and provider sends share person-before-booking
-  // ordering, so completing a link must take the same route before locking its
-  // waiver record.
+  // Person before booking, the same lock order as link issuers and provider sends.
   const [person] = await tx
     .select({
       id: peopleWithRemoved.id,
@@ -1083,16 +868,8 @@ async function completeWaiverLocked(
   if (state.state === "unavailable") return closedOutcome(db, token, now);
   if (state.state === "completed") return signedOutcome(db, token, state.record.status, now);
 
-  // "Type your full name" is the signature. It accepted anything at least two
-  // characters long, so a release could be executed under "asdf" and still read
-  // as a signed waiver on the manifest. The typed name must plausibly be the
-  // diver the record belongs to — `personNamesMatch` tolerates case, accents,
-  // punctuation, word order and a middle initial (the noise that is *not* a
-  // different person) and refuses anything that changes a name token.
-  //
-  // Refused *before* the record is touched, so a mismatch leaves the link
-  // signable rather than burning it. A diver whose booking genuinely holds the
-  // wrong name is directed to the shop, which can correct the record.
+  // The typed name is the signature: `personNamesMatch` tolerates case, accents, order and an initial,
+  // and refuses a changed name token. Refused before the record is touched, so the link stays signable.
   const [signer] = await db
     .select({ fullName: peopleWithRemoved.fullName, dateOfBirth: peopleWithRemoved.dateOfBirth })
     .from(includingRemoved(peopleWithRemoved))
@@ -1102,12 +879,8 @@ async function completeWaiverLocked(
     return { ok: false, reason: "name_mismatch" };
   }
 
-  // A minor signs twice (ADR 20260907-guardian-co-signature): the same
-  // typed-consent evidence, from a parent or legal guardian, on the same
-  // sitting. Decided on the shop's calendar day the signature is given, from
-  // the date of birth on file — never from anything the form claims about
-  // the diver's age. Refused before the record is touched, like the name
-  // mismatch above, so a family that missed the section keeps the link.
+  // A minor needs a guardian co-signature (ADR 20260907-guardian-co-signature), judged on the shop's day from the
+  // birth date on file, never the form. Refused before the record is touched.
   const timezone = await shopTimezone(db, state.record.shopId);
   const minor = guardianSignatureRequired(
     signer.dateOfBirth,
@@ -1117,15 +890,10 @@ async function completeWaiverLocked(
     await seatMinorDeclared(db, state.record, now),
   );
   let guardian: ReturnType<typeof guardianEvidence> | null = null;
-  // A minor's release signed on a counter door needs the desk's word that a
-  // parent or guardian is here, given for this very code (a release with no
-  // seat included): a birth date or "Under 18" that
-  // arrived after the code was shown is asked again here.
+  // A minor on a counter door needs the desk's word that a guardian is here, given for this code.
   if (minor && isCounterKey(token) && !(await deskSawGuardian(db, token, state.record.personId)))
     return { ok: false, reason: "guardian_at_counter" };
-  // A mailed release link to a minor whose contact a party's lead typed: that
-  // inbox cannot prove a guardian, so whoever holds it signs nothing, however
-  // the diver came to read as a minor after it was sent.
+  // A mailed link to a minor whose contact a party lead typed cannot prove a guardian.
   if (minor && (await releaseKeyLeadTyped(db, token, state.record.personId)))
     return { ok: false, reason: "guardian_at_counter" };
   if (minor) {
@@ -1134,14 +902,8 @@ async function completeWaiverLocked(
     if (!guardian.ok) return { ok: false, reason: "guardian_invalid" };
   }
 
-  // The form is conditional: closed boxes are not submitted, but every
-  // applicable question must be answered before signed evidence is written.
-  // `requireCurrent`: a retired questionnaire version stays readable so stored
-  // evidence can be interpreted, but must never be the question set a *new*
-  // signature is taken against — otherwise a corrected form could be answered
-  // under the version it corrected. The page already derives the version
-  // server-side; this makes that structural rather than a property of one call
-  // site staying careful (`coderabbitai`).
+  // Every applicable question must be answered. `requireCurrent`: a retired version stays readable but never
+  // takes a new signature.
   const medicalValidation = validateMedicalAnswers(input.medicalAnswers, {
     requireComplete: true,
     requireCurrent: true,
@@ -1149,13 +911,8 @@ async function completeWaiverLocked(
   if (!medicalValidation.ok) {
     return { ok: false, reason: "invalid_medical" };
   }
-  // **The shop's own questions** (glossary *Shop question*), read from the
-  // version this link was issued under, the way `template_body` is: a link
-  // signs against what the diver was shown, never what the shop publishes
-  // later. Refused before the record is touched, like every refusal above.
-  // The outcome is a snapshot or a refusal and nothing else: no answer, of
-  // any kind, reaches the status, the medical review, or anything that reads
-  // them. `required` is answered, never a particular answer.
+  // Shop questions come from the version the link was issued under; refused before the record is touched.
+  // No answer reaches the status or the medical review.
   const questions = await getWaiverTemplateQuestions(
     db,
     state.record.shopId,
@@ -1168,12 +925,7 @@ async function completeWaiverLocked(
   if (!shopAnswers.ok) {
     return { ok: false, reason: "invalid_shop_answers", questionId: shopAnswers.questionId };
   }
-  // **The medical alert for the crew**, refused before the
-  // record is touched only for its shape (too long, a control character).
-  // What it says reaches nothing below: `needsMedicalReview` reads the
-  // standard answers alone, so "stent placed in June" written here with every
-  // answer No completes as `completed` and readiness clears as it would
-  // without it. The alert informs the crew; it never refers anyone.
+  // The medical alert is refused only for its shape; `needsMedicalReview` never reads it.
   const medicalAlert = readMedicalAlert(input.medicalAlert);
   if (!medicalAlert.ok) return { ok: false, reason: "invalid_medical_alert" };
   const medicalReviewRequired = needsMedicalReview(input.medicalAnswers);
@@ -1184,9 +936,7 @@ async function completeWaiverLocked(
   if (atWrite.state === "unavailable") return closedOutcome(db, token, input.now ?? nowDate());
   if (atWrite.state === "completed")
     return signedOutcome(db, token, atWrite.record.status, input.now ?? nowDate());
-  // A link is spent by the signature it carries, in this transaction: a
-  // refusal below rolls the spend back, and a link spent, revoked or expired
-  // since the read above signs nothing.
+  // The link is spent in this transaction; a refusal below rolls the spend back.
   if (token.kind !== "thread") {
     const spent = await spendCapability(db, {
       purpose: token.purpose,
@@ -1228,9 +978,7 @@ async function completeWaiverLocked(
       : {}),
   });
   if (saved) {
-    // Every door's draft goes with the signature: what was typed
-    // is now what was signed, and a draft of a signed release is a second copy
-    // of personal and medical data with no reader.
+    // Drafts go with the signature: a draft of a signed release is a second copy of medical data.
     await clearWaiverDrafts(db, state.record.shopId, [saved.id]);
     const sealed = {
       ...saved,
@@ -1261,12 +1009,7 @@ async function completeWaiverLocked(
   return closedOutcome(db, token, now);
 }
 
-/**
- * A submit that found its release signed: through a counter link, `already_signed`
- * (attacker review S1); through a door other than the one that signed it,
- * `signed_elsewhere` with its trail line; otherwise the same
- * door's repeat, which reports the signature it made.
- */
+/** A submit that found its release signed: `already_signed` via counter (attacker review S1), `signed_elsewhere` via another door, else the same door's repeat. */
 async function signedOutcome(
   db: DbExecutor,
   token: WaiverKey,
@@ -1289,15 +1032,7 @@ async function closedOutcome(
     : { ok: false, reason: "unavailable" };
 }
 
-/**
- * **A release signed through another door**. A
- * counter link, a mailed link and the diver's thread can all name one
- * release; once one signs, the others open nothing, so a submit through one
- * of them would read as a dead link. This is that case and no other: the key
- * still stands (issued here, its link live, unspent, unrevoked, unexpired),
- * the release it names is still current, and it is signed, by another door.
- * It returns the release's ids and nothing of what it says.
- */
+/** A key that still stands whose current release another door signed; returns ids only. */
 async function signedThroughAnotherDoor(
   db: DbExecutor,
   key: WaiverKey,
@@ -1316,14 +1051,7 @@ async function signedThroughAnotherDoor(
   return linkSignedElsewhere(db, key.token, now);
 }
 
-/**
- * The same question asked of a link by its token alone: the page's own key
- * is gone once its release is signed (`waiverLinkDoor` opens nothing for a
- * door that did not sign), so the action and the page ask this instead. A
- * counter link (`waiver_link`) or a release link to a release with no seat
- * (`release_link`), standing and unspent, whose release is signed and still
- * current.
- */
+/** The same question asked by token alone, once the page's key no longer opens anything. */
 async function linkSignedElsewhere(
   db: DbExecutor,
   token: string,
@@ -1358,10 +1086,7 @@ async function linkSignedElsewhere(
   return { shopId: record.shopId, personId: record.personId, recordId: record.id };
 }
 
-/**
- * The shop of a link whose release another door signed, for the page's
- * "not saved" card: the shop, and nothing about the release.
- */
+/** The shop of a link whose release another door signed, and nothing about the release. */
 export async function signedElsewhereShop(
   db: DbExecutor,
   token: string,
@@ -1371,12 +1096,7 @@ export async function signedElsewhereShop(
   return signed ? { shopId: signed.shopId } : null;
 }
 
-/**
- * **Answers that came in after the release was signed**: when
- * the key's release was signed through another door, the diver's trail says
- * so for the desk (`waiver_answers_after_signing`), and nothing they sent is
- * saved or merged into the signed record. True when that is what happened.
- */
+/** True when the key's release was signed elsewhere: trail notes it for the desk, nothing sent is saved. */
 export async function refuseSignedElsewhere(
   db: DbExecutor,
   key: WaiverKey,
@@ -1396,10 +1116,7 @@ export async function refuseLinkSignedElsewhere(
   return signed ? noteAnswersAfterSigning(db, signed) : false;
 }
 
-/**
- * The line itself, with the diver as its actor (`seat_self_cancelled` does
- * the same): nobody on staff did this, and the column needs a person.
- */
+/** The trail line, with the diver as actor (no staffer did this). */
 async function noteAnswersAfterSigning(
   db: DbExecutor,
   signed: { shopId: string; personId: string; recordId: string },
@@ -1414,17 +1131,7 @@ async function noteAnswersAfterSigning(
   return true;
 }
 
-/**
- * A counter link is a QR any camera can read, so a release it reaches that is
- * already signed refuses a second submit rather than reporting the first one
- * as its own: a different set of answers is never silently dropped.
- */
-/**
- * **The desk said a guardian is here, for this code**:
- * the `waiver_counter_guardian_confirmed` line on the diver's trail, naming
- * this release and this very code (`params.link`), written when the code was
- * shown.
- */
+/** The desk's `waiver_counter_guardian_confirmed` line naming this release and this very code. */
 async function deskSawGuardian(
   db: DbExecutor,
   key: CounterWaiverKey,
@@ -1446,11 +1153,7 @@ async function deskSawGuardian(
   return Boolean(line);
 }
 
-/**
- * A mailed release link (`release_link`) whose diver's contact a party's lead
- * typed (`personContactLeadTyped`): for a minor, that inbox
- * cannot prove a guardian.
- */
+/** A mailed release link whose contact a party lead typed (`personContactLeadTyped`). */
 async function releaseKeyLeadTyped(
   db: DbExecutor,
   key: WaiverKey,
@@ -1460,13 +1163,7 @@ async function releaseKeyLeadTyped(
   return personContactLeadTyped(db, key.shopId, personId);
 }
 
-/**
- * **A door that cannot sign this minor's release, said before the form**:
- * the diver reads as under 18 today and the desk never
- * vouched a guardian for this code, or the door is a mailed release link to a
- * contact a party's lead typed, so the page shows why instead of
- * a form the family would fill in only to be refused at Sign.
- */
+/** A door that cannot sign this minor's release, said before the form rather than at Sign. */
 export async function doorNeedsDeskGuardian(
   db: DbExecutor,
   key: LinkWaiverKey,

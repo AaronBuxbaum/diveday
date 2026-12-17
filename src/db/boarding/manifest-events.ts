@@ -20,52 +20,19 @@ const RECONNECT_BASE_MS = 2000;
 const RECONNECT_MAX_MS = 30_000;
 
 /**
- * How long the shared LISTEN connection stays open after its last subscriber
- * leaves, before it is closed (ADR 20260806-manifest-listen-connection-ceiling).
- *
- * 20260726-manifest-push-refresh originally decided this connection is "never
- * torn down once opened — an idle direct connection is cheap, and reconnect
- * churn on every subscriber count hitting zero is not worth avoiding it." The
- * first half turned out to be the expensive half: a Neon **direct** (unpooled)
- * connection is the scarcest resource in this design, and an instance that
- * served one manifest stream an hour ago went on holding one while serving
- * nothing but bookings and waivers. The linger is the answer to the second
- * half — the churn that objection is about is a viewer's own reconnect, which
- * happens every ~4 minutes (the route retires its stream at 240s and the
- * client returns ~2s later). Two minutes of idle is ~60× that gap, so a
- * reconnecting viewer never closes anything; only an instance that has
- * genuinely stopped serving manifest streams does.
+ * Idle time before the shared LISTEN connection closes (ADR 20260806-manifest-listen-connection-ceiling): a Neon
+ * direct connection is scarce. Two minutes is ~60x a viewer's own ~4-minute reconnect gap, so only an instance that
+ * stopped serving manifest streams closes.
  */
 export const LISTEN_IDLE_CLOSE_MS = 120_000;
 
 /**
- * Ceiling on concurrent subscribers in one warm instance — a safety valve, not
- * a routine bound, and the same shape as `MAX_BUCKETS` in
- * `src/lib/platform/rate-limit.ts`: a documented degrade under a load nobody expects,
- * rather than an unbounded structure nobody is watching.
- *
- * At this feature's stated workload (ADR 20260804-manifest-push-transport: ~3
- * staff devices per shop with the manifest open) 500 is roughly 160 shops'
- * entire manifest fleet landing on one Fluid instance, so it should never fire
- * in normal operation. What it bounds is the case where it *does*: every
- * subscriber costs a held stream, a 25-second heartbeat timer, and a slot in
- * the dispatch loop that every NOTIFY walks, and none of that is free at an
- * unbounded count.
- *
- * Enforced by the route, not here, because refusing is a *response* decision
- * (see `src/app/api/trips/[id]/manifest-events/route.ts`): the caller degrades
- * to the poll fallback it already has. Both statements run synchronously with
- * no await between them, so reading the count and then subscribing cannot
- * interleave with another request.
+ * Per-instance subscriber ceiling: a safety valve, not a routine bound (500 is ~160 shops' manifests on one instance).
+ * Enforced by the route, which degrades to polling; count and subscribe run with no await between them.
  */
 export const MAX_MANIFEST_SUBSCRIBERS = 500;
 
-/**
- * The shared LISTEN connection's lifecycle, held on `globalThis` alongside the
- * listener set. `generation` is what makes closing safe: a reconnect timer
- * scheduled by a connection that has since been closed belongs to an older
- * generation and must not revive it.
- */
+/** `generation` makes closing safe: a reconnect timer from a closed connection is older and must not revive it. */
 type ListenState = {
   generation: number;
   running: boolean;
@@ -98,12 +65,7 @@ function listenState(): ListenState {
   return globalForManifestEvents.divedayManifestListen;
 }
 
-/**
- * How many SSE viewers this instance is currently fanning out to. Read by the
- * route to enforce {@link MAX_MANIFEST_SUBSCRIBERS}, and the one number an
- * operator can correlate with a direct-connection count (see
- * docs/engineering/realtime-manifest-events-runbook.md).
- */
+/** SSE viewers this instance fans out to; the route's ceiling input and the operator's direct-connection correlate. */
 export function manifestSubscriberCount(): number {
   return listeners().size;
 }
@@ -115,18 +77,9 @@ function dispatch(event: ManifestEvent): void {
 }
 
 /**
- * One dedicated LISTEN connection per warm process, shared by every
- * subscriber in it — never one per SSE viewer (see ADR 20260726-manifest-push-refresh
- * for why: Neon direct connections are the scarcer resource, not app-level
- * fan-out). NOTIFY/LISTEN needs a persistent session, which Neon's pooled
- * (PgBouncer transaction-mode) DATABASE_URL cannot hold, so this always dials
- * the direct connection string. Reconnects with backoff on drop; while down,
- * subscribers simply get no push — the caller's own poll/reconnect/visibility
- * fallback is what covers that gap, not this module.
- *
- * Opened on the first subscriber and closed {@link LISTEN_IDLE_CLOSE_MS} after
- * the last one leaves, so "one per warm instance" now means one per instance
- * *with a live viewer* rather than one per instance that has ever had one.
+ * One LISTEN connection per warm instance with a live viewer, never per viewer (ADR 20260726-manifest-push-refresh).
+ * LISTEN needs a session, which Neon's pooled (PgBouncer transaction-mode) URL cannot hold, so it dials the direct
+ * URL. Reconnects with backoff; while down, the caller's own poll covers the gap.
  */
 function ensureListening(): void {
   const state = listenState();
@@ -134,12 +87,7 @@ function ensureListening(): void {
   void connectAndListen(RECONNECT_BASE_MS);
 }
 
-/**
- * Close the shared connection and abandon any reconnect it had scheduled.
- * Bumping the generation first is what stops an in-flight `connectAndListen`
- * (or a pending reconnect timer from before this call) reviving a connection
- * nobody is listening on.
- */
+/** Bumping the generation first stops an in-flight `connectAndListen` or pending reconnect reviving the connection. */
 function stopListening(reason: "idle"): void {
   const state = listenState();
   state.generation += 1;
@@ -164,10 +112,7 @@ function cancelIdleClose(): void {
   state.idleTimer = null;
 }
 
-/**
- * Arm the idle close when the last subscriber leaves. A no-op in the
- * in-process (PGlite) mode, where nothing was ever dialed.
- */
+/** A no-op in PGlite mode, where nothing was dialed. */
 function scheduleIdleClose(): void {
   const state = listenState();
   if (!state.running || state.idleTimer || listeners().size > 0) return;
@@ -180,21 +125,10 @@ function scheduleIdleClose(): void {
   }, LISTEN_IDLE_CLOSE_MS);
 }
 
-/**
- * A real `pg.Client` restricted to the methods this module calls. Narrowed so
- * tests can drive the LISTEN/reconnect/notification-parsing logic below with
- * a fake in-process client instead of a real Postgres connection — the thing
- * ADR 20260726-manifest-push-refresh flags as this module's one coverage gap.
- */
+/** The `pg.Client` methods this module calls, narrowed so tests can drive it with a fake client. */
 export type NotifyClient = Pick<Client, "connect" | "query" | "end" | "on" | "removeAllListeners">;
 
-/**
- * Exported so tests can supply a fake `createClient` and observe LISTEN
- * issuance, notification dispatch/filtering, and reconnect-with-backoff
- * without a real Postgres server. Production always omits `createClient`
- * (defaults to a real direct-connection `pg.Client`) — see the module
- * docblock above for why it's always the direct, not pooled, connection.
- */
+/** Tests pass a fake `createClient`; production always dials the direct, not pooled, connection. */
 export async function connectAndListen(
   retryDelayMs: number,
   createClient?: () => NotifyClient,
@@ -210,20 +144,14 @@ export async function connectAndListen(
     createClient?.() ??
     new Client({ connectionString: withExplicitSslMode(connectionString as string) });
   let reconnecting = false;
-  // Mutable, unlike the `retryDelayMs` parameter: reset to the base delay
-  // once this attempt's LISTEN actually succeeds, so a connection that later
-  // drops after a long healthy run retries quickly again instead of
-  // inheriting whatever backoff this attempt escalated to on the way up.
+  // Reset once LISTEN succeeds, so a later drop retries fast instead of inheriting this attempt's backoff.
   let nextDelayMs = retryDelayMs;
   const reconnect = () => {
     if (reconnecting) return;
     reconnecting = true;
     client.removeAllListeners();
     void client.end().catch(() => undefined);
-    // Closed while this connection was up (the last viewer left and the idle
-    // window elapsed): stay down. Reviving here would re-open a direct
-    // connection nobody is listening on, which is the leak this generation
-    // counter exists to prevent.
+    // Closed while up: stay down rather than re-open a direct connection nobody listens on.
     if (state.generation !== generation) return;
     if (state.client === client) state.client = null;
     const delay = nextDelayMs;
@@ -260,18 +188,10 @@ export async function connectAndListen(
     }
     state.client = client;
     nextDelayMs = RECONNECT_BASE_MS;
-    // One line per instance that holds a direct connection, which is the only
-    // handle an operator has on "how many of Neon's connection slots is this
-    // feature using" — there is no other visibility into it from inside the
-    // app. See docs/engineering/realtime-manifest-events-runbook.md.
+    // The operator's only handle on how many Neon connection slots this feature holds.
     log("manifest_events.listen_opened", "info", { subscribers: listeners().size });
   } catch (error) {
-    // The connection ceiling arrives here: Postgres refuses with SQLSTATE
-    // 53300 (too_many_connections) / 53400, and before this line that refusal
-    // was completely silent — push simply stopped working on this instance
-    // while every surface kept reporting healthy. The SQLSTATE is a code, not
-    // a sentence, so it belongs in the log the same way any other domain code
-    // does; the message (which can carry connection detail) does not.
+    // Postgres refuses at its ceiling with SQLSTATE 53300/53400; log the code, never the message (it can carry connection detail).
     log("manifest_events.listen_connect_failed", "warn", {
       sqlstate: sqlState(error),
       retryInMs: nextDelayMs,
@@ -287,18 +207,9 @@ function sqlState(error: unknown): string | undefined {
 }
 
 /**
- * Subscribe to "trip X's roll call changed." Backed by Postgres LISTEN/NOTIFY
- * when DATABASE_URL is set (production/Neon); falls back to an in-process
- * dispatch with the same filtering semantics otherwise (dev/test on PGlite,
- * which has no cross-process notify to model). Returns an unsubscribe
- * function.
- *
- * The first subscriber opens the shared LISTEN connection and the last one to
- * leave starts the clock on closing it — so a viewer is what holds a Neon
- * direct connection, not merely a warm instance's history of having had one
- * (ADR 20260806-manifest-listen-connection-ceiling). Callers must unsubscribe;
- * the SSE route does so from its abort listener, its `cancel()` hook, and its
- * own stream retirement.
+ * Subscribe to "trip X's roll call changed": Postgres LISTEN/NOTIFY when DATABASE_URL is set, in-process on PGlite.
+ * A viewer holds the direct connection (ADR 20260806-manifest-listen-connection-ceiling), so callers must call the
+ * returned unsubscribe.
  */
 export function subscribeManifestEvents(
   shopId: string,
@@ -319,16 +230,8 @@ export function subscribeManifestEvents(
 }
 
 /**
- * Raise "trip X's roll call changed" for every subscriber. The caller awaits
- * this — unlike a bare unawaited promise, which a serverless runtime can
- * freeze mid-flight the instant its response completes (the same lesson
- * src/app/forgot-password/actions.ts already learned once, via `after()`;
- * this call site can't reach for `after()` itself since recordRollCall runs
- * outside a request scope in tests, so awaiting a self-swallowing promise is
- * the version that works in both places). It never throws: a publish failure
- * is caught and swallowed here (CR-008-style) so it never surfaces to a
- * caller whose roll-call write already committed — a publish that never
- * arrives just means subscribers fall back to their own poll.
+ * Raise "trip X's roll call changed". Awaited, since a serverless runtime can freeze an unawaited promise; never
+ * throws, because the roll-call write already committed and subscribers fall back to their poll.
  */
 export async function publishManifestEvent(
   db: AppDb,
@@ -347,11 +250,7 @@ export async function publishManifestEvent(
 /** The most charters one departure's change signals; a real course has a handful. */
 const MAX_MARKED_CHARTERS_PER_CHANGE = 25;
 
-/**
- * The other departures holding a seat whose training mark names a seat on
- * this one, at this shop. Never throws: an empty list only leaves those
- * manifests on their own poll.
- */
+/** Departures whose seats' training mark names a seat on this one; never throws. */
 async function chartersMarkedOn(db: AppDb, shopId: string, tripId: string): Promise<string[]> {
   const enrollment = alias(bookings, "enrollment");
   try {
@@ -361,12 +260,7 @@ async function chartersMarkedOn(db: AppDb, shopId: string, tripId: string): Prom
       .innerJoin(enrollment, eq(enrollment.id, bookings.trainingEnrollmentBookingId))
       .where(
         and(
-          // Stated, not implied by the join: it lets the planner start from the
-          // marked seats' partial index (`bookings_training_enrollment_idx`), a
-          // handful of rows, instead of from the shop. A shop whose seats were
-          // written since its statistics (a demo minted in one transaction)
-          // otherwise estimates one row per shop and nests the whole shop's
-          // bookings against itself: 84 calls of this took 11s of a 16s mint.
+          // Stated so the planner starts from `bookings_training_enrollment_idx` rather than the shop; stale statistics otherwise nest the shop's bookings against itself.
           isNotNull(bookings.trainingEnrollmentBookingId),
           eq(bookings.shopId, shopId),
           eq(enrollment.shopId, shopId),
@@ -397,41 +291,17 @@ async function publishOne(db: AppDb, shopId: string, tripId: string): Promise<vo
   } catch {
     // Best-effort by design — see docblock above.
   }
-  // Web Push rides the same seam rather than each of this function's call
-  // sites remembering to send one (ADR 20260804-manifest-web-push). It reaches
-  // the devices the NOTIFY above cannot: a phone whose page is frozen has no
-  // SSE stream to deliver into. Awaited, not fire-and-forget, because a
-  // serverless invocation can be frozen the moment its response is returned —
-  // an un-awaited push would simply not be sent. It swallows its own failures,
-  // and its own coalescing window is what keeps a burst of writes from
-  // becoming a burst of notifications.
+  // Web Push reaches frozen pages the NOTIFY cannot (ADR 20260804-manifest-web-push); awaited, since a serverless invocation can freeze; it swallows its own failures and coalesces bursts.
   await pushManifestChanged(db, shopId, tripId);
 }
 
-/**
- * The most departures one person-level change signals. A diver booked on more
- * live, unsailed departures than this is not a real booking pattern, and each
- * one is a NOTIFY and a coalesced push, so the fan-out has a ceiling inside the
- * push transport's budget (ADR 20260804-manifest-push-transport).
- */
+/** Fan-out ceiling for one person-level change, inside the push transport's budget (ADR 20260804-manifest-push-transport). */
 const MAX_DEPARTURES_PER_PERSON_CHANGE = 25;
 
 /**
- * Raise "trip X's roll call changed" for **every live, unsailed departure this
- * person holds a seat on**, because something about *them* changed rather than
- * about one trip: a card review or its undo, a sighting, a nitrox review, a
- * waiver completed or superseded.
- *
- * A manifest open on the dock tablet, or primed offline, reads a diver as
- * cleared from evidence a staffer may since have taken back; the crew boards
- * from that screen. The event carries nothing about readiness. It only tells
- * the devices to re-read, so a stale clearance cannot outlive the next
- * refresh. One query, then one {@link publishManifestEvent} per trip.
- *
- * Never throws, like {@link publishManifestEvent}: the evidence write has
- * already committed, and a publish that never arrives only leaves the
- * subscribers on their own poll. Call it after the write commits, never inside
- * its transaction.
+ * Raise "roll call changed" for every live, unsailed departure this person holds a seat on, after a change about
+ * them (card review, sighting, nitrox review, waiver), so a manifest's stale clearance cannot outlive the next
+ * refresh. Never throws; call after the write commits.
  */
 export async function publishManifestEventsForPerson(
   db: AppDb,

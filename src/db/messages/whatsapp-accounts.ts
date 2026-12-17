@@ -21,40 +21,19 @@ import {
 import { nowDate } from "@/lib/time/clock";
 
 /**
- * The store behind a shop's own WhatsApp sender (docs ADR
- * 20260802-whatsapp-cloud-api-per-shop).
- *
- * Its whole job is to keep the shop's Meta access token sealed everywhere
- * except the instant a message is sent. Nothing here ever returns the plaintext
- * token to a caller — the only way out of this module is a ready-made
- * {@link CourtesyProvider} that has already closed over it. A settings page
- * that could read the token back would put it in a server response, a log line,
- * and eventually a screenshot.
- *
- * Returns codes, never sentences; the UI picks the words (ADR
- * 20260731-domain-layer-copy-leaks).
+ * A shop's own WhatsApp sender (ADR 20260802-whatsapp-cloud-api-per-shop). The plaintext token never leaves this
+ * module: callers get a ready-made {@link CourtesyProvider} closed over it. Returns codes, never sentences.
  */
 
 type WhatsAppKeyRefusal = "encryption_key_unset" | "encryption_key_invalid";
 
 /**
- * Why a connection was not stored. The key refusals are about DiveDay's own
- * configuration; `phone_number_already_connected` is about another shop — the
- * number this one is trying to claim is the tenant key inbound events are
- * routed on (H-20260916-may-dive-chain-share), and one number resolves to one shop or to none (see
- * {@link shopIdForWhatsAppEvent}). A WABA may be shared: a chain with one Meta
- * Business account and a number per location connects each shop to its own.
+ * Why a connection was not stored. The number is the inbound tenant key (H-20260916-may-dive-chain-share), so it
+ * resolves to one shop or none; a WABA may be shared across a chain's shops.
  */
 export type WhatsAppConnectRefusal = WhatsAppKeyRefusal | "phone_number_already_connected";
 
-/**
- * The unique index that makes a phone number resolve to one shop; named so
- * its 23505 can be told apart.
- *
- * It keeps the table right and nothing else: a Connect it refuses has already
- * registered a number at Meta. The signup runs under {@link claimWhatsAppNumber}'s
- * advisory locks, whose scope is stated there.
- */
+/** Named so its 23505 can be told apart; the signup itself runs under {@link claimWhatsAppNumber}'s locks. */
 const PHONE_NUMBER_UNIQUE_INDEX = "shop_whatsapp_accounts_phone_number_unique";
 
 export type ConnectWhatsAppInput = {
@@ -66,11 +45,7 @@ export type ConnectWhatsAppInput = {
   templateLanguage: string;
   displayPhoneNumber?: string | null;
   wabaId?: string | null;
-  /**
-   * Sealed alongside the token; needed only to re-register the number with Meta.
-   * Omit (or null) on a reconnect — the stored PIN is then left exactly as it
-   * was, because it is the only copy of the value the number is bound to.
-   */
+  /** Sealed with the token, for re-registering with Meta. Omit on a reconnect: the stored PIN is the only copy. */
   registrationPin?: string | null;
   now?: Date;
 };
@@ -86,31 +61,14 @@ export type WhatsAppSenderOptions = {
   providerOptions?: WhatsAppProviderOptions;
 };
 
-/**
- * The sealing key, or the reason there isn't one. A missing key is a refusal
- * rather than a silent no-op: a shop pressing "Connect" deserves to be told
- * that DiveDay is not configured to hold a credential safely, instead of
- * watching the form appear to succeed and the channel never work.
- */
+/** The sealing key, or why not: a missing key refuses rather than letting Connect appear to succeed. */
 function resolveKey(options: WhatsAppSenderOptions): SecretKey | WhatsAppKeyRefusal {
   return resolveSecretKey(options.key);
 }
 
 /**
- * **The `template_name` of a row whose signup stopped after registering the
- * number**.
- *
- * Once Meta's register call has been made, the number may be bound to the PIN
- * it carried, so that PIN must be kept even if subscribe or the template then
- * fails — otherwise the next Connect mints a fresh one and Meta answers 133005.
- * Such a row is *parked*: it holds the sealed PIN and claims the WABA, and every
- * reader treats it as not connected (no sender, no account on the settings
- * page). An empty template name is the marker because it is the honest state —
- * no template has been provisioned — and nothing can send without one.
- *
- * A marker in an existing column rather than a column of its own, because this
- * layer may not change the schema; a `setup_completed_at` column is the
- * cleaner home for the same fact.
+ * The `template_name` of a row *parked* after registering its number: it keeps the sealed PIN (else Meta answers
+ * 133005 on the next Connect) and claims the WABA, and every reader treats it as not connected.
  */
 export const SETUP_INCOMPLETE_TEMPLATE = "";
 
@@ -119,10 +77,7 @@ export function isWhatsAppSetupComplete(account: Pick<ShopWhatsappAccount, "temp
   return account.templateName !== SETUP_INCOMPLETE_TEMPLATE;
 }
 
-/**
- * The shop's connected WhatsApp account, or null — including for a row parked
- * mid-signup ({@link SETUP_INCOMPLETE_TEMPLATE}), which is not connected.
- */
+/** The shop's connected account, or null (also for a parked row). */
 export async function getShopWhatsAppAccount(
   db: DbExecutor,
   shopId: string,
@@ -131,13 +86,7 @@ export async function getShopWhatsAppAccount(
   return row && isWhatsAppSetupComplete(row) ? row : null;
 }
 
-/**
- * **The one fact about a shop's WhatsApp sender a stranger may read**: the
- * number Meta printed for it, for the public footer's "Message us on
- * WhatsApp". Only from a row whose signup finished, and only that column: the
- * row also holds a sealed credential that can send as the business, and this
- * select never reaches it.
- */
+/** The one public fact: the number, for the footer, from a finished row; the select never reaches the credential. */
 export async function shopPublicWhatsAppNumber(
   db: DbExecutor,
   shopId: string,
@@ -155,10 +104,7 @@ export async function shopPublicWhatsAppNumber(
   return row?.number ?? null;
 }
 
-/**
- * The shop's stored row whether or not signup finished — for the signup flow
- * alone, which needs a parked row's PIN back.
- */
+/** The stored row whether or not signup finished; the signup flow alone needs a parked row's PIN. */
 export async function getShopWhatsAppRegistration(
   db: DbExecutor,
   shopId: string,
@@ -171,11 +117,7 @@ export async function getShopWhatsAppRegistration(
   return row ?? null;
 }
 
-/**
- * The PIN a stored row's number was registered with, or null when there is
- * none or it cannot be opened. Only the signup flow asks: re-registering a
- * parked number must send Meta the PIN it already holds.
- */
+/** The PIN a stored row was registered with, or null; for re-registering a parked number. */
 export function openRegistrationPin(
   account: Pick<ShopWhatsappAccount, "registrationPinSealed">,
   options: WhatsAppSenderOptions = {},
@@ -185,11 +127,7 @@ export function openRegistrationPin(
   return openSecret(account.registrationPinSealed, key);
 }
 
-/**
- * The shop a phone number id belongs to, with the WABA its row recorded, or
- * null when no shop holds it. `shop_whatsapp_accounts_phone_number_unique`
- * makes the answer single.
- */
+/** The shop holding a phone number id, with its recorded WABA, or null. */
 export async function whatsAppAccountForPhoneNumber(
   db: DbExecutor,
   phoneNumberId: string,
@@ -203,20 +141,8 @@ export async function whatsAppAccountForPhoneNumber(
 }
 
 /**
- * **Whose event is this** (H-20260916-may-dive-chain-share): the tenant key for every inbound WhatsApp
- * event, delivery outcome and diver message alike.
- *
- * - **The number decides, and only the number.** An event resolves to the one
- *   shop holding its `phone_number_id`, or to none. There is no WABA fallback,
- *   for a number nobody here holds or for an event that names no number: on a
- *   shared WABA that would hand an event to whichever shop happened to be
- *   alone on it. Meta names the number on every `messages` change.
- * - **The WABA must agree.** When the event names a WABA, the number's row
- *   must record that same WABA. A row that records another one, or none, is
- *   not placed: a number Meta reports under a business this row never
- *   recorded is a row gone stale, and a stale row is not a tenant.
- *
- * Null means drop: the webhook never applies anything unscoped.
+ * The tenant for every inbound WhatsApp event (H-20260916-may-dive-chain-share). Only the number decides, with no
+ * WABA fallback, and a WABA the event names must match the row's. Null means drop.
  */
 export async function shopIdForWhatsAppEvent(
   db: DbExecutor,
@@ -237,19 +163,8 @@ export async function shopIdForWhatsAppEvent(
 }
 
 /**
- * Connect (or re-connect) a shop's WhatsApp sender. Upsert rather than
- * insert-or-fail: rotating a token or fixing a mistyped template name is the
- * same gesture as connecting for the first time, and forcing a disconnect in
- * between would blank the channel for no reason.
- *
- * The one thing it will not do is take a phone number another shop already
- * holds. That is the trap in an upsert whose whole design is "never fail, just
- * overwrite": `onConflictDoUpdate` handles a collision on `shop_id` and nothing
- * else, so a number collision arrives as a raw 23505 from
- * `shop_whatsapp_accounts_phone_number_unique`. Caught by that index's name
- * rather than by message text or a bare code, so an unrelated constraint
- * failure is never reported to a staffer as "already connected to another
- * shop". A WABA another shop holds is fine (H-20260916-may-dive-chain-share).
+ * Connect or re-connect a shop's sender (upsert). A number another shop holds arrives as a raw 23505, caught by
+ * the index name so no other failure reads as "already connected". A shared WABA is fine.
  */
 export async function connectShopWhatsAppAccount(
   db: DbExecutor,
@@ -270,28 +185,19 @@ export async function connectShopWhatsAppAccount(
     templateLanguage: input.templateLanguage.trim(),
     updatedAt: now,
   };
-  // Written only when there is a PIN to write. A reconnect skips registration
-  // and passes none, and overwriting the column then would replace the number's
-  // real PIN with one Meta has never seen — destroying the only copy of the
-  // value the column exists to preserve.
+  // Only when there is a PIN: a reconnect passes none, and overwriting would destroy the number's only PIN.
   const pin = input.registrationPin?.trim()
     ? { registrationPinSealed: sealSecret(input.registrationPin.trim(), key) }
     : {};
   try {
-    // In its own savepoint (a transaction when `db` is not one), so a number
-    // collision rolls back only this insert. Under `claimWhatsAppNumber` the
-    // caller's transaction is still open, and a bare 23505 there would abort
-    // it and turn the worded refusal into "current transaction is aborted".
+    // Own savepoint: under `claimWhatsAppNumber` a bare 23505 would abort the caller's transaction.
     const account = await db.transaction(async (savepoint) => {
       const [row] = await savepoint
         .insert(shopWhatsappAccounts)
         .values({ ...values, ...pin, connectedAt: now, numberAssignedAt: now })
         .onConflictDoUpdate({
           target: shopWhatsappAccounts.shopId,
-          // `connectedAt` deliberately survives a re-connect — it is when this shop
-          // first switched WhatsApp on, not when it last rotated a token.
-          // `verifiedAt` deliberately does not: new credentials are unproven until
-          // a fresh test send proves them.
+          // `connectedAt` survives a reconnect; `verifiedAt` does not, since new credentials are unproven.
           set: {
             ...values,
             ...pin,
@@ -316,14 +222,7 @@ export type WhatsAppNumberClaim<T> =
   | { status: "busy" }
   | { status: "claimed"; value: T };
 
-/**
- * The bounds the claim transaction runs under, set with `set local` so they
- * end with it. `lock_timeout` and `statement_timeout` bound any one statement;
- * `idle_in_transaction_session_timeout` bounds the gaps between them, which is
- * where the Graph calls sit. Three calls of at most `GRAPH_REQUEST_TIMEOUT_MS`
- * (10 s) each fit inside it; a request that hangs past it loses its connection
- * and its lock, never the pool.
- */
+/** `set local` bounds for the claim transaction: the idle timeout covers the Graph calls (3 x 10 s) between statements. */
 const CLAIM_BOUNDS = [
   sql`set local lock_timeout = '5s'`,
   sql`set local statement_timeout = '15s'`,
@@ -344,59 +243,18 @@ async function tryTransactionLock(tx: DbExecutor, key: string): Promise<boolean>
   return executedRows<{ locked: boolean }>(result)[0]?.locked === true;
 }
 
-/**
- * **How long a parked row may hold a number against another shop**.
- *
- * A parked row ({@link SETUP_INCOMPLETE_TEMPLATE}) claims its number exactly as
- * a connected one does, and nobody can see it: the shop that abandoned the
- * Connect has no connected account to disconnect. Past this age, measured from
- * its `updated_at` (every Connect attempt rewrites it), another shop's claim on
- * the same number deletes it inside {@link claimWhatsAppNumber}. A week keeps
- * the PIN for a shop that is still finishing its own setup.
- */
+/** Age past which another shop's claim deletes a parked row holding the number (measured from `updated_at`). */
 export const PARKED_REGISTRATION_STALE_MS = 7 * 24 * 60 * 60 * 1000;
 
 /**
- * **Run one shop's WhatsApp Connect with the number to itself** (H-20260916-may-dive-chain-share).
+ * Run one shop's WhatsApp Connect with the number to itself (H-20260916-may-dive-chain-share): registering at Meta
+ * mints a PIN, so two racing Connects would bind one number and lose a PIN.
  *
- * `shop_whatsapp_accounts_phone_number_unique` keeps the table right, but the
- * table is not the only state: registering a number at Meta mints a PIN, and a
- * Connect whose row the index then refuses has already bound the number to a
- * PIN DiveDay throws away. Recovery for that runs through Meta support, not
- * here. Two staffers pressing Connect within the length of a Meta round trip
- * both passed an unlocked pre-check, both registered, and one lost.
+ * The holder check, `work` and the insert run in one transaction under advisory locks taken shop, then WABA, then
+ * number (fixed order, no deadlock); a Connect that cannot take them is refused `busy` rather than queued, so
+ * waiters never drain the pool. Transaction locks: a crash leaves nothing reserved.
  *
- * So the holder check, `work` (steps 2–4 at Meta) and the insert run in one
- * transaction holding three advisory locks, and a Connect that cannot take them
- * is refused at once (`busy`) rather than queued. Refusing instead of waiting
- * is the point: a waiter holds a pooled connection
- * for as long as the holder's Meta calls take, so a handful of posts would
- * empty an instance's pool. The busy Connect has registered nothing; pressing
- * Connect again once the first finishes reads the first one's row.
- *
- * **Scope of the locks.** Shop, then WABA, then number, always in that order
- * so two Connects can never each hold the lock the other wants:
- *
- * - `hashtext('whatsapp-shop:' || shopId)` — one Connect per shop at a time,
- *   so the same shop pressing Connect twice with two different numbers cannot
- *   register two numbers and keep one.
- * - `hashtext('whatsapp-waba:' || wabaId)` — one Connect per WABA at a time,
- *   across shops. A chain connecting two shops under one WABA at the same
- *   instant gets one `busy`; the WABA-level steps at Meta (subscribe, the
- *   template) are then never raced.
- * - `hashtext('whatsapp-number:' || phoneNumberId)` — one Connect per number,
- *   across shops: the number is what a PIN binds and what events route on.
- *
- * A hash collision costs a spurious `busy`, never a wrong answer, because the
- * refusal that matters is the row read under the lock. They are *transaction*
- * locks: they end with the transaction, so a request that throws or a
- * connection that drops releases them, and nothing is reserved that a crash
- * could leave behind. The transaction also runs under {@link CLAIM_BOUNDS}.
- *
- * `work` gets the transaction and must write through it; it must not redirect
- * (a thrown redirect would roll the row back). Answer with its value and let
- * the caller redirect afterwards. Do the code exchange *before* calling this:
- * it changes nothing at Meta, so it needs no lock and no open transaction.
+ * `work` must write through the transaction and must not redirect; do the code exchange before calling this.
  */
 export async function claimWhatsAppNumber<T>(
   db: AppDb,
@@ -463,16 +321,7 @@ export async function markShopWhatsAppVerified(
     .where(eq(shopWhatsappAccounts.shopId, shopId));
 }
 
-/**
- * A sender for one stored row, or null when the credential cannot be opened —
- * no key configured, or a key that no longer matches what sealed this row — or
- * the row is parked mid-signup ({@link SETUP_INCOMPLETE_TEMPLATE}).
- *
- * Null rather than a throw, because every caller's honest response is the same:
- * this shop has no usable WhatsApp, so use SMS. A key rotated without
- * re-sealing takes the channel down to SMS instead of taking the reminder cron
- * down with it.
- */
+/** A sender for one row, or null (no key, a rotated key, or parked): every caller then falls back to SMS. */
 export function whatsAppProviderForAccount(
   account: ShopWhatsappAccount,
   options: WhatsAppSenderOptions = {},
@@ -491,11 +340,7 @@ export function whatsAppProviderForAccount(
   return whatsAppProvider(credentials, options.fetchImpl ?? fetch, options.providerOptions);
 }
 
-/**
- * The free-text sender for one shop's account — what a typed reply goes out
- * through (ADR 20260907-two-way-inbox). Same key rule, same null for a shop
- * with no usable WhatsApp; the caller has already checked the 24-hour window.
- */
+/** The free-text sender for typed replies (ADR 20260907-two-way-inbox); same null rule. */
 export function whatsAppTextSenderForAccount(
   account: ShopWhatsappAccount,
   options: WhatsAppSenderOptions = {},
@@ -512,14 +357,7 @@ export function whatsAppTextSenderForAccount(
   );
 }
 
-/**
- * Senders for many shops at once, keyed by shop id.
- *
- * The reminder and recap crons scan every shop in one pass, so resolving a
- * sender per booking would be an N+1 against a table that fits in one query.
- * Shops with no row (or an unopenable one) are simply absent from the map,
- * which is exactly what `sendCourtesyMessage` reads as "not connected".
- */
+/** Senders keyed by shop id for the crons' single pass; a shop with no usable row is absent. */
 export async function whatsAppProvidersForShops(
   db: DbExecutor,
   shopIds: readonly string[],

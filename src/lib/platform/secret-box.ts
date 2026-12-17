@@ -2,30 +2,11 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:
 import { type Environment, liveEnvironment } from "@/lib/platform/env";
 
 /**
- * Authenticated encryption for third-party credentials DiveDay stores on a
- * shop's behalf (docs ADR 20260802-whatsapp-cloud-api-per-shop).
- *
- * The problem this exists for: a shop that plugs in its own WhatsApp Business
- * account hands DiveDay a Meta access token that can send messages as that
- * business. Unlike a Stripe Connect account id — a public identifier, useless
- * without DiveDay's own platform key — that token *is* the capability. A
- * database dump, a replica, or a stray backup with it in plaintext is a
- * compromise of the shop's WhatsApp presence, so it is sealed before it ever
- * reaches a column and opened only at the moment of a send.
- *
- * AES-256-GCM, from `node:crypto` rather than a dependency: it authenticates as
- * well as encrypts, so a tampered ciphertext fails to open instead of decrypting
- * to garbage that then gets sent to Meta as a bearer token.
- *
- * This is deliberately *not* a general-purpose crypto layer. It seals short
- * strings under one key (opening, during a rotation, under the one before it
- * too), and callers treat "cannot open" as
- * "this shop has no working credential" rather than a fatal error — a rotated
- * or mis-set key degrades the courtesy channel to SMS instead of taking down
- * the reminder cron.
+ * AES-256-GCM sealing for third-party credentials DiveDay stores on a shop's behalf (ADR
+ * 20260802-whatsapp-cloud-api-per-shop): a tampered value fails to open. Callers treat "cannot
+ * open" as "no working credential", so a bad key degrades a channel instead of a cron.
  */
 
-/** Version prefix, so a future scheme change can be told apart from this one rather than guessed at. */
 const SCHEME = "v1";
 const KEY_BYTES = 32;
 const IV_BYTES = 12;
@@ -35,27 +16,19 @@ export const SECRET_KEY_VARIABLE = "SECRET_ENCRYPTION_KEY";
 const PREVIOUS_SECRET_KEY_VARIABLE = "SECRET_ENCRYPTION_KEY_PREVIOUS";
 
 /**
- * The key that seals, and the one it replaced, which only opens.
- *
- * Rotation is two-key so that it locks nobody out. Two-factor secrets and
- * recovery-code digests are bound to this key (src/db/accounts/account-security.ts):
- * a key swapped in one step would leave every staffer who turned on two-factor
- * unable to sign in. With the old value in `SECRET_ENCRYPTION_KEY_PREVIOUS`,
- * everything sealed under it still opens, and each value is sealed under the
- * new key the next time it is written.
+ * The key that seals, and the one it replaced, which only opens: two-factor secrets are bound to
+ * this key, so a one-step swap would lock out every staffer using it.
  */
 export interface SecretKeyring {
   readonly current: Buffer;
   readonly previous: Buffer | null;
 }
 
-/** A bare key is a keyring with nothing before it. */
 export type SecretKey = Buffer | SecretKeyring;
 
 export type SecretKeyResult =
   | { status: "ok"; key: SecretKeyring }
   | { status: "unset" }
-  /** Returns a code, never a sentence — the UI picks the words (ADR 20260731-domain-layer-copy-leaks). */
   | {
       status: "invalid";
       variable: typeof SECRET_KEY_VARIABLE | typeof PREVIOUS_SECRET_KEY_VARIABLE;
@@ -63,17 +36,8 @@ export type SecretKeyResult =
     };
 
 /**
- * The application's secret-sealing keyring, read from `SECRET_ENCRYPTION_KEY`
- * (and, during a rotation, `SECRET_ENCRYPTION_KEY_PREVIOUS`) as 32 base64 bytes
- * each (`openssl rand -base64 32`).
- *
- * Absent is a legitimate state, not an error: DiveDay runs perfectly well with
- * no shop having connected WhatsApp, and every caller degrades rather than
- * throwing. A *present but malformed* key is different — that is a
- * configuration mistake worth naming loudly, because it silently disables a
- * channel the operator believes they just switched on. The previous key is held
- * to the same standard: a mis-pasted one would quietly fail every value it was
- * there to open, which is the lockout the rotation exists to prevent.
+ * The keyring from `SECRET_ENCRYPTION_KEY` (and `_PREVIOUS` during a rotation), 32 base64 bytes
+ * each. Absent is legitimate; present but malformed is refused loudly.
  */
 export function secretKeyFromEnvironment(env: Environment = liveEnvironment()): SecretKeyResult {
   const current = parseKey(env.SECRET_ENCRYPTION_KEY);
@@ -97,7 +61,6 @@ export function secretKeyFromEnvironment(env: Environment = liveEnvironment()): 
     status: "ok",
     key: {
       current: current.key,
-      // The same value in both places is a rotation that has not started.
       previous: previous.status === "ok" && !previous.key.equals(current.key) ? previous.key : null,
     },
   };
@@ -105,10 +68,8 @@ export function secretKeyFromEnvironment(env: Environment = liveEnvironment()): 
 
 export type SecretKeyRefusal = "encryption_key_unset" | "encryption_key_invalid";
 
-/** A supplied key, or the existing refusal codes used by credential stores. */
 export type SecretKeyResolution = SecretKey | SecretKeyRefusal;
 
-/** Resolve at the point of use so omitted keys observe environment changes. */
 export function resolveSecretKey(key: SecretKey | null | undefined): SecretKeyResolution {
   if (key !== undefined) return key ?? "encryption_key_unset";
   const result = secretKeyFromEnvironment();
@@ -130,11 +91,7 @@ function parseKey(value: string | undefined): ParsedKey {
   } catch {
     return { status: "invalid", reason: "not_base64" };
   }
-  // `Buffer.from(_, "base64")` never throws — it silently drops characters it
-  // doesn't recognise — so the length check below, not the try/catch above, is
-  // what actually catches a truncated or mis-pasted value. A value that decoded
-  // to nothing at all was not base64 in any useful sense; anything else decoded
-  // fine and is simply the wrong size.
+  // `Buffer.from(_, "base64")` never throws, so the length check catches a mis-pasted value.
   if (decoded.length !== KEY_BYTES) {
     return {
       status: "invalid",
@@ -144,58 +101,38 @@ function parseKey(value: string | undefined): ParsedKey {
   return { status: "ok", key: decoded };
 }
 
-/** Every key that may open a value, the sealing key first. */
 export function openingKeys(key: SecretKey): Buffer[] {
   if (Buffer.isBuffer(key)) return [key];
   return key.previous ? [key.current, key.previous] : [key.current];
 }
 
 /**
- * A short, non-secret name for a key: the first 16 hex digits of its SHA-256.
- * Stored beside values the key protects, so an operator can count what still
- * depends on a previous key. Shell equivalent:
+ * The first 16 hex digits of a key's SHA-256, stored beside what it protects. Shell:
  * `printf %s "$KEY" | base64 -d | sha256sum | cut -c1-16`.
  */
 export function secretKeyFingerprint(key: Buffer): string {
   return createHash("sha256").update(key).digest("hex").slice(0, 16);
 }
 
-/**
- * What one account holds under the sealing key: a sealed value to trial-open
- * (its two-factor secret) and the fingerprint of the key that hashed what
- * cannot be opened (its recovery codes), null when there are none or the key
- * was never recorded.
- */
+/** One account's two-factor secret to trial-open and the fingerprint behind its recovery codes. */
 export interface StoredSealing {
   readonly sealed: string | null;
   readonly codesKeyId: string | null;
 }
 
-/** A code, never a sentence: the deploy script picks the words. */
 export type KeyringCheck =
   | { status: "ok"; checked: number }
   | {
       status: "cannot_open";
-      /**
-       * `previous_missing`: no previous key is set, so the current one was
-       * rotated without moving the old value across (or the old one was retired
-       * while accounts still needed it). `keys_do_not_open`: a previous key is
-       * set and neither opens, so that one is wrong.
-       */
+      /** `previous_missing`: rotated without moving the old key across. `keys_do_not_open`: the previous key is wrong. */
       reason: "previous_missing" | "keys_do_not_open";
       checked: number;
       lockedOut: number;
     };
 
 /**
- * **Whether this keyring opens what is already stored under it**. A malformed key is refused by the
- * build's env check; a well-formed
- * wrong one cannot be seen without the sealed data, and locks out every
- * staffer with two-factor sign-in. So the deploy hands this the stored values
- * and refuses to serve when any account would be locked out.
- *
- * Says how many accounts, never which key or what fingerprint: the result is
- * printed into a build log.
+ * Whether this keyring opens what is already stored, so the deploy refuses a well-formed wrong key
+ * that would lock out two-factor sign-in. Counts only: the result is printed into a build log.
  */
 export function keyringOpensStored(
   key: SecretKeyring,
@@ -217,37 +154,26 @@ export function keyringOpensStored(
   };
 }
 
-/**
- * The other kinds of sealed secret the deploy samples: a WhatsApp
- * access token, a connector's credential envelope and a backup destination's
- * access key. A wrong key here breaks that integration, not sign-in, but it
- * breaks it silently until a shop notices, so the deploy says so first.
- */
+/** The other sealed kinds the deploy samples; a wrong key breaks them silently. */
 const SEALED_SECRET_KINDS = ["whatsapp", "connector", "backup"] as const;
 export type SealedSecretKind = (typeof SEALED_SECRET_KINDS)[number];
 
-/** One stored value of a kind, trial-opened by `keyringOpensSamples`. */
 export interface SealedSecretSample {
   readonly kind: SealedSecretKind;
   readonly sealed: string;
 }
 
-/** Counts and kind names only: the result is printed into a build log. */
+/** Counts and kind names only: printed into a build log. */
 export type SampleCheck =
   | { status: "ok"; checked: number }
   | {
       status: "cannot_open";
       reason: "previous_missing" | "keys_do_not_open";
       checked: number;
-      /** Each kind whose sampled value no key in the keyring opens, in a fixed order. */
       unopened: SealedSecretKind[];
     };
 
-/**
- * **Whether this keyring opens one stored value of each other sealed-secret
- * kind**, the sibling of `keyringOpensStored`. A kind with no
- * rows has nothing to open and is not counted.
- */
+/** Whether this keyring opens one stored value of each other kind; a kind with no rows is skipped. */
 export function keyringOpensSamples(
   key: SecretKeyring,
   samples: readonly SealedSecretSample[],
@@ -264,21 +190,11 @@ export function keyringOpensSamples(
   };
 }
 
-/** The one key that seals. */
 export function sealingKey(key: SecretKey): Buffer {
   return Buffer.isBuffer(key) ? key : key.current;
 }
 
-/**
- * Seal a secret for storage, always under the current key. Every call uses a
- * fresh random IV, so sealing the same token twice produces different
- * ciphertext — an attacker with read access to the column cannot tell which
- * shops share a credential.
- *
- * Format is `v1.<iv>.<tag>.<ciphertext>`, each part base64url, chosen over a
- * JSON envelope so the stored value is a single opaque text column with no
- * parsing ambiguity.
- */
+/** Seals under the current key with a fresh IV, as `v1.<iv>.<tag>.<ciphertext>` in base64url. */
 export function sealSecret(plaintext: string, key: SecretKey): string {
   const iv = randomBytes(IV_BYTES);
   const cipher = createCipheriv("aes-256-gcm", sealingKey(key), iv);
@@ -287,24 +203,12 @@ export function sealSecret(plaintext: string, key: SecretKey): string {
   return [SCHEME, base64url(iv), base64url(tag), base64url(ciphertext)].join(".");
 }
 
-/**
- * Open a sealed secret, or null when it cannot be opened — wrong key, tampered
- * ciphertext, a scheme this build doesn't know, or a malformed value.
- *
- * Null rather than a throw is the deliberate contract: the caller's honest
- * response to any of those is the same ("this shop has no usable credential"),
- * and distinguishing them for the caller would mostly serve an attacker probing
- * which failure they triggered.
- */
+/** The plaintext, or null for any failure: telling them apart would mostly serve an attacker. */
 export function openSecret(sealed: string, key: SecretKey): string | null {
   return openSecretWithKeyring(sealed, key)?.plaintext ?? null;
 }
 
-/**
- * `openSecret`, also saying whether the value was sealed under the previous
- * key — a caller that can write it back re-seals it under the current one, so
- * the previous key can be retired without waiting for every row to change.
- */
+/** `openSecret`, also saying whether the previous key opened it, so the caller can re-seal. */
 export function openSecretWithKeyring(
   sealed: string,
   key: SecretKey,
@@ -328,8 +232,7 @@ function openWith(sealed: string, key: Buffer): string | null {
     if (iv.length !== IV_BYTES || tag.length !== TAG_BYTES) return null;
     const decipher = createDecipheriv("aes-256-gcm", key, iv);
     decipher.setAuthTag(tag);
-    // `final()` is what verifies the GCM tag — it throws on any tampering,
-    // which is exactly the check this function exists to perform.
+    // `final()` verifies the GCM tag and throws on tampering.
     return Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString("utf8");
   } catch {
     return null;

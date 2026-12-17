@@ -4,17 +4,13 @@ import { usePathname, useRouter } from "next/navigation";
 import { type FormEvent, type ReactNode, useTransition } from "react";
 
 /**
- * A filter/search form whose URL carries its state. Keep native GET submission
- * before hydration; hydrated submits use router navigation with `scroll: false`.
- * Navigation replaces by default, with `push` available when a caller wants a
- * history entry. Hydrated submits omit empty fields and preserve nonempty
- * `keep` params; native GET submits the form's own controls.
+ * A filter form whose URL carries its state: native GET before hydration, router navigation with
+ * `scroll: false` after, dropping empty fields and keeping `keep` params.
  */
 export function QueryForm({
   children,
   className = "",
   replace = true,
-  /** Extra params to keep in the URL that are not fields in this form. */
   keep,
   ref,
   ...rest
@@ -23,7 +19,6 @@ export function QueryForm({
   className?: string;
   replace?: boolean;
   keep?: Record<string, string | undefined>;
-  /** For a caller that drives its own `requestSubmit()`, e.g. auto-apply filters. */
   ref?: React.Ref<HTMLFormElement>;
 } & Omit<React.FormHTMLAttributes<HTMLFormElement>, "method" | "onSubmit" | "className">) {
   const router = useRouter();
@@ -38,8 +33,7 @@ export function QueryForm({
     }
     for (const [key, value] of new FormData(event.currentTarget).entries()) {
       if (typeof value !== "string") continue;
-      // A native GET submit posts empty boxes as `?q=`; dropping them keeps a
-      // cleared filter out of the URL entirely. Both read as "no filter".
+      // An empty box means no filter, so it leaves the URL.
       if (value === "") params.delete(key);
       else params.set(key, value);
     }
@@ -57,8 +51,7 @@ export function QueryForm({
       method="get"
       onSubmit={handleSubmit}
       aria-busy={pending}
-      // Fixed-size, always-rendered feedback: the form dims while the server
-      // re-renders behind it, so a tap is acknowledged without anything moving.
+      // The form dims while the server re-renders, so a tap is acknowledged without layout moving.
       className={`transition-opacity aria-busy:opacity-60 ${className}`}
       {...rest}
     >
