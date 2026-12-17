@@ -19,14 +19,7 @@ export type IncidentCertificationEvidence = {
   level: string | null;
   /** Specialty code for `kind: "specialty"`, null otherwise. */
   specialty: string | null;
-  /**
-   * The card number **as the shop holds it**. Null on a self-declared card: the
-   * diver named a level on a public form and nobody has seen anything
-   * (`selfDeclared` below). A number the diver typed about themselves lives in
-   * a different column and is deliberately not carried here — this document is
-   * read by an investigator, and a claim in the position of evidence is the one
-   * mistake it must never make.
-   */
+  /** The card number as the shop holds it; null on a self-declared card, never a diver-typed claim in evidence's place. */
   identifier: string | null;
   /** Stored card status verbatim (`pending` | `verified`) — never upgraded. */
   status: string;
@@ -34,31 +27,16 @@ export type IncidentCertificationEvidence = {
   reviewedAt: string | null;
   /** The staffer who made that review, null for older or imported evidence. */
   reviewedByName: string | null;
-  /**
-   * The card arrived via the contact importer and was never sighted here (ADR
-   * 20260724-import-verified-cards). Must render distinctly — an imported card
-   * is a prior system's evidence, not a card this shop checked.
-   */
+  /** Imported and never sighted here (ADR 20260724-import-verified-cards); must render distinctly. */
   imported: boolean;
   /**
-   * **The diver said so; nobody checked.** The card came from one of the three
-   * public forms where a diver may name their own level — the deal list, a
-   * trip's wait list, or the booking form (FU-20260813, ADR
-   * 20260820-attested-at-booking-verified-at-boarding). It is the weakest thing in this file and has
-   * to read that way — an investigator must never mistake it for a card the
-   * shop sighted. True only while it is still unsighted: a self-declaration a
-   * staffer later verified off the real card is a sighting, and reads as one.
+   * The diver said so on a public form; nobody checked (ADR 20260820-attested-at-booking-verified-at-boarding).
+   * The weakest thing here and must read so; true only while still unsighted.
    */
   selfDeclared: boolean;
 };
 
-/**
- * **The waiver words this sealed document prints**. They are part
- * of the content hash, so a log printed last season must hash the same today:
- * the document keeps its own frozen codes, and each is read from the one
- * standing ({@link waiverStanding}) through {@link INCIDENT_WAIVER_CODES} rather
- * than derived a second time.
- */
+/** Waiver codes this sealed document prints, frozen for the content hash; one {@link waiverStanding} via {@link INCIDENT_WAIVER_CODES}. */
 type IncidentWaiverState =
   | "not_sent"
   | "awaiting_signature"
@@ -76,62 +54,24 @@ export const INCIDENT_WAIVER_CODES: Record<RecordWaiverStanding, IncidentWaiverS
 
 export type IncidentWaiverStatus = {
   /**
-   * The governing record's state after the sign-once rule — the same
-   * `effectiveWaiverForBooking` resolution every readiness surface uses, so
-   * this document can never call signed what the boarding gate called
-   * missing. A superseded signature or an absent record reads `not_sent`:
-   * a stated absence, never a blank and never a stale "signed". A superseded
-   * referral no physician cleared (a retired refusal) still governs, and
-   * prints as the hold it is.
+   * The governing record after sign-once (`effectiveWaiverForBooking`), so it never contradicts the boarding
+   * gate. Superseded or absent reads `not_sent`; a retired refusal still governs and prints as the hold.
    */
   state: IncidentWaiverState;
   signedAt: string | null;
   templateTitle: string | null;
   templateVersion: number | null;
-  /**
-   * How the signature was recorded, verbatim (`in_person_attested`,
-   * `in_person_attested_namesake`, `imported`, null for the diver's own digital
-   * completion). Imported acceptances must render distinctly (ADR
-   * 20260724-import-waiver-acceptance).
-   */
+  /** How the signature was recorded, verbatim; imported acceptances render distinctly (ADR 20260724-import-waiver-acceptance). */
   signatureMethod: string | null;
-  /**
-   * The accountable staff member on a paper attestation. This is deliberately
-   * absent for a diver's own digital signature and prior-system import: the
-   * log names a staff member only when the shop itself attested a paper record.
-   */
+  /** The attesting staff member, only on a paper attestation. */
   recordedByName: string | null;
-  /**
-   * When a physician's evaluation was recorded against a referral, and who
-   * recorded it.
-   *
-   * The strongest statement this document ever makes about a diver's fitness,
-   * and the only one that involves a clinician — a questionnaire referred them,
-   * somebody qualified said yes, and a named staff member put that on the
-   * record. So the log states it as its own fact rather than letting a cleared
-   * diver read identically to one the form never flagged. Null on every record
-   * that was never held, which is nearly all of them.
-   */
+  /** When and by whom a physician's clearance was recorded: stated as its own fact. Null if never held. */
   medicalClearedAt: string | null;
   medicalClearedByName: string | null;
-  /**
-   * **When a physician's evaluation came back negative, and who recorded that**.
-   *
-   * The mirror of the two fields above, and on a document handed to an insurer
-   * it is the one that matters most: a shop that recorded "not cleared" and
-   * kept the diver ashore has the strongest possible evidence it acted on the
-   * evaluation, and a shop where this is set on a diver who then boarded has a
-   * problem the packet must not hide. Only ever set with `medicalClearedAt`
-   * null — the two are mutually exclusive by check constraint.
-   */
+  /** When and by whom a physician's "not cleared" was recorded; exclusive with `medicalClearedAt` by check constraint. */
   medicalClearanceDeclinedAt: string | null;
   medicalClearanceDeclinedByName: string | null;
-  /**
-   * The day printed on the physician's evaluation, which is not the day it was
-   * recorded. Carried for either answer: a refusal is evidenced exactly as a
-   * clearance is, and dating one and not the other would make the negative
-   * finding the weaker record of the two.
-   */
+  /** The day printed on the evaluation, for either answer. */
   medicalClearanceEvaluatedOn: string | null;
   medicalClearancePhysicianName: string | null;
   /** Whether the evaluation itself is stored, which a claims reader will ask. */
@@ -147,34 +87,13 @@ export type IncidentRollCallResult = {
 };
 
 /**
- * One diver's side of a recorded buddy pairing, as the document prints it.
- *
- * `teamNumber` exists so the pairing is *readable* on paper. Roster order is
- * booking-creation order, so a team's members land wherever they were booked —
- * often pages apart on a full boat. Without a team number, checking "did
- * everyone on this team come back?" is a manual name-chase across a page
- * break, which is precisely the comparison this document leaves to the reader
- * instead of computing a verdict. Numbering is stable: `listTripBuddyTeams`
- * orders by the team's formation instant, then by its members' names in their
- * own display order, then by `pairId` as a last resort — so the same records
- * always number the same way and the integrity code stays reproducible. It
- * used to fall through to `pairId`, a writer-minted uuid that made "Team 1" a
- * coin flip per database, and the formation instant used to come
- * off whichever member row sorted first, which a later addition could win.
+ * One diver's side of a recorded buddy pairing. `teamNumber` makes pairings readable across pages, and
+ * is stable (`listTripBuddyTeams`: formation instant, member names, `pairId`) so the code reproduces.
  */
 export type IncidentBuddyPairing = {
   /** 1-based, in pairing order — printed as "Team 03". */
   teamNumber: number;
-  /**
-   * Everyone else on the team, in display order — a **list**, because a team
-   * is two or more (ADR 20260804-buddy-teams).
-   *
-   * `isCrew` is the distinction this document exists to preserve: a diver
-   * deliberately placed with a divemaster used to print identically to a diver
-   * nobody paired, because crew hold no booking and the old model could not
-   * record them. On the one page where "accompanied" and "unaccompanied" must
-   * not read the same, they now don't.
-   */
+  /** Everyone else on the team (ADR 20260804-buddy-teams); `isCrew` keeps "paired with a divemaster" distinct from unpaired. */
   members: Array<{ fullName: string; isCrew: boolean }>;
   /** The staff member who made the call; a pairing is never anonymous. */
   pairedByName: string | null;
@@ -186,23 +105,13 @@ export type IncidentRosterEntry = {
   bookingId: string;
   /** As booked, on a held seat (`identityWithheld`). */
   fullName: string;
-  /**
-   * A held seat (`identity_unconfirmed`): the contact,
-   * certifications and waiver below are deliberately empty because they
-   * would be the matched person's, and the page says so in words. Absent on
-   * every other row, so their content hash is unchanged.
-   */
+  /** A held seat: contact, cards and waiver are deliberately empty and the page says why. Absent otherwise. */
   identityWithheld?: true;
   emergencyContactName: string | null;
   emergencyContactPhone: string | null;
   /**
-   * The buddy team staff put this diver on for this departure
-   * (ADR 20260804-buddy-teams). A **recorded decision**, not a derived one:
-   * who dived with whom is exactly the question an investigator asks first,
-   * and it is a fact the shop entered, so it belongs on this document — with
-   * its recorder and timestamp, like every other fact here.
-   *
-   * Why, at length: `docs/engineering/code-notes/lib-safety-incident-export.md`, "buddy".
+   * The recorded buddy team (ADR 20260804-buddy-teams), with recorder and time.
+   * Why: `docs/engineering/code-notes/lib-safety-incident-export.md`, "buddy".
    */
   buddy: IncidentBuddyPairing | null;
   /** One row per checkpoint, in sailing order — never omitted when unrecorded. */
@@ -215,12 +124,7 @@ export type IncidentRosterEntry = {
   certificationsAtCapture: IncidentCertificationEvidence[] | null;
   /** Null only on a held seat (`identityWithheld`): withheld, never a stated absence. */
   waiver: IncidentWaiverStatus | null;
-  /**
-   * The governing record is a superseded referral no physician cleared, a
-   * retired refusal most often. Logs sealed under versions 1 to
-   * 3 printed such a seat `not_sent`, so those recipes hash it that way;
-   * never printed and never sealed. Absent on every other row.
-   */
+  /** Governed by a superseded, uncleared referral; recipes 1–3 hash it as `not_sent`. Absent otherwise. */
   waiverSupersededHold?: true;
 };
 
@@ -237,24 +141,12 @@ export type IncidentCrewEntry = {
   /** Role codes as the roster holds them (effectiveCrewRoles). */
   roles: string[];
   /**
-   * The professional ratings this person holds **when the export is made**
-   * that the job in `roles` does not already say (`standingRatingsBesideJob`). Not the ratings held
-   * on the day: DiveDay keeps no history of
-   * a person's roles, so somebody promoted since the dive prints their new
-   * rung here. Empty when there is nothing to add.
-   *
-   * **Outside the integrity code** (`incidentExportContentHash`): a later
-   * promotion is not a change to the day's records, and must not make an
-   * earlier printout stop matching a fresh export of them.
+   * Ratings held at export time beside the job (`standingRatingsBesideJob`); no role history is kept.
+   * Outside the integrity code, so a later promotion never breaks an earlier printout's match.
    */
   currentRatings: string[];
   rollCall: IncidentRollCallResult[];
-  /**
-   * The teams this crew member was recorded on, by number — plural, because one
-   * divemaster commonly leads several groups on one boat
-   * (ADR 20260804-buddy-teams). Empty means none was recorded; the page states
-   * that in words like it does for a diver.
-   */
+  /** The teams this crew member led, by number; empty is stated in words. */
   buddyTeamNumbers: number[];
 };
 
@@ -279,10 +171,7 @@ export type IncidentPreDepartureCheckEntry = {
   recordedByName: string | null;
 };
 
-/**
- * A boat snag open when the departure sailed: not fixed before its start, and
- * written by this crew or carried from before it (`snagsOpenWhenSailed`).
- */
+/** A boat snag open when the departure sailed (`snagsOpenWhenSailed`). */
 export type IncidentSailedSnagEntry = {
   itemLabel: string;
   note: string;
@@ -290,36 +179,19 @@ export type IncidentSailedSnagEntry = {
   notedAt: string;
 };
 
-/**
- * **The boat's papers and kit notices as they stood at the departure
- * checkpoint**: the last snapshot written before the boat sailed
- * (`departure_boat_safety_snapshots`). The boat as it is today says nothing
- * about the day; this does. Codes and dates verbatim, worded by the page.
- */
+/** The boat's papers and notices at the departure checkpoint (`departure_boat_safety_snapshots`), verbatim. */
 export type IncidentBoatSafety = {
   boatName: string;
-  /**
-   * The departure no longer names the hull that was kept: the boat was swapped
-   * or taken off after the count (dive-domain review D6). Said, never hidden.
-   */
+  /** The departure no longer names the kept hull; said, never hidden. */
   boatChanged: boolean;
   /** The departure's own local day the notices were judged on. */
   judgedOn: string;
   capturedAt: string;
   papers: BoatPaperRecord;
-  /**
-   * The radio identity the emergency card printed (records review S1). Present only when the
-   * snapshot kept a fact, so a log sealed
-   * before it existed keeps its code; absent reads as not recorded.
-   */
+  /** The radio identity the emergency card printed; absent on older logs, which keep their code. */
   radio?: BoatRadioRecord;
   notices: BoatSafetyNotice[];
-  /**
-   * The pre-departure checklist at the same instant as `notices` (issue
-   * 2725), printed beside them and read from the taps as of the snapshot's
-   * `capturedAt`. Present only when the input carries it, so a document
-   * built without one keeps its code; absent reads as not kept.
-   */
+  /** The pre-departure checklist as of the snapshot; absent reads as not kept, keeping older codes. */
   checklist?: BoatChecklistAnswer;
 };
 
@@ -333,30 +205,12 @@ export type IncidentTimelineEntry =
       action: "boarded" | "not_boarded" | "cleared";
       source: "live" | "offline";
       recordedByName: string;
-      /**
-       * What the crew observed about a person who was unaccounted for (ADR
-       * 20260828-a-missing-diver-gets-a-sentence). After-dive checkpoints only,
-       * so absent on most entries — and the reason this document can now say
-       * "surfaced 200 m north, recovered by Reef Runner at 14:31" rather than
-       * leaving an investigator an unexplained mark.
-       */
+      /** What the crew observed about an unaccounted-for person (ADR 20260828-a-missing-diver-gets-a-sentence); after-dive only. */
       note?: string;
     }
   /**
-   * One act on a buddy team (ADR 20260804-buddy-teams). Buddy was the only fact
-   * on this document with no corresponding timeline entry: a pairing could be
-   * rewritten or erased after an incident with no mark, and cancelling the
-   * missing diver's booking removed the pairing pointing at them as a side
-   * effect. These entries close that.
-   *
-   * `memberNames` is the membership **as it stood at that moment**, denormalised
-   * when the act was recorded — the roster section prints who is on a team
-   * *now*, and a dissolved team has no now. Consecutive entries for one team
-   * diff to who joined or left.
-   *
-   * `teamNumber` is 0 for a team that no longer stands: the roster's numbering
-   * runs over standing teams only, so a dissolved one has no number to print
-   * and the page says so rather than inventing one.
+   * One act on a buddy team (ADR 20260804-buddy-teams), so a pairing cannot be rewritten after an incident
+   * unmarked. `memberNames` is the membership at that moment; `teamNumber` 0 means the team no longer stands.
    */
   | {
       kind: "buddy_team";
@@ -367,22 +221,12 @@ export type IncidentTimelineEntry =
       teamNumber: number;
       memberNames: string[];
       recordedByName: string;
-      /**
-       * The recorder said everyone on the team is 18 or over, where nothing on
-       * file did. Present only when true, so a line without it
-       * hashes as it did before the field existed.
-       */
+      /** The recorder said everyone is 18 or over where nothing on file did; present only when true. */
       adultsConfirmed?: true;
     }
   /**
-   * A seat or crew place added, removed or moved **once the boat was due out**:
-   * from the scheduled start, or from the
-   * first departure roll-call mark if that came first (`rosterCutoff`). The
-   * roster section prints who is on the boat now, and a seat taken off after
-   * the boat left would otherwise vanish from the one document an
-   * investigator compares the head count against. Before then, the roster is
-   * still being made and is not this log's business. Names as the shop's
-   * activity trail recorded them at the time.
+   * A seat or crew place changed once the boat was due out (`rosterCutoff`), so a seat removed after
+   * departure never vanishes from the head-count comparison. Names as recorded then.
    */
   | {
       kind: "roster_change";
@@ -408,20 +252,10 @@ export type IncidentRosterChangeAction =
   | "turned_away"
   | "crew_added"
   | "crew_removed"
-  /**
-   * A late line about a person since erased at their request: the trail kept
-   * that something happened then, and nothing about whom. Its names are
-   * empty.
-   */
+  /** A late line about a person since erased: something happened, nothing about whom. */
   | "erased";
 
-/**
- * One incident report on the departure, as the log lists it: that it exists and where it stands,
- * **never what it
- * says**. What happened and who was hurt stay behind the report's own gate;
- * this list only stops a log being handed over that is silent about a report
- * the shop holds.
- */
+/** One incident report on the departure: that it exists and its state, never what it says. */
 export type IncidentLogReport = {
   /** Plumbing for the link; never printed and never hashed. */
   reportId: string;
@@ -434,22 +268,14 @@ export type IncidentLogReport = {
   addendaCount: number;
   createdAt: string;
   createdByName: string;
-  /**
-   * A draft deleted unfiled, and by whom (ADR 20261016-incident-drafts): still
-   * listed, so a log never goes silent about a report somebody started.
-   */
+  /** A draft deleted unfiled, and by whom (ADR 20261016-incident-drafts); still listed. */
   deletedAt: string | null;
   deletedByName: string | null;
 };
 
 /**
- * Which recipe {@link incidentExportContentHash} follows. Version 1 is every
- * log printed before roster changes and incident reports joined the document;
- * version 2 hashes both, and the version itself. Version 3 seals boarding
- * certification evidence, while current cards are printed outside the seal.
- * Version 4 prints a seat governed by a retired refusal as the refusal, where
- * every earlier version printed `not_sent`.
- * A printout carries its version, so the previous recipes remain available.
+ * The {@link incidentExportContentHash} recipe: v2 adds roster changes and reports, v3 seals boarding
+ * cert evidence, v4 prints a retired refusal as the refusal. Older recipes stay available.
  */
 export const INCIDENT_EXPORT_HASH_VERSION = 4;
 export type IncidentExportHashVersion = 1 | 2 | 3 | 4;
@@ -482,50 +308,23 @@ export type IncidentExportDocument = {
   };
   roster: IncidentRosterEntry[];
   /**
-   * **Seats the desk turned away, off the boat**: a seat turned
-   * away that nobody at the boat recorded a result for at any checkpoint. It
-   * is not in `roster` or in any `departureSummary` count, and the page
-   * states it on a line of its own, so a turn-away before the first dock
-   * count still leaves a sentence in the record. The reason is the category
-   * only (H-20261015-who-may-turn-someone), never the answers behind it; null after erasure.
-   *
-   * Empty on a departure with none, and then outside the hash, so every log
-   * printed without one keeps its code.
+   * Seats the desk turned away with no boat result: on a line of their own, category only
+   * (H-20261015-who-may-turn-someone), null after erasure. Empty is outside the hash.
    */
   turnedAway: IncidentTurnedAwayEntry[];
   crew: IncidentCrewEntry[];
   /** Post-dive execution evidence, including fields staff explicitly left unknown. */
   executedDives: IncidentExecutedDive[];
   /**
-   * The shop's own pre-departure line, in the shop's reading order, each with
-   * its answer at generation time (ADR 20260824-pre-departure-safety-check).
-   * `checked` is explicit rather than inferred from `occurredAt` being
-   * non-null — the same "absence is stated, never blank" rule every other
-   * field on this document follows. An empty array means the shop has
-   * defined no checklist, which the UI states plainly rather than omitting
-   * the section outright — the two read differently to an investigator.
+   * The shop's pre-departure checklist with answers (ADR 20260824-pre-departure-safety-check); `checked` is
+   * explicit, and empty means no checklist defined, which the page states.
    */
   preDepartureCheck: IncidentPreDepartureCheckEntry[];
-  /**
-   * The boat's snags open when it sailed, oldest first: the record says the crew left knowing them.
-   * Empty for
-   * a boat with none, and then outside the hash, so a log printed before the
-   * field existed still matches a fresh export of the same records.
-   */
+  /** Snags open when it sailed, oldest first; empty is outside the hash. */
   sailedWithSnags: IncidentSailedSnagEntry[];
-  /**
-   * The boat at the departure checkpoint, or null when no snapshot was
-   * taken (no boat, or no departure roll call before it sailed): the page
-   * states that absence rather than leaving the section out.
-   */
+  /** The boat at the departure checkpoint, or null with the absence stated. */
   boatSafety: IncidentBoatSafety | null;
-  /**
-   * Why `boatSafety` is null, read off the departure as it stands: it names no
-   * boat, or it does and nothing was kept (a log from before this record, a
-   * count taken only after sailing, or a capture that failed). Worded without
-   * claiming which, and left out of the content hash: it is today's reading of
-   * the departure, not a fact of the day.
-   */
+  /** Why `boatSafety` is null, read today; worded without claiming which and outside the hash. */
   boatSafetyAbsence: "no_boat" | "not_kept" | null;
   /** Every stored roll-call event and crew count, oldest first. Empty is stated by the UI. */
   timeline: IncidentTimelineEntry[];
@@ -534,16 +333,8 @@ export type IncidentExportDocument = {
   /** The recipe {@link contentHash} was made with, printed beside it. */
   hashVersion: IncidentExportHashVersion;
   /**
-   * SHA-256 (hex) over the canonical JSON of the document's **printed facts**,
-   * shown in the footer. Tamper-*evidence*, not a signature: re-generating the
-   * export from unchanged records reproduces the same hash, so two copies of
-   * this document can be checked against each other, and an edited printout no
-   * longer matches a fresh export. It proves nothing about who generated it.
-   *
-   * Internal row ids (`tripId`, `shopSlug`, `bookingId`) are excluded — they
-   * are plumbing the page never prints, and they change when a shop's data is
-   * exported and re-imported even though the facts a verifier compares do not.
-   * See {@link incidentExportContentHash}.
+   * SHA-256 over the canonical JSON of the printed facts: tamper-evidence, not a signature. Internal ids
+   * are excluded since they change on re-import. See {@link incidentExportContentHash}.
    */
   contentHash: string;
 };

@@ -1,37 +1,10 @@
 /**
- * **The boat as a machine with papers and an emergency kit** (roadmap N-08 and
- * the paper half of N-10): what a departure's pre-departure check says about
- * the hull it sails on.
- *
- * Three kinds of fact. The papers and the kit inform and never gate — the dock
- * decides, not the software, the same posture as the gear register's service
- * clocks (ADR 20260815-minimal-gear-register) and the pre-departure checklist
- * (ADR 20260824-pre-departure-safety-check). The certificate is the exception
- * since H-20261009-certificate-caps-seats:
- *
- * - **Too many passengers for the certificate.** A passenger vessel's
- *   certificate (in the US, the Coast Guard's Certificate of Inspection)
- *   names a passenger limit. **No seat above it is sold** (H-20261009-certificate-caps-seats, reversing
- *   "informs, never gates" for this one fact): a boat save is refused if an
- *   upcoming departure sells above it, and a trip cannot be saved above it
- *   (`boatSeatsRefusal`, `tripDetailsPatch`). The boat's own capacity is total
- *   occupants including crew and is not compared to this passenger-only
- *   number. When booked passengers pass it anyway (a hull or trip saved before
- *   H-20261009-certificate-caps-seats), the manifest still says so.
- * - **Too many persons for the certificate, crew included**. Some
- *   certificates print a total-persons limit beside the passenger one, and
- *   some print only that. Compared with total hull capacity during boat save,
- *   then checked at the manifest beside the passenger line. It does not set
- *   the booking limit.
- * - **The boat's papers**: the certificate's own expiry, next safety
- *   inspection, registration and insurance.
- * - **The safety kit aboard**: O2 kit, AED, first-aid kit and flares are gear
- *   register units (`gear_items`, opt-in by presence) that may be assigned to
- *   one hull, each running its own printed-date clocks — and an O2 kit or AED
- *   the shop keeps but this hull lacks is said too.
- *
- * Pure and framework-free: codes and numbers out, never sentences
- * (`src/i18n/boat-safety-labels.ts` words them).
+ * The boat as a machine with papers and an emergency kit: what the pre-departure check says about the
+ * hull. Papers and kit inform and never gate (ADR 20260815-minimal-gear-register, ADR
+ * 20260824-pre-departure-safety-check); the passenger certificate caps seats sold
+ * (H-20261009-certificate-caps-seats, `boatSeatsRefusal`, `tripDetailsPatch`). A total-persons limit is
+ * checked at boat save and the manifest but never sets the booking limit. Kit units are gear register
+ * units assigned to a hull. Codes and numbers only (`src/i18n/boat-safety-labels.ts`).
  */
 
 import {
@@ -47,11 +20,7 @@ import {
   calendarDaysBetween,
 } from "@/lib/time/calendar-date";
 
-/**
- * The register kinds that are the boat's own emergency equipment rather than
- * rental gear. Only these may be assigned aboard a boat
- * (`gear_items.aboard_boat_id`).
- */
+/** The register kinds that are a boat's own emergency kit; only these may be assigned aboard (`aboard_boat_id`). */
 export const SAFETY_KIT_KINDS = [
   "o2_kit",
   "aed",
@@ -67,12 +36,7 @@ export function isSafetyKitKind(kind: GearItemKind): kind is SafetyKitKind {
   return SAFETY_KIT.has(kind);
 }
 
-/**
- * **The date a departure's boat is judged on**: the departure's own local day,
- * so next week's boat is asked whether its pads are in date next week. Null
- * once that day is behind the shop — a departure that has sailed says nothing
- * about today's kit, and what it sailed with is the departure log's to keep.
- */
+/** The date a departure's boat is judged on: its own local day, or null once that day is past. */
 export function departureSafetyDate(
   startsAt: Date,
   now: Date,
@@ -82,12 +46,7 @@ export function departureSafetyDate(
   return onDate < calendarDateInTimezone(now, timeZone) ? null : onDate;
 }
 
-/**
- * The kit a boat cannot sail well without and that the crew reach for in the
- * first minutes of an emergency: oxygen, the AED and the means to call for
- * help. These are the kinds Today raises on a departure sailing today; a
- * first-aid kit's lapse stays the owner's errand.
- */
+/** Kit the crew reach for first in an emergency (oxygen, AED, means to call help); raised on Today for today's departures. */
 const LIFE_SAFETY_KIT_KINDS = [
   "o2_kit",
   "aed",
@@ -102,38 +61,19 @@ export function isLifeSafetyKitKind(kind: GearItemKind): kind is LifeSafetyKitKi
   return LIFE_SAFETY_KIT.has(kind);
 }
 
-/**
- * The kinds whose **absence** is itself a notice: a shop that keeps an O2 kit
- * or an AED on its register expects one aboard every boat that sails, so a
- * hull with none in service aboard — pulled to the bench, deleted, moved to
- * the other boat — says so. Opt-in by presence: a shop with no AED on the
- * register is never told a boat lacks one.
- */
+/** Kinds whose absence aboard is a notice, opt-in by presence on the register. */
 export const MUST_CARRY_KIT_KINDS = ["o2_kit", "aed"] as const satisfies readonly SafetyKitKind[];
 
 export type MustCarryKitKind = (typeof MUST_CARRY_KIT_KINDS)[number];
 
-/**
- * How far ahead the kit check looks: the register's own "due soon" window, so
- * a unit that reads due on the gear page reads due on the boat too.
- */
+/** The kit check horizon: the register's own "due soon" window. */
 export const BOAT_SAFETY_HORIZON_DAYS = GEAR_SERVICE_DUE_SOON_DAYS;
 
-/**
- * The boat's four paper clocks. `coi` is the certificate's own expiry, kept
- * apart from the annual inspection: a Certificate of Inspection runs
- * for years, and either one lapsing grounds the boat.
- */
+/** The boat's four paper clocks; `coi` is the certificate's expiry, apart from the annual inspection. */
 export const BOAT_PAPERS = ["coi", "inspection", "registration", "insurance"] as const;
 export type BoatPaper = (typeof BOAT_PAPERS)[number];
 
-/**
- * How far ahead each paper is said, longer than the kit's: booking an
- * inspection or renewing a policy takes weeks of lead time, where new pads are
- * a parcel. A paper inside its window is an owner's errand on Today and a line
- * on the manifest; past its date it escalates to danger ink (H-20261015-lapsed-boat-papers-loud), and still
- * gates nothing.
- */
+/** How far ahead each paper is said; past its date it reads danger (H-20261015-lapsed-boat-papers-loud) and still gates nothing. */
 export const BOAT_PAPER_HORIZON_DAYS: Record<BoatPaper, number> = {
   coi: 90,
   inspection: 90,
@@ -148,35 +88,22 @@ export type BoatPaperDates = {
   insuranceExpiresOn: CalendarDate | null;
 };
 
-/**
- * The boat's certificate limits and paper dates verbatim, as the departure log
- * keeps them at the departure checkpoint. Null is "not recorded".
- */
+/** Certificate limits and paper dates verbatim, as the departure log keeps them; null is "not recorded". */
 export type BoatPaperRecord = BoatPaperDates & {
   certifiedPassengers: number | null;
   certifiedTotalPersons: number | null;
 };
 
 /**
- * **The pre-departure checklist as it stood at the boat snapshot** (issue
- * 2725): how many lines the shop's checklist had at the snapshot's instant
- * (the last departure roll-call tap) and the wording of each line not checked
- * then. The log derives it from the append-only taps with that same instant,
- * so it describes the moment the notices do, and a tap synced late still
- * counts as of when it was made. `itemCount` 0 means the shop had no
- * checklist then.
+ * The pre-departure checklist at the boat snapshot's instant: line count and unchecked wordings, from the
+ * append-only taps as of when made. `itemCount` 0 means no checklist then.
  */
 export type BoatChecklistAnswer = {
   itemCount: number;
   unchecked: string[];
 };
 
-/**
- * **The boat's radio identity as the emergency card printed it**: call sign,
- * MMSI and working channel, kept beside the
- * papers at the departure checkpoint so what the card said can be read back.
- * Null is "not recorded".
- */
+/** The radio identity as the emergency card printed it, kept at the departure checkpoint; null is "not recorded". */
 export type BoatRadioRecord = {
   callSign: string | null;
   mmsi: string | null;
@@ -206,11 +133,7 @@ const BOAT_PAPER_FIELDS = [
 
 export type BoatPaperField = (typeof BOAT_PAPER_FIELDS)[number];
 
-/**
- * **What a boat save changed on the certificate and papers** (records review
- * 2), one entry per field whose value moved, old and new as written ("none"
- * for a value not recorded). `before` null is a new boat.
- */
+/** What a boat save changed on the certificate and papers, old and new as written; `before` null is a new boat. */
 export function boatPaperChanges(
   before: BoatPaperRecord | null,
   after: BoatPaperRecord,
@@ -223,10 +146,7 @@ export function boatPaperChanges(
   });
 }
 
-/**
- * The notices a departure-checkpoint snapshot keeps: papers and kit,
- * never the head-count lines, which the roll call itself records.
- */
+/** The notices a departure snapshot keeps: papers and kit, never head counts. */
 export function boatSnapshotNotices(notices: readonly BoatSafetyNotice[]): BoatSafetyNotice[] {
   return notices.filter(
     (notice) => notice.code !== "over_certificate" && notice.code !== "over_total_persons",
@@ -242,23 +162,11 @@ export type SafetyKitUnit = {
   clocks: readonly GearServiceClock[];
 };
 
-/**
- * One thing worth saying before the boat leaves. `days` is always a count
- * from today: days left while not `expired` (0 on the last good day), days
- * since once it is.
- */
+/** One thing worth saying before the boat leaves; `days` counts from today (left, or since once `expired`). */
 export type BoatSafetyNotice =
-  /**
-   * More people than the certificate allows. `counted` once the crew have
-   * started recording people aboard at the departure checkpoint — then
-   * `passengers` is the people recorded aboard, before it the people booked.
-   */
+  /** More people than the certificate allows; `counted` once boarding is recorded, else the booked list. */
   | { code: "over_certificate"; passengers: number; limit: number; counted: boolean }
-  /**
-   * More persons than the certificate's total-persons limit, crew included.
-   * `counted` as above: the people and crew recorded aboard at the
-   * departure checkpoint once they pass it, before that the list.
-   */
+  /** More persons than the total-persons limit, crew included; `counted` as above. */
   | { code: "over_total_persons"; persons: number; limit: number; counted: boolean }
   /** No in-service unit of a must-carry kind aboard, on a shop that keeps one. */
   | { code: "kit_missing"; kind: MustCarryKitKind }
@@ -268,10 +176,7 @@ export type BoatSafetyNotice =
       dueOn: CalendarDate;
       expired: boolean;
       days: number;
-      /**
-       * Lapsed on the date it is judged on, a later departure's, while still
-       * good today: it *ends* before the boat sails, it has not *ended*.
-       */
+      /** Lapses by the departure's date while still good today: it ends before the boat sails. */
       beforeDeparture?: true;
     }
   | {
@@ -286,11 +191,7 @@ export type BoatSafetyNotice =
     }
   | { code: "kit_off_service"; gearItemId: string; label: string; kind: GearItemKind };
 
-/**
- * A dated clock's reading against today, or null when it is past the horizon.
- * The printed date is the last good day: on it the pads are still in date, and
- * the day after they are not — the same boundary `gearServiceState` draws.
- */
+/** A dated clock against today, or null past the horizon; the printed date is the last good day. */
 function dated(dueOn: CalendarDate, onDate: CalendarDate, horizonDays: number) {
   const days = calendarDaysBetween(onDate, dueOn);
   if (days < 0) return { expired: true, days: -days };
@@ -298,15 +199,7 @@ function dated(dueOn: CalendarDate, onDate: CalendarDate, horizonDays: number) {
   return null;
 }
 
-/**
- * Every clock on every unit that has run out or will inside the horizon — one
- * notice per clock, not per unit, because an AED's pads and battery are
- * replaced on their own schedules and naming only the worse one leaves a crew
- * believing the other is fine. A unit pulled to the bench is said to be off
- * the boat, whatever its clocks read.
- *
- * Date clocks only: safety kit is not rented, so it has no dive count.
- */
+/** Every clock on every unit run out or due within the horizon, one notice per clock; a pulled unit is off the boat. */
 export function safetyKitNotices(
   units: readonly SafetyKitUnit[],
   onDate: CalendarDate,
@@ -346,11 +239,7 @@ const PAPER_DATES: Record<BoatPaper, keyof BoatPaperDates> = {
   insurance: "insuranceExpiresOn",
 };
 
-/**
- * The must-carry kinds this hull has none of, in service, aboard. `kindsOnRegister`
- * is every kind the shop has at least one live unit of, anywhere: the opt-in.
- * A unit flagged for service does not count — it may be on the bench.
- */
+/** Must-carry kinds this hull has none of in service aboard; opt-in via `kindsOnRegister`. */
 export function kitMissingNotices(
   aboard: readonly Pick<SafetyKitUnit, "kind" | "status">[],
   kindsOnRegister: ReadonlySet<GearItemKind>,
@@ -362,22 +251,14 @@ export function kitMissingNotices(
   ).map((kind) => ({ code: "kit_missing", kind }));
 }
 
-/**
- * A paper's reading on `onDate`. Hull insurance lapses **on** its expiry date,
- * because a marine policy's cover ends that day; registration and the
- * inspection are good through theirs, like the kit's printed dates.
- */
+/** A paper on `onDate`: hull insurance lapses on its expiry date; registration and inspection are good through theirs. */
 function paperLapsed(paper: BoatPaper, dueOn: CalendarDate, onDate: CalendarDate) {
   const days = calendarDaysBetween(onDate, dueOn);
   if (paper === "insurance" && days === 0) return { expired: true, days: 0 };
   return dated(dueOn, onDate, BOAT_PAPER_HORIZON_DAYS[paper]);
 }
 
-/**
- * The boat's papers that have run out or will inside each paper's own horizon,
- * judged on `onDate`. `today` is the shop's own date when that is a later
- * departure's, so a paper still good today is said to end before it sails.
- */
+/** Papers run out or due within each horizon, judged on `onDate`. */
 export function boatPaperNotices(
   papers: BoatPaperDates,
   onDate: CalendarDate,
@@ -401,10 +282,7 @@ export function boatPaperNotices(
   return notices.sort(byUrgency);
 }
 
-/**
- * More people booked aboard than the certificate allows. A boat with no
- * certificate number recorded has said nothing, and is never over it.
- */
+/** More booked than the certificate allows; a boat with no certificate recorded is never over. */
 export function passengersAboveCertificate(
   passengers: number,
   certifiedPassengers: number | null,
@@ -412,15 +290,7 @@ export function passengersAboveCertificate(
   return certifiedPassengers !== null && passengers > certifiedPassengers;
 }
 
-/**
- * **The people the crew have counted aboard, past the certificate** — the
- * manifest's head count turns danger with it. Passengers only, the same
- * population the certificate and every seat number count: divers, snorkelers
- * and riders a crew member marked boarded, never the crew. Null within the
- * limit, and for a boat with no certificate recorded (or none known to the
- * caller), which has said nothing. A warning only: nothing refuses a person
- * the crew is looking at.
- */
+/** Passengers the crew have counted aboard past the certificate, or null. A warning only; nothing refuses a person. */
 export function passengersAboveCertificateAboard(
   aboard: number,
   certifiedPassengers: number | null | undefined,
@@ -431,12 +301,7 @@ export function passengersAboveCertificateAboard(
     : null;
 }
 
-/**
- * **Everyone counted aboard against the certificate's total persons**: passengers and crew the roll
- * call recorded aboard at
- * this checkpoint. Null with no total recorded. Informs only: nothing on the
- * boarding path refuses on it, and no seat on sale is capped by it.
- */
+/** Everyone counted aboard against total persons, or null with no total recorded. Informs only. */
 export function personsAboveTotalPersonsAboard(
   aboard: number,
   certifiedTotalPersons: number | null | undefined,
@@ -445,13 +310,7 @@ export function personsAboveTotalPersonsAboard(
   return aboard > certifiedTotalPersons ? { aboard, limit: certifiedTotalPersons } : null;
 }
 
-/**
- * The crew half of the total-persons count, off the departure
- * checkpoint's crew list: everyone named for the boat, and those the crew roll
- * call has recorded aboard. A crew member recorded ashore still counts as
- * named until somebody takes them off the departure; the boarded count is the
- * one that switches the line to "aboard".
- */
+/** The crew half of total persons: named for the boat, and boarded by the crew roll call. */
 export function departureCrewCount(crew: readonly { rollCall?: { state: string } | null }[]): {
   assigned: number;
   boarded: number;
@@ -463,29 +322,14 @@ export function departureCrewCount(crew: readonly { rollCall?: { state: string }
 }
 
 /**
- * **Why a boat's numbers may not be saved** (H-20261009-certificate-caps-seats), or null when they may.
- *
- * - `capacity_above_total_persons`: the hull's total occupant limit passes the
- *   certificate's total-person limit.
- * - `departures_above_certificate`: the hull is fine, but upcoming
- *   departures on it still sell more seats than the certificate allows. A
- *   departure's passenger places are its own number (`trips.capacity`), and lowering the
- *   certificate under one would leave a sale nobody refused.
- *
- * A boat with no certificate recorded is never refused. **A row already over
- * the limit keeps working** — it sails, its manifest says so, its fleet row
- * says so in danger ink — but its next save must fix it, because this runs on
- * every save of the row.
+ * Why a boat's numbers may not be saved (H-20261009-certificate-caps-seats), or null:
+ * `capacity_above_total_persons`, or `departures_above_certificate` (upcoming departures sell above it).
+ * No certificate is never refused; a row already over keeps sailing but its next save must fix it.
  */
 export type BoatSeatsRefusal =
-  /**
-   * More passengers than persons on the certificate: passengers are
-   * some of the persons aboard, so this is a typo in one of the two boxes.
-   */
+  /** More passengers than persons on the certificate: a typo in one of the two boxes. */
   | { code: "passengers_above_total_persons"; passengers: number; limit: number }
-  /**
-   * Total occupant capacity above the certificate's total-person limit.
-   */
+  /** Total occupant capacity above the certificate's total-person limit. */
   | { code: "capacity_above_total_persons"; capacity: number; limit: number }
   | {
       code: "departures_above_certificate";
@@ -503,10 +347,7 @@ export function boatSeatsRefusal(input: {
   certifiedPassengers: number | null;
   /** Total persons, crew included; it never caps a booking. */
   certifiedTotalPersons?: number | null;
-  /**
-   * The hull's upcoming, live, scheduled departures, soonest first: each
-   * one's seats and its shop-local date.
-   */
+  /** The hull's upcoming live departures, soonest first. */
   upcomingDepartures?: readonly { capacity: number; on: string }[];
 }): BoatSeatsRefusal | null {
   const limit = input.certifiedPassengers;
@@ -540,17 +381,9 @@ export function boatCapacityAboveTotalPersons(
 }
 
 /**
- * **The passenger places a departure may actually sell** (H-20261009-certificate-caps-seats): its own
- * `capacity`, never more than its boat's passenger certificate allows or the
- * boat's total-occupant capacity after reserving one place per assigned crew
- * member.
- *
- * This is the point-of-sale ceiling. A departure can still carry a capacity
- * above an applicable limit — written before H-20261009-certificate-caps-seats,
- * copied, rolled from a series, reinstated, or moved onto a smaller hull — and
- * the booking transaction reads this under the trip-row lock so none of those
- * paths can sell above an applicable limit. Without a passenger certificate
- * or boat capacity, that limit simply does not apply.
+ * The passenger places a departure may sell (H-20261009-certificate-caps-seats): its `capacity`, capped
+ * by the passenger certificate and by hull capacity less one per assigned crew. Read by the booking
+ * transaction under the trip lock, so no older or copied row sells above a limit.
  */
 export function sellableSeats(
   capacity: number,
@@ -564,14 +397,7 @@ export function sellableSeats(
   return Math.max(0, Math.min(passengerLimit, boatCapacity - assignedCrew));
 }
 
-/**
- * A new departure's seats, lowered to its boat's certificate (H-20261009-certificate-caps-seats) — for the
- * paths that write a departure from another one rather than from a form: a
- * copy, and the nightly series roll. The source may predate H-20261009-certificate-caps-seats, or its
- * template may be cancelled or past and never re-saved; the new row starts
- * inside the limit instead of carrying the old number forward. A divers-only
- * limit comes down with it, so it never passes the boat's.
- */
+/** A copied or rolled departure's seats, lowered to the boat's certificate, divers-only limit with it. */
 export function seatsWithinCertificate(
   seats: { capacity: number; diverCapacity: number | null },
   certifiedPassengers: number | null | undefined,
@@ -583,13 +409,8 @@ export function seatsWithinCertificate(
 }
 
 /**
- * Everything the pre-departure check says about this departure's boat, most
- * urgent first: must-carry kit missing, too many people aboard, then what has
- * already run out (the longest-expired leading), then kit flagged for service,
- * then what is about to run out (the soonest leading).
- *
- * `onDate` is **the departure's own local date**, not today's: a boat sailing
- * next week is judged by whether its pads are in date next week.
+ * Everything the check says about this departure's boat, most urgent first. `onDate` is the
+ * departure's local date, not today's.
  */
 export function boatSafetyNotices(input: {
   boat: BoatPaperDates & {
@@ -600,19 +421,11 @@ export function boatSafetyNotices(input: {
   kit: readonly SafetyKitUnit[];
   /** Every kind the shop has at least one live unit of, aboard any hull or ashore. */
   kindsOnRegister: ReadonlySet<GearItemKind>;
-  /**
-   * The people on the departure list (divers and non-divers alike, crew
-   * excluded), and how many the crew have recorded aboard at the departure
-   * checkpoint so far (0 before boarding starts).
-   */
+  /** People on the list (crew excluded) and how many were recorded aboard at the departure checkpoint. */
   passengers: { booked: number; boarded: number };
   /** Unique physical totals when stable identities are available. */
   persons?: { booked: number; boarded: number };
-  /**
-   * The crew named on the departure, and how many of them the crew roll call
-   * has recorded aboard at the departure checkpoint. Read only against total
-   * persons: the passenger limit never counts crew.
-   */
+  /** Crew named and recorded aboard; only against total persons. */
   crew: { assigned: number; boarded: number };
   onDate: CalendarDate;
   /** The shop's own date, when `onDate` is a later departure's (`boatPaperNotices`). */
@@ -626,9 +439,7 @@ export function boatSafetyNotices(input: {
   const limit = input.boat.certifiedPassengers;
   if (limit !== null) {
     const { booked, boarded } = input.passengers;
-    // The bodies the crew have counted aboard are the fact once there are more
-    // of them than the certificate allows; until then the list says it, so the
-    // line does not vanish halfway up the gangway.
+    // The counted bodies take over once they exceed the limit, so the line does not vanish mid-boarding.
     if (passengersAboveCertificate(boarded, limit)) {
       notices.push({ code: "over_certificate", passengers: boarded, limit, counted: true });
     } else if (passengersAboveCertificate(booked, limit)) {
@@ -637,9 +448,7 @@ export function boatSafetyNotices(input: {
   }
   const totalLimit = input.boat.certifiedTotalPersons;
   if (totalLimit !== null) {
-    // The same switch as the passenger line, with the crew added on both
-    // sides: who is named for the boat, then who is counted aboard once more
-    // of them are than the certificate allows.
+    // The same switch with crew on both sides.
     const booked = input.persons?.booked ?? input.passengers.booked + input.crew.assigned;
     const boarded = input.persons?.boarded ?? input.passengers.boarded + input.crew.boarded;
     if (boarded > totalLimit) {
@@ -661,11 +470,7 @@ export function boatSafetyNotices(input: {
   return notices.sort(byUrgency);
 }
 
-/**
- * The papers whose lapse means the boat is not certified to carry anyone: the
- * certificate itself and its inspection (dive-domain review D3). Danger once
- * lapsed, and on Today for every role. Informs; nothing refuses on it.
- */
+/** Papers whose lapse means the boat may carry nobody: certificate and inspection. Danger, informs only. */
 function isLapsedCertification(notice: BoatSafetyNotice): boolean {
   return (
     notice.code === "paper" &&
@@ -674,12 +479,7 @@ function isLapsedCertification(notice: BoatSafetyNotice): boolean {
   );
 }
 
-/**
- * The notices Today raises **on a departure sailing today** (danger, every
- * role): a must-carry kind missing, any clock on oxygen, the AED or flares
- * aboard that has run out or will inside the kit horizon, and a lapsed
- * certificate or inspection.
- */
+/** Today's notices on a departure sailing today: missing must-carry kit, lapsed or due oxygen/AED/flares, lapsed certificate or inspection. */
 export function lifeSafetyNotices(notices: readonly BoatSafetyNotice[]): BoatSafetyNotice[] {
   return notices.filter(
     (notice) =>
@@ -689,11 +489,7 @@ export function lifeSafetyNotices(notices: readonly BoatSafetyNotice[]): BoatSaf
   );
 }
 
-/**
- * Only what has already run out — the owner's errand row on Today. The
- * certificate is left out on purpose: it is one departure's fact and its
- * manifest says it.
- */
+/** Only what has run out: the owner's errand row on Today; the certificate stays on its manifest. */
 export function expiredBoatSafetyNotices(notices: readonly BoatSafetyNotice[]): BoatSafetyNotice[] {
   return notices.filter(
     (notice) => (notice.code === "paper" || notice.code === "kit_clock") && notice.expired,
@@ -702,27 +498,16 @@ export function expiredBoatSafetyNotices(notices: readonly BoatSafetyNotice[]): 
 
 export type BoatSafetyTone = "danger" | "warning" | "neutral";
 
-/**
- * The section as a reader sees it, worded (`boatSafetySection`,
- * src/i18n/boat-safety-labels.ts): what the live manifest renders and the
- * offline copy carries, so the dock with no signal reads the same lines.
- */
+/** The worded section (`boatSafetySection`), shared by the live manifest and the offline copy. */
 export type BoatSafetySection = {
   heading: string;
   lines: { text: string; tone: BoatSafetyTone }[];
 };
 
 /**
- * How loudly a notice is drawn. **Danger** for what means the boat is not as
- * it should be to leave: must-carry kit missing, more passengers or more
- * persons than the certificate allows, and a lapsed paper — the certificate,
- * hull insurance, registration or the safety inspection past its date, the fact that makes a claim uncovered
- * (H-20261015-lapsed-boat-papers-loud). **Warning** for kit that has gone wrong (a lapsed clock, a unit
- * flagged for service). **Neutral** for a heads-up.
- *
- * Tone only: a danger line here refuses nothing. The certificate's own gate
- * lives at the point of sale (`sellableSeats`), and a lapsed paper has none —
- * DiveDay cannot know a policy was renewed offline.
+ * How loudly a notice is drawn: danger (missing must-carry kit, over a certificate limit, a lapsed paper,
+ * H-20261015-lapsed-boat-papers-loud), warning (kit gone wrong), neutral. Tone only; the seat cap lives
+ * in `sellableSeats`.
  */
 export function boatSafetyNoticeTone(notice: BoatSafetyNotice): BoatSafetyTone {
   if (
