@@ -70,6 +70,7 @@ export const GUARDS = [
   ["stylesheet", "check-stylesheet.mjs"],
   ["focus-rings", "check-focus-rings.mjs"],
   ["palette", "check-palette.mjs"],
+  ["label-maps", "check-label-maps.mjs"],
 ];
 
 /**
@@ -198,6 +199,7 @@ export const RULE_FILES = {
     "words",
     "intl-providers",
     "offline-manifest-bundle",
+    "label-maps",
   ],
   e2e: [
     "screenshotMask",

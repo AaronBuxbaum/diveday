@@ -1,5 +1,3 @@
-import { readFile } from "node:fs/promises";
-import path from "node:path";
 import { describe, expect, it } from "vitest";
 import type { MediaDeletionKind, PaymentOperationKind } from "@/db/schema";
 import { boatWorkText } from "@/features/crew-and-boats/boat-work/labels";
@@ -23,8 +21,6 @@ import { SEA_STATES, WIND_STATES } from "@/lib/sites/marine-forecast";
 import type { TemperatureUnit } from "@/lib/sites/temperature-units";
 import { DIVE_INTENTS } from "@/lib/trips/dive-intent";
 import { PLAN_CHANGE_REASONS } from "@/lib/trips/plan-change";
-import { stripComments } from "@/test/source";
-import { labelModuleSources, messageKeyMaps } from "../../scripts/label-map-source.mjs";
 import { SHOP_ACTIVITY_KIND_KEYS, shopActivityLineText } from "./activity-labels";
 import {
   CLOSEOUT_STATUS_KEYS,
@@ -107,9 +103,9 @@ import {
  *
  * ## Every map, not most of them
  *
- * Every map in the directory has a row, with no deferral list. The scan at the
- * bottom has no allowlist, and holds the table to the map count as well as the
- * names, so a row left behind by a deleted map fails too. A map keyed by
+ * Every map in the directory has a row, with no deferral list. `pnpm check:label-maps`
+ * has no allowlist, and holds the table to the maps both ways, so a row left
+ * behind by a deleted map fails too. A map keyed by
  * `string` is keyed on its closed source instead: `today-office-labels.ts`'s two
  * Today-queue maps read the `payment_operation_kind` and `media_deletion_kind`
  * pg enums, which is how a stuck `shop_logo` deletion was found printing its
@@ -127,8 +123,8 @@ import {
  * That script reads JSON with `readFile` and never imports TypeScript or runs
  * ICU, so a guard beside it would have to regex TS source for map literals and
  * still could not format a message — i.e. it could not make assertion 1 at all.
- * The half a guard *is* good at — noticing a map nobody thought to cover — is kept as the textual
- * scan at the bottom of this file, which is cheap enough to live beside the thing it guards.
+ * The half a guard *is* good at — noticing a map nobody thought to cover — is
+ * `scripts/check-label-maps.mjs`, which reads each row's literal module and map.
  *
  * Plural output is `count-agreement.test.ts`'s job and is not restated here;
  * the counted sentences below are rendered at one representative count.
@@ -603,54 +599,5 @@ describe.each(CASES)("$module › $map", ({ rows, map }) => {
         expect(translated, `${code} — ${reason}`).toBe(english);
       }
     }
-  });
-});
-
-/**
- * **The half a guard is good at.**
- *
- * A table proves what is in it. This finds every `Record<…MessageKey…>` in the
- * copy directory and feature labels, and requires the table to hold exactly those maps, so a map added
- * tomorrow fails here rather than joining the twenty-four that had no proof
- * for months. It is a text scan for the same reason
- * `scripts/check-intl-providers.mjs` is: the maps it looks for are private to their
- * modules and there is nothing to import.
- */
-const I18N_DIR = path.join(process.cwd(), "src/i18n");
-
-describe("the directory's message-key maps", () => {
-  it("accounts for every one of them, and holds the table to exactly them", async () => {
-    const accounted = new Set(CASES.map((entry) => `${entry.module} ${entry.map}`));
-    const found: string[] = [];
-    const unaccounted: string[] = [];
-    for (const [module, rawSource] of await labelModuleSources(process.cwd())) {
-      const source = stripComments(rawSource);
-      for (const map of messageKeyMaps(source)) {
-        found.push(`${module} ${map}`);
-        if (!accounted.has(`${module} ${map}`)) unaccounted.push(`${module} ${map}`);
-      }
-    }
-
-    expect(unaccounted).toEqual([]);
-    // The other direction, which is what a deferral list used to hide: with
-    // every map in the table the two sets are equal, so a row whose map was
-    // renamed or deleted fails here rather than sitting on as a row that
-    // renders something nothing reads. It also means a scan that found nothing
-    // cannot read as clean.
-    expect([...accounted].sort()).toEqual([...found].sort());
-  });
-
-  it("finds the maps it claims to, so a broken scan can't read as clean", async () => {
-    // Guards the guard. `READINESS_BLOCKER_KEYS` is private and
-    // `THREAD_STEP_STATE_KEYS` is the nested-generic case, so between them they
-    // fail if either half of the scan stops working.
-    const readiness = stripComments(
-      await readFile(path.join(I18N_DIR, "readiness-labels.ts"), "utf8"),
-    );
-    const thread = stripComments(await readFile(path.join(I18N_DIR, "thread-labels.ts"), "utf8"));
-
-    expect(messageKeyMaps(readiness)).toContain("READINESS_BLOCKER_KEYS");
-    expect(messageKeyMaps(thread)).toContain("THREAD_STEP_STATE_KEYS");
-    expect(messageKeyMaps("const TONES: Record<Status, BadgeTone> = {};")).toEqual([]);
   });
 });
