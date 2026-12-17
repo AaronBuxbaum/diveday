@@ -36,9 +36,7 @@ const look = (subj: WorthALookSubject, candidates: WorthALookCandidate[], limit?
 
 describe("worthALook", () => {
   it("offers nothing when nothing on the board is related", () => {
-    // Four unrelated afternoon boats beside a morning departure with no course,
-    // no site and plenty of room: the honest answer is silence, and the page
-    // renders no section at all.
+    // Four unrelated afternoon boats beside a roomy morning departure: silence.
     const rows = look(subject(), [candidate("a"), candidate("b"), candidate("c"), candidate("d")]);
     expect(rows).toEqual([]);
   });
@@ -93,8 +91,7 @@ describe("worthALook", () => {
     expect(look(demanding, [candidate("easy", { difficultyLevel: "beginner" })])).toMatchObject([
       { tripId: "easy", reason: "gentler" },
     ]);
-    // There is deliberately no code for "harder": the moment this comparator
-    // can push a diver up a grade it has stopped being guidance.
+    // There is no code for "harder": a comparator that pushes a diver up a grade is not guidance.
     const easy = subject({ difficultyLevel: "beginner" });
     expect(look(easy, [candidate("hard", { difficultyLevel: "advanced" })])).toEqual([]);
     // A site the shop has not rated is never guessed at, in either direction.
@@ -118,7 +115,6 @@ describe("worthALook", () => {
     expect(
       look(tight, [candidate("roomy", { seatsOpen: 8, startsAt: at("2026-09-08T22:00:00.000Z") })]),
     ).toMatchObject([{ tripId: "roomy", reason: "more_room", seatsOpen: 8 }]);
-    // Six seats left is not a problem the page needs to solve.
     const roomy = subject({ seatsOpen: 6, startsAt: at("2026-09-06T15:00:00.000Z") });
     expect(
       look(roomy, [
@@ -137,8 +133,7 @@ describe("worthALook", () => {
     ]);
     expect(rows).toHaveLength(2);
     expect(new Set(rows.map(({ reason }) => reason)).size).toBe(2);
-    // Soonest first within a reason, so the earliest same-site boat is the one
-    // that speaks for the reason.
+    // Soonest first within a reason.
     expect(rows[0]).toMatchObject({ tripId: "site-1", reason: "same_site" });
   });
 
@@ -182,20 +177,12 @@ describe("worthALook", () => {
   });
 
   it("takes the caller's word that every candidate has a seat", () => {
-    // The pool comes from `pagedUpcomingTripsWithCounts(..., { hasSpace: true })`,
-    // so a full boat never reaches this comparator and it does not re-filter
-    // one. The call site is where that invariant is asserted.
+    // The pool comes from `pagedUpcomingTripsWithCounts(..., { hasSpace: true })`, so this does not re-filter.
     expect(look(subject({ diveSiteId: "molasses" }), [])).toEqual([]);
   });
 });
 
-/**
- * **Never a boat the reader cannot board**. The
- * Open Water morning boat offered "Thu 8:00 AM Deep Wreck Charter … Also a
- * morning boat.", which needs Advanced and nitrox; the Discover Scuba session
- * offered a two-tank reef a first-timer cannot get on. A suggestion may ask no
- * more than the departure being read, on the ladder, nitrox or a specialty.
- */
+/** A suggestion may ask no more than the departure being read: on the ladder, nitrox or a specialty. */
 describe("worthALook asks no more than the boat being read", () => {
   const openWater = {
     minimumCertificationLevel: "open_water" as const,
@@ -237,13 +224,7 @@ describe("worthALook asks no more than the boat being read", () => {
   });
 });
 
-/**
- * Dive-domain review F3 of layer r4-1: a Discover Scuba session carries no
- * site level, and a reef whose sites the shop never rated asks nothing on
- * paper either, so the ladder alone let a first-timer be offered a fun dive.
- * The reader of a course that admits the uncertified may hold no card, and
- * is only ever offered another session of that course.
- */
+/** An unrated reef asks nothing on paper, so a reader with no card is offered only another session of the course. */
 describe("worthALook for a course open to the uncertified", () => {
   const morning = at("2026-09-08T12:00:00.000Z");
 

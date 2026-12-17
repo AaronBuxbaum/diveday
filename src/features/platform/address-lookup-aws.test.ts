@@ -3,7 +3,6 @@ import { awsAddressLookupProvider } from "./address-lookup-aws";
 
 const config = { region: "us-east-1", accessKeyId: "AKIA_EXAMPLE", secretAccessKey: "secret" };
 
-/** A client that answers every send with one canned response. */
 function clientReturning(response: unknown) {
   return { send: vi.fn().mockResolvedValue(response) };
 }
@@ -48,8 +47,6 @@ describe("Amazon Location address suggestions", () => {
         {
           id: "place-1",
           label: "102 Ocean Drive, Key Largo, FL 33037, United States",
-          // The title already *is* the address line; repeating it underneath
-          // itself would be noise.
           detail: undefined,
           address: {
             addressStreet: "102 Ocean Drive",
@@ -65,22 +62,13 @@ describe("Amazon Location address suggestions", () => {
     });
   });
 
-  /**
-   * The bug this file exists to keep fixed. The card shipped on `Autocomplete`,
-   * which "completes partial queries with valid address completion" and answers
-   * streets only — so a shop typing its own name got a working search box that
-   * never found it, which is how the lookup was reported as broken while every
-   * request succeeded. A shop recalls "Rainbow Reef Dive Center"
-   * instantly and its own postcode slowly, so the name is the query that
-   * matters most.
-   */
+  /** A shop recalls its own name faster than its postcode, so a business search by name matters most. */
   it("finds a business by name, and keeps its name and its street apart", async () => {
     const client = clientReturning({ ResultItems: [businessResult] });
     const result = await awsAddressLookupProvider(config, { client }).suggest("Rainbow Reef");
 
     expect(result.status === "ok" && result.suggestions[0]).toEqual({
       id: "poi-1",
-      // What the shop owner typed and therefore what they must recognize.
       label: "Rainbow Reef Dive Center",
       // The only thing that tells one franchise location from the next.
       detail: "102 Ocean Drive, Key Largo, FL 33037, United States",
@@ -97,30 +85,13 @@ describe("Amazon Location address suggestions", () => {
   });
 
   it("asks the operation that answers places, not the one that only completes addresses", async () => {
-    // `Autocomplete` cannot return a point of interest at all, so no amount of
-    // mapping below it would have found a shop by name. Asserting the command
-    // is what keeps the fix from being undone by a plausible-looking swap.
+    // `Autocomplete` cannot return a point of interest at all.
     const client = clientReturning({ ResultItems: [] });
     await awsAddressLookupProvider(config, { client }).suggest("Rainbow Reef");
     expect(client.send.mock.calls[0][0].constructor.name).toBe("SuggestCommand");
   });
 
-  /**
-   * The production bug this replaces, and the reason it is written as a range
-   * rather than as an equality.
-   *
-   * The adapter shipped `MaxQueryRefinements: 0` — "don't offer me query
-   * refinements" — and AWS documents that parameter's valid range as **1..10**.
-   * Every keystroke came back `ValidationException` / HTTP 400, so the box
-   * found nothing at all. The test that was here asserted `MaxQueryRefinements
-   * === 0` and passed the whole time: a mocked client accepts any request
-   * object, so an assertion that the adapter sends what the adapter sends
-   * proves only that, never that AWS would take it.
-   *
-   * So the assertion is now against the *documented constraint* instead of
-   * against the code's own choice. That is the only shape of request test a
-   * fake client can be wrong about in a useful direction.
-   */
+  /** A mocked client accepts any request, so these assert AWS's documented ranges, not the code's own choice. */
   it("sends no request parameter outside the range AWS documents for it", async () => {
     const client = clientReturning({ ResultItems: [] });
     await awsAddressLookupProvider(config, { client }).suggest("Rainbow Reef Dive Center");
@@ -135,22 +106,13 @@ describe("Amazon Location address suggestions", () => {
     // AdditionalFeatures: "Minimum number of 1 item. Maximum number of 5 items."
     expect((input.AdditionalFeatures as string[]).length).toBeGreaterThanOrEqual(1);
     expect((input.AdditionalFeatures as string[]).length).toBeLessThanOrEqual(5);
-    // MaxQueryRefinements: "Valid Range: Minimum value of 1. Maximum value of
-    // 10." Sending it at all buys nothing — refinements arrive in their own
-    // `QueryRefinements` array, which this adapter never reads — so the
-    // in-range value to send is no value.
+    // MaxQueryRefinements is 1..10, and this adapter never reads `QueryRefinements`, so it sends none.
     expect(input.MaxQueryRefinements).toBeUndefined();
   });
 
   /**
-   * The second production failure of the evening, and the reason these two are
-   * written as "one of the pair, never neither".
-   *
-   * `Suggest` refuses a request carrying no geographic anchor: with none of
-   * `BiasPosition`, `Filter.BoundingBox` or `Filter.Circle` set it answers
-   * `ValidationException` naming exactly those three — every one of which the
-   * API reference marks "Required: No". Nothing in the published constraints
-   * says this; only the field list in the error does.
+   * `Suggest` refuses a request with none of `BiasPosition`, `Filter.BoundingBox` or
+   * `Filter.Circle`, though the API reference marks each optional.
    */
   it("ranks around the shop's own water when it knows where that is", async () => {
     const client = clientReturning({ ResultItems: [] });
@@ -166,8 +128,6 @@ describe("Amazon Location address suggestions", () => {
   });
 
   it("searches the whole globe rather than nowhere when it has no anchor", async () => {
-    // A brand-new shop has no dive sites, so there is no honest centre to pick
-    // — and sending nothing is the one thing AWS refuses outright.
     const client = clientReturning({ ResultItems: [] });
     await awsAddressLookupProvider(config, { client }).suggest("Rainbow Reef");
     const input = (client.send.mock.calls[0][0] as { input: Record<string, unknown> }).input;
@@ -176,8 +136,6 @@ describe("Amazon Location address suggestions", () => {
   });
 
   it("always sends one of the two anchors, whether or not it has a position", async () => {
-    // The invariant the field list in that ValidationException named. Asserted
-    // over both paths at once so neither can lose its anchor alone.
     for (const bias of [null, { longitude: -80.4, latitude: 25.0117 }]) {
       const client = clientReturning({ ResultItems: [] });
       await awsAddressLookupProvider(config, { client }).suggest("Rainbow Reef", { bias });
@@ -192,11 +150,7 @@ describe("Amazon Location address suggestions", () => {
   });
 
   it("never confines results to one country", async () => {
-    // The search shipped with `IncludeCountries` set from the shop's saved
-    // country, so a shop whose address read Key Largo, US could not find
-    // Barefoot Dive Center in Cozumel at all. The box is
-    // most used to *change* an address, so the saved country is the one fact
-    // it must not trust; the bias still ranks the shop's own region first.
+    // The box is most used to change an address, so it must not filter by the saved country.
     const client = clientReturning({ ResultItems: [] });
     await awsAddressLookupProvider(config, { client }).suggest("Barefoot Dive Center", {
       bias: { longitude: -80.4, latitude: 25.0117 },
@@ -273,11 +227,6 @@ describe("Amazon Location address suggestions", () => {
   });
 
   it("names the deployment mistake behind a failure instead of swallowing it", async () => {
-    // The report this closes arrived as the literal response body
-    // `{"status":"failed"}` from the network panel: three different broken
-    // deployments and one healthy-but-throttled one all read identically, and
-    // the only fact that told them apart lived in a log nobody reporting the
-    // bug can reach.
     const denied = Object.assign(new Error("nope"), {
       name: "AccessDeniedException",
       $metadata: { httpStatusCode: 403 },
@@ -310,9 +259,6 @@ describe("Amazon Location address suggestions", () => {
   });
 
   it("names the request field AWS refused, so a malformed request isn't just 'rejected'", async () => {
-    // What `MaxQueryRefinements: 0` looked like in production: a flat
-    // `"reason":"rejected"` with nothing to act on, identical to every other
-    // malformed request. The field name is the whole fix.
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const invalid = Object.assign(new Error("1 validation error detected"), {
       name: "ValidationException",
@@ -377,12 +323,7 @@ describe("Amazon Location address suggestions", () => {
   });
 
   it("asks for the structured address breakdown, which the API withholds by default", async () => {
-    // The regression this file missed for a release: the `Address` object comes
-    // back holding a `Label` and nothing else unless `AdditionalFeatures:
-    // ["Core"]` is asked for, and every test above hands the adapter a response
-    // that already has a full `Address` on it — so the mapping was proven while
-    // the request that earns the mapping was not. Without this the lookup
-    // succeeds, lists real places, and saves an empty address over the shop's.
+    // `Address` holds only a `Label` unless `AdditionalFeatures: ["Core"]` is asked for.
     const client = clientReturning({ ResultItems: [] });
     await awsAddressLookupProvider(config, { client }).suggest("102 Ocean");
     const command = client.send.mock.calls[0][0] as { input: Record<string, unknown> };

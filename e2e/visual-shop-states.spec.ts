@@ -1,9 +1,4 @@
-/**
- * Visual captures: shop-wide states on a private shop: an empty emergency reference, no nitrox, a logo on file, operational trust warnings.
- *
- * One of the per-feature `e2e/visual-*.spec.ts` files; the capture mechanics are
- * `e2e/visual-harness.ts`, and the procedure is the e2e-and-visual skill.
- */
+/** Visual captures: shop-wide states on private shops (empty emergency reference, no nitrox, a logo, trust warnings). */
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, makeActivitySafe, test } from "./fixtures";
 import {
@@ -36,31 +31,14 @@ test.describe.configure({ timeout: SURFACE_TIMEOUT_MS });
 test.use(VISUAL_STEP_BOUNDS);
 
 /**
- * **The emergency card with nothing in it.**
- *
- * The one panel on a safety surface that renders *because* the shop has not
- * answered a question — a red-bordered prompt where five phone numbers should
- * be, read by a crew at the rail. Every other capture in this file sees the
- * seeded shop, which fills the field in deliberately ("an unseeded shop would
- * photograph its own empty state on every capture of that page", `seed/index.ts`),
- * so this state had never been looked at and the settings capture above
- * claimed, wrongly, that it had been.
- *
- * A private shop, because clearing the reference is shop-wide configuration —
- * the reset restores the schedule, not the settings, so doing this to
- * blue-mantis would hand a blank emergency card to whichever spec ran next in
- * this worker (ADR 20260815-per-test-private-shops).
+ * The empty emergency card, which the seeded shop never shows. A private shop
+ * because clearing the reference is shop-wide configuration the reset does not
+ * restore (ADR 20260815-per-test-private-shops).
  */
 for (const scheme of ["light", "dark"] as const) {
   test.describe(`${scheme} mode — the unanswered emergency reference`, () => {
-    // **A pinned identity, or this capture is noise.** The minted shop's name
-    // renders in the staff header and its slug-derived owner email in the dev
-    // banner, and `generateDemoShopIdentity` draws both at random — so without
-    // this the capture reported as changed on the very next pull request,
-    // "Verdant Trench Dive Co" against "Verdant Lagoon Dive Center", with
-    // nothing about the page itself different. Masking those two lines is the
-    // other way out and the repo refuses it: a masked capture cannot catch what
-    // it covers.
+    // A pinned identity: `generateDemoShopIdentity` draws the name and owner email
+    // at random, and masking them would hide what the capture covers.
     test.use({
       colorScheme: scheme,
       viewport: { width: 1280, height: 800 },
@@ -68,41 +46,20 @@ for (const scheme of ["light", "dark"] as const) {
     });
 
     /**
-     * **The one first-run question a trading shop can still have open.**
-     *
-     * A minted shop is the only fixture that can honestly show this: it has a
-     * board and has never answered the units question, which is exactly the
-     * shape issue #835 is about. The canonical demo finishes its onboarding in
-     * the seed, so it has no row — and arranging one on it would not work
-     * anyway, because `/api/test/reset` restores the schedule and **not** the
-     * `shops` columns, so a nulled `units_confirmed_at` would follow the worker
-     * into every later test in the run. A test that writes shop-wide settings
-     * takes a shop of its own (AGENTS.md); this one does not have to write
-     * anything at all.
+     * Only a minted shop has the units question unanswered; nulling it on the demo
+     * would follow the worker, since the reset does not restore `shops` columns.
      */
     test(`the queue still asks an unanswered setup question (${scheme})`, async ({
       page,
       privateShop,
     }) => {
-      // The home itself, and nothing to open. The question is bound to no
-      // departure, and it ranks in Today's one "Needs you" list, which
-      // the spine renders unfolded — where the old `?view=urgency` queue put it
-      // inside a "This week" band a reader had to expand. That queue is gone
-      // (ADR 20260827-clearwater-surface-language), `?view=` 308s here, and
-      // "This week" is a folded disclosure beside Tomorrow.
+      // The question ranks in Today's "Needs you" list, which renders unfolded.
       await page.goto(`/shop/${privateShop.slug}`);
-      // The row's own words, not a timing guess.
       await page.getByText(/picked for where you are/).waitFor();
       await capture(page, "today-units-unconfirmed", scheme);
     });
 
-    /**
-     * **A dive site with the shop's own planning note on it** (issue #1204),
-     * in the editor that writes it and on the library row that carries it.
-     *
-     * Its own shop: the note is written onto a dive-site row, and
-     * `/api/test/reset` restores the schedule rather than the library.
-     */
+    /** Its own shop: `/api/test/reset` restores the schedule, not the dive-site library. */
     test(`a dive site's planning note renders true to the design (${scheme})`, async ({
       page,
       privateShop,
@@ -120,18 +77,9 @@ for (const scheme of ["light", "dark"] as const) {
         .getByLabel("What to remember about running this site")
         .fill("The entry silted up after the storm. Brief the swim-through before you go in.");
       await page.getByRole("button", { name: "Save", exact: true }).click();
-      // **Wait for the save's own redirect, not for the text we just typed.**
-      // The frame worth keeping is one navigation on from the form — the note
-      // in the list a shop plans against — and the assertion that used to
-      // stand here read the field back for the value it had been filled with a
-      // line earlier. It therefore passed instantly, whether or not the write
-      // had landed, and the `goto` below tore the page down with the action
-      // still in flight: the trace shows the POST to the site page ending at
-      // status -1, and the library rendering the row without a note. This is
-      // the `action-race` shape `.claude/rules/e2e.md` names, wearing an
-      // `expect` that satisfies `check:e2e-hygiene` while waiting for nothing.
-      // `?notice=saved` is written by `revalidateAndRedirect` only once the row
-      // is durably saved.
+      // Wait for the save's redirect, not the typed text: reading the field back
+      // passes instantly, and the `goto` below would tear down the action in flight.
+      // `?notice=saved` is written only once the row is durably saved.
       await page.waitForURL(/[?&]notice=saved/);
       await page.goto(`/shop/${privateShop.slug}/dive-sites`);
       await page.getByText("The entry silted up after the storm").waitFor();
@@ -142,13 +90,8 @@ for (const scheme of ["light", "dark"] as const) {
     });
 
     /**
-     * **The shore contact's address, refused without its consent** (H-20261014-stale-roll-call-recipients).
-     * An address DiveDay sends to saves only with the box that records the
-     * shore contact agreed; this is the refusal a staff member meets when
-     * they type one and leave the box clear, on the page they were editing.
-     * A shop of its own, because a saved address would follow the worker. Its
-     * descriptions carry the review's words: confirmed by a link first, and
-     * (a minted shop being a demo shop) that demo shops send nothing.
+     * H-20261014-stale-roll-call-recipients: a shore address saves only with the
+     * consent box. A shop of its own, because a saved address would follow the worker.
      */
     test(`the emergency reference refuses a shore address without consent (${scheme})`, async ({
       page,
@@ -164,34 +107,19 @@ for (const scheme of ["light", "dark"] as const) {
     });
 
     /**
-     * **The one state on this page where an absence *is* the information**
-     * (issue #1363), photographed on both surfaces that render it.
-     *
-     * The staffed capture is read by a manager at a desk, who can go and fix
-     * it. The offline one is read by a divemaster at the rail from cache, with
-     * no signal and usually no permission to open Settings at all — which is
-     * why the string underneath stopped handing them an errand. Neither frame
-     * existed before, and the populated card sits inside
-     * `offline-manifest-roll-call` already, so this is the half that was
-     * photographed nowhere.
-     *
-     * One test, not two: clearing the reference through the shop's own form is
-     * the expensive half, and the offline snapshot is primed from the staff
-     * manifest *after* the clear has landed, so the copy the shell reads back
-     * carries it.
+     * The empty reference on both surfaces. One test: the clear is the expensive
+     * half, and the offline snapshot must be primed after the clear lands.
      */
     test(`the manifest prompts for an emergency reference nobody filled in (${scheme})`, async ({
       page,
       privateShop,
     }) => {
-      // Settings → clear → manifest → the saved copy, in one flow.
       test.setTimeout(FLOW_TIMEOUT_MS);
       await page.goto(`/shop/${privateShop.slug}/settings/emergency-reference`);
       await page
         .getByRole("button", { name: staffCopy("settings.main.emergency.submit") })
         .waitFor();
-      // A private shop may start with no contacts. Open and clear only
-      // existing rows; the next unused slot is already empty.
+      // A private shop may start with no contacts; clear only existing rows.
       const contactSummaries = page.locator(
         'details[id^="emergency-contact-"]:not(#emergency-contact-new) > summary',
       );
@@ -205,8 +133,6 @@ for (const scheme of ["light", "dark"] as const) {
       }
       const alertAddress = page.locator('input[name="shoreAlertEmail"]');
       const hadAlertAddress = (await alertAddress.inputValue()).trim().length > 0;
-      // Clear through the shop's form whether the reference started empty
-      // or populated, including any independently configured alert address.
       const fields = page
         .locator(
           'input[name^="emergencyLabel-"], input[name^="emergencyPhone-"], ' +
@@ -221,8 +147,7 @@ for (const scheme of ["light", "dark"] as const) {
         .uncheck();
       await page.locator('textarea[name="emergencyPlan"]').fill("");
       await page.getByRole("button", { name: "Save emergency reference" }).click();
-      // Observe the completed save before the manifest/offline empty-state
-      // assertions. Clearing an address has its own saved outcome.
+      // Observe the completed save before the empty-state assertions.
       await page
         .getByText(
           staffCopy(
@@ -244,8 +169,7 @@ for (const scheme of ["light", "dark"] as const) {
       });
       await openTripTab(page, "Manifest");
       await openDeckDetails(page);
-      // The line itself, not just the heading — the whole point of the
-      // capture is the state where there is nothing under it.
+      // The line, not the heading: the capture is the state with nothing under it.
       await page.getByText("No emergency numbers recorded").waitFor();
       await confirmed;
       await capture(page, "manifest-emergency-empty", scheme, {
@@ -256,32 +180,21 @@ for (const scheme of ["light", "dark"] as const) {
         },
       });
 
-      // The same absence, on the copy the boat falls back to. Straight to the
-      // route with the trip's own id rather than through the manifest's "On
-      // this phone" group: the capture above has already resized this page
-      // through three viewports, and the disclosure does not reopen reliably
-      // afterwards. `offlineCopySaved` is the honest precondition either way —
-      // it waits on the freshness pill, which is the summary line's own report
-      // that a copy exists.
+      // Straight to the offline route: after three viewport resizes the manifest's
+      // disclosure does not reopen reliably. `offlineCopySaved` waits on the freshness pill.
       await settleOfflineShellWorker(page);
       await offlineCopySaved(page);
       const tripId = new URL(page.url()).pathname.match(/\/trips\/([^/?]+)/)?.[1];
       await page.goto(`/offline-manifest?trip=${tripId}`);
       await expect(page.getByRole("heading", { name: "Roll call", exact: true })).toBeVisible();
       await openDeckDetails(page);
-      // The empty state's own words, not a timeout: the snapshot is primed in the
-      // background from the staff manifest, and if it had been written before
-      // the clear landed this frame would photograph a *populated* card under
-      // an "empty" name. Waiting on the rendered text makes that loud.
+      // The snapshot is primed in the background; if it predated the clear this
+      // frame would photograph a populated card, and waiting on the text makes that loud.
       await page.getByText("No emergency numbers recorded").waitFor();
       await capture(page, "offline-manifest-emergency-empty", scheme);
     });
 
-    /**
-     * **A shop with no packages on sale** (issue #2418): the page answers with
-     * an empty state and a door back to the schedule rather than a 404. Photographed
-     * before the capture below adds one, so the same minted shop shows both.
-     */
+    /** A freshly minted shop sells no packages, so the empty page needs no setup. */
     test(`the public packages page with nothing on sale renders true to the design (${scheme})`, async ({
       page,
       privateShop,
@@ -296,7 +209,7 @@ for (const scheme of ["light", "dark"] as const) {
       request,
       privateShop,
     }) => {
-      // The Buy form is for a shop that can take a card online; without one it is a price list.
+      // Without a card-taking shop the Buy form is a price list.
       await seedFacts(request, ["stripeAccount"], { slug: privateShop.slug });
       const promosPath = `/shop/${privateShop.slug}/promos`;
       const addPackage = async (
@@ -306,7 +219,6 @@ for (const scheme of ["light", "dark"] as const) {
         scope: "all" | "fun_dives",
         validUntil?: string,
       ) => {
-        // A successful save already returns to Promos; reuse it for the next save.
         if (new URL(page.url()).pathname !== promosPath) {
           await page.goto(`${promosPath}#dive-packages`);
           await expect(page).toHaveURL(`${promosPath}#dive-packages`);
@@ -337,8 +249,6 @@ for (const scheme of ["light", "dark"] as const) {
       );
       await capture(page, "public-packages-shared-terms", scheme);
 
-      // "This is a gift" open (issue 4629): the recipient, their email, and the
-      // send date, today in the shop's zone by default.
       await expect(page.locator("form[data-hydrated='true']")).toHaveCount(1);
       await page.getByRole("checkbox", { name: "This is a gift" }).check();
       await expect(page.getByLabel("Their email")).toBeVisible();
@@ -356,13 +266,7 @@ for (const scheme of ["light", "dark"] as const) {
       await capture(page, "public-packages-mixed-scope", scheme);
     });
 
-    /**
-     * **The packages a diver can buy online** (owner decision 2026-10-09).
-     * Its own shop: a package is shop configuration, which `/api/test/reset`
-     * leaves standing, so writing one into blue-mantis would follow the worker
-     * into every later capture of that shop's public pages — the new Packages
-     * tab included.
-     */
+    /** Its own shop: a package is configuration the reset leaves standing. */
     test(`the public packages page renders true to the design (${scheme})`, async ({
       page,
       request,
@@ -393,41 +297,10 @@ for (const scheme of ["light", "dark"] as const) {
 }
 
 /**
- * **A shop that doesn't fill nitrox.**
- *
- * With the catalog off and no live request left on the departure, Total and Air
- * collapse into a single tile — there is nothing for a second number to
- * distinguish. The reef charter is the fixture that can show it: unlike the
- * wreck charter it never had a nitrox request seeded onto it, so turning the
- * catalog off leaves no live data to keep the tile alive (the same premise
- * `e2e/nitrox.spec.ts` asserts on).
- *
- * **A shop of its own, because this writes shop-wide configuration.**
- * `shops.rental_items` is not restored by the per-test reset — it puts back
- * three `shops` columns and no others — so this used to bracket the capture in
- * a `try/finally` that turned blue-mantis's catalog back on. That is the shape
- * AGENTS.md and ADR 20260815-per-test-private-shops refuse, and on 2026-08-23
- * it failed exactly as predicted: the capture hit the known unattributed
- * Chromium wedge, both paint waits and the screenshot burned the test's
- * ceiling, and the timeout landed on the **first line of the `finally`** — so
- * the revert never ran and blue-mantis was left not filling nitrox for every
- * later test in that worker. A `finally` is not isolation: it competes for the
- * same clock as the failure it is there for, and it does not run at all when
- * the worker dies. `e2e/nitrox.spec.ts` moved off this pattern for the same
- * reason; this capture was the one site left on it, and its comment still
- * pointed at that file as the precedent.
- *
- * The wedge itself is unchanged and unfixed by this — a wedged renderer still
- * fails the test, and visual.yml's visual job still reruns the failed captures once
- * on the probe's "wedged, not slow" verdict. What changes is the blast radius:
- * the failure now costs one capture instead of quietly re-premising the rest of
- * the shard.
- *
- * **A pinned identity**, for the same reason `manifest-emergency-empty` has
- * one: the minted shop's name renders in the staff header and its slug-derived
- * owner email in the dev banner, and `generateDemoShopIdentity` draws both at
- * random — so an unpinned capture reports as changed on the very next pull
- * request with nothing about the page itself different.
+ * With the catalog off and no live request, Total and Air collapse into one
+ * tile; the reef charter has no seeded nitrox request. A shop of its own: a
+ * `try/finally` revert on blue-mantis loses to the same timeout it guards
+ * against (ADR 20260815-per-test-private-shops). Pinned identity as above.
  */
 for (const scheme of ["light", "dark"] as const) {
   test.describe(`${scheme} mode — a shop that stops filling nitrox`, () => {
@@ -441,14 +314,11 @@ for (const scheme of ["light", "dark"] as const) {
       page,
       privateShop,
     }) => {
-      // The mint and the live sign-in the fixture pays for, then one settings
-      // round-trip and board → trip → Prep before the capture.
+      // The mint and live sign-in, one settings round trip, and board, trip, Prep.
       test.setTimeout(FLOW_TIMEOUT_MS);
       await page.goto(`/shop/${privateShop.slug}/settings/rentals`);
       await page.getByRole("checkbox", { name: "Nitrox fills" }).uncheck();
       await page.getByRole("button", { name: "Save rentals" }).click();
-      // The page comes back with its saved notice — the destination's own
-      // render, not a timing guess.
       await page.getByText("Rentals saved").waitFor();
 
       await page.goto(`/shop/${privateShop.slug}/schedule/board`);
@@ -461,21 +331,9 @@ for (const scheme of ["light", "dark"] as const) {
 }
 
 /**
- * **The shop profile row with a logo and a cover photo on file** (the K-247
- * follow-up and the K-13 review): the logo in the square the storefront crops
- * it to, its tick on the tile's corner and its caption under it; the cover
- * photo in a gallery cell; the two photo pickers; and the badges' fieldset
- * with its hint.
- *
- * No other capture opens this row, and no seeded shop has a logo. Blue Mantis
- * has a cover photo and badges but no logo, and giving it one would put a logo
- * in the header of every staff capture. So this takes a shop of its own,
- * minted in Blue Mantis's brand plus a logo (`privateShopBrand`). It writes
- * nothing: the shop is only the fixture that can hold a logo.
- *
- * **A pinned identity**, for the same reason `manifest-emergency-empty` has
- * one: the minted shop's name renders in the staff header and its slug-derived
- * owner email in the dev banner.
+ * The profile row with a logo and cover photo. No seeded shop has a logo, and
+ * giving Blue Mantis one would change every staff capture's header, so this
+ * mints a shop in its brand plus a logo. Pinned identity as above.
  */
 for (const scheme of ["light", "dark"] as const) {
   test.describe(`${scheme} mode — the shop profile with a logo on file`, () => {
@@ -490,18 +348,16 @@ for (const scheme of ["light", "dark"] as const) {
       page,
       privateShop,
     }) => {
-      // A page of its own since #1854.
       await page.goto(`/shop/${privateShop.slug}/settings/profile`);
       await page.getByRole("button", { name: "Save profile" }).waitFor();
-      // The stored photos' own boxes: a mint that lost its brand fails here,
-      // rather than photographing the empty row under this name.
+      // A mint that lost its brand fails here, rather than photographing an empty row.
       await page.getByRole("checkbox", { name: "Remove current logo" }).waitFor();
       await page.getByRole("checkbox", { name: "Remove the cover photo" }).waitFor();
       await capture(page, "settings-profile", scheme);
     });
   });
 }
-// Operational trust warning states (#2742, #2727, #2807). Synthetic departures
+// Operational trust warning states. Synthetic departures
 
 // on a pinned private shop; every frame first proves its warning is visible.
 for (const scheme of ["light", "dark"] as const) {
@@ -664,8 +520,7 @@ for (const scheme of ["light", "dark"] as const) {
           [{ name: "operationalTrust", state: "historic" }],
           { slug: privateShop.slug },
         );
-        // privateShop signs in through the English form. Carry that real
-        // session to a Spanish reader after authentication, including its
+        // Carry the English sign-in session to a Spanish reader, including its
         // navigator.language, which capture() checks against the baseline.
         const spanishContext = await browser.newContext({
           baseURL: new URL(context.pages()[0].url()).origin,

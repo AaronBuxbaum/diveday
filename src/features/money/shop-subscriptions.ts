@@ -19,23 +19,8 @@ import { type CalendarDate, isValidCalendarDate } from "@/lib/time/calendar-date
 import { nowDate } from "@/lib/time/clock";
 
 /**
- * A shop's subscription to DiveDay, as this database knows it (ADR
- * 20261007-subscription-billing). These writers and no more:
- *
- * - `ensureShopBillingCustomer` — the Billing page's "Add a card", before
- *   Checkout opens, records the Stripe Customer DiveDay minted for the shop.
- * - `applyBillingEffect` — the billing webhook, the only writer of the
- *   subscription's state.
- * - `setShopFreeTerm` — `pnpm billing:free-term`, a person granting free
- *   months by hand.
- * - `setShopPricingPlan` and `snapshotShopPricing` — the configured plan
- *   (ADR 20261022-pricing-ab-test): a person by hand, and "Add a card"
- *   recording the numbers Checkout sells. Sign-up writes the configured plan in
- *   `createSignedUpShop`.
- *
- * Every read and write is keyed by the shop (from the session) or by the
- * Stripe customer id (from a signed event) — never by an id an event merely
- * claims.
+ * `applyBillingEffect`, the billing webhook, is the only writer of the subscription's state. Every
+ * read and write is keyed by the shop or the Stripe customer id, never an id an event merely claims.
  */
 
 export type ShopSubscriptionRow = typeof shopSubscriptions.$inferSelect;
@@ -62,16 +47,7 @@ export function subscriptionSnapshot(row: ShopSubscriptionRow | null): Subscript
   };
 }
 
-/**
- * Record the Stripe Customer minted for this shop, and answer the one the shop
- * is actually bound to. **The first recorded customer wins**: a second tab's
- * "Add a card" racing the first gets the stored id back, never overwrites it,
- * so the customer every later event names is the one this row already holds.
- *
- * Null when another shop's row already holds that customer id — the unique
- * index refused it. That cannot happen with ids DiveDay minted per shop; if it
- * does, the caller refuses rather than bind one customer to two shops.
- */
+/** The first recorded customer wins; null when another shop's row already holds the id. */
 export async function ensureShopBillingCustomer(
   db: AppDb,
   shopId: string,
@@ -98,13 +74,8 @@ export async function ensureShopBillingCustomer(
 }
 
 /**
- * Record the Checkout session "Add a card" just opened, **only if** the row
- * still holds the one the caller settled (`previous`), or already holds this
- * very session. False means another tab opened its own session in between;
- * the caller expires this one and refuses, so at most one open session per
- * shop can ever start a subscription. The second case is two tabs handed the
- * same session by Stripe's idempotency key (`createCheckoutSession`): the
- * slower one must not expire the session the faster one just recorded.
+ * Only if the row still holds `previous` or this very session, so at most one open session per shop
+ * can start a subscription; two tabs handed the same session by the idempotency key both succeed.
  */
 export async function recordShopCheckoutSession(
   db: AppDb,
@@ -129,12 +100,7 @@ export async function recordShopCheckoutSession(
   return Boolean(row);
 }
 
-/**
- * Whether the shop holds a subscription that has not ended — including one
- * Checkout linked whose status has not arrived yet, and one still
- * `incomplete`. Any of these is a reason to send the owner to the Portal, never
- * to a second Checkout.
- */
+/** A linked subscription with no status yet, or one still `incomplete`, counts: never a second Checkout. */
 export function holdsLiveSubscription(row: ShopSubscriptionRow | null): boolean {
   if (!row?.stripeSubscriptionId) return false;
   return row.stripeStatus === null || !isEndedStatus(row.stripeStatus);
@@ -163,22 +129,9 @@ export type BillingEffectOutcome =
   | "malformed";
 
 /**
- * Apply one verified event's meaning to the shop it belongs to.
- *
- * The shop is found by the Stripe **customer** id and nothing else. Three
- * refusals sit between a signed event and a write, and each answers with a
- * code the webhook logs and then acknowledges (a refusal is not a retry):
- *
- * - `tenant_mismatch` — the event's own `shop_id` claim names a different shop
- *   than the customer belongs to. Nothing is written; somebody wrote metadata
- *   by hand, or two shops' records crossed, and either is for a person to read.
- * - `foreign_subscription` — the event is about a subscription other than the
- *   live one this shop holds. A shop that canceled and subscribed again adopts
- *   the new subscription; a late event from the old one changes nothing.
- * - `stale_event` — Stripe created this event before the last one applied.
- *   Delivery order is not creation order, so the comparison is on Stripe's
- *   `created`, carried on the row, and the guard is inside the `UPDATE`'s own
- *   `WHERE` so two concurrent deliveries cannot both pass a read-then-write.
+ * The shop is found by the Stripe customer id alone; a refusal is logged and acknowledged, not
+ * retried. The staleness guard sits in the `UPDATE`'s own `WHERE`, so concurrent deliveries cannot
+ * both pass a read-then-write.
  */
 export async function applyBillingEffect(
   db: AppDb,
@@ -199,10 +152,7 @@ export async function applyBillingEffect(
 
   const now = nowDate();
   const sameCustomer = eq(shopSubscriptions.stripeCustomerId, effect.customerId);
-  // The live subscription may be replaced only by itself, or once it has
-  // ended. A subscription linked but not yet described is live: two Checkout
-  // tabs paid in a race make two subscriptions, and the second is refused
-  // here and logged for a person to refund rather than silently adopted.
+  // Replaced only by itself or once ended: a second subscription from a race is refused for a person to refund.
   const mayHoldSubscription = (subscriptionId: string) =>
     or(
       isNull(shopSubscriptions.stripeSubscriptionId),
@@ -220,11 +170,7 @@ export async function applyBillingEffect(
           .where(
             and(sameCustomer, eq(shopSubscriptions.stripeCheckoutSessionId, effect.sessionId)),
           );
-        // Checkout only *links*: it writes the subscription id into an empty
-        // slot and touches no state. Status, period and ordering belong to the
-        // subscription events, which may land before or after this one; a
-        // reset here, decided on a read that a concurrent subscription event
-        // has already made stale, could wipe the state that event just wrote.
+        // Checkout only links: state belongs to the subscription events, which may land before this.
         const [linked] = await db
           .update(shopSubscriptions)
           .set({ stripeSubscriptionId: effect.subscriptionId, subscribedAt: now, updatedAt: now })
@@ -239,8 +185,6 @@ export async function applyBillingEffect(
           .from(shopSubscriptions)
           .where(sameCustomer)
           .limit(1);
-        // Already linked by its own subscription event, or replacing one that
-        // ended: the subscription events adopt it (`mayHoldSubscription`).
         if (current?.subscriptionId === effect.subscriptionId) return "linked";
         if (current?.status && isEndedStatus(current.status)) return "linked";
         return "foreign_subscription";
@@ -303,21 +247,14 @@ export async function applyBillingEffect(
         // A $0 invoice — the one Stripe issues when a deferred subscription
         // starts — is not a paid month, and adds nothing.
         if (effect.amountPaid <= 0) return "zero_amount";
-        // Only an invoice of the subscription this shop holds is its money.
-        // One that beats its own subscription's events here (a card charged
-        // at once) is answered "not linked", and the webhook has Stripe retry
-        // it once the link has landed.
+        // An invoice that beats its subscription's events is answered "not linked" and retried.
         if (row.stripeSubscriptionId === null) return "subscription_not_linked";
         if (row.stripeSubscriptionId !== effect.subscriptionId) return "foreign_subscription";
         const sameSubscription = and(
           sameCustomer,
           eq(shopSubscriptions.stripeSubscriptionId, effect.subscriptionId),
         );
-        // What the shop has paid DiveDay (ADR
-        // 20261022-pricing-ab-test). Every paid invoice adds once: the
-        // webhook's event ledger claims each delivery before this runs, and
-        // the writes share one transaction, so a failure after the increment
-        // rolls it back before the claim is released for Stripe's retry.
+        // Adds once: the ledger claims each delivery first, and a failure rolls the increment back.
         return await db.transaction(async (tx) => {
           await tx
             .update(shopSubscriptions)
@@ -344,8 +281,7 @@ export async function applyBillingEffect(
       }
     }
   } catch (error) {
-    // A subscription id another shop's row already holds: the unique index
-    // refused it. Retrying cannot change that, so it is answered, not thrown.
+    // Another shop's row holds the id: retrying cannot change that.
     if (isUniqueConstraintViolation(error)) return "subscription_claimed_elsewhere";
     throw error;
   }
@@ -357,12 +293,8 @@ export type SetFreeTermOutcome =
   | { status: "invalid_date" };
 
 /**
- * Grant (or, with `null`, withdraw) a free term by hand: free through
- * `endsOn`, inclusive, in the shop's own zone.
- *
- * This writes DiveDay's record only. A shop that has already added a card has
- * its first charge date at Stripe, and `hasLiveSubscription` says so, so the
- * person running the command knows to move the trial end there too.
+ * Free through `endsOn`, inclusive, in the shop's zone. DiveDay's record only: with a card added,
+ * the first charge date lives at Stripe too.
  */
 export async function setShopFreeTerm(
   db: AppDb,
@@ -393,7 +325,6 @@ export async function setShopFreeTerm(
   return { status: "set", shopId: shop.id, hasLiveSubscription: live };
 }
 
-/** The stored plan fields `effectivePricing` reads, off a row (or none). */
 function storedPricing(row: ShopSubscriptionRow | null): StoredPricing | null {
   if (!row) return null;
   return {
@@ -469,20 +400,8 @@ export type SetPricingPlanOutcome =
   | { status: "checkout_open" };
 
 /**
- * `pnpm billing:pricing-plan`: put a shop on a plan by hand (`override`),
- * optionally with its own numbers, or (`plan: null`, "auto") back on the configured offer.
- *
- * Refused while the shop holds a live subscription and the change would move
- * its plan or its monthly fee: Stripe is billing that subscription on the
- * numbers it was sold, so it has to be canceled first. A new rate on a live
- * percent subscription is allowed, because DiveDay computes the fee itself and
- * reports it in cents.
- *
- * Refused too while a Checkout session "Add a card" opened may still complete:
- * it sells the numbers snapshotted when it opened, so a plan set under it
- * would have DiveDay bill one plan while Stripe bills another.
- * `settleCheckout` (the billing provider's, when billing is configured)
- * expires it first; one that completed, or could not be settled, refuses.
+ * Refused when a live subscription's plan or fee would move, since Stripe bills what it sold (a
+ * percent rate may change). Refused too while an open Checkout session may still complete.
  */
 export async function setShopPricingPlan(
   db: AppDb,

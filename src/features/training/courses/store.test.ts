@@ -20,8 +20,6 @@ import { wholeCard } from "@/test/whole-card";
 import { editCourse, listActiveCourses, setCourseVisibility } from "./store";
 import { createCourse } from "./store.test-support";
 
-// One seeded database for the file and a rolled-back transaction per test
-// (src/test/db.ts, `fileScopedShopContext`).
 const ctx = fileScopedShopContext();
 
 /**

@@ -23,11 +23,8 @@ import {
   retryProcessorErasure,
 } from "./processor-erasure";
 
-// One seeded database for the file and a rolled-back transaction per test
-// (src/test/db.ts, `fileScopedShopContext`).
 const ctx = fileScopedShopContext();
 
-/** A provider that answers the same way every time and counts its calls. */
 function providerReturning(result: DeleteCustomerResult): CustomerProvider & {
   deleteCustomer: ReturnType<typeof vi.fn>;
 } {
@@ -59,11 +56,7 @@ async function personIdByName(db: AppDb, shopId: string, fullName: string) {
   return row.id;
 }
 
-/**
- * A second shop with a person of its own, for the tenant-scoping assertions.
- * Each shop is connected to its own Stripe account, because a delete is only
- * ever attempted against an account that still maps to the obligation's shop.
- */
+/** Two shops, each on its own Stripe account: a delete goes only to an account still mapped to the obligation's shop. */
 async function twoShops() {
   const { db, shop } = ctx;
   const ownerId = await personIdByName(db, shop.id, "Dana Reyes");
@@ -146,9 +139,7 @@ describe("recording processor erasure obligations", () => {
     expect(await listUnfinished(db, shop.id, "processor_erasure")).toHaveLength(1);
   });
 
-  // An entry dropped for naming no account is an
-  // erasure that reports finished while Stripe still holds the object, so the
-  // drop must not be silent. The target and the ids, never the handle.
+  // A dropped entry is an erasure Stripe still holds, so the drop is logged: ids, never the handle.
   it("says so when it drops an entry that names no account", async () => {
     const { db, shop, ownerId } = await twoShops();
     const lines: string[] = [];
@@ -212,8 +203,7 @@ describe("attempting the Stripe customer delete", () => {
     expect(provider.deleteCustomer).toHaveBeenCalledWith(
       "acct_test",
       "cus_1",
-      // House idempotency-key shape: the row's own id, the step, and the
-      // attempt ordinal (S4 — see the per-attempt key test below).
+      // The row's own id, the step, and the attempt ordinal.
       `${obligation.id}:customer-delete-1`,
     );
     expect(await rowById(db, obligation.id)).toMatchObject({
@@ -325,12 +315,7 @@ describe("attempting the Stripe customer delete", () => {
     });
   });
 
-  // S4: Stripe caches the response for an idempotency key for 24h *including
-  // errors*. A key derived from the obligation id alone was byte-identical on
-  // every retry forever, so an owner who had just fixed the problem and clicked
-  // Retry got the cached failure replayed: attempts went up, `last_error` never
-  // moved, and no call really reached Stripe. Deletion is idempotent by
-  // construction, so a distinct key per attempt costs nothing.
+  // Stripe caches an idempotency key's response for 24h, errors included; deletion is idempotent anyway.
   it("uses a fresh idempotency key per attempt, so a retry is not served Stripe's cached failure", async () => {
     const { db, shop, ownerId } = await twoShops();
     const [obligation] = await recordProcessorErasureObligations(db, {
@@ -359,12 +344,8 @@ describe("attempting the Stripe customer delete", () => {
     );
   });
 
-  // S6: the snapshotted `(stripeAccountId, externalId)` pair is genuinely
-  // shop-owned when the row is raised and is deliberately never re-derived —
-  // but the delete goes out on the *platform* key, which can act on every
-  // connected account. Shop A reconnects under a new account, freeing
-  // `acct_X`; shop B later connects `acct_X`; A's old obligation would then
-  // fire a destructive DELETE at a tenant that never asked for it.
+  // The delete goes out on the platform key, which can act on every connected account,
+  // and a freed account id can later be connected by another shop.
   it("refuses to fire at an account that now belongs to another shop", async () => {
     const { db, shop, ownerId, otherShop } = await twoShops();
     const [obligation] = await recordProcessorErasureObligations(db, {
@@ -382,9 +363,7 @@ describe("attempting the Stripe customer delete", () => {
       status: "failed",
     });
     expect(provider.deleteCustomer).not.toHaveBeenCalled();
-    // Still owed and visible to the owner, with the reason on the row — the
-    // safe direction: a delete not made can be made later, one made at the
-    // wrong tenant cannot be unmade.
+    // A delete not made can be made later; one made at the wrong tenant cannot be unmade.
     expect(await rowById(db, obligation.id)).toMatchObject({
       status: "owed",
       attempts: 1,
@@ -447,10 +426,7 @@ describe("attempting the Stripe customer delete", () => {
     expect(await rowById(db, obligation.id)).toMatchObject({ status: "owed", attempts: 0 });
   });
 
-  // A tip's or a booking checkout's Checkout Session. Stripe can
-  // expire a session but exposes no delete, and expiring rewrites neither
-  // `customer_email` nor `customer_details` — so a call here could only be a
-  // call that cannot do the job.
+  // Stripe exposes no delete for a Checkout Session, and expiring one rewrites no customer details.
   it("never calls Stripe for a checkout session either — expire is not erase", async () => {
     const { db, shop, ownerId } = await twoShops();
     const [obligation] = await recordProcessorErasureObligations(db, {
@@ -604,18 +580,10 @@ describe("retrying an owed delete", () => {
     ).toMatchObject({ ok: true });
   });
 
-  // S2: a capped row stays `owed` forever by design and keeps its original
-  // `created_at`, so it sits at the head of this oldest-first, cross-shop scan
-  // permanently. With the cap applied in memory *after* the LIMIT, ~`limit`
-  // capped rows anywhere on the platform starved every other shop's genuinely
-  // transient failure — the drain fetched the same dead rows every night,
-  // filtered them all out, and returned `attempted: 0`, indistinguishable in
-  // the log from "nothing due". `limit: 1` reproduces at platform scale of two.
+  // A capped row stays `owed` forever at the head of this oldest-first scan, so the cap must apply
+  // before the LIMIT. `limit: 1` reproduces it with two shops.
   it("does not let capped rows at the head of the queue starve an eligible one behind them", async () => {
     const { db, shop, ownerId, otherShop, otherPerson } = await twoShops();
-    // Enough capped rows to fill the old over-fetch (`limit * 4`) on their own,
-    // which is what made this starve in production rather than merely in
-    // theory: the scan came back full of rows the caller then discarded.
     const capped = await recordProcessorErasureObligations(db, {
       shopId: shop.id,
       personId: ownerId,
@@ -629,8 +597,6 @@ describe("retrying an owed delete", () => {
     });
     if (!eligible) throw new Error("obligation missing");
 
-    // The capped rows are the oldest, so an oldest-first scan reaches them
-    // first — and they never age out, because a capped row stays owed forever.
     await db
       .update(processorErasureObligations)
       .set({

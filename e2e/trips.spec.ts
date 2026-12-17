@@ -35,57 +35,39 @@ test("the public schedule lists seeded trips with capacity states, a month rail,
   await expect(
     page.getByRole("heading", { level: 2, name: diverTranslator("en-US")("schedule.aboutShop") }),
   ).toBeVisible();
-  // Scoped to the departure's own row heading: the reviews shelf below the list
-  // quotes trip titles too, so a bare text match finds two things.
+  // Scoped to the row heading: the reviews shelf below quotes trip titles too.
   await expect(
     page.getByRole("heading", { level: 3, name: "Two-Tank Reef — Molasses & French" }),
   ).toBeVisible();
-  // Assert the count rather than visibility: a capacity badge can double-render
-  // for a sub-frame during hydration, and Playwright throws strict-mode
-  // violations immediately without retrying — so an unscoped `toBeVisible` here
-  // flakes under load. `toHaveCount(1)` retries until the DOM settles, yet still
-  // fails loudly if two trips ever genuinely show the same capacity. Scoped to
-  // the trip list itself: the "Next departure" card above it repeats whichever
-  // trip's capacity it names, so a page-wide match legitimately finds two.
+  // A count, not visibility: a capacity badge can double-render for a sub-frame during hydration, and
+  // strict mode throws without retrying. Scoped to the list: the "Next departure" card repeats one.
   const tripList = page.getByRole("list", { name: "Upcoming trips" });
   await expect(tripList.getByText("3 seats", { exact: true })).toHaveCount(1); // 11 of 14 booked, two of them not diving
-  // The sold-out wreck trip, and the weekly Saturday run sold out on its next
-  // date (src/db/seed/booth.ts).
+  // The sold-out wreck trip, and the weekly Saturday run sold out on its next date.
   await expect(
     tripList.getByText(diverTranslator("en-US")("fallback.full"), { exact: true }),
   ).toHaveCount(2);
   await expect(page.getByRole("link", { name: "Full trip form" })).toHaveCount(0);
   await expect(page.getByLabel("Schedule overview")).toHaveCount(0);
-  // The hero says only what the shop wrote. DiveDay's own "find your next day
-  // on the water, … reserve your seat" filler left the page with the
-  // recomposition; it survives as the metadata description and nowhere else.
+  // The hero says only what the shop wrote.
   await expect(page.getByText(/reserve your seat/i)).toHaveCount(0);
   await expect(page.getByText(DEMO_SHOP_BRAND.tagline)).toBeVisible();
 
-  // The month rail names the month in view and steps the list a month at a
-  // time — what the old full month grid did for a diver, in one quiet row.
-  // A labeled region, not a `<nav>` landmark — the embed promises zero
-  // navigation landmarks inside the iframe (e2e/schedule-embed.spec.ts).
+  // A labeled region, not a `<nav>` landmark: the embed promises no navigation landmarks.
   const monthNav = page.getByRole("region", { name: "Browse by month" });
   await expect(monthNav).toBeVisible();
-  // The rail defaults to the first upcoming departure's month, and the server
-  // clock is frozen (E2E_FROZEN_CLOCK), so its label's year is whatever year
-  // that instant falls in — read it from the same source rather than the real
-  // wall clock, which would diverge once real time passes the frozen year.
+  // The rail opens on the first upcoming departure's month, read from the frozen clock, not the real one.
   const currentYear = e2eNow().getUTCFullYear();
   await expect(monthNav.getByText(new RegExp(`\\b${currentYear}\\b`))).toBeVisible();
   // The seed schedules departures into next month, so the rail offers it.
   await expect(monthNav.getByRole("link", { name: "Next month" })).toBeVisible();
 
-  // The card names *every* site the departure visits, not just dive one's.
-  // Naming only the first dive's site is what made a two-site day look like
-  // "one dive site, two dive briefings" (glossary: Dive site / Dive briefing).
+  // The card names every site the departure visits, not just dive one's.
   const twoSiteCard = tripList
     .locator("li")
     .filter({ hasText: "Two-Tank Reef — Molasses & French" });
   await expect(twoSiteCard.getByText(/^Molasses Reef and French Reef$/)).toHaveCount(1);
-  // And a departure whose second tank has no site yet says so, in the same
-  // line, rather than silently reporting one site for a two-tank plan.
+  // A second tank with no site yet says so in the same line.
   const openTankCard = tripList
     .locator("li")
     .filter({ hasText: "Two-Tank Reef — Benwood & Elbow" });
@@ -97,18 +79,8 @@ test("the public schedule lists seeded trips with capacity states, a month rail,
     .filter({ hasText: "Two-Tank Reef — Molasses & French" })
     .getByRole("link", { name: "Two-Tank Reef — Molasses & French" })
     .click();
-  // The pitch, above the form: the run of dives in plan order (ADR
-  // 20260827-the-divers-thread, decision 2). The swipeable briefing deck this
-  // replaced is gone; what a diver reads about a *site* is the "The site" beat,
-  // which on a two-site day names each site over its own words — and which now
-  // sits behind the pitch's one door (ADR 20260904-reef-all-the-way-down,
-  // decision 1). "The day" stays above it, so these assertions are unaffected:
-  // the run of dives is what a two-tank day needs before anything else, and it
-  // is four lines.
-  //
-  // The second tank's site is read inside its own dive row for exactly that
-  // reason: "French Reef" is on this page twice, here and over that site's
-  // notes behind the door, and both are the design rather than a duplicate.
+  // The run of dives in plan order (ADR 20260827-the-divers-thread). The second tank's site is read in
+  // its own dive row: "French Reef" is also over that site's notes behind the pitch's door.
   await expect(page.getByRole("heading", { name: "The day" })).toBeVisible();
   await expect(page.getByText("Dive 1", { exact: true })).toBeVisible();
   await expect(page.getByText("Dive 2", { exact: true })).toBeVisible();
@@ -121,10 +93,8 @@ test("the public schedule lists seeded trips with capacity states, a month rail,
 });
 
 /**
- * The count a shop owner asked about: "a two-tank dive with one dive site and
- * two dive briefings". There is one briefing per *planned dive* and one site per
- * dive that has one — so the two counts differ whenever a tank's site is still
- * open, and the tank without one has to say so on its own card.
+ * One briefing per planned dive and one site per dive that has one, so the tank without a site has
+ * to say so on its own card.
  */
 test("a tank with no site yet says so on the booking page, so one site and two dives read as a plan", async ({
   page,
@@ -137,8 +107,7 @@ test("a tank with no site yet says so on the booking page, so one site and two d
     .getByRole("link", { name: "Two-Tank Reef — Benwood & Elbow" })
     .click();
   await expect(page.getByRole("heading", { name: "The day" })).toBeVisible();
-  // Tank one has a site; tank two is the crew's call at the dock. Read off the
-  // dive list itself: the log-entry preview under it names the day's sites too.
+  // Read off the dive list: the log-entry preview under it names the day's sites too.
   const dives = page
     .locator("section")
     .filter({ has: page.getByRole("heading", { name: "The day" }) })
@@ -148,26 +117,16 @@ test("a tank with no site yet says so on the booking page, so one site and two d
   await expect(page.getByText("Site to be confirmed")).toHaveCount(1);
 });
 
-/**
- * DOM-M3's picker (ADR 20260803-per-trip-crew-role, review 20260803 D5).
- * Until this control shipped, nothing in the app wrote
- * `trip_assignments.trip_role` except the seed — so the
- * divemaster-rostered-as-captain over-count the column exists to fix was still
- * live at every real shop while the docs stated the fixed behaviour as fact.
- */
+/** The per-trip crew role picker (ADR 20260803-per-trip-crew-role). */
 test.describe("per-trip crew role", () => {
   signedInAsOwner();
 
   test("staff set the job a crew member is doing on one sailing, and it survives a reload", async ({
     page,
   }) => {
-    // Creating the departure, paging the board to it, one assign, three role
-    // writes and two reloads — each a full server round trip, well past the
-    // default per-test budget (same reason the crew checkpoint test in
-    // e2e/manifest.spec.ts raises its own).
+    // Create, page to it, assign, three role writes and two reloads: each a full round trip.
     test.setTimeout(60_000);
-    // Its own departure, so a crew edit here can never pull a seeded charter's
-    // crew count out from under the manifest spec running in parallel.
+    // Its own departure, so a crew edit never moves a seeded charter's crew count under a parallel spec.
     const title = `Crew role charter ${e2eNow().getTime()}`;
     await createTrip(page, {
       title,
@@ -175,17 +134,14 @@ test.describe("per-trip crew role", () => {
       departsAt: "08:00",
       returnsAt: "12:00",
     });
-    // Read the card's href rather than clicking it: the board streams in, so
-    // reading `page.url()` after a click races that render.
+    // Read the card's href: reading `page.url()` after a click races the streamed board.
     const link = await findTripOnBoard(page, "blue-mantis", title);
     const href = await link.getAttribute("href");
     if (!href) throw new Error(`no trip card found for ${title}`);
     await page.goto(href);
 
-    // The crew picker is controlled: a pick before hydration silently no-ops
-    // (the DOM changes, no action fires), so wait for the marker first.
-    // The crew row opens itself while the boat has nobody on it and settles
-    // once it does, so every visit after the first assign takes a tap.
+    // The crew row opens itself while the boat has nobody on it, so every visit after the first assign
+    // takes a tap.
     await openTripAboutRow(page, "Crew");
     await expect(page.getByLabel("Assign crew")).toHaveAttribute("data-hydrated", "true");
     await page.getByLabel("Assign crew").selectOption({ label: "Keiko Tanaka" });
@@ -200,13 +156,10 @@ test.describe("per-trip crew role", () => {
     await openTripAboutRow(page, "Crew");
     await expect(page.getByLabel("Job Keiko Tanaka is doing on this trip")).toHaveValue("captain");
 
-    // And "not specified" is reachable again — it is the honest default, not a
-    // safety claim, and clearing it must never need SQL.
+    // "Not specified" is reachable again: it is the honest default, and clearing it must never need SQL.
     await page.getByLabel("Job Keiko Tanaka is doing on this trip").selectOption("");
-    // The select is controlled and only re-renders once the server accepted the
-    // write (CrewSection's confirm-then-render discipline), so this settles only
-    // after persistence. Without it the reload races the server action and reads
-    // the old role back — the captain step above already waits the same way.
+    // The select re-renders only once the server accepted the write, so this waits for persistence before
+    // the reload.
     await expect(page.getByLabel("Job Keiko Tanaka is doing on this trip")).toHaveValue("");
     await page.reload();
     await openTripAboutRow(page, "Crew");
@@ -215,10 +168,8 @@ test.describe("per-trip crew role", () => {
 });
 
 /**
- * The sentence: a trip's page opens with how the boat stands, said once, and
- * then the guest list as a fix list (ADR 20261117-trip-page-clock). The seeded
- * reef trip carries one blocked diver (an unsent waiver), so the sentence says
- * one guest can't board yet and she leads the list, opened in place.
+ * A trip's page opens with how the boat stands, said once, then the guest list as a fix list (ADR
+ * 20261117-trip-page-clock). The seeded reef trip's one blocked diver leads it, opened in place.
  */
 test.describe("trip pulse", () => {
   signedInAsOwner();
@@ -259,21 +210,17 @@ test.describe("trip pulse", () => {
       title: "Two-Tank Reef — Molasses & French",
     });
 
-    // Unfiltered — every open invoice the shop is carrying, which is what the
-    // pulse's link used to land on. A row's presence is the barrier: the day
-    // ledger and the filter line stream in together, and `count()` never
-    // auto-waits.
+    // A row's presence is the barrier: the ledger and filter line stream in together, and `count()` never
+    // waits.
     await page.goto("/shop/blue-mantis/orders?status=open&range=all");
     const rows = page.locator('ul[aria-labelledby^="orders-day-"] > li');
     await expect(rows.first()).toBeVisible();
     const shopWide = await rows.count();
     expect(shopWide).toBeGreaterThan(1);
 
-    // The seed puts one open invoice on this departure
-    // (src/db/seed/open-invoice.ts); Orders narrows to it by `tripId`.
+    // The seed puts one open invoice on this departure; Orders narrows to it by `tripId`.
     await page.goto(`/shop/blue-mantis/orders?status=open&range=all&tripId=${tripId}`);
-    // Narrowed, and it says so with the departure's own name rather than
-    // leaving a staffer to wonder which boat an empty list is about.
+    // Narrowed, saying so with the departure's own name.
     await expect(page.getByText(filteredByTrip, { exact: true })).toBeVisible();
     expect(await rows.count()).toBeLessThan(shopWide);
     // The way back to the departure, and the way back out of the filter.
@@ -283,10 +230,8 @@ test.describe("trip pulse", () => {
     );
     await expect(page.getByRole("link", { name: "Clear filters" }).first()).toBeVisible();
 
-    // Applying another filter keeps the departure: the toolbar carries it as a
-    // hidden rider, so a staffer narrowing the range does not silently widen
-    // back to every boat. The toolbar applies on change, so wait for the
-    // handler to be live before touching the select.
+    // Another filter keeps the departure as a hidden rider. The toolbar applies on change, so wait for its
+    // handler first.
     await page.locator('#orders-search[data-hydrated="true"]').waitFor();
     await page.getByLabel("Date range").selectOption("recent");
     await expect(page).toHaveURL(new RegExp(`tripId=${tripId}`));
@@ -312,25 +257,16 @@ test.describe("trip print packet", () => {
       popup.getByRole("heading", { name: "Trip packet with medical alerts" }),
     ).toBeVisible();
     await popup.emulateMedia({ media: "print" });
-    // **Three sections, not four.** The packet stopped composing the two tabs
-    // that are working pages rather than documents (issue #814): Trip *is* the
-    // trip's edit form and roster, while its actions — send a waiver, remove a
-    // booking — none of which can happen on paper. Their facts are not lost:
-    // the dive plan that only ever lived inside Overview's form is rendered as
-    // words under "Dive plan", and the roster's operational facts are already
-    // present in the manifest's read-only document.
+    // Three sections, not four: the Trip tab is a working page, not a document. Its dive plan is rendered
+    // as words under "Dive plan".
     await expect(popup.getByRole("heading", { name: "Dive plan", exact: true })).toHaveCount(1);
     await expect(popup.getByRole("heading", { name: "Manifest", exact: true })).toHaveCount(1);
     await expect(popup.getByRole("heading", { name: "Prep", exact: true })).toHaveCount(1);
     await expect(popup.getByRole("heading", { name: "Overview", exact: true })).toHaveCount(0);
     await expect(popup.getByRole("heading", { name: "Divers", exact: true })).toHaveCount(0);
 
-    // **And the roster's names reach the paper.** A roll-call person's name
-    // line (`data-roll-call-name`) is the index and the name: while a print
-    // backstop hid buttons, this packet once printed nine diver rows and two
-    // crew rows with no name in any of them. Priya Sharma is on this
-    // departure's roster (the trip pulse above lands on her). A CSS locator,
-    // because a role locator cannot see what `display: none` removed.
+    // The roster's names reach the paper. A CSS locator: a role locator cannot see what `display: none`
+    // removed.
     await expect(
       popup.locator(".paper-sheet-frame [data-roll-call-name]", { hasText: "Priya Sharma" }),
     ).toBeVisible();
@@ -338,10 +274,8 @@ test.describe("trip print packet", () => {
     await popup.close();
   });
 
-  // Printing is intentionally owned by Trip. The packet is the one document
-  // door; the other tabs must not quietly print only themselves. Its own test
-  // (rather than the tail of the one above) so the popup flow and these two
-  // server navigations do not share one 15s budget.
+  // Printing is owned by Trip; the other tabs must not print only themselves. Its own test, so the popup
+  // flow and these navigations do not share one budget.
   test("the departure's other tabs offer no print door of their own", async ({ page }) => {
     const tripId = await seededTripId(page, "blue-mantis", "Two-Tank Reef — Molasses & French");
     for (const tab of ["manifest", "prep"]) {
@@ -352,19 +286,9 @@ test.describe("trip print packet", () => {
 });
 
 /**
- * The undo of a roster removal is a *stale* affordance by construction: the
- * banner is server-rendered from `?notice=booking-removed&bid=…` and then
- * `FlashParams` strips those params, so the button sits on screen for as long
- * as staff leave the page open while the world moves on around it. One of the
- * three ways it can be refused is the trip itself being cancelled out from
- * under the roster — and unlike a taken seat, no wait list helps, so it gets
- * its own words: reinstate the trip first.
- *
- * `src/db/bookings/bookings.restore.test.ts` pins the outcome (`restoreBooking` → "trip_cancelled",
- * the row stays cancelled, and the undo takes once the trip is reinstated).
- * What that cannot see is whether staff are *told*, so this drives the real
- * screen: remove, cancel the trip in another window, then press the undo that
- * is still sitting there.
+ * The undo of a roster removal is stale by construction: the banner stays on screen while the world
+ * moves. When the trip was cancelled meanwhile, staff are told to reinstate it first.
+ * `bookings.restore.test.ts` pins the outcome; this drives the real screen.
  */
 test.describe("undoing a removal after the trip is canceled", () => {
   signedInAsOwner();
@@ -372,9 +296,7 @@ test.describe("undoing a removal after the trip is canceled", () => {
   test("the stale undo refuses with the reinstate-first banner instead of re-seating a diver", async ({
     page,
   }) => {
-    // Create the departure, page the board to it, add a diver, remove them,
-    // cancel the trip on a second page, then press undo — seven server round
-    // trips, well past the suite's 15s single-flow default.
+    // Seven server round trips.
     test.setTimeout(60_000);
     const title = `Undo refusal charter ${e2eNow().getTime()}`;
     const diver = "Ursula Vance";
@@ -387,8 +309,7 @@ test.describe("undoing a removal after the trip is canceled", () => {
       capacity: 6,
     });
 
-    // Read the card's href rather than clicking it: the board streams in, so
-    // reading `page.url()` after a click races that render.
+    // Read the card's href: reading `page.url()` after a click races the streamed board.
     const link = await findTripOnBoard(page, "blue-mantis", title);
     const tripPath = await link.getAttribute("href");
     if (!tripPath) throw new Error(`no trip card found for ${title}`);
@@ -399,20 +320,16 @@ test.describe("undoing a removal after the trip is canceled", () => {
     await page.getByLabel("Email").fill(`ursula-${e2eNow().getTime()}@example.com`);
     await page.getByRole("button", { name: "Add to trip" }).click();
     await page.waitForURL(/\/trips\/[^/?#]+(?:[?#]|$)/);
-    // Prefix match: with no email provider configured the fleet gets the
-    // honest "…but their waiver wasn't emailed" variant of this notice.
+    // Prefix match: with no email provider, the notice takes its "…waiver wasn't emailed" variant.
     await expect(
       page.getByRole("alert").filter({ hasText: "Diver added to the trip" }),
     ).toContainText("Diver added to the trip");
 
-    // A cancel inside a refund window moves real money, so the removal keeps
-    // its blocking two-tap confirm (InlineConfirm) rather than landing behind
-    // an undo toast.
+    // A cancel inside a refund window moves money, so the removal keeps its two-tap confirm.
     await openGuestFolio(page, diver);
     const row = await rosterRow(page, diver);
-    // One state sync, then single clicks: the page fixture has already settled
-    // staff hydration after the `waitForURL` above, and the disclosure helpers
-    // check `open` before clicking, so the arm-tap needs no retry (#3299).
+    // One state sync, then single clicks: the fixture settled hydration and the disclosure helpers check
+    // `open` first.
     await expect(row).toBeVisible();
     await openBookingActions(row);
     await guestAction(row, "Cancel booking");
@@ -423,19 +340,14 @@ test.describe("undoing a removal after the trip is canceled", () => {
     const undo = removedNotice.getByRole("button", { name: "Undo" });
     await expect(undo).toBeVisible();
 
-    // Meanwhile, in another window, the crew stands the trip down — the
-    // weather go/no-go call, open to any staff member. This page never
-    // reloads, so its undo button is now pointing at a cancelled departure,
-    // exactly the state a real front desk hits.
+    // Another window stands the trip down; this page never reloads, so its undo now points at a cancelled
+    // departure.
     const other = makeActivitySafe(await page.context().newPage());
     try {
       await other.goto(tripPath);
-      // Standing a departure down is a rare act, so it lives in the About
-      // panel's "More for this departure" list now (slice B).
+      // Standing a departure down lives in the About panel's call-off card.
       await openTripMore(other);
       await other.getByRole("button", { name: "Cancel this trip", exact: true }).click();
-      // Standing a departure down states its cost and takes a second tap
-      // (`InlineConfirm`) — no dialog, and the door is the sentence.
       await other.getByRole("button", { name: "Yes, cancel this trip" }).click();
       await expect(other.getByRole("button", { name: "Reinstate trip" })).toBeVisible();
     } finally {
@@ -452,21 +364,9 @@ test.describe("undoing a removal after the trip is canceled", () => {
 });
 
 /**
- * **No control on a departure page may need a sideways gesture on a phone.**
- *
- * The four-tab strip under the shop header is how a crew member gets from the
- * roster to the roll call, on a phone, on a boat — `docs/design/principles.md`
- * §2's conditions exactly. It was three pixels too wide for a 390px viewport in
- * English, which is enough to clip "Prep" by a hair and to make the whole bar
- * drag sideways and spring back under a thumb that meant to scroll the page.
- * In Spanish it was ninety-six pixels too wide, so a whole tab was simply out
- * of sight for every Spanish-speaking shop (issue #811).
- *
- * **Nothing could have caught it.** The visual suite compares rendered pixels,
- * and a three-pixel scrollable strip is pixel-identical to a three-pixel
- * clipped one; you only find this by asking the DOM. So this asks the DOM, in
- * both shipped locales, because the English measurement was the reassuring one
- * and the Spanish measurement was the real bug.
+ * **No control on a departure page may need a sideways gesture on a phone.** Pixel captures cannot
+ * tell a scrollable strip from a clipped one, so this asks the DOM, in both shipped locales: Spanish
+ * runs widest.
  */
 async function overflowingControls(page: import("@playwright/test").Page) {
   return page.evaluate(() =>
@@ -482,20 +382,8 @@ async function overflowingControls(page: import("@playwright/test").Page) {
 }
 
 /**
- * **How many lines one named track occupies** — distinct `offsetTop` values
- * among its options.
- *
- * A wrapped row is not a scrolling row: `overflowingControls` above reports
- * zero for both, because a track that wraps has no overflow to measure. The
- * manifest's checkpoint row was the one control in the app that read as two
- * rows at 390px, directly under a four-tab strip that fits on one, so the two
- * tracks read as two different controls on the surface a crew works at the
- * rail (issue #1320).
- *
- * Scoped to one `aria-label` on purpose. The departure's own four tabs are
- * *meant* to become a 2x2 block at this width (`SegmentedControl`'s docblock),
- * so a blanket "no control wraps" rule would be wrong and would have to be
- * weakened the first time it fired.
+ * **How many lines one named track occupies.** A wrapped row has no overflow to measure. Scoped to one
+ * `aria-label`: the departure's four tabs are meant to wrap to 2x2 at this width.
  */
 async function trackLineCount(page: import("@playwright/test").Page, ariaLabel: string) {
   const nav = page.getByRole("navigation", { name: ariaLabel });
@@ -553,8 +441,7 @@ test.describe("a departure's tab strip on a phone", () => {
 });
 
 test.describe("a departure's tab strip on a phone, in Spanish", () => {
-  // The locale that actually overflowed. Negotiated through `Accept-Language`,
-  // which is how `requestLocale` resolves a reader with no cookie set.
+  // Negotiated through `Accept-Language`, as for a reader with no cookie.
   test.use({ locale: "es-ES" });
   signedInAsOwner();
 
@@ -562,10 +449,7 @@ test.describe("a departure's tab strip on a phone, in Spanish", () => {
     await assertNoSidewaysScroll(page, await seededTripPath(page), "es-ES");
   });
 
-  // The measurement that decided the words. "Después de la inmersión 2" is
-  // about 132px per option at boat size; three of those plus gaps, track
-  // padding and border overrun a 390px viewport, so English fitting proved
-  // nothing here.
+  // The full Spanish names run about 132px an option, too wide for three at 390px, so the track uses the short forms.
   test("keeps the checkpoint track on one line in Spanish too", async ({ page }) => {
     const tripPath = await seededTripPath(page);
     await page.setViewportSize({ width: 390, height: 900 });
@@ -575,40 +459,18 @@ test.describe("a departure's tab strip on a phone, in Spanish", () => {
   });
 });
 
-/**
- * A departure to measure, found without reading any staff copy — the Spanish
- * run cannot look for an English region name, and the trip's own title is shop
- * data rather than a translated string.
- */
+/** A departure to measure, found without reading staff copy: the Spanish run cannot look for English. */
 async function seededTripPath(page: import("@playwright/test").Page): Promise<string> {
   return (await seededTrip(page)).path;
 }
 
-/**
- * The same departure, with the title it is filed under. Shop data, not staff
- * copy, so the Spanish run can read it — which is the whole point: a spec that
- * asserts the packet is about *this* departure cannot hard-code a seeded
- * title, because which departure the board leads with is the seed's business
- * and moved when the day stream went (#1923).
- */
+/** The same departure, with its title: shop data the Spanish run can read, and the seed's to choose. */
 async function seededTrip(
   page: import("@playwright/test").Page,
 ): Promise<{ path: string; title: string }> {
   await page.goto("/shop/blue-mantis/schedule/board");
-  // **Scoped to the week, which is now the only composition there is** (#1923).
-  // This used to have to name the day stream, because the board drew the same
-  // departures twice and the grid came first in the DOM — so a bare `.first()`
-  // meant "the earliest cell of the week on screen" at one width and "the next
-  // departure" at another, which is a different trip. One board, one answer.
-  //
-  // A caller that *clicks* wants `findTripOnBoard` in `e2e/helpers.ts`, which
-  // can page forward a week at a time. It takes a title, which is exactly what
-  // this helper must not do — the Spanish run cannot read English copy.
-  //
-  // **By the door's own hook, not "the first trip link"**: a departure's row
-  // is one stretched link that follows the row's flags, and a flag links to
-  // the same trip's `#details` or `/manifest?checkpoint=…`. The door has no
-  // text either — its name is its `aria-label`, the departure's title.
+  // By the door's own hook: a row's flags link to the same trip's `#details` or manifest, and the door's
+  // name is its `aria-label`. A caller that clicks wants `findTripOnBoard`, which needs a title.
   const link = page.locator("[data-week-board] a[data-departure-door]").first();
   await link.waitFor({ state: "attached" });
   return {
@@ -618,23 +480,8 @@ async function seededTrip(
 }
 
 /**
- * **The trip packet is a document, and nothing on it may look fillable.**
- *
- * `/shop/<slug>/trips/<id>/print` is the sheet a captain prints and carries.
- * It composes whole pages, so it inherits whatever controls those pages have —
- * and under print media it carried **42 buttons, 9 selects, 48 inputs and 13
- * textareas**, including "Cancel trip", "Cancel booking" nine times, and a bare
- * "×" (issue #814). A control printed beside a diver's name looks fillable and
- * records nothing, on the one surface where the difference between a recorded
- * head count and an unrecorded one is the whole product.
- *
- * **This is invisible on screen**, which is why it survived: the page looks
- * like what it is, four live sections stacked. The visual suite does capture
- * this route under print media (`capturePrint(page, "trip-packet")`) and does
- * assert one thing about it — that the trip nav is hidden — so the claim that
- * nothing checked print media is not quite right. What nothing checked is
- * whether anything on the sheet is *interactive*, which a monochrome
- * screenshot cannot answer and a reviewer will not count by eye.
+ * **The trip packet is a document, and nothing on it may look fillable**: a control printed beside a
+ * diver's name records nothing. Invisible on screen and in a monochrome capture, so it is counted here.
  */
 test.describe("the printed trip packet", () => {
   signedInAsOwner();
@@ -661,8 +508,7 @@ test.describe("the printed trip packet", () => {
       const found = [...document.querySelectorAll("button, select, textarea, input")].filter(
         visible,
       );
-      // Named, not counted: a failure that says "3" sends the next reader
-      // hunting, and one that says "Cancel trip" sends them to the section.
+      // Named, not counted, so a failure says which control.
       return found.map(
         (element) =>
           `${element.tagName.toLowerCase()}: ${(element.textContent ?? "").trim().slice(0, 30) || (element as HTMLInputElement).name || "(unnamed)"}`,
@@ -670,9 +516,7 @@ test.describe("the printed trip packet", () => {
     });
     expect(controls).toEqual([]);
 
-    // And on screen the packet *is* its paper (visual review 2026-10-24, B03):
-    // the manifest and prep sections are composed as paper, so no control is
-    // rendered at all, the roll call's person included.
+    // On screen the packet is its paper too: no control is rendered.
     await page.emulateMedia({ media: "screen" });
     const rendered = await page.evaluate(() =>
       [...document.querySelectorAll(".paper-sheet-frame :is(button, select, textarea, input)")].map(
@@ -683,31 +527,20 @@ test.describe("the printed trip packet", () => {
     expect(rendered).toEqual([]);
     await page.emulateMedia({ media: "print" });
 
-    // And the facts it exists for are still on it: the departure it is about,
-    // the dive plan that only ever lived inside the Trip page's form, and
-    // the roster with the head count.
-    // The departure this packet is *about*, named from the board rather than
-    // hard-coded: which one the week leads with is the seed's business.
+    // The facts it exists for are still on it: the departure, the dive plan and the roster. The title
+    // comes from the board: which departure leads is the seed's business.
     await expect(page.getByRole("heading", { name: title }).first()).toBeVisible();
     await expect(page.getByText(/Dive 1 ·/)).toBeVisible();
     await expect(page.getByText(/Souls on board/)).toBeVisible();
-    // What the cut boat card used to carry (issue #2035): the missing-diver
-    // procedure, and the kit blanks the crew fills in by hand.
+    // The missing-diver procedure, and the kit blanks the crew fills in by hand.
     await expect(page.getByRole("heading", { name: "If someone is missing" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Oxygen and first aid" })).toBeVisible();
     await expect(page.getByText("First aid kit is kept")).toBeVisible();
   });
 
   /**
-   * **Nothing on the sheet is cut off by a page break.**
-   *
-   * A clipped overflow box is not a scroll region on paper — it is a box whose
-   * second half does not exist, and a page break inside one is where a manifest
-   * row or half a packing table silently disappears. Every card, divided list
-   * and table shell on this page opens one for screen chrome it does not want
-   * on paper (rounded corners, a sideways-scrolling table), and a split table
-   * loses its column names with them. Both are invisible on screen and
-   * invisible in a screenshot of page one, which is why they are asserted.
+   * **Nothing on the sheet is cut off by a page break**: a clipped overflow box on paper loses its
+   * second half, and a split table must repeat its column names.
    */
   test("clips nothing at a page break, and repeats a split table's column names", async ({
     page,
@@ -730,9 +563,7 @@ test.describe("the printed trip packet", () => {
     );
     expect(clipped).toEqual([]);
 
-    // `<thead>` is a header group by default, but only a table the browser can
-    // fragment reprints it — and the two nested overflow boxes above were what
-    // stopped the fragmentation.
+    // Only a table the browser can fragment reprints its `<thead>`.
     const headerGroups = await page.evaluate(() =>
       [...document.querySelectorAll(".paper-sheet-frame thead")].map(
         (head) => getComputedStyle(head).display,
@@ -742,11 +573,7 @@ test.describe("the printed trip packet", () => {
     expect(new Set(headerGroups)).toEqual(new Set(["table-header-group"]));
   });
 
-  /**
-   * **The tank count is one line, on screen and on paper** (visual review
-   * 2026-10-24, B54): the three tiles held two digits each, and on paper they
-   * pushed the packing list onto its own page.
-   */
+  /** **The tank count is one line, on screen and on paper**: tiles pushed the packing list onto its own page. */
   test("says the tank count as one line on screen and on paper", async ({ page }) => {
     const tripPath = await seededTripPath(page);
     await page.goto(`${tripPath}/prep`);

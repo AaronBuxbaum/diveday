@@ -49,8 +49,6 @@ const stored = async (db: Awaited<ReturnType<typeof courseContext>>["db"], booki
   return row;
 };
 
-// One seeded database for the file and a rolled-back transaction per test
-// (src/test/db.ts, `fileScopedShopContext`); nothing here commits or races.
 const ctx = fileScopedShopContext();
 
 describe("recordCourseNextStep", () => {

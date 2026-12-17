@@ -14,8 +14,6 @@ import {
   releaseStripeWebhookEventClaim,
 } from "./webhook-events";
 
-// One seeded database for the file and a rolled-back transaction per test
-// (src/test/db.ts, `fileScopedShopContext`).
 const ctx = fileScopedShopContext();
 
 const REEF_PRICE_CENTS = 18_000;
@@ -105,10 +103,7 @@ describe("claimStripeWebhookEvent", () => {
     ).toBe(true);
   });
 
-  // The ledger's whole point (security review finding, docs ADR
-  // 20260719-stripe-connect-orders): a redelivered event must be dropped
-  // before it ever reaches a handler again, even if a human has since made a
-  // legitimate change that a re-run of the handler would silently undo.
+  // ADR 20260719-stripe-connect-orders
   it("a claimed event's replay never reaches the handler again, so a manual refund survives it", async () => {
     const { db, shop, bookingId, stripeSessionId } = await paidCheckoutContext();
     const event = {
@@ -137,9 +132,7 @@ describe("claimStripeWebhookEvent", () => {
     // The exact same event is redelivered (Stripe is at-least-once).
     const claimedAgain = await claimStripeWebhookEvent(db, event);
     expect(claimedAgain).toBe(false);
-    // Because the ledger already refused the replay, the route never calls
-    // markCheckoutPaidBySessionId a second time — mirroring exactly what
-    // `POST /api/webhooks/stripe` does with the same `claimed` result.
+    // Mirrors what `POST /api/webhooks/stripe` does with the same `claimed` result.
     if (claimedAgain) await markCheckoutPaidBySessionId(db, stripeSessionId, "acct_test");
 
     expect(await getBookingPayment(db, shop.id, bookingId)).toMatchObject({
@@ -150,11 +143,7 @@ describe("claimStripeWebhookEvent", () => {
 });
 
 describe("releaseStripeWebhookEventClaim", () => {
-  // PAY-M1: the claim is its own committed statement, taken before the handler
-  // runs. Without a release, a handler that threw left the row behind and every
-  // Stripe redelivery read as a duplicate — the event was marked delivered
-  // having never been handled, and `invoice.paid`/`invoice.voided`/
-  // `account.application.deauthorized` have no other self-heal.
+  // The claim commits before the handler runs, so a handler that threw must give it back.
   it("gives a claim back so the same event id can be claimed and handled again", async () => {
     const { db } = ctx;
     const input = {
@@ -167,7 +156,6 @@ describe("releaseStripeWebhookEventClaim", () => {
     expect(await claimStripeWebhookEvent(db, input)).toBe(false);
 
     expect(await releaseStripeWebhookEventClaim(db, input.id)).toBe(true);
-    // The redelivery now reaches the handler, which is the whole point.
     expect(await claimStripeWebhookEvent(db, input)).toBe(true);
   });
 
@@ -217,10 +205,7 @@ describe("releaseStripeWebhookEventClaim", () => {
     ).toBe(false);
   });
 
-  // The release must never widen into "replays are fine now": a *successfully*
-  // handled event keeps its claim forever, so a manual refund made between two
-  // deliveries still survives (the test above). This pins the ordering the
-  // route depends on — a released claim is only ever a failed one.
+  // A released claim is only ever a failed one; a handled event keeps its claim forever.
   it("a released claim re-runs the handler, so state a failed delivery never wrote is repaired", async () => {
     const { db, shop, bookingId, stripeSessionId } = await paidCheckoutContext();
     const event = {
@@ -248,11 +233,7 @@ describe("hasNewerAccountUpdate", () => {
     expect(await hasNewerAccountUpdate(db, "acct_new", "evt_1", nowDate())).toBe(false);
   });
 
-  // Out-of-order delivery: an event Stripe created *earlier* can still arrive
-  // at our server *after* one created later — delivery order is not creation
-  // order. `account.updated` is otherwise pure last-write-wins, so applying
-  // the stale one after the fresh one would regress charges_enabled back to
-  // an old value (security review finding).
+  // Delivery order is not creation order, and `account.updated` is otherwise last-write-wins.
   it("is true once a chronologically newer account.updated has already been claimed", async () => {
     const { db } = ctx;
     const older = new Date("2026-07-01T00:00:00.000Z");
@@ -274,15 +255,8 @@ describe("hasNewerAccountUpdate", () => {
     expect(await hasNewerAccountUpdate(db, "acct_order", "evt_newer", older)).toBe(false);
   });
 
-  // The regression PAY-M1's first cut introduced, and the reason a released
-  // claim keeps its row. A ledger row does two jobs — the dedup claim *and*
-  // the chronological evidence this check reads — and deleting it on failure
-  // erased both. E1 (newer, charges_enabled:false) fails and releases; E2
-  // (older, charges_enabled:true) is then delivered, finds nothing newer, and
-  // applies — leaving the shop able to take payments Stripe had disabled,
-  // which is fail-open on the flag `canAcceptPayments` gates order and
-  // checkout creation with. Stripe gives up retrying E1 after ~3 days, so
-  // nothing self-heals it.
+  // A released claim keeps its row: the row is also the ordering evidence, or an older
+  // `charges_enabled: true` would apply over a newer failed `false`.
   it("still sees a newer event whose own handling failed and released its claim", async () => {
     const { db } = ctx;
     const older = new Date("2026-07-01T00:00:00.000Z");

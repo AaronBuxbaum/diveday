@@ -1,9 +1,4 @@
-/**
- * Visual captures: a departure: the Trip surface, the deal panel, the manifest, the departure log, incidents and the prep list.
- *
- * One of the per-feature `e2e/visual-*.spec.ts` files; the capture mechanics are
- * `e2e/visual-harness.ts`, and the procedure is the e2e-and-visual skill.
- */
+/** Visual captures: a departure: the Trip surface, the deal panel, the manifest, the departure log, incidents and the prep list. */
 import type { Page } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
@@ -99,8 +94,7 @@ async function expectPrepGroupingReady(page: Page, label: string) {
     alignmentError = error;
   }
   try {
-    // Record only control geometry, not page content, to diagnose a future
-    // comparison without altering the UI or the screenshot.
+    // Record only control geometry, to diagnose a future comparison without altering the screenshot.
     const geometry = await grouping.evaluate((nav) => {
       const pill = nav.querySelector<HTMLElement>(":scope > span[aria-hidden='true']");
       const selected = nav.querySelector<HTMLElement>('[aria-current="true"]');
@@ -145,20 +139,14 @@ test.use(VISUAL_STEP_BOUNDS);
 
 for (const scheme of ["light", "dark"] as const) {
   test.describe(`${scheme} mode`, () => {
-    // Base viewport for navigation and clicks; `capture` resizes to each entry
-    // in VIEWPORTS for the screenshots and restores this afterward.
+    // Base viewport for navigation; `capture` resizes for each shot and restores it.
     test.use({ colorScheme: scheme, viewport: { width: 1280, height: 800 } });
 
     test.describe("staff", () => {
       signedInAsOwner();
 
-      // The seeded reef trip's three surfaces — Trip (what the departure is and
-      // who is coming), Manifest (the day-of boarding + roll call), and Prep
-      // (the morning packing list). They share a layout that streams a
-      // skeleton while the page's data loads, so every capture waits for real
-      // content — never the loading fallback — before shooting. One test each:
-      // they used to be four consecutive stops on one tour, which meant a
-      // renamed heading on Trip cost the manifest its baseline too.
+      // The seeded reef trip's surfaces stream a skeleton while their data loads, so every capture waits
+      // for real content first.
       test(`a trip's Trip surface renders true to the design (${scheme})`, async ({ page }) => {
         await openReefTrip(page);
         await page.getByRole("heading", { level: 1, name: /Two-Tank Reef/ }).waitFor();
@@ -220,16 +208,8 @@ for (const scheme of ["light", "dark"] as const) {
       });
 
       /**
-       * **The Crew panel with a clash on one of its rows** (issue #1695) — a
-       * warning line inside a roster row, which is the one place on this
-       * surface a sentence has to sit under a name without pushing the row's
-       * own controls off the end of it.
-       *
-       * Photographed through `?crewClash=1` rather than seeded: the overlap is
-       * a state the roster refuses to write, so the seed reaches it the way a
-       * shop does, by moving one departure onto another. The About disclosure
-       * holds the Crew panel, so it is opened before the shot the way every
-       * other panel inside it is.
+       * **The Crew panel with a clash on one of its rows**: a warning line under a name that must not push
+       * the row's controls off. Through `crewClash`: the roster refuses to write an overlap.
        */
       test(`a departure's crew panel carries a standing clash (${scheme})`, async ({
         page,
@@ -252,15 +232,9 @@ for (const scheme of ["light", "dark"] as const) {
       });
 
       /**
-       * The other Overview: a departure that only runs with enough people and
-       * has not got them yet (ADR 20260813-minimum-head-count-departures). The
-       * reef trip above names no minimum, so its baseline can never show this
-       * band — and the band is the one surface in the feature a shop reads
-       * every day, in the window where ringing round the regulars still saves
-       * the departure. The fixture is seeded four days out with a 48-hour
-       * window (src/db/seed/minimum-seats.ts), so against the fleet's frozen
-       * clock it photographs the *short* state, not the red about-to-cancel
-       * one — deliberately, since short is the state staff can act on.
+       * A departure that only runs with enough people and has not got them yet (ADR
+       * 20260813-minimum-head-count-departures). Seeded four days out with a 48-hour window, so the frozen
+       * clock photographs the short state staff can act on, not the about-to-cancel one.
        */
       test(`a short departure shows its minimum head count (${scheme})`, async ({ page }) => {
         await page.goto("/shop/blue-mantis/schedule/board");
@@ -270,13 +244,8 @@ for (const scheme of ["light", "dark"] as const) {
       });
 
       /**
-       * **A cancelled departure, from the staff side.** The band that says so
-       * and offers Reinstate and the cascade is a tone panel on the card's
-       * geometry (`TONE_PANEL_CLASS`), and nothing had ever photographed it:
-       * no seeded departure is cancelled, so neither the visual run nor the
-       * pixel probe had looked at it. Reached the way a shop reaches it, by
-       * calling a blow-out on the seeded reef trip (safe: the per-test reset
-       * restores it), then opening the departure.
+       * **A cancelled departure, from the staff side**: the band offering Reinstate and the cascade. No
+       * seeded departure is cancelled, so this calls a blow-out on the reef trip (the reset restores it).
        */
       test(`a canceled departure shows its reinstate band (${scheme})`, async ({ page }) => {
         const tripId = await seededTripId(page, "blue-mantis", REEF_TRIP);
@@ -303,8 +272,7 @@ for (const scheme of ["light", "dark"] as const) {
         await capture(page, "trip-guests", scheme);
       });
 
-      // Getting ready: each cleared guest's paper pass door, the day before
-      // (#4683), under the fix list that now carries open orders (#4685).
+      // Getting ready: each cleared guest's paper pass door, under the fix list with open orders.
       test(`Getting ready offers each cleared guest's paper pass (${scheme})`, async ({ page }) => {
         await openReefTrip(page);
         await openTripPhase(page, "ready");
@@ -317,13 +285,9 @@ for (const scheme of ["light", "dark"] as const) {
       });
 
       /**
-       * **Filling on a departure sold elsewhere, with its guests** (the
-       * Filling redesign): the sentence counts who is ready beside the one
-       * primary, "Add a guest"; the Booked card leads, and with nobody waiting
-       * no fill card is drawn at all; the trip's facts sit beside the guests
-       * (under them on a phone). No seeded departure is unpriced, so the trip
-       * and its pasted list are made here. Safe to mutate: each worker owns
-       * its own database and resets before every test.
+       * **Filling on a departure sold elsewhere, with its guests**: the sentence counts who is ready beside
+       * "Add a guest", and with nobody waiting no fill card is drawn. No seeded departure is unpriced, so
+       * the trip and its pasted list are made here.
        */
       test(`filling on a trip sold elsewhere leads with its guests (${scheme})`, async ({
         page,
@@ -367,21 +331,10 @@ for (const scheme of ["light", "dark"] as const) {
       });
 
       /**
-       * **The list, before the send** (FU-20260813,
-       * ADR 20260814-self-declared-cards).
-       *
-       * `trip-guests` above can never show this: the "Who wants in" panel renders nothing at all until somebody is
-       * on the shop's last-minute list. What it photographs is the one thing
-       * standing between a shop and a discount emailed to a diver who cannot
-       * board — the recipient's level, marked self-declared, in the row above
-       * the send button. If that mark ever stops reading as weaker than a
-       * certified card, this is the baseline that catches it; nothing else in
-       * the suite looks at the two treatments side by side.
-       *
-       * Seeded through the real public form rather than a fixture, because the
-       * claim's whole journey — anonymous post to staff panel — is the thing
-       * under test. Safe to mutate: each worker owns its own database and
-       * resets before every test (e2e/servers.ts).
+       * **The list, before the send** (ADR 20260814-self-declared-cards): the recipient's level, marked
+       * self-declared, in the row above the send button; this baseline catches that mark stopping to read
+       * weaker than a certified card. Seeded through the real public form, since the claim's journey is
+       * under test.
        */
       test(`the deal panel shows who it would reach (${scheme})`, async ({ page }) => {
         test.setTimeout(FLOW_TIMEOUT_MS);
@@ -399,9 +352,8 @@ for (const scheme of ["light", "dark"] as const) {
         await page.getByRole("button", { name: "Notify me" }).click();
         await page.getByRole("heading", { name: "You’re on the list" }).waitFor();
 
-        // Already signed in: `signedInAsOwner()` is describe-scoped over this
-        // block, which is also why the public form above renders with the staff
-        // preview bar. Neither affects the surface being photographed.
+        // `signedInAsOwner()` is describe-scoped, which is also why the public form renders the staff
+        // preview bar; neither affects the surface.
         const tripId = await seededTripId(page, "blue-mantis", REEF_TRIP);
         // The Trip page's "Who wants in" panel is where the list is offered a seat.
         await page.goto(`/shop/blue-mantis/trips/${tripId}?phase=filling#who-wants-in`);
@@ -411,14 +363,8 @@ for (const scheme of ["light", "dark"] as const) {
       });
 
       /**
-       * **The same panel when nobody is eligible.**
-       *
-       * The reef departure is raised to Rescue first — the highest rung a trip
-       * may demand since #630 capped requirements at the recreational ladder
-       * (`REQUIRABLE_CERTIFICATION_LEVELS`, src/lib/boarding/readiness/). The newly
-       * added no-certification and Open Water joiners are then filtered out of
-       * the send list instead of being shown with a warning that could be
-       * overlooked.
+       * **The same panel when nobody is eligible**: the reef departure is raised to Rescue, and the
+       * no-certification and Open Water joiners are filtered out of the send list.
        */
       test(`the deal panel weighs the list against the bar (${scheme})`, async ({ page }) => {
         test.setTimeout(FLOW_TIMEOUT_MS);
@@ -436,8 +382,7 @@ for (const scheme of ["light", "dark"] as const) {
           await page.getByRole("button", { name: "Notify me" }).click();
           await page.getByRole("heading", { name: "You’re on the list" }).waitFor();
         };
-        // The optional question, skipped — the common answer on a marketing
-        // opt-in, and the one a shop can weigh least.
+        // The optional question, skipped: the common answer, and the one a shop can weigh least.
         await join("Wes Toledo", "wes.visual@example.com");
         await join("Tess Alvarez", "tess.visual@example.com", "open_water");
 
@@ -447,10 +392,8 @@ for (const scheme of ["light", "dark"] as const) {
         await openTripAboutRow(page, "Who can book");
         await page.getByLabel("Minimum certification").selectOption("rescue");
         await page.getByRole("button", { name: "Save requirements" }).click();
-        // Raising the bar mid-season strands the divers already booked under
-        // the old one, so the save answers with its warning variant ("8 booked
-        // divers no longer meet them") rather than the plain confirmation.
-        // Matching the stem keeps this test about the deal panel.
+        // Raising the bar answers with the warning variant ("8 booked divers no longer meet them"); matching
+        // the stem keeps this test about the deal panel.
         await expect(
           page.getByRole("alert").filter({ hasText: "Requirements updated." }),
         ).toContainText("Requirements updated.");
@@ -463,29 +406,10 @@ for (const scheme of ["light", "dark"] as const) {
       });
 
       /**
-       * **The same panel with nobody's help — the demo shop exactly as it is
-       * seeded** (FU-20260815-no-seeded-diver-ever-declared-anything).
-       *
-       * The two captures above each drive the public form first, so what they
-       * photograph is a claim this test just made. Until 2026-08-15 that was the
-       * *only* way any of these marks had ever been rendered outside jsdom: no
-       * seeded diver had declared anything, so every name on blue-mantis's
-       * last-minute list read "Level not said" — the one branch that carries no
-       * mark and no tone — and a shop clicking through the demo saw a clean list
-       * where a real one has two rows worth pausing over.
-       *
-       * `src/db/seed/self-declared.ts` puts them there, and this is the baseline
-       * that proves the eligible declaration arrives: Rowan Feld's level and
-       * enriched-air claims each carry their own unconfirmed mark. Selah Mbeki,
-       * who has no certification declaration, is correctly absent from the
-       * send list.
-       *
-       * The deal is sent from the Trip page's Who wants in panel now (H-20261005-one-interest-table-names
-       * D-3), whose "Around these dates" group lists only who fits the
-       * departure (dive-domain review of #2656, m1). The night charter asks for
-       * a Night card nobody on the list holds, so this pins the shallow
-       * Christ of the Abyss reef a week out: an Open Water bar and no specialty,
-       * inside Rowan's window, so her claim arrives with its mark.
+       * **The same panel with the demo shop exactly as seeded**: `src/db/seed/self-declared.ts` gives Rowan
+       * Feld level and enriched-air claims, each with its unconfirmed mark; Selah Mbeki, with no
+       * certification declaration, is absent from the send list. Pinned to the Christ of the Abyss reef a
+       * week out: an Open Water bar inside Rowan's window. The night charter asks for a Night card nobody holds.
        */
       test(`the deal panel carries the demo's own declarations (${scheme})`, async ({ page }) => {
         test.setTimeout(FLOW_TIMEOUT_MS);
@@ -495,8 +419,7 @@ for (const scheme of ["light", "dark"] as const) {
           "Two-Tank Reef — Christ of the Abyss",
         );
         await page.goto(`/shop/blue-mantis/trips/${tripId}?phase=filling#who-wants-in`);
-        // Both seeded joiners now read unverified (#2428: a staff-typed card
-        // nobody checked is not vouched for), so wait on the first of them.
+        // Both seeded joiners read unverified: a staff-typed card nobody checked is not vouched for.
         await page
           .getByText(/Open Water — unverified/)
           .first()
@@ -506,23 +429,10 @@ for (const scheme of ["light", "dark"] as const) {
       });
 
       /**
-       * **The other list on the same page, and the first baseline it has ever
-       * had** (ADR 20260814-self-declared-cards, the 2026-08-15 amendment).
-       *
-       * The wait list renders only when somebody is on it, so `trip-guests`
-       * above — pinned to the reef morning — can never show it. The seeded
-       * wait-lister is on the Pickles Reef charter and holds a **verified** Open
-       * Water card, which is exactly the row worth photographing once the
-       * departure is raised to Advanced Open Water: calm, muted, nobody's claim
-       * in doubt, and under the bar. The tone is the deal panel's answer to "has
-       * anybody seen this card?" and must stay that; if it ever warms here, this
-       * is the baseline that catches it.
-       *
-       * The tick beside the name is in the frame deliberately. Nothing
-       * about this mark filters the list, reorders it, or disables the tick —
-       * a wait list is interests in the order they asked (ADR
-       * 20260813-wait-list-is-a-lead-list) and informing the staffer is the whole
-       * design.
+       * **The wait list weighed against the bar** (ADR 20260814-self-declared-cards). The seeded wait-lister
+       * on the Pickles Reef charter holds a verified Open Water card, below the raised Advanced Open Water
+       * bar: calm and muted, nobody's claim in doubt. The mark filters and reorders nothing (ADR
+       * 20260813-wait-list-is-a-lead-list).
        */
       test(`the wait list weighs a lead against the bar (${scheme})`, async ({ page }) => {
         test.setTimeout(FLOW_TIMEOUT_MS);
@@ -532,16 +442,13 @@ for (const scheme of ["light", "dark"] as const) {
         await openTripAboutRow(page, "Who can book");
         await page.getByLabel("Minimum certification").selectOption("advanced_open_water");
         await page.getByRole("button", { name: "Save requirements" }).click();
-        // Raising the bar on a seated charter answers with the warning variant
-        // ("… booked divers no longer meet them"); matching the stem keeps this
-        // test about the wait list.
+        // Matching the warning variant's stem keeps this test about the wait list.
         await expect(
           page.getByRole("alert").filter({ hasText: "Requirements updated." }),
         ).toContainText("Requirements updated.");
 
         await page.goto(`/shop/blue-mantis/trips/${tripId}?phase=filling#who-wants-in`);
-        // Scoped to the wait list: the deal panel renders the identical phrase
-        // for its own recipients, and this test is about the list.
+        // Scoped to the wait list: the deal panel renders the identical phrase.
         await page.locator("#who-wants-in").getByText(openWaterBelowMinimumCopy).waitFor();
         await waitForHashLanding(page);
         await capture(page, "trip-guests-waitlist", scheme);
@@ -556,29 +463,17 @@ for (const scheme of ["light", "dark"] as const) {
         await expect(
           page.getByRole("heading", { level: 1, name: "Roll call", exact: true }),
         ).toBeVisible();
-        // The offline safety copy now saves itself in the background on
-        // mount; wait for that to settle (the offline-roll-call link only
-        // renders once saved) so the capture isn't racing that async write.
+        // The offline copy saves itself in the background on mount; don't race that write.
         await offlineCopySaved(page);
-        // The push opt-in and the boat-mode control both decide what to render
-        // *after* mount, and both now live inside the collapsed "On this phone"
-        // group (ADR 20260827-the-departure-is-two-working-surfaces, decision
-        // 2) — so neither can change this capture's picture, and waiting on
-        // them would only be waiting. The freshness pill above is the one piece
-        // of that group's state on the summary line, and it is what this shot
-        // must not race. Live roster trust is a separate completed read.
+        // The push opt-in and boat-mode controls render after mount, inside the collapsed "On this phone"
+        // group, so they cannot change this picture. Live roster trust is a separate completed read.
         await confirmed;
         await capture(page, "manifest", scheme, {
           beforeScreenshot: () => rosterConfirmedOnScreen(page),
         });
       });
 
-      /**
-       * **A snag carried to the boat's next crew** (fifth-loop ideas, item 1):
-       * the reef boat's crew notes a problem against an item, and the night
-       * dive, that hull's next departure, opens with it above the boat check,
-       * with Fixed and Still there.
-       */
+      /** **A snag carried to the boat's next crew**: the hull's next departure opens with it above the boat check. */
       test(`a manifest carries an earlier crew's snag (${scheme})`, async ({ page }) => {
         await openReefTrip(page);
         await openTripTab(page, "Manifest");
@@ -601,11 +496,7 @@ for (const scheme of ["light", "dark"] as const) {
         await capture(page, "manifest-snag-carried", scheme);
       });
 
-      /**
-       * **A rehearsal says so above the departure** (ADR
-       * 20261012-rehearsal-departures), through the opt-in `?rehearsal=1`
-       * state: a training-day departure with one test diver.
-       */
+      /** **A rehearsal says so above the departure** (ADR 20261012-rehearsal-departures), through the opt-in `rehearsal` state. */
       test(`a rehearsal's trip page carries its banner (${scheme})`, async ({ page, request }) => {
         const seeded = await seedFacts(request, ["troublePanels", "rehearsal"]);
         const { rehearsal } = seeded as { rehearsal?: { tripId: string } };
@@ -616,12 +507,7 @@ for (const scheme of ["light", "dark"] as const) {
         await capture(page, "trip-rehearsal", scheme);
       });
 
-      /**
-       * **A rehearsal on the week board and on Today** (issue #2570, #2395):
-       * the same opt-in `?rehearsal=1` departure, tomorrow, wearing its
-       * "Rehearsal" badge where the week reads it. Today keeps tomorrow behind
-       * a fold, opened before the shot.
-       */
+      /** **A rehearsal on the week board and on Today**, wearing its badge. Today keeps tomorrow behind a fold, opened first. */
       test(`the week board carries a rehearsal's badge (${scheme})`, async ({ page, request }) => {
         await seedFacts(request, ["troublePanels", "rehearsal"]);
         await page.goto("/shop/blue-mantis/schedule/board");
@@ -656,11 +542,8 @@ for (const scheme of ["light", "dark"] as const) {
       });
 
       /**
-       * **A crew member another boat also claims, said once** (issue #2217,
-       * PR #2202). At the dock the Boat tab says the instruction once above
-       * the crew list and each clashing row reads only "Also scheduled on …
-       * at these hours." Through `?crewClash=1`, the one door into the state
-       * the roster refuses to write.
+       * **A crew member another boat also claims, said once**: the instruction above the crew list, and each
+       * clashing row reads only "Also scheduled on … at these hours." Through `crewClash`.
        */
       test(`a manifest names a crew member rostered on another boat (${scheme})`, async ({
         page,
@@ -703,8 +586,7 @@ for (const scheme of ["light", "dark"] as const) {
       });
 
       /**
-       * **A blocked diver the crew marked aboard**: the dock head count's "1 blocked
-       * person aboard". The fact boards a diver, then supersedes their release,
+       * **A blocked diver the crew marked aboard**: the fact boards a diver, then supersedes their release,
        * the order it happens in a shop, since the boarding gate refuses the other.
        */
       test(`a manifest counts a blocked diver aboard (${scheme})`, async ({ page, request }) => {
@@ -723,25 +605,12 @@ for (const scheme of ["light", "dark"] as const) {
       });
 
       /**
-       * **The same manifest with one seat released** (#1209,
-       * `dive-domain-expert` review 20260911).
+       * **The same manifest with one seat released.** The counter's door opens only once a boat has left
+       * without the diver, so the flow makes a departure that has just passed: seat, clear the release,
+       * tap the door on the Trip page, then walk to the rail.
        *
-       * The capture above is a boat nobody has written anybody off on, which
-       * is every seeded departure: the counter's door only opens once a boat
-       * has left without the diver, so the state that needs photographing
-       * cannot be reached without making a departure whose time has just
-       * passed. The flow is the desk's own — seat the diver, clear their
-       * release, tap the door on the Trip page —
-       * and then walks to the rail, which is where the pixels under test are.
-       *
-       * What the frame is for is the restraint. A released seat is the absence
-       * of an exception, not one, so the row wears a plain neutral chip beside
-       * the name and keeps its boarding tap: nothing here refuses a body the
-       * crew can see. A future session that reaches for a warning tone, or
-       * moves the word into the person sheet where it costs a tap, has a
-       * baseline to argue with. The count above it is in frame for the other
-       * half of the same fix — the head count's denominator drops the seat,
-       * so the figure is bodies to expect rather than rows on paper.
+       * The frame photographs the restraint: a released row wears a plain neutral chip and keeps its
+       * boarding tap, and the head count's denominator drops the seat.
        */
       test(`a manifest with a released seat renders true to the design (${scheme})`, async ({
         page,
@@ -752,32 +621,24 @@ for (const scheme of ["light", "dark"] as const) {
         await createTrip(page, {
           title,
           date: daysFromNow(0),
-          // 09:00 against the frozen 09:30 (`e2e/servers.ts`): half an hour
-          // past its departure, which is the window the door opens in, and
-          // still inside the hour a late boat is allowed, so the walk-in can
-          // seat these two. Two seats, because the frame is about the *contrast*: a boat
-          // of one released diver photographs the chip and a head count with
-          // nobody left to expect, which is not the row a crew reads.
+          // 09:00 against the frozen 09:30: inside the window the door opens in and the hour a late boat is
+          // allowed. Two seats, because the frame is about the contrast.
           departsAt: "09:00",
           returnsAt: "12:00",
           capacity: 2,
         });
         const tripId = await seededTripId(page, "blue-mantis", title);
 
-        // Odile Marchand and Hana Kobayashi are both seeded booked on nothing
-        // (`src/db/seed/cert-gates.ts`, `src/db/seed/cast.ts`), so seating
-        // them here flips no other departure's manifest, readiness or queue.
+        // Both are seeded booked on nothing, so seating them changes no other departure.
         const seat = async (name: string) => {
           await seatFromRoster(page, tripId, name);
         };
         await seat("Odile Marchand");
         await seat("Hana Kobayashi");
 
-        // Both cleared the same way a staffer does, so neither row wears a
-        // blocker that would compete with the one chip under test.
+        // Both cleared as a staffer does, so neither row wears a competing blocker.
         await page.goto(counterPath("blue-mantis", tripId));
-        // The empty roster shell precedes the guest masthead. Its presence
-        // prevents rosterRow from taking its absent-person fallback too early.
+        // The empty roster shell precedes the guest masthead, and `rosterRow`'s `count()` does not wait.
         await expect(page.locator("[data-guest-folios]").filter({ visible: true })).toBeVisible();
         for (const name of ["Odile Marchand", "Hana Kobayashi"]) {
           const row = await rosterRow(page, name);
@@ -808,9 +669,7 @@ for (const scheme of ["light", "dark"] as const) {
         await expect(
           page.getByRole("heading", { level: 1, name: "Roll call", exact: true }),
         ).toBeVisible();
-        // The chip itself, waited on rather than assumed: this capture is
-        // worthless if it photographs the manifest a moment before the row
-        // says anything.
+        // The chip itself: a manifest a moment before the row says anything is worthless.
         await expect(
           (await manifestRow(page, "Odile Marchand")).getByText("Not here"),
         ).toBeVisible();
@@ -822,12 +681,8 @@ for (const scheme of ["light", "dark"] as const) {
         });
       });
 
-      // The departure log: the hand-to-authorities document of the
-      // departure's recorded facts (roster with roll-call state, evidence and
-      // waiver status, timeline, integrity code). Captured on the seeded reef
-      // trip before any roll call, so the baseline shows the stated-absence
-      // rendering — "Awaiting" cells, an explicitly empty timeline — which is
-      // exactly the state that must never read as a blank on this document.
+      // The departure log, before any roll call: the stated-absence rendering ("Awaiting" cells, an
+      // explicitly empty timeline), which must never read as a blank.
       test(`a trip's departure log renders true to the design (${scheme})`, async ({ page }) => {
         await openReefTrip(page);
         const tripPath = new URL(page.url()).pathname;
@@ -836,10 +691,8 @@ for (const scheme of ["light", "dark"] as const) {
         await capture(page, "departure-log", scheme);
       });
 
-      // A fresh incident report, opened from the trip's On the water phase (ADR
-      // 20261012-incident-reports): the draft's three cards, every yes/no
-      // unanswered rather than defaulted to "no", the people list, and the
-      // filing card naming what a report needs before it can be filed.
+      // A fresh incident report (ADR 20261012-incident-reports): every yes/no unanswered rather than
+      // defaulted to "no", and the filing card naming what is still needed.
       test(`a new incident report renders true to the design (${scheme})`, async ({ page }) => {
         await openReefTrip(page);
         await openTripPhase(page, "water");
@@ -848,9 +701,8 @@ for (const scheme of ["light", "dark"] as const) {
         await capture(page, "incident-report-draft", scheme);
       });
 
-      // The one Today line an unfiled report leaves for owners and managers
-      // (safety sheet 2026-10-15, item 3): how many, who started the oldest,
-      // and when, opening the draft. Started here, so the seed stays clean.
+      // The one Today line an unfiled report leaves for owners and managers; started here, so the seed
+      // stays clean.
       test(`an unfiled incident report is one line on Today (${scheme})`, async ({ page }) => {
         await openReefTrip(page);
         await openTripPhase(page, "water");
@@ -860,8 +712,7 @@ for (const scheme of ["light", "dark"] as const) {
         await capture(page, "today-incident-unfiled", scheme);
       });
 
-      // The log's last section with a report on it (safety sheet 2026-10-15,
-      // item 5): an unfiled draft says so and who started it, and links to it.
+      // An unfiled draft on the log says so and who started it, and links to it.
       test(`the departure log lists its incident reports (${scheme})`, async ({ page }) => {
         await openReefTrip(page);
         const tripPath = new URL(page.url()).pathname;
@@ -874,9 +725,7 @@ for (const scheme of ["light", "dark"] as const) {
         await capture(page, "departure-log-incident-reports", scheme);
       });
 
-      // The month's Safety page, its own destination: roll calls, dock marks, card
-      // checks written past, crew credentials and the month's incident
-      // reports, read from what the shop already records.
+      // The month's Safety page, read from what the shop already records.
       test(`the Safety tab renders true to the design (${scheme})`, async ({ page }) => {
         await page.goto("/shop/blue-mantis/safety");
         await page.getByRole("heading", { level: 1, name: "Safety" }).waitFor();
@@ -884,8 +733,7 @@ for (const scheme of ["light", "dark"] as const) {
         await capture(page, "reports-safety", scheme);
       });
 
-      // The year the insurer renews on (fifth loop, item 33): the same figures
-      // over the whole year, one printable page for the broker.
+      // The same figures over the insurer's renewal year, one printable page.
       test(`the Safety year renders true to the design (${scheme})`, async ({ page }) => {
         // Reached by its own link, so the year is the server clock's, not the runner's.
         await page.goto("/shop/blue-mantis/safety");
@@ -895,14 +743,8 @@ for (const scheme of ["light", "dark"] as const) {
         await capture(page, "reports-safety-year", scheme);
       });
 
-      // The same document at its widest. The roster and crew tables are three
-      // columns plus one per roll-call checkpoint, and a checkpoint is a dive,
-      // so the reef trip's two dives photograph six columns and nothing in this
-      // suite had ever looked at more. Four dives is the ceiling the schedule
-      // form and the `trips_planned_dives_range` check constraint both enforce,
-      // and it is eight columns — the case issue #1052 widened the floor for.
-      // Captured at the portrait tablet as well (`TABLET_SURFACES`), because
-      // that width is where issue #1035 found the crush this inherits.
+      // The same document at its widest: four dives, the ceiling `trips_planned_dives_range` enforces, is
+      // eight columns. Also at the portrait tablet (`TABLET_SURFACES`).
       test(`a departure log at every checkpoint renders true to the design (${scheme})`, async ({
         page,
       }) => {
@@ -911,9 +753,7 @@ for (const scheme of ["light", "dark"] as const) {
         await capture(page, "departure-log-every-checkpoint", scheme);
       });
 
-      // Blue Mantis fills nitrox, so the Tanks tile grid is at its full
-      // Total/Air/Nitrox width; the collapsed single-tile layout for a shop that
-      // doesn't is its own test below.
+      // Blue Mantis fills nitrox, so the Tanks grid is at full width; a shop that doesn't is its own test.
       test(`a trip's prep list renders true to the design (${scheme})`, async ({ page }) => {
         await openReefTrip(page);
         await openTripTab(page, "Prep");
@@ -921,17 +761,13 @@ for (const scheme of ["light", "dark"] as const) {
         await capture(page, "prep", scheme);
       });
 
-      // The same packing list read down the roster instead of down the rack:
-      // one row per diver with their pieces, including the divers who have
-      // nothing to pull. Reached through the switch itself rather than a typed
-      // `?group=diver`, so the capture also proves the control sits where a
-      // packer would look for it and that the flip keeps the page in place.
+      // The packing list by diver, reached through the switch itself, so the capture proves where the
+      // control sits and that the flip keeps the page in place.
       test(`a trip's prep list groups by diver (${scheme})`, async ({ page }) => {
         await openReefTrip(page);
         await openTripTab(page, "Prep");
         await page.getByRole("link", { name: "By diver" }).click();
-        // The by-item grouping has no Diver column, so this cannot resolve
-        // against the view that was on screen a moment ago.
+        // The by-item grouping has no Diver column.
         await page.getByRole("columnheader", { name: "Diver" }).waitFor();
         await capture(page, "prep-by-diver", scheme, {
           beforeScreenshot: () => expectPrepGroupingReady(page, staffCopy("tripPrep.groupByDiver")),
@@ -939,23 +775,9 @@ for (const scheme of ["light", "dark"] as const) {
       });
 
       /**
-       * **The one state of a packing line neither capture above may hold**
-       * (issue #1805): a piece the diver's stored fit asks for that the shop's
-       * catalog no longer offers. It is kept and marked rather than dropped —
-       * a stored `rents_*` flag survives the shop dropping that item (#1755),
-       * and a silent drop would hide a fit nobody can fill — so the Size cell
-       * reads "You no longer rent this" in warning tone, appended to whatever
-       * it already held.
-       *
-       * Beside the calm captures rather than folded into them, which is the
-       * rule for a panel that only renders when something looks wrong
-       * (`.claude/rules/e2e.md`). The reach is why it matters here:
-       * `rentalFitLine` feeds the roll call, the offline manifest and the
-       * diver record from these same pieces, so a demo carrying this standing
-       * would print an oddity nobody can clear on the boat manifest.
-       *
-       * One capture, both groupings, because the marker is the whole of what
-       * moved and the by-diver cell is the narrower of the two Size columns.
+       * **A piece the diver's stored fit asks for that the shop no longer rents** is kept and marked, never
+       * dropped: a silent drop would hide a fit nobody can fill. Opt-in, not seeded: `rentalFitLine` feeds
+       * the roll call and offline manifest too, so the demo would print an oddity nobody can clear.
        */
       test(`a trip's prep list marks a piece the shop stopped renting (${scheme})`, async ({
         page,
@@ -969,17 +791,13 @@ for (const scheme of ["light", "dark"] as const) {
         await openTripTab(page, "Prep");
         await page.getByRole("link", { name: "By diver" }).click();
         await page.getByRole("columnheader", { name: "Diver" }).waitFor();
-        // The marker itself, not the row: a capture on the right route in the
-        // wrong state catches nothing.
+        // The marker itself: the right route in the wrong state catches nothing.
         await expect(page.getByText("You no longer rent this")).toBeVisible();
         await capture(page, "prep-dropped-rental", scheme);
       });
 
-      // The prep page's rental-assignments panel in its lived-in state: the
-      // wreck trip ships with seeded units already assigned (seed/gear.ts),
-      // so the frame holds assigned chips with their Release taps beside
-      // open pickers — the grammar the reef trip's all-unassigned capture
-      // above can't show (ADR 20260815-minimal-gear-register).
+      // The wreck trip ships with seeded units assigned, so the frame holds assigned chips beside open
+      // pickers (ADR 20260815-minimal-gear-register).
       test(`the prep page's rental assignments render true to the design (${scheme})`, async ({
         page,
       }) => {
@@ -992,12 +810,8 @@ for (const scheme of ["light", "dark"] as const) {
       });
 
       /**
-       * **Each reason an assigned unit needs a look** (issue #2221, PR
-       * #2209): "Needs service" with its note, a service clock run out, a
-       * return flagged as a concern, and a clock coming due — one unit each,
-       * assigned to four divers on today's reef boat. Through
-       * `?unitsNeedingCare=1`, never the demo seed: the calm capture above is
-       * what the demo shows.
+       * **Each reason an assigned unit needs a look**, one unit each on today's reef boat, through the
+       * opt-in `unitsNeedingCare` state: the calm capture above is what the demo shows.
        */
       test(`the prep page says why an assigned unit needs a look (${scheme})`, async ({
         page,
@@ -1010,8 +824,7 @@ for (const scheme of ["light", "dark"] as const) {
         if (!unitsNeedingCare) throw new Error("the fact assigned no units to flag");
         await page.goto(`/shop/blue-mantis/trips/${unitsNeedingCare.tripId}/prep`);
         await page.getByRole("heading", { name: "Rental assignments" }).waitFor();
-        // The labels themselves, not the heading: a capture on the right route
-        // in the calm state catches nothing.
+        // The labels themselves: the right route in the calm state catches nothing.
         await expect(
           page
             .getByText(/Inflator sticks/)
@@ -1026,8 +839,7 @@ for (const scheme of ["light", "dark"] as const) {
         ).toBeVisible();
         await capture(page, "prep-assignments-need-care", scheme, {
           beforeScreenshot: async () => {
-            // The server-raised option and hydrated sliding pill are different
-            // paint paths. Capture the measured control at every viewport.
+            // The server-raised option and the hydrated sliding pill paint differently: capture the measured one.
             const grouping = page.getByRole("navigation", {
               name: staffCopy("tripPrep.groupLabel"),
               exact: true,
@@ -1052,19 +864,8 @@ for (const scheme of ["light", "dark"] as const) {
       });
 
       /**
-       * **The load-out, after one diver's set has been handed across** (issue
-       * #1185, delight report D25). The calm capture above shows the cart line
-       * and its pickers; this one shows the state a counter reaches by 7am —
-       * one set out, its Hand over gone, the return pane in its place.
-       *
-       * **Named for the departure, not for `/prep`, because that is where it
-       * lands.** It starts on `/prep` like its siblings, but it is the only
-       * one here that *acts* — and slice 23c re-pointed the Gear tab's
-       * redirecting forms at the departure, since after the fold `/prep`
-       * is a page with no roster and no way back. The capture followed the
-       * redirect and its baseline more than doubled (4053 → 8605 at 1280),
-       * which is how the drift was found: a name that says `prep-` over a
-       * picture of the departure would mislead the next triage.
+       * **The load-out, after one diver's set has been handed across**: Hand over gone, the return pane in
+       * its place. Named for the departure because the Gear tab's forms redirect there.
        */
       test(`the load-out reads as handed over on the departure (${scheme})`, async ({ page }) => {
         const tripId = await seededTripId(page, "blue-mantis", "Wreck Trip — Spiegel Grove");
@@ -1078,8 +879,7 @@ for (const scheme of ["light", "dark"] as const) {
           .getByRole("status")
           .filter({ hasText: staffCopy("gear.prep.notice.handedOver") });
         await expect(acknowledgement).toBeVisible();
-        // Wait for the same diver's set, then photograph its saved state after
-        // the acknowledgement leaves, rather than racing its four-second life.
+        // Photograph the saved state after the acknowledgement leaves, not racing its four-second life.
         await expect(diverRow.getByRole("button", { name: "All good" })).toBeVisible();
         await expect(diverRow.getByRole("button", { name: "Hand over" })).toHaveCount(0);
         await page.mouse.move(0, 0);
@@ -1088,10 +888,8 @@ for (const scheme of ["light", "dark"] as const) {
         await capture(page, "departure-load-out-handed-over", scheme);
       });
 
-      // The slip the counter prints and hands over. Reached the way a staffer      // The slip the counter prints and hands over. Reached the way a staffer
-      // reaches it — through the assignment row's own door, not a typed URL —
-      // so the capture also proves the door appears for a diver who has units
-      // on them.
+      // The slip the counter prints, reached through the assignment row's own door, so the capture proves
+      // the door appears for a diver with units.
       test(`a diver's rental ticket renders true to the design (${scheme})`, async ({ page }) => {
         const tripId = await seededTripId(page, "blue-mantis", "Wreck Trip — Spiegel Grove");
         await page.goto(`/shop/blue-mantis/trips/${tripId}/prep`);

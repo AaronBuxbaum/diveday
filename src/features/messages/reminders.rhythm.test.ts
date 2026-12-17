@@ -57,15 +57,7 @@ function rowsFor(db: Awaited<ReturnType<typeof reminderContext>>["db"], bookingI
 
 const ctx = fileScopedShopContext();
 
-/**
- * **The state-aware rhythm**.
- *
- * This is a suppression, so its regression is silence: a diver who hears
- * nothing and misses a boat, with no error and no red test. The first case
- * below is therefore the anti-silence one, and it is the one that matters —
- * the seeded booking has no signed waiver and no cert card, so the 7-day email
- * must go out exactly as it always did.
- */
+/** A suppression regresses as silence, so the first case proves an un-ready diver is still reminded. */
 describe("sendDueReminders and the reminder rhythm", () => {
   /** Everything the seeded reef trip gates on, cleared for this one diver. */
   async function makeReady(ctx: Awaited<ReturnType<typeof reminderContext>>) {
@@ -94,8 +86,7 @@ describe("sendDueReminders and the reminder rhythm", () => {
       status: "verified",
     });
 
-    // Proven ready rather than assumed: if the seed's gates ever grow, this
-    // throws here instead of quietly turning every case below into a tautology.
+    // Proven ready, so a seed that grows a gate fails here rather than making the cases tautologies.
     const readiness = await getBookingReadiness(db, shop.id, bookingId);
     expect(readiness).toEqual({ status: "ready", blockers: [] });
     return card;
@@ -127,9 +118,7 @@ describe("sendDueReminders and the reminder rhythm", () => {
   });
 
   it("holds the 7-day nudge for a diver with nothing left to do, and records nothing", async () => {
-    // The `settled` count is compared against an identical run whose diver was
-    // left un-ready, because the seeded shop has other bookings on the same
-    // board and a bare count would be about all of them.
+    // Compared with a control run: the seeded shop has other bookings on the same board.
     const control = await reminderContext(await seededShopContext());
     const controlSummary = await pass(control.db, control.inWeekBucket);
 
@@ -178,9 +167,7 @@ describe("sendDueReminders and the reminder rhythm", () => {
   });
 
   it("counts a settled diver with no reachable channel as settled, never as failed", async () => {
-    // Pins the order of the two checks: the suppression runs before the
-    // no-email-no-phone branch, so a diver who needed no message is not
-    // reported to the shop as an unreachable one.
+    // The suppression runs before the no-email-no-phone branch.
     const control = await reminderContext(await seededShopContext());
     const controlSummary = await pass(control.db, control.inWeekBucket);
 
@@ -199,7 +186,6 @@ describe("sendDueReminders and the reminder rhythm", () => {
   });
 
   describe("course learning materials (ADR 20261008-course-learning-materials)", () => {
-    /** The reef departure, turned into a session of a course with one material. */
     async function asCourseSession(ctx: Awaited<ReturnType<typeof reminderContext>>) {
       const [course] = await ctx.db
         .update(courses)
@@ -263,9 +249,7 @@ describe("sendDueReminders and the reminder rhythm", () => {
     });
 
     it("texts a phone-only student the materials in their own clause, with the first link", async () => {
-      // The review's finding: "Still to sort before you board:" is the boat's
-      // list. The eLearning is not on it, and a phone-only student has no
-      // email to click through, so the text carries the material's own link.
+      // A phone-only student has no email to click through, so the text carries the material's link.
       const ctx = await reminderContext();
       await asCourseSession(ctx);
       await ctx.db

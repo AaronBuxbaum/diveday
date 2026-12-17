@@ -212,39 +212,20 @@ describe("htmlToText", () => {
   });
 
   /**
-   * **An unclosed `<script>` is dropped, not scanned for.**
-   *
-   * The obvious pattern for this — a lazy `[\s\S]*?` between the opening and
-   * closing tags — is quadratic on exactly this input: every unmatched
-   * `<script` re-scans to the end. Measured at 24.5 seconds for 1 MB, on a
-   * path any diver holding the shop's reply address can post to, whose bytes
-   * are capped at 2 MB rather than at anything small. This asserts the
-   * behaviour; the size is what makes a regression time the test out rather
-   * than pass slowly.
+   * A lazy `[\s\S]*?` to the closing tag is quadratic here; the input size makes a regression time
+   * out rather than pass slowly.
    */
   it("drops an unterminated raw-text element instead of scanning for its close", () => {
     expect(htmlToText("<p>hello</p><script>x()")).toBe("hello");
     expect(htmlToText(`<p>hi</p>${"<script>".repeat(120_000)}`)).toBe("hi");
   });
 
-  /**
-   * **Nothing that opened a tag survives as text.** `.replace(/<[^>]+>/g, "")`
-   * leaves a trailing `<img src=x onerror=…` — a `<` with no `>` after it —
-   * standing in the output, which is a live element the moment anything reads
-   * the string as markup. A browser treats an unterminated tag as running to
-   * the end of the document; so does this.
-   */
+  /** A browser treats an unterminated tag as running to the end of the document; so does this. */
   it("takes an unterminated tag with it rather than leaving a live one behind", () => {
     expect(htmlToText("<p>hi</p><img src=x onerror=alert(1)")).toBe("hi");
     expect(htmlToText("<p>hi</p><scr<b>ipt>")).toBe("hi\nipt>");
   });
 
-  /**
-   * **Entities are decoded once, not six times over each other.** A sender who
-   * wrote a literal `&lt;` sends `&amp;lt;`; unescaping `&amp;` and then `&lt;`
-   * in separate passes turns that into `<` and puts a character in their
-   * message they never typed.
-   */
   it("decodes an entity once, so an escaped entity stays escaped", () => {
     expect(htmlToText("<p>&amp;lt; is how you write &lt;</p>")).toBe("&lt; is how you write <");
     expect(htmlToText("<p>Tom &amp; Jerry &nbsp;&quot;hi&quot; &#39;yes&#39; &gt;</p>")).toBe(
@@ -253,11 +234,7 @@ describe("htmlToText", () => {
   });
 });
 
-/**
- * **What the library is not trusted with.** PostalMime reads the MIME; these
- * pin the app's own policies on top of it (ADR 20261102-postal-mime-inbound-reader),
- * each on input a stranger holding a shop's reply address can send.
- */
+// ADR 20261102-postal-mime-inbound-reader
 describe("parseInboundEmail against hostile input", () => {
   it("reads no sender from two From headers, two mailboxes in one, or a group", async () => {
     const twice = message(["From: priya@example.com", "From: mallory@spoofer.example"], "hi");
@@ -287,12 +264,7 @@ describe("parseInboundEmail against hostile input", () => {
     expect((await parseInboundEmail(raw)).from).toBe("priya@example.com");
   });
 
-  /**
-   * `Message-ID` goes back out as a staff reply's `In-Reply-To`. An RFC 2047
-   * word decodes to whatever bytes its author chose, CRLF included, so these
-   * two are read raw — never decoded — and refused if a control character is
-   * in them; a subject has them flattened to spaces.
-   */
+  /** `Message-ID` goes back out as `In-Reply-To`, and an RFC 2047 word can decode to CRLF. */
   it("keeps CR, LF and other control characters out of every header it returns", async () => {
     const crlf = Buffer.from("<a@x>\r\nBcc: victim@example.com", "utf8").toString("base64");
     const raw = message(
@@ -412,12 +384,7 @@ describe("parseInboundEmail against hostile input", () => {
     expect(await parseInboundEmail(raw)).toMatchObject({ text: "", attachmentCount: 2 });
   });
 
-  /**
-   * Two behaviours the library brought, pinned so a change is a decision:
-   * every inline `text/plain` part is read (Apple Mail splits a reply around an
-   * inline image; the in-house reader kept only the first), and a calendar
-   * invite counts as a file.
-   */
+  /** Apple Mail splits a reply around an inline image. */
   it("reads every inline text part and counts a calendar invite", async () => {
     const raw = message(
       ["From: priya@example.com", "Content-Type: multipart/mixed; boundary=x"],

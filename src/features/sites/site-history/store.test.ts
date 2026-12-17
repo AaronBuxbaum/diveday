@@ -5,7 +5,6 @@ import { listStaff } from "@/db/trips/trips";
 import { fileScopedShopContext } from "@/test/db";
 import { lastAtSites } from "./store";
 
-// One seeded database for the file and a rolled-back transaction per test.
 const ctx = fileScopedShopContext();
 
 /** Three departures in clock order with no dives of their own, and two sites. */

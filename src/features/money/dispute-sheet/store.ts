@@ -24,24 +24,8 @@ import { assembleDisputeSheet, DISPUTE_ACTIVITY_CODES, type DisputeSheet } from 
 export { canPersonExportDisputeSheet } from "@/db/accounts/authz";
 
 /**
- * **The reader behind a seat's dispute sheet**.
- *
- * Every select here names its columns. That is the privacy control, not a
- * style choice: the sheet leaves the shop, and `waiver_records` holds the
- * diver's medical answers, a physician's name and the referral state a
- * `select()` would hand back whole. The waiver read below asks for six columns
- * and none of them is a medical field, so the answers never enter this
- * process's sheet path at all. `assembleDisputeSheet` (src/features/money/dispute-sheet/rules.ts)
- * is the second wall and the one that decides what may print.
- *
- * Gate and tenancy are the caller's and this reader's, in that order: the page
- * checks `canPersonExportDisputeSheet` through `requireShopSurface`; every
- * table touched here carries `shopId` in its predicate, so an order id from
- * another shop selects nothing and the answer is null.
- *
- * Null means "no sheet": an unknown order, another shop's order, or an order
- * raised for no seat (a gear sale, a package) — there is nobody to have turned
- * up.
+ * Every select names its columns: that is the privacy control, since `waiver_records` holds medical
+ * answers and the sheet leaves the shop. Every table is shop-scoped; null means no sheet.
  */
 export async function getDisputeSheet(
   db: DbExecutor,
@@ -111,12 +95,7 @@ export async function getDisputeSheet(
         .from(orderLineItems)
         .where(and(eq(orderLineItems.orderId, orderId), eq(orderLineItems.shopId, shopId)))
         .orderBy(orderLineItems.createdAt, asc(orderLineItems.description), asc(orderLineItems.id)),
-    // The diver's newest signature at or before the departure. A diver signs
-    // once per shop (`effectiveWaiverForBooking`), so this is person-scoped,
-    // not booking-scoped; one signed after the boat left proves nothing about
-    // the morning and is not shown. `medical_review` is a signed record too,
-    // and the status itself is never selected: that a diver was referred is
-    // medical information the sheet does not carry.
+    // Person-scoped, at or before the departure. The status is never selected: a referral is medical.
     () =>
       identityHeld
         ? Promise.resolve([])
@@ -232,13 +211,7 @@ export async function getDisputeSheet(
   });
 }
 
-/**
- * **Opening the sheet is on the diver's trail**, beside the record export that
- * also hands a diver's data to someone outside the shop. The line
- * lands on the booked person's record; a held seat writes none, because the
- * record it would land on is the matched person's, who may not be who booked.
- * Best effort and never throws: the sheet is already on screen.
- */
+/** A held seat writes no line: the record would be the matched person's. Never throws. */
 export async function recordDisputeSheetOpened(
   db: AppDb,
   shopId: string,

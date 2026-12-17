@@ -13,23 +13,13 @@ import type { PublicRouteQuery } from "./public-route-shape";
 const ctx = fileScopedShopContext();
 const HOUR_MS = 60 * 60 * 1000;
 
-/** The half of the answer most of these tests are about. */
 async function routeExists(db: AppDb, shape: PublicRouteQuery): Promise<boolean> {
   return (await publicRouteLookup(db, shape)).exists;
 }
 
 /**
- * The same database, counting the reads that pass through it.
- *
- * Every reader this module calls goes out through `db.select()`, so the count
- * is the number of round trips a shape costs — which is the thing the return
- * shape exists to hold down. The proxy used to ask a refused route about its
- * shop a second time, and nothing failed when it did.
- *
- * The one shape where the count is not the round-trip count is `region`:
- * `listedShopScope` composes an `exists(...)` subquery, which is a second
- * `db.select()` that never leaves on its own. That test says so where it
- * asserts.
+ * Counts `db.select()` calls, the round trips a shape costs; for `region`, `listedShopScope`'s
+ * `exists(...)` subquery counts once more without leaving on its own.
  */
 function countingDb(db: AppDb): { db: AppDb; reads: () => number } {
   let reads = 0;
@@ -82,7 +72,6 @@ async function aDeparture(overrides: Partial<Parameters<typeof createTrip>[1]> =
   return trip.id;
 }
 
-/** A second shop, so "belongs to somebody else" can be asked for real. */
 async function anotherShop(): Promise<string> {
   const slug = `other-shop-${randomUUID().slice(0, 8)}`;
   await ctx.db.insert(shops).values({ name: "Other Shop", slug, timezone: "America/New_York" });
@@ -91,10 +80,7 @@ async function anotherShop(): Promise<string> {
 
 describe("publicRouteLookup", () => {
   it("answers a malformed shape with the one read that frames it", async () => {
-    // A segment no shop could have minted needs no query to be refused. The
-    // shop under it is a different question, and the refusal is framed as that
-    // shop's, so the shop read is made — once, here, rather than
-    // by a second call from the proxy.
+    // A segment no shop could have minted needs no query; the shop read is still made, once.
     const counting = countingDb(ctx.db);
     await expect(
       publicRouteLookup(counting.db, { kind: "malformed", shopSlug: ctx.shop.slug }),
@@ -102,13 +88,7 @@ describe("publicRouteLookup", () => {
     expect(counting.reads()).toBe(1);
   });
 
-  /**
-   * The fact the proxy stamps on `REFUSED_SHOP_SLUG_HEADER`, and the reason
-   * this function answers with a record rather than a boolean: a dead link
-   * under a live shop is owed that shop's own 404, and working that out used to
-   * cost a third read of `shops.slug` on the one request nobody legitimate is
-   * making.
-   */
+  /** The fact the proxy stamps on `REFUSED_SHOP_SLUG_HEADER`: a dead link under a live shop is owed that shop's 404. */
   it("says whether the shop is there, on the same read that refuses the route", async () => {
     const counting = countingDb(ctx.db);
     await expect(
@@ -141,18 +121,7 @@ describe("publicRouteLookup", () => {
     );
   });
 
-  /**
-   * **The accepted disclosure, pinned.** A course a shop has hidden answers
-   * `true` here and a slug it never minted answers `false`, so from outside the
-   * two were one status apart, and course slugs come from a shared template
-   * catalogue, so a dozen guesses read a shop's drafts off the status line.
-   * That is closed now, one layer up: this module still does not *apply*
-   * `isActive` — the row exists either way and the page is the one that decides
-   * who may read it — it **reports** the flag, and `src/proxy.ts` refuses a
-   * reader carrying no signed preview. The module header
-   * summarizes the capability requirement, page recheck, bookmark limitation,
-   * and why session-cookie heuristics cannot establish live shop staff.
-   */
+  /** This module reports `isActive` rather than applying it; `src/proxy.ts` refuses a reader with no signed preview. */
   it("finds a course a shop has hidden, and says it is hidden", async () => {
     const courseSlug = await aCourseSlug();
     const shape = { kind: "course", shopSlug: ctx.shop.slug, courseSlug } as const;
@@ -169,9 +138,7 @@ describe("publicRouteLookup", () => {
       }),
     ).resolves.toEqual({ exists: false, shopExists: true, hidden: false });
 
-    // Hidden is still `exists`, because the row is still there and the page
-    // still serves it to this shop's live staff. What changes is the third
-    // fact, which is the one the proxy reads.
+    // Hidden is still `exists`: the page serves it to this shop's live staff.
     await ctx.db
       .update(courses)
       .set({ isActive: false })
@@ -182,9 +149,7 @@ describe("publicRouteLookup", () => {
       hidden: true,
     });
 
-    // And a slug that names nothing is never "hidden" — there is nothing to
-    // hide, and a proxy that read the two the same way would hand every dead
-    // course link back its soft 404.
+    // A slug that names nothing is never "hidden".
     await expect(
       publicRouteLookup(ctx.db, {
         kind: "course",
@@ -232,14 +197,7 @@ describe("publicRouteLookup", () => {
     await expect(routeExists(ctx.db, { kind: "trip", shopSlug, tripId })).resolves.toBe(false);
   });
 
-  /**
-   * The invariant, stated as the two cases that would break it. Both rows are
-   * still on the board and each of their pages declines to render them in its
-   * own way — a cancelled departure at 200 with its own soft landing, an
-   * unlisted one served only to whoever holds its link. The edge must hand
-   * both to the page: a refusal here is the page's decision taken by a layer
-   * that cannot see the reader, and it is how a working shop becomes a 404.
-   */
+  /** Cancelled and unlisted departures are the page's to decline; the edge cannot see the reader. */
   it("never refuses a departure still on the board, whatever the page will make of it", async () => {
     const cancelled = await aDeparture();
     await setTripStatus(ctx.db, ctx.shop.id, cancelled, "cancelled");
@@ -253,10 +211,7 @@ describe("publicRouteLookup", () => {
   });
 
   it("refuses a departure the shop took off the board", async () => {
-    // The one status-shaped predicate the edge does carry, and only because
-    // every public reader of a departure carries it too: `getTripWithBooked`
-    // 404s a deleted row, so refusing it here matches
-    // the page rather than overruling it.
+    // `getTripWithBooked` 404s a deleted row, so refusing it here matches the page.
     const removed = await aDeparture();
     await ctx.db
       .update(tripsWithDeleted)
@@ -269,14 +224,8 @@ describe("publicRouteLookup", () => {
 });
 
 /**
- * The premise the proxy's `catch` is built on, pinned against a real database.
- *
- * A shop slug is not pattern-checked before it gets here — the row decides, and
- * `public-route-shape.ts` says at length why that must stay true. So a request
- * can hand this function a string Postgres will not accept as a text parameter,
- * and it raises instead of answering "no such shop". `src/features/platform/db-failure.ts`
- * reads that raise apart from an unreachable database; if this ever stopped
- * throwing, the `warn` branch it feeds would be dead code.
+ * A shop slug is not pattern-checked, so Postgres can refuse it as a text parameter; the proxy's
+ * `catch` and `src/features/platform/db-failure.ts` rely on that raise.
  */
 describe("a slug the driver cannot send", () => {
   it("raises, carrying a SQLSTATE on the cause and the parameter in the wrapper's message", async () => {
@@ -289,10 +238,7 @@ describe("a slug the driver cannot send", () => {
     // Class 22, data exception: a server received the statement and refused it,
     // which is exactly what tells the classifier nothing is down.
     expect((raised as { cause?: { code?: string } })?.cause?.code).toBe("22021");
-    // drizzle 1.0.0-rc.5 leaves the bound parameters out of its wrapper unless a
-    // client opts into `paramsInErrors`; ours does not, so the request's own
-    // string stays out of the message. No branch logs it regardless: one opt-in
-    // would put it back, which is the shape `src/proxy.test.ts` fakes.
+    // drizzle leaves bound parameters out of its wrapper unless a client opts into `paramsInErrors`.
     expect(String((raised as Error).message)).toContain('"shops"."slug" = $1');
     expect(String((raised as Error).message)).not.toContain(slug);
   });

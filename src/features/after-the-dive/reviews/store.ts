@@ -52,11 +52,8 @@ import { nowDate } from "@/lib/time/clock";
 import type { ReviewModerationReason } from "./moderation";
 
 /**
- * Reviews from divers who provably dived. The write path is a booking's own
- * signed recap link, so shop, trip, and person are always derived from the
- * booking row here — never accepted from the caller — and a booking that never
- * sailed (cancelled or no-show) can't leave one at all
- * (docs ADR 20260729-verified-diver-reviews).
+ * Shop, trip, and person come from the booking row, never the caller; a booking
+ * that never sailed can't review (ADR 20260729-verified-diver-reviews).
  */
 
 export type SubmitReviewResult =
@@ -64,14 +61,8 @@ export type SubmitReviewResult =
   | { ok: false; reason: "not_found" | "did_not_dive" | "reviews_off" };
 
 /**
- * Record (or revise) one diver's review of their trip. The unique index on
- * `booking_id` makes this an upsert rather than an insert, so a double-submit
- * or a bookmarked form replayed weeks later revises the same row instead of
- * stacking duplicates onto the shop's average.
- *
- * Re-editing an already-published review with new words sends it back for
- * moderation — otherwise "publish once, edit freely" would be a way to get
- * unread text onto a shop's public page.
+ * An upsert on `booking_id`, so a replayed form revises the same row. New words
+ * on a published review send it back to moderation.
  */
 export async function submitTripReview(
   db: AppDb,
@@ -80,12 +71,8 @@ export async function submitTripReview(
     rating: number;
     comment?: string | null;
     /**
-     * The thanks to one of the departure's crew:
-     * who, picked with one tap, and an optional line. No choice takes an
-     * earlier thanks back. `choice` is the menu's
-     * `crewThanksChoice` (src/features/after-the-dive/crew-thanks-choice.ts), never a person id;
-     * a choice that matches nobody on this departure's crew is
-     * dropped, whatever the form said.
+     * `choice` is a `crewThanksChoice`, never a person id; one matching nobody on
+     * this departure's crew is dropped. No choice takes an earlier thanks back.
      */
     crewThanks?: { choice: string; text: string | null } | null;
   },
@@ -114,8 +101,6 @@ export async function submitTripReview(
     // A shop that switched reviews off takes none, whatever an old recap page
     // or a replayed post still offers (ADR 20261005-optional-shop-features).
     if (!booking.reviewsEnabled) return { ok: false, reason: "reviews_off" };
-    // Same fail-closed treatment the rest of the recap surface gives these two:
-    // neither was on the boat, so neither has a dive to rate.
     if (booking.status === "cancelled" || booking.status === "no_show") {
       return { ok: false, reason: "did_not_dive" };
     }
@@ -134,7 +119,6 @@ export async function submitTripReview(
       .where(eq(tripReviews.bookingId, input.bookingId))
       .limit(1);
 
-    // The thanks is for someone who worked this departure; anyone else is no thanks.
     let thanks: { personId: string; text: string | null } | null = null;
     if (isCrewThanksChoice(thanksChoice)) {
       const crew = await tx
@@ -191,10 +175,8 @@ export async function submitTripReview(
       updatedAt: now,
     };
 
-    // The read above is only for the user-facing `updated` flag. The write is
-    // an actual database upsert so two recap submits racing on the unique
-    // booking index converge on one review instead of one of them surfacing a
-    // unique-constraint error.
+    // A real upsert, so two submits racing on the unique booking index converge
+    // on one review instead of one hitting a unique-constraint error.
     await tx
       .insert(tripReviews)
       .values(values)
@@ -210,13 +192,11 @@ export type OwnReview = {
   rating: number;
   comment: string | null;
   isPublished: boolean;
-  /** The thanks the diver left a crew member, so the form opens on it. */
   crewThanks: string | null;
   /** The menu value naming who it is for (`crewThanksChoice`), never their person id. */
   crewThanksChoice: string | null;
 };
 
-/** The diver's own review of this booking, so the recap form opens on what they already said. */
 export async function getReviewForBooking(
   db: DbExecutor,
   bookingId: string,
@@ -246,11 +226,8 @@ export async function getReviewForBooking(
 }
 
 /**
- * The shop's published rating, counted in the database. Published rows only —
- * the same set the public archive renders, so the number and the reviews under
- * it can never describe different things. Pass `since` to scope it to reviews
- * published on or after an instant (the moderation page's "this month" line);
- * omitted, it is the shop's all-time rating.
+ * Published rows only, the same set the public archive renders. `since` scopes
+ * it to reviews published on or after that instant.
  */
 export async function getShopReviewAggregate(
   db: DbExecutor,
@@ -276,17 +253,8 @@ export async function getShopReviewAggregate(
 }
 
 /**
- * How many of this shop's reviews are currently down by its own hand.
- *
- * Currently-unpublished **and** carrying a current recorded `hidden` act —
- * both halves matter. A review awaiting release has never been hidden, so it
- * is not counted; a review that was hidden and later republished is back in
- * the average, so it is not counted either. What is left is exactly the set a
- * shop chose to remove, which is what decides whether DiveDay still vouches
- * for its average (ADR 20260813-review-moderation-has-a-floor).
- *
- * Not scoped by `since`: the moderation page's "this month" line is about
- * volume, and a shop's suppression share is a fact about its whole record.
+ * Unpublished with a current `hidden` act: the reviews the shop removed itself
+ * (ADR 20260813-review-moderation-has-a-floor). Deliberately not scoped by `since`.
  */
 async function countSuppressedReviews(db: DbExecutor, shopId: string): Promise<number> {
   const [row] = await db
@@ -302,10 +270,7 @@ async function countSuppressedReviews(db: DbExecutor, shopId: string): Promise<n
   return row?.count ?? 0;
 }
 
-/**
- * The live reply under a review, as a join condition: one row at most, by the
- * partial unique index `review_replies_review_live_unique`.
- */
+/** One row at most, by the partial unique index `review_replies_review_live_unique`. */
 function liveReplyJoin() {
   return and(
     eq(reviewReplies.reviewId, tripReviews.id),
@@ -314,13 +279,10 @@ function liveReplyJoin() {
   );
 }
 
-/** How many reviews the schedule shows at once — a curated 2x2 on wide screens. */
 const PUBLIC_REVIEW_PAGE_SIZE = PAGE_SIZE.preview;
 
-/** The full archive is still bounded, but useful enough to browse one page at a time. */
 export const PUBLIC_REVIEW_ARCHIVE_PAGE_SIZE = PAGE_SIZE.list;
 
-/** Every review the shop has released, including a rating with no comment. */
 function publishedReviewScope(shopId: string) {
   return and(
     eq(tripReviews.shopId, shopId),
@@ -335,9 +297,8 @@ function publicWrittenReviewScope(shopId: string) {
 }
 
 /**
- * A current recorded hide distinguishes a suppressed unpublished review from
- * one awaiting a read. A prior hide is deliberately ignored after the diver
- * revises the review, because that new revision starts in Unread again.
+ * A hide older than the diver's latest revision is ignored: that revision
+ * starts unread again.
  */
 export function hiddenReviewExists(db: DbExecutor) {
   return exists(
@@ -355,7 +316,6 @@ export function hiddenReviewExists(db: DbExecutor) {
   );
 }
 
-/** Newest review days first; on a shared day, the higher rating leads. */
 function publicReviewOrder() {
   return [
     desc(sql`date_trunc('day', ${tripsWithDeleted.startsAt} at time zone ${shops.timezone})`),
@@ -418,11 +378,6 @@ function publicReviewRows(db: DbExecutor, shopId: string) {
     .$dynamic();
 }
 
-/**
- * The schedule's curated preview, newest first. Only rows carrying words are
- * listed there: a bare rating counts toward the average, but the archive still
- * gives customers a complete view of every released rating.
- */
 export async function listPublishedShopReviews(
   db: DbExecutor,
   shopId: string,
@@ -435,7 +390,6 @@ export async function listPublishedShopReviews(
   });
 }
 
-/** How many divers' words sit under a trip's plan. */
 const SITE_REVIEW_LIMIT = 2;
 
 export type SiteReview = {
@@ -447,17 +401,8 @@ export type SiteReview = {
 };
 
 /**
- * **What earlier divers said about these sites**:
- * up to {@link SITE_REVIEW_LIMIT} published reviews with words, from
- * departures that went to any of `siteIds`, by the departure's own site or a
- * planned dive's. The same release the shop's public reviews already pass
- * (published, written) and the same newest-day-first order, so this shows
- * nothing the shop's review archive does not already show; it only puts the
- * words beside the place they are about.
- *
- * A review is about a whole departure, so a two-site day's review sits under
- * both sites' trips; the departure is what the diver remembers, and the date
- * says which one it was.
+ * Published written reviews from departures to any of `siteIds`, by the
+ * departure's site or a planned dive's; a two-site day's review shows under both.
  */
 export async function listSiteReviews(
   db: DbExecutor,
@@ -491,8 +436,7 @@ export async function listSiteReviews(
     )
     .innerJoin(shops, eq(shops.id, tripReviews.shopId))
     // Never a private charter's: beside a public departure to the same site,
-    // its date would say where that group dived and when (security review of
-    // layer r5-3, N1). The archive only hides such a trip's title.
+    // its date would say where that group dived and when.
     .where(
       and(
         publicWrittenReviewScope(shopId),
@@ -526,16 +470,8 @@ export type PublicReviewPage = {
 };
 
 /**
- * The archive's *written* reviews, paged so it cannot make a page unbounded.
- *
- * Bare ratings are deliberately not rows any more: the archive used to render
- * every comment-less rating as its own stars-name-date row, which restated the
- * aggregate one rating at a time across five pages. They stay fully accounted for — the aggregate's
- * count
- * and `getShopRatingDistribution`'s per-star rows carry every released rating
- * — and the paged list keeps only the reviews with something to read. The
- * count shares the row query's exact scope, or the pager promises pages that
- * render nothing.
+ * Written reviews only; bare ratings live in `getShopRatingDistribution`. The
+ * count shares the rows' exact scope, or the pager promises empty pages.
  */
 export async function listPublishedShopReviewsPage(
   db: DbExecutor,
@@ -565,11 +501,7 @@ export async function listPublishedShopReviewsPage(
   };
 }
 
-/**
- * Every released rating counted per star — where the archive's bare ratings
- * live now (see `listPublishedShopReviewsPage`). Missing stars are simply
- * absent from the map; the surface decides whether a zero row is worth a line.
- */
+/** Every released rating counted per star; a star with none is absent from the map. */
 export async function getShopRatingDistribution(
   db: DbExecutor,
   shopId: string,
@@ -601,18 +533,14 @@ export type StaffReview = {
   tripTitle: string;
   divedAt: Date;
   createdAt: Date;
-  /** The shop's live public reply under it, or null (batch 4, K2). */
+  /** The shop's live public reply under it, or null. */
   replyBody: string | null;
-  /**
-   * The thanks the diver left a crew member: the optional line, who it is for,
-   * and staff's ruling, null while it waits.
-   */
+  /** The diver's thanks to a crew member, who it is for, and staff's ruling (null while it waits). */
   crewThanks: string | null;
   crewThanksFor: string | null;
   crewThanksRuling: CrewThanksRuling | null;
 };
 
-/** How many reviews the moderation queue shows per page. */
 export const STAFF_REVIEW_PAGE_SIZE = PAGE_SIZE.list;
 
 export type StaffReviewPage = {
@@ -624,35 +552,19 @@ export type StaffReviewPage = {
 };
 
 /**
- * Which slice of the queue a staff read asks for — the three groups the
- * moderation page is now made of (ADR 20260827-people-not-lists, decision 3).
- *
- * - `waiting` — unpublished with no current hide: the worklist, read whole.
- * - `moderated` — everything already ruled on, published before hidden.
- * - `all` — the shop's reviews in one run, newest first.
- *
- * `waiting` and `moderated` partition `all`: a row that is published is not
- * waiting, and a hide recorded *before* the row's own `updated_at` is a stale
- * one that no longer counts (`hiddenReviewExists`).
+ * `waiting` (unpublished, no current hide) and `moderated` (ruled on, published
+ * before hidden) partition `all` (ADR 20260827-people-not-lists).
  */
 export type StaffReviewScope = "all" | "waiting" | "moderated";
 
-/**
- * **"3 stars and under" and "With a comment"**:
- * the two narrowings an owner reaches for in a long record, so the 3-star
- * "we sat at the dock forty minutes" is found without paging. Applied to both
- * groups and to their counts alike, so a header never counts rows the list
- * does not show.
- */
+/** Applied to both groups and their counts alike, so a header never counts rows the list hides. */
 const STAFF_REVIEW_NARROWS = ["low", "comment"] as const;
 export type StaffReviewNarrow = (typeof STAFF_REVIEW_NARROWS)[number];
 
-/** A `?show=` value, narrowed; anything else is no narrowing. */
 export function staffReviewNarrow(raw: string | undefined): StaffReviewNarrow | null {
   return STAFF_REVIEW_NARROWS.find((narrow) => narrow === raw) ?? null;
 }
 
-/** A thanks to the crew no staffer has ruled on yet. */
 const crewThanksWaiting = and(
   isNotNull(tripReviews.crewThanksPersonId),
   isNull(tripReviews.crewThanksRuling),
@@ -678,21 +590,8 @@ function narrowWhere(narrow: StaffReviewNarrow | null | undefined) {
 }
 
 /**
- * The moderation queue: this shop's reviews, one page at a time (ordered by
- * creation, then id for a stable tiebreak) so a shop with years of trips costs
- * one page, not the whole table.
- *
- * Offset-paged, like the roster and the orders index. It was a forward-only
- * keyset cursor, which meant a staffer three pages into the queue had "Show
- * more" and "Back to top" and nothing in between — no way back one page, and
- * no way to see how much queue was left (ADR 20260803-one-pagination-model).
- *
- * **`scope` is a `where` clause and, for `moderated`, a sort.** The page
- * reads the waiting worklist whole and pages only what has been ruled on, so
- * that list has to arrive with the published run before the hidden one —
- * otherwise the two groups it renders would interleave across a page boundary
- * and "Hidden — 3" would show one row on page 1 and two on page 4. `desc` on
- * a boolean is `true` first in Postgres, which is the published run.
+ * For `moderated`, published sorts before hidden (`desc` on a boolean is `true`
+ * first) so the two groups never interleave across a page boundary.
  */
 export async function listShopReviewsForStaff(
   db: DbExecutor,
@@ -776,10 +675,8 @@ export async function listShopReviewsForStaff(
         .offset(offset),
   });
 
-  // A hidden review's reason lives in its audit trail rather than on the
-  // review row. Read only the current hide (not a prior version that a diver
-  // later revised), and only for this page, so the staff list can explain its
-  // own state without turning one screen into an unbounded event history.
+  // A hide's reason lives in the audit trail: read only the current hide, and
+  // only for this page's rows.
   const reviewIds = paged.rows.map((review) => review.id);
   const currentHides =
     reviewIds.length === 0
@@ -829,21 +726,11 @@ export async function listShopReviewsForStaff(
   };
 }
 
-/** How many reviews sit in each of the moderation page's three groups. */
 export type StaffReviewGroupCounts = { waiting: number; published: number; hidden: number };
 
 /**
- * The three group counts, each one counted over **its own group's exact
- * membership test** — the same predicates `listShopReviewsForStaff` scopes and
- * derives `isHidden` with.
- *
- * That equality is the point rather than an implementation detail. A group
- * label states a total the rows beneath it are a page of ("Published — 83",
- * three rows showing), so a count read from a nearby-but-different scope
- * promises a group that does not exist — the same failure the pager rule names
- * (AGENTS.md, "Paging a staff list"). Published and hidden are disjoint and
- * together are exactly what `scope: "moderated"` pages, so the pager's own
- * total and these two always agree.
+ * Each count uses the same predicates `listShopReviewsForStaff` scopes with, so
+ * a group label never totals rows that group cannot show.
  */
 export async function countStaffReviewGroups(
   db: DbExecutor,

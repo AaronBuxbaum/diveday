@@ -194,11 +194,7 @@ describe("isAfterTheDive", () => {
   const recapFloor = new Date("2026-08-29T22:31:00Z"); // endsAt + 4h + 1m
 
   it("never opens for a diver the crew recorded as not boarded", () => {
-    // The one thing DiveDay actually knows about who got on the boat. A diver
-    // who overslept, or who was held at the desk on a medical hold, opened the
-    // durable link already in their inbox and got "Welcome back", a printable
-    // dive record for the day, and an invitation to tip the crew who dived
-    // without them. No amount of elapsed time makes that true.
+    // No amount of elapsed time makes "Welcome back" true for a diver who never boarded.
     expect(isAfterTheDive({ endsAt, boarded: "not_boarded", now: bufferGone })).toBe(false);
     expect(isAfterTheDive({ endsAt, boarded: "not_boarded", now: recapFloor })).toBe(false);
     expect(
@@ -217,11 +213,7 @@ describe("isAfterTheDive", () => {
   });
 
   it("waits for the recap floor when the shop recorded no roll call", () => {
-    // Four hours — the `recap_due` rung, the delay the recap *send*
-    // has always taken before asserting the same thing by email. A shop that
-    // does not run roll call gets that rule, not a looser one invented here.
-    // The old buffer-only switch is the failing case: at `bufferGone` the
-    // page used to be the afterglow.
+    // Four hours, the `recap_due` rung the recap send waits for.
     expect(isAfterTheDive({ endsAt, now: bufferGone })).toBe(false);
     expect(isAfterTheDive({ endsAt, boarded: null, now: bufferGone })).toBe(false);
     expect(isAfterTheDive({ endsAt, now: new Date("2026-08-29T22:30:00Z") })).toBe(false);
@@ -230,9 +222,7 @@ describe("isAfterTheDive", () => {
   });
 
   it("stays shut on the clock for a diver nobody counted on a departure whose roll call was taken (issue #3822)", () => {
-    // Checked in, held at the desk on a medical hold, never tapped by a crew
-    // that counted everyone else: the four-hour floor asserted a dive nobody
-    // recorded.
+    // Never tapped by a crew that counted everyone else: the floor would assert a dive nobody recorded.
     for (const now of [bufferGone, recapFloor, new Date("2026-09-05T09:00:00Z")]) {
       expect(isAfterTheDive({ endsAt, uncountedAtRollCall: true, now })).toBe(false);
       expect(isAfterTheDive({ endsAt, boarded: null, uncountedAtRollCall: true, now })).toBe(false);
@@ -260,9 +250,7 @@ describe("isAfterTheDive", () => {
   });
 
   it("is never the after-state while the boat could still be out", () => {
-    // Whatever the evidence says, the day itself has to be over: a roll call
-    // is recorded at the dock *before* the boat leaves, so `boarded` is true
-    // for every diver on the water right now.
+    // A dock roll call precedes departure, so `boarded` is true for every diver on the water now.
     for (const boarded of ["boarded", "not_boarded", null] as const) {
       expect(isAfterTheDive({ endsAt, boarded, now: new Date("2026-08-29T17:00:00Z") })).toBe(
         false,

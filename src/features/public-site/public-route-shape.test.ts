@@ -33,9 +33,7 @@ describe("publicRouteShape", () => {
       shopSlug: SHOP,
       courseSlug: "open-water",
     });
-    // `courses/[slug]/page.tsx` puts the segment straight into the query too.
-    // A charset check here that drifted from the minting rule would 404 a
-    // course that renders.
+    // A charset check that drifted from the minting rule would 404 a course that renders.
     expect(publicRouteShape(`/s/${SHOP}/courses/Open_Water--2`)).toEqual({
       kind: "course",
       shopSlug: SHOP,
@@ -57,8 +55,7 @@ describe("publicRouteShape", () => {
       shopSlug: SHOP,
       siteSlug: "molasses-reef",
     });
-    // `parseDiveSiteSlug` is the page's own check — the edge is applying it,
-    // not inventing one.
+    // `parseDiveSiteSlug` is the page's own check.
     expect(publicRouteShape(`/s/${SHOP}/sites/Molasses%20Reef`)).toEqual({
       kind: "malformed",
       shopSlug: SHOP,
@@ -123,10 +120,7 @@ describe("publicRouteShape", () => {
   });
 
   it("frames a path under a shop that names no route as that shop's refusal", () => {
-    // Next would answer these with a real 404 of its own, but from the root
-    // boundary, which knows no shop: `/s/blue-mantis/anything-wrong` showed
-    // DiveDay's refusal and a button to DiveDay's sales page (UX review
-    // 2026-10-10). The one shop read buys the shop's own frame.
+    // Next's own 404 comes from the root boundary, which knows no shop; this buys the shop's frame.
     const unrouted = { kind: "malformed", shopSlug: SHOP };
     for (const path of [
       "anything-wrong",
@@ -136,7 +130,6 @@ describe("publicRouteShape", () => {
       "courses/open-water/extra",
       "sites/molasses-reef/extra",
       `trips/${TRIP_ID}/nope`,
-      // The exchange route is gone: the confirmation reads its link.
       `trips/${TRIP_ID}/ready`,
       "a/b/c/d",
     ]) {
@@ -158,8 +151,7 @@ describe("publicRouteShape", () => {
   });
 
   it("asks about the shop the page would have rendered, not the bytes in the URL", () => {
-    // Next hands a page its params decoded; `nextUrl.pathname` is not. A slug
-    // that only differs by an escape is the same shop.
+    // Next hands a page its params decoded; `nextUrl.pathname` is not.
     expect(publicRouteShape("/s/blue%2Dmantis")).toEqual({ kind: "shop", shopSlug: SHOP });
   });
 
@@ -168,78 +160,55 @@ describe("publicRouteShape", () => {
   });
 
   it("does not hold a shop slug to a charset the page never applies", () => {
-    // `onboardSchema` accepts `[a-z0-9-]+`, which admits a doubled hyphen and
-    // an edge one. The row decides whether the shop exists; a regex here would
-    // take a live storefront off the internet.
+    // `onboardSchema` accepts `[a-z0-9-]+`, doubled and edge hyphens included; the row decides.
     for (const slug of ["blue--mantis", "-reef", "reef-"]) {
       expect(publicRouteShape(`/s/${slug}`)).toEqual({ kind: "shop", shopSlug: slug });
     }
   });
 
-  /**
-   * The three dynamic routes outside `/s/**`, each judged against
-   * its own page's own list. Two of them settle here; the third cannot, and the
-   * assertion below that says so is the one a shape-only fix would have passed.
-   */
   it("refuses an incumbent with no guide, and has no opinion about one that has a page", () => {
     expect(publicRouteShape("/switching/checkfront")).toEqual({ kind: "absent" });
-    // `getMigrationGuide` is the page's own check, so every registered guide is
-    // served untouched — a refusal here would be a shipped page taken off the
-    // internet.
+    // `getMigrationGuide` is the page's own check.
     for (const slug of ["eve", "diveshop360", "smartwaiver", "fareharbor", "rezdy"]) {
       expect(publicRouteShape(`/switching/${slug}`), slug).toBeNull();
     }
-    // The hub and the spreadsheet guide are their own static routes, and this
-    // module must not mistake either for an unregistered incumbent: the
-    // spreadsheet guide is a shipped page whose slug is deliberately not in
-    // `MIGRATION_GUIDE_SLUGS` because a spreadsheet is not an incumbent.
+    // The spreadsheet guide is a static route, not in `MIGRATION_GUIDE_SLUGS`.
     expect(publicRouteShape("/switching")).toBeNull();
     expect(publicRouteShape("/switching/spreadsheet")).toBeNull();
     expect(publicRouteShape("/switching/alongside")).toBeNull();
   });
 
   it("refuses a feature page that does not exist, and has no opinion about one that does", () => {
-    // `getFeaturePage` is the page's own check (src/lib/public-site/feature-pages.ts), so
-    // every registered page is served untouched and anything else is a real
-    // 404 before the shell streams.
+    // `getFeaturePage` is the page's own check.
     expect(publicRouteShape("/product/kiosk")).toEqual({ kind: "absent" });
     expect(publicRouteShape("/product/Waivers")).toEqual({ kind: "absent" });
     for (const slug of FEATURE_PAGE_SLUGS) {
       expect(publicRouteShape(`/product/${slug}`), slug).toBeNull();
     }
-    // The hub is its own static route.
     expect(publicRouteShape("/product")).toBeNull();
     expect(publicRouteShape("/product/waivers/extra")).toBeNull();
   });
 
   it("refuses a feature slug that only an object's prototype would answer", () => {
-    // Safe because the registry is a `Map`, which never walks the prototype
-    // chain. Rewritten as a plain-object index, `/product/constructor` would
-    // pass the edge and render a soft 200.
+    // The registry is a `Map`; a plain-object index would let `/product/constructor` through.
     for (const slug of ["__proto__", "constructor", "toString", "hasOwnProperty"]) {
       expect(publicRouteShape(`/product/${slug}`), slug).toEqual({ kind: "absent" });
     }
   });
 
   it("judges a feature slug after decoding it, as the page does", () => {
-    // The path is split before it is decoded, so an escaped slash cannot
-    // smuggle a second segment past the list, and an escaped letter is the
-    // page it spells.
+    // Split before decoding, so an escaped slash cannot smuggle a second segment.
     expect(publicRouteShape("/product/w%61ivers")).toBeNull();
     expect(publicRouteShape("/product/waivers%2Fx")).toEqual({ kind: "absent" });
   });
 
   it("has no opinion about anything below the guides", () => {
-    // A deeper path names no route at all — Next answers it with a real 404
-    // without being asked.
+    // A deeper path names no route; Next answers it with a real 404.
     expect(publicRouteShape("/switching/eve/extra")).toBeNull();
   });
 
   it("names the shop on a malformed shape too, so the refusal keeps its frame", () => {
-    // The proxy frames a refusal as the shop the URL sat under.
-    // It used to recover that slug by re-parsing the pathname, which decoded
-    // nothing and applied a charset narrower than the minting rule; the shape
-    // carries the slug the lookup actually used instead.
+    // The proxy frames a refusal with the slug the lookup actually used.
     expect(publicRouteShape("/s/blue--mantis/trips/nope")).toEqual({
       kind: "malformed",
       shopSlug: "blue--mantis",

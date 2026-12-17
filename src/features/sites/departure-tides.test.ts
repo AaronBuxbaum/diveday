@@ -16,15 +16,7 @@ const STATION_PAYLOAD = {
   stations: [{ name: "Carysfort Reef", state: "FL", lat: 25.2217, lng: -80.2117 }],
 };
 
-/**
- * NOAA's two endpoints behind one mock.
- *
- * A departure asks for both — the predictions table and the
- * station's own record — so a fetcher answering one body to everything would
- * have the station parser reading a predictions payload. That answers `null`,
- * which is a real outcome and has its own test below, but it is not the
- * ordinary one and it should not be what every other test here exercises.
- */
+/** NOAA's two endpoints behind one mock, so the station parser never reads a predictions payload. */
 function noaaFetcher(stationPayload: unknown = STATION_PAYLOAD) {
   return vi
     .fn()
@@ -70,15 +62,11 @@ describe("tideWindowsForDeparture", () => {
     ]);
     expect(windows[0]?.arrival.toISOString()).toBe("2026-07-21T12:20:00.000Z");
     expect(windows[1]?.preference).toBe("slack");
-    // Whose water, on both entries — the two sites read the same station, and
-    // saying so is the point: the editor that names it is the
-    // page nobody reopens, and this is the one a divemaster reads on the day.
     expect(windows.map((entry) => entry.stationLabel)).toEqual([
       "Carysfort Reef, FL",
       "Carysfort Reef, FL",
     ]);
-    // One station, one local day: each seam is asked once — two requests for
-    // NOAA's two endpoints, not two stations' worth of either.
+    // One station, one local day: each of NOAA's two endpoints is asked once.
     const asked = fetcher.mock.calls.map((call) => String(call[0]));
     expect(asked).toHaveLength(2);
     const predictions = asked.find((url) => !url.includes("/mdapi/"));
@@ -86,12 +74,6 @@ describe("tideWindowsForDeparture", () => {
     expect(asked.some((url) => url.endsWith("/stations/8723583.json"))).toBe(true);
   });
 
-  /**
-   * **The provenance is the footnote; the sentence is the product.** Nothing
-   * in this feature has ever let a failed lookup remove a line, and a station
-   * endpoint that is down while the predictions endpoint is up must not be the
-   * first thing that does.
-   */
   it("leaves the tide sentence standing when the station lookup answers nothing", async () => {
     const fetcher = vi
       .fn()
@@ -115,17 +97,7 @@ describe("tideWindowsForDeparture", () => {
     expect(windows[0]?.stationLabel).toBeNull();
   });
 
-  /**
-   * The diver's departure page is unauthenticated and each of these seams is
-   * bounded at four seconds, so asking the second one *after* the first would
-   * double that page's worst case on a day NOAA is unreachable rather than
-   * leaving it where it was. Both are four-second bounds started together.
-   *
-   * Asserted without awaiting anything, which is what makes it an assertion
-   * about ordering rather than about speed: the whole function is synchronous
-   * up to its one `Promise.all`, so both requests are out before this line
-   * runs. A serial version has issued exactly one.
-   */
+  /** Each seam is bounded at four seconds; asked without awaiting, a serial version has issued only one. */
   it("asks NOAA's two endpoints in the same breath, never one after the other", async () => {
     const asked: string[] = [];
     let release = () => {};
@@ -188,12 +160,7 @@ describe("tideWindowsForDeparture", () => {
     ).resolves.toEqual([]);
   });
 
-  /**
-   * Every one of these sentences is present tense -- "this departure reaches
-   * the site on the flood" -- so on a boat that has already gone it is a live
-   * claim about where that boat is. The marine outlook beside it has been
-   * gated to future departures all along.
-   */
+  /** These sentences are present tense, a live claim about where a sailed boat is. */
   it("says nothing about a departure that has already sailed", async () => {
     const fetcher = vi.fn();
     const windows = await tideWindowsForDeparture({
@@ -211,17 +178,8 @@ describe("tideWindowsForDeparture", () => {
   });
 
   /**
-   * **A proposed departure is exempt from that guard**, because nothing has
-   * sailed: the add panel's composer is asking what the water would do for a
-   * departure a staffer is still typing.
-   *
-   * The instants here are the ones that actually broke it. The panel opens
-   * with an 8:30 AM local default, which on 2026-07-21 in Key Largo is
-   * 12:30Z, and the e2e fleet's frozen clock is 13:30Z — exactly one
-   * late-arrival buffer later, so `hasSailed` is true on the boundary and the
-   * composer answered nothing. That timed out the staff tide capture on both
-   * visual shards of every run. In production the same silence starts every
-   * morning at about half past nine.
+   * The add panel's composer asks about a departure still being typed. Its 8:30 local default is
+   * 12:30Z, one late-arrival buffer before the e2e clock's 13:30Z.
    */
   it("still answers for a proposed departure whose start time has passed", async () => {
     const fetcher = noaaFetcher();
@@ -240,13 +198,7 @@ describe("tideWindowsForDeparture", () => {
     expect(fetcher).toHaveBeenCalled();
   });
 
-  /**
-   * The rhythm is laid over `startsAt` and `plannedDives` is the total across
-   * every day, so a day-two dive would be handed a day-one arrival instant and
-   * the wrong water. Each day owns its own `trip_schedule_days.startsAt`;
-   * until the dives are split across them, saying nothing is the only honest
-   * answer beside a Book button.
-   */
+  /** `plannedDives` totals every day, so a day-two dive would get a day-one arrival instant. */
   it("refuses a multi-day departure rather than placing its dives on day one", async () => {
     const fetcher = vi.fn();
     const windows = await tideWindowsForDeparture({

@@ -11,10 +11,7 @@ import { responseJsonWithinDeadline, untilAborted } from "./delivery-deadline";
 import { dispatchDueIntegrationDeliveries, INTEGRATIONS_CRON_CRONTAB } from "./dispatcher";
 import { recordShopIntegration } from "./store";
 
-// One seeded database for the file and a rolled-back transaction per test
-// (src/test/db.ts, `fileScopedShopContext`). The overlapping-passes race
-// hydrates its own, so the two passes are not interleaved savepoints of one
-// transaction.
+// The overlapping-passes race hydrates its own, so the passes are not savepoints of one transaction.
 const historyCtx = fileScopedShopContext({ history: true });
 
 const HOOK = "https://hooks.zapier.com/hooks/catch/123456/abcdef";

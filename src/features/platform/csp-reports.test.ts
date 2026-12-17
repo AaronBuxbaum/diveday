@@ -69,10 +69,7 @@ describe("parsing a violation report", () => {
   });
 
   describe("the closed sets — directive, blocked keyword, disposition", () => {
-    // This endpoint is public and unauthenticated by necessity, so every field
-    // here is also something a curl script can set to anything. Each of these
-    // three is a small vocabulary in the CSP spec, so each is normalized
-    // against it rather than merely bounded (security-review finding).
+    // Public and unauthenticated, so each closed CSP vocabulary is normalized, not merely bounded.
 
     it("reads unknown for a directive name outside the CSP vocabulary", () => {
       const [violation] = parseCspReports({
@@ -108,9 +105,7 @@ describe("parsing a violation report", () => {
 
   describe("where the violating code came from", () => {
     it("keeps the origin of the script that made the call", () => {
-      // An `eval` report names no URL at all, so without the source a line
-      // cannot say whether the page's own bundle or someone else's script
-      // tripped it.
+      // An `eval` report names no URL, so the source says whose script tripped it.
       const [legacy] = parseCspReports({
         "csp-report": {
           "document-uri": "https://dive.day/s/blue-mantis/trips/72c6a3fe",
@@ -147,10 +142,7 @@ describe("parsing a violation report", () => {
     });
 
     it("drops a violation a browser extension caused", () => {
-      // An extension that injects a script into the page runs under the
-      // page's policy, so its `eval` is reported against this app's route.
-      // Nothing in this repository can fix it, and it is not a thing the
-      // policy would break for anyone but that extension.
+      // An injected extension script runs under the page's policy; nothing here can fix it.
       for (const sourceFile of [
         "chrome-extension://abcdefghijklmnop/inject.js",
         "moz-extension://1b2c3d4e/content.js",
@@ -239,8 +231,7 @@ describe("parsing a violation report", () => {
   });
 
   it("answers nothing rather than throwing on a body it does not recognize", () => {
-    // The route answers 204 to everything, so a stranger's malformed body must
-    // be a non-event rather than an error path.
+    // The route answers 204 to everything.
     expect(parseCspReports({ nonsense: true })).toEqual([]);
     expect(parseCspReports(null)).toEqual([]);
     expect(parseCspReports("a string")).toEqual([]);
@@ -249,9 +240,7 @@ describe("parsing a violation report", () => {
 
   describe("what must never reach a log line", () => {
     it("redacts a capability URL down to its route", () => {
-      // A waiver, ready, recap or claim URL's path segment IS the credential
-      // (docs/engineering/capability-telemetry-runbook.md), and a violation
-      // report is written by a browser sitting on exactly those pages.
+      // A waiver, ready, recap or claim URL's path segment is the credential.
       const [violation] = parseCspReports({
         "csp-report": {
           "document-uri": "https://dive.day/ready/f3c1a9b7-secret-token",
@@ -264,8 +253,6 @@ describe("parsing a violation report", () => {
     });
 
     it("reduces a blocked URL to its origin", () => {
-      // A blocked URL carries a query string, and this endpoint has no reason
-      // to reconstruct one.
       const [violation] = parseCspReports({
         "csp-report": {
           "effective-directive": "img-src",
@@ -289,10 +276,7 @@ describe("parsing a violation report", () => {
     });
 
     it("bounds the one field that is still free text — the route", () => {
-      // directive, blocked's keyword branch, and disposition are all closed
-      // sets now (above), so only route — a real path, deliberately not an
-      // allowlisted value — still needs a length bound rather than a
-      // membership check.
+      // Only route, a real path, needs a length bound rather than a membership check.
       const [violation] = parseCspReports({
         "csp-report": {
           "document-uri": `https://dive.day/${"a".repeat(500)}`,

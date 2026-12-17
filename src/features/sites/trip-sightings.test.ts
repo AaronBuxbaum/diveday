@@ -75,8 +75,6 @@ async function departure(
   return trip;
 }
 
-// One seeded database for the file and a rolled-back transaction per test
-// (src/test/db.ts, `fileScopedShopContext`); nothing here commits or races.
 const ctx = fileScopedShopContext();
 
 describe("recordTripSighting", () => {
@@ -165,9 +163,7 @@ describe("recordTripSighting", () => {
   it("refuses a species the catalog does not carry", async () => {
     const { db, shop, owner, site } = await reefFixture();
     const trip = await departure(db, shop.id, "Two-tank reef", 1);
-    // The whole safety property of the selection model: past this function
-    // every stored slug is one the bundles are known to have words for, so
-    // nothing downstream can render a slug at a diver.
+    // Past this function every stored slug is one the bundles have words for.
     expect(
       await recordTripSighting(db, {
         shopId: shop.id,
@@ -207,10 +203,7 @@ describe("recordTripSighting", () => {
 
   it("refuses a tap on a departure that has not sailed", async () => {
     const { db, shop, owner, site } = await reefFixture();
-    // Tomorrow's boat. The manifest does not offer the group before departure,
-    // but a checkpoint is a query parameter and the surface is not the
-    // boundary — a sighting here would publish "seen here" for a dive nobody
-    // has done.
+    // A checkpoint is a query parameter, so the writer refuses a departure that has not sailed.
     const tomorrow = await departure(db, shop.id, "Tomorrow’s reef", -1);
     expect(
       await recordTripSighting(db, {
@@ -226,8 +219,6 @@ describe("recordTripSighting", () => {
 
   it("allows a tap once the buffered hour is past, and not before", async () => {
     const { db, shop, owner, site } = await reefFixture();
-    // The same buffered hour every "has it gone?" question uses, so a departure
-    // that slips for the tide does not change the answer.
     const justLeft = await departure(db, shop.id, "Casting off", 0);
     const tap = {
       shopId: shop.id,
@@ -294,8 +285,7 @@ describe("deleteTripSighting", () => {
 
     const again = await recordTripSighting(db, tap);
     expect(again).toMatchObject({ ok: true, sighting: { count: 1 } });
-    // A second live row is only possible because the unique index is partial;
-    // if it were not, this insert would have collided with the deleted one.
+    // The unique index is partial, so a second live row is allowed beside the deleted one.
     expect(await listTripSightings(db, shop.id, trip.id)).toHaveLength(1);
   });
 
@@ -321,8 +311,7 @@ describe("siteSightings", () => {
     const first = await departure(db, shop.id, "Saturday", 6);
     const second = await departure(db, shop.id, "Sunday", 3);
     const quiet = await departure(db, shop.id, "Monday", 2);
-    // Two departures saw a turtle; one of them saw two. The sentence is about
-    // departures, so the tally is 2 of 3 rather than 3 of 3.
+    // The sentence is about departures, so the tally is 2 of 3 rather than 3 of 3.
     for (const [trip, taps] of [
       [first, 1],
       [second, 2],
@@ -395,9 +384,7 @@ describe("siteSightings", () => {
   it("dates a tally to the dive, not to the morning somebody typed it", async () => {
     const { db, shop, owner, site } = await reefFixture();
     const saturday = await departure(db, shop.id, "Saturday", 4);
-    // Logged at the next morning's close-out, which is an ordinary way for a
-    // crew with no signal on the water to work. The date a diver reads has to
-    // be the dive's, or "last seen" is a claim about a keyboard.
+    // Logged at the next morning's close-out; the date a diver reads is the dive's.
     await recordTripSighting(db, {
       shopId: shop.id,
       tripId: saturday.id,

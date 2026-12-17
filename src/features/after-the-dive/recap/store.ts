@@ -45,47 +45,19 @@ import { listRecapPhotosForBooking } from "./recap-photos.store";
 import type { DeadRecapShop, RecapPageData, RecapSite } from "./recap-types";
 
 export type RecapPageState =
-  /** There is a recap to read: the thread's after-state. */
   | { kind: "recap"; data: RecapPageData }
-  /**
-   * The departure was called off and this seat was never cancelled — the
-   * blow-out shape, where `callTripBlowout` cancels the trip and leaves every
-   * booking active because whether each seat is refunded stays a per-booking
-   * staff decision.
-   */
+  /** A blow-out: `callTripBlowout` cancels the trip and leaves every booking active. */
   | { kind: "departure-cancelled"; shop: DeadRecapShop }
   /** Dead, but ours: the booking tier — name the shop, offer its hand. */
   | { kind: "dead"; shop: DeadRecapShop }
-  /**
-   * Somebody on this departure is "not back aboard" and nothing has retracted
-   * it (`bookingsWaitingOnAMissingPerson`). Says only that the recap is not
-   * ready: never why, and never anything about anybody else on the boat.
-   */
+  /** Somebody on this departure is "not back aboard": says only that the recap is not ready, never why. */
   | { kind: "waiting"; shop: DeadRecapShop }
   /** The token parsed and resolved no booking at all: name nobody. */
   | { kind: "unknown" };
 
 /**
- * **What `/recap/[token]` renders, once its signature has verified.**
- *
- * A recap token is *signed* rather than stored, so unlike the other three
- * booking capabilities there is no row to look up and no revocation — which is
- * exactly why the page used to collapse every dead cause into one bare notice
- * that named nobody. What that collapse was protecting against is a forged
- * token, and `openRecapLink` already rejects one before this function is
- * reachable: everything that gets here carries a signature DiveDay itself
- * wrote. So the split is the same one the other three booking tokens make (ADR
- * 20260827-first-light, decision 3) — a *verified* holder is a real diver on a
- * real booking and is owed the shop's name and its hand; an unverified one
- * never reaches this code.
- *
- * **What stays collapsed.** A cancelled booking and a no-show still get the
- * one sentence between them, so the failure state itself never says which
- * happened. What is split out is the *departure's* cancellation, which is not
- * a fact about the diver at all: their trip stopped running, the shop took it
- * off its public board, and "ask your dive shop for a fresh link" is advice
- * that cannot help them because no fresher link will ever exist. `/ready`
- * already says exactly this to the same diver, in the same words.
+ * Only a verified signature reaches here, so a closed recap may name the shop (ADR 20260827-first-light).
+ * A cancelled booking and a no-show share one sentence; a cancelled departure is not about the diver.
  */
 export async function getRecapPageState(
   db: AppDb,
@@ -105,17 +77,8 @@ export async function getRecapPageState(
   };
   const byRow = recapClosedByRow(row);
   if (byRow) return closedRecapState(byRow, shop);
-  // **The page's reads go out beside the seat checks** (code review
-  // 2026-10-13b). Every one of them is a read and none is shown until
-  // the gate below has said the recap is open, so a closed recap costs the
-  // reads and discloses nothing; an open one, the common shape, no longer
-  // waits for the gate first. Stripe is the exception and waits: it is asked
-  // only for an open recap's pending tip.
-  // The dock reader returns the whole departure, not just this booking. Share
-  // that same read with the gallery's check of other divers' shared photos.
-  // The same read answers whether the roll call put this diver aboard, for
-  // the logbook sheet's signature line.
-  // `/ready` hands in the read it already made for the afterglow's question.
+  // The page's reads go out beside the gate and none is shown until it opens; Stripe alone waits.
+  // The dock read covers the whole departure and is shared with the gallery and the logbook line.
   const dock =
     sharedDock ??
     readDockEvidence(db, [
@@ -129,10 +92,7 @@ export async function getRecapPageState(
   if (bySeat) return closedRecapState(bySeat, shop);
   if (!loaded) return { kind: "dead", shop };
   const { latestTip } = loaded;
-  // A still-pending tip's local status is a lead, not proof — a delayed or
-  // missed webhook must never leave the page offering a dead Checkout link,
-  // or (via a bare `?tip=paid` return-URL) reading as confirmed when Stripe
-  // itself hasn't said so.
+  // A pending tip's local status is a lead, not proof: only Stripe confirms it.
   const tip =
     latestTip?.status === "pending"
       ? await refreshCheckoutFromStripe(db, row.shopId, latestTip.id, checkoutProvider)
@@ -161,13 +121,7 @@ function closedRecapState(
   return { kind: "dead", shop };
 }
 
-/**
- * **The one row the gate and the page both start from**: the booking's tier,
- * its departure's status and the facts the page's reads key on, the diver's
- * name and the shop's published identity. One select where the gate and the
- * page each used to read the booking, and a closed page used a third to name
- * its shop. the `trips` view here is what makes a deleted departure `unknown`.
- */
+/** The one row the gate and the page start from; the `trips` view makes a deleted departure `unknown`. */
 async function readRecapRow(db: AppDb, bookingId: string) {
   const [row] = await db
     .select({
@@ -219,23 +173,9 @@ async function readRecapRow(db: AppDb, bookingId: string) {
 type RecapRow = NonNullable<Awaited<ReturnType<typeof readRecapRow>>>;
 
 /**
- * **Why a recap is closed, or null when it is open** — the one gate the page,
- * `/ready` and all four recap writers (photo, tip, review, pulse) ask, so a
- * form loaded before a hold, or a crafted post, never writes through a recap
- * the page would not show.
- *
- * The order is the disclosure order, and it matters. The booking tier wins
- * first and by name: a cancelled booking and a no-show share `dead`, so the
- * failure state never says which happened — written as a negation, a `no_show`
- * on a called-off departure once took the departure branch and told the two
- * apart. A called-off departure is next,
- * because it is not a fact about the diver. Then the causes that are facts
- * about *this seat*: a held seat (whoever holds the link may not be
- * the diver) and a diver the crew left at the dock are both `dead`,
- * and are decided **before** the wait, so neither ever reads "your recap isn't
- * ready yet" — a promise that correcting somebody else's roll call would not
- * keep. Only then does a missing diver or crew member hold the whole departure
- * (`waiting`).
+ * The one gate the page, `/ready` and all four recap writers ask. The order is the disclosure order:
+ * the booking tier, then the departure, then this seat's causes (held, left at the dock), and only
+ * then a missing person holding the whole departure, so no seat reads a "not ready yet" it won't keep.
  */
 export type RecapClosedReason = "unknown" | "dead" | "departure-cancelled" | "waiting";
 
@@ -291,24 +231,9 @@ export async function isRecapOpen(
 }
 
 /**
- * **The bookings the crew left at the dock**, out of a set of candidates: the
- * standing departure result is `not_boarded` and no after-dive `boarded` says
- * the diver sailed after all (a diver who joined the boat at the second site).
- * `/ready` asks the same question through this function, so the readiness link
- * and the recap link never disagree about whether there was a day.
- *
- * At the dock `not_boarded` means "never left" (`src/lib/boarding/roll-call.ts`), so
- * there was no day to look back on and the recap would thank them for one.
- * It is read through the manifest's own readers rather than a
- * query of its own, so the standing result agrees with the boat's causal
- * projection: observed corrections and exact-target withdrawals can settle it. A booking on a
- * departure with no roll call at all is never in the set — a shop that does
- * not take one still sends every recap. A booking the crew never counted, on a
- * departure whose roll call was taken, is in it
- * ({@link dockWordForSeat}).
- *
- * Grouped by shop because the cron's scan spans every shop, and the readers
- * are tenant-scoped.
+ * A standing dock `not_boarded` with no after-dive `boarded`, or a seat never counted on a departure
+ * whose roll call was taken, read through the manifest's own readers. `/ready` asks this too, so the two links never disagree about whether there was a day.
+ * A departure with no roll call at all is never in the set.
  */
 export async function bookingsLeftAtTheDock(
   db: DbExecutor,
@@ -325,16 +250,7 @@ function leftAtTheDockOf(evidence: DockEvidence): Set<string> {
   return new Set([...evidence.notBoarded, ...evidence.neverCounted]);
 }
 
-/**
- * **What the dock said about one seat**, read off {@link readDockEvidence}: the
- * departure roll call corrected for a late boarding (a dock `not_boarded`
- * stands only while no after-dive `boarded` says the diver joined later), and
- * whether the crew counted this departure and never this seat.
- * `/ready` asks this the same way the recap does, from the same read, so the
- * two links never disagree about whether there was a day. A departure with no
- * roll call at all answers null and not uncounted: a shop that does not take
- * one still sends every recap.
- */
+/** A departure with no roll call at all answers null and not uncounted. */
 export function dockWordForSeat(
   evidence: DockEvidence,
   bookingId: string,
@@ -353,14 +269,6 @@ export type DockEvidence = {
   boarded: Set<string>;
 };
 
-/**
- * The dock's evidence for a set of candidates, in the shapes the recap and
- * the afterglow ask for: a standing dock `not_boarded` with no after-dive
- * `boarded` after it, no word at all on a counted departure, and `boarded`:
- * the departure roll call corrected for a late boarding, as
- * {@link dockWordForSeat} answers it for one seat (a dock
- * `boarded`, or a dock `not_boarded` an after-dive `boarded` overrules).
- */
 export async function readDockEvidence(
   db: DbExecutor,
   candidates: readonly {
@@ -391,10 +299,7 @@ export async function readDockEvidence(
     for (const [tripId, states] of departure) {
       const afterDiveHere = afterDive.get(tripId);
       for (const [bookingId, state] of states) {
-        // The seat ladder's rule: only an after-dive `boarded`
-        // puts a dock `not_boarded` diver on a boat. A "not back aboard"
-        // after a dock `not_boarded` contradicts the dock, it does not
-        // overrule it.
+        // Only an after-dive `boarded` puts a dock `not_boarded` diver on a boat.
         const countedAboardAfterDive = afterDiveHere?.get(bookingId) === "boarded";
         if (leftAtTheDock({ dockResult: state, countedAboardAfterDive })) notBoarded.add(bookingId);
         else boarded.add(bookingId);
@@ -413,24 +318,9 @@ export async function readDockEvidence(
 }
 
 /**
- * **The bookings whose recap waits because somebody on their departure is "not
- * back aboard"**, out of a set of candidates.
- *
- * A diver counted back after dive one and then marked "not back aboard" after
- * dive two still read as sailed, so four hours after the boat was due home the
- * cron emailed them "welcome back, here's your dive log". If that word is a
- * real incident, the email lands in an inbox a family may be reading. So while
- * any diver or rostered crew member on a departure has an after-dive
- * `not_boarded` standing — the condition Today raises its missing-diver and
- * missing-crew rows on (`tripsWithSomebodyMissing`, src/features/boarding/roll-call-gaps.ts)
- * — **every** recap on that departure waits: the email, a staff send, and the
- * page. That covers the diver themselves, whose last word is the not-back one,
- * and the boatmates, whose "welcome back" would be the same email to a group
- * chat. The manifest's alarm is read, never changed: failing toward "missing"
- * is the safe direction there, and the recap simply follows it.
- *
- * Nothing is recorded as skipped. Once the word is corrected the recap is owed
- * as before: the cron sends it within its lookback, and the link works again.
+ * While anyone on a departure has an after-dive `not_boarded` standing (`tripsWithSomebodyMissing`),
+ * every recap on it waits: a real incident's "welcome back" could reach a family's inbox. Nothing
+ * is recorded as skipped, so a corrected word lets the recap go as before.
  */
 export async function bookingsWaitingOnAMissingPerson(
   db: AppDb,
@@ -460,31 +350,8 @@ export async function bookingsWaitingOnAMissingPerson(
 }
 
 /**
- * Everything the recap page renders for one booking, or null when there was no
- * day to look back on. Sites are de-duplicated by name in dive order, so a
- * two-tank day on one site reads as one site, not two.
- *
- * **Three ways there is no day**, and the third was missing until a review
- * caught it. A **cancelled booking** never held a seat and a
- * **no-show** never boarded; both have been refused here since the surface
- * existed. A **cancelled departure** is the third, and it is the one nothing
- * downstream catches: `callTripBlowout` sets `trips.status = 'cancelled'` and
- * deliberately leaves every booking active, because whether each seat is
- * refunded stays a per-booking staff decision (src/db/trips/blowouts/), and
- * `getTripWithBooked` filters the `trips` view — the soft-delete predicate — not
- * the status. So on the afternoon a captain called it off, the divers who
- * drove to the dock and were sent home still held an active booking on an
- * ended trip, and this reader handed their page a boat, a crew, a dive count
- * and a tip ask.
- *
- * The recap *email* never had that bug: `sendRecaps` filters
- * `eq(trips.status, "scheduled")`. Folding the surface onto the readiness link
- * removed the only guard, so the guard moves here — one answer to "was there a
- * day" for the send path and both reading paths alike.
- *
- * A fourth: a diver the crew **left at the dock**
- * (`bookingsLeftAtTheDock`), whose booking stays active because they turned up.
- * The send path and this reader ask the same helper.
+ * Null when there was no day: a cancelled booking, a no-show, a cancelled departure (whose bookings
+ * stay active), or a diver left at the dock. Sites are de-duplicated by name in dive order.
  */
 export async function getRecapPageData(
   db: AppDb,
@@ -496,11 +363,7 @@ export async function getRecapPageData(
   return state.kind === "recap" ? state.data : null;
 }
 
-/**
- * The page's content from {@link readRecapRow}'s row, before the gate has
- * answered (`getRecapPageState` discards it when the recap is closed). The
- * tip comes back as stored; Stripe is asked only once the recap is open.
- */
+/** Read before the gate answers and discarded when closed; Stripe is asked only once open. */
 async function loadRecapPageData(
   db: AppDb,
   row: RecapRow,
@@ -511,8 +374,6 @@ async function loadRecapPageData(
   data: Omit<RecapPageData, "tip">;
   latestTip: Awaited<ReturnType<typeof getLatestTipForBooking>>;
 } | null> {
-  // One wave: the trip with its booked list beside everything keyed on the
-  // row, where the trip used to be read first and the wave waited for it.
   const [
     trip,
     plannedDives,
@@ -534,13 +395,9 @@ async function loadRecapPageData(
   ] = await Promise.all([
     getTripWithBooked(db, row.shopId, row.tripId),
     listTripDives(db, row.shopId, row.tripId),
-    // The only read of `executed_dives` on this page. `listExecutedDives`
-    // already drops soft-deleted rows and non-live trips, which is what keeps
-    // a deleted dive off a diver's keepsake.
+    // `listExecutedDives` drops soft-deleted rows and non-live trips.
     listExecutedDives(db, row.shopId, row.tripId),
-    // Did this diver dive here yesterday? DAN's 18 hours covers multiple days
-    // as well as repetitive dives, so the answer widens the fly-safe basis
-    // below. One more element of this `Promise.all`, not a second round trip.
+    // DAN's 18 hours covers multiple days, so yesterday's dive widens the fly-safe basis.
     diveDaysBefore(db, row.shopId, [row.personId], row.tripStartsAt, row.timezone),
     row.tripBoatId ? getBoatForHistory(db, row.shopId, row.tripBoatId) : Promise.resolve(null),
     tripCrewByTrip(db, row.shopId, [row.tripId]),
@@ -555,16 +412,8 @@ async function loadRecapPageData(
         and(
           eq(bookings.shopId, row.shopId),
           eq(bookings.personId, row.personId),
-          // **The one dive-day rule** (`src/db/trips/dive-days.ts`),
-          // on diver seats that are not held (`numberedDiveDay`), the days the
-          // milestone and "Your days" count too. A blown-out departure is not
-          // a dive day unless the crew logged a dive on it (H-20260916-may-diveday-assert-about): a
-          // cancellation leaves its bookings active by design, so a plain
-          // status read counts days nobody dived, and the imported half of
-          // this merge refuses exactly that (`did_not_happen`, below).
-          // `visitMilestone` is exact equality on {1, 10, 25, 50, 100}, so a
-          // day that moves in or out skips a stamp permanently rather than
-          // blurring it: which is why the three readers may never disagree.
+          // The one dive-day rule (H-20260916-may-diveday-assert-about). `visitMilestone` is exact
+          // equality, so readers that disagree would skip a stamp permanently.
           numberedDiveDay(tripsWithDeleted),
           lte(tripsWithDeleted.startsAt, row.tripStartsAt),
         ),
@@ -580,13 +429,7 @@ async function loadRecapPageData(
     listRecapPhotosForBooking(db, row.shopId, bookingId, row.tripId, dock.then(leftAtTheDockOf)),
     getShopStripeAccount(db, row.shopId),
     getLatestTipForBooking(db, row.shopId, bookingId),
-    // **The overclaim guard, as a query**. Three
-    // conditions, and a card missing any one of them is not this session's
-    // credential: the shop issued it (`issuedByShopAt`), it issued it *from
-    // this departure* (`issuedFromTripId`), and it stands as verified. A
-    // self-declaration, a pending review, an imported card and a card from
-    // another session all read as "nothing was recorded", which is what the
-    // recap then says out loud.
+    // Only a verified card this shop issued from this departure is this session's credential.
     row.tripCourseId
       ? db
           .select({ level: levelCardLevel, issuedAt: cards.issuedByShopAt })
@@ -605,8 +448,6 @@ async function loadRecapPageData(
           .orderBy(...unshownOrder(desc(cards.issuedByShopAt), desc(cards.id)))
           .limit(1)
       : Promise.resolve([]),
-    // Who wrote the next step, for the name under the words. Read only when
-    // there are words: an author with nothing under it renders nothing.
     row.courseNextStep && row.courseNextStepByPersonId
       ? db
           .select({
@@ -625,9 +466,7 @@ async function loadRecapPageData(
     listTripSightings(db, row.shopId, row.tripId),
     tripConservationFacts(db, row.shopId, row.tripId, now),
     dock,
-    // The dives the crew said this diver sat out: the record
-    // below stops naming their sites. Nothing else on the page reads it; the
-    // day, the dive-day count and fly-safe stay the whole boat's.
+    // Only the record reads this; the day, the dive-day count and fly-safe stay the whole boat's.
     satOutDives(db, row.shopId, row.tripId, bookingId),
   ]);
   if (!trip) return null;
@@ -642,14 +481,8 @@ async function loadRecapPageData(
     sites.push({ name: diveSite.name });
   }
 
-  // Sites only: this card prints no depth, time or condition of a dive
-  // *performed* — those are the diver's to write and a divemaster's to
-  // countersign (see `DiveRecord`'s comment). That is also why
-  // `executed_dives.not_recorded` needs no handling here; nothing reaches past
-  // the site name.
-  // One query for the whole day. Grouped per site rather than pooled, because
-  // the drawer names the site above each set of faces — which is what keeps the
-  // guide a statement about a *place* rather than about this dive.
+  // Sites only: depth, time and conditions are the diver's to write and a divemaster's to countersign.
+  // Grouped per site: the guide is a statement about a place, not this dive.
   const guides = await listSiteFieldGuides(
     db,
     row.shopId,
@@ -668,19 +501,8 @@ async function loadRecapPageData(
     });
   }
 
-  // In dive order, first mention wins. A day where both tanks turned up the
-  // same turtle says "turtle" once: this is a keepsake line, not a tally.
-  //
-  // **Two places a crew writes a sighting, one line a diver reads.** The dive
-  // log's species are what a divemaster wrote up beside the depth and times; the Seen chips are what the crew tapped at the rail
-  // (`trip_sightings`). They are the same claim made on two surfaces, and a
-  // diver who was in the water for it should not have their day depend on which
-  // one the crew reached for. The log leads because it is per dive and
-  // therefore ordered; the taps follow, most-seen first, and a species already
-  // named is not repeated.
-  //
-  // A shop with sightings switched off on Features names none: the line is
-  // simply absent, and every sighting stays logged.
+  // First mention wins: a keepsake line, not a tally. The dive log leads (it is ordered), then the
+  // rail taps most-seen first; the same claim from two surfaces is named once.
   const observedSpecies: string[] = [];
   const logged = row.sightingsEnabled
     ? [...livedDives].sort((a, b) => a.executed.diveNumber - b.executed.diveNumber)
@@ -708,9 +530,7 @@ async function loadRecapPageData(
     })),
   );
 
-  // A rider never entered the water and a snorkeler breathes no gas: neither
-  // is told when they may fly. Silence, as for a decompression
-  // departure.
+  // A rider and a snorkeler breathe no gas, so neither is told when they may fly.
   const flySafe = isDiver(row.participantType)
     ? flySafeFrom({
         executedDives: boatDives.map(({ executed }) => ({
@@ -727,8 +547,7 @@ async function loadRecapPageData(
       })
     : null;
 
-  // One calendar day is one dive day (glossary **Dive day**): the count every
-  // reader says, the milestone and "Your days" included (`diveDayOrdinal`).
+  // One calendar day is one dive day (glossary **Dive day**).
   const visitCount = diveDayOrdinal({
     diveDayStarts: nativeBookings.map((booking) => booking.startsAt),
     visits: priorVisitRows,
@@ -771,8 +590,7 @@ async function loadRecapPageData(
     course: trip.course
       ? {
           title: trip.course.title,
-          // An author this shop does not hold gives no note at all, as on
-          // `/ready`: the words only stand under one of its own people.
+          // The words stand only under one of this shop's own people.
           nextStep:
             nextStepWords && nextStepAuthorRow
               ? { words: nextStepWords, byName: nextStepAuthor }
@@ -814,14 +632,9 @@ async function loadRecapPageData(
       arrivedAtDesk: row.arrivedAtDesk,
     },
     shoutout: trip.recapShoutout,
-    // Recap photos switched off: the diver's page shows no album; every photo
-    // is kept, and staff still see each one for takedown.
+    // Switched off, no album shows; every photo is kept for staff takedown.
     photos: row.diverPhotosEnabled ? photos : [],
-    // A phone-only diver (a supported case — their recap can go out by SMS
-    // instead) has nothing `startTipCheckout` can hand to Stripe as a
-    // customer email; offering the form anyway would fail on every
-    // submission (Codex finding).
-    // And never for a shop that switched tips off (`shops.tips_enabled`).
+    // A phone-only diver has no email for `startTipCheckout` to hand Stripe.
     canTip: row.tipsEnabled && Boolean(row.diverEmail) && canAcceptPayments(stripeAccount),
     currency: toShopCurrency(row.currency),
     visitCount,

@@ -41,8 +41,6 @@ import { fileScopedShopContext } from "@/test/db";
 import { wholeCard } from "@/test/whole-card";
 import { carriedPreparationForDiver, getBookedCard, getReadyPageData } from "./ready";
 
-// One seeded database for the file and a rolled-back transaction per test
-// (src/test/db.ts, `fileScopedShopContext`).
 const ctx = fileScopedShopContext();
 
 async function seededBooking() {
@@ -54,7 +52,6 @@ async function seededBooking() {
   return { db, shop, trip, booking: entry.booking, person: entry.person };
 }
 
-/** A fresh unpaid booking on the seeded "open" reef trip. */
 async function unpaidBooking() {
   const { db, shop } = ctx;
   const trips = await upcomingTripsWithCounts(db, shop.id);
@@ -87,20 +84,12 @@ describe("getReadyPageData", () => {
     const { db, shop, booking } = await seededBooking();
     await cancelBooking(db, shop.id, booking.id);
     const data = await getReadyPageData(db, booking.id);
-    // The loader still resolves so the page can say "cancelled" plainly; the
-    // transactional actions read this same flag and refuse to write.
     expect(data?.detail.cancelled).toBe(true);
-    // The *departure* is a different fact, and it is still perfectly on.
     expect(data?.departureCancelled).toBe(false);
   });
 
   it("reports a canceled departure separately from a canceled booking", async () => {
-    // A blow-out cancels the trip and deliberately leaves every booking active
-    // — refunds stay a per-booking staff decision (src/db/trips/blowouts/) — so
-    // `detail.cancelled` is false for every diver it stranded. Reading only
-    // that flag is what let the diver's own page hand them a packing list
-    // before the boat was due back, and "Welcome back" with a dive record and
-    // a tip ask an hour after it was.
+    // A blow-out cancels the trip and leaves every booking active, so `detail.cancelled` stays false.
     const { db, shop, trip, booking } = await seededBooking();
     expect((await getReadyPageData(db, booking.id))?.departureCancelled).toBe(false);
 
@@ -116,12 +105,6 @@ describe("getReadyPageData", () => {
     await expect(getReadyPageData(db, "00000000-0000-4000-8000-000000000099")).resolves.toBeNull();
   });
 
-  // The diver-facing cancel (ADR
-  // 20260821-the-diver-may-release-their-own-seat). These pin the two facts the
-  // page renders it from — and `canCancelBooking` has to agree with
-  // `selfCancelBooking`'s own pre-checks exactly, or the page offers a button
-  // that can only come back refused.
-  /** A priced, unpaid seat with no card to take is owed at the shop. */
   it("marks a priced seat the page cannot charge as owed at the shop, and a paid one not", async () => {
     const { db, shop, bookingId } = await unpaidBooking();
     expect((await getReadyPageData(db, bookingId))?.owesAtShop).toBe(true);
@@ -137,12 +120,7 @@ describe("getReadyPageData", () => {
     expect((await getReadyPageData(db, bookingId))?.owesAtShop).toBe(false);
   });
 
-  /**
-   * Layer 3 review (dde-2 #1, dde-1 F2): a seat the desk released before the
-   * boat left is not the diver's to pay for or prepare. Without this, a diver
-   * turned away for payment at 07:00 pays at 07:10 for a seat the shop has
-   * already sold, and the page walks them through the checklist to the boat.
-   */
+  /** A released seat may already be resold, so the diver may not pay for or prepare it. */
   it("neither charges for nor prepares a seat the desk released", async () => {
     const { db, shop, bookingId } = await unpaidBooking();
     await upsertShopStripeAccount(db, shop.id, "acct_ready_released");
@@ -174,12 +152,7 @@ describe("getReadyPageData", () => {
     expect(data?.cancelPreview).toBe("unpaid");
   });
 
-  // Both halves of the same omission. `partly_refunded` settles a seat and it
-  // captures one, and it was absent from `ready.ts`'s `settled` and `captured`
-  // alike — so this page invited a diver who had already paid, and been handed
-  // part of it back, to pay the full fare a second time, while telling them a
-  // cancellation would return nothing. The URL is
-  // shared by design, so anyone holding it could have done it.
+  // `partly_refunded` both settles a seat and captures one.
   it("never offers pay again on a seat the shop has part-refunded", async () => {
     const { db, shop, bookingId } = await unpaidBooking();
     await upsertShopStripeAccount(db, shop.id, "acct_ready_partial");
@@ -276,11 +249,7 @@ describe("getReadyPageData", () => {
     expect((await getReadyPageData(db, bookingId))?.moveAsk).toBeNull();
   });
 
-  /**
-   * Dive-domain review N1 of layer r4-1: a paid seat at a shop with no
-   * cancellation window refunds nothing right away either, so the diver may
-   * ask to move instead there too.
-   */
+  /** With no cancellation window a paid seat refunds nothing right away either. */
   it("offers Ask to move on a paid seat when the trip has no cancellation window", async () => {
     const { db, shop, open, bookingId } = await unpaidBooking();
     await setBookingPayment(db, {
@@ -315,10 +284,7 @@ describe("getReadyPageData", () => {
   });
 
   it("holds the cancel open for the late-departure hour, and closes it after", async () => {
-    // Trips run late, so "has this boat sailed?" allows an hour everywhere
-    // (AGENTS.md), and `selfCancelBooking` allows exactly the same hour. A page
-    // gate that closed on the scheduled minute would hide a control the domain
-    // would still have honoured.
+    // "Has this boat sailed?" allows an hour, and `selfCancelBooking` allows the same hour.
     const { db, open, bookingId } = await unpaidBooking();
     const midBuffer = new Date(open.startsAt.getTime() + 30 * 60 * 1000);
     const pastBuffer = new Date(open.startsAt.getTime() + 60 * 60 * 1000);
@@ -362,10 +328,7 @@ describe("getReadyPageData", () => {
     expect(data?.canCancelBooking).toBe(true);
   });
 
-  // How recently the diver says they last dived (ADR
-  // 20260821-currency-is-what-catches-people). It gates nothing, so the only
-  // properties worth pinning are that it round-trips and that absence is a real
-  // state rather than a default.
+  // ADR 20260821-currency-is-what-catches-people
   it("reads back the diver's own currency answer, and nothing before they give one", async () => {
     const { db, shop, bookingId } = await unpaidBooking();
     const before = await getReadyPageData(db, bookingId);
@@ -402,14 +365,7 @@ describe("getReadyPageData", () => {
     expect((await getReadyPageData(db, bookingId))?.lastDivedBand).toBeNull();
   });
 
-  /**
-   * **What the "Anything changed?" step is built from** (ADR
-   * 20260904-reef-all-the-way-down, D15 and D14).
-   *
-   * The emergency contact reaches the page as an explicit two-field projection
-   * — the same boundary `toDiverRentalFit` draws — and the confirmation reaches
-   * it as its own value rather than as raw columns on the fit.
-   */
+  /** The emergency contact reaches the page as an explicit two-field projection. */
   it("carries the diver's own emergency contact, and null where they gave none", async () => {
     const { db, bookingId } = await unpaidBooking();
     const fresh = await getReadyPageData(db, bookingId);
@@ -460,11 +416,8 @@ describe("getReadyPageData", () => {
 });
 
 /**
- * **A held seat's link**. A booking that attached itself to an
- * existing person on something short of proof (`identity_unconfirmed_at`) may
- * not be that person at all — a shared family email is the ordinary case — so
- * until staff confirm it, the link must not read back the matched person's
- * particulars. The flag gates disclosure (H-20260724-one-person-per-email).
+ * A held seat may not be the matched person (a shared family email), so its link reads back none
+ * of their particulars until staff confirm (H-20260724-one-person-per-email).
  */
 describe("a held seat's ready page", () => {
   it("withholds the matched person's contact and sizes until staff confirm who it is", async () => {
@@ -499,23 +452,14 @@ describe("a held seat's ready page", () => {
   });
 });
 
-/**
- * **What a blown-out day left standing**.
- *
- * The seeded demo shop is the fixture on purpose: these three facts are
- * person-and-shop scoped, so the only honest way to prove the reader finds them
- * is to read a diver the shop has actually prepared for, rather than a
- * fabricated row that agrees with the query by construction.
- */
+/** Reads the seeded demo shop, so a fabricated row cannot agree with the query by construction. */
 describe("carriedPreparationForDiver", () => {
   it("finds what the shop holds for a diver who prepared", async () => {
     const { db, shop } = ctx;
     const trips = await upcomingTripsWithCounts(db, shop.id);
     const rosters = await Promise.all(trips.map((trip) => getTripRoster(db, shop.id, trip.id)));
 
-    // The first seeded diver who carries anything at all. There is at least one
-    // — the demo exists to show a shop mid-season — and asserting on "whoever
-    // that is" keeps this from breaking every time a seed scenario is added.
+    // Whichever seeded diver carries anything, so a new seed scenario does not break this.
     const carried = await Promise.all(
       [...new Set(rosters.flat().map((entry) => entry.person.id))].map((personId) =>
         carriedPreparationForDiver(db, { shopId: shop.id, personId, hasRentalFit: false }),
@@ -533,12 +477,7 @@ describe("carriedPreparationForDiver", () => {
     }
   });
 
-  /**
-   * **The claim that has to fail closed.** A person this shop has never seen
-   * must produce nothing at all, so the surface stays silent rather than
-   * reassuring somebody about preparation that does not exist. `hasRentalFit`
-   * is the caller's own fact and is the one thing this reader takes on trust.
-   */
+  /** Fails closed. `hasRentalFit` is the caller's fact, the one thing this reader takes on trust. */
   it("claims nothing for a person the shop holds nothing for", async () => {
     const { db, shop } = ctx;
     const [stranger] = await db
@@ -563,11 +502,6 @@ describe("carriedPreparationForDiver", () => {
     ).toEqual(["fit"]);
   });
 
-  /**
-   * Tenant scope, on a reader that takes a `personId` straight from a resolved
-   * capability: asking another shop about this diver must answer nothing, not
-   * their records here.
-   */
   it("answers nothing when asked about a diver under the wrong shop", async () => {
     const { db, shop } = ctx;
     const [trip] = await upcomingTripsWithCounts(db, shop.id);
@@ -590,13 +524,7 @@ describe("carriedPreparationForDiver", () => {
   });
 });
 
-/**
- * **The booked card's own read**. `/ready`
- * after a booking used to wait on the whole thread's reads, the trip's entire
- * readiness roster among them, before it could say the seat was taken. This is
- * the one narrow read the first paint makes instead, so it must agree with the
- * full loader on every fact the masthead prints.
- */
+/** The first paint's narrow read, which must agree with the full loader on every masthead fact. */
 describe("getBookedCard", () => {
   it("states the masthead's facts exactly as the full loader does", async () => {
     const { db, shop, bookingId } = await unpaidBooking();
@@ -678,8 +606,6 @@ describe("getBookedCard", () => {
       })),
     );
     expect((await getBookedCard(db, { shopId: shop.id, bookingId }))?.milestone).toBe(10);
-    // Said on the page right after booking too: a count of one
-    // shop's days is not worth a missing celebration.
     expect((await getBookedCard(db, { shopId: shop.id, bookingId }))?.milestone).toBe(10);
     // A held seat speaks for a record nobody has matched yet: no count of it.
     await db
@@ -698,14 +624,7 @@ describe("getBookedCard", () => {
     expect((await getBookedCard(db, { shopId: shop.id, bookingId }))?.greetingName).toBe("N. Q.");
   });
 
-  /**
-   * **The card is a seat claim, never a boarding claim**. The fast path paints it from this one row
-   * and deliberately
-   * reads no readiness, so a diver held for medical review or short a
-   * certification level gets it too, with the hold in the thread directly
-   * under it. The heading it greets them with must therefore be true of every
-   * live booking: "You've got a seat", not "You're on the boat".
-   */
+  /** The card reads no readiness, so its heading must be true of every live booking: a seat, not boarding. */
   it("still resolves for a medical_review or certification_insufficient booking, and its heading claims only the seat", async () => {
     const { db, shop, open, bookingId } = await unpaidBooking();
     const issued = await issueWaiverRequest(db, { shopId: shop.id, bookingId });

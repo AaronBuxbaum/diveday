@@ -18,13 +18,7 @@ import {
 import type { PaymentSourceLookup } from "@/lib/money/payments/payment-sources";
 import { isUuid } from "@/lib/platform/uuid";
 
-/**
- * Stripe's dispute statuses that mean the bank has decided, or the inquiry is
- * over. Anything else — including a status Stripe adds later — reads as still
- * open, which is the direction to fail: an owner shown a decided dispute
- * checks Stripe and finds it closed; one never shown an open dispute misses
- * the evidence deadline and loses the money.
- */
+/** Any other status, including one Stripe adds later, reads as open: hiding an open dispute loses the money. */
 const CLOSED_DISPUTE_STATUSES: ReadonlySet<string> = new Set([
   "won",
   "lost",
@@ -59,20 +53,9 @@ export type DisputeOutcome =
   | { status: "not_found" };
 
 /**
- * **Record a card dispute against the order or checkout it is about** (ADR
- * 20261009-stripe-reversals-reach-diveday), from any `charge.dispute.*` event.
- *
- * One row per Stripe dispute, upserted. Ordered by the event's `created` time
- * under the row's own conflict target: an `updated` that Stripe delivers after
- * the `closed` it preceded never reopens the dispute, and a replay changes
- * nothing. `closed_at` keeps the first close it saw.
- *
- * Never moves money and never touches the order's balance or a seat's
- * payment. A close with status `lost` writes the **reversal line**
- * (`reversed_at`): money the bank took back,
- * read on the order page ({@link listLostDisputes}) and in Reports' money out,
- * beside what was paid rather than instead of it. The first lost close sets it
- * and nothing moves it, so a replay writes no second reversal.
+ * Ordered by the event's `created` time, so a late `updated` never reopens a closed dispute. Never
+ * moves money: a `lost` close writes `reversed_at` once, read beside what was paid.
+ * (ADR 20261009-stripe-reversals-reach-diveday)
  */
 export async function recordStripeDispute(
   db: DbExecutor,
@@ -120,24 +103,15 @@ export async function recordStripeDispute(
           reason: row.reason,
           status: row.status,
           evidenceDueBy: row.evidenceDueBy,
-          // Cleared only by a strictly newer event (the guard below refuses an
-          // equal-time update to a closed row), so a close is never undone by
-          // an `updated` Stripe stamped in the same second.
+          // Cleared only by a strictly newer event.
           closedAt: closed
             ? sql`coalesce(${paymentDisputes.closedAt}, ${row.closedAt})`
             : sql`null`,
-          // A reversal, once written, stays where it was written.
           reversedAt: sql`coalesce(${paymentDisputes.reversedAt}, ${row.reversedAt})`,
           lastEventAt: row.lastEventAt,
           updatedAt: row.updatedAt,
         },
-        // Never let an older event overwrite a newer one, and never let a row
-        // move to another shop's account: the dispute id is Stripe's, but the
-        // account is the event's own statement of whose it is.
-        //
-        // Same-second events are ambiguous — Stripe's `created` has one-second
-        // resolution — so an equal time may only *close* a dispute or touch one
-        // still open; it never reopens one already decided.
+        // Stripe's `created` has one-second resolution, so an equal time may close a dispute but never reopen one.
         setWhere: and(
           closed
             ? sql`${paymentDisputes.lastEventAt} <= ${row.lastEventAt}`
@@ -205,10 +179,7 @@ export type OpenPaymentDispute = {
   personName: string | null;
 };
 
-/**
- * A shop's undecided disputes, soonest evidence deadline first (a dispute
- * with no deadline last). Bounded like every other back-office read.
- */
+/** Soonest evidence deadline first, a dispute with no deadline last. */
 export async function listOpenPaymentDisputes(
   db: AppDb,
   shopId: string,
@@ -322,7 +293,6 @@ export type LostPaymentDispute = {
   reversedAt: Date;
 };
 
-/** A shop's lost disputes, oldest reversal first, optionally for one order. */
 export async function listLostDisputes(
   db: AppDb,
   shopId: string,

@@ -54,7 +54,6 @@ const BATCH_LIMIT = 200;
 export type CheckoutRecoveryRunSummary = {
   /** Pending checkouts old enough to be worth reconciling with Stripe. */
   scanned: number;
-  /** Recovery emails actually sent. */
   sent: number;
   /** Reconciled as no longer pending (paid or expired) — nothing to send. */
   resolved: number;
@@ -62,71 +61,34 @@ export type CheckoutRecoveryRunSummary = {
   cancelled: number;
   /** The trip already departed — a "your spot is held" nudge would be meaningless. */
   departed: number;
-  /** A linked booking was already paid, deposited, waived, or refunded through
-   * another channel (counter cash, a staff-created order, a manual waiver) —
-   * this Stripe session is stale, not evidence the diver still owes anything. */
+  /** A linked booking settled through another channel, so this Stripe session is stale. */
   settled: number;
   /** Stripe couldn't be reached to reconcile this run; retried next run. */
   unreconciled: number;
   /** The recipient has opted out of courtesy email — a nudge is not owed to them. */
   optedOut: number;
-  /**
-   * The checkout's address belongs to nobody in this shop, so there is no
-   * opt-out to honour and no unsubscribe token to mint. Left pending rather
-   * than resolved: a person row can appear later (the diver books again, staff
-   * add them), and a Stripe session that never becomes sendable ages out of
-   * the scan on its own expiry.
-   */
+  /** The address belongs to nobody in this shop; left pending, since a person row can appear later. */
   unaddressable: number;
-  /** Send attempted but failed or no provider configured. */
   failed: number;
   /** Outside the shop's waking hours; the next hourly tick looks again. */
   deferred: number;
-  /**
-   * Stripe confirmed the session open and unpaid, but the shop has checkout
-   * reminders switched off: reconciled, never emailed, left pending.
-   */
+  /** Open and unpaid at Stripe, but the shop switched reminders off: reconciled, never emailed, left pending. */
   switchedOff: number;
 };
 
 export type SendDueCheckoutRecoveriesOptions = {
-  /** Injectable clock; defaults to now. */
   now?: Date;
   emailProvider?: NotificationProvider;
   checkoutProvider?: CheckoutProvider;
-  /** How many candidates one run reads; defaults to `BATCH_LIMIT`. */
   batchLimit?: number;
 };
 
 /**
- * Send a recovery email for every checkout that's sat unpaid long enough to
- * be worth a nudge, across all shops. A stale local `pending` row is a lead,
- * not proof — a delayed webhook can leave an already-paid session looking
- * pending — so each candidate is reconciled directly against Stripe before
- * anything is sent, and only a session Stripe itself confirms is still open
- * and unpaid gets the email. A Stripe lookup that fails or isn't configured
- * is left alone entirely (not resolved, not sent) rather than treated as
- * "still pending" — the ambiguous case must never read as confirmation.
- * Also refuses to send once the trip or any diver in the party has been
- * cancelled since the checkout started (the seat this would tell someone is
- * "still held" may no longer exist), once the trip has already departed (a
- * trip never leaves `scheduled` status on its own, so departure needs its
- * own check), or once any linked booking has settled through a channel this
- * checkout row never hears about — counter cash, a staff-created order, a
- * manual waiver — all of which write `booking_payments`, not
- * `booking_checkouts`, and none of which Stripe's own session state reflects
- * either. All three of those disqualifications are permanent, so each is
- * written back as `expired` the moment it's found — otherwise the disqualified
- * rows would never leave the `pending` pool and could eventually fill every
- * future run's `BATCH_LIMIT`, starving genuinely due checkouts. Idempotent: dedup lives on
- * `booking_checkouts.abandoned_recovery_sent_at`, claimed just before the send
- * and released when it fails with no retry queued, so a failed attempt (no provider configured, a transient error) is
- * retried on the next run rather than silently dropped
- * (docs ADR 20260726-abandoned-checkout-recovery).
- *
- * There is no timer in the app: a cron caller drives `now`, the same
- * mechanism the pre-trip reminder cadence uses
- * (docs ADR 20260721-scheduled-reminder-cadence).
+ * Sends a recovery email for each checkout unpaid long enough, across all shops. A local `pending`
+ * row is a lead, not proof: only a session Stripe confirms open and unpaid is emailed, and a failed
+ * lookup is neither resolved nor sent. A departed, cancelled or otherwise-settled checkout is
+ * written back `expired` at once, or it would refill every run's `BATCH_LIMIT`.
+ * (ADR 20260726-abandoned-checkout-recovery)
  */
 export async function sendDueCheckoutRecoveries(
   db: AppDb,
@@ -138,17 +100,8 @@ export async function sendDueCheckoutRecoveries(
   const checkoutProvider = options.checkoutProvider ?? checkoutProviderFromEnvironment();
   const staleBefore = new Date(now.getTime() - RECOVERY_DELAY_HOURS * HOUR_MS);
 
-  // Coarse SQL filter, index-backed (booking_checkouts_recovery_scan_idx) and
-  // batch-limited — the exact rule is still `dueCheckoutRecovery`, applied
-  // per row below as the single source of truth so this filter only needs to
-  // be a safe superset. Ordered oldest-due-first (Codex finding) so that a
-  // backlog beyond BATCH_LIMIT always drains from the front: every terminal
-  // disqualification below (departed/cancelled/settled) marks its row
-  // `expired` immediately, so the only rows that can keep re-appearing here
-  // run-over-run are ones still genuinely retryable (`unreconciled`,
-  // `failed`) — this ordering makes sure those get first shot at each new
-  // batch rather than an arbitrary scan order silently starving them behind
-  // fresher candidates.
+  // A safe superset of `dueCheckoutRecovery`, which decides per row below. Oldest-due-first, so
+  // the retryable rows that re-appear each run are not starved behind fresher ones.
   const candidates = await db
     .select({ checkout: getViewSelectedFields(fareCheckouts), trip: tripsWithDeleted, shop: shops })
     .from(fareCheckouts)
@@ -186,10 +139,7 @@ export async function sendDueCheckoutRecoveries(
   };
   if (candidates.length === 0) return summary;
 
-  // A trip already cancelled disqualifies every checkout on it in one pass;
-  // a cancelled *booking* is per-party, so it needs its own lookup — a party
-  // checkout with even one cancelled diver is stale (its quantity/total no
-  // longer matches who's actually still booked).
+  // One cancelled diver makes a party checkout's total stale.
   const candidateIds = candidates.map((c) => c.checkout.id);
   const cancelledBookingLinks = await db
     .select({ checkoutId: checkoutBookingsOfEitherPurpose.checkoutId })
@@ -198,20 +148,14 @@ export async function sendDueCheckoutRecoveries(
     .where(
       and(
         inArray(checkoutBookingsOfEitherPurpose.checkoutId, candidateIds),
-        // Cancelled, or released at the desk (turned away, not here): a seat
-        // no longer held makes "your spot is still held" false (dde-3 #3).
+        // Cancelled, or released at the desk: "your spot is still held" would be false.
         not(seatHeld),
       ),
     );
   const checkoutIdsWithACancelledBooking = new Set(cancelledBookingLinks.map((l) => l.checkoutId));
 
-  // A booking can settle through a channel this checkout row never hears
-  // about — counter cash, a staff-created order, a manual waiver — all of
-  // which write `booking_payments`, not `booking_checkouts`. Stripe still
-  // reports the old session open (nobody ever completed *it*), so the
-  // Stripe-reconciliation step below can't catch this on its own; the local
-  // ledger is the only place that knows. One settled diver in a party makes
-  // the whole checkout's held-total stale, same as one cancelled diver does.
+  // Counter cash, a staff order or a manual waiver write `booking_payments`, and Stripe still
+  // reports the old session open, so only the local ledger knows.
   const settledBookingLinks = await db
     .select({ checkoutId: checkoutBookingsOfEitherPurpose.checkoutId })
     .from(checkoutBookingsOfEitherPurpose)
@@ -233,50 +177,33 @@ export async function sendDueCheckoutRecoveries(
   for (const { checkout, trip, shop } of candidates) {
     if (!dueCheckoutRecovery(checkout, now)) continue;
 
-    // A trip stays "scheduled" for its whole life — that status never flips
-    // on departure — so a still-open Stripe session for a trip that already
-    // sailed needs its own check; "your spot is still held" is meaningless
-    // once boarding has closed.
+    // A trip's status never flips on departure, so departure needs its own check.
     if (trip.startsAt <= now) {
-      // Terminal and permanent — a departed trip never un-departs. Marked
-      // `expired` (not left `pending`) so this row drops out of every future
-      // batch's SQL filter; otherwise a growing pile of departed-trip
-      // checkouts would keep re-filling BATCH_LIMIT forever, crowding out
-      // genuinely due new candidates.
       await markCheckoutExpiredBySessionId(db, checkout.stripeSessionId);
       summary.departed += 1;
       continue;
     }
 
     if (trip.status !== "scheduled" || checkoutIdsWithACancelledBooking.has(checkout.id)) {
-      // Same terminal-and-permanent reasoning as the departed case above.
       await markCheckoutExpiredBySessionId(db, checkout.stripeSessionId);
       summary.cancelled += 1;
       continue;
     }
 
     if (checkoutIdsWithASettledBooking.has(checkout.id)) {
-      // Same terminal-and-permanent reasoning as the departed case above.
       await markCheckoutExpiredBySessionId(db, checkout.stripeSessionId);
       summary.settled += 1;
       continue;
     }
 
-    // A commercial nudge waits for the shop's waking hours like every other
-    // automated send (`src/lib/messages/send-window.ts`). Before the Stripe lookup, so a
-    // shop asleep costs no API calls; this scan runs on the hourly shop tick.
+    // Before the Stripe lookup, so a shop asleep costs no API calls.
     if (!shopClock(shop, now).maySend("checkout_recovery")) {
       summary.deferred += 1;
       continue;
     }
 
-    // Ask Stripe directly — the return URL/local row alone never proves
-    // abandonment, only Stripe's own state does. Handled explicitly rather
-    // than through the confirmation page's `refreshCheckoutFromStripe`
-    // fallback: that helper returns the *unchanged* local row when the
-    // Stripe call itself fails, which reads identically to "Stripe confirmed
-    // still pending" — exactly the ambiguity that must never be treated as
-    // license to send.
+    // Not `refreshCheckoutFromStripe`: on a failed call it returns the unchanged local row, which
+    // would read as "Stripe confirmed still pending".
     const lookup = await checkoutProvider.retrieveCheckoutSession(
       checkout.stripeAccountId,
       checkout.stripeSessionId,
@@ -285,10 +212,7 @@ export async function sendDueCheckoutRecoveries(
       summary.unreconciled += 1;
       continue;
     }
-    // The third path that ever reads a session back from Stripe, so the third
-    // that has to record the Customer it reports — a scan that reconciles a
-    // checkout no webhook closed is otherwise the one place the id is seen and
-    // dropped.
+    // Every path that reads a session back records the Customer it reports.
     if (lookup.session.stripeCustomerId) {
       await recordCheckoutStripeCustomer(db, {
         stripeSessionId: checkout.stripeSessionId,
@@ -296,9 +220,7 @@ export async function sendDueCheckoutRecoveries(
       });
     }
     if (sessionIsSettled(lookup.session)) {
-      // Stripe's own settled total travels with the lookup — pass it through so
-      // a checkout resolved by this scan records what settled, exactly as the
-      // webhook path does (PAY-H1/H2).
+      // Stripe's settled total, recorded as the webhook path does.
       await markCheckoutPaidBySessionId(
         db,
         checkout.stripeSessionId,
@@ -314,10 +236,7 @@ export async function sendDueCheckoutRecoveries(
       summary.resolved += 1;
       continue;
     }
-    // Stripe itself confirms this session is still open and unpaid — safe to nudge,
-    // unless the shop switched the reminder off. The switch gates only the email:
-    // everything above (Stripe reconciliation, the expiry of stale and
-    // disqualified rows) runs either way (ADR 20261005-optional-shop-features).
+    // The switch gates only the email; reconciliation above runs either way.
     if (!shop.checkoutRecoveryEnabled) {
       summary.switchedOff += 1;
       continue;
@@ -327,16 +246,8 @@ export async function sendDueCheckoutRecoveries(
       continue;
     }
 
-    // Re-checked immediately before sending, not just against the
-    // batch-start snapshots above (Codex finding): each candidate's Stripe
-    // lookup takes real wall-clock time, so staff cancelling the trip or a
-    // linked booking, or a diver settling one at the counter, mid-batch —
-    // after this checkout's snapshot was taken but before its own turn in
-    // this loop — would otherwise still get a "your spot is held"/"finish
-    // paying" link for a party that's already cancelled or settled. Trip
-    // status specifically (not `startsAt`, which is immutable) needs its own
-    // fresh read: the batch-start `trip` here is the same stale snapshot the
-    // settlement check below no longer relies on.
+    // Re-checked just before sending: each Stripe lookup takes real time, and the batch-start
+    // snapshots may be stale by this checkout's turn.
     const [freshTrip] = await db
       .select({ status: trips.status })
       .from(trips)
@@ -381,25 +292,14 @@ export async function sendDueCheckoutRecoveries(
       continue;
     }
 
-    // Consent, resolved as late as possible — a diver who unsubscribed while
-    // this batch was talking to Stripe must not still receive the mail.
-    //
-    // This send is classified commercial (ADR 20260814-checkout-recovery-is-commercial,
-    // H-20260724-channel-sends-booking-waiver): its recipient has no confirmed booking behind them and may have
-    // abandoned the checkout precisely because they changed their mind about
-    // the shop. So it honours the same courtesy-email opt-out its two siblings
-    // do, and it carries a working unsubscribe link — and where it cannot do
-    // both, it does not go at all.
+    // Consent is resolved as late as possible. A commercial send honours the opt-out and carries a
+    // working unsubscribe link, or does not go (ADR 20260814-checkout-recovery-is-commercial).
     if (!checkout.customerEmail) {
       summary.failed += 1;
       continue;
     }
     if (!origin) {
-      // An unsubscribe link needs a public origin to point at. Without one the
-      // mail would have no way out of it, which is the whole thing this
-      // classification forbids — so it waits for a configured deployment
-      // rather than going without. Checked before the lookup: nothing below
-      // can send, so there is no reason to read the address first.
+      // An unsubscribe link needs a public origin.
       summary.failed += 1;
       continue;
     }
@@ -422,10 +322,7 @@ export async function sendDueCheckoutRecoveries(
       personId: recipient.personId,
     });
 
-    // **Claim before sending, release on a failure nobody else will retry.** The
-    // mark used to follow the send, so a failed write after a delivered mail, or
-    // a second overlapping run, sent the nudge again. Whoever flips the column
-    // from null owns this checkout's one send.
+    // Claim before sending: whoever flips the column from null owns the one send.
     const [claimed] = await db
       .update(checkoutsOfEitherPurpose)
       .set({ abandonedRecoverySentAt: now })

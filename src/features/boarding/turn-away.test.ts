@@ -27,16 +27,11 @@ import { listCheckInQueue } from "./check-in/store";
 import { markBookingNoShow, undoBookingNoShow } from "./no-show";
 import { turnBookingAway } from "./turn-away";
 
-// One seeded database for the file and a rolled-back transaction per test
-// (src/test/db.ts, `fileScopedShopContext`).
 const fileCtx = fileScopedShopContext();
 
 /**
- * **"Turned away" at the desk** (H-20261015-who-may-turn-someone): any
- * active staff member, blocked rows only, one reason from the row's own
- * blockers, and the seat freed once. Every refusal below is a write a hostile
- * or confused caller could post straight at the action, so each is proven here
- * against the writer rather than trusted to the door that draws the button.
+ * H-20261015-who-may-turn-someone: any active staff member, blocked rows only, one reason
+ * from the row's own blockers, the seat freed once; each refusal is proven against the writer.
  */
 async function context() {
   const { db, shop } = fileCtx;
@@ -111,7 +106,6 @@ async function trailCodes(db: Ctx["db"], bookingId: string) {
     );
 }
 
-/** The reasons this seat's live readiness allows, and proof it is blocked. */
 async function blockedReasons(ctx: Ctx) {
   const readiness = await getBookingReadiness(ctx.db, ctx.shop.id, ctx.bookingId);
   if (!readiness) throw new Error("readiness missing");
@@ -297,7 +291,6 @@ describe("turnBookingAway", () => {
     expect(await seatRow(db, bookingId)).toEqual({ status: "booked", reason: null });
   });
 
-  /** Another tenant's seat is not found, never refused on its merits. */
   it("never reaches across shops", async () => {
     const { db, shop, staffId, now } = await context();
     const { seat } = await otherTenant(db, now, "other-reef-turn-away");
@@ -351,7 +344,6 @@ describe("turnBookingAway", () => {
     ).toEqual({ ok: false, reason: "outside_window" });
   });
 
-  /** "Put back on the list" undoes it, and the seat comes back with no reason. */
   it("is undone by putting the diver back, which clears the reason", async () => {
     const { db, shop, trip, staffId, bookingId, now } = await context();
     const before = await heldSeats(db, trip.id);
@@ -369,12 +361,7 @@ describe("turnBookingAway", () => {
     expect(await heldSeats(db, trip.id)).toBe(before);
   });
 
-  /**
-   * The rail outranks the desk: the crew recording this diver not back aboard
-   * after a dive takes the released seat back, and the reason goes with it
-   * (`reclaimReleasedSeat`, src/db/boarding/manifests/). Without the clear, the
-   * schema's check would refuse the boarding write itself.
-   */
+  /** `reclaimReleasedSeat` must clear the reason, or the schema's check refuses the boarding write. */
   it("gives the seat back with no reason when the crew say the diver sailed", async () => {
     const { db, shop, trip, staffId, bookingId, now } = await context();
     await turnBookingAway(db, {
@@ -397,7 +384,6 @@ describe("turnBookingAway", () => {
     expect(await seatRow(db, bookingId)).toEqual({ status: "booked", reason: null });
   });
 
-  /** The schema refuses a reason on a seat that is on the boat. */
   it("cannot leave a reason on a seat that holds a place", async () => {
     const { db, bookingId } = await context();
     await expect(
@@ -412,7 +398,6 @@ describe("turnBookingAway", () => {
   });
 });
 
-/** Layer 3 review fixes (dde-1, dde-2). */
 describe("turnBookingAway, after review", () => {
   it("records when the desk turned the diver away, beside the reason", async () => {
     const { db, shop, staffId, bookingId, now } = await context();
@@ -426,7 +411,6 @@ describe("turnBookingAway, after review", () => {
     expect((await turnedAwayAt(db, bookingId))?.at).toEqual(now);
   });
 
-  /** dde-1 F1: once the boat has left with an arrived diver, the desk has no door. */
   it("refuses an arrived diver once the boat has sailed, and frees nothing", async () => {
     const { db, shop, trip, staffId, bookingId } = await context();
     // Arrived: the trail's `arrived` row on a `booked` seat.
@@ -446,11 +430,7 @@ describe("turnBookingAway, after review", () => {
     expect(await heldSeats(db, trip.id)).toBe(before);
   });
 
-  /**
-   * Security F1: a held seat's other blockers are the matched person's. Only
-   * the identity question (and the seat's payment) may be the reason, and the
-   * trail names the person the seat was booked as, never the matched diver.
-   */
+  /** A held seat's other blockers are the matched person's, not this seat's to give. */
   it("takes only the seat's own reason on a held seat, and names the booked-as name", async () => {
     const ctx = await context();
     await holdSeat(ctx);
@@ -475,7 +455,6 @@ describe("turnBookingAway, after review", () => {
     expect(JSON.stringify(line?.params)).not.toContain(ctx.personName);
   });
 
-  /** Security F1, the same one-line fix on "Not here". */
   it("names the booked-as name when a held seat is marked not here", async () => {
     const ctx = await context();
     await holdSeat(ctx);
@@ -491,11 +470,7 @@ describe("turnBookingAway, after review", () => {
     expect(line?.params).toMatchObject({ diver: "Sam Stranger" });
   });
 
-  /**
-   * Security F1: a split hands the seat to the person who was really there.
-   * The category was chosen about the guess, so it goes; the fact that the
-   * desk turned somebody away stays.
-   */
+  /** The category was chosen about the guess, so a split clears it. */
   it("clears the reason on a split and keeps the turn-away", async () => {
     const ctx = await context();
     await holdSeat(ctx);
@@ -519,11 +494,6 @@ describe("turnBookingAway, after review", () => {
     expect((await turnedAwayAt(ctx.db, ctx.bookingId))?.at).toEqual(ctx.now);
   });
 
-  /**
-   * dde-2 #3: "Move their booking" is a door that works. The seat is booked
-   * on the new departure, the turn-away goes with the old one, and the money
-   * and any package dive ride on the booking row as on any move.
-   */
   it("moves a turned-away seat to another departure as a booked seat", async () => {
     const { db, shop, trip, staffId, bookingId, now } = await context();
     await turnBookingAway(db, {
@@ -587,13 +557,7 @@ describe("turnBookingAway, after review", () => {
     ).toEqual({ ok: false, reason: "not_movable" });
   });
 
-  /**
-   * dde-1 F2: the diver signs on the dock and walks aboard after the desk
-   * sold their seat. The rail never refuses a body it can see (the reclaim
-   * has no capacity check, by design); the boat being over is *said*, on the
-   * manifest's over-capacity count. Flagged, not refused: refusing would leave
-   * a person aboard whom the manifest does not carry.
-   */
+  /** The rail never refuses a body it can see: refusing would leave a person aboard the manifest does not carry. */
   it("takes a turned-away seat back at the rail on a sold boat, and the manifest says over", async () => {
     const ctx = await context();
     const { db, shop, trip, staffId, bookingId, now } = ctx;
@@ -638,15 +602,12 @@ describe("turnBookingAway, after review", () => {
   });
 });
 
-/**
- * Layer 3 second review (dde-3). Each boundary is tested at the
- * edge itself: exactly the scheduled start, exactly a full boat.
- */
+/** Each boundary is tested at the edge itself: exactly the scheduled start, exactly a full boat. */
 describe("turnBookingAway, second review", () => {
   const atStart = (ctx: Ctx, minutes: number) =>
     new Date(ctx.trip.startsAt.getTime() + minutes * MINUTE_MS);
 
-  /** #1: an arrived diver is presumed aboard from the scheduled start, not an hour after. */
+  /** An arrived diver is presumed aboard from the scheduled start, not an hour after. */
   it("refuses an arrived diver from the scheduled start", async () => {
     const ctx = await context();
     const { db, shop, staffId, bookingId } = ctx;
@@ -677,12 +638,7 @@ describe("turnBookingAway, second review", () => {
     ).toMatchObject({ ok: true });
   });
 
-  /**
-   * Second: turned away at 07:40, Undo at 09:30 must not put the diver back as
-   * checked in from the arrival trail (`booked` with the
-   * `arrived` row still standing): a diver ashore shown aboard, and missing at
-   * the rail.
-   */
+  /** An undo after the start would show a diver ashore as checked in from the standing `arrived` row. */
   it("refuses to put a turned-away diver back once the boat's start has passed", async () => {
     const ctx = await context();
     const { db, shop, trip, staffId, bookingId } = ctx;
@@ -719,7 +675,6 @@ describe("turnBookingAway, second review", () => {
     ).toMatchObject({ ok: true });
   });
 
-  /** #2's scope: a plain "Not here" is still undone as the lines come off. */
   it("still puts a plain no-show back after the start", async () => {
     const ctx = await context();
     const { db, shop, staffId, bookingId } = ctx;
@@ -739,11 +694,7 @@ describe("turnBookingAway, second review", () => {
     ).toMatchObject({ ok: true });
   });
 
-  /**
-   * #4 and #5 (orchestrator default): a turned-away seat moves only before
-   * the source's scheduled start. After it, the door is Remove, and the
-   * turn-away stays on the record.
-   */
+  /** After the start the door is Remove, and the turn-away stays on the record. */
   it("moves a turned-away seat only before the boat's start", async () => {
     const ctx = await context();
     const { db, shop, trip, staffId, bookingId } = ctx;
@@ -780,11 +731,6 @@ describe("turnBookingAway, second review", () => {
     expect(await move(atStart(ctx, -1))).toMatchObject({ ok: true });
   });
 
-  /**
-   * #6 (orchestrator default): at the departure checkpoint, Boarded on a
-   * turned-away seat whose place the desk has since sold is refused; the
-   * after-dive head count never is.
-   */
   it("refuses a departure boarding that would put the boat over, never an after-dive one", async () => {
     const ctx = await context();
     const { db, shop, trip, staffId, bookingId, now } = ctx;
@@ -863,7 +809,6 @@ describe("turnBookingAway, second review", () => {
   });
 });
 
-/** A second shop with a departure, a diver and a seat of its own. */
 async function otherTenant(db: Ctx["db"], now: Date, slug: string) {
   const [shop] = await db
     .insert(shops)
