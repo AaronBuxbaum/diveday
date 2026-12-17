@@ -10,20 +10,11 @@ import { cachedFormatter } from "@/lib/time/intl-cache";
 import { CALLING_CODES, isE164 } from "./phone";
 
 /**
- * "Type it any way": what a field makes of what a person would say out loud.
- *
- * ADR 20260906-before-you-ask, decision 3. Each reader takes the raw text a
- * staffer typed and answers with the **canonical** value the form will submit
- * plus the **label** the field shows in its place, or `null` when it cannot
- * read the text — in which case the field leaves the text exactly as typed and
- * the server refuses it on save (`Field`'s `error`), never a silent guess.
- *
- * Pure and framework-free so every specimen on the canvas's Fields board is a
- * table test here, in both locales. Nothing in this module touches the
- * never-list (`NEVER_FORGIVING_FIELD_NAMES`): a certification card number, a
- * head count, a tank pressure, a nitrox mix, a depth, a medical answer and the
- * emergency contact's name are typed exactly and validated on save, because a
- * helpful guess on any of them is a wrong number on a safety document.
+ * "Type it any way" (ADR 20260906-before-you-ask): each reader answers the
+ * canonical value and its label, or `null`, leaving the text as typed for the
+ * server to refuse; never a silent guess. The never-list
+ * (`NEVER_FORGIVING_FIELD_NAMES`) is typed exactly: a helpful guess there is a
+ * wrong number on a safety document.
  */
 export type TypedReading<T extends string = string> = {
   /** What the form submits. */
@@ -32,13 +23,7 @@ export type TypedReading<T extends string = string> = {
   label: string;
 };
 
-/**
- * Field names that may never be wired to a forgiving reader. Held by the
- * Biome rule `forgivingNeverList`, which reads every `<ForgivingInput`
- * in src and refuses a `name` from this list. The list is by *name*
- * rather than by kind because the kinds are harmless (a phone, a time) and the
- * danger is entirely in which fact the value lands on.
- */
+/** Field names never wired to a forgiving reader, held by the Biome rule `forgivingNeverList`. */
 export const NEVER_FORGIVING_FIELD_NAMES = [
   "cardNumber",
   "certificationNumber",
@@ -55,14 +40,8 @@ export const NEVER_FORGIVING_FIELD_NAMES = [
   "maxDepth",
   "maximumDepth",
   "emergencyContactName",
-  // The number the crew dials from the manifest when something has gone wrong.
-  // `src/db/people/person-phone.ts` says it plainly -- "a number rewritten on a safety
-  // document is the failure that rule exists to prevent" -- and the writer
-  // honours that, storing it trimmed and unnormalized. Without this the policy
-  // would hold only by accident: every one of the six call
-  // sites happens to use a plain `<input type="tel">`, and nothing would have
-  // refused a `kind="phone"` here. Its sibling name was on this list and it was
-  // not.
+  // The number the crew dials from the manifest; stored trimmed and unnormalized
+  // (`src/db/people/person-phone.ts`).
   "emergencyContactPhone",
 ] as const;
 
@@ -109,14 +88,7 @@ export function readTypedTime(raw: string, locale = "en-US"): TypedReading | nul
   return { canonical, label: formatWallTime(canonical, locale) };
 }
 
-/**
- * The label a `HH:MM` wall-clock time reads as, for the field's settled state.
- *
- * `Intl`'s own string, with its plain space, and not `formatTime`'s: this is a
- * field's value, text a staffer edits and copies, and never a line that wraps,
- * so the U+00A0 `formatTime` binds "7:00 AM" with has nothing to do here. Same
- * reason `formatTypedDate` below formats for itself.
- */
+/** A `HH:MM` time's label, with `Intl`'s plain space: a field value is edited and copied, never wrapped. */
 export function formatWallTime(canonical: string, locale = "en-US"): string {
   const [hour, minute] = canonical.split(":").map(Number);
   return cachedFormatter("dt", Intl.DateTimeFormat, locale, {
@@ -233,39 +205,17 @@ function groupNorthAmerican(national: string): string {
 }
 
 /**
- * **The one grouping rule DiveDay actually knows** — and the only one it
- * applies.
- *
- * Everywhere outside North America the national part is printed as one
- * unbroken run. This used to split it into threes, which is a guess at that
- * country's convention: it printed a UK mobile as `+44 770 090 0123` where a
- * British staffer reads `+44 7700 900123`, and a Mexican number carrying the
- * historic mobile `1` as four groups and a stray pair.
- *
- * A wrong reading was correctable while this only rendered inside the
- * forgiving edit field, beside the box a staffer was typing in. It
- * also groups `people.phone` on every staff surface that prints the column —
- * read aloud, down a phone line, with the diver at the counter — and there the
- * mistake has nowhere to be caught. **Unbroken is never wrong; grouped by a
- * guess is wrong quietly**, which is the worse of the two on a surface nobody
- * proofreads. The cost is a nine-digit run on screen for a Spanish number,
- * which is what the number is.
- *
- * A per-country table beside `CALLING_CODES` was the alternative and was not
- * taken: somebody has to keep it correct for every country DiveDay sells into.
+ * Only North American numbers are grouped; elsewhere the national part is one
+ * unbroken run. Unbroken is never wrong; a guessed grouping is wrong quietly on
+ * a number read aloud down a phone line.
  */
 function groupNational(callingCode: string, national: string): string {
   return callingCode === "1" ? `+1 ${groupNorthAmerican(national)}` : `+${callingCode} ${national}`;
 }
 
 /**
- * Ten digits in a Florida shop is a US number; a leading + is taken as
- * written; spaces, dots, dashes and parentheses are ignored. Fewer than seven
- * digits is not a phone number and is left as typed.
- *
- * This is the *grouped* reading, for a person to check with their eyes. The
- * same rules without the spaces, for the value the row stores, are `toE164`
- * in `src/lib/people/phone.ts`, which shares this module's `CALLING_CODES`.
+ * Ten digits in a Florida shop is a US number; a leading + is taken as written;
+ * under seven digits is left as typed. The stored form is `toE164` (`phone.ts`).
  */
 export function readTypedPhone(
   raw: string,
@@ -300,30 +250,9 @@ export function readTypedPhone(
 }
 
 /**
- * The stored number, grouped for a person to read off a screen.
- *
- * Every writer of `people.phone` normalises through
- * `phoneForStorage`, so the column holds E.164 — one unbroken run of digits,
- * right, and no longer shaped for the staffer reading it aloud down a phone
- * line while the diver stands at the counter. The grouping already exists one
- * function up, so this is `readTypedPhone` again rather than a second set of
- * rules that can drift from the first.
- *
- * **Only an E.164 value is grouped; anything else reaches the screen as
- * stored** — and the rows that are not E.164 are exactly the ones no writer
- * could resolve: an extension, a note, a number typed where DiveDay had no
- * calling code to put in front of it. `readTypedPhone` is a reader for text
- * someone is *typing*, beside the field they are typing it in, where a wrong
- * reading is visible and correctable. Turned loose on a stored value it
- * swallowed an extension's digits into the number — `+1 305 555 0142 x21` read
- * back as `+1 305 555 014 221` — and it re-resolved a bare national run against
- * the shop's *current* country, which is the read-time dependency `storedPhone`
- * (src/db/people/person-phone.ts) exists to take out of the meaning. A staffer dials
- * what they see, so a number DiveDay cannot vouch for is shown untouched.
- *
- * The `tel:` href stays the stored value either way: `telHref` keeps only
- * digits and a leading plus, so a grouped string and an E.164 one produce the
- * same link.
+ * The stored number, grouped for the screen. Only an E.164 value is grouped;
+ * anything else (an extension, a note) shows as stored, because a staffer dials
+ * what they see. The `tel:` href is the same either way.
  */
 export function displayStoredPhone(stored: string | null | undefined): string {
   const text = stored?.trim();
@@ -336,16 +265,8 @@ export function displayStoredPhone(stored: string | null | undefined): string {
 const PHONE_RUN = /^[+\d\s().-]+(?:\s*(?:x|ext\.?)\s*\d+)?$/i;
 
 /**
- * {@link displayStoredPhone}, held as one unit for a line that says more than
- * the number (pixel-craft class 8, K-450). A contact line joins the email and
- * the number, and with ordinary spaces a narrow column broke inside the
- * number: "+1 305 555" over "0110" is a different number to somebody dialling
- * it off the screen. Its spaces become no-break spaces, so the line breaks at
- * its separator or inside the email. A note stored where a number should be
- * keeps its spaces: it is words, and may wrap like words.
- *
- * For the screen only. An SMS body or a field's value takes
- * `displayStoredPhone`, whose spaces are plain.
+ * {@link displayStoredPhone} with no-break spaces, so a contact line never
+ * breaks inside the number. A stored note keeps its spaces. Screen only.
  */
 export function displayStoredPhoneWhole(stored: string | null | undefined): string {
   const shown = displayStoredPhone(stored);
@@ -401,9 +322,7 @@ export function readTypedMoney(
 ): TypedReading | null {
   const text = raw.trim();
   if (!text || text.startsWith("-")) return null;
-  // Strip everything that is not a digit or a separator, then read the last
-  // separator as the decimal point when it is followed by the currency's
-  // fraction digits ("62,50" in a Spanish shop, "62.50" in Key Largo).
+  // The last separator followed by the currency's fraction digits is the decimal point ("62,50", "62.50").
   const stripped = text.replace(/[^\d.,]/g, "");
   if (!/\d/.test(stripped)) return null;
   const digitsOfFraction = currencyFractionDigits(currency);
