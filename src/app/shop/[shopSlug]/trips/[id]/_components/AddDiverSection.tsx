@@ -136,8 +136,7 @@ export function AddDiverSection({
           confirmName={confirmName}
           confirmEmail={confirmEmail}
           confirmPhone={confirmPhone}
-          // On a full boat the match joins who's waiting: a seat would only be
-          // refused.
+          // On a full boat the match joins who's waiting: a seat would only be refused.
           seatKnownAction={full ? addKnownToWaitlistAction : addExistingDiverAction}
           seatNewAction={full ? addToWaitlistAction : addBookingAction}
           hiddenFields={requestFields}

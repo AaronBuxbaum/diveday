@@ -25,8 +25,7 @@ export function PreDepartureRecord({
       {checks.length === 0 ? (
         <p className="mt-1 max-w-prose text-sm text-muted">{t("incidentExport.checklistEmpty")}</p>
       ) : (
-        // No scroll floor: two columns share a phone's width and wrap. The
-        // roll-call tables keep theirs, which grow a column per dive.
+        // No scroll floor: two columns share a phone's width and wrap.
         <Table shellClassName="mt-3">
           <THead>
             <Th>{t("incidentExport.checklistColItem")}</Th>

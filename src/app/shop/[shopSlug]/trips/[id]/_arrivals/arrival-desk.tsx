@@ -275,8 +275,7 @@ export async function buildArrivalDesk({
       }
       continue;
     }
-    // Readiness is the gate: a tap beside the reasons would be an act the
-    // server refuses.
+    // Readiness is the gate: a tap beside the reasons would be an act the server refuses.
     if (ready) {
       controls.set(
         row.bookingId,

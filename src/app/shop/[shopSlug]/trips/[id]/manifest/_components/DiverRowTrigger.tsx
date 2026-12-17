@@ -47,8 +47,7 @@ export function DiverRowTrigger({
   const flagLine = paper
     ? `flex flex-1 flex-wrap items-center gap-2 ${diver.welcomeCue || lateAt ? "self-start" : ""}`
     : `order-last flex basis-full flex-wrap items-center gap-2 sm:order-none sm:flex-1 sm:basis-auto ${
-        // Level with the name's line: the top of a
-        // two-line column, the middle of a one-line one.
+        // Level with the name's line: the top of a two-line column, the middle of a one-line one.
         diver.welcomeCue || lateAt ? "sm:self-start" : ""
       }`;
   return (

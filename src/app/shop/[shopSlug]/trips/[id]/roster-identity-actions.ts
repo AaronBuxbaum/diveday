@@ -109,8 +109,7 @@ export const splitDiverIdentityAction = defineAction({
     if (!uuidParam(bookingId)) return land(back);
     const db = ctx.db;
     await requireRosterBooking(db, s.user.shopId, tripId, bookingId, back);
-    // Who the new diver is, beyond a name. The email is checked
-    // for shape here; whether another record holds it is the writer's call.
+    // Who the new diver is, beyond a name.
     const email = blankableDiverEmailSchema.safeParse(form.email.trim());
     const phone = diverPhoneSchema.safeParse(form.phone);
     if (!email.success || !phone.success) {
@@ -129,8 +128,7 @@ export const splitDiverIdentityAction = defineAction({
       adultAttested: form.adultAttested,
       email: email.data,
       phone: phone.data,
-      // The bookings the ticked box named. Only ids; the writer moves only those
-      // that are still the same guess and still movable.
+      // The bookings the ticked box named.
       sameNameSeatIds: form.sameNameSeatIds.split(",").filter((id) => uuidParam(id)),
     });
     if (!split.ok) {

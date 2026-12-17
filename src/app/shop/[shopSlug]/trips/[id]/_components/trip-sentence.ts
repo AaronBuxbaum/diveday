@@ -85,8 +85,7 @@ export function tripSentence(input: TripSentenceInput, t: StaffTranslator): Trip
         return {
           headline: join(lead, leaves),
           emphasis: null,
-          // One count, the one the bar draws: who is ready. With nobody
-          // booked, how the guests get here.
+          // One count, the one the bar draws: who is ready.
           sub: input.guests === 0 ? t("trips.clock.filling.typeOrPaste") : null,
         };
       }

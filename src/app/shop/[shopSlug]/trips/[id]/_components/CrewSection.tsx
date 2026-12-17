@@ -151,8 +151,7 @@ function TripCrewSection({
       ) : (
         <div className="flex flex-col gap-3">
           {hasUnassignedStaff ? (
-            // The placeholder is visible text; aria-label supplies the
-            // accessible name. The wrapper controls responsive width.
+            // The placeholder is visible text; aria-label supplies the accessible name.
             <div className="sm:w-fit">
               <select
                 aria-label={copy.assignLabel}

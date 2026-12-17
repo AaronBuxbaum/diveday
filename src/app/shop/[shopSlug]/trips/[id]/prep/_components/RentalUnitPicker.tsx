@@ -84,8 +84,7 @@ export function RentalUnitPicker({
         previous.current = next;
         return;
       }
-      // Back to what it held, so the row never claims a reservation the
-      // database refused.
+      // Back to what it held, so the row never claims a reservation the database refused.
       setValue(previous.current);
       // A hand-picked BCD, regulator or computer that needs care is asked
       // about rather than refused: the dock decides, in so many words

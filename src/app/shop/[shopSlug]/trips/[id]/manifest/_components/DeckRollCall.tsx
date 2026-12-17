@@ -224,8 +224,7 @@ export function DeckRollCall({
   });
   const people = [...guestPeople, ...crewPeople];
   const totalPeople = physicalPeople(divers, crew);
-  // Every role still needs its own evidence. A missing/conflicting role keeps
-  // that physical person unresolved even when their other role is aboard.
+  // Every role still needs its own evidence.
   const outstandingPeople = physicalPeople(
     divers.filter((_diver, index) => guestPeople[index].outstanding),
     crew.filter((_member, index) => crewPeople[index].outstanding),

@@ -207,8 +207,7 @@ export function rowIdentity(seat: RowIdentityInput) {
                   sameNameSeats.map((seat) =>
                     t("shared.identityCheck.sameNameDeparture", {
                       date: formatShortDate(seat.startsAt, locale, shopTimezone),
-                      // The time too, so a same-day morning and afternoon
-                      // run can be told apart (dive-domain re-review).
+                      // The time too, so a same-day morning and afternoon run can be told apart.
                       time: formatTimeTz(seat.startsAt, locale, shopTimezone),
                       trip: seat.tripTitle,
                     }),

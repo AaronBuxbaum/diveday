@@ -274,8 +274,7 @@ export function WhatHappenedCard({
     ]
       .filter(Boolean)
       .join(" · ");
-    // Recorded not made: its own value, with who and when
-    // beneath, never as a count.
+    // Recorded not made: its own value, with who and when beneath, never as a count.
     const notMade = count ? null : (stop.notMade ?? null);
     const detail = [
       notMade

@@ -232,8 +232,7 @@ export const TRIP_NOTICE_KEYS: Record<
     tone: "success",
     key: "trips.notices.partySeatAdded",
   },
-  // Seated for a later day and told so: the confirmation an online booking
-  // gets went out.
+  // Seated for a later day and told so: the confirmation an online booking gets went out.
   "diver-added-confirmed": {
     form: "add-diver",
     tone: "success",
@@ -374,8 +373,7 @@ export const TRIP_NOTICE_KEYS: Record<
     tone: "warning",
     key: "trips.notices.identityMedicalHold",
   },
-  // A split refused for what the staffer typed about the new diver. The seat stays held under
-  // the matched diver; nothing was written.
+  // A split refused for what the staffer typed about the new diver.
   "identity-split-dob-required": {
     form: "roster",
     tone: "warning",
@@ -495,8 +493,7 @@ export const TRIP_NOTICE_KEYS: Record<
     tone: "danger",
     key: "participants.notices.diversFull",
   },
-  // A type change, unlike an add, has a fix on the row: Remove booking and
-  // seat them again (dive-domain review H9).
+  // A type change, unlike an add, has a fix on the row: Remove booking and seat them again.
   "participant-type-unavailable": {
     form: "roster",
     tone: "danger",
@@ -513,8 +510,7 @@ export const TRIP_NOTICE_KEYS: Record<
     tone: "danger",
     key: "participants.notices.closed",
   },
-  // Boarded as a snorkeler or rider, and the boarding gate refuses them as a
-  // diver. No override: the crew clear the blocker first.
+  // Boarded as a snorkeler or rider, and the boarding gate refuses them as a diver.
   "participant-type-boarded": {
     form: "roster",
     tone: "danger",
@@ -643,8 +639,7 @@ export const TRIP_NOTICE_KEYS: Record<
     key: "tripSeries.notices.seriesCancelledHeldCount",
     countKey: "tripSeries.notices.seriesCancelledHeldCount",
   },
-  // Some dates still stand: underway by the time the call reached them, or
-  // their setup failed. The shop has a next act, so it is a warning.
+  // Some dates still stand: underway by the time the call reached them, or their setup failed.
   "series-cancelled-partly": {
     form: "series",
     tone: "warning",

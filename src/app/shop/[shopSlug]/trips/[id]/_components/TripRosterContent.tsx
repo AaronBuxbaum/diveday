@@ -327,8 +327,7 @@ export function TripRosterContent({ context }: { context: TripRosterContentConte
         // A course form signed on paper (ADR 20261008-course-forms). Bound
         // here rather than on the page: only a seat that owes a form draws it.
         recordPaperCourseFormAction: recordPaperCourseFormAction.bind(null, trip.id),
-        // A training dive on a charter. Never on a finished
-        // departure: its ledger is the record.
+        // A training dive on a charter.
         markTrainingDiveAction: record ? undefined : actions.markTrainingDiveAction,
         clearTrainingDiveAction: record ? undefined : actions.clearTrainingDiveAction,
         updatePickupAction: offersHotelPickup ? actions.updateBookingPickupAction : undefined,

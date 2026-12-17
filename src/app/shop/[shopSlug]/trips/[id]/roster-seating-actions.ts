@@ -374,8 +374,7 @@ export const setParticipantTypeAction = defineAction({
       confirmCertBlock,
     });
     if (!outcome.ok) {
-      // A seat not on this departure: nothing to say about a seat the staffer
-      // cannot act on.
+      // A seat not on this departure: nothing to say about a seat the staffer cannot act on.
       if (outcome.reason === "not_found") return land(back);
       if (outcome.reason === "cert_blocked") {
         // Named, and signed to this departure, notice and seat (src/lib/bookings/trip-admission-gate.ts),
@@ -463,8 +462,7 @@ export const moveSeatAction = defineAction({
       });
     }
     ctx.revalidate(tripPage(ctx, toTripId));
-    // Read after the move committed, so a crew edit or another move that landed
-    // first is in it. A warning only: the move stands.
+    // Read after the move committed, so a crew edit or another move that landed first is in it.
     const clashes = await seatClashesAfterMove(dbi, s.user.shopId, toTripId, bookingId);
     const flySafeUnreached = moved.flySafe === "failed" || moved.flySafe.unreached.length > 0;
     const notice = flySafeUnreached

@@ -98,8 +98,7 @@ export function DaySoFarCard({
 } & Words) {
   const time = (at: Date | null | undefined) => (at ? formatTime(at, locale, timeZone) : null);
   const rows = standing.timeline.map((stop) => ({ stop, ...stopWords(stop, { depth, time, t }) }));
-  // The time column holds only what was recorded. With nothing recorded yet it
-  // would hold the schedule alone, so it goes, and the return says its time.
+  // The time column holds only what was recorded.
   const timed = rows.some(({ stop, time: at }) => at && !(stop.kind === "home" && !stop.saidAt));
   return (
     <TripCard

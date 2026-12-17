@@ -70,8 +70,7 @@ export async function PaperPassSheet({
   const readerT = staffTranslator(readerLocale);
   const locale = recipientLocale(booking.diverLocale, shop.defaultLocale);
   const t = staffTranslator(locale);
-  // The shop's own dock call, which is when a diver should *be there* — not
-  // when a counter opens. The same figure the confirmation email states.
+  // The shop's own dock call, which is when a diver should *be there* — not when a counter opens.
   const dockCallAt = new Date(booking.startsAt.getTime() - shop.dockCallMinutes * 60_000);
   // Where to go, as the trip page and the confirmation say it: the departure's meeting point, or
   // the shop itself, with the landmark and the parking note a diver without a phone needs most.

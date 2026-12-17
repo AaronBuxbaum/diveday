@@ -138,8 +138,7 @@ const pieceDetail = (t: StaffTranslator, piece: PrepPiece) => {
   if (piece.drysuitWeightCheck) {
     return <span className="font-medium text-warning">{t("tripPrep.drysuitWeightCheck")}</span>;
   }
-  // Fin size is recorded independently. For a drysuit diver it describes the
-  // bare foot; confirm a boot-clearing pair at check-in (dive-prep.ts).
+  // Fin size is recorded independently.
   if (piece.drysuitFinFit) {
     return (
       <span className="font-medium text-warning">

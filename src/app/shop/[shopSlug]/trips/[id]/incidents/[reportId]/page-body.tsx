@@ -67,8 +67,7 @@ export async function IncidentReportPageBody({
 
   const pageNotice = noticeForForm(notice, "page");
 
-  // Readable is writable (`mayWriteIncidentReport`): whoever reaches a draft
-  // here may edit it.
+  // Readable is writable (`mayWriteIncidentReport`): whoever reaches a draft here may edit it.
   const description =
     report.status === "filed"
       ? t("incidents.page.filedNote", {

@@ -110,8 +110,7 @@ export const clearConditionsAction = defineAction({
   bound: tripBound,
   run: async (ctx, _input, tripId) => {
     const back = tripPage(ctx, tripId);
-    // Crew-entered conditions (see saveConditionsAction) — operating work, open to
-    // all staff.
+    // Crew-entered conditions (see saveConditionsAction) — operating work, open to all staff.
     const s = ctx.session;
     const { trip: saved } = await editTripConditions(ctx.db, s.user.shopId, tripId, {
       changeActorPersonId: s.user.personId,

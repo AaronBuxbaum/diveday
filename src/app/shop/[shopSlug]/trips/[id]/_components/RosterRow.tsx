@@ -115,7 +115,6 @@ export function RosterRow({
     ),
   };
   // One remedy per actual reason family, in the open beside that reason.
-  // Sending a link records delivery only; readiness still comes from the server.
   let waiverPlaced = false;
   let certificationPlaced = false;
   let courseFormsPlaced = false;

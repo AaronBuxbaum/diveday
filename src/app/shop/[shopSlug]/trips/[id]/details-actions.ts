@@ -64,12 +64,10 @@ import { tripBound, tripConfigGate, tripPage } from "./trip-config";
 const detailsSchema = z.object({
   title: z.string().trim().min(1).max(120),
   description: z.string().trim().max(500),
-  // Where this departure meets, when it isn't the shop's own front door. Both blank means "the
-  // shop" everywhere this renders; see meetingPointLabel's schema comment.
+  // Where this departure meets, when it isn't the shop's own front door.
   meetingPointLabel: z.string().trim().max(120),
   meetingPointAddress: z.string().trim().max(200),
-  // Public, practical arrival guidance. Optional here so an older cached form
-  // can still save the rest of the trip without clearing newly authored copy.
+  // Public, practical arrival guidance.
   arrivalLandmark: z.string().trim().max(300).optional(),
   arrivalParkingNote: z.string().trim().max(300).optional(),
   arrivalTransitNote: z.string().trim().max(300).optional(),

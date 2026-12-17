@@ -158,8 +158,7 @@ export function SeenGroup({
   /** Full-catalog suggestions with arbitrary crew-written sightings. */
   autocomplete?: { species: readonly SeenChip[]; copy: SeenSaidCopy };
 }) {
-  // One flag for the group, set by whichever tap answered last. A success
-  // clears it, which is the honest reading: the boat has bars again.
+  // One flag for the group, set by whichever tap answered last.
   const [refused, setRefused] = useState(false);
   const router = useRouter();
   const onResult = (result: SightingResult) => {

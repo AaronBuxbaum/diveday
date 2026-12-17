@@ -43,8 +43,7 @@ export async function PartyWaiversPageBody({
     not_required: t("trips.partyWaiverQueue.notRequired"),
     unknown: t("trips.partyWaiverQueue.unknown"),
   };
-  // Landed here from the add: say who the links went to, and by what. The QR
-  // code is then the second way, for whoever nothing reached or who signs here.
+  // Landed here from the add: say who the links went to, and by what.
   const reached = readPartyReached(typeof reachedParam === "string" ? reachedParam : undefined);
   const channelWords: Record<PartyChannel, string> = {
     email: t("trips.partyWaiverQueue.channelEmail"),

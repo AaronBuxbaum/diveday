@@ -137,8 +137,7 @@ export function rowNotices(seat: RowNoticesInput) {
   const earlierReferral = showsPersonDetail
     ? (readinessByBooking.get(booking.id)?.overriddenReferral ?? null)
     : null;
-  // What withholding dropped is still said to exist, never which: the
-  // manifest's rule.
+  // What withholding dropped is still said to exist, never which: the manifest's rule.
   const moreHoldsBehindConfirmation =
     identityUnconfirmed &&
     readiness !== undefined &&

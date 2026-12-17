@@ -156,8 +156,7 @@ async function composeTripPacket({
       </h3>
       <p className="mt-1 text-sm text-muted">
         {[
-          // Out and due back: the return time is what an overdue-boat call
-          // is measured against.
+          // Out and due back: the return time is what an overdue-boat call is measured against.
           `${formatPaperDateTime(details.trip.startsAt, locale, shop.timezone)} – ${formatPaperDateTime(details.trip.endsAt, locale, shop.timezone)} · ${shop.timezone}`,
           vessel?.name,
         ]

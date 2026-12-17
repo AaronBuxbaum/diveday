@@ -260,7 +260,6 @@ function departureDefinitionRows(context: TripAboutRowsContext) {
       conditionParts.join(" · ") || t("trips.about.noConditions");
   const assignedCrew = assignedCrewNames(overview);
   // The fleet's row for this departure's boat, for its name on the about line.
-  // A shore dive or a pool session finds nothing here.
   const boat = shopBoats.find((row) => row.id === trip.boatId);
   const bookingTerms = bookingTermsFor(trip, shop.currency, locale, t);
 
