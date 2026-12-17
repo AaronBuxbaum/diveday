@@ -144,7 +144,7 @@ describe("submitSetupRequestAction", () => {
     });
   });
 
-  // Issue 2834: the address is typed into a public form and nothing has proved who owns it, so the
+  // The address is typed into a public form and nothing has proved who owns it, so the
   // mail carrying the setup link never sets it as Reply-To.
   it("stores a boatless shop's answers as asked (issue 4319)", async () => {
     const form = setUpForm({ runsShore: "yes", runsPool: "yes" });
