@@ -51,17 +51,7 @@ import {
   revokeTransferredSeatLinks,
 } from "./diver-merge-repoint";
 
-/**
- * Why a second active diver record was offered as a likely duplicate.
- *
- * `same_name_and_birth_date` is the strong form of a name match and replaces
- * `same_name` when both records carry the same date. Two records under one
- * name with two *different* dates of birth are not offered on the name at all:
- * that is two people, and the parent booking a namesake child is exactly the
- * case a merge must not invite. Nor is a name with a date missing on one side
- * unless an email or phone agrees too: the child's record is the one that
- * often has no date (`diverDuplicateReasons`).
- */
+/** Why a record was offered as a duplicate; differing birth dates are never offered on name alone (`diverDuplicateReasons`). */
 export type DiverMergeCandidateReason = DiverDuplicateReason;
 
 export type DiverMergeCandidate = {
@@ -85,12 +75,7 @@ export type DiverMergeRefusal =
   | "different_people_unacknowledged"
   | "assessment_changed";
 
-/**
- * The fields a staffer picks a winner for when the two records disagree.
- * `emergencyContact` is the name and phone as one pair, and `rentalFit` is the
- * whole sizes profile: half of one person's contact beside half of another's,
- * or one record's BCD beside the other's boots, describes nobody.
- */
+/** Fields a staffer picks a winner for; emergency contact and rental fit move as wholes. */
 export const DIVER_MERGE_FIELDS = [
   "fullName",
   "dateOfBirth",
@@ -104,33 +89,10 @@ type DiverMergeSideChoice = "survivor" | "source";
 export type DiverMergeChoices = Partial<Record<DiverMergeField, DiverMergeSideChoice>>;
 
 /**
- * Why the merge might be joining two *different* people's legal records, or
- * hiding a medical answer under someone else's signature. Any one of them
- * makes the merge ask for an explicit acknowledgement, in the preview and
- * again in the transaction (`different_people_unacknowledged`), and the
- * acknowledgement names exactly the set the staffer read
- * ({@link diverMergeAcknowledgement}): a warning that appears between the
- * preview and the click refuses as `assessment_changed`.
- *
- * - `different_birth_dates`: both records hold a date of birth and they differ.
- * - `birth_date_unknown_on_one_record`: one record has a date of birth, the
- *   other has none, and no email or phone agrees, so the pair rests on the
- *   name alone. A parent and a child booked under one name is the case: the
- *   child's record often has no date at all.
- * - `both_hold_cards_or_releases`: each record holds a certification card or a
- *   signed release. Merged, one person's cards and paper describe the other.
- * - `releases_under_different_names`: a signed release is on file, and the
- *   names it was signed under and the two records' own names do not all match.
- *   A signature is refused unless the typed name matches the record's diver,
- * so a release names the person who signed it, and a merge
- *   moves it onto the kept record whatever that record is called: one
- *   "Maya Rivera" release moving onto a "Carmen Diaz" record is exactly the
- *   case, with no second release anywhere.
- * - `open_medical_hold` / `declined_clearance`: a record holds a medical answer
- *   still waiting on a physician, or one a physician declined to clear. On one
- *   record, a newer clean release on the *other* record stands over it once
- *   they are merged (`effectiveWaiverForBooking`), which is right for one
- *   person and wrong for two.
+ * Why a merge might join two people's legal records; any one requires an acknowledgement naming exactly the set read
+ * ({@link diverMergeAcknowledgement}), else `assessment_changed`. Differing or one-sided birth dates, cards or
+ * releases on both, releases under other names, or an open medical hold or declined clearance a clean release
+ * would cover (`effectiveWaiverForBooking`).
  */
 export type DiverMergeWarning =
   | "different_birth_dates"
@@ -153,14 +115,7 @@ export type DiverMergeResult =
 const STAFF_HISTORY_TABLES = refusedPersonTables();
 const STAFF_PERSON_ONLY_TABLES = refusedPersonOnlyTables();
 
-/**
- * Whether any of these records is a staff record, in one round trip: a row on a
- * staff-history table, on a person-only staff table, a named classroom
- * coordinator even after the role is removed, or a capability that is a staff
- * credential (a calendar feed: `merge: "refuse"` in `CAPABILITY_POLICY`;
- * `capabilities.person_id` moves on a merge for the purposes that follow one,
- * these refuse it, revoked or live: authority never follows a merge).
- */
+/** Whether any record is a staff record, in one round trip; staff credentials refuse a merge (`CAPABILITY_POLICY`). */
 async function holdsStaffRecord(db: DbExecutor, shopId: string, personIds: readonly string[]) {
   const arms = [
     ...STAFF_HISTORY_TABLES.map((refused) =>
@@ -200,12 +155,7 @@ export function activeDiverWhere(shopId: string) {
   );
 }
 
-/**
- * Find active diver records that look like the same person
- * (`diverDuplicateReasons`: one mailbox, one phone, or one name with no
- * disagreeing birth date). Never crosses a shop and never includes removed,
- * erased, or already-merged rows.
- */
+/** Active diver records that look alike (`diverDuplicateReasons`), within one shop, live and unmerged only. */
 export async function listDiverMergeCandidates(
   db: AppDb,
   shopId: string,
@@ -328,11 +278,7 @@ type DiverMergeSharedDeparture = {
   tripId: string;
   title: string;
   startsAt: Date;
-  /**
-   * The kept record's seat here is cancelled, and the merged-away
-   * record's is live. Nothing on the departure needs resolving: keeping the
-   * other record instead leaves the cancelled seat behind.
-   */
+  /** The kept seat is cancelled and the other live: nothing to resolve. */
   keptSeatOver: boolean;
 };
 
@@ -340,12 +286,7 @@ type MergeAssessment =
   | { ok: false; reason: DiverMergeRefusal; sharedDepartures: DiverMergeSharedDeparture[] }
   | {
       ok: true;
-      /**
-       * The merged-away record's seats that stay on it: each is cancelled, on a
-       * departure the kept record
-       * also holds a seat on, so the `(trip_id, person_id)` key has no room for
-       * it under the kept record.
-       */
+      /** Cancelled seats that stay on the merged-away record: the `(trip_id, person_id)` key has no room. */
       seatsLeftBehind: string[];
       warnings: DiverMergeWarning[];
       /** The distinct names in play when a release is on file: signed names and both records' names. */
@@ -382,11 +323,7 @@ async function medicalFlags(
   };
 }
 
-/**
- * A live card of any kind, or a signed, unerased release, on this record. Every
- * kind counts: a nitrox card is as much "this record is somebody's file" as a
- * level card is.
- */
+/** A live card of any kind, or a signed unerased release, on this record. */
 async function holdsCardOrRelease(db: DbExecutor, shopId: string, personId: string) {
   const [card] = await db
     .select({ id: cards.id })
@@ -409,13 +346,7 @@ async function holdsCardOrRelease(db: DbExecutor, shopId: string, personId: stri
   return Boolean(release);
 }
 
-/**
- * The acknowledgement a staffer gives is for the warnings they read, not for
- * "whatever is true when the click lands". The preview posts this, and the
- * transaction recomputes it from a fresh assessment and refuses on any
- * difference (`assessment_changed`): a release signed, or a medical answer
- * parked, between the two must be read before it is merged.
- */
+/** The acknowledgement for the warnings read; the transaction recomputes and refuses on any difference. */
 function diverMergeAcknowledgement(
   warnings: readonly DiverMergeWarning[],
   releaseNames: readonly string[],
@@ -427,12 +358,7 @@ function diverMergeAcknowledgement(
   return createHash("sha256").update(canonical).digest("base64url").slice(0, 32);
 }
 
-/**
- * Everything that decides whether two records may become one, asked once for
- * the preview and again inside the merge's own transaction with both rows
- * locked. One function so the page can never promise a merge the transaction
- * then refuses for a reason the page did not show, or the reverse.
- */
+/** Whether two records may become one, asked for the preview and again with both rows locked. */
 async function assessMerge(
   db: DbExecutor,
   shopId: string,
@@ -458,24 +384,8 @@ async function assessMerge(
     return refuse("staff_record");
   }
 
-  // The unique `(trip_id, person_id)` booking key makes a shared departure a
-  // safety decision, not a generic data collision: two *live* seats on one
-  // boat usually mean two people, and silently choosing one would rewrite who
-  // was aboard. Staff resolve that on the departure first; the preview names
-  // each one so they know where to go.
-  //
-  // A *cancelled* seat is not that. Nothing can resolve it any further (a cancelled
-  // booking cannot be removed), so refusing on it blocked the merge forever.
-  // The merged-away record's over seat simply stays on that record, keeping
-  // its pointer and the departure log intact, and the kept record's seat is
-  // untouched. The one shape that still refuses is a live seat on the
-  // merged-away record beside an over seat on the kept one: the key has room
-  // for one seat, and the live seat must not be left on a removed record.
-  // Merged the other way round, that same pair is the first shape and merges.
-  //
-  // Fail closed: only the seat's own `cancelled` status makes it over. A seat
-  // on a deleted departure still counts as live here — `deleteTrip` refuses a
-  // departure with bookings today, but this check does not lean on that.
+  // Two live seats on one departure usually mean two people: staff resolve it first. A cancelled seat stays
+  // on the merged-away record; a live merged-away seat beside a cancelled kept one refuses. Only `cancelled` counts.
   const bookingRows = await db
     .select({
       id: bookings.id,
@@ -529,11 +439,7 @@ async function assessMerge(
     return refuse("booking_conflict", sharedDepartures);
   }
 
-  // A seat on a departure that is out right now: the boat has been boarded and
-  // not everyone is home. Roll call, the manifest and the dock are all reading
-  // the seat's diver by record, and a merge mid-water repoints the seat under
-  // them. Started counts from the scheduled time or the first check-in,
-  // whichever says so first; home is `hasReturned`, the evening's own rule.
+  // A departure at sea (boarded, not `hasReturned`) refuses: roll call reads its seats by record.
   const now = nowDate();
   const live = await db
     .select({ startsAt: trips.startsAt, endsAt: trips.endsAt })
@@ -584,11 +490,7 @@ async function assessMerge(
         isNull(waiverRecords.anonymizedAt),
       ),
     );
-  // The names a release can be checked against: each one's signed name, and
-  // both records' own names, since the kept record ends up under one of the
-  // two and every release lands on it. Only when a signed release exists: two
-  // spellings of a name with no legal paper behind either are a field
-  // conflict, not two people's records.
+  // Release names to check, only when a signed release exists.
   const releaseNames: string[] = [];
   const note = (raw: string | null | undefined) => {
     const name = raw?.trim();
@@ -636,12 +538,7 @@ function sameRentalFit(a: DiverMergeRentalFit, b: DiverMergeRentalFit): boolean 
   );
 }
 
-/**
- * What each side holds, grouped the way a staffer thinks about a diver's file
- * rather than table by table. Every table the merge moves is in exactly one
- * group (`diver-merge.test.ts` holds that), so the preview's counts are the
- * whole of what moves.
- */
+/** What each side holds, by group; every moved table is in exactly one group (`diver-merge.test.ts`). */
 export const DIVER_MERGE_COUNT_GROUPS = {
   bookings: ["bookings"],
   // A signed course form is the same kind of paper as the release (ADR
@@ -807,18 +704,7 @@ function conflictingFields(source: DiverMergeSide, survivor: DiverMergeSide): Di
   return conflicts;
 }
 
-/**
- * The side-by-side a staffer reads before merging `personId` into
- * `survivorId`: both records' particulars, what each holds, the fields they
- * disagree on, and anything that would refuse or should give pause.
- *
- * Null when the pair is not two records of this shop (or is one record twice),
- * which the page answers with a 404 exactly like a stranger's id: it never
- * says whether another shop has that diver. Null too when either record is not
- * a plain diver (`staff_record`): the page would otherwise lay a staffer's
- * date of birth, phone and emergency contact out beside a diver's, for a merge
- * the transaction refuses anyway.
- */
+/** The preview for merging `personId` into `survivorId`; null (a 404) for a foreign pair or a staff record. */
 export async function getDiverMergePreview(
   db: AppDb,
   shopId: string,
@@ -870,21 +756,9 @@ function chosen<T>(
 }
 
 /**
- * Move a diver's owned history and leave a pointer on the old row. The
- * transaction locks both identities in stable id order, refuses the
- * safety-sensitive states up front (`assessMerge`), and lets database unique
- * constraints turn every other collision into one atomic refusal. Activity
- * events are absent from the moved tables on purpose: their actor/subject ids
- * are an audit trail and must continue to name the original person; the merge appends one line of
- * its own on the kept record instead.
- *
- * `choices` settles each field the two records disagree on; a field with no
- * choice keeps the kept record's value and falls back to the other's only when
- * the kept record has none. `acknowledged` is the staffer's explicit "yes,
- * still one person" when `assessMerge` found a reason to doubt it, carried as
- * the {@link diverMergeAcknowledgement} of the warnings they read: without it
- * such a merge is refused, and with a stale one it is refused as
- * `assessment_changed`.
+ * Move a diver's history and leave a pointer; locks both in id order, refuses via `assessMerge`, and turns unique
+ * collisions into one refusal. Activity events stay with the original person. `choices` settle disagreements;
+ * `acknowledged` is {@link diverMergeAcknowledgement}.
  */
 export async function mergeDiverRecords(input: {
   db: DbExecutor;
@@ -954,9 +828,7 @@ export async function mergeDiverRecords(input: {
       const mergedSpokenLanguages = [
         ...new Set([...survivor.spokenLanguages, ...source.spokenLanguages]),
       ];
-      // The source goes first so its email leaves the live unique index
-      // (`people_shop_email_unique` is partial on `deleted_at is null`) before
-      // the kept record takes it, when the staffer chose the source's address.
+      // The source first, so its email leaves the partial unique index before the kept record takes it.
       await tx
         .update(peopleWithRemoved)
         .set({
@@ -996,13 +868,9 @@ export async function mergeDiverRecords(input: {
           emergencyContactName: contactFrom.emergencyContactName,
           emergencyContactPhone: contactFrom.emergencyContactPhone,
           dateOfBirth,
-          // A record that took in another is no longer one a single booking
-          // made, whichever way the merge went: the parent's door
-          // (`seatPersonIsThisBookings`) stays shut for it.
+          // A merged record is no single booking's: `seatPersonIsThisBookings` stays shut.
           createdByBookingId: null,
-          // A staffer's "18 or older" (H-20261007-held-seat-split-into) travels as a pair with its author,
-          // from whichever record has one, survivor first, and only while no
-          // date answers the question instead.
+          // A staffer's "18 or older" (H-20261007-held-seat-split-into) travels with its author, only while no date answers it.
           ...(dateOfBirth
             ? { adultAttestedAt: null, adultAttestedByPersonId: null }
             : survivor.adultAttestedAt
@@ -1017,15 +885,7 @@ export async function mergeDiverRecords(input: {
           diveInsurance: survivor.diveInsurance ?? source.diveInsurance,
           locale: survivor.locale ?? source.locale,
           spokenLanguages: mergedSpokenLanguages,
-          // Carried as a unit, never column by column. Readers ask this pair
-          // structurally -- `declared is not null and cleared is null` means
-          // the diver's "I hold no card" stamp still stands -- and
-          // `recordNoCertification` keeps that true by nulling `cleared_at`
-          // whenever a fresh declaration arrives. Maxing the two columns
-          // separately could pair a survivor's live declaration with the
-          // *other* record's older clear, which reads as no declaration at
-          // all: the stamp vanishes from the record, the certification send
-          // lists and the export, with nothing saying so.
+          // The no-card declaration and its clear move as a pair, or a survivor's live stamp could pair with an older clear.
           ...noCertificationStamp(survivor, source),
           // A staffer's "seen diving dry" travels with its author and
           // note: the earliest record wins, survivor on a tie.
@@ -1044,11 +904,7 @@ export async function mergeDiverRecords(input: {
         })
         .where(eq(peopleWithRemoved.id, survivor.id));
 
-      // Make room for the singleton the repoint below moves. Where both records
-      // hold one, the kept record's wins unless the staffer chose the other's
-      // sizes, in which case the kept record's own profile is the one that
-      // goes. Sequential, never a fan-out: this is one checked-out client
-      // (`scripts/check-db-concurrency.mjs`).
+      // Make room for moved singletons; the kept record's wins unless the staffer chose the other's sizes. Sequential.
       await makeRoomForSingletons(
         tx,
         input.shopId,
@@ -1063,21 +919,10 @@ export async function mergeDiverRecords(input: {
         sql`delete from "course_session_progress" where "shop_id" = ${input.shopId} and "person_id" = ${source.id} and ("course_id", "step_title") in (select "course_id", "step_title" from "course_session_progress" where "shop_id" = ${input.shopId} and "person_id" = ${survivor.id})`,
       );
 
-      // Interests are unique per person per departure (both records on one
-      // departure's wait list, or both offered it, would collide on the
-      // repoint) and per person for the last-minute list. The kept record's row
-      // stands and the merged-away duplicate goes, as the singletons above.
-      // Now reachable, because a cancelled seat no longer refuses a merge on a
-      // departure both records share.
+      // Interests unique per person and departure: the kept record's row stands.
       await mergeInterests(tx, input.shopId, source.id, survivor.id);
 
-      // Releases through the one path that keeps their seals honest: a bare
-      // repoint would make every sealed release read as tampered, `person_id`
-      // being inside the seal. An erased release stays on the record it was
-      // erased under, its version 2 seal covering that record, so the blanket
-      // repoint below skips the table rather than undo that.
-      // The ids come back from the refile itself, which holds the rows locked:
-      // a read beforehand would miss a record written between the two.
+      // Releases via the sealed refile (`person_id` is sealed); erased releases stay put. Ids come from the locked refile.
       const movedWaiverIds = new Set(
         await refileWaiverRecords(tx, {
           shopId: input.shopId,
@@ -1175,9 +1020,7 @@ export async function mergeDiverRecords(input: {
       return { ok: true, survivorId: survivor.id, mergedPersonId: source.id };
     });
   } catch (error) {
-    // Every history table is moved inside the same transaction. A collision on
-    // any of its unique keys rolls the whole transaction back, then becomes a
-    // deliberate refusal rather than a partial merge or a 500.
+    // A unique collision rolls back the whole merge and becomes a refusal.
     if (isUniqueConstraintViolation(error)) {
       return { ok: false, reason: "record_conflict" };
     }

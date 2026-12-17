@@ -31,13 +31,7 @@ import { verifiedNitroxPersonIds } from "./nitrox";
 export type RentalFitInput = {
   shopId: string;
   personId: string;
-  /**
-   * Which pieces the diver rents — **optional, like the sizes below and for the
-   * same reason**. A caller with nothing to say about an item
-   * omits it; one that derives all eleven from a form is narrowed to the shop's
-   * current catalog by `flagUpdates` below, which is where that rule and the
-   * dropped-then-re-added question are written up.
-   */
+  /** Optional like the sizes: omitted leaves the answer; derived flags are narrowed to the catalog by `flagUpdates`. */
   rentsBcd?: boolean;
   rentsRegulator?: boolean;
   rentsWetsuit?: boolean;
@@ -59,42 +53,15 @@ export type RentalFitInput = {
   bootSize?: RentalFitSizeText;
   finSize?: RentalFitSizeText;
   weightPreference?: RentalFitWeightPreferenceText;
-  /**
-   * The diver is in a drysuit, theirs or ours (H-20260916-rental-fit-describe-shop). Optional like the
-   * flags: a caller that did not ask the suit question omits it, and the
-   * stored answer stands. Read together with the two suit flags by
-   * {@link suitUpdates}, never written on its own.
-   */
+  /** In a drysuit, own or rented (H-20260916-rental-fit-describe-shop); omitted leaves it. Written only via {@link suitUpdates}. */
   divesDry?: boolean;
   note?: string;
 };
 
 /**
- * **The `rents_*` columns this shop's catalog has an answer for**; the rest
- * stay exactly as they are, which is the mirror of the absent-size rule below.
- *
- * An item a shop has dropped from its catalog renders no checkbox on any of the
- * four fit surfaces, and an unchecked HTML checkbox posts nothing — so every
- * caller derives `false` for it from a form that never asked. Writing that
- * turned `rents_drysuit` off on the next save of a diver's fit, by the diver on
- * `/ready` or by a staffer nudging a boot size on the record, while
- * `drysuit_size` was preserved by the very defence protecting sizes: the suit
- * left that diver's packing list and the size sat behind it recording a fit
- * nobody would act on.
- *
- * The offered set is re-derived **here**, not asked of the caller, for the
- * reason that a rule the forms each have to
- * remember is a rule one of them forgets, and there are four of them. It is the
- * same shape `setBookingNitrox` already keeps in `src/db/gear/nitrox.ts`, which
- * re-reads the catalog rather than trusting a post that claims a fill the shop
- * does not sell.
- *
- * **A shop that drops an item and later re-adds it gets the diver's old answer
- * back**, deliberately. It is still their answer, nobody retracted it, and the
- * alternative is a shop's catalog edit quietly speaking for a diver who was
- * never asked. Clearing a stored fit when an item leaves the catalog is a
- * defensible thing to want, but it belongs in the settings change where a
- * staffer is present to be told, not in a drive-by on the next diver save.
+ * Only the `rents_*` columns this shop's catalog offers: an unrendered checkbox posts nothing and would read as
+ * false. Re-derived here, not by each of four forms (as `setBookingNitrox` does). A re-added item gets the diver's
+ * old answer back; clearing belongs in the settings change.
  */
 function flagUpdates(
   input: RentalFitInput,
@@ -109,27 +76,9 @@ function flagUpdates(
 }
 
 /**
- * **One diver, one suit** (H-20260916-rental-fit-describe-shop) — held here, in the
- * writer, rather than on the forms, because four surfaces write these columns
- * and a form-only rule is the one the next caller forgets. The table's two
- * check constraints refuse what this does not resolve.
- *
- * - **A rented drysuit is a dry diver, and a dry diver rents no wetsuit.**
- *   Ticking the drysuit clears the wetsuit; saying "I dive dry" clears it too.
- * - **A rented wetsuit is a wet diver.** Ticking the wetsuit clears the
- *   drysuit and the dry answer; so does saying "I dive wet". This one reaches
- *   a drysuit flag the catalog no longer offers, deliberately: the diver
- *   answered the suit question, which is the opposite of the silence
- *   {@link flagUpdates} protects.
- * - **A post asking for both keeps the drysuit.** No form can send it now
- *   (each asks one choice, `SuitChoice` in `src/lib/gear/rentals.ts`), but a hand
- *   post or a half-hydrated form can. The drysuit is the more demanding suit:
- *   its weight check says "settle the lead in the water", which is never a
- *   wrong instruction, where the wetsuit's number is short for a dry diver,
- *   and short is the diver who cannot hold a safety stop.
- * - **Saying nothing about the suit changes nothing.** The booking-time picker
- *   is a priced list with no "own drysuit" answer, so a diver who rents no
- *   suit there keeps whatever they last said they wear.
+ * One diver, one suit (H-20260916-rental-fit-describe-shop), held in the writer; check constraints refuse the rest.
+ * A drysuit clears the wetsuit and a wetsuit the drysuit; both keeps the drysuit (its weight advice is never short);
+ * saying nothing changes nothing.
  */
 function suitUpdates(
   input: RentalFitInput,
@@ -144,25 +93,7 @@ function suitUpdates(
   return {};
 }
 
-/**
- * The shop's catalog — the one fact {@link flagUpdates} needs — or **null when
- * the shop itself cannot be read**.
- *
- * It used to carry a second fact, whether this diver had a *stated fit* on
- * file, and a whole read to get it. That was needed while five `rents_*`
- * columns defaulted to `true`: "leave an un-offered column alone" had to mean
- * "leave the diver's own prior answer alone", and on a row with no answer the
- * default would have spoken for them. Those defaults are `false` now, so there is no difference
- * left to detect and the read is gone with
- * it.
- *
- * **A missing shop row is a refusal, not an empty catalog** (`dive-domain-expert`
- * review). `?? []` on the column is right — a shop really can rent nothing —
- * but reading *no row* the same way turns a save into a silent lie: every flag
- * would go to `false` on a brand-new profile and the caller would be told it
- * saved. `recordRentalFit` already answers an unknown person with null, and a
- * shop whose catalog cannot be read deserves the same answer.
- */
+/** The shop's catalog, or null when the shop row cannot be read: a missing row is a refusal, not an empty catalog. */
 async function fitWritingContext(db: AppDb, shopId: string) {
   const [shop] = await db
     .select({ rentalItems: shops.rentalItems })
@@ -192,11 +123,7 @@ function sizeUpdates(input: RentalFitInput) {
   );
 }
 
-/**
- * A fit is a living preference, not evidence: staff and divers both correct it
- * as sizes change, so it upserts rather than versioning. The person lookup
- * keeps a copied URL from writing a fit into another shop's tenant.
- */
+/** A fit is a living preference: it upserts. The person lookup keeps a copied URL inside its tenant. */
 export async function recordRentalFit(db: AppDb, requested: RentalFitInput) {
   // A record merged away while a form was open takes the fit on the kept one.
   const personId = await writeTargetPersonId(db, requested.shopId, requested.personId);
@@ -208,39 +135,18 @@ export async function recordRentalFit(db: AppDb, requested: RentalFitInput) {
   const { offered } = context;
   const flags = flagUpdates(input, offered);
   const values = {
-    // Only the pieces this shop currently rents are written; an item its
-    // catalog has dropped keeps whatever the diver last said (`flagUpdates`,
-    // the mirror of the absent-size rule below).
-    //
-    // A `NOTHING_RENTED` base used to sit here, for a row that had never stated
-    // a fit: a column nobody had answered must not arrive as its
-    // `default(true)`. Those five defaults are `false` now, so an
-    // insert naming no flag already lands `false` and a note-only row was
-    // already eleven explicit `false`s from its own writer -- the base could
-    // not change a single column, in either path.
+    // Only pieces this shop rents; a dropped item keeps the diver's answer (`flagUpdates`).
     ...flags,
     // After the flags, so the one-suit rule overrides a post that asked for
     // two (`suitUpdates`).
     ...suitUpdates(input, flags),
-    // Each size is written only when the caller actually carried it -- the
-    // same rule as `note` below, and for the same reason. The diver record's
-    // form renders a size box only for an item the shop's catalog currently
-    // offers, so a shop that has turned weights off posts no
-    // `weightPreference` at all. Writing `null` for an absent key would erase
-    // a size the diver already gave the moment the shop put the item back
-    //; refusing the save instead, which is what a required
-    // field did, left that shop unable to save any fit at all.
+    // Each size only when carried: a shop with an item off posts none, and null would erase the diver's size.
     ...sizeUpdates(input),
-    // This writer *is* the fit being stated — by the diver's gear form or by
-    // staff editing it. `recordRentalFitNote` deliberately never sets it, which
-    // is what keeps a note-only row off the packing list (see the column's own
-    // comment in schema.ts).
+    // This writer is the stated fit; `recordRentalFitNote` never sets it, keeping a note-only row off the packing list.
     fitStatedAt: nowDate(),
     updatedAt: nowDate(),
   };
-  // The note is the diver's own words to the crew ("titanium hip, I run heavy").
-  // Only a form that actually carries it may write it — otherwise staff nudging
-  // a boot size would silently delete something nobody can recover.
+  // The note only when the form carries it, or a boot-size nudge would delete it.
   const withNote =
     input.note === undefined ? values : { ...values, note: trimmedOrNull(input.note) };
   const [profile] = await db
@@ -254,21 +160,7 @@ export async function recordRentalFit(db: AppDb, requested: RentalFitInput) {
   return profile ?? null;
 }
 
-/**
- * The diver's own words to the crew ("titanium hip, I run heavy"), saved on
- * their own.
- *
- * The note used to be the last field of the rental-fit form, so it could only
- * be written by a save that also carried every size and checkbox. It is its own
- * question on `/ready` now, and a diver answering it must not
- * blank the sizes they set last week — so this writes the note column and the
- * clock, and nothing else. The `trimmedOrNull()` trim means an emptied box clears
- * the note rather than storing whitespace, which is the diver taking their
- * words back.
- *
- * Same tenant proof as `recordRentalFit` above: a copied URL cannot write a note
- * into another shop's record.
- */
+/** Save the diver's note to the crew alone, never blanking sizes; empty clears it. Same tenant proof as `recordRentalFit`. */
 export async function recordRentalFitNote(
   db: AppDb,
   requested: { shopId: string; personId: string; note: string },
@@ -278,21 +170,11 @@ export async function recordRentalFitNote(
   if (!personId) return null;
   const input = { ...requested, personId };
 
-  // `fitStatedAt` is conspicuously absent, and must stay absent: it is the one
-  // thing separating "this diver stated a fit" from "this row exists because
-  // they left a note". Setting it here would put six unasked-for pieces on the
-  // boat's packing list (schema.ts, `fit_stated_at`).
+  // Never `fitStatedAt`: a note-only row must stay off the packing list.
   const values = { note: trimmedOrNull(input.note), updatedAt: nowDate() };
   const [profile] = await db
     .insert(rentalFitProfiles)
-    // **The row this writer creates is the one every later writer inherits**,
-    // so it starts claiming nothing (`NOTHING_RENTED`). Five `rents_*` columns
-    // default to `true`, and while
-    // `fit_stated_at` is null nothing reads them -- but the next writer to
-    // stamp it hands those defaults to the packing list, which is how a note
-    // about a titanium hip turned into a BCD, a regulator, a wetsuit, a mask,
-    // fins and weights nobody ticked. Laid only on the insert: an existing
-    // profile's own answers are the diver's and are never touched here.
+    // Insert only: a new row claims no piece (`NOTHING_RENTED`); an existing profile's answers stay.
     .values({ shopId: input.shopId, personId: input.personId, ...NOTHING_RENTED, ...values })
     .onConflictDoUpdate({
       target: [rentalFitProfiles.shopId, rentalFitProfiles.personId],
@@ -302,41 +184,13 @@ export async function recordRentalFitNote(
   return profile ?? null;
 }
 
-/**
- * What a fit-keep can answer. Named so the one surface that has to find words
- * for every refusal — the shop home, where the tap lands — can type its notice
- * map against this union with `NoticeCodeOf` rather than rediscovering it by
- * reading this function. Both refusals used to reach that page and render
- * nothing at all.
- */
+/** A fit-keep's answers, for the shop home's notice map (`NoticeCodeOf`). */
 export type ConfirmRentalFitOutcome = "saved" | "unknown_person" | "invalid";
 
 /**
- * **Keep the size that actually went out**.
- *
- * The evening's one-tap answer to "Hugo's BCD went out as L — keep that as the
- * fit?", and the only writer of the `fit_confirmed_*` trio. It writes the one
- * size column for that kind and stamps `fit_stated_at` — a size a human
- * confirmed *is* a stated fit — plus the trio, because a fit somebody checked
- * against a real return is a different fact from one somebody typed.
- *
- * **The item is stamped, not just the clock**, because the diver's own thread
- * has to name the piece: "Keiko Tanaka kept your BCD at M after your last
- * trip". `fitConfirmationForDiver` below refuses to render without all three,
- * so a stamp with no item would silently cost that sentence.
- *
- * Slices 16g and 16h each invented this write independently — 16g as a
- * stamp-only `confirmRentalFit` with no caller, 16h as this one — and the
- * stamp-only shape is the wrong one for the button that uses it: "keep that as
- * the fit" that edits no size does nothing at all. One function, and the columns
- * are 16g's three rather than 16h's two.
- *
- * **`needs_staff_fit_at` is conspicuously absent and must stay absent.** A size
- * edit never clears that flag (the column's own comment in schema.ts): a stale
- * flag costs one extra look at the counter, and a wrongly-cleared one puts a
- * diver in gear nobody checked.
- *
- * Codes, never sentences — the UI picks the words.
+ * Keep the size that actually went out: the only writer of `fit_confirmed_*`, stamping `fit_stated_at` and the item
+ * (`fitConfirmationForDiver` needs all three). Never clears `needs_staff_fit_at`: a wrongly-cleared flag puts a diver
+ * in unchecked gear. Returns codes.
  */
 export async function confirmRentalFitSize(
   db: AppDb,
@@ -374,11 +228,7 @@ export async function confirmRentalFitSize(
   };
   await db
     .insert(rentalFitProfiles)
-    // Same baseline as its two siblings above, for the same reason: the
-    // evening's one tap stamps `fit_stated_at`, so a diver with no fit on file
-    // would get a stated fit claiming the five `default(true)` pieces
-    // alongside the one size a staffer actually confirmed (`NOTHING_RENTED`).
-    // Insert path only.
+    // Insert only: a new row claims no piece beyond the one confirmed (`NOTHING_RENTED`).
     .values({ shopId: input.shopId, personId: input.personId, ...NOTHING_RENTED, ...values })
     .onConflictDoUpdate({
       target: [rentalFitProfiles.shopId, rentalFitProfiles.personId],
@@ -388,13 +238,8 @@ export async function confirmRentalFitSize(
 }
 
 /**
- * The safe fallback when a requested size isn't in stock (H-20260724-initial-gear-policy-sizing): flag the diver
- * for hands-on fitting at check-in rather than packing a size nobody chose.
- * Open to any staff member — it escalates to a person, it never overwrites what
- * the diver asked for, so it is the day's work rather than an override
- * (`canOverrideGearRequest`). Returns null when the diver has no fit on file
- * yet; there is nothing to flag against, and the prep list already names them
- * under `diversWithIncompleteFit`.
+ * Flag for hands-on fitting when a size is out of stock (H-20260724-initial-gear-policy-sizing); any staff may, since
+ * it never overwrites the request. Null with no fit on file (prep lists those under `diversWithIncompleteFit`).
  */
 export async function setNeedsStaffFit(
   db: AppDb,
@@ -425,26 +270,10 @@ export async function setNeedsStaffFit(
   return profile ?? null;
 }
 
-/**
- * Which piece of a fit a staffer kept — the `rental_fit_item` enum, whose values
- * are `SIZED_RENTAL_KINDS` exactly. Two names for one set, because the enum is a
- * stored column and the const is what the fit editor and the evening both read;
- * `confirmRentalFitSize` passes a `SizedRentalKind` straight into it.
- */
+/** The `rental_fit_item` enum, equal to `SIZED_RENTAL_KINDS`. */
 export type RentalFitItem = (typeof rentalFitItem.enumValues)[number];
 
-/**
- * **Who kept this diver's fit, which piece, and when** — or null.
- *
- * Null unless all three are on file, which is what makes the sentence it feeds
- * refuse to half-render. The commonest way to lose one is anonymization: the
- * erasure path nulls `fit_confirmed_by`, and a line reading "somebody kept your
- * BCD" would be worse than no line, so the whole thing ages out instead.
- *
- * Its own reader rather than a widening of {@link toDiverRentalFit}: that
- * projection is the browser boundary, and its docblock says the next column
- * added to this table must not cross it by default.
- */
+/** Who kept which piece and when, or null unless all three are on file (erasure nulls the keeper). Not in {@link toDiverRentalFit}. */
 export async function fitConfirmationForDiver(
   db: AppDb,
   shopId: string,
@@ -467,18 +296,7 @@ export async function fitConfirmationForDiver(
   return { staffFullName: row.staffFullName, item: row.item, confirmedAt: row.confirmedAt };
 }
 
-/**
- * The rental fit as the *diver* may see it — what they told the shop, and
- * nothing the shop wrote about them. `rental_fit_profiles` carries staff-only
- * columns (`needs_staff_fit_note` is crew shorthand about a person: "claims M,
- * is obviously XXL"), and the diver-facing surfaces that render this form are
- * client components on capability-token and public routes, so the whole row
- * would ship in the flight payload for anyone holding the link to read.
- *
- * Project explicitly rather than trusting `getRentalFit` to stay narrow: this
- * is the boundary, and the next column added to that table must not cross it
- * by default.
- */
+/** The fit as the diver may see it: explicitly projected, so staff-only columns never reach a capability-link page. */
 export type DiverRentalFit = {
   rentsBcd: boolean;
   rentsRegulator: boolean;
@@ -495,12 +313,7 @@ export type DiverRentalFit = {
   rentsSmb: boolean;
   bcdSize: string | null;
   wetsuitSize: string | null;
-  /**
-   * Crosses the boundary because the diver is the one who states it: the
-   * drysuit size is their own answer on their own form, the same
-   * standing as the wetsuit size above it — not something the shop wrote
-   * about them, which is what this projection exists to hold back.
-   */
+  /** The diver's own answer, so it crosses the boundary. */
   drysuitSize: string | null;
   /** The diver's own answers on their own form, like the drysuit size (H-20261007-hood-glove-sizes). */
   hoodSize: string | null;
@@ -512,11 +325,7 @@ export type DiverRentalFit = {
   divesDry: boolean;
   /** The diver's own words to the crew — theirs to read and rewrite. */
   note: string | null;
-  /**
-   * Null when this row exists only to hold the note above, so the diver has
-   * never actually answered the gear question. `/ready` reads it to decide
-   * whether its "Gear and setup" row is done.
-   */
+  /** Null for a note-only row; `/ready` reads it for "Gear and setup". */
   fitStatedAt: Date | null;
 };
 
@@ -562,16 +371,8 @@ export async function getRentalFit(db: AppDb, shopId: string, personId: string) 
 }
 
 /**
- * Everything the prep checklist needs for one departure, in one read: the
- * active roster, each diver's fit, and — separately from the booking's own
- * request flag — whether their nitrox card is verified right now.
- *
- * **A held seat packs nothing of the matched diver's** (glossary "Held seat"). The record attached
- * to it may be somebody else's, so its row
- * carries the name it was booked under, no fit, and no verified nitrox card,
- * with `identityHeld` set so the page can say the sizes wait for the desk. A
- * held seat that asked for nitrox then reads as needing a card check, which is
- * the honest state.
+ * The prep checklist's one read: roster, fits, and live nitrox verification. A held seat (glossary "Held seat")
+ * carries its booked name and nothing of the matched diver's, with `identityHeld` set.
  */
 export async function listTripPrepDivers(
   db: AppDb,
@@ -624,13 +425,7 @@ function paidKinds(values: readonly string[]): RentableItemKind[] {
   return toRentableKinds(values).filter((kind): kind is RentableItemKind => kind !== "nitrox");
 }
 
-/**
- * Keep the rental pieces a checkout charged for on the booking itself
- * (`bookings.paid_rental_kinds`). A held seat writes nothing to the matched
- * person's fit, so this is the only record of what it paid for; prep reads it
- * as unsized "fit at check-in" lines.
- * Tenant-scoped: false when the booking is not this shop's.
- */
+/** Keep the paid rental pieces on the booking (`bookings.paid_rental_kinds`); a held seat writes no fit. Tenant-scoped. */
 export async function recordPaidRentalKinds(
   db: AppDb,
   input: { shopId: string; bookingId: string; kinds: readonly string[] },
@@ -643,13 +438,7 @@ export async function recordPaidRentalKinds(
   return written.length > 0;
 }
 
-/**
- * "Same person" at the desk, with the paid gear carried over: the booking's
- * paid pieces become the confirmed diver's fit, by the checkout's own rule
- * (every piece is the selection; sizes untouched). Refuses a seat still held,
- * so nothing reaches a record whose owner is unproven. False when nothing was
- * written.
- */
+/** On "same person": the paid pieces become the confirmed diver's fit; refused while still held. */
 export async function applyPaidRentalKindsToFit(
   db: AppDb,
   input: { shopId: string; bookingId: string },
@@ -679,14 +468,7 @@ export async function applyPaidRentalKindsToFit(
   return profile !== null;
 }
 
-/**
- * Fits for one trip's active roster, keyed by booking. Joined from bookings so
- * a caller that already has the roster does not have to wait for it first —
- * this reads in parallel with everything else a manifest needs.
- *
- * A held seat maps to null: the fit on the matched record is somebody's, not
- * provably the seat's.
- */
+/** Fits for a trip's roster keyed by booking; a held seat maps to null. */
 export async function rentalFitByBooking(db: DbExecutor, shopId: string, tripId: string) {
   const rows = await db
     .select({
@@ -708,18 +490,7 @@ export async function rentalFitByBooking(db: DbExecutor, shopId: string, tripId:
   );
 }
 
-/**
- * **How many divers' fits still ask for a piece this shop no longer rents**
- * (ruled under H-20260916-rental-fit-describe-shop): the visibility half, never the clearing
- * half. A fit is the diver's answer, and a catalog edit does not erase it
- * (`flagUpdates` above), so the rental-catalog settings page says how many of
- * those answers are standing instead of letting them pile up unseen.
- *
- * Counts the `rents_*` flag, the part of a fit that reaches a packing line
- * (marked "no longer rented" there, `PrepPiece.notOffered`). One diver counts
- * once however many dropped pieces their fit asks for. Deleted people are not
- * counted; nothing here writes.
- */
+/** Divers whose fit still asks for a piece no longer rented (H-20260916-rental-fit-describe-shop); read-only. */
 export async function countFitsAskingForDroppedItems(
   db: AppDb,
   shopId: string,
