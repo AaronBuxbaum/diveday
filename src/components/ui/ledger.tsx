@@ -6,60 +6,30 @@ import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import { GROUP_META_CLASS, GroupLabel, type GroupLabelElement } from "@/components/ui/group-label";
 import type { ToneName } from "./tone";
 
-/**
- * Shared ledger composition: group labels, native `<details>` disclosure, and
- * text-based row kinds. Callers decide whether groups fold; this module keeps
- * their keyboard and screen-reader behavior native (ADR 20260827-clearwater-
- * surface-language, decisions 2 and 3).
- */
+/** Shared ledger composition, native disclosure and text row kinds (ADR 20260827-clearwater-surface-language). */
 
-/**
- * Keep hover fill inset from row words while extending the hairline to the fill
- * edge. The inset also leaves room for the shared focus ring
- * (docs/design/pixel-craft.md, class 5).
- */
+/** Hover fill inset from the words, hairline to the fill edge, room for the focus ring (docs/design/pixel-craft.md). */
 
 const FILL_ROOM = "-mx-2 px-2";
 
-/** Inset for a non-interactive row within a ledger list. */
 export const ledgerRowRoomClass = FILL_ROOM;
 
-/**
- * Row inset and top rule for lists whose final boundary belongs to following
- * content.
- */
+/** For lists whose final boundary belongs to following content. */
 export const ledgerRowOpenBoxClass = `${FILL_ROOM} border-t border-border`;
 
-/** Complete row box, including the closing rule used by loading placeholders. */
+/** With the closing rule, for loading placeholders. */
 export const ledgerRowBoxClass = `${ledgerRowOpenBoxClass} last:border-b`;
 
-/** Keep row focus rings inside the row so they do not cross neighboring rules. */
 const INSET_RING = "focus-visible:focus-ring-inset";
 
-/**
- * The row grammar used by a collapsed horizon such as Tomorrow: a ledger row's
- * box and top rule, ringed inside itself as a door is.
- */
+/** A collapsed horizon's summary: a ledger row's box and rule, ringed inside. */
 const HORIZON_SUMMARY_CLASS = `${FILL_ROOM} flex min-h-14 cursor-pointer list-none items-center gap-3 border-t border-border py-1 transition-colors select-none [&::-webkit-details-marker]:hidden hover:bg-surface-sunken ${INSET_RING}`;
 const HORIZON_LABEL_CLASS = "min-w-min flex-1 text-base font-semibold tracking-tight";
 const HORIZON_META_CLASS = "min-w-0 text-end text-sm font-medium text-muted tabular-nums";
 
 /**
- * **The door's glyph**, at the end of a ledger row that opens and of a
- * horizon row that folds: one glyph, one box, one right edge.
- *
- * The chevron's box is cropped to its ink across (`door-chevron`), so the
- * arrow ends on the edge the rest of its row ends on rather than 5px inside it
- * (pixel-craft class 2). A horizon's summary draws the same glyph turned a
- * quarter when open — it drew the 12px disclosure caret, 4×8px of ink beside
- * the door's 6×10 and 3px further out, two arrows under a comment saying they
- * read as the same door (class 12).
- *
- * Exported for the one fix that wears a door's words and arrow without being
- * its row — the first-run checklist's Stripe step, whose anchor has to do a
- * full navigation. `ink="current"` takes that link's colour; a door's own
- * arrow is muted. Its box is the door's either way, so its arrow ends on the
- * same edge.
+ * The door's glyph at the end of a row that opens or folds, its box cropped to its ink
+ * (`door-chevron`) so the arrow ends on the row's edge. `ink="current"` takes a link's colour.
  */
 export function DoorChevron({
   className = "",
@@ -78,26 +48,12 @@ export function DoorChevron({
   );
 }
 
-/**
- * **An open horizon's arrow ends where a closed one does** (pixel-craft class
- * 3). Turned a quarter about its box's centre, the chevron's ink — 7.8 units
- * across and 13.8 tall in its 8.5 × 24 box — lies 13.8 across, 3 units past
- * its closed ink on each side: 2px at `h-4`, so an open Tomorrow's arrow ended
- * 2px past the content edge every closed door ends on. Open, it steps back
- * those 2px (`-translate-x-0.5`); `translate` applies before `rotate`, so the
- * step runs along the row rather than the turned glyph.
- */
+/** Turned open, the chevron's ink overhangs by 2px, so it steps back; `translate` applies before `rotate`. */
 const HORIZON_ARROW_OPEN = "group-open/fold:rotate-90 group-open/fold:-translate-x-0.5";
 
 /**
- * A ledger group: its label, and its rows. `folded` turns it into the app's
- * one disclosure spelling — a native `<details>`, so keyboard and
- * screen-reader semantics come free and a JS failure still leaves the rows one
- * tap away.
- *
- * Whether a group folds is the caller's rule (the queue folds a horizon once
- * something more pressing has rendered in full); this component only owns what
- * a fold *is*.
+ * A ledger group: its label and rows. `folded` makes it a native `<details>`, so semantics come
+ * free and a JS failure leaves the rows a tap away; whether to fold is the caller's rule.
  */
 export function LedgerGroup({
   label,
@@ -114,27 +70,16 @@ export function LedgerGroup({
   meta?: ReactNode;
   as?: GroupLabelElement;
   id?: string;
-  /** Omit for a group that never collapses; `true` renders it closed, `false` open. */
   folded?: boolean;
-  /** `row` keeps collapsed horizons in the same grammar as their link rows. */
   summaryVariant?: "group" | "row";
-  /**
-   * The `row` summary's glyph: the door's arrow, turned a quarter open, or
-   * the diver pages' one disclosure chevron,
-   * pointing down and turning over open.
-   */
+  /** The `row` summary's glyph: the door's arrow, or the diver pages' down chevron. */
   caret?: "door" | "down";
   className?: string;
   children: ReactNode;
 }) {
   const SummaryLabel = as;
   if (folded === undefined) {
-    // **The group owns the gap under its label** (pixel-craft class 12): one
-    // `mb-2`, on the label in both of its shapes. It was the lists', and they
-    // disagreed — nothing in the inbox (4px from the label's ink to the first
-    // rule), `mt-2` and `mt-1.5` on the booking form and Today's desk (10px),
-    // `mt-3` elsewhere. `ledger.test.tsx` refuses a margin on a list that opens
-    // a group.
+    // The group owns the gap under its label; `ledger.test.tsx` refuses a margin on the list.
     return (
       <div className={className || undefined}>
         <GroupLabel as={as} id={id} meta={meta} className="mb-2">
@@ -146,18 +91,12 @@ export function LedgerGroup({
   }
   return (
     <details open={!folded} className={`group/fold ${className}`.trim()}>
-      {/* The default summary keeps the quiet group-label grammar used by
-          settings and other folded groups. Horizons opt into the row grammar
-          below so their label, count and door match the sibling week row. */}
       {summaryVariant === "row" ? (
         <summary
           data-device-text-row=""
           data-device-text-horizon=""
           className={HORIZON_SUMMARY_CLASS}
         >
-          {/* The door's own glyph at the edge of a horizon row, beside its
-              counts, so Tomorrow and This week read as the same door — turned
-              a quarter when the fold is open. */}
           <SummaryLabel id={id} className={HORIZON_LABEL_CLASS}>
             {label}
           </SummaryLabel>
@@ -179,16 +118,11 @@ export function LedgerGroup({
         <summary
           className={`${FILL_ROOM} flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-2 rounded-lg py-1 transition-colors select-none [&::-webkit-details-marker]:hidden hover:bg-surface-sunken`}
         >
-          {/* Which way this goes, before you press it — decorative; the native
-              disclosure semantics carry the state. */}
           <DisclosureCaret className="text-muted group-open/fold:rotate-90" />
           <GroupLabel as={as} id={id} className="min-w-0 flex-1">
             {label}
           </GroupLabel>
-          {/* Below `sm` the meta takes its own line under the label rather than
-              squeezing it: "Imported payment history" beside "2 imported source
-              records" and an Unverified badge left the label 100px to wrap in
-              on a 390px phone, three lines deep, with the badge overlapping it. */}
+          {/* Below `sm` the meta takes its own line, or a long label wraps three lines deep. */}
           {meta != null ? (
             <span className={`${GROUP_META_CLASS} max-sm:basis-full max-sm:text-end`}>{meta}</span>
           ) : null}
@@ -202,42 +136,14 @@ export function LedgerGroup({
 export type LedgerRowKindTone = Extract<ToneName, "danger" | "warning" | "neutral">;
 
 /**
- * **The kind's column** (pixel-craft class 3): a fixed width every row's kind
- * word sits in and wraps inside, so every row's sentence starts on one edge.
- * It was `min-w-23`, a 92px floor sized for "Waiver", and a longer word grew
- * its own row's gutter instead: "Wed 12:30 PM" (about 97px) pushed its
- * sentence right of its neighbours', and es-ES's "Contacto de emergencia"
- * further still. Exported for a hand-set line that indents past an empty kind
- * (the public trip's surface interval), so the two cannot part.
- *
- * **92px on a phone, 104px from `sm` up.** A fixed 104px took 12px from the
- * sentence beside it at every width, and on a phone that is the sentence's
- * room: the diver record's waiver line had 70px at 360, wrapped to five lines
- * and still ran 1.4px past its box on "signature.", and the inbox's sender
- * address spilled 12px further (the pixel probe, diver-profile-imported and
- * staff-inbox). Below `sm` the column is the 92px it always had, and a longer
- * word wraps inside it there too.
+ * The kind's column, so every row's sentence starts on one edge; a longer word wraps inside it.
+ * 92px on a phone, where the sentence needs the room, 104px from `sm` up.
  */
 export const ledgerKindColumnClass = "w-23 sm:w-26";
 
 /**
- * Tone in the ink, never in a fill — a tinted fill here would be a second pill
- * grammar arriving by the back door.
- *
- * `warning` is the `-strong` token and `danger` is not, which is the contrast
- * table in docs/design/forms-and-controls.md read for a component that does
- * **not** know what it is mounted on. Raw `text-warning` clears AA on
- * `bg-surface` (5.02:1) and fails on `bg-surface-sunken` (4.37:1) and on a tint
- * (4.39:1); `text-warning-strong` clears all three (5.56 / 4.83 / 4.86) and
- * every dark-palette pairing. That is not hypothetical here — a door row's own
- * `hover:bg-surface-sunken/60` puts the word on a sunken fill on this very
- * component — and the only override channel a call site has is `className`,
- * which would win or lose by Tailwind's alphabetical emission rather than by
- * intent (the trap AGENTS.md documents for `buttonClass()`). So the component
- * that cannot know its container does not get to be the one that guessed —
- * the same call `FormStatus` and `ShopStat` already made. `text-danger`
- * measures 6.47 / 5.63 / 5.45 and needs no `-strong`; there is no
- * `text-danger-strong` token.
+ * Tone in the ink, never a fill. `warning` is `-strong` because the word may sit on a sunken
+ * hover fill, where raw `text-warning` fails AA; `text-danger` passes everywhere.
  */
 const KIND_TONE_INK = {
   danger: "text-danger",
@@ -245,14 +151,7 @@ const KIND_TONE_INK = {
   neutral: "text-muted",
 } as const;
 
-/**
- * A row's kind, as a word rather than a chip (ADR
- * 20260827-clearwater-surface-language, decision 3). Exported on its own for
- * the surfaces that name a kind but are not ledger rows *yet* — the Today
- * queue and the close-out, whose recompositions are slices 6c and 6d — so the
- * spelling is single-sourced from the day the pill retires rather than from
- * the day those pages are rebuilt.
- */
+/** A row's kind as a word, not a chip (ADR 20260827-clearwater-surface-language). */
 export function RowKind({
   word,
   tone,
@@ -261,13 +160,7 @@ export function RowKind({
 }: {
   word: string;
   tone: LedgerRowKindTone;
-  /**
-   * A tally carried with the word ("Waiver · 3"), for a summary that counts
-   * kinds rather than listing rows. It rides *inside* the label because a bare
-   * number set beside one is bound to it by a gap alone, and at 390px a wrapped
-   * row of them reads as a list of unrelated digits. Only a positive count
-   * renders: a kind that turned up cannot also be a "· 0".
-   */
+  /** A tally inside the label ("Waiver · 3"), so it never reads as a stray digit; only positive. */
   count?: number;
   className?: string;
 }) {
@@ -289,61 +182,27 @@ export function RowKind({
 }
 
 /**
- * Whether a row is a door, as one indivisible fact.
- *
- * A stretched overlay link with no children takes its accessible name from
- * nothing at all — an axe `link-name` violation on a control the row's own text
- * sits *behind* (the type below is the only net), and
- * which principles.md §4 puts outside the set of things that may ever be
- * traded. Two independent optional props let a call site produce that by
- * omission; one union means the type system asks for the destination's name in
- * the same breath as the destination.
+ * Whether a row is a door, as one union: an overlay link with no name is an axe `link-name`
+ * violation, so the type asks for the name with the destination.
  */
 type LedgerRowDoor =
   | { href: string; linkLabel: string; reserveDoorSlot?: never }
   | {
       href?: never;
       linkLabel?: never;
-      /**
-       * **A plain row in a list of doors keeps the door's slot** (pixel-craft
-       * class 3): the door's own glyph, unseen, so this row's `trailing` ends
-       * on the edge its siblings' does. The inbox's strangers are the case — a
-       * message with no record behind it, among messages with one — whose
-       * date, with nothing after it, would end on the chevrons' edge, 18px
-       * right of every other date in the column. The glyph
-       * itself rather than a spacer a call site sizes, so the slot is whatever
-       * the door's box is: a hand-set `size-4` would have been 10px wider than
-       * the 5.7px of ink the chevron is cropped to.
-       */
+      /** A plain row among doors keeps the door's glyph, unseen, so its `trailing` ends on their edge. */
       reserveDoorSlot?: boolean;
     };
 
 /**
- * **The row's vertical inset, owned here** (pixel-craft class 5). A row had
- * none: any row taller than its floor put its words on its rules (the public
- * trip's three-line dive rows, cap tops 5px under one rule and descenders 3px
- * over the next), and callers made up for it four ways — `py-3` on the row,
- * `py-2` on its content, both, or nothing. `md` is the 8px a padded row
- * already had; `lg` the 12px of a record with a paragraph to read; `xl` the
- * 16px a public review stands in, a diver's words set with room round them
- * (its loading skeletons draw the same); `none` is for a row whose one child
- * paints its whole box and pads itself (the counter's one-tap button, rule to
- * rule).
- *
- * **The row's inset is the only one.** What a row opens onto adds no vertical
- * padding of its own, or the inset doubles: Today's station rows went from 52
- * to 55px, and a wrapped one grew 16px, while their sentence kept the `py-2`
- * that had stood in for this. `ledger.test.tsx` sweeps the element every row
- * opens onto, as it sweeps the row's own className.
+ * The row's vertical inset, and the only one: what a row opens onto adds none, or it doubles
+ * (`ledger.test.tsx`). `none` is for a child that paints its whole box.
  */
 const ROW_PAD = { md: "py-2", lg: "py-3", xl: "py-4", none: "" } as const;
 
 /**
- * A stacked row's bottom inset when its kind shares its line with a control:
- * the row's own inset (`ROW_PAD`) plus the 8px the control stands over the
- * kind's 20px line — (44 − 2 × 4 − 20) / 2 — so the air under the last line
- * matches the air over the kind. Keyed on the fix's own slot holding a control
- * (`data-ledger-fix`), never on a button in the sentence.
+ * A stacked row's bottom inset when its kind shares a line with a control, matching the air over
+ * the kind; keyed on `data-ledger-fix`, never a button in the sentence.
  */
 const KIND_LINE_FIX_ROOM = {
   md: "max-sm:has-[>[data-ledger-fix]_:is(a,button)]:pb-4",
@@ -352,11 +211,7 @@ const KIND_LINE_FIX_ROOM = {
   none: "max-sm:has-[>[data-ledger-fix]_:is(a,button)]:pb-2",
 } as const satisfies Record<keyof typeof ROW_PAD, string>;
 
-/**
- * A hairline row on the page background — the ledger's only row shape.
- *
- * Why, at length: `docs/engineering/code-notes/components-ui-ledger.md`, "LedgerRow".
- */
+/** A hairline row on the page background (`docs/engineering/code-notes/components-ui-ledger.md`, "LedgerRow"). */
 export function LedgerRow({
   leading,
   kind,
@@ -376,53 +231,24 @@ export function LedgerRow({
   id,
   className = "",
 }: {
-  /** An anchor a link elsewhere can land on (a counter row from Today's lookup). */
   id?: string;
-  /** An 18px drawn glyph. Omitted for plain rows. */
   leading?: ReactNode;
-  /** The row's kind, in the row's own type. */
   kind?: { word: string; tone: LedgerRowKindTone };
-  /** The row's one sentence, or its primary content. */
   children: ReactNode;
-  /** The one fix (a link or ghost button), a fact, or a chevron. */
   trailing?: ReactNode;
-  /** An optional local editor or outcome spanning the whole row beneath its summary. */
   below?: ReactNode;
-  /** Let taps on a decorative trailing fact reach the row's door underneath. */
   trailingPassthrough?: boolean;
-  /**
-   * `md` is 52px, Reef's floor for a row ("rows never tighter than 52 tall" —
-   * the system sheet's spacing rung between 32 and 84); `lg` (56px) for the
-   * counter's queue and the horizon rows.
-   */
+  /** `md` is 52px, Reef's row floor; `lg` is 56px. */
   size?: "md" | "lg";
-  /**
-   * The inset above and below the words: `md` 8px, `lg` 12px for a record
-   * with a paragraph in it, `xl` 16px for a public review, `none` for a row
-   * whose one child fills its box.
-   */
   pad?: keyof typeof ROW_PAD;
   /**
-   * `first-line` for a row whose content is a block of lines (a sender over a
-   * message): from `sm` up its kind, content and fix share the first line's
-   * baseline instead of centring on the whole block, where the inbox's "Email"
-   * sat 23px below the "Unknown sender" it named (pixel-craft class 1). Below
-   * `sm` these rows stack and stay centred. `sm:py-4` keeps a one-line row
-   * centred in its 52px (16 + 20 + 16): baseline alignment starts at the top.
+   * `first-line`: from `sm` up, kind, content and fix share the first line's baseline instead of
+   * centring on a block of lines.
    */
   align?: "center" | "first-line";
-  /**
-   * `false` where the row's list leaves its close to what follows — a card's
-   * edge, or a block with a rule of its own. See above.
-   */
   closed?: boolean;
-  /** Below `sm`, drop the sentence to its own full-width line. See above. */
   stacked?: boolean;
-  /**
-   * `article` for a row that is a self-contained record of one person — the
-   * counter's queue rows, which carry their own controls and are addressed
-   * individually by the e2e suite. A list of those is a `<div>`, not a `<ul>`.
-   */
+  /** `article` for a self-contained person record with its own controls; its list is a `<div>`. */
   as?: "li" | "div" | "article";
   className?: string;
 } & LedgerRowDoor) {
@@ -445,8 +271,7 @@ export function LedgerRow({
         <RowKind
           word={kind.word}
           tone={kind.tone}
-          // Stacked on a phone the kind has its own line, so no column to align
-          // to: it takes its natural width and never wraps ("Emergency reference").
+          // Stacked, the kind has its own line and takes its natural width.
           className={
             stacked
               ? `${ledgerKindColumnClass} max-sm:order-1 max-sm:w-auto max-sm:whitespace-nowrap`
@@ -454,9 +279,7 @@ export function LedgerRow({
           }
         />
       ) : null}
-      {/* Every `stacked` class is a `max-sm:` one, deliberately: from `sm` up
-          the row must render byte-for-byte as it always has, so opting a
-          surface in can only ever change the phone. */}
+      {/* Every `stacked` class is `max-sm:`, so opting in can only change the phone. */}
       <div
         data-device-text-sentence=""
         className={
@@ -470,17 +293,8 @@ export function LedgerRow({
         {children}
       </div>
       {trailing != null ? (
-        // `-my-2`: a 44px control overhangs the row's 8px inset rather than
-        // growing a one-line row to 60px. Beside a stacked kind, 4px a side
-        // (`max-sm:-my-1`), the room that line has (see above). Not on a
-        // stacked phone line of its own (`max-sm:my-0`), where the overhang
-        // would put it on the rule. That line is as wide as the row and sits
-        // over what is under it (`z-10`), so it lets a tap through everywhere
-        // but on what it holds (`pointer-events-none`, back on for its
-        // children): an empty box took the lower 8px of the requests row's
-        // address target, and kept a door row's line out of the door (K-458).
-        // While a row's "⋯" list is out (`RowMenu`) the slot lifts to `z-20`,
-        // so the list floats over the rows below instead of under their fixes.
+        // `-my-2`: a 44px control overhangs the row's inset rather than growing it. On a stacked line
+        // of its own the slot lets taps through except on what it holds; `z-20` while a `RowMenu` is out.
         <div
           data-ledger-fix=""
           className={`${
@@ -506,27 +320,9 @@ export function LedgerRow({
         </div>
       ) : null}
       {href || reserveDoorSlot ? (
-        // The door's glyph, last on the line at every width. It sits below
-        // the overlay link (static, so the absolutely positioned link paints
-        // over it) — a tap on it is a tap on the row. On a plain row that
-        // keeps the door's slot (`reserveDoorSlot`) it is the same box,
-        // `invisible`, so it holds its width and draws nothing.
-        //
-        // `max-sm:ms-auto` only when a stacked row has a kind and nothing
-        // trailing: the sentence has dropped to its own full-width line, so
-        // the first line holds the kind word and the chevron alone, and
-        // without the push the glyph floats a `gap-3` away from the word
-        // instead of marking the row's own right edge. With a `trailing` it
-        // is that element that carries the push (below) and the chevron
-        // follows it, as it always has.
-        //
-        // **On a first-line row it rides in a box with a text baseline**
-        // (pixel-craft class 1). An svg has none, so a baseline-aligned row
-        // made one from its bottom edge and stood the arrow on the first
-        // line's baseline, its ink 2px high of that line's cap centre. A
-        // zero-width space gives the box the line's baseline and its line
-        // box, and the arrow is centred on that line box — whose centre is
-        // the cap centre's to a fraction of a pixel.
+        // The door's glyph, under the overlay link, so a tap on it is a tap on the row; `invisible`
+        // when only reserving the slot. On a first-line row it rides a zero-width space, since an
+        // svg has no baseline.
         align === "first-line" ? (
           <span
             aria-hidden="true"
@@ -544,21 +340,8 @@ export function LedgerRow({
         )
       ) : null}
       {href ? (
-        // The stretched link, the same construction the public schedule's
-        // agenda rows use: an invisible overlay makes the whole row the tap
-        // target, and the label keeps the destination's name for a screen
-        // reader. Anything interactive in `trailing` sits above it.
-        //
-        // **Prefetch stays on.** A prefetch pulls the row target's partial-prerender shell, not the
-        // authenticated render, and Next fetches a few rows, not every visible one. Not
-        // `prefetch={true}` (the per-link prefetch: the same cost, more work), and not a
-        // `"use client"` boundary for `router.prefetch` on hover, which would take 34 render trees
-        // to the client. The measurements: `docs/engineering/code-notes/components-ui-ledger.md`,
-        // "Prefetch".
-        //
-        // Its ring is drawn inside it (`INSET_RING`), and it takes the row's
-        // own corner, so a row a caller rounds — Today's week panel — is ringed
-        // on the curve its fill is painted on.
+        // The stretched link: the whole row is the target and the label names the destination.
+        // Prefetch stays on (`docs/engineering/code-notes/components-ui-ledger.md`, "Prefetch").
         <Link
           href={href}
           aria-label={linkLabel}
@@ -569,14 +352,9 @@ export function LedgerRow({
   );
 }
 
-/**
- * The text a first-line door's arrow rides beside, for its baseline and line
- * box: no width, no ink. By code point, because a literal one is invisible in
- * the source.
- */
+/** By code point, because a literal one is invisible in the source. */
 const ZERO_WIDTH_SPACE = String.fromCodePoint(0x200b);
 
-/** Where a stacked row's door glyph sits on a phone; nothing from `sm` up. */
 function doorPlacement(
   stacked: boolean,
   kind: { word: string; tone: LedgerRowKindTone } | undefined,
@@ -587,14 +365,8 @@ function doorPlacement(
 }
 
 /**
- * **The inset group** — Settings' grammar, kept (ADR decision 2): rows inside
- * one hairline shell under a small-caps group label, for configuration and
- * object lists.
- *
- * The shell comes from `SectionCard` rather than from a second copy of its
- * class string, so the flat-at-rest rule reaches it for free. Its unlabelled
- * twin is `DisclosureRowList` in ./disclosure.tsx, which is this shell holding
- * `<details>` rows.
+ * The inset group (ADR 20260827-clearwater-surface-language): rows in one `SectionCard` shell under
+ * a small-caps label. Its unlabelled twin is `DisclosureRowList`.
  */
 export function InsetGroup({
   label,
@@ -609,19 +381,10 @@ export function InsetGroup({
   label?: ReactNode;
   meta?: ReactNode;
   as?: GroupLabelElement;
-  /**
-   * `"ul"` where the rows are one record each, so the shell announces its own
-   * length to a screen reader and each row is a real `<li>`. Configuration
-   * rows — settings, a form's fields — stay `"div"`: they are one object seen
-   * from several sides, not a list of things.
-   */
+  /** `"ul"` where each row is one record; configuration rows stay `"div"`. */
   bodyAs?: "div" | "ul";
   id?: string;
   className?: string;
-  /**
-   * Lets a responsive wrapper hide the desktop group label while keeping the
-   * same InsetGroup markup and its semantic heading.
-   */
   labelClassName?: string;
   children: ReactNode;
 }) {

@@ -1,11 +1,7 @@
 import type { ToneName } from "./tone";
 /**
- * Drawn status marks shared by the staff surfaces.
- *
- * The mark is always decorative: the adjacent words or the control's accessible
- * name carry the meaning for assistive technology. Each shape remains distinct
- * in monochrome, so a status never depends on its colour alone (ADR
- * 20260827-the-departure-is-two-working-surfaces, decision 5).
+ * Drawn status marks, always decorative; each shape is distinct in monochrome
+ * (ADR 20260827-the-departure-is-two-working-surfaces).
  */
 export type StatusMarkVariant =
   | Extract<ToneName, "success" | "warning" | "danger">
@@ -21,20 +17,8 @@ const sizeClass = {
 } as const;
 
 /**
- * **The mark as the opening of a line of text**, for `inline`.
- *
- * A bare mark is an `<svg>`, and Tailwind's preflight makes every `svg`
- * `display: block`: written in front of its words it takes a line of its own
- * above them, and a margin on it spaces it from nothing (K-15 — every toned
- * `ShopNotice`, and the printed pre-departure list). This box is one line of
- * the surrounding text tall (`h-lh`), stands at the top of the line it opens
- * (`align-top`), and centres the mark in it — the middle of a line box, which
- * is where that line's capitals are centred. Not a `vertical-align` nudge on
- * the svg itself: the right nudge depends on the mark's size against the
- * text's, and this box is right at any of them.
- *
- * Exported for any glyph that stands in a run of text the same way — Today's
- * station title ends in its chevron on the last line it wraps to (K-464).
+ * One line of the surrounding text tall, at the line's top, the mark centred in it: Preflight makes
+ * every `svg` block, so a bare mark before its words takes a line of its own.
  */
 export const INLINE_LINE_BOX = "inline-flex h-lh items-center align-top";
 
@@ -46,9 +30,7 @@ export function StatusMark({
 }: {
   variant: StatusMarkVariant;
   size?: keyof typeof sizeClass;
-  /** Stand in a line of text, centred on it — see `INLINE_LINE_BOX`. */
   inline?: boolean;
-  /** Classes for the mark itself (its colour, usually), inline or not. */
   className?: string;
 }) {
   const mark = drawMark(variant, `${sizeClass[size]} shrink-0 ${className}`.trim());
@@ -56,19 +38,8 @@ export function StatusMark({
 }
 
 /**
- * **The mark as the first column of a row of text** — a notice, a blocker
- * line, a group band's fact: a `flex` row whose words are the next item.
- *
- * A bare mark heading a row has no line to sit on. In a stretched row it
- * stands at the top of the words' line, 2.5px above its centre on a 20px line
- * (K-494). And flex synthesizes a missing baseline from the mark's foot, so a
- * row that is itself a baseline for its parent hands that parent the foot: the
- * roster's group band sat its title 5px under the fact beside it (K-181).
- *
- * This column is a block (the row's flex item) holding the `inline` one-line
- * box: a real line of the row's own text, so a real first baseline, with the
- * mark centred on it. First in a row aligned `items-baseline`, it lines up
- * with the words' first line wherever that line is (`ShopNotice`, K-15).
+ * The mark as a row's first column: a block holding the inline line box, so the row gets a real
+ * first baseline (flex would synthesize one from the svg's foot).
  */
 export function StatusMarkColumn(props: Omit<Parameters<typeof StatusMark>[0], "inline">) {
   return (

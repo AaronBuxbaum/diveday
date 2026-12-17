@@ -3,42 +3,10 @@ import { groupLabelClass } from "@/components/ui/group-label";
 import { tapTargetLinkClass } from "./button";
 
 /**
- * Canonical data-table vocabulary. Every table wears this one design —
- * orders, reports, the blow-out cascade, backup deliveries, the departure
- * log, trip prep, the import preview — instead of the six slightly different
- * hand-typed class strings those pages grew independently.
- *
- * It is not staff-only, despite growing up on staff pages: the diver-facing
- * site-comparison table on the public trip page wears it too (from
- * FU-20260813-public-briefing-table-vocabulary). One header voice reads as
- * considered rather than clerical, and a public table is still a table — so a
- * softer second dialect was deliberately *not* created. A public call site
- * adjusts through props (`flush`, `minWidth`, `shellClassName`), never a fork.
- *
- * The pieces mirror the HTML they render, so a call site keeps full JSX
- * freedom over its cells (links, badges, a status folded under a name below
- * `sm`, a dynamic set of roll-call columns) while the vocabulary owns the
- * chrome: one shell, one header voice, one row divider, one density.
- *
- * The two responsive strategies both live here, deliberately:
- *
- * - **Fold**: columns a phone can live without carry `hideBelow`, and their
- *   content folds under the first cell in a `sm:hidden` line (the orders
- *   index is the worked example). For lists a staffer reads on the move.
- * - **Scroll**: desk- and print-first documents (departure log, import
- *   preview) keep every column and set `minWidth`; the shell scrolls
- *   sideways on a narrow screen.
- * - **Stack**: a document whose every column matters on a phone too (the
- *   departure log's divers and crew) says `stack`; below `sm`, on a screen
- *   only, each row becomes a block and each cell a labelled line, the label
- *   being its `Td`'s `label` (globals.css `.table-stack`). Paper keeps the
- *   table. On a sheet the floor goes (`.paper-sheet.
- * table-scroll-shell` in globals.css), so paper is never subject to the
- *   scroll rule — a clipped column on a printed packing list is a silent one.
- *
- * Numbers are trustworthy by inspection (design principle 6): a numeric
- * column says `numeric` on both its `Th` and `Td`, which right-aligns and
- * sets `tabular-nums` so digits line up down the column.
+ * The one data-table design, staff and public alike; a call site adjusts through props, never a
+ * fork. Three phone strategies: `hideBelow` folds a column under the first cell, `minWidth` scrolls,
+ * `stack` turns rows into labelled lines (globals.css `.table-stack`). Paper is never scrolled, so
+ * no column is silently clipped. A numeric column says `numeric` on its `Th` and `Td`.
  */
 
 const HIDE_BELOW = {
@@ -46,11 +14,7 @@ const HIDE_BELOW = {
   md: "hidden md:table-cell",
 } as const;
 
-/**
- * Scroll-strategy floors. Static strings on purpose — Tailwind cannot see an
- * interpolated arbitrary value. A sheet lifts the floor, so it never forces a
- * printed table wider than the paper.
- */
+/** Static strings because Tailwind cannot see an interpolated value; a sheet lifts the floor. */
 const MIN_WIDTH = {
   "36rem": "min-w-[36rem]",
   "40rem": "min-w-[40rem]",
@@ -60,30 +24,10 @@ const MIN_WIDTH = {
 export type TableMinWidth = keyof typeof MIN_WIDTH;
 
 /**
- * Column widths, for the table that has one column carrying the row's subject
- * and one or two narrow ones describing it.
- *
- * Every table here is `table-layout: fixed`, which without any stated width
- * splits the row into **equal** columns — so a three-column table gives a
- * column reserved for an exception exactly as much room as the person's name
- * and email. The divers roster was that: "Open Water" repeated down a third of
- * the width and an empty third beside it, with the email truncating in the
- * narrow first cell.
- *
- * Naming a width on the narrow columns is the whole fix: under fixed layout the
- * columns that state none share whatever is left, so the subject cell grows by
- * itself. Static strings for the same reason as `MIN_WIDTH` — Tailwind cannot
- * see an interpolated arbitrary value — and deliberately few: this is a hint
- * about a column's *role*, not a layout escape hatch.
- *
- * A pin holds on paper too. A table whose pinned columns could outgrow a page
- * states a share in `className` instead, as the departure log does for its
- * per-dive checkpoint columns (`rollCallCheckpointClass`).
+ * Widths for the narrow describing columns: under `table-layout: fixed` unnamed columns are equal,
+ * so pinning these lets the subject column take the rest. A hint about a column's role, not an escape hatch.
  */
 const COLUMN_WIDTH = {
-  // A short word or a figure beside a column of sentences: the backup
-  // history's Run ("Semanal") and Size ("48.6 MB"), so its Details keeps the
-  // rest (K-143).
   "6rem": "w-24",
   "8rem": "w-32",
   "10rem": "w-40",
@@ -93,16 +37,7 @@ const COLUMN_WIDTH = {
 
 export type TableColumnWidth = keyof typeof COLUMN_WIDTH;
 
-/**
- * **A cell's padding, and the column the table's outer text sits on.**
- *
- * `px-4` between columns at every width; from `sm` the first and last cells
- * step out to 20px, because a card pads `p-4 sm:p-5` (`sectionCardClass` md)
- * and a table sits among cards. With `px-4` on both edges the first column
- * started 4px left of every card row around it on the trip page ("ITEM" at
- * 170, "Dive support" at 174). Only the outer edges move, so the gap between
- * two columns stays 32px.
- */
+/** `px-4` between columns; from `sm` the outer cells step out to 20px, a card's padding. */
 const CELL_EDGE = "sm:first:ps-5 sm:last:pe-5";
 
 const CELL_PAD = `px-4 py-3 ${CELL_EDGE}`;
@@ -110,25 +45,13 @@ const CELL_PAD = `px-4 py-3 ${CELL_EDGE}`;
 const CELL_ALIGN = {
   top: "align-top",
   middle: "align-middle",
-  // First-line baselines across the row: a `Badge` in one cell and bare text
-  // in the next. Top alignment put a md badge's word 4px under its row's line.
+  // First-line baselines across the row, for a badge beside text.
   baseline: "align-baseline",
 } as const;
 
 /**
- * The table plus its shell, as one piece so neither can be forgotten or
- * hand-rolled. The outer shell clips rounded corners; its inner scroll region
- * keeps wide tables usable on a phone. Separating those two responsibilities
- * prevents a first/last row hover from painting square beyond the card while
- * preserving sideways scrolling. On a sheet neither box clips (`globals.css`),
- * which keeps paper out of the scroll rule entirely.
- *
- * Elevation follows containment, one rule: a table that *is* the surface
- * (orders, reports, the departure log) wears the card shell; a table already
- * inside a card says `flush` and brings no chrome of its own — the header
- * rule and row dividers carry the structure, and a nested border-in-border
- * box never happens. `shellClassName` may still add context framing (a
- * margin, a visibility switch, a thin border marking a scroll region).
+ * The table and its shell as one piece: the outer box clips corners, the inner one scrolls. A
+ * table that is the surface wears the card shell; one already inside a card says `flush`.
  */
 export function Table({
   minWidth,
@@ -138,13 +61,9 @@ export function Table({
   className = "",
   children,
 }: {
-  /** Below this the shell scrolls sideways instead of crushing columns. */
   minWidth?: TableMinWidth;
-  /** Below `sm` on a screen, each row is a block of labelled lines (`Td`'s `label`). */
   stack?: boolean;
-  /** Chrome-less shell for a table nested inside an existing card. */
   flush?: boolean;
-  /** Margins and visibility for the shell (e.g. `mt-6`, `hidden sm:block`). */
   shellClassName?: string;
   className?: string;
   children: React.ReactNode;
@@ -157,9 +76,7 @@ export function Table({
         .replace(/\s+/g, " ")
         .trim()}
     >
-      {/* `table-scroll-shell` fades the far edge while more table lies past it
-          (globals.css): a wide log table was cut mid-word at the card edge
-          with no sign that it scrolls. */}
+      {/* `table-scroll-shell` fades the far edge while more table lies past it. */}
       <div className="table-scroll-shell overflow-x-auto">
         <table
           className={`w-full table-layout-fixed text-sm ${minWidth ? MIN_WIDTH[minWidth] : ""} ${className}`.trim()}
@@ -172,7 +89,6 @@ export function Table({
   );
 }
 
-/** The one header voice: a single row of quiet uppercase column names. */
 export function THead({
   className = "",
   children,
@@ -195,23 +111,11 @@ export function Th({
   className = "",
   children,
 }: {
-  /** Right-align the column name over its right-aligned figures. */
   numeric?: boolean;
-  /** Fold this column away below the breakpoint (its content moves under the first cell). */
   hideBelow?: keyof typeof HIDE_BELOW;
-  /**
-   * Pin this column narrow so the unnamed ones keep the rest. Set it on the
-   * *describing* columns, never on the one carrying the row's subject.
-   */
+  /** Pin a describing column narrow, never the subject's. */
   width?: TableColumnWidth;
-  /**
-   * `row` for the first cell of a body row when that cell *names* the row and
-   * the other cells describe it — the public site-comparison table, where each
-   * row is one dive site and every following cell is a fact about it. A screen
-   * reader then announces the site name with each cell instead of leaving the
-   * figures unattributed. It carries no header-row styling: the uppercase
-   * voice lives on `THead`'s `tr`, so a row header is simply a bold cell.
-   */
+  /** `row` for a first cell that names the row, so a screen reader attributes each figure to it. */
   scope?: "col" | "row";
   className?: string;
   children: React.ReactNode;
@@ -235,10 +139,7 @@ export function TBody({
   className?: string;
   children: React.ReactNode;
 }) {
-  // `break-inside-avoid` on every row: a printed row that splits across a
-  // page boundary separates a diver from their roll-call marks on the one
-  // document that exists for an emergency. Free on screen — the property
-  // only acts in fragmentation contexts (print).
+  // `break-inside-avoid`: a printed row split across pages separates a diver from their roll-call marks.
   return (
     <tbody className={`divide-y divide-border [&>tr]:break-inside-avoid ${className}`.trim()}>
       {children}
@@ -246,20 +147,7 @@ export function TBody({
   );
 }
 
-/**
- * **A body row whose whole area is the target, when the row opens a record.**
- *
- * `docs/design/principles.md` §2 puts the floor at 44px, for one hand in glare
- * with wet fingers. A row-opening link is not the inline prose link WCAG
- * exempts — it is the *only* way into the record the row is about — and three
- * staff tables were shipping it as an 18px word: 34 of them on the gear
- * register, which a shop owner taps standing at the wall tagging cylinders.
- *
- * `relative` is what `RowLink`'s overlay positions against, and it lives here
- * rather than at the call site so a row can never be given the link without the
- * context that makes it work. `group` is for a call site that wants to style
- * the row from the link's state.
- */
+/** A row that opens a record: `relative` for `RowLink`'s overlay, so the row never gets the link without it. */
 export function Tr({ className = "", children, ...rest }: React.ComponentPropsWithoutRef<"tr">) {
   return (
     <tr
@@ -272,41 +160,10 @@ export function Tr({ className = "", children, ...rest }: React.ComponentPropsWi
 }
 
 /**
- * The row's own link: **at least 44px tall**, and filling its cell.
- *
- * `docs/design/principles.md` §2 puts the floor at 44px. Three staff tables
- * were shipping an 18px word — 34 of them on the gear register, tapped
- * one-handed at the wall.
- *
- * **`min-h-11` is the guarantee; the overlay widens it to the cell.** The
- * link's `after:absolute after:inset-0` stretches over whatever its containing
- * block is, and CSS clips an absolute box only by an `overflow` ancestor at or
- * inside that block — never by one sitting *between* the box and it. While
- * every `Td` was static the block was `Tr`, so the cell's `overflow-hidden`
- * clipped nothing: the overlay covered the whole row, and on the Orders index
- * a click on the imported row's receipt link, in another cell, opened the
- * diver instead (this comment used to claim the cell clipped it).
- *
- * So a clipping `Td` that holds a `RowLink` as a direct child is `relative`
- * (`data-row-link` is what it looks for): the overlay is then the *cell*, and
- * the cell's clip bounds it — on a phone the difference between a 50px word and
- * a 200px column, without taking the row's other links. Only cells holding the
- * link are positioned, so a popover in any other cell is not newly clipped.
- *
- * **The focus ring is on the overlay, not the text**, so it traces the target a
- * pointer actually has, and `focus-ring-inset` draws it wholly inside the
- * overlay's own edge, where no clip flush with that edge can cut it, and so
- * the ring is as wide as the target: the cell, or with `clip={false}` the row.
- * The link's own ring is off, so focus is drawn once: until the global
- * ring moved into `@layer base` it overrode that `outline-none` and the text
- * wore a second ring. The pixel probe reads only the element's own outline, so
- * it calls this `focus-invisible` — settled in
- * `scripts/pixel-probe-settled.json`, and one of the two named exceptions to
- * the outline guard in `scripts/check-focus-rings.mjs`.
- *
- * **To win the whole row**, the cell holding this says `clip={false}` — see
- * `Td`, which carries the two conditions that come with it. Trip prep's
- * packing list and the blowout record take it: each row has one destination.
+ * The row's own link, at least 44px (`docs/design/principles.md` §2). A clipping `Td` holding it is
+ * `relative` (`data-row-link`), so the overlay is the cell; `clip={false}` lets it win the whole row.
+ * The focus ring is on the overlay, not the text: the pixel probe's `focus-invisible` here is
+ * settled in `scripts/pixel-probe-settled.json` and excepted by `scripts/check-focus-rings.mjs`.
  */
 export function RowLink({
   href,
@@ -315,7 +172,6 @@ export function RowLink({
   children,
 }: {
   href: string;
-  /** For a client call site with something to cancel on navigate. */
   onClick?: () => void;
   className?: string;
   children: React.ReactNode;
@@ -343,40 +199,17 @@ export function Td({
   className = "",
   children,
 }: {
-  /** The column's name, said above the cell's value when a `stack` table stacks. */
+  /** Said above the value when a `stack` table stacks. */
   label?: string;
-  /** A figure: right-aligned, `tabular-nums`, never wrapped mid-number. */
   numeric?: boolean;
-  /** Secondary ink for a supporting cell. */
   muted?: boolean;
-  /** `baseline` when one cell holds a badge or a control beside text in the next. */
   align?: keyof typeof CELL_ALIGN;
   hideBelow?: keyof typeof HIDE_BELOW;
-  /**
-   * Opt out of the cell padding **only** for a tbody that lays its rows out
-   * as stacked lines (the backup delivery history), where the row owns the
-   * padding and each cell is an inline fragment. Everything shaped like a
-   * grid keeps the default.
-   */
+  /** Off only for a tbody whose rows lay out stacked lines and own the padding. */
   pad?: boolean;
   /**
-   * **Let this cell's `RowLink` overlay reach the rest of the row.**
-   *
-   * `overflow-hidden` is the default because `table-layout: fixed` lets a long
-   * unbreakable token bleed sideways into the next column. A clipping cell that
-   * holds a `RowLink` is also `relative`, so the link's `after:inset-0` overlay
-   * is the cell and the clip bounds it — see `RowLink`. (Without `relative` the clip did nothing:
-   * the overlay's containing block was the `Tr`, outside the cell)
-   *
-   * With `clip={false}` the cell stays static, so the overlay positions
-   * against `Tr`'s `relative` and stretches across the full row. Two
-   * conditions, both the caller's to meet:
-   *
-   * - **The row has exactly one destination.** The overlay covers every other
-   *   cell, so a second link or button anywhere in the row becomes
-   *   unreachable — and so does selecting the row's text.
-   * - **The cell's own content still wraps.** Nothing clips it any more, so
-   *   pair this with `break-words` on a cell holding free text a shop typed.
+   * Let a `RowLink` overlay reach the whole row. Only when the row has exactly one destination,
+   * and pair it with `break-words`: nothing clips the cell any more.
    */
   clip?: boolean;
   className?: string;

@@ -8,22 +8,17 @@ export function SearchField({
   ...input
 }: {
   id: string;
-  /** The accessible name — "Search divers", "Scan or search diver". */
+  /** The accessible name. */
   label: string;
-  /** Sizes the box. `controlClass` already sets `w-full`; the wrapper decides the width. */
   className?: string;
 } & Omit<ComponentPropsWithRef<"input">, "id" | "type" | "className" | "children" | "size">) {
   return (
-    // An empty search box prints as an empty rectangle with a magnifier in
-    // it, so it stays off the paper; one holding a query keeps it, because
-    // the list beneath is that query's answer.
+    // An empty box stays off the paper; one holding a query prints, since the list answers it.
     <div className={`relative ${className}`.trim()}>
       <label className="sr-only" htmlFor={id}>
         {label}
       </label>
-      {/* The same magnifier the ⌘K trigger draws, so a search box and the
-          search door share one face. Positioned on the input's own inset and
-          inert, so a tap on it lands in the box. */}
+      {/* The ⌘K trigger's magnifier, inert so a tap lands in the box. */}
       <svg
         aria-hidden="true"
         viewBox="0 0 24 24"
@@ -51,9 +46,6 @@ export function SearchField({
 }
 
 /**
- * Native temporal input with a decorative trailing glyph. Native props and
- * refs pass through. Keep the browser picker indicator transparent rather than
- * hidden so its hit target remains usable beneath the glyph; Firefox's extra
- * native glyph is an accepted platform difference. See
- * docs/design/forms-and-controls.md.
+ * Native temporal input with a decorative glyph; the picker indicator stays transparent, not
+ * hidden, so its hit target works beneath it (docs/design/forms-and-controls.md).
  */

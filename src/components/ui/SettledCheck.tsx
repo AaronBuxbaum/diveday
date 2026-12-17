@@ -4,33 +4,10 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { SETTLED_MARK_GAP, SETTLED_MARK_SIZE } from "./settled-mark";
 
 /**
- * The mark a thing wears once it has settled — a station whose head count has
- * closed, a diver checked in at the counter, a step of the diver's thread that
- * is done.
- *
- * Drawn, never an emoji: ADR 20260827-clearwater-surface-language's
- * accessibility commitments make a drawn SVG the rule for anything new, and
- * the stroke weight and round caps here are the shared icon set's
- * (`StaffDestinationIcon.tsx`) so one hand drew all of them.
- *
- * **The label always renders.** Colour and shape never carry a state alone, so
- * this component has no way to be used as a bare tick — the word is a required
- * prop, not an option. Callers pass a string from their own bundle; this file
- * holds no copy.
- *
- * **The motion only ever fires on a transition.** `settle-in` plays when a
- * client-side render turns `settled` from false to true and at no other time —
- * never on the first paint, so a page of forty settled rows does not pop forty
- * marks on arrival. A `prefers-reduced-motion` reader gets the mark swapping
- * with no motion at all, via the kill-switch in globals.css.
- *
- * **What follows the label hangs beside the mark** (pixel-craft class 3,
- * K-593). A status line that says more than its word — Today's settled station:
- * "All home", the count, who closed it — passes the rest as `children`. They
- * join the label in one text block beside the mark, laid out as the line was
- * (each fact an item, 8px apart, a wrapped one moving whole), so a fact that
- * wraps starts under the label. As siblings of this component they started
- * back under the glyph: 38px in, where the label is 65.
+ * The drawn mark a thing wears once settled (ADR 20260827-clearwater-surface-language). The label
+ * always renders: colour and shape never carry a state alone. `settle-in` plays only on a
+ * client-side false-to-true transition, never on first paint. `children` join the label beside the
+ * mark, so a wrapped fact starts under the label.
  */
 export function SettledCheck({
   settled,
@@ -40,18 +17,12 @@ export function SettledCheck({
   children,
 }: {
   settled: boolean;
-  /** The state in words — always rendered, never optional. */
   label: string;
-  /** The label's own type (its weight), apart from the facts that follow it. */
   labelClassName?: string;
   className?: string;
-  /** The rest of the status line, set beside the mark after the label. */
   children?: ReactNode;
 }) {
-  // `null` until the first effect runs, which is what distinguishes "this
-  // component just mounted holding `true`" from "it was false a moment ago and
-  // has just become true". A `useState` initialiser could not tell those apart:
-  // both render `settled === true` on their first pass.
+  // `null` until the first effect, which tells "mounted true" from "just became true".
   const previous = useRef<boolean | null>(null);
   const [settling, setSettling] = useState(false);
 
@@ -61,9 +32,7 @@ export function SettledCheck({
     previous.current = settled;
     if (firstPaint) return;
     if (rose) setSettling(true);
-    // A mark that settles and un-settles inside the 200ms — a station whose head
-    // count closes and reopens — must not keep animating as the unsettled shape.
-    // `onAnimationEnd` cannot clear it: the animation is still running.
+    // Settled and unsettled within the animation: stop it, since `onAnimationEnd` will not.
     else if (!settled) setSettling(false);
   }, [settled]);
 
@@ -96,8 +65,7 @@ export function SettledCheck({
     );
   }
   return (
-    // The row starts at the top and the mark stands in a box one line tall,
-    // so it centres on the first line whatever the line's height.
+    // The mark stands in a one-line box, so it centres on the first line.
     <span className={`flex items-start ${SETTLED_MARK_GAP} ${className}`.trim()}>
       <span className="flex h-lh shrink-0 items-center">{mark}</span>
       <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">

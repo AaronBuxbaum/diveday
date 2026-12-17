@@ -19,44 +19,20 @@ import { StickyActionsInset } from "./StickyActionsInset";
 import { toneMark } from "./tone";
 
 /**
- * Canonical form primitives.
- *
- * Multi-column forms used to misalign: each field was its own `flex flex-col`
- * stack, so a caption that wrapped to two lines ("Email (optional)") pushed its
- * control below the neighbouring one. `FieldGrid` declares two rows per field
- * row — captions, then controls — and `Field` subgrids onto them, so controls
- * line up no matter how the captions wrap.
- *
- * Rendering a stacked label by hand re-introduces that bug — reach for `Field`.
- * See docs/design/forms-and-controls.md.
+ * Canonical form primitives: `FieldGrid` gives each field a caption row and a control row and
+ * `Field` subgrids onto them, so controls line up however captions wrap (docs/design/forms-and-controls.md).
  */
 
-/**
- * **Every text control is 48px**, one height for an input, a select, a search
- * or a date box, wherever it stands.
- *
- * Why, at length: `docs/engineering/code-notes/components-ui-form.md`, "controlSize".
- */
+/** Every text control is 48px (`docs/engineering/code-notes/components-ui-form.md`, "controlSize"). */
 const controlSize = "min-h-12 py-2.5";
 
-/**
- * `placeholder-shown:text-ellipsis`: a placeholder longer than its box ends
- * in "…" rather than being cut mid-word at the padding edge ("…along the c"
- * on the dive-site editor at 390, the pixel probe). Only while the
- * placeholder shows — typed text scrolls as it always has.
- */
+/** A placeholder longer than its box ends in "…" rather than mid-word; typed text still scrolls. */
 const controlBody =
   "w-full rounded-lg border border-border-strong bg-surface px-3 text-base font-normal transition-colors placeholder-shown:text-ellipsis focus:border-primary";
 
-/** Shared control styling for inputs and selects: 48px, 16px type. */
 export const controlClass = `${controlSize} ${controlBody}`;
 
-/**
- * The fewest lines each textarea shows: its `rows`, as a minimum height of
- * that many of its own lines plus `py-2` (16px) and the border (2px). Spelled
- * out per count so Tailwind can see every class; a count nobody uses has no
- * rung.
- */
+/** Each `rows` as a minimum height, spelled per count so Tailwind sees every class. */
 const textareaMinHeight = {
   2: "min-h-[calc(2lh+1.125rem)]",
   3: "min-h-[calc(3lh+1.125rem)]",
@@ -68,21 +44,12 @@ const textareaMinHeight = {
 
 export type TextareaRows = keyof typeof textareaMinHeight;
 
-/**
- * **A textarea that grows with what is in it**, never shorter than `rows`.
- *
- * Why, at length: `docs/engineering/code-notes/components-ui-form.md`, "textareaClassFor".
- */
+/** `docs/engineering/code-notes/components-ui-form.md`, "textareaClassFor". */
 export function textareaClassFor(rows: TextareaRows): string {
   return `py-2 ${controlBody} field-sizing-content contain-inline-size ${textareaMinHeight[rows]} max-h-[60svh]`;
 }
 
-/**
- * Search input with a required accessible name and decorative magnifier. Native
- * input props and refs pass through; Enter submits, while type-to-apply callers
- * may handle `onInput` (ADR 20260827-clearwater-surface-language, decision 7).
- * See docs/design/forms-and-controls.md.
- */
+/** Search input with a required accessible name (ADR 20260827-clearwater-surface-language). */
 
 export function DateField({
   type = "date",
@@ -90,11 +57,8 @@ export function DateField({
   wrapperClassName = "",
   ...input
 }: {
-  /** Which temporal control. Default `date`. */
   type?: TemporalType;
-  /** Extra classes on the input itself, e.g. `tabular-nums`. */
   className?: string;
-  /** Sizes the wrapper; `controlClass` already sets `w-full` on the input. */
   wrapperClassName?: string;
 } & Omit<ComponentPropsWithRef<"input">, "type" | "className" | "size">) {
   return (
@@ -104,11 +68,7 @@ export function DateField({
         type={type}
         className={`peer ${controlClass} pe-9 data-[fallback]:pe-3 [&::-webkit-calendar-picker-indicator]:opacity-0 ${className}`.trim()}
       />
-      {/* Inert and aria-hidden, like SearchField's magnifier: the input's own
-          accessible name says what it is, and a tap here must reach the
-          control rather than the decoration. Gone, with its inset, where the
-          browser drew a text box instead (`data-fallback`): a glyph over a
-          month typed as "2026-09" would promise a picker that never opens. */}
+      {/* Inert decoration; gone where the browser drew a text box (`data-fallback`), which no picker opens. */}
       <svg
         aria-hidden="true"
         viewBox="0 0 24 24"
@@ -135,17 +95,9 @@ export function DateField({
   );
 }
 
-/** The temporal controls `DateField` draws. */
 export type TemporalType = "date" | "month" | "time" | "datetime-local";
 
-/**
- * **The legend of a bordered `<fieldset>`**, whose words sit in a notch cut
- * in the box's top border. `px-1` pads the notch so the border stops short of
- * the words; `-ms-1` pulls the whole legend back by the same 4px, so the
- * words start on the content edge every field under them starts on. `px-1`
- * alone moved them 4px right of the fields (the pixel probe, orders-new:
- * legend text at 326, fields at 322). Type classes stay the caller's.
- */
+/** A bordered fieldset's legend: `-ms-1` pulls back the notch padding so its words start on the fields' edge. */
 export const legendClass = "-ms-1 px-1";
 
 const columnClass = {
@@ -157,24 +109,12 @@ const columnClass = {
 
 export type FieldGridColumns = keyof typeof columnClass;
 
-/**
- * `FieldGrid`'s column gutter, for a two-column block that stands beside a
- * form and has to share its columns without being one: the backup
- * destination's summary `dl` sat on `gap-2`, its second column 4px left of the
- * form's under it (K-588).
- */
+/** `FieldGrid`'s column gutter, for a block that shares a form's columns without being one. */
 const FIELD_GRID_COLUMN_GAP = "gap-x-4";
 
 /**
- * Grid wrapper for a row (or block) of `Field`s. Each field occupies two rows —
- * caption and control — which is what lets `Field` subgrid onto them.
- *
- * **The column gutter is this component's, and only this component's.** Call
- * sites that appended `gap-x-5` won by stylesheet order, so two forms on one
- * settings page stood their columns 20px and 16px apart (the pixel probe,
- * settings-dock-day-rhythm against settings-emergency). A form that ever
- * wants another gutter gets a prop here; `form.test.tsx` refuses a `gap-x-*`
- * on a `FieldGrid`'s `className`.
+ * Grid wrapper for a row of `Field`s, each two rows tall. The gutter is only this component's:
+ * `form.test.tsx` refuses a `gap-x-*` in `className`.
  */
 export function FieldGrid({
   columns = 1,
@@ -185,12 +125,10 @@ export function FieldGrid({
 }: {
   columns?: FieldGridColumns;
   className?: string;
-  /** Render the grid as the `<form>` itself when there is nothing to nest it in. */
   as?: "div" | "form" | "fieldset";
   children: ReactNode;
 } & Omit<ComponentPropsWithoutRef<"form">, "className" | "children">) {
-  // Callers stay typed by the props above; inside, the tag is only known as a
-  // union, so JSX would intersect the three elements' attribute types.
+  // Inside, the tag is a union, and JSX would intersect the three elements' attributes.
   const Tag = as as ElementType;
   return (
     <Tag
@@ -202,7 +140,6 @@ export function FieldGrid({
   );
 }
 
-/** The subset of a control's props `Field` reads or writes when it clones it. */
 type ControlProps = {
   id?: string;
   name?: string;
@@ -211,27 +148,16 @@ type ControlProps = {
   "aria-invalid"?: boolean | "true" | "false";
 };
 
-/**
- * `useId()`, made unique against the counter restart that PPR causes.
- *
- * Why, at length: `docs/engineering/code-notes/components-ui-form.md`, "scopedFieldId".
- */
+/** `useId()` made unique against PPR's counter restart (`docs/engineering/code-notes/components-ui-form.md`, "scopedFieldId"). */
 function scopedFieldId(autoId: string, name: string | undefined): string {
   if (!name) return autoId;
-  // Ids may not contain whitespace, and a `name` may (`person[0].note`), so
-  // anything outside the safe set becomes an underscore.
+  // Ids may not contain whitespace; a `name` may.
   return `${autoId}-${name.replace(/[^A-Za-z0-9_-]/g, "_")}`;
 }
 
-/** Native form-control tags `Field` will clone an id/aria-describedby onto. */
 const CONTROL_TAGS = new Set(["input", "select", "textarea"]);
 
-/**
- * A labelled control. Pass the control itself as `children`; the caption goes
- * through `label`/`hint` so the component keeps ownership of the two-row shape.
- *
- * Why, at length: `docs/engineering/code-notes/components-ui-form.md`, "Field".
- */
+/** A labelled control (`docs/engineering/code-notes/components-ui-form.md`, "Field"). */
 export function Field({
   label,
   hint,
@@ -246,87 +172,30 @@ export function Field({
   children,
 }: {
   label: ReactNode;
-  /**
-   * Whether a `required` control gets the visible `*`. Default true. Set false
-   * only where every field in the form is required, so the marker distinguishes
-   * nothing — see the note beside `isRequired` below. Never a way to hide that
-   * a field is required from a form that also has optional ones.
-   */
+  /** Default true; false only where every field in the form is required, never to hide one among optional ones. */
   markRequired?: boolean;
-  /** Short qualifier rendered inline after the label, e.g. "(optional)". */
   hint?: ReactNode;
   /**
-   * A marker rendered on the caption row but *outside* the `<label>` — an
-   * `InfoHint` and nothing else, so far. It stays out of the label because a
-   * label's text content is the control's accessible name, and because a click
-   * anywhere in a `<label>` is forwarded to the control it labels.
-   *
-   * The fallback branch below (a `children` that isn't a single native control)
-   * has only one element, the `<label>` itself, so an `aside` there does end up
-   * nested inside it and inherits that forwarding. Pass `aside` with a real
-   * `<input>`/`<select>`/`<textarea>`.
+   * Beside the caption but outside the `<label>`, which names the control and forwards clicks. The
+   * wrapping fallback nests it anyway, so pass `aside` with a native control.
    */
   aside?: ReactNode;
-  /** Longer helper text rendered under the control, referenced via `aria-describedby`. */
   description?: ReactNode;
-  /**
-   * Why *this field* was refused, in the shop's language — rendered under the
-   * control in a `role="alert"` region, and wired onto the control itself as
-   * `aria-invalid` plus an `aria-describedby` reference. Pass a falsy value
-   * when the field is fine; nothing renders and nothing is wired.
-   *
-   * This is the field half of the rule that a refusal belongs where the work
-   * is, not in a banner at the top of the page (`FormStatus` is the form half).
-   * Before it existed, every surface that wanted a per-field message hand-rolled
-   * the id/`aria-describedby`/`aria-invalid` triple at the call site — twice
-   * over in `BookingPartyFields`/`BookingSections`, and not at all anywhere
-   * else, which is how a twenty-field editor ended up with one generic banner.
-   */
+  /** Why this field was refused: rendered as an alert under the control and wired as `aria-invalid`. */
   error?: ReactNode;
   htmlFor?: string;
   /**
-   * **The body is a group of controls that label themselves** — a segmented
-   * pair of radios beside a select in a two-column `FieldGrid` (the embed
-   * generator's look). The caption names the group by id (`role="group"` and
-   * `aria-labelledby`, the ARIA spelling of a fieldset and its legend) and
-   * wraps nothing. Wrapped in the caption's `<label>`, a group nested labels
-   * and the caption named its first control (K-13 review).
-   *
-   * A group of choices on a row of its own is a `ChoiceFieldset`. This is for
-   * one that must keep a `FieldGrid` row's caption line, which a rendered
-   * `<legend>` cannot: it is laid out in the fieldset's border, outside the
-   * subgrid the caption row is a track of.
+   * The body is a group of self-labelling controls: the caption names it by id (`role="group"`)
+   * and wraps nothing, keeping a `FieldGrid` row's caption line a `<legend>` cannot.
    */
   group?: boolean;
-  /**
-   * **A required `group`**, which gets the same `*` a required control does.
-   * A group has no one control to read `required` off (each radio carries its
-   * own), so the caller says it. Ignored without `group`: a single control's
-   * marker always comes from the control itself.
-   */
+  /** A required `group` gets the `*`; a group has no one control to read `required` off. */
   required?: boolean;
   className?: string;
   children: ReactNode;
 }) {
-  // A native form-control tag specifically, not just any single element — a
-  // wrapping <div> (e.g. an input plus a "$" prefix, or a select plus its own
-  // button) is also `isValidElement`, and cloning the auto id/aria-describedby
-  // onto that wrapper instead of the real control it wraps leaves the label
-  // pointing at an id nothing else has. The wrap-everything fallback below
-  // handles those correctly via implicit label-wraps-control association.
-  //
-  // `ForgivingInput` counts as a control too: it forwards `id`, `required` and
-  // the aria attributes onto the visible box it renders, so the label can point
-  // at that box by id and the required marker can read the `required` off it.
-  // Left to the fallback, a required "Full name" lost its `*` the day the box
-  // became forgiving (found by the diver-record visual capture).
-  //
-  // `DateField` joins them for exactly that reason and no other: it is an
-  // `<input>` inside a positioning wrapper, so the tag test above cannot see
-  // it, and the fallback would silently drop the `*` from the thirteen date
-  // fields rendered `required` and stop `description`/`error` reaching four
-  // more. A composite control that forwards these props belongs in this set;
-  // one that does not belongs in the fallback.
+  // A native control tag, not any element: an id cloned onto a wrapper points the label nowhere.
+  // `ForgivingInput` and `DateField` forward `id`, `required` and aria props, so they count.
   const isControl =
     isValidElement<ControlProps>(children) &&
     ((typeof children.type === "string" && CONTROL_TAGS.has(children.type)) ||
@@ -336,27 +205,11 @@ export function Field({
   const descriptionId = description ? `${fieldId}-description` : undefined;
   const errorId = error ? `${fieldId}-error` : undefined;
   const controlId = htmlFor ?? (isControl ? (children.props.id ?? fieldId) : undefined);
-  // `markRequired={false}` opts a field out of the asterisk without touching
-  // the control's own `required` (the server refusal it pairs with is real).
-  // For a form whose *every* field is required and where the marker therefore
-  // distinguishes nothing — a one-field "add a member" row, say. Used sparingly:
-  // the marker's whole job is telling required apart from optional, so silencing
-  // it on a form that has both would be a lie rather than a tidy-up.
   const isRequired =
     (group ? required : isControl && children.props.required === true) && markRequired;
 
-  // The asterisk is aria-hidden and stays *outside* the `<label>` itself
-  // (not just inside an aria-hidden span within it): a `<label>`'s own text
-  // content is what test tooling matches a field by name against, and that
-  // matching doesn't uniformly respect aria-hidden the way real accessible-
-  // name computation does — nesting it inside would make an exact-text
-  // match against "Name" miss a required field labelled "Name *".
-  //
-  // A no-break space before it, so the marker is part of the caption's last
-  // word. After an ordinary space it was a word of its own, and "diving *"
-  // counted as two words on a last line: `text-pretty` repairs a last line of
-  // one word and left a caption's "diving *" alone under 280px of text (the
-  // pixel probe, K-586).
+  // Outside the `<label>`, so an exact-text match on "Name" still finds a required field. A no-break
+  // space binds it to the caption's last word for `text-pretty`.
   const requiredMarker = isRequired ? (
     <span aria-hidden="true" className="text-danger">
       {"\u00A0"}*
@@ -368,21 +221,13 @@ export function Field({
       {hint ? <span className="font-normal text-muted"> {hint}</span> : null}
     </>
   );
-  // `empty:hidden` for a description that is a component with nothing to say
-  // yet: the onboarding form's storefront link renders nothing until there is
-  // a slug to show, and its empty slot still took the body's 4px gap under
-  // the control (the pixel probe, onboard). The slot stays mounted, so
-  // `aria-describedby` keeps its target, and takes no room while it is empty.
+  // `empty:hidden`: an empty description keeps its `aria-describedby` target without the gap.
   const descriptionSpan = description ? (
     <span id={descriptionId} className="text-xs font-normal text-muted empty:hidden">
       {description}
     </span>
   ) : null;
-  // `role="alert"` on the message itself rather than an always-mounted wrapper:
-  // every refusal in this app arrives by a fresh render (a server redirect, or
-  // a `useActionState` update), so the node is *inserted* carrying its text,
-  // which is what an alert region announces. Same shape as `ImageFileInput`'s
-  // client-side refusal, so both sound identical.
+  // `role="alert"` on the inserted message itself: every refusal arrives by a fresh render.
   const errorSpan = error ? (
     <span id={errorId} role="alert" className="mt-0.5 text-sm font-medium text-danger">
       {error}
@@ -390,9 +235,7 @@ export function Field({
   ) : null;
 
   if (group) {
-    // `role="group"` rather than a `<fieldset>`: its legend would leave the
-    // subgrid (see the prop). The description and the refusal describe the
-    // group, since no one control inside it owns them.
+    // `role="group"` rather than a `<fieldset>`, whose legend would leave the subgrid.
     const captionId = `${fieldId}-caption`;
     const describedBy = [descriptionId, errorId].filter(Boolean).join(" ") || undefined;
     return (
@@ -419,15 +262,8 @@ export function Field({
   }
 
   if (!isControl) {
-    // No single control element to clone an id/aria-describedby onto. An
-    // explicit `htmlFor` says the caller has already named the control, so the
-    // caption is a plain sibling `<label>`; without one, fall back to implicit
-    // label-wraps-everything association.
-    //
-    // The split matters for a child that renders a `<label>` of its own —
-    // `ImageFileInput`, whose button *is* a label wrapping the file input.
-    // Nesting one label inside another is invalid HTML, and a click in the
-    // overlap has two controls to forward to.
+    // No single control to clone onto. With `htmlFor` the caption is a sibling `<label>`; without,
+    // it wraps everything. A child with its own `<label>` (`ImageFileInput`) needs the former.
     const rows = `row-span-2 grid min-w-0 grid-rows-subgrid gap-y-1 text-sm font-medium ${className}`;
     const body = (
       <span className="grid content-start gap-1">
@@ -461,9 +297,7 @@ export function Field({
     "aria-describedby":
       [children.props["aria-describedby"], descriptionId, errorId].filter(Boolean).join(" ") ||
       undefined,
-    // Never *clear* a caller's own `aria-invalid` — a field can be invalid for
-    // a reason this `Field` was not told about (a client-side check that owns
-    // the attribute itself), so an absent `error` leaves whatever it set.
+    // Never clear a caller's own `aria-invalid`.
     "aria-invalid": error ? "true" : children.props["aria-invalid"],
   });
 
@@ -471,20 +305,12 @@ export function Field({
     <div
       className={`row-span-2 grid min-w-0 grid-rows-subgrid gap-y-1 text-sm font-medium ${className}`}
     >
-      {/* `text-pretty` on every branch's caption row: a caption that wraps
-          keeps company on its last line. A label once left "diving *" alone
-          there, 49px of a 329px column (the pixel probe). */}
       <span className="self-end text-pretty">
         <label htmlFor={controlId}>{captionContent}</label>
         {requiredMarker}
         {aside ? <span className="ms-1.5">{aside}</span> : null}
       </span>
-      {/* `content-start`: the control row is a subgrid track shared with every
-          other field on this row, so it is as tall as the *longest* neighbour's
-          description. Without it the spare height stretches the control itself,
-          and a field whose neighbour has a three-line description renders a
-          56px box next to its 48px sibling. Keep the control at its own height
-          and let the slack fall below the description. */}
+      {/* `content-start`: the shared subgrid track would otherwise stretch the control to a neighbour's height. */}
       <span className="grid content-start gap-1">
         {control}
         {descriptionSpan}
@@ -495,90 +321,43 @@ export function Field({
 }
 
 /**
- * **The one checkbox and radio box: 16px, and never squashed.**
- *
- * The platform draws a radio at 13px and a checkbox at 13px or so, and this
- * app sized its checkboxes and not its radios, so a waiver's answer radio
- * stood 13×13 on a page whose checkbox was 16×16 (the pixel probe,
- * waiver-active). `shrink-0` because a flex or grid row shrinks a box beside
- * a label long enough to wrap, and a squashed box is a sliver. The colour is
- * not here: `globals.css` gives every input `accent-color: var(--primary)`
- * in `@layer base`, so a utility would only say it twice.
- *
- * Reach for `ChoiceRow` or `ChoicePill`, which carry this; the bare class is
- * for a box whose row is its own business (a selectable card, a box beside a
- * label of its own). `form.test.tsx` refuses a visible box that does not
- * wear it, two deliberate 20px targets named there aside, or that wears the
- * forms plugin's `rounded border-* text-primary focus:ring-*`, which this app
- * does not load and which do nothing to a native box.
+ * The one checkbox and radio box: 16px, `shrink-0` so a wrapping label never squashes it. The
+ * colour comes from `accent-color` in `globals.css`. `form.test.tsx` refuses a visible box without it.
  */
 export const choiceClass = "size-4 shrink-0";
 
 /**
- * **A radio's focus is drawn on the box it sits in, not round its dot.** An
- * outline follows `border-radius`, and a native radio's is 0 whatever asks
- * otherwise: Preflight's `input { border-radius: 0 }` outranks a `:where()`
- * rule in the same layer, and Chromium resets the border of an
- * `appearance: auto` radio in its layout theme. So the global ring drew a
- * square round a 16px circle — the waiver's medical Yes / No, /ready's
- * answers, a call's outcome. Drawing our own radio would have put it
- * beside native checkboxes and risked the medical answers' only visible
- * record under forced colours, so the radio stays native and its ring moves.
- *
- * `radioClass` is `choiceClass` with the radio's own outline switched off;
- * `radioRingClass` goes on the rounded box round it — `ChoicePill`'s pill,
- * `ChoiceRow`'s row, a hand-built card's label — and draws the global ring
- * there, following that box's corner. `input:focus-visible` rather than any
- * `:focus-visible`, so a button in the box (a pill's aside) rings itself and
- * not the pill. The two travel together: `form.test.tsx` refuses a visible
- * radio without `radioClass`, and a file that wears it without the ring.
+ * A radio's focus is drawn on the box it sits in, not round its dot: Preflight and Chromium force a
+ * native radio's outline square. `radioRingClass` goes on the rounded box round it; `form.test.tsx`
+ * refuses one without the other.
  */
 export const radioClass = `${choiceClass} focus-visible:outline-none`;
 export const radioRingClass = "has-[input:focus-visible]:focus-ring";
 
 type ChoiceProps = {
   type: "checkbox" | "radio";
-  /** The words, which are the box's accessible name and part of its target. */
   children: ReactNode;
-  /** Classes on the row itself: its margin, and its type size where it is not the pill's. */
   className?: string;
 } & Omit<ComponentPropsWithRef<"input">, "type" | "className" | "children" | "size">;
 
 /**
- * Where the box sits in both: in a box one line tall and centred
- * (`CHOICE_BOX_LINE`), so it sits on the middle of its words' first line
- * however many lines they wrap to — the reason the row is `items-start` and
- * not `items-center`, which would hang the box beside the middle of a
- * paragraph. The input is written out in each, not in a shared child, so
- * the label visibly holds its control (Biome's `noLabelWithoutControl`
- * cannot see through a component). The words' column is `1fr`, whose floor
- * is their longest word: a pill in a wrapping flex row never shrinks below
- * its words and spills them over its border.
+ * The box sits in a one-line-tall box so it centres on its words' first line however they wrap;
+ * the input is written out in each so the label visibly holds it (`noLabelWithoutControl`).
  */
 const CHOICE_BOX_LINE = "flex h-lh items-center";
 
-/** A checkbox keeps the global ring on itself; a radio's is on its row or pill (`radioClass`). */
 function boxClass(type: ChoiceProps["type"]): string {
   return type === "radio" ? radioClass : choiceClass;
 }
 
-/**
- * A radio row is ringed, so it gets a corner for the ring to follow and 8px
- * of room either side of it, given back as a negative margin so neither the
- * box nor the words move off the column every other row stands on.
- */
+/** A ringed radio row gets a corner and 8px of room, given back as a negative margin. */
 const CHOICE_ROW_RADIO = `-mx-2 rounded-lg px-2 ${radioRingClass}`;
 
-/** `ChoiceRow`'s `outdent="block-end"`: see `ChoiceRow`. `--spacing(11)` is the 44px floor. */
+/** `--spacing(11)` is the 44px floor. */
 const CHOICE_ROW_OUTDENT =
   "last:content-end last:pb-[calc((--spacing(11)-1lh)/2)] last:-mb-[calc((--spacing(11)-1lh)/2)]";
 
-/**
- * **A checkbox or radio with its words beside it** — a waiver's agreement, a
- * readiness answer, a publish choice.
- *
- * Why, at length: `docs/engineering/code-notes/components-ui-form.md`, "ChoiceRow".
- */
+/** `docs/engineering/code-notes/components-ui-form.md`, "ChoiceRow". */
 export function ChoiceRow({
   type,
   outdent,
@@ -594,53 +373,18 @@ export function ChoiceRow({
       <span className={CHOICE_BOX_LINE}>
         <input type={type} {...input} className={boxClass(type)} />
       </span>
-      {/* A sentence, often: `text-pretty` so it never ends on one word (K-534). */}
       <span className="text-pretty">{children}</span>
     </label>
   );
 }
 
 /**
- * **A bordered answer pill** — one of a few short answers set side by side
- * or in a grid: Yes / No on the medical questionnaire, a call's outcome, a
- * staffer's roles, the events a hook sends.
- *
- * It was spelled by hand in a dozen places, four ways: `px-3` or `px-4`, a
- * `gap-2` or `gap-3` between box and words, a hover to `bg-surface` (the
- * colour of the card under it, so no hover at all) or to `bg-surface-sunken`
- * or none, and an unsized 13px radio (K-13). This is the one. It paints
- * `bg-surface` so it reads as a control on a sunken form as it does on a
- * card, the way a text box does, and its one hover is the sunken fill.
- *
- * `size="md"` sets the words at 16px, for a diver-facing form whose own copy
- * is 16px (the waiver); the default is a staff form's 14px. The height is
- * 44px either way.
- *
- * `aside` is what sits beside the words and must not be part of them — a
- * rental item's explainer and its price. A label's text is the box's
- * accessible name, and a click on a button inside a label toggles the box, so
- * the pill becomes a bordered `<div>` holding the label and then the aside;
- * the label keeps the plain pill's inset and gap, so a column of pills with
- * and without asides stands its boxes on one edge. Those pills were spelled
- * by hand at `pl-3 gap-3`, 4px off the plain pill beside them, with no fill
- * and no hover (RentalFitForm, K-13 review).
+ * A bordered answer pill: Yes / No, a call's outcome, a staffer's roles. `aside` sits beside the
+ * words, outside the label, so a button there never toggles the box; the pill becomes a `<div>`.
  */
 /**
- * **A chosen pill looks chosen, and never like a focused one**. A
- * radio's focus ring is drawn on its pill (`radioRingClass`), and the pill had
- * no chosen look of its own, so the native dot was the only sign of an answer:
- * a diver tabbing into an unanswered medical question landed on "Yes" with a
- * primary ring round the whole pill, which can read as already answered.
- *
- * So the chosen pill changes itself, which an outline never does: a 2px
- * primary edge (the 1px border plus a 1px inset ring, so nothing moves), the
- * primary tint, and a semibold label, the one cue that needs no colour at
- * all. Focused is a ring outside the border, chosen is the pill, and a pill
- * that is both wears both. A 1px edge and a pale tint were not enough on
- * their own. The hover's sunken fill steps aside on a
- * chosen pill so the tint holds under the pointer. The native dot stays, and
- * under forced colours, where the browser repaints borders and drops the
- * tint and the ring, it and the weight still record the answer.
+ * A chosen pill looks chosen, never like a focused one: a 2px primary edge, the tint and a
+ * semibold label, which survives forced colours with the native dot.
  */
 const CHOICE_PILL_CHOSEN =
   "has-[input:checked]:border-primary has-[input:checked]:inset-ring has-[input:checked]:inset-ring-primary has-[input:checked]:bg-primary-tint has-[input:checked]:font-semibold";
@@ -667,17 +411,8 @@ export function ChoicePill({
       </label>
     );
   }
-  // The label stretches to the pill's height (`self-stretch`, no floor of its
-  // own), so the pill is 44px like a plain one rather than 44px of label
-  // inside two borders, and the whole height left of the aside is its target.
-  //
-  // **And over the pill's borders** (`-my-px`). A stretched item fills the
-  // line, and the line is the pill's content box: 44px less two 1px borders,
-  // so the label was 42px and every rental and nitrox box fell back to its own
-  // 16px square as a target (the pixel probe, thread-prep-current-step). A
-  // stretched item's margin box is the line's, so a 1px negative margin top
-  // and bottom makes its border box the pill's full 44px. Not across the start
-  // border: that would move the box 1px off the plain pills' column.
+  // The label stretches to the pill's full 44px, over its borders (`-my-px`), so the whole height
+  // left of the aside is its target.
   return (
     <div className={`flex items-center gap-2 ${pill}${ring} pe-4 ${className}`.trim()}>
       <label className={`${row} -my-px flex-1 self-stretch ps-4`}>
@@ -692,23 +427,8 @@ export function ChoicePill({
 }
 
 /**
- * **A captioned group of choices** — the `<fieldset>` + `<legend>` a set of
- * `ChoicePill`s or `ChoiceRow`s answers together, which `Field`'s single
- * `htmlFor` caption cannot describe.
- *
- * It captions the way `Field` does: the legend is `text-sm font-medium` and
- * the body starts 4px under it, the `gap-y-1` between a field's caption and
- * its control. Hand-rolled legends put 8px there (`mb-2`, `mt-2`), so a
- * group's caption sat further from its choices than every field caption
- * around it (the pixel probe, settings-integrations: 9px against 13px from
- * caption to control; took-a-call: 19px against 23px).
- *
- * `required` draws the same aria-hidden `*` `Field` draws, since a group with
- * no default answer is mandatory and should say so; the `required` on the
- * inputs themselves is what enforces it. `className` is the fieldset's (its
- * margin, a grid span), `bodyClassName` lays out the choices (`grid gap-2`,
- * `flex flex-wrap gap-3`), and every other fieldset prop passes through — an
- * `onChange` that listens to the group, `disabled`.
+ * A captioned group of choices: a `<fieldset>` whose legend captions as `Field` does, 4px above
+ * the body. `required` draws the same `*`; the inputs enforce it.
  */
 export function ChoiceFieldset({
   legend,
@@ -720,7 +440,6 @@ export function ChoiceFieldset({
   ...fieldset
 }: {
   legend: ReactNode;
-  /** A short qualifier after the legend, set the way `Field` sets its `hint`. */
   hint?: ReactNode;
   required?: boolean;
   className?: string;
@@ -732,7 +451,6 @@ export function ChoiceFieldset({
       <legend className="text-sm font-medium text-pretty">
         {legend}
         {hint ? <span className="font-normal text-muted"> {hint}</span> : null}
-        {/* Bound to the caption's last word, as `Field`'s marker is. */}
         {required ? (
           <span aria-hidden="true" className="text-danger">
             {"\u00A0"}*
@@ -744,11 +462,7 @@ export function ChoiceFieldset({
   );
 }
 
-/**
- * **The submit row of a form longer than a screen, pinned to the bottom edge.**
- *
- * Why, at length: `docs/engineering/code-notes/components-ui-form.md`, "StickyFormActions".
- */
+/** `docs/engineering/code-notes/components-ui-form.md`, "StickyFormActions". */
 export function StickyFormActions({
   className = "",
   children,
@@ -767,7 +481,6 @@ export function StickyFormActions({
   );
 }
 
-/** Submit row for a `FieldGrid`; spans every column and centers its buttons. */
 export function FieldActions({
   className = "",
   children,
@@ -780,17 +493,7 @@ export function FieldActions({
   );
 }
 
-/**
- * `-strong` for the two hues that need it. A `FormStatus` sits in whatever
- * container its form does, and the light palette's raw `text-success`/
- * `text-warning` clear AA on `bg-surface` (5.02:1) but fail on
- * `bg-surface-sunken` (4.36:1) — and a disclosed settings row, a sunken inset
- * panel, and a card's footer are all places a form's action row lands. `-strong`
- * clears both (5.54:1 / 4.82:1), so the component does not have to know where
- * it was mounted. This is the surface that tells a staffer their save was
- * refused; it does not get to be the one that guessed. Numbers in
- * docs/design/forms-and-controls.md.
- */
+/** `-strong` hues clear AA on both `bg-surface` and `bg-surface-sunken`, wherever a form lands. */
 const STATUS_TONE: Record<NoticeTone, string> = {
   success: "text-success-strong",
   danger: "text-danger",
@@ -798,11 +501,7 @@ const STATUS_TONE: Record<NoticeTone, string> = {
   neutral: "text-muted",
 };
 
-/**
- * How a form says what happened, **where the form is**.
- *
- * Why, at length: `docs/engineering/code-notes/components-ui-form.md`, "FormStatus".
- */
+/** `docs/engineering/code-notes/components-ui-form.md`, "FormStatus". */
 export function FormStatus({
   tone = "danger",
   id,
@@ -816,18 +515,10 @@ export function FormStatus({
   children?: ReactNode;
   occurrenceKey?: Key;
 }) {
-  // **`Children.toArray`, not `!children`.** The falsy check held only while
-  // every caller passed exactly one expression: `{undefined}` is falsy, but
-  // `{undefined}{null}` is an *array*, which is truthy — so a caller that
-  // appended a conditional second child rendered a bare status mark with no
-  // message
-  // beside it, on a page at rest, and nothing failed. `Children.toArray` drops
-  // null, undefined and booleans, which is precisely the question being asked
-  // (found on the waiver editor).
+  // `Children.toArray`: `{undefined}{null}` is a truthy array.
   if (Children.toArray(children).length === 0) return null;
   if (tone === "success") return <Toast message={children} occurrenceKey={occurrenceKey} />;
-  // A status wired to a control with `id` (`aria-describedby`) is that field's
-  // validation hint and stays beside it; every other refusal is a toast.
+  // A status wired to a control (`id`) stays beside it; any other refusal is a toast.
   if ((tone === "danger" || tone === "warning") && !id)
     return <ErrorToast message={children} tone={tone} occurrenceKey={occurrenceKey} />;
   const mark = toneMark(tone);
