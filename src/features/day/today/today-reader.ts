@@ -81,58 +81,29 @@ import { forecastsForDepartures, highWindActions, owingSeatIds } from "./today-w
 export type TodayWork = {
   departures: DepartureSummary[];
   actions: TodayAction[];
-  /** Today's handled help requests, so Today can offer Reopen after the undo toast. */
   handledHelp: HandledHelpRequest[];
-  /**
-   * The high-wind rows, still arriving: the marine forecast is the one read
-   * here that is not the database, so the queue answers without it and the
-   * page streams these under their own `<Suspense>` (`highWindActions`).
-   * Already filtered for the reader's roles; never rejects. Not in
-   * {@link actions}, so no count on the page includes them.
-   */
+  /** High-wind rows stream separately (`highWindActions`): the forecast is the one non-database read. Never rejects; not in {@link actions}, so no count includes them. */
   highWind: Promise<TodayAction[]>;
-  /**
-   * Departures that have started and are not home: every started departure
-   * the crew-clash read saw, plus every boat still out by its
-   * roll call or clock, cancelled-after-boarding included. A
-   * row about one that is no longer a station files at the desk rather than
-   * into the week's count (`assembleDaySpine`).
-   */
+  /** Started and not home, cancelled-after-boarding included; a row about one that is no longer a station files at the desk (`assembleDaySpine`). */
   outTripIds: string[];
-  /**
-   * Blocked divers aboard boats still out past the horizon, the
-   * divers the `blocked_aboard` rows below name. Added to the nav badge and
-   * the summary's blocked figure (`blockedOnNextBoatDay`).
-   */
+  /** Blocked divers aboard boats out past the horizon; added to the nav badge and the summary's blocked figure. */
   blockedAboard: number;
-  /** Shown only when nothing sails today, so the page still orients the crew. */
   nextDeparture: {
     tripId: string;
     title: string;
     startsAt: Date;
     booked: number;
-    /** The seats on sale (`sellableSeats`), which the booked count is read against. */
     sellableCapacity: number;
   } | null;
-  /**
-   * The role lens's raw material (20260721-role-aware-landing): which of the
-   * window's trips the signed-in person crews, and a per-session readiness
-   * summary for the course sessions among them. Empty unless a personId was
-   * passed.
-   */
+  /** The role lens's material (20260721-role-aware-landing); empty unless a personId was passed. */
   crewedTripIds: string[];
   crewedSessions: CrewedSessionSummary[];
   availableStaff: { id: string; fullName: string; roles: string[] }[];
 };
 
-/** What the Today queue's one wave of reads answers. */
 export type TodayWave = Awaited<ReturnType<typeof readTodayWave>>;
 
-// **One wave.** Every read below takes only the shop, the window and the
-// clock, so none waits on another: they used to run as this fan-out plus
-// thirteen single reads one after another further down, each a round trip
-// on the shop's most-opened page. The rows
-// are still pushed in the order they always were; only the reads moved.
+// One wave: every read takes only the shop, the window and the clock, so none waits on another.
 async function readTodayWave(
   db: AppDb,
   shopId: string,
@@ -148,7 +119,6 @@ async function readTodayWave(
     bookingIdsByTrip: Map<string, string[]>;
     includeOpsAlerts: boolean;
     personId: string | undefined;
-    /** The signed-in reader, for the rows only some roles may see (re-checked live). */
     viewerPersonId: string | undefined;
     owingBookingIds: string[];
     noOpenOrders: Map<string, { id: string; hostedInvoiceUrl: string | null }>;
@@ -170,10 +140,7 @@ async function readTodayWave(
     owingBookingIds,
     noOpenOrders,
   } = input;
-  // The shop's Stripe account, read at most once in this wave whoever asks
-  // first: the owner's restricted-payments row and the payment rows' invoice
-  // controls both read it. In a render it is also the page's own read
-  // (`shopStripeAccountForRender`'s `cache()`).
+  // The Stripe account, read at most once per wave and shared with the render (`shopStripeAccountForRender`'s `cache()`).
   let accountRead: ReturnType<typeof shopStripeAccountForRender> | undefined;
   const stripeAccount = () => {
     accountRead ??= shopStripeAccountForRender(db, shopId);
@@ -211,94 +178,62 @@ async function readTodayWave(
     crewAway,
     boatSnags,
   ] = await Promise.all([
-    // Each booking's latest departure result, not just a head count. The card
-    // needs to tell "already aboard" from "still ashore" from "never left the
-    // dock", and one number cannot. Read through the one reader
-    // that owns the question (`src/db/boarding/manifests/`) — a second hand-written
-    // copy of this query used to live here, and only one of the two carried the
-    // cancelled-booking guard.
+    // Each booking's latest departure result: "aboard", "ashore" and "never left the dock" need more than a count. Through the one reader, which carries the cancelled-booking guard.
     listDepartureRollCallByTrip(
       db,
       shopId,
       todayTrips.map((trip) => trip.id),
     ),
-    // The crew half of the same checkpoint. Read for the same reason the diver
-    // half is — the card has to tell an accounted-for boat from one where
-    // somebody may still be in the water, and the diver count alone cannot
+    // The crew half: the diver count alone cannot tell an accounted-for boat from one with somebody in the water.
     listDepartureCrewRollCallByTrip(
       db,
       shopId,
       todayTrips.map((trip) => trip.id),
     ),
-    // The boat's work, one reader shared with the trip's own band
-    // (`./boat-work`): sizes, nitrox, contacts and open orders per departure.
     readBoatWork(db, shopId, bookingIdsByTrip),
     seatWantedByTrip(
       db,
       shopId,
       inWindow.map((trip) => trip.id),
     ),
-    // Every trip in the window, not just course sessions: the
-    // shop's own divemaster target below reads the same counts for a fun
-    // dive, and `courseCrewCountsByTrip`'s query has never actually been
-    // course-scoped — only every caller of it, until now, was.
+    // Every trip, not only courses: the divemaster target reads the same counts for a fun dive.
     courseCrewCountsByTrip(
       db,
       shopId,
       inWindow.map((trip) => trip.id),
     ),
     listNotificationDeliveryIssues(db, shopId, { from: now, until: horizon }),
-    // Who is even reachable by a blast. Not scoped to a trip: an entry is a
-    // standing "I'm around these dates" preference, and which departures it
-    // covers is arithmetic (`lastMinuteEntryMatchesTripDate`), done per trip
-    // below against the same predicate the trip's own roster uses.
+    // An entry is a standing date preference; which departures it covers is per trip (`lastMinuteEntryMatchesTripDate`).
     listOpenAnytimeWindows(db, shopId),
-    // Deliberately not derived from `inWindow`/`todayTrips`: those look only
-    // forward, and a boat that is out or already came back is exactly what this
-    // chases.
+    // Not from `inWindow`/`todayTrips`, which look only forward: a boat out or back is what this chases.
     listRollCallGaps(db, shopId, now),
-    // One answer per boat in one pass, for the same reason the roll call reads
-    // that way: a station-by-station read would be a query per departure.
     latestTripStagesByTrip(
       db,
       shopId,
       todayTrips.map((trip) => trip.id),
     ),
-    // Who is on two boats at once, on every departure the queue holds and on
-    // every boat still out (H-20260916-may-one-hull-carry) — one batched read.
     standingCrewClashes(db, shopId, inWindow, now, timeZone),
-    // Who is on each of today's boats for the blocked rows' "Aboard" mark: the
-    // same any-checkpoint rule the boats-out path below reads, so a diver
-    // picked up at the second site is aboard on both.
+    // The same any-checkpoint rule as the boats-out path, so a second-site pickup is aboard on both.
     listBoardedAtAnyCheckpointByTrip(
       db,
       shopId,
       todayTrips.map((trip) => trip.id),
     ),
-    // Who on today's boats said the crew may know it is their first trip, or
-    // that they are back after a long gap.
-    // Today's departures only: a cue is permission for one day, and a row about
-    // Thursday's boat on Tuesday morning would be a badge with a date on it.
+    // Today's departures only: a welcome cue is permission for one day.
     sharedWelcomeSeatsByTrip(db, shopId, todayTripIds, now),
     listTodayHelpWork(db, shopId, todayTripIds, now),
     listStaff(db, shopId),
     listStaffCredentials(db, shopId),
-    // What each card shows beyond readiness and the roll call - intents, hull,
-    // crew - read the one way tomorrow's cards read it too.
     departureCardFacts(db, shopId, todayTrips, meetingDays),
-    // Blocked divers aboard a boat that has left the horizon but is not back
     blockedAboardOnBoatsOut(db, shopId, timeZone, now, new Set(inWindow.map((trip) => trip.id))),
-    // Owner/manager chores, read only for a caller that passes `includeOpsAlerts`.
     includeOpsAlerts
       ? Promise.all([
-          // Each kind's Today cutoff from Today's own `now` (`ATTEMPT_RULES`).
           listUnfinished(db, shopId, "payment_operation", {
             olderThan: raisedOnTodayBefore("payment_operation", now),
           }),
           listUnfinished(db, shopId, "media_deletion", {
             olderThan: raisedOnTodayBefore("media_deletion", now),
           }),
-          // The shop's cancellations and a diver's own, owed back: one statement.
           listOwedSeatRefunds(db, shopId, now),
           listOpenPaymentDisputes(db, shopId),
           stripeAccount().then(paymentsRestrictedSince),
@@ -306,19 +241,16 @@ async function readTodayWave(
       : null,
     readReviewsAwaitingModeration(db, shopId),
     countUnansweredMessages(db, shopId),
-    // Open date requests count into the same unanswered row;
-    // with date requests switched off, only course inquiries do.
+    // With date requests switched off, only course inquiries count.
     countWaitingDateInterests(db, shopId),
     db
       .select({
         unitsConfirmedAt: shops.unitsConfirmedAt,
         currency: shops.currency,
         depthUnit: shops.depthUnit,
-        // The blank-card desk row rides this read.
         emergencyReference: shops.emergencyReference,
         temperatureUnit: shops.temperatureUnit,
-        // The Features switches whose rows this queue raises (Lost and found,
-        // gear servicing): off, their rows are dropped after the wave.
+        // Feature switches (Lost and found, gear servicing): off, their rows are dropped after the wave.
         lostFoundEnabled: shops.lostFoundEnabled,
         workOrdersEnabled: shops.workOrdersEnabled,
       })
@@ -329,13 +261,9 @@ async function readTodayWave(
     Promise.all([
       listOverdueGearReservations(db, shopId, todayLocal),
       listGearDueBack(db, shopId, todayLocal),
-      // Six days, not seven: dueAt below is the *shop-local* midnight of the due
-      // date, and the queue's one-week-horizon invariant is measured in flat UTC
-      // hours — a seventh local day can poke past it by a DST hour.
+      // Six days, not seven: `dueAt` is a shop-local midnight, and a seventh local day can pass the UTC one-week horizon by a DST hour.
       listGearServiceDue(db, shopId, todayLocal, 6),
-      // Bounded to the shop's own day on purpose: a question
-      // that came back every evening until somebody answered it would be a nag.
-      // Asked once, tonight.
+      // The shop's own day only: asked once, tonight, never a nag.
       listFitAdjustedReturns(db, shopId, shopDayBounds(now, timeZone)),
     ]),
     todayBoatSafety(db, shopId, {
@@ -345,7 +273,6 @@ async function readTodayWave(
       ),
     }),
     listWorkOrdersNeedingAttention(db, shopId, { todayLocal, timezone: timeZone }),
-    // Which of the day's trips this person crews, when the caller asked.
     personId
       ? readerCrewedTrips(db, shopId, personId, {
           windowTripIds: inWindow.map((trip) => trip.id),
@@ -353,12 +280,7 @@ async function readTodayWave(
           now,
         })
       : null,
-    // The payment rows' invoice controls (below): the open order behind each
-    // owing seat, read only when the shop's own Stripe account can take a
-    // charge. Every payment row is an owing seat in this window, so those
-    // seats are the whole set to ask about, known before the wave —
-    // not two reads one after another after it. The account is the page's own read, shared per
-    // render (`shopStripeAccountForRender`).
+    // Invoice controls: the open order behind each owing seat, read only when the shop's Stripe account can charge; the seats are known before the wave.
     owingBookingIds.length === 0
       ? noOpenOrders
       : stripeAccount().then((account) =>
@@ -366,21 +288,14 @@ async function readTodayWave(
             ? openOrdersForBookings(db, shopId, owingBookingIds)
             : noOpenOrders,
         ),
-    // Incident reports started and never filed: read for a named reader only,
-    // and answered for owners and managers
-    // only (`listUnfiledIncidentDrafts` re-reads their roles). A caller reading
-    // the shop's whole day with nobody behind it (the digest) gets none.
+    // For a named reader only; owners and managers only, re-checked live. The digest gets none.
     viewerPersonId ? listUnfiledIncidentDrafts(db, shopId, viewerPersonId) : [],
-    // Who is rostered on a departure ahead and said they are away on a day it
-    // meets: the `crew_away` rows.
     crewAwayByTrip(
       db,
       shopId,
       inWindow.map((trip) => trip.id),
       timeZone,
     ),
-    // Problems a crew wrote against a boat's checklist, still open (fifth-loop
-    // ideas): the `boat_snag` rows.
     openSnagsForShop(db, shopId, now),
   ]);
   return {
@@ -430,79 +345,33 @@ export async function getTodayWork(
   shopId: string,
   shopSlug: string,
   clock: ShopClock,
-  /** When set, the result carries which in-window trips this person crews. */
   personId: string | undefined,
-  /**
-   * Resolves the blocked-diver rows' `detail`/`actionLabel` text
-   * (`blockedDiverActions`, `src/features/day/today/today.ts`). The caller passes
-   * its own request-locale translator.
-   */
+  /** Text for the blocked-diver rows (`blockedDiverActions`), in the caller's request locale. */
   t: StaffTranslator,
-  /** Formats every departure time (`at()`). */
   locale = "en-US",
-  /**
-   * Stuck Stripe operations and failed photo-deletion retries are
-   * owner/manager chores — the same accountable gate Reports' monthly view
-   * already uses (ADR 20260723-owner-reporting) — so they only join the queue
-   * when a caller that has already checked `canViewShopReports` passes true.
-   * Defaults false so every pre-existing caller (tests included) keeps
-   * getting the diver-blocker-only queue.
-   */
+  /** Owner/manager chores (ADR 20260723-owner-reporting): true only from a caller that already checked `canViewShopReports`. */
   includeOpsAlerts = false,
-  /**
-   * Precomputed horizon evidence from `inHorizonReadiness` (`./blockers`),
-   * when the caller already ran the pass for another readiness surface in the
-   * same request — the shop home passes it so its by-departure view doesn't
-   * pay for the pipeline twice. Omitted, the queue runs its own.
-   */
+  /** Horizon evidence from `inHorizonReadiness` when the caller already ran it this request; omitted, the queue runs its own. */
   evidence?: HorizonReadinessEvidence,
-  /**
-   * The shop's own divemaster target (`shops.divers_per_divemaster`), for the
-   * `uncrewed_departure`/`crew_below_target` rows. Defaults to
-   * `DEFAULT_DIVERS_PER_DIVEMASTER` alongside `t`/`locale` above, for the same
-   * reason: every pre-existing caller (tests included) keeps working
-   * unchanged. The close-out surface's own read of this queue
-   * (`src/features/day/today/closeout-reader.ts`) accepts that default rather than threading the
-   * shop row the rest of the way down its call chain for a queue it only
-   * reads as leftovers.
-   */
+  /** The shop's divemaster target (`shops.divers_per_divemaster`), defaulted so callers like the close-out reader need not thread the shop row. */
   diversPerDivemaster: number | null = DEFAULT_DIVERS_PER_DIVEMASTER,
-  /**
-   * The viewer's roles, for filtering the action queue to the relevant audience.
-   * Multi-role viewers see the union; owners and managers see all.
-   * Omitted, all actions are returned.
-   */
+  /** Multi-role viewers see the union; owners and managers see all. Omitted, everything. */
   roles?: readonly Role[],
-  /**
-   * Whether to ask the marine forecast provider for the high-wind rows. A
-   * caller that never reads `highWind` (the weekly digest) passes false: no
-   * request goes out and `highWind` resolves to `[]`. Defaults true.
-   */
+  /** False for a caller that never reads `highWind` (the weekly digest): no request goes out. */
   withForecast = true,
-  /**
-   * The signed-in reader, for the one row whose reading depends on who they
-   * are rather than their JWT's roles: the unfiled incident reports, owners
-   * and managers only, re-checked live. Omitted, that row is never raised.
-   */
+  /** For the unfiled incident reports row, re-checked live rather than from the JWT. Omitted, never raised. */
   viewerPersonId?: string,
 ): Promise<TodayWork & { actionsWithoutOpsAlerts: TodayAction[] }> {
   const { timeZone, now } = clock;
-  // The one horizon every readiness surface shares (src/lib/day/operational-window.ts).
   const { to: horizon } = operationalWindow(now);
-  // One batched readiness pass for the whole window, not one per trip. The
-  // per-trip call issues about ten queries of its own, so a six-departure
-  // morning was sixty round trips to render the shop's most-visited page;
-  // `inHorizonReadiness` bounds the fetch with the already-existing keyset
-  // page and answers readiness for every trip at once.
+  // One batched readiness pass for the window; per trip it is about ten queries each.
   const {
     trips: inWindow,
     upcoming,
     readinessByTrip,
     meetingDays: horizonMeetingDays,
   } = evidence ?? (await inHorizonReadiness(db, shopId, now));
-  // Today is the clock's own day, the same exact pair `todaysDepartures` reads.
-  // By meeting day: day two of a course is today's departure on day
-  // two (`meetingWindowsByTrip`, read once for the whole horizon).
+  // Today is the clock's own day, by meeting day (`meetingWindowsByTrip`).
   const todayTrips = inWindow.filter((trip) =>
     meetsOnShopDay(trip, horizonMeetingDays.get(trip.id) ?? [], clock.day),
   );
@@ -513,16 +382,10 @@ export async function getTodayWork(
     ]),
   );
 
-  // The shop's own calendar day, for the register, boat-papers and bench reads.
   const todayLocal = calendarDateInTimezone(now, timeZone);
   const todayTripIds = todayTrips.map((trip) => trip.id);
 
-  // The marine forecast for every booked departure inside the provider's
-  // window, started here and **never awaited by the queue**: the high-wind rows
-  // it raises go back as a promise of their own (`highWindActions`). Departures
-  // to one site share one request (`fetchAutomatedMarineForecast` keys its
-  // cache and its in-flight promise by site), and a failed or slow provider
-  // answers null.
+  // The forecast is never awaited by the queue (`highWindActions`); one request per site, and a failed provider answers null.
   const owingBookingIds = owingSeatIds(inWindow, readinessByTrip);
   const noOpenOrders = new Map<string, { id: string; hostedInvoiceUrl: string | null }>();
   const highWind = withForecast
@@ -535,12 +398,7 @@ export async function getTodayWork(
       })
     : Promise.resolve<TodayAction[]>([]);
 
-  // **One wave** (`readTodayWave`): every read takes only the shop, the
-  // window and the clock, so none waits on another. Beside it, the cards a
-  // "certification pending" row could check (H-20261008-cert-check-extension), read now rather than
-  // after the queue is built so they cost no phase of their own: every diver
-  // the evidence blocks on a pending card is asked about, a superset of the
-  // rows that end up carrying the offer (`attachAgencyChecks` keeps theirs).
+  // Beside the wave, the cards a "certification pending" row could check (H-20261008-cert-check-extension): a superset; `attachAgencyChecks` keeps theirs.
   const [waveRead, agencyCheckCards, lostItemsFound] = await Promise.all([
     readTodayWave(db, shopId, {
       now,
@@ -562,14 +420,9 @@ export async function getTodayWork(
       shopId,
       personIds: agencyCheckCandidates(readinessByTrip),
     }),
-    // The found items waiting, beside the wave.
     countOpenLostItems(db, shopId, now),
   ]);
-  // A feature the shop switched off on the Features page raises no row: the
-  // reads above ran beside the shop row that says so, and what they found is
-  // still there for when it is switched back on (`shop-features.ts`).
-  // Gear servicing off keeps the shop's own units' late tickets: their service
-  // is fleet safety, and the row opens the unit on the register instead.
+  // A switched-off feature raises no row; its data stays (`shop-features.ts`). Gear servicing off keeps the shop's own units' late tickets: fleet safety.
   const wave =
     waveRead.shopUnits?.workOrdersEnabled === false
       ? {
@@ -639,41 +492,14 @@ export async function getTodayWork(
 
   const opsActionIds = pushShopRows(actions, rows);
 
-  // **The one first-run question a trading shop can still have open.**
-  //
-  // `units_confirmed_at` was read in exactly one place — the first-run
-  // checklist on this page — and that checklist stops rendering at the shop's
-  // first departure, which is step 4 of the same checklist. So a shop that
-  // scheduled a trip before opening the Units row was never asked again and the
-  // column stayed null for life, while the shop traded on a currency derived
-  // from its timezone at sign-up. Currency is what a diver's card is charged
-  // in, so a Cozumel shop could be selling in dollars having never been asked
-  // (a quieter badge in Settings would reach only the population least likely
-  // to need it).
-  //
-  // **Only once the checklist has gone**, which is the whole point: a shop
-  // still being walked through setup is already being asked this, on the same
-  // screen, as step 3. Asking twice at once would be noise, and the queue's
-  // empty state is deliberately suppressed while the checklist is up, so a
-  // row here would drag it back onto a shop with no board.
-  //
-  // A shop with no departure is in its first morning, where the checklist asks;
-  // a shop with departures whose checklist still stands has this row dropped by
-  // `getShopHome`, so the question is never on screen twice. It only runs for a
-  // shop that has not answered — a confirmed shop pays nothing.
-  //
-  // Self-gating like the gear rows below: answering the question empties the
-  // row permanently, and a shop that answered it during onboarding never sees
-  // one at all.
+  // The one first-run question a trading shop can still have open: currency is what a diver's card is charged in, and the checklist stops at the first departure.
+  // Only once the checklist is gone, so it is never asked twice at once (`getShopHome` drops it otherwise). Answering empties it permanently.
   if (shopUnits && !shopUnits.unitsConfirmedAt && (await countShopTrips(db, shopId)) > 0) {
     actions.push({
       id: "units:unconfirmed",
       kind: "units_unconfirmed",
       urgency: "later",
-      // **Both guesses, and what to do about them.** The row used to ask the
-      // question ("Which currency and depth unit does this shop work in?") and
-      // then spend three clauses explaining where the guess came from. The two
-      // derived values *are* the question, so the row states them.
+      // The two derived values are the question, so the row states them.
       subject: unitsUnconfirmedSubjectText(t, {
         currency: shopUnits.currency.toUpperCase(),
         depthUnit: shopUnits.depthUnit,
@@ -690,16 +516,13 @@ export async function getTodayWork(
   pushEquipmentRows(actions, rows);
 
   pushDeskRows(actions, rows, {
-    // A shop row that is not there has no card to warn about.
     emergencyCardHasNumbers: shopUnits
       ? emergencyCardHasNumbers(shopUnits.emergencyReference)
       : true,
     lostItemsWaiting,
   });
 
-  // **Who to say hello to** rides on the card: one line
-  // per departure, gone an hour after the boat is home because
-  // `welcomeCueFor` stops returning a cue there.
+  // One welcome line per departure, gone an hour after the boat is home (`welcomeCueFor`).
   const departures = summarizeDepartures(
     todayTrips,
     {
@@ -736,8 +559,7 @@ export async function getTodayWork(
   let crewedSessions: CrewedSessionSummary[] = [];
   if (crewedAssignments) {
     const crewed = new Set(crewedAssignments.map((row) => row.tripId));
-    // Every crewed trip, not only the window's: the dawn boat still out is a
-    // card on the spine the window no longer holds.
+    // Every crewed trip, not only the window's: the dawn boat still out is a card the window no longer holds.
     crewedTripIds = [...crewed];
     crewedSessions = inWindow
       .filter((trip) => trip.course && crewed.has(trip.id))
@@ -756,8 +578,7 @@ export async function getTodayWork(
       });
   }
 
-  // **Each diver once per boat**: folded
-  // after the role filter, so a row names only the gaps its reader may see.
+  // Folded after the role filter, so a row names only the gaps its reader may see.
   const visibleActions = oneRowPerDiver(
     attachAgencyChecks(filterActionsForRoles(actions, roles), agencyCheckCards),
     t,
@@ -766,7 +587,6 @@ export async function getTodayWork(
   return {
     departures,
     actions: visibleActions,
-    // Project before folding: staff never receive an owner-only row or its count.
     actionsWithoutOpsAlerts:
       opsActionIds.size === 0
         ? visibleActions
@@ -801,14 +621,7 @@ export async function getTodayWork(
   };
 }
 
-/**
- * **Which of the day's departures the reader crews**:
- * the queue's own window, and every departure that has sailed since the shop's
- * day began. The window looks only forward, so the captain's dawn boat, still
- * out with them aboard, lost its "You're crewing" mark the moment it sailed
- * while the 1:30 PM card kept its own. The mark follows the assignment, not
- * the window.
- */
+/** The window plus every departure sailed since the shop day began, so the crewing mark follows the assignment, not the window. */
 function readerCrewedTrips(
   db: AppDb,
   shopId: string,
@@ -835,13 +648,7 @@ function readerCrewedTrips(
     );
 }
 
-/**
- * **The cards a "certification pending" row can check from Today** (H-20261008-cert-check-extension).
- * The queue names the diver (`diverBlockerAction`); this reads which of their
- * cards the DiveDay browser extension could look up, by the same rule as the
- * action that judges the check (`listAgencyCheckableCards`), and drops the
- * offer from a row whose diver holds none.
- */
+/** Which of a diver's cards the browser extension could look up (H-20261008-cert-check-extension), by `listAgencyCheckableCards`; no card, no offer. */
 export async function withAgencyChecks(
   db: AppDb,
   shopId: string,
@@ -854,11 +661,7 @@ export async function withAgencyChecks(
   return attachAgencyChecks(actions, await listAgencyCheckableCards(db, { shopId, personIds }));
 }
 
-/**
- * Who on the window's seats a "certification pending" row could name: blocked
- * on a pending card, and not a held seat (`diverBlockerAction` offers no check
- * to one until a staffer confirms who is standing there).
- */
+/** Blocked on a pending card and not a held seat (`diverBlockerAction` offers no check until a staffer confirms who is there). */
 function agencyCheckCandidates(
   readinessByTrip: HorizonReadinessEvidence["readinessByTrip"],
 ): string[] {
@@ -874,7 +677,6 @@ function agencyCheckCandidates(
   return personIds;
 }
 
-/** Fills each row's offer from the cards read, and drops it where the diver holds none. */
 function attachAgencyChecks(
   actions: TodayAction[],
   cards: ReadonlyMap<string, AgencyCheckableCard[]>,

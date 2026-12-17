@@ -20,12 +20,7 @@ import type { TodayRowsContext } from "./today-rows-context";
 
 type WindowTrip = TodayRowsContext["inWindow"][number];
 
-/**
- * A departure's crew rows: `uncrewed_departure`, `course_crew_gap` and
- * `crew_below_target`, off the one "course crew gap" computation the trip page
- * and the staffing list read too, with a lapse named when it is what opened
- * the gap.
- */
+/** A departure's crew rows off the one course-crew-gap computation the trip page and staffing list read, naming a lapse when it opened the gap. */
 export function pushCrewGapRows(
   actions: TodayAction[],
   ctx: TodayRowsContext,
@@ -43,14 +38,7 @@ export function pushCrewGapRows(
 ): void {
   const { t, now, locale, diversPerDivemaster } = ctx;
   const { courseCrewCounts } = ctx.wave;
-  // **One decision, shared with the staffing week** (`crewGapFor`,
-  // src/features/crew-and-boats/staffing-week/rules.ts): the agency training ratio, the
-  // shop's own target, and which of them a departure's one row names. The
-  // trip page and the staffing coverage list read the same course crew gap
-  // so a session Today flags as over its ratio can
-  // neither read as "Covered" on staffing nor be filed there under "needs an
-  // instructor" when it already has one. A departure the shop has marked
-  // self-guided raises no row.
+  // One decision shared with the staffing week (`crewGapFor`), so Today and staffing cannot disagree. A self-guided departure raises no row.
   const counts = courseCrewCounts.get(trip.id) ?? NO_SUPERVISION;
   const decide = (claim: InWaterCrewCount) =>
     crewGapFor({
@@ -64,14 +52,7 @@ export function pushCrewGapRows(
   const gap = decide(counts);
   if (gap.code === null) return;
   const { courseGap: crewGap, ratioGap, uncrewed } = gap;
-  // **A gap a lapse opened says so, and only that gap**.
-  // `counts` reads each rostered professional's recorded ratings, so a crew
-  // list with an instructor's name on it can still raise these rows. The
-  // same decision is taken again on the roster's claim, and a row carries
-  // the lapse only when the roster would not have raised it: a divemaster's
-  // lapsed card beside a session nobody rostered an instructor on is not why
-  // it has no instructor (dive-domain review). Never a refusal — the booking
-  // gate still reads the roster's claim (H-20260825-staff-credentials-renewal-clock).
+  // A row carries the lapse only when the roster's claim would not have raised it. Never a refusal: the booking gate reads the roster (H-20260825-staff-credentials-renewal-clock).
   const roster = decide(counts.roster);
   const rosterCrewGap = roster.courseGap;
   const rosterRatioGap = roster.ratioGap;
@@ -125,43 +106,18 @@ export function pushCrewGapRows(
               ? ratingUnverifiedDetailText(t, locale, unverifiedInstructor)
               : instructorMissingDetailText(t),
       actionLabel: openCrewActionText(t),
-      // The trip's crew editor, not the bare Overview it used to land on
-      // the fix for either gap lives right there.
+      // The fix for either gap lives in the crew editor.
       href: `${tripHref}?view=edit#crew`,
       dueAt: trip.startsAt,
     });
   }
 
-  // The shop's own target (`divemasterRatioGap`, src/features/crew-and-boats/divemaster-ratio.ts)
-  // — every dive the shop runs, course session or fun dive alike, unlike
-  // `courseCrewGap` above, which is an agency-published training ratio and
-  // only ever fires for a course. It reuses `counts`: the same
-  // crew count `courseCrewGap` read, never a second query or a second
-  // definition of who is in the water (`countInWaterCrew`,
-  // src/lib/crew-and-boats/crew-roles.ts). Binds nothing — informs only, as on the trip page.
-  //
-  // Still one row per departure. The below-target row is suppressed when the
-  // instructor gap was placed above, because that gap is the more precise
-  // statement of the same shortfall and firing both would name one fact in
-  // two vocabularies (the wallpaper failure DOM-H3 designs against). The
-  // zero-crew row is not suppressed — it *replaced* the instructor row
-  // rather than joining it. `courseCrewGap` returns `"none"` for every fun
-  // dive by construction, so a fun dive reaches both rows exactly as before.
+  // The shop's own target, every dive, reusing `counts` (`countInWaterCrew`). Informs only.
+  // Suppressed when the instructor gap is above, which states the same shortfall more precisely; the zero-crew row is not suppressed.
   if (ratioGap.code === "under_target" && (uncrewed || crewGap.code === "none")) {
-    // Two different sentences for two different problems, not one branching
-    // on count: "nobody is rostered at all" and "one short of your target"
-    // read as different severities because they are. The zero-crew case
-    // gets its own kind and rank, above `nitrox_gate`; the below-target
-    // case gets a quieter one, ranked with the other purely-advisory rows
-    // (`KIND_SEVERITY`, src/features/day/today/today.ts).
+    // Zero crew and one-short are different severities: own kinds and ranks (`KIND_SEVERITY`).
     if (ratioGap.divemasterCount === 0) {
-      // Which of the two zero-crew rows is the course/fun-dive split, read
-      // off `crewGap` rather than off `trip.course` so the two cannot
-      // disagree: with nobody in the water `instructorCount` is 0, so
-      // `courseCrewGap` returns `no_instructor` for exactly the sessions
-      // that have a course attached. The course row says both words —
-      // "No crew" alone would send a manager looking for any divemaster,
-      // and only an instructor closes a course gap.
+      // Read off `crewGap`, not `trip.course`, so the two cannot disagree; only an instructor closes a course gap.
       const course = crewGap.code === "no_instructor";
       actions.push({
         id: `uncrewed:${trip.id}`,

@@ -1,12 +1,7 @@
 import { HOUR_MS } from "@/lib/time/clock";
 
-/**
- * **How soon a Today row's work is due**, read off the departure it belongs to.
- * Split from `src/features/day/today/today.ts` so a row builder in `src/db` asks the one
- * question it needs without taking the whole queue with it.
- */
+/** Split from `today.ts` so a row builder in `src/db` need not take the whole queue. */
 
-/** How soon the work has to be done, derived from the departure it belongs to. */
 export type TodayUrgency = "imminent" | "now" | "soon" | "later";
 
 /** The next boat out — close enough that "later today" isn't precise enough. */

@@ -23,7 +23,7 @@ type TodayEvent = CatchUpEvent & {
   tripStartsAt: Date;
 };
 
-/** Exact event IDs matter: sequence numbers can commit out of order. */
+/** Exact event IDs: sequence numbers can commit out of order. */
 export async function readTodayCatchUp(
   db: AppDb,
   input: Reader,
@@ -99,10 +99,9 @@ export async function readTodayCatchUp(
       ),
     )
     .orderBy(activityEvents.seq);
-  // A row whose names feed no sentence (a seat moved away after it was turned
-  // away) is no line at all, so it is neither shown nor acknowledged.
+  // A row whose names feed no sentence is neither shown nor acknowledged.
   const events = asCatchUpEvents(rows);
-  // Before the first view, the snapshot is acknowledged but not presented as news.
+  // Before the first view the snapshot is acknowledged, not presented as news.
   return {
     mark: mark ? { at: mark.at } : null,
     events: mark ? events : [],
@@ -173,8 +172,7 @@ async function writeAcknowledgements(
       and(
         inArray(activityEvents.id, eventIds),
         eq(activityEvents.shopId, input.shopId),
-        // Only a desk line is acknowledged: a client-sent id is never a mark
-        // on the rest of the trail.
+        // Only a desk line: a client-sent id never marks the rest of the trail.
         deskLine(),
         eq(tripsWithDeleted.shopId, input.shopId),
         isNull(tripsWithDeleted.deletedAt),

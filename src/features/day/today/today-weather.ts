@@ -15,14 +15,7 @@ import { filterActionsForRoles, type TodayAction } from "./today";
 import type { DepartureTrip } from "./today-departure-summaries";
 import { at } from "./today-shared";
 
-/**
- * The automated marine forecast for each in-window departure that would show
- * one — booked, inside the provider's ten-day window, at a site with a forecast
- * point — keyed by trip. Every lookup starts at once; departures to one site
- * share one provider request through `fetchAutomatedMarineForecast`'s cache,
- * so this is one request per distinct site, never one per trip in series. A
- * site the provider cannot answer for maps to null, as it always did.
- */
+/** The marine forecast per in-window departure that would show one; one provider request per distinct site through `fetchAutomatedMarineForecast`'s cache. Unanswerable sites map to null. */
 export async function forecastsForDepartures(
   db: AppDb,
   trips: readonly DepartureTrip[],
@@ -34,8 +27,7 @@ export async function forecastsForDepartures(
   );
   const wanted = trips.flatMap((trip) => {
     if (trip.booked <= 0 || !shouldShowAutomatedForecast(trip.startsAt, now)) return [];
-    // Every planned site with a forecast point, not only the first dive's: a
-    // two-site morning is as windy as its windier site.
+    // A two-site morning is as windy as its windier site.
     return (plannedSites.get(trip.id) ?? []).flatMap((site) =>
       site.forecastLatitude === null || site.forecastLongitude === null
         ? []
@@ -60,7 +52,6 @@ export async function forecastsForDepartures(
   return byTrip;
 }
 
-/** The forecast with the harder wind (gusts, else speed); a missing one yields to a present one. */
 function windier(
   a: AutomatedMarineForecast | null,
   b: AutomatedMarineForecast | null,
@@ -72,15 +63,11 @@ function windier(
   return force(b.wind) > force(a.wind) ? b : a;
 }
 
-/** The departure card's site line: every planned site, once, in dive order. */
 export function siteLine(sites: readonly { name: string }[] | undefined): string | null {
   return sites && sites.length > 0 ? sites.map((site) => site.name).join(", ") : null;
 }
 
-/**
- * Every seat a payment row could be about: a blocked one in the window that
- * owes money (`blockedDiverActions` raises a payment row from no other).
- */
+/** Blocked seats in the window that owe money (`blockedDiverActions` raises a payment row from no other). */
 export function owingSeatIds(
   trips: readonly DepartureTrip[],
   readinessByTrip: HorizonReadinessEvidence["readinessByTrip"],
@@ -96,19 +83,7 @@ export function owingSeatIds(
   );
 }
 
-/**
- * **The high-wind rows, off the page's critical path**. The forecast is the one read on Today that
- * is not the
- * database: two outbound requests with four-second timeouts and a cache that
- * lives as long as one lambda. The queue used to await it inside its wave, so a
- * cold lambda held the shop's most-opened page for as long as Open-Meteo took.
- *
- * Now the queue returns these rows as a promise beside its answer, and the page
- * streams them under their own `<Suspense>` (`DaySpine`'s `highWind`), the way
- * both trip pages stream their conditions line. Filtered for the reader's
- * roles like every other row, and never rejected: a provider that fails
- * answers null per site, which raises no row, as it always did.
- */
+/** Off the critical path: the forecast is outbound with four-second timeouts, so these rows stream under their own `<Suspense>`. Role-filtered; never rejects. */
 export async function highWindActions(
   trips: readonly DepartureTrip[],
   forecastsByTrip: Promise<Map<string, AutomatedMarineForecast | null>>,

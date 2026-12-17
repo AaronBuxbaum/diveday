@@ -1,20 +1,10 @@
 /**
- * The shop's day as the harness walks it, written once.
- *
- * The one-day simulation (`scripts/simulate-day`) walks these states in order
- * on its frozen clock, and `pnpm check:route-coverage` reads the same list to
- * name any state that has neither a `today-*` capture nor a written reason
- * for going without one. Adding a state of the day is one entry here; the
- * guard then says which capture is missing.
- *
- * Plain data and erasable syntax only, so the Playwright spec, vitest and the
- * plain-Node guard load it as it is.
+ * The shop's day as the harness walks it. `scripts/simulate-day` walks these states, and `pnpm check:route-coverage` names any without a capture or an exemption.
+ * Plain data and erasable syntax only, so Playwright, vitest and plain Node load it.
  */
 
 export type DayState = {
-  /** The transcript's vocabulary and the simulator's screenshot names. */
   readonly id: string;
-  /** The visual capture that photographs this reading of the day. */
   readonly capture?: string;
   /** Why no capture photographs it. Exactly one of `capture` and `exempt` is set. */
   readonly exempt?: string;
@@ -25,11 +15,7 @@ const AN_ACT =
 const ON_THE_WATER =
   "The boat's mid-day states are walked by the simulator, which photographs each; no fixture shop can sit on the water (the clock is the only lever).";
 
-/**
- * Every state the day must reach, in the order it is reached. The simulator
- * walks this list and refuses to skip a state, so a day that cannot reach one
- * fails at it by name.
- */
+/** Order matters: the simulator refuses to skip a state. */
 export const DAY_STATES: readonly DayState[] = Object.freeze([
   { id: "shop-open", capture: "today-empty" },
   { id: "seat-booked", exempt: AN_ACT },

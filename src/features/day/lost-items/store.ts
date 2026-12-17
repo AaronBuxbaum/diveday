@@ -32,27 +32,15 @@ import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { containsLink } from "@/lib/trips/departure-notes";
 
 /**
- * **Lost and found** (batch 4, J2): what the crew finds aboard after a
- * departure, recorded from the Boat tab, optionally tied to the seat it was
- * found at, and listed for the shop until it goes home or is discarded. One
- * tap tells the seat's diver by their usual channel — email when they have an
- * address, otherwise the shop's WhatsApp or platform SMS
- * (`src/lib/messages/notifications/courtesy.ts`).
- *
- * Every read and write is scoped by the shop; a booking named from a form is
- * only accepted when it is on that departure of that shop.
+ * Lost and found: what the crew finds aboard, optionally tied to a seat, listed until it goes home or is
+ * discarded. A booking from a form is accepted only on that departure of that shop.
  */
 
-/** The longest description, matching the table's check. */
 const LOST_ITEM_DESCRIPTION_MAX = 120;
 
 export type LostItemDescriptionProblem = "empty" | "too_long" | "link";
 
-/**
- * Why a description may not be recorded as written. A link is refused like
- * a departure note's: the description is quoted in the message to the diver,
- * so it is held to what that message may carry.
- */
+/** The description is quoted to the diver, so it is held to what that message may carry. */
 export function lostItemDescriptionProblem(raw: string): LostItemDescriptionProblem | null {
   const description = raw.replace(/\s+/g, " ").trim();
   if (description.length === 0) return "empty";
@@ -77,8 +65,7 @@ export async function recordLostItem(
 ): Promise<RecordLostItemOutcome> {
   const problem = lostItemDescriptionProblem(input.description);
   if (problem) return { ok: false, reason: problem };
-  // A shop that switched Lost and found off (the Features page) records
-  // nothing new: the door is gone, and a stale form finds nothing to write to.
+  // Switched off, nothing new is recorded.
   const [trip] = await db
     .select({ id: trips.id })
     .from(trips)
@@ -121,7 +108,6 @@ export async function recordLostItem(
 
 export type LostItemResolution = "open" | "returned" | "discarded";
 
-/** Mark an item returned or discarded, or put it back on the open list. */
 export async function setLostItemStatus(
   db: DbExecutor,
   input: {
@@ -159,11 +145,7 @@ export type TellLostItemOutcome =
       reason: "not_found" | "not_open" | "no_owner" | "already_told" | "no_contact" | "failed";
     };
 
-/**
- * Tell the item's owner it was found. Once per item: a second tap is refused
- * rather than sent again, so a list of open items is never a way to message a
- * diver twice.
- */
+/** Once per item: an open list is never a way to message a diver twice. */
 export async function tellLostItemOwner(
   db: AppDb,
   input: { shopId: string; itemId: string },
@@ -179,7 +161,6 @@ export async function tellLostItemOwner(
     .innerJoin(shops, eq(shops.id, lostItems.shopId))
     .where(and(eq(lostItems.id, input.itemId), eq(lostItems.shopId, input.shopId)))
     .limit(1);
-  // Switched off, nobody is told: the email is the feature's.
   if (!row?.shop.lostFoundEnabled) return { ok: false, reason: "not_found" };
   const { item, trip, shop } = row;
   if (item.status !== "open") return { ok: false, reason: "not_open" };
@@ -195,8 +176,7 @@ export async function tellLostItemOwner(
   const phone = person.email ? null : smsRecipient(person.phone);
   if (!person.email && !phone) return { ok: false, reason: "no_contact" };
 
-  // Claim the tell before anything is sent: of two taps racing, one row comes
-  // back and the other is `already_told` without a message going out.
+  // Claim before sending: of two racing taps, one sends.
   const toldAt = nowDate();
   const [claim] = await db
     .update(lostItems)
@@ -211,7 +191,7 @@ export async function tellLostItemOwner(
     )
     .returning({ id: lostItems.id });
   if (!claim) return { ok: false, reason: "already_told" };
-  // A message that did not go gives the claim back, so the crew can tap again.
+  // A message that did not go gives the claim back.
   const release = async (): Promise<TellLostItemOutcome> => {
     await db
       .update(lostItems)
@@ -293,7 +273,6 @@ const itemColumns = {
   ownerName: owner.fullName,
 };
 
-/** Everything recorded on one departure, newest first, for its Boat tab. */
 export async function listTripLostItems(db: DbExecutor, shopId: string, tripId: string) {
   return db
     .select(itemColumns)
@@ -303,7 +282,6 @@ export async function listTripLostItems(db: DbExecutor, shopId: string, tripId: 
     .orderBy(desc(lostItems.createdAt), asc(lostItems.description), asc(lostItems.id));
 }
 
-/** The shop's open items across every departure, newest first. */
 export async function listOpenLostItems(db: DbExecutor, shopId: string) {
   return db
     .select({ ...itemColumns, tripTitle: trips.title, tripStartsAt: trips.startsAt })
@@ -315,13 +293,7 @@ export async function listOpenLostItems(db: DbExecutor, shopId: string) {
     .limit(200);
 }
 
-/**
- * **What is waiting for each of these people**: their
- * open items, oldest first, keyed by person, so the check-in row and the
- * diver's record can say "Has a blue mask in lost and found" on the visit it
- * can be handed over. Only items the crew tied to a seat have a person. Empty
- * while the shop has Lost and found switched off.
- */
+/** Open items per person, oldest first. Only seat-tied items have a person. Empty while switched off. */
 export async function openLostItemsByPerson(
   db: DbExecutor,
   shopId: string,
@@ -333,7 +305,6 @@ export async function openLostItemsByPerson(
     .select({ personId: lostItems.personId, description: lostItems.description })
     .from(lostItems)
     .innerJoin(trips, eq(trips.id, lostItems.tripId))
-    // Nothing to hand over while the shop has Lost and found switched off.
     .innerJoin(shops, and(eq(shops.id, lostItems.shopId), eq(shops.lostFoundEnabled, true)))
     .where(
       and(
@@ -352,16 +323,9 @@ export async function openLostItemsByPerson(
   return byPerson;
 }
 
-/** How long an item nobody owns keeps a place in Today's count. */
 const UNCLAIMED_LOST_ITEM_COUNTED_MS = 30 * DAY_MS;
 
-/**
- * How many found items are still waiting to go home (Today's row): every
- * open item the crew tied to a diver, plus an unclaimed one
- * from the last thirty days. Most boxes never empty, and an unclaimed towel
- * from March is nobody's job this morning (review fixes, dive-domain N3);
- * Lost and found itself still lists everything open.
- */
+/** Every open item tied to a diver, plus unclaimed ones from the last thirty days. */
 export async function countOpenLostItems(
   db: DbExecutor,
   shopId: string,

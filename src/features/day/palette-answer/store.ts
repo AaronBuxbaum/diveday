@@ -12,11 +12,7 @@ import {
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import type { PaletteAnswerFacts, PaletteNaming } from "./rules";
 
-/**
- * The facts behind the palette's answer card (ADR 20260906-before-you-ask,
- * decision 3), read through the same readiness and schedule-count rules as the
- * roster and board. Reads only, and only within the caller's own shop.
- */
+/** Through the roster's and board's readiness and count rules. Reads only, within the caller's shop. */
 export async function paletteAnswerFacts(
   db: AppDb,
   input: { shopId: string; naming: NonNullable<PaletteNaming>; timeZone: string; now?: Date },

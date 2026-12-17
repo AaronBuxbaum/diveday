@@ -13,14 +13,12 @@ import { hasSailed } from "@/lib/trips/trips";
 import { ACTION_KIND_META } from "./action-kind-meta";
 import type { TodayAction } from "./today";
 
-/** Tone first: danger, then warning, then everything quiet. */
 const TONE_RANK: Record<"danger" | "warning" | "neutral", number> = {
   danger: 0,
   warning: 1,
   neutral: 2,
 };
 
-/** A row's tone: its kind's, unless a merged row carries a louder one (`TodayAction.tone`). */
 export function rowTone(action: TodayAction): "danger" | "warning" | "neutral" {
   return action.tone ?? ACTION_KIND_META[action.kind].tone;
 }
@@ -29,12 +27,7 @@ export function toneRank(action: TodayAction): number {
   return TONE_RANK[rowTone(action)];
 }
 
-/**
- * Severity order inside one station: danger → warning → quiet, then by
- * time-to-departure, then by how long the fix takes to land
- * ({@link KIND_SEVERITY}), then by name so the order is total rather than
- * merely usually-stable.
- */
+/** Danger → warning → quiet, then time-to-departure, then {@link KIND_SEVERITY}, then name, so the order is total. */
 export function sortStationRows(actions: readonly TodayAction[]): TodayAction[] {
   return [...actions].sort((a, b) => {
     const tone = toneRank(a) - toneRank(b);
@@ -45,9 +38,7 @@ export function sortStationRows(actions: readonly TodayAction[]): TodayAction[] 
     if (due !== 0) return due;
     const severity = KIND_SEVERITY[a.kind] - KIND_SEVERITY[b.kind];
     if (severity !== 0) return severity;
-    // Two rows alike in everything but their boat (two 2:30 PM departures each
-    // short the same sizes) read in their boat's order, never in the order the
-    // queue happened to build them.
+    // Rows alike but for their boat read in boat order, never queue-build order.
     return (
       CLOCK_COLLATOR.compare(a.subject, b.subject) ||
       CLOCK_COLLATOR.compare(a.departure?.label ?? "", b.departure?.label ?? "") ||
@@ -68,93 +59,44 @@ export type SpineDeparture = {
   startsAt: Date;
   endsAt: Date;
   siteName: string | null;
-  /** The course this session teaches, or null for a fun dive — the site mark reads it. */
   courseTitle: string | null;
   boatName: string | null;
   priceCents: number | null;
-  /** The stated seats. */
   capacity: number;
-  /** The seats on sale under the boat's certificate (`sellableSeats`); open seats count against it. */
+  /** Seats on sale under the boat's certificate (`sellableSeats`); open seats count against it. */
   sellableCapacity: number;
-  /** A practice departure (ADR 20261012-rehearsal-departures); the card says so. */
   rehearsal: boolean;
   booked: number;
   boarded: number;
   blocked: number;
   crew: readonly { fullName: string; staffPhotoPath?: string | null }[];
-  /**
-   * The crew half of the departure checkpoint — the one safety fact the card
-   * still carries itself. A blocked diver already aboard is a `blocked_aboard` row in Needs you,
-   * where their fix is.
-   */
+  /** The crew half of the departure checkpoint; a blocked diver aboard is a `blocked_aboard` row in Needs you. */
   crewAccountedFor: boolean;
   crewReason: CrewIncompleteReason | null;
-  /**
-   * The crew's own word for where this boat is, and when they said it (ADR
-   * 20260904-reef-all-the-way-down, Budget rule 4), read through
-   * `boatStageOf` so the card's chip is the header's and the manifest's word.
-   * Null on a departure whose crew has tapped nothing today, which renders
-   * nothing — never "Unknown", and never a word the clock made up.
-   */
+  /** The crew's own word for where the boat is, via `boatStageOf` (ADR 20260904-reef-all-the-way-down). Null renders nothing, never a word the clock made up. */
   stage?: TripStageReading | null;
-  /**
-   * **What the divers aboard came for, as counts**. Empty on a departure nobody answered on, which
-   * is the
-   * ordinary state and renders nothing at all.
-   *
-   * A fact the station carries, not a queue row: it names nobody, there is
-   * nothing to tap, and D23's boundary is that it suggests a conversation and
-   * never a pairing. Nothing about ranking or `assembleDaySpine` reads it.
-   */
+  /** What the divers aboard came for, as counts; empty renders nothing. A fact, never a pairing (D23); ranking does not read it. */
   intents?: readonly DiveIntentCount[];
-  /**
-   * **Who to say hello to**: today's divers
-   * who shared that this is their first trip with the shop, or that they are
-   * back after a long gap. A line on the card, never a Needs you row: a
-   * greeting has no done state, so a row for it was a job nobody could finish.
-   * Empty, the card says nothing.
-   */
+  /** Divers on their first trip with the shop, or back after a long gap. A card line, not a row: a greeting has no done state. */
   welcome?: readonly { name: string; cue: WelcomeCue }[];
 };
 
-/**
- * One station of the spine: a departure, and the work that hangs off it. The
- * departure's own fields are spread rather than nested — a station *is* the
- * departure, seen at the time it sails.
- */
+/** One station: a departure and the work that hangs off it, its fields spread rather than nested. */
 export type DayStation = SpineDeparture & {
-  /** The crew line, already flattened to names in roster order. */
   crewNames: string[];
-  /** This departure's queue rows, severity-ordered. */
   rows: TodayAction[];
 };
 
 export type DaySpine = {
-  /** Today's departures, clock order. Never re-ordered by the role lens. */
   stations: DayStation[];
-  /**
-   * Rows with no station to hang on: those bound to no departure, those about
-   * a boat that is out past the spine's window (`SpineWork.outTripIds`), and
-   * every open after-dive head count whose boat has no station, whatever its
-   * phase or day. All of them rank in Needs you.
-   */
+  /** Rows with no station: unbound rows, rows about a boat out past the spine's window (`SpineWork.outTripIds`), and every open after-dive head count with no station. All rank in Needs you. */
   desk: TodayAction[];
-  /** The collapsed Tomorrow disclosure's body and count. */
   tomorrow: { stations: DayStation[]; jobs: number };
-  /** The rest of the horizon: a count, and the rows behind it, opened in place. */
   week: { jobs: number; rows: TodayAction[] };
-  /** Handled help requests on today's departures, each reopenable. */
   handledHelp: readonly HandledHelpRequest[];
 };
 
-/**
- * **Clock order for departures, total**: start minute, then title,
- * then boat name (when the caller can name it), then id. Two boats at the same minute read by title before id because ids
- * are minted fresh by every seed, so an id tiebreak alone swaps them from one
- * run to the next. Every "which of these comes first" on Today — the spine's
- * stations, and which of two clashing departures says the clash — reads this
- * one order, so the row and the station it files under always agree.
- */
+/** Start minute, then title, then boat name, then id: ids are minted fresh per seed, so an id tiebreak alone swaps same-minute boats. Every Today ordering reads this. */
 export function departureClockOrder<T extends { startsAt: Date; title: string }>(
   idOf: (departure: T) => string,
   boatOf: (departure: T) => string | null | undefined = () => null,
@@ -166,42 +108,23 @@ export function departureClockOrder<T extends { startsAt: Date; title: string }>
     CLOCK_COLLATOR.compare(idOf(a), idOf(b));
 }
 
-/**
- * The one collator every departure tiebreak reads, fixed to a locale so the
- * server and the spine agree whatever the runtime's default is.
- */
+/** Fixed locale so server and spine agree whatever the runtime default. */
 const CLOCK_COLLATOR = cachedCollator("en");
 
 /** The clock minute a departure leaves in: "the 2:30 PM" is every boat inside it. */
 const clockMinute = (at: Date): number => Math.floor(at.getTime() / 60_000);
 
-/** What `assembleDaySpine` needs of one `getTodayWork` result. */
 export type SpineWork = {
   departures: readonly SpineDeparture[];
   actions: readonly TodayAction[];
-  /**
-   * Departures that have started and are not home (`TodayWork.outTripIds`),
-   * cancelled-after-boarding included. Every row about one of them that has no
-   * station is today's work, not the week's: a blocked diver aboard or a crew
-   * clash on a boat that sailed must not become a number behind a link to the
-   * board. An after-dive head count that is still open
-   * goes to Needs you whether or not its boat is listed here — a boat that is
-   * already back, last night's included, is
-   * {@link AFTER_DIVE_ROLL_CALL_KINDS}' case. Optional so a
-   * hand-built spine in a test can leave it out.
-   */
+  /** Departures started and not home. A row about one with no station is today's work, never the week's. Optional so a test spine can leave it out. */
   outTripIds?: readonly string[];
-  /** `TodayWork.handledHelp`; optional so a hand-built spine in a test can leave it out. */
   handledHelp?: readonly HandledHelpRequest[];
 };
 
 /**
- * The open after-dive head counts — somebody recorded not back, or somebody
- * who boarded with no result yet, diver or crew. A person may be in the water,
- * so with no live station to hang on they rank in Needs you whatever the
- * boat's phase or day, never in the week count. The dock-count
- * kinds (`roll_call_departure_open`, `roll_call_not_started`) are paperwork and
- * stay out: thirty days of them would bury the rows that matter.
+ * Open after-dive head counts: a person may be in the water, so with no live station they rank in Needs you whatever the boat's phase or day.
+ * Dock-count kinds are paperwork and stay out, or thirty days of them would bury these.
  */
 const AFTER_DIVE_ROLL_CALL_KINDS: ReadonlySet<TodayActionKind> = new Set([
   ROLL_CALL_GAP_KINDS.missing_diver,
@@ -283,12 +206,7 @@ export function assembleDaySpine(today: SpineWork, tomorrow: SpineWork): DaySpin
   };
 }
 
-/**
- * **Who is away this week, named on the week line**: the rostered crew the week's `crew_away` rows
- * name, each
- * counted once. Every other later-day row stays a count: the page is about
- * today.
- */
+/** Rostered crew the week's `crew_away` rows name, each counted once. */
 export function weekCrewAway(rows: readonly TodayAction[]): number {
   const people = new Set<string>();
   for (const row of rows) {
@@ -298,7 +216,6 @@ export function weekCrewAway(rows: readonly TodayAction[]): number {
   return people.size;
 }
 
-/** Every row the spine holds, wherever it filed. */
 export function spineJobCount(spine: DaySpine): number {
   return (
     spine.stations.reduce((total, station) => total + station.rows.filter(countsAsJob).length, 0) +
@@ -347,20 +264,12 @@ export function todaysBoatsAreClear(spine: DaySpine, blocked = 0): boolean {
   return !spine.stations.some((station) => station.rows.some(pressing));
 }
 
-/** Who is reading the Needs you list, and what stands in it beside the jobs. */
 export type NeedsYouLens = {
-  /**
-   * Trips the reader crews — passed only under the boat lens. Their rows lead
-   * and every other row folds, except a danger row and a row about the
-   * reader themself.
-   */
+  /** Trips the reader crews, under the boat lens only. Their rows lead; every other folds except danger rows and rows about the reader. */
   crewedTripIds?: readonly string[];
   readerPersonId?: string;
-  /** The reader's own fresh form drafts; each is one row of the list. */
   drafts?: number;
-  /** The desk's presence-derived payments row is showing. */
   paymentsRow?: boolean;
-  /** The day's sentence's blocked figure (`daySummaryBlocked`). */
   blocked?: number;
   now: Date;
 };
@@ -381,17 +290,12 @@ export type NeedsYouReading = {
 
 export function readNeedsYou(spine: DaySpine, lens: NeedsYouLens): NeedsYouReading {
   const crewed = new Set(lens.crewedTripIds ?? []);
-  // **One "Needs you" list** (ADR 20261001-logbook, decision 4): every job on
-  // today's boats and at the desk, ranked together.
+  // One Needs you list (ADR 20261001-logbook, decision 4).
   const all = sortStationRows([
     ...spine.stations.flatMap((station) => station.rows),
     ...spine.desk,
   ]);
-  // **A crew reader's lens**: for a captain or
-  // divemaster who crews one of today's boats, the list leads with that boat's
-  // rows and every other row folds into one line. A danger row about any boat
-  // never folds: a diver unaccounted for is everyone's to see. Nor does a row
-  // about the reader themself, such as their own credential coming due.
+  // A danger row about any boat never folds: a diver unaccounted for is everyone's to see.
   const crewsToday = spine.stations.some((station) => crewed.has(station.tripId));
   const leads = (action: TodayAction) =>
     !crewsToday ||
@@ -404,9 +308,7 @@ export function readNeedsYou(spine: DaySpine, lens: NeedsYouLens): NeedsYouReadi
   const folded = crewsToday && (rest.length > 0 || paymentsRows > 0) ? rest : null;
   const count = lead.filter(countsAsJob).length + (lens.drafts ?? 0) + (folded ? 0 : paymentsRows);
   const next = spine.stations.find((station) => !hasSailed(station.startsAt, lens.now)) ?? null;
-  // The sentence names a time, not a boat: every boat leaving at that minute
-  // is "the 2:30 PM", so the count is theirs together and cannot change with
-  // which of two same-minute boats sorted first.
+  // Every boat at that minute is "the 2:30 PM", so the count cannot change with which sorted first.
   const nextTripIds = new Set(
     next
       ? spine.stations
@@ -414,9 +316,7 @@ export function readNeedsYou(spine: DaySpine, lens: NeedsYouLens): NeedsYouReadi
           .map((station) => station.tripId)
       : [],
   );
-  // The blank emergency reference counts too when it names that minute's boat:
-  // it files under the desk, not the boat it would sail on.
-  // Every other desk row is not about a boat.
+  // The blank emergency reference counts too when it names that minute's boat; it files under the desk.
   const dueBeforeNext = next
     ? lead.filter(
         (action) =>
@@ -466,9 +366,7 @@ export function factOfScaleFor(input: {
   firstBoatOfSeason: boolean;
 }): FactOfScale | null {
   if (input.firstBoatOfSeason) return { kind: "first_boat", seasonStart: input.seasonStart };
-  // Divers, not seats. A regular who dives every Saturday is one diver, and a
-  // diver on two of today's boats is still one — so a person already counted
-  // this season, today included, moves the count no further.
+  // Divers, not seats: a person already counted this season moves the count no further.
   const countedToday = new Set<string>();
   let running = input.diversBefore;
   for (const seat of input.todaySeats) {
@@ -487,18 +385,9 @@ export function factOfScaleFor(input: {
   return null;
 }
 
-/** Every hundredth diver, which is the ADR's own number. */
 const FACT_OF_SCALE_EVERY = 100;
 
-/**
- * **Needs you, one heading per boat**. The list read
- * "3:00 PM · Two-Tank Reef" under each of seven rows; grouped, the boat is said
- * once and each row is its own sentence. Groups keep the ranked list's order:
- * a boat's group sits where its most pressing row stood, and the rows inside it
- * keep their rank. Rows bound to no departure follow every boat as the desk's
- * group (`departure: null`), whatever their rank, because they are not about a
- * boat leaving at a time.
- */
+/** Needs you, one heading per boat. Groups keep ranked order; rows bound to no departure follow every boat as the desk's group. */
 export type NeedsYouGroup = {
   departure: { tripId: string; label: string } | null;
   rows: TodayAction[];

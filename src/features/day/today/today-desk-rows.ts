@@ -14,37 +14,20 @@ import type { TodayAction } from "./today";
 import type { TodayRowsContext } from "./today-rows-context";
 import { at } from "./today-shared";
 
-/**
- * How far ahead a blank emergency card is worth a row: the window the offline
- * manifest is primed in (ADR 20260726-shopwide-offline-manifest-priming), so the
- * row arrives while the copy the crew will carry can still be fixed.
- */
+/** The offline manifest priming window (ADR 20260726-shopwide-offline-manifest-priming), so the carried copy can still be fixed. */
 const EMERGENCY_CARD_WINDOW_MS = 48 * HOUR_MS;
 
-/** The two desk facts Today reads with its wave. */
 export type DeskFacts = { emergencyCardHasNumbers: boolean; lostItemsWaiting: number };
 
 /**
- * **The desk's two quiet facts** (fifth loop):
- *
- * - **A blank emergency reference.** When a departure sails inside
- *   the next 48 hours and the shop's emergency reference has no number to dial,
- *   the owner hears it the day before, not the captain at sea. One row for the
- *   shop, under "The desk", naming the first boat that would carry the blank
- *   card and ranked by that boat's urgency. A boat already out and not back
- *   is named first: the row stays while she is at sea.
- * - **Found items waiting to go home.** One counting row while anything
- *   is open, which is also Lost and found's door from Today.
+ * The desk's two quiet facts:
+ * - A blank emergency reference while a departure sails within 48 hours: one desk row, naming the first boat that would carry it, ranked by that boat's urgency.
+ * - Found items waiting: one counting row, also Lost and found's door.
  */
 export function pushDeskRows(actions: TodayAction[], ctx: TodayRowsContext, facts: DeskFacts) {
   const { inWindow, now, timeZone, locale, t, shopSlug } = ctx;
   if (!facts.emergencyCardHasNumbers) {
-    // **A boat at sea comes first**: she is
-    // carrying the blank card now, and the desk can still radio her a number.
-    // `boatsOut.out` is every departure past the sailing hour and not back by
-    // the stage pill's own rule, so the row lets go when she is home. It leaves
-    // out a departure still in the horizon, which at the sailing hour itself
-    // has sailed and is not the next to sail either: that one is out too.
+    // A boat at sea comes first: the desk can still radio her a number. The row lets go when she is home.
     const out = [
       ...ctx.wave.boatsOut.out,
       ...inWindow.filter((trip) => hasSailed(trip.startsAt, now)),
@@ -74,11 +57,7 @@ export function pushDeskRows(actions: TodayAction[], ctx: TodayRowsContext, fact
         urgency: urgencyFor(boat.startsAt, now),
         subject: words.subject,
         context: null,
-        // **A desk row, not a boat's**: the card is the
-        // shop's, like the units question, so it files under "The desk" with no
-        // departure. The detail still names the first boat it would sail on, and
-        // its urgency is that boat's, so it ranks as high as the boat would.
-        // Filed on the boat, it hid inside a folded Tomorrow the day before.
+        // A desk row, not a boat's: filed on the boat it hid inside a folded Tomorrow. It still ranks by that boat's urgency.
         detail: words.detail,
         actionLabel: words.actionLabel,
         href: shopPath(shopSlug, "settings", "emergency-reference"),
