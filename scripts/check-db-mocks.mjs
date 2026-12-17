@@ -4,7 +4,7 @@ import process from "node:process";
 import { filesUnder } from "./files-under.mjs";
 import { bankCounts, ratchetFlags, readCounts } from "./ratchet.mjs";
 
-// A test under `src/db` runs on a real database and never mocks a module of `@/db`, by alias or by a relative path: the count of such mocks may only fall. A test anywhere under `src` takes `getDb` from `@/test/harness`; a hand-written mock of `@/db/client` (by alias, by a relative path, or as `vi.mock(import(…))`, in a test or in a helper it imports) stays only in the files listed, and only falls. The same holds, on a second list, for a hand-written mock of the other modules the harness fakes: `next/navigation`, `next/cache`, `next/headers`, `@/features/accounts/session` and `@/db/accounts/auth`. The reader over-counts on purpose: a mention in a comment counts too.
+// A test under `src/db` runs on a real database and never mocks a module of `@/db`, by alias or by a relative path: the count of such mocks may only fall. A test anywhere under `src` takes `getDb` from `@/test/harness`; a hand-written mock of `@/db/client` (by alias, by a relative path, or as `vi.mock(import(…))`, in a test or in a helper it imports) stays only in the files listed, and only falls. The same holds, on a second list, for a hand-written mock of the other modules the harness fakes: `next/navigation`, `next/cache`, `next/headers`, `@/features/accounts/session` and `@/db/accounts/auth`. The reader over-counts on purpose: a mention in a comment counts too. The harness loads before a test file's own mocks apply, so at its top level it imports only the runner and its request state; the database, the session and the seed load inside the helpers that need them.
 
 const ROOT = process.cwd();
 const GUARD = "db-mocks";
@@ -24,6 +24,8 @@ const HARNESS_MODULES = [
   "features/accounts/session",
   "db/accounts/auth",
 ];
+const HARNESS_EAGER_IMPORTS = new Set(["vitest", "./harness-state", "./next-headers"]);
+const VALUE_IMPORT = /^import\s+(?!type\s)(?:[^"'`;]*?\sfrom\s+)?["'`]([^"'`]+)["'`]/gm;
 const TEST_FILE = /\.test\.(?:ts|tsx)$/;
 const SOURCE_FILE = /\.(?:[cm]?[jt]sx?)$/;
 const MOCK = /\bvi\.(?:mock|doMock)\(\s*(?:import\(\s*)?["'`]([^"'`]+)["'`]/g;
@@ -41,6 +43,16 @@ export function dbMockCount(source, file = `${DB_ROOT}/test.test.ts`) {
       count += 1;
   }
   return count;
+}
+
+export function harnessEagerImports(source) {
+  return [...source.matchAll(VALUE_IMPORT)]
+    .map(([, specifier]) => specifier)
+    .filter((specifier) => !HARNESS_EAGER_IMPORTS.has(specifier))
+    .map(
+      (specifier) =>
+        `${HARNESS}: imports ${specifier} at its top level, which loads before a test file's own mocks apply and costs every harness file its load. Import it inside the helper that needs it (\`await import(…)\`), or as \`import type\`.`,
+    );
 }
 
 export function scannedForClientMocks(file) {
@@ -200,6 +212,7 @@ async function main() {
     ...compareDbMocks(total, baseline[DB_ROOT] ?? 0),
     ...compareClientMocks(clientCounts, client.counts),
     ...compareHarnessModuleMocks(harnessCounts, harness.counts),
+    ...harnessEagerImports(await readFile(path.join(ROOT, HARNESS), "utf8")),
   ];
   if (problems.length > 0) {
     console.error(`db-mocks:\n${problems.map((p) => `- ${p}`).join("\n")}`);

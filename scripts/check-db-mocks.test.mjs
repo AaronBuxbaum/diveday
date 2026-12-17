@@ -5,6 +5,7 @@ import {
   compareDbMocks,
   compareHarnessModuleMocks,
   dbMockCount,
+  harnessEagerImports,
   harnessModuleMockCount,
   scannedForClientMocks,
 } from "./check-db-mocks.mjs";
@@ -177,5 +178,24 @@ describe("compareHarnessModuleMocks", () => {
     expect(compareHarnessModuleMocks({ "src/old.test.ts": 2 }, { "src/old.test.ts": 2 })).toEqual(
       [],
     );
+  });
+});
+
+describe("harnessEagerImports", () => {
+  it("lets the harness import the runner and its request state, and any type", () => {
+    expect(
+      harnessEagerImports(
+        'import { beforeEach, vi } from "vitest";\nimport type { AppDb } from "@/db/client";\nimport type {\n  DiveDaySession,\n} from "@/db/accounts/auth";\nimport { request } from "./harness-state";\nimport { cookieJar } from "./next-headers";\nconst { getDb } = await import("@/db/client");',
+      ),
+    ).toEqual([]);
+  });
+
+  it("refuses a value import of the database, the session or the seed at the top level", () => {
+    const refusals = harnessEagerImports(
+      'import { and } from "drizzle-orm";\nimport {\n  type TestShop,\n  theFileContext,\n} from "./db";\nimport { auth } from "@/db/accounts/auth";\nimport * as authz from "@/db/accounts/authz";\nimport "@/db/client";',
+    );
+    expect(refusals).toHaveLength(5);
+    expect(refusals[1]).toContain("imports ./db at its top level");
+    expect(refusals[4]).toContain("imports @/db/client at its top level");
   });
 });
