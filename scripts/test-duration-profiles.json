@@ -647,6 +647,7 @@
         "src/app/s/[shopSlug]/packages/actions.test.ts": 2448,
         "src/app/s/[shopSlug]/packages/page.test.tsx": 441,
         "src/app/s/[shopSlug]/page.composition.test.ts": 52,
+        "src/app/s/[shopSlug]/page.render.test.ts": 10000,
         "src/app/s/[shopSlug]/register/actions.test.ts": 299,
         "src/app/s/[shopSlug]/register/RegisterForm.test.tsx": 591,
         "src/app/s/[shopSlug]/register/switched-off.test.ts": 654,

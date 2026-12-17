@@ -2,9 +2,18 @@
 import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
+import { drawn, elementsOf } from "@/test/server-tree";
 import { MarketingIllustration } from "./MarketingIllustration";
+import { MarketingMockup } from "./MarketingSections";
+
+vi.mock("next/cache", () => ({ cacheLife: vi.fn() }));
+vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn(async () => null) }));
+vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US") }));
+vi.mock("@/app/actions/demo", () => ({ enterDemoAction: vi.fn() }));
+
+const { default: Home } = await import("@/app/(marketing)/page");
 
 afterEach(cleanup);
 
@@ -26,9 +35,11 @@ describe("MarketingIllustration", () => {
       });
     }
   }
-  it("keeps product mockups alongside the website help and embeds copy", () => {
-    const home = readFileSync(join(process.cwd(), "src/app/(marketing)/page.tsx"), "utf8");
-    expect(home).toContain("<MarketingMockup");
+  it("keeps product mockups alongside the website help and embeds copy", async () => {
+    const home = await drawn(Home());
+    const mockups = elementsOf(home, MarketingMockup);
+    expect(mockups.length).toBeGreaterThan(0);
+    for (const mockup of mockups) expect(mockup.props.label).toEqual(expect.any(String));
     const copy = readFileSync(
       join(process.cwd(), "src/i18n/locales/en-US/content/marketing.json"),
       "utf8",
