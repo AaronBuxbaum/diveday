@@ -18,10 +18,8 @@ export const metadata: Metadata = {
 export const instant = true;
 
 /**
- * **The Dock Board** (glossary): today's boats on a screen in the shop, opened
- * once from a link the owner makes in Settings. Read by anyone in the lobby,
- * so it carries a first name and last initial and one mark per person, never
- * a reason. Boat mode's palette, for a room with sun in it.
+ * **The Dock Board** (glossary): today's boats on a screen in the shop, opened once from a link the
+ * owner makes in Settings.
  */
 export default async function DockBoardPage({ params }: { params: Promise<{ token: string }> }) {
   await connection();
@@ -44,9 +42,7 @@ export default async function DockBoardPage({ params }: { params: Promise<{ toke
       <header className="bg-primary text-primary-foreground">
         <div className="mx-auto flex max-w-[110rem] flex-wrap items-end justify-between gap-x-8 gap-y-2 px-4 py-5 sm:px-8 lg:px-12 lg:py-8">
           <div>
-            {/* diveday:allow-type-ramp: a lobby screen read from across the room */}
             <p className="text-lg font-bold sm:text-xl 2xl:text-2xl">{board.shop.name}</p>
-            {/* diveday:allow-type-ramp: a lobby screen read from across the room */}
             <h1 className="text-4xl leading-tight font-bold sm:text-5xl 2xl:text-6xl">
               {t("dockBoard.title")}
             </h1>
@@ -55,7 +51,6 @@ export default async function DockBoardPage({ params }: { params: Promise<{ toke
             <span className="block text-lg sm:text-xl 2xl:text-2xl">
               {formatWeekday(now, locale, timeZone)}
             </span>
-            {/* diveday:allow-type-ramp: the clock on the wall, read from the door */}
             <span className="block text-3xl font-bold sm:text-4xl 2xl:text-5xl">
               {formatTimeTz(now, locale, timeZone)}
             </span>
