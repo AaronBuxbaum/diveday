@@ -33,19 +33,10 @@ async function erasureFixtures() {
 }
 
 /**
- * The erasure ledger used to read `orders` and nothing else, so a diver who
- * only ever tipped — or who paid through a checkout that never became an
- * order — was erased locally and left no trace of what Stripe still held
- * (ADR 20260803-processor-erasure-obligations).
- *
- * A Checkout Session is a snapshot: Stripe can expire one but rewrites neither
- * `customer_email` nor `customer_details`, so it is owed manually like an
- * invoice. The Customer beside it is raised only when Stripe reported minting
- * one, because `customer_creation: "if_required"` means most sessions mint
- * none.
+ * A Checkout Session is owed manually like an invoice: expiring one rewrites no customer details.
+ * Its Customer is raised only when Stripe reported minting one (`customer_creation: "if_required"`).
  */
 describe("anonymizeDiver — the Stripe objects that live outside orders (issue #1621)", () => {
-  /** A provider that answers the same way every time and counts its calls. */
   function providerReturning(result: DeleteCustomerResult) {
     return { deleteCustomer: vi.fn().mockResolvedValue(result) };
   }
@@ -113,8 +104,6 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
     );
     expect(result.ok).toBe(true);
 
-    // No order, so no invoice snapshot — the ledger names exactly the two
-    // objects this tip put at Stripe.
     expect(await obligationsFor(db, shop.id)).toEqual([
       "stripe_checkout_session_snapshot:cs_tip",
       "stripe_customer:cus_tip",
@@ -153,14 +142,11 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
       bookingId: booking.id,
       stripeAccountId: "acct_test",
       stripeSessionId: "cs_abandoned",
-      // Null, because `customer_creation: "if_required"` created none. An
-      // obligation raised here would point an owner at an object that never
-      // existed.
+      // `customer_creation: "if_required"` created none.
       stripeCustomerId: null,
       currency: "usd",
       amountCents: 1500,
-      // The link is already gone, which is the case the separate read exists
-      // for: the `checkoutUrl` UPDATE would not have returned this row.
+      // The `checkoutUrl` UPDATE would not return this row, so a separate read finds it.
       checkoutUrl: null,
     });
     const provider = providerReturning({ status: "deleted" });
@@ -222,11 +208,7 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
       { customerProvider: provider },
     );
 
-    // H-20260815-no-legacy is why there is no backfill, and this is why that is survivable: the
-    // session snapshot is owed for every session row whatever this column says,
-    // so the owner still files Stripe's data-deletion request rather than being
-    // told nothing is owed. The automated customer delete is the half genuinely
-    // lost for such a row.
+    // With no backfill, the snapshot is still owed for every session row whatever this column says.
     expect(await obligationsFor(db, shop.id)).toEqual([
       "stripe_checkout_session_snapshot:cs_pre_column",
     ]);
@@ -280,8 +262,7 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
       { customerProvider: provider },
     );
 
-    // The booking join cannot see this checkout at all — the address sweep is
-    // the only handle, and it is the one that now feeds the ledger.
+    // The booking join cannot see this checkout: the address sweep is the only handle.
     expect(await obligationsFor(db, shop.id)).toEqual([
       "stripe_checkout_session_snapshot:cs_party",
       "stripe_customer:cus_party",
@@ -340,9 +321,7 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
       .where(eq(checkoutsOfEitherPurpose.id, checkout.id));
     expect(erased?.customerEmail).toBeNull();
     expect(erased?.checkoutUrl).toBeNull();
-    // The bystander keeps everything of his own: his record, his seat, and the
-    // row itself, which is the shop's evidence that money was asked for. What
-    // he loses is the link, which is the cost the sweep's comment promises.
+    // The bystander keeps his record, his seat and the row; he loses only the link.
     expect(erased?.status).toBe("pending");
     const [bystander] = await db
       .select()
@@ -418,8 +397,7 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
       { customerProvider: provider },
     );
 
-    // Four objects, four rows: two distinct sessions, one invoice, and one
-    // customer no matter how many rows pointed at it. One delete, not three.
+    // One customer row no matter how many rows pointed at it.
     expect(await obligationsFor(db, shop.id)).toEqual([
       "stripe_checkout_session_snapshot:cs_rina",
       "stripe_checkout_session_snapshot:cs_rina_seat",
@@ -444,10 +422,7 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
       .values({ bookedAs: "diver", shopId: shop.id, tripId, personId: diver.id })
       .returning({ id: bookings.id });
     if (!booking) throw new Error("fixture insert failed");
-    // The ordinary self-booked checkout: her own address on her own seat. The
-    // address sweep matches it first and nulls `customer_email`, which is
-    // exactly the row the sole-occupant sweep used to skip — leaving the
-    // hosted page that renders her standing.
+    // The address sweep matches this first and nulls `customer_email`; the sole-occupant sweep must still reach it.
     const [checkout] = await db
       .insert(checkoutsOfEitherPurpose)
       .values({
@@ -502,11 +477,7 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
       .values({ bookedAs: "diver", shopId: shop.id, tripId, personId: diver.id })
       .returning({ id: bookings.id });
     if (!booking) throw new Error("fixture insert failed");
-    // `startBookingCheckout` takes a non-null address, so nothing writes this
-    // row today. It is the shape the ledger has to survive the day the column
-    // is nullable at write: the booking join is then the only handle on the
-    // session, and a sweep that reads its handles out of `returning()` on an
-    // address-filtered UPDATE hands back nothing.
+    // Nothing writes a null address today; with one, the booking join is the only handle.
     const [checkout] = await db
       .insert(checkoutsOfEitherPurpose)
       .values({

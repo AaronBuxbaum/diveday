@@ -25,11 +25,7 @@ import {
   messageSeats,
 } from "./running-late";
 
-/**
- * **"Running late"** (J3): one guarded write behind three doors. What matters
- * is where it is refused — a seat that has arrived, a boat that has left, a
- * trip too far off — and that the first statement stands.
- */
+/** One guarded write behind three doors: refused once arrived, sailed, or too far off; the first statement stands. */
 
 const DIVER = { fullName: "Iris Okafor", email: "iris.late@example.com", phone: "+1-305-555-0177" };
 const E164 = "+13055550177";
@@ -72,7 +68,6 @@ async function context() {
   };
 }
 
-/** The trail lines filed on the diver's record for a staff-marked late message. */
 async function lateLines(personId: string) {
   return ctx.db
     .select({
@@ -212,11 +207,7 @@ describe("markPersonRunningLate (a LATE reply)", () => {
   });
 });
 
-/**
- * A running-late message in the diver's own
- * words. The Inbox row names the seat it could be about, and a staffer marks
- * it; the instant stored is when the diver wrote.
- */
+/** The instant stored is when the diver wrote. */
 describe("a message in the diver's own words (the Inbox)", () => {
   const MESSAGE_ID = "8f000000-1111-4222-8333-444444444444";
 
@@ -239,8 +230,7 @@ describe("a message in the diver's own words (the Inbox)", () => {
       }),
     ).toEqual({ status: "marked", bookingId, at: receivedAt });
     expect(await lateAt(bookingId)).toEqual(receivedAt);
-    // Security review 1 / domain review 3: the staffer who read it is on the
-    // diver's trail, so "said {time}" on the roster never passes as the diver's tap.
+    // The staffer is on the trail, so "said {time}" never passes as the diver's own tap.
     expect(await lateLines(personId)).toEqual([
       { actor: actorPersonId, params: { actor: actorName, diver: DIVER.fullName } },
     ]);
@@ -320,12 +310,7 @@ describe("a message in the diver's own words (the Inbox)", () => {
   });
 });
 
-/**
- * A sender with two seats both inside the window when they wrote: the row lists both, the desk
- * chooses, and the server
- * re-derives the candidates from the stored message and refuses any other
- * booking id. A `LATE` keyword reply stays the soonest seat, by design.
- */
+/** The server re-derives the candidates from the stored message; a `LATE` keyword reply stays the soonest seat. */
 describe("a message from a sender holding two seats in the window", () => {
   const MESSAGE_ID = "8f000000-1111-4222-8333-444444444444";
 
@@ -634,13 +619,7 @@ describe("one statement for the people travelling together", () => {
   });
 });
 
-/**
- * **One number, seats at two shops**. A LATE text lands on the
- * sender number it was sent to; when that number belongs to one shop, the seat
- * marked is that shop's, even when another shop's boat leaves sooner. On the
- * shared DiveDay sender (`shopForSmsSender` answers null) the soonest seat
- * across shops stands, as before.
- */
+/** A shop's own sender number marks that shop's seat; the shared sender takes the soonest seat across shops. */
 describe("markPhoneRunningLate across two shops (issue #2320)", () => {
   async function twoShops() {
     const base = await context();
@@ -706,10 +685,6 @@ describe("markPhoneRunningLate across two shops (issue #2320)", () => {
   });
 });
 
-/**
- * **Taken back from the link that said it**: a tap
- * the night before used to stand until the diver checked in.
- */
 describe("clearBookingRunningLate", () => {
   it("clears a seat's statement while the seat could still make it", async () => {
     const { db, shop, bookingId, now } = await context();

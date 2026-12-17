@@ -26,18 +26,8 @@ vi.mock("@/db/certifications/certification-evidence", async (importOriginal) => 
 });
 
 /**
- * **The recap never points a diver at a boat they cannot board** — and the rest of what this reader
- * has to be true about the board it
- * reads: public, live, still ahead of the one-hour buffer, and holding a seat.
- *
- * The rules that pick *which* of the survivors wins live in
- * `src/lib/people/next-dive.ts` and are pinned there against plain values. What is
- * only checkable against a database is the filtering, and that is what these
- * cases are.
- *
- * Every trip is created in 2030 and every read is given a 2030 clock, so the
- * demo shop's own seeded board — anchored to the real now — is entirely in the
- * past and cannot answer for a case this file did not build.
+ * The database half of the next dive: the filtering. Ranking is pinned in `src/lib/people/next-dive.ts`.
+ * Every trip and clock is in 2030, so the seeded board is all in the past.
  */
 
 const NOW = new Date("2030-06-01T12:00:00Z");
@@ -92,8 +82,6 @@ const day = (justDivedTripId: string) => ({
   now: NOW,
 });
 
-// One seeded database for the file and a rolled-back transaction per test
-// (src/test/db.ts, `fileScopedShopContext`); nothing here commits or races.
 const ctx = fileScopedShopContext();
 
 describe("nextDiveForBooking", () => {
@@ -165,12 +153,7 @@ describe("nextDiveForBooking", () => {
     expect(pick?.tripId).toBe(other.id);
   });
 
-  /**
-   * **D35's floor.** A departure demanding a card this diver does not hold is
-   * dropped before the ranking sees it — not softened, not annotated. The same
-   * gate `createBookingRecord` runs, so the card can never send somebody to a
-   * checkout that would refuse them.
-   */
+  /** The same gate `createBookingRecord` runs, so the card never sends somebody to a checkout that refuses them. */
   it("drops a departure demanding a level the diver has not reached, and keeps it once they have", async () => {
     const { db, shop, diverId } = await boardContext();
     const advanced = await departure(db, shop.id, { title: "Deep wreck", startsAt: AT(24) });
@@ -198,9 +181,7 @@ describe("nextDiveForBooking", () => {
       ...day("00000000-0000-0000-0000-0000000000ff"),
     });
     expect(openWater?.tripId).toBe(anyone.id);
-    // The level it states is the shallow reef's own — every charter created
-    // through `createTrip` starts at Open Water (src/db/trips/trips-create.ts) — and
-    // this diver holds it, which is why the card may say so.
+    // Every charter `createTrip` makes starts at Open Water.
     expect(openWater?.levelCovered).toBe("open_water");
 
     await createCertification(db, {
@@ -221,11 +202,6 @@ describe("nextDiveForBooking", () => {
     });
   });
 
-  /**
-   * Twelve candidates is twelve chances to ask the same question about one
-   * diver. The answer is a fact about them, not about any trip, so it is read
-   * once — a regression here is thirty-six queries on a keepsake page.
-   */
   it("reads the diver's certification evidence once, not once per candidate", async () => {
     const { db, shop, diverId } = await boardContext();
     for (const hours of [24, 48, 72, 96]) {
@@ -241,11 +217,6 @@ describe("nextDiveForBooking", () => {
   });
 });
 
-/**
- * **Never a seat they already hold**. A recap that
- * offers "Back to the reef" on a departure the diver is already booked on reads
- * as the shop not knowing its own book.
- */
 describe("a departure the diver already holds a seat on", () => {
   async function seat(
     db: Awaited<ReturnType<typeof boardContext>>["db"],
@@ -312,11 +283,7 @@ describe("a departure the diver already holds a seat on", () => {
 });
 
 describe("nextDiveForBooking — a diver in training (issue #2058)", () => {
-  /**
-   * The card points where the booking door would sell: a departure after a
-   * course the diver is booked on, which certifies its level, is offered; one
-   * before the course ends is not. Same `inTrainingBefore` window as the sale.
-   */
+  /** The same `inTrainingBefore` window the booking door sells by. */
   it("offers a departure after the booked course that reaches its level, and never one before it", async () => {
     const { db, shop } = ctx;
     const [course] = await db
@@ -413,13 +380,7 @@ describe("nextDiveForBooking — a diver in training (issue #2058)", () => {
 });
 
 describe("nextDiveForBooking — the shop's own word for a kind of day (issue #1408)", () => {
-  /**
-   * `same_lens` is the one reason whose fact lives on a *second* table, so it
-   * is the one the database half can get wrong on its own: the rules in
-   * `src/lib/people/next-dive.ts` are proven against plain values, and what is only
-   * checkable here is that the sailed day's `lens_id` and each candidate's
-   * both actually arrive, and that the word the sentence needs is read.
-   */
+  /** `same_lens` is the one reason whose fact lives on a second table. */
   it("prefers a departure wearing the day's lens over a bare site match", async () => {
     const { db, shop, diverId } = await boardContext();
     const lens = await createTripLens(db, shop.id, "easygoing reef");

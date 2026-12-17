@@ -13,15 +13,7 @@ import { sendGuardianReleaseCopy } from "./waiver-guardian-copy";
 
 const fileCtx = fileScopedShopContext();
 
-/**
- * **The guardian's copy of a release they co-signed**.
- *
- * What these pin is mostly what the message does *not* carry. A parent gets a
- * record of a liability release with a named minor and a named shop on it, and
- * the issue rules out a bearer link to a third party by name — so "no `http`
- * anywhere in the rendered bytes" is the assertion that has to survive the next
- * edit, not a comment saying so.
- */
+/** The guardian's copy carries no bearer link to a third party: no `http` anywhere in the rendered bytes. */
 const now = new Date("2026-08-01T12:00:00.000Z");
 const clearAnswers = emptyMedicalAnswers(RSTC_QUESTIONNAIRE);
 
@@ -87,10 +79,7 @@ async function signOnline(
   return issued.recordId;
 }
 
-/**
- * The same signature with one health answer that needs a physician, which parks
- * the record in `medical_review`.
- */
+/** One health answer that needs a physician parks the record in `medical_review`. */
 async function signOnlineNeedingAPhysician(
   ctx: Awaited<ReturnType<typeof context>>,
   guardianEmail: string,
@@ -101,9 +90,6 @@ async function signOnlineNeedingAPhysician(
     now,
   });
   if (!issued.ok) throw new Error(`issue failed: ${issued.reason}`);
-  // Picked by its own flag rather than by position: only a referral-flagged
-  // question parks the record, and which one that is belongs to the
-  // questionnaire, not to this test.
   const referral = RSTC_QUESTIONNAIRE.questions.find((question) => question.referral);
   if (!referral) throw new Error("questionnaire has no referral question");
   const outcome = await completeWaiver(ctx.db, issued.key, {
@@ -145,14 +131,10 @@ describe("the guardian's copy of a signed release", () => {
     expect(sent.to).toBe("jordan@example.com");
     expect(sent.diverName).toBe(ctx.person.fullName);
     expect(sent.shopName).toBe(ctx.shop.name);
-    // No address for the minor anywhere in the payload. It rode along in a
-    // first cut so an erasure sweep could reach a queued copy; the copy is not
-    // queued at all now, so the handle had no reader and the address is simply
-    // not collected (`notificationIsQueueable`).
+    // No address for the minor: the copy is never queued (`notificationIsQueueable`).
     expect(sent).not.toHaveProperty("diverEmail");
 
-    // **The message itself.** Rendered rather than inspected as a payload,
-    // because the thing being promised is what lands in a parent's inbox.
+    // Rendered, because the promise is about what lands in a parent's inbox.
     const rendered = messageFor(sent);
     const body = withoutShopLogo(rendered, sent);
     expect(body).not.toContain("http");
@@ -165,14 +147,7 @@ describe("the guardian's copy of a signed release", () => {
     }
   });
 
-  /**
-   * A `dive-domain-expert` pass on this layer found the copy telling a parent
-   * "There is nothing to do and nothing to open" about a release parked in
-   * `medical_review` — the one hold only that parent can clear, since they are
-   * who takes the child to the physician. A 13-year-old ticks yes to the asthma
-   * question in the car park, readiness raises a blocker nobody aboard can
-   * clear, and the shop mails the responsible adult to say nothing is owed.
-   */
+  /** A `medical_review` hold is the one only the parent can clear: they take the child to the physician. */
   it("tells a parent what is owed when the release needs a physician", async () => {
     const ctx = await context();
     const recordId = await signOnlineNeedingAPhysician(ctx, "jordan@example.com");
@@ -219,7 +194,6 @@ describe("the guardian's copy of a signed release", () => {
 
   it("sends nothing when the family gave no address", async () => {
     const ctx = await context();
-    // The grandparent case the form used to refuse outright.
     const recordId = await signOnline(ctx, "");
     const email = fakeEmail();
 
