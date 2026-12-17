@@ -93,6 +93,7 @@
     "check:offline-manifest-bundle": "node scripts/check-offline-manifest-bundle.mjs",
     "check:label-maps": "node scripts/check-label-maps.mjs",
     "check:raw-messages": "node scripts/check-raw-messages.mjs",
+    "check:font-faces": "node scripts/check-font-faces.mjs",
     "check:search-expressions": "node scripts/check-search-expressions.mjs",
     "check:stylesheet": "node scripts/check-stylesheet.mjs",
     "check:focus-rings": "node scripts/check-focus-rings.mjs",

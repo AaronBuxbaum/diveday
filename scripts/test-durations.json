@@ -92,6 +92,7 @@
   "scripts/check-search-expressions.test.mjs": 60,
   "scripts/check-stylesheet.test.mjs": 1500,
   "scripts/check-focus-rings.test.mjs": 150,
+  "scripts/check-font-faces.test.mjs": 120,
   "scripts/check-label-maps.test.mjs": 60,
   "scripts/check-palette.test.mjs": 120,
   "scripts/check-raw-messages.test.mjs": 60,

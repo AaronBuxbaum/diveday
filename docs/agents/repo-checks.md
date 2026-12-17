@@ -68,6 +68,7 @@ One file per guard in [repo-checks/](repo-checks/); a failing guard in `pnpm che
 - [stylesheet](repo-checks/stylesheet.md)
 - [focus-rings](repo-checks/focus-rings.md)
 - [palette](repo-checks/palette.md)
+- [font-faces](repo-checks/font-faces.md)
 - [source-reading-tests](repo-checks/source-reading-tests.md)
 - [notice-code](repo-checks/notice-codes.md)
 - [scroll-preservation](repo-checks/scroll-preservation.md)

@@ -72,6 +72,7 @@ export const GUARDS = [
   ["palette", "check-palette.mjs"],
   ["label-maps", "check-label-maps.mjs"],
   ["raw-messages", "check-raw-messages.mjs"],
+  ["font-faces", "check-font-faces.mjs"],
 ];
 
 /**
@@ -124,6 +125,7 @@ export const RULE_FILES = {
     "stylesheet",
     "focus-rings",
     "palette",
+    "font-faces",
     "page-length",
     "effects",
     "form-controls",

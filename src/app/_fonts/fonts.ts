@@ -328,7 +328,7 @@ const notoSymbolsMayanNumerals = localFont({
 
 // Product-only subset, generated from the original committed face with
 // fontTools 4.68.0: pyftsubset input.woff2 --unicodes=U+2318,U+25BE,U+25C6,U+25C7,U+25CF,U+25D0,U+2605,U+2611,U+26A0,U+2713 --flavor=woff2 --no-recalc-timestamp
-// Keep fonts.test.ts coverage and the verified binary digest in sync.
+// Keep PRODUCT_SYMBOLS in scripts/check-font-faces.mjs and the digest in fonts.test.ts in sync.
 const notoSymbolsSymbols = localFont({
   src: [{ path: "./noto-sans-symbols-2-symbols-400.woff2", weight: "400", style: "normal" }],
   declarations: [
