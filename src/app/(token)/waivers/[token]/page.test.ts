@@ -1,4 +1,5 @@
 import { and, eq, ne } from "drizzle-orm";
+import "@/test/harness";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
@@ -40,16 +41,13 @@ vi.mock("next/headers", () => ({
 vi.mock("@/features/platform/render-connection", () => ({
   connectionForRoute: vi.fn(async () => undefined),
 }));
-vi.mock("@/db/client", async (original) => ({
-  ...(await original<typeof import("@/db/client")>()),
-  getDb: vi.fn(),
-}));
 vi.mock("@/i18n/request", () => ({
   requestLocale: vi.fn(async () => "en-US"),
   requestFirstHandLocale: vi.fn(async () => null),
 }));
-const { getDb } = await import("@/db/client");
-const { default: WaiverPage } = await import("./page");
+
+import { default as WaiverPage } from "./page";
+
 const t = diverTranslator("en-US");
 const renderToken = async (token: string, search: { error?: string } = {}) =>
   renderToStaticMarkup(
@@ -69,7 +67,6 @@ afterEach(() => {
 /** A signed release with no seat: the one kind of waiver link `/waivers/<token>` still opens. */
 async function signed(answers: typeof clearAnswers = medicalReferralAnswers) {
   const fixture = await context();
-  vi.mocked(getDb).mockResolvedValue(fixture.db);
   const issued = await issueWaiverRequest(fixture.db, {
     shopId: fixture.shop.id,
     personId: fixture.booking.personId,
@@ -211,7 +208,6 @@ describe("the actual completed waiver branch", () => {
   });
   it("a counter form says how long the code has, and a closed code asks the staff for a fresh one (issue 3985)", async () => {
     const { db, shop, booking } = await context();
-    vi.mocked(getDb).mockResolvedValue(db);
     const link = await issueCounterLink(db, { shopId: shop.id, bookingId: booking.id });
     const { html: form } = await renderOnDevice(db, link.token);
     expect(form).toContain('data-testid="counter-time-left"');
@@ -224,7 +220,6 @@ describe("the actual completed waiver branch", () => {
 
   it("a counter receipt shows no doctor's page or readiness, and closes at expiry, a fresh QR or supersession", async () => {
     const { db, shop, booking, person } = await context();
-    vi.mocked(getDb).mockResolvedValue(db);
     const link = await issueCounterLink(db, { shopId: shop.id, bookingId: booking.id });
     const before = await db
       .select({ id: bookingCapabilities.id })
@@ -265,7 +260,6 @@ describe("the actual completed waiver branch", () => {
   });
   it("a counter link on a cancelled seat opens nothing; on a cancelled departure it makes no trip claim", async () => {
     const { db, shop, booking } = await context();
-    vi.mocked(getDb).mockResolvedValue(db);
     const [trip] = await db
       .select({ title: tripsWithDeleted.title })
       .from(tripsWithDeleted)
@@ -288,7 +282,6 @@ describe("the actual completed waiver branch", () => {
   });
   it("a counter QR opens the form on any phone, with no claim step (issue 4064)", async () => {
     const { db, shop, booking } = await context();
-    vi.mocked(getDb).mockResolvedValue(db);
     const link = await issueCounterLink(db, { shopId: shop.id, bookingId: booking.id });
     expect(await renderToken(link.token)).toContain(t("waiver.signButton"));
     await openOnDevice(db, link.token);
@@ -296,7 +289,6 @@ describe("the actual completed waiver branch", () => {
   });
   it("a counter form never shows the medical answers or alert the diver saved in their thread (security S2)", async () => {
     const { db, shop, booking } = await context();
-    vi.mocked(getDb).mockResolvedValue(db);
     const link = await issueCounterLink(db, { shopId: shop.id, bookingId: booking.id });
     await recordDoorDraft(
       db,
@@ -316,7 +308,6 @@ describe("the actual completed waiver branch", () => {
   });
   it("a counter form keeps what was saved through this claimed code, and a fresh code shows none of it (dock B1)", async () => {
     const { db, shop, booking } = await context();
-    vi.mocked(getDb).mockResolvedValue(db);
     const link = await issueCounterLink(db, { shopId: shop.id, bookingId: booking.id });
     const door = await openOnDevice(db, link.token);
     if (door?.door !== "counter") throw new Error("counter door missing");
@@ -343,7 +334,6 @@ describe("the actual completed waiver branch", () => {
   });
   it("a counter form says the diver gave the crew an alert last time, without its words (dock S1)", async () => {
     const { db, shop, booking, person } = await context();
-    vi.mocked(getDb).mockResolvedValue(db);
     const link = await issueCounterLink(db, { shopId: shop.id, bookingId: booking.id });
     const earlier = await issueWaiverRequest(db, { shopId: shop.id, personId: person.id, now });
     if (!earlier.ok) throw new Error("earlier release missing");
@@ -369,7 +359,6 @@ describe("the actual completed waiver branch", () => {
   });
   it("a counter submit that finds its release signed says what was entered was not saved (attacker S1)", async () => {
     const { db, shop, booking, person } = await context();
-    vi.mocked(getDb).mockResolvedValue(db);
     const link = await issueCounterLink(db, { shopId: shop.id, bookingId: booking.id });
     const door = await openOnDevice(db, link.token);
     if (door?.door !== "counter") throw new Error("counter door missing");
@@ -386,7 +375,6 @@ describe("the actual completed waiver branch", () => {
   });
   it("a counter code whose release the thread signed first says not saved, and shows no receipt (issue #4044)", async () => {
     const { db, shop, booking, person } = await context();
-    vi.mocked(getDb).mockResolvedValue(db);
     const link = await issueCounterLink(db, { shopId: shop.id, bookingId: booking.id });
     await openOnDevice(db, link.token);
     const thread = await threadWaiverKey(db, { shopId: shop.id, bookingId: booking.id });

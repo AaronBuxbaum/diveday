@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { listOpenDateInterests } from "@/db/bookings/interest-dates";
@@ -12,7 +14,6 @@ import { notificationSchema } from "@/lib/messages/notifications/kinds";
 import { nowDate } from "@/lib/time/clock";
 import type { InquiryFormState } from "@/lib/training/course-inquiry";
 import { fileScopedShopContext } from "@/test/db";
-import { nextHeadersStub } from "@/test/next-headers";
 
 const ctx = fileScopedShopContext();
 
@@ -28,11 +29,6 @@ vi.mock("next/server", () => ({
     hoisted.afterTasks.push(Promise.resolve().then(task));
   }),
 }));
-vi.mock("next/headers", () => nextHeadersStub());
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.9") }));
 vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
@@ -43,10 +39,9 @@ vi.mock("@/db/messages/notifications", async (importOriginal) => {
   return { ...actual, sendNotification: vi.fn(async () => ({ status: "sent" as const })) };
 });
 
-const { getDb } = await import("@/db/client");
-const { checkRateLimit, RATE_LIMITS, rateLimitKey } = await import("@/lib/platform/rate-limit");
-const { sendNotification } = await import("@/db/messages/notifications");
-const { submitInquiryAction } = await import("./inquiry");
+import { sendNotification } from "@/db/messages/notifications";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { submitInquiryAction } from "./inquiry";
 
 let db: AppDb;
 
@@ -71,7 +66,7 @@ const sentKinds = () =>
 beforeEach(async () => {
   hoisted.afterTasks.length = 0;
   db = ctx.db;
-  vi.mocked(getDb).mockReset().mockResolvedValue(db);
+  vi.mocked(getDb).mockClear();
   vi.mocked(sendNotification).mockClear();
   vi.mocked(checkRateLimit).mockReset().mockResolvedValue({ allowed: true, retryAfterMs: 0 });
 });

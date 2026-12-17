@@ -1,4 +1,6 @@
 import { eq, sql } from "drizzle-orm";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { DiveDaySession } from "@/db/accounts/auth";
 import { getTripManifest } from "@/db/boarding/manifests";
@@ -16,16 +18,11 @@ import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
-vi.mock("@/db/client", async (original) => ({
-  ...(await original<typeof import("@/db/client")>()),
-  getDb: vi.fn(),
-}));
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
-const { getDb } = await import("@/db/client");
 const { auth } = (await import("@/db/accounts/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
-const { POST } = await import("./route");
+
+import { POST } from "./route";
 
 beforeEach(() => {
   vi.mocked(getDb).mockReset();
@@ -42,7 +39,6 @@ async function fixture() {
   const crew = (await getTripManifest(db, shop.id, trip.id, "after_dive_1"))?.crew[0];
   if (!seat || !crew?.id) throw new Error("roster missing");
   const personId = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-  vi.mocked(getDb).mockResolvedValue(db);
   auth.mockResolvedValue({
     user: {
       shopId: shop.id,

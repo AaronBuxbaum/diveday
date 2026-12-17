@@ -1,4 +1,6 @@
 import { eq } from "drizzle-orm";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { getTripManifest } from "@/db/boarding/manifests";
 import { peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
@@ -6,12 +8,8 @@ import { getShopBySlug } from "@/db/shop-setup/shops";
 import { listStaff } from "@/db/trips/trips";
 import { seededShopContext } from "@/test/db";
 
-vi.mock("@/db/client", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/db/client")>()),
-  getDb: vi.fn(),
-}));
-const { getDb } = await import("@/db/client");
-const { POST } = await import("./route");
+import { POST } from "./route";
+
 const secret = "e2e-test-secret";
 function request(body: unknown) {
   return new Request("http://localhost/api/test/shop", {

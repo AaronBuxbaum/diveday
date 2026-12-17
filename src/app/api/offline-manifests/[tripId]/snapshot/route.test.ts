@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/harness";
+import { beforeEach, describe, expect, it, type vi } from "vitest";
 import type { DiveDaySession } from "@/db/accounts/auth";
 import { offlineManifestSnapshotRevisions, shops, tripsWithDeleted } from "@/db/schema";
 import { meetingWindowsByTrip } from "@/db/trips/trip-meeting-windows";
@@ -16,18 +17,12 @@ import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
-
-const { getDb } = await import("@/db/client");
 const authModule = (await import("@/db/accounts/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
 const auth = authModule.auth;
-const { POST } = await import("./route");
+
+import { POST } from "./route";
 
 const TITLE = "Two-Tank Reef — Molasses & French";
 
@@ -55,7 +50,6 @@ function request(tripId: string, body: unknown, headers: Record<string, string> 
 
 async function departure() {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   const [trip] = await db
     .select({
       id: tripsWithDeleted.id,

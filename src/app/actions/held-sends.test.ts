@@ -1,4 +1,5 @@
 import { and, eq } from "drizzle-orm";
+import "@/test/harness";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { bookings, peopleWithRemoved, personRoles, tripsWithDeleted } from "@/db/schema";
@@ -11,24 +12,17 @@ import { heldRows } from "@/test/held-sends";
 
 const fileCtx = fileScopedShopContext();
 
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
-const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { revalidatePath } = await import("next/cache");
-const { holdSendAction, releaseHeldSendAction, undoHeldSendAction } = await import("./held-sends");
-const { holdRescheduleNotice } = await import("@/db/trips/trip-rescheduled");
-const { moveTrip } = await import("@/db/trips/trips");
+import { revalidatePath } from "next/cache";
+import { holdRescheduleNotice } from "@/db/trips/trip-rescheduled";
+import { moveTrip } from "@/db/trips/trips";
+import { requireStaffSession } from "@/features/accounts/session";
+import { holdSendAction, releaseHeldSendAction, undoHeldSendAction } from "./held-sends";
 
 async function context() {
   const { db, shop } = fileCtx;
-  vi.mocked(getDb).mockResolvedValue(db);
   const staff = await db
     .select({ personId: personRoles.personId, role: personRoles.role })
     .from(personRoles)

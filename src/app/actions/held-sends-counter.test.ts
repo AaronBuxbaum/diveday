@@ -1,26 +1,17 @@
-import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { peopleWithRemoved, personRoles } from "@/db/schema";
 import { SEND_HOLD_MS } from "@/lib/messages/held-sends";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { signInAs } from "@/test/harness";
 import { heldRows, insertHeldRow } from "@/test/held-sends";
 
 const fileCtx = fileScopedShopContext();
 
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/features/accounts/step-up", () => ({ hasRequiredStepUp: vi.fn() }));
 
-const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { hasRequiredStepUp } = await import("@/features/accounts/step-up");
-const { releaseHeldSendAction, undoHeldSendAction } = await import("./held-sends");
+import { hasRequiredStepUp } from "@/features/accounts/step-up";
+import { releaseHeldSendAction, undoHeldSendAction } from "./held-sends";
 
 /**
  * **Undo and early release of a counter payment ask no step-up**.
@@ -29,14 +20,7 @@ const { releaseHeldSendAction, undoHeldSendAction } = await import("./held-sends
  */
 async function heldPayment() {
   const { db, shop } = fileCtx;
-  vi.mocked(getDb).mockResolvedValue(db);
-  const [owner] = await db
-    .select({ personId: personRoles.personId })
-    .from(personRoles)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, personRoles.personId))
-    .where(eq(peopleWithRemoved.shopId, shop.id))
-    .limit(1);
-  if (!owner) throw new Error("fixture needs staff");
+  const owner = await signInAs("owner");
   const row = await insertHeldRow(db, {
     shopId: shop.id,
     payload: {
@@ -48,9 +32,6 @@ async function heldPayment() {
     actorPersonId: owner.personId,
     runAt: new Date(nowMs() + SEND_HOLD_MS),
   });
-  vi.mocked(requireStaffSession).mockResolvedValue({
-    user: { shopId: shop.id, personId: owner.personId, roles: ["owner"] },
-  } as never);
   return { db, row };
 }
 

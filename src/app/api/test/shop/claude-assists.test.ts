@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import "@/test/harness";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { shops } from "@/db/schema";
 import { e2eClaudeFixtureProvider } from "@/features/ai/assists/e2e-fixtures";
@@ -6,13 +7,7 @@ import { fileScopedShopContext } from "@/test/db";
 
 const ctx = fileScopedShopContext();
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-
-const { getDb } = await import("@/db/client");
-const { DELETE, POST } = await import("./route");
+import { DELETE, POST } from "./route";
 
 const secret = "e2e-test-secret";
 const slug = "claude-fixtures-minted";
@@ -44,7 +39,6 @@ beforeEach(async () => {
   vi.stubEnv("DATABASE_URL", "");
   vi.stubEnv("DIVEDAY_E2E", "1");
   vi.stubEnv("DIVEDAY_E2E_SECRET", secret);
-  vi.mocked(getDb).mockResolvedValue(ctx.db);
   // The seeded shop is the canonical fixture the fact refuses; give it a minted slug.
   await ctx.db.update(shops).set({ slug, isDemo: true }).where(eq(shops.id, ctx.shop.id));
 });

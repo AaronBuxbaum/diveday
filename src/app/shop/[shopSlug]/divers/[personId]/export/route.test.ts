@@ -7,16 +7,10 @@ import {
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
   seededStaffPersonId,
-  staffSession,
 } from "@/test/staff-session";
 
 /** One diver's record as a ZIP (a subject-access answer). */
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 // No network from a unit test: the bundle's photos are fetched from storage.
 vi.mock("@/lib/records/export", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/records/export")>();
@@ -30,20 +24,16 @@ vi.mock("@/lib/records/export", async (importOriginal) => {
   };
 });
 
-const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { GET } = await import("./route");
-const { zipExportBundle, ExportResourceLimitError } = await import("@/lib/records/export");
+import { auth } from "@/db/accounts/auth";
+import { ExportResourceLimitError, zipExportBundle } from "@/lib/records/export";
+import { signInAsPerson } from "@/test/harness";
+import { GET } from "./route";
 
 const ctx = fileScopedShopContext();
 
 function signIn(personId: string) {
-  const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    // An inflated role list: the gate must re-read the database, not the JWT.
-    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId, roles: ["owner"] }),
-  );
+  // An inflated role list: the gate must re-read the database, not the JWT.
+  return signInAsPerson(personId, { claims: { roles: ["owner"] } });
 }
 
 async function seededDiverId(db: AppDb, shopId: string): Promise<string> {
@@ -76,7 +66,7 @@ describe("GET a diver's record export", () => {
   it("refuses oversized archives without recording a delivered subject-access export", async () => {
     const { db, shop } = ctx;
     const diver = await seededDiverId(db, shop.id);
-    signIn(await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL));
+    await signIn(await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL));
     const before = await exportsOf(db, diver);
     vi.mocked(zipExportBundle).mockImplementationOnce(() => {
       throw new ExportResourceLimitError();
@@ -89,16 +79,16 @@ describe("GET a diver's record export", () => {
     expect(await exportsOf(db, diver)).toEqual(before);
   });
   it("answers 404 to a malformed id before reading the session", async () => {
-    vi.mocked(requireStaffSession).mockClear();
+    vi.mocked(auth).mockClear();
     const response = await get("not-a-uuid");
     expect(response.status).toBe(404);
-    expect(requireStaffSession).not.toHaveBeenCalled();
+    expect(auth).not.toHaveBeenCalled();
   });
 
   it("refuses a captain with 403, and nothing is recorded", async () => {
     const { db, shop } = ctx;
     const diver = await seededDiverId(db, shop.id);
-    signIn(await seededStaffPersonId(db, shop.id, SEEDED_CAPTAIN_EMAIL));
+    await signIn(await seededStaffPersonId(db, shop.id, SEEDED_CAPTAIN_EMAIL));
 
     const response = await get(diver);
 
@@ -118,7 +108,7 @@ describe("GET a diver's record export", () => {
       .values({ shopId: rival.id, fullName: "Rival Diver", email: "rival.diver@example.com" })
       .returning();
     if (!stranger) throw new Error("rival person insert failed");
-    signIn(await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL));
+    await signIn(await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL));
 
     const response = await get(stranger.id);
 
@@ -129,7 +119,7 @@ describe("GET a diver's record export", () => {
   it("hands the owner a ZIP and records the export on the diver's trail", async () => {
     const { db, shop } = ctx;
     const diver = await seededDiverId(db, shop.id);
-    signIn(await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL));
+    await signIn(await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL));
 
     const response = await get(diver);
 

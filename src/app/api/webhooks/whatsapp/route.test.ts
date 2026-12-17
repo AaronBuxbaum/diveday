@@ -1,10 +1,8 @@
 import { createHmac } from "node:crypto";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 vi.mock("@/features/messages/whatsapp-webhook/store", () => ({
   recordWhatsAppDeliveredUsage: vi.fn(),
 }));
@@ -27,13 +25,12 @@ vi.mock("next/server", async (importOriginal) => {
 });
 vi.mock("@/db/messages/whatsapp-accounts", () => ({ shopIdForWhatsAppEvent: vi.fn() }));
 
-const { getDb } = await import("@/db/client");
-const { recordWhatsAppDeliveredUsage } = await import("@/features/messages/whatsapp-webhook/store");
-const { applyProviderEmailEvent } = await import("@/db/messages/notification-deliveries");
-const { recordInboundMessage } = await import("@/db/messages/inbound-messages");
-const { handleInboundReplyKeyword } = await import("@/features/messages/reply-keywords/store");
-const { pingDeskAfterHoursSafely } = await import("@/features/messages/desk-pings");
-const { after } = await import("next/server");
+import { after } from "next/server";
+import { recordInboundMessage } from "@/db/messages/inbound-messages";
+import { applyProviderEmailEvent } from "@/db/messages/notification-deliveries";
+import { pingDeskAfterHoursSafely } from "@/features/messages/desk-pings";
+import { handleInboundReplyKeyword } from "@/features/messages/reply-keywords/store";
+import { recordWhatsAppDeliveredUsage } from "@/features/messages/whatsapp-webhook/store";
 
 /** Run whatever the route handed to `after()`, as Next does once it has answered. */
 async function runDeferred() {
@@ -41,8 +38,9 @@ async function runDeferred() {
     await (typeof task === "function" ? task() : task);
   }
 }
-const { shopIdForWhatsAppEvent } = await import("@/db/messages/whatsapp-accounts");
-const { POST } = await import("./route");
+
+import { shopIdForWhatsAppEvent } from "@/db/messages/whatsapp-accounts";
+import { POST } from "./route";
 
 const APP_SECRET = "diveday-meta-app-secret";
 const FAKE_DB = { fake: "db" };

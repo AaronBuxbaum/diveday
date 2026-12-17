@@ -1,4 +1,6 @@
 import { and, eq } from "drizzle-orm";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { activityEvents, shops, waiverRecords } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
@@ -21,11 +23,6 @@ import {
 const fileCtx = fileScopedShopContext();
 const waiverContext = waiverContextFor(fileCtx);
 
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 vi.mock("@/lib/platform/storage", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/platform/storage")>();
   return { ...actual, readS3Object: vi.fn() };
@@ -36,12 +33,11 @@ vi.mock("@/db/platform/operations", async (importOriginal) => {
   return { ...actual, recordDiverActivity: vi.fn(actual.recordDiverActivity) };
 });
 
-const { auth } = await import("@/db/accounts/auth");
-const { recordDiverActivity } = await import("@/db/platform/operations");
-const { getDb } = await import("@/db/client");
-const { readS3Object } = await import("@/lib/platform/storage");
-const { GET: getDiverForm } = await import("./route");
-const { GET: getEvaluation } = await import("../route");
+import { auth } from "@/db/accounts/auth";
+import { recordDiverActivity } from "@/db/platform/operations";
+import { readS3Object } from "@/lib/platform/storage";
+import { GET as getEvaluation } from "../route";
+import { GET as getDiverForm } from "./route";
 
 const MEDIA = "https://media.example.com";
 const FORM_URL = `${MEDIA}/medical-clearances/diver-form.jpg`;
@@ -74,7 +70,6 @@ afterEach(() => {
 describe("GET /api/medical-clearances/[recordId]/diver-form", () => {
   async function sentForm() {
     const { db, shop, booking, person } = await waiverContext();
-    vi.mocked(getDb).mockResolvedValue(db);
     const issued = await issueWaiverRequest(db, { shopId: shop.id, bookingId: booking.id, now });
     if (!issued.ok) throw new Error("expected a waiver link");
     await completeWaiver(db, issued.key, {

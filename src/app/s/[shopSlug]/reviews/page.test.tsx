@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
 import { diverTranslator } from "@/i18n/messages";
+import { NotFound } from "@/test/harness";
 
 /** The public reviews archive pages with the shared `Pager`, in the diver's words. */
 
 vi.mock("next/server", () => ({ connection: vi.fn(async () => undefined) }));
-vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
 vi.mock("@/features/platform/shops-cached", () => ({
   shopBySlugCached: vi.fn(async () => ({
     id: "shop-1",
@@ -29,8 +30,9 @@ vi.mock("@/i18n/request", () => ({
 
 const { getShopRatingDistribution, getShopReviewAggregate, listPublishedShopReviewsPage } =
   await import("@/features/after-the-dive/reviews/store");
-const { shopBySlugCached } = await import("@/features/platform/shops-cached");
-const { default: PublicReviewsPage } = await import("./page");
+
+import { shopBySlugCached } from "@/features/platform/shops-cached";
+import { default as PublicReviewsPage } from "./page";
 
 afterEach(cleanup);
 
@@ -101,7 +103,7 @@ describe("a shop that switched reviews off", () => {
       searchListingOptOutAt: null,
       reviewsEnabled: false,
     } as never);
-    await expect(renderPage(1, 1)).rejects.toThrow(/NEXT_HTTP_ERROR_FALLBACK;404/);
+    await expect(renderPage(1, 1)).rejects.toThrow(NotFound);
   });
 });
 
@@ -152,4 +154,8 @@ describe("the rating summary", () => {
     await renderSummary(0);
     expect(screen.getByText("83 ratings")).toBeInTheDocument();
   });
+});
+
+beforeEach(() => {
+  vi.mocked(getDb).mockResolvedValue({} as never);
 });

@@ -1,25 +1,14 @@
 import type { ReactElement } from "react";
-import { describe, expect, it, vi } from "vitest";
-import type { DiveDaySession } from "@/db/accounts/auth";
+import { describe, expect, it } from "vitest";
 import { listShopStaff } from "@/features/accounts/staff-accounts";
 import { MY_ACCOUNT_DESTINATION_IDS, STAFF_DESTINATIONS } from "@/lib/platform/staff-destinations";
 import { fileScopedShopContext } from "@/test/db";
-import { nextHeadersStub } from "@/test/next-headers";
 
 const ctx = fileScopedShopContext();
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
-vi.mock("next/headers", () => nextHeadersStub());
+import { signInAsPerson } from "@/test/harness";
+import SettingsPage from "./page";
 
-const { getDb } = await import("@/db/client");
-const { auth } = (await import("@/db/accounts/auth")) as unknown as {
-  auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
-};
-const { default: SettingsPage } = await import("./page");
 const GROUP_COMPONENTS = new Set<unknown>(
   Object.values(await import("./_components/groups/groups")),
 );
@@ -57,17 +46,7 @@ async function hubDoors(): Promise<string[]> {
   const { db, shop } = ctx;
   const owner = (await listShopStaff(db, shop.id)).find((staff) => staff.roles.includes("owner"));
   if (!owner) throw new Error("the seed has no owner");
-  vi.mocked(getDb).mockResolvedValue(db);
-  auth.mockResolvedValue({
-    user: {
-      personId: owner.personId,
-      shopId: shop.id,
-      shopSlug: shop.slug,
-      name: owner.fullName,
-      email: "staff@demo.invalid",
-      roles: owner.roles,
-    },
-  });
+  await signInAsPerson(owner.personId, { claims: { roles: owner.roles } });
   const hub = await expand(
     await SettingsPage({
       params: Promise.resolve({ shopSlug: shop.slug }),

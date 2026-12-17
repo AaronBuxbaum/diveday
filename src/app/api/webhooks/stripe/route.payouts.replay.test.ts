@@ -1,4 +1,5 @@
 import { createHmac } from "node:crypto";
+import "@/test/harness";
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { nowMs } from "@/lib/time/clock";
@@ -15,10 +16,6 @@ const ctx = fileScopedShopContext();
  * what the route handed to `after()` the way Next does.
  */
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 // A paid payout's summary runs after the response; `settleAfter` is Next finishing it.
 const deferredWork = vi.hoisted(() => ({ pending: [] as Promise<unknown>[] }));
 vi.mock("next/server", async (importOriginal) => ({
@@ -39,13 +36,10 @@ vi.mock("@/features/platform/sentry-dsn", () => ({
 }));
 vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
 
-const { getDb } = await import("@/db/client");
-const { stripePayouts } = await import("@/db/schema");
-const { latestShopPayouts } = await import("@/features/money/payouts/store");
-const { setShopStripeAccountStatus, upsertShopStripeAccount } = await import(
-  "@/db/money/stripe-accounts"
-);
-const { POST } = await import("./route");
+import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
+import { stripePayouts } from "@/db/schema";
+import { latestShopPayouts } from "@/features/money/payouts/store";
+import { POST } from "./route";
 
 const secret = "whsec_replay";
 const ACCOUNT = "acct_replay";
@@ -69,7 +63,6 @@ async function deliver(event: Record<string, unknown>): Promise<Response> {
 /** A connected shop wired as the route's own database. */
 async function connectedShop() {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db as never);
   await upsertShopStripeAccount(db, shop.id, ACCOUNT);
   await setShopStripeAccountStatus(db, ACCOUNT, {
     chargesEnabled: true,

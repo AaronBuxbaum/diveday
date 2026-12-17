@@ -1,5 +1,7 @@
 // @vitest-environment node
 import type { PGlite } from "@electric-sql/pglite";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 import { and, asc, eq, gt, isNull } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { describe, expect, it, vi } from "vitest";
@@ -17,27 +19,12 @@ import { phaseCountingDb, report } from "@/test/render-phases";
  * `DIVEDAY_PRINT_QUERY_COUNTS=1 pnpm test <this file> --silent=false` prints each.
  */
 
-const handle = vi.hoisted(() => ({ db: undefined as unknown }));
-vi.mock("@/db/client", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/db/client")>()),
-  getDb: vi.fn(async () => handle.db),
-}));
 vi.mock("@/i18n/request", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/i18n/request")>()),
   requestLocale: vi.fn(async () => "en-US" as const),
   requestFirstHandLocale: vi.fn(async () => "en-US" as const),
 }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((path: string) => {
-    throw new Error(`REDIRECT:${path}`);
-  }),
-}));
 vi.mock("next/server", () => ({ after: vi.fn() }));
-vi.mock("next/headers", () => ({
-  cookies: vi.fn(async () => ({ get: () => undefined })),
-  headers: vi.fn(async () => new Headers()),
-}));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
 vi.mock("@/lib/platform/rate-limit", async (importOriginal) => ({
@@ -45,8 +32,8 @@ vi.mock("@/lib/platform/rate-limit", async (importOriginal) => ({
   checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })),
 }));
 
-const { readTripPage } = await import("./_lib/page-reads");
-const { bookSpot } = await import("./actions");
+import { readTripPage } from "./_lib/page-reads";
+import { bookSpot } from "./actions";
 
 async function timedSeededShop() {
   const { db: plain, shop } = await seededShopContext();
@@ -77,7 +64,7 @@ async function upcomingBookableTrip(plain: AppDb, shopId: string) {
 
 /** The trip page's reads, as the page awaits them: the shop, then `readTripPage`'s one wave. */
 async function tripPageReads(db: AppDb, shopSlug: string, tripId: string) {
-  handle.db = db;
+  vi.mocked(getDb).mockResolvedValue(db);
   const shop = await getShopBySlug(db, shopSlug);
   if (!shop) throw new Error("no shop");
   const page = await readTripPage(db, shop, {
@@ -95,7 +82,7 @@ async function tripPageReads(db: AppDb, shopSlug: string, tripId: string) {
 
 /** A party of one booking a free departure, up to the redirect to `/ready`. */
 async function bookOne(db: AppDb, shopSlug: string, tripId: string, email: string) {
-  handle.db = db;
+  vi.mocked(getDb).mockResolvedValue(db);
   const form = new FormData();
   form.set("partySize", "1");
   form.set("fullName-0", "Budget Diver");

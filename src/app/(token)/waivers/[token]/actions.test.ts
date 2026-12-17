@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 
 /**
  * The action's own job, isolated from the send it wraps: throttle first, then
@@ -7,17 +9,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * `src/db/waivers/waiver-issue.test.ts`.
  */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((path: string) => {
-    // The real `redirect` throws to unwind the action; mirroring that keeps the
-    // tests honest about the code after a redirect never running.
-    throw new Error(`REDIRECT:${path}`);
-  }),
-}));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn(async () => ({}) as never) };
-});
 vi.mock("@/db/waivers/waiver-issue", () => ({ emailFreshWaiverLink: vi.fn() }));
 vi.mock("@/db/waivers/waivers", () => ({ staleWaiverRecordForToken: vi.fn() }));
 vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
@@ -26,10 +17,10 @@ vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
   return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })) };
 });
 
-const { emailFreshWaiverLink } = await import("@/db/waivers/waiver-issue");
-const { staleWaiverRecordForToken } = await import("@/db/waivers/waivers");
-const { checkRateLimit, RATE_LIMITS } = await import("@/lib/platform/rate-limit");
-const { emailFreshWaiverLinkAction } = await import("./actions");
+import { emailFreshWaiverLink } from "@/db/waivers/waiver-issue";
+import { staleWaiverRecordForToken } from "@/db/waivers/waivers";
+import { checkRateLimit, RATE_LIMITS } from "@/lib/platform/rate-limit";
+import { emailFreshWaiverLinkAction } from "./actions";
 
 const TOKEN = "stale-token";
 const BOOKING_ID = "0f2a9c1e-1111-4222-8333-444444444444";
@@ -141,4 +132,8 @@ describe("emailFreshWaiverLinkAction", () => {
     await redirectedTo("garbage-b");
     expect(vi.mocked(checkRateLimit).mock.calls[1]?.[0]).not.toBe(first);
   });
+});
+
+beforeEach(() => {
+  vi.mocked(getDb).mockResolvedValue({} as never);
 });

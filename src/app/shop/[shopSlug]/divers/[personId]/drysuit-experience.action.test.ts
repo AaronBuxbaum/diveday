@@ -4,44 +4,24 @@ import { mergeDiverRecords } from "@/db/people/diver-merge";
 import { peopleWithRemoved, rentalFitProfiles, userAccounts } from "@/db/schema";
 import { createDiver } from "@/features/people/divers/store";
 import { fileScopedShopContext } from "@/test/db";
-import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/staff-session";
+import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 /**
  * **"Seen diving dry" through the diver record's own actions**: the URL, the session and the form
  * are all a replay can choose, so each is tried here and the row read back.
  */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-  notFound: vi.fn(() => {
-    throw new Error("NOT_FOUND");
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", async () =>
-  (await import("@/test/staff-session")).sessionMockOverStaffSession(),
-);
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
-const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { recordDrysuitExperienceAction } = await import("./card-actions");
+import { afterTheSessionGate, signInAsPerson } from "@/test/harness";
+import { recordDrysuitExperienceAction } from "./card-actions";
 
 const ctx = fileScopedShopContext();
 
 async function setUp(name: string) {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: owner, roles: ["owner"] }),
-  );
+  await signInAsPerson(owner, { claims: { roles: ["owner"] } });
   const diver = await createDiver(db, {
     shopId: shop.id,
     fullName: name,
@@ -101,10 +81,9 @@ describe("recordDrysuitExperienceAction", () => {
 
   it("sends a demoted account back without writing", async () => {
     const { db, owner, personId } = await setUp("Demoted Dee");
-    await db
-      .update(userAccounts)
-      .set({ status: "disabled" })
-      .where(eq(userAccounts.personId, owner));
+    await afterTheSessionGate(() =>
+      db.update(userAccounts).set({ status: "disabled" }).where(eq(userAccounts.personId, owner)),
+    );
     try {
       expect(
         await redirectedTo(() => recordDrysuitExperienceAction(personId, note("Saw it"))),

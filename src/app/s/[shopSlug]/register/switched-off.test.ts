@@ -1,6 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
 import { diverTranslator } from "@/i18n/messages";
+import { NotFound } from "@/test/harness";
 
 /**
  * **Counter sign-up switched off on Features** (ADR 20261005-optional-shop-features): a printed
@@ -21,7 +23,6 @@ const OFF_SHOP = {
   stripeAccountId: "acct_private",
 };
 
-vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
 vi.mock("@/features/platform/shops-cached", () => ({
   shopBySlugCached: vi.fn(async () => OFF_SHOP),
 }));
@@ -48,12 +49,12 @@ vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
   };
 });
 
-const { registerDiverAtShop } = await import("@/features/people/self-registration");
-const { runAssist } = await import("@/features/ai/assists/store");
-const { shopBySlugCached } = await import("@/features/platform/shops-cached");
-const { default: RegisterPage } = await import("./page");
-const { registerAtShopAction } = await import("./actions");
-const { readCardPhotoAtShopAction } = await import("./card-photo-action");
+import { runAssist } from "@/features/ai/assists/store";
+import { registerDiverAtShop } from "@/features/people/self-registration";
+import { shopBySlugCached } from "@/features/platform/shops-cached";
+import { registerAtShopAction } from "./actions";
+import { readCardPhotoAtShopAction } from "./card-photo-action";
+import { default as RegisterPage } from "./page";
 
 describe("the counter sign-up with the switch off", () => {
   it("sends the diver to the crew, with the shop’s name and contact, and draws no form", async () => {
@@ -72,7 +73,7 @@ describe("the counter sign-up with the switch off", () => {
   it("is still a 404 for a shop that does not exist", async () => {
     vi.mocked(shopBySlugCached).mockResolvedValueOnce(null as never);
     await expect(RegisterPage({ params: Promise.resolve({ shopSlug: "nobody" }) })).rejects.toThrow(
-      /NEXT_HTTP_ERROR_FALLBACK;404/,
+      NotFound,
     );
   });
 
@@ -92,4 +93,8 @@ describe("the counter sign-up with the switch off", () => {
     expect(shopBySlugCached).toHaveBeenCalledWith("no-counter");
     expect(runAssist).not.toHaveBeenCalled();
   });
+});
+
+beforeEach(() => {
+  vi.mocked(getDb).mockResolvedValue({} as never);
 });

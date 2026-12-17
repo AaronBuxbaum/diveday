@@ -1,4 +1,5 @@
 import { and, eq, gt, ne } from "drizzle-orm";
+import "@/test/harness";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import { bookings, shops, tripsWithDeleted } from "@/db/schema";
@@ -22,16 +23,6 @@ import { fileScopedShopContext } from "@/test/db";
 
 const fileCtx = fileScopedShopContext();
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 vi.mock("@/i18n/request", () => ({
   requestLocale: vi.fn(async () => "en-US"),
   requestFirstHandLocale: vi.fn(async () => null),
@@ -42,15 +33,13 @@ vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
   return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })) };
 });
 
-const { getDb } = await import("@/db/client");
-const { saveDayOfDetailsFromReady } = await import("./day-of-actions");
+import { saveDayOfDetailsFromReady } from "./day-of-actions";
 
 afterEach(() => vi.clearAllMocks());
 
 /** A booked diver more than a day out, with a readiness link. */
 async function seat() {
   const { db, shop } = fileCtx;
-  vi.mocked(getDb).mockResolvedValue(db);
   const [row] = await db
     .select({ bookingId: bookings.id })
     .from(bookings)

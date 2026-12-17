@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 import { diverTranslator } from "@/i18n/messages";
 import {
   SELF_DECLARED_AGENCIES,
@@ -7,7 +9,6 @@ import {
 } from "@/lib/people/self-registration";
 
 vi.mock("next/server", () => ({ after: vi.fn() }));
-vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
 vi.mock("@/db/shop-setup/shops", () => ({
   getShopBySlug: vi.fn(async () => ({ id: "shop", selfRegistrationEnabled: true })),
 }));
@@ -24,8 +25,10 @@ vi.mock("@/lib/platform/rate-limit", async (original) => ({
   ...(await original<typeof import("@/lib/platform/rate-limit")>()),
   checkRateLimit: vi.fn(async () => ({ allowed: true })),
 }));
-const { registerAtShopAction } = await import("./actions");
-const { registerDiverAtShop } = await import("@/features/people/self-registration");
+
+import { registerDiverAtShop } from "@/features/people/self-registration";
+import { registerAtShopAction } from "./actions";
+
 const t = diverTranslator("en-US");
 beforeEach(() => vi.clearAllMocks());
 function form(agency = "") {
@@ -151,4 +154,8 @@ describe("registration certification boundary", () => {
       expect(registerDiverAtShop).not.toHaveBeenCalled();
     },
   );
+});
+
+beforeEach(() => {
+  vi.mocked(getDb).mockResolvedValue({} as never);
 });

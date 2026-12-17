@@ -1,17 +1,14 @@
 import { eq } from "drizzle-orm";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getOrder } from "@/db/money/orders";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { orders, shops } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
+import { DELETE, POST } from "./route";
 
-const { getDb } = await import("@/db/client");
-const { DELETE, POST } = await import("./route");
 const ctx = fileScopedShopContext();
 const slug = "payment-overlay-private";
 const secret = "payment-overlay-test-secret";
@@ -46,7 +43,6 @@ beforeEach(async () => {
   vi.clearAllMocks();
   vi.stubEnv("DATABASE_URL", "");
   vi.stubEnv("DIVEDAY_E2E_SECRET", secret);
-  vi.mocked(getDb).mockResolvedValue(ctx.db);
   await ctx.db.update(shops).set({ slug }).where(eq(shops.id, ctx.shop.id));
   const account = await upsertShopStripeAccount(ctx.db, ctx.shop.id, "acct_overlay_fixture");
   await setShopStripeAccountStatus(ctx.db, account.stripeAccountId, {

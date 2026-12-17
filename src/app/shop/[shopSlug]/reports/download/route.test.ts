@@ -1,7 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { DiveDaySession } from "@/db/accounts/auth";
+import { beforeEach, describe, expect, it } from "vitest";
 import { fileScopedShopContext } from "@/test/db";
-import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/staff-session";
+import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 /**
  * **The report's file is the session's shop's, under its own slug** (the
@@ -10,19 +9,8 @@ import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/st
  */
 const ctx = fileScopedShopContext();
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", () => ({
-  requireStaffSession: vi.fn<() => Promise<DiveDaySession>>(),
-}));
-
-const { getDb } = await import("@/db/client");
-const { requireStaffSession } = (await import("@/features/accounts/session")) as unknown as {
-  requireStaffSession: ReturnType<typeof vi.fn<() => Promise<DiveDaySession>>>;
-};
-const { GET } = await import("./route");
+import { signInAsPerson } from "@/test/harness";
+import { GET } from "./route";
 
 const download = (slug: string) =>
   GET(new Request(`http://localhost/shop/${slug}/reports/download?year=2026`), {
@@ -31,11 +19,8 @@ const download = (slug: string) =>
 
 beforeEach(async () => {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   const personId = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-  requireStaffSession.mockResolvedValue(
-    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId, roles: ["owner"] }),
-  );
+  await signInAsPerson(personId, { claims: { roles: ["owner"] } });
 });
 
 describe("GET /shop/[shopSlug]/reports/download", () => {

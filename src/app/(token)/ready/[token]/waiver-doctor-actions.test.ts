@@ -1,4 +1,5 @@
 import { and, eq } from "drizzle-orm";
+import "@/test/harness";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import { peopleWithRemoved, waiverRecords } from "@/db/schema";
@@ -20,10 +21,6 @@ import {
 const fileCtx = fileScopedShopContext();
 const waiverContext = waiverContextFor(fileCtx);
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 vi.mock("@/i18n/request", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/i18n/request")>();
   return { ...actual, requestFirstHandLocale: vi.fn(async () => null) };
@@ -48,13 +45,15 @@ vi.mock("@/db/platform/media-deletions", async (importOriginal) => {
   return { ...actual, queueAndAttemptMediaDeletion: vi.fn(async () => undefined) };
 });
 
-const { getDb } = await import("@/db/client");
-const { checkRateLimit, checkRateLimitFailClosed, RATE_LIMITS, rateLimitKey } = await import(
-  "@/lib/platform/rate-limit"
-);
-const { storeMedicalClearanceDocument } = await import("@/lib/platform/storage");
-const { queueAndAttemptMediaDeletion } = await import("@/db/platform/media-deletions");
-const { sendDoctorFormFromReady } = await import("./waiver-actions");
+import { queueAndAttemptMediaDeletion } from "@/db/platform/media-deletions";
+import {
+  checkRateLimit,
+  checkRateLimitFailClosed,
+  RATE_LIMITS,
+  rateLimitKey,
+} from "@/lib/platform/rate-limit";
+import { storeMedicalClearanceDocument } from "@/lib/platform/storage";
+import { sendDoctorFormFromReady } from "./waiver-actions";
 
 const STORED = "https://media.example.com/medical-clearances/abc.jpg";
 
@@ -74,7 +73,6 @@ afterEach(() => {
 describe("sendDoctorFormFromReady", () => {
   async function signedLink(medicalAnswers: typeof clearAnswers = medicalReferralAnswers) {
     const { db, shop, booking, person } = await waiverContext();
-    vi.mocked(getDb).mockResolvedValue(db);
     vi.mocked(storeMedicalClearanceDocument).mockResolvedValue({ status: "stored", url: STORED });
     const issued = await issueWaiverRequest(db, { shopId: shop.id, bookingId: booking.id, now });
     if (!issued.ok) throw new Error("expected a waiver link");

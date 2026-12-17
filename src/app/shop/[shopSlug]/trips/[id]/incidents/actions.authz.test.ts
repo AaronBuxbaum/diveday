@@ -17,7 +17,6 @@ import {
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
   seededStaffPersonId,
-  staffSession,
 } from "@/test/staff-session";
 import { complete } from "@/test/substrate-fixtures/db/incident-reports-test-fixtures";
 
@@ -30,36 +29,20 @@ const ctx = fileScopedShopContext();
  * afterwards, not only the redirect (ADR 20261012-incident-reports).
  */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-  notFound: vi.fn(() => {
-    throw new Error("NOT_FOUND");
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US") }));
 
-const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const {
+import { signInAsPerson } from "@/test/harness";
+import {
   discardIncidentDraftAction,
   saveIncidentDraftAction,
   setIncidentLegalHoldAction,
   startIncidentReportAction,
   startMissingDiverReportAction,
-} = await import("./actions");
+} from "./actions";
 
 /** A booked departure with the captain taken off its crew, so the captain is ashore. */
 async function context() {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   const [trip] = await db
     .select({ id: tripsWithDeleted.id })
     .from(tripsWithDeleted)
@@ -75,14 +58,6 @@ async function context() {
   return { db, shop, tripId: trip.id, owner, captain };
 }
 
-function signIn(db: AppDb, shop: { id: string; slug: string }, personId: string) {
-  const session = staffSession({ shopId: shop.id, shopSlug: shop.slug, personId });
-  vi.mocked(getDb).mockResolvedValue(db);
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    session as unknown as Awaited<ReturnType<typeof requireStaffSession>>,
-  );
-}
-
 async function reportCount(db: AppDb, tripId: string) {
   return (await db.select().from(incidentReports).where(eq(incidentReports.tripId, tripId))).length;
 }
@@ -95,8 +70,8 @@ function draftForm(): FormData {
 
 describe("incident report actions refuse staff who may not write", () => {
   it("sends an ashore captain back with a refusal and writes no report", async () => {
-    const { db, shop, tripId, captain } = await context();
-    signIn(db, shop, captain);
+    const { db, tripId, captain } = await context();
+    await signInAsPerson(captain);
     const before = await reportCount(db, tripId);
     const to = await redirectedTo(() => startIncidentReportAction({ tripId }));
     expect(to).toContain("notice=not-authorized");
@@ -111,7 +86,7 @@ describe("incident report actions refuse staff who may not write", () => {
       actorPersonId: owner,
     });
     if (!started.ok) throw new Error("expected the owner's draft");
-    signIn(db, shop, captain);
+    await signInAsPerson(captain);
     await expect(
       saveIncidentDraftAction({ tripId: tripId, reportId: started.reportId }, draftForm()),
     ).rejects.toThrow("NOT_FOUND");
@@ -136,7 +111,7 @@ describe("incident report actions refuse staff who may not write", () => {
       .where(and(eq(tripsWithDeleted.shopId, shop.id), ne(tripsWithDeleted.id, tripId)))
       .limit(1);
     if (!other) throw new Error("expected a second departure");
-    signIn(db, shop, owner);
+    await signInAsPerson(owner);
     await expect(
       saveIncidentDraftAction({ tripId: other.id, reportId: started.reportId }, draftForm()),
     ).rejects.toThrow("NOT_FOUND");
@@ -145,7 +120,7 @@ describe("incident report actions refuse staff who may not write", () => {
   it("answers an ashore captain's missing diver report in words, writing nothing", async () => {
     const { db, shop, tripId, owner, captain } = await context();
     const bookingId = await markedMissing(db, shop.id, tripId, owner);
-    signIn(db, shop, captain);
+    await signInAsPerson(captain);
     const before = await reportCount(db, tripId);
     expect(
       await startMissingDiverReportAction({ tripId }, null, missingForm({ bookingId })),
@@ -156,7 +131,7 @@ describe("incident report actions refuse staff who may not write", () => {
   it("opens the owner's prefilled draft, remembering the manifest it came from", async () => {
     const { db, shop, tripId, owner } = await context();
     const bookingId = await markedMissing(db, shop.id, tripId, owner);
-    signIn(db, shop, owner);
+    await signInAsPerson(owner);
     const to = await redirectedTo(() =>
       startMissingDiverReportAction({ tripId }, null, missingForm({ bookingId })),
     );
@@ -170,13 +145,13 @@ describe("incident report actions refuse staff who may not write", () => {
   it("tells a crew member who already started the report, and starts none", async () => {
     const { db, shop, tripId, owner, captain } = await context();
     const bookingId = await markedMissing(db, shop.id, tripId, owner);
-    signIn(db, shop, owner);
+    await signInAsPerson(owner);
     await redirectedTo(() =>
       startMissingDiverReportAction({ tripId }, null, missingForm({ bookingId })),
     );
     // The captain is crew now, and may not read the owner's draft.
     await db.insert(tripAssignments).values({ shopId: shop.id, tripId, personId: captain });
-    signIn(db, shop, captain);
+    await signInAsPerson(captain);
     const before = await reportCount(db, tripId);
     const answer = await startMissingDiverReportAction(
       { tripId },
@@ -203,7 +178,7 @@ describe("incident report actions refuse staff who may not write", () => {
     await recordIncidentDraft(db, { ...target, fields: { ...complete, kind: "missing_diver" } });
     expect(await fileIncidentReport(db, target)).toEqual({ ok: true });
     await db.insert(tripAssignments).values({ shopId: shop.id, tripId, personId: captain });
-    signIn(db, shop, captain);
+    await signInAsPerson(captain);
     const before = await reportCount(db, tripId);
     const answer = await startMissingDiverReportAction(
       { tripId },
@@ -215,8 +190,8 @@ describe("incident report actions refuse staff who may not write", () => {
   });
 
   it("says so when the seat is no longer missing, and when the write fails", async () => {
-    const { db, shop, tripId, owner } = await context();
-    signIn(db, shop, owner);
+    const { db, tripId, owner } = await context();
+    await signInAsPerson(owner);
     const [seat] = await db
       .select({ id: bookings.id })
       .from(bookings)
@@ -228,14 +203,7 @@ describe("incident report actions refuse staff who may not write", () => {
     ).toEqual({ message: "No longer marked not back aboard" });
     // A failure the database throws is a sentence beside the button, never
     // the manifest swapped for an error page.
-    vi.mocked(getDb).mockResolvedValueOnce(
-      new Proxy(db, {
-        get: (target, key) =>
-          key === "transaction"
-            ? () => Promise.reject(new Error("connection reset"))
-            : Reflect.get(target, key),
-      }),
-    );
+    vi.spyOn(db, "transaction").mockRejectedValueOnce(new Error("connection reset"));
     expect(
       await startMissingDiverReportAction({ tripId }, null, missingForm({ bookingId: seat.id })),
     ).toEqual({ message: "The report did not open. Tap again." });
@@ -288,7 +256,7 @@ describe("deleting a draft and holding a report are an owner's alone", () => {
 
   it("deletes the draft for the owner and lands on the departure's incident list", async () => {
     const c = await ownersDraft();
-    signIn(c.db, c.shop, c.owner);
+    await signInAsPerson(c.owner);
     const to = await redirectedTo(() =>
       discardIncidentDraftAction({ tripId: c.tripId, reportId: c.reportId }),
     );
@@ -298,12 +266,12 @@ describe("deleting a draft and holding a report are an owner's alone", () => {
 
   it("answers an ashore captain, and a manager who wrote the draft, with a 404 and keeps it", async () => {
     const c = await ownersDraft();
-    signIn(c.db, c.shop, c.captain);
+    await signInAsPerson(c.captain);
     await expect(
       discardIncidentDraftAction({ tripId: c.tripId, reportId: c.reportId }),
     ).rejects.toThrow("NOT_FOUND");
     await demoteOwnerToManager(c.db, c.owner);
-    signIn(c.db, c.shop, c.owner);
+    await signInAsPerson(c.owner);
     await expect(
       discardIncidentDraftAction({ tripId: c.tripId, reportId: c.reportId }),
     ).rejects.toThrow("NOT_FOUND");
@@ -312,7 +280,7 @@ describe("deleting a draft and holding a report are an owner's alone", () => {
 
   it("refuses a draft under a hold with its notice, and keeps it", async () => {
     const c = await ownersDraft();
-    signIn(c.db, c.shop, c.owner);
+    await signInAsPerson(c.owner);
     expect(
       await redirectedTo(() =>
         setIncidentLegalHoldAction({ tripId: c.tripId, reportId: c.reportId, held: true }),
@@ -327,7 +295,7 @@ describe("deleting a draft and holding a report are an owner's alone", () => {
 
   it("keeps a hold the captain tries to set off a report", async () => {
     const c = await ownersDraft();
-    signIn(c.db, c.shop, c.captain);
+    await signInAsPerson(c.captain);
     await expect(
       setIncidentLegalHoldAction({ tripId: c.tripId, reportId: c.reportId, held: true }),
     ).rejects.toThrow("NOT_FOUND");

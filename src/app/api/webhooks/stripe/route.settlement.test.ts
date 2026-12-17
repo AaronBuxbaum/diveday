@@ -1,4 +1,6 @@
 import { createHmac } from "node:crypto";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { nowMs } from "@/lib/time/clock";
 
@@ -9,10 +11,6 @@ import { nowMs } from "@/lib/time/clock";
  * `route.test.ts` covers the rest of the route, and
  * `src/features/money/party-payment-receipt.test.ts` covers the receipt itself.
  */
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 vi.mock("@/db/money/checkouts", () => ({
   markCheckoutPaidBySessionId: vi.fn(),
   markCheckoutExpiredBySessionId: vi.fn(),
@@ -33,14 +31,16 @@ vi.mock("@/features/platform/sentry-dsn", () => ({
 }));
 vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
 
-const { getDb } = await import("@/db/client");
 const { markCheckoutPaidBySessionId, recordCheckoutPaymentIntent, recordCheckoutStripeCustomer } =
   await import("@/db/money/checkouts");
-const { sendPartyPaymentReceipt } = await import("@/features/money/party-payment-receipt");
+
+import { sendPartyPaymentReceipt } from "@/features/money/party-payment-receipt";
+
 const { claimStripeWebhookEvent, hasNewerAccountUpdate, releaseStripeWebhookEventClaim } =
   await import("@/features/platform/webhook-events");
-const { POST } = await import("./route");
-const { FAKE_DB } = await import("./webhook-request.test-support");
+
+import { POST } from "./route";
+import { FAKE_DB } from "./webhook-request.test-support";
 
 const secret = "whsec_test";
 const FAKE_CHECKOUT = { id: "checkout_1", purpose: "fare" };

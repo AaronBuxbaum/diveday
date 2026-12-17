@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import "@/test/harness";
 
 import { fileScopedShopContext } from "@/test/db";
 
@@ -10,11 +11,6 @@ const ctx = fileScopedShopContext();
  * for.
  */
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-
 // `requestTranslator` reads the reader's own locale cookie, which needs a request scope Next only
 // provides in a real render.
 vi.mock("@/i18n/request", async () => {
@@ -25,16 +21,14 @@ vi.mock("@/i18n/request", async () => {
   };
 });
 
-const { getDb } = await import("@/db/client");
-const { GET } = await import("./route");
-const { upcomingTripsWithCounts } = await import("@/db/trips/trips-queries.test-support");
-const { courses, shops, tripsWithDeleted, tripScheduleDays } = await import("@/db/schema");
-const { eq } = await import("drizzle-orm");
+import { eq } from "drizzle-orm";
+import { courses, shops, tripScheduleDays, tripsWithDeleted } from "@/db/schema";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { GET } from "./route";
 
 /** The seeded demo's next departure, with the fields this route reads set. */
 async function aDeparture(meetingPoint: { label: string; address: string } | null) {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   await db.update(shops).set({ dockCallMinutes: 45 }).where(eq(shops.id, shop.id));
   const trip = (await upcomingTripsWithCounts(db, shop.id)).find((row) => !row.courseId);
   if (!trip) throw new Error("seed has no upcoming departure");
@@ -62,7 +56,6 @@ async function fetchIcs(shopSlug: string, tripId: string) {
 describe("GET /s/[shopSlug]/trips/[id]/calendar", () => {
   it("exports the seeded introductory course at its advertised start with its actual plan", async () => {
     const { db, shop } = ctx;
-    vi.mocked(getDb).mockResolvedValue(db);
     const trip = (await upcomingTripsWithCounts(db, shop.id)).find(
       (row) => row.title === "Discover Scuba — Pool & Reef",
     );
@@ -78,7 +71,6 @@ describe("GET /s/[shopSlug]/trips/[id]/calendar", () => {
 
   it("exports the three actual Open Water meetings, with classroom content and no reef location", async () => {
     const { db, shop } = ctx;
-    vi.mocked(getDb).mockResolvedValue(db);
     const trip = (await upcomingTripsWithCounts(db, shop.id)).find(
       (row) => row.title === "Open Water Diver — three-day course",
     );

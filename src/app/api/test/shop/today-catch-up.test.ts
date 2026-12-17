@@ -1,4 +1,6 @@
 import { and, eq } from "drizzle-orm";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { activityEvents, peopleWithRemoved, personRoles, shops } from "@/db/schema";
 import { createDemoShop } from "@/db/seed";
@@ -7,13 +9,8 @@ import { readTodayCatchUp } from "@/features/day/today-catch-up";
 import { nowDate } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
+import { POST } from "./route";
 
-const { getDb } = await import("@/db/client");
-const { POST } = await import("./route");
 const secret = "e2e-test-secret";
 
 /** The door, asked for `todayCatchUp` on the shop `slug` names (none is the canonical demo). */

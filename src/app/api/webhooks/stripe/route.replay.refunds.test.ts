@@ -1,4 +1,6 @@
 import { createHmac } from "node:crypto";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
@@ -35,35 +37,28 @@ const ctx = fileScopedShopContext();
  * for race coverage.
  */
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 // The routes report only where a DSN is configured; the suite runs without one.
 vi.mock("@/features/platform/sentry-dsn", () => ({
   SENTRY_DSN: "https://key@sentry.invalid/1",
 }));
 vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
 
-const { getDb } = await import("@/db/client");
-const { createBookingParty } = await import("@/db/bookings/bookings");
-const { startBookingCheckout } = await import("@/db/money/checkouts");
-const { createOrder, refundOrder } = await import("@/db/money/orders");
-const { getBookingPayment, listBookingPaymentEvents } = await import("@/db/money/payments");
-const { checkoutsOfEitherPurpose, integrationEvents, orders, paymentDisputes } = await import(
-  "@/db/schema"
-);
+import { createBookingParty } from "@/db/bookings/bookings";
+import { startBookingCheckout } from "@/db/money/checkouts";
+import { createOrder, refundOrder } from "@/db/money/orders";
+import { getBookingPayment, listBookingPaymentEvents } from "@/db/money/payments";
+import { checkoutsOfEitherPurpose, integrationEvents, orders, paymentDisputes } from "@/db/schema";
+
 const { recordPaymentOperationStripeObject, resolvePaymentOperation, startPaymentOperation } =
   await import("@/db/money/payment-operations");
-const { paymentOperationIntents } = await import("@/db/schema");
-const { refundBookingOnShopCancellation } = await import("@/db/money/refunds");
-const { listOpenPaymentDisputes } = await import("@/features/money/payment-disputes");
-const { setShopStripeAccountStatus, upsertShopStripeAccount } = await import(
-  "@/db/money/stripe-accounts"
-);
-const { editTrip } = await import("@/db/trips/trips");
-const { upcomingTripsWithCounts } = await import("@/db/trips/trips-queries.test-support");
-const { POST } = await import("./route");
+
+import { refundBookingOnShopCancellation } from "@/db/money/refunds";
+import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
+import { paymentOperationIntents } from "@/db/schema";
+import { editTrip } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { listOpenPaymentDisputes } from "@/features/money/payment-disputes";
+import { POST } from "./route";
 
 type Db = AppDb;
 

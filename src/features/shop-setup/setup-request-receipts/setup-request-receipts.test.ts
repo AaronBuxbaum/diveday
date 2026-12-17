@@ -1,4 +1,5 @@
 import type { SendEmailCommand } from "@aws-sdk/client-sesv2";
+import "@/test/harness";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { setupRequests } from "@/db/schema";
@@ -6,19 +7,17 @@ import { recordSetupRequest } from "@/features/reports/funnel";
 import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
 import { fileScopedShopContext } from "@/test/db";
 
-vi.mock("@/db/client", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/db/client")>()),
-  getDb: vi.fn(),
-}));
 vi.mock("@/lib/messages/notifications", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/messages/notifications")>()),
   notificationProviderFromEnvironment: vi.fn(),
 }));
-const { getDb } = await import("@/db/client");
-const { notificationProviderFromEnvironment, sesNotificationProvider } = await import(
-  "@/lib/messages/notifications"
-);
-const { sendSetupRequestReceipt } = await import("@/features/shop-setup/setup-request-receipts");
+
+import { sendSetupRequestReceipt } from "@/features/shop-setup/setup-request-receipts";
+import {
+  notificationProviderFromEnvironment,
+  sesNotificationProvider,
+} from "@/lib/messages/notifications";
+
 const ctx = fileScopedShopContext();
 let db: AppDb;
 const send = vi.fn();
@@ -39,7 +38,6 @@ async function saved(locale = "en-US", email = "Requester@Reef.mail") {
 }
 beforeEach(() => {
   db = ctx.db;
-  vi.mocked(getDb).mockReset().mockResolvedValue(db);
   send.mockReset().mockResolvedValue({ MessageId: "ses-receipt-id" });
   vi.mocked(notificationProviderFromEnvironment)
     .mockReset()

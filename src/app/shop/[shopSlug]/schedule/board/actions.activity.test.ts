@@ -11,47 +11,25 @@ import {
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
   seededStaffPersonId,
-  staffSession,
 } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
 
 /** **Who changed the board** (D5). */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-// The real gate, behind a mocked `auth()`: `requireShopSurface` re-reads the
-// staffer's live roles from the seeded database, as it does in production.
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn() }));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
-const { getDb } = await import("@/db/client");
-const { auth } = await import("@/db/accounts/auth");
-const { moveDepartureAction, removeDepartureAction } = await import("./actions");
+import { signInAsPerson } from "@/test/harness";
+import { moveDepartureAction, removeDepartureAction } from "./actions";
 
 async function context() {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   return {
     db,
     shop,
     owner: await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL),
     captain: await seededStaffPersonId(db, shop.id, SEEDED_CAPTAIN_EMAIL),
   };
-}
-
-function signIn(shop: { id: string; slug: string }, personId: string) {
-  vi.mocked(auth).mockResolvedValue(
-    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId }) as never,
-  );
 }
 
 /** A live future departure nobody has booked: free to move or delete. */
@@ -97,7 +75,7 @@ describe("the board's acts in the activity log", () => {
     form.set("tripId", trip.id);
     form.set("date", `${target.year}-${pad(target.month)}-${pad(target.day)}`);
     form.set("startTime", `${pad(target.hour)}:${pad(target.minute)}`);
-    signIn(shop, owner);
+    await signInAsPerson(owner);
 
     const location = await redirectedTo(() => moveDepartureAction(form));
     expect(location).toContain("builder=moved");
@@ -114,7 +92,7 @@ describe("the board's acts in the activity log", () => {
     const trip = await emptyFutureTrip(db, shop.id);
     const form = new FormData();
     form.set("tripId", trip.id);
-    signIn(shop, owner);
+    await signInAsPerson(owner);
 
     expect(await redirectedTo(() => removeDepartureAction(form))).toContain("builder=removed");
     expect(await linesOn(db, trip.id, "departure_deleted")).toEqual([
@@ -128,7 +106,7 @@ describe("the board's acts in the activity log", () => {
     const form = new FormData();
     form.set("tripId", trip.id);
     // A captain does not define the board (`can(…, "configureTrips")`).
-    signIn(shop, captain);
+    await signInAsPerson(captain);
 
     expect(await redirectedTo(() => removeDepartureAction(form))).toContain(
       "builder=not-authorized",

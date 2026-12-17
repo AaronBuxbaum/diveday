@@ -7,21 +7,15 @@ import {
 } from "@/features/shop-setup/integrations";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { signInAsPerson } from "@/test/harness";
 import {
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
   seededStaffPersonId,
-  staffSession,
 } from "@/test/staff-session";
 
-vi.mock("@/db/client", async (original) => ({
-  ...(await original<typeof import("@/db/client")>()),
-  getDb: vi.fn(),
-}));
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
-const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { GET } = await import("./route");
+import { GET } from "./route";
+
 const ctx = fileScopedShopContext({ realShop: true });
 const callback = (query: string) =>
   new Request(`https://dive.day/api/integrations/square/callback?${query}`);
@@ -30,7 +24,6 @@ beforeEach(() => {
   vi.stubEnv("SQUARE_CLIENT_ID", "test-client");
   vi.stubEnv("SQUARE_CLIENT_SECRET", "test-secret");
   vi.stubEnv("SQUARE_ENVIRONMENT", "sandbox");
-  vi.mocked(getDb).mockResolvedValue(ctx.db);
   fetchImpl.mockReset().mockImplementation(async () =>
     Response.json({
       access_token: "test-access",
@@ -47,9 +40,7 @@ afterEach(() => {
 });
 async function authorize(email = SEEDED_OWNER_EMAIL, environment = "sandbox") {
   const personId = await seededStaffPersonId(ctx.db, ctx.shop.id, email);
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({ shopId: ctx.shop.id, shopSlug: ctx.shop.slug, personId }),
-  );
+  await signInAsPerson(personId);
   return createIntegrationOAuthState(ctx.db, {
     shopId: ctx.shop.id,
     personId,
@@ -102,14 +93,7 @@ describe("Square callback", () => {
     const stranger = await seededStaffPersonId(ctx.db, ctx.shop.id, SEEDED_CAPTAIN_EMAIL);
     // A second real manager still cannot spend the initiating person’s state.
     await ctx.db.insert(personRoles).values({ personId: stranger, role: "manager" });
-    vi.mocked(requireStaffSession).mockResolvedValue(
-      staffSession({
-        shopId: ctx.shop.id,
-        shopSlug: ctx.shop.slug,
-        personId: stranger,
-        roles: ["manager"],
-      }),
-    );
+    await signInAsPerson(stranger);
     expect(
       (await GET(callback(`state=${state}&code=test-code`))).headers.get("location"),
     ).toContain("notice=failed");

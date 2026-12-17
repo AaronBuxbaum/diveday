@@ -1,13 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 
 // Mocked although the route does not import it — that is the point. A future edit that
 // reintroduces a database read here would reintroduce the cost ADR
 // 20260919-health-check-does-not-wake-the-database removed, silently and with every test still
 // green.
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 // `connection()` needs a real request scope, which a unit test has no way to
 // provide; the route's use of it is a build-time concern (see its comment), so
 // stub it and assert only that it is awaited before anything else happens.
@@ -16,9 +14,8 @@ vi.mock("next/server", async (importOriginal) => {
   return { ...actual, connection: vi.fn(async () => {}) };
 });
 
-const { getDb } = await import("@/db/client");
-const { connection } = await import("next/server");
-const { GET } = await import("./route");
+import { connection } from "next/server";
+import { GET } from "./route";
 
 const SHA = "0123456789abcdef0123456789abcdef01234567";
 

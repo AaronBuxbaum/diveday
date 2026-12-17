@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
+import "@/test/harness";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
 
@@ -15,25 +16,11 @@ const { mail, pending, heldSeatFails } = vi.hoisted(() => ({
   heldSeatFails: { current: false },
 }));
 
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((path: string) => {
-    throw new Error(`REDIRECT:${path}`);
-  }),
-}));
 vi.mock("next/server", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/server")>()),
   after: vi.fn((callback: () => unknown) => {
     pending.push(callback);
   }),
-}));
-vi.mock("next/headers", () => ({
-  cookies: vi.fn(async () => ({ get: () => undefined })),
-  headers: vi.fn(async () => new Headers()),
-}));
-vi.mock("@/db/client", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/db/client")>()),
-  getDb: vi.fn(async () => ctx.db),
 }));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/i18n/request", () => ({
@@ -65,13 +52,13 @@ vi.mock("@/features/bookings/seat-already-held", async (importOriginal) => {
   };
 });
 
-const { eq } = await import("drizzle-orm");
-const { bookings, peopleWithRemoved } = await import("@/db/schema");
-const { createTrip } = await import("@/db/trips/trips-create");
-const { HOUR_MS, nowDate } = await import("@/lib/time/clock");
-const { log } = await import("@/lib/platform/log");
-const { messageFor } = await import("@/lib/messages/notifications/render");
-const { bookSpot } = await import("./actions");
+import { eq } from "drizzle-orm";
+import { bookings, peopleWithRemoved } from "@/db/schema";
+import { createTrip } from "@/db/trips/trips-create";
+import { messageFor } from "@/lib/messages/notifications/render";
+import { log } from "@/lib/platform/log";
+import { HOUR_MS, nowDate } from "@/lib/time/clock";
+import { bookSpot } from "./actions";
 
 async function freeDeparture() {
   const { db, shop } = ctx;

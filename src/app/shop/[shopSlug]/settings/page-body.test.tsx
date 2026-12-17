@@ -2,7 +2,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { eq } from "drizzle-orm";
 import type { ReactElement } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { tapTargetLinkClass } from "@/components/ui/button";
 import { type Fact, FactLine } from "@/components/ui/FactLine";
 import { InsetGroup } from "@/components/ui/ledger";
@@ -27,7 +27,6 @@ import {
   inputNamesIn,
   selectNamesIn,
 } from "@/test/jsx-inspect";
-import { nextHeadersStub } from "@/test/next-headers";
 import { demoteOwnerToManager } from "@/test/staff-session";
 import { SettingsSelection } from "./_components/SettingsSelection";
 import { CounterQrCard } from "./CounterQrCard";
@@ -38,23 +37,15 @@ const ctx = fileScopedShopContext();
 // Same mocking shape as ./embed/page.test.tsx: the page is invoked directly,
 // outside Next's request scope, so the three things that only exist inside one
 // (the db handle, better-auth, and request headers) are stubbed and nothing else.
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
 // An empty header set negotiates down to the shop's default locale, same as a
 // real request that sends no Accept-Language.
-vi.mock("next/headers", () => nextHeadersStub());
 
-const { getDb } = await import("@/db/client");
-const authModule = (await import("@/db/accounts/auth")) as unknown as {
-  auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
-};
-const auth = authModule.auth;
 const settingsModule = await import("./page-body");
 const settingsRowsModule = await import("./_components/SettingsRows");
-const { default: SettingsPage } = await import("./page");
+
+import { Redirected, signInAsPerson } from "@/test/harness";
+import SettingsPage from "./page";
+
 const { SETTINGS_GROUPS, SettingsGroup } = settingsModule;
 
 const SHOP_SLUG = "blue-mantis";
@@ -88,8 +79,7 @@ async function renderSettings(
 ) {
   const { db, session } = await sessionFor(role);
   if (seed) await seed(db, session);
-  vi.mocked(getDb).mockResolvedValue(db);
-  vi.mocked(auth).mockResolvedValue(session);
+  await signInAsPerson(session.user.personId, { claims: { roles: session.user.roles } });
   return expandGroups(
     await SettingsPage({
       params: Promise.resolve({ shopSlug: SHOP_SLUG }),
@@ -150,7 +140,7 @@ describe("settings findability", () => {
     // owner/manager work now: every card on it changes the shop rather than
     // the day, so the gate moved up to the page and the honest assertion is
     // that they never reach it (ADR 20260724-role-gated-surfaces-hide-not-explain).
-    await expect(renderSettings("divemaster")).rejects.toThrow(/NEXT_REDIRECT/);
+    await expect(renderSettings("divemaster")).rejects.toBeInstanceOf(Redirected);
   });
 });
 

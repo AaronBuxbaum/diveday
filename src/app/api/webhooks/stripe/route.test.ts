@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 import { __resetForTests as forgetWebhookRefusalReports } from "@/features/platform/webhook-refusal";
 import { nowMs } from "@/lib/time/clock";
 import {
@@ -9,10 +11,6 @@ import {
   webhookRequest,
 } from "./webhook-request.test-support";
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 vi.mock("@/db/money/checkouts", () => ({
   markCheckoutPaidBySessionId: vi.fn(),
   markCheckoutExpiredBySessionId: vi.fn(),
@@ -58,30 +56,33 @@ vi.mock("@/features/platform/sentry-dsn", () => ({
 }));
 vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
 
-const { getDb } = await import("@/db/client");
-const {
-  markCheckoutPaidBySessionId,
+import { after } from "next/server";
+import {
   markCheckoutExpiredBySessionId,
+  markCheckoutPaidBySessionId,
   markCheckoutPaymentFailedBySessionId,
   recordCheckoutPaymentIntent,
   recordCheckoutStripeCustomer,
-} = await import("@/db/money/checkouts");
-const { applyInvoicePaid, markOrderVoidedByInvoiceId, recordOrderPaymentIntent } = await import(
-  "@/db/money/orders"
-);
-const { recordStripeChargeRefund } = await import("@/db/money/refunds");
-const { recordStripeDispute } = await import("@/features/money/payment-disputes");
-const { recordStripePayout, summarizeStripePayout } = await import(
-  "@/features/money/payouts/store"
-);
-const { after } = await import("next/server");
-const { applyStripeAccountStatus, disconnectShopStripeAccount, stripeAccountHolder } = await import(
-  "@/db/money/stripe-accounts"
-);
+} from "@/db/money/checkouts";
+import {
+  applyInvoicePaid,
+  markOrderVoidedByInvoiceId,
+  recordOrderPaymentIntent,
+} from "@/db/money/orders";
+import { recordStripeChargeRefund } from "@/db/money/refunds";
+import {
+  applyStripeAccountStatus,
+  disconnectShopStripeAccount,
+  stripeAccountHolder,
+} from "@/db/money/stripe-accounts";
+import { recordStripeDispute } from "@/features/money/payment-disputes";
+import { recordStripePayout, summarizeStripePayout } from "@/features/money/payouts/store";
+
 const { claimStripeWebhookEvent, hasNewerAccountUpdate, releaseStripeWebhookEventClaim } =
   await import("@/features/platform/webhook-events");
-const Sentry = await import("@sentry/nextjs");
-const { POST } = await import("./route");
+
+import * as Sentry from "@sentry/nextjs";
+import { POST } from "./route";
 
 const FAKE_CHECKOUT = { id: "checkout_1" };
 

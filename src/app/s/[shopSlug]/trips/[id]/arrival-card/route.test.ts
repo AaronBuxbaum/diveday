@@ -9,7 +9,7 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { publicAppUrl } from "@/lib/messages/notifications/app-url";
 import { formatTimeTz } from "@/lib/time/format";
 import { fileScopedShopContext } from "@/test/db";
-import { nextHeadersStub } from "@/test/next-headers";
+import { requestWith } from "@/test/harness";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).
@@ -17,13 +17,9 @@ const ctx = fileScopedShopContext();
 
 const CALLER_IP = "203.0.113.7";
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
+beforeEach(() => {
+  requestWith({ headers: { "x-forwarded-for": CALLER_IP } });
 });
-// `requestLocale` reads both `headers()` and `cookies()`, which resolve only inside a real Next
-// request scope — absent here, since the handler is called directly.
-vi.mock("next/headers", () => nextHeadersStub({ headers: { "x-forwarded-for": CALLER_IP } }));
 // Partially mocked so a test can empty the bucket: the real token bucket would
 // need sixty calls to say no, and what is worth pinning is the refusal, not
 // the arithmetic (`rate-limit.test.ts` owns that).
@@ -32,9 +28,8 @@ vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
   return { ...actual, checkRateLimit: vi.fn() };
 });
 
-const { getDb } = await import("@/db/client");
-const { checkRateLimit, RATE_LIMITS, rateLimitKey } = await import("@/lib/platform/rate-limit");
-const { GET } = await import("./route");
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { GET } from "./route";
 
 /**
  * The seeded shop, one scheduled departure, one booked diver on it, and a live
@@ -53,7 +48,6 @@ async function bookedDiver() {
     purpose: "readiness",
   });
   if (!readiness) throw new Error("readiness capability not issued");
-  vi.mocked(getDb).mockResolvedValue(db);
   return { db, shop, trip, bookingId: entry.booking.id, token: readiness.token };
 }
 

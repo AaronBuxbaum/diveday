@@ -1,17 +1,17 @@
 // @vitest-environment node
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 
 const mocks = vi.hoisted(() => ({
   read: vi.fn(),
   acknowledge: vi.fn(),
   revoke: vi.fn(),
-  getDb: vi.fn(() => ({ db: true })),
   shopIdBySlug: vi.fn(),
   verify: vi.fn(),
 }));
 
-vi.mock("@/db/client", () => ({ getDb: mocks.getDb }));
 vi.mock("@/db/shop-setup/shops", () => ({ shopIdBySlug: mocks.shopIdBySlug }));
 vi.mock("@/db/bookings/booking-capabilities", () => ({
   readReturningDiverReceipt: mocks.read,
@@ -160,4 +160,8 @@ describe("returning-diver memory server actions", () => {
     ).resolves.toBe(false);
     expect(mocks.revoke).not.toHaveBeenCalled();
   });
+});
+
+beforeEach(() => {
+  vi.mocked(getDb).mockResolvedValue({ db: true } as never);
 });

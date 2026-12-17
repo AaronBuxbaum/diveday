@@ -1,4 +1,6 @@
 import { eq, sql } from "drizzle-orm";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import type { DiveDaySession } from "@/db/accounts/auth";
 import { getTripManifest } from "@/db/boarding/manifests";
@@ -27,19 +29,13 @@ import { buildOfflineManifestCopies } from "./index";
  * server leaves the device queue and the database untouched. It does not prove the external fence
  * (stopping old writers, erasure and access history), which the runbook keeps as a stop.
  */
-vi.mock("next/headers", async () => (await import("@/test/next-headers")).nextHeadersStub());
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
-vi.mock("@/db/client", async (original) => ({
-  ...(await original<typeof import("@/db/client")>()),
-  getDb: vi.fn(),
-}));
 beforeAll(() => vi.stubEnv("DIVEDAY_OFFLINE_ROLL_CALL_WITNESS", "1"));
 afterAll(() => vi.unstubAllEnvs());
-const { getDb } = await import("@/db/client");
 const { auth } = (await import("@/db/accounts/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
-const { POST } = await import("@/app/api/offline-manifests/sync/route");
+
+import { POST } from "@/app/api/offline-manifests/sync/route";
 
 function post(body: unknown) {
   return POST(

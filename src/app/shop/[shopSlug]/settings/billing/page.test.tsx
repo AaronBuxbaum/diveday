@@ -3,33 +3,22 @@ import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Badge } from "@/components/ui/badge";
 import { SectionCard } from "@/components/ui/card";
-import type { DiveDaySession } from "@/db/accounts/auth";
 import type { AppDb } from "@/db/client";
 import { shopSubscriptions, shops } from "@/db/schema";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { STAFF_MESSAGES } from "@/i18n/staff-messages";
 import { fileScopedShopContext } from "@/test/db";
 import { findElements } from "@/test/jsx-inspect";
-import { nextHeadersStub } from "@/test/next-headers";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
 
 // Same mocking shape as ../whatsapp/page.test.tsx: the page is invoked
 // directly, so the db handle, better-auth and request headers are stubbed.
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
-vi.mock("next/headers", () => nextHeadersStub());
 
-const { getDb } = await import("@/db/client");
-const authModule = (await import("@/db/accounts/auth")) as unknown as {
-  auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
-};
-const BillingSettingsPage = (await import("./page")).default;
-const { openBillingPortalAction, startBillingCheckoutAction } = await import("./actions");
+import { signInAsPerson } from "@/test/harness";
+import { openBillingPortalAction, startBillingCheckoutAction } from "./actions";
+import BillingSettingsPage from "./page";
 
 const COPY = STAFF_MESSAGES["en-US"].billing;
 
@@ -54,17 +43,7 @@ async function render(
   if (!shop) throw new Error("demo shop missing");
   await setup(db, shop.id);
   const personId = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-  vi.mocked(getDb).mockResolvedValue(db);
-  vi.mocked(authModule.auth).mockResolvedValue({
-    user: {
-      personId,
-      shopId: shop.id,
-      shopSlug: "blue-mantis",
-      name: "Dana Reyes",
-      email: SEEDED_OWNER_EMAIL,
-      roles: ["owner", "manager"],
-    },
-  });
+  await signInAsPerson(personId, { claims: { roles: ["owner", "manager"] } });
   const tree = await BillingSettingsPage({
     params: Promise.resolve({ shopSlug: "blue-mantis" }),
     searchParams: Promise.resolve(searchParams),

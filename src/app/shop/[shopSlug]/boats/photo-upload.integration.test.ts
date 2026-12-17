@@ -2,14 +2,13 @@ import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createBoat, getBoatById } from "@/features/crew-and-boats/boats/store";
 import { fileScopedShopContext } from "@/test/db";
-import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/staff-session";
+import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
 const fakeStorage = vi.hoisted(() => ({
   uploads: [] as Array<{ contentType: string; bytes: number }>,
 }));
 
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => {
     throw new Error(url);
@@ -20,11 +19,6 @@ vi.mock("@/features/platform/navigation", () => ({
     throw new Error(url);
   },
 }));
-vi.mock("@/db/client", async (original) => ({
-  ...(await original<typeof import("@/db/client")>()),
-  getDb: vi.fn(),
-}));
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 vi.mock("../register-block", () => ({ registerBlock: vi.fn() }));
 vi.mock("@/lib/platform/storage", async (original) => {
   const actual = await original<typeof import("@/lib/platform/storage")>();
@@ -46,9 +40,8 @@ vi.mock("@/lib/platform/storage", async (original) => {
   };
 });
 
-const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { updateBoatAction } = await import("./actions");
+import { signInAsPerson } from "@/test/harness";
+import { updateBoatAction } from "./actions";
 
 beforeEach(() => {
   fakeStorage.uploads.length = 0;
@@ -58,10 +51,7 @@ describe("boat photo upload", () => {
   it("processes a photo, saves and replaces it on the real boat, then removes it", async () => {
     const { db, shop } = ctx;
     const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-    vi.mocked(getDb).mockResolvedValue(db);
-    vi.mocked(requireStaffSession).mockResolvedValue(
-      staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: owner }),
-    );
+    await signInAsPerson(owner);
     const boat = await createBoat(db, shop.id, "Photo boat", 8);
     const form = () => {
       const data = new FormData();

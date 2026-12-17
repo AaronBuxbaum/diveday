@@ -1,10 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { DiveDaySession } from "@/db/accounts/auth";
 import type { AppDb } from "@/db/client";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import type { Permission, Role } from "@/lib/accounts/authz";
 import { fileScopedShopContext } from "@/test/db";
-import { nextHeadersStub } from "@/test/next-headers";
 import {
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
@@ -19,20 +17,6 @@ const ctx = fileScopedShopContext();
  * refusals are stubbed — the refusals throw a readable error, as Next's own do, so the test can say
  * where a refused staffer lands.
  */
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
-vi.mock("next/headers", () => nextHeadersStub());
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-  notFound: vi.fn(() => {
-    throw new Error("NOT_FOUND");
-  }),
-}));
 // The payment half of the rental gate, switchable per test.
 const paymentGate = vi.hoisted(() => ({ open: true }));
 vi.mock("@/lib/accounts/authz", async (importOriginal) => {
@@ -44,10 +28,7 @@ vi.mock("@/lib/accounts/authz", async (importOriginal) => {
   };
 });
 
-const { getDb } = await import("@/db/client");
-const authModule = (await import("@/db/accounts/auth")) as unknown as {
-  auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
-};
+import { signInAsPerson } from "@/test/harness";
 
 type EditorPage = (props: {
   params: Promise<{ shopSlug: string }>;
@@ -71,18 +52,7 @@ async function signedIn(email: string): Promise<void> {
   const shop = await getShopBySlug(db, "blue-mantis");
   if (!shop) throw new Error("demo shop missing");
   const personId = await seededStaffPersonId(db, shop.id, email);
-  vi.mocked(getDb).mockResolvedValue(db);
-  authModule.auth.mockResolvedValue({
-    user: {
-      personId,
-      shopId: shop.id,
-      shopSlug: "blue-mantis",
-      name: "Staff",
-      email,
-      // Inflated on purpose: the gates read live roles, never the JWT's.
-      roles: ["owner", "manager"],
-    },
-  });
+  await signInAsPerson(personId, { claims: { roles: ["owner", "manager"] } });
 }
 
 async function outcome(page: EditorPage, slug = "blue-mantis"): Promise<string> {

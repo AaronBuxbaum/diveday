@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { nextHeadersStub } from "@/test/next-headers";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 
 /**
  * **The reserved demo namespace is an invariant of the write path**
@@ -17,16 +18,6 @@ import { nextHeadersStub } from "@/test/next-headers";
  * handle is taken at all, which is what `getDb` never being called asserts.
  */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/headers", () => nextHeadersStub());
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 // Neither the sign-in call nor its result matters to this file — the refusal
 // lands long before either, and stubbing avoids standing up the real
 // better-auth instance (which wants a resolved database handle).
@@ -47,18 +38,19 @@ vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
   return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true })) };
 });
 
-const { getDb } = await import("@/db/client");
-const { checkRateLimit } = await import("@/lib/platform/rate-limit");
-const { recordSetupRequest } = await import("@/features/reports/funnel");
-const { issueSetupLink } = await import("@/features/shop-setup/setup-links");
-const { createFirstDay } = await import("@/features/shop-setup/first-day/store");
-const { onboardAction } = await import("./actions");
-const { unseededTestDb } = await import("@/test/db");
-const { cookies } = await import("next/headers");
-const { SETUP_LINK_COOKIE } = await import("@/lib/shop-setup/setup-links");
+import { cookies } from "next/headers";
+import { recordSetupRequest } from "@/features/reports/funnel";
+import { createFirstDay } from "@/features/shop-setup/first-day/store";
+import { issueSetupLink } from "@/features/shop-setup/setup-links";
+import { checkRateLimit } from "@/lib/platform/rate-limit";
+import { SETUP_LINK_COOKIE } from "@/lib/shop-setup/setup-links";
+import { unseededTestDb } from "@/test/db";
+import { onboardAction } from "./actions";
+
 type cookieJar = typeof import("@/test/next-headers").cookieJar;
-const { peopleWithRemoved, shops, userAccounts } = await import("@/db/schema");
-const { eq } = await import("drizzle-orm");
+
+import { eq } from "drizzle-orm";
+import { peopleWithRemoved, shops, userAccounts } from "@/db/schema";
 
 /**
  * Shaped like a minted token (43 base64url characters), so the action judges it as a link and gets
@@ -92,7 +84,9 @@ async function submittedError(ownerEmail: string): Promise<string> {
 }
 
 beforeEach(() => {
-  vi.mocked(getDb).mockReset();
+  vi.mocked(getDb)
+    .mockReset()
+    .mockResolvedValue(undefined as never);
   // The pass-through cases below deliberately reach a db handle that isn't there and bounce with
   // `create_failed`; that is the assertion, and its logged stack is noise.
   vi.spyOn(console, "error").mockImplementation(() => {});

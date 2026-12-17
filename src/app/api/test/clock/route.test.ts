@@ -1,19 +1,13 @@
 import { and, eq, inArray } from "drizzle-orm";
+import "@/test/harness";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { AppDb } from "@/db/client";
 import { tripsWithDeleted } from "@/db/schema";
 import { AT_SEA_DAY_TITLE, AT_SEA_DUSK_TITLE } from "@/db/seed/boat-at-sea";
 import { listRollCallGaps } from "@/features/boarding/roll-call-gaps";
 import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
 import { fileScopedShopContext } from "@/test/db";
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-
-const { getDb } = await import("@/db/client");
-const { GET, POST } = await import("./route");
+import { GET, POST } from "./route";
 
 /** One seeded demo database for the file, seeded at the fleet's frozen 9:30 AM. */
 const seeded = fileScopedShopContext({ history: true });
@@ -37,7 +31,6 @@ beforeEach(() => {
   vi.stubEnv("DATABASE_URL", "");
   vi.stubEnv("DIVEDAY_E2E_SECRET", secret);
   vi.stubEnv("DIVEDAY_CLOCK", "2026-07-21T10:00:00.000Z");
-  vi.mocked(getDb).mockResolvedValue(seeded.db as AppDb);
 });
 
 afterEach(() => {

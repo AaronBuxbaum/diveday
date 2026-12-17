@@ -1,17 +1,12 @@
 import { eq, sql } from "drizzle-orm";
+import "@/test/harness";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { bookings, shops, tripsWithDeleted } from "@/db/schema";
 import { DEMO_RECAP_BOOKING_ID } from "@/db/seed/identifiers";
 import { fileScopedShopContext } from "@/test/db";
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-
-const { getDb } = await import("@/db/client");
-const { GET } = await import("./route");
+import { GET } from "./route";
 
 const seeded = fileScopedShopContext();
 const secret = "e2e-test-secret";
@@ -35,7 +30,6 @@ async function createRivalShop(db: AppDb) {
 beforeEach(() => {
   vi.stubEnv("DATABASE_URL", "");
   vi.stubEnv("DIVEDAY_E2E_SECRET", secret);
-  vi.mocked(getDb).mockResolvedValue(seeded.db as AppDb);
 });
 
 afterEach(() => {

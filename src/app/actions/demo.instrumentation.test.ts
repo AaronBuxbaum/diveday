@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 import { demoEntries } from "@/db/schema";
 import { resetDemoSchedule } from "@/db/seed";
 import { DEMO_SHOP_BRAND } from "@/db/seed/shop-brand";
@@ -22,11 +24,6 @@ const hoisted = vi.hoisted(() => ({
   cookies: {} as Record<string, string>,
 }));
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
 vi.mock("next/server", () => ({
   after: vi.fn((task: () => unknown) => {
     hoisted.afterTasks.push(Promise.resolve().then(task));
@@ -42,10 +39,6 @@ vi.mock("@/db/accounts/auth", () => ({
     },
   })),
 }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
 vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
@@ -56,11 +49,10 @@ vi.mock("@/db/messages/notifications", () => ({
   sendNotification: vi.fn(async () => ({ status: "sent" })),
 }));
 
-const { getDb } = await import("@/db/client");
-const { checkRateLimit } = await import("@/lib/platform/rate-limit");
-const { trackEvent } = await import("@/lib/platform/analytics");
-const { sendNotification } = await import("@/db/messages/notifications");
-const { enterDemoAction } = await import("./demo");
+import { sendNotification } from "@/db/messages/notifications";
+import { trackEvent } from "@/lib/platform/analytics";
+import { checkRateLimit } from "@/lib/platform/rate-limit";
+import { enterDemoAction } from "./demo";
 
 /** Run the action to its redirect, then drain the work it deferred with `after()`. */
 async function enterDemo(form?: FormData): Promise<string> {
@@ -88,9 +80,7 @@ function demoForm(fields: Record<string, string>): FormData {
  * embedded Postgres, and one per test is enough load to time this file out beside the other
  * database-heavy specs.
  */
-async function useDb(): Promise<void> {
-  vi.mocked(getDb).mockResolvedValue(ctx.db);
-}
+async function useDb(): Promise<void> {}
 
 beforeEach(() => {
   hoisted.afterTasks.length = 0;

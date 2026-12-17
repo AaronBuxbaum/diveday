@@ -1,25 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 
 vi.mock("next/server", () => ({ after: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 vi.mock("./dispatcher", () => ({
   dispatchDueIntegrationDeliveries: vi.fn(),
   INTEGRATION_DELIVERY_SETTLEMENT_RESERVE_MS: 1_000,
 }));
 vi.mock("@/lib/platform/log", () => ({ log: vi.fn() }));
 
-const { after } = await import("next/server");
-const { getDb } = await import("@/db/client");
-const { dispatchDueIntegrationDeliveries } = await import("./dispatcher");
-const { log } = await import("@/lib/platform/log");
-const {
+import { after } from "next/server";
+import { log } from "@/lib/platform/log";
+import {
   dispatchIntegrationsAfterResponse,
-  WRITE_PATH_DISPATCH_LIMIT,
   WRITE_PATH_DISPATCH_BUDGET_MS,
-} = await import("./dispatch-on-write");
+  WRITE_PATH_DISPATCH_LIMIT,
+} from "./dispatch-on-write";
+import { dispatchDueIntegrationDeliveries } from "./dispatcher";
 
 const FAKE_DB = { fake: "db" };
 const NOTHING_DUE = {

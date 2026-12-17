@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 
 /**
  * **The pulse action's own job**, isolated from the write it wraps: throttle by IP *before* the
@@ -8,17 +10,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { retireRejectedRecapPhoto } = vi.hoisted(() => ({ retireRejectedRecapPhoto: vi.fn() }));
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((path: string) => {
-    // The real `redirect` throws to unwind the action; mirroring that keeps the
-    // tests honest about the code after a redirect never running.
-    throw new Error(`REDIRECT:${path}`);
-  }),
-}));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn(async () => ({}) as never) };
-});
 vi.mock("@/features/after-the-dive/recap/recap-pulses.store", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("@/features/after-the-dive/recap/recap-pulses.store")>();
@@ -69,24 +60,26 @@ vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
   return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })) };
 });
 
-const { submitRecapPulse } = await import("@/features/after-the-dive/recap/recap-pulses.store");
-const { openRecapSeat } = await import("@/db/after-the-dive/recap-links");
-const { checkRateLimit } = await import("@/lib/platform/rate-limit");
-const { startTipCheckout } = await import("@/db/money/tips");
-const { isRecapOpen } = await import("@/features/after-the-dive/recap/store");
-const { addRecapPhoto, canAddRecapPhoto, unshareRecapPhoto } = await import(
-  "@/features/after-the-dive/recap/recap-photos.store"
-);
-const { recordDiverOwnLocaleForBooking } = await import("@/db/people/people");
-const { submitTripReview } = await import("@/features/after-the-dive/reviews/store");
-const { storeRecapImage } = await import("@/lib/platform/storage");
-const {
+import { openRecapSeat } from "@/db/after-the-dive/recap-links";
+import { startTipCheckout } from "@/db/money/tips";
+import { recordDiverOwnLocaleForBooking } from "@/db/people/people";
+import {
+  addRecapPhoto,
+  canAddRecapPhoto,
+  unshareRecapPhoto,
+} from "@/features/after-the-dive/recap/recap-photos.store";
+import { submitRecapPulse } from "@/features/after-the-dive/recap/recap-pulses.store";
+import { isRecapOpen } from "@/features/after-the-dive/recap/store";
+import { submitTripReview } from "@/features/after-the-dive/reviews/store";
+import { checkRateLimit } from "@/lib/platform/rate-limit";
+import { storeRecapImage } from "@/lib/platform/storage";
+import {
   startTipAction,
   submitRecapPulseAction,
   submitReviewAction,
   unshareRecapPhotoAction,
   uploadRecapPhotoAction,
-} = await import("./actions");
+} from "./actions";
 
 const TOKEN = "signed-recap-token";
 const BOOKING_ID = "0f2a9c1e-1111-4222-8333-444444444444";
@@ -441,4 +434,8 @@ it("durably retires rejected uploaded media against its verified booking", async
     BOOKING_ID,
     "https://diveday-media.s3.us-east-1.amazonaws.com/recap/rejected.jpg",
   );
+});
+
+beforeEach(() => {
+  vi.mocked(getDb).mockResolvedValue({} as never);
 });

@@ -4,7 +4,7 @@ import { activityEvents, peopleWithRemoved, waiverRecords } from "@/db/schema";
 import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
-import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/staff-session";
+import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 /**
  * The bulk export hands out every release's medical answers at once (`waiver_records.csv`), so it
@@ -12,11 +12,6 @@ import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/st
  * whose answers are in the file, written before the ZIP is served.
  */
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 vi.mock("@/features/accounts/step-up", () => ({
   hasRequiredStepUp: vi.fn(async () => true),
 }));
@@ -36,21 +31,17 @@ vi.mock("@/lib/records/export", async (importOriginal) => {
   };
 });
 
-const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { recordMedicalAnswersExported } = await import("@/db/platform/operations");
-const { GET } = await import("./route");
-const { zipExportBundle, ExportResourceLimitError } = await import("@/lib/records/export");
+import { recordMedicalAnswersExported } from "@/db/platform/operations";
+import { ExportResourceLimitError, zipExportBundle } from "@/lib/records/export";
+import { signInAsPerson } from "@/test/harness";
+import { GET } from "./route";
 
 const ctx = fileScopedShopContext();
 
 async function signInOwner() {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   const personId = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId, roles: ["owner"] }),
-  );
+  await signInAsPerson(personId, { claims: { roles: ["owner"] } });
   return personId;
 }
 

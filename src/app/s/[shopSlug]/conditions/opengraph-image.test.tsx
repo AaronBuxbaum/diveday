@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 
 vi.mock("next/og", () => ({
   ImageResponse: class ImageResponse {
@@ -10,13 +12,11 @@ vi.mock("next/og", () => ({
 }));
 
 const mocks = vi.hoisted(() => ({
-  getDb: vi.fn(),
   getShopBySlug: vi.fn(),
   readMorningReport: vi.fn(),
   allowSvgRasterization: vi.fn(),
 }));
 
-vi.mock("@/db/client", () => ({ getDb: mocks.getDb }));
 vi.mock("@/db/shop-setup/shops", () => ({ getShopBySlug: mocks.getShopBySlug }));
 vi.mock("@/features/public-site/morning-report", () => ({
   readMorningReport: mocks.readMorningReport,
@@ -39,7 +39,7 @@ function textOf(node: unknown): string[] {
 
 describe("Morning Report share card", () => {
   it("prints when the dive was, with its zone, and a neutral word for a site nobody named", async () => {
-    mocks.getDb.mockResolvedValue({});
+    vi.mocked(getDb).mockResolvedValue({} as never);
     mocks.getShopBySlug.mockResolvedValue({
       id: "shop-1",
       name: "Blue Mantis",

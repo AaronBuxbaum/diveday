@@ -1,9 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 vi.mock("@/features/reports/weekly-digest", () => ({ sendDueWeeklyDigests: vi.fn() }));
 // The routes report only where a DSN is configured; the suite runs without one.
 vi.mock("@/features/platform/sentry-dsn", () => ({
@@ -14,10 +12,9 @@ vi.mock("@sentry/nextjs", () => ({
   captureException: vi.fn(),
 }));
 
-const { getDb } = await import("@/db/client");
-const { sendDueWeeklyDigests } = await import("@/features/reports/weekly-digest");
-const Sentry = await import("@sentry/nextjs");
-const { GET } = await import("./route");
+import * as Sentry from "@sentry/nextjs";
+import { sendDueWeeklyDigests } from "@/features/reports/weekly-digest";
+import { GET } from "./route";
 
 const secret = "cron-test-secret";
 /** Monday 13:00 UTC: a Monday morning in the Americas, inside every pass's gate. */

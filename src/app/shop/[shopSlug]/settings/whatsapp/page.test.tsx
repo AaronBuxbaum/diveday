@@ -1,32 +1,20 @@
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SectionCard } from "@/components/ui/card";
-import type { DiveDaySession } from "@/db/accounts/auth";
 import type { AppDb } from "@/db/client";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { STAFF_MESSAGES } from "@/i18n/staff-messages";
 import { fileScopedShopContext } from "@/test/db";
 import { findElements } from "@/test/jsx-inspect";
-import { nextHeadersStub } from "@/test/next-headers";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
 
 // Same mocking shape as ../team/page.test.tsx: the page is invoked directly, outside Next's request
 // scope, so the db handle, better-auth and request headers are stubbed and nothing else.
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
-vi.mock("next/headers", () => nextHeadersStub());
 
-const { getDb } = await import("@/db/client");
-const authModule = (await import("@/db/accounts/auth")) as unknown as {
-  auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
-};
-const auth = authModule.auth;
-const WhatsAppSettingsPage = (await import("./page")).default;
+import { signInAsPerson } from "@/test/harness";
+import WhatsAppSettingsPage from "./page";
 
 const STATUS = STAFF_MESSAGES["en-US"].whatsapp.status;
 
@@ -39,17 +27,7 @@ async function renderWhatsApp() {
   const shop = await getShopBySlug(db, "blue-mantis");
   if (!shop) throw new Error("demo shop missing");
   const personId = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-  vi.mocked(getDb).mockResolvedValue(db);
-  vi.mocked(auth).mockResolvedValue({
-    user: {
-      personId,
-      shopId: shop.id,
-      shopSlug: "blue-mantis",
-      name: "Dana Reyes",
-      email: SEEDED_OWNER_EMAIL,
-      roles: ["owner", "manager"],
-    },
-  });
+  await signInAsPerson(personId, { claims: { roles: ["owner", "manager"] } });
   return WhatsAppSettingsPage({
     params: Promise.resolve({ shopSlug: "blue-mantis" }),
     searchParams: Promise.resolve({}),

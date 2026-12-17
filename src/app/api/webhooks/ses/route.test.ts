@@ -1,9 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 vi.mock("@/db/messages/notification-deliveries", () => ({ applyProviderEmailEvent: vi.fn() }));
 vi.mock("@/db/messages/courtesy-email", () => ({ optOutAddressAfterComplaint: vi.fn() }));
 vi.mock("@/features/messages/email-bounces", () => ({ recordEmailBounces: vi.fn() }));
@@ -15,18 +13,13 @@ vi.mock("@/features/messages/sns-webhook/rules", async (importOriginal) => {
   return { ...actual, verifySnsMessage: vi.fn(), confirmSnsSubscription: vi.fn() };
 });
 
-const { getDb } = await import("@/db/client");
-const { applyProviderEmailEvent } = await import("@/db/messages/notification-deliveries");
-const { optOutAddressAfterComplaint } = await import("@/db/messages/courtesy-email");
-const { recordEmailBounces } = await import("@/features/messages/email-bounces");
-const { recordBookkeeperDeliveryOutcome } = await import("@/features/money/bookkeeper/store");
-const { verifySnsMessage, confirmSnsSubscription } = await import(
-  "@/features/messages/sns-webhook/rules"
-);
-const { POST } = await import("./route");
-const { __resetForTests: forgetWebhookRefusalReports } = await import(
-  "@/features/platform/webhook-refusal"
-);
+import { optOutAddressAfterComplaint } from "@/db/messages/courtesy-email";
+import { applyProviderEmailEvent } from "@/db/messages/notification-deliveries";
+import { recordEmailBounces } from "@/features/messages/email-bounces";
+import { confirmSnsSubscription, verifySnsMessage } from "@/features/messages/sns-webhook/rules";
+import { recordBookkeeperDeliveryOutcome } from "@/features/money/bookkeeper/store";
+import { __resetForTests as forgetWebhookRefusalReports } from "@/features/platform/webhook-refusal";
+import { POST } from "./route";
 
 const FAKE_DB = { fake: "db" };
 

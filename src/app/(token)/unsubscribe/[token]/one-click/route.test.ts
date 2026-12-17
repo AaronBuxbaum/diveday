@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 
 /**
  * The route's own job, isolated from the resolver it calls: throttle first, hand the token to the
@@ -6,10 +8,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * `List-Unsubscribe-Post` never reads a body.
  */
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn(async () => ({}) as never) };
-});
 vi.mock("@/features/messages/unsubscribe", () => ({ unsubscribeByToken: vi.fn() }));
 vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
 vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
@@ -17,9 +15,9 @@ vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
   return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })) };
 });
 
-const { unsubscribeByToken } = await import("@/features/messages/unsubscribe");
-const { checkRateLimit, rateLimitKey, RATE_LIMITS } = await import("@/lib/platform/rate-limit");
-const { POST } = await import("./route");
+import { unsubscribeByToken } from "@/features/messages/unsubscribe";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { POST } from "./route";
 
 const TOKEN = "tok_abc123";
 
@@ -107,4 +105,8 @@ describe("POST /unsubscribe/[token]/one-click", () => {
     expect(response.status).toBe(200);
     expect(unsubscribeByToken).toHaveBeenCalledTimes(2);
   });
+});
+
+beforeEach(() => {
+  vi.mocked(getDb).mockResolvedValue({} as never);
 });

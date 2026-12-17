@@ -1,4 +1,6 @@
 import { createHmac } from "node:crypto";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
@@ -42,33 +44,30 @@ const ctx = fileScopedShopContext();
  * for race coverage.
  */
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 // The routes report only where a DSN is configured; the suite runs without one.
 vi.mock("@/features/platform/sentry-dsn", () => ({
   SENTRY_DSN: "https://key@sentry.invalid/1",
 }));
 vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
 
-const { getDb } = await import("@/db/client");
-const { createBookingParty } = await import("@/db/bookings/bookings");
-const { markCheckoutExpiredBySessionId, startBookingCheckout } = await import(
-  "@/db/money/checkouts"
-);
-const { createOrder, recordPaymentOnOpenOrder, refundOrder } = await import("@/db/money/orders");
-const { getBookingPayment, listBookingPaymentEvents, setBookingPayment } = await import(
-  "@/db/money/payments"
-);
-const { checkoutsOfEitherPurpose, orders } = await import("@/db/schema");
-const { getShopStripeAccount, setShopStripeAccountStatus, upsertShopStripeAccount } = await import(
-  "@/db/money/stripe-accounts"
-);
-const { startTipCheckout } = await import("@/db/money/tips");
-const { editTrip } = await import("@/db/trips/trips");
-const { upcomingTripsWithCounts } = await import("@/db/trips/trips-queries.test-support");
-const { POST } = await import("./route");
+import { createBookingParty } from "@/db/bookings/bookings";
+import { markCheckoutExpiredBySessionId, startBookingCheckout } from "@/db/money/checkouts";
+import { createOrder, recordPaymentOnOpenOrder, refundOrder } from "@/db/money/orders";
+import {
+  getBookingPayment,
+  listBookingPaymentEvents,
+  setBookingPayment,
+} from "@/db/money/payments";
+import {
+  getShopStripeAccount,
+  setShopStripeAccountStatus,
+  upsertShopStripeAccount,
+} from "@/db/money/stripe-accounts";
+import { startTipCheckout } from "@/db/money/tips";
+import { checkoutsOfEitherPurpose, orders } from "@/db/schema";
+import { editTrip } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { POST } from "./route";
 
 type Db = AppDb;
 

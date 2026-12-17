@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/harness";
 
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn() }));
-vi.mock("@/db/client", () => ({ getDb: vi.fn() }));
 vi.mock("@/features/accounts/session", () => ({ isLiveShopStaff: vi.fn() }));
 vi.mock("@/features/people/person-photo", () => ({ currentPrivatePersonPhoto: vi.fn() }));
 vi.mock("@/lib/platform/storage", () => ({

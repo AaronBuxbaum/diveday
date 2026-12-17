@@ -1,6 +1,5 @@
 import { and, asc, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import type { DiveDaySession } from "@/db/accounts/auth";
 import { bookings, orders, personRoles } from "@/db/schema";
 import { getShopById } from "@/db/shop-setup/shops";
 import { shopClock } from "@/features/day/shop-clock";
@@ -8,7 +7,6 @@ import { can, STAFF_ROLES } from "@/lib/accounts/authz";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { nextHeadersStub } from "@/test/next-headers";
 import { type Element, everyElement } from "@/test/server-tree";
 import {
   redirectedTo,
@@ -23,20 +21,6 @@ import { DisputeSheetPaper } from "./_components/DisputeSheetPaper";
 const ctx = fileScopedShopContext();
 const steps = vi.hoisted(() => ({ log: [] as string[] }));
 
-vi.mock("next/headers", () => nextHeadersStub());
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-  notFound: vi.fn(() => {
-    throw new Error("NOT_FOUND");
-  }),
-}));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
 vi.mock("@/features/money/dispute-sheet", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/money/dispute-sheet")>();
   return {
@@ -54,15 +38,10 @@ vi.mock("@/features/money/dispute-sheet", async (importOriginal) => {
   };
 });
 
-const { getDisputeSheet, recordDisputeSheetOpened } = await import(
-  "@/features/money/dispute-sheet"
-);
-const { DisputeSheetPageBody } = await import("./page-body");
-const { default: DisputeSheetPage } = await import("./page");
-const { getDb } = await import("@/db/client");
-const { auth } = (await import("@/db/accounts/auth")) as unknown as {
-  auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
-};
+import { getDisputeSheet, recordDisputeSheetOpened } from "@/features/money/dispute-sheet";
+import { signInAsPerson } from "@/test/harness";
+import DisputeSheetPage from "./page";
+import { DisputeSheetPageBody } from "./page-body";
 
 async function seatOrder() {
   const [seat] = await ctx.db
@@ -154,17 +133,7 @@ async function openAs(role: (typeof STAFF_ROLES)[number], claimed: (typeof STAFF
   const viewer = await seededStaffPersonId(ctx.db, ctx.shop.id, SEEDED_OWNER_EMAIL);
   await ctx.db.delete(personRoles).where(eq(personRoles.personId, viewer));
   await ctx.db.insert(personRoles).values({ personId: viewer, role });
-  vi.mocked(getDb).mockResolvedValue(ctx.db);
-  vi.mocked(auth).mockResolvedValue({
-    user: {
-      personId: viewer,
-      shopId: ctx.shop.id,
-      shopSlug: ctx.shop.slug,
-      name: "Viewer",
-      email: SEEDED_OWNER_EMAIL,
-      roles: [claimed],
-    },
-  });
+  await signInAsPerson(viewer, { claims: { roles: [claimed] } });
   steps.log = [];
   vi.mocked(recordDisputeSheetOpened).mockClear();
   const page = () =>

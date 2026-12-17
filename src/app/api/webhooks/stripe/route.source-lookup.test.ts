@@ -1,4 +1,6 @@
 import { createHmac } from "node:crypto";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
@@ -7,18 +9,13 @@ import { fileScopedShopContext } from "@/test/db";
 
 const ctx = fileScopedShopContext();
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 vi.mock("@/features/platform/sentry-dsn", () => ({
   SENTRY_DSN: "https://key@sentry.invalid/1",
 }));
 vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
 
-const { getDb } = await import("@/db/client");
-const { stripeWebhookEvents } = await import("@/db/schema");
-const { POST } = await import("./route");
+import { stripeWebhookEvents } from "@/db/schema";
+import { POST } from "./route";
 
 const secret = "whsec_lookup";
 const ACCOUNT = "acct_lookup";

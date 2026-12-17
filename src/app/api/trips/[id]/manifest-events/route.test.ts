@@ -1,4 +1,6 @@
 import { eq } from "drizzle-orm";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DiveDaySession } from "@/db/accounts/auth";
 import {
@@ -18,20 +20,15 @@ import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 // (src/test/db.ts, `fileScopedShopContext`).
 const ctx = fileScopedShopContext();
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 // Same reasoning as src/app/api/offline-manifests/sync/route.test.ts: a bare
 // mock avoids ever loading the real better-auth module outside Next's bundler.
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
 
-const { getDb } = await import("@/db/client");
 const authModule = (await import("@/db/accounts/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
 const auth = authModule.auth;
-const { GET, maxDuration } = await import("./route");
+
+import { GET, maxDuration } from "./route";
 
 function manifestEventsRequest(tripId: string, signal?: AbortSignal) {
   return new Request(`http://localhost/api/trips/${tripId}/manifest-events`, { signal });
@@ -169,8 +166,7 @@ describe("GET /api/trips/[id]/manifest-events", () => {
   });
 
   it("rejects a signed-in diver, whose token never claimed staff", async () => {
-    const { db, shop, trip, personId } = await seededContext();
-    vi.mocked(getDb).mockResolvedValue(db);
+    const { shop, trip, personId } = await seededContext();
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, personId, ["diver"]));
 
     const response = await GET(manifestEventsRequest(trip.id), {
@@ -183,8 +179,7 @@ describe("GET /api/trips/[id]/manifest-events", () => {
   });
 
   it("404s for an id that is not a uuid, instead of throwing out of the trip lookup", async () => {
-    const { db, shop, personId } = await seededContext();
-    vi.mocked(getDb).mockResolvedValue(db);
+    const { shop, personId } = await seededContext();
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, personId));
 
     const response = await GET(manifestEventsRequest("not-a-trip"), {
@@ -194,8 +189,7 @@ describe("GET /api/trips/[id]/manifest-events", () => {
   });
 
   it("404s for a trip that doesn't belong to the caller's shop", async () => {
-    const { db, shop, personId } = await seededContext();
-    vi.mocked(getDb).mockResolvedValue(db);
+    const { shop, personId } = await seededContext();
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, personId));
 
     const otherTripId = "11111111-1111-1111-1111-111111111111";
@@ -206,8 +200,7 @@ describe("GET /api/trips/[id]/manifest-events", () => {
   });
 
   it("closes the stream immediately when the request is already aborted before start() runs", async () => {
-    const { db, shop, trip, personId } = await seededContext();
-    vi.mocked(getDb).mockResolvedValue(db);
+    const { shop, trip, personId } = await seededContext();
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, personId));
 
     const controller = new AbortController();
@@ -226,7 +219,6 @@ describe("GET /api/trips/[id]/manifest-events", () => {
 
   it("unsubscribes when the stream is canceled directly, without aborting the request", async () => {
     const { db, shop, trip, personId } = await seededContext();
-    vi.mocked(getDb).mockResolvedValue(db);
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, personId));
 
     const first = await GET(manifestEventsRequest(trip.id), {
@@ -254,8 +246,7 @@ describe("GET /api/trips/[id]/manifest-events", () => {
   });
 
   it("opens with a reconnect delay, so a retired stream is replaced without waiting on the browser default", async () => {
-    const { db, shop, trip, personId } = await seededContext();
-    vi.mocked(getDb).mockResolvedValue(db);
+    const { shop, trip, personId } = await seededContext();
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, personId));
 
     const response = await GET(manifestEventsRequest(trip.id), {
@@ -271,8 +262,7 @@ describe("GET /api/trips/[id]/manifest-events", () => {
   });
 
   it("retires its own stream well inside the function's duration budget", async () => {
-    const { db, shop, trip, personId } = await seededContext();
-    vi.mocked(getDb).mockResolvedValue(db);
+    const { shop, trip, personId } = await seededContext();
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, personId));
 
     vi.useFakeTimers();
@@ -324,8 +314,7 @@ describe("GET /api/trips/[id]/manifest-events", () => {
    * life of the page rather than for a minute.
    */
   it("turns a viewer away at the instance ceiling, as a reconnect rather than an error", async () => {
-    const { db, shop, trip, personId } = await seededContext();
-    vi.mocked(getDb).mockResolvedValue(db);
+    const { shop, trip, personId } = await seededContext();
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, personId));
 
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -376,8 +365,7 @@ describe("GET /api/trips/[id]/manifest-events", () => {
   });
 
   it("admits a viewer while the instance is one below its ceiling", async () => {
-    const { db, shop, trip, personId } = await seededContext();
-    vi.mocked(getDb).mockResolvedValue(db);
+    const { shop, trip, personId } = await seededContext();
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, personId));
 
     const release = Array.from({ length: MAX_MANIFEST_SUBSCRIBERS - 1 }, () =>
@@ -399,7 +387,6 @@ describe("GET /api/trips/[id]/manifest-events", () => {
 
   it("pushes a manifest-changed event through the stream when the trip's roll call changes", async () => {
     const { db, shop, trip, personId } = await seededContext();
-    vi.mocked(getDb).mockResolvedValue(db);
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, personId));
 
     const response = await GET(manifestEventsRequest(trip.id), {
@@ -433,7 +420,6 @@ describe("GET /api/trips/[id]/manifest-events", () => {
     it("refuses a caller whose person_roles rows are gone, token still saying owner", async () => {
       const { db, shop, trip } = await seededContext();
       const stripped = await makeStaff(db, shop.id, []);
-      vi.mocked(getDb).mockResolvedValue(db);
       vi.mocked(auth).mockResolvedValue(staffSession(shop.id, stripped));
 
       const before = manifestSubscriberCount();
@@ -453,7 +439,6 @@ describe("GET /api/trips/[id]/manifest-events", () => {
     it("refuses a caller demoted to diver, token still saying owner", async () => {
       const { db, shop, trip } = await seededContext();
       const demoted = await makeStaff(db, shop.id, ["diver"]);
-      vi.mocked(getDb).mockResolvedValue(db);
       vi.mocked(auth).mockResolvedValue(staffSession(shop.id, demoted));
 
       const response = await GET(manifestEventsRequest(trip.id), {
@@ -466,7 +451,6 @@ describe("GET /api/trips/[id]/manifest-events", () => {
       const { db, shop, trip } = await seededContext();
       const disabled = await makeStaff(db, shop.id, ["owner"], { status: "disabled" });
       const deleted = await makeStaff(db, shop.id, ["owner"], { deleted: true });
-      vi.mocked(getDb).mockResolvedValue(db);
 
       for (const person of [disabled, deleted]) {
         vi.mocked(auth).mockResolvedValue(staffSession(shop.id, person));
@@ -489,7 +473,6 @@ describe("GET /api/trips/[id]/manifest-events", () => {
       if (!otherShop) throw new Error("insert failed");
       const foreign = await makeStaff(db, otherShop.id, ["owner"]);
 
-      vi.mocked(getDb).mockResolvedValue(db);
       vi.mocked(auth).mockResolvedValue(staffSession(shop.id, foreign));
 
       const response = await GET(manifestEventsRequest(trip.id), {
@@ -504,7 +487,6 @@ describe("GET /api/trips/[id]/manifest-events", () => {
       // only ever visible to someone who is still staff.
       const { db, shop, trip } = await seededContext();
       const stripped = await makeStaff(db, shop.id, []);
-      vi.mocked(getDb).mockResolvedValue(db);
       vi.mocked(auth).mockResolvedValue(staffSession(shop.id, stripped));
 
       const real = await GET(manifestEventsRequest(trip.id), {
@@ -524,7 +506,6 @@ describe("GET /api/trips/[id]/manifest-events", () => {
       const { db, shop, trip } = await seededContext();
       const person = await makeStaff(db, shop.id, ["captain"]);
       const session = staffSession(shop.id, person, ["captain"]);
-      vi.mocked(getDb).mockResolvedValue(db);
       vi.mocked(auth).mockResolvedValue(session);
 
       const first = await GET(manifestEventsRequest(trip.id), {
@@ -563,7 +544,6 @@ describe("GET /api/trips/[id]/manifest-events", () => {
       const { db, shop, trip } = await seededContext();
       const person = await makeStaff(db, shop.id, ["captain"]);
       const session = staffSession(shop.id, person, ["captain"]);
-      vi.mocked(getDb).mockResolvedValue(db);
       vi.mocked(auth).mockResolvedValue(session);
 
       const open = await GET(manifestEventsRequest(trip.id), {

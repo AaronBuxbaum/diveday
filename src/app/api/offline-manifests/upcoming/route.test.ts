@@ -1,4 +1,6 @@
 import { and, eq } from "drizzle-orm";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DiveDaySession } from "@/db/accounts/auth";
 import { listTripReadiness } from "@/db/boarding/readiness";
@@ -23,32 +25,25 @@ import {
 import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/boarding/roll-call-protocol";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { nextHeadersStub } from "@/test/next-headers";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).
 const ctx = fileScopedShopContext();
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 // See the sync route's test for why `auth` is mocked bare instead of via
 // importOriginal (ADR 20260719-msw-offline-sync-only).
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
 // `requestLocale` reads `next/headers`' `headers()`, which only resolves
 // inside a real Next request scope — absent here since the route is invoked
 // directly. An empty header set negotiates down to the shop's default
 // locale, same as a real request that sends no Accept-Language.
-vi.mock("next/headers", () => nextHeadersStub());
 
-const { getDb } = await import("@/db/client");
 const authModule = (await import("@/db/accounts/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
 const auth = authModule.auth;
-const { GET } = await import("./route");
+
+import { GET } from "./route";
 
 const staffSession = (
   shopId: string,
@@ -133,8 +128,7 @@ describe("GET /api/offline-manifests/upcoming", () => {
   });
 
   it("rejects a non-staff caller even with a valid session shape", async () => {
-    const { db, shop } = ctx;
-    vi.mocked(getDb).mockResolvedValue(db);
+    const { shop } = ctx;
     vi.mocked(auth).mockResolvedValue({
       user: {
         personId: "diver-1",
@@ -154,8 +148,7 @@ describe("GET /api/offline-manifests/upcoming", () => {
   });
 
   it("returns trips departing within the 48-hour window and excludes trips beyond it", async () => {
-    const { db, shop, personId } = await staffContext();
-    vi.mocked(getDb).mockResolvedValue(db);
+    const { shop, personId } = await staffContext();
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, personId));
 
     const response = await GET(causalRequest());
@@ -190,7 +183,6 @@ describe("GET /api/offline-manifests/upcoming", () => {
 
   it("builds the window three at a time and still answers every departure, in the window's order", async () => {
     const { db, shop, personId } = await staffContext();
-    vi.mocked(getDb).mockResolvedValue(db);
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, personId));
     const now = nowDate();
     const expected = await listTripIdsInOfflineManifestWindow(
@@ -223,7 +215,6 @@ describe("GET /api/offline-manifests/upcoming", () => {
     });
     if (!active) throw new Error("failed to seed the active trip fixture");
 
-    vi.mocked(getDb).mockResolvedValue(db);
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, personId));
 
     const response = await GET(causalRequest());
@@ -235,8 +226,7 @@ describe("GET /api/offline-manifests/upcoming", () => {
   });
 
   it("never returns another shop's trips", async () => {
-    const { db, shop, personId } = await staffContext();
-    vi.mocked(getDb).mockResolvedValue(db);
+    const { shop, personId } = await staffContext();
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, personId));
 
     const response = await GET(causalRequest());
@@ -255,8 +245,7 @@ describe("GET /api/offline-manifests/upcoming", () => {
     // shop with nothing sailing in the next 48 hours would never learn "you
     // are signed in as this shop" and stale records from a previous shop on
     // this device would never get purged.
-    const { db, shop, personId } = await staffContext();
-    vi.mocked(getDb).mockResolvedValue(db);
+    const { shop, personId } = await staffContext();
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, personId));
 
     const response = await GET(causalRequest());
@@ -270,8 +259,7 @@ describe("GET /api/offline-manifests/upcoming", () => {
     // every push, silently, on a locked phone with nobody to tell. Both readers
     // now go through `OfflineManifestUpcomingResponse`, so a rename is a
     // typecheck failure; this is the other half of that guard, from the wire.
-    const { db, shop, personId } = await staffContext();
-    vi.mocked(getDb).mockResolvedValue(db);
+    const { shop, personId } = await staffContext();
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, personId));
 
     const body = (await (await GET(causalRequest())).json()) as Record<string, unknown>;
@@ -291,7 +279,6 @@ describe("GET /api/offline-manifests/upcoming", () => {
     // shared proxy's, not the browser's disk cache, not a back/forward replay
     // (review 20260802, action item 12).
     const { db, shop, personId } = await staffContext();
-    vi.mocked(getDb).mockResolvedValue(db);
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, personId));
     expect((await GET(causalRequest())).headers.get("Cache-Control")).toBe("private, no-store");
 
@@ -324,7 +311,6 @@ describe("GET /api/offline-manifests/upcoming", () => {
     it("refuses a caller whose person_roles rows are gone, token still saying owner", async () => {
       const { db, shop } = await staffContext();
       const stripped = await makeStaff(db, shop.id, []);
-      vi.mocked(getDb).mockResolvedValue(db);
       vi.mocked(auth).mockResolvedValue(staffSession(shop.id, stripped));
 
       const response = await GET(causalRequest());
@@ -341,7 +327,6 @@ describe("GET /api/offline-manifests/upcoming", () => {
       // Same request, two callers: one live staff member sees names, and the
       // demoted one sees none of the same bytes.
       const { db, shop, personId } = await staffContext();
-      vi.mocked(getDb).mockResolvedValue(db);
       vi.mocked(auth).mockResolvedValue(staffSession(shop.id, personId));
       const allowed = await (await GET(causalRequest())).text();
       expect(allowed).toContain("emergencyContact");
@@ -360,7 +345,6 @@ describe("GET /api/offline-manifests/upcoming", () => {
       const { db, shop } = await staffContext();
       const disabled = await makeStaff(db, shop.id, ["owner"], { status: "disabled" });
       const deleted = await makeStaff(db, shop.id, ["owner"], { deleted: true });
-      vi.mocked(getDb).mockResolvedValue(db);
 
       for (const person of [disabled, deleted]) {
         vi.mocked(auth).mockResolvedValue(staffSession(shop.id, person));
@@ -380,7 +364,6 @@ describe("GET /api/offline-manifests/upcoming", () => {
       if (!otherShop) throw new Error("insert failed");
       const foreign = await makeStaff(db, otherShop.id, ["owner"]);
 
-      vi.mocked(getDb).mockResolvedValue(db);
       vi.mocked(auth).mockResolvedValue(staffSession(shop.id, foreign));
 
       expect((await GET(causalRequest())).status).toBe(401);
@@ -393,7 +376,6 @@ describe("GET /api/offline-manifests/upcoming", () => {
       const { db, shop } = await staffContext();
       const person = await makeStaff(db, shop.id, ["captain"]);
       const session = staffSession(shop.id, person, ["captain"]);
-      vi.mocked(getDb).mockResolvedValue(db);
       vi.mocked(auth).mockResolvedValue(session);
       expect((await GET(causalRequest())).status).toBe(200);
 
@@ -451,7 +433,6 @@ describe("GET /api/offline-manifests/upcoming — the medical alert for the crew
   it("carries the fact and never the words, even for the owner (H-20261023-medical-alert-for-the: only an explicit save carries them)", async () => {
     const { db, shop, personId } = await staffContext();
     const { bookingId } = await alertOnDemoSeat(db, shop.id);
-    vi.mocked(getDb).mockResolvedValue(db);
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, personId));
     const seat = await seatOnCopy(bookingId);
     expect(seat?.medicalAlert).toEqual({});
@@ -465,7 +446,6 @@ describe("GET /api/offline-manifests/upcoming — the medical alert for the crew
     await db
       .insert(tripAssignments)
       .values({ shopId: shop.id, tripId, personId: divemaster, assignedByPersonId: personId });
-    vi.mocked(getDb).mockResolvedValue(db);
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, divemaster, ["divemaster"]));
     const seat = await seatOnCopy(bookingId);
     expect(seat?.medicalAlert).toEqual({});
@@ -476,7 +456,6 @@ describe("GET /api/offline-manifests/upcoming — the medical alert for the crew
     const { db, shop, personId } = await staffContext();
     const { tripId } = await alertOnDemoSeat(db, shop.id);
     const divemaster = await makeStaff(db, shop.id, ["divemaster"]);
-    vi.mocked(getDb).mockResolvedValue(db);
     const answer = async () => {
       const body: unknown = await (await GET(causalRequest())).json();
       return offlineManifestMayHoldMedicalAlertWords(body, tripId);
@@ -503,8 +482,7 @@ describe("GET /api/offline-manifests/upcoming — the medical alert for the crew
   });
 
   it("names who asked, so a device can wipe the words another person saved", async () => {
-    const { db, shop, personId } = await staffContext();
-    vi.mocked(getDb).mockResolvedValue(db);
+    const { shop, personId } = await staffContext();
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, personId));
     const response = await GET(causalRequest());
     const body: unknown = await response.json();
@@ -515,7 +493,6 @@ describe("GET /api/offline-manifests/upcoming — the medical alert for the crew
 it("does not provide a fresh roster to a reader without the causal protocol", async () => {
   const { db, shop } = ctx;
   const personId = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-  vi.mocked(getDb).mockResolvedValue(db);
   vi.mocked(auth).mockResolvedValue({
     user: {
       personId,

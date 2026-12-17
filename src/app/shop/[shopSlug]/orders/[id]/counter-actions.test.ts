@@ -4,29 +4,13 @@ import { orders, peopleWithRemoved, personRoles, shops } from "@/db/schema";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import {
-  redirectedTo,
-  SEEDED_OWNER_EMAIL,
-  seededStaffPersonId,
-  staffSession,
-} from "@/test/staff-session";
+import { redirectedTo, SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
 
 /** **Record payment, demo and real**. */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 vi.mock("@/features/accounts/step-up", () => ({
   hasRequiredStepUp: vi.fn(async () => true),
 }));
@@ -49,26 +33,23 @@ vi.mock("@/db/money/orders", async (importOriginal) => {
   };
 });
 
-const { getDb } = await import("@/db/client");
-const { hasRequiredStepUp } = await import("@/features/accounts/step-up");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { recordDemoPaymentOnOpenOrder, recordPaymentOnOpenOrder } = await import(
-  "@/db/money/orders"
-);
-const { holdCounterPaymentAction, recordRoomChargeAction, settledCounterPaymentHrefAction } =
-  await import("./counter-actions");
-const { releaseHeldSendAction, undoHeldSendAction } = await import("@/app/actions/held-sends");
+import { releaseHeldSendAction, undoHeldSendAction } from "@/app/actions/held-sends";
+import { recordDemoPaymentOnOpenOrder, recordPaymentOnOpenOrder } from "@/db/money/orders";
+import { hasRequiredStepUp } from "@/features/accounts/step-up";
+import { afterTheSessionGate, signInAsPerson } from "@/test/harness";
+import {
+  holdCounterPaymentAction,
+  recordRoomChargeAction,
+  settledCounterPaymentHrefAction,
+} from "./counter-actions";
 
 async function as({ demo }: { demo: boolean }) {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   vi.mocked(recordPaymentOnOpenOrder).mockReset();
   vi.mocked(recordDemoPaymentOnOpenOrder).mockReset();
   await db.update(shops).set({ isDemo: demo }).where(eq(shops.id, shop.id));
   const personId = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId }),
-  );
+  await signInAsPerson(personId);
   const [guest] = await db
     .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Counter Guest", email: "counter-hold@example.com" })
@@ -294,7 +275,9 @@ describe("countdown reconciliation after a hold is gone", () => {
 
   it("rechecks live roles before reporting payment", async () => {
     const { orderId, personId } = await paid();
-    await ctx.db.delete(personRoles).where(eq(personRoles.personId, personId));
+    await afterTheSessionGate(() =>
+      ctx.db.delete(personRoles).where(eq(personRoles.personId, personId)),
+    );
     expect(await settledCounterPaymentHrefAction(orderId, "card_machine")).toBeNull();
   });
 });

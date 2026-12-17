@@ -1,4 +1,6 @@
 import { eq } from "drizzle-orm";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ownerLogins } from "@/db/accounts/owner-logins";
 import { shops } from "@/db/schema";
@@ -16,13 +18,8 @@ import {
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
+import { POST } from "./route";
 
-const { getDb } = await import("@/db/client");
-const { POST } = await import("./route");
 const ctx = fileScopedShopContext();
 const secret = "e2e-visual-links-secret";
 const slug = "visual-links-private";
@@ -54,7 +51,6 @@ beforeEach(async () => {
   vi.clearAllMocks();
   vi.stubEnv("DATABASE_URL", "");
   vi.stubEnv("DIVEDAY_E2E_SECRET", secret);
-  vi.mocked(getDb).mockResolvedValue(ctx.db);
   // The test's database is isolated already; give its demo the identity the
   // fact requires instead of minting a second full seeded tenant per case.
   await ctx.db.update(shops).set({ slug }).where(eq(shops.id, ctx.shop.id));

@@ -2,14 +2,9 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { recordSelfDeclaredCards } from "@/db/certifications/self-declared-cards";
 import type { AppDb } from "@/db/client";
-import { cards, peopleWithRemoved } from "@/db/schema";
+import { cards, peopleWithRemoved, personRoles, userAccounts } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
-import {
-  redirectedTo,
-  SEEDED_OWNER_EMAIL,
-  seededStaffPersonId,
-  staffSession,
-} from "@/test/staff-session";
+import { redirectedTo, SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).
@@ -21,41 +16,21 @@ const ctx = fileScopedShopContext();
  * prerequisite and the nitrox fill gate read (ADR 20260814-self-declared-cards).
  */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-  notFound: vi.fn(() => {
-    throw new Error("NOT_FOUND");
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", async () =>
-  (await import("@/test/staff-session")).sessionMockOverStaffSession(),
-);
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
-const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { notFound } = await import("next/navigation");
-const {
+import { notFound } from "next/navigation";
+import { afterTheSessionGate, signInAsPerson } from "@/test/harness";
+import {
   clearNoCertificationAction,
   deleteCertificationAction,
   reviewAction,
   reviewSpecialtyAction,
-} = await import("./card-actions");
+} from "./card-actions";
 
 async function context() {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: owner }),
-  );
+  await signInAsPerson(owner);
   const [person] = await db
     .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Declared Della", email: "della@example.com" })
@@ -309,15 +284,8 @@ describe("clearing a wrong 'not certified yet'", () => {
   it("refuses an account that is no longer active staff at this shop", async () => {
     const { db, shop, personId } = await context();
     await recordSelfDeclaredCards(db, { shopId: shop.id, personId, noCertification: true });
-    // A valid-looking session for somebody holding no live role here at all.
-    const [stranger] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "No Longer Staff Nate", email: "nate@example.com" })
-      .returning();
-    if (!stranger) throw new Error("failed to insert a person");
-    vi.mocked(requireStaffSession).mockResolvedValue(
-      staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: stranger.id }),
-    );
+    const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
+    await afterTheSessionGate(() => db.delete(personRoles).where(eq(personRoles.personId, owner)));
 
     const to = await redirectedTo(() => clearNoCertificationAction(personId, new FormData()));
 
@@ -336,13 +304,9 @@ describe("clearing a wrong 'not certified yet'", () => {
   it("refuses a revoked account the sighting itself, not just the eraser", async () => {
     const { db, shop, personId } = await context();
     const card = await claimedLevel(db, shop.id, personId);
-    const [stranger] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Revoked Rae", email: "rae@example.com" })
-      .returning();
-    if (!stranger) throw new Error("failed to insert a person");
-    vi.mocked(requireStaffSession).mockResolvedValue(
-      staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: stranger.id }),
+    const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
+    await afterTheSessionGate(() =>
+      db.update(userAccounts).set({ status: "disabled" }).where(eq(userAccounts.personId, owner)),
     );
 
     const to = await redirectedTo(() =>

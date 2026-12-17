@@ -1,29 +1,17 @@
 import { eq } from "drizzle-orm";
 import { isValidElement } from "react";
 import { describe, expect, it, vi } from "vitest";
-import type { DiveDaySession } from "@/db/accounts/auth";
 import type { AppDb } from "@/db/client";
+import { getDb } from "@/db/client";
 import { personRoles } from "@/db/schema";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import type { Role } from "@/lib/accounts/authz";
 import { nowDate } from "@/lib/time/clock";
 import { seededTestDb } from "@/test/db";
-import { nextHeadersStub } from "@/test/next-headers";
+import { Redirected, signInAsPerson } from "@/test/harness";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
-
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
-vi.mock("next/headers", () => nextHeadersStub());
-
-const { getDb } = await import("@/db/client");
-const { auth } = (await import("@/db/accounts/auth")) as unknown as {
-  auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
-};
-const SafetyPrintPage = (await import("./page")).default;
-const SafetyReportPage = (await import("../page")).default;
+import SafetyReportPage from "../page";
+import SafetyPrintPage from "./page";
 
 type Figure = { key: string; label: string; value: string; detail?: string; href?: string };
 
@@ -61,16 +49,7 @@ async function signIn(roles: Role[]) {
   await db.delete(personRoles).where(eq(personRoles.personId, viewer));
   await db.insert(personRoles).values(roles.map((role) => ({ personId: viewer, role })));
   vi.mocked(getDb).mockResolvedValue(db);
-  vi.mocked(auth).mockResolvedValue({
-    user: {
-      personId: viewer,
-      shopId: shop.id,
-      shopSlug: "blue-mantis",
-      name: "Viewer",
-      email: SEEDED_OWNER_EMAIL,
-      roles,
-    },
-  });
+  await signInAsPerson(viewer, { db, shop, claims: { roles: roles } });
 }
 
 async function printTree(roles: Role[], searchParams: { month?: string; year?: string } = {}) {
@@ -123,7 +102,7 @@ describe("the Safety sheet", () => {
   });
 
   it("is the Reports gate: a diver-facing role goes back to Today", async () => {
-    await expect(printTree(["crew"])).rejects.toThrow(/NEXT_REDIRECT/);
+    await expect(printTree(["crew"])).rejects.toBeInstanceOf(Redirected);
   });
 
   it("holds no link and no button", async () => {

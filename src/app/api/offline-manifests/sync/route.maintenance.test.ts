@@ -1,14 +1,9 @@
 import { afterEach, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn(async () => null) }));
-vi.mock("@/db/client", async (original) => ({
-  ...(await original<typeof import("@/db/client")>()),
-  getDb: vi.fn(),
-}));
-
-const { auth } = await import("@/db/accounts/auth");
-const { getDb } = await import("@/db/client");
-const { POST } = await import("./route");
+import { auth } from "@/db/accounts/auth";
+import { POST } from "./route";
 
 afterEach(() => {
   vi.unstubAllEnvs();

@@ -1,4 +1,6 @@
 import { eq } from "drizzle-orm";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DiveDaySession } from "@/db/accounts/auth";
 import {
@@ -20,18 +22,12 @@ import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 // (src/test/db.ts, `fileScopedShopContext`). Mocks as in `route.test.ts`.
 const fileCtx = fileScopedShopContext();
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
-
-const { getDb } = await import("@/db/client");
 const authModule = (await import("@/db/accounts/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
 const auth = authModule.auth;
-const { POST } = await import("./route");
+
+import { POST } from "./route";
 
 function postRequest(body: unknown) {
   return new Request("http://localhost/api/offline-manifests/sync", {
@@ -75,7 +71,6 @@ beforeEach(() => {
 describe("POST /api/offline-manifests/sync — the checklist answer on the departure log", () => {
   it("counts checks and clears made before the count, from one body and from a late sync", async () => {
     const { db, shop, staffPersonId } = await seededContext();
-    vi.mocked(getDb).mockResolvedValue(db);
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, staffPersonId));
     const now = nowDate().getTime();
     const at = (minutesAgo: number) => new Date(now - minutesAgo * 60_000);
@@ -181,7 +176,6 @@ describe("POST /api/offline-manifests/sync — the checklist answer on the depar
 
   it("keeps an old checklist note across an erasure, and omits one whose snapshot does not verify", async () => {
     const { db, shop, staffPersonId } = await seededContext();
-    vi.mocked(getDb).mockResolvedValue(db);
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, staffPersonId));
     const now = nowDate();
     const boat = await createBoat(db, shop.id, "Erasure checklist hull", 12, null);

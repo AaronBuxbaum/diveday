@@ -1,14 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
+import "@/test/harness";
 import { passwordConfirmErrorText } from "@/components/account/passwordConfirmError";
 import { diverTranslator } from "@/i18n/messages";
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((path: string) => {
-    throw new Error(`REDIRECT:${path}`);
-  }),
-}));
-vi.mock("next/headers", () => ({ headers: vi.fn(async () => new Headers()) }));
-vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
 vi.mock("@/db/accounts/user-accounts", () => ({
   claimStaffInvite: vi.fn(),
   getAccountContact: vi.fn(),
@@ -20,8 +14,8 @@ vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
   return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: false, retryAfterMs: 1000 })) };
 });
 
-const { claimStaffInvite } = await import("@/db/accounts/user-accounts");
-const { acceptStaffInvite } = await import("./actions");
+import { claimStaffInvite } from "@/db/accounts/user-accounts";
+import { acceptStaffInvite } from "./actions";
 
 describe("acceptStaffInvite when rate limited", () => {
   it("redirects with ?error=rate, claims nothing, and the page words it", async () => {

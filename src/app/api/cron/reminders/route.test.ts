@@ -1,9 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 vi.mock("@/db/platform/media-deletions", () => ({ retryPendingMediaDeletions: vi.fn() }));
 vi.mock("@/db/messages/notifications", () => ({ drainNotificationRetries: vi.fn() }));
 vi.mock("@/features/people/person-photo", () => ({ cleanupPrivatePersonPhotos: vi.fn() }));
@@ -20,14 +18,13 @@ vi.mock("@sentry/nextjs", () => ({
   captureException: vi.fn(),
 }));
 
-const { getDb } = await import("@/db/client");
-const { retryPendingMediaDeletions } = await import("@/db/platform/media-deletions");
-const { drainNotificationRetries } = await import("@/db/messages/notifications");
-const { cleanupPrivatePersonPhotos } = await import("@/features/people/person-photo");
-const { retryPendingProcessorErasures } = await import("@/features/records/processor-erasure");
-const { reapExpiredDemoShops } = await import("@/db/seed");
-const Sentry = await import("@sentry/nextjs");
-const { GET } = await import("./route");
+import * as Sentry from "@sentry/nextjs";
+import { drainNotificationRetries } from "@/db/messages/notifications";
+import { retryPendingMediaDeletions } from "@/db/platform/media-deletions";
+import { reapExpiredDemoShops } from "@/db/seed";
+import { cleanupPrivatePersonPhotos } from "@/features/people/person-photo";
+import { retryPendingProcessorErasures } from "@/features/records/processor-erasure";
+import { GET } from "./route";
 
 const FAKE_DB = { fake: "db" };
 const secret = "cron-test-secret";

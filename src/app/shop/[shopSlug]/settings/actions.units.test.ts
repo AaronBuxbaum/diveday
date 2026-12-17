@@ -11,17 +11,10 @@ import {
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
   seededStaffPersonId,
-  staffSession,
 } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/db/sites/dive-sites", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/sites/dive-sites")>();
   return {
@@ -29,31 +22,18 @@ vi.mock("@/db/sites/dive-sites", async (importOriginal) => {
     convertImportedSiteProseToUnit: vi.fn(actual.convertImportedSiteProseToUnit),
   };
 });
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 
-const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { saveJuniorBuddyPolicyAction, saveUnitsAction } = await import("./shop-actions");
+import { signInAsPerson } from "@/test/harness";
+import { saveJuniorBuddyPolicyAction, saveUnitsAction } from "./shop-actions";
 
 async function context() {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   return {
     db,
     shop,
     owner: await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL),
     captain: await seededStaffPersonId(db, shop.id, SEEDED_CAPTAIN_EMAIL),
   };
-}
-
-function signIn(shop: { id: string; slug: string }, personId: string) {
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId }),
-  );
 }
 
 function unitsForm(values: { depthUnit?: string; temperatureUnit?: string; currency?: string }) {
@@ -80,10 +60,10 @@ describe("teen buddy policy", () => {
     expect((await getShopById(db, shop.id))?.requireAdultBuddyForTeens).toBe(false);
     const form = new FormData();
     form.set("juniorBuddy", "required");
-    signIn(shop, captain);
+    await signInAsPerson(captain);
     expect(await redirectedTo(() => saveJuniorBuddyPolicyAction(form))).toContain("not-authorized");
     expect((await getShopById(db, shop.id))?.requireAdultBuddyForTeens).toBe(false);
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     expect(await redirectedTo(() => saveJuniorBuddyPolicyAction(form))).toContain(
       "junior-buddy-saved",
     );
@@ -122,7 +102,7 @@ describe("saving the depth unit and the catalog prose", () => {
 
   it("keeps the old unit when the prose conversion fails, so a retry still switches", async () => {
     const { db, shop, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     await setShopDepthUnit(db, shop.id, "meters");
     try {
       const site = await importedSiteInMeters(shop.id);
@@ -143,7 +123,7 @@ describe("saving the depth unit and the catalog prose", () => {
 
   it("never touches another shop's catalog sites when this shop switches", async () => {
     const { db, shop, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const [other] = await db
       .insert(shops)
       .values({ name: "Unit Neighbour", slug: "unit-neighbour", timezone: "UTC" })
@@ -167,7 +147,7 @@ describe("saving the depth unit and the catalog prose", () => {
 
   it("leaves the prose alone when a captain's post is refused", async () => {
     const { db, shop, captain } = await context();
-    signIn(shop, captain);
+    await signInAsPerson(captain);
     await setShopDepthUnit(db, shop.id, "meters");
     try {
       const site = await importedSiteInMeters(shop.id);
@@ -187,7 +167,7 @@ describe("saving the depth unit and the catalog prose", () => {
 
   it("counts the edited catalog sites a depth-unit switch left alone", async () => {
     const { db, shop, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     await setShopDepthUnit(db, shop.id, "meters");
     const withMeasures = (await listGlobalDiveSiteTemplates(db, { limit: 1000 })).templates.find(
       (row) =>

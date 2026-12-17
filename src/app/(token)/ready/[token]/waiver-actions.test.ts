@@ -1,4 +1,5 @@
 import { and, eq, isNull } from "drizzle-orm";
+import "@/test/harness";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mintCapability } from "@/db/accounts/capabilities";
@@ -23,19 +24,9 @@ const ctx = fileScopedShopContext();
  * record, and no second credential is minted along the way.
  */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((path: string) => {
-    throw new Error(`REDIRECT:${path}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/server", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next/server")>();
   return { ...actual, after: vi.fn(), connection: vi.fn(async () => undefined) };
-});
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
 });
 vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.10") }));
 vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
@@ -51,19 +42,19 @@ vi.mock("@/i18n/request", async (importOriginal) => {
   };
 });
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
-vi.mock("next/headers", () => ({
-  cookies: vi.fn(async () => ({ get: () => undefined, delete: () => undefined })),
-}));
 
-const { getDb } = await import("@/db/client");
-const { checkRateLimit } = await import("@/lib/platform/rate-limit");
+import { checkRateLimit } from "@/lib/platform/rate-limit";
+
 const { completeWaiver, issueWaiverRequest, threadWaiverAwaitsPhysician, waiverLinkDoor } =
   await import("@/db/waivers/waivers");
-const { completeWaiverFromReady, openWaiverFromReady, saveWaiverDraftFromReady } = await import(
-  "./waiver-actions"
-);
-const { default: ThreadWaiverPage } = await import("./waiver/page");
-const { default: ThreadDoctorPage } = await import("./waiver/doctor/page");
+
+import { default as ThreadDoctorPage } from "./waiver/doctor/page";
+import { default as ThreadWaiverPage } from "./waiver/page";
+import {
+  completeWaiverFromReady,
+  openWaiverFromReady,
+  saveWaiverDraftFromReady,
+} from "./waiver-actions";
 
 const t = diverTranslator("en-US");
 
@@ -81,7 +72,6 @@ async function redirectedTo(run: () => Promise<unknown>): Promise<string> {
 /** A booked seat on an upcoming trip, and its diver's readiness link. */
 async function bookedSeat(fullName: string) {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   const [trip] = await upcomingTripsWithCounts(db, shop.id);
   if (!trip) throw new Error("seeded shop has no upcoming trip");
   const slug = fullName.toLowerCase().replace(/\W+/g, ".");

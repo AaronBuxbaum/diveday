@@ -8,12 +8,12 @@ import { activityEvents, cards, internalNotes, peopleWithRemoved } from "@/db/sc
 import { readUndoOffer } from "@/features/platform/undo";
 import { MINUTE_MS, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { signInAsPerson } from "@/test/harness";
 import {
   redirectedTo,
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
   seededStaffPersonId,
-  staffSession,
 } from "@/test/staff-session";
 
 /**
@@ -21,57 +21,29 @@ import {
  * posts that offer, unchanged, to the one `undoAction`.
  */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-  notFound: vi.fn(() => {
-    throw new Error("NOT_FOUND");
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", async () =>
-  (await import("@/test/staff-session")).sessionMockOverStaffSession(),
-);
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
-const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { undoAction } = await import("./undo");
-const { deleteCertificationAction, deleteSpecialtyAction } = await import(
-  "@/app/shop/[shopSlug]/divers/[personId]/card-actions"
-);
-const { deleteDiverNoteAction } = await import(
-  "@/app/shop/[shopSlug]/divers/[personId]/note-actions"
-);
-const { deletePersonAction } = await import(
-  "@/app/shop/[shopSlug]/divers/[personId]/record-actions"
-);
+import {
+  deleteCertificationAction,
+  deleteSpecialtyAction,
+} from "@/app/shop/[shopSlug]/divers/[personId]/card-actions";
+import { deleteDiverNoteAction } from "@/app/shop/[shopSlug]/divers/[personId]/note-actions";
+import { deletePersonAction } from "@/app/shop/[shopSlug]/divers/[personId]/record-actions";
+import { undoAction } from "./undo";
 
 const ctx = fileScopedShopContext();
 
 async function context() {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
   const captain = await seededStaffPersonId(db, shop.id, SEEDED_CAPTAIN_EMAIL);
-  signIn(shop, owner);
+  await signInAsPerson(owner);
   const [person] = await db
     .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Undo Ula", email: "ula@example.com" })
     .returning();
   if (!person) throw new Error("failed to insert a diver");
   return { db, shop, owner, captain, personId: person.id };
-}
-
-function signIn(shop: { id: string; slug: string }, personId: string) {
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId }),
-  );
 }
 
 function form(fields: Record<string, string>) {
@@ -281,7 +253,7 @@ describe("an Undo is an endpoint, so every field of it is refused when it is wro
   it("refuses to restore a removed diver for a role the removal itself refuses", async () => {
     const { db, shop, captain, personId } = await context();
     await redirectedTo(() => deletePersonAction(personId, form({})));
-    signIn(shop, captain);
+    await signInAsPerson(captain);
 
     const fromRoster = await undo({
       undo: "diver-removal",
@@ -494,7 +466,7 @@ describe("a card's Undo is bounded to a recent staff delete", () => {
 
   it("writes the restore to the activity log, under the staffer who tapped Undo", async () => {
     const { db, shop, captain, personId, cardId, offer } = await deletedLevelCard("UNDO-W-3");
-    signIn(shop, captain);
+    await signInAsPerson(captain);
 
     expect(await undo(offer)).toContain("notice=card-restored");
     const lines = await db

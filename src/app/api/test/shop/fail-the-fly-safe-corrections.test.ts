@@ -1,15 +1,12 @@
 import { eq } from "drizzle-orm";
+import "@/test/harness";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { listShopFlySafeFollowUps } from "@/db/safety/fly-safe-correction";
 import { shops } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-const { getDb } = await import("@/db/client");
-const { POST } = await import("./route");
+import { POST } from "./route";
+
 const ctx = fileScopedShopContext();
 const secret = "fixture-test-secret";
 function request(token = secret) {
@@ -22,7 +19,6 @@ function request(token = secret) {
 beforeEach(() => {
   vi.stubEnv("DATABASE_URL", "");
   vi.stubEnv("DIVEDAY_E2E_SECRET", secret);
-  vi.mocked(getDb).mockResolvedValue(ctx.db);
 });
 afterEach(() => vi.unstubAllEnvs());
 

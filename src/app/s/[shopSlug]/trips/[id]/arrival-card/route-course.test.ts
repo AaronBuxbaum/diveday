@@ -1,4 +1,6 @@
 import { NextRequest } from "next/server";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 import { beforeEach, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
@@ -8,7 +10,6 @@ const state = vi.hoisted(() => ({
 }));
 const tripId = "11111111-1111-4111-8111-111111111111";
 const token = "private-readiness-token";
-vi.mock("@/db/client", () => ({ getDb: async () => ({}) }));
 vi.mock("@/db/bookings/booking-capabilities", () => ({
   verifyBookingCapability: async () =>
     state.authorized ? { tripId, shopId: "shop", bookingId: "private-booking" } : null,
@@ -52,7 +53,9 @@ vi.mock("@/lib/platform/rate-limit", () => ({
   rateLimitKey: () => "key",
 }));
 vi.mock("@/lib/platform/request-ip", () => ({ clientIp: async () => "127.0.0.1" }));
-const { GET } = await import("./route");
+
+import { GET } from "./route";
+
 const download = () =>
   GET(new NextRequest(`http://localhost/s/school/trips/${tripId}/arrival-card?booking=${token}`), {
     params: Promise.resolve({ shopSlug: "school", id: tripId }),
@@ -89,4 +92,8 @@ it("preserves pickup precedence and capability refusal", async () => {
   expect(html).not.toMatch(/Your course starts at|before we sail|at the dock by/);
   state.authorized = false;
   expect((await download()).status).toBe(404);
+});
+
+beforeEach(() => {
+  vi.mocked(getDb).mockResolvedValue({} as never);
 });

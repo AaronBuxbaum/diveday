@@ -1,34 +1,29 @@
 import { eq } from "drizzle-orm";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DiveDaySession } from "@/db/accounts/auth";
 import type { AppDb } from "@/db/client";
 import { peopleWithRemoved, personRoles, shops, userAccounts } from "@/db/schema";
 import type { Role } from "@/lib/accounts/authz";
 import { fileScopedShopContext } from "@/test/db";
-import { nextHeadersStub } from "@/test/next-headers";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).
 const ctx = fileScopedShopContext();
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 // Same reasoning as src/app/api/trips/[id]/manifest-events/route.test.ts: a bare mock avoids ever
 // loading the real better-auth module outside Next's bundler.
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
 // `requestLocale` reads `next/headers`' `headers()`, which only resolves inside a real Next request
 // scope — absent here since the route is invoked directly.
-vi.mock("next/headers", () => nextHeadersStub());
 
-const { getDb } = await import("@/db/client");
 const authModule = (await import("@/db/accounts/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
 const auth = authModule.auth;
-const { GET } = await import("./route");
+
+import { GET } from "./route";
 
 function searchRequest(query: string) {
   return new Request(`http://localhost/api/search?q=${encodeURIComponent(query)}`);
@@ -118,8 +113,7 @@ describe("GET /api/search", () => {
   });
 
   it("rejects a signed-in caller who isn't staff", async () => {
-    const { db, shop, personId } = await staffContext();
-    vi.mocked(getDb).mockResolvedValue(db);
+    const { shop, personId } = await staffContext();
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, personId, []));
     const response = await GET(searchRequest("priya"));
     expect(response.status).toBe(401);
@@ -129,8 +123,7 @@ describe("GET /api/search", () => {
   });
 
   it("returns the caller's own shop's matches for a query in `q`", async () => {
-    const { db, shop, personId } = await staffContext();
-    vi.mocked(getDb).mockResolvedValue(db);
+    const { shop, personId } = await staffContext();
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, personId));
 
     const response = await GET(searchRequest("priya"));
@@ -152,7 +145,6 @@ describe("GET /api/search", () => {
       .returning();
     if (!otherPriya) throw new Error("insert failed");
 
-    vi.mocked(getDb).mockResolvedValue(db);
     // DiveDaySession is scoped to the seeded shop, not the newly-created one — the
     // route must never let a query parameter widen the search beyond the
     // session's own shopId, no matter what the caller sends in `q`.
@@ -179,7 +171,6 @@ describe("GET /api/search", () => {
       .values({ shopId: otherShop?.id as string, fullName: "Elsewhere Diver" })
       .returning({ id: peopleWithRemoved.id });
     if (!priya || !elsewhere) throw new Error("fixture missing");
-    vi.mocked(getDb).mockResolvedValue(db);
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, personId));
 
     const recent = `diver:${priya.id},diver:${elsewhere.id},nonsense,diver:not-a-uuid`;
@@ -193,8 +184,7 @@ describe("GET /api/search", () => {
   });
 
   it("sets Cache-Control: private, no-store", async () => {
-    const { db, shop, personId } = await staffContext();
-    vi.mocked(getDb).mockResolvedValue(db);
+    const { shop, personId } = await staffContext();
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, personId));
 
     const response = await GET(searchRequest("priya"));
@@ -202,8 +192,7 @@ describe("GET /api/search", () => {
   });
 
   it("treats a missing `q` as an empty query rather than throwing", async () => {
-    const { db, shop, personId } = await staffContext();
-    vi.mocked(getDb).mockResolvedValue(db);
+    const { shop, personId } = await staffContext();
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, personId));
 
     const response = await GET(new Request("http://localhost/api/search"));
@@ -217,7 +206,6 @@ describe("GET /api/search", () => {
     it("refuses a caller whose person_roles rows are gone, token still saying owner", async () => {
       const { db, shop } = await staffContext();
       const stripped = await makeStaff(db, shop.id, []);
-      vi.mocked(getDb).mockResolvedValue(db);
       vi.mocked(auth).mockResolvedValue(staffSession(shop.id, stripped));
 
       const response = await GET(searchRequest("priya"));
@@ -229,7 +217,6 @@ describe("GET /api/search", () => {
       // The refusal has to be measured against a shop that genuinely matches the query, or "nothing
       // leaked" is a statement about an empty result set.
       const { db, shop, personId } = await staffContext();
-      vi.mocked(getDb).mockResolvedValue(db);
       vi.mocked(auth).mockResolvedValue(staffSession(shop.id, personId));
       expect(await (await GET(searchRequest("priya"))).text()).toContain("Priya Sharma");
 
@@ -247,7 +234,6 @@ describe("GET /api/search", () => {
       const { db, shop } = await staffContext();
       const disabled = await makeStaff(db, shop.id, ["owner"], { status: "disabled" });
       const deleted = await makeStaff(db, shop.id, ["owner"], { deleted: true });
-      vi.mocked(getDb).mockResolvedValue(db);
 
       for (const person of [disabled, deleted]) {
         vi.mocked(auth).mockResolvedValue(staffSession(shop.id, person));
@@ -267,7 +253,6 @@ describe("GET /api/search", () => {
       if (!otherShop) throw new Error("insert failed");
       const foreign = await makeStaff(db, otherShop.id, ["owner"]);
 
-      vi.mocked(getDb).mockResolvedValue(db);
       vi.mocked(auth).mockResolvedValue(staffSession(shop.id, foreign));
 
       expect((await GET(searchRequest("priya"))).status).toBe(401);
@@ -279,7 +264,6 @@ describe("GET /api/search", () => {
       const { db, shop } = await staffContext();
       const person = await makeStaff(db, shop.id, ["captain"]);
       const session = staffSession(shop.id, person, ["captain"]);
-      vi.mocked(getDb).mockResolvedValue(db);
       vi.mocked(auth).mockResolvedValue(session);
       expect((await GET(searchRequest("priya"))).status).toBe(200);
 
@@ -289,8 +273,7 @@ describe("GET /api/search", () => {
 
     it("still answers an unresolvable tenant with an empty result set, not a refusal", async () => {
       // The sequencing the sibling routes protect with their 404, in this route's own currency.
-      const { db, personId } = await staffContext();
-      vi.mocked(getDb).mockResolvedValue(db);
+      const { personId } = await staffContext();
       vi.mocked(auth).mockResolvedValue(
         staffSession("00000000-0000-4000-8000-000000000000", personId),
       );
@@ -306,7 +289,6 @@ describe("GET /api/search", () => {
       // that held it would hand the next caller on a shared machine a refusal they did not earn.
       const { db, shop } = await staffContext();
       const stripped = await makeStaff(db, shop.id, []);
-      vi.mocked(getDb).mockResolvedValue(db);
       vi.mocked(auth).mockResolvedValue(staffSession(shop.id, stripped));
 
       const response = await GET(searchRequest("priya"));
@@ -319,8 +301,7 @@ describe("GET /api/search", () => {
 /** ADR 20260906-before-you-ask, decision 3: ask it, and it answers. */
 describe("GET /api/search — the answer card", () => {
   it("answers a query that names one diver, and stays silent on one that names nothing", async () => {
-    const { db, shop, personId } = await staffContext();
-    vi.mocked(getDb).mockResolvedValue(db);
+    const { shop, personId } = await staffContext();
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, personId));
 
     const one = await (await GET(searchRequest("priya sharma"))).json();
@@ -335,8 +316,7 @@ describe("GET /api/search — the answer card", () => {
   });
 
   it("answers a day typed as a weekday", async () => {
-    const { db, shop, personId } = await staffContext();
-    vi.mocked(getDb).mockResolvedValue(db);
+    const { shop, personId } = await staffContext();
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, personId));
     const body = await (await GET(searchRequest("sat"))).json();
     expect(body.answer).toMatchObject({ kind: "day" });

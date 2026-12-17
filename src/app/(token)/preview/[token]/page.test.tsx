@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import "@/test/harness";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
 
 /**
@@ -9,8 +11,6 @@ import { diverTranslator } from "@/i18n/messages";
  */
 
 vi.mock("next/server", () => ({ connection: vi.fn(async () => undefined) }));
-vi.mock("next/headers", () => ({ cookies: vi.fn(async () => ({ get: () => undefined })) }));
-vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
 vi.mock("@/features/demo/demo-preview", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/features/demo/demo-preview")>()),
   findPreview: vi.fn(async () => null),
@@ -21,7 +21,8 @@ vi.mock("@/app/actions/demo", () => ({
   enterDemoAction: vi.fn(),
 }));
 
-const { default: PreviewPage } = await import("./page");
+import { default as PreviewPage } from "./page";
+
 const t = diverTranslator("en-US");
 
 afterEach(cleanup);
@@ -42,4 +43,8 @@ describe("an ended preview", () => {
       "/get-set-up?from=preview-ended",
     );
   });
+});
+
+beforeEach(() => {
+  vi.mocked(getDb).mockResolvedValue({} as never);
 });

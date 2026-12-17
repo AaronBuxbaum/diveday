@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 
 const verifyBookingCapability = vi.fn();
 const getReadyPageData = vi.fn();
 
-vi.mock("@/db/client", () => ({ getDb: async () => ({}) }));
 vi.mock("@/db/bookings/booking-capabilities", () => ({
   verifyBookingCapability: (...args: unknown[]) => verifyBookingCapability(...args),
 }));
@@ -229,3 +230,7 @@ it.each([true, false])(
     expect(snapshot.saved).not.toContain("Shop dock");
   },
 );
+
+beforeEach(() => {
+  vi.mocked(getDb).mockResolvedValue({} as never);
+});

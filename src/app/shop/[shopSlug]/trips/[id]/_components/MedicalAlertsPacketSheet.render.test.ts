@@ -1,13 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import type { ReactElement } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PrintedMedicalAlerts } from "@/db/safety/medical-alerts";
 import { trips } from "@/db/schema";
 import { DEMO_MEDICAL_ALERT_TRIP } from "@/db/seed/medical-alert";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { fileScopedShopContext } from "@/test/db";
-import { cookieJar } from "@/test/next-headers";
-import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/staff-session";
+import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { CrewRollCall } from "../manifest/_components/CrewRollCall";
 import { DiverRollCall } from "../manifest/_components/DiverRollCall";
 import { ManifestPaper } from "../manifest/_components/ManifestPaper";
@@ -17,33 +16,10 @@ import { PrintedSoulsOnBoard } from "../manifest/_components/PrintedSoulsOnBoard
 const ctx = fileScopedShopContext();
 const steps = vi.hoisted(() => ({ log: [] as string[] }));
 
-vi.mock("next/headers", () => {
-  const jar = cookieJar();
-  return {
-    headers: async () => new Headers({ "sec-fetch-site": "same-origin", host: "app.diveday.test" }),
-    cookies: async () => jar,
-  };
-});
 vi.mock("next/server", () => ({ after: vi.fn() }));
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-  notFound: vi.fn(() => {
-    throw new Error("NOT_FOUND");
-  }),
-}));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", async () => {
-  const base = await (await import("@/test/staff-session")).sessionMockOverStaffSession();
-  const requireShopSurface = vi.fn(async (shopSlug: string) => ({
-    ...(await base.requireShopSurface(shopSlug)),
-    shop: ctx.shop,
-  }));
-  return { ...base, requireShopSurface };
+vi.mock("@/features/accounts/session", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/features/accounts/session")>();
+  return { ...actual, requireShopSurface: vi.fn(actual.requireShopSurface) };
 });
 vi.mock("@/db/safety/medical-alerts", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/safety/medical-alerts")>();
@@ -86,16 +62,18 @@ vi.mock("@/features/trips/trip-page", async (importOriginal) => {
   return { ...actual, readTripPage: vi.fn(actual.readTripPage) };
 });
 
-const { getDb } = await import("@/db/client");
-const { requireStaffSession, requireShopSurface } = await import("@/features/accounts/session");
-const { readMedicalAlertsForPrint, recordMedicalAlertsPrint } = await import(
-  "@/db/safety/medical-alerts"
-);
-const { readTripPacket } = await import("./packet/TripPacket");
-const { readTripPage } = await import("@/features/trips/trip-page");
-const { MedicalAlertsPacketSheet } = await import("./MedicalAlertsPacketSheet");
-const { departureStateOf } = await import("./departure-states");
-const { default: TripPage } = await import("../page");
+import { readMedicalAlertsForPrint, recordMedicalAlertsPrint } from "@/db/safety/medical-alerts";
+import { requireShopSurface, requireStaffSession } from "@/features/accounts/session";
+import { readTripPage } from "@/features/trips/trip-page";
+import { requestWith, signInAsPerson } from "@/test/harness";
+import TripPage from "../page";
+import { departureStateOf } from "./departure-states";
+import { MedicalAlertsPacketSheet } from "./MedicalAlertsPacketSheet";
+import { readTripPacket } from "./packet/TripPacket";
+
+beforeEach(() => {
+  requestWith({ headers: { "sec-fetch-site": "same-origin", host: "app.diveday.test" } });
+});
 
 type Props = Record<string, unknown> & { children?: unknown };
 type Element = ReactElement<Props>;
@@ -127,7 +105,6 @@ function textsIn(node: unknown, found: string[] = []): string[] {
 
 async function alertDeparture() {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   const [departure] = await db
     .select({ id: trips.id })
     .from(trips)
@@ -135,9 +112,7 @@ async function alertDeparture() {
     .limit(1);
   if (!departure) throw new Error("seeded alert departure missing");
   const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: owner }),
-  );
+  await signInAsPerson(owner);
   vi.mocked(readMedicalAlertsForPrint).mockClear();
   vi.mocked(recordMedicalAlertsPrint).mockClear();
   vi.mocked(readTripPacket).mockClear();

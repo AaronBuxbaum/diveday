@@ -1,19 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 
-vi.mock("next/headers", async () => (await import("@/test/next-headers")).nextHeadersStub());
 vi.mock("next/server", () => ({ connection: vi.fn(async () => undefined) }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 
-const { getDb } = await import("@/db/client");
-const { recordSetupRequest } = await import("@/features/reports/funnel");
-const { issueSetupLink, spendSetupLink } = await import("@/features/shop-setup/setup-links");
-const { unseededTestDb } = await import("@/test/db");
-const { setupLinkDoor } = await import("./setup-link-door");
-const { cookies } = await import("next/headers");
-const { SETUP_LINK_COOKIE } = await import("@/lib/shop-setup/setup-links");
+import { cookies } from "next/headers";
+import { recordSetupRequest } from "@/features/reports/funnel";
+import { issueSetupLink, spendSetupLink } from "@/features/shop-setup/setup-links";
+import { SETUP_LINK_COOKIE } from "@/lib/shop-setup/setup-links";
+import { unseededTestDb } from "@/test/db";
+import { setupLinkDoor } from "./setup-link-door";
 
 afterEach(async () => {
   vi.mocked(getDb).mockReset();

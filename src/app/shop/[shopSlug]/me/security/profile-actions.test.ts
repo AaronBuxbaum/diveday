@@ -1,27 +1,13 @@
 import { eq } from "drizzle-orm";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { getAccountSecurityPage } from "@/db/accounts/account-security";
 import { peopleWithRemoved } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
-import { nextHeadersStub } from "@/test/next-headers";
-import { seededStaffPersonId, staffSession } from "@/test/staff-session";
+import { signInAsPerson } from "@/test/harness";
+import { seededStaffPersonId } from "@/test/staff-session";
+import { saveCrewPublicConsentAction } from "./profile-actions";
+import { saveStaffProfileAction } from "./staff-profile-actions";
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("next/headers", () => nextHeadersStub());
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/db/client")>()),
-  getDb: vi.fn(),
-}));
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { getDb } = await import("@/db/client");
-const { saveStaffProfileAction } = await import("./staff-profile-actions");
-const { saveCrewPublicConsentAction } = await import("./profile-actions");
 const ctx = fileScopedShopContext();
 
 // The seeded demo crew already carry public profiles; these cases start from none.
@@ -35,10 +21,7 @@ beforeEach(async () => {
 async function captain() {
   const { db, shop } = ctx;
   const personId = await seededStaffPersonId(db, shop.id, "sal@demo.invalid");
-  vi.mocked(getDb).mockResolvedValue(db);
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId, roles: ["captain"] }),
-  );
+  await signInAsPerson(personId, { claims: { roles: ["captain"] } });
   return personId;
 }
 function form(personId: string, consent = true) {

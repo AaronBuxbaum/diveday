@@ -1,4 +1,6 @@
 import { createHmac } from "node:crypto";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nowMs } from "@/lib/time/clock";
 import {
@@ -25,10 +27,6 @@ import {
  * are all private to route.ts, reachable only this way) fails here.
  */
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 vi.mock("@/db/money/checkouts", () => ({
   markCheckoutPaidBySessionId: vi.fn(),
   markCheckoutExpiredBySessionId: vi.fn(),
@@ -73,31 +71,26 @@ vi.mock("@/features/platform/sentry-dsn", () => ({
 }));
 vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
 
-const { getDb } = await import("@/db/client");
-const {
-  markCheckoutPaidBySessionId,
+import { after } from "next/server";
+import {
   markCheckoutExpiredBySessionId,
+  markCheckoutPaidBySessionId,
   markCheckoutPaymentFailedBySessionId,
   recordCheckoutPaymentIntent,
-} = await import("@/db/money/checkouts");
-const { applyInvoicePaid, markOrderVoidedByInvoiceId, recordOrderPaymentIntent } = await import(
-  "@/db/money/orders"
-);
-const { recordStripeChargeRefund } = await import("@/db/money/refunds");
-const { recordStripeRefundFailure } = await import("@/features/money/refund-failures");
-const { recordStripeDispute } = await import("@/features/money/payment-disputes");
-const { recordStripePayout, summarizeStripePayout } = await import(
-  "@/features/money/payouts/store"
-);
-const { after } = await import("next/server");
-const { applyStripeAccountStatus, disconnectShopStripeAccount } = await import(
-  "@/db/money/stripe-accounts"
-);
-const { claimStripeWebhookEvent, hasNewerAccountUpdate } = await import(
-  "@/features/platform/webhook-events"
-);
-const { POST } = await import("./route");
-const { FAKE_DB } = await import("./webhook-request.test-support");
+} from "@/db/money/checkouts";
+import {
+  applyInvoicePaid,
+  markOrderVoidedByInvoiceId,
+  recordOrderPaymentIntent,
+} from "@/db/money/orders";
+import { recordStripeChargeRefund } from "@/db/money/refunds";
+import { applyStripeAccountStatus, disconnectShopStripeAccount } from "@/db/money/stripe-accounts";
+import { recordStripeDispute } from "@/features/money/payment-disputes";
+import { recordStripePayout, summarizeStripePayout } from "@/features/money/payouts/store";
+import { recordStripeRefundFailure } from "@/features/money/refund-failures";
+import { claimStripeWebhookEvent, hasNewerAccountUpdate } from "@/features/platform/webhook-events";
+import { POST } from "./route";
+import { FAKE_DB } from "./webhook-request.test-support";
 
 const FAKE_CHECKOUT = { id: "checkout_1" };
 const LIVE_SECRET = "whsec_live_fixture";

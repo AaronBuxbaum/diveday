@@ -1,4 +1,6 @@
 import { eq } from "drizzle-orm";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DiveDaySession } from "@/db/accounts/auth";
 import type { AppDb } from "@/db/client";
@@ -12,20 +14,15 @@ import { SEEDED_CAPTAIN_EMAIL, seededStaffPersonId } from "@/test/staff-session"
 // (src/test/db.ts, `fileScopedShopContext`).
 const ctx = fileScopedShopContext();
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 // See the sync route's test for why `auth` is mocked bare instead of via
 // importOriginal (ADR 20260719-msw-offline-sync-only).
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
 
-const { getDb } = await import("@/db/client");
 const authModule = (await import("@/db/accounts/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
 const auth = authModule.auth;
-const { GET } = await import("./route");
+
+import { GET } from "./route";
 
 const sessionFor = (
   shopId: string,
@@ -95,8 +92,7 @@ beforeEach(() => {
 
 describe("GET /api/offline-manifests/identity", () => {
   it("answers with the caller's own shop slug and nothing else", async () => {
-    const { db, shop, personId } = await staffContext();
-    vi.mocked(getDb).mockResolvedValue(db);
+    const { shop, personId } = await staffContext();
     vi.mocked(auth).mockResolvedValue(sessionFor(shop.id, personId));
 
     const response = await GET();
@@ -112,8 +108,7 @@ describe("GET /api/offline-manifests/identity", () => {
     // 48-hour window and real divers on them (see the upcoming route's test),
     // so "nothing about them appears here" is an assertion with something to
     // catch rather than a tautology about an empty shop.
-    const { db, shop, personId } = await staffContext();
-    vi.mocked(getDb).mockResolvedValue(db);
+    const { shop, personId } = await staffContext();
     vi.mocked(auth).mockResolvedValue(sessionFor(shop.id, personId));
 
     const response = await GET();
@@ -136,8 +131,7 @@ describe("GET /api/offline-manifests/identity", () => {
     // the whole board. A separate route cannot fail that way, and this proves
     // it: the handler takes no request at all, so there is no parameter to
     // widen. Called with every flag name that shape would have used.
-    const { db, shop, personId } = await staffContext();
-    vi.mocked(getDb).mockResolvedValue(db);
+    const { shop, personId } = await staffContext();
     vi.mocked(auth).mockResolvedValue(sessionFor(shop.id, personId));
 
     for (const query of ["?identityOnly=0", "?identityOnly=false", "?payloads=1", "?full=1"]) {
@@ -170,8 +164,7 @@ describe("GET /api/offline-manifests/identity", () => {
   });
 
   it("rejects a signed-in diver, who has a session but no offline-manifest access", async () => {
-    const { db, shop, personId } = await staffContext();
-    vi.mocked(getDb).mockResolvedValue(db);
+    const { shop, personId } = await staffContext();
     vi.mocked(auth).mockResolvedValue(sessionFor(shop.id, personId, ["diver"]));
 
     const response = await GET();
@@ -183,8 +176,7 @@ describe("GET /api/offline-manifests/identity", () => {
   });
 
   it("rejects a session carrying no roles at all", async () => {
-    const { db, shop, personId } = await staffContext();
-    vi.mocked(getDb).mockResolvedValue(db);
+    const { shop, personId } = await staffContext();
     vi.mocked(auth).mockResolvedValue(sessionFor(shop.id, personId, []));
 
     const response = await GET();
@@ -205,7 +197,6 @@ describe("GET /api/offline-manifests/identity", () => {
     if (!otherShop) throw new Error("insert failed");
     const otherStaff = await makeStaff(db, otherShop.id, ["captain"]);
 
-    vi.mocked(getDb).mockResolvedValue(db);
     vi.mocked(auth).mockResolvedValue(
       sessionFor(otherShop.id, otherStaff, ["captain"], "blue-mantis"),
     );
@@ -226,7 +217,6 @@ describe("GET /api/offline-manifests/identity", () => {
     // wrong reason. Move the two and this goes red — which is the point of
     // keeping it.
     const { db, shop, personId } = await staffContext();
-    vi.mocked(getDb).mockResolvedValue(db);
     vi.mocked(auth).mockResolvedValue(sessionFor("00000000-0000-4000-8000-000000000000", personId));
 
     const response = await GET();
@@ -243,7 +233,6 @@ describe("GET /api/offline-manifests/identity", () => {
     // manifests get deleted and the previous shop's roster survives. Both
     // directions of the bug this route exists to prevent, at once.
     const { db, shop, personId } = await staffContext();
-    vi.mocked(getDb).mockResolvedValue(db);
     vi.mocked(auth).mockResolvedValue(sessionFor(shop.id, personId));
     expect((await GET()).headers.get("Cache-Control")).toBe("private, no-store");
 
@@ -283,7 +272,6 @@ describe("GET /api/offline-manifests/identity", () => {
     it("refuses a caller whose person_roles rows are gone, token still saying captain", async () => {
       const { db, shop } = await staffContext();
       const stripped = await makeStaff(db, shop.id, []);
-      vi.mocked(getDb).mockResolvedValue(db);
       vi.mocked(auth).mockResolvedValue(sessionFor(shop.id, stripped, ["captain"]));
 
       const response = await GET();
@@ -294,7 +282,6 @@ describe("GET /api/offline-manifests/identity", () => {
     it("refuses a caller demoted to diver, token still saying owner", async () => {
       const { db, shop } = await staffContext();
       const demoted = await makeStaff(db, shop.id, ["diver"]);
-      vi.mocked(getDb).mockResolvedValue(db);
       vi.mocked(auth).mockResolvedValue(sessionFor(shop.id, demoted, ["owner"]));
 
       const response = await GET();
@@ -305,7 +292,6 @@ describe("GET /api/offline-manifests/identity", () => {
       const { db, shop } = await staffContext();
       const disabled = await makeStaff(db, shop.id, ["captain"], { status: "disabled" });
       const deleted = await makeStaff(db, shop.id, ["captain"], { deleted: true });
-      vi.mocked(getDb).mockResolvedValue(db);
 
       for (const person of [disabled, deleted]) {
         vi.mocked(auth).mockResolvedValue(sessionFor(shop.id, person, ["captain"]));
@@ -325,7 +311,6 @@ describe("GET /api/offline-manifests/identity", () => {
       if (!otherShop) throw new Error("insert failed");
       const foreign = await makeStaff(db, otherShop.id, ["owner"]);
 
-      vi.mocked(getDb).mockResolvedValue(db);
       vi.mocked(auth).mockResolvedValue(sessionFor(shop.id, foreign, ["owner"]));
 
       const response = await GET();
@@ -338,7 +323,6 @@ describe("GET /api/offline-manifests/identity", () => {
       // always says no". Re-granting the role is enough — no new sign-in.
       const { db, shop } = await staffContext();
       const person = await makeStaff(db, shop.id, []);
-      vi.mocked(getDb).mockResolvedValue(db);
       vi.mocked(auth).mockResolvedValue(sessionFor(shop.id, person, ["captain"]));
       expect((await GET()).status).toBe(401);
 
@@ -354,7 +338,6 @@ describe("GET /api/offline-manifests/identity", () => {
       const { db, shop } = await staffContext();
       const person = await makeStaff(db, shop.id, ["captain"]);
       const session = sessionFor(shop.id, person, ["captain"]);
-      vi.mocked(getDb).mockResolvedValue(db);
       vi.mocked(auth).mockResolvedValue(session);
       expect((await GET()).status).toBe(200);
 

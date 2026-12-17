@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import "@/test/harness";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEMO_SHOP_SLUG } from "@/db/demo/demo-shop";
 import { accountSignInChallenges, peopleWithRemoved, shops, userAccounts } from "@/db/schema";
@@ -12,12 +13,8 @@ import { APP_ORIGIN, publicAppUrl } from "@/lib/messages/notifications/app-url";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-const { getDb } = await import("@/db/client");
-const { POST } = await import("./route");
+import { POST } from "./route";
+
 const ctx = fileScopedShopContext();
 
 async function fixture() {
@@ -76,7 +73,6 @@ describe("private pending challenge expiry fixture", () => {
   beforeEach(() => {
     vi.stubEnv("DATABASE_URL", "");
     vi.stubEnv("DIVEDAY_E2E_SECRET", "auth-state-secret");
-    vi.mocked(getDb).mockResolvedValue(ctx.db);
   });
   afterEach(() => {
     vi.unstubAllEnvs();

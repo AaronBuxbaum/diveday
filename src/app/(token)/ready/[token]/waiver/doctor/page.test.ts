@@ -1,4 +1,5 @@
 import { and, eq } from "drizzle-orm";
+import "@/test/harness";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
@@ -22,21 +23,9 @@ import {
 const fileCtx = fileScopedShopContext();
 const waiverContext = waiverContextFor(fileCtx);
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-  notFound: vi.fn(() => {
-    throw new Error("NOT_FOUND");
-  }),
-}));
 vi.mock("next/server", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next/server")>();
   return { ...actual, connection: vi.fn(async () => undefined) };
-});
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
 });
 vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
 vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
@@ -52,12 +41,14 @@ vi.mock("@/i18n/request", () => ({
   requestFirstHandLocale: vi.fn(async () => null),
 }));
 
-const { getDb } = await import("@/db/client");
-const { checkRateLimit, checkRateLimitFailClosed, RATE_LIMITS, rateLimitKey } = await import(
-  "@/lib/platform/rate-limit"
-);
-const { default: DoctorReferralPage } = await import("./page");
-const { revealDoctorAnswersFromReady } = await import("../../waiver-actions");
+import {
+  checkRateLimit,
+  checkRateLimitFailClosed,
+  RATE_LIMITS,
+  rateLimitKey,
+} from "@/lib/platform/rate-limit";
+import { revealDoctorAnswersFromReady } from "../../waiver-actions";
+import { default as DoctorReferralPage } from "./page";
 
 afterEach(() => {
   vi.clearAllMocks();
@@ -84,7 +75,6 @@ describe("the doctor's page", () => {
     { dateOfBirth = "1984-03-09" as string | null } = {},
   ) {
     const { db, shop, booking, person } = await waiverContext();
-    vi.mocked(getDb).mockResolvedValue(db);
     await db
       .update(peopleWithRemoved)
       .set({ dateOfBirth })
@@ -280,7 +270,6 @@ describe("the doctor's page", () => {
   });
 
   it("sends a link it cannot read back to the thread", async () => {
-    vi.mocked(getDb).mockResolvedValue(fileCtx.db);
     await expect(render("not-a-real-token")).rejects.toThrow("REDIRECT:/ready/not-a-real-token");
   });
 

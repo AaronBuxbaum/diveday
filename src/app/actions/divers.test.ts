@@ -1,5 +1,7 @@
 // @vitest-environment node
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { redirectedTo, staffSession } from "@/test/staff-session";
 
@@ -9,16 +11,11 @@ import { redirectedTo, staffSession } from "@/test/staff-session";
  * person from, and the roster says `invalid` rather than minting a blank row.
  */
 
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/features/platform/navigation", () => ({
   revalidateAndRedirect: vi.fn((_path: string, to: string) => {
     throw new Error(`REDIRECT:${to}`);
   }),
 }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn(async () => ({}) as never) };
-});
 vi.mock("@/db/accounts/authz", () => ({
   canPerson: vi.fn(async (...asked) => asked[3] === "addDiver"),
 }));
@@ -28,10 +25,10 @@ vi.mock("@/features/people/divers/store", () => ({
 }));
 vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 
-const { canPerson } = await import("@/db/accounts/authz");
-const { createDiver, findLiveDiverIdByEmail } = await import("@/features/people/divers/store");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { createDiverFromSearchAction } = await import("./divers");
+import { canPerson } from "@/db/accounts/authz";
+import { requireStaffSession } from "@/features/accounts/session";
+import { createDiver, findLiveDiverIdByEmail } from "@/features/people/divers/store";
+import { createDiverFromSearchAction } from "./divers";
 
 describe("createDiverFromSearchAction", () => {
   it.each([
@@ -96,4 +93,8 @@ describe("createDiverFromSearchAction", () => {
     );
     expect(createDiver).not.toHaveBeenCalled();
   });
+});
+
+beforeEach(() => {
+  vi.mocked(getDb).mockResolvedValue({} as never);
 });

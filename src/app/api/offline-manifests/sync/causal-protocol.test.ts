@@ -1,4 +1,6 @@
 import { and, eq } from "drizzle-orm";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 import { expect, it, vi } from "vitest";
 import type { DiveDaySession } from "@/db/accounts/auth";
 import { getTripManifest } from "@/db/boarding/manifests";
@@ -11,16 +13,12 @@ import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 const fileCtx = fileScopedShopContext();
-vi.mock("@/db/client", async (original) => ({
-  ...(await original<typeof import("@/db/client")>()),
-  getDb: vi.fn(),
-}));
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
-const { getDb } = await import("@/db/client");
 const { auth } = (await import("@/db/accounts/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
-const { POST } = await import("./route");
+
+import { POST } from "./route";
+
 function postRequest(body: unknown) {
   return new Request("http://localhost/api/offline-manifests/sync", {
     method: "POST",
@@ -53,8 +51,7 @@ function staffSession(shopId: string, personId: string): DiveDaySession {
 }
 
 it("requires the causal protocol without reading or settling an older request body", async () => {
-  const { db, shop, staffPersonId } = await seededContext();
-  vi.mocked(getDb).mockResolvedValue(db);
+  const { shop, staffPersonId } = await seededContext();
   auth.mockResolvedValue(staffSession(shop.id, staffPersonId));
   const request = postRequest({ events: [] });
   request.headers.delete("x-diveday-roll-call-protocol");
@@ -65,8 +62,7 @@ it("requires the causal protocol without reading or settling an older request bo
 });
 
 it("refuses protocol 1 without reading the old client's queue", async () => {
-  const { db, shop, staffPersonId } = await seededContext();
-  vi.mocked(getDb).mockResolvedValue(db);
+  const { shop, staffPersonId } = await seededContext();
   auth.mockResolvedValue(staffSession(shop.id, staffPersonId));
   const request = postRequest({ events: [] });
   request.headers.set("x-diveday-roll-call-protocol", "1");
@@ -77,7 +73,6 @@ it("refuses protocol 1 without reading the old client's queue", async () => {
 
 it("holds descendants of an unavailable subject while applying an independent observation", async () => {
   const { db, shop, trip, booking, staffPersonId } = await seededContext();
-  vi.mocked(getDb).mockResolvedValue(db);
   auth.mockResolvedValue(staffSession(shop.id, staffPersonId));
   const missingId = crypto.randomUUID();
   const dependentId = crypto.randomUUID();
@@ -129,7 +124,6 @@ it("holds descendants of an unavailable subject while applying an independent ob
 
 it("leaves cyclic predecessor claims pending and still applies an independent observation", async () => {
   const { db, shop, trip, booking, staffPersonId } = await seededContext();
-  vi.mocked(getDb).mockResolvedValue(db);
   auth.mockResolvedValue(staffSession(shop.id, staffPersonId));
   const a = crypto.randomUUID(),
     b = crypto.randomUUID(),
@@ -180,7 +174,6 @@ it("leaves cyclic predecessor claims pending and still applies an independent ob
 
 it("accepts older opaque queued diver and crew evidence through the updated protocol", async () => {
   const { db, shop, trip, booking, staffPersonId } = await seededContext();
-  vi.mocked(getDb).mockResolvedValue(db);
   auth.mockResolvedValue(staffSession(shop.id, staffPersonId));
   const manifest = await getTripManifest(db, shop.id, trip.id, "after_dive_1");
   const crewId = manifest?.crew[0]?.id;

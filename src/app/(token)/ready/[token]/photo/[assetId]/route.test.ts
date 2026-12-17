@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 
-vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
 vi.mock("@/features/people/person-photo", () => ({ getDiverPhotoForCapability: vi.fn() }));
 vi.mock("@/lib/platform/storage", () => ({
   mediaStorageConfigFromEnvironment: vi.fn(() => ({ success: true, data: {} })),
@@ -45,4 +46,8 @@ describe("diver photo preview", () => {
     expect(response.headers.get("cache-control")).toBe("private, no-store");
     expect(readS3Object).not.toHaveBeenCalled();
   });
+});
+
+beforeEach(() => {
+  vi.mocked(getDb).mockResolvedValue({} as never);
 });

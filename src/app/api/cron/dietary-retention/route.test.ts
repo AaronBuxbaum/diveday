@@ -1,9 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 vi.mock("@/features/records/retention/store", () => ({
   drainExpiredClaudeCallContent: vi.fn(),
   drainExpiredDietaryNotes: vi.fn(),
@@ -18,13 +16,14 @@ vi.mock("@sentry/nextjs", () => ({
 }));
 vi.mock("@/features/platform/log-shipping/index", () => ({ flushLogs: vi.fn() }));
 
-const { getDb } = await import("@/db/client");
-const { drainExpiredClaudeCallContent, drainExpiredDietaryNotes } = await import(
-  "@/features/records/retention/store"
-);
-const { flushLogs } = await import("@/features/platform/log-shipping/index");
-const Sentry = await import("@sentry/nextjs");
-const { GET, maxDuration } = await import("./route");
+import * as Sentry from "@sentry/nextjs";
+import { flushLogs } from "@/features/platform/log-shipping/index";
+import {
+  drainExpiredClaudeCallContent,
+  drainExpiredDietaryNotes,
+} from "@/features/records/retention/store";
+import { GET, maxDuration } from "./route";
+
 const secret = "dietary-cron-test-secret";
 const request = (token?: string) =>
   new Request("http://localhost/api/cron/dietary-retention", {

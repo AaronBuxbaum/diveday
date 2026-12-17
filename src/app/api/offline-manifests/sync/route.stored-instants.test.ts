@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 import type { DiveDaySession } from "@/db/accounts/auth";
+import { auth } from "@/db/accounts/auth";
 import { getTripManifest, recordCrewRollCall, recordRollCall } from "@/db/boarding/manifests";
 import { createChecklistItem } from "@/db/boarding/pre-departure-check";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
@@ -11,15 +14,8 @@ import {
   clearAnswers,
   manifestContext,
 } from "@/test/substrate-fixtures/db/manifests-test-fixtures";
+import { POST } from "./route";
 
-vi.mock("@/db/client", async (original) => ({
-  ...(await original<typeof import("@/db/client")>()),
-  getDb: vi.fn(),
-}));
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
-const { getDb } = await import("@/db/client");
-const { auth } = await import("@/db/accounts/auth");
-const { POST } = await import("./route");
 const MINUTE = 60_000;
 const iso = (ms: number) => new Date(ms).toISOString();
 

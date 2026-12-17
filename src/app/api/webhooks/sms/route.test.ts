@@ -1,9 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 vi.mock("@/db/messages/notification-deliveries", () => ({ applyProviderEmailEvent: vi.fn() }));
 vi.mock("@/db/messages/sms-opt-outs", () => ({ recordSmsKeyword: vi.fn() }));
 vi.mock("@/features/boarding/running-late", () => ({ markPhoneRunningLate: vi.fn() }));
@@ -19,15 +17,14 @@ vi.mock("@/features/messages/sns-webhook/rules", async (importOriginal) => {
   return { ...actual, verifySnsMessage: vi.fn(), confirmSnsSubscription: vi.fn() };
 });
 
-const { getDb } = await import("@/db/client");
-const { applyProviderEmailEvent } = await import("@/db/messages/notification-deliveries");
-const { recordSmsKeyword } = await import("@/db/messages/sms-opt-outs");
-const { markPhoneRunningLate } = await import("@/features/boarding/running-late");
-const { shopForSmsSender } = await import("@/features/messages/sms-sender");
-const { verifySnsMessage } = await import("@/features/messages/sns-webhook/rules");
-const { noteCancelByText } = await import("@/features/messages/sms-webhook/cancel-by-text");
-const { answerLateByText } = await import("@/features/messages/sms-webhook/late-answer");
-const { POST } = await import("./route");
+import { applyProviderEmailEvent } from "@/db/messages/notification-deliveries";
+import { recordSmsKeyword } from "@/db/messages/sms-opt-outs";
+import { markPhoneRunningLate } from "@/features/boarding/running-late";
+import { shopForSmsSender } from "@/features/messages/sms-sender";
+import { noteCancelByText } from "@/features/messages/sms-webhook/cancel-by-text";
+import { answerLateByText } from "@/features/messages/sms-webhook/late-answer";
+import { verifySnsMessage } from "@/features/messages/sns-webhook/rules";
+import { POST } from "./route";
 
 const FAKE_DB = { fake: "db" };
 

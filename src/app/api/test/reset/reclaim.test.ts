@@ -1,17 +1,14 @@
 import { sql } from "drizzle-orm";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { capturedDemoResetPlan } from "@/features/demo/demo-reset-snapshot";
 import { seededTestDb } from "@/test/db";
 
 // Only the db handle is stubbed: this exercises the *real* reset against a real embedded Postgres,
 // which is the only way the growth this guards against is observable at all.
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 
-const { getDb } = await import("@/db/client");
-const { POST } = await import("./route");
+import { POST } from "./route";
 
 const SECRET = "e2e-test-secret";
 
