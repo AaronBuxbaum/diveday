@@ -27,10 +27,7 @@ import { nowDate } from "@/lib/time/clock";
  * so every event is signed with the one app secret this route holds.
  */
 
-/**
- * The subscription handshake. Meta calls this once when the webhook is
- * configured and expects its challenge echoed back as plain text.
- */
+/** The subscription handshake. */
 export async function GET(request: Request) {
   const challenge = whatsAppChallengeResponse(
     new URL(request.url).searchParams,
@@ -78,8 +75,7 @@ export async function POST(request: Request) {
   if (events.length === 0 && inbound.length === 0) return new Response(null, { status: 200 });
 
   const db = await getDb();
-  // Resolved once per number and WABA pair in the batch: the tenant key the
-  // update is scoped to.
+  // Resolved once per number and WABA pair in the batch: the tenant key the update is scoped to.
   const shopIdByKey = new Map<string, string | null>();
   const shopFor = async (event: { phoneNumberId: string | null; wabaId: string | null }) => {
     const cacheKey = `${event.phoneNumberId ?? ""}|${event.wabaId ?? ""}`;
