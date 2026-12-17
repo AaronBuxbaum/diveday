@@ -40,10 +40,8 @@ import { courseRowDate } from "./course-row-date";
 export const instant = true;
 
 /**
- * The catalog partitioned by the card each rung requires, groups in rank order
- * (no card first), progression order kept within each group. Grouping is what
- * lets the shared prerequisite live in one header instead of repeating down
- * the rows, and what makes the ladder visible as a ladder.
+ * The catalog partitioned by the card each rung requires, groups in rank order (no card first),
+ * progression order kept within each group.
  */
 function certificationGroups<T extends { minimumCertificationLevel: CertificationLevel | null }>(
   courseList: readonly T[],
@@ -112,11 +110,9 @@ export default async function PublicCoursesPage({
     activeCourseAgencies(db, shop.id),
     listActiveCourses(db, shop.id),
   ]);
-  // An unknown `?agency=` reads as the shop's first agency rather than as an
-  // empty catalog — the value is attacker- (and typo-) supplied on a public
-  // page, and a catalog that silently shows nothing is indistinguishable from
-  // a shop that teaches nothing. Null only when the shop publishes no courses
-  // at all; there is no unfiltered view (see `AgencyTabs`).
+  // An unknown `?agency=` reads as the shop's first agency rather than as an empty catalog — the
+  // value is attacker- (and typo-) supplied on a public page, and a catalog that silently shows
+  // nothing is indistinguishable from a shop that teaches nothing.
   const requestedAgency = requestedAgencyFrom(agency);
   const selectedAgency =
     requestedAgency && agencies.includes(requestedAgency) ? requestedAgency : (agencies[0] ?? null);
@@ -148,8 +144,6 @@ export default async function PublicCoursesPage({
 
   return (
     <main className={SHOP_MAIN_CLASS}>
-      {/* No eyebrow: it read "COURSES" over "Courses" — a caption restating
-          its own heading (the public nav already marks Courses current). */}
       <ShopPageHeader
         title={t("courses.index.title")}
         description={t("courses.index.description")}
@@ -179,11 +173,6 @@ export default async function PublicCoursesPage({
         </ul>
       ) : null}
 
-      {/* Which ladder a diver is reading. It replaces the per-row agency pill
-          below, for the reason the staff roster dropped its own: a badge on
-          every row spent visual weight repeating one of two answers, and
-          answered "which agency?" without offering the action that always
-          follows it. */}
       <AgencyTabs
         agencies={agencies}
         current={selectedAgency}
@@ -197,12 +186,8 @@ export default async function PublicCoursesPage({
           body={t("courses.index.noCoursesBody")}
         />
       ) : (
-        // The ladder, *visibly* a ladder: rungs grouped by the card each one
-        // requires, in rank order, so a newcomer can see which rung they are
-        // on and what unlocks next. The shared prerequisite is said once in
-        // each group's header — "Requires Open Water or higher" used to
-        // re-type itself down fourteen of twenty-two rows (principle 9). Progression order
-        // survives within each group.
+        // The ladder, *visibly* a ladder: rungs grouped by the card each one requires, in rank
+        // order, so a newcomer can see which rung they are on and what unlocks next.
         certificationGroups(courseList).map(({ level, courses }) => (
           <section key={level ?? "start"} className="mt-8">
             <GroupLabel as="h2">
@@ -210,9 +195,6 @@ export default async function PublicCoursesPage({
                 ? t("courses.index.requires", { level: t(DIVER_CERTIFICATION_LEVEL_KEYS[level]) })
                 : t("courses.index.groupStart")}
             </GroupLabel>
-            {/* The ledger's geometry, as on `/dive`: the list steps 8px out so
-                its rules run with the row's square fill, and the row keeps the
-                room as its `px-2` (K-513). */}
             <ul className="-mx-2 mt-2 divide-y divide-border border-y border-border">
               {courses.map((course) => {
                 const totalCents = courseTotalCents(course);
@@ -232,11 +214,6 @@ export default async function PublicCoursesPage({
                         href={when?.kind === "ask" ? `${coursePath}#get-in-touch` : coursePath}
                         className={`${ledgerRowRoomClass} group flex gap-4 py-5 transition-colors hover:bg-surface-sunken focus-visible:focus-ring-inset`}
                       >
-                        {/* The course's own face, decorative (`alt=""` — the
-                          title beside it names the course). A course with no
-                          photo keeps the plain tile the storefront shelf
-                          uses, so the ladder keeps one left edge instead of a
-                          ragged mix of indented and flush rows. */}
                         {course.heroImageUrl ? (
                           <StoredPhoto
                             src={course.heroImageUrl}

@@ -15,18 +15,7 @@ import { resolveImageAlt } from "@/lib/training/courses";
 import { isFull } from "@/lib/trips/trips";
 import { type CourseSession, firstBookableCourseSession, sessionFacts } from "./CourseSessions";
 
-/**
- * The diver-facing course page, in sections. Each renders nothing when the shop
- * left it empty, so a half-written page degrades to a shorter page rather than
- * to a row of empty headings.
- *
- * The composition is shaped like the course, not like a card pile (design
- * principle 11): the hero brings course facts beside its photograph, the
- * day-by-day plan is a timeline, includes read as two quiet columns, and the
- * one tinted panel on the page is the booking moment — which also holds the
- * page's one primary action (principle 8). Everything else is type, space,
- * and hairlines.
- */
+/** The diver-facing course page, in sections. */
 
 export function CourseHero({
   course,
@@ -46,14 +35,10 @@ export function CourseHero({
   /** The shop's locale — money and dates on a public page follow it, not the server's. */
   locale: string;
   t: DiverTranslator;
-  /**
-   * Logistics beside the price. Admission facts remain in CourseAdmission,
-   * passed as the admission slot so each is still stated in one place.
-   */
+  /** Logistics beside the price. */
   facts?: Array<{ label: string; value: string }>;
   /**
-   * Where "Ask the shop" goes when the course can also run privately: the
-   * page's own inquiry form. Null when the shop has no inbox to ask.
+   * Where "Ask the shop" goes when the course can also run privately: the page's own inquiry form.
    */
   inquiryHref?: string | null;
   admission?: ReactNode;
@@ -63,9 +48,7 @@ export function CourseHero({
   // but it is never stated here: whether it is per diver or per group is the
   // shop's to explain, so the hero only says the option exists.
   const privateAvailable = (course.privatePriceCents ?? 0) > 0;
-  // Whole major units: a hero price reads as a headline, and the trailing
-  // ".00" is noise. `minorToMajor` (not a literal 100) is what keeps a
-  // ¥48,000 course from rendering as ¥480.
+  // Whole major units: a hero price reads as a headline, and the trailing ".00" is noise.
   const money = cachedFormatter("num", Intl.NumberFormat, locale, {
     style: "currency",
     currency: currency.toUpperCase(),
@@ -79,14 +62,11 @@ export function CourseHero({
         <div className="min-w-0 p-6 sm:p-8">
           <ShopPageHeader
             eyebrow={t("course.agencyCourse", {
-              // The bare code, deliberately: this eyebrow spent a while expanding
-              // the acronym ("PADI (Professional Association of Diving
-              // Instructors) course"), and a forty-character legal name
-              // in tracking-wide caps was the loudest line on the card while
-              // changing no reader's decision — a newcomer learns what PADI is
-              // from the shop, not from a certification body's full name
-              //. `courses.agency` is free
-              // text a shop types, so uppercase is a rendering, never a gate.
+              // The bare code, deliberately: this eyebrow spent a while expanding the acronym
+              // ("PADI (Professional Association of Diving Instructors) course"), and a
+              // forty-character legal name in tracking-wide caps was the loudest line on the card
+              // while changing no reader's decision — a newcomer learns what PADI is from the shop,
+              // not from a certification body's full name.
               agency: course.agency.toUpperCase(),
             })}
             title={course.title}
@@ -186,7 +166,6 @@ export function CourseAdmission({
   /**
    * The waiver's medical questions, read-only, before the diver pays: a doctor's sign-off takes
    * days a holiday booking may not have.
-   * Left out on paper, where a link goes nowhere.
    */
   medicalQuestionsHref?: string;
   t: DiverTranslator;

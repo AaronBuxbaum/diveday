@@ -2,11 +2,7 @@ import type { DiverTranslator } from "@/i18n/messages";
 import { formatShortDate } from "@/lib/time/format";
 import { courseNextStartLabel } from "../course-date-label";
 
-/**
- * Catalog rows reuse the shelf's shop-local next-start label (UX review 4,
- * item 33). With no date, offer a request link only when the shop accepts
- * email inquiries.
- */
+/** Catalog rows reuse the shelf's shop-local next-start label. */
 export function courseRowDate(input: {
   nextStart: Date | null;
   canAsk: boolean;

@@ -81,9 +81,6 @@ export default async function CourseMedicalQuestionsPage({
                     : "course.medicalQuestions.yesOpensFollowUps",
                 )}
               </p>
-              {/* The Box a yes opens, closed until asked for: the asthma the
-                  first-timer meant to mention is a follow-up of the lungs
-                  question, and a doctor's sign-off hangs on it. */}
               {followUps(question.id).length > 0 ? (
                 <details className="mt-2 text-sm">
                   <summary className="cursor-pointer font-medium text-primary">

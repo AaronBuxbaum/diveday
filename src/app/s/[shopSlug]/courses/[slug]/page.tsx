@@ -72,25 +72,17 @@ export async function generateMetadata({
   const shop = await shopBySlugCached(shopSlug);
   const course = shop ? await getCourseBySlug(db, shop.id, slug) : null;
   if (!course) return { title: "Course — DiveDay" };
-  // A hidden course 404s in the page body for anyone but this shop's own
-  // live staff (`staffView` below) — metadata must refuse it the same way,
-  // since Next resolves `generateMetadata` independently of that later
-  // `notFound()` and would otherwise leak the title/summary into the
+  // A hidden course 404s in the page body for anyone but this shop's own live staff (`staffView`
+  // below) — metadata must refuse it the same way, since Next resolves `generateMetadata`
+  // independently of that later `notFound()` and would otherwise leak the title/summary into the
   // anonymous <head>.
   const session = await auth();
   const staffView = shop ? await isLiveShopStaff(db, shop.id, session) : false;
   if (!course.isActive && !staffView) return { title: "Course — DiveDay" };
   const canonical = shop ? publicCoursePath(shop.slug, course.slug) : undefined;
   const title = `${course.title} — ${shop?.name ?? "DiveDay"}`;
-  // `description` is the internal staff-picker blurb (schema comment on
-  // `courses.description`), never diver-facing — falling back to it here
-  // would leak it into a public <meta> tag. `summary` is the only field this
-  // page may quote. Resolved for depth markers like the body is, or the
-  // unfurl card would be the one surface still showing a raw `{depth18}`.
-  // The shop's own locale, not the reader's: `generateMetadata` resolves
-  // ahead of locale negotiation (the same reason a static `metadata.title` is
-  // i18n-exempt), and reading request headers here would cost the route its
-  // static shell.
+  // `description` is the internal staff-picker blurb (schema comment on `courses.description`),
+  // never diver-facing — falling back to it here would leak it into a public <meta> tag.
   const description = course.summary
     ? resolveCourseDepths(
         course.summary,
@@ -106,9 +98,7 @@ export async function generateMetadata({
   };
 }
 
-/**
- * The public course page, ungated like everything under /s/.
- */
+/** The public course page, ungated like everything under /s/. */
 export default async function CoursePage({
   params,
 }: {
@@ -123,19 +113,15 @@ export default async function CoursePage({
   const stored = await getCourseBySlug(db, shop.id, slug);
   if (!stored) notFound();
 
-  // A hidden course is invisible to the public, but its own live staff need
-  // to preview it — that is what the editor's Preview button opens. A
-  // disabled, deleted, or demoted staffer's stale session must not, so this
-  // re-reads the account rather than trusting cached JWT
-  // roles.
+  // A hidden course is invisible to the public, but its own live staff need to preview it — that is
+  // what the editor's Preview button opens.
   const session = await auth();
   const staffView = await isLiveShopStaff(db, shop.id, session);
   if (!stored.isActive && !staffView) notFound();
 
   const scheduled = await listUpcomingSessionsForCourse(db, shop.id, stored.id);
-  // Who leads each date, named on its row in the same terms the session's own
-  // page uses: only instructors who agreed to be named, and nobody away on its
-  // days.
+  // Who leads each date, named on its row in the same terms the session's own page uses: only
+  // instructors who agreed to be named, and nobody away on its days.
   const crews = await Promise.all(
     scheduled.map((session) => diverCrewWithAway(db, shop.id, session, shop.timezone)),
   );
@@ -146,13 +132,9 @@ export default async function CoursePage({
       .map((member) => member.firstName),
   }));
   const { locale, t } = await requestTranslator(shop.defaultLocale);
-  // Every `{depth18}` in the shop's own prose becomes "18 meters" or "60 feet"
-  // here, once, before anything reads a field — a component that reached past
-  // this for `stored.overview` would be publishing the raw marker. The whole
-  // row is resolved rather than the fields this page happens to render, so a
-  // new prose field cannot quietly opt out (src/lib/training/courses.ts).
-  // Open Water's own earlier wording first, which only its saved baseline can tell apart; then every
-  // template's Spanish twin for what the shop has not edited.
+  // Every `{depth18}` in the shop's own prose becomes "18 meters" or "60 feet" here, once, before
+  // anything reads a field — a component that reached past this for `stored.overview` would be
+  // publishing the raw marker.
   const openWater =
     locale === "es-ES"
       ? withLocalizedOpenWaterTemplateCopy(stored, {
@@ -173,10 +155,7 @@ export default async function CoursePage({
         level: t(DIVER_CERTIFICATION_LEVEL_KEYS[course.minimumCertificationLevel]),
       })
     : t("course.noCertification");
-  // Logistics only. The cert gate and the minimum age are admission facts and
-  // belong to CourseAdmission, which is the one place a diver reads them. The
-  // group size reads with how the course runs, so the header carries one
-  // number (layer 7).
+  // Logistics only.
   const facts = [
     course.durationText ? { label: t("course.duration"), value: course.durationText } : null,
   ].filter((fact) => fact !== null);
@@ -244,7 +223,6 @@ export default async function CoursePage({
 
   return (
     <main className={SHOP_MAIN_CLASS}>
-      {/* On paper the page is this sheet alone. */}
       <CoursePaperSheet
         shop={shop}
         shopSlug={shopSlug}
@@ -317,7 +295,6 @@ export default async function CoursePage({
         t={t}
       />
       <div className="mt-4">
-        {/* The composer's client-side refusals need the diver's translator. */}
         <DiverIntlProvider
           locale={locale}
           timeZone={shop.timezone}
