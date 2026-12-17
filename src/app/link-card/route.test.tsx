@@ -21,8 +21,8 @@ import { LINK_CARD_SIZE, sharedLinkCardImage } from "@/lib/public-site/site-meta
 import { GET } from "./route";
 
 /**
- * As a metadata convention file this card exported `size` and `alt`, and Next generated both the
- * URL and the `<meta>` tags from them — the route and the unfurl could not disagree.
+ * A route handler, not a metadata convention file, so Next generates neither the URL nor the
+ * `<meta>` tags from one source: these pin that the route and the unfurl agree.
  */
 describe("the shared link card", () => {
   it("rasterizes at the size its metadata promises, and unblocks SVG first", async () => {
