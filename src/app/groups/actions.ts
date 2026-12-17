@@ -20,11 +20,7 @@ export type GroupStartState = {
   values?: Partial<Record<StartField, string>>;
 };
 
-/**
- * Makes a trip leader's group list and emails them its link. Public: no
- * session, so the per-IP bucket is the guard, and the only address that ever
- * gets mail from here is the one typed into this form.
- */
+/** Makes a trip leader's group list and emails them its link. */
 export async function startGroupListAction(
   _prev: GroupStartState,
   formData: FormData,

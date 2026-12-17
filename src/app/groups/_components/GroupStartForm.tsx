@@ -27,11 +27,7 @@ export type GroupStartWords = {
   rateLimited: string;
 };
 
-/**
- * The trip leader's start form. A Client Component only so a refusal answers
- * in place with everything typed still in the boxes; a made list goes on to
- * "check your email".
- */
+/** The trip leader's start form. */
 export function GroupStartForm({
   words,
   timezoneOptions,
