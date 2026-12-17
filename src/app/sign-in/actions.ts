@@ -11,11 +11,9 @@ import { isOfflineManifestReturn } from "@/lib/boarding/offline-manifests";
 import { safeShopReturnPath, shopPath } from "@/lib/platform/staff-notices";
 
 // Rate limiting lives in the custom credentials plugin's endpoint handler
-// (src/db/accounts/auth.ts), not here — it runs for every credentials attempt
-// regardless of entry path (this page's action, or a direct POST to
-// /api/auth/sign-in/diveday-credentials, if a route ever mounts the handler),
-// so it is the one chokepoint that can't be bypassed. A check here too would
-// double-consume the same budget (CR-013).
+// (src/db/accounts/auth.ts), not here — it runs for every credentials attempt regardless of entry
+// path (this page's action, or a direct POST to /api/auth/sign-in/diveday-credentials, if a route
+// ever mounts the handler), so it is the one chokepoint that can't be bypassed.
 const signInForm = z.object({
   email: z.string().default(""),
   password: z.string().default(""),
@@ -78,10 +76,7 @@ export async function authenticate(formData: FormData) {
     throw error;
   }
   if (pendingSignIn) redirect(signInPath("two-factor", formData));
-  // Outside the try: this redirect must never be caught as a refusal. Straight
-  // to the shop the sign-in resolved on the server, so the address bar names
-  // it and the edge's `/shop` hop is not paid; `/shop` only when the session
-  // names no shop. A `callbackUrl` is honoured only as a path inside that shop.
+  // Outside the try: this redirect must never be caught as a refusal.
   redirect(landingPath(shopSlug, formData));
 }
 
