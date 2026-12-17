@@ -976,6 +976,7 @@ async function waitForEntranceAnimations(page: Page) {
           animation.commitStyles();
           animation.cancel();
         } catch {
+          // A target that is not rendered, or a pseudo-element: nothing to commit.
         }
       }
       // Two frames for the demotion the cancel asked for, raced against a timeout.

@@ -856,7 +856,6 @@ for (const scheme of ["light", "dark"] as const) {
         );
         await capture(page, "today-empty", scheme);
 
-
         // **The page this shop is told to paste on its website**, before it has any data.
         await page.goto(`/s/${unique}`);
         // A shop this new lands in the quiet state, worded as a shop that has not started.

@@ -426,7 +426,6 @@ for (const scheme of ["light", "dark"] as const) {
         await capture(page, "nav-more", scheme);
       });
 
-
       // The counter: a departure's Trip page with arrivals open, reached by arrival lookup. Priya Sharma is
       // seeded blocked inside the arrivals window, so the frame holds a blocked row and cleared rows.
       test(`the desk on a departure's Trip page renders true to the design (${scheme})`, async ({
