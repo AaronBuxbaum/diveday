@@ -5,9 +5,9 @@ import { getOrder } from "@/db/money/orders";
 import { gearReservations, orders, shops } from "@/db/schema";
 import { getShopById } from "@/db/shop-setup/shops";
 import { shopClock } from "@/features/day/shop-clock";
+import { counterRentalWaiverStandings } from "@/features/gear/counter-rental-reads";
 import type { ShopWaiverStanding } from "@/lib/waivers/waivers";
 import { fileScopedShopContext } from "@/test/db";
-import { nextHeadersStub } from "@/test/next-headers";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/staff-session";
 import { SheetDocument } from "../../../print/_components/SheetDocument";
 import { GearReturnPane } from "../../../trips/[id]/prep/_components/GearReturnPane";
@@ -16,18 +16,11 @@ import { RentalSlip } from "../../_components/RentalSlip";
 import { checkOutCounterRentalAction } from "../actions";
 import { RentalTicketPayment } from "./_components/RentalTicketPayment";
 import { TankGasCorrections } from "./_components/TankGas";
+import { CounterRentalTicketPageBody } from "./page-body";
+import "@/test/harness";
 
 const ctx = fileScopedShopContext();
 
-vi.mock("next/headers", () => nextHeadersStub());
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-  notFound: vi.fn(() => {
-    throw new Error("NOT_FOUND");
-  }),
-}));
 vi.mock("@/features/gear/counter-rental-reads", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/gear/counter-rental-reads")>();
   return {
@@ -35,9 +28,6 @@ vi.mock("@/features/gear/counter-rental-reads", async (importOriginal) => {
     counterRentalWaiverStandings: vi.fn(actual.counterRentalWaiverStandings),
   };
 });
-
-const { counterRentalWaiverStandings } = await import("@/features/gear/counter-rental-reads");
-const { CounterRentalTicketPageBody } = await import("./page-body");
 
 type Props = Record<string, unknown> & { children?: unknown };
 type Element = ReactElement<Props>;

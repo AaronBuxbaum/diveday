@@ -7,14 +7,13 @@ import { shopClock } from "@/features/day/shop-clock";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { nextHeadersStub } from "@/test/next-headers";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/staff-session";
 import { TripRosterContent, type TripRosterContentContext } from "./_components/TripRosterContent";
 import { ManageTripPageBody } from "./page-body";
+import "@/test/harness";
 
 const ctx = fileScopedShopContext();
 
-vi.mock("next/headers", () => nextHeadersStub());
 vi.mock("next/server", () => ({ after: vi.fn() }));
 
 type Props = Record<string, unknown> & { children?: unknown };

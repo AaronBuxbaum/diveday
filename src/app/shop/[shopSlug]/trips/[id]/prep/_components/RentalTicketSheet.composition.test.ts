@@ -1,34 +1,18 @@
 import { eq, sql } from "drizzle-orm";
 import type { ReactElement } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { shops } from "@/db/schema";
 import { getShopById } from "@/db/shop-setup/shops";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { PREP_SECTION_ID } from "@/lib/trips/element-id";
 import { fileScopedShopContext } from "@/test/db";
-import { nextHeadersStub } from "@/test/next-headers";
-import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/staff-session";
+import { signInAsPerson } from "@/test/harness";
+import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { RentalSlip } from "../../../../gear/_components/RentalSlip";
 import { SheetDocument } from "../../../../print/_components/SheetDocument";
+import { RentalTicketSheet } from "./RentalTicketSheet";
 
 const ctx = fileScopedShopContext();
-
-vi.mock("next/headers", () => nextHeadersStub());
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-  notFound: vi.fn(() => {
-    throw new Error("NOT_FOUND");
-  }),
-}));
-vi.mock("@/features/accounts/session", () => ({
-  requireShopSurface: vi.fn(),
-  requireStaffSession: vi.fn(),
-}));
-
-const { requireShopSurface } = await import("@/features/accounts/session");
-const { RentalTicketSheet } = await import("./RentalTicketSheet");
 
 type Props = Record<string, unknown> & { children?: unknown };
 type Element = ReactElement<Props>;
@@ -69,11 +53,7 @@ async function slip() {
   const shop = await getShopById(db, ctx.shop.id);
   if (!shop) throw new Error("demo shop missing");
   const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-  vi.mocked(requireShopSurface).mockResolvedValue({
-    db,
-    shop,
-    session: staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: owner }),
-  } as never);
+  await signInAsPerson(owner);
   const rows = await db.execute<{ booking_id: string; trip_id: string }>(sql`
     select b.id as booking_id, b.trip_id from gear_reservations r
     join bookings b on b.id = r.booking_id
@@ -96,7 +76,7 @@ describe("the rental slip's foot", () => {
     expect(slips).toHaveLength(1);
     const props = (slips[0] as Element).props;
     expect(props.terms).toBe(TERMS);
-    expect(props.shop).toBe(shop);
+    expect(props.shop).toStrictEqual(shop);
     expect((props.units as unknown[]).length).toBeGreaterThan(0);
     const { shop: _shop, t: _t, ...said } = props;
     expect(

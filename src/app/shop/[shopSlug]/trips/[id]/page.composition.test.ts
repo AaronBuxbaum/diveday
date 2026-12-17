@@ -8,7 +8,6 @@ import { nowDate } from "@/lib/time/clock";
 import { CLOCK_PHASES } from "@/lib/trips/trip-clock";
 import { fileScopedShopContext } from "@/test/db";
 import { findElements } from "@/test/jsx-inspect";
-import { nextHeadersStub } from "@/test/next-headers";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/staff-session";
 import { CheckInPhase } from "./_components/phases/CheckInPhase";
 import { EditTrip } from "./_components/phases/EditTrip";
@@ -20,10 +19,10 @@ import { WrappedPhase } from "./_components/phases/WrappedPhase";
 import { TripHeader } from "./_components/TripHeader";
 import { TripPhaseStrip } from "./_components/TripPhaseStrip";
 import { ManageTripPageBody } from "./page-body";
+import "@/test/harness";
 
 const ctx = fileScopedShopContext();
 
-vi.mock("next/headers", () => nextHeadersStub());
 vi.mock("next/server", () => ({ after: vi.fn() }));
 
 type Props = Record<string, unknown> & { children?: unknown };

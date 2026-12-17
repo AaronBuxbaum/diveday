@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from "vitest";
 import { EmergencyReferenceCard } from "@/components/EmergencyReferenceCard";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { nextHeadersStub } from "@/test/next-headers";
 import { BoatTabPaper } from "./_components/BoatTabPaper";
 import { DeckRollCall } from "./_components/DeckRollCall";
 import { ManifestPaper } from "./_components/ManifestPaper";
@@ -13,10 +12,10 @@ import {
   PrintedMissingProcedure,
 } from "./_components/PrintedBoatProcedure";
 import { type Context, type Element, elementsOf, expand, manifestPage } from "./page.test-support";
+import "@/test/harness";
 
 const ctx = fileScopedShopContext();
 
-vi.mock("next/headers", () => nextHeadersStub());
 vi.mock("next/server", () => ({ after: vi.fn() }));
 
 async function crewedTripDaysAway(ctx: Context): Promise<string> {
