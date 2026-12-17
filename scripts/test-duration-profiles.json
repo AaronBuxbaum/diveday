@@ -99,6 +99,7 @@
         "scripts/check-icu-plurals.test.mjs": 61,
         "scripts/check-image-sizes.refusals.test.mjs": 60,
         "scripts/check-image-sizes.test.mjs": 62,
+        "scripts/check-import-cycles.test.mjs": 90,
         "scripts/check-infra-ascii.test.mjs": 187,
         "scripts/check-intl-providers.test.mjs": 663,
         "scripts/check-loading-skeletons.instant.test.mjs": 148,

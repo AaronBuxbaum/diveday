@@ -5,7 +5,7 @@ import type { DbExecutor } from "@/db/client";
 // `client.ts` so that importing them does not import the module that opens,
 // migrates and seeds the database: `client.ts` reaches the whole seed graph
 // through `./dev-bootstrap`, and a db module that took `queryAll` from it put
-// itself, and `client.ts`, in one import cycle (`src/db/platform/import-cycles.test.ts`).
+// itself, and `client.ts`, in one import cycle (`scripts/check-import-cycles.mjs`).
 
 /**
  * Run several independent queries, concurrently only where that is real.

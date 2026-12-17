@@ -64,6 +64,7 @@ export const GUARDS = [
   ["assist-prompts", "check-assist-prompts.mjs"],
   ["db-mocks", "check-db-mocks.mjs"],
   ["source-reading-tests", "check-source-reading-tests.mjs"],
+  ["import-cycles", "check-import-cycles.mjs"],
 ];
 
 /**
@@ -153,6 +154,7 @@ export const RULE_FILES = {
     "db-mocks",
     "migrations",
     "migration-graph",
+    "import-cycles",
   ],
   domain: [
     "adviceNeverGates",

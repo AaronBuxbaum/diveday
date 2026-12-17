@@ -8,7 +8,7 @@ import { readEnv } from "@/lib/platform/env";
 // shop, and the local playground's schedule refresh. Apart from `client.ts`
 // because the seed graph reaches most of `src/db`, and those modules import
 // `getDb` and the query helpers; with this in `client.ts` the module that owns
-// boot order sat in a 32-file import cycle (`src/db/platform/import-cycles.test.ts`).
+// boot order sat in a 32-file import cycle (`scripts/check-import-cycles.mjs`).
 // `client.ts` loads this file with a dynamic `import()` when it first opens a
 // database, and this file loads the seed and the demo keeper the same way, so
 // no static edge leads from `client.ts` back to itself. `client.ts` still
