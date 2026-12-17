@@ -37,11 +37,7 @@ const NO_STORE = { "Cache-Control": "private, no-store" } as const;
  */
 export async function GET(request: Request) {
   const session = await auth();
-  // A pre-filter, not the gate. Deliberately ahead of any database work so a
-  // caller with no session — or a token that never claimed a staff role — is
-  // refused without costing a connection (there is a test asserting `getDb` is
-  // never reached on this path). The roles it reads are whatever the JWT was
-  // stamped with at sign-in, which is exactly why it cannot be the last word.
+  // A pre-filter, not the gate.
   if (!session?.user || !isStaff(session.user.roles)) {
     return Response.json({ error: "authentication_required" }, { status: 401, headers: NO_STORE });
   }
@@ -51,15 +47,7 @@ export async function GET(request: Request) {
 
   const db = await getDb();
   const shop = await getShopById(db, session.user.shopId);
-  // The tenant could not be established. This route has always answered that
-  // with an empty result set rather than a status — the palette renders "no
-  // results" instead of an error — and the branch is kept, and kept *ahead* of
-  // the live-roles check, for the same sequencing reason the sibling
-  // offline-manifest routes keep their 404 there: `loadActiveStaffRoles` is
-  // shop-scoped, so a session pointing at a shop row that no longer exists finds
-  // no person and would turn this into a 401. "The tenant cannot be established"
-  // is a different fact from "you are no longer their staff", and this constant
-  // discloses nothing either way.
+  // The tenant could not be established.
   if (!shop) {
     return Response.json(EMPTY_RESULTS, { headers: NO_STORE });
   }
