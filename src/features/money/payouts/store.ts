@@ -3,7 +3,6 @@ import type { DbExecutor } from "@/db/client";
 import { type StripePayout, shopStripeAccounts, stripePayouts } from "@/db/schema/index";
 import type { PayoutSummaryLookup } from "@/features/money/payments";
 
-/** Stripe's terminal "this never reached the bank" statuses. */
 const FAILED = "failed";
 const CANCELED = "canceled";
 const NEVER_ARRIVED = [FAILED, CANCELED] as const;
@@ -38,20 +37,8 @@ function isNeverArrived(status: string): boolean {
 }
 
 /**
- * **Record a payout Stripe made to a shop's bank** (ADR
- * 20261012-payouts-reach-diveday), from `payout.paid`, `payout.failed` or `payout.canceled`.
- *
- * The shop is the one holding the event's connected account, and still
- * connected — never anything in the payout body — and a row never moves to
- * another account once written.
- * One row per Stripe payout, upserted, ordered by the event's `created` time:
- * a replay changes nothing and a late `paid` never overwrites a `failed` or
- * `canceled` (Stripe can fail a payout after calling it paid, never the other way round).
- *
- * Writes the row and answers at once. What a paid payout carried is asked of
- * Stripe afterwards, by {@link summarizeStripePayout} from `after()`, so the
- * webhook never holds Stripe's delivery open on a page walk; `needsSummary`
- * is true until a summary has been stored.
+ * Ordered by the event's `created` time; a late `paid` never overwrites a failure, since Stripe can
+ * fail a payout after calling it paid. What it carried is asked later, from `after()`.
  */
 export async function recordStripePayout(
   db: DbExecutor,
@@ -70,13 +57,8 @@ export async function recordStripePayout(
     .limit(1);
   if (!holder) return { status: "not_found" };
 
-  // Kept on purpose: the conflict predicate below repeats these
-  // checks, but only this plain read answers a stale replay without writing.
-  // `ON CONFLICT DO UPDATE` locks the conflicting row even when `setWhere` is
-  // false (here, possibly another shop's payout), and its row is checked
-  // against NOT NULL, type and range before the conflict is resolved, so a
-  // malformed stale event would throw (Stripe retries) instead of answering
-  // `stale`.
+  // Only this plain read answers a stale replay without writing: `ON CONFLICT DO UPDATE` locks the
+  // row even when `setWhere` is false, and a malformed stale event would throw.
   const [existing] = await db
     .select()
     .from(stripePayouts)
@@ -115,9 +97,7 @@ export async function recordStripePayout(
         lastEventAt: row.lastEventAt,
         updatedAt: row.updatedAt,
       },
-      // The checks above, again under the row's own conflict target, so two
-      // deliveries racing past them still cannot undo a failure, apply an
-      // older event, or move the row to another account.
+      // The checks again, for two deliveries racing past the read.
       setWhere: and(
         eq(stripePayouts.stripeAccountId, row.stripeAccountId),
         sql`${stripePayouts.lastEventAt} <= ${row.lastEventAt}`,
@@ -140,17 +120,7 @@ export const PAYOUT_SUMMARY_RETRY_DELAYS_MS: readonly number[] = [2_000, 8_000];
 
 export type PayoutSummaryRun = "summarized" | "unavailable" | "failed";
 
-/**
- * **Ask Stripe once what a paid payout carried and store the answer** (ADR
- * 20261012-payouts-reach-diveday), run after the webhook has answered.
- *
- * The write is conditional on the row still having no summary and still being
- * paid, so a duplicate run, a replay or a payout that failed meanwhile never
- * overwrites anything: asked once, kept once. Stripe being unreachable retries
- * on {@link PAYOUT_SUMMARY_RETRY_DELAYS_MS}; past those the payout stays
- * recorded without a span or fee, which pages read as "Stripe did not say",
- * and the caller reports it.
- */
+/** Written only while the row has no summary and is still paid; past the retries, pages read "Stripe did not say". */
 export async function summarizeStripePayout(
   db: DbExecutor,
   lookup: PayoutSummaryLookup,
@@ -187,7 +157,6 @@ export async function summarizeStripePayout(
   return "summarized";
 }
 
-/** One payout as Reports and the Orders index print it. */
 export type ShopPayout = Pick<
   StripePayout,
   | "id"

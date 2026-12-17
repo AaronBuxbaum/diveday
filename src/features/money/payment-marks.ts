@@ -1,9 +1,4 @@
-/**
- * **What the roster's Paid mark shows and starts from**, one
- * read per departure: per seat, the amount a hand mark recorded, how it was
- * paid and who marked it, and what the seat still owes — the figure the
- * amount field opens holding, so taking the usual fare is one tap.
- */
+/** One read per departure of what the roster's Paid mark shows; the owed figure is what the field opens holding. */
 
 import { and, asc, eq, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
@@ -62,7 +57,6 @@ export type PaymentMarkFacts = {
 /** The staffer who recorded a hand mark: `people` again, beside the seat's own person. */
 const markRecorder = alias(includingRemoved(peopleWithRemoved), "payment_mark_recorder");
 
-/** The columns a seat's Paid mark is worked out from, shop-scoped on every table. */
 const markColumns = {
   participantType: bookings.participantType,
   trip: {
@@ -169,12 +163,7 @@ export async function paymentMarkFactsForTrip(
   return new Map(rows.map((row) => [row.bookingId, markFacts(row)]));
 }
 
-/**
- * **The roster and its Paid marks in one statement**: `getTripRoster`'s seats,
- * in its order, with what `paymentMarkFactsForTrip` reads joined beside each.
- * The roster page reads both, and a second statement over the same seats was
- * one more query on every departure it opens (`staff-render-cost.test.ts`).
- */
+/** `getTripRoster`'s seats with `paymentMarkFactsForTrip`'s facts, in one statement. */
 export async function getTripRosterWithPaymentMarks(db: AppDb, shopId: string, tripId: string) {
   const rows = await db
     .select({
@@ -219,12 +208,8 @@ export type PartySplitRead =
 type PartyInput = { shopId: string; tripId: string; leadBookingId: string; amountCents: number };
 
 /**
- * The party's seats and the split of one payment across them, read once for
- * both the preview and the write so what is shown is what the
- * write works out. Shop- and departure-scoped on every read: a lead id from
- * another shop or departure finds no party. `lock` takes the seats' row locks
- * in id order (so two parties' marks cannot wait on each other) and is for the
- * write; the preview reads without it.
+ * Read once for both the preview and the write, so what is shown is what is written. `lock` takes
+ * the seats' row locks in id order, so two parties' marks cannot wait on each other.
  */
 async function readPartySplit(
   db: DbExecutor,
@@ -315,27 +300,9 @@ export async function previewPartyPayment(
 export type PartyPaidResult = PartySplitRead | { kind: "changed" };
 
 /**
- * **One payment for a whole party**: the lead's seat and every
- * seat that points at it (`partyLeadBookingId`) on one departure, each taking
- * its balance owed first (`splitPartyPayment`), written in one transaction so
- * the party is paid whole or not at all.
- *
- * The split is worked out here, from the database, never from figures the
- * browser sent: the form carries the lead's id, the amount and the method, and
- * nothing about how it divides. Nobody is written off by it, so it needs no
- * more than the right to record money: a payment that runs out leaves a
- * deposit on one seat and the rest owing. A hand mark on a seat paid online or
- * from a package is refused for the whole party, as it is for the seat alone.
- *
- * **Not replay-safe on its own, so the confirm names what it was shown**:
- * `expectedOwedCents` is the party's total owed on the preview. Under the row
- * locks the owed total is read again, and a different figure (a double
- * submit, a second staffer, a seat cancelled meanwhile) writes nothing and
- * answers `changed`, so the staffer previews again. The write is additive, so
- * without this a replayed confirm would take the same cash twice.
- *
- * The activity lines go in the same transaction, one per seat the payment
- * reached: the books and the log agree or neither is written.
+ * One transaction, so the party is paid whole or not at all. The split comes from the database,
+ * never the browser. The write is additive, so `expectedOwedCents` must match the owed total read
+ * under the row locks, or nothing is written and the answer is `changed`.
  */
 export async function markPartyPaid(
   db: AppDb,
@@ -355,9 +322,7 @@ export async function markPartyPaid(
     for (const share of result.shares) {
       const current = payments.get(share.bookingId) ?? null;
       const status = share.settles ? "paid" : "deposit_paid";
-      // A share only ever adds to a deposit taken by hand: the single-seat
-      // mark replaces one it is correcting, but a party payment corrects
-      // nothing, and replacing here would erase cash the shop already holds.
+      // A party payment adds to a hand deposit; replacing it would erase cash the shop holds.
       const held =
         current?.status === "deposit_paid"
           ? heldAfterDepositReceipt(current, {

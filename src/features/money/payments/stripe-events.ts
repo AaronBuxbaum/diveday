@@ -33,13 +33,7 @@ import {
 } from "./stripe-objects";
 import type { StripeWebhookEvent } from "./webhook";
 
-/**
- * The Charge a `charge.refunded` event carries. Only the cumulative
- * `amount_refunded` and the PaymentIntent are read: the event's own refund is
- * not in the body (Stripe stopped embedding `refunds` on a Charge), and the
- * cumulative figure is the one that makes every delivery order converge
- * (`recordStripeChargeRefund`).
- */
+/** Only the cumulative `amount_refunded` is read: it makes every delivery order converge. */
 export const chargeObjectSchema = z.object({
   id: z.string().min(1),
   amount_refunded: z.number().int().nonnegative(),
@@ -69,12 +63,8 @@ const refundObjectSchema = z.object({
 });
 
 /**
- * Settle the order an invoice backs (`applyInvoicePaid`), remember the
- * PaymentIntent that paid it, and tell the integrations. Returns the outcome
- * to log, or `"deferred"` while a counter claim on the invoice is in flight.
- * A counter settlement logs its order id: when the counter call died after
- * Stripe answered, no activity line names the staffer, and this line is what
- * the request log can be joined on to find who tapped.
+ * `"deferred"` while a counter claim on the invoice is in flight. A counter settlement logs its order
+ * id, the only join to who tapped when the counter call died after Stripe answered.
  */
 export async function handleInvoicePaid(
   db: DbExecutor,
@@ -92,9 +82,7 @@ export async function handleInvoicePaid(
   });
   if (outcome.status === "deferred") return { outcome: "deferred" };
   if (outcome.status === "not_found") return { outcome: "order_not_found" };
-  // Only an order Stripe collected (`settled` is a row still a Stripe invoice
-  // under its lock): a counter order's money never passed through a
-  // PaymentIntent, whatever attempts the invoice holds.
+  // A counter order's money never passed through a PaymentIntent, whatever the invoice holds.
   const paymentIntentId =
     outcome.status === "settled" ? invoicePaymentIntentId(event.data.object) : null;
   if (paymentIntentId) {
@@ -104,12 +92,7 @@ export async function handleInvoicePaid(
       expectedAccountId: event.account,
     });
   }
-  // A paid order enqueues `order.paid` for every connected integration.
-  // Stripe's webhook is the most common way an order becomes paid, so draining
-  // here is what makes the write-driven path worth having at all (ADR
-  // 20260919-integration-delivery-is-write-driven). After the 200, never before
-  // it: Stripe retries on a slow response, and a provider's latency must not
-  // become a redelivery.
+  // After the 200: Stripe retries on a slow response (ADR 20260919-integration-delivery-is-write-driven).
   dispatchIntegrationsAfterResponse();
   return outcome.status === "settled"
     ? { outcome: "order_paid" }
@@ -119,10 +102,6 @@ export async function handleInvoicePaid(
       };
 }
 
-/**
- * Void the order an invoice backs, and tell the integrations (`order.voided`). Returns the outcome
- * to log.
- */
 export async function handleInvoiceVoided(
   db: DbExecutor,
   event: StripeWebhookEvent,
@@ -137,12 +116,7 @@ export async function handleInvoiceVoided(
   return "order_voided";
 }
 
-/**
- * A refund Stripe accepted can still fail later — the card closed, the bank
- * returned it. The money is back in the shop's balance, so the
- * refund recorded here is reversed and the diver shows as owed on the Orders
- * index. Any other status changes nothing. Returns the outcome to log.
- */
+/** A refund that fails later puts the money back in the shop's balance, so the diver shows as owed. */
 export async function handleRefundUpdated(
   db: DbExecutor,
   event: StripeWebhookEvent,
@@ -191,12 +165,7 @@ const disputeObjectSchema = z.object({
     .optional(),
 });
 
-/**
- * Record the PaymentIntent a session settled through, on the checkout (a fare
- * or a tip) that owns the session. Best-effort for the same reason the Customer write above
- * is: it must never swallow a settlement, and a refund that later finds no
- * recorded intent asks Stripe instead.
- */
+/** Best-effort: it must never swallow a settlement, and a refund that finds no intent asks Stripe. */
 export async function recordSessionPaymentIntent(
   db: DbExecutor,
   session: z.infer<typeof checkoutSessionObjectSchema>,
@@ -206,7 +175,6 @@ export async function recordSessionPaymentIntent(
   const paymentIntentId = idOf(session.payment_intent);
   if (!paymentIntentId) return;
   try {
-    // A fare and a tip are both checkouts: one writer.
     await recordCheckoutPaymentIntent(db, {
       stripeSessionId: session.id,
       paymentIntentId,
@@ -220,16 +188,8 @@ export async function recordSessionPaymentIntent(
 }
 
 /**
- * Record the Customer object this event says Stripe holds on the checkout
- * (a fare or a tip) that owns the session.
- *
- * Run on **every** `checkout.session.*` branch rather than only the paid one:
- * an `async_payment_failed` session still leaves a Customer behind at Stripe,
- * and that is exactly the object diver erasure has to be able to name.
- * A write-once no-op when the id is already recorded.
- *
- * Best-effort: this runs before the status dispatch, and a failure here must
- * never swallow a settlement.
+ * Run on every `checkout.session.*` branch: a failed session still leaves a Customer that diver
+ * erasure must name. Best-effort, so it never swallows a settlement.
  */
 export async function recordSessionCustomer(
   db: DbExecutor,
@@ -307,20 +267,11 @@ export const accountObjectSchema = z.object({
   charges_enabled: z.boolean(),
   payouts_enabled: z.boolean(),
   details_submitted: z.boolean(),
-  // Optional: a fixture or an unusual event payload missing it still
-  // parses — `applyStripeAccountStatus` leaves the stored currency
-  // untouched rather than resetting it to "usd".
+  // Optional: `applyStripeAccountStatus` leaves the stored currency untouched when it is missing.
   default_currency: z.string().optional(),
 });
 
-/**
- * Store an `account.updated` delivery's flags, and tell the owners when this
- * is the write that turned card payments off. Bookings
- * already fall back to paying at the shop; this is the owner hearing why.
- * Claimed once per change of state (`applyStripeAccountStatus`), so a
- * redelivery tells nobody twice, and the telling never throws. Returns
- * whether this delivery was that change.
- */
+/** Tells the owners once per change of state when card payments turn off; the telling never throws. */
 export async function applyAccountUpdate(
   db: DbExecutor,
   account: {
@@ -346,19 +297,6 @@ export async function applyAccountUpdate(
   return applied.newlyRestricted;
 }
 
-/**
- * A single Connect webhook endpoint for every shop's connected account
- * (Stripe includes the connected account id as the event's top-level
- * `account` field). Fails closed on a bad/stale/missing signature before any
- * event is handled (docs ADR 20260719-stripe-connect-orders).
- */
-/**
- * Stripe says this booking checkout is paid: settle it from Stripe's own
- * figures, then tell a group's lead the total. The receipt goes only on
- * the call that completed the checkout, so a replay or a fresh-id redelivery
- * sends nothing; it never throws, so a mail failure cannot make Stripe retry.
- */
-/** The log word for a paid session: a fare, a tip, or nothing DiveDay opened. */
 export function paidOutcome(checkout: { purpose: "fare" | "tip" } | null): string {
   if (!checkout) return "session_not_found";
   return checkout.purpose === "tip" ? "tip_paid" : "checkout_paid";
@@ -378,8 +316,7 @@ export async function settleCheckoutPaid(
     inShopUnits(session.total_details?.amount_tax, session.currency),
     settlement,
   );
-  // Only a fare sends the party receipt; a tip never reports as a first
-  // completion, and the purpose is checked here as well.
+  // A tip never reports as a first completion; the purpose is checked here as well.
   if (checkout && checkout.purpose === "fare" && settlement.firstCompletion) {
     await sendPartyPaymentReceipt(db, checkout, {
       currency: session.currency ?? null, // mutation-ok: the schema refuses a currency under three letters, so ?? and || agree
