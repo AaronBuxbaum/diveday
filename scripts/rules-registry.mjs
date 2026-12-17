@@ -66,6 +66,7 @@ export const GUARDS = [
   ["source-reading-tests", "check-source-reading-tests.mjs"],
   ["import-cycles", "check-import-cycles.mjs"],
   ["offline-manifest-bundle", "check-offline-manifest-bundle.mjs"],
+  ["search-expressions", "check-search-expressions.mjs"],
 ];
 
 /**
@@ -156,6 +157,7 @@ export const RULE_FILES = {
     "migrations",
     "migration-graph",
     "import-cycles",
+    "search-expressions",
   ],
   domain: [
     "adviceNeverGates",

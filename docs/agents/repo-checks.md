@@ -62,6 +62,7 @@ One file per guard in [repo-checks/](repo-checks/); a failing guard in `pnpm che
 - [db-mocks](repo-checks/db-mocks.md)
 - [import-cycles](repo-checks/import-cycles.md)
 - [offline-manifest-bundle](repo-checks/offline-manifest-bundle.md)
+- [search-expressions](repo-checks/search-expressions.md)
 - [source-reading-tests](repo-checks/source-reading-tests.md)
 - [notice-code](repo-checks/notice-codes.md)
 - [scroll-preservation](repo-checks/scroll-preservation.md)
