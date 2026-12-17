@@ -87,9 +87,8 @@ export default async function GetSetUpPage({
         homeLink
         title={t("marketing.setUp.title")}
         description={
-          // What happens after Send, before the first box: who
-          // replies and how soon, what they ask, when the
-          // shop is usable, and that asking is free.
+          // What happens after Send, before the first box: who replies and how soon, what they ask,
+          // when the shop is usable, and that asking is free.
           <ul className="space-y-1">
             {SETUP_NEXT_KEYS.map((key) => (
               <li key={key}>{t(key)}</li>

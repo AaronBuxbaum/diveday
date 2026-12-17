@@ -33,9 +33,8 @@ import { announceSetupRequest } from "./announce";
 const ECHO_MAX = 400;
 
 /**
- * The form as `FormData.get` reads it, field by field: what the reader typed
- * (narrowed and validated by `parseSetupRequest`), the honeypot and where the
- * reader came from.
+ * The form as `FormData.get` reads it, field by field: what the reader typed (narrowed and
+ * validated by `parseSetupRequest`), the honeypot and where the reader came from.
  */
 const setupForm = z.object({
   ...(Object.fromEntries(SETUP_FIELDS.map((field) => [field, formValue()])) as Record<
@@ -129,8 +128,7 @@ export async function submitSetupRequestAction(
   after(() => announceSetupRequest(row));
   after(() => sendSetupRequestReceipt(row.id));
 
-  // What they use today, and which system, and nothing else, ride to the next
-  // page.
+  // What they use today, and which system, and nothing else, ride to the next page.
   redirect(
     setupSentPath(SET_UP_SENT_PATH, parsed.data.currentSystem, parsed.data.currentSystemGuide),
   );

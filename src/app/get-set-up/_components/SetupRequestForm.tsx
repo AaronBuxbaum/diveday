@@ -156,8 +156,6 @@ export function SetupRequestForm({
             className={controlClass}
           />
         </Field>
-        {/* Three boxes, any mix and none required: a shop with
-            no boat reads as welcome, and the reply asks about the rest. */}
         <Field label={words.runs} group>
           <div className={choiceGridClass}>
             {SETUP_RUNS.map((answer) => (

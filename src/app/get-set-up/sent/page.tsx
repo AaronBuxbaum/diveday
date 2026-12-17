@@ -62,7 +62,6 @@ export default async function SetUpSentPage({
               </p>
             ) : null}
             <SetUpDemoDoor t={t} source="setup-sent" />
-            {/* A button like every other action on the page (B45). */}
             <a
               href={`mailto:${SUPPORT_EMAIL}`}
               className={buttonClass({ variant: "secondary", className: "w-full" })}

@@ -62,14 +62,11 @@ export async function announceSetupRequest(request: SetupRequest): Promise<void>
       source: request.source,
       requestLocale: request.locale,
       ...(link ? { setupUrl: link.url, setupUrlExpiresAt: link.expiresAt } : {}),
-      // No Reply-To: the address was typed into a public form and
-      // nothing has proved who owns it, and this mail carries a setup link. The
-      // founder writes to it from the body, a new mail without the link.
+      // No Reply-To: the address was typed into a public form and nothing has proved who owns it,
+      // and this mail carries a setup link.
     });
     if (delivery.status === "sent") await markSetupRequestNotified(await getDb(), request.id);
-    // A workstation has no mail to read, so the link is printed for the
-    // developer instead. Never on a deployment: there the mail is the only
-    // place the token exists outside its hash.
+    // A workstation has no mail to read, so the link is printed for the developer instead.
     else if (link && inlinedEnvironment.NODE_ENV !== "production" && !readEnv("DATABASE_URL")) {
       console.info(`announceSetupRequest: setup link for ${request.shopName}: ${link.url}`);
     }
@@ -79,10 +76,8 @@ export async function announceSetupRequest(request: SetupRequest): Promise<void>
 }
 
 /**
- * The request's setup link, or null when there is no public origin to build it
- * on or the mint failed. The mail goes either way: a request the founder can
- * read without a link is still a request, and the founder can mint another
- * by filling the set-up form in for the shop.
+ * The request's setup link, or null when there is no public origin to build it on or the mint
+ * failed.
  */
 async function mintSetupLink(
   request: SetupRequest,
