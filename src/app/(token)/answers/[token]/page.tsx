@@ -42,12 +42,8 @@ export const instant = true;
 const SIZES = ["XS", "S", "M", "L", "XL", "XXL"];
 
 /**
- * **A diver's own answers** (glossary, "Group list"): what the boat asks of
- * everyone it carries, behind the diver's own emailed link. Every answer may
- * stay blank; the leader sees what is still missing, never the answers.
- *
- * The sizes open under "I'm renting some" by CSS alone (`group-has-…`), so the
- * page needs no script of its own.
+ * **A diver's own answers** (glossary, "Group list"): what the boat asks of everyone it carries,
+ * behind the diver's own emailed link.
  */
 export default async function AnswersPage({
   params,
