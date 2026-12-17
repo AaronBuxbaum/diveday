@@ -42,33 +42,10 @@ import { settleConfirmedPackageCoverage } from "./packages";
 import { bookingDiverName } from "./reads";
 
 /**
- * Staff confirm a flagged booking really is the person it was attached to
- * (H-20260724-one-person-per-email): clears `identity_unconfirmed_at`, which drops the readiness blocker.
- * Shop-scoped and idempotent — a no-op on an already-clear or unknown booking
- * returns false so the caller can distinguish "confirmed" from "nothing to do".
- * The other answer, "not the same person", is {@link splitBookingIdentity}.
- *
- * **The actor is required because the trail is what makes this tap safe.**
- * What clearing the flag hands over is not small: the matched diver's current
- * signed release (`issueWaiverOnJoin` asks for no new one when the person
- * already holds a live signature, so the seat boards on somebody else's
- * paper), their certifications once readiness stops withholding them, and the
- * prepaid dives the seat is owed, which the tap itself now spends
- * (`settleConfirmedPackageCoverage`). The counter's trigram name prompt
- * raises the flag off a spelling, so the tap is a lighter-weight
- * diver merge. The role list stays open — a counter staffer who cannot clear the
- * flag they just raised is its own failure mode, and merge's owner/manager
- * boundary would strand a walk-in until a manager walked past — and
- * `src/lib/accounts/authz.ts` is explicit about what carries that weight instead: what
- * makes the most sensitive act in the product safe is the trail, not the role
- * list.
- *
- * Two lines, because the consequence lands in two places: one on the
- * departure, where the crew reads what happened to the roster that day, and one
- * on the *matched person's* record, which a trip-scoped row never reaches
- * (`pagedDiverActivity` joins on the booking, and `recordTripActivity` writes
- * none) and which is where a shop looks months later when a stranger's dives
- * are sitting under somebody else's name.
+ * Staff confirm a flagged booking is the attached person (H-20260724-one-person-per-email), clearing
+ * `identity_unconfirmed_at`; false when nothing to do. It hands over the matched diver's release, cards and prepaid
+ * dives (`settleConfirmedPackageCoverage`), so the actor is required: the trail, not the role list, makes it safe
+ * (`src/lib/accounts/authz.ts`). Two trail lines: the departure's and the matched person's record.
  */
 export async function confirmBookingIdentity(
   db: AppDb,
@@ -76,20 +53,13 @@ export async function confirmBookingIdentity(
     shopId: string;
     bookingId: string;
     actorPersonId: string;
-    /**
-     * Which emergency contact the confirmed record keeps, when the desk
-     * recorded one on the held seat that differs from the record's own
-     * (`HeldContactChoice`). Without it, a differing pair refuses the confirm.
-     */
+    /** Which emergency contact the confirmed record keeps when the held seat's differs; without it the confirm refuses. */
     heldContact?: HeldContactChoice;
   },
   notices: SendRescheduleNoticesOptions = {},
 ): Promise<boolean | "contact_differs"> {
   const booking = await db.transaction(async (tx) => {
-    // **The held seat's contact is never dropped silently** (,
-    // dive-domain review H3). Once the staffer says "Same person", the desk's
-    // note of who to call is that person's: onto a record with no contact it
-    // goes as it is; beside a different one, the staffer picks which stands.
+    // The held seat's contact is never dropped silently (dive-domain review H3).
     const [held] = await lockSeatRows(
       tx
         .select({
@@ -211,31 +181,14 @@ export type SplitBookingIdentityInput = {
   bookingId: string;
   actorPersonId: string;
   fullName: string;
-  /**
-   * `YYYY-MM-DD`, or blank. Required when any seat moving is on a course with
-   * a minimum age, because the age check and the guardian co-signature rule
-   * both fail open on a record with no date, and a minor split off a parent's
-   * booking would otherwise read as an adult.
-   */
+  /** `YYYY-MM-DD` or blank; required on a course with a minimum age, since age and guardian rules fail open without it. */
   dateOfBirth?: string | null;
-  /**
-   * The staffer's "18 or older", for a split with no date of birth (H-20261007-held-seat-split-into,
-   *). One of the two is required on every departure: the split
-   * is for someone who is not the matched diver, often a minor booked with a
-   * parent's email, and a blank date alone would read as an adult. Ignored
-   * beside a date, which is the better answer; never enough on a course with
-   * a minimum age, which measures a date.
-   */
+  /** The staffer's "18 or older" when there is no date (H-20261007-held-seat-split-into); never enough on a minimum-age course. */
   adultAttested?: boolean;
   /** Optional, so the shop can send the new diver their own waiver link. */
   email?: string | null;
   phone?: string | null;
-  /**
-   * Other held seats to move onto the same new record: the ones the form
-   * named (`sameNameHeldSeats`), and only those of them that are still
-   * movable when the split runs (`movableSameNameSeats`). One person who
-   * booked three dives with someone else's email is one record, not three.
-   */
+  /** Other held seats to move onto the same new record, only those still movable (`movableSameNameSeats`). */
   sameNameSeatIds?: ReadonlyArray<string>;
 };
 
@@ -257,13 +210,7 @@ export type SameNameHeldSeat = {
   asksDateOfBirth: boolean;
 };
 
-/**
- * **One person is never on one departure twice.** Of the same-name held seats found beside a seat on
- * `primaryTripId`, the ones a split may move: none on the seat's own
- * departure, and none on a departure holding two or more of them, since two
- * seats on one boat under one name are two people and the split cannot tell
- * which one is standing at the counter. Those are split one at a time.
- */
+/** Same-name held seats a split may move: never on the seat's own departure or one holding two of them. */
 export function movableSameNameSeats<T extends { tripId: string }>(
   primaryTripId: string,
   candidates: ReadonlyArray<T>,
@@ -275,13 +222,7 @@ export function movableSameNameSeats<T extends { tripId: string }>(
   );
 }
 
-/**
- * For each held seat given, the *other* held seats the same matched diver
- * carries under the same booked-as name on a live departure that a split may
- * move with it (`movableSameNameSeats`), soonest first: what "Different
- * person" offers to move, named by departure. Seats with no
- * booked-as name, or nothing to move, are absent from the map.
- */
+/** For each held seat, the other movable same-name held seats of the same matched diver, soonest first. */
 export async function sameNameHeldSeats(
   db: DbExecutor,
   shopId: string,
@@ -343,67 +284,11 @@ export async function sameNameHeldSeats(
 }
 
 /**
- * Staff answer "not the same person" to a booking flagged
- * `identity_unconfirmed` (H-20260724-one-person-per-email): the seat leaves the matched diver's record
- * and becomes a new diver of its own, named by the staffer (prefilled with
- * the name it was booked under).
- *
- * **It hands over nothing**, which is why it needs no blocking confirm while
- * the opposite answer does. The new record starts with only what the staffer
- * typed about the person in front of them: a name, a date of
- * birth or the staffer's "18 or older" (H-20261007-held-seat-split-into: one of the two on any
- * departure, and the date itself on a course with a minimum age, since the age
- * check and the guardian rule read the date and fail open without one; the
- * answer is filed with who gave it), and an optional
- * email or phone so the shop can send their own waiver. Never the matched
- * record's: an address another live record holds is refused (`email_in_use`),
- * and the shared address stays with the record that owns it. No cards, no
- * clean release. Readiness then blocks on what the new diver has not given
- * yet, which is the honest state. A wrong split is undone by merging the two
- * records (owner and manager), the same as any duplicate.
- *
- * **With `sameNameSeatIds`, other held seats booked under the same name and
- * matched to the same diver move too**, onto the one new record: someone who
- * booked three dives with a friend's email is one person, and three splits
- * would make three. A booking does not record who made it, so two strangers
- * who share a name are told apart only by the staffer: the box is unticked by
- * default and names each departure it would move. Never two seats on one
- * departure (`movableSameNameSeats`), the seat's own included. All of them or
- * none: a medical hold on any of them refuses the lot.
- *
- * What moves is what was about this seat rather than about the matched person:
- * the booking itself, the gear held for it, and the seat's unsigned release
- * links, with any half-filled answers and any delivery outcome on them
- * cleared, since nobody knows who typed them and the outcome was
- * about the matched diver's address. Staff notes stay with the matched person.
- *
- * **A signed release stays where it is filed.** `completeWaiver` refuses a
- * signature unless the typed name matches the record's diver, and on a held
- * seat that diver is the matched person, so every signed release on the seat
- * names them. It is their paper, in their record, export and erasure; moving
- * it would file another person's medical answers under the new diver. It is superseded all the same: it names someone
- * other than the seat's diver, so the seat asks for its own. A seat on a
- * medical hold, a referral unanswered or one the physician did not clear
- * (`isUnresolvedMedicalHold`), is refused (`medical_hold`) until a physician
- * clears it, since superseding it would lift the hold; the seat's releases
- * are locked first, so a questionnaire submitted mid-split cannot slip one in.
- *
- * The seat's order stays with the person it billed. An order is an invoice to
- * a Stripe customer by email, and the shared address belongs to the matched
- * record; the order still settles this seat through `booking_id`, which moved
- * with the booking.
- *
- * Every bearer link minted over this booking is revoked, and queued sends for
- * it dropped: they were addressed to the matched diver, and a readiness link
- * scoped to the booking would otherwise let them edit the new diver's
- * emergency contact (the same reasoning as `claimSeat`). Prepaid dives never
- * moved in the first place, because an unconfirmed seat spends none
- * (`settlePackageCoverage`). A cancelled seat is refused: there is nobody to
- * give a record to.
- *
- * Two trail lines, for the same reason `confirmBookingIdentity` writes two:
- * the departure's, and one on the matched person's record, which is where a
- * shop looks when a booking it remembers is no longer there.
+ * "Not the same person" (H-20260724-one-person-per-email): the seat becomes a new diver with only what the staffer
+ * typed (a date or "18 or older", H-20261007-held-seat-split-into; an address no live record holds). With
+ * `sameNameSeatIds`, the same guess's other seats move too, all or none. The booking, its gear and unsigned links move;
+ * signed releases stay with the matched person and are superseded; a medical hold refuses (`medical_hold`). Orders
+ * stay; every bearer link is revoked; a cancelled seat is refused. Two trail lines, as `confirmBookingIdentity`.
  */
 export async function splitBookingIdentity(
   db: AppDb,
@@ -478,11 +363,7 @@ export async function splitBookingIdentity(
         return { refused: "departure_closed" as const };
       }
 
-      // The other held seats booked under the same name and guessed onto the
-      // same diver: the same guess, repeated. Only on a departure that
-      // still exists (a deleted one has nobody to move), only those the form
-      // named, and only those still movable now: never a second seat on one
-      // departure (`movableSameNameSeats`), whatever the form posted.
+      // Same-name seats on a live departure that the form named and are still movable.
       const requested = new Set(input.sameNameSeatIds ?? []);
       requested.delete(input.bookingId);
       const candidates =
@@ -521,17 +402,11 @@ export async function splitBookingIdentity(
       const seats = [{ bookingId: input.bookingId, tripId: booking.tripId }, ...siblings];
       const seatIds = seats.map((seat) => seat.bookingId);
 
-      // The contact the desk recorded for the person on any moving seat
-      // is theirs, whichever seat it was written on; two
-      // different ones are a question for the desk, not a pick made here
-      // (dive-domain review H4).
+      // Two different held contacts are a question for the desk (dive-domain review H4).
       const heldContact = movingHeldContact([booking, ...siblings]);
       if (heldContact === "conflict") return { refused: "held_contact_conflict" as const };
 
-      // A course with a minimum age measures it against this record, and so
-      // does the guardian rule: a record with no date reads as an adult and
-      // both fail open (H-20260724-certification-levels-agency-rules). The new diver is a stranger to the shop, so the
-      // date is asked for here rather than left for the dock.
+      // A date is required here: age and guardian rules fail open without one (H-20260724-certification-levels-agency-rules).
       if (!dateOfBirth) {
         const gated = await tx
           .select({ minimumAge: courses.minimumAge })
@@ -555,13 +430,7 @@ export async function splitBookingIdentity(
         if (!input.adultAttested) return { refused: "age_unstated" as const };
       }
 
-      // Superseding a referral nobody has answered would lift the hold, and the
-      // person at the counter would face a fresh questionnaire they have
-      // already learned the answer to. The referral is answered
-      // first; then the seat can go.
-      // Every live release on every moving seat, locked: a questionnaire that
-      // parks a referral commits before this read or waits until the split is
-      // done.
+      // An unanswered referral refuses (superseding would lift the hold); live releases are locked first.
       const live = await tx
         .select(WAIVER_STATE_COLUMNS)
         .from(waiverRecords)
@@ -615,10 +484,7 @@ export async function splitBookingIdentity(
           seatReopenedAt: now,
           identityUnconfirmedAt: null,
           identityBookedAs: null,
-          // A reason the desk gave while the seat was held was chosen about the
-          // guess, so it does not travel to
-          // the new record. That the desk turned somebody away does
-          // (`turnedAwayAt` stays).
+          // The held-seat reason stays behind; `turnedAwayAt` travels.
           turnedAwayReason: null,
           heldEmergencyContactName: null,
           heldEmergencyContactPhone: null,
