@@ -65,6 +65,7 @@ export const GUARDS = [
   ["db-mocks", "check-db-mocks.mjs"],
   ["source-reading-tests", "check-source-reading-tests.mjs"],
   ["import-cycles", "check-import-cycles.mjs"],
+  ["offline-manifest-bundle", "check-offline-manifest-bundle.mjs"],
 ];
 
 /**
@@ -187,6 +188,7 @@ export const RULE_FILES = {
     "copy",
     "words",
     "intl-providers",
+    "offline-manifest-bundle",
   ],
   e2e: [
     "screenshotMask",

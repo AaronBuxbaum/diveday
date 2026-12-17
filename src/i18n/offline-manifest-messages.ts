@@ -29,14 +29,6 @@ import { DEFAULT_DIVER_LOCALE, type DiverLocale, toDiverLocale } from "./setting
  * themselves are 301 bytes, so the saving is entirely the 612 lines left
  * behind.
  *
- * Note for whoever edits this comment: the guard in
- * `offline-manifest-messages.test.ts` scans this file as raw text, so a
- * namespace written here with a dot after it — the name of its JSON file, say —
- * reads as a use of it and fails the suite. Name a dropped namespace on its
- * own, as above. Teaching the scan to skip comments would mean teaching it
- * where the strings are, and a stripper that guesses wrong deletes a real
- * `t()` call from the scan silently, on a safety surface.
- *
  * **The same problem one layer in**. `shared` had become too wide
  * for this route: the manifest used 15 of its 41 subtrees and shipped the other
  * 26, the largest being the shop home's `today` copy. The fix was giving `today`
@@ -51,7 +43,7 @@ import { DEFAULT_DIVER_LOCALE, type DiverLocale, toDiverLocale } from "./setting
  *
  * Adding a namespace here is deliberate and costs a crew member at the rail its
  * whole download, however few keys are wanted from it. The set is pinned in
- * `offline-manifest-messages.test.ts` against the keys the view and its helpers
+ * `scripts/check-offline-manifest-bundle.mjs` against the keys the view and its helpers
  * actually reach — narrowed to these two in the same change, which is what
  * makes `trips` staying out enforceable rather than incidental.
  *

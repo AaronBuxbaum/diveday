@@ -401,7 +401,6 @@
     "src/features/records/retention/store.windows.test.ts": 1,
     "src/features/shop-setup/integrations/dispatch-on-write.test.ts": 1,
     "src/i18n/label-maps.test.ts": 2,
-    "src/i18n/offline-manifest-messages.test.ts": 6,
     "src/i18n/on-error.test.ts": 2,
     "src/i18n/raw-messages.test.ts": 1,
     "src/lib/boarding/readiness.test.ts": 1,

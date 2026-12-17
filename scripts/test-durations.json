@@ -81,6 +81,7 @@
   "scripts/check-mockup-mirrors.test.mjs": 124,
   "scripts/check-node-version.test.mjs": 309,
   "scripts/check-notice-codes.test.mjs": 79,
+  "scripts/check-offline-manifest-bundle.test.mjs": 80,
   "scripts/check-page-length.surfaces.test.mjs": 42,
   "scripts/check-page-length.test.mjs": 131,
   "scripts/check-pr-body.receipts.test.mjs": 65,
