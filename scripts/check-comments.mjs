@@ -18,8 +18,8 @@ import { compareCounts, diffCounts } from "./diff-counts.mjs";
  * under `src`, `e2e` or `scripts` may not rise either: history belongs to the commit. Nor may the
  * `biome-ignore` lines under `src` and `e2e`: an exemption is a name the rule reads, not a note.
  *
- * Comments are found line by line, not parsed: a quote opens a string unless a letter or digit
- * stands before it, so a `//` or `/*` inside a string is not read as a comment.
+ * Comments are found line by line, not parsed: a `//` inside a string after a space is misread
+ * as a comment, on both sides of the diff alike.
  */
 
 /** Source roots held; content data is prose and is left out. */
