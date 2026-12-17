@@ -19,12 +19,10 @@ import { UNSIZED_ITEM_KINDS } from "@/lib/trips/rented-pieces";
 type DiverLine = TripPrep["checklist"]["diverLines"][number];
 
 /**
- * A unit in words, the way the picker's option and a proposed row both say
- * it: label, size, and whatever about its care is worth saying at the
- * moment of the pick. A lapsed clock, an unanswered service concern and a
- * clock coming due are each said, never hidden: the dock decides (H-20260724-initial-gear-policy-sizing).
- * A proposal is never overdue or flagged, so on a proposed row this says
- * at most "service due soon".
+ * A unit in words, the way the picker's option and a proposed row both say it: label, size, and
+ * whatever about its care is worth saying at the moment of the pick. A lapsed clock, an unanswered
+ * service concern and a clock coming due are each said, never hidden: the dock decides
+ * (H-20260724-initial-gear-policy-sizing).
  */
 const careNotes = (
   t: StaffTranslator,
@@ -229,19 +227,9 @@ export const KIT_PHONE_ROW_CLASS =
   "grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1 px-4 py-3 text-base [&>p:nth-child(2)]:col-span-2 [&>p:nth-child(2)]:row-start-2 [&>p:last-child]:col-start-2 [&>p:last-child]:row-start-1";
 
 /**
- * Years dry, beside the name, on exactly the terms the roster states it
- * (`RosterSection.tsx`) — only the two notable bands, warning tone, words
- * from `diveRecencyText`. This is the reader the answer is most use to: a
- * divemaster packing a diver's kit is deciding what to bring and who to pair
- * them with, and "last dived over five years ago" changes both.
- *
- * Informs, never gates (ADR 20260821-currency-is-what-catches-people) —
- * nothing here filters, sorts, or refuses. `diveRecencyText` returns null for
- * a diver who was never asked, so silence renders nothing.
- *
- * `items-start`: the `md` mark is 20px, the `text-sm` line, so it sits on the
- * note's first line; centred, it stood 9px low beside a note that wrapped.
- * `gap-2`, as the roster draws the same fact.
+ * Years dry, beside the name, on exactly the terms the roster states it (`RosterSection.tsx`) —
+ * only the two notable bands, warning tone, words from `diveRecencyText`. Informs, never gates (ADR
+ * 20260821-currency-is-what-catches-people) — nothing here filters, sorts, or refuses.
  */
 export const diveRecencyLine = (t: StaffTranslator, band: DiverLine["lastDivedBand"]) => {
   if (!diveRecencyIsNotable(band)) return null;

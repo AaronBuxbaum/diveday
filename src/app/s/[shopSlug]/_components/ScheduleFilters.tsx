@@ -28,42 +28,10 @@ export type ScheduleFiltersCopy = {
 };
 
 /**
- * The schedule's filters, behind one word.
- *
- * At rest this is a quiet "Filter" line under the shop's own lens chips, and
- * that is the whole rail: ten controls above a list a diver has not begun
- * reading is too many on a surface whose one job is to get somebody onto a
- * boat (principle 8: collapse the rare path). The chips are the shop's trip
- * tags and stay visible as one scrolling row on phones and wrap from `sm`.
- * A closed panel summarizes only its non-lens selection.
- *
- * **Open when the reader is already filtering.** A URL carrying any of the
- * four parameters — a shared link, a reload, a step back — opens the
- * disclosure on first paint, so nothing narrowing the list below is ever
- * hidden from the person looking at it. After that it is theirs: the state is
- * the reader's, not the URL's, so clearing the last filter does not shut the
- * panel under their finger.
- *
- * **The disclosure lives inside the `<form>`, not around it.** Seven
- * assertions across `e2e/schedule-filters.spec.ts`, `e2e/schedule-lenses.spec.ts`
- * and `e2e/trip-admission.spec.ts` address the departures as the `ul`
- * immediately after this form. A `<details>` wrapping the form would put an
- * element between the two and break every one of them silently. Controls
- * inside a closed `<details>` still submit, so nothing about the GET changes.
- *
- * Changing a filter *is* the ask, so any change submits the form itself and no
- * Apply button renders at all (design/principles.md, principle 10: the action
- * rides on the control). A `<noscript>` fallback would be unreachable: a
- * scripting-disabled browser never relocates this page out of its hidden
- * streaming div (ADR 20260812-javascript-is-required). The cost is small: a tap
- * landing in the beat before hydration does nothing yet.
- *
- * The form remains a plain GET: the URL carries the filters, and the list
- * below re-renders server-side, pixel-stable for visual regression.
- *
- * `QueryForm`, not a bare `<form method="get">`: a native GET submit tears the
- * document down and puts the diver back at the top of the page, above the
- * filter they just touched. Same URL, same server render, client transition.
+ * The schedule's filters, behind one word. A `<noscript>` fallback would be unreachable: a
+ * scripting-disabled browser never relocates this page out of its hidden streaming div (ADR
+ * 20260812-javascript-is-required). The cost is small: a tap landing in the beat before hydration
+ * does nothing yet.
  */
 export function ScheduleFilters({
   month,

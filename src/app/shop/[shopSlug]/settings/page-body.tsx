@@ -158,14 +158,12 @@ export async function SettingsPageBody({
   const canManageMessaging = canManageMessagingSettings(session.user.roles);
   const canExport = canExportShopData(session.user.roles);
   // The same gates the nav registry hangs Team and the waiver template off
-  // (src/lib/platform/staff-destinations.ts), so a divemaster who has neither is never
-  // shown a door that would bounce them (ADR
-  // 20260724-role-gated-surfaces-hide-not-explain). Both pages re-check.
+  // (src/lib/platform/staff-destinations.ts), so a divemaster who has neither is never shown a door
+  // that would bounce them (ADR 20260724-role-gated-surfaces-hide-not-explain).
   const canManageTeam = canManageStaffAccounts(session.user.roles);
   const canManageWaivers = canManageWaiverTemplates(session.user.roles);
-  // What the shop pays DiveDay — the plan, a free term, the card — is the
-  // owner's alone, and a demo shop is never billed (ADR
-  // 20261007-subscription-billing). The page re-checks against live roles.
+  // What the shop pays DiveDay — the plan, a free term, the card — is the owner's alone, and a demo
+  // shop is never billed (ADR 20261007-subscription-billing).
   const canViewBilling = !shop.isDemo && canManageBilling(session.user.roles);
   const {
     account,

@@ -5,9 +5,8 @@ import type { DiverLocale } from "@/i18n/settings";
 import { formatShortDate } from "@/lib/time/format";
 
 /**
- * The known diver's facts as sentences (ADR 20260906-before-you-ask, decision
- * 3), worded on the server where the locale and the shop's zone are, so they
- * reach the client already said.
+ * The known diver's facts as sentences (ADR 20260906-before-you-ask, decision 3), worded on the
+ * server where the locale and the shop's zone are, so they reach the client already said.
  */
 export function knownDiverFactLines(
   facts: KnownDiver["facts"],

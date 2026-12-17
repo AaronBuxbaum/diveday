@@ -25,10 +25,9 @@ export const confirmContactEmail = defineTokenAction({
   ),
   run: async (token) => {
     const db = await getDb();
-    // Three token kinds, tried in turn as the page does: the front desk's, the
-    // shore contact's (H-20261014-stale-roll-call-recipients), then the
-    // bookkeeper's, whose consume also tells the owners. Each hash lives in
-    // its own place.
+    // Three token kinds, tried in turn as the page does: the front desk's, the shore contact's
+    // (H-20261014-stale-roll-call-recipients), then the bookkeeper's, whose consume also tells the
+    // owners.
     if (
       !(await consumeShopContactEmailConfirmation(db, { token })) &&
       !(await consumeShoreAlertConfirmation(db, { token }))

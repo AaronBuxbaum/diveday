@@ -123,17 +123,7 @@ export const deletePersonAction = defineAction({
   },
 });
 
-/**
- * Erase a diver's personal and medical data (ADR 20260802-diver-data-erasure).
- *
- * Unlike removal, this cannot be undone and there is no notice offering to undo
- * it. Four things stand between a mis-click and an irreversible write: the gate
- * is owner-only and re-read from the database, `anonymizeDiver` re-checks it
- * again for itself, the diver must already be **deleted**, and the staffer must
- * type the diver's name to confirm — the confirmation is verified here against
- * the stored record, not trusted from a hidden field the form could have
- * carried unchanged.
- */
+/** Erase a diver's personal and medical data (ADR 20260802-diver-data-erasure). */
 export const erasePersonAction = defineAction({
   gate: "staff",
   bound: diverBound,
@@ -180,10 +170,9 @@ export const erasePersonAction = defineAction({
     if (!result.ok && result.reason === "incident_hold") {
       return land(backTo(base, "erase-incident-hold", "erase"));
     }
-    // "Erased" and "erased, but Stripe still owes something" are different facts,
-    // and a compliance action must not report the weaker one as the stronger
-    // (ADR 20260803-processor-erasure-obligations). The outstanding work is on the
-    // reports page; this notice is what sends someone to look.
+    // "Erased" and "erased, but Stripe still owes something" are different facts, and a compliance
+    // action must not report the weaker one as the stronger (ADR
+    // 20260803-processor-erasure-obligations).
     const erasedNotice =
       result.ok && (result.owedProcessorErasures > 0 || result.owedMediaDeletions > 0)
         ? "erased-processor-owed"
@@ -198,14 +187,6 @@ export const erasePersonAction = defineAction({
 /**
  * **Erase a co-signing guardian's email address, and nothing else**
  * (H-20261007-guardian-email-erasure).
- *
- * The same owner-only gate as the diver's erasure, re-read here and again
- * inside `eraseGuardianEmail`, because a server action is reachable without the
- * page that draws its form. The staffer types the address to confirm, and it
- * is compared with the one the form named — never trusted alone — while the
- * domain call refuses any address that is not on this diver's releases in this
- * shop. Unlike the diver's erasure it runs on a live record: the minor stays a
- * diver, and only the parent's address goes.
  */
 export const eraseGuardianEmailAction = defineAction({
   gate: "staff",

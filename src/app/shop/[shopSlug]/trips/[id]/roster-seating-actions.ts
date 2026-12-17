@@ -166,11 +166,10 @@ export const createDirectTripInvitationAction = defineAction({
 });
 
 /**
- * **Invites one past diver the departure suggested** (fifth-loop ideas, items
- * 43 and 44; H-20261014-one-to-one-invite): the same one-to-one invite as above, staff-chosen and for
- * this named departure, and refused for a person already contacted with an
- * invite inside `INVITE_COOLDOWN_DAYS`. The list leaves such people out; this
- * holds the line for a page left open across the window.
+ * **Invites one past diver the departure suggested** (fifth-loop ideas, items 43 and 44;
+ * H-20261014-one-to-one-invite): the same one-to-one invite as above, staff-chosen and for this
+ * named departure, and refused for a person already contacted with an invite inside
+ * `INVITE_COOLDOWN_DAYS`.
  */
 export const invitePastDiverAction = defineAction({
   gate: "staff",
@@ -231,11 +230,9 @@ async function inviteOneDiver(ctx: ActionContext, tripId: string, rule: { cooldo
 }
 
 /**
- * Whether a just-cancelled booking held a captured payment, so a staff member
- * who lacks refund permission (H-20260724-staff-role-reach) can be told a refund may be owed rather
- * than a bare "spot is open". Deliberately coarse — it doesn't apply the
- * cancellation window; the owner/manager who picks it up runs the real
- * refund from the Orders list of money owed back.
+ * Whether a just-cancelled booking held a captured payment, so a staff member who lacks refund
+ * permission (H-20260724-staff-role-reach) can be told a refund may be owed rather than a bare
+ * "spot is open".
  */
 async function bookingRefundMayBeOwed(
   db: Awaited<ReturnType<typeof getDb>>,
@@ -262,12 +259,8 @@ export const removeBookingAction = defineAction({
     // `removeSeat` answers "cancelled" for a seat already cancelled (a double
     // tap): that removal was counted the first time.
     if (from !== "cancelled") await trackEvent({ name: "booking_cancelled", source: "staff" });
-    // Freeing the seat is roster work any staff member does, but moving money is
-    // owner/manager work (H-20260724-staff-role-reach, ADR 20260724-role-authorization). A crew member
-    // can cancel the booking; the auto-refund below only fires when the actor may
-    // refund. When they can't, the seat is still freed and a paid booking hands
-    // the refund up to an owner/manager instead of quietly refunding under a role
-    // that isn't allowed to.
+    // Freeing the seat is roster work any staff member does, but moving money is owner/manager work
+    // (H-20260724-staff-role-reach, ADR 20260724-role-authorization).
     if (!(await ctx.allowed())) {
       const owed = await bookingRefundMayBeOwed(dbi, s.user.shopId, bookingId);
       if (owed) {
@@ -333,15 +326,10 @@ const PARTICIPANT_TYPE_NOTICE = {
 } as const;
 
 /**
- * "Coming as" on a roster row (ADR 20261007-participant-types): the diver
- * whose ears will not clear and who snorkels instead. Roster work any staffer
- * does, like seating; the rules (divers-only limit, buddy teams, courses, the
- * card check on joining the dive, the boarding re-check, the trail and the
- * catch-up line) are the database's, in one transaction under the trip lock.
- *
- * "Change anyway" past a missing card is the one part that is not open: it is
- * a certification call, owner, manager or instructor (`canOverrideCertBlock`),
- * refused on the live roles before anything is written.
+ * "Coming as" on a roster row (ADR 20261007-participant-types): the diver whose ears will not clear
+ * and who snorkels instead. "Change anyway" past a missing card is the one part that is not open:
+ * it is a certification call, owner, manager or instructor (`canOverrideCertBlock`), refused on the
+ * live roles before anything is written.
  */
 /** The Coming-as form: the seat, what it becomes, and whether "Change anyway" was pressed. */
 const participantTypeForm = z.object({
@@ -397,13 +385,7 @@ export const setParticipantTypeAction = defineAction({
   },
 });
 
-/**
- * **"Move to another departure"** on a roster row (ADR
- * 20261013-staff-move-a-seat). Roster work any staff member does, like Remove
- * and "Coming as": nothing is charged or refunded, so no money role is asked
- * for. The seat must be on this departure (`requireRosterBooking`), and
- * `moveSeat` is the one path that moves it and tells the diver.
- */
+/** **"Move to another departure"** on a roster row (ADR 20261013-staff-move-a-seat). */
 const moveSeatForm = z.object({
   bookingId: z.string().refine((id) => uuidParam(id) !== undefined),
   toTripId: z.string().refine((id) => uuidParam(id) !== undefined),

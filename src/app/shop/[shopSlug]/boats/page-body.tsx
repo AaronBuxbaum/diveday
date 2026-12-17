@@ -32,20 +32,10 @@ import { boatCertificateError, boatRowId } from "./certificate-error";
 import { boatNoticeMessages, boatValidationError } from "./notices";
 
 /**
- * **The shop's hulls, on a page of their own** — the second half of the
- * settings directory's rule (ADR 20260827-clearwater-surface-language,
- * decision 6): a row states an answer and opens the form that changes it, and
- * a row whose "form" is a list of boats with a Save and a Delete on each one
- * is not a row, it is a page wearing a disclosure. The hub lists it as a door
- * now; this is what the door opens.
- *
- * The register states each hull's name, seats and paper warnings before its
- * editor opens. The same actions and history-aware delete remain in that editor.
- *
- * A shore-and-pool shop has no hulls to name, so this route does not exist for
- * them: `hasBoatDiving` is the same condition that used to decide whether the
- * hub drew the row, and turning boat diving back on brings the fleet back
- * exactly as it was (nothing is deleted when the option goes off).
+ * **The shop's hulls, on a page of their own** — the second half of the settings directory's rule
+ * (ADR 20260827-clearwater-surface-language, decision 6): a row states an answer and opens the form
+ * that changes it, and a row whose "form" is a list of boats with a Save and a Delete on each one
+ * is not a row, it is a page wearing a disclosure.
  */
 export async function BoatsSettingsPageBody({
   surface: { db, session, shop },

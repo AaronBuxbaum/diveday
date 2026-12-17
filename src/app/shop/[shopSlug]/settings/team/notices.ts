@@ -1,19 +1,10 @@
 import { type Role, STAFF_ROLES } from "@/lib/accounts/authz";
 
 /**
- * Which form on the team page a `?notice=` belongs to.
- *
- * The page has one invite form and, per teammate, three more — roles,
- * languages, an emergency contact. `src/lib/platform/staff-notices.ts` already answers
- * *what happened*; this answers *where that answer belongs*, so the page can
- * hand each form its own outcome with `noticeForForm` instead of resolving
- * sixty codes into one banner under the `<h1>`.
- *
- * It matters most for the per-row roles disclosure (ADR
- * 20260827-the-shops-shelves, slice 9h): a role refusal reopens the row it
- * came from with the words beside the checkboxes, and a refusal that escaped
- * to the page banner would be a refusal about a person the reader has
- * scrolled past. `ROLE_REFUSALS` below is the list a test holds this to.
+ * Which form on the team page a `?notice=` belongs to. It matters most for the per-row roles
+ * disclosure (ADR 20260827-the-shops-shelves, slice 9h): a role refusal reopens the row it came
+ * from with the words beside the checkboxes, and a refusal that escaped to the page banner would be
+ * a refusal about a person the reader has scrolled past.
  */
 
 /** A `?priorRoles=` value (the roles Undo puts back), kept to roles this app actually has. */

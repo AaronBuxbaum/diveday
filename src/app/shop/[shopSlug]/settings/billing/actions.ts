@@ -28,17 +28,8 @@ import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { nowDate } from "@/lib/time/clock";
 
 /**
- * The two doors out to Stripe from Settings > Billing (ADR
- * 20261007-subscription-billing): Checkout to add a card, the Customer Portal
- * to change it, read invoices, or cancel.
- *
- * Neither writes subscription state. Checkout's success redirect only says
- * "you came back"; what the shop's subscription *is* arrives by webhook, which
- * is why the page reads the row and never the redirect.
- *
- * Every refusal is a redirect with a code, decided before Stripe is asked
- * anything: the live owner gate first, then a demo shop (never billed), then
- * whether billing is configured at all.
+ * The two doors out to Stripe from Settings > Billing (ADR 20261007-subscription-billing): Checkout
+ * to add a card, the Customer Portal to change it, read invoices, or cancel.
  */
 
 /** Codes the Billing page answers (`billingNoticeMessages`, `../sub-page-notices.ts`). */
@@ -114,9 +105,7 @@ export const startBillingCheckoutAction = defineAction({
       return land(portal.value);
     }
 
-    // What Checkout sells: the shop's plan and numbers (ADR
-    // 20261022-pricing-ab-test). The percent plan without its metered price
-    // configured cannot be sold yet, and is refused like billing that is off.
+    // What Checkout sells: the shop's plan and numbers (ADR 20261022-pricing-ab-test).
     const config = billingConfigFromEnvironment();
     const terms = shopPricing(row, pricingConfig());
     const lines = config ? checkoutLines(terms, config, percentBillingFromEnvironment()) : null;

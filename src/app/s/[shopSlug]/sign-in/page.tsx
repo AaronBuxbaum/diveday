@@ -31,11 +31,7 @@ export async function generateMetadata({
   };
 }
 
-/**
- * A diver signs in to this shop's pages with an emailed link (ADR
- * 20261125-diver-sign-in). One field; the answer after it is the same whether
- * the shop holds that address or not.
- */
+/** A diver signs in to this shop's pages with an emailed link (ADR 20261125-diver-sign-in). */
 export default async function DiverSignInPage({
   params,
   searchParams,

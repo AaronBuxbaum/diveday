@@ -12,20 +12,10 @@ import { StripLegend } from "./StripLegend";
 import { YearStrip, type YearStripCopy } from "./YearStrip";
 
 /**
- * **The shop's year** (ADR 20260908-one-hand, decision 6, lever T): the log
- * read from far enough away. The sentence the year says, the strip of days,
- * four figures, and the sites in the order the shop dived them — above the
- * month page, which keeps its own shape and its own
- * money and is reached by the same segmented control that reached this.
- *
- * **No money here, on any of it.** The printed card this data draws leaves
- * the shop, so the figure a shop would least like a stranger to read is absent from
- * the read itself rather than filtered out at the last surface — see
- * `getShopYear` in `src/features/reports/reporting/store.ts`.
- *
- * How many sites the ledger names before it folds the rest into one line. Five
- * is what the canvas draws and it is the number a reader takes in without
- * counting; the remainder row keeps the total honest rather than truncating it.
+ * **The shop's year** (ADR 20260908-one-hand, decision 6, lever T): the log read from far enough
+ * away. The printed card this data draws leaves the shop, so the figure a shop would least like a
+ * stranger to read is absent from the read itself rather than filtered out at the last surface —
+ * see `getShopYear` in `src/features/reports/reporting/store.ts`.
  */
 const SITES_SHOWN = 5;
 

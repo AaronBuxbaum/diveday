@@ -24,13 +24,7 @@ const CHANNEL_KEYS: Record<InboxChannel, StaffMessageKey> = {
   page: "inbox.channel.page",
 };
 
-/**
- * What a one-word reply was asking for (ADR 20260909-reply-keywords). A row
- * whose whole body is "M" says nothing to the staffer who has to act on it,
- * and this is the sentence that fixes that — carried only on the handful of
- * messages the inbound path recognised, and absent from every message a person
- * wrote in their own words.
- */
+/** What a one-word reply was asking for (ADR 20260909-reply-keywords). */
 const KEYWORD_KEYS: Record<"cancel" | "move" | "confirm" | "late", StaffMessageKey> = {
   cancel: "inbox.keyword.cancel",
   move: "inbox.keyword.move",
@@ -38,12 +32,7 @@ const KEYWORD_KEYS: Record<"cancel" | "move" | "confirm" | "late", StaffMessageK
   late: "inbox.keyword.late",
 };
 
-/**
- * What Claude read a message as asking (ADR 20261018-claude-assists; the
- * `inbox-sort` assist). "other" says nothing a staffer can use, so it has no
- * words and no fact. A tag is a hint for the eye, never an act: a cancellation
- * still goes through the reply keyword's confirm or a staffer's own tap.
- */
+/** What Claude read a message as asking (ADR 20261018-claude-assists; the `inbox-sort` assist). */
 const INTENT_KEYS: Record<Exclude<InboxIntent, "other">, StaffMessageKey> = {
   cancel: "assistsFront.inbox.intent.cancel",
   move: "assistsFront.inbox.intent.move",

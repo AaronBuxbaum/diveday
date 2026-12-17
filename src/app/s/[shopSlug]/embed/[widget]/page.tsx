@@ -132,10 +132,9 @@ export default async function EmbedWidgetPage({
 
   let body: React.ReactNode;
   if (widget === "reviews") {
-    // **The archive's rules, framed.** Only what the public archive already
-    // shows: published, moderated reviews with words, signed "Marta R."
-    // (`reviewerDisplayName`), and nothing at all from a shop that switched
-    // reviews off (ADR 20261005-optional-shop-features).
+    // **The archive's rules, framed.** Only what the public archive already shows: published,
+    // moderated reviews with words, signed "Marta R." (`reviewerDisplayName`), and nothing at all
+    // from a shop that switched reviews off (ADR 20261005-optional-shop-features).
     const [aggregate, reviewPage] = shop.reviewsEnabled
       ? await Promise.all([
           getShopReviewAggregate(db, shop.id),
@@ -222,11 +221,7 @@ export default async function EmbedWidgetPage({
     );
   } else if (widget === "courses") {
     const active = await activeCourses(showId ? "all" : "primary");
-    // **One course, or the catalogue** (ADR 20260901-diveday-reimagined, decision 2). A slug that
-    // names no active course is a 404 rather than a silently empty list, the
-    // same call the departure card makes one branch up: a shop that unpublished
-    // the course its blog post frames should see the frame say so, not show an
-    // empty panel that reads as a bug in DiveDay.
+    // **One course, or the catalogue** (ADR 20260901-diveday-reimagined, decision 2).
     const courses = showId
       ? active.filter((course) => course.slug === showId)
       : active.slice(0, WIDGET_COURSES);

@@ -36,20 +36,8 @@ import { deleteStoredImage, storeRecapImage } from "@/lib/platform/storage";
 import { uuidParam } from "@/lib/platform/uuid";
 
 /**
- * **The shop home's evening acts** (ADR 20260827-clearwater-surface-language,
- * decision 4; H-20260827-close-out-remain-own).
- *
- * The evening is a state the home's spine settles into, not a second surface,
- * so its acts live in the sibling `actions.ts` AGENTS.md asks of a large page
- * rather than on a 700-line component.
- *
- * They are module-level rather than closures because a settled station binds
- * the recap acts. None of them takes a shop from its caller — every one
- * resolves the tenant from the session, which is what makes them safe to bind
- * anywhere. A bound id is a claim (`.bind` arguments are not encrypted), so
- * every id is shape-checked with `uuidParam` before it reaches a query: a
- * crafted one gets the same refusal as a missing one, not a Postgres cast
- * error (security review of layer C2).
+ * **The shop home's evening acts** (ADR 20260827-clearwater-surface-language, decision 4;
+ * H-20260827-close-out-remain-own).
  */
 
 /** The evening acts' forms, read through one parser. */

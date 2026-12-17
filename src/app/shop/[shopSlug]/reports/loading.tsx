@@ -14,14 +14,9 @@ import { figureCellClass } from "./_components/MonthFigures";
 
 /**
  * Body-shaped skeleton for Reports (design principle 1) — the monthly
- * revenue/fill-rate/waiver-completion rollup has no loading state to show
- * meanwhile.
- *
- * Follows the report body recomposed by ADR 20260827-the-shops-shelves so
- * navigation into the route does not cause a layout jump.
- *
- * **Every row above the figures matches the loaded row's height** (K-391),
- * including the month/year tabs, stepper, and heading.
+ * revenue/fill-rate/waiver-completion rollup has no loading state to show meanwhile. Follows the
+ * report body recomposed by ADR 20260827-the-shops-shelves so navigation into the route does not
+ * cause a layout jump.
  */
 export default function ReportsLoading() {
   return (

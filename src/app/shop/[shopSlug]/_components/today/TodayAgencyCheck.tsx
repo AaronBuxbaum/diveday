@@ -14,12 +14,8 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { AgencyCheckableCard } from "@/lib/certifications/agency-check-queue";
 
 /**
- * A "certification pending" row's "Check with <agency>" (H-20261008-cert-check-extension) is the diver
- * record's own action, bound to the shop. Its outcome and Undo live above the
- * rows: a row whose card the check certifies leaves the list on the refresh
- * that follows. The other cards a match's page lists (layer 3) are offered
- * under the Needs you list (`AgencyListedOffersSlot`), each naming the diver
- * with a link to their record.
+ * A "certification pending" row's "Check with <agency>" (H-20261008-cert-check-extension) is the
+ * diver record's own action, bound to the shop.
  */
 export function TodayAgencyCheck({
   t,

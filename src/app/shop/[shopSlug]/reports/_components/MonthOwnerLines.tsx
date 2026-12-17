@@ -24,8 +24,7 @@ export async function readMonthOwner(
 
 /**
  * **The weather's month**: "Weather called off 3 departures: 26 divers, $1,840 refunded, 9 moved to
- * another date." The figure an owner gives the bank in a bad season; Reports otherwise leaves the
- * canceled boats out without a word.
+ * another date."
  */
 export function WeatherLine({
   weather,
@@ -49,10 +48,7 @@ export function WeatherLine({
   );
 }
 
-/**
- * **The seats the month lost** (glossary "Late cancel"): "3 no-shows and 2 late cancels." One
- * sentence, each half left out when it is zero, and nothing at all in a month with neither.
- */
+/** **The seats the month lost** (glossary "Late cancel"): "3 no-shows and 2 late cancels." */
 export function SeatsGivenUpLine({ given, t }: { given: SeatsGivenUp; t: StaffTranslator }) {
   if (given.noShows === 0 && given.lateCancels === 0) return null;
   const key =

@@ -85,16 +85,10 @@ export const saveProfileAction = defineAction({
 });
 
 /**
- * Flag (or clear) a diver for hands-on fitting at check-in — the H-20260724-initial-gear-policy-sizing fallback
- * for a size the shop can't fill.
- *
- * The two directions carry different authority, so they gate differently even
- * though one action serves both. **Raising** is open to every staff member: it
- * is the boat's own work, and it escalates to a human rather than overwriting
- * the diver's stated request. **Clearing** asserts "we can pack their stated
- * size after all" — the judgement call — so it takes the override gate. The
- * clear direction is the *absence* of a form field, which is exactly why this
- * has to be checked here and not left to the button the page renders.
+ * Flag (or clear) a diver for hands-on fitting at check-in — the
+ * H-20260724-initial-gear-policy-sizing fallback for a size the shop can't fill. **Clearing**
+ * asserts "we can pack their stated size after all" — the judgement call — so it takes the override
+ * gate.
  */
 export const setNeedsStaffFitAction = defineAction({
   gate: "staff",

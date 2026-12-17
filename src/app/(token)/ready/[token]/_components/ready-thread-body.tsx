@@ -62,9 +62,8 @@ export async function readyThreadBody({
   reads: Pick<ReadyActionReads, "partyClaimsPromise" | "groupClaimPromise">;
 }) {
   const { shop } = data;
-  // Read here in the page, not in a layout: `instant = true` holds because
-  // every one of these sits inside this segment's own `loading.tsx` boundary
-  // (ADR 20260804-instant-navigation).
+  // Read here in the page, not in a layout: `instant = true` holds because every one of these sits
+  // inside this segment's own `loading.tsx` boundary (ADR 20260804-instant-navigation).
   const {
     partySeatClaims,
     fullShop,

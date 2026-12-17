@@ -123,13 +123,7 @@ export const deleteShiftAction = defineAction({
 
 /**
  * **Crew requests and availability, with a manager's answer** (ADR
- * 20260902-crew-requests-and-blackouts).
- *
- * A crew member can request their own assignment; the domain write checks
- * their live shop roles and refuses requests for anyone else. Availability can
- * be recorded by its subject or a roster manager, with authorization checked
- * by the domain layer. Managers answer assignment requests through the same
- * live-role boundary. Public-name consent is a separate self-only write below.
+ * 20260902-crew-requests-and-blackouts). Public-name consent is a separate self-only write below.
  */
 const awaySchema = z.object({
   personId: z.string().uuid(),

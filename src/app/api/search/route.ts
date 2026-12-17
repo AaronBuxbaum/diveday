@@ -40,17 +40,10 @@ export async function GET(request: Request) {
     return Response.json(EMPTY_RESULTS, { headers: NO_STORE });
   }
 
-  // The gate that decides: live roles, re-read on every keystroke's request.
-  // The session sets no `expiresIn` (src/db/accounts/auth.ts), so Better Auth's
-  // seven-day default applies, renewed while it is in use — a staffer removed
-  // from this shop this morning can still carry `captain` in their session for
-  // days, and `/api/**` is outside the edge gate (src/proxy.ts), so this
-  // handler is the only wall. `loadActiveStaffRoles` exists for that window
-  // (ADR 20260724-role-authorization): it is null for a deleted person, a
-  // disabled account, or someone who was never this shop's, and the roles it
-  // does return are the `person_roles` of right now. What it is holding shut is
-  // every diver, trip, dive site, course and order name in the shop, reachable
-  // one substring at a time — `searchShop` below is still under it.
+  // The gate that decides: live roles, re-read on every keystroke's request. `loadActiveStaffRoles`
+  // exists for that window (ADR 20260724-role-authorization): it is null for a deleted person, a
+  // disabled account, or someone who was never this shop's, and the roles it does return are the
+  // `person_roles` of right now.
   const roles = await loadActiveStaffRoles(db, shop.id, session.user.personId);
   if (!roles || !isStaff(roles)) {
     return Response.json({ error: "authentication_required" }, { status: 401, headers: NO_STORE });
@@ -64,10 +57,7 @@ export async function GET(request: Request) {
     return Response.json({ ...recent, answer: null }, { headers: NO_STORE });
   }
   const results = await searchShop(db, session.user.shopId, query, shop.timezone, locale);
-  // **Ask it, and it answers** (ADR 20260906-before-you-ask, decision 3). When
-  // the query names one thing — a day, one diver, one departure — the card's
-  // facts are read through the same readers the home uses and worded here,
-  // where the translator is. A query that names nothing gets the doors alone.
+  // **Ask it, and it answers** (ADR 20260906-before-you-ask, decision 3).
   const now = nowDate();
   const naming = paletteQueryNames({
     query,

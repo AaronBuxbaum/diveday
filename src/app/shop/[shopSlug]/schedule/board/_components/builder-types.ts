@@ -164,9 +164,8 @@ export type BuilderCopy = {
   impactTurnaroundBoat: string;
   impactTurnaroundCrew: string;
   /**
-   * The hull already out on another departure at those hours (H-20260916-may-one-hull-carry: one hull,
-   * one departure at a time). Takes `{boat}` and `{departure}`; one line per
-   * other departure, so no plural pair.
+   * The hull already out on another departure at those hours (H-20260916-may-one-hull-carry: one
+   * hull, one departure at a time).
    */
   impactBoatClash: string;
   impactToldOne: string;
@@ -299,9 +298,8 @@ export type BuilderRequestPlan = {
 };
 
 /**
- * What the shop ran on this weekday over the last six weeks, shaped for the
- * add panel's own controls (ADR 20260906-before-you-ask, decision 3). Read by
- * `loadWeekdayPatternAction` when a panel opens on a day with no draft.
+ * What the shop ran on this weekday over the last six weeks, shaped for the add panel's own
+ * controls (ADR 20260906-before-you-ask, decision 3).
  */
 export type BuilderPattern = {
   /** 0 = Sunday, as `BuilderMoreOptions.weekdayNames` is indexed. */

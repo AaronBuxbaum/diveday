@@ -46,11 +46,7 @@ export async function generateMetadata({
 
 /**
  * The shop's prepaid dive packages, bought online (ADR
- * 20260822-a-package-is-entitlements-not-money). Reached from the public nav,
- * which offers the tab only while something here is on sale. A shop with
- * nothing on sale still answers the URL, with a quiet line and a door to the
- * schedule: a link a diver was sent, or a package that just sold out, used to
- * land on a 404.
+ * 20260822-a-package-is-entitlements-not-money).
  */
 export default async function PublicPackagesPage({
   params,

@@ -36,17 +36,9 @@ const NOTICES: Record<string, { tone: NoticeTone; key: StaffMessageKey }> = {
 };
 
 /**
- * **What divers wrote back** (ADR 20260907-two-way-inbox).
- *
- * A worklist, not a feed (ADR 20260827-people-not-lists): the messages nobody
- * has answered lead, newest first, and the answered ones follow under their
- * own label. The split is the *state*, so no row carries a word for it, and
- * the ordering is `pagedInboxMessages`' — this page adds no rule of its own.
- *
- * **Answering happens on the diver's record**, which is where the rest of the
- * conversation is and where the shop can see who it is talking to. So every
- * row that has a record behind it is a door to it, and the page carries no
- * composer.
+ * **What divers wrote back** (ADR 20260907-two-way-inbox). A worklist, not a feed (ADR
+ * 20260827-people-not-lists): the messages nobody has answered lead, newest first, and the answered
+ * ones follow under their own label.
  */
 export async function InboxPageBody({
   surface: { db, shop },

@@ -8,16 +8,7 @@ import {
   SITE_FORM_SECTION_ORDER,
 } from "../_components/site-form-sections";
 
-/**
- * Form-shaped skeleton for one dive site's briefing (ADR
- * 20260804-instant-navigation).
- *
- * It used to draw four stacked cards, which is what the page looked like when
- * the briefing was a stack of bordered fieldsets. The page is a long-form
- * editor now — open sections on hairlines and the rest closed as rows of one
- * card — so the skeleton is its twin, and the
- * streamed form lands where the bars stood.
- */
+/** Form-shaped skeleton for one dive site's briefing (ADR 20260804-instant-navigation). */
 export default function DiveSiteLoading() {
   return (
     <StaffPage width="reading">

@@ -38,12 +38,7 @@ import {
 import { parseWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 import { manifestCheckpointParam } from "./[reportId]/_components/manifest-return";
 
-/**
- * The incident report's writes (ADR 20261012-incident-reports). Each reads the
- * session's shop, never the page's, and the database decides who may write:
- * a refusal for a report the actor may not read is `not_found`, the same as a
- * report that does not exist.
- */
+/** The incident report's writes (ADR 20261012-incident-reports). */
 
 /** The report a page binds: ids that are not uuids name nothing, a 404. */
 const reportBound = z.object({ tripId: z.uuid(), reportId: z.uuid() });

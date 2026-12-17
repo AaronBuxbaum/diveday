@@ -36,11 +36,9 @@ export function DiverRecordFoot({
   guardianEmails: string[] | null;
   canErase: boolean;
 }) {
-  // **The quiet foot** — the things you do *to* a record rather than with
-  // it. No rule of its own: the file's last hairline already closes the
-  // record above it, and a second one 48px lower read as a stray line.
-  // Nothing here is primary-weight, and reaching the two destructive ones
-  // costs a deleted record on purpose (ADR 20260802-diver-data-erasure).
+  // **The quiet foot** — the things you do *to* a record rather than with it. Nothing here is
+  // primary-weight, and reaching the two destructive ones costs a deleted record on purpose (ADR
+  // 20260802-diver-data-erasure).
   return (
     <div className="mt-10 space-y-6">
       {mergeCandidates.length > 0 ? (

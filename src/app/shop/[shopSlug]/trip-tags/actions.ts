@@ -16,14 +16,7 @@ const createLensForm = z.object({ name: lensName() });
 const renameLensForm = z.object({ lensId: formValue(), name: lensName() });
 const lensIdForm = z.object({ lensId: formValue() });
 
-/**
- * **The shop's trip tags** — ADR
- * 20260904-reef-all-the-way-down, decision 2.
- *
- * The same three actions the fleet has, for the same reason: this is
- * a shop-owned vocabulary with a soft delete, and its notice codes ride the
- * validation redirect names only a validated row so its own editor opens.
- */
+/** **The shop's trip tags** — ADR 20260904-reef-all-the-way-down, decision 2. */
 export const createTripLensAction = defineAction({
   gate: "staff",
   input: createLensForm,

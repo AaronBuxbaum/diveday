@@ -47,11 +47,9 @@ export function TripPitch({
   /** The shop's zone, for the date on the log entry's miniature. */
   timeZone: string;
   /**
-   * **Where the day ends up**: the recap's log
-   * entry, which a booked diver's link turns into once the boat is home. One
-   * line and a miniature at the end of the door's body, so the page's bound
-   * above the form is unchanged (ADR 20260904-reef-all-the-way-down). Absent on a day
-   * that has already sailed.
+   * **Where the day ends up**: the recap's log entry, which a booked diver's link turns into once
+   * the boat is home. One line and a miniature at the end of the door's body, so the page's bound
+   * above the form is unchanged (ADR 20260904-reef-all-the-way-down).
    */
   logEntry?: { startsAt: Date; isCourse: boolean };
   /**

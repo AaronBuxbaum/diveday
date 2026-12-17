@@ -46,54 +46,9 @@ import { EveningReadings } from "./TomorrowFromTonight";
 import { WeekHorizon } from "./WeekHorizon";
 
 /**
- * **The shop home is the day's spine** — ADR
- * 20260827-clearwater-surface-language, decision 4.
- *
- * One composition replaced the urgency/by-departure view pair: today's
- * departures as stations in clock order, each carrying its own work as ledger
- * rows, and everything bound to no boat pooled under one "At the desk" group.
- * Tomorrow and the rest of the week collapse to single count-carrying rows.
- *
- * Three things this file is deliberately *not*:
- *
- * - **A second detector.** Every row here came out of `getTodayWork` and was
- *   ranked by `src/features/day/today/today.ts`; `assembleDaySpine` only decides which
- *   station it files under. There is no query, no blocker rule and no urgency
- *   arithmetic on this page.
- * - **A mode.** There is no view control and no phase switch — the ADR rejected
- *   one outright, because the clock already knows which part of the day it is.
- * - **A place a departure's facts get repeated.** The station header owns the
- *   boat; a row under it leads with the person or the chore (principle 9).
- *
- * **The evening is a state, not a mode** (slice 6d, H-20260827-close-out-remain-own). There is still no
- * phase control and no second view: the stations settle one at a time as their
- * head counts close, a settled one renders {@link ClosingStation} in its own
- * place in clock order, and the day's takings appear beneath the spine once
- * every departure of the shop day has settled. There is nothing to press to
- * end the day: it is over when the boats are home.
- *
- * **Day zero is a state of this spine, never a wizard** (ADR
- * 20260827-first-light, decision 6; slice 10d). A shop that has never had a
- * departure gets `FirstRunChecklist`'s setup ledger as the spine's
- * *leading group* — passed in as `firstRun`, because the page owns the five
- * persisted reads behind it — and the spine below it is simply empty. The one
- * thing that changes for its sake is the queue's own "nothing is waiting on
- * you" state, which stands down: that is a claim about a roster this shop does
- * not have yet. It never co-renders with the quiet-day
- * composition either, and that rule is `spineIsQuiet`'s to keep, not this
- * file's.
- *
- * **One coral element, ever.** This surface has four candidates and they are
- * resolved here, in one place, in one order: the recorded close (a panel, the
- * moment kept), then the evening's all-boats-home line, then the shop's first
- * booking ever, then the morning all-clear (drawn in success, not coral, but still resolved here so
- * two good-news lines never stack). More than one can be true at once —
- * a day whose boats are all clear *and* all home; a first booking on Saturday
- * while today's empty boat comes home — and the ADR's coral table allows a
- * surface exactly one, so the later moment wins and, between two moments of the
- * same morning, the once-in-a-shop's-life one outranks the daily one. Whichever
- * loses renders nothing at all: a suppressed moment is not a moment drawn
- * quietly.
+ * **The shop home is the day's spine** — ADR 20260827-clearwater-surface-language, decision 4.
+ * **The evening is a state, not a mode** (slice 6d, H-20260827-close-out-remain-own). **Day zero is
+ * a state of this spine, never a wizard** (ADR 20260827-first-light, decision 6; slice 10d).
  */
 
 /** One of the reader's fresh form drafts, with the door back to it. */
@@ -123,13 +78,10 @@ function DraftRows({ drafts, t }: { drafts: readonly SpineDraft[]; t: StaffTrans
 }
 
 /**
- * **The high-wind rows, streamed**. The
- * forecast is the one read on this page that is not the database, so the queue
- * answers without it (`getTodayWork`'s `highWind`) and these rows arrive under
- * their own `<Suspense>` once the provider does — after the rows they rank
- * beside, which is why they render below them rather than pushing painted rows
- * down. They are not in any count on the page: the list's total, the summary
- * under the date and the empty state all read the queue as it answered.
+ * **The high-wind rows, streamed**. The forecast is the one read on this page that is not the
+ * database, so the queue answers without it (`getTodayWork`'s `highWind`) and these rows arrive
+ * under their own `<Suspense>` once the provider does — after the rows they rank beside, which is
+ * why they render below them rather than pushing painted rows down.
  */
 async function HighWindRows({
   rows,
@@ -339,24 +291,20 @@ export type DaySpineContext = {
    */
   drafts?: readonly SpineDraft[];
   /**
-   * The desk group's one presence-derived row: the shop has departures, cannot
-   * accept payments, and has never taken an order
-   * (ADR 20260827-first-light, decision 6). Gone forever at connection.
+   * The desk group's one presence-derived row: the shop has departures, cannot accept payments, and
+   * has never taken an order (ADR 20260827-first-light, decision 6).
    */
   showPaymentsRow?: boolean;
   /**
-   * The setup ledger, for a shop that has never had a departure — the spine's
-   * leading group (ADR 20260827-first-light, decision 6). Composed by the page,
-   * which owns the five persisted reads behind it.
+   * The setup ledger, for a shop that has never had a departure — the spine's leading group (ADR
+   * 20260827-first-light, decision 6).
    */
   firstRun?: React.ReactNode;
   /** The shop's first booking ever, while it is still the only one (`shopFirstBooking`). */
   firstBooking?: FirstBooking | null;
   /**
-   * The season's one fact of scale, on the day it is true (`factOfScaleFor`;
-   * ADR 20260904-reef-all-the-way-down, decision 2, Budget rule 3). Present
-   * means the fact holds today; the coral resolution above decides whether it
-   * renders, and on most days it is null.
+   * The season's one fact of scale, on the day it is true (`factOfScaleFor`; ADR
+   * 20260904-reef-all-the-way-down, decision 2, Budget rule 3).
    */
   factOfScale?: FactOfScale | null;
   /** The reader's own crew lines: this week's tips, this month's boats (`CrewLines`). */

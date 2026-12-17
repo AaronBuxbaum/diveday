@@ -11,33 +11,10 @@ import { ReviewRowActions, type ReviewRowCopy } from "./ReviewRowActions";
 import type { ReviewReplyContext } from "./review-reply-context";
 
 /**
- * **One review, in whichever group it belongs to** (ADR
- * 20260827-people-not-lists, decision 3; the language is
- * 20260827-clearwater-surface-language).
- *
- * One shape for all three groups, because a staffer meets the same row
- * wherever they are on this page: the stars, the words, the meta line, the
- * acts. What changes between groups is **weight, not anatomy** — a review
- * waiting on a read carries its words at reading size, and one already ruled
- * on carries them quietly at record size. Both keep the complete words
- * readable: moderation state changes their weight, not whether a staffer can
- * read the review.
- *
- * **No state badge.** "Published" / "Hidden" / "Waiting on you" used to ride
- * every row as a pill; it is the one fact every row in a group shares, so it
- * belongs to the group header and nowhere else. `Badge` survives here for the
- * genuinely exceptional thing — a shop's own standout pick — which is what a
- * pill is for.
- *
- * **The rare acts are revealed, not standing.** Hide and the standout toggle
- * live behind one small disclosure per row (`ReviewRowActions`); Publish keeps
- * its own place, because it is the one act a waiting row is on the page for.
- *
- * The `#review-<id>` fragment is a contract with two callers, not decoration:
- * Today's row and the close-out both deep-link a single waiting review by it
- * (`src/features/day/today/today-reader.ts`). It sits on the row's content block rather than on the
- * `<li>` because `LedgerRow` owns the element and the hairline it carries; the
- * browser scrolls to whatever the fragment names either way.
+ * **One review, in whichever group it belongs to** (ADR 20260827-people-not-lists, decision 3; the
+ * language is 20260827-clearwater-surface-language). It sits on the row's content block rather than
+ * on the `<li>` because `LedgerRow` owns the element and the hairline it carries; the browser
+ * scrolls to whatever the fragment names either way.
  */
 
 /** The reason codes as words — `src/db` returns codes, the UI picks sentences. */

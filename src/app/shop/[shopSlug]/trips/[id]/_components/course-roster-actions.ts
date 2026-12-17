@@ -11,14 +11,10 @@ import { referralStudentAction } from "../referral-actions";
 import { clearTrainingDiveAction, markTrainingDiveAction } from "../training-mark-actions";
 
 /**
- * A course session's three acts of teaching on the Trip page, bound to this
- * departure: certify a student, write their next step, mark their learning
- * materials done. They travel together, because a roster that could certify a
- * student but not tell them what comes next is half a session's record. A fun
- * dive gets none of them, and each writer refuses one anyway.
- *
- * The materials tick is drawn per seat only when the course carries materials
- * (`TripGuests.courseHasMaterials`, ADR 20261008-course-learning-materials).
+ * A course session's three acts of teaching on the Trip page, bound to this departure: certify a
+ * student, write their next step, mark their learning materials done. The materials tick is drawn
+ * per seat only when the course carries materials (`TripGuests.courseHasMaterials`, ADR
+ * 20261008-course-learning-materials).
  */
 export function courseRosterActions(isCourseSession: boolean, tripId: string) {
   if (!isCourseSession) return {};

@@ -3,33 +3,9 @@ import { Fragment } from "react";
 import type { ShopYearCell, ShopYearFill } from "@/features/reports/shop-year";
 
 /**
- * **The year as fifty-odd weeks of days** (ADR 20260908-one-hand, decision 6,
- * lever T) — one square per day, seven rows deep, the water deepening with how
- * full that day's boats were, today outlined, with future days shown as outlined calendar context.
- *
- * Drawn in the app's own tokens rather than copied off the canvas: the fills
- * are the lagoon at four strengths, so the strip follows the palette into the
- * night scheme and into boat mode without a second definition. Squares are
- * `aspect-square` inside an explicit column count, so the same fifty-three
- * columns fit a 390px phone at 5px and a desktop column at 16px without the
- * page ever scrolling sideways.
- *
- * **The months are doors**: each label links to its own month's
- * report, so a far month is one tap rather than a walk along the arrows. On a
- * phone the doors are a row of month chips above the strip, 44 by 44px at
- * least, and the strip's own labels are plain words.
- *
- * **The squares are decorative, and say so.** Every fact the strip draws is written in
- * words one screen-inch away — the sentence above it and the four figures
- * below — so a screen reader is not asked to walk 239 squares to learn what
- * "2,907 divers" already told it. That is the same judgement the departure
- * ledger's meters make and for the same reason. The `title` on each day is for
- * a mouse, not for assistive technology.
- *
- * **Two shapes of one strip**. The year lays its days out in
- * weeks, seven rows deep; the month is one row of its 28 to 31 days, the same
- * squares on the same four fills, sized to the whole month so a month still
- * running keeps its squares and leaves the days to come blank.
+ * **The year as fifty-odd weeks of days** (ADR 20260908-one-hand, decision 6, lever T) — one square
+ * per day, seven rows deep, the water deepening with how full that day's boats were, today
+ * outlined, with future days shown as outlined calendar context.
  */
 
 /** The lagoon at four strengths: no boat, a thin boat, a good boat, a full one. */

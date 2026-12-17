@@ -31,37 +31,10 @@ import { savePersonPhotoAction } from "./photo-actions";
 import { deletePersonAction } from "./record-actions";
 
 /**
- * **The diver record, which answers one question**: can this diver dive with
- * us, and what's the story so far? (ADR 20260827-people-not-lists; the language
- * is 20260827-clearwater-surface-language.)
- *
- * The composition, top to bottom, and each part is load-bearing:
- *
- * 1. **The masthead** — who this is, how to reach them, and the page's *one*
- *    primary control (Book a departure). `_lib/record-primaries.test.ts` fails
- *    the build if a second joins it.
- * 2. **The status ledger** — the open items the file below cannot hold
- *    (money, a seat to change on its departure), worst first, each with its
- *    one fix. A gap whose fix is in a file row's door — a missing contact, an
- *    unsigned release, a card to add or verify — is said by that row instead
- *    (`splitDiverStatus`), so nothing on the record is named twice. It renders
- *    **nothing at all** when there is nothing to hold, which is the other
- *    pinned rule.
- * 3. **The file** — inset groups in the settings grammar: waiver,
- *    certifications, contact details, conversation, gear and sizes, notes, and
- *    the folded activity trail — the boarding gates first, worst first. A row with a gap wears it: its fact in warning ink, or danger when
- *    the gap keeps the diver off a departure, with that departure beneath.
- * 4. **The story** — one chronological ledger of bookings, imported visits and
- *    person-level orders, each row carrying its own money fact.
- * 5. **The quiet foot** — the things you do *to* a record: download it, merge a
- *    duplicate, delete it, and (on a deleted record, for an owner only) erase
- *    it.
- *
- * What this replaced: ten stacked sections under a jump nav, four stat tiles
- * restating facts the sections below them already carried, two near-identical
- * certification components, and three divided lists of the same bookings. It
- * led with money, and its heaviest control was Book-an-activity, seven sections
- * down.
+ * **The diver record, which answers one question**: can this diver dive with us, and what's the
+ * story so far? (ADR 20260827-people-not-lists; the language is
+ * 20260827-clearwater-surface-language.) A row with a gap wears it: its fact in warning ink, or
+ * danger when the gap keeps the diver off a departure, with that departure beneath. 4.
  */
 export async function DiverDetailPageBody({
   surface: { session, db, shop },
@@ -163,11 +136,8 @@ export async function DiverDetailPageBody({
       : null;
   const cardsStatus = undo?.undo === "diver-card" ? undefined : noticeForForm(diverNotice, "cards");
   const notesStatus = undo?.undo === "diver-note" ? undefined : noticeForForm(diverNotice, "notes");
-  // **The record's one earned moment**, and the only accent ink this page may
-  // carry (20260827-clearwater-surface-language, decision 11). Derived by the
-  // action that redirected here — from a post-mutation `buildDiverStatus` that
-  // came back empty — and stripped out of the URL by `FlashParams`, so a
-  // reload never re-celebrates it.
+  // **The record's one earned moment**, and the only accent ink this page may carry
+  // (20260827-clearwater-surface-language, decision 11).
   const cleared = detailsStatus?.code === "diver-clear" ? detailsStatus : undefined;
   // Who this person is to the shop, in one line (item 36); money only for a reader who may see it.
   const standing = diverStanding(diver, { now, shop, showMoney: canManageOrders });

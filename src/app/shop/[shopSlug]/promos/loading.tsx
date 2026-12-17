@@ -5,25 +5,10 @@ import { Bone, Pending } from "@/components/ui/pending";
 import { StaffSectionTabsSkeleton } from "../_components/StaffSectionTabs";
 
 /**
- * Body-shaped skeleton for Promos (design principle 1) — the discount-code
- * list and Stripe status lookups have no loading state to show meanwhile.
- *
- * Shaped to the page as ADR 20260827-the-shops-shelves recomposed it: the
- * "New code" door, then shelf labels over runs of hairline rows. A skeleton of
- * the stack of bordered cards it painted before is a layout jump on every
- * navigation into the route, which is the one thing this file exists to
- * prevent.
- *
- * **The door, not the form** (K-392). The seven fields wait behind one
- * `secondary` button, 48px, for a shop with Stripe connected; this drew them
- * as a card of four 44px fields, about 200px the page never shows. And each
- * row is a loaded code row, `LedgerRow pad="lg"`: the 24px code line (the
- * Copy button hangs outside it), the shop's note and the line of facts, 20px
- * each at `mt-0.5`. A shelf's label is the group label's 16px line and its
- * `mb-2`.
- *
- * **And the header at the lines it wraps to**: "Money" on one line, with no
- * description under it.
+ * Body-shaped skeleton for Promos (design principle 1) — the discount-code list and Stripe status
+ * lookups have no loading state to show meanwhile. Shaped to the page as ADR
+ * 20260827-the-shops-shelves recomposed it: the "New code" door, then shelf labels over runs of
+ * hairline rows.
  */
 export default function PromosLoading() {
   return (

@@ -476,8 +476,7 @@ export const joinWaitlist = defineTokenAnswer({
 
 /**
  * **One link to an address typed cold** (ADR 20260906-before-you-ask,
- * H-20260906-diveday-fill-already-knows), sent from the lead-email blur. Returns nothing whatever
- * happened: the page must not learn whether the address is on file.
+ * H-20260906-diveday-fill-already-knows), sent from the lead-email blur.
  */
 export const offerHandoff = defineTokenAnswer({
   door: publicDoor(z.tuple([tripRefSchema, z.unknown()])),

@@ -76,15 +76,10 @@ export async function restoreDiverNote(
 }
 
 /**
- * A removed diver put back on the active roster — from the roster's toast
- * right after the removal, or from the record's restore card any day after.
- * Same owner/manager gate as the removal it reverses
- * (H-20260724-staff-role-reach, ADR 20260724-role-authorization), re-read from
- * the database.
- *
- * `restoreDiver` refuses rather than clobbers when an active diver has since
- * claimed this one's email (CR-008), and refuses an erased record outright —
- * both land as `restore-refused`, which says what to do about it.
+ * A removed diver put back on the active roster — from the roster's toast right after the removal,
+ * or from the record's restore card any day after. Same owner/manager gate as the removal it
+ * reverses (H-20260724-staff-role-reach, ADR 20260724-role-authorization), re-read from the
+ * database.
  */
 export async function restoreDiverRemoval(
   ctx: ActionContext,

@@ -13,16 +13,8 @@ import { isoDate, monthLabel, parseMonthKey } from "@/lib/time/calendar";
 import { nowDate } from "@/lib/time/clock";
 
 /**
- * **Print the card** (ADR 20260908-one-hand, decision 6, lever T) — the shop's
- * selected month or year as one 3:2 image.
- *
- * Staff-only, behind the same gate the year page itself is behind: the card
- * carries no money and no diver's name, but who may read a shop's year is
- * still the owner's and the manager's question, and a card is a URL that gets
- * pasted.
- *
- * A shop with no departures this year has no card: the page hides the act, and
- * a hand-typed URL gets a 404 rather than an image of four zeroes.
+ * **Print the card** (ADR 20260908-one-hand, decision 6, lever T) — the shop's selected month or
+ * year as one 3:2 image.
  */
 export async function GET(request: Request, { params }: { params: Promise<{ shopSlug: string }> }) {
   const { shopSlug } = await params;

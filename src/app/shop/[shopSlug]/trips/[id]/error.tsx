@@ -1,14 +1,7 @@
 "use client";
 
-// i18n-exempt-file: the "follow-up decision" this file used to flag is made —
-// ADR 20260803-error-boundary-copy-bridge. Boundary copy is resolved in the
-// layout above the boundary, not inside it. Diver routes take that through
-// DiverIntlProvider with a single `errorBoundary` namespace; staff routes
-// cannot, because staff copy never crosses to the client as a bundle
-// (src/i18n/staff-messages.ts), so their version is a `copy`-prop context fed
-// by `staffTranslator` from shop/[shopSlug]/layout.tsx. That is the change
-// this file is waiting on — see shop/[shopSlug]/error.tsx, which carries the
-// same three strings and gets converted in the same pass.
+// i18n-exempt-file: the "follow-up decision" this file used to flag is made — ADR
+// 20260803-error-boundary-copy-bridge.
 import { ErrorPage } from "@/components/ErrorPage";
 
 /** A backstop for the boat surfaces (overview, guests, manifest, prep). */

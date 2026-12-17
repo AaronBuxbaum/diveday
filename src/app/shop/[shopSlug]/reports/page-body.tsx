@@ -93,15 +93,8 @@ export async function ReportsPageBody({
   const tz = shop.timezone;
   const now = nowDate();
 
-  // **The year is the other reading of the same page** (ADR 20260908-one-hand,
-  // decision 6, lever T). One segmented control chooses between them and the
-  // month below is untouched — same route, same gate, same locale, and a
-  // reader who never taps "This year" sees exactly the page they had.
-  //
-  // The branch is here rather than at a route of its own because the two are
-  // one destination: a second `/reports/year` page would need its own entry in
-  // the staff registry, its own `loading.tsx` and its own eyebrow, to say the
-  // same word twice.
+  // **The year is the other reading of the same page** (ADR 20260908-one-hand, decision 6, lever
+  // T).
   if (range === "year") {
     return (
       <YearView
@@ -112,9 +105,8 @@ export async function ReportsPageBody({
     );
   }
 
-  // Revenue is this shop's own money — a Bali shop's month reads in rupiah
-  // (docs ADR 20260731-shop-currency). Note the fill/waiver percentages below
-  // are ratios, not money, and stay currency-free.
+  // Revenue is this shop's own money — a Bali shop's month reads in rupiah (docs ADR
+  // 20260731-shop-currency).
   const currency = toShopCurrency(shop.currency);
   const todayWall = utcToWallTime(now, tz);
   const thisMonth: MonthRef = { year: todayWall.year, month: todayWall.month };

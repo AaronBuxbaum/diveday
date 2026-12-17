@@ -3,13 +3,10 @@ import { SectionCard } from "@/components/ui/card";
 import { Bone, Pending } from "@/components/ui/pending";
 
 /**
- * Body-shaped skeleton for `/recap` (design principle 1), shaped like the
- * thread's after-state that replaces it (ADR 20260827-the-divers-thread,
- * decision 4): the coral greeting, the dive record, the crew's word, the one
- * review ask, the private pulse beside it, the run of quiet doors, and the one
- * next dive under them (slice 16i of ADR 20260904-reef-all-the-way-down).
- *
- * Same measure as `/ready`'s, because they are one surface on two URLs now.
+ * Body-shaped skeleton for `/recap` (design principle 1), shaped like the thread's after-state that
+ * replaces it (ADR 20260827-the-divers-thread, decision 4): the coral greeting, the dive record,
+ * the crew's word, the one review ask, the private pulse beside it, the run of quiet doors, and the
+ * one next dive under them (slice 16i of ADR 20260904-reef-all-the-way-down).
  */
 export default function RecapLoading() {
   return (

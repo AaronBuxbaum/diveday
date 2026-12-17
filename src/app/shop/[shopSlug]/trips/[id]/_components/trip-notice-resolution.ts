@@ -244,11 +244,8 @@ export const TRIP_NOTICE_KEYS: Record<
     tone: "warning",
     key: "trips.notices.diverAddedWaiverUndelivered",
   },
-  // Seated onto an existing diver's record on a guess, so the seat is held
-  // until someone confirms it is the same person (H-20260724-one-person-per-email). Warning
-  // for the same reason as the waiver code above: nothing needs undoing, and
-  // the diver cannot board until the staffer acts. The confirm control is on
-  // this page, on the row the `&bid=` scrolls to.
+  // Seated onto an existing diver's record on a guess, so the seat is held until someone confirms
+  // it is the same person (H-20260724-one-person-per-email).
   "diver-added-identity-unconfirmed": {
     form: "add-diver",
     tone: "warning",

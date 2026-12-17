@@ -85,11 +85,9 @@ const shopPhotosForm = z.object({
 const searchListingForm = z.object({ searchListed: checkbox() });
 
 /**
- * Shop profile & branding — tagline, about/description, the logo, and the
- * brand the storefront wears (Harbor, ADR 20260901-diveday-reimagined,
- * decision 2): colour, display face, hero photograph, badges, opening year.
- * The colour is stored as typed and checked at render; only its shape is
- * refused here.
+ * Shop profile & branding — tagline, about/description, the logo, and the brand the storefront
+ * wears (Harbor, ADR 20260901-diveday-reimagined, decision 2): colour, display face, hero
+ * photograph, badges, opening year.
  */
 export const saveProfileAction = defineAction({
   gate: [SETTINGS_GATE],
@@ -248,10 +246,9 @@ export const saveShopPhotosAction = defineAction({
 });
 
 /**
- * Whether this shop is listed in search engines. One checkbox, checked by
- * default, because a shop is listed by default — the box states the current
- * setting rather than asking the shop to opt in to something it already has
- * (ADR 20260813-search-listing-is-a-choice).
+ * Whether this shop is listed in search engines. One checkbox, checked by default, because a shop
+ * is listed by default — the box states the current setting rather than asking the shop to opt in
+ * to something it already has (ADR 20260813-search-listing-is-a-choice).
  */
 export const saveSearchListingAction = defineAction({
   gate: [SETTINGS_GATE],

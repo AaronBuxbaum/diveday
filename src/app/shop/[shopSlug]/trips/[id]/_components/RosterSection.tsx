@@ -72,11 +72,9 @@ function RosterSeatGroup({
 }
 
 /**
- * **The guests ledger** — every seat on the departure filed under its group
- * ("Still to clear", "Ready", and once arrivals open "Checked in" and "Not
- * here"), then whatever the page slots in beneath them. Which group a seat
- * files under is `groupRoster` (`roster-model.ts`); each seat is a `RosterRow`.
- * One grouped ledger whose bands own the state words (ADR
+ * **The guests ledger** — every seat on the departure filed under its group ("Still to clear",
+ * "Ready", and once arrivals open "Checked in" and "Not here"), then whatever the page slots in
+ * beneath them. One grouped ledger whose bands own the state words (ADR
  * 20260827-the-departure-is-two-working-surfaces, slice 5d).
  */
 export function RosterSection({
@@ -139,9 +137,8 @@ export function RosterSection({
   // Before the boat is home: the fix list, at Check-in with the desk's taps.
   const fixRows = record ? null : guestFixRows(context, { phase, tripFixes, after: afterReady });
   const hasTripFixes = (tripFixes?.length ?? 0) > 0;
-  // This departure's cards the browser extension can check, in roster order:
-  // the whole of what its "Check all" may touch (H-20261008-cert-check-extension). Held seats are never
-  // in the map (`getTripGuests`).
+  // This departure's cards the browser extension can check, in roster order: the whole of what its
+  // "Check all" may touch (H-20261008-cert-check-extension).
   const agencyCards = actions.agencyCheckAction
     ? roster.flatMap(({ person }) => rows.agencyCheckCardsByPerson?.get(person.id) ?? [])
     : [];

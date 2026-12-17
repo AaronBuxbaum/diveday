@@ -35,10 +35,8 @@ const joinSchema = z.object({
 export type LastMinuteListFormState = { error?: string; success?: boolean };
 
 /**
- * Public, shop-wide opt-in: "tell me about last-minute deals" — distinct from
- * the per-trip wait list (docs ADR 20260727-last-minute-fill-promos). Never
- * checks capacity or a specific trip; it's a standing preference a diver can
- * update anytime by submitting again.
+ * Public, shop-wide opt-in: "tell me about last-minute deals" — distinct from the per-trip wait
+ * list (docs ADR 20260727-last-minute-fill-promos).
  */
 export const askAnytimeAction = defineTokenAnswer({
   door: publicDoor(z.string()),

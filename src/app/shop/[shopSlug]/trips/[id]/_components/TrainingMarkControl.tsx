@@ -8,15 +8,8 @@ import { formatShortDate } from "@/lib/time/format";
 
 /**
  * **A training mark on a charter seat** (ADR 20261012-course-forms-on-charters-and-counter): staff
- * say this dive counts
- * toward one of the diver's course seats, and the seat is asked that course's
- * forms. Only on a departure that is not a course session.
- *
- * Marked, the row says for which course, warns when the mark no longer fits
- * its course seat or the course's instructor is not on the crew (the seat then keeps the
- * departure's own level), and offers the clear. Not
- * marked, it offers the diver's course seats the writer would accept. A mark
- * cleared while forms were owed stays named, as the manifest names it.
+ * say this dive counts toward one of the diver's course seats, and the seat is asked that course's
+ * forms.
  */
 export function TrainingMarkControl({
   bookingId,

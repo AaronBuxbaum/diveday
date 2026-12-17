@@ -210,11 +210,7 @@ export function rosterSeat(entry: RosterEntry, settled: boolean, context: Roster
     moveSeat,
   } = actions;
   // A course student whose learning materials nobody has marked done (ADR
-  // 20261008-course-learning-materials). Bookkeeping, never a gate: it is a
-  // quiet capsule on the name line and nothing in readiness reads it.
-  // "Done" is the person's, across every departure of the course
-  // (`courseMaterialsDoneByPerson`); this seat's own stamp is the fallback. The
-  // capsule stops once the session's last day has ended.
+  // 20261008-course-learning-materials).
   const materialsDone =
     courseMaterialsDoneByPerson?.get(person.id) ??
     (booking.courseMaterialsDoneAt
@@ -359,9 +355,7 @@ export function rosterSeat(entry: RosterEntry, settled: boolean, context: Roster
   const depthText = depthWarningOrNull(t, depth);
   const depthShared = depthText !== null && sharedAdvisoryTexts.has(depthText);
   // A diver in a drysuit, theirs or ours, with no drysuit card on file
-  // (H-20260916-rental-fit-describe-shop). Behind the same confirmation as the sizes and the nitrox word
-  // below, because both halves of the question are the matched person's own
-  // record.
+  // (H-20260916-rental-fit-describe-shop).
   const drysuitCard = showsPersonDetail
     ? checkDrysuitCard(
         rentalFitByBooking.get(booking.id)?.divesDry ?? false,

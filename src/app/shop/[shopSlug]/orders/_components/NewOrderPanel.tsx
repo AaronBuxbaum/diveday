@@ -125,16 +125,10 @@ export async function NewOrderPanel({
   if (!page.acceptsPayments) return null;
   const { customer, bookingContext } = page;
 
-  // Auto-fill from the linked booking so staff only review and send. A course
-  // session fills two lines — instruction and e-learning — because a student
-  // who already did the e-learning gets that line cleared rather than the
-  // total re-worked by hand. Everything else is one trip fee.
-  //
-  // `bookingInvoiceLines` hands back the *parts* of each line, never a
-  // sentence (docs ADR 20260731-domain-layer-copy-leaks): the course/trip title
-  // is a shop-authored proper noun, and the words around it come from the staff
-  // bundle here. Whatever this composes is what staff can edit and what
-  // `createOrder` then freezes onto the invoice.
+  // Auto-fill from the linked booking so staff only review and send. `bookingInvoiceLines` hands
+  // back the *parts* of each line, never a sentence (docs ADR 20260731-domain-layer-copy-leaks):
+  // the course/trip title is a shop-authored proper noun, and the words around it come from the
+  // staff bundle here.
   const currency = toShopCurrency(shop.currency);
   // A zero-decimal currency has no ¥1.50 to type — `step="0.01"` invited one,
   // and `majorToMinor` would have rounded it to 2.

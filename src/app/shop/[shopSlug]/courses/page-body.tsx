@@ -36,22 +36,10 @@ const COURSE_VIEW_KEYS: Record<CourseListView, StaffMessageKey> = {
 };
 
 /**
- * The staff course roster: every course including the hidden ones, as one
- * ledger grouped by agency (ADR 20260827-the-shops-shelves, decision 1 — the
- * library pattern). Each row opens its course's editor, whole; Schedule, on a
- * course the shop runs, is a header action on that editor, and this header holds the one door to
- * the diver-facing
- * catalog. Hiding a course from that catalog lives on the course's own editor,
- * beside Save: it is a rare act, and 55 standing Hide buttons were 55 controls
- * nobody was reaching for. Staff-only, like everything else under
- * `/shop/**` — that catalog is `/s/[shopSlug]/courses`, which this page used
- * to render as its other half behind a session check (ADR
- * 20260803-public-shop-namespace).
- *
- * The `?agency=` tab strip retired with the grouping: it showed one agency at
- * a time, so a shop teaching two ladders could not see its catalog, and each
- * tab paged separately. Agency is a fact every row in a run shares, and a
- * shared fact belongs to the group header.
+ * The staff course roster: every course including the hidden ones, as one ledger grouped by agency
+ * (ADR 20260827-the-shops-shelves, decision 1 — the library pattern). Staff-only, like everything
+ * else under `/shop/**` — that catalog is `/s/[shopSlug]/courses`, which this page used to render
+ * as its other half behind a session check (ADR 20260803-public-shop-namespace).
  */
 export async function CoursesPageBody({
   surface: { db, shop, session },
@@ -71,23 +59,10 @@ export async function CoursesPageBody({
   const locale = await requestLocale(shop.defaultLocale);
   const st = staffTranslator(locale);
 
-  // A non-numeric or missing `?page=` reads as page 1; the query clamps it into
-  // range so a bookmarked page past the end lands on the last real one. The
-  // rows arrive agency-major, then in progression order — the sort the ledger's
-  // groups are cut from.
-  //
-  // Scheduling is owner/manager/instructor work, so the button is absent —
-  // not disabled — for anyone else (AGENTS.md: gate by not rendering). The
-  // new-trip page re-checks against live roles either way.
-  //
-  // **The one live fact on a page of standing ones** (ADR 20260919-one-idea,
-  // decision I · Tide, slice 23g — "a course is sessions on days"): when each
-  // course next runs, one query for the whole page rather than one per row.
-  //
-  // The agency's forms a template set up with no text yet: nobody signs
-  // them until the shop pastes the wording in. Said once above the list,
-  // shop-wide, with a door to the first;
-  // under every row it was the same amber sentence nearly twenty times.
+  // A non-numeric or missing `?page=` reads as page 1; the query clamps it into range so a
+  // bookmarked page past the end lands on the last real one. **The one live fact on a page of
+  // standing ones** (ADR 20260919-one-idea, decision I · Tide, slice 23g — "a course is sessions on
+  // days"): when each course next runs, one query for the whole page rather than one per row.
   const { coursePage, can, nextSessions, formsAwaitingText } = await getCoursesPage(
     db,
     shop.id,

@@ -25,14 +25,8 @@ const CHIP_STUBS = [
 ] as const;
 
 /**
- * Body-shaped skeleton for the register (design principle 1), shaped to the
- * ledger it stands in for (ADR 20260827-the-shops-shelves): the kind-chip
- * band, then group labels over hairline rows. Not the three stat tiles and the
- * bordered table this route used to paint — a skeleton that outlives its page
- * is a layout jump with extra steps.
- *
- * The rows are `LedgerRow`s, so they stand at the loaded row's floor and inset
- * by construction: hand-drawn, they drift from the row's real height (K-430).
+ * Body-shaped skeleton for the register (design principle 1), shaped to the ledger it stands in for
+ * (ADR 20260827-the-shops-shelves): the kind-chip band, then group labels over hairline rows.
  */
 export default function GearLoading() {
   return (

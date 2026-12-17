@@ -5,10 +5,8 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 import { readCallNoteAction } from "../../call-assist-actions";
 
 /**
- * The Took-a-call form's scribble box (the `call-note` assist, ADR
- * 20261018-claude-assists), rendered only while the shop's assists are on, so
- * a dark shop's form is exactly what it was. Its own read, so the route file
- * stays a list of sections.
+ * The Took-a-call form's scribble box (the `call-note` assist, ADR 20261018-claude-assists),
+ * rendered only while the shop's assists are on, so a dark shop's form is exactly what it was.
  */
 export async function CallNoteSlot({ shopId, t }: { shopId: string; t: StaffTranslator }) {
   if (!(await assistsAvailable(await getDb(), shopId))) return null;

@@ -361,10 +361,9 @@ export function RollCallBackAboardControl({
     <div className="mt-3">
       <RollCallButton
         key={isCrew ? `crew-back-aboard-${checkpoint}` : `back-aboard-${checkpoint}`}
-        // Unsaying a missing person is exactly when the sentence matters:
-        // "surfaced 200 m north, picked up by the rescue boat at 14:31" is the
-        // half of the record the mark alone cannot carry (ADR
-        // 20260828-a-missing-diver-gets-a-sentence). It rides this submit.
+        // Unsaying a missing person is exactly when the sentence matters: "surfaced 200 m north,
+        // picked up by the rescue boat at 14:31" is the half of the record the mark alone cannot
+        // carry (ADR 20260828-a-missing-diver-gets-a-sentence).
         noteField={{
           name: "note",
           label: t("manifest.rollCallNoteLabel"),

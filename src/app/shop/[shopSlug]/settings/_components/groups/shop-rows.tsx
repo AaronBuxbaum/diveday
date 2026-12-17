@@ -20,10 +20,8 @@ import { SectionNotice, type SettingsView } from "./kit";
  */
 
 /**
- * When the counting starts: the denominator behind the home's one fact of
- * scale (ADR 20260904-reef-all-the-way-down, Budget rule 3). A dive shop's year
- * rarely starts in January, and "your 400th diver of the season" is only true
- * against a date the shop chose.
+ * When the counting starts: the denominator behind the home's one fact of scale (ADR
+ * 20260904-reef-all-the-way-down, Budget rule 3).
  */
 export function seasonRow(view: SettingsView) {
   const { shop, t, locale, banner, activeSection } = view;

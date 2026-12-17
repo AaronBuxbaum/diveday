@@ -11,11 +11,9 @@ import { staffTranslator } from "@/i18n/staff-messages";
 const NOTE_MAX = 1_500;
 
 /**
- * **The call scribble, read into the Took-a-call form** (ADR
- * 20261018-claude-assists; the `call-note` assist). Answers the form's fields
- * for the browser to fill, and writes nothing: the call is logged by
- * `tookACallAction` once the staffer has read the form. The note field gets
- * the scribble verbatim, with the callback time Claude found after it.
+ * **The call scribble, read into the Took-a-call form** (ADR 20261018-claude-assists; the
+ * `call-note` assist). Answers the form's fields for the browser to fill, and writes nothing: the
+ * call is logged by `tookACallAction` once the staffer has read the form.
  */
 export const readCallNoteAction = defineAnswer({
   gate: "staff",

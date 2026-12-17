@@ -41,13 +41,8 @@ function cancelConfirmText(
 export type OffCadenceDate = { id: string; title: string; label: string; booked: number };
 
 /**
- * **The cadence, edited on the run's page under Schedule** (ADR
- * 20261117-trip-page-clock); the three series-wide acts sit below it
- * (`SeriesMoreActions`).
- *
- * Narrowing a run is still never a silent bulk cancellation: the dates that no
- * longer fit are listed here, with their head counts, and taken off the board
- * only if staff say so.
+ * **The cadence, edited on the run's page under Schedule** (ADR 20261117-trip-page-clock); the
+ * three series-wide acts sit below it (`SeriesMoreActions`).
  */
 export function SeriesCadenceEditor({
   intervalWeeks,

@@ -331,19 +331,9 @@ export function PackingSection({
   const rhythmDays = days?.length ? days : [day ?? trip];
   const t = diverTranslator(locale);
   return (
-    // No outer card: this is pre-trip reading, not a decision, and the three
-    // columns plus the rhythm below are their own shape.
-    //
-    // **The heading came back down to the section scale in slice 7c.** It was
-    // raised to `text-2xl` to match `DiveBriefingsSection`, which the thread no
-    // longer renders — so it was matching nothing, and it left the one page
-    // this component now lives on (`/ready`) with a second heading almost as
-    // loud as its own `h1` sitting under a spine of `text-base` steps. This is
-    // Clearwater's closed ramp's section heading (ADR
+    // No outer card: this is pre-trip reading, not a decision, and the three columns plus the
+    // rhythm below are their own shape. This is Clearwater's closed ramp's section heading (ADR
     // 20260827-clearwater-surface-language, decision 3).
-    //
-    // No outer margin: `/ready`, its one caller, spaces its sections once
-    // with `space-y-10` (K-233).
     <section>
       <h2 className={SECTION_TITLE_CLASS}>{t("trip.packTitle")}</h2>
       <PackingLists

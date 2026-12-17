@@ -7,9 +7,7 @@ import { formatDateTimeTz, formatShortDate, formatTimeRangeTz } from "@/lib/time
 
 /**
  * **A dive's water times as one fact**. Printed as two full date-times, a same-day dive wrapped
- * onto four lines on paper ("Oct 14, / 5:50 AM EDT – / Oct 14, / 6:30 AM EDT"). Printed as two full
- * date-times, a same-day dive wrapped onto four lines on paper ("Oct 14, / 5:50 AM EDT – / Oct 14,
- * / 6:30 AM EDT").
+ * onto four lines on paper ("Oct 14, / 5:50 AM EDT – / Oct 14, / 6:30 AM EDT").
  */
 export function waterTimes(
   dive: Pick<IncidentExecutedDive, "enteredAt" | "exitedAt">,

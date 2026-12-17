@@ -6,21 +6,9 @@ import { buttonClass } from "@/components/ui/button";
 import type { FacebookSdk, SignupAction, SignupCopy } from "./signup-types";
 
 /**
- * Launches Meta's **Embedded Signup** popup and hands what it returns to the
- * server (docs ADR 20260802-whatsapp-embedded-signup).
- *
- * The shop completes Meta's own hosted flow — choosing or creating a WhatsApp
- * Business Account and phone number, accepting Meta's terms — and this
- * component collects the three things that come back: a one-time authorization
- * code from the login callback, and the WABA and phone-number ids from a
- * `postMessage` Meta emits when the flow finishes. All three go to a server
- * action, which does the actual token exchange; nothing sensitive is minted or
- * held in the browser.
- *
- * Two ids, one code, two different channels — that is Meta's design, not ours,
- * and it is why this needs a client component at all rather than a plain form.
- *
- * Takes its words as props: staff copy is server-side only (AGENTS.md).
+ * Launches Meta's **Embedded Signup** popup and hands what it returns to the server (docs ADR
+ * 20260802-whatsapp-embedded-signup). All three go to a server action, which does the actual token
+ * exchange; nothing sensitive is minted or held in the browser.
  */
 
 declare global {

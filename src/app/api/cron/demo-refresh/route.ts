@@ -9,26 +9,10 @@ import { cronRoute } from "@/features/platform/cron-route";
 export const maxDuration = 300;
 
 /**
- * Keep the canonical demo shop's schedule from aging out from under its seed.
- *
- * The demo's dates are anchored to the instant the database was seeded, and
- * that seed runs exactly once (`src/db/client.ts`). Without this pass the board
- * empties about two months later, and the homepage's "See a diver's booking
- * page" link -- which opens `/s/blue-mantis` -- lands every visitor on "No trips
- * on the books yet". See ADR 20260812-demo-schedule-keeper.
- *
- * Daily rather than weekly, for the same reason the trip-series roll is: the
- * check costs one aggregate query, so running it often is how the restore lands
- * the day the board crosses the threshold instead of up to a week later. The
- * pass is idempotent -- a second run the same night reads a full board and
- * writes nothing.
- *
- * Fails closed exactly like the other scheduled routes: `CRON_SECRET` must be
- * configured and presented as a bearer token, or the endpoint answers 503
- * (unconfigured) / 401 (wrong or missing token) and writes nothing. That gate
- * matters more here than on a read-only pass -- this one can wipe and rebuild a
- * shop -- and it runs *before* the Sentry check-in so an unauthorized probe can
- * never tell the monitor the pass happened.
+ * Keep the canonical demo shop's schedule from aging out from under its seed. See ADR
+ * 20260812-demo-schedule-keeper. Fails closed exactly like the other scheduled routes:
+ * `CRON_SECRET` must be configured and presented as a bearer token, or the endpoint answers 503
+ * (unconfigured) / 401 (wrong or missing token) and writes nothing.
  */
 export const GET = cronRoute({
   id: "demo-refresh",

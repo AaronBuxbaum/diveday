@@ -40,12 +40,11 @@ export function TeamGroup({ view, canManageTeam }: { view: SettingsView; canMana
           />
         ) : null}
         {canManageTeam ? (
-          /* **A shop setting** (ADR 20261005-crew-schedule-is-a-setting, on
-             for a new shop): a shop where the owner skippers
-             every boat turns it off, and the Crew view, the crew line on the
-             week and every "No crew" nudge go with it. The switch is a row of
-             the Features page; what stays here is the target it
-             is measured against, and only a shop that plans its crew is. */
+          /*
+           * *A shop setting** (ADR 20261005-crew-schedule-is-a-setting, on for a new shop): a shop
+           * where the owner skippers every boat turns it off, and the Crew view, the crew line on
+           * the week and every "No crew" nudge go with it.
+           */
           <SettingsRow
             heading={t("settings.main.crewSchedule.heading")}
             value={crewScheduleValue}

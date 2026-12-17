@@ -3,11 +3,9 @@ import { ledgerRowBoxClass } from "@/components/ui/ledger";
 import { Bone, Pending } from "@/components/ui/pending";
 
 /**
- * Body-shaped skeleton for Requests (design principle 1): a day's group label,
- * the advice line under it, then the requests as
- * hairline rows on the page — the shape ADR 20260827-people-not-lists gave this
- * surface. The stack of bordered cards this used to draw went with the cards
- * themselves, so the skeleton and the page agree on height.
+ * Body-shaped skeleton for Requests (design principle 1): a day's group label, the advice line
+ * under it, then the requests as hairline rows on the page — the shape ADR
+ * 20260827-people-not-lists gave this surface.
  */
 function RequestRows({ count }: { count: number }) {
   return (

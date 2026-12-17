@@ -55,28 +55,15 @@ export async function onboardAction(formData: FormData) {
   // a form a shop owner just spent a minute filling in.
   const PRESERVED_FIELDS = ["shopName", "shopSlug", "timezone", "ownerName"] as const;
   // **The door is shut unless an open setup link came with the form** (ADR
-  // 20261009-single-use-setup-links). The page hides the form without one, but
-  // the action is callable by anyone holding its id. This action does not spend
-  // the link. `createSignedUpShop` does, atomically with creating the shop, in
-  // one transaction. Here only the link's *shape* is judged: that decides
-  // whether a bounce may carry it back, and a value that is not 43 base64url
-  // characters never reaches a `Location:` header or the database. The page
-  // re-reads whatever comes back and shows the form only for a link that is
-  // still open.
+  // 20261009-single-use-setup-links).
   const envelope = parseForm(onboardEnvelope, formData);
   const raw: z.infer<typeof onboardEnvelope> = envelope.ok ? envelope.data : {};
   const setupToken = raw[SETUP_LINK_PARAM];
   const tokenShaped = isSetupLinkTokenShape(setupToken);
-  // The form's two optional first-day fields, judged by the one module that
-  // judges them: a bounded name and an `HH:MM`. Junk in either loses that
-  // field and nothing else.
-  //
-  // **Parsed here rather than after the schema, because `backToForm` echoes
-  // them.** A refusal on the password must not cost a shop the boat it typed,
-  // so these ride the bounce like every other non-secret field — but a bounce
-  // writes a `Location:` header, and the raw form value is whatever a crafted
-  // POST put in the box. Echoing the *parsed* value means the header can only
-  // ever carry a name inside `MAX_FIRST_DAY_NAME` and an `HH:MM`.
+  // The form's two optional first-day fields, judged by the one module that judges them: a bounded
+  // name and an `HH:MM`. A refusal on the password must not cost a shop the boat it typed, so these
+  // ride the bounce like every other non-secret field — but a bounce writes a `Location:` header,
+  // and the raw form value is whatever a crafted POST put in the box.
   const firstDay = parseFirstDayFields({
     boat: raw.boat,
     departure: raw.departure,
@@ -130,10 +117,9 @@ export async function onboardAction(formData: FormData) {
   const { shopName, shopSlug, timezone, ownerName, ownerEmail, ownerPassword } = parsed.data;
 
   // The reserved demo namespace is off limits to a real account. ADR
-  // 20260803-demo-bypass-containment requires that no real shop's account is in
-  // `*.demo.invalid`. This refusal enforces it. Without it, an insider or a bad
-  // migration could set `is_demo` on a tenant that already holds such an
-  // account, and `DEMO_BYPASS_PASSWORD` would then open a real tenant.
+  // 20260803-demo-bypass-containment requires that no real shop's account is in `*.demo.invalid`.
+  // Without it, an insider or a bad migration could set `is_demo` on a tenant that already holds
+  // such an account, and `DEMO_BYPASS_PASSWORD` would then open a real tenant.
   if (isDemoAccountEmail(ownerEmail)) return await backToForm("email_reserved");
 
   const db = await getDb();

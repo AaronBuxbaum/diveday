@@ -7,25 +7,9 @@ import type { DiverTranslator } from "@/i18n/messages";
 import { CourseDates } from "../courses/CourseDates";
 
 /**
- * **What the shop teaches, as a shelf** — ADR
- * 20260827-clearwater-surface-language, decision 8: courses and reviews follow
- * the week as shelves, so a diver who came for a boat and finds they need a
- * card has somewhere to go without hunting the header nav.
- *
- * Three cards and one door, deliberately. The catalog is progression-ordered
- * (`listActiveCourses`), so the three are the rungs a diver starts on, and
- * "All courses" is the rest — a shelf that grew to the whole catalog would be a
- * second page glued under the first.
- *
- * It renders on **any** shop with an active course, including one with no
- * departures at all: a course-led shop teaching from a classroom with nothing
- * yet on the board is a real day-zero shape, and the shelf is the only thing on
- * that page with something to sell.
- *
- * A card with no `courses.heroImageUrl` keeps the photo's place as a plain
- * sunken tile rather than somebody else's stock reef, so the three cards keep
- * one shape. Nothing is drawn on it (ADR 20261001-logbook: no ornament); the
- * card's heading names the course.
+ * **What the shop teaches, as a shelf** — ADR 20260827-clearwater-surface-language, decision 8:
+ * courses and reviews follow the week as shelves, so a diver who came for a boat and finds they
+ * need a card has somewhere to go without hunting the header nav.
  */
 export function CoursesShelf({
   courses,

@@ -15,9 +15,8 @@ import type { DiverLocale } from "@/i18n/settings";
 import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
 import { openGraphSite } from "@/lib/public-site/site-metadata";
 
-// `instant = true`: navigating here paints immediately, with this segment's
-// `loading.tsx` standing in while the request-scoped locale read streams.
-// See ADR 20260804-instant-navigation.
+// `instant = true`: navigating here paints immediately, with this segment's `loading.tsx` standing
+// in while the request-scoped locale read streams. See ADR 20260804-instant-navigation.
 export const instant = true;
 
 export const metadata: Metadata = {

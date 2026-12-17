@@ -50,10 +50,9 @@ const BUILDER_NOTICE_KEYS: Record<
 };
 
 /**
- * The sentence for a builder notice. The certificate refusal names the limit
- * when the redirect carried it (`?count=`, H-20261009-certificate-caps-seats), so the staffer knows the
- * number to type; a URL without one, or with something else there, gets the
- * plain sentence.
+ * The sentence for a builder notice. The certificate refusal names the limit when the redirect
+ * carried it (`?count=`, H-20261009-certificate-caps-seats), so the staffer knows the number to
+ * type; a URL without one, or with something else there, gets the plain sentence.
  */
 export function builderNoticeMessage(
   st: StaffTranslator,

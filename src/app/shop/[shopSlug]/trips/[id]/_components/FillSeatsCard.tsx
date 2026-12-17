@@ -45,22 +45,9 @@ const ROW_CLASS = "flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6
 const ROW_LINK = QUIET_ACTION;
 
 /**
- * **Fill the last N** (ADR 20261117-trip-page-clock, Filling): every way to
- * fill a seat, in one card. Who asked for a seat, each with **Offer a seat**,
- * and **Offer seats** to the first few of them at once (`bulkOfferCandidates`),
- * in a panel the page's primary opens;
- * **Share**, which folds the past guests worth inviting and the booking link;
- * and adding a guest by hand. An interest reserves nothing and is never ranked by fit (ADR
+ * **Fill the last N** (ADR 20261117-trip-page-clock, Filling): every way to fill a seat, in one
+ * card. An interest reserves nothing and is never ranked by fit (ADR
  * 20260813-wait-list-is-a-lead-list): each group keeps the order people asked in.
- *
- * **One place, one permission rule**: Offer a seat and Invite are drawn only
- * for a role that may act on the wait list (`mayInviteFromWaitlist`, the
- * audience `holdSendAction` itself holds), and only while the trip takes a
- * guest. The names stay either way.
- *
- * **Sold elsewhere** (`soldElsewhere`): the caller passes no past guests,
- * and `addLabel` for the add row; the booking link is left off, since the
- * seats are sold somewhere else.
  */
 export function FillSeatsCard({
   heading,

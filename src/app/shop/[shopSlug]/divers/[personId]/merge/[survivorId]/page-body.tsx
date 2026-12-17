@@ -14,16 +14,10 @@ import { readSamePersonAction } from "./assist-action";
 import { MergePreview } from "./MergePreview";
 
 /**
- * **Merge one diver record into another**: the side-by-side a
- * staffer reads, and the choices they make, before two records become one.
- * `personId` is the record merged away and `survivorId` the record kept; the
- * preview's own "Keep … instead" swaps the two segments.
- *
- * Owner or manager only, like the merge itself (H-20260724-staff-role-reach): anyone else is sent to
- * the record with the same refusal the action gives. A pair that is not two
- * records of this shop is a 404, the same answer a stranger's id gets
- * anywhere, so the page never says whether another shop has that diver. A
- * record already merged away follows its pointer to the record it lives on.
+ * **Merge one diver record into another**: the side-by-side a staffer reads, and the choices they
+ * make, before two records become one. Owner or manager only, like the merge itself
+ * (H-20260724-staff-role-reach): anyone else is sent to the record with the same refusal the action
+ * gives.
  */
 export async function MergeDiverPageBody({
   surface: { db, shop },

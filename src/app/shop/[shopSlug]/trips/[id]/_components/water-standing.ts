@@ -8,15 +8,8 @@ import {
 import type { TripStage } from "@/lib/trips/trip-stages";
 
 /**
- * **Where the boat stands, from what the crew recorded** (ADR
- * 20261117-trip-page-clock, On the water). Read off the roll call's own
- * manifests, one per count (the dock, then after each planned dive), and the
- * crew's latest stage word. Never from the clock: a person is "not back" only
- * where a count says so, and "not yet recorded" only where the latest count
- * has no result for them. There is no home count; the trip's return is the
- * crew's Home or the schedule.
- *
- * Codes and data only; `water-copy.ts` says it.
+ * **Where the boat stands, from what the crew recorded** (ADR 20261117-trip-page-clock, On the
+ * water).
  */
 
 type Seat = {

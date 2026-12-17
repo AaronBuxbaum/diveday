@@ -23,11 +23,7 @@ import { FeeComparison } from "./_components/FeeComparison";
 import { PricingExportBand } from "./_components/PricingExportBand";
 import { offerFigure, pricingFaq } from "./faq";
 
-// `instant = true`: navigating here paints immediately. The request-scoped
-// read this page makes (`requestLocale()`) sits behind this segment's
-// `loading.tsx` — the boundary of record for a page — so the frame lands
-// without waiting on the request. `next build` audits the claim. See ADR
-// 20260804-instant-navigation.
+// `instant = true`: navigating here paints immediately. See ADR 20260804-instant-navigation.
 export const instant = true;
 
 export { generateMetadata } from "./metadata";
@@ -36,13 +32,10 @@ export { generateMetadata } from "./metadata";
 const CONTAINER = "mx-auto w-full max-w-7xl px-6";
 
 /**
- * The body renders **once**, in the reader's own language — see `ProductPage`
- * for the whole story. In short: the fallback used to be a second, English
- * render of this entire page, and swapping it out for the negotiated-locale
- * one tore down and rebuilt the subtree, discarding whatever the visitor had
- * already done to it (FU-20260812-marketing-suspense-swap-discards-interaction).
- * The instant paint now comes from this segment's `loading.tsx`, which has
- * nothing interactive in it to lose.
+ * The body renders **once**, in the reader's own language — see `ProductPage` for the whole story.
+ * In short: the fallback used to be a second, English render of this entire page, and swapping it
+ * out for the negotiated-locale one tore down and rebuilt the subtree, discarding whatever the
+ * visitor had already done to it (FU-20260812-marketing-suspense-swap-discards-interaction).
  */
 export default async function PricingPage() {
   const [locale, offer] = await Promise.all([requestLocale(), requestPricingOffer()]);
@@ -191,9 +184,8 @@ async function PricingBody({ locale, offer }: { locale: DiverLocale; offer: Plan
                   t("marketing.pricing.notes.note1"),
                   t("marketing.pricing.notes.note2"),
                   ...earlyAccessPrice.includedKeys.map((key) => t(key)),
-                  // The try-it-on-one-trip line: its fee
-                  // comes from the configured offer, never a figure in the
-                  // bundle (ADR 20261124-free-shops-no-trial).
+                  // The try-it-on-one-trip line: its fee comes from the configured offer, never a
+                  // figure in the bundle (ADR 20261124-free-shops-no-trial).
                   t("marketing.pricing.priceNote", params),
                 ]}
               />

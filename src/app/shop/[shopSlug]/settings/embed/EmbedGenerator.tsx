@@ -61,15 +61,9 @@ export type EmbedGeneratorCopy = {
 const FRAMED = new Set<EmbedKind>(["calendar", "grid", "departure", "courses", "reviews"]);
 
 /**
- * **The embed generator** (Harbor — ADR 20260901-diveday-reimagined, decision
- * 2): the one place a shop chooses what goes on its own website. Four choices
- * — what to embed, what it shows, how it looks, which language — compose one
- * snippet through `src/lib/public-site/embed-snippets.ts`, the same grammar
- * `public/embed.js` reads, so the preview on the right *is* the widget the
- * shop will get: a real frame of the real page. The QR code is drawn here in
- * the browser from the same target URL, so nothing is stored for it.
- *
- * Words arrive as props: this is a staff Client Component.
+ * **The embed generator** (Harbor — ADR 20260901-diveday-reimagined, decision 2): the one place a
+ * shop chooses what goes on its own website. The QR code is drawn here in the browser from the same
+ * target URL, so nothing is stored for it.
  */
 function sameOriginPath(url: string): string {
   const parsed = new URL(url);

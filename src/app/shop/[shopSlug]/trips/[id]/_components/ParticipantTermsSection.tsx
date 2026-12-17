@@ -63,10 +63,8 @@ function participantTermsSummary(
 }
 
 /**
- * A departure's terms for snorkelers and riders (ADR
- * 20261007-participant-types): their two prices and how many seats may dive.
- * Its own form rather than three more boxes on Details, so a shop that never
- * carries a snorkeler never meets them.
+ * A departure's terms for snorkelers and riders (ADR 20261007-participant-types): their two prices
+ * and how many seats may dive.
  */
 function ParticipantTermsSection({
   action,
@@ -145,11 +143,8 @@ function ParticipantTermsSection({
 }
 
 /**
- * The Details tab's "Snorkelers and riders" row (ADR 20261007-participant-types),
- * a course session's too: its students are divers, and a priced snorkeler or
- * rider seat sits beside them. Built here so
- * the route stays a list of rows; the editor is offered only to who may
- * configure the departure, and the action re-checks.
+ * The Details tab's "Snorkelers and riders" row (ADR 20261007-participant-types), a course
+ * session's too: its students are divers, and a priced snorkeler or rider seat sits beside them.
  */
 export function participantTermsRows({
   trip,

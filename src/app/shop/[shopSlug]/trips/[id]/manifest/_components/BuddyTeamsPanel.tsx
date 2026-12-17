@@ -29,12 +29,8 @@ const MEMBER_CHIP_CLASS =
 export type BuddyMemberOption = { token: string; label: string };
 
 /**
- * Buddy teams (ADR 20260804-buddy-teams). Grouping is a decision about
- * this departure, made here because this is the surface the roll call
- * runs from. A team is two or more, and a member is a seated diver or a
- * crew person — the divemaster leading a group holds no booking.
- * Management controls only, so the panel is never on the Boat tab's sheet;
- * the team itself prints on each member's row.
+ * Buddy teams (ADR 20260804-buddy-teams). Management controls only, so the panel is never on the
+ * Boat tab's sheet; the team itself prints on each member's row.
  */
 export function BuddyTeamsPanel({
   idPrefix,

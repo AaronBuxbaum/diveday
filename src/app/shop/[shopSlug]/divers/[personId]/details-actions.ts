@@ -28,11 +28,8 @@ const personSchema = z.object({
   diveInsurance: z.string().trim().max(120),
   emergencyContactName: emergencyContactNameSchema,
   emergencyContactPhone: emergencyContactPhoneSchema,
-  // Optional on the form and blank-able: H-20260724-certification-levels-agency-rules's minimum-age gate fails open, so
-  // a shop that never fills this in keeps booking exactly as it does today. The
-  // plausibility bound is the one place it fails *closed*: a future or
-  // pre-1900 date is a typo, and a future one would silently refuse every
-  // age-gated course.
+  // Optional on the form and blank-able: H-20260724-certification-levels-agency-rules's minimum-age
+  // gate fails open, so a shop that never fills this in keeps booking exactly as it does today.
   dateOfBirth: z.union([
     z.literal(""),
     z
@@ -93,24 +90,10 @@ export const savePersonAction = defineAction({
 const replyForm = z.object({ messageId: text(), body: text(), assistDraft: text() });
 
 /**
- * **Answer the diver, in the channel they wrote on** (ADR
- * 20260907-two-way-inbox).
- *
- * **Every live staff role may send as the shop** (H-20260724-staff-role-reach,
- * `docs/product/human-decisions/README.md`): the argument
- * which opened the inbox to reading extends to writing — there is no narrower
- * gate on sending than there is on looking.
- *
- * So there is one gate left, and `requireDiverActionContext` makes it: the
- * `isLiveStaff` check every action on this page runs before its own. A
- * demoted, disabled or deleted account loses the composer on its next request
- * rather than at its next sign-in, which is what the deleted owner/manager
- * gate was really buying.
- *
- * Everything after that belongs to `sendStaffReply`, which owns the whole
- * consequence: the message decides the channel, the diver's own locale decides
- * the language, and the outcome is recorded whether it went out or not. This
- * only turns its code into a notice beside the composer.
+ * **Answer the diver, in the channel they wrote on** (ADR 20260907-two-way-inbox). **Every live
+ * staff role may send as the shop** (H-20260724-staff-role-reach,
+ * `docs/product/human-decisions/README.md`): the argument which opened the inbox to reading extends
+ * to writing — there is no narrower gate on sending than there is on looking.
  */
 export const replyToDiverAction = defineAction({
   gate: "staff",

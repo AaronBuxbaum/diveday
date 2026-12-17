@@ -33,15 +33,8 @@ export const metadata: Metadata = {
 export const instant = true;
 
 /**
- * The page a prospect's preview link opens (ADR 20261116-demo-previews). It
- * says whose preview this is and who built it, then enters the shop from the
- * browser. Requesting it is counted as a fetch and is never an open: a mail
- * scanner requests every link in a message.
- *
- * A week-old link, a shop the reaper has taken, and an id that never existed
- * all read the same: the preview has ended, and the live demo is one tap away
- * beside the door to get set up, so a prospect who came back late is never
- * left waiting on a reply (diver-public-13).
+ * The page a prospect's preview link opens (ADR 20261116-demo-previews). It says whose preview this
+ * is and who built it, then enters the shop from the browser.
  */
 export default async function PreviewPage({ params }: { params: Promise<{ token: string }> }) {
   // First: everything below is request-time, which the clock read needs.

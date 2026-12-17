@@ -208,9 +208,8 @@ export async function TripDetailPage({
   // Public conditions off drops only the automated outlook (`publicForecast`).
   const { crewPrediction, automatedForecast } = publicForecast(shop, trip);
   const diveBriefings = dayBriefings(tripDives, briefing.extras, t);
-  // The dock-day rhythm's full run stays on the thread the diver reaches after
-  // booking (ADR 20260827-the-divers-thread, decision 2); "The day" carries its
-  // two ends in one line.
+  // The dock-day rhythm's full run stays on the thread the diver reaches after booking (ADR
+  // 20260827-the-divers-thread, decision 2); "The day" carries its two ends in one line.
   const perDiverPriceCents = perDiverBookingPriceCents(trip, trip.course);
   const { stripeAccount, payAtBooking, offerCodeField } = payment;
   // The money lines the form's one block states, resolved here so the deposit
@@ -238,11 +237,9 @@ export async function TripDetailPage({
   const errorMessage = error && isErrorCode(error) ? t(ERROR_MESSAGE_KEYS[error]) : undefined;
   const tripRef = { shopSlug, tripId, embed: isEmbed };
 
-  // One `Event` for this departure, on the canonical standalone page only —
-  // the embed points its canonical here, so emitting the same graph at both
-  // URLs would be the duplication the canonical exists to resolve (docs ADR
-  // 20260729-booking-page-structured-data). The shop's rating rides along as
-  // the organizer's `aggregateRating`.
+  // One `Event` for this departure, on the canonical standalone page only — the embed points its
+  // canonical here, so emitting the same graph at both URLs would be the duplication the canonical
+  // exists to resolve (docs ADR 20260729-booking-page-structured-data).
   const structuredData = isEmbed
     ? null
     : departureJsonLd(shop, trip, perDiverPriceCents, reviewAggregate);
@@ -447,10 +444,9 @@ export async function TripDetailPage({
 }
 
 /**
- * Who the booking form starts from: a handoff's diver, else the signed-in
- * diver's own record with their trip credit offer and a sign-out (ADR
- * 20261125-diver-sign-in), and the trip's requirement worded against them. A
- * handoff, when there is one, already said who.
+ * Who the booking form starts from: a handoff's diver, else the signed-in diver's own record with
+ * their trip credit offer and a sign-out (ADR 20261125-diver-sign-in), and the trip's requirement
+ * worded against them.
  */
 async function bookerPanel(
   db: Parameters<typeof readSignedInBooker>[0],

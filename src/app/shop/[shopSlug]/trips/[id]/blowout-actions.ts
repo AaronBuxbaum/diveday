@@ -108,12 +108,9 @@ export const resumeBlowoutAction = defineAction({
 });
 
 /**
- * **Release the refunds a call-off left queued** (H-20261013-call-off-queues-refunds). Owner or manager
- * only (`canRefund`, H-20260724-staff-role-reach), re-checked here against the live roles rather than
- * trusted from the page. Refuses a departure that is not canceled with a
- * blow-out record: `refundBookingsForShopCancelledTrip` refunds every active
- * seat, which must never be reachable on a live trip. Safe to re-run: a seat
- * already refunded reads back as such and moves nothing twice.
+ * **Release the refunds a call-off left queued** (H-20261013-call-off-queues-refunds). Owner or
+ * manager only (`canRefund`, H-20260724-staff-role-reach), re-checked here against the live roles
+ * rather than trusted from the page.
  */
 export const releaseBlowoutRefundsAction = defineAction({
   gate: "staff",

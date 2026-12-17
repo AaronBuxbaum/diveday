@@ -15,15 +15,7 @@ const followUp = (ctx: ActionContext) => ctx.path("courses", "follow-up");
 
 /**
  * **Invite one diver from the course ladder to the next course's session**
- * (H-20261014-one-to-one-invite): one at a time, staff-chosen, for a named
- * session. The posted ids are re-checked rather than trusted (security review
- * N3, dive-domain review F3): the trip must be a live session of a course,
- * the person must not hold its card already or be under its minimum age, and,
- * under the cooldown's lock, the session must still be public, scheduled,
- * with a seat and open to this diver, and nobody may have had an invite in
- * the last 30 days. The same cold invitation a departure's "Invite" sends, so
- * it carries the courtesy unsubscribe and skips a diver who turned optional
- * mail off.
+ * (H-20261014-one-to-one-invite): one at a time, staff-chosen, for a named session.
  */
 export const inviteToCourseSessionAction = defineAction({
   gate: "staff",

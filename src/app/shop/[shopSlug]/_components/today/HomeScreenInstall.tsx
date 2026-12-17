@@ -31,10 +31,8 @@ type InstallPrompt = Event & {
 
 /**
  * One quiet card at the foot of Today, after the Logbook's work (ADR 20260907-in-your-hands, slice
- * 19e). It is the page's card shell, set `mt-10` like every other section of the column, so it never
- * sits against the row above it.
- * Native installation is offered only for an actual deferred browser event, never UA inference.
- * Installation says nothing about connectivity, saved manifests or notification permission.
+ * 19e). Native installation is offered only for an actual deferred browser event, never UA
+ * inference.
  */
 export function HomeScreenInstall({ copy }: { copy: HomeScreenInstallCopy }) {
   const [platform, setPlatform] = useState<InstallPlatform | null>(null);

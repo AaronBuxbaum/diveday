@@ -14,25 +14,9 @@ import { cardAwaitingAnchor } from "./shared";
 import { saysNotCertified, TripNeedsDisclosure, tripNeedsLines } from "./trip-needs";
 
 /**
- * **The status ledger — what is open about this diver, and the one fix each.**
- *
- * The record's one idea, in the same row grammar as the home's stations (ADR
- * 20260827-people-not-lists, decision 1; the language is
- * 20260827-clearwater-surface-language). A kind word in the row's own type
- * with the tone in the ink, one sentence, one act — never a pill, never a
- * tinted panel.
- *
- * **It renders nothing when the diver is clear.** Not a heading, not an
- * "all clear" line, not an empty group: nothing. That silence is the design —
- * the first thing under the masthead is either work or the diver's story, and
- * a green box announcing an absence would spend the reader's first glance
- * saying what a blank space already says. `DiverStatusLedger.test.tsx` pins it,
- * and so does `buildDiverStatus`'s own test on the empty array that gets here.
- *
- * No coral. This is the record's warning-amber half; the record's one earned
- * moment is the line that appears *after* the last row clears
- * (`EarnedMomentLine`, in the masthead slot), which is the only accent ink
- * this page is allowed (decision 11's table).
+ * **The status ledger — what is open about this diver, and the one fix each.** The record's one
+ * idea, in the same row grammar as the home's stations (ADR 20260827-people-not-lists, decision 1;
+ * the language is 20260827-clearwater-surface-language).
  */
 
 /** The word a row leads with. A kind is a word in the row's own type, never a chip. */

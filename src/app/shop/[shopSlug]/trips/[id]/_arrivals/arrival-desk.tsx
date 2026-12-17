@@ -201,9 +201,8 @@ export async function buildArrivalDesk({
         t,
       });
       if (released) controls.set(row.bookingId, released);
-      // **Turned away says so, in its own words** (H-20261015-who-may-turn-someone): the desk saw this
-      // diver and refused them, which is not "did not arrive". The reason is
-      // the category alone.
+      // **Turned away says so, in its own words** (H-20261015-who-may-turn-someone): the desk saw
+      // this diver and refused them, which is not "did not arrive".
       const turnedAway = isTurnedAwayAtCounter(row) ? (
         <p key="turned-away" className="mt-1 text-sm font-medium text-foreground">
           {t("checkIn.turnAway.line", { reason: row.turnedAwayReason ?? "unstated" })}
@@ -252,12 +251,9 @@ export async function buildArrivalDesk({
           sendFailedLabel={t("checkIn.sendFailed")}
         />,
       );
-      // **The paper pass, on the arrived and cleared row and nowhere else**
-      // (ADR 20260908-one-hand, decision 6, lever X): for the diver at the
-      // desk with no phone, the moment just after their name is ticked. Never
-      // a pass for a seat readiness refuses. Under the name, not beside
-      // "Checked in": two controls in the row's end broke "Tom Okafor" over
-      // two lines at 390.
+      // **The paper pass, on the arrived and cleared row and nowhere else** (ADR 20260908-one-hand,
+      // decision 6, lever X): for the diver at the desk with no phone, the moment just after their
+      // name is ticked.
       if (ready) {
         below.set(
           row.bookingId,
@@ -461,12 +457,8 @@ export async function buildArrivalDesk({
 }
 
 /**
- * **"Turned away" on a blocked row, before the boat leaves too** (H-20261015-who-may-turn-someone: any
- * active staff, blocked rows only). The door and the writer share one
- * predicate (`turnAwayOffer`, the gate `turnBookingAway` runs again under the
- * seat's lock), so the desk never draws a door the writer refuses: none on the
- * water, none on an arrived diver once the boat has sailed, and on a held seat
- * only the seat's own reasons (layer 3 review).
+ * **"Turned away" on a blocked row, before the boat leaves too** (H-20261015-who-may-turn-someone:
+ * any active staff, blocked rows only).
  */
 function turnAwayAct({
   row,

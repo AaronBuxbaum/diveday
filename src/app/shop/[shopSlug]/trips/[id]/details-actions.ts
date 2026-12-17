@@ -79,8 +79,7 @@ const detailsSchema = z.object({
   // service" is the commonest real edit, and `deleteTrip` refuses a departure carrying bookings.
   diveMode: z.enum(["boat", "shore", "pool"]).optional(),
   boatId: z.preprocess((value) => (value === "" ? undefined : value), z.uuid().optional()),
-  // The shop's own word for this kind of day (ADR
-  // 20260904-reef-all-the-way-down, decision 2). An empty select clears it.
+  // The shop's own word for this kind of day (ADR 20260904-reef-all-the-way-down, decision 2).
   lensId: z.preprocess((value) => (value === "" ? undefined : value), z.uuid().optional()),
   isPrivate: z.preprocess((value) => value === "on", z.boolean()),
   // The shop's own divemaster target stops applying to this departure.

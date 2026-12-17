@@ -42,9 +42,8 @@ export async function generateMetadata({
 }
 
 /**
- * **My profile** (ADR 20261125-diver-sign-in): what this shop holds about the
- * signed-in diver, read by the person their session names and nobody else.
- * Signed out, the page is the sign-in page.
+ * **My profile** (ADR 20261125-diver-sign-in): what this shop holds about the signed-in diver, read
+ * by the person their session names and nobody else.
  */
 export default async function DiverProfilePage({
   params,

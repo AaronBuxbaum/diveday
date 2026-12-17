@@ -99,38 +99,16 @@ export async function requireDiverActionContext(
 export const diverBound = z.string();
 
 /**
- * **The one card a staffer is holding, whichever table it belongs in.**
- *
- * Two forms — one for a level, one for a specialty or a nitrox card — became
- * one when the record's two certification sections merged into a single group
- * (ADR 20260827-people-not-lists, decision 1). The form asks *what card is
- * this*, with the ladder and the specialties as two option groups, and the
- * value carries its own kind: `level:<rung>`, `specialty:<kind>`, or `nitrox`.
- *
- * Splitting it here rather than in the component is what keeps the closed
- * enums as the gate: the rung and the specialty are still parsed against
- * `certificationLevel`/`specialtySchema`, so a hand-posted `card=level:god`
- * is a refusal, not a row.
+ * **The one card a staffer is holding, whichever table it belongs in.** Two forms — one for a
+ * level, one for a specialty or a nitrox card — became one when the record's two certification
+ * sections merged into a single group (ADR 20260827-people-not-lists, decision 1).
  */
 /**
- * **The success notice, unless that was the last thing.**
- *
- * The three acts that can close a record's final open item — verifying a level
- * card, verifying a specialty or nitrox card, recording a paper signature —
- * ask the record afterwards whether anything is still waiting, and answer with
- * `diver-clear` when nothing is (ADR 20260827-people-not-lists's "Delight —
- * the last thing clears"; the accent rule is 20260827-clearwater-surface-language
- * decision 11).
- *
- * It re-reads the record rather than reasoning from what was just written,
- * because "nothing is waiting" is a claim about the whole record. It is asked
- * only on the success path, so a refusal costs nothing; and the moment is
- * carried by a `?notice=` that `FlashParams` strips from the URL on arrival,
- * so it is transient by construction and a reload cannot re-celebrate it.
- *
- * `markCertifiedAction` is deliberately not one of them: it answers in place
- * with a toast and never redirects, and giving it a redirect back would undo
- * the reason it stopped redirecting.
+ * **The success notice, unless that was the last thing.** The three acts that can close a record's
+ * final open item — verifying a level card, verifying a specialty or nitrox card, recording a paper
+ * signature — ask the record afterwards whether anything is still waiting, and answer with
+ * `diver-clear` when nothing is (ADR 20260827-people-not-lists's "Delight — the last thing clears";
+ * the accent rule is 20260827-clearwater-surface-language decision 11).
  */
 export async function successUrl(
   context: { base: string; db: AppDb; personId: string; staff: { user: { shopId: string } } },

@@ -192,10 +192,9 @@ export function WaiverDeliveryActions({
    */
   children?: React.ReactNode;
 }) {
-  // Email and text hold for eight seconds with Undo in the row (ADR
-  // 20260906-before-you-ask, decision 2); "Copy link" is a copy, not a send,
-  // and the server releases it at once. The outcome lands here in the shape
-  // the toast below has always read.
+  // Email and text hold for eight seconds with Undo in the row (ADR 20260906-before-you-ask,
+  // decision 2); "Copy link" is a copy, not a send, and the server releases it at once. The outcome
+  // lands here in the shape the toast below has always read.
   const [state, setState] = useState<WaiverSendState>(IDLE_WAIVER_SEND_STATE);
   const [tapped, setTapped] = useState<WaiverSendChannel | null>(null);
   // Bumped on every tap so a repeat of the same outcome still remounts the

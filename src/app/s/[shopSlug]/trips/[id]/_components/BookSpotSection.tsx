@@ -49,19 +49,14 @@ export type BookSpotSectionContext = {
   /** False when the page anchors the conditions and this section together. */
   withAnchor?: boolean;
   /**
-   * The snorkeler and rider seats this departure sells publicly, each at its
-   * own price and deposit, resolved server-side (ADR
-   * 20261007-participant-types). Empty on a departure that sells diver seats
-   * only, and then the form asks nothing new.
+   * The snorkeler and rider seats this departure sells publicly, each at its own price and deposit,
+   * resolved server-side (ADR 20261007-participant-types).
    */
   otherSeatOffers?: ReadonlyArray<Omit<MoneyBlockSeatLine, "count">>;
   errorMessage?: string;
   /**
-   * Whether the booking takes the card now, and `"test-mode"` when the checkout
-   * it hands off to is Stripe test mode: only ever the canonical demo's (ADR
-   * 20261009-demo-test-mode-payments). The same form and the same Stripe page;
-   * the line under the button tells a visitor which card to use and that
-   * nothing is charged.
+   * Whether the booking takes the card now, and `"test-mode"` when the checkout it hands off to is
+   * Stripe test mode: only ever the canonical demo's (ADR 20261009-demo-test-mode-payments).
    */
   payAtBooking: boolean | "test-mode";
   /** Whether a code could apply to this booking at all (`tripMayTakeACode`). */
@@ -76,12 +71,7 @@ export type BookSpotSectionContext = {
   /** A shop-configured third-party charge, shown separately from shop fare. */
   passThroughFee?: PassThroughFee | null;
   /**
-   * Whether Stripe Tax is on for this shop (ADR
-   * 20260826-stripe-tax-is-opt-in-and-provider-owned). When it is, the figure
-   * above is not what the card is charged: tax is exclusive, computed by Stripe
-   * from an address this page does not have, and added on top. The one number a
-   * booking page must not surprise anyone with is the one they commit to, so
-   * the page says so rather than quoting a total it cannot compute.
+   * Whether Stripe Tax is on for this shop (ADR 20260826-stripe-tax-is-opt-in-and-provider-owned).
    */
   taxEnabled?: boolean;
   /** How the shop takes money at the desk, said under "Due at the shop". */
@@ -112,9 +102,8 @@ export type BookSpotSectionContext = {
    */
   junior?: JuniorFacts;
   /**
-   * The diver this page was opened by, through their own handoff (ADR
-   * 20260906-before-you-ask, decision 3): the panel's worded facts plus the
-   * lead fields' prefill. Null on every cold visit, where nothing renders.
+   * The diver this page was opened by, through their own handoff (ADR 20260906-before-you-ask,
+   * decision 3): the panel's worded facts plus the lead fields' prefill.
    */
   knownDiver?:
     | (KnownDiverPanelProps & {
@@ -124,9 +113,8 @@ export type BookSpotSectionContext = {
       })
     | null;
   /**
-   * A signed-in diver's trip credit, when it covers the full fare of a plain
-   * seat here (ADR 20261125-diver-sign-in). The attempt id makes a resubmit of
-   * this form the same spend. Null for everyone else.
+   * A signed-in diver's trip credit, when it covers the full fare of a plain seat here (ADR
+   * 20261125-diver-sign-in).
    */
   tripCredit?: { balanceCents: number; fareCents: number; attemptId: string } | null;
   /**
@@ -139,23 +127,10 @@ export type BookSpotSectionContext = {
 };
 
 /**
- * **The form, terminal** — the last thing on the page, with the money resolved
- * once directly above the button (ADR 20260827-the-divers-thread, decision 2).
- *
- * Three things this composition is not allowed to drift back into:
- *
- * - **No nested boxes.** Party, gear and the rest are hairline-separated steps
- *   of one sheet. The card is the only edge; every bordered fieldset inside it
- *   read as a second frame around a third.
- * - **One figure.** `MoneyBlock` owns every amount this card states, and it
- *   states exactly one at or above `text-lg`, inside the live people/date/total
- *   summary. The hero states the per-diver price; this block states the booking
- *   total and preserves the itemized fees, gear, deposit and balance.
- * - **Nothing under the button but fine print.** The free-cancellation sentence
- *   (`TripTerms`) and the counter-payment reassurance sit below the action. The requirement note is the
- *   form's first line, one sentence with no box around it: a sunken box here
- *   was a box inside a box, and a line above the card floated free of the
- *   party-size control it governs.
+ * **The form, terminal** — the last thing on the page, with the money resolved once directly above
+ * the button (ADR 20260827-the-divers-thread, decision 2). The hero states the per-diver price;
+ * this block states the booking total and preserves the itemized fees, gear, deposit and balance. -
+ * **Nothing under the button but fine print.**
  */
 export function BookSpotSection({ context }: { context: BookSpotSectionContext }) {
   const {

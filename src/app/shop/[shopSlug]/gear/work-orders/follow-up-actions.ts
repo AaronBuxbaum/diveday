@@ -23,12 +23,8 @@ import { nowDate } from "@/lib/time/clock";
 import { BENCH_GATE } from "./bench-gate";
 
 /**
- * The bench's follow-up acts (ADR 20261008-work-order-follow-up): resend the
- * ready message, send the bill, and switch a piece's service reminders.
- *
- * Tenancy is the session's shop in every call, never a form field. The
- * automatic ready message is not here: it rides the status move itself
- * (`announceReady` in `./_lib/announce-ready.ts`).
+ * The bench's follow-up acts (ADR 20261008-work-order-follow-up): resend the ready message, send
+ * the bill, and switch a piece's service reminders.
  */
 
 const orderSchema = z.object({ workOrderId: single(z.uuid()) });
@@ -184,10 +180,9 @@ const COUNTER_REFUSAL = {
 } as const;
 
 /**
- * **Paid at pickup**: the customer paid for the
- * bench job in cash or on the shop's card machine. Any active staff member,
- * as any counter money is (ADR 20261009-counter-payments), with no step-up;
- * `recordWorkOrderCounterPayment` records it as the ticket's bill.
+ * **Paid at pickup**: the customer paid for the bench job in cash or on the shop's card machine.
+ * Any active staff member, as any counter money is (ADR 20261009-counter-payments), with no
+ * step-up; `recordWorkOrderCounterPayment` records it as the ticket's bill.
  */
 export const recordBenchPaymentAction = defineAction({
   gate: [BENCH_GATE],

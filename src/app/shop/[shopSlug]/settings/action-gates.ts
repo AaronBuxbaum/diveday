@@ -21,12 +21,8 @@ export const SETTINGS_GATE: ActionGate = {
 };
 
 /**
- * Payment settings (Stripe Connect, the rental catalog and prices, packages)
- * are owner/manager work (H-20260724-staff-role-reach, ADR
- * 20260724-role-authorization), re-checked against live roles. Narrower than
- * {@link SETTINGS_GATE} by intent rather than by effect — the two resolve to
- * the same roles today, and each states its own reason so one can move
- * without silently dragging the other.
+ * Payment settings (Stripe Connect, the rental catalog and prices, packages) are owner/manager work
+ * (H-20260724-staff-role-reach, ADR 20260724-role-authorization), re-checked against live roles.
  */
 export const PAYMENT_SETTINGS_GATE: ActionGate = {
   allow: canPersonManagePaymentSettings,

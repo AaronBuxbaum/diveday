@@ -8,12 +8,10 @@ import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
 
 /**
- * The mark beside the headline, and the mark on each row.
- *
- * Shape as well as colour: `StatusMark` draws a distinct outline per variant,
- * so the answer survives monochrome, a printed page and a reader who does not
- * separate red from green (ADR 20260827-the-departure-is-two-working-surfaces,
- * decision 5). The words beside it carry the meaning either way.
+ * The mark beside the headline, and the mark on each row. Shape as well as colour: `StatusMark`
+ * draws a distinct outline per variant, so the answer survives monochrome, a printed page and a
+ * reader who does not separate red from green (ADR 20260827-the-departure-is-two-working-surfaces,
+ * decision 5).
  */
 const HEADLINE_MARK: Record<PlatformStatus, StatusMarkVariant> = {
   ok: "success",

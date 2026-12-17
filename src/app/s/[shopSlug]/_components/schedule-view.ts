@@ -339,16 +339,7 @@ export function scheduleNextBoat({
   activeLens: { slug: string } | null;
 }) {
   // **The next boat out** — the storefront's one card and one primary (ADR
-  // 20260827-clearwater-surface-language, decision 8). The soonest departure
-  // with room, and it keeps its own row in the week below: the card is a pin,
-  // not a removal.
-  //
-  // Only on the default view, and only outside the frame. Once a diver has
-  // paged the calendar to a month or stepped the cursor, `upcoming` is bounded
-  // and its first bookable trip is no longer the shop's actual next departure —
-  // a card claiming otherwise would be confidently wrong. The embed is a
-  // *window* onto the schedule: a card there would eat a third of
-  // a 900px frame to restate the row directly beneath it.
+  // 20260827-clearwater-surface-language, decision 8).
   const nextBoat = explicitMonth || after ? null : nextBookableDeparture(visibleUpcoming);
   /**
    * **Whether the card is answering a narrowed question**. Under any of these four,
@@ -360,12 +351,6 @@ export function scheduleNextBoat({
     hasSpaceFilter || Boolean(tripTypeFilter) || hideAboveFilter || Boolean(activeLens);
   /**
    * **How many boats the card stepped over to find a seat** (ADR 20260904-reef-all-the-way-down).
-   *
-   * `nextBookableDeparture` has always skipped the full ones; until now the
-   * eyebrow said "Next boat out" and the diver was left to work out why the
-   * card and the week's first row disagreed. The card names them instead — and
-   * says nothing at all when this boat *is* the shop's next departure, which is
-   * the ordinary case.
    */
   const skippedBoats = nextBoat ? visibleUpcoming.indexOf(nextBoat) : 0;
   const firstSkippedBoat = skippedBoats > 0 ? visibleUpcoming[0] : null;

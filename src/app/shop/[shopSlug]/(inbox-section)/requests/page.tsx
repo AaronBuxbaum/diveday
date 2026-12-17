@@ -2,10 +2,9 @@ import type { Metadata } from "next";
 import { staffPage } from "../../_components/declare-staff-page";
 import { RequestsPageBody } from "./page-body";
 
-// `instant = true` asserts that navigating *into* this page paints
-// immediately — it is this segment's `loading.tsx` that stands in while the
-// request-scoped reads stream, exactly as on every other staff list. See ADR
-// 20260804-instant-navigation.
+// `instant = true` asserts that navigating *into* this page paints immediately — it is this
+// segment's `loading.tsx` that stands in while the request-scoped reads stream, exactly as on every
+// other staff list. See ADR 20260804-instant-navigation.
 export const instant = true;
 
 export const metadata: Metadata = {

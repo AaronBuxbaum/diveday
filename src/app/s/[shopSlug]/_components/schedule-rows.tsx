@@ -38,10 +38,9 @@ import type { WeekLedgerRow } from "./WeekLedger";
  * course it belongs to.
  */
 /**
- * A departure's per-seat price as a schedule row shows it: the booking's own
- * figure, so a course session reads the course total the booking charges and
- * never the trip row's price (H-20261014-course-session-price). Null when
- * nothing is priced.
+ * A departure's per-seat price as a schedule row shows it: the booking's own figure, so a course
+ * session reads the course total the booking charges and never the trip row's price
+ * (H-20261014-course-session-price).
  */
 export function seatPriceLabel(
   trip: Parameters<typeof perDiverBookingPriceCents>[0] & {

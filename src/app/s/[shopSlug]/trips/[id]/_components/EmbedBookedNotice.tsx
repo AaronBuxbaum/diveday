@@ -57,12 +57,10 @@ export function EmbedBookedNotice({
   /** What mail actually went for this booking — see `bookingConfirmationMailState`. */
   mailState: BookingMailState;
   /**
-   * The hosted Stripe page for this booking, when paying was part of booking
-   * and the diver is inside the embed — where that page cannot be framed, so
-   * the frame says so and opens it at the top level (ADR
-   * 20260901-diveday-reimagined, decision 2: the lightbox's payment "still
-   * opens the real page, stated"). Null when nothing is owed, or after the
-   * diver came back from Stripe.
+   * The hosted Stripe page for this booking, when paying was part of booking and the diver is
+   * inside the embed — where that page cannot be framed, so the frame says so and opens it at the
+   * top level (ADR 20260901-diveday-reimagined, decision 2: the lightbox's payment "still opens the
+   * real page, stated").
    */
   paymentUrl?: string | null;
 }) {

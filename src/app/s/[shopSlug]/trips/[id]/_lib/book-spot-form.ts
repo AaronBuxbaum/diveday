@@ -97,11 +97,7 @@ export async function consumeHandoffFromForm(
   }
 }
 
-/**
- * **The buddy seat** (ADR 20260908-one-hand): record which diver's recap link brought this one.
- * Read from the edge's cookie, never a form field, and matched against this shop, so another
- * shop's link books as an unreferred visit. Never throws: a seat is a seat either way.
- */
+/** **The buddy seat** (ADR 20260908-one-hand): record which diver's recap link brought this one. */
 export async function creditBuddyReferral(
   dbi: Awaited<ReturnType<typeof getDb>>,
   input: { shopId: string; shopSlug: string; bookingId: string },

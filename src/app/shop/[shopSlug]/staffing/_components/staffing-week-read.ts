@@ -37,9 +37,7 @@ export async function readStaffingWeek({
   const now = nowDate();
   const today = calendarDateInTimezone(now, shop.timezone);
   // The same `?week=` grammar the schedule board pages by, over the same dates
-  // (`src/lib/crew-and-boats/week-board.ts`; ADR 20260827-clearwater-surface-language,
-  // decision 5). Total by construction: a malformed or missing value lands on
-  // the week the shop is in rather than refusing the page.
+  // (`src/lib/crew-and-boats/week-board.ts`; ADR 20260827-clearwater-surface-language, decision 5).
   const weekStart = resolveWeekStart(weekParam, today);
   const weekEnd = shiftCalendarDate(weekStart, 6);
   // The week's boundaries are **shop-local midnights**, turned into instants here.
@@ -71,13 +69,9 @@ export async function readStaffingWeek({
     // A declined ask counts as nothing on the grid; it is only on its owner's Shifts tab.
     blocks: blocks.filter((block) => block.status !== "declined"),
     requests: crewRequests,
-    // Who is reading. `isCrew` is deliberately every staff role: a captain
-    // asking to run Saturday's boat is the ordinary case, and narrowing it to
-    // instructors would rebuild the "only the owner writes here" shape this
-    // slice exists to open (ADR 20260902-crew-requests-and-blackouts).
-    // `holdsInstructorRole` off the signed claims rather than a live read: it
-    // decides one advisory line and nothing else, and the write it
-    // sits beside is gated where it always was.
+    // Who is reading. `isCrew` is deliberately every staff role: a captain asking to run Saturday's
+    // boat is the ordinary case, and narrowing it to instructors would rebuild the "only the owner
+    // writes here" shape this slice exists to open (ADR 20260902-crew-requests-and-blackouts).
     viewer: {
       personId: session.user.personId,
       isCrew: true,

@@ -204,8 +204,6 @@ export function PrepKitList({
         /*
          * The same pieces down the roster instead of down the rack, for the half of packing that
          * happens per person — bagging a diver's kit, or answering "what does this one still need?"
-         * Every diver on the boat has a row, including the ones with nothing to pull: a name whose
-         * answer is "own kit" is what lets the packer stop looking for it.
          */
         <>
           {view.paper ? null : (

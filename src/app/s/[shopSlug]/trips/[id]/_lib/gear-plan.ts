@@ -14,10 +14,7 @@ type GearSelection = { rentedKinds: RentableItemKind[]; wantsNitrox: boolean };
 
 /**
  * What a booking holds and rents at checkout, re-derived from the shop and the departure rather
- * than trusted from the form (ADR 20260801-checkout-upsells-rental-gear). The gear step runs only
- * when checkout will run and the shop prices rental gear online; a group hold takes its place.
- * A box the form never drew (gear on a course whose fee includes it, nitrox the shop or course
- * cannot fill, a fill on a non-diver's seat) buys nothing when a hand-built post sends it.
+ * than trusted from the form (ADR 20260801-checkout-upsells-rental-gear).
  */
 export function gearPlan({
   shop,

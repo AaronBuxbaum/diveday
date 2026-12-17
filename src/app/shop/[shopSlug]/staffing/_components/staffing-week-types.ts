@@ -36,8 +36,7 @@ export type StaffingWeekWords = {
   awayConflict: string;
   /**
    * "Also rostered on {departure}" (reworded under H-20260916-may-one-hull-carry): this person is
-   * rostered on another departure at these very hours. Named, never counted —
-   * which boat is the question a manager has the moment they see it.
+   * rostered on another departure at these very hours.
    */
   crewClash: string;
   /** "Ask for this one" — a crew member's own request. */

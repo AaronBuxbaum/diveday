@@ -22,10 +22,7 @@ export function viewsBoardsEnd(
   return settled;
 }
 
-/**
- * "Saturday Reef runs every Saturday." One sentence per run, in the run's own
- * cadence and the reader's weekday names.
- */
+/** "Saturday Reef runs every Saturday." */
 export function seriesHorizonLines(
   t: DiverTranslator,
   locale: string,
@@ -38,24 +35,8 @@ export function seriesHorizonLines(
 }
 
 /**
- * **The ask, promoted** (N-45), and **the board's end**.
- *
- * On a quiet board the date request is the page's one primary and its whole
- * job, so it stands as its own section with the form already open rather than
- * as the first collapsed row of "More ways": a shop between seasons cannot
- * afford its one available conversion to be behind a chevron.
- *
- * On the last month the horizon has materialized, the month rail runs out
- * although a series keeps going. The runs say so in their own cadence, and the
- * same open form stands under them for the diver planning further out. A shop
- * that switched date requests off (ADR 20261005-optional-shop-features) keeps
- * the sentences without the form.
- *
- * Either way it is the same component, the same action and the same
- * `#request-a-date` anchor as the collapsed row, which the page stands down
- * whenever this renders a form, so the id is never rendered twice. Its own
- * provider, matching the course page's exactly: this form is the only Client
- * Component in it, and `inquiry` is the only namespace it reads.
+ * **The ask, promoted** (N-45), and **the board's end**. A shop that switched date requests off
+ * (ADR 20261005-optional-shop-features) keeps the sentences without the form.
  */
 export function PromotedDateAsk({
   t,

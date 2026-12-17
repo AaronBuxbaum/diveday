@@ -38,30 +38,9 @@ export const metadata: Metadata = {
 };
 
 /**
- * The page a shop owner opens when they think DiveDay is down.
- *
- * ## Why it is inside the app it reports on
- *
- * It looks backwards, and the alternative was considered: the AWS dossier's
- * AWS-2 row proposes a static page in S3 behind CloudFront in another region,
- * written by a Lambda subscribed to the alarms. That page survives an outage
- * this one does not. It is also a page that can only ever repeat what an alarm
- * said minutes ago, and the failure it has to survive — total loss of the
- * deployment — is precisely the one the **external monitor** already covers by
- * mailing a human (§22 of `infra/lib/infra-stack.ts`).
- *
- * What this page does instead is the thing a mirrored page cannot: it *checks*,
- * in the request that renders it, and says so with a timestamp. The failure
- * mode it removes is the common one — the app is serving, the database is gone,
- * and every surface a shop touches fails in a way that looks like their wifi.
- * Its own failure mode is honest and legible: if it does not load, that is an
- * answer too. See ADR 20260907-external-uptime-monitor.
- *
- * ## Nothing here is cacheable
- *
- * No `"use cache"` anywhere near the body, unlike every other marketing page.
- * A cached status is a status page that lies, and the `Cache-Control` reasoning
- * in `/api/health` applies with more force to the page a person reads.
+ * The page a shop owner opens when they think DiveDay is down. See ADR
+ * 20260907-external-uptime-monitor. ## Nothing here is cacheable No `"use cache"` anywhere near the
+ * body, unlike every other marketing page.
  */
 export default async function StatusPage() {
   return (

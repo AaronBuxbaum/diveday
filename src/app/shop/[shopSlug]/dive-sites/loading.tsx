@@ -5,11 +5,8 @@ import { ledgerRowBoxClass } from "@/components/ui/ledger";
 import { Bone, Pending } from "@/components/ui/pending";
 
 /**
- * Tracks the library's current toolbar, map, and ledger structure to limit
- * the transition jump (design principle 1; ADR 20260827-the-shops-shelves).
- * Bars match their loaded boxes (docs/design/pixel-craft.md, class 11; K-415).
- * The `?view=catalog` view has another shape, which this route shell cannot
- * draw because it does not receive search params.
+ * Tracks the library's current toolbar, map, and ledger structure to limit the transition jump
+ * (design principle 1; ADR 20260827-the-shops-shelves).
  */
 export default function DiveSitesLoading() {
   return (

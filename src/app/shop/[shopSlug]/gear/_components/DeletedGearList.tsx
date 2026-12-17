@@ -8,15 +8,10 @@ import { formatShortDate } from "@/lib/time/format";
 import { restoreGearItemAction } from "../actions";
 
 /**
- * The units that have been deleted, newest first, each with the one act this
- * list exists for. The same ledger rows as the register above, with no group
- * heading over them: the active Deleted chip is what says which view this is,
- * and repeating the word underneath it would be the shared fact said twice
- * (ADR 20260827-the-shops-shelves).
- *
- * The row is a door to the unit's own record, which reads as a read-only
- * history while the unit is deleted — so "when was this last
- * serviced" no longer costs a restore-and-delete round trip.
+ * The units that have been deleted, newest first, each with the one act this list exists for. The
+ * same ledger rows as the register above, with no group heading over them: the active Deleted chip
+ * is what says which view this is, and repeating the word underneath it would be the shared fact
+ * said twice (ADR 20260827-the-shops-shelves).
  */
 export function DeletedList({
   rows,

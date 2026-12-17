@@ -46,13 +46,7 @@ import {
 } from "./actions";
 import { TemplateValueComparison } from "./TemplateValueComparison";
 
-/**
- * How many of the upcoming departures carry a tide line (ADR
- * 20260907-noaa-tide-predictions). One week of a daily reef trip: far enough
- * that a captain planning the week reads it on every row they care about,
- * short enough that the page never queues a NOAA request per row down a list
- * that runs to the series horizon.
- */
+/** How many of the upcoming departures carry a tide line (ADR 20260907-noaa-tide-predictions). */
 const TIDE_LINE_DEPARTURES = 7;
 
 export async function EditDiveSitePageBody({
@@ -80,22 +74,11 @@ export async function EditDiveSitePageBody({
   // Both params are attacker-supplied.
   const noticeKey = noticeFromParam(notice, NOTICE_KEYS);
   const errorKey = noticeFromParam(error, ERROR_KEYS);
-  // What NOAA calls the station this site carries, and whether it sits anywhere near the site's
-  // own coordinates (ADR 20260907-noaa-tide-predictions). Read in the render rather than in
-  // `saveDiveSiteAction`, which makes "a failed lookup never blocks a save" structural: `null`
-  // for no station, an unknown id, or a lookup that timed out, and all three render nothing.
+  // What NOAA calls the station this site carries, and whether it sits anywhere near the site's own
+  // coordinates (ADR 20260907-noaa-tide-predictions).
   const station = site.tideStationId ? await fetchTideStation(site.tideStationId) : null;
-  // The tide at *this* site on each upcoming departure that dives it, read at
-  // the instant the boat gets there rather than at departure (ADR
-  // 20260907-noaa-tide-predictions). Empty for a site with no station, which
-  // is most of them, and the list renders exactly as it did.
-  //
-  // Only the soonest few, and all of them at once. This list has no end — a
-  // daily reef trip materializes a departure a day out to the series horizon —
-  // and every distinct local day is its own NOAA request, so walking the whole
-  // list in order would put a four-second bound on the page once per row. The
-  // rows a captain plans tides against are the next ones; the rest read as they
-  // did before this feature.
+  // The tide at *this* site on each upcoming departure that dives it, read at the instant the boat
+  // gets there rather than at departure (ADR 20260907-noaa-tide-predictions).
   const tideLineByTrip = new Map<string, string>();
   if (site.tideStationId && rhythm) {
     const lines = await Promise.all(

@@ -7,17 +7,6 @@ import { SETUP_LINK_COOKIE, SETUP_LINK_PARAM } from "@/lib/shop-setup/setup-link
 /**
  * Which door `/onboard` draws for the setup link its URL carries (ADR
  * 20261009-single-use-setup-links).
- *
- * The link comes from the URL on arrival, and from the HttpOnly cookie a bounce
- * from the form carries it back in (`onboardAction`), so a correction never
- * writes the token into a `Location:` header.
- *
- * - **No link**: the closed door that says where to ask.
- * - **A link that does not open**: unknown, spent, expired, mistyped or
- *   repeated in the query string are one answer, "This setup link no longer
- *   works". The page never says which.
- * - **An open link**: the form, filled the first time with the request's own
- *   answers; a bounce back carries what was typed since, which wins.
  */
 export type SetupLinkDoor =
   | { door: "none" }

@@ -24,10 +24,8 @@ const NOTICE_FOR = {
 
 /**
  * Refund money a diver paid on a checkout DiveDay had already closed, from the Orders index queue.
- * Owner/manager work like every refund
- * (H-20260724-staff-role-reach), behind the money step-up; the checkout is read under the session's
- * own shop, never trusted from the form beyond its id. `not_owed` reads as
- * done: a second tap after the first went through has nothing left to send.
+ * Owner/manager work like every refund (H-20260724-staff-role-reach), behind the money step-up; the
+ * checkout is read under the session's own shop, never trusted from the form beyond its id.
  */
 export const refundPaidAfterCloseAction = defineAction({
   gate: "staff",
@@ -68,10 +66,9 @@ const MATCH_NOTICE_FOR = {
 } as const;
 
 /**
- * Say which seat a refund made in the Stripe dashboard on a party's checkout
- * was for, from the Orders index queue. Owner/manager work like
- * every refund (H-20260724-staff-role-reach), behind the money step-up; both ids are only handles,
- * read again under the session's own shop.
+ * Say which seat a refund made in the Stripe dashboard on a party's checkout was for, from the
+ * Orders index queue. Owner/manager work like every refund (H-20260724-staff-role-reach), behind
+ * the money step-up; both ids are only handles, read again under the session's own shop.
  */
 export const matchStripeRefundAction = defineAction({
   gate: "staff",

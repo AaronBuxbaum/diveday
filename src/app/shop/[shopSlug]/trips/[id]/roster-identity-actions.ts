@@ -43,14 +43,8 @@ const repointIdentityForm = z.object({
 const rosterBookingForm = z.object({ bookingId: text() });
 
 /**
- * Staff confirm a flagged booking is the person it was attached to (H-20260724-one-person-per-email),
- * clearing the `identity_unconfirmed` readiness blocker. Same shop-scoped
- * session gate as every roster action; a no-op on an already-clear booking
- * still settles cleanly so a double-tap is harmless.
- *
- * Open to every staff role, and what carries that is the trail
- * `confirmBookingIdentity` writes under this staffer's name — see its docblock
- * for what the tap hands over and why the role list stays where it is.
+ * Staff confirm a flagged booking is the person it was attached to
+ * (H-20260724-one-person-per-email), clearing the `identity_unconfirmed` readiness blocker.
  */
 export const confirmDiverIdentityAction = defineAction({
   gate: "staff",
@@ -93,10 +87,8 @@ export const confirmDiverIdentityAction = defineAction({
 });
 
 /**
- * Staff answer "different person" to a held seat (H-20260724-one-person-per-email): the booking leaves
- * the matched diver's record and becomes a new diver of its own. The other
- * door onto the same question as {@link confirmDiverIdentityAction}; the write
- * and its trail are `splitBookingIdentity`'s.
+ * Staff answer "different person" to a held seat (H-20260724-one-person-per-email): the booking
+ * leaves the matched diver's record and becomes a new diver of its own.
  */
 export const splitDiverIdentityAction = defineAction({
   gate: "staff",

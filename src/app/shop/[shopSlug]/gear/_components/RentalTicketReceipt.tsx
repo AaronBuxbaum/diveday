@@ -2,17 +2,10 @@ import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 
 /**
- * **The foot of every rental ticket**, shared by the trip slip
- * (`trips/[id]/prep?diver=`) and the counter ticket
- * (`gear/rentals/[ticketId]`): the shop's own rental terms when it has written
- * any, then "Received by", printed-name and date lines (ADR 20260815-minimal-gear-register).
- *
- * **A receipt for gear, never a waiver.** The signature says the person took
- * these units and agrees to nothing DiveDay wrote. The terms are the shop's
- * words verbatim (`shops.rental_terms`), never a default of ours, and the one
- * shop-wide waiver stays the only liability page (CR-015). No money either:
- * billing lives on the order. Drawn inside the ticket's sheet (`RentalSlip`),
- * so the counter sees on screen what will print.
+ * **The foot of every rental ticket**, shared by the trip slip (`trips/[id]/prep?diver=`) and the
+ * counter ticket (`gear/rentals/[ticketId]`): the shop's own rental terms when it has written any,
+ * then "Received by", printed-name and date lines (ADR 20260815-minimal-gear-register). Drawn
+ * inside the ticket's sheet (`RentalSlip`), so the counter sees on screen what will print.
  */
 export function RentalTicketReceipt({ terms, t }: { terms: string | null; t: StaffTranslator }) {
   return (

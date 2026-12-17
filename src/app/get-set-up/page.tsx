@@ -13,9 +13,8 @@ import {
 } from "@/lib/shop-setup/setup-requests";
 import { SetupRequestForm, type SetupRequestFormWords } from "./_components/SetupRequestForm";
 
-// `instant = true`: the frame paints from the static shell while the locale
-// and `?from=` stream in behind this segment's `loading.tsx` (ADR
-// 20260804-instant-navigation).
+// `instant = true`: the frame paints from the static shell while the locale and `?from=` stream in
+// behind this segment's `loading.tsx` (ADR 20260804-instant-navigation).
 export const instant = true;
 
 const SETUP_NEXT_KEYS = [
@@ -31,16 +30,10 @@ export const metadata: Metadata = {
 };
 
 /**
- * **The "Get set up" door** (ADR 20261007-setup-request-form): every public
- * set-up button lands here, carrying its page's funnel tag in `?from=`, which
- * the form posts back so the request reads per surface. Shops are still opened
- * by hand (ADR 20260925-shops-are-set-up-by-hand); this is how a shop asks.
- * A switching guide's tag also answers "What do you use today?" and "Which
- * one?" with that guide's system.
- *
- * The nav's own demo button is hidden, as on `/onboard`: Send is the page's
- * one primary. The demo waits on the thank-you page, for a reader with a reply
- * on the way.
+ * **The "Get set up" door** (ADR 20261007-setup-request-form): every public set-up button lands
+ * here, carrying its page's funnel tag in `?from=`, which the form posts back so the request reads
+ * per surface. Shops are still opened by hand (ADR 20260925-shops-are-set-up-by-hand); this is how
+ * a shop asks.
  */
 export default async function GetSetUpPage({
   searchParams,

@@ -93,20 +93,10 @@ async function LocalizedHomeBody() {
 }
 
 /**
- * The whole home page body, cached per negotiated locale (DIVER_LOCALES —
- * two entries). Everything here is deterministic given `locale`:
- * message-bundle copy and the feature registry. Nothing
- * session-scoped lives in this tree — the CTA forms only reference
- * `enterDemoAction` (a Server Action reference, safe to pass through per
- * Next's `"use cache"` interleaving rules).
- *
- * The page's shape (H-20261005-public-pages-sell): the hero says what DiveDay is and what a
- * shop gets, the steps follow
- * one booking to the boat and home again, then the compact origin account
- * gives the roll call its context. Records setup leads into the demo invitation. Each
- * section has its own composition rather than six renders of the same
- * eyebrow/h2/lede/card-grid template. Two demo doors, hero and close, with the
- * demo's cost stated once at the first of them (docs/product/marketing.md).
+ * The whole home page body, cached per negotiated locale (DIVER_LOCALES — two entries). The page's
+ * shape (H-20261005-public-pages-sell): the hero says what DiveDay is and what a shop gets, the
+ * steps follow one booking to the boat and home again, then the compact origin account gives the
+ * roll call its context.
  */
 async function HomeBody({ locale }: { locale: DiverLocale }) {
   "use cache";

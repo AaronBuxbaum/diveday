@@ -129,16 +129,8 @@ export const reviewRowAction = defineAnswer({
     }
 
     /*
-     * **A hide states a reason**, chosen from the short list in
-     * `review_moderation_reason` (ADR 20260813-review-moderation-has-a-floor),
-     * and `other` states it in the shop's own words. The reason is recorded with
-     * the act; it is refused here rather than defaulted, because a default reason
-     * is a sentence DiveDay would be putting in the shop's mouth.
-     *
-     * Hiding still needs no confirm dialog: publishing the same review again is a
-     * full undo. A successful hide names the review in its result, and the row
-     * renders a land-then-undo `<UndoToast>` whose Undo posts straight back to
-     * this action (docs/design/principles.md #7).
+     * **A hide states a reason**, chosen from the short list in `review_moderation_reason` (ADR
+     * 20260813-review-moderation-has-a-floor), and `other` states it in the shop's own words.
      */
     const publish = form.publish === "true";
     const outcome = await setReviewPublished(ctx.db, session.user.shopId, reviewId, publish, {

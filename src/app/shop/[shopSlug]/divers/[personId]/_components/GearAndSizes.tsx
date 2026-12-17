@@ -28,21 +28,10 @@ import { RentalFitFields, type RentalFitSize, type RentalFitSuit } from "./Renta
 import type { DiverProfile } from "./shared";
 
 /**
- * **Gear and sizes — two facts and a way to change them** (ADR
- * 20260827-people-not-lists, decision 1: "Gear & sizes (edit in place)").
- *
- * The section this replaces was a heading, a caption, a nine-control form
- * always open, and a second bordered card beneath it for the hands-on-fitting
- * flag — four boxes for a fact that reads in one line. What a staffer opening
- * a record wants to know is what this diver rents and what sizes to pull; the
- * form is what they want *sometimes*, so it is behind the one disclosure and
- * the two rows lead.
- *
- * Nothing about the rules moved. Recording a first fit is data entry, open to
- * whoever took the call; rewriting one already on file is the gated override
- * (H-20260724-initial-gear-policy-sizing, `canPersonOverrideGearRequest`). Raising the can't-fill flag stays
- * open to every staff member — the captain who finds the empty rack is exactly
- * who needs it — and clearing it stays the judgement call.
+ * **Gear and sizes — two facts and a way to change them** (ADR 20260827-people-not-lists, decision
+ * 1: "Gear & sizes (edit in place)"). Recording a first fit is data entry, open to whoever took the
+ * call; rewriting one already on file is the gated override (H-20260724-initial-gear-policy-sizing,
+ * `canPersonOverrideGearRequest`).
  */
 
 /** One label/value row of the group. The settings grammar, which is the file's. */
@@ -192,11 +181,8 @@ export function GearAndSizes({
     },
   ].filter((size) => size !== false);
 
-  // The suit is its own question, one choice of four (H-20260916-rental-fit-describe-shop), so the wetsuit
-  // and drysuit leave the ticks. The diver's stored choice stays on offer even
-  // after the shop drops that suit, so a save does not rewrite it.
-  // A diver with no fit on file starts where the ticks always started them:
-  // on the shop's wetsuit when it rents one.
+  // The suit is its own question, one choice of four (H-20260916-rental-fit-describe-shop), so the
+  // wetsuit and drysuit leave the ticks.
   const storedSuit = defaultSuitChoice(profile, rentalItems);
   const suit: RentalFitSuit = {
     legend: t("divers.rentalFit.suitLegend"),

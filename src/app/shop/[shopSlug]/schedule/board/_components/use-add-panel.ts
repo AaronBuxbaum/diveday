@@ -99,13 +99,8 @@ export function useAddPanel({
 
   /**
    * **The tide at the chosen site**, one line under the site select (ADR
-   * 20260907-noaa-tide-predictions): that select's own description, and dive
-   * one's once the form is expanded, so it is set and read the way every
-   * field's description is (K-337). Asked of the server the moment a site
-   * is picked and again whenever the form's own "when" changes — the date is
-   * state, but the time and mode are uncontrolled boxes, so the form's
-   * `change` event is what re-asks. The answer is already a sentence in the
-   * reader's language; null is the ordinary case and renders nothing.
+   * 20260907-noaa-tide-predictions): that select's own description, and dive one's once the form is
+   * expanded, so it is set and read the way every field's description is.
    */
   const [tideLine, setTideLine] = useState<string | null>(null);
   /** The quick row's site select: always mounted, so the effect reaches the form through it. */
@@ -156,18 +151,7 @@ export function useAddPanel({
     };
   }, [canAskTide, diveSiteId, startDate]);
 
-  /**
-   * **The add panel already knows the weekday** (ADR 20260906-before-you-ask,
-   * decision 3). A panel opened plainly — no draft to pick up, no course, site
-   * or request that brought it here — asks what this weekday usually is and
-   * fills its own fields from the answer once the option lists it needs are
-   * on screen, the way a keystroke would. One line says so, with "start blank"
-   * as the one act; the crew come as chips that can be taken off; a second
-   * departure most of those days carried is one row, ticked on to add.
-   *
-   * Read once, for the day the panel opened on: a date changed afterwards is
-   * the desk's own edit, and the pattern never writes over an edit.
-   */
+  /** **The add panel already knows the weekday** (ADR 20260906-before-you-ask, decision 3). */
   // The form is `FieldGrid as="form"`, which takes no ref; the anchor below is
   // its first child, and `closest("form")` is the form.
   const patternAnchor = useRef<HTMLSpanElement>(null);

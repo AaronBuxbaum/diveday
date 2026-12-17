@@ -123,10 +123,9 @@ export async function AddDiverPanel({
   // request's one seat or a wait-list entry.
   const party =
     surface === "departure" && tripId !== null && !isWaitlist && !uuidParam(requestParam ?? "");
-  // What this person had typed here when they were last interrupted (ADR
-  // 20260906-before-you-ask, decision 3), applied by `FormDraft` below; who a
-  // name being confirmed reads like; and each party row the on-file check
-  // stopped on, with who it reads like.
+  // What this person had typed here when they were last interrupted (ADR 20260906-before-you-ask,
+  // decision 3), applied by `FormDraft` below; who a name being confirmed reads like; and each
+  // party row the on-file check stopped on, with who it reads like.
   const { draft, potentialMatches, onFileRows } = await getNewDiverPage(
     db,
     shop.id,

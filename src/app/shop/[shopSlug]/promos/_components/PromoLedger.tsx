@@ -6,31 +6,9 @@ import { LedgerGroup, LedgerRow } from "@/components/ui/ledger";
 import type { PromoLedgerGroup } from "@/lib/money/promo-codes";
 
 /**
- * **The shop's codes as one ledger, shelved by window** — ADR
- * 20260827-the-shops-shelves, decision 1 and its mapping table ("one page, two
- * ledgers"), in the open-ledger grammar of ADR
+ * **The shop's codes as one ledger, shelved by window** — ADR 20260827-the-shops-shelves, decision
+ * 1 and its mapping table ("one page, two ledgers"), in the open-ledger grammar of ADR
  * 20260827-clearwater-surface-language.
- *
- * What this replaced was a stack of bordered cards, one per code, each
- * carrying a status pill that mostly said "Live" — a badge on the expected
- * state, which is the exact reading decision 3 retires. Whether a code is
- * working now, has not started, or is over is a fact a whole run of them
- * shares, so it moved to the group header and said itself once. The badge that
- * remains marks what is genuinely exceptional about *one* code: Stripe never
- * created it, the mint never finished, or the shop switched it off.
- *
- * Two rules, both pinned in `PromoLedger.test.tsx`:
- *
- * - **The rows arrive shelved and are never re-shelved here.**
- *   `listShopPromoCodes` sorts group-major so a shelf cannot interleave across
- *   a page boundary, and `promoLedgerGroup` decides which shelf. This walks
- *   consecutive runs, exactly as the course roster does — a component that
- *   bucketed into a map and read the keys back would silently hide a broken
- *   sort and reorder the codes inside each shelf.
- * - **No group carries a count.** The page has one Pager over all three
- *   shelves, and a per-group tally would count *this page's* rows while
- *   reading as the shelf's size — a number that changes when you turn the page
- *   and never says so.
  */
 
 /** One code, already worded by the page — this file formats nothing. */

@@ -82,9 +82,8 @@ export async function tripRosterActions({
     updateBookingDietaryNoteAction: updateBookingDietaryNoteAction.bind(null, tripId),
     undoRemoveBookingAction: undoRemoveBookingAction.bind(null, tripId),
     carryWaitlistAction: carryWaitlistAction.bind(null, tripId),
-    // The diver record's own check, bound to the shop only: each card names
-    // its diver, and the action re-proves card, diver and staffer as it does
-    // there (H-20261008-cert-check-extension).
+    // The diver record's own check, bound to the shop only: each card names its diver, and the
+    // action re-proves card, diver and staffer as it does there (H-20261008-cert-check-extension).
     agencyCheckAction,
     agencyListedAction: addAgencyListedCardsAction,
     moveSeat: await seatMoveFor({

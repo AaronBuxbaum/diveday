@@ -18,17 +18,8 @@ export const metadata: Metadata = {
 };
 
 /**
- * **Where a set-up request lands** (ADR 20261007-setup-request-form): the
- * terminal "sent" door, and the demo for the wait. A page of its own rather
- * than a state of the form, so a refresh or a back button cannot post the
- * request twice and the visual suite can photograph it directly. It reveals
- * nothing about any request.
- *
- * **It answers what the reader said they use today** (fifth-loop ideas, item
- * 55): the form's one answer rides in `?uses=`, and paper, a spreadsheet or
- * another system each get the first step of moving across. A system the reader
- * named rides in `?guide=` and gets its own guide. Anything else,
- * honeypot bots included, reads the page as it always was.
+ * **Where a set-up request lands** (ADR 20261007-setup-request-form): the terminal "sent" door, and
+ * the demo for the wait.
  */
 export default async function SetUpSentPage({
   searchParams,

@@ -3,22 +3,8 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 
 /**
- * **"Keep it"** — the evening's one tap on a size the day already proved
- * (ADR 20260904-reef-all-the-way-down, slice 16h).
- *
- * The desk confirmed a `fit_adjusted` return at the counter, so the fact is
- * already recorded; this only asks whether to keep it as the diver's fit. It
- * posts in place rather than navigating, the shape `WaiverSendControl` and
- * `ResendConfirmationControl` already set.
- *
- * The tap names the reservation and nothing else. The diver and the size are
- * not the client's to supply: the action re-proves both from the desk's own
- * `fit_adjusted` return, because this control is open to every staff role on
- * the strength of writing down what a human already decided, and a bound size
- * would have let a crew member rewrite any diver's stated fit instead.
- *
- * Every word arrives as a prop. Staff copy is resolved server-side and never
- * crosses to the client (`src/i18n/staff-messages.ts`).
+ * **"Keep it"** — the evening's one tap on a size the day already proved (ADR
+ * 20260904-reef-all-the-way-down, slice 16h).
  */
 export function RentalFitKeepControl({
   reservationId,

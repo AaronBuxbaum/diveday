@@ -120,18 +120,8 @@ function PriceFlag({
 }
 
 /**
- * **A departure's seats: a bar and its count.** Tide's week is a run of days
- * and each boat on one is a time, this, and the count (ADR 20260919-one-idea,
- * decision I · Tide, slice 23f).
- *
- * The bar is `aria-hidden` and the count beside it is not: the words are the
- * half that survives a reader who cannot see a fill, and a bar that also
- * announced itself would say one fact twice. They sit together at the row's
- * end, so a column of departures reads as one column of fills and counts.
- * Below `sm` the bar gives its room to the title and the count stands alone.
- *
- * A sailed boat's bar is set down in the same muted ink its time and title
- * wear, rather than a fourth colour: the row already says "Sailed".
+ * **A departure's seats: a bar and its count.** Tide's week is a run of days and each boat on one
+ * is a time, this, and the count (ADR 20260919-one-idea, decision I · Tide, slice 23f).
  */
 function Seats({ seats, label, sailed }: { seats: WeekSeats; label: string; sailed: boolean }) {
   return (

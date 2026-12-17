@@ -31,25 +31,9 @@ import { nowDate } from "@/lib/time/clock";
 /**
  * Connect, test, and disconnect a shop's own WhatsApp Business sender (docs ADR
  * 20260802-whatsapp-cloud-api-per-shop).
- *
- * Two rules run through all three actions. The gate is re-checked against live
- * roles on every mutation, never inferred from the page having rendered — a
- * demoted manager loses this surface immediately. And the access token travels
- * one way only: in through the form, sealed straight into the row, and never
- * back out to a response, a redirect parameter, or a log line.
  */
 
-/**
- * Notices are codes; `page.tsx` picks the words (ADR 20260731-domain-layer-copy-leaks).
- *
- * Spelled lower-case kebab, because on this page the code *is* the message-bundle
- * key — the banner renders `whatsapp.notice.<code>` — so a fork between the two
- * spellings shows a staffer nothing at all (src/lib/platform/staff-notices.ts).
- *
- * Exported so `page.tsx` can type its tone map `Record<NoticeCodeOf<Notice |
- * WhatsAppConnectRefusal>, NoticeTone>`: a member added here with no tone entry
- * there used to render no banner at all, silently and green.
- */
+/** Notices are codes; `page.tsx` picks the words (ADR 20260731-domain-layer-copy-leaks). */
 export type Notice =
   | "connected"
   | "signup-unavailable"

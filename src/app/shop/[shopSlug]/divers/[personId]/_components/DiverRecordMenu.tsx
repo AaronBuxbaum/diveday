@@ -11,16 +11,8 @@ import { Dialog } from "@/components/ui/layer";
 import { menuRowClass } from "@/components/ui/menu";
 
 /**
- * **The two acts nobody wants by accident, behind one "⋯"**: download the
- * record, and delete the diver. They used to stand in the header and the foot
- * of every record; a staffer opening a diver to book or take a payment never
- * needs either, so they sit one tap away.
- *
- * Delete still asks before it posts, and the question is the sentence that
- * used to sit under the old disclosure: what comes off the lists, what stays on
- * file, that it can be restored, and, for someone who also works here, that
- * they leave the team. Erasure is not here: it lives on the deleted record
- * (ADR 20260802-diver-data-erasure).
+ * **The two acts nobody wants by accident, behind one "⋯"**: download the record, and delete the
+ * diver. Erasure is not here: it lives on the deleted record (ADR 20260802-diver-data-erasure).
  */
 export function DiverRecordMenu({
   label,

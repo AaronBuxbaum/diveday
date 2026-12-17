@@ -14,15 +14,8 @@ import { DiverFormStatus, type DiverNotice } from "./NoticeBanner";
 type DiverRecordNote = Awaited<ReturnType<typeof listDiverRecordNotes>>[number];
 
 /**
- * **Notes — the shop's own context about this diver**, in the file's inset
- * group rather than a stack of sunken cards (ADR 20260827-people-not-lists:
- * "Notes stay a quiet group").
- *
- * The one sentence that survives the copy pass is the one carrying a
- * consequence the surface cannot show: what is typed here reaches the crew on
- * the boat manifest. A note that arrived *with* a booking is the trip's, not
- * the record's, and cannot be deleted from here — its row says which departure
- * it came from instead.
+ * **Notes — the shop's own context about this diver**, in the file's inset group rather than a
+ * stack of sunken cards (ADR 20260827-people-not-lists: "Notes stay a quiet group").
  */
 export function DiverNotesSection({
   notes,

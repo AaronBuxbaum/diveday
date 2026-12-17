@@ -24,10 +24,9 @@ import {
 import { refundGate, tripConfigGate } from "./trip-config";
 
 // Series-wide operations. A series is materialized as independent trips
-// (20260719-recurring-trip-series); these iterate that instance set so staff
-// can manage the whole run without touching every date by hand. Each settles
-// back on the run's page under Schedule, opened from this date
-// (`/schedule/series/[tripId]`, ADR 20261117-trip-page-clock).
+// (20260719-recurring-trip-series); these iterate that instance set so staff can manage the whole
+// run without touching every date by hand. Each settles back on the run's page under Schedule,
+// opened from this date (`/schedule/series/[tripId]`, ADR 20261117-trip-page-clock).
 
 /** The run's page under Schedule, opened from this date: where every series act lands. */
 function seriesPath({ path }: ActionContext, tripId: string): string {
@@ -202,11 +201,9 @@ export const updateSeriesCadenceAction = defineAction({
 });
 
 /**
- * The second half of narrowing: take the upcoming dates the new cadence no
- * longer fires on off the public schedule. Cancels, never deletes, so each one
- * is reinstatable from its own trip page. Each goes through the blow-out
- * cascade like the run-wide cancel: its divers are told and, for a caller with
- * the refund right, refunded (H-20261013-cancelling-a-run-refunds,
+ * The second half of narrowing: take the upcoming dates the new cadence no longer fires on off the
+ * public schedule. Each goes through the blow-out cascade like the run-wide cancel: its divers are
+ * told and, for a caller with the refund right, refunded (H-20261013-cancelling-a-run-refunds,
  * H-20261013-call-off-queues-refunds).
  */
 export const cancelOffCadenceSeriesAction = defineAction({

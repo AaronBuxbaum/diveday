@@ -60,10 +60,9 @@ export type RosterRowContext = {
 };
 
 /**
- * The drawn mark a cleared seat wears — the same circle-and-check geometry as
- * `SettledCheck`, so one hand drew every settled mark in the app. Decorative:
- * the group band above the row already says "Ready" in words, which is what
- * lets seven rows stop repeating it (ADR
+ * The drawn mark a cleared seat wears — the same circle-and-check geometry as `SettledCheck`, so
+ * one hand drew every settled mark in the app. Decorative: the group band above the row already
+ * says "Ready" in words, which is what lets seven rows stop repeating it (ADR
  * 20260827-the-departure-is-two-working-surfaces; emoji never — decision 5).
  */
 function ReadyMark({ className = "" }: { className?: string }) {

@@ -15,9 +15,8 @@ export type RentalFitToggle = {
 };
 
 /**
- * **The suit, as one choice** (H-20260916-rental-fit-describe-shop): own wetsuit, ours, own drysuit, ours.
- * Its own question rather than two of the ticks, because a diver dives one
- * suit and the fit has to be able to say a drysuit is their own.
+ * **The suit, as one choice** (H-20260916-rental-fit-describe-shop): own wetsuit, ours, own
+ * drysuit, ours.
  */
 export type RentalFitSuit = {
   legend: string;

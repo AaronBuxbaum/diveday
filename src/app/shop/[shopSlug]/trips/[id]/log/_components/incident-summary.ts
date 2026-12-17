@@ -3,9 +3,8 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { IncidentExportDocument } from "@/lib/safety/incident-export-document";
 
 /**
- * The incident record's count tiles, in reading order. Counts of records, not
- * judgments. The first is everyone on the manifest, with who was diving when
- * anybody aboard was not (ADR 20261007-participant-types).
+ * The incident record's count tiles, in reading order. The first is everyone on the manifest, with
+ * who was diving when anybody aboard was not (ADR 20261007-participant-types).
  */
 export function incidentSummaryRows(
   t: StaffTranslator,

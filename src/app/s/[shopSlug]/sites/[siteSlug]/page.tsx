@@ -39,10 +39,8 @@ import { formatShortDate, formatTimeRange } from "@/lib/time/format";
 import { serviceWindowCoversInstant, serviceWindowFrom } from "@/lib/trips/service-window";
 import { capacityLabel } from "@/lib/trips/trips";
 
-// `instant = true`: the frame paints from this segment's `loading.tsx` while
-// every request-scoped read below streams into it (ADR
-// 20260804-instant-navigation). A page a search result opens cold is the one
-// that can least afford to wait on a database round trip for its first pixel.
+// `instant = true`: the frame paints from this segment's `loading.tsx` while every request-scoped
+// read below streams into it (ADR 20260804-instant-navigation).
 export const instant = true;
 
 /** The site row a public URL names, with its shop — or nothing, twice over. */
@@ -114,11 +112,9 @@ export default async function DiveSitePage({
     listDiveSiteBriefingExtras(db, shop.id, [siteRow.id]),
     listUpcomingDeparturesForSite(db, shop.id, siteRow.id),
   ]);
-  // One "briefing", for one site and no tank: the beats read the place and
-  // its field guide, and nothing about a dive
-  // (`SiteBriefing`). The species words are DiveDay's, resolved here where the
-  // reader's locale is known — never the shop's (ADR
-  // 20260813-marine-life-is-diveday-copy).
+  // One "briefing", for one site and no tank: the beats read the place and its field guide, and
+  // nothing about a dive (`SiteBriefing`). The species words are DiveDay's, resolved here where the
+  // reader's locale is known — never the shop's (ADR 20260813-marine-life-is-diveday-copy).
   const briefings: SiteBriefing[] = [
     {
       diveSite: site,
@@ -160,13 +156,8 @@ export default async function DiveSitePage({
         meta={
           facts.length > 0 ? <p className="text-sm text-muted">{facts.join(" · ")}</p> : undefined
         }
-        // The page's one act, above the fold. Everything between here and the
-        // departures is the shop's own briefing — a route, a field guide, the
-        // photographs divers brought back — and on a phone that is three
-        // screens of reading before the dates. A reader who already knows they
-        // want this reef should not have to scroll past the argument for it.
-        // One control, not a second copy of the list: it lands on the same
-        // rows, which stay where the pitch-then-ask grammar puts them (ADR
+        // The page's one act, above the fold. One control, not a second copy of the list: it lands
+        // on the same rows, which stay where the pitch-then-ask grammar puts them (ADR
         // 20260827-the-divers-thread, decision 2).
         actions={
           departures.length > 0 ? (

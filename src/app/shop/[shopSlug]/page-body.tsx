@@ -17,23 +17,7 @@ type ShopHomeSearch = {
   q?: string;
 } & Awaited<ComponentProps<typeof CallPanelSlot>["searchParams"]>;
 
-/**
- * **The shop home is the day's spine** (ADR 20260827-clearwater-surface-language, decision 4).
- *
- * Two questions, in order, exactly as before: can the boats leaving today
- * sail, and who needs me before they do? What changed is where the answer
- * renders. There used to be two views over one set of evidence — ranked by
- * urgency, or grouped by the departure each job held up — selected by `?view=`
- * and switched by a control on the queue. Both are gone. Today's departures
- * are stations in clock order, each carrying its own work, and anything bound
- * to no boat pools under one desk group; tomorrow and the rest of the week
- * collapse to one row each.
- *
- * The ADR rejected a view (or phase) control outright: the clock already
- * knows. A `?view=` therefore no longer selects anything and is not read here
- * — a request carrying one is redirected to the bare home by `src/proxy.ts`,
- * while `?call=1` opens the Add a booking panel above the day.
- */
+/** **The shop home is the day's spine** (ADR 20260827-clearwater-surface-language, decision 4). */
 export async function ShopPageBody({
   surface: { session, db, shop },
   params: { shopSlug },

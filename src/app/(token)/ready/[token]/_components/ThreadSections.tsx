@@ -108,9 +108,8 @@ export function ThreadSections({ context }: { context: ReadyThreadSectionsContex
   // time in the water, that is what the day's rhythm counts rather than the
   // shop-wide default (src/lib/sites/diver-planning.ts).
   const siteBottomTimes = tripDives.map(({ diveSite }) => diveSite?.expectedBottomTimeMinutes);
-  // ...and each leg of the run between them, same order: dock to the first
-  // site, then site to site (ADR 20260815-per-leg-travel-minutes). The morning
-  // of a dive is when a long second leg matters most.
+  // ...and each leg of the run between them, same order: dock to the first site, then site to site
+  // (ADR 20260815-per-leg-travel-minutes).
   const legTravelTimes = tripDives.map(({ dive }) => dive.travelMinutes);
   const siteNames = tripDives
     .map(({ diveSite }) => diveSite?.name)

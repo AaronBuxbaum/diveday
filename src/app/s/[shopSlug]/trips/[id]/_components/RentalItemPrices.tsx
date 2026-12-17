@@ -68,14 +68,8 @@ export function ItemPrice({ price, widest }: { price: string; widest: string }) 
 }
 
 /**
- * The quote figure, with the piece-by-piece price struck through whenever the
- * shop's set price beat it (H-20260724-initial-gear-policy-sizing/HD-9). A diver who ticks the whole kit was
- * already being charged the cheaper of the two — the discount just never
- * appeared anywhere, so the total read as if nothing had been taken off.
- *
- * `<s>` alone announces nothing, so the struck figure carries a visually
- * hidden label saying what it is; the price that actually applies stays the
- * one in the sentence.
+ * The quote figure, with the piece-by-piece price struck through whenever the shop's set price beat
+ * it (H-20260724-initial-gear-policy-sizing/HD-9).
  */
 export function RentalQuoteAmount({
   /** Already interpolated with the discounted price — the figure that applies. */

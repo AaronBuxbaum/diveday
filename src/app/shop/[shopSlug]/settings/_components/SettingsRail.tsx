@@ -18,30 +18,8 @@ import {
 } from "./settings-rail-geometry";
 
 /**
- * **The settings rail** — the left column of ADR
- * 20260827-clearwater-surface-language's decision 6, "Settings is a rail and a
- * pane". The whole map of the shop's switches at desktop; phones carry the
- * same destinations in a horizontal section bar.
- *
- * On narrow screens the same destinations sit in a horizontal section bar.
- *
- * **The selection model is one thing, decided in `settings-groups.ts`.** A row
- * pointing at a sub-route selects by pathname; a row pointing at a hub section
- * is a `#fragment` link and selects by the scroll-spy below. The two never
- * blur, and neither ever turns a hub section into a route.
- *
- * **Three groups, and the reader can always tell which one they are in.** The
- * map is 42 rows — about 2,000px at the rail's 44px row — against roughly
- * 740px of viewport beside the bar, so it has always been a *scrolling* map
- * and no legible row height changes that. What it was missing is the part
- * that makes a long map usable: a reader landed on "Your shop" and had no
- * signal that the groups below the first existed at all below the fold.
- * Each group label is sticky inside the rail's own scroll area now, so the
- * group you are reading is named at the top of the column and the next one
- * announces itself as it arrives, and the group holding the current row wears
- * the `primary` tone `GroupLabel` keeps for exactly that. The frame is tighter
- * too (`py-6`, `space-y-5`) — four more rows before the fold, at no cost to
- * the ramp.
+ * **The settings rail** — the left column of ADR 20260827-clearwater-surface-language's decision 6,
+ * "Settings is a rail and a pane".
  */
 
 export type SettingsRailGroupView = {

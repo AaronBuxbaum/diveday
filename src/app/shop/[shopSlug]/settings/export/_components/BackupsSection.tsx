@@ -18,22 +18,9 @@ import { formatByteSize, formatDateTimeTz } from "@/lib/time/format";
 import { disconnectBackupAction, saveBackupDestinationAction, testBackupAction } from "../actions";
 
 /**
- * The scheduled half of the one data-out surface (ADR 20260806-one-data-out-surface):
- * status, on-demand test delivery, the destination form, how it works, the
- * delivery history, and disconnect.
- *
- * A server component, colocated under the route that owns it rather than
- * `src/components` — nothing else renders it, and it reaches the three server
- * actions in the sibling `actions.ts` directly. It takes the translator rather
- * than ~40 word props: the staff bundle is server-side only
- * (`src/i18n/staff-messages.ts`), and the "words as props" rule exists for
- * staff *client* components, which cannot read it. Nothing here is
- * interactive beyond plain forms.
- *
- * It deliberately does **not** authorize: the page above it runs
- * `canPersonExportShopData` before this component is ever constructed, and the
- * three actions re-check it themselves on every mutation. A section component
- * is not a gate, and must never be mistaken for one.
+ * The scheduled half of the one data-out surface (ADR 20260806-one-data-out-surface): status,
+ * on-demand test delivery, the destination form, how it works, the delivery history, and
+ * disconnect.
  */
 
 /** Rows this section renders as `destination` / `deliveries`, straight off their readers. */

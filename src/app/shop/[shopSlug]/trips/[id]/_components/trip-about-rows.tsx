@@ -117,11 +117,9 @@ function crewConditionFacts(
 }
 
 /**
- * **Edit trip's rows** (ADR 20261117-trip-page-clock), each a one-line
- * summary over its editor: when, where to meet, the boat, the crew, the plan,
- * the price, who can book, the conditions, and the rarer settings. A row with
- * open work (a refusal from its own form, a missing requirements row, crew to
- * sort) renders open.
+ * **Edit trip's rows** (ADR 20261117-trip-page-clock), each a one-line summary over its editor:
+ * when, where to meet, the boat, the crew, the plan, the price, who can book, the conditions, and
+ * the rarer settings.
  */
 function departureEditor(context: TripAboutRowsContext, section: DepartureDetailsSection) {
   const { overview, shop, tripId, locale, tripNotice, shopBoats, shopLenses, held, tell } = context;

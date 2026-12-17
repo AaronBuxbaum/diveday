@@ -69,13 +69,8 @@ export type TripAboutRow = {
 };
 
 /**
- * Edit trip lays out the departure definition as rows. Each editable row is
- * its own disclosure: label and value form the summary, with the editor
- * opening below it. The rare and destructive acts sit beside the card.
- *
- * Keep focusable descendants out of `<summary>`; nested interactive elements
- * fail accessibility checks, so the edit affordance is a `<span>`.
- * Design: 20260827-the-departure-is-two-working-surfaces, slice 5e.
+ * Edit trip lays out the departure definition as rows. Design:
+ * 20260827-the-departure-is-two-working-surfaces, slice 5e.
  */
 export function TripAboutSection({
   id = "about",

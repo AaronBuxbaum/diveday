@@ -125,10 +125,8 @@ export type BuilderWeek = LastYearWeekView & {
   days: WeekDay[];
   spans: WeekSpan[];
   /**
-   * **The days in this week nobody put a boat on, that somebody asked for**
-   * (ADR 20260919-one-idea, slice 23f — "a request is a day someone asked for,
-   * drawn as a ghost on the week"). Empty when there are none, and the section
-   * does not render.
+   * **The days in this week nobody put a boat on, that somebody asked for** (ADR 20260919-one-idea,
+   * slice 23f — "a request is a day someone asked for, drawn as a ghost on the week").
    */
   asked: WeekAsk[];
   /** "2 days" — how many are below, said once at the section's head. */
@@ -210,25 +208,8 @@ function AllUnpricedNotice({ children, className = "" }: { children: string; cla
  * and trip so a control in this grid hands focus back to itself.
  */
 /**
- * **The week, as a run of days.** ADR 20260919-one-idea, decision I · Tide,
- * slice 23f: "the week is a pinch". Each day is a row holding its boats, and
- * each boat a time, a bar that fills with the seats sold, and the count.
- *
- * **Rows, because seven columns were the wrong shape for the data.** A seeded
- * week sails on two days, so five of the seven columns were empty whitespace
- * holding a grid open, and the two that had boats got 150px each — which is
- * why the titles in them had to be clamped and why the meta had to be capped
- * and clipped. As rows, an empty day is one line saying "No boats" and a boat
- * has the full measure.
- *
- * **Still `xl` and up for now, and that is the half of the slice still to
- * come.** Rows need no breakpoint — a day is a row on a phone and a row on a
- * desk — so this is meant to become the board's one reading and the
- * `xl:hidden` day stream is meant to go. That deletion is its own commit: the
- * stream owns the cursor paging that reaches past this week, and what happens
- * to a reader who was scrolling forward through departures is a product
- * question, not a layout one. Until then the two compositions stay as they
- * were, panels rendered once outside both.
+ * **The week, as a run of days.** ADR 20260919-one-idea, decision I · Tide, slice 23f: "the week is
+ * a pinch".
  */
 export function WeekBoard({
   week,

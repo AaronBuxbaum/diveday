@@ -10,16 +10,10 @@ import { boatClashText } from "./trip-crew-notes";
 type TripOverview = NonNullable<Awaited<ReturnType<typeof getTripOverview>>>;
 
 /**
- * **What holds the whole boat up**, as fix-list rows (ADR
- * 20261117-trip-page-clock): a course with no instructor, a crew under the
- * training ratio, requirements never set (every diver blocks at boarding),
- * the hull on another departure at these hours, and, worth a minute, nitrox
- * asked for with no verified card. Each is one row with the door to its fix.
- * The day before and at Check-in, a trip with no crew or no dive plan says so
- * too. Nothing on a finished or cancelled trip.
- *
- * It replaces the old "Needs you" fold: a guest's own work is their fix-list
- * row, and Today keeps the shop-wide queue.
+ * **What holds the whole boat up**, as fix-list rows (ADR 20261117-trip-page-clock): a course with
+ * no instructor, a crew under the training ratio, requirements never set (every diver blocks at
+ * boarding), the hull on another departure at these hours, and, worth a minute, nitrox asked for
+ * with no verified card.
  */
 export function tripFixes(
   overview: Pick<

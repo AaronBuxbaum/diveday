@@ -60,24 +60,7 @@ function courseFormsNotice(
   return undefined;
 }
 
-/**
- * **Which course forms this course asks each student to sign** (ADR
- * 20261008-course-forms).
- *
- * This section is part of the course editor's one form and Save. It selects
- * which existing forms the course asks students to sign; form definitions are
- * written on the waivers page, linked here for readers who can manage them.
- *
- * Ticked forms are listed first in the order students meet them; the number
- * box beside each is that order. A reader who may not take a form off (not an
- * owner or manager) sees the course's forms ticked and fixed, still posted,
- * so their save can add and reorder but never drop one. Beside the button,
- * who a form added now would ask to sign, before the tap.
- *
- * Under each form, an optional age: the form is then asked only of students
- * that age or younger on the session's first day, as PADI asks
- * its youth acknowledgment of 10- and 11-year-olds. Blank asks everyone.
- */
+/** **Which course forms this course asks each student to sign** (ADR 20261008-course-forms). */
 export function CourseFormsRequirement({
   id,
   label,

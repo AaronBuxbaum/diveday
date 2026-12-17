@@ -12,12 +12,8 @@ import { askAnytimeAction, type LastMinuteListFormState } from "../actions";
 const INITIAL_STATE: LastMinuteListFormState = {};
 
 /**
- * The shop-wide "tell me about last-minute deals" opt-in — separate from the
- * per-trip wait list, which only appears on a full trip's own page (docs ADR
- * 20260727-last-minute-fill-promos). Lives on the schedule list, not any one
- * trip, since it isn't about a specific departure: one row of the group of
- * asks under the board (`DisclosureRowList`), which is also what opens it when
- * a trip page deep-links to `#last-minute-list`.
+ * The shop-wide "tell me about last-minute deals" opt-in — separate from the per-trip wait list,
+ * which only appears on a full trip's own page (docs ADR 20260727-last-minute-fill-promos).
  */
 export function LastMinuteListForm({
   shopSlug,

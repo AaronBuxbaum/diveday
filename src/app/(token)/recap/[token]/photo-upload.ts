@@ -79,11 +79,9 @@ export async function uploadRecapPhotos(
       `${back}?photo=${eligibility.reason === "limit" ? "limit" : eligibility.reason === "cancelled" ? "cancelled" : "error"}`,
     );
   }
-  // The recap link is the diver's own, and this is a form they just submitted
-  // from their own device — first-hand evidence of the language they read
-  // (docs ADR 20260731-per-person-notification-locale). Recorded only once the
-  // upload is allowed, so a refused one (recap photos switched off, a closed
-  // recap, a full album) leaves nothing behind.
+  // The recap link is the diver's own, and this is a form they just submitted from their own device
+  // — first-hand evidence of the language they read (docs ADR
+  // 20260731-per-person-notification-locale).
   await recordDiverOwnLocaleForBooking(db, {
     shopId,
     bookingId,

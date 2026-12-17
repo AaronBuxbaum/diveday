@@ -230,12 +230,6 @@ const turnAwayForm = z.object({
 /**
  * **"Turned away" — the desk saw this diver and would not board them**
  * (H-20261015-who-may-turn-someone: any active staff, blocked rows only).
- *
- * Shaped like `markNoShowAction`: the seat must be this departure's, and every
- * refusal lands back on this boat. The reason is shape-checked against the
- * enum here, and `turnBookingAway` checks it against the row's live blockers
- * under the seat's lock, which is the check that counts — a posted reason the
- * row does not show is refused, never stored.
  */
 export const turnAwayAction = defineAnswer({
   gate: "staff",

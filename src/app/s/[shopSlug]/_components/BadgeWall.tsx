@@ -6,13 +6,10 @@ import type { DiverTranslator } from "@/i18n/messages";
 import type { BrandBadgeCode } from "@/lib/shop-setup/brand";
 
 /**
- * The badge wall (Harbor — ADR 20260901-diveday-reimagined, decision 2): the
- * affiliations a shop chose, in the order it chose them, plus the year it
- * opened. Every badge is a pill of DiveDay's words in the reader's language,
- * beside the organization's official logo, which every badge has
+ * The badge wall (Harbor — ADR 20260901-diveday-reimagined, decision 2): the affiliations a shop
+ * chose, in the order it chose them, plus the year it opened. Every badge is a pill of DiveDay's
+ * words in the reader's language, beside the organization's official logo, which every badge has
  * (`BADGE_LOGOS`, H-20261123-badge-logos-shipped); the year wears a drawn glyph.
- * The words always stay, so the logo is decoration, and, like the conservation
- * commitments beside it, each badge is the shop's own claim.
  */
 export function BadgeWall({
   badges,

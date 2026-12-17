@@ -166,13 +166,8 @@ function factsOnFile(seat: Seat, context: RosterRowContext) {
 
 /**
  * **A guest opened in place** (ADR 20261117-trip-page-clock, "one list, one menu"): what fixes them
- * first, then one list of
- * facts (`GuestFact`: card, waiver, gear, last dive, who to call, pickup,
- * lunch, coming as, notes), each changed from the word at its row's end. The
- * rare acts are one More menu beside Close: the profile, Create order, Move to
- * another trip, Not here, Turn away and Cancel booking, each asking its
- * question in a sheet at the top of the panel. The row above carries the name
- * and the one status phrase; nothing here repeats them.
+ * first, then one list of facts (`GuestFact`: card, waiver, gear, last dive, who to call, pickup,
+ * lunch, coming as, notes), each changed from the word at its row's end.
  */
 export function OpenedGuest({
   seat,

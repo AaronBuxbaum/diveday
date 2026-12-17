@@ -156,14 +156,9 @@ export function BoatPaperFields({
 }
 
 /**
- * What the row's own numbers say: total occupants over the total-person limit,
- * and a paper inside its last 30 days or past them.
- * Nothing renders for a boat in order.
- *
- * A total-person mismatch prevents a contradictory boat setup; the passenger
- * certificate remains a separate limit on upcoming trip bookings. The papers
- * still only inform, and a lapsed one reads in danger ink, as on the manifest
- * and Today (H-20261015-lapsed-boat-papers-loud).
+ * What the row's own numbers say: total occupants over the total-person limit, and a paper inside
+ * its last 30 days or past them. The papers still only inform, and a lapsed one reads in danger
+ * ink, as on the manifest and Today (H-20261015-lapsed-boat-papers-loud).
  */
 const PAPER_INK = {
   danger: "font-medium text-danger",

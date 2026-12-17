@@ -465,8 +465,7 @@ export function TurnaroundFields({ shop, t }: { shop: SettingsShop; t: StaffTran
 
 /**
  * **"Crew arrive N minutes before divers"** (H-20261022-crew-arrive-before-divers): one number,
- * saved with the dock day, empty for "crew come with the divers". A crew member's own shift
- * still wins (`crewCallAt`).
+ * saved with the dock day, empty for "crew come with the divers".
  */
 export function CrewLeadFields({ shop, t }: { shop: SettingsShop; t: StaffTranslator }) {
   return (

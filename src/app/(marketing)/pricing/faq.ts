@@ -5,10 +5,9 @@ import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
 import { continuityPromise, earlyAccessPrice } from "@/lib/public-site/marketing";
 
 /**
- * The pricing card's figure and cadence for an offer (ADR
- * 20261022-pricing-ab-test): the monthly-only offer’s canonical price and cadence, or
- * the percentage offer’s rate with its base-fee line. Beside the page for the
- * same baseline reason as the FAQ.
+ * The pricing card's figure and cadence for an offer (ADR 20261022-pricing-ab-test): the
+ * monthly-only offer’s canonical price and cadence, or the percentage offer’s rate with its
+ * base-fee line.
  */
 export function offerFigure(t: DiverTranslator, offer: PlanTerms, locale: string) {
   const params = planCopyParams(offer, locale);
@@ -75,9 +74,8 @@ export function pricingFaq(
       answer: t("marketing.pricing.faq.crewSize.answer"),
     },
     {
-      // Setup as it is: one request through the Get set up form, and a person creates the shop
-      // and the owner's login (ADR 20260925-shops-are-set-up-by-hand). The importer's preview
-      // belongs to the `switching` row; this is the time question, so it ends on time.
+      // Setup as it is: one request through the Get set up form, and a person creates the shop and
+      // the owner's login (ADR 20260925-shops-are-set-up-by-hand).
       question: t("marketing.pricing.faq.setupTime.question"),
       answer: t("marketing.pricing.faq.setupTime.answer"),
     },

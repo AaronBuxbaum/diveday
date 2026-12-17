@@ -89,20 +89,10 @@ const loadShopChrome = cache(async (shopSlug: string) => {
   // every reader of the shop by its slug shares, so a page beside the chrome costs no second read.
   const [shop, session] = await Promise.all([shopBySlugCached(shopSlug), auth()]);
 
-  // INVARIANT: staff chrome and counts are scoped to the session's own shop —
-  // a mismatched slug renders nothing of the other tenant.
-  //
-  // This component resolves the shop from the URL slug, but every staff *page*
-  // beside it reads its data from `session.user.shopId`. Without this check the
-  // two disagree the moment someone signed into shop A opens
-  // /shop/shop-b/anything: the page shows A's rows while the shell around it
-  // shows B's name, B's next departure, and B's pending-work counts (reviews
-  // awaiting moderation, blocked divers — which include medical review). Those
-  // counts are another tenant's operational data, and no page-level gate can
-  // catch them because they are read here, in the shell. Since the public
-  // namespace split (ADR 20260803-public-shop-namespace) everything under
-  // /shop is staff-only, so a cross-tenant visit has no public carve-out:
-  // it is refused outright rather than rendered as a mix of two shops.
+  // INVARIANT: staff chrome and counts are scoped to the session's own shop — a mismatched slug
+  // renders nothing of the other tenant. Since the public namespace split (ADR
+  // 20260803-public-shop-namespace) everything under /shop is staff-only, so a cross-tenant visit
+  // has no public carve-out: it is refused outright rather than rendered as a mix of two shops.
   const ownShop = Boolean(session?.user && shop && session.user.shopId === shop.id);
   if (session?.user && shop && !ownShop) notFound();
   // An unknown slug is nobody's shop: without this, a signed-in staffer visiting

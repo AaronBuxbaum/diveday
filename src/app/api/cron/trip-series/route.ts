@@ -36,24 +36,9 @@ async function isolated<T>(step: string, failed: string[], fallback: T, run: () 
 }
 
 /**
- * Keep every open-ended series' next `SERIES_HORIZON_DAYS` on the board.
- *
- * This is what makes a recurring trip unlimited rather than a batch of dates
- * somebody has to re-schedule every season (ADR
- * 20260810-open-ended-recurring-trips). It creates the cadence dates that are
- * missing and nothing else: an instance staff edited, moved, or cancelled is
- * already spoken for, and one they deleted is held open by a skip row, so a
- * pass that runs twice in a night is a no-op the second time.
- *
- * Daily rather than weekly: the roll is cheap and idempotent, and a daily pass
- * means the board's far edge advances by a day at a time instead of arriving in
- * a lump.
- *
- * The five steps are isolated from each other (`isolated`): the roll, the
- * rehearsal sweep, the reopen-date sweep, the waitlist roll and the stale
- * invoice void. One failing is named in `stepsFailed`, flags the monitor, and
- * leaves the rest of the night's work done. `checkinMargin` is generous because
- * a roll a day or two late costs a shop nothing a diver can see.
+ * Keep every open-ended series' next `SERIES_HORIZON_DAYS` on the board. This is what makes a
+ * recurring trip unlimited rather than a batch of dates somebody has to re-schedule every season
+ * (ADR 20260810-open-ended-recurring-trips).
  */
 export const GET = cronRoute({
   id: "trip-series",

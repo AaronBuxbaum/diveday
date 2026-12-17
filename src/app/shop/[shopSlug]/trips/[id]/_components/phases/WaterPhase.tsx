@@ -21,10 +21,8 @@ export type PhaseRecordContext = {
 };
 
 /**
- * **On the water** (ADR 20261117-trip-page-clock): the shop's phase while the
- * crew works Roll call on the boat. The sentence and the "Not yet recorded
- * back" list come only from what the roll call recorded (`waterStanding`);
- * then the day so far, each dive's log, the incident reports, and the guests.
+ * **On the water** (ADR 20261117-trip-page-clock): the shop's phase while the crew works Roll call
+ * on the boat.
  */
 export async function WaterPhase({
   guests,

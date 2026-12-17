@@ -13,9 +13,8 @@ type Waiver = SignedWaiverRecord["waiver"];
 
 /**
  * **What a signed release says, once, for its screen and its sheet**. The record page and its
- * printed sheet read the same facts, seal,
- * medical line and empty-questionnaire sentence from here, so the paper never
- * says something the screen does not.
+ * printed sheet read the same facts, seal, medical line and empty-questionnaire sentence from here,
+ * so the paper never says something the screen does not.
  */
 export function signedWaiverView({
   waiver,

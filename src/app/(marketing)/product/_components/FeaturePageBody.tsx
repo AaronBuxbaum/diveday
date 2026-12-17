@@ -30,11 +30,8 @@ import { FeatureScreen } from "./FeatureScreen";
 import { IncludedList } from "./IncludedList";
 
 /**
- * The feature page's sentences that state the plan's terms, for the configured offer
- * (ADR 20261022-pricing-ab-test). The monthly-only offer’s are today's, word for word.
- * The percentage offer’s say its own terms, and on the payments page, where the
- * note and the first question say DiveDay takes no percentage, they say what
- * it takes and when.
+ * The feature page's sentences that state the plan's terms, for the configured offer (ADR
+ * 20261022-pricing-ab-test).
  */
 function featureArmCopy(t: DiverTranslator, key: FeaturePageKey, offer: PlanTerms, locale: string) {
   const params = planCopyParams(offer, locale);
@@ -53,24 +50,9 @@ function featureArmCopy(t: DiverTranslator, key: FeaturePageKey, offer: PlanTerm
 
 /**
  * **One feature page**, the same six parts for all twelve (H-20261005-public-pages-sell): what the
- * shop gets, with the screen that does it and the builder's notes under it;
- * how it works in three steps; everything in it; the questions shops ask;
- * the close; and last the pages a reader asks about next.
- *
- * The order is the order a shop owner's doubts arrive in. The headline and the
- * screen answer "does it do the thing". The steps answer "how much work
- * is it for us", the inventory answers "does it do *all* of the thing" with a
- * competitor's page open beside it, and the questions answer the feature-specific objections, before the close asks for
- * anything. The close ends the argument, and the related pages come after it
- * for the reader who is not ready yet (conversion review). The
- * demo door sits at the top and again in the close, and both open the demo on
- * the screen this page is about (`FeaturePage.demo`); the note under the first
- * says which screen and as whom, because on four pages the drawing is the
- * diver's phone and the door lands on the staff side.
- *
- * Cached per page and negotiated locale; nothing here reads the request. The
- * forms only reference `enterDemoAction`, a Server Action reference that is
- * safe to pass through `"use cache"`.
+ * shop gets, with the screen that does it and the builder's notes under it; how it works in three
+ * steps; everything in it; the questions shops ask; the close; and last the pages a reader asks
+ * about next.
  */
 export async function FeaturePageBody({
   slug,

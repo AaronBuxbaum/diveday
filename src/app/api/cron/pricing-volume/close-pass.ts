@@ -61,26 +61,7 @@ type CloseProvider = Pick<
   "reportMeterEvent" | "meterValueReported" | "invoiceFinalMonth"
 >;
 
-/**
- * **The percent plan's monthly close** (ADR 20261022-pricing-ab-test). For
- * every real shop on the percent plan that held a live subscription in its
- * last month: write that month's statement (`closePricingMonth`, once per shop
- * and month), bill its fee, and stamp it reported.
- *
- * - A live subscription is billed by a meter event under the statement's
- *   identifier, timestamped a minute inside the month. A send is stamped
- *   first (`first_report_attempt_at`); a later run inside Stripe's 24-hour
- *   window re-sends, which Stripe dedupes, and one past it reads the meter
- *   first and stamps what is already there instead of billing it twice.
- * - A subscription that ended inside the month has no item left to bill a
- *   meter event, so its month, read up to the end, is invoiced on its own at
- *   the numbers it was sold (`invoiceFinalMonth`).
- *
- * A reported statement is skipped, and a fee of zero is stamped without a
- * call. A checkout held for review is re-read from Stripe first; one still
- * held fails its month (and the run's check-in) rather than billing a figure
- * nobody confirmed. Logs name the shop and the month, never a figure.
- */
+/** **The percent plan's monthly close** (ADR 20261022-pricing-ab-test). */
 export async function closePercentMonths(
   db: AppDb,
   options: {

@@ -11,10 +11,9 @@ export type ClaimTagPiece = {
 };
 
 /**
- * **What the claim tag says** (ADR 20261008-gear-work-orders), inside the
- * shop's sheet: the ticket's number, what we have, what you told us, and when
- * to come back. Pure: the page reads, this prints, and nothing here is a
- * control.
+ * **What the claim tag says** (ADR 20261008-gear-work-orders), inside the shop's sheet: the
+ * ticket's number, what we have, what you told us, and when to come back. Pure: the page reads,
+ * this prints, and nothing here is a control.
  */
 export function ClaimTag({
   t,

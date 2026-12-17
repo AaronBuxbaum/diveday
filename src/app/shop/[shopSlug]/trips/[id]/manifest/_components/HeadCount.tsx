@@ -63,9 +63,8 @@ export function HeadCount({
   blockedAboard?: number;
   t: StaffTranslator;
   /**
-   * The boat carries snorkelers or riders too (ADR
-   * 20261007-participant-types), so the sentence counts people, not divers.
-   * The figure is the same either way: everyone aboard is counted.
+   * The boat carries snorkelers or riders too (ADR 20261007-participant-types), so the sentence
+   * counts people, not divers.
    */
   people?: boolean;
   /**

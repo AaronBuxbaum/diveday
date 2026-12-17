@@ -11,9 +11,8 @@ import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { publicFindMyBookingPath } from "@/lib/public-site/public-routes";
 
-// `instant = true`: the frame paints from the static shell while the locale
-// and the shop list stream in behind this segment's `loading.tsx` (ADR
-// 20260804-instant-navigation).
+// `instant = true`: the frame paints from the static shell while the locale and the shop list
+// stream in behind this segment's `loading.tsx` (ADR 20260804-instant-navigation).
 export const instant = true;
 
 export const metadata: Metadata = {

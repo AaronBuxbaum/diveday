@@ -54,18 +54,7 @@ export const uploadRecapPhotoAction = defineTokenAction({
 
 /**
  * **A diver takes a photo they shared back from the boat** (ADR 20261016-shared-boat-photos,
- * Consequences). The photo stays on their own
- * recap and leaves every other seat's.
- *
- * The signed recap token is the only credential and names the booking; the
- * form names only the photo, and `unshareRecapPhoto` clears it only when that
- * booking uploaded it, so a crafted post naming another diver's photo changes
- * nothing. The `/ready` after-state binds this same action to a recap token
- * minted for its booking. Withdrawing is the safe direction, so unlike sharing
- * it is allowed through the forwardable recap link, and it is not refused for
- * a recap that is no longer open.
- *
- * Rate-limited by IP before the token is verified (CR-013), then per booking.
+ * Consequences).
  */
 export const unshareRecapPhotoAction = defineTokenAction({
   door: recapDoor(
@@ -87,10 +76,9 @@ export const unshareRecapPhotoAction = defineTokenAction({
 });
 
 /**
- * A diver leaves a tip from their own recap. Same authorization shape as the
- * photo upload above — the signed token is the only credential, and
- * `startTipCheckout` derives shop identity from the booking it resolves to,
- * never from anything the form itself supplies (docs ADR
+ * A diver leaves a tip from their own recap. Same authorization shape as the photo upload above —
+ * the signed token is the only credential, and `startTipCheckout` derives shop identity from the
+ * booking it resolves to, never from anything the form itself supplies (docs ADR
  * 20260726-post-trip-tipping).
  */
 export const startTipAction = defineTokenAction({
@@ -110,12 +98,9 @@ export const startTipAction = defineTokenAction({
 
     const db = await getDb();
     if (!(await isRecapOpen(db, bookingId))) return go(`${back}?tip=error`);
-    // The diver types a major-unit amount ("20"); what gets charged is an integer
-    // count of the *shop currency's* minor unit. The conversion is the currency's
-    // own, never a literal 100 — a ¥ tip of 20 is 20, not 2000 (docs ADR
-    // 20260731-shop-currency). The currency comes from the booking, never from
-    // the form. `startTipCheckout` re-derives and re-checks both, so a caller
-    // that skipped this can't push an out-of-bounds amount through.
+    // The diver types a major-unit amount ("20"); what gets charged is an integer count of the
+    // *shop currency's* minor unit. The conversion is the currency's own, never a literal 100 — a ¥
+    // tip of 20 is 20, not 2000 (docs ADR 20260731-shop-currency).
     const currency = await getTipCurrencyForBooking(db, { shopId, bookingId });
     if (!currency) return go(`${back}?tip=error`);
     // "12,5" is twelve and a half in a Spanish-speaking diver's keyboard; the
@@ -147,15 +132,8 @@ export const startTipAction = defineTokenAction({
 });
 
 /**
- * A diver rates the day they actually dived. The credential is the signed
- * recap token already in the URL — it resolves to the booking, and shop, trip,
- * and person are all derived from that row rather than accepted from the form.
- * That is what makes these reviews verified: there is no way to leave one
- * without having been on the boat (docs ADR 20260729-verified-diver-reviews).
- *
- * Rate-limited by IP before the token is verified, so this also throttles
- * brute-force token guessing rather than only abuse of a known-good link
- * (CR-013, same shape as the photo upload above).
+ * A diver rates the day they actually dived. That is what makes these reviews verified: there is no
+ * way to leave one without having been on the boat (docs ADR 20260729-verified-diver-reviews).
  */
 export const submitReviewAction = defineTokenAction({
   door: recapDoor(

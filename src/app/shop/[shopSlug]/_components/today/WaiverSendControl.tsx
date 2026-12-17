@@ -26,14 +26,9 @@ import { fill, pluralForm } from "@/i18n/fill";
 import { shopPath } from "@/lib/platform/staff-notices";
 
 /**
- * The diver's name and a control that puts their link on the clipboard.
- *
- * **The URL itself is never rendered.** It used to be — truncated, as a live
- * anchor, under a sentence suggesting the staffer share it — and that was three
- * mistakes at once: a bearer credential on screen at rest, a link the shop
- * could tap by accident and consume, and a paragraph telling them to do what
- * the button beside it already does. The tap is the way to the link; there is
- * no reading it off the page (docs/design/accessibility-tradeoffs.md, A11Y-02).
+ * The diver's name and a control that puts their link on the clipboard. **The URL itself is never
+ * rendered.** The tap is the way to the link; there is no reading it off the page
+ * (docs/design/accessibility-tradeoffs.md, A11Y-02).
  */
 function CopyLink({
   link,
@@ -52,9 +47,8 @@ function CopyLink({
   offerCounter?: boolean;
 }) {
   const path = waiverLinkPath(link);
-  // A booked seat has no link to hand over (ADR 20261105-waiver-folds-into-
-  // the-thread): its name, and a text to the number on file instead, or the
-  // counter when no text can reach it.
+  // A booked seat has no link to hand over (ADR 20261105-waiver-folds-into- the-thread): its name,
+  // and a text to the number on file instead, or the counter when no text can reach it.
   if (!path) {
     return (
       <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -331,10 +325,9 @@ export function WaiverSendControl({
   wrapperClassName?: string;
   copy: WaiverSendCopy;
 }) {
-  // The tap holds the send for eight seconds and this control's row says
-  // "Sending…" with Undo where the button was (ADR 20260906-before-you-ask,
-  // decision 2); the outcome lands here once the hold drains, in the same shape the
-  // notice below has always rendered.
+  // The tap holds the send for eight seconds and this control's row says "Sending…" with Undo where
+  // the button was (ADR 20260906-before-you-ask, decision 2); the outcome lands here once the hold
+  // drains, in the same shape the notice below has always rendered.
   const [state, setState] = useState<WaiverSendState>(IDLE_WAIVER_SEND_STATE);
   // **The tap answered "there is nothing to send", so the button goes.**
   //

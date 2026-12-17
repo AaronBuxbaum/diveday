@@ -17,17 +17,8 @@ import { DownloadAcknowledgmentLink } from "./DownloadAcknowledgmentLink";
 import { EXPORT_PURPOSE_KEYS } from "./file-index";
 
 /**
- * **Export**, the first tab of Your data: download the whole shop as documented
- * CSVs, one button (ADR 20260722-full-shop-export). The file list comes from the
- * same definitions as the bundle's README, so what we promise on screen is
- * exactly what the ZIP contains; only row counts are queried here, never the
- * rows. The same bundle goes weekly to storage the shop owns on the Backups tab
- * (`./backups`), behind the same owner/manager gate, `canPersonExportShopData`,
- * checked against the database rather than the JWT.
- *
- * The download endpoint stays at `settings/export/download`: it re-runs the
- * same gate itself, because a capability URL is never protected by the page
- * that links it.
+ * **Export**, the first tab of Your data: download the whole shop as documented CSVs, one button
+ * (ADR 20260722-full-shop-export).
  */
 export async function DataOutSettingsPageBody({
   surface: { session, db, shop },

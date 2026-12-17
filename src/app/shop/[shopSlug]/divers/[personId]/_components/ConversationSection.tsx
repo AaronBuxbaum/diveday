@@ -50,21 +50,8 @@ export type ConversationAssist = {
 };
 
 /**
- * **The conversation** — what this diver wrote to the shop and what the shop
- * wrote back, in one column, oldest first (ADR 20260907-two-way-inbox).
- *
- * It renders **nothing at all** for a diver who has never written, which is
- * most of them: an empty "Conversation" group on every record would be a
- * heading over a fact the record does not have. That is the same rule the
- * status ledger keeps two sections above it.
- *
- * The composer answers **the diver's latest message**, in the channel it came
- * on, because that is the thread the answer belongs to and the address the
- * shop knows reaches them. Outside Meta's 24-hour window it is replaced by
- * why (a WhatsApp business account may not open a conversation with free text,
- * and a composer that took the words and refused them afterwards would be
- * worse than not offering them) and by what to do instead: the approved asks
- * that bring the diver back, each button reading the words the diver gets.
+ * **The conversation** — what this diver wrote to the shop and what the shop wrote back, in one
+ * column, oldest first (ADR 20260907-two-way-inbox).
  */
 export function ConversationSection({
   entries,
@@ -161,10 +148,7 @@ export function ConversationSection({
                   },
                 )
               : // A reply with no staffer behind it is one DiveDay sent on the
-                // shop's behalf — a reply-keyword confirmation (ADR
-                // 20260909-reply-keywords). Named as that rather than as
-                // "a staff member", which would put a colleague's shape on a
-                // sentence nobody typed.
+                // shop's behalf — a reply-keyword confirmation (ADR 20260909-reply-keywords).
                 entry.reply.sentByPersonId === null
                 ? t("inbox.thread.sentAutomatically", {
                     date: formatDateTimeTz(entry.reply.sentAt, locale, timezone),

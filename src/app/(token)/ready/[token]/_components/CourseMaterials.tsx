@@ -8,17 +8,9 @@ import { mailtoHref, telHref } from "@/lib/messages/contact-links";
 import { isLearningMaterialLink } from "@/lib/training/courses";
 
 /**
- * What a course asks a student to work through before day 1, on the thread
- * (ADR 20261008-course-learning-materials). The same list the confirmation
- * email carried, so a diver who lost the email still has it here.
- *
- * Each link leaves with `rel="noreferrer"`: this page's URL is a bearer
- * capability, and a referrer header would hand it to the agency's site.
- *
- * Once the shop has marked the materials done the list stays, under one
- * settled line, because a diver may still want the links back. Once the
- * session has begun, "Before your first day" would be wrong, so the heading
- * becomes a plain "Course materials".
+ * What a course asks a student to work through before day 1, on the thread (ADR
+ * 20261008-course-learning-materials). Once the session has begun, "Before your first day" would be
+ * wrong, so the heading becomes a plain "Course materials".
  */
 export function CourseMaterials({
   data,

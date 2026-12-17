@@ -69,18 +69,7 @@ export async function readSchedulePage(
     limit?: number;
   },
 ) {
-  /**
-   * **The shop's trip tags** — ADR 20260904-reef-all-the-way-down, decision 2.
-   *
-   * Read inside the batch below, and the list query waits on it only when the URL names a lens: the
-   * narrowing happens in SQL inside `upcomingTripScope`, so the keyset pages stay honest, and it
-   * needs the resolved lens id. With no `?lens=` (every first visit) the list starts beside it.
-   * Never in the frame — `FilterChips` renders a `<nav>` landmark and the frame promises the host
-   * page zero navigation landmarks.
-   *
-   * An unknown or malformed `?lens=` resolves to null and renders the whole board with "Every
-   * departure" current, which is what a link shared before the shop deleted a word should do.
-   */
+  /** **The shop's trip tags** — ADR 20260904-reef-all-the-way-down, decision 2. */
   const lensesRead = isEmbed ? Promise.resolve([]) : listTripLenses(db, shop.id);
   const activeLensRead = lens
     ? lensesRead.then((rows) => resolveLens(lens, rows))

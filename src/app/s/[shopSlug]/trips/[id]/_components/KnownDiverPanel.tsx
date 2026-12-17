@@ -19,18 +19,7 @@ export type KnownDiverPanelProps = {
   signOut?: () => Promise<void>;
 };
 
-/**
- * **The door remembers who opened it** (ADR 20260906-before-you-ask, decision
- * 3). Rendered inside the booking form only when the page was reached through
- * a diver's own handoff: the facts the shop already holds, each naming the day
- * it was kept, and beneath them the one way out. Every fact is a fact —
- * nothing here is a field, because nothing here may be changed on this page.
- * The lead's name, email and phone are prefilled into the form's own fields,
- * which are the doors to change those.
- *
- * A cold visitor never sees this component: the page renders it only off a
- * verified handoff, and the composition test pins that.
- */
+/** **The door remembers who opened it** (ADR 20260906-before-you-ask, decision 3). */
 export function KnownDiverPanel({
   name,
   lines,

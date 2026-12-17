@@ -90,28 +90,9 @@ export const saveJuniorBuddyPolicyAction = defineAction({
 });
 const seasonStartForm = z.object({ seasonStartMonth: formValue(), seasonStartDay: formValue() });
 /**
- * The three units a shop reads its own numbers in — depth, water temperature,
- * and money — saved together from one card.
- *
- * The first two are display and entry only: every stored depth stays metres and
- * every stored reading stays Celsius (`trips.water_temperature_c`), so
- * switching back and forth is lossless and no recorded site depth moves. They
- * are also independent of each other, which is why the shop picks both — a
- * Caribbean operator serving American divers publishes feet and Celsius.
- *
- * Currency is the odd one out on both counts, and the card's own copy says so.
- * It is not lossless: stored amounts are integer minor units and nothing is
- * converted, so `setShopCurrency` refuses a switch once the shop holds money,
- * and the whole submission lands as "units-currency-fixed". And it is owner/manager work
- * (H-20260724-staff-role-reach) rather than anything a divemaster may do, because it decides what a
- * diver's card is charged in.
- *
- * That gate is enforced twice. The page renders the currency `<select>` only
- * for an actor who passes it, and a submission that carries a `currency` field
- * anyway is re-checked here against live roles. A refusal drops the *whole*
- * submission rather than quietly saving the depth and temperature halves: a
- * staffer who posted three values and got back "not authorized" should not have
- * to guess which two landed.
+ * The three units a shop reads its own numbers in — depth, water temperature, and money — saved
+ * together from one card. And it is owner/manager work (H-20260724-staff-role-reach) rather than
+ * anything a divemaster may do, because it decides what a diver's card is charged in.
  */
 export const saveUnitsAction = defineAction({
   gate: [SETTINGS_GATE],
@@ -309,12 +290,8 @@ export const saveTimezoneAction = defineAction({
 });
 
 /**
- * The shop's season start — the denominator behind the home's one fact of
- * scale (ADR 20260904-reef-all-the-way-down, Budget rule 3).
- *
- * `parseSeasonStart` refuses exactly what the table's CHECK constraints
- * refuse, so a 31 chosen in April is a refusal on the form rather than a
- * clamped 30 the shop never asked for.
+ * The shop's season start — the denominator behind the home's one fact of scale (ADR
+ * 20260904-reef-all-the-way-down, Budget rule 3).
  */
 export const saveSeasonStartAction = defineAction({
   gate: [SETTINGS_GATE],

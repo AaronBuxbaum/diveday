@@ -7,15 +7,7 @@ import type { ShopCurrency } from "@/lib/money/money";
 import { formatCalendarDate } from "@/lib/time/calendar-date";
 import { formatMoneyCents } from "@/lib/time/format";
 
-/**
- * **The bench, grouped by where each ticket is** (ADR 20261008-gear-work-orders).
- *
- * The group heading carries status; rows repeat it only for customer gear
- * ready to collect or a shop unit's recorded outcome. Open work precedes
- * collected tickets. Each row identifies the owner or unit, problem, and lateness.
- *
- * A Server Component: staff copy never crosses to the client.
- */
+/** **The bench, grouped by where each ticket is** (ADR 20261008-gear-work-orders). */
 export function WorkOrderBoard({
   groups,
   shopSlug,

@@ -44,13 +44,7 @@ const orderForm = z
   .catchall(formValue());
 
 /**
- * Raise an invoice for a diver.
- *
- * The Orders index's own module rather than an inline `"use server"` closure (AGENTS.md
- * layout rule for a large page) so the gate below is reachable by a test: an
- * inline closure can only be exercised through the page that renders it, which
- * is exactly the layer a POST straight at the action skips.
- * See `./actions.authz.test.ts` and ADR 20260803-invoicing-role-gate.
+ * Raise an invoice for a diver. See `./actions.authz.test.ts` and ADR 20260803-invoicing-role-gate.
  */
 export const createOrderAction = defineAction({
   gate: "staff",
@@ -90,11 +84,9 @@ export const createOrderAction = defineAction({
     const bookingId = parsedBookingId.data;
     const description = parsedDescription.data || null;
 
-    // Staff type a major-unit price ("129.00"); the invoice is billed in an
-    // integer count of the shop currency's minor unit. The multiplier is the
-    // currency's own, never a literal 100 — ¥5000 typed is 5000 stored, not
-    // 500000 (docs ADR 20260731-shop-currency). `createOrder` reads the same
-    // shop setting for the invoice itself, so the two can't disagree.
+    // Staff type a major-unit price ("129.00"); the invoice is billed in an integer count of the
+    // shop currency's minor unit. The multiplier is the currency's own, never a literal 100 — ¥5000
+    // typed is 5000 stored, not 500000 (docs ADR 20260731-shop-currency).
     const currency = await getShopCurrency(db, session.user.shopId);
     const taxEnabled = await getShopTaxEnabled(db, session.user.shopId);
     // Parsed, but **not refused here**.
@@ -148,11 +140,9 @@ export const createOrderAction = defineAction({
       // render, so it re-lands them on Orders with the explanation.
       return land(newOrder, reasonNotice(result.reason), { extra: prefill });
     }
-    // `createOrder` enqueued an `order.created` event for every connected
-    // integration. Drain it after this response rather than waiting for the
-    // hourly cron (ADR 20260919-integration-delivery-is-write-driven).
-    // `after` still runs when the redirect below throws, which is how a Server
-    // Function ends.
+    // `createOrder` enqueued an `order.created` event for every connected integration. Drain it
+    // after this response rather than waiting for the hourly cron (ADR
+    // 20260919-integration-delivery-is-write-driven).
     dispatchIntegrationsAfterResponse();
     const completedAttempt = invoiceAttemptFromForm(formData);
     const completion = completedAttempt

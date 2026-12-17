@@ -37,23 +37,7 @@ export type BookkeeperFormState = {
 
 type SurfaceShop = ActionShop;
 
-/**
- * **The bookkeeper's address** (ADR 20261016-bookkeeper-month-end-email). Setting it schedules a
- * month of diver
- * names, crew names and money to leave the shop every month, so it takes the
- * month-end download's own gate: an owner or manager (`canPersonExportShopData`,
- * re-read from live roles) and the export step-up. The shop is the session's;
- * a slug naming another shop ends in `requireShopSurface`. An empty field
- * turns the email off.
- *
- * Every set, change and removal is a line in the activity log and an email to
- * every owner (security review F1), and a new address gets a confirm link
- * before anything is sent to it (B1). Saving an unconfirmed address again
- * sends the link again; saving any address again records the saver as the
- * person who stands behind it, and when that is someone new it is logged and
- * emailed too (`vouched`, second pass), since it can restart files held
- * because the old setter lost access.
- */
+/** **The bookkeeper's address** (ADR 20261016-bookkeeper-month-end-email). */
 export const saveBookkeeperAction = defineAnswer({
   gate: [{ allow: canPersonExportShopData, refusal: { notice: "reports-not-authorized" } }],
   takes: "state",

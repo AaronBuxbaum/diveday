@@ -19,9 +19,8 @@ const HEADING = "px-4 pt-4 font-semibold sm:px-6";
 const LINK = QUIET_ACTION;
 
 /**
- * **Repeats**, one line (ADR 20261117-trip-page-clock): the run's cadence and
- * the door to the series page under Schedule, where the run is changed or
- * called off. A one-time trip says so and has no door.
+ * **Repeats**, one line (ADR 20261117-trip-page-clock): the run's cadence and the door to the
+ * series page under Schedule, where the run is changed or called off.
  */
 export function RepeatsCard({
   line,

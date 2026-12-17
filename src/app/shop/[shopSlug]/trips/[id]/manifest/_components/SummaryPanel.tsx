@@ -275,10 +275,9 @@ export function SummaryPanel({
           <HeadCount
             aboard={summary.boarded}
             out={summary.totalDivers - ashore - summary.notHere}
-            // At the dock only: blocked is a boarding gate, so after a dive it
-            // has nothing left to say about this count — the follow-up is
-            // ashore, and the rows carry it, and a red line here would compete
-            // with the one red that means somebody is in the water (ADR
+            // At the dock only: blocked is a boarding gate, so after a dive it has nothing left to
+            // say about this count — the follow-up is ashore, and the rows carry it, and a red line
+            // here would compete with the one red that means somebody is in the water (ADR
             // 20260827-the-departure-is-two-working-surfaces, decision 4).
             blocked={isDeparture ? blockedAtDock.undecided : 0}
             blockedAboard={isDeparture ? blockedAtDock.aboard : 0}

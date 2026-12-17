@@ -18,18 +18,7 @@ import { lensNoticeMessages, tripTagRefusalTarget } from "./notices";
 
 /**
  * **Trip tags** — ADR 20260904-reef-all-the-way-down, decision 2, cut down to a plain list by ADR
- * 20261001-logbook. The shop's own
- * tags for its departures, which a diver then filters the public schedule by:
- * add one, rename one, delete one.
- *
- * On its own page rather than inside a hub row, for the reason `boats` is: a
- * list with a rename form and a delete confirm on every line is a page, and a
- * disclosure that opens onto one is a page wearing a row. Unconditional — a
- * shore-diving shop with no hull still tags its departures — so this route
- * carries no `hasBoatDiving` gate.
- *
- * Names are readable at rest. Opening a row reveals its rename form and
- * history-aware delete; the add form uses the same disclosure vocabulary.
+ * 20261001-logbook.
  */
 export async function TripTagsSettingsPageBody({
   surface: { db, session, shop },

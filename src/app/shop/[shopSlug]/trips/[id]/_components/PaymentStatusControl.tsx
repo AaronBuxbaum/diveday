@@ -118,8 +118,7 @@ export function PaymentStatusControl({
   /**
    * The diver holds unspent package dives this trip could take
    * (H-20260916-unconfirmed-identity-withhold-cost). Shown only while money is still to be taken: a
-   * fare already
-   * collected stands, so the line exists to be read before the cash.
+   * fare already collected stands, so the line exists to be read before the cash.
    */
   packageNote?: string | null;
   mark: PaymentMarkDefaults;

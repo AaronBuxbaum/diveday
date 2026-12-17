@@ -37,19 +37,9 @@ export type TripAlternative = {
 };
 
 /**
- * **The right departure, not just the next open seat** (ADR 20260904-reef-all-the-way-down).
- *
- * At most two other departures a diver reading this one might prefer, each
- * printing the visible fact that put it here. Guidance and never a gate: every
- * reason `worthALook` can return points at a boat that asks *less* than this
- * one, or at the same thing on another day, and this page's own form is
- * untouched — the diver can ignore every word of this and book the boat they
- * came for.
- *
- * Renders nothing for an empty list, which is most departures. It also never
- * renders on a **full** departure: `TripFullSection` stands there with D06's
- * own list, and two lists of other boats on one page is exactly the accretion
- * this slice exists to bound.
+ * **The right departure, not just the next open seat** (ADR 20260904-reef-all-the-way-down). At
+ * most two other departures a diver reading this one might prefer, each printing the visible fact
+ * that put it here.
  */
 export function TripAlternatives({
   alternatives,

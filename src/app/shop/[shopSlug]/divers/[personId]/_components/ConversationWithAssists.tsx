@@ -14,12 +14,7 @@ import { ConversationSection } from "./ConversationSection";
 
 /**
  * **The conversation, with Claude's assists when the shop has them on** (ADR
- * 20261018-claude-assists: `inbox-draft`, `translate`, `request`). Reads
- * whether the assists are on and which language the diver writes in, then
- * renders `ConversationSection` with or without them; a dark shop gets the
- * section exactly as it was, save a disabled Draft and its day back when the
- * month's AI allowance is spent. Messages nobody has read for intent and language
- * are read after the response, so the record never waits on Claude.
+ * 20261018-claude-assists: `inbox-draft`, `translate`, `request`).
  */
 export async function ConversationWithAssists(props: ComponentProps<typeof ConversationSection>) {
   const { entries, removed, personId, locale } = props;

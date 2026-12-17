@@ -7,25 +7,7 @@ import { DoorChevron } from "@/components/ui/ledger";
 import { FIGURE_LARGE_CLASS } from "@/components/ui/typography";
 
 /**
- * **The week, at one line per departure** — ADR
- * 20260827-clearwater-surface-language, decision 8.
- *
- * A row is **the time, the title, and one meta line** (course session, where it
- * goes, what it asks of you) with the seat state and the price as the row's
- * trailing facts; everything else is on the trip page one tap below. A photo
- * and one evidence-backed fact may follow: posted conditions for the next 48
- * hours, otherwise one recent sighting.
- *
- * Two things the row keeps that look like detail and are not. **"+ 1 more dive
- * site"** rides the site fragment, because a two-tank day showing one site is
- * otherwise a discrepancy rather than a published plan. And **"Above your
- * level"** rides the requirement fragment, because the dimming beside it is
- * colour alone until a word names it (WCAG 1.4.1).
- *
- * The labels went with the lines. "Certification · Open Water or higher" reads
- * as a caption on a form; "Open Water or higher" is the fact, and
- * `tripRequirementMarkers` already words each marker so it can stand on its
- * own.
+ * **The week, at one line per departure** — ADR 20260827-clearwater-surface-language, decision 8.
  */
 
 export type WeekLedgerRow = {
@@ -47,12 +29,6 @@ export type WeekLedgerRow = {
   /**
    * The shop's own word for this kind of day, leading the meta line (ADR
    * 20260904-reef-all-the-way-down, decision 2).
-   *
-   * Null is the ordinary case and pushes **nothing** — no fragment, no
-   * separator, and never "Uncategorised". It is deliberately plain ink with no
-   * tint, badge or tone: beside a certification marker on the same line, a
-   * coloured "First time back in a while" reads as an eligibility rule rather
-   * than as the shop's description of its own day.
    */
   lens: string | null;
   /** A course session names its course, and links to it — the row's one nested link. */
@@ -102,12 +78,10 @@ export function WeekLedger({
   /** "3 boats already out today": the one line a day's departed boats fold into. */
   departedSummary?: (count: number) => string;
   /**
-   * Where the sticky day rule pins. The full page pins it *below* the chrome
-   * bar, by the same token the bar sets its own height from (ADR
-   * 20260827-clearwater-surface-language, decision 10) — at `top-0` the bar
-   * paints over it and the day never shows once it starts sticking. An embed
-   * has no chrome above it, so there the top of the frame is the top of the
-   * list.
+   * Where the sticky day rule pins. The full page pins it *below* the chrome bar, by the same token
+   * the bar sets its own height from (ADR 20260827-clearwater-surface-language, decision 10) — at
+   * `top-0` the bar paints over it and the day never shows once it starts sticking. An embed has no
+   * chrome above it, so there the top of the frame is the top of the list.
    */
   stickyTop: string;
 }) {

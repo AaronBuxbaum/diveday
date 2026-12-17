@@ -87,15 +87,10 @@ export const certifyDiverFromRosterAction = defineAction({
     }
     const issued = { shopId: s.user.shopId, personId, tripId, issuedByPersonId: s.user.personId };
 
-    // **Three destinations, and two different landings.** A level card lands
-    // `verified` on this tap — the instructor is the evidence (ADR
-    // 20260824-shop-issued-certification-is-verified). A specialty or nitrox card
-    // lands `pending` and clears nothing until a staffer confirms it against the
-    // physical card (ADR
-    // 20260827-shop-issued-specialty-cards-are-attested). The difference is
-    // deliberate and the notice below says which happened, because a staffer who
-    // believes a nitrox card is live when it is pending is the failure this whole
-    // design is arranged to prevent.
+    // **Three destinations, and two different landings.** A level card lands `verified` on this tap
+    // — the instructor is the evidence (ADR 20260824-shop-issued-certification-is-verified). A
+    // specialty or nitrox card lands `pending` and clears nothing until a staffer confirms it
+    // against the physical card (ADR 20260827-shop-issued-specialty-cards-are-attested).
     const level = DECLARABLE_CERTIFICATION_LEVELS.find((value) => value === award);
     const specialty = diveSpecialty.enumValues.find((value) => value === award);
     const written = level
@@ -199,13 +194,6 @@ export const saveCourseNextStepAction = defineAction({
 /**
  * **A student's learning materials, ticked done or taken back** (ADR
  * 20261008-course-learning-materials).
- *
- * Beside the next step and under the same gate: any live staffer of this shop
- * may record it, as they may record a next step, because the person who hears
- * "I finished the eLearning" is as often the desk as the instructor. Who did is
- * stamped on the row. The refusals come from the writer — a departure with no
- * course is `not_a_course_session`, and another shop's booking id is
- * `not_found`, because the write is scoped by the session's shop.
  */
 export const setCourseMaterialsDoneAction = defineAction({
   gate: "staff",
@@ -239,8 +227,7 @@ export const setCourseMaterialsDoneAction = defineAction({
 
 /**
  * **One outline step of a student's course, ticked done or taken back** (ADR
- * 20261120-course-session-progress). Any live staffer, like the materials tick; the writer
- * refuses a step the outline does not name and another shop's booking. Informs, never gates.
+ * 20261120-course-session-progress).
  */
 export const setCourseStepDoneAction = defineAction({
   gate: "staff",
@@ -281,14 +268,8 @@ const PAPER_COURSE_FORM_NOTICE = {
 } as const satisfies Record<Extract<PaperCourseFormOutcome, { ok: false }>["reason"], string>;
 
 /**
- * **Record a course form the student signed on paper** (ADR
- * 20261008-course-forms), from their row on this departure. Any staffer, as a
- * paper release is: the record names who recorded it, and
- * `recordPaperCourseForm` re-reads their live roles and the enrollment before
- * it writes. The staffer ticks that they hold the signed copy and may give the
- * date written on it. A minor's form names the guardian who co-signed it; a guardian
- * typed under the student's own name is refused unless the staffer ticks that
- * they watched two people sign.
+ * **Record a course form the student signed on paper** (ADR 20261008-course-forms), from their row
+ * on this departure.
  */
 export const recordPaperCourseFormAction = defineAction({
   gate: "staff",

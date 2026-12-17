@@ -17,26 +17,8 @@ import type { DaySpineContext } from "./DaySpine";
 import { FormattedWords } from "./FormattedWords";
 
 /**
- * **A station that has settled** — the evening reading of the shop home's day
- * spine (ADR 20260827-clearwater-surface-language, decision 4, and H-20260827-close-out-remain-own).
- *
- * The same departure the morning drew in full, drawn smaller because the
- * questions have changed. The morning station answers "can this boat sail?" —
- * the site, the hull, the crew line, the price, a capacity meter and a column
- * of blockers with their fixes. By the evening nobody is asking any of that,
- * and repeating it would be the surface talking over itself. What is left is
- * what the day still wants: how the head count ended, the recap, and the log.
- *
- * **A state, never a mode.** There is no phase control anywhere on this page
- * and nothing switches between two renderings of one moment. A station is
- * settled or it is not, one departure at a time, and the clock alone decides
- * (`assembleEveningClose`, `src/features/day/today/closeout.ts`). That is what lets an
- * afternoon hold a settled dawn boat above a station still counting heads,
- * with no control anybody has to find.
- *
- * The mark is `SettledCheck`, drawn, and it never carries the state alone: the
- * status word rides beside it in every case, and the sentence beneath it says
- * what is open in words before any ink says it in colour.
+ * **A station that has settled** — the evening reading of the shop home's day spine (ADR
+ * 20260827-clearwater-surface-language, decision 4, and H-20260827-close-out-remain-own).
  */
 export function ClosingStation({
   close,
@@ -106,19 +88,13 @@ export function ClosingStation({
         : t("shopHome.spine.close.back", { back: close.back, sailed: close.sailed })
     : closeoutDepartureDetailText(t, close, detailTime);
   const checkpoint = close.diveNumber >= 1 ? `after_dive_${close.diveNumber}` : "departure";
-  // A quiet reading the day already contains, rendering nothing when there is
-  // no factual answer (ADR 20260904-reef-all-the-way-down, slice 16h). The
-  // unsold-seats debrief beside it lives on the departure's Details tab: a post-mortem about
-  // selling is not work the
-  // day spine is asking the desk to do.
+  // A quiet reading the day already contains, rendering nothing when there is no factual answer
+  // (ADR 20260904-reef-all-the-way-down, slice 16h).
   const planChanged = planChangeText(t, locale, close.planChanges);
 
   return (
-    // The same panel the live station is (ADR 20260904-reef-all-the-way-down,
-    // slice 16a): a settled boat holds its place in the column of times as a
-    // card on the bed, not as a gap in a rail. No site tile — the closing
-    // reader carries no site — so the time leads, in the muted ink of a boat
-    // that is done.
+    // The same panel the live station is (ADR 20260904-reef-all-the-way-down, slice 16a): a settled
+    // boat holds its place in the column of times as a card on the bed, not as a gap in a rail.
     <SectionCard as="li" padding="lg" className="device-text-station">
       <p>
         <time

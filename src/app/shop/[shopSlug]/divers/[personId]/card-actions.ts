@@ -318,9 +318,8 @@ export const clearDrysuitExperienceAction = defineAction({
 });
 
 /**
- * Delete a level card. It is a soft-archive: the card leaves the diver's list
- * and stops counting toward readiness, but the row is kept for safety history
- * (ADR 20260719-crud-archive-semantics). Replaces the old "needs correction" flow.
+ * Delete a level card. It is a soft-archive: the card leaves the diver's list and stops counting
+ * toward readiness, but the row is kept for safety history (ADR 20260719-crud-archive-semantics).
  */
 export const deleteCertificationAction = defineAction({
   gate: "staff",

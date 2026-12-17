@@ -100,12 +100,10 @@ export function sessionSampled(rate: number, random: () => number = Math.random)
 type PageViewRecorder = { recordPageView: (pageId: string) => void };
 
 export function CloudWatchRum() {
-  // `usePathname` rather than `useSearchParams`: the latter opts a route out of
-  // static prerendering unless it sits under its own Suspense boundary, and
-  // this component is mounted in the root layout — it would cost every route in
-  // the app its static shell (ADR 20260804-instant-navigation). The query
-  // string is read off `window.location` inside the effect instead, which is
-  // client-only by construction and needs no hook.
+  // `usePathname` rather than `useSearchParams`: the latter opts a route out of static prerendering
+  // unless it sits under its own Suspense boundary, and this component is mounted in the root
+  // layout — it would cost every route in the app its static shell (ADR
+  // 20260804-instant-navigation).
   const pathname = usePathname();
   const client = useRef<PageViewRecorder | null>(null);
 

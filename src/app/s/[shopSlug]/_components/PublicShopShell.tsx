@@ -75,10 +75,9 @@ import { everHadDepartureRead } from "./schedule-reads";
  */
 export async function PublicShopChrome({ params }: { params: Promise<{ shopSlug: string }> }) {
   const { shopSlug } = await params;
-  // Set only by src/proxy.ts on a genuine embed request — a layout is never
-  // handed searchParams directly, so this header is the one way it learns
-  // "this render is going into someone else's iframe" (ADR
-  // 20260726-schedule-embed). Everything chrome-shaped comes off in that mode.
+  // Set only by src/proxy.ts on a genuine embed request — a layout is never handed searchParams
+  // directly, so this header is the one way it learns "this render is going into someone else's
+  // iframe" (ADR 20260726-schedule-embed). Everything chrome-shaped comes off in that mode.
   const isEmbed = (await headers()).get(EMBED_REQUEST_HEADER) === "1";
   const db = await getDb();
   // Memoized for this render, so the footer and the brand below share this one
@@ -322,17 +321,10 @@ function deskHoursText(
 }
 
 /**
- * Holds the header band's height in the static shell, matching
- * `PublicShopHeader`'s own box exactly — which since ADR
- * 20260827-clearwater-surface-language (decision 10) is one token,
- * `--chrome-h`, rather than a padded row this had to re-derive — so nothing
- * below it moves when the real header streams in.
- *
- * Wordless and `aria-hidden`: every string in that header is the shop's own —
- * its name, and which of its pages exist — and none is knowable before the shop
- * row is read. Hiding it from the accessibility tree also keeps
- * `getByRole("banner")` in the e2e suite resolving to the real header rather
- * than to two candidates.
+ * Holds the header band's height in the static shell, matching `PublicShopHeader`'s own box exactly
+ * — which since ADR 20260827-clearwater-surface-language (decision 10) is one token, `--chrome-h`,
+ * rather than a padded row this had to re-derive — so nothing below it moves when the real header
+ * streams in.
  */
 export function PublicShopChromePlaceholder({ label }: { label: DiverTranslator }) {
   return (

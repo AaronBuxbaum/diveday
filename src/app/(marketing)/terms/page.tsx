@@ -18,8 +18,7 @@ import { type PlanTerms, termsFor } from "@/lib/money/billing/pricing-plans";
 import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
 import { openGraphSite } from "@/lib/public-site/site-metadata";
 
-// `instant = true` — see the note on `/privacy`, and ADR
-// 20260804-instant-navigation.
+// `instant = true` — see the note on `/privacy`, and ADR 20260804-instant-navigation.
 export const instant = true;
 
 export const metadata: Metadata = {

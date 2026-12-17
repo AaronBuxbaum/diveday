@@ -38,13 +38,7 @@ import { shopPath } from "@/lib/platform/staff-notices";
  * parameter, or a log line.
  */
 
-/**
- * Notices are codes; `page.tsx` picks the words (ADR 20260731-domain-layer-copy-leaks).
- *
- * Spelled lower-case kebab, because on this page the code *is* the message-bundle
- * key — the banner renders `backup.notice.<code>` — so a fork between the two
- * spellings shows a staffer nothing at all (src/lib/platform/staff-notices.ts).
- */
+/** Notices are codes; `page.tsx` picks the words (ADR 20260731-domain-layer-copy-leaks). */
 export type Notice =
   | "saved"
   | "invalid"

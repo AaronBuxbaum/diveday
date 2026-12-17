@@ -65,13 +65,9 @@ export type ExecutedDiveLabels = {
 };
 
 /**
- * One dive's log, for the checkpoint the crew is standing at.
- *
- * **Every field is controlled, deliberately.** A refusal has to leave what the
- * divemaster typed exactly where it was — that is the whole harm this fixes
- * — and an uncontrolled form is at the mercy of React's own
- * post-action form reset. Holding the values in state makes "nothing is lost"
- * a property of the component rather than a hope about the framework.
+ * One dive's log, for the checkpoint the crew is standing at. A refusal has to leave what the
+ * divemaster typed exactly where it was — that is the whole harm this fixes — and an uncontrolled
+ * form is at the mercy of React's own post-action form reset.
  */
 export function ExecutedDiveLog({
   idPrefix,
@@ -123,13 +119,9 @@ export function ExecutedDiveLog({
   }>;
   liveDiveSites: ReadonlyArray<{ id: string; name: string }>;
   /**
-   * Every species DiveDay carries, in catalog order — the domain of "what did
-   * you see".
-   *
-   * Resolved on the server because the names are DiveDay's copy in the
-   * reader's own language (`marineLifeCard`, ADR
-   * 20260813-marine-life-is-diveday-copy) and a Client Component has no
-   * translator.
+   * Every species DiveDay carries, in catalog order — the domain of "what did you see". Resolved on
+   * the server because the names are DiveDay's copy in the reader's own language (`marineLifeCard`,
+   * ADR 20260813-marine-life-is-diveday-copy) and a Client Component has no translator.
    */
   catalogSpecies: ReadonlyArray<{ slug: string; name: string }>;
   /**

@@ -101,10 +101,9 @@ export function RegisterForm({
           hint={t("common.optional")}
           label={t("register.phoneLabel")}
           htmlFor="phone"
-          // Shown once the field holds a number, the moment the words start
-          // to apply. Always in the server
-          // HTML, hidden by CSS while the box is empty, so a no-JS submit
-          // still carried them (H-20260724-channel-sends-booking-waiver). The words never change.
+          // Shown once the field holds a number, the moment the words start to apply. Always in the
+          // server HTML, hidden by CSS while the box is empty, so a no-JS submit still carried them
+          // (H-20260724-channel-sends-booking-waiver).
           description={<SmsConsentNote t={t} />}
           className={SMS_CONSENT_ONCE_FILLED}
         >

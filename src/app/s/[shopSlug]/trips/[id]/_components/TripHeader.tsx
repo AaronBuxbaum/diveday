@@ -11,10 +11,8 @@ import { perDiverBookingPriceCents } from "@/lib/training/courses";
 import type { Shop, Trip, TripMeetingDay } from "./types";
 
 /**
- * A snorkeler's and a rider's own prices, said once under the diver's figure,
- * so a family deciding who comes reads every price before the form (ADR
- * 20261007-participant-types). Empty on a dive-only departure. The hero and
- * the departure's sheet both say them.
+ * A snorkeler's and a rider's own prices, said once under the diver's figure, so a family deciding
+ * who comes reads every price before the form (ADR 20261007-participant-types).
  */
 export function otherSeatPriceLines(
   trip: Trip,

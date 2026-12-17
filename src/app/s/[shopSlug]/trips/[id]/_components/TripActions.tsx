@@ -4,11 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { copyToClipboard } from "@/components/Copyable";
 
-/**
- * ADR 20260907-nothing-from-nowhere adds the credential-gated departure pass.
- * The hero's conveniences, at link weight. `min-h-11` keeps the 44px
- * target the ghost buttons used to give them.
- */
+/** ADR 20260907-nothing-from-nowhere adds the credential-gated departure pass. */
 const QUIET_LINK_CLASS =
   "inline-flex min-h-11 items-center font-medium text-primary hover:underline";
 
@@ -62,9 +58,8 @@ export function TripActions({
 
   return (
     // Two quiet text links inside the hero, not a row of buttons under it (ADR
-    // 20260827-the-divers-thread, decision 2): a button-shaped thing sitting between the price
-    // and the one primary action competes with it
-    // however light its fill is. A convenience gets link weight.
+    // 20260827-the-divers-thread, decision 2): a button-shaped thing sitting between the price and
+    // the one primary action competes with it however light its fill is.
     <fieldset className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
       <legend className="sr-only">{t("planAndShare")}</legend>
       <a href={calendarUrl} className={QUIET_LINK_CLASS}>

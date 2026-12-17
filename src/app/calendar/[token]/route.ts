@@ -14,16 +14,7 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import { reportRenderQueries, withQueryStats } from "@/lib/platform/observability/query-timing";
 import { nowDate } from "@/lib/time/clock";
 
-/**
- * The staff calendar subscription feed (docs ADR
- * 20260730-calendar-feed-subscriptions). The URL *is* the capability — it sits
- * outside `/shop` so no session gate applies, exactly like `/ready/[token]`
- * and `/waivers/[token]`.
- *
- * A calendar client polls this on its own schedule, unauthenticated and
- * without cookies, so every decision it depends on is re-derived here per
- * fetch rather than trusted from the moment the link was minted.
- */
+/** The staff calendar subscription feed (docs ADR 20260730-calendar-feed-subscriptions). */
 export async function GET(request: NextRequest, context: { params: Promise<{ token: string }> }) {
   // **What a poll costs, on the same line every page writes.** A route handler has no render pass
   // to count in, so the feed opens a scope of its own and names it by the route template — never

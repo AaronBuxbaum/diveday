@@ -38,11 +38,10 @@ export type WhoWantsInRow = {
 };
 
 /**
- * **The "Asked for this departure" rows**: the departure-scope interests, a diver's
- * own ask and the shop's own invitation alike, in the order people asked. Never
- * ranked or filtered by fit (ADR 20260813-wait-list-is-a-lead-list): the
- * below-the-bar mark is a fact printed on the row, the same predicate the deal
- * list uses.
+ * **The "Asked for this departure" rows**: the departure-scope interests, a diver's own ask and the
+ * shop's own invitation alike, in the order people asked. Never ranked or filtered by fit (ADR
+ * 20260813-wait-list-is-a-lead-list): the below-the-bar mark is a fact printed on the row, the same
+ * predicate the deal list uses.
  */
 export function departureInterestRows(input: {
   interests: Waitlist;

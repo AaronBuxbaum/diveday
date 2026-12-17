@@ -19,10 +19,8 @@ import type { FormNotice } from "@/lib/platform/staff-notices";
 import { inviteStaffAction } from "../actions";
 
 /**
- * The invite form's role picker. A roster row's is `StaffRolesDisclosure` —
- * the per-row disclosure that saves on close (ADR 20260827-the-shops-shelves,
- * slice 9h). This one stays a plain fieldset because it is one part of a form
- * with its own Send invite: there is nothing to close, and nothing to save yet.
+ * The invite form's role picker. A roster row's is `StaffRolesDisclosure` — the per-row disclosure
+ * that saves on close (ADR 20260827-the-shops-shelves, slice 9h).
  */
 function RoleCheckboxes({
   name,

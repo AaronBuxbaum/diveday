@@ -108,9 +108,8 @@ export function diveLogRows(input: LogInput): (dive: number, row: ReactNode) => 
 }
 
 /**
- * **Each dive's log, in the one place it is written** (ADR
- * 20261117-trip-page-clock): On the water, one card under its own heading,
- * each dive a row opening in place to its form.
+ * **Each dive's log, in the one place it is written** (ADR 20261117-trip-page-clock): On the water,
+ * one card under its own heading, each dive a row opening in place to its form.
  */
 export function TripDiveRecord(input: LogInput) {
   const logs = diveLogs(input);

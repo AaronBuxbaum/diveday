@@ -11,13 +11,7 @@ import { callPanelHref } from "@/lib/messages/took-a-call";
 import { uuidParam } from "@/lib/platform/uuid";
 import { diverBound, isLiveStaff } from "./action-helpers";
 
-/**
- * **The composer's two assists** (ADR 20261018-claude-assists; `inbox-draft`
- * and `translate`). Each answers text for the reply box, or null, and writes
- * nothing: the staffer reads it, edits it and sends it with the composer's own
- * Send. The record is the session's shop's, whatever the form carried; a
- * person id that names nobody in it answers null like a dark assist.
- */
+/** **The composer's two assists** (ADR 20261018-claude-assists; `inbox-draft` and `translate`). */
 async function composerContext(ctx: ActionContext, rawPersonId: string) {
   const personId = uuidParam(rawPersonId);
   if (!personId) return null;

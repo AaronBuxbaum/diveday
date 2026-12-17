@@ -38,9 +38,8 @@ import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { nowMs } from "@/lib/time/clock";
 
 /**
- * The three moves of a send you can take back (ADR 20260906-before-you-ask,
- * decision 2): hold it, undo it, release it. Every one reads the shop off the
- * session, never off the form, and a held row belongs to exactly one shop.
+ * The three moves of a send you can take back (ADR 20260906-before-you-ask, decision 2): hold it,
+ * undo it, release it.
  */
 
 const LAST_MINUTE_NOTICE = {

@@ -49,9 +49,7 @@ export async function OrderDetailPageBody({
   { notice?: string; invoiceCreated?: string; refundAmount?: string }
 >) {
   // Refunds are owner/manager only (H-20260724-staff-role-reach, ADR 20260724-role-authorization);
-  // hide the control from other staff. refundAction re-checks regardless. The
-  // header and the departure a deposit or a trip fee was raised for
-  // (`OrderBookingLine`) come back beside it.
+  // hide the control from other staff. refundAction re-checks regardless.
   const page = await getOrderDetailPage(db, shop.id, id, session.user.personId);
   if (!page) notFound();
   const { order, header, booking } = page;
@@ -59,10 +57,7 @@ export async function OrderDetailPageBody({
   const canDisputeSheet = page.can.disputeSheet;
   const demo = shop.isDemo ?? false;
   const timezone = shop.timezone ?? "UTC";
-  // Money taken at the counter, or charged to a room (ADR 20261009-counter-payments). It has no
-  // Stripe invoice, so none of the Stripe controls below apply; an owner or manager can void it
-  // instead, unless it was an invoice settled at the counter, which Stripe holds paid and cannot
-  // un-pay.
+  // Money taken at the counter, or charged to a room (ADR 20261009-counter-payments).
   const counterCollection =
     order.order.collection === "stripe_invoice" ? null : order.order.collection;
   const canVoidCounter = page.can.voidCounter;
@@ -224,11 +219,10 @@ export async function OrderDetailPageBody({
         <div className="mt-6 flex flex-wrap items-center gap-3">
           {canVoidCounter ? <VoidCounterOrderForm orderId={order.order.id} t={t} /> : null}
           {recordable ? (
-            // Cash and the card machine never touch Stripe, so a demo records
-            // them; no room charge there.
-            // A tap holds the whole balance eight seconds with Undo, then
-            // records it (H-20260906-diveday-fill-already-knows); a reload inside the hold shows
-            // it still draining.
+            // Cash and the card machine never touch Stripe, so a demo records them; no room charge
+            // there. A tap holds the whole balance eight seconds with Undo, then records it
+            // (H-20260906-diveday-fill-already-knows); a reload inside the hold shows it still
+            // draining.
             <RecordPaymentForm
               orderId={order.order.id}
               amount={formatMoneyCents(order.order.totalCents, order.order.currency, locale)}
@@ -258,25 +252,12 @@ export async function OrderDetailPageBody({
                 variant="danger"
               />
             ) : (
-              /* **The amount is a field, not a decision made for the shop.**
-                 It arrives holding the whole remaining balance, so the old
-                 one-tap full refund is still one tap; the four things a shop
-                 actually does with money it is holding — a policy step rather
-                 than a cliff, keeping a non-refundable fee, releasing one
-                 diver out of a party on a shared checkout, and the goodwill
-                 half-refund after weather cuts a boat short — are the reason
-                 it can be edited at all.
-
-                 `max` is the balance and `step` the currency's own minor unit,
-                 so the browser catches the ordinary slip. It is a courtesy,
-                 never the gate: `refundOrder` re-reads the row under its own
-                 lock and Stripe refuses an over-refund behind that.
-
-                 The box is 48px, like every text control, level with the `md`
-                 danger button; at 44px it stood 4px below the button's top in
-                 this `items-end` row (K-10). Its
-                 width is the wrapper's, since `controlClass` already carries
-                 `w-full` and two widths resolve by stylesheet order. */
+              /*
+               * *The amount is a field, not a decision made for the shop.** `max` is the balance
+               * and `step` the currency's own minor unit, so the browser catches the ordinary slip.
+               * The box is 48px, like every text control, level with the `md` danger button; at
+               * 44px it stood 4px below the button's top in this `items-end` row.
+               */
               <form action={refundAction} className="flex flex-wrap items-end gap-2">
                 <input type="hidden" name="orderId" value={order.order.id} />
                 <label className="flex flex-col gap-1 text-sm">

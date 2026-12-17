@@ -14,13 +14,7 @@ import {
 } from "@/lib/records/export";
 import { nowDate } from "@/lib/time/clock";
 
-/**
- * Returns the full-shop export ZIP (ADR 20260722-full-shop-export). The shop
- * comes from the session, never the URL — and because the bundle carries the
- * whole roster's contact details and signed medical evidence, it is gated to
- * owner/manager, re-checked against the database rather than the session's
- * JWT so a demoted or disabled manager loses access immediately.
- */
+/** Returns the full-shop export ZIP (ADR 20260722-full-shop-export). */
 export async function GET(request: Request) {
   const session = await requireStaffSession();
   const db = await getDb();

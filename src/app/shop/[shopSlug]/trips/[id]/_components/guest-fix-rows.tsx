@@ -64,11 +64,10 @@ const HELP_KIND_KEYS = {
 } as const satisfies Record<string, StaffMessageKey>;
 
 /**
- * Which part of the trip's day the list is drawn for (ADR 20261117-trip-page-clock):
- * `filling` days ahead (one quiet Booked card), `ready` the day before (the
- * remote remedies), `checkin` at the desk, and `listed` once the boat has left,
- * on a cancelled trip, or on a later phase only previewed: everyone booked,
- * folded into one line, with nothing to fix.
+ * Which part of the trip's day the list is drawn for (ADR 20261117-trip-page-clock): `filling` days
+ * ahead (one quiet Booked card), `ready` the day before (the remote remedies), `checkin` at the
+ * desk, and `listed` once the boat has left, on a cancelled trip, or on a later phase only
+ * previewed: everyone booked, folded into one line, with nothing to fix.
  */
 export type FixListPhase = "filling" | "ready" | "checkin" | "listed";
 

@@ -2,9 +2,8 @@ import type { ReviewModerationReason } from "@/features/after-the-dive/reviews";
 import type { StaffMessageKey } from "@/i18n/staff-messages";
 
 /**
- * The reason codes as words. `src/db` returns codes and this picks the
- * sentences, the same division every other domain code on this page follows
- * (ADR 20260731-domain-layer-copy-leaks).
+ * The reason codes as words. `src/db` returns codes and this picks the sentences, the same division
+ * every other domain code on this page follows (ADR 20260731-domain-layer-copy-leaks).
  */
 export const REVIEW_REASON_KEYS: Record<ReviewModerationReason, StaffMessageKey> = {
   abusive: "reviews.hideReason.abusive",

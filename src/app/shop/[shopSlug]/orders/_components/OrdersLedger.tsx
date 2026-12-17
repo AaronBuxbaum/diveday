@@ -21,9 +21,8 @@ export type OrderLedgerRow = {
   /** Only when the status is exceptional. */
   status: { word: string; tone: BadgeTone } | null;
   /**
-   * How money taken at the counter was taken ("Cash", "Card machine"), already
-   * worded; absent for a Stripe invoice, which is the ordinary case (ADR
-   * 20261009-counter-payments). Quiet text beside the amount, never a badge.
+   * How money taken at the counter was taken ("Cash", "Card machine"), already worded; absent for a
+   * Stripe invoice, which is the ordinary case (ADR 20261009-counter-payments).
    */
   method?: string | null;
   /** Already formatted in the order's own stored currency. */

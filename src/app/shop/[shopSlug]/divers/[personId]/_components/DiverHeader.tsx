@@ -11,25 +11,8 @@ import { DiverFormStatus, type DiverNotice } from "./NoticeBanner";
 import type { DiverProfile } from "./shared";
 
 /**
- * **The masthead** — who this is, how to reach them, and the record's one
- * primary act (ADR 20260827-people-not-lists, decision 1).
- *
- * The eyebrow is the way back up rather than a separate "← All divers" line
- * above the header: the word that names the parent becomes the door to it, in
- * the page's own column, which is the pattern the settings sub-pages already
- * use.
- *
- * **Add a booking is the page's one primary control**, and the only one:
- * this record used to carry three to four primary-weight buttons and lead with
- * money. Its disclosure sits on the line beneath the header rather than in the
- * header's right-hand column, because the column is the width of its buttons
- * and the picker that drops out of it is a full-width form.
- * `_lib/record-primaries.test.ts` fails the build if a second primary joins it.
- *
- * **The details editor is not here** (ADR 20261001-logbook, decision 2: one
- * page shape, at most one primary action). It sat beside Book as a second
- * dropdown button; it is the first file group now, `DiverDetailsGroup`, a door
- * like every other part of the record.
+ * **The masthead** — who this is, how to reach them, and the record's one primary act (ADR
+ * 20260827-people-not-lists, decision 1).
  */
 export function DiverHeader({
   diver,

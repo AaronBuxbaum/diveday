@@ -4,9 +4,8 @@ import { MAX_ELEARNING_CODES_PER_PASTE } from "@/lib/training/course-codes";
 import { CourseSection, type CourseSectionRef } from "./CourseSection";
 
 /**
- * The editor's "eLearning codes" section (ADR 20261120-course-elearning-codes): paste what the
- * shop bought from its agency, see how many are left. Part of the editor's one Save, and the box
- * is always empty on arrival: a stored code is never drawn back into a page, only counted.
+ * The editor's "eLearning codes" section (ADR 20261120-course-elearning-codes): paste what the shop
+ * bought from its agency, see how many are left.
  */
 export function ElearningCodesSection({
   section,

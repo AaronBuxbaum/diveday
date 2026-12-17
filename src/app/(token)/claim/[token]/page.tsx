@@ -34,11 +34,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-/**
- * Notice keys, not sentences (docs ADR 20260729-diver-copy-localization).
- * `requirement` is resolved separately below — its sentence needs the trip's
- * own requirement list interpolated.
- */
+/** Notice keys, not sentences (docs ADR 20260729-diver-copy-localization). */
 const CLAIM_NOTICES: Record<string, { tone: "danger" | "neutral"; key: DiverMessageKey }> = {
   "error-fields": { tone: "danger", key: "seatClaim.errors.checkFields" },
   "error-course": { tone: "danger", key: "seatClaim.errors.coursePrerequisite" },
@@ -56,11 +52,9 @@ const DEAD_CLAIM_BODY: Record<DeadClaimCause, DiverMessageKey> = {
 };
 
 /**
- * **The dead claim link, in the booking tier** (ADR 20260827-first-light,
- * decisions 3 and 4): the whole page, naming the shop the link belonged to
- * with the contact details that shop already publishes, and saying what
- * happened to the seat. A fresh claim link can only come from the organizer's
- * own party panel, so there is no self-serve rescue here.
+ * **The dead claim link, in the booking tier** (ADR 20260827-first-light, decisions 3 and 4): the
+ * whole page, naming the shop the link belonged to with the contact details that shop already
+ * publishes, and saying what happened to the seat.
  */
 function DeadClaim({
   shop,
@@ -79,30 +73,14 @@ function Unavailable({ t }: { t: DiverTranslator }) {
   return <DeadLink t={t} next={t("seatClaim.unavailableBody")} diveDayDoor={false} />;
 }
 
-// `instant = true`: this route has a real static shell. Every request-scoped
-// read below (the token lookup, `requestLocale()`) sits inside this segment's
-// `loading.tsx` boundary, so the frame paints without waiting on the request
-// and the data streams into it. The URL is still the capability
-// (docs/engineering/capability-telemetry-runbook.md); nothing here is
-// cacheable or shared between bearers. See ADR 20260804-instant-navigation.
+// `instant = true`: this route has a real static shell. See ADR 20260804-instant-navigation.
 export const instant = true;
 
 /**
- * **`/claim/[token]` — the thread's first page for a party member** (ADR
- * 20260827-first-light, decision 4: claim joins the thread).
- *
- * A claim is not a door into DiveDay. Nobody arrives here to sign up for
- * anything: an organizer booked several seats and forwarded one link per seat,
- * and the person opening it is already booked on a boat they have not been
- * told they are on. So the page wears `ThreadShell` — the shop as the eyebrow,
- * the trip as the title, DiveDay's name nowhere on it (decision 5) — and its
- * success lands back here, saying the seat is theirs and that their prep is in
- * the email on its way. The hand-rolled `max-w-xl` column and
- * `TokenPageHeader` this used to spell for itself are gone; the measure is the
- * shell's
- * (ADR 20260827-the-divers-thread, decision 1).
- *
- * The two dead-link tiers above are the part worth reading before editing.
+ * **`/claim/[token]` — the thread's first page for a party member** (ADR 20260827-first-light,
+ * decision 4: claim joins the thread). The hand-rolled `max-w-xl` column and `TokenPageHeader` this
+ * used to spell for itself are gone; the measure is the shell's (ADR 20260827-the-divers-thread,
+ * decision 1).
  */
 export default async function SeatClaimPage({
   params,
@@ -115,10 +93,8 @@ export default async function SeatClaimPage({
   const { token } = await params;
   const { error, claimed } = await searchParams;
   const db = await getDb();
-  // Three answers (ADR 20260827-first-light, decision 3): `dead` knows the
-  // shop and what happened to the seat, `unknown` knows nothing and says
-  // nothing. `getClaimPageState` owns that split so no branch here can widen
-  // it.
+  // Three answers (ADR 20260827-first-light, decision 3): `dead` knows the shop and what happened
+  // to the seat, `unknown` knows nothing and says nothing.
   const state = await getClaimPageState(db, token);
   if (state.kind === "unknown") {
     // Nothing resolved, so nothing to negotiate a language against but the visitor's own device.

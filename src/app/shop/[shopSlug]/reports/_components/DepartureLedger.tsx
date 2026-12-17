@@ -5,25 +5,8 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 import { formatShortDate } from "@/lib/time/format";
 
 /**
- * **The month's departures as a ledger** — ADR 20260827-the-shops-shelves,
- * decision 3, in the open-ledger grammar of ADR
- * 20260827-clearwater-surface-language (decision 2).
- *
- * Each row is the door to its trip and says three things in words: how full
- * the boat was, how many crew went, and whether any waivers are still out.
- * There are no meters. The seats and waivers bars that stood here drew the
- * same numbers the words already said, and the waiver bar coloured the part
- * that was *missing*, which read as backwards. A ledger
- * row carries its own nouns, so the phone keeps all three facts.
- *
- * **The ink is on the gap, not the achievement**. Seats are quiet
- * at every count: a half-full boat on a month being reviewed is a fact, not a
- * task. Waivers say "all in" quietly, and only the count still to collect
- * takes the warning tone, in words, so colour never carries it alone.
- *
- * From `lg` the title takes the row's left and the facts stand in three fixed
- * columns on its right, so each fact lines up down the month and reads as a
- * column. Below `lg` they wrap under the title.
+ * **The month's departures as a ledger** — ADR 20260827-the-shops-shelves, decision 3, in the
+ * open-ledger grammar of ADR 20260827-clearwater-surface-language (decision 2).
  */
 
 /** A departure's waivers: none outstanding, or how many still to collect. */

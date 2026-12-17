@@ -12,17 +12,9 @@ const BAND =
   "flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 bg-surface-sunken/50 px-4 py-2.5 sm:px-5";
 
 /**
- * The tinted band that owns everything the ledger rows beneath it share — the
- * state word and the count, said once for the whole group instead of repeated
- * down every row (ADR 20260827-the-departure-is-two-working-surfaces, slice
- * 5d; design principle 9). The label is a real heading so "Waiting for a seat"
- * stays findable by a screen reader the way the old section headings were.
- * An H2: the departure page draws the roster straight under its H1, and an
- * H3 there skipped a level.
- *
- * Its rows follow it as siblings in the card. A group that has to be one
- * element — a fragment target a spec or a deep link scopes to, with its body
- * inside — is a `RosterGroup` instead.
+ * The tinted band that owns everything the ledger rows beneath it share — the state word and the
+ * count, said once for the whole group instead of repeated down every row (ADR
+ * 20260827-the-departure-is-two-working-surfaces, slice 5d; design principle 9).
  */
 export function RosterGroupBand({
   id,

@@ -14,27 +14,8 @@ import { DiverFormStatus, type DiverNotice } from "./NoticeBanner";
 import type { DiverProfile, Shop, UpcomingTrip } from "./shared";
 
 /**
- * **"Add a booking" — the record's one primary act**, and the picker it
- * discloses in place (ADR 20260827-people-not-lists, decision 1). Every door
- * that seats a diver says "Add a booking", here, on the board, in the global
- * door and on the trip; "Add a diver" creates a
- * person and books nothing.
- *
- * It used to be a section of its own two thirds of the way down a ~6,400px
- * scroll, under a heading, above a second list of the same bookings. The form
- * books by identity (`personId`), not by re-submitting
- * a name and email — the person is already open on screen, and re-entering
- * them risked a second person row for the same human. Through the shared
- * `seatExistingDiverAction`, this door owes the same consequences as every
- * other, including the waiver-on-join it used to skip entirely.
- *
- * The disclosure's `<summary>` is the page's **only** primary-weight control;
- * the submit inside it is secondary, because once the picker is open the
- * choice — not the button — is the work.
- *
- * Matching departures are paged before rendering, with the
- * standard Pager and the same diver kept in the URL and submitted identity.
- * Full and already-booked departures never consume a page of choices.
+ * **"Add a booking" — the record's one primary act**, and the picker it discloses in place (ADR
+ * 20260827-people-not-lists, decision 1).
  */
 export function BookActivity({
   diver,

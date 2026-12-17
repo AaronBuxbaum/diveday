@@ -127,12 +127,10 @@ export function DiverList({
   /** Where a bulk import lives, or null when this staffer may not run one. */
   importHref: string | null;
   /**
-   * Whether this staffer may restore a deleted diver — owner/manager, the same
-   * gate the removal it reverses takes (H-20260724-staff-role-reach). It governs the Deleted chip
-   * alone: the view exists to *find* a deleted diver, and there is nothing to
-   * find there for someone who could not put them back (ADR
-   * 20260724-role-gated-surfaces-hide-not-explain). The restore itself is on
-   * the record.
+   * Whether this staffer may restore a deleted diver — owner/manager, the same gate the removal it
+   * reverses takes (H-20260724-staff-role-reach). It governs the Deleted chip alone: the view
+   * exists to *find* a deleted diver, and there is nothing to find there for someone who could not
+   * put them back (ADR 20260724-role-gated-surfaces-hide-not-explain).
    */
   canRestore: boolean;
   /** Quick-creates a diver by query string (name/email/phone) and redirects to edit mode. */

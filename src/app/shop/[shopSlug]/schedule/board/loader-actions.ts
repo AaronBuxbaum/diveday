@@ -27,23 +27,14 @@ import { builderCourseOptions } from "./_components/builder-course-options";
 import type { BuilderPattern, BuilderTideWindowInput } from "./_components/ScheduleBuilder";
 
 /**
- * The two option lists the add-a-departure panel's selects offer, fetched when
- * a staff member opens the panel rather than serialized into the builder's
- * client props on every board render. The board used to ship every active
- * course and every dive site with each render — for two selects inside a panel
- * that is closed by default — so this moves both the payload and the two
- * queries onto the path that actually uses them.
- *
- * Scoped by the session's own shop, never a slug, and empty for anyone who
- * cannot define trips (H-20260724-staff-role-reach) — the panel they would fill in isn't rendered for
- * them either.
+ * The two option lists the add-a-departure panel's selects offer, fetched when a staff member opens
+ * the panel rather than serialized into the builder's client props on every board render. Scoped by
+ * the session's own shop, never a slug, and empty for anyone who cannot define trips
+ * (H-20260724-staff-role-reach) — the panel they would fill in isn't rendered for them either.
  */
 /**
- * The tide at a chosen site for the departure being added, worded for the
- * reader (ADR 20260907-noaa-tide-predictions). A brand-new departure states
- * no legs, so the boat reaches its first site after the shop's own ride out.
- * Null — no sentence — for a site with no station, an unparseable time, or a
- * station that answers nothing; the panel renders nothing in every case.
+ * The tide at a chosen site for the departure being added, worded for the reader (ADR
+ * 20260907-noaa-tide-predictions).
  */
 export const loadTideWindowAction = defineAnswer({
   gate: "staff",
@@ -147,20 +138,7 @@ export const loadBuilderOptionsAction = defineAnswer({
   },
 });
 
-/**
- * **The add panel already knows the weekday** (ADR 20260906-before-you-ask,
- * decision 3). What this shop ran on this weekday over the last six weeks,
- * read fresh when a panel opens on a day with no draft to pick up, shaped for
- * the panel's own controls: every field as the string the control would hold,
- * the crew as names the chips can show, and the second departure most of
- * those days also carried as one row. Null for a shop with fewer than three
- * such days, for anyone who cannot define trips, and for a date that is not
- * one — the panel then opens blank, exactly as it always did.
- *
- * Reads only. The crew names come back with their ids so the panel can submit
- * them as `crewPersonIds`, which `setTripCrew` re-checks against the shop's
- * staff on the way in.
- */
+/** **The add panel already knows the weekday** (ADR 20260906-before-you-ask, decision 3). */
 export const loadWeekdayPatternAction = defineAnswer({
   gate: "staff",
   takes: "args",

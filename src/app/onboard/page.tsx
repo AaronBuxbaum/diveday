@@ -26,32 +26,20 @@ import { SetupLinkField, setupLinkDoor } from "./_components/setup-link-door";
 import { onboardAction } from "./actions";
 import { onboardErrorField, onboardErrorMessage } from "./onboard-errors";
 
-// `instant = true`: this route has a real static shell. Every request-scoped
-// read below sits inside this segment's `loading.tsx` boundary, so the frame
-// paints without waiting on the request and the data streams into it —
-// and `next build` fails if that ever stops being true.
-// See ADR 20260804-instant-navigation.
+// `instant = true`: this route has a real static shell. See ADR 20260804-instant-navigation.
 export const instant = true;
 
 /**
  * The Clearwater group label — the one spelling of it
  * ([20260827-clearwater-surface-language](../../../docs/architecture/decisions/20260827-clearwater-surface-language.md),
- * decision 3), and the grammar this form's two sections wear as of ADR
- * 20260827-first-light, decision 1.
- *
- * It replaced a pair of `text-lg` h2s over `border-b` hairlines. Those rules
- * cut the one column of a door into two documents and gave "Your shop" and
- * "You" the weight of page headings, which is not what they are: they are the
- * two piles the six fields fall into, and the label's job is to say so and get
- * out of the way. The element stays an `<h2>` — the visual weight changes, the
- * document outline a screen reader walks does not.
+ * decision 3), and the grammar this form's two sections wear as of ADR 20260827-first-light,
+ * decision 1.
  */
 /**
  * Not a page anyone is sent to any more: every shop is set up by hand (ADR
- * 20260925-shops-are-set-up-by-hand), so it is out of the sitemap and out of
- * the index. Without a setup link it says where to ask; with a link that is
- * still open, it is the form, filled in by the founder or by the shop the link
- * was forwarded to (ADR 20261009-single-use-setup-links).
+ * 20260925-shops-are-set-up-by-hand), so it is out of the sitemap and out of the index. Without a
+ * setup link it says where to ask; with a link that is still open, it is the form, filled in by the
+ * founder or by the shop the link was forwarded to (ADR 20261009-single-use-setup-links).
  */
 export const metadata: Metadata = {
   title: "Get set up — DiveDay",

@@ -11,12 +11,10 @@ import { reinstateTripAction } from "../details-actions";
 import { blowoutPath } from "./blowout/blowout-path";
 
 /**
- * **A cancelled trip says so first** (ADR 20261117-trip-page-clock): one plain
- * sentence of what happened and when, what it was scheduled for, then its
- * doors: Reinstate for whoever may configure the trip (the action keeps its
- * own gate), the cancellation record when the weather or a stopped run called
- * it off. Roll call keeps its door on every cancelled trip, in the header. On
- * every phase of a cancelled trip, for every staffer.
+ * **A cancelled trip says so first** (ADR 20261117-trip-page-clock): one plain sentence of what
+ * happened and when, what it was scheduled for, then its doors: Reinstate for whoever may configure
+ * the trip (the action keeps its own gate), the cancellation record when the weather or a stopped
+ * run called it off.
  */
 export function TripCancellation({
   canConfigure,

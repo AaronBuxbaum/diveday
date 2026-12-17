@@ -56,9 +56,8 @@ export function TripPageHeader({
    */
   daySpan?: string;
   /**
-   * The trip's facts in one line, already worded: date, time, boat and where
-   * to meet (the Trip page's header, ADR 20261117-trip-page-clock). In place
-   * of the date and price.
+   * The trip's facts in one line, already worded: date, time, boat and where to meet (the Trip
+   * page's header, ADR 20261117-trip-page-clock).
    */
   facts?: readonly string[];
   /** Allows a surface to tighten the space after its masthead when needed. */

@@ -249,21 +249,10 @@ export function UnsavedChangesGuard({
 }
 
 /**
- * The two states of this form a screenshot cannot show: that it holds edits
- * nobody has saved, and that those edits were put back rather than read from
- * the row. Both are consequences the writer would otherwise have to infer.
- * Renders nothing when the form is clean.
- *
- * Since ADR 20260827-the-shops-shelves put this editor on a section rail, the
- * unsaved half also **names the section**. On a form this tall, "Unsaved
- * changes" told a writer standing over the Save button nothing they could act
- * on — the section they changed was four screens away, and the rail is right
- * there to take them back to it. Which sections are dirty comes from
- * `useDirtySections`, by containment in the DOM (see `EditorRail.tsx`, whose
- * listeners sit on the document in the capture phase precisely so the two
- * controlled editors below can stop propagation without going unnoticed); the
- * sentences are built on the server, because staff copy never crosses to the
- * client as a bundle.
+ * The two states of this form a screenshot cannot show: that it holds edits nobody has saved, and
+ * that those edits were put back rather than read from the row. Since ADR
+ * 20260827-the-shops-shelves put this editor on a section rail, the unsaved half also **names the
+ * section**.
  */
 export function UnsavedChangesNote({
   unsavedLabel,

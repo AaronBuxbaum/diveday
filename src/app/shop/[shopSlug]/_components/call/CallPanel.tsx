@@ -63,20 +63,9 @@ export type CallPanelSearch = {
 };
 
 /**
- * **"Add a booking" when no departure is known**: the shop home's
- * panel, opened by `?call=1` (`callPanelHref`). A door that knows the boat
- * opens that departure's add band instead (`/trips/<id>?add=1`).
- *
- * "Someone just called, put them on Saturday's boat": the departures with a
- * seat, by day, and a row is the door to that boat's add band, a date request
- * being booked carried along. It used to be a page of its own, step one of
- * two; step two is the departure's own Trip page now.
- *
- * **A caller with no seat to book is taken down at the foot** (N-22): the
- * boat they want is full, so it is a wait-list entry, or the day they want is
- * not on the board, so it is a date request. It keeps a draft as it is typed
- * (ADR 20260906-before-you-ask, decision 3), which is what a call interrupted
- * mid-sentence needs.
+ * **"Add a booking" when no departure is known**: the shop home's panel, opened by `?call=1`
+ * (`callPanelHref`). It keeps a draft as it is typed (ADR 20260906-before-you-ask, decision 3),
+ * which is what a call interrupted mid-sentence needs.
  */
 export async function CallPanel({
   db,

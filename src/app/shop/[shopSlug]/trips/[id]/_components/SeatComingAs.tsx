@@ -9,9 +9,7 @@ import { GuestFact } from "./GuestFact";
 import type { RosterEntry } from "./types";
 
 /**
- * "Coming as": what this seat is for, and the door to change it (ADR
- * 20261007-participant-types). `certRefused` is the one row the card check
- * just refused on joining the dive; only it offers "Change anyway".
+ * "Coming as": what this seat is for, and the door to change it (ADR 20261007-participant-types).
  */
 export function SeatComingAs({
   booking,

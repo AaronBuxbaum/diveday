@@ -28,10 +28,8 @@ import { SiteToolbar } from "./SiteToolbar";
 import { TemplatePreview } from "./TemplatePreview";
 
 /**
- * DiveDay's published site catalog, folded in from its own former route
- * (ADR 20260806-dive-site-catalog-is-a-view). Reachable only from the
- * library's own "Browse templates" doors, so it renders as this page's
- * `?view=catalog` rather than a peer destination.
+ * DiveDay's published site catalog, folded in from its own former route (ADR
+ * 20260806-dive-site-catalog-is-a-view).
  */
 export async function CatalogView({
   shopSlug,

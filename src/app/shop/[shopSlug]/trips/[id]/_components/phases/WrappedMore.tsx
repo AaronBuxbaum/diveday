@@ -11,10 +11,8 @@ import { TripPromoteAndActivity } from "../TripRosterContent";
 import type { PhaseRecordContext } from "./WaterPhase";
 
 /**
- * **Wrapped up's More** (ADR 20261117-trip-page-clock), closed: what the
- * owner reads or records once the boat is back but not every day. What was
- * found aboard, the conservation record, the activity, and the trip's links.
- * The species seen stay with each dive's log above, where the crew logged them.
+ * **Wrapped up's More** (ADR 20261117-trip-page-clock), closed: what the owner reads or records
+ * once the boat is back but not every day.
  */
 export async function WrappedMore({
   record,

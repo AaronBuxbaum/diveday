@@ -58,8 +58,6 @@ export function diverTypeBadge(
   t: StaffTranslator,
 ): ReactNode {
   // **Snorkeler or rider, in words** (ADR 20261007-participant-types).
-  // Neutral and outside the one-capsule chain, like the not-here pill:
-  // it is not an exception to act on, it is who this body is.
   const seatNote = staffSeatTypeNote(t, diver);
   const typeBadge = seatNote ? (
     <Badge tone="warning" wraps className="max-w-full">

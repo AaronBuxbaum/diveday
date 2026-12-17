@@ -158,11 +158,7 @@ export async function readTripPage(
     // Only the crew who said yes.
     tripRead.then((found) => (found ? diverCrewWithAway(db, shop.id, found, shop.timezone) : [])),
     listTripChangeEvents(db, shop.id, tripId),
-    // **The door remembers who opened it** (ADR 20260906-before-you-ask,
-    // decision 3). Facts reach this page through a handoff and nothing else: a
-    // cold request, an embed, and an unverifiable token all read as null, and
-    // null renders the form that ships. The facts are worded below, where the
-    // locale and the shop's zone are, and reach the client as sentences.
+    // **The door remembers who opened it** (ADR 20260906-before-you-ask, decision 3).
     handoffToken && !isEmbed ? readKnownDiver(db, { shopId: shop.id, token: handoffToken }) : null,
     confirmedRead,
     waitlistRead,

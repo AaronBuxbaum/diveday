@@ -32,11 +32,7 @@ import { requestedAgencyFrom } from "./agency-param";
 import { CourseDates } from "./CourseDates";
 import { courseRowDate } from "./course-row-date";
 
-// `instant = true`: this route has a real static shell. Every request-scoped
-// read below sits inside this segment's `loading.tsx` boundary, so the frame
-// paints without waiting on the request and the data streams into it —
-// and `next build` fails if that ever stops being true.
-// See ADR 20260804-instant-navigation.
+// `instant = true`: this route has a real static shell. See ADR 20260804-instant-navigation.
 export const instant = true;
 
 /**
@@ -83,11 +79,10 @@ export async function generateMetadata({
 }
 
 /**
- * The diver-facing course catalog — active courses only, every visitor sees
- * the same page. The staff roster (hidden courses, visibility toggles, edit
- * links) is its own surface at `/shop/[shopSlug]/courses`; this page used to be
- * that page's other half, chosen by a session check on a URL inside the staff
- * namespace (ADR 20260803-public-shop-namespace).
+ * The diver-facing course catalog — active courses only, every visitor sees the same page. The
+ * staff roster (hidden courses, visibility toggles, edit links) is its own surface at
+ * `/shop/[shopSlug]/courses`; this page used to be that page's other half, chosen by a session
+ * check on a URL inside the staff namespace (ADR 20260803-public-shop-namespace).
  */
 export default async function PublicCoursesPage({
   params,

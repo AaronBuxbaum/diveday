@@ -47,10 +47,9 @@ function planOf(overview: Pick<Overview, "tripDiveList">): string[] {
 }
 
 /**
- * **What each phase adds around the guest list** (ADR 20261117-trip-page-clock),
- * composed here so the route stays thin: the trip-level fixes, Filling's trip
- * facts line, Getting ready's settled line, gear and
- * water, and Check-in's quiet line.
+ * **What each phase adds around the guest list** (ADR 20261117-trip-page-clock), composed here so
+ * the route stays thin: the trip-level fixes, Filling's trip facts line, Getting ready's settled
+ * line, gear and water, and Check-in's quiet line.
  */
 export function phaseSlots({
   frame: { shown, lookBack, dockBy },

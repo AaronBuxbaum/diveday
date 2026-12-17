@@ -41,10 +41,9 @@ export function PanelHeight({
         window.innerHeight,
         window.visualViewport?.height ?? window.innerHeight,
       );
-      // A panel taller than the usable viewport must not cover boarding
-      // targets or conceal the count in a nested scroller. Leave the entire
-      // panel in ordinary page flow in that case (ADR 20260907-in-your-hands,
-      // 19d). This also covers zoom/keyboard viewports with a 16px root.
+      // A panel taller than the usable viewport must not cover boarding targets or conceal the
+      // count in a nested scroller. Leave the entire panel in ordinary page flow in that case (ADR
+      // 20260907-in-your-hands, 19d).
       const rootSize = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
       // One 3.5rem boat target plus its existing 1rem scroll clearance.
       const rowRoom = Math.max(44, rootSize * 4.5);

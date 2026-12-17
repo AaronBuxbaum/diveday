@@ -4,14 +4,10 @@ import { ledgerRowBoxClass } from "@/components/ui/ledger";
 import { Bone, Pending } from "@/components/ui/pending";
 
 /**
- * Roster-shaped skeleton for the staff course list (design principle 1).
- *
- * Shaped to the page as ADR 20260827-the-shops-shelves recomposed it: an
- * agency group label over a run of hairline rows, twice — not the four
- * bordered cards it painted while the roster was a card wrapping a divided
- * list. A skeleton of the previous composition is a layout jump on every
- * navigation into the route, which is the one thing this file exists to
- * prevent.
+ * Roster-shaped skeleton for the staff course list (design principle 1). Shaped to the page as ADR
+ * 20260827-the-shops-shelves recomposed it: an agency group label over a run of hairline rows,
+ * twice — not the four bordered cards it painted while the roster was a card wrapping a divided
+ * list.
  */
 export default function StaffCoursesLoading() {
   return (

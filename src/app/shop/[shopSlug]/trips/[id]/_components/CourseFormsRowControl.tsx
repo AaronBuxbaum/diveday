@@ -9,17 +9,7 @@ import { GUARDIAN_RELATIONSHIPS } from "@/lib/people/guardian";
 import { isYouthForm, type RequiredCourseForm } from "@/lib/training/course-forms";
 import { CourseFormsQrButton } from "./CourseFormsQr";
 
-/**
- * **The course forms a seat still owes, on its row** (ADR
- * 20261008-course-forms).
- *
- * While forms block boarding, the row's own blocker lines already name each
- * one; when they only warn (`COURSE_FORMS_BLOCK_BOARDING` off), this says
- * which in one line, so a shop sees what is owed either way. Then the two
- * ways to clear them: send the student their forms link (the release's own
- * send, which covers the forms once the release is signed — so only drawn
- * then), or record a form they signed on paper.
- */
+/** **The course forms a seat still owes, on its row** (ADR 20261008-course-forms). */
 export function CourseFormsRowControl({
   tripId,
   bookingId,

@@ -212,10 +212,8 @@ function diversTab({
 }
 
 /**
- * The intake side of the portability wedge (ADR 20260723-contact-importer):
- * bring a shop's people, cards, and sizes in from a CSV — and say plainly, up
- * front, what does and doesn't come across. Gated to owner/manager like the
- * export, and re-checked against the database in the commit action.
+ * The intake side of the portability wedge (ADR 20260723-contact-importer): bring a shop's people,
+ * cards, and sizes in from a CSV — and say plainly, up front, what does and doesn't come across.
  */
 export async function ImportPageBody({
   surface: { shop, db, session },

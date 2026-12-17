@@ -179,10 +179,9 @@ export function StationRow({
       copy={controls.paymentCopy}
     />
   ) : action.agencyCheck && action.agencyCheck.cards.length > 0 ? (
-    // **"Check with SSI" beside a card still waiting for its check** (H-20261008-cert-check-extension):
-    // drawn only with the browser extension, and then the same check the
-    // diver's record runs. Without it this draws nothing and the row's own
-    // door to the record is the way to the card, as it always was.
+    // **"Check with SSI" beside a card still waiting for its check**
+    // (H-20261008-cert-check-extension): drawn only with the browser extension, and then the same
+    // check the diver's record runs.
     <AgencyCheckRow
       personId={action.agencyCheck.personId}
       cards={action.agencyCheck.cards}
@@ -200,15 +199,7 @@ export function StationRow({
       pendingLabel={t("today.gear.fitConfirmSaving")}
     />
   ) : // **Nothing at all: the row's own tap is its only door** (ADR
-  // 20260911-clear-the-deck, the floor's first row). This branch used to
-  // render the destination as a word — "Open crew", "Open prep list", "Open
-  // guests" — beside a chevron `LedgerRow` was already drawing, which put
-  // nine verbs on one screen for nine taps the row itself already answers.
-  // The word survives only where it *is* the fix: a waiver send, a wait-list
-  // invite, an invoice resend, a help-request hand-off. The name of the
-  // destination is still spoken — it is the stretched overlay's `linkLabel`
-  // below — so nothing was traded away from a reader who cannot see the
-  // chevron.
+  // 20260911-clear-the-deck, the floor's first row).
   null;
 
   // A row that performs its own fix inline is deliberately not a door: the

@@ -259,17 +259,8 @@ function SiteSeen({
 }
 
 /**
- * **"The day" and "Look for": the pitch, in two ledger beats.**
- *
- * ADR 20260827-the-divers-thread, decision 2: the content that answers "is this
- * my day?" leads, and the form closes. What it holds is the run of dives in plan
- * order and the species the shop has put on those sites' field guides.
- *
- * The dives stay time-neutral: a dive plan's clock belongs to the booked
- * diver's thread, and a schedule of tanks beside a Book button reads as a
- * commitment the crew has not made. The exception is the day's two ends (the
- * dock time and the return), the shop's published promise, which a first boat
- * diver needs before paying.
+ * **"The day" and "Look for": the pitch, in two ledger beats.** ADR 20260827-the-divers-thread,
+ * decision 2: the content that answers "is this my day?" leads, and the form closes.
  */
 export function TripDayPlan({
   briefings,

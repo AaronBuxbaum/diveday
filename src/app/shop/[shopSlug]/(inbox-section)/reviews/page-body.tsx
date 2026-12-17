@@ -45,23 +45,10 @@ import { pulseReaderOrInbox } from "../../reviews/_lib/pulse-reader";
 import { markPulseAddressedAction } from "../../reviews/actions";
 
 /**
- * **Reviews is a worklist first** (ADR 20260827-people-not-lists, decision 3;
- * the language is 20260827-clearwater-surface-language).
- *
- * Three groups in the order the work runs: what is waiting on a read, then the
- * published record, then what the shop took down. The group header owns the
- * state word and the count for every row beneath it, so no row wears a status
- * pill; the four stat tiles that used to sit above the list collapsed into the
- * one aggregate line, under the Reviews tab it describes (fourth UX review,
- * item 30). The groups *are* the state filter; the chips narrow by what a
- * review says ("3 stars and under", "With a comment"), never by its state.
- *
- * **The suppression floor's arithmetic is untouched.** A hidden review still
- * counts against the share that decides whether DiveDay publishes this shop's
- * rating (ADR 20260813-review-moderation-has-a-floor); only where that fact
- * renders has moved. And "Hidden" stays the honest word: a review the shop
- * declined to publish is not deleted — a shop cannot delete words it did not
- * write — so the soft-delete vocabulary ban does not reach this page.
+ * **Reviews is a worklist first** (ADR 20260827-people-not-lists, decision 3; the language is
+ * 20260827-clearwater-surface-language). A hidden review still counts against the share that
+ * decides whether DiveDay publishes this shop's rating (ADR
+ * 20260813-review-moderation-has-a-floor); only where that fact renders has moved.
  */
 export async function ReviewsPageBody({
   surface: { session, db, shop },

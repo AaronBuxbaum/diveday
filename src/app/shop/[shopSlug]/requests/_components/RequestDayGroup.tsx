@@ -6,12 +6,9 @@ import type { RequestAdvice } from "@/features/bookings/request-advisor";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 
 /**
- * One part of a day's advice. `warning` is the one thing the planner says that
- * is not a suggestion — more divers than the shop's largest hull holds — and it
- * carries a sentence as well as the ink, because a colour is not a state (ADR
- * 20260827-clearwater-surface-language). `-strong` rather than the raw hue for
- * the contrast reason `LedgerRow`'s kind ink documents: this line renders on
- * the page background, and the component cannot know that.
+ * One part of a day's advice. `warning` is the one thing the planner says that is not a suggestion
+ * — more divers than the shop's largest hull holds — and it carries a sentence as well as the ink,
+ * because a colour is not a state (ADR 20260827-clearwater-surface-language).
  */
 export type RequestAdviceLine = { text: string; tone?: "warning" };
 
@@ -46,22 +43,7 @@ export function requestAdviceLines(
   return lines;
 }
 
-/**
- * **A day the divers asked for** (ADR 20260827-people-not-lists, decision 5).
- *
- * The group header owns every fact its rows share — the date, how many groups
- * could make it, how many divers that is, and what the planner would put on the
- * water. No row repeats any of it; the rows underneath say who asked, what for,
- * and carry the one act, "Open a departure for this date" (visual review A23).
- *
- * The same component renders the "no date named" tail, which has a count and no
- * day, so no advice: prose a date field could not hold is still a
- * interest, but it is not a day anyone can put a boat on.
- *
- * `advice` is empty on a day whose planner sentence is word for word the one
- * above it — the page decides that, because only the page can see the group
- * before this one.
- */
+/** **A day the divers asked for** (ADR 20260827-people-not-lists, decision 5). */
 export function RequestDayGroup({
   id,
   label,

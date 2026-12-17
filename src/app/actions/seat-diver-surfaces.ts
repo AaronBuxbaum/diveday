@@ -46,27 +46,10 @@ export type SeatSurface = {
    */
   seatedWaiverUndeliveredNotice: string;
   /**
-   * The same seating, when the seat it made is **held** — `createBooking`
-   * attached it to an existing person on something short of proof and stamped
-   * `identityUnconfirmedAt`, so the boarding gate refuses it until a staffer
-   * confirms the identity (H-20260724-one-person-per-email).
-   *
-   * Still a seating, so still a success code; what it adds is the fact
-   * `seatedNotice` hid. Without it every door answered a plain "Added" and the
-   * staffer met the hold on the next tap instead — a check-in refusal pointing
-   * at a confirm control on the trip roster, which is three screens and a
-   * queue away from the counter that made the seat.
-   *
-   * Ranked **above** the waiver notice below when both apply: a held seat
-   * withholds the matched person's particulars, the waiver control among them
-   * (`RosterSection.tsx`'s `showsPersonDetail`), so "hand them the waiver link"
-   * is not yet an instruction anyone can follow.
-   *
-   * Every door needs one, including the diver's own record — which seats a
-   * person the staffer already picked by identity and so has never raised the
-   * flag. The flag is decided inside `createBooking`, not at the door, and a
-   * door with no sentence for it would fall back to "Added", which is the
-   * exact hole this closes.
+   * The same seating, when the seat it made is **held** — `createBooking` attached it to an
+   * existing person on something short of proof and stamped `identityUnconfirmedAt`, so the
+   * boarding gate refuses it until a staffer confirms the identity
+   * (H-20260724-one-person-per-email).
    */
   seatedIdentityUnconfirmedNotice: string;
   /**

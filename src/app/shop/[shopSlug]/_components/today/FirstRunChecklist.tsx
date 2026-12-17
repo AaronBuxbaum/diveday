@@ -7,41 +7,10 @@ import { SettledCheck } from "@/components/ui/SettledCheck";
 import { shopPath } from "@/lib/platform/staff-notices";
 
 /**
- * A new, real shop's Today is otherwise an empty work queue. This replaces
- * that blank landing with six persisted setup checks plus two guided actions
- * (schedule a trip and share its public link). Each completion state comes
- * from a real query, never a dismiss-and-forget flag.
- *
- * **Day zero is a state of the home, never a wizard** (ADR
- * 20260827-first-light, decision 6, in the grammar ADR
- * 20260827-clearwater-surface-language gives every other surface). The
- * primary-tinted card of nested step boxes is one **First morning** ledger
- * group, and the group is the day spine's *leading* group rather than a panel
- * standing in its place: `DaySpine` renders it above the stations, so day zero
- * reads as one more state of the same column of work every other morning is.
- *
- * Three shapes, and an open step is exactly one of them:
- *
- * - **Settled** — a done step is a line carrying {@link SettledCheck}'s drawn
- *   mark and the fact it settled on, with nothing left to press.
- * - **The one primary** — exactly one open step carries the page's one
- *   primary-weight button: the next thing to do.
- * - **A door** — every other open step *is* the link, the destination named on
- *   the stretched overlay and a quiet chevron for everyone else (principle 10,
- *   "actions ride on their objects"). Seven rows each offering a button is
- *   seven next actions, which is none.
- *
- * Everything the shipped checklist already owned is unchanged underneath: the
- * persisted facts, the demo exclusion, `FIRST_RUN_STEP_COUNT`, `Copyable` on the schedule-link row, the
- * Stripe row's plain `<a>` (its route 302s to Stripe's OAuth authorize URL,
- * which Next's client navigation cannot follow, so that one step is a link
- * beside the row rather than the row itself), and the `data-first-run-primary`
- * hook the onboarding e2e reads to prove there is exactly one.
- *
- * The group stands until every step is done or the owner hides it
- * (desk-ops-01), whether or not a departure exists: a shop that typed a
- * boat at sign-up still has everything else to do. Once gone it never comes
- * back. One step outlives it: `ReleaseStillSample`.
+ * A new, real shop's Today is otherwise an empty work queue. Each completion state comes from a
+ * real query, never a dismiss-and-forget flag. **Day zero is a state of the home, never a wizard**
+ * (ADR 20260827-first-light, decision 6, in the grammar ADR 20260827-clearwater-surface-language
+ * gives every other surface).
  */
 
 export type FirstRunChecklistCopy = {
@@ -102,20 +71,9 @@ export type FirstRunChecklistCopy = {
 };
 
 /**
- * The fix on the **one** step that cannot be the row itself: Stripe's, whose
- * anchor has to do a full navigation (see its row below). The destination's
- * name and a chevron, in the row's own type.
- *
- * Every other open step ends in nothing at all — the row is the door, and
- * `LedgerRow` draws that chevron itself (ADR 20260911-clear-the-deck). This
- * one draws the same glyph in the same box (`DoorChevron`), so its arrow ends
- * on the content edge the doors' arrows end on; the square `chevron-right` it
- * drew stopped 5px short of it (pixel-craft class 2).
- *
- * **And as far from its words as a door's arrow is from its row's** (`gap-3`,
- * the row's own gap). The cropped glyph has no side bearing left to stand in
- * for a gap: at `gap-1` "payments" and its arrow sat 4px apart where every
- * door's arrow stands 11-12px clear of its words (K-118 review, today-empty).
+ * The fix on the **one** step that cannot be the row itself: Stripe's, whose anchor has to do a
+ * full navigation (see its row below). Every other open step ends in nothing at all — the row is
+ * the door, and `LedgerRow` draws that chevron itself (ADR 20260911-clear-the-deck).
  */
 function StepDoorLabel({ label }: { label: string }) {
   return (
@@ -309,11 +267,10 @@ export function FirstRunChecklist({
           done={siteDone}
           doneLabel={copy.siteDone}
           doneBadge={copy.doneBadge}
-          // The **library**, not its blank form (slice 10d). A shop with no
-          // sites is offered two doors there — write one, or take one of the
-          // 34 published Florida templates — and a link that lands straight on
-          // an empty form has quietly made that choice for them
-          // (ADR 20260827-the-shops-shelves).
+          // The **library**, not its blank form (slice 10d). A shop with no sites is offered two
+          // doors there — write one, or take one of the 34 published Florida templates — and a link
+          // that lands straight on an empty form has quietly made that choice for them (ADR
+          // 20260827-the-shops-shelves).
           href={`/shop/${shopSlug}/dive-sites`}
           actionLabel={copy.siteAction}
           primary={nextStep === "site"}

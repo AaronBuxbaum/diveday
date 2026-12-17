@@ -17,31 +17,11 @@ import { DiverFormStatus, type DiverNotice } from "./NoticeBanner";
 import { bookingMoney, bookingMoneyStatusKey, type DiverProfile, type Shop } from "./shared";
 
 /**
- * **The story — one chronological ledger of everything this diver has done
- * with the shop** (ADR 20260827-people-not-lists, decision 1).
- *
- * It replaces three lists that told one story three times: Upcoming, Payments
- * (a row per order, named after the trip it billed for) and Shop history. A
- * staffer scrolling the record read the same Saturday charter twice and then
- * had to work out what was different about each telling. Now a seat appears
- * exactly once, in date order, carrying its own money fact — because "is
- * Saturday paid?" is a question about Saturday.
- *
- * Three kinds of row share the ledger and must never read alike:
- *
- * - a **booking** on a departure this shop ran (or is about to) — a door to
- *   the manifest while it is ahead, to the trip once it is behind;
- * - an **imported visit**, which is a booking record the diver's previous
- *   system held: evidence a seat was reserved, not evidence anybody got in the
- *   water. Marked, and never a door (ADR 20260725-import-prior-visits, enforced
- *   inside `BookingStoryRow` itself);
- * - a **person-level order** with no booking behind it — a shop payment that
- *   belongs to the person rather than to a seat. Its door is the order.
- *
- * Money is a *fact* of the row, never a control: refunds and the invoice
- * itself stay first-class on the Orders ledger, one tap away, where the refund
- * form can take a partial amount. The record's own money act is the status
- * ledger's "Collect", plus the quiet "New invoice" at this ledger's foot.
+ * **The story — one chronological ledger of everything this diver has done with the shop** (ADR
+ * 20260827-people-not-lists, decision 1). Marked, and never a door (ADR
+ * 20260725-import-prior-visits, enforced inside `BookingStoryRow` itself); - a **person-level
+ * order** with no booking behind it — a shop payment that belongs to the person rather than to a
+ * seat.
  */
 
 /** How the row is weighted, from the order that raised it. See `BookingStoryRow`. */

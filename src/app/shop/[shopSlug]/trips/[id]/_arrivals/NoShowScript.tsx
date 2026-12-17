@@ -5,12 +5,9 @@ import { buttonClass, tapTargetLinkClass } from "@/components/ui/button";
 import { RowActionForm } from "./RowActionForm";
 
 /**
- * Recording a diver as not here, from the opened guest's "Not here" (its
- * More menu): the confirm is explicit, undoable, and names the diver
- * accessibly. Rebooking and seat-salvage precedence is
- * resolved upstream (`src/lib/boarding/no-show.ts`, `src/features/boarding/no-show.ts`); fare decisions
- * are described in copy, with no charge or refund action here. ADR
- * 20260730-staff-copy-localization covers page-resolved staff copy.
+ * Recording a diver as not here, from the opened guest's "Not here" (its More menu): the confirm is
+ * explicit, undoable, and names the diver accessibly. ADR 20260730-staff-copy-localization covers
+ * page-resolved staff copy.
  */
 
 export type NoShowScriptCopy = {

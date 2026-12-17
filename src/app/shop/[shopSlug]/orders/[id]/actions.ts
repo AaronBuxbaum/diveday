@@ -95,11 +95,8 @@ export const refundAction = defineAction({
       typedAmount && existing
         ? majorToMinor(Number(typedAmount), existing.order.currency)
         : undefined;
-    // A code, never a sentence — `refundOrder` says *why* it did not move money
-    // and this picks the words (docs ADR 20260731-domain-layer-copy-leaks).
-    // `in_progress` is its own notice on purpose: the honest answer to a
-    // double-tapped button is "the first one is still running", not "it failed",
-    // which would send staff back to press it again (PAY-L3).
+    // A code, never a sentence — `refundOrder` says *why* it did not move money and this picks the
+    // words (docs ADR 20260731-domain-layer-copy-leaks).
     const outcome = orderId
       ? await refundOrder(db, session.user.shopId, orderId, undefined, {
           amountCents: requestedCents,

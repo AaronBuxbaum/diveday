@@ -151,10 +151,9 @@ export function closureWarningFor(
 }
 
 /**
- * **The week, for `xl` and up** (ADR 20260827-clearwater-surface-language,
- * decision 5): seven columns of departures, the multi-day spans across them,
- * the days somebody asked for, and the week's pager. Null while the board has
- * nothing upcoming at all.
+ * **The week, for `xl` and up** (ADR 20260827-clearwater-surface-language, decision 5): seven
+ * columns of departures, the multi-day spans across them, the days somebody asked for, and the
+ * week's pager.
  */
 export function boardWeekView({
   shopSlug,
@@ -200,10 +199,7 @@ export function boardWeekView({
   /** The same week a year before. */
   lastYear?: LastYearWeek;
 }): BuilderWeek | null {
-  // ---- The week, for `xl` and up (ADR 20260827-clearwater-surface-language,
-  // decision 5). Every string below is resolved here, for the request locale
-  // and the shop's own zone: a 160px column has no room to be wrong about a
-  // time, and the grid is a Client Component that may format neither.
+  // ---- The week, for `xl` and up (ADR 20260827-clearwater-surface-language, decision 5).
   const boardPath = `/shop/${shopSlug}/schedule/board`;
   const weekDayIsos = weekDates(weekStartIso);
   // **Scanned, not ledgered**: a price read down a column of seven is a figure to compare, not a
@@ -251,14 +247,10 @@ export function boardWeekView({
           status: entry.status,
           sailedLabel: st("schedule.week.sailed"),
           siteName: entry.diveSiteName,
-          // **Which hull, or why there isn't one**. The day stream
-          // that used to carry this is gone, and a scheduling surface may not
-          // quietly stop saying what a departure is on. A shore or pool
-          // session names itself in the hull's place: the absence is the fact,
-          // and a blank there would read as a boat nobody has assigned.
-          // History, not the live fleet — a departure that sailed on a hull
-          // the shop has since deleted still says which one
-          // (ADR 20260820-every-delete-is-soft).
+          // **Which hull, or why there isn't one**. The day stream that used to carry this is gone,
+          // and a scheduling surface may not quietly stop saying what a departure is on. History,
+          // not the live fleet — a departure that sailed on a hull the shop has since deleted still
+          // says which one (ADR 20260820-every-delete-is-soft).
           vessel:
             entry.diveMode === "shore"
               ? st("boats.modeShore")

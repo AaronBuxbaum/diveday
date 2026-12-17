@@ -44,19 +44,8 @@ export type NewWorkOrderSearch = {
 export const NEW_WORK_ORDER_KEYS = ["diverq", "personId", "unitId"] as const;
 
 /**
- * **Opening a ticket, in the order a counter does it** (ADR
- * 20261008-gear-work-orders): whose gear, which pieces, then the job. The
- * bench's add panel (`/gear/work-orders?add=1`).
- *
- * Server-fed and URL-driven, like the returning-diver picker it borrows
- * (`PersonSearchForm`): the chosen customer is `?personId=`, a bench ticket on
- * the shop's own unit is `?unitId=`, and a piece added mid-form comes back to
- * the same URL with the piece on file. No client state, so the form survives a
- * reload and photographs the same way twice.
- *
- * A subject the URL names but this shop does not have (or two at once, which
- * `work_orders_one_subject` forbids) is no subject: the panel asks whose gear
- * it is again rather than refusing the bench around it.
+ * **Opening a ticket, in the order a counter does it** (ADR 20261008-gear-work-orders): whose gear,
+ * which pieces, then the job.
  */
 export async function NewWorkOrderPanel({
   surface: { db, shop, session },

@@ -68,10 +68,9 @@ async function postStaffActivity(request: Request) {
     personId: user.personId,
     shopId: user.shopId,
   });
-  // This touch is the one signal in the product that is a person at a keyboard,
-  // so it is also what tells the founder a prospect is using their preview
-  // (ADR 20261116-demo-previews). After the response, and never for a browser
-  // the founder marked as his own.
+  // This touch is the one signal in the product that is a person at a keyboard, so it is also what
+  // tells the founder a prospect is using their preview (ADR 20261116-demo-previews). After the
+  // response, and never for a browser the founder marked as his own.
   if (touched) {
     const quiet = isQuietDemoDevice(requestCookie(request, QUIET_DEMO_COOKIE));
     if (!quiet) after(() => announcePreviewActivity(user.shopId));

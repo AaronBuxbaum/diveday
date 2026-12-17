@@ -2,11 +2,9 @@ import { MarketingFooterFallback } from "@/components/MarketingFooter";
 import { SkeletonLineBars } from "@/components/ShopPageHeader";
 
 /**
- * The diver's shop picker while it reads the locale and the listed shops
- * (ADR 20260804-instant-navigation): the title, its
- * description at the lines it wraps to (three at 390, two from `sm`), the
- * ruled rows where the shops land, and the footer. Bars only: nothing here to
- * tap, so nothing is lost when the page lands.
+ * The diver's shop picker while it reads the locale and the listed shops (ADR
+ * 20260804-instant-navigation): the title, its description at the lines it wraps to (three at 390,
+ * two from `sm`), the ruled rows where the shops land, and the footer.
  */
 export default function FindYourBookingLoading() {
   return (

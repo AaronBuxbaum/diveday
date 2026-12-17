@@ -40,16 +40,8 @@ const fromStored = (material: { name: string; url?: string; note?: string }): Ma
 });
 
 /**
- * **What a student works through before the first day**, one card per item:
- * its name, an optional link and an optional one-line note
- * (ADR 20261008-course-learning-materials).
- *
- * The FAQ editor's shape exactly: state lives here and serializes to one
- * hidden JSON field on every change, the server validates it
- * (`sanitizeLearningMaterials`, src/lib/training/courses.ts), and rows carry a key of
- * their own so removing the first does not move the cursor out of the second.
- * The link box is `type="url"`, so a phone offers the right keyboard; the
- * server is still what refuses anything that is not `https:`.
+ * **What a student works through before the first day**, one card per item: its name, an optional
+ * link and an optional one-line note (ADR 20261008-course-learning-materials).
  */
 export function LearningMaterialsEditor({
   initialMaterials,

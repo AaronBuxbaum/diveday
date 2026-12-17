@@ -16,16 +16,10 @@ import { SettingsRailSkeleton } from "./_components/SettingsRailSkeleton";
 import { SETTINGS_GROUPS, settingsRailGatesFor, settingsRailRowsFor } from "./settings-groups";
 
 /**
- * Settings is a rail and a pane — ADR 20260827-clearwater-surface-language,
- * decision 6. This is the frame that holds the two: the map on the left from
- * `lg` up, the destination on the right, and a compact navigation control
- * on narrower screens. Applied device text sizing also uses that compact
- * reading when the frame is narrow relative to its type (ADR 20260907, 19d).
- *
- * The layout itself awaits nothing above `{children}` — a request-scoped read
- * there would cost every route beneath it its static shell (ADR
- * 20260804-instant-navigation) — so the rail's session, shop and permission
- * reads live in an async child inside its own `<Suspense>`.
+ * Settings is a rail and a pane — ADR 20260827-clearwater-surface-language, decision 6. The layout
+ * itself awaits nothing above `{children}` — a request-scoped read there would cost every route
+ * beneath it its static shell (ADR 20260804-instant-navigation) — so the rail's session, shop and
+ * permission reads live in an async child inside its own `<Suspense>`.
  */
 export default function SettingsLayout({
   children,

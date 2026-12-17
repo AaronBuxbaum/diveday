@@ -8,9 +8,8 @@ import { formatShortDate } from "@/lib/time/format";
 import { publicTripRecord } from "./page-reads";
 
 /**
- * The departure's own title, description, and canonical URL. Embed mode points
- * its canonical at this standalone page (docs ADR
- * 20260729-booking-page-structured-data).
+ * The departure's own title, description, and canonical URL. Embed mode points its canonical at
+ * this standalone page (docs ADR 20260729-booking-page-structured-data).
  */
 export async function publicTripMetadata({
   params,

@@ -4,9 +4,8 @@ import { formatMoneyScanned, monthNames } from "@/lib/time/format";
 
 /**
  * The reader's share of the week's paid tips on boats they crewed (`crewTipShare`): the crew seeing
- * the shop pass
- * tips on. A plain line, never coral. The only shop money shown below the
- * money gate, and not precedent for more (H-20261015-crew-see-tips-on). Zero renders nothing.
+ * the shop pass tips on. The only shop money shown below the money gate, and not precedent for more
+ * (H-20261015-crew-see-tips-on).
  */
 function CrewTipsLine({
   cents,
@@ -27,10 +26,7 @@ function CrewTipsLine({
   );
 }
 
-/**
- * **The reader's month on the boats**: "October: 14 boats · 26 dives · 31 hours on the water."
- * Their own working record, counted from the departures they crewed (`crewMonth`).
- */
+/** **The reader's month on the boats**: "October: 14 boats · 26 dives · 31 hours on the water." */
 function CrewMonthLine({
   season,
   locale,

@@ -10,26 +10,9 @@ import { formatDateTimeTz } from "@/lib/time/format";
 import type { AutomatedForecast, Shop, Trip } from "./types";
 
 /**
- * **One line of "what the day is like", between the pitch and the ask.**
- *
- * ADR 20260827-the-divers-thread, decision 2: the trip page sells, then closes
- * — hero, pitch, one-line requirement, then the form, terminal. This is the
- * last beat of the pitch, and it is a *line* rather than a section because it
- * used to be four sunken tiles in a `<dl>` under an eyebrow heading, sitting
- * **below** the booking form where only a diver who had already bought would
- * ever scroll to it. Four boxes of numbers weigh the same as the purchase; one
- * line of them answers "is this my day?" on the way past.
- *
- * What it drops, deliberately: the exposure-suit advice under the water
- * temperature and the sea-state detail sentence. Both are *preparation*, and
- * preparation moved to the thread with `PackingSection` — which still renders
- * them, on `/ready`, for the diver who is now packing a bag.
- *
- * What it keeps verbatim: **the Open-Meteo credit, with its link.** Their
- * license (open-meteo.com/en/license) requires attribution *with* a link back,
- * so the automated path always carries it. A crew's own prediction is the
- * shop's own reading and needs no credit; a departure with neither forecast
- * still renders this line for the languages aboard.
+ * **One line of "what the day is like", between the pitch and the ask.** ADR
+ * 20260827-the-divers-thread, decision 2: the trip page sells, then closes — hero, pitch, one-line
+ * requirement, then the form, terminal.
  */
 export function ConditionsLine({
   automatedForecast,

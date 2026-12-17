@@ -44,13 +44,9 @@ import { announceReady } from "./_lib/announce-ready";
 import { BENCH_GATE } from "./bench-gate";
 
 /**
- * Every write the bench makes (ADR 20261008-gear-work-orders).
- *
- * Ungated by role like the rest of gear: handing equipment over the counter
- * and working it are day jobs, and a technician is staff
- * (H-20260724-initial-gear-policy-sizing). Tenancy is the session's shop in
- * every call — never a slug, never a form field — so a stale tab cannot move
- * another shop's ticket.
+ * Every write the bench makes (ADR 20261008-gear-work-orders). Ungated by role like the rest of
+ * gear: handing equipment over the counter and working it are day jobs, and a technician is staff
+ * (H-20260724-initial-gear-policy-sizing).
  */
 
 // Copied because `GEAR_KIND_ORDER` is `as const`, which is what makes a gear kind with no position
@@ -331,12 +327,9 @@ const lineFields = {
 };
 
 /**
- * A typed price in the shop's own currency, as minor units.
- *
- * The currency comes off the shop, never off the form, and the conversion goes
- * through `majorToMinor`, never a literal 100: a ¥3,000 o-ring kit is 3000 yen
- * and not 300,000 (ADR 20260731-shop-currency). A zero-decimal currency's box
- * therefore takes a whole number and refuses a fraction.
+ * A typed price in the shop's own currency, as minor units. The currency comes off the shop, never
+ * off the form, and the conversion goes through `majorToMinor`, never a literal 100: a ¥3,000
+ * o-ring kit is 3000 yen and not 300,000 (ADR 20260731-shop-currency).
  */
 function parseAmountMinorUnits(value: string, currency: string): number | null {
   const trimmed = value.trim();

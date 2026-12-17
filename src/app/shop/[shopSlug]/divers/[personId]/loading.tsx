@@ -15,33 +15,10 @@ const FILE_DOORS = [
 ] as const;
 
 /**
- * Body-shaped skeleton for a diver's record (design principle 1). Without one,
- * this route would inherit the roster's row-shaped skeleton from the parent
- * segment — a shape mismatch for a single record.
- *
- * It is shaped like the composition ADR 20260827-people-not-lists gave the
- * page, in the same order and at the same rhythm: masthead, the acts row, the
- * story's ledger rows, then the file's doors, all on the record's one
- * `space-y-10`. Deliberately **no block where the status ledger goes** — the
- * ledger renders nothing for a clear diver, and a skeleton that always draws
- * one would promise work that usually is not there and jump when it resolves
- * to nothing.
- *
- * **Every height is the loaded one's** (pixel-craft class 11;
- * `ledger-skeletons.test.tsx` pins them). This drew the record from before
- * its file became one door per group — four label-over-card blocks, 44px act
- * bars under 48px buttons, 56px story rows under 69px ones, a 20px meta line
- * where the contact links are 44px targets — and everything under the name
- * dropped about 28px when the record arrived.
- *
- * - The meta: the contact links' 44px line (`buttonClass` `sm`).
- * - The act: Add a booking, an `md` button, 48px. Contact details is the
- *   first file door below, not a second button.
- * - The story: `BookingStoryRow`s on the ledger's box, their 12px inset
- *   round a date beside a two-line title from `sm` (44px), and the three
- *   lines stacked below it (66px).
- * - The file: `DiverFileGroupDisclosure`'s door, 12px round a 24px heading
- *   between two rules: 50px.
+ * Body-shaped skeleton for a diver's record (design principle 1). It is shaped like the composition
+ * ADR 20260827-people-not-lists gave the page, in the same order and at the same rhythm: masthead,
+ * the acts row, the story's ledger rows, then the file's doors, all on the record's one
+ * `space-y-10`.
  */
 export default function DiverProfileLoading() {
   return (

@@ -99,10 +99,7 @@ function CrewFacts({
   );
 }
 
-/**
- * The crew half of the head count (DOM-H1, ADR
- * 20260804-crew-roll-call-is-per-person).
- */
+/** The crew half of the head count (DOM-H1, ADR 20260804-crew-roll-call-is-per-person). */
 export function CrewRollCall({
   crew,
   selectedPersonId,

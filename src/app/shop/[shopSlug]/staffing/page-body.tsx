@@ -35,10 +35,8 @@ import {
 } from "./actions";
 
 /**
- * A notice query param maps to a message key, never to a sentence — the words
- * come from the staff bundle at render time (docs ADR
- * 20260730-staff-copy-localization). Typing the value as `StaffMessageKey`
- * makes a stale key a compile error rather than a rendered key on screen.
+ * A notice query param maps to a message key, never to a sentence — the words come from the staff
+ * bundle at render time (docs ADR 20260730-staff-copy-localization).
  */
 const notices: Record<string, { tone: "success" | "danger" | "warning"; key: StaffMessageKey }> = {
   "shift-saved": { tone: "success", key: "staffing.notice.shiftSaved" },

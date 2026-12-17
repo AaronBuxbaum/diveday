@@ -17,34 +17,15 @@ const SIZED_KINDS: readonly RentableItemKind[] = [
 const SIZES = ["XS", "S", "M", "L", "XL", "XXL"];
 
 /**
- * Drysuits keep a separate grid: standard girths plus short (`S`) and tall
- * (`T`) cuts for M, L and XL (H-20260912-drysuit-sizes-diver-own), without body measurements.
- * A manufacturer's size code is a preference for the counter to check, never
- * a fit guarantee; staff can still record other codes and fit details as text.
+ * Drysuits keep a separate grid: standard girths plus short (`S`) and tall (`T`) cuts for M, L and
+ * XL (H-20260912-drysuit-sizes-diver-own), without body measurements.
  */
 const DRYSUIT_SIZES = ["XS", "S", "M", "MS", "MT", "L", "LS", "LT", "XL", "XLS", "XLT", "XXL"];
 
 /**
- * The grid, plus a stored value the grid cannot represent.
- *
- * The mechanism, not the symptom: a controlled `<select>` whose `value`
- * matches no option leaves `selectedIndex` at -1, so the box paints **blank**
- * while `drysuitOk` below happily reports a size on file. And because an
- * unselected single select contributes no entry to the submitted form data,
- * the stored value survives only until the diver touches the box — at which
- * point a grid value overwrites the one field on the fit that reaches the
- * packing list verbatim (`drysuit_size` in `src/db/schema.ts`, read by
- * `src/lib/trips/dive-prep.ts`, where a neoprene-sock fleet records "ML, rock boot
- * 9"). Silent data loss, and the crew find out at the dock.
- *
- * Off-grid values are intentional: the staff field stays free text for other
- * manufacturer codes and fit details (H-20260912-drysuit-sizes-diver-own).
- * Offering the stored value as an option makes it visible, selected, and
- * preserved by any save that does not deliberately change it.
- *
- * Trimmed before comparing: the staff writer trims on write, but nothing
- * guarantees every existing row is trimmed, and an untrimmed `" MT "` would
- * otherwise be offered as a spurious second option beside `MT`.
+ * The grid, plus a stored value the grid cannot represent. Off-grid values are intentional: the
+ * staff field stays free text for other manufacturer codes and fit details
+ * (H-20260912-drysuit-sizes-diver-own).
  */
 function optionsWithStored(grid: readonly string[], stored: string | null | undefined) {
   const value = (stored ?? "").trim();

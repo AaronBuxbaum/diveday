@@ -5,15 +5,8 @@ import { Bone, Pending } from "@/components/ui/pending";
 import { StaffSectionTabsSkeleton } from "../_components/StaffSectionTabs";
 
 /**
- * Body-shaped skeleton for the Orders day ledger (design principle 1; the
- * shape it holds is ADR 20260827-clearwater-surface-language decision 7).
- *
- * It follows the page it replaces: a toolbar of a search box and two selects,
- * then day groups — a small-caps header line with its count and subtotal on
- * the right, and hairline rows beneath it directly on the page background. No
- * card shell anywhere, because the ledger has none; the skeleton this replaces
- * painted a filter card above a bordered table, which is a picture of a page
- * that no longer exists.
+ * Body-shaped skeleton for the Orders day ledger (design principle 1; the shape it holds is ADR
+ * 20260827-clearwater-surface-language decision 7).
  */
 export default function OrdersIndexLoading() {
   return (

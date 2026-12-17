@@ -41,18 +41,9 @@ function parsePriceAmount(
 }
 
 /**
- * **The Rentals page's one save**: what the shop rents, what each piece
- * costs, the terms every rental ticket prints (ADR 20260815-minimal-gear-register), how often a
- * customer's regulator is serviced
- * and how the shop fills nitrox.
- * Two settings pages and four rail rows were one job; this is its one action.
- *
- * It asks both gates the rental catalog always asked, then validates the whole
- * submission before it writes anything, so a bad price never leaves the terms
- * half-saved. A price box belongs to a ticked piece: an unticked piece (and
- * nitrox, unticked) keeps the price it had, so unticking and ticking again
- * never loses it, and a hand-made post cannot rewrite the price of a piece the
- * shop does not rent.
+ * **The Rentals page's one save**: what the shop rents, what each piece costs, the terms every
+ * rental ticket prints (ADR 20260815-minimal-gear-register), how often a customer's regulator is
+ * serviced and how the shop fills nitrox.
  */
 export const saveRentalsAction = defineAction({
   gate: SETTINGS_AND_PAYMENT_GATES,

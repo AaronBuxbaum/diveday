@@ -31,20 +31,8 @@ import { WrappedRecordLinks } from "./WrappedRecordLinks";
 import { loggableDives, waterStandingOf } from "./water-reading";
 
 /**
- * **Wrapped up** (ADR 20261117-trip-page-clock): the owner's phase once the
- * boat is back, and where a cancelled trip opens. The sentence says whether
- * the counts have everyone back and how much is left; then what is left, each
- * with its door; what happened, one block whose dives open in place to their
- * logs, with the incident reports and a short row each for what was seen and
- * what was left aboard; the guests as listed; and, under More, what
- * was found aboard, the conservation record, the activity and the trip's links.
- * Roll call's door is the close-out row that needs it, or the header's link.
- * Crew on the departure may record a dive whose count never began as not made
- * from that row, and undo it from What happened.
- *
- * A cancelled trip that never sailed has no dives: its close-out (people put
- * aboard at the dock come ashore through the dock count), what was collected,
- * its incident reports, the guests and More.
+ * **Wrapped up** (ADR 20261117-trip-page-clock): the owner's phase once the boat is back, and where
+ * a cancelled trip opens.
  */
 export async function WrappedPhase({
   guests,

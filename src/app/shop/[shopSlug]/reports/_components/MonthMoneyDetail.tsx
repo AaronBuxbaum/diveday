@@ -234,10 +234,9 @@ export function MonthFootnotes({
 }
 
 /**
- * **What Stripe paid into the bank this month** (ADR
- * 20261012-payouts-reach-diveday): one sentence per payout, the line an owner
- * holds against a bank statement. Read from stored rows only; a month with no
- * payout renders nothing.
+ * **What Stripe paid into the bank this month** (ADR 20261012-payouts-reach-diveday): one sentence
+ * per payout, the line an owner holds against a bank statement. Read from stored rows only; a month
+ * with no payout renders nothing.
  */
 export function MonthPayouts({
   detail,

@@ -123,19 +123,9 @@ export function DiveRecord({
         {stampText ? (
           <MilestoneStamp label={stampText} />
         ) : (
-          // **A number, not a sentence** (H-20260904-reef-go-all-way c). It said "Your 3rd dive day
-          // with Blue Mantis" — a whole clause naming the shop, on a card whose
-          // eyebrow already says the shop and whose footer already says who
-          // recorded it, three times on one postcard. "Dive day № 3" is the
-          // fact and nothing else.
-          //
-          // The milestone roundel above keeps its own words, deliberately:
-          // "First dive day" is a different sentence from an ordinary count,
-          // and it is the one visit where the count *is* the moment.
-          //
-          // Never coral, exactly like the stamp it stands in for: primary tint
-          // is the visit's ink either way. A first visit cannot reach this
-          // branch — 1 is a milestone — so the count is always past one.
+          // **A number, not a sentence** (H-20260904-reef-go-all-way c). Never coral, exactly like
+          // the stamp it stands in for: primary tint is the visit's ink either way. A first visit
+          // cannot reach this branch — 1 is a milestone — so the count is always past one.
           <span
             data-testid={AFTER_STATE_TEST_IDS.visitLine}
             className="rounded-md bg-primary-tint px-2.5 py-1 text-xs font-semibold text-primary tabular-nums"

@@ -93,10 +93,8 @@ export function RentalFitForm({
   plannedDives: number;
   saved: boolean;
   /**
-   * The shop's currency for the rental quote — a list price, so it follows
-   * `shops.currency` (docs ADR 20260731-shop-currency). Required, not
-   * defaulted: a default is how `/ready/[token]` quietly went on quoting gear
-   * in dollars after every other surface had moved.
+   * The shop's currency for the rental quote — a list price, so it follows `shops.currency` (docs
+   * ADR 20260731-shop-currency).
    */
   currency: ShopCurrency;
 }) {
@@ -110,10 +108,9 @@ export function RentalFitForm({
   const offers = new Set(offered.map((item) => item.kind));
   // What the shop may charge for: everything on offer the course fee leaves out.
   const priced = offered.filter((item) => !fee.has(item.kind));
-  // The suit is one choice of four rather than two of the ticks (H-20260916-rental-fit-describe-shop): a
-  // diver dives one suit, and has to be able to say a drysuit is their own.
-  // The stored choice stays on offer after the shop drops that suit, so a save
-  // does not quietly rewrite the diver's answer.
+  // The suit is one choice of four rather than two of the ticks
+  // (H-20260916-rental-fit-describe-shop): a diver dives one suit, and has to be able to say a
+  // drysuit is their own.
   const storedSuit = defaultSuitChoice(rentalFit, rentalItems);
   const suitOptions = offeredSuitChoices(rentalItems, storedSuit);
   const [suit, setSuit] = useState<SuitChoice>(storedSuit);
@@ -296,9 +293,8 @@ export function RentalFitForm({
               <p className="mt-2 text-sm text-muted">{t("rental.askWhatsIncluded")}</p>
             )}
             {showPricing && !includesGear && quote.subtotalCents > 0 ? (
-              // One line: the set price the
-              // diver pays, said as the set price, with no struck-through
-              // list price and no green savings line. The set-price math is
+              // One line: the set price the diver pays, said as the set price, with no
+              // struck-through list price and no green savings line. The set-price math is
               // unchanged (H-20260724-initial-gear-policy-sizing).
               <p className="mt-3 text-sm">
                 {quote.unpricedKinds.length > 0

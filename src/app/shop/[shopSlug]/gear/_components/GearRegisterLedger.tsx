@@ -135,20 +135,10 @@ const GROUP_LABEL_KEYS = {
 } as const satisfies Record<GearRegisterGroupName, StaffMessageKey>;
 
 /**
- * **The one reading no group owns** — the register's Service-due view (`?view=
- * service`), reached from the chip beside the kind chips.
- *
- * The three groups say where a unit *is*; this says what the bench owes,
- * across the whole fleet and in deadline order, which is a different question
- * and the only one the retired stat tiles asked that no group absorbed. It
- * carries no heading of its own for the same reason the deleted list carries
- * none: the active chip above already names the view, and repeating it
- * underneath is the shared fact said twice (ADR
- * 20260827-clearwater-surface-language, decision 2).
- *
- * The rows are the register's own — same words, same acts. A unit needing its
- * visual inspection may be out with a diver right now, and the act that starts
- * getting it back belongs on the row that told you it was due.
+ * **The one reading no group owns** — the register's Service-due view (`?view= service`), reached
+ * from the chip beside the kind chips. It carries no heading of its own for the same reason the
+ * deleted list carries none: the active chip above already names the view, and repeating it
+ * underneath is the shared fact said twice (ADR 20260827-clearwater-surface-language, decision 2).
  */
 export function GearServiceDueList({
   rows,

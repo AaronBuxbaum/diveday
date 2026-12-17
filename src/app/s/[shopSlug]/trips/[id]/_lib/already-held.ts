@@ -10,20 +10,8 @@ import { trackEvent } from "@/lib/platform/analytics";
 import { log } from "@/lib/platform/log";
 
 /**
- * **An address that already holds a seat, or a party rolled back because one
- * member does, is answered by email and nothing else** (H-20260724-minimum-age-gate-fail). The
- * public form is anonymous: whoever typed the
- * addresses proved nothing about them, so `bookSpot` lands both cases on one
- * neutral page that says neither whether anything was booked nor which member
- * holds a seat. This schedules the answers for after that response: the holder
- * hears about the seat they already hold, and a party's lead hears that the
- * party could not be booked together, without why or who. Nobody else is
- * mailed. The
- * data layer has already refused the double seat.
- *
- * Accepted residual: the neutral page is not a fresh booking's landing
- * (`/ready`, Stripe or the embed's confirm page), so the signal narrows rather
- * than closes on this form.
+ * **An address that already holds a seat, or a party rolled back because one member does, is
+ * answered by email and nothing else** (H-20260724-minimum-age-gate-fail).
  */
 export function answerAlreadyHeld(
   db: AppDb,

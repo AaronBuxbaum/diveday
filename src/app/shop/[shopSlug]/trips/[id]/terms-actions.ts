@@ -23,12 +23,7 @@ const requirementsSchema = z.object({
     z.enum(REQUIRABLE_CERTIFICATION_LEVELS).nullable(),
   ),
 });
-/**
- * A departure's snorkeler price, rider price and diver seats (ADR
- * 20261007-participant-types). Trip configuration, so the same gate as the
- * requirements form; the parse is `parseParticipantTerms` and the rules the
- * database holds under the trip lock are `setTripParticipantTerms`.
- */
+/** A departure's snorkeler price, rider price and diver seats (ADR 20261007-participant-types). */
 const participantTermsForm = z.object({
   snorkelerPrice: formValue(),
   riderPrice: formValue(),

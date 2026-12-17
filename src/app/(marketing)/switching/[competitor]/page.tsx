@@ -46,10 +46,9 @@ import { GuideBodySkeleton } from "../_components/guide-skeleton";
 import { GUIDE_SKELETON_LINES } from "../_components/guide-skeleton-lines";
 import { CALLOUT_LINK_CLASS, ReplaceCallout } from "../_components/ReplaceCallout";
 
-// `instant = true`: navigating here paints immediately. Every request-scoped
-// read sits behind a `<Suspense>` boundary — this segment's `loading.tsx`, or
-// one placed inside the page — so the frame lands without waiting on the
-// request. `next build` audits the claim. See ADR 20260804-instant-navigation.
+// `instant = true`: navigating here paints immediately. Every request-scoped read sits behind a
+// `<Suspense>` boundary — this segment's `loading.tsx`, or one placed inside the page — so the
+// frame lands without waiting on the request. See ADR 20260804-instant-navigation.
 export const instant = true;
 
 // Only the registered guides are valid routes. What this still buys is the prerendered shell for

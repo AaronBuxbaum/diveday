@@ -3,25 +3,8 @@ import { LedgerGroup, LedgerRow } from "@/components/ui/ledger";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 
 /**
- * **"Which departure?", as one ledger grouped by day** — ADR
- * 20260827-the-shops-shelves, decision 1 and its mapping table, in the
- * open-ledger grammar of ADR 20260827-clearwater-surface-language.
- *
- * What this replaced was a stack of rounded, sunken boxes whose every row read
- * "Title · Sat, Aug 29 · 7:00 AM — 11:00 AM". The date was on all of them
- * because a flat list has nothing to hang it from, which is the shape a group
- * header exists to fix: the day is the fact a run of departures shares, said
- * once above them, and the row keeps the two facts that differ — when it
- * leaves and what it is. A staffer standing at the phone is working from a day
- * the caller just said out loud, and this is the list they can scan by it.
- *
- * The flow is unchanged: the row is the door to step two, seats-left is the
- * question being asked ("does this diver fit?"), and the departures with no
- * seat left are excluded by the query, not hidden here.
- *
- * The rows arrive in `startsAt` order, so the days are consecutive runs rather
- * than buckets — the same discipline the course roster and the promo shelves
- * hold, and the reason a day never opens twice on one page.
+ * **"Which departure?", as one ledger grouped by day** — ADR 20260827-the-shops-shelves, decision 1
+ * and its mapping table, in the open-ledger grammar of ADR 20260827-clearwater-surface-language.
  */
 
 /** One departure a staffer can seat someone on. Already worded by the page. */

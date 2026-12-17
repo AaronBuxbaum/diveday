@@ -47,21 +47,11 @@ import { plannedDiveCardsFrom, selectTripDefaults } from "./select-trip-defaults
 
 const removeDepartureForm = z.object({ tripId: z.uuid() });
 
-/* -------------------------------------------------------------------------- *
- * The schedule builder
- *
- * Four small mutations behind the staff board's inline controls: put a
- * departure on the board, slide one to another day, copy one forward, and take
- * an untouched one back off. Each is a whole edit on its own — the builder never
- * holds a half-finished draft, so a staff member who closes the tab mid-thought
- * has changed exactly what they already saved and nothing more.
- *
- * "Add a departure" is the *only* way a trip is created — the whole former
- * `/trips/new` form lives here behind a "More options" disclosure (ADR
- * 20260806-one-trip-create-form). Everything about a departure that already
- * exists — crew, conditions, the roster, requirements — stays on the trip's own
- * page. Creating is one place; editing is the other.
- * -------------------------------------------------------------------------- */
+/*
+ * -------------------------------------------------------------------------- * The schedule builder
+ * "Add a departure" is the *only* way a trip is created — the whole former `/trips/new` form lives
+ * here behind a "More options" disclosure (ADR 20260806-one-trip-create-form).
+ */
 
 const boardPath = (ctx: ActionContext) => ctx.path("schedule", "board");
 
@@ -208,9 +198,8 @@ export const addDepartureAction = defineAction({
     } = parsed.data;
     // A charter request's departure is private, whatever the box said.
     const isPrivate = parsed.data.isPrivate || (await requestsAskForCharter(db, shop.id, formData));
-    // **A rehearsal is one departure** (ADR 20261012-rehearsal-departures): a
-    // series would re-mint practice days on the board every night. Refused
-    // with its own sentence rather than quietly dropping the cadence.
+    // **A rehearsal is one departure** (ADR 20261012-rehearsal-departures): a series would re-mint
+    // practice days on the board every night.
     if (isRehearsal && repeatIntervalWeeks > 0) {
       await trackEvent({
         name: "schedule_builder_action",

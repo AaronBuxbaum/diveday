@@ -18,10 +18,9 @@ import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
 import { sharedLinkCard } from "@/lib/public-site/marketing";
 import { switchingHref } from "@/lib/reports/funnel";
 
-// `instant = true`: navigating here paints immediately. Every request-scoped
-// read sits behind a `<Suspense>` boundary — this segment's `loading.tsx`, or
-// one placed inside the page — so the frame lands without waiting on the
-// request. `next build` audits the claim. See ADR 20260804-instant-navigation.
+// `instant = true`: navigating here paints immediately. Every request-scoped read sits behind a
+// `<Suspense>` boundary — this segment's `loading.tsx`, or one placed inside the page — so the
+// frame lands without waiting on the request. See ADR 20260804-instant-navigation.
 export const instant = true;
 
 export const metadata: Metadata = {
@@ -47,14 +46,10 @@ export const metadata: Metadata = {
 };
 
 /**
- * The body renders **once**, in the reader's own language.
- *
- * The `<Suspense>` fallback is this segment's `loading.tsx` skeleton, never the
- * English body: React carries no DOM state across a replaced subtree, so a
- * second render swapped in would discard what a reader had done to it (ADR
- * 20260804-instant-navigation: a fallback holds shape, never interaction). The
- * nav keeps its own boundary because it reads the *session* as well as the
- * locale; the body must not wait on that.
+ * The body renders **once**, in the reader's own language. The `<Suspense>` fallback is this
+ * segment's `loading.tsx` skeleton, never the English body: React carries no DOM state across a
+ * replaced subtree, so a second render swapped in would discard what a reader had done to it (ADR
+ * 20260804-instant-navigation: a fallback holds shape, never interaction).
  */
 export default async function AboutPage() {
   const locale = await requestLocale();

@@ -220,9 +220,8 @@ export function DiverDetailsGroup({
 }
 
 /**
- * The date field's hint: "(optional)", or, on a record split off a held seat
- * with no date, who said the diver is 18 or older (H-20261007-held-seat-split-into). That answer is what
- * the guardian rule reads until a date is typed here, so it says whose it is.
+ * The date field's hint: "(optional)", or, on a record split off a held seat with no date, who said
+ * the diver is 18 or older (H-20261007-held-seat-split-into).
  */
 /**
  * The box that clears a stored date. The answer overrides the date, so when that date makes the

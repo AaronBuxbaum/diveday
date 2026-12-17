@@ -6,49 +6,8 @@ import { FIGURE_LARGE_CLASS } from "@/components/ui/typography";
 import type { DiverTranslator } from "@/i18n/messages";
 
 /**
- * **The next boat with space, as a bookable object** — ADR
- * 20260827-clearwater-surface-language, decision 8, renamed to what it has
- * always shown by ADR 20260904-reef-all-the-way-down. The
- * storefront's one card and its one primary action; everything else on the page
- * is type, hairlines and space.
- *
- * `nextBookableDeparture` has always skipped the full boats — the eyebrow said
- * "Next boat out", which is a different and sometimes false claim. So the card
- * now says which it is, and **names the boats it stepped over**, once, as a
- * trailing fragment on the facts line. That fragment is the whole of the
- * change: a diver who can see a 7:00 AM departure on the week below and a 7:30
- * PM one on the card should not have to work out why.
- *
- * It still renders nothing when every departure is full. There is no fallback
- * to "the next departure, full or not" — that would contradict the eyebrow and
- * put a second primary on a page whose one primary is then the date-request
- * composer's own submit.
- *
- * Two things it must not drift from:
- *
- * - **One primary.** "Book this boat" goes to the trip page's `#book`, and it
- *   is the only primary-variant control the storefront renders. Every week row
- *   beneath it is a link. When there is no bookable boat, the page's one
- *   primary becomes the date-request composer's own submit — never two.
- * - **It is a pin, not a removal.** This departure keeps its row in the week
- *   below. The predecessor (`pinnedNextDeparture`) suppressed itself whenever
- *   the week's first row already had room, on the reasonable ground that a card
- *   restating the row below it is duplication; the recomposition makes the card
- *   the page's *subject* instead, so the answer is to keep the week honest
- *   rather than to withhold the shopfront's lead.
- *
- * **The card follows the reader's filters on purpose.** A reader of
- * the `explicitMonth`/`after` suppression
- * in `page.tsx` might read that as an oversight — if a bounded month kills the
- * card, why does a lens not? Because they are different acts. A month or a
- * stepped cursor is somebody *browsing a window*, and a card claiming the shop's
- * next boat out of a window is wrong with nothing on screen to say so. A filter
- * is the diver's own stated question, which the card answers — and then `filtered`
- * makes the eyebrow name the narrowing, so the claim matches the board.
- *
- * On the panel's bed, `rounded-panel` from `SectionCard` — the `rounded-3xl`
- * `border-primary/25 bg-primary/5 shadow-sm` panel this replaces was one of the
- * two one-off radii decision 1 retired.
+ * **The next boat with space, as a bookable object** — ADR 20260827-clearwater-surface-language,
+ * decision 8, renamed to what it has always shown by ADR 20260904-reef-all-the-way-down.
  */
 export function NextBoatCard({
   href,

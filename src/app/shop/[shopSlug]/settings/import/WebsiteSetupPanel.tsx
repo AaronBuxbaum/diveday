@@ -87,13 +87,9 @@ function lineValue(
 }
 
 /**
- * **Import's "Website" tab** (ADR 20261018-claude-assists; the `setup`
- * assist): paste the shop's own site, and Claude's reading comes back as
- * lines, each beside the sentence on the site it came from, so a price is
- * never shown without its source. A line is written only when the owner
- * accepts it, through a writer as narrow as the line; a departure goes to the
- * board's own Add a departure, and a policy is there to copy. Rendered only
- * while the shop's assists are on, for a person who may change its settings.
+ * **Import's "Website" tab** (ADR 20261018-claude-assists; the `setup` assist): paste the shop's
+ * own site, and Claude's reading comes back as lines, each beside the sentence on the site it came
+ * from, so a price is never shown without its source.
  */
 export function WebsiteSetupPanel({
   t,

@@ -31,10 +31,9 @@ type RosterRow = {
 };
 
 /**
- * **The frame every phase wears**, read once off what the page already holds
- * (ADR 20261117-trip-page-clock): the phase now and the one on screen, the
- * header's facts, the strip's words, the sentence, and whether Roll call has
- * its door yet.
+ * **The frame every phase wears**, read once off what the page already holds (ADR
+ * 20261117-trip-page-clock): the phase now and the one on screen, the header's facts, the strip's
+ * words, the sentence, and whether Roll call has its door yet.
  */
 export function tripFrame({
   clock,

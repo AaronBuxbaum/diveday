@@ -34,34 +34,8 @@ export type MonthEndPassSummary = {
 
 /**
  * **The month-end pass** (ADR 20261016-bookkeeper-month-end-email): for each real shop with a
- * bookkeeper
- * address whose month is due (`bookkeeperMonthDue`), claim the month, build
- * the three files the Reports zip holds (`monthEndFiles`), and send them.
- *
- * An address is a candidate from the save (confirmation is a badge), and only
- * while the person who set it still passes `canPersonExportShopData` (F1): an
- * address a departed manager left behind sends nothing until an owner or
- * manager saves it again, which Reports asks for; the claim requires the same
- * setter the check passed (second-pass N4). Every email carries the
- * bookkeeper's own stop link, minted with the claim (N1), and every send
- * tells the owners where the files went. With no public origin to build that
- * link from, nothing is sent.
- *
- * The claim comes first, so a second pass at once sends nothing; a send that
- * fails, or files that could not be built, give the claim back so the next
- * day's pass tries again. A send the provider accepted but answered with an
- * error is given back too, so the bookkeeper may get that month twice (review
- * N1): a duplicate to the right inbox is the cheaper failure. A claim that
- * certainly sent nothing takes back its own stop link and no other, so a retry
- * does not pile up links and an earlier month's email keeps its own; one that may have arrived
- * keeps it (`neverDelivered`). Logs carry the
- * shop and the month, never the address or the files.
- *
- * Building the files takes seconds, and the bookkeeper or an owner can stop
- * the address in them. So the claim is checked once more just before the send
- * (`bookkeeperClaimStands`), and an address that no longer stands is sent
- * nothing and counted as skipped, never failed: the clear or the change has
- * already taken its links and the month with it.
+ * bookkeeper address whose month is due (`bookkeeperMonthDue`), claim the month, build the three
+ * files the Reports zip holds (`monthEndFiles`), and send them.
  */
 export async function sendDueMonthEndEmails(
   db: AppDb,

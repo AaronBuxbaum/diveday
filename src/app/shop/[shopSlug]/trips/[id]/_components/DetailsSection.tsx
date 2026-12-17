@@ -662,9 +662,8 @@ function PayAtBookingFields({
  */
 
 /**
- * H-20260916-may-diveday-assert-about: DAN gives no preflight figure for a dive that took
- * stops, so a departure marked here gets no flying sentence on the recap.
- * Nothing else reads it.
+ * H-20260916-may-diveday-assert-about: DAN gives no preflight figure for a dive that took stops, so
+ * a departure marked here gets no flying sentence on the recap.
  */
 export function DecompressionField({
   t,

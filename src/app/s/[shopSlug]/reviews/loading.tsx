@@ -3,12 +3,8 @@ import { ledgerRowBoxClass } from "@/components/ui/ledger";
 import { Bone, Pending } from "@/components/ui/pending";
 
 /**
- * Archive-shaped skeleton (ADR 20260804-instant-navigation), sized to the
- * page's max-w-4xl column and the hairline ledger rows (ADR
- * 20260827-clearwater-surface-language, decision 2). Match each placeholder
- * to the line box it replaces (pixel-craft class 11, K-383): the 24px
- * aggregate, five 20px histogram rows, and each review's 24px rating line,
- * 24px quote (up to two phone lines), and 20px byline.
+ * Archive-shaped skeleton (ADR 20260804-instant-navigation), sized to the page's max-w-4xl column
+ * and the hairline ledger rows (ADR 20260827-clearwater-surface-language, decision 2).
  */
 export default function PublicReviewsLoading() {
   return (

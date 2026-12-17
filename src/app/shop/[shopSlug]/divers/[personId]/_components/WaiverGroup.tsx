@@ -236,15 +236,13 @@ export function WaiverGroup({
   // the line links back to the referral, the way the refusal's does below.
   const overriddenReferral =
     diver.waiver.state === "signed" ? (diver.waiver.medical?.overriddenReferral ?? null) : null;
-  // **A physician refused an earlier release, and a new one cleared the diver
-  // anyway**. Allowed, and said out loud with
-  // the refused record one tap away.
+  // **A physician refused an earlier release, and a new one cleared the diver anyway**. Allowed,
+  // and said out loud with the refused record one tap away.
   const earlierRefusal =
     diver.waiver.state === "signed" ? (diver.waiver.medical?.overriddenRefusal ?? null) : null;
-  // **The evaluation the shop stored, and a door to it**. Drawn
-  // only when there is a file *and* this reader may open it — a link that
-  // 404s for a divemaster teaches them the record is broken rather than that
-  // the document is not theirs.
+  // **The evaluation the shop stored, and a door to it**. Drawn only when there is a file *and*
+  // this reader may open it — a link that 404s for a divemaster teaches them the record is broken
+  // rather than that the document is not theirs.
   const clearance =
     diver.waiver.state === "signed"
       ? (diver.waiver.medical?.clearance ?? null)
@@ -441,9 +439,8 @@ export function WaiverGroup({
                   <PaperWaiverControl
                     action={markWaiverInPersonAction.bind(null, personId)}
                     copy={paperWaiverCopy(t, "diver")}
-                    // A minor's paper release names its co-signer too — measured
-                    // on today, the day the staffer records the signature
-                    // (ADR 20260907-guardian-co-signature).
+                    // A minor's paper release names its co-signer too — measured on today, the day
+                    // the staffer records the signature (ADR 20260907-guardian-co-signature).
                     requiresGuardian={guardianSignatureRequired(
                       diver.person.dateOfBirth,
                       signingDate(nowDate(), timezone),

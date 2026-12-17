@@ -103,11 +103,9 @@ export const GET = cronRoute({
     // in the picker's Asia-Pacific group texted its divers in the middle of the night, every day.
     const mediaDeletions = await runScan("mediaDeletions", () => retryPendingMediaDeletions(db));
     const privatePhotos = await runScan("privatePhotos", () => cleanupPrivatePersonPhotos(db));
-    // The same bounded-retry shape one processor over: a Stripe customer delete
-    // that erasure could not land (an outage, a dropped connection) gets tried
-    // again here rather than waiting for an owner to notice the reports panel
-    // (ADR 20260803-processor-erasure-obligations). Invoice-snapshot obligations
-    // are never touched by this — no API reaches them.
+    // The same bounded-retry shape one processor over: a Stripe customer delete that erasure could
+    // not land (an outage, a dropped connection) gets tried again here rather than waiting for an
+    // owner to notice the reports panel (ADR 20260803-processor-erasure-obligations).
     const processorErasures = await runScan("processorErasures", () =>
       retryPendingProcessorErasures(db),
     );

@@ -235,25 +235,7 @@ export const resendInviteAction = defineAction({
 
 /**
  * **One teammate's roles, saved when their row's disclosure closes** — ADR
- * 20260827-the-shops-shelves, slice 9h. It replaced `saveAllStaffRolesAction`,
- * a page-level "Save changes" that walked the whole roster in one submit: an
- * all-or-nothing write nobody asked for (one row left blank refused every
- * other row's edit), and a second mental model beside the immediate
- * Enable/Disable/Delete already on each row.
- *
- * Every answer names the row it is about — `rolesFor`, plus the `#staff-<id>`
- * fragment — so a refusal lands beside the checkboxes that caused it and never
- * as a banner above a roster of eleven people. `priorRoles` carries the
- * pre-save roles back for the row's one-tap Undo; an undo's own save posts
- * `undo=1` and hands nothing back, because Undo is a single re-save and not a
- * chain to walk up.
- *
- * The write is guarded by the `baseline` the row was rendered with, so a close
- * — or an Undo left on screen while somebody else edited the same person —
- * refuses rather than reverts. See the comment at that check.
- *
- * Enable/Disable/Delete stay separate immediate actions below, exactly as they
- * were — they never waited for the retired button and do not wait for this.
+ * 20260827-the-shops-shelves, slice 9h.
  */
 export const saveStaffRolesAction = defineAction({
   gate: [TEAM_GATE],
@@ -444,11 +426,10 @@ export const restoreStaffAction = defineAction({
 });
 
 /**
- * **Staff credentials** — ratings, insurance and first-aid cards with the date
- * each one renews. They lived on the Crew view of Schedule, which a shop can
- * now switch off (ADR 20261005-crew-schedule-is-a-setting); a rating's renewal
- * is a fact about the person whether or not the shop plans shifts, so they
- * live with the people, here. Owner/manager work, as before.
+ * **Staff credentials** — ratings, insurance and first-aid cards with the date each one renews.
+ * They lived on the Crew view of Schedule, which a shop can now switch off (ADR
+ * 20261005-crew-schedule-is-a-setting); a rating's renewal is a fact about the person whether or
+ * not the shop plans shifts, so they live with the people, here.
  */
 const credentialSchema = z.object({
   personId: z.string().uuid(),

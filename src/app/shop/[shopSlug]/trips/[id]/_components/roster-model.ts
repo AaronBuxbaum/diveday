@@ -85,14 +85,10 @@ export type RosterTrip = {
   /** Whether this staffer may raise an invoice (`canPersonManageOrders`). */
   canManageOrders: boolean;
   /**
-   * The shop's own rental catalog (`shops.rental_items`), so this ledger reads
-   * a diver's fit the way the packing list does.
-   *
-   * A stored `rents_*` flag outlives the shop dropping that item, deliberately,
-   * and the fit line marks such a piece as no longer rented.
-   * Omitted, every piece reads as offered. The drysuit consequences (weight
-   * check, fin sizing, the card advisory) do not read it: they follow
-   * `dives_dry`, what the diver wears (H-20260916-rental-fit-describe-shop).
+   * The shop's own rental catalog (`shops.rental_items`), so this ledger reads a diver's fit the
+   * way the packing list does. The drysuit consequences (weight check, fin sizing, the card
+   * advisory) do not read it: they follow `dives_dry`, what the diver wears
+   * (H-20260916-rental-fit-describe-shop).
    */
   shopRentalItems?: readonly string[];
   /** This seat's departure is a course with a minimum age, so a split must take a date of birth. */
@@ -103,9 +99,8 @@ export type RosterTrip = {
    */
   certifyDefaultLevel?: CertificationLevel | null;
   /**
-   * This departure teaches a course with learning materials on it, so each
-   * seat says whether a staffer has marked them done (ADR
-   * 20261008-course-learning-materials).
+   * This departure teaches a course with learning materials on it, so each seat says whether a
+   * staffer has marked them done (ADR 20261008-course-learning-materials).
    */
   courseHasMaterials?: boolean;
   /** The course outline's step titles, in order: what a student can be ticked through. */
@@ -207,10 +202,8 @@ export type RosterRows = {
   /** The seat whose paper release was just refused for a co-signer sharing the diver's name. */
   namesakeRefusedBookingId?: string;
   /**
-   * The seat whose change into diving the card check just refused (ADR
-   * 20261007-participant-types). That one row's "Coming as" opens and offers
-   * "Change anyway"; no other row does. The page passes it only to an owner,
-   * manager or instructor (`canOverrideCertBlock`).
+   * The seat whose change into diving the card check just refused (ADR 20261007-participant-types).
+   * The page passes it only to an owner, manager or instructor (`canOverrideCertBlock`).
    */
   participantTypeCertBookingId?: string;
 };
@@ -237,11 +230,7 @@ export type RosterActions = {
   /** Step two: take the payment. */
   markPartyPaidAction: (formData: FormData) => void;
   removeBookingAction: (formData: FormData) => void;
-  /**
-   * "Coming as": change what this seat is for (ADR
-   * 20261007-participant-types). Absent where the staffer may not change a
-   * booking, and then the row only shows the type.
-   */
+  /** "Coming as": change what this seat is for (ADR 20261007-participant-types). */
   setParticipantTypeAction?: (formData: FormData) => void;
   confirmIdentityAction: (formData: FormData) => void;
   /** "Different person": the held seat becomes a new diver (`splitBookingIdentity`). */
@@ -274,8 +263,7 @@ export type RosterActions = {
   markCardProcessedAction?: (formData: FormData) => void;
   /**
    * Tick a student's learning materials done, or take the tick back (ADR
-   * 20261008-course-learning-materials). Present only on a course session
-   * whose course carries materials.
+   * 20261008-course-learning-materials).
    */
   setCourseMaterialsDoneAction?: (formData: FormData) => void;
   /** Tick one outline step of a student's course done, or take it back. Course sessions with an outline only. */
@@ -290,9 +278,8 @@ export type RosterActions = {
     formData: FormData,
   ) => Promise<ElearningCheckResult>;
   /**
-   * `agencyCheckAction` bound to the shop (H-20261008-cert-check-extension): each row's "Check with SSI"
-   * and the departure's "Check all", one card at a time. The same action, gate
-   * and stamp as the diver record's.
+   * `agencyCheckAction` bound to the shop (H-20261008-cert-check-extension): each row's "Check with
+   * SSI" and the departure's "Check all", one card at a time.
    */
   agencyCheckAction?: AgencyCheckHostAction;
   /** Files the other cards a match's page listed, ticked under the diver's row (layer 3). */
@@ -301,9 +288,8 @@ export type RosterActions = {
   /** The desk's lunch note for a seat (item 56, review F8); only on a lunch-aboard departure. */
   updateDietaryNoteAction?: (formData: FormData) => void;
   /**
-   * "Move to another departure" (ADR 20261013-staff-move-a-seat): the action
-   * and the departures it may move to. Absent once the departure has left, or
-   * when there is nowhere to go.
+   * "Move to another departure" (ADR 20261013-staff-move-a-seat): the action and the departures it
+   * may move to.
    */
   moveSeat?: SeatMove;
 };

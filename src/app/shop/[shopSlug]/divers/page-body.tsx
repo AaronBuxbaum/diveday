@@ -124,20 +124,8 @@ export async function DiversPageBody({
   };
 
   /**
-   * **The row's badges, and there are only ever three kinds** (ADR
-   * 20260827-people-not-lists, decision 2: "only exceptional badges").
-   *
-   * Worst first, and every one of them is a thing a staffer has to do
-   * something about: this diver cannot board a departure they are on, an
-   * invoice against them is standing open, or two records look like one
-   * person. A clear diver's row carries none — the silence is what makes the
-   * three readable in a scan of a hundred names, and it is what
-   * `DiverList.test.tsx` pins.
-   *
-   * The certification counts the row used to carry are deliberately not here.
-   * A card awaiting a look is real work, but it is the *whole* content of the
-   * "Needs attention" view, whose chip already says so; badging it on every
-   * row of that view is the same fact at two volumes.
+   * **The row's badges, and there are only ever three kinds** (ADR 20260827-people-not-lists,
+   * decision 2: "only exceptional badges").
    */
   const badgesFor = (personId: string): RosterBadge[] => {
     const row = facts.get(personId);

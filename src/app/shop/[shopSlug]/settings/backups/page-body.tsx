@@ -37,12 +37,9 @@ function noticeFrom(value: string | undefined): NoticeCode | null {
 }
 
 /**
- * **Backups**, the second tab of Your data: the same bundle the Export tab
- * downloads, weekly, to storage the shop owns (ADR 20260804-shop-owned-backup-export),
- * rendered by `../_components/BackupsSection.tsx`. Not a second feature:
- * `run-backup.ts` builds it from `loadShopExportBundleInput`, the export loader.
- * It shares the Export tab's gate, `canPersonExportShopData`, checked against
- * the database rather than the JWT.
+ * **Backups**, the second tab of Your data: the same bundle the Export tab downloads, weekly, to
+ * storage the shop owns (ADR 20260804-shop-owned-backup-export), rendered by
+ * `../_components/BackupsSection.tsx`.
  */
 export async function BackupsSettingsPageBody({
   surface: { session, db, shop },

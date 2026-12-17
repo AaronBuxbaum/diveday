@@ -70,21 +70,10 @@ function parseKind(value: string | undefined): GearItemKind | undefined {
 }
 
 /**
- * **The gear register, as one story** — ADR 20260827-the-shops-shelves, the
- * instrument pattern. The page is a filter band over three groups that *are*
- * the states (`GearRegisterLedger`), the add-a-unit form, and nothing else.
- *
- * The band's last two chips open the register's two other views, each its own
- * complete list with no groups over it: **Service due**, the fleet-wide answer
- * to what the bench owes, and **Deleted**. Service due is the one reading the
- * three groups do not absorb — the retired stat tiles duplicated Out and Due
- * back, but nothing duplicated the service clock, and a register that could
- * only answer it for the fifty units on the current wall page would be
- * promising something in its own description that it no longer does.
- *
- * The register stays opt-in by presence (ADR 20260815-minimal-gear-register):
- * a shop with zero units gets the empty state and its one door — no groups, no
- * kind chips, no earned line, and no header action.
+ * **The gear register, as one story** — ADR 20260827-the-shops-shelves, the instrument pattern. The
+ * register stays opt-in by presence (ADR 20260815-minimal-gear-register): a shop with zero units
+ * gets the empty state and its one door — no groups, no kind chips, no earned line, and no header
+ * action.
  */
 export async function GearRegisterPageBody({
   surface,
@@ -128,14 +117,8 @@ export async function GearRegisterPageBody({
   const showService = !showDeleted && serviceView && serviceDue.length > 0;
   // The same rule once more: no open rentals, no view, and no chip to reach it.
   const showRentals = !showDeleted && !showService && rentalsPage !== null && rentalsPage.total > 0;
-  // The register's one coral moment (ADR 20260827-clearwater-surface-language,
-  // decision 11): units on the register, nothing out, nothing overdue. Derived
-  // from the groups themselves, so it can never disagree with them, and it
-  // only plays its entrance for the reader who just closed the last one.
-  //
-  // **Never under a kind filter.** The groups narrow with the chips, so "all
-  // home" on the Tanks view would be claiming something about the whole
-  // register while a regulator is overdue one chip away.
+  // The register's one coral moment (ADR 20260827-clearwater-surface-language, decision 11): units
+  // on the register, nothing out, nothing overdue.
   const allHome =
     !showDeleted &&
     !showService &&

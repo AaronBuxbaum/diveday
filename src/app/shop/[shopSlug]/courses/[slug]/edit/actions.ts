@@ -266,9 +266,7 @@ async function persistCourseContent(input: {
   }
   if (faqs === null) redirect(`${base}?error=faq-incomplete&field=faqsJson`);
 
-  // What students work through before day 1 (ADR
-  // 20261008-course-learning-materials). A link that is not https is refused in
-  // its own words — the one refusal the writer cannot see from the boxes.
+  // What students work through before day 1 (ADR 20261008-course-learning-materials).
   let learningMaterials = readLearningMaterials(course.learningMaterials);
   if (value.learningMaterialsJson !== undefined) {
     let materials: ReturnType<typeof sanitizeLearningMaterials>;

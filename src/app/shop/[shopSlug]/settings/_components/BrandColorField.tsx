@@ -6,16 +6,7 @@ import { DIVEDAY_BRAND_COLOR, parseBrandColor } from "@/lib/shop-setup/brand";
 
 /**
  * The brand colour, as a picker and a hex field that agree (Harbor, ADR
- * 20260901-diveday-reimagined, decision 2). The hex field is the one the form
- * submits — `brandColor` — because a `<input type="color">` can never be blank,
- * and blank is how a shop says "keep DiveDay's teal". The picker is a hand for
- * the field, not a second source of truth. Words arrive as props: this is a
- * staff Client Component.
- *
- * The hex field names itself (`label`): it sits second inside its `<Field>`'s
- * wrapping `<label>`, which names only the first control, the picker, so without
- * its own `aria-label` the value the form submits was named by its placeholder
- * alone (`scripts/check-form-controls.mjs`).
+ * 20260901-diveday-reimagined, decision 2).
  */
 export function BrandColorField({
   initial,

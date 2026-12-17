@@ -34,9 +34,8 @@ import { billingNoticeMessages } from "../sub-page-notices";
 import { openBillingPortalAction, startBillingCheckoutAction } from "./actions";
 
 /**
- * The badge beside the plan. A shop with no card has none: that is the
- * ordinary free state (ADR 20261124-free-shops-no-trial), and the Add a card
- * button already says it.
+ * The badge beside the plan. A shop with no card has none: that is the ordinary free state (ADR
+ * 20261124-free-shops-no-trial), and the Add a card button already says it.
  */
 type BadgedStatus = Exclude<BillingStatus, "no_card">;
 
@@ -55,18 +54,7 @@ const STATUS_KEY: Record<Exclude<BadgedStatus, "free_term">, StaffMessageKey> = 
 
 /**
  * **What this shop pays DiveDay, and the one button that changes it** (ADR
- * 20261007-subscription-billing). One card: the plan, where the shop stands,
- * the next date money moves, and a door to Stripe.
- *
- * Owner only. Everything on it is read from `shop_subscriptions`, which only
- * the billing webhook writes; the button opens Checkout or the Customer
- * Portal, and Stripe does the rest, including emailing every invoice.
- *
- * Until the three `BILLING_STRIPE_*` values are set the card states that billing
- * is not on and offers no button; the plan still reads true, because it is
- * DiveDay's own fact. Nothing anywhere locks or degrades on
- * what this page shows (no paywall; `isInGoodStanding` is the seam a future
- * gate would read).
+ * 20261007-subscription-billing).
  */
 export async function BillingSettingsPageBody({
   surface: { db, shop },

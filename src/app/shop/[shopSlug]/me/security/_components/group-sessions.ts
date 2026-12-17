@@ -1,14 +1,8 @@
 /**
- * **Active sessions, one row per device**.
- *
- * A staffer who signs in from the same laptop every morning collects a session
- * a day, and the list read as thirty identical "Chrome · Linux" rows. Rows
- * whose device label (browser and platform, the words the page already
- * renders) is the same collapse into one group. The group holding the session
- * this request is using comes first; the rest follow by the latest time any of
- * their sessions was seen, newest first, and so do the sessions inside each
- * group. Grouping changes only what is drawn: every session keeps its own
- * Revoke, inside its group's disclosure.
+ * **Active sessions, one row per device**. A staffer who signs in from the same laptop every
+ * morning collects a session a day, and the list read as thirty identical "Chrome · Linux" rows.
+ * Rows whose device label (browser and platform, the words the page already renders) is the same
+ * collapse into one group.
  */
 export type GroupableSession = {
   id: string;

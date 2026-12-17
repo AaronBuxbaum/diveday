@@ -44,11 +44,7 @@ export const metadata: Metadata = {
  * The bookkeeper's link (item 35, security review B1) is the third: the
  * month-end files go nowhere until the inbox they go to says yes here.
  */
-// `instant = true`: this route has a real static shell. Every request-scoped
-// read below sits inside this segment's `loading.tsx` boundary, so the frame
-// paints without waiting on the request and the data streams into it —
-// and `next build` fails if that ever stops being true.
-// See ADR 20260804-instant-navigation.
+// `instant = true`: this route has a real static shell. See ADR 20260804-instant-navigation.
 export const instant = true;
 
 export default async function ConfirmContactPage({

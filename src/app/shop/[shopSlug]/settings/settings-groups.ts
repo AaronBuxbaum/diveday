@@ -76,20 +76,8 @@ type SettingsRailRowSpec = {
 };
 
 /**
- * **The whole settings map, in the pane's own order** — ADR
- * 20260827-clearwater-surface-language, decision 6.
- *
- * Two rules hold it to the hub. It covers every `SECTION_IDS` entry, so no
- * section of the pane is unreachable from the rail; and it covers every door
- * the hub renders, including the two that leave the `/settings` namespace
- * (dive sites, waivers). Both are pinned in
- * `_components/SettingsRail.test.tsx` against the hub's own render, so a row
- * added to one and missed on the other fails rather than quietly falling off
- * the map.
- *
- * The order is the pane's reading order, not an editorial one: the scroll-spy
- * walks these rows against the sections' positions, and a rail that disagreed
- * with the page would light the wrong row.
+ * **The whole settings map, in the pane's own order** — ADR 20260827-clearwater-surface-language,
+ * decision 6.
  */
 const RAIL_ROWS = [
   {

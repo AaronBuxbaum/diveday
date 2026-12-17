@@ -15,22 +15,10 @@ import { parseBlowoutPreferences } from "@/lib/trips/blowout-preferences";
 import { dayBlowoutBounds, dayBlowoutCallable } from "@/lib/trips/day-blowout";
 
 /**
- * **One weather call for the selected departures of a day** (ADR
- * 20261009-day-weather-call). Owner, manager and captain only
- * (`canCallDayBlowout`); the single-trip
- * call stays open to all staff. A caller without the refund right (`canRefund`,
- * H-20260724-staff-role-reach) cancels and tells the divers but leaves the money captured for an owner
- * or manager to release (H-20261013-call-off-queues-refunds).
- *
- * **The server decides what is called** (security review L2): the submitted
- * ids are re-read against this date's departures in the shop's own zone, and
- * only those that can still be called go ahead — another day's, one underway,
- * one already called. Every id it does not call is reported as skipped, never
- * silently dropped.
- *
- * Every departure goes through the single-trip blow-out, so its record,
- * refunds and messages are what calling it alone would have made; the day call
- * only orders the work so no diver is offered a sister it is cancelling.
+ * **One weather call for the selected departures of a day** (ADR 20261009-day-weather-call). A
+ * caller without the refund right (`canRefund`, H-20260724-staff-role-reach) cancels and tells the
+ * divers but leaves the money captured for an owner or manager to release
+ * (H-20261013-call-off-queues-refunds).
  */
 export const callDayBlowoutAction = defineAction({
   gate: [{ allow: canPersonCallDayBlowout, refusal: { notice: "day-blowout-not-authorized" } }],

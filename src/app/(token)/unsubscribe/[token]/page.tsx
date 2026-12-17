@@ -23,11 +23,7 @@ export const metadata: Metadata = {
  * `/verify/[token]`). State is always read fresh from the DB, never from a query flag, so there is
  * nothing here for a forged param to fake.
  */
-// `instant = true`: this route has a real static shell. Every request-scoped
-// read below sits inside this segment's `loading.tsx` boundary, so the frame
-// paints without waiting on the request and the data streams into it —
-// and `next build` fails if that ever stops being true.
-// See ADR 20260804-instant-navigation.
+// `instant = true`: this route has a real static shell. See ADR 20260804-instant-navigation.
 export const instant = true;
 
 /** The one ask, every token kind: a title, the shop it's about, one button. */

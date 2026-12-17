@@ -54,15 +54,7 @@ function noticeFrom(value: string | undefined): NoticeCode | null {
 
 /**
  * Where a shop connects its own WhatsApp Business number (docs ADR
- * 20260802-whatsapp-embedded-signup). With one connected, the courtesy text
- * riding along with a trip reminder or recap comes from the shop's own number
- * instead of a platform short code — which is the point: a diver who gets a
- * message the night before a dive should recognise who it is from.
- *
- * Connecting happens entirely inside Meta's own hosted Embedded Signup popup;
- * DiveDay never asks a shop to paste a credential. That flow requires Meta to
- * approve DiveDay's app first, so until `META_*` is configured the page states
- * plainly that it is coming rather than offering a button that cannot work.
+ * 20260802-whatsapp-embedded-signup).
  */
 export async function WhatsAppSettingsPageBody({
   surface: { session, db, shop },

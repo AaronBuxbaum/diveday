@@ -69,11 +69,9 @@ export function fullTripAlternatives(trip: PublicTrip, board: Board, where: Othe
 }
 
 /**
- * **The right departure, not just the next open seat**.
- *
- * Only for a boat a diver can still get on: a full one already stands
- * `TripFullSection` with D06's own list, and two lists of other boats on one
- * page is exactly the accretion ADR 20260904-reef-all-the-way-down bounds.
+ * **The right departure, not just the next open seat**. Only for a boat a diver can still get on: a
+ * full one already stands `TripFullSection` with D06's own list, and two lists of other boats on
+ * one page is exactly the accretion ADR 20260904-reef-all-the-way-down bounds.
  */
 export function worthALookList(
   trip: PublicTrip,

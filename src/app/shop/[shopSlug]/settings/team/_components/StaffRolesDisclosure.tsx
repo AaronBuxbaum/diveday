@@ -39,43 +39,8 @@ function SaveSettled({ onSettled }: { onSettled: () => void }) {
 }
 
 /**
- * One teammate's roles, edited in place on their row and **saved when the row
- * closes** — ADR 20260827-the-shops-shelves, slice 9h. This component must not
- * drift from that record: it replaced a page-level "Save changes" that batched
- * every row's checkboxes into one submit, so the page carried two mental models
- * at once (immediate Enable/Disable/Delete, deferred roles) and a reader who
- * edited one row and walked away took nothing with them.
- *
- * The interaction contract, in full:
- *
- * - **Close saves.** The toggle, a click outside the row, or moving focus out
- *   of it all close the disclosure, and closing submits — but only when the
- *   checkboxes actually differ from what the server rendered. A peek that
- *   changes nothing writes nothing and claims nothing, because a "saved" line
- *   after a look is a lie the next reader has to unpick.
- * - **Escape aborts, from anywhere.** Every checkbox goes back to the roles
- *   this row was rendered with and the disclosure closes. Nothing is
- *   submitted. The listener is on the document for as long as the row is open,
- *   not on the fieldset: a row reopened by a refusal is opened
- *   programmatically, and a click on the panel's own padding blurs to
- *   `<body>` — in both the row is on screen with focus outside it, and an
- *   abort that answers only to focus would leave the way out unreachable while
- *   the next click elsewhere wrote the edit the reader was trying to abandon.
- * - **A refusal reopens, field-side.** The server sends the row's own
- *   `?notice=` back; the page passes it here as `refusal`, which renders in the
- *   panel beside the checkboxes it is about (`FormStatus` — the form-level half
- *   of the rule `Field`'s `error` prop is the field half; these refusals are
- *   about the whole group, never one box) and opens the disclosure. It is never
- *   a banner at the top of a roster of eleven people.
- * - **Undo is one re-save**, and exactly one. The page composes it and passes
- *   it as `footer` — an answer about the save that just happened, not a
- *   control on the panel — but it renders *inside* this row, because a close
- *   is a save and a sibling Undo button is somewhere else on the page: tabbing
- *   to it, or pressing it, would close-and-save the open row on the way and
- *   turn one tap into two writes.
- *
- * The form stays mounted whether the panel is open or shut — `hidden` on the
- * panel, never an unmount — so a close has live checkbox values to submit.
+ * One teammate's roles, edited in place on their row and **saved when the row closes** — ADR
+ * 20260827-the-shops-shelves, slice 9h.
  */
 export function StaffRolesDisclosure({
   personId,

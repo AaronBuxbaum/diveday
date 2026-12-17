@@ -15,12 +15,8 @@ function listOf(locale: string, items: readonly string[]): string {
 }
 
 /**
- * **The trip's facts, while it fills** (ADR 20261117-trip-page-clock, Filling):
- * crew, plan, price and who can book, one quiet line under the sentence. Each
- * value is the door to its own section of Edit trip; nothing is edited here.
- * What is not set yet is one link naming all of it ("Add crew, plan, and
- * price"), to the first of those sections, not a "Not set" apiece.
- * Facts only; what is missing for the day is the fix list's, from Getting ready.
+ * **The trip's facts, while it fills** (ADR 20261117-trip-page-clock, Filling): crew, plan, price
+ * and who can book, one quiet line under the sentence.
  */
 export function TripFactsLine({
   crew,

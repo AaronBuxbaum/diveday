@@ -32,22 +32,10 @@ import { nowDate } from "@/lib/time/clock";
 export const maxDuration = 60;
 
 /**
- * **The founder's numbers, nightly** (ADR 20261007-founder-metrics).
- *
- * Every night: record each real shop's activation milestones that its own rows
- * now prove, and log the north star for the week so far to the drain
- * (`cron_founder_metrics.scan_complete`), so the series exists between digests.
- *
- * On Mondays, additionally: send the founder last week's digest — the north
- * star, demo entries and set-up requests by source, and every shop stalled
- * seven days or more between activation steps that has not been reported
- * before. The week is claimed before the send so two runs cannot both mail,
- * and given back when the mail did not leave so the next run retries; a stall
- * is marked reported only once the mail that reported it has left.
- *
- * Fails closed like every cron here: `CRON_SECRET` is required and presented
- * as a bearer token, checked before anything else, the Sentry check-in
- * included — through the shared constant-time check (`src/features/platform/cron-auth.ts`).
+ * **The founder's numbers, nightly** (ADR 20261007-founder-metrics). Fails closed like every cron
+ * here: `CRON_SECRET` is required and presented as a bearer token, checked before anything else,
+ * the Sentry check-in included — through the shared constant-time check
+ * (`src/features/platform/cron-auth.ts`).
  */
 export const GET = cronRoute({
   id: "founder-metrics",

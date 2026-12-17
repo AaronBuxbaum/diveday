@@ -40,32 +40,8 @@ async function requireInboxActionContext() {
 
 /**
  * **Delete a message from a sender nobody on the roster holds** (ADR 20260907-two-way-inbox,
- * decision 9 and its delete amendment).
- *
- * A row with `person_id` null has no record behind it, so it has no door and
- * no composer — and it counted against Today's `unanswered_messages` for as
- * long as it existed, with nothing on any surface able to clear it. This is
- * that missing write: the stranger's row leaves the worklist and the Today
- * count in one stamp, because `deleteStrangerInboundMessage` sets
- * `deleted_at` and both `pagedInboxMessages` and `countUnansweredMessages`
- * read through `liveMessage`.
- *
- * **The gate is a live staff session and nothing more**, the surface's own gate (ADR
- * 20260907-two-way-inbox). `requireStaffSession` re-reads the account's live roles on every
- * request, so a demoted, disabled or deleted staffer loses this on their next request. A
- * staffer who may read the stranger's message and its address is the staffer the owner decided
- * may clear it.
- *
- * The tenant is the session's shop, never a slug the form carried: the delete
- * is scoped by `session.user.shopId`, so an id belonging to another shop
- * matches no row and answers the same "no longer in the inbox" a
- * second click on the same row gets.
- *
- * **Which row may go is the query's business, not the component's.**
- * `deleteStrangerInboundMessage` carries `person_id is null` in its own
- * `where`, so a diver-linked id posted by hand answers "gone" like any other
- * id that names no deletable row. The render guard in `InboxRow` decides what
- * a staffer is offered; it cannot decide what the server accepts.
+ * decision 9 and its delete amendment). **The gate is a live staff session and nothing more**, the
+ * surface's own gate (ADR 20260907-two-way-inbox).
  */
 export const deleteInboxMessageAction = defineAction({
   gate: "staff",
@@ -103,18 +79,9 @@ export const setInboxMessageDoneAction = defineAction({
 });
 
 /**
- * **Mark the sender running late, from what they wrote**: the same mark the diver's own tap
- * sets, on the seat the row named, so the roster and the manifest show it.
- *
- * Same gate and the same tenant binding as the acts above. **A message id and the booking id
- * the desk chose are posted**, because a sender holding two seats inside the window gets one act
- * per seat. The person comes from the
- * stored message, inside the session's shop, and `markMessageRunningLate`
- * re-derives the seats the message could be about and refuses any other
- * booking id, so a hand-built form can name neither somebody else's seat nor a
- * boat the message was not about. The message text is never read (ADR
- * 20260909-reply-keywords). The mark gates nothing (src/lib/boarding/running-late.ts),
- * which is why any live staff role may set it.
+ * **Mark the sender running late, from what they wrote**: the same mark the diver's own tap sets,
+ * on the seat the row named, so the roster and the manifest show it. The message text is never read
+ * (ADR 20260909-reply-keywords).
  */
 export const markInboxSenderLateAction = defineAction({
   gate: "staff",

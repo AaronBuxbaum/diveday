@@ -13,24 +13,9 @@ import { setupLinkPath } from "@/lib/shop-setup/setup-links";
 import { SETUP_CURRENT_SYSTEMS, type SetupCurrentSystem } from "@/lib/shop-setup/setup-requests";
 
 /**
- * What happens after a set-up request is stored: the `setup_requested` event,
- * and the mail to the onboarding inbox (ADR 20261007-setup-request-form),
- * carrying the request's single-use setup link (ADR
- * 20261009-single-use-setup-links). The founder is the only reader of that
- * inbox, which is what makes minting here a founder-only act: a requester
- * never sees the link unless the founder sends it.
- *
- * **No `"use server"` here, and there must never be one** — the same reason
- * `src/app/actions/demo-instrumentation.ts` sits beside its action: every
- * exported function of a `"use server"` module is a public endpoint, and this
- * one takes a whole row, so exported from the action's module it would let
- * anyone mail the onboarding inbox whatever they liked with no row behind it.
- * As a plain module it is reachable only from the action that stored the row.
- *
- * **Every failure is swallowed**, each observer on its own: it runs in
- * `after()`, the reader is already on the thank-you page, and the row is the
- * durable copy. A mail that did not leave keeps `notified_at` null, which the
- * founder digest counts.
+ * What happens after a set-up request is stored: the `setup_requested` event, and the mail to the
+ * onboarding inbox (ADR 20261007-setup-request-form), carrying the request's single-use setup link
+ * (ADR 20261009-single-use-setup-links).
  */
 export async function announceSetupRequest(request: SetupRequest): Promise<void> {
   try {

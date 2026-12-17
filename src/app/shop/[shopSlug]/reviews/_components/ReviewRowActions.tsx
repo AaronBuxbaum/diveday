@@ -15,9 +15,8 @@ import { type ReviewActionResult, reviewRowAction } from "../actions";
 import { ReviewHideForm } from "./ReviewHideForm";
 
 /**
- * Every word this control renders, translated on the server ahead of it —
- * staff client components take their words as props and never translate
- * (ADR 20260730-staff-copy-localization).
+ * Every word this control renders, translated on the server ahead of it — staff client components
+ * take their words as props and never translate (ADR 20260730-staff-copy-localization).
  */
 export type ReviewRowCopy = {
   publish: string;
@@ -212,11 +211,7 @@ export function ReviewRowActions({
           </ThanksRulingForm>
         ) : null}
         {hasQuietActs ? (
-          /*
-           * *The rare acts are revealed, not standing.** Hide and the standout toggle used to sit
-           * on every row: twenty-four links down a page whose job is reading what divers wrote, for
-           * two acts a shop performs a handful of times a month.
-           */
+          /* *The rare acts are revealed, not standing.** */
           <RowMenu
             label={moreLabel}
             panelClassName={hiding ? "w-72" : "w-48"}
@@ -224,12 +219,10 @@ export function ReviewRowActions({
           >
             {(close) =>
               hiding ? (
-                /* Hiding states a case, so it cannot be a bare button (ADR
-                   20260813-review-moderation-has-a-floor). The reason list
-                   takes the menu's place, in the same panel, so the form
-                   opens where the reader's eye already is. Available before
-                   publication as well: hiding a waiting review records the
-                   decision and keeps it out of the public set. */
+                /*
+                 * Hiding states a case, so it cannot be a bare button (ADR
+                 * 20260813-review-moderation-has-a-floor).
+                 */
                 <ReviewHideForm
                   reviewId={reviewId}
                   action={formAction}

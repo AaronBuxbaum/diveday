@@ -456,8 +456,7 @@ export type ScheduleBuilderContext = {
   returnWeek?: string;
   /**
    * The same departures read as a seven-column week, for `xl` and up (ADR
-   * 20260827-clearwater-surface-language, decision 5). Null on a board with
-   * nothing upcoming at all, where the empty state stands at every width.
+   * 20260827-clearwater-surface-language, decision 5).
    */
   week?: BuilderWeek | null;
 };

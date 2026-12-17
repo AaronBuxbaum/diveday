@@ -203,29 +203,10 @@ async function seat(
   }
   const settled: SeatLanding = { ...landing, personId: result.personId };
   const path = surface.seatedPath(settled);
-  // The seat happened either way; what differs is whether the staffer can walk
-  // away.
-  //
-  // A **held seat** first: `createBooking` attached this booking to an existing
-  // person on something short of proof, so the boarding gate refuses it until
-  // someone confirms the identity (H-20260724-one-person-per-email). "Added" hid that, and
-  // the staffer met it on the next tap — `checkInBooking` refusing `not_ready`
-  // with the diver at the counter and the confirm control on the trip roster
-  //
-  // Then a waiver that was issued but never mailed — no address on file, no
-  // provider, a bounced test recipient — which leaves work at the desk, so the
-  // notice says so instead of letting "Added…" imply an email is on its way
-  // while the diver's readiness waits for a signature nobody asked for. The
-  // link itself stays off the URL and on the diver's row
-  // (`seatedWaiverUndeliveredNotice`).
-  //
-  // Held outranks undelivered because a held seat withholds the matched
-  // person's particulars, the waiver control among them (`RosterSection.tsx`'s
-  // `showsPersonDetail`) — the link the waiver notice sends a staffer to fetch
-  // is one of the things the confirm releases.
-  //
-  // Last, a seat whose confirmation went out says so:
-  // "Diver added. Their confirmation is on its way."
+  // The seat happened either way; what differs is whether the staffer can walk away. A **held
+  // seat** first: `createBooking` attached this booking to an existing person on something short of
+  // proof, so the boarding gate refuses it until someone confirms the identity
+  // (H-20260724-one-person-per-email).
   const notice =
     owesWork ??
     (result.confirmation === "sent" ? door.seatedConfirmationSentNotice : door.seatedNotice);
@@ -341,18 +322,10 @@ async function seatNewDiver(
 }
 
 /**
- * **A family or group, seated in one pass**: the form's
- * own fields are the first person and each party row one more, booked
- * together on the departure or not at all (`seatParty`). Each row says what
- * that person is coming as, and an "Under 18" (the first person's too) may
- * carry a date of birth the counter asked for.
- *
- * **Nobody here is seated on a guess.** A name that reads like somebody on
- * file brings the form back naming that row (`onFile-<row>`), and the page
- * lists its candidates the way the single add's prompt does (H-20260724-one-person-per-email). The
- * staffer then settles each such row on its own: "Use the record
- * on file" (that record's id) or "New person". A row settled either way is not
- * asked about again; one still unsettled is.
+ * **A family or group, seated in one pass**: the form's own fields are the first person and each
+ * party row one more, booked together on the departure or not at all (`seatParty`). A name that
+ * reads like somebody on file brings the form back naming that row (`onFile-<row>`), and the page
+ * lists its candidates the way the single add's prompt does (H-20260724-one-person-per-email).
  */
 export const seatPartyAction = defineAction({
   gate: "staff",

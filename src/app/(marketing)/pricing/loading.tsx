@@ -9,16 +9,11 @@ const INVOICE_ROWS = ["setup", "logins", "tiers", "cut", "cards", "contract", "l
 const CONTAINER = "mx-auto w-full max-w-7xl px-6";
 
 /**
- * The `/pricing` segment's `<Suspense>` boundary, and what a client navigation
- * into it paints (ADR 20260804-instant-navigation). Same arrangement, and the
- * same reason, as `src/app/(marketing)/product/loading.tsx`: the page's `requestLocale()`
- * read sits above everything it renders, so the chrome is here too, and the
- * body is bars rather than a second English render of itself.
- *
- * Shaped like the page: one
- * container, start-aligned; the hero's eyebrow, title, figure and lock line;
- * the invoice beside one "Notes" list; the button pair; then the fee anchor
- * and the FAQ.
+ * The `/pricing` segment's `<Suspense>` boundary, and what a client navigation into it paints (ADR
+ * 20260804-instant-navigation). Same arrangement, and the same reason, as
+ * `src/app/(marketing)/product/loading.tsx`: the page's `requestLocale()` read sits above
+ * everything it renders, so the chrome is here too, and the body is bars rather than a second
+ * English render of itself.
  */
 export default function PricingLoading() {
   return (
