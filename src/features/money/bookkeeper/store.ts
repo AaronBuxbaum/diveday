@@ -22,14 +22,8 @@ import { nowDate } from "@/lib/time/clock";
 import { BOOKKEEPER_CONFIRMATION_TTL_MS, bookkeeperMonthOnSet } from "./rules";
 
 /**
- * **The bookkeeper's address and the month-end claim** (ADR 20261016-bookkeeper-month-end-email).
- * The address lives on the shop with
- * who set it and when; the bookkeeper may open the
- * confirm link it receives (`bookkeeper_confirmed_at`, a badge, not a gate: files go from the
- * save); `bookkeeper_sent_month` is the claim the
- * daily pass moves forward before it sends, minting the stop link that
- * month's email carries (second-pass N1), a `bookkeeper_stop` capability
- * bound to the address.
+ * `bookkeeper_confirmed_at` is a badge, not a gate: files go from the save. `bookkeeper_sent_month`
+ * is the claim the daily pass moves forward before it sends (ADR 20261016-bookkeeper-month-end-email).
  */
 
 export type BookkeeperSetting = {
@@ -43,7 +37,6 @@ export type BookkeeperSetting = {
   bouncedAt: Date | null;
 };
 
-/** The shop's bookkeeper address, or null while the email is off. */
 export async function readBookkeeper(
   db: DbExecutor,
   shopId: string,
@@ -78,19 +71,10 @@ export async function readBookkeeper(
   };
 }
 
-/**
- * What a save did: the first address, a different one, the address taken
- * off, the same one saved by someone else (who now stands behind it, and is
- * never silent: second-pass F1), the same one saved again by its setter, or
- * nothing at all (clearing an empty field).
- */
+/** `vouched`: the same address saved by someone other than its setter, who now stands behind it. */
 export type BookkeeperChange = "set" | "changed" | "cleared" | "vouched" | "resaved" | "none";
 
-/**
- * Every bookkeeper column empty: the address, its provenance, its
- * confirmation and its claim. The stop links are capabilities; whoever clears
- * the address withdraws them too (`withdrawUnspentCapabilities`).
- */
+/** The stop links are capabilities: whoever clears the address withdraws them too. */
 export const BOOKKEEPER_CLEARED = {
   bookkeeperEmail: null,
   bookkeeperEmailSetAt: null,
@@ -103,18 +87,9 @@ export const BOOKKEEPER_CLEARED = {
 } as const;
 
 /**
- * Sets the address (normalized by the caller) with who set it and when, or
- * clears all of it with null, under a lock on the shop row so two saves agree
- * on what changed.
- *
- * A new address is unconfirmed: the confirmation and any outstanding link are
- * cleared with the old one. Files go to it from the save all the same.
- * It also counts the month already due as sent (`bookkeeperMonthOnSet`), so
- * its first email is the next 2nd's. Saving the address already on file moves
- * who set it and when, and takes back a bounce warning, never the claim or
- * the confirmation; when the
- * saver is not its setter that is `vouched`, decided here under the lock,
- * since it can restart files held because the setter lost access.
+ * Under a lock on the shop row so two saves agree on what changed. A new address counts the month
+ * already due as sent (`bookkeeperMonthOnSet`); re-saving the same one keeps the claim and the
+ * confirmation and takes back a bounce warning.
  */
 export async function setBookkeeper(
   db: AppDb,
@@ -141,8 +116,7 @@ export async function setBookkeeper(
     if (current.email === input.email) {
       await tx
         .update(shops)
-        // Saving the address again is the owner saying it is right, which is
-        // what the bounce notice asks of them.
+        // Saving the address again is what the bounce notice asks of the owner.
         .set({
           bookkeeperEmailSetAt: input.now,
           bookkeeperEmailSetByPersonId: input.personId,
@@ -169,11 +143,7 @@ export async function setBookkeeper(
   });
 }
 
-/**
- * Mints the confirm link for the address on file, replacing any outstanding
- * one, or null when the shop no longer names `email` or it is already
- * confirmed. Returns the raw token for the URL; only its hash is stored.
- */
+/** Returns the raw token for the URL; only its hash is stored. */
 export async function issueBookkeeperConfirmation(
   db: DbExecutor,
   input: { shopId: string; email: string; now: Date },
@@ -286,7 +256,6 @@ export async function consumeBookkeeperConfirmation(
   return { shopId: confirmed.shopId };
 }
 
-/** The optional origin and provider, passed on only when given. */
 function delivery(input: { origin?: string | null; provider?: NotificationProvider }) {
   return {
     ...(input.origin === undefined ? {} : { origin: input.origin }),
@@ -316,15 +285,8 @@ export async function listBookkeeperShops(db: DbExecutor) {
 }
 
 /**
- * **The claim**: moves `bookkeeper_sent_month` to `month` only while the shop
- * still names `email`, confirmed, set by the person the caller checked
- * (second-pass N4), and has not sent that month, in one statement, so two
- * passes at once send it once and an address changed mid-pass is never
- * mailed the old one's files. The winner gets that month's stop link, a
- * `bookkeeper_stop` capability bound to the address, minted in the same
- * transaction, and the confirmation it claimed under; null when this caller
- * lost. Earlier emails' links work until this one is delivered
- * ({@link keepOnlyNewestBookkeeperStop}).
+ * One statement, so two passes send once and an address changed mid-pass is never mailed the old
+ * one's files. The winner gets that month's stop link; null when this caller lost.
  */
 export async function claimBookkeeperMonth(
   db: AppDb,
@@ -354,20 +316,14 @@ export async function claimBookkeeperMonth(
 }
 
 /**
- * Gives a claimed month back after a send that failed, so the next day's pass
- * tries again; only while the claim is still this one: the same month, the
- * same address and the same confirmation it was claimed under. An address
- * changed mid-send clears the confirmation and may land on the same month, so
- * the month alone would match the new address's row (third-pass security
- * N1). It leaves the claim's stop link to the caller
- * ({@link withdrawBookkeeperClaimStop}).
+ * Only while the claim is still this one: an address changed mid-send may land on the same month,
+ * so the month alone would match the new address's row.
  */
 export async function releaseBookkeeperMonth(
   db: DbExecutor,
   input: {
     shopId: string;
     month: string;
-    /** The address the claim was won for. */
     email: string;
     /** When the address was last saved, from {@link claimBookkeeperMonth}. */
     claimedUnder: Date;
@@ -387,13 +343,7 @@ export async function releaseBookkeeperMonth(
     );
 }
 
-/**
- * Whether the claim is still this one: the same month, address and
- * confirmation {@link releaseBookkeeperMonth} requires. The month-end pass
- * asks just before the send, so an address cleared or changed after the claim
- * is never mailed the month's files. It does not lock the shop
- * row: the claim's own guard stays as narrow as it was.
- */
+/** Asked just before the send, so an address changed after the claim is never mailed the files. */
 export async function bookkeeperClaimStands(
   db: DbExecutor,
   input: { shopId: string; month: string; email: string; claimedUnder: Date },
@@ -413,13 +363,7 @@ export async function bookkeeperClaimStands(
   return Boolean(row);
 }
 
-/**
- * **Takes back the stop link a claim minted when nothing was sent**: a send that threw, or one the
- * provider did not accept, leaves an
- * unspent link for an email that may not exist, and the retry mints another.
- * Only this claim's own link goes; an earlier month's email may still be in
- * the bookkeeper's inbox, and its link keeps working.
- */
+/** Only this claim's own link goes; an earlier month's email may still be in the inbox. */
 export async function withdrawBookkeeperClaimStop(
   db: DbExecutor,
   input: { shopId: string; stopToken: string },
@@ -431,14 +375,7 @@ export async function withdrawBookkeeperClaimStop(
   });
 }
 
-/**
- * **Only the newest email's stop link works** (ADR 20261016, security review
- * N1, kept by the l8 review B1): once a month's email is delivered, every
- * other unspent link the shop holds is withdrawn, so a forwarded older email
- * stops nothing. A send that failed keeps the earlier links, since its own
- * email may never have arrived, and withdraws its own
- * ({@link withdrawBookkeeperClaimStop}).
- */
+/** Once a month's email is delivered, a forwarded older email stops nothing. */
 export async function keepOnlyNewestBookkeeperStop(
   db: DbExecutor,
   input: { shopId: string; stopToken: string },
@@ -454,17 +391,8 @@ export async function keepOnlyNewestBookkeeperStop(
 export type BookkeeperDeliveryOutcome = "bounced" | "delivered";
 
 /**
- * **A month-end send's outcome, on the shop**. The webhook matches the send by the shop its tag
- * names and the address
- * SES reports, compared with the address on file, so an outcome for an address
- * since changed or removed changes nothing; no attachment and no address is
- * kept or logged.
- *
- * A permanent bounce (or a suppressed address, which SES reports as one)
- * stamps `bookkeeper_bounced_at` once and tells every owner, naming the last
- * month claimed; a second bounce while it stands tells nobody again. A
- * delivery after the bounce clears it. The pass is untouched either way.
- * Returns what changed.
+ * An outcome for an address since changed changes nothing. A permanent bounce stamps
+ * `bookkeeper_bounced_at` and tells the owners once; a later delivery clears it.
  */
 export async function recordBookkeeperDeliveryOutcome(
   db: AppDb,
@@ -495,8 +423,7 @@ export async function recordBookkeeperDeliveryOutcome(
     .where(and(sameAddress, isNull(shops.bookkeeperBouncedAt)))
     .returning({ email: shops.bookkeeperEmail });
   if (!stamped?.email) return "unchanged";
-  // No month: the event does not say which send bounced, and the month on
-  // the shop row may already be the next one's claim (security review 3, N2).
+  // No month: the shop row's month may already be the next one's claim.
   await tellOwnersAboutBookkeeper(db, {
     shopId: input.shopId,
     what: { event: "bounced", email: stamped.email },
@@ -512,11 +439,6 @@ export type BookkeeperStopContext = {
   alreadyStopped: boolean;
 };
 
-/**
- * Resolves a month-end email's stop link, or null for a token that is not
- * one (or one withdrawn when the address changed). A used link, or one whose
- * address the shop no longer names, reads as already stopped.
- */
 export async function resolveBookkeeperStopToken(
   db: DbExecutor,
   token: string,
@@ -533,25 +455,14 @@ export async function resolveBookkeeperStopToken(
   return { shopName: row.shopName, alreadyStopped: capability.usedAt !== null || !named };
 }
 
-/**
- * **The bookkeeper's own stop** (second-pass N1): spends the link (it works
- * once), clears the address with everything that vouches for it while the
- * shop still names the address the link went to, withdraws that address's
- * other links and writes the log's line with no actor, in one transaction,
- * then tells the owners, as the shore contact's stop does
- * (H-20261014-stale-roll-call-recipients). The spent link stays, so a second
- * click reads as stopped. A stale or unknown link changes nothing and sends
- * nothing.
- */
+/** The spent link stays, so a second click reads as stopped (H-20261014-stale-roll-call-recipients). */
 export async function stopBookkeeperByToken(
   db: AppDb,
   input: { token: string; now?: Date; origin?: string | null; provider?: NotificationProvider },
 ): Promise<BookkeeperStopContext | null> {
   const now = input.now ?? nowDate();
   const stopped = await db.transaction(async (tx) => {
-    // The shop row first, then the link: the same order an address save and
-    // an erasure take, so a stop racing either, or a second link, never
-    // deadlocks (security review B2).
+    // The shop row first, then the link: the order an address save and an erasure take.
     const known = await verifyCapability(tx, { purpose: "bookkeeper_stop", token: input.token });
     if (!known) return null;
     const [row] = await tx
@@ -604,12 +515,7 @@ export type BookkeeperNoticeRecipient = {
   locale: string | null;
 };
 
-/**
- * Who hears about the address: every owner with an active login; in a shop
- * none of whose owners can sign in, every manager with one except whoever
- * acted; and failing both, the shop's own confirmed contact address
- * (second-pass N5), so a shop run by managers is not told nothing.
- */
+/** Owners with a login; failing those, managers except the actor; failing both, the shop's confirmed contact. */
 export async function bookkeeperNoticeRecipients(
   db: DbExecutor,
   input: { shopId: string; actorPersonId?: string | null },
@@ -629,15 +535,7 @@ export async function bookkeeperNoticeRecipients(
   return [{ personId: null, fullName: null, email: shop.email, locale: null }];
 }
 
-/**
- * One email to each of `bookkeeperNoticeRecipients` (security review B1 and
- * F1, second pass): when the address is set, changed, vouched for, confirmed
- * or removed, on every month-end send, and when one bounces, so
- * an address nobody meant to keep shows up in an owner's inbox rather than at
- * the bottom of a Reports month.
- * Never throws: the act it reports already happened. A demo shop sends
- * nothing. Returns how many went.
- */
+/** Never throws: the act it reports already happened. Returns how many went. */
 export async function tellOwnersAboutBookkeeper(
   db: AppDb,
   input: {

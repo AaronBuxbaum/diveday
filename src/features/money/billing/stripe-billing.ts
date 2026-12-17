@@ -9,32 +9,11 @@ import {
 import { type Environment, liveEnvironment } from "@/lib/platform/env";
 
 /**
- * DiveDay's own subscription on DiveDay's own Stripe account — the money a
- * *shop* pays *DiveDay* (ADR 20261007-subscription-billing).
- *
- * Deliberately a different seam from `src/lib/money/payments/`, which moves a
- * diver's money to a shop's own connected account. The two never share a key:
- * this one reads `BILLING_STRIPE_*`, Connect reads `STRIPE_*`, so a key
- * rotated, restricted or revoked on one side cannot reach the other, and a
- * reader can tell from the variable name which money a line of code touches.
- * Through the same SDK request path as the Connect seam
- * (`src/lib/money/payments/stripe-client.ts`, ADR 20261102-stripe-sdk-adapters).
- *
- * Every call answers a result code rather than throwing, so a page that asks
- * Stripe something on a bad network day says so beside the button instead of
- * rendering an error boundary.
+ * The money a shop pays DiveDay, on DiveDay's own Stripe account (ADR 20261007-subscription-billing).
+ * It never shares a key with Connect: `BILLING_STRIPE_*` here, `STRIPE_*` there.
  */
 
-/**
- * The prefix a billing event's id carries in the shared Stripe delivery ledger.
- *
- * The ledger (`stripe_webhook_events`) is reused rather than duplicated — one
- * table, one retention window, one claim-and-release protocol — but the two
- * endpoints must never be able to swallow each other's deliveries. Should a
- * misconfigured Stripe account ever send the same event to both, the
- * unprefixed Connect claim and this prefixed one are different rows, and each
- * endpoint handles its own copy (ADR 20261007-subscription-billing).
- */
+/** In the shared `stripe_webhook_events` ledger, so neither endpoint can swallow the other's delivery. */
 export const BILLING_LEDGER_PREFIX = "billing:";
 
 type Fetch = typeof fetch;
@@ -65,13 +44,8 @@ const billingConfigSchema = z.object({
 });
 
 /**
- * The three values together, or null — "billing is not turned on yet".
- *
- * All three or nothing: a key without the webhook secret would open Checkout
- * for a subscription whose state could never reach this database, and a key
- * without a price has nothing to sell. A malformed value counts as absent for
- * the same reason, and is the only place that can fail quietly, so the shape
- * is checked rather than merely the presence.
+ * All three values or null: a key without the webhook secret would sell a subscription whose state
+ * never reaches this database. A malformed value counts as absent.
  */
 export function billingConfigFromEnvironment(
   env: Environment = liveEnvironment(),
@@ -82,20 +56,14 @@ export function billingConfigFromEnvironment(
     priceId: env.BILLING_STRIPE_PRICE_ID,
   });
   if (!parsed.success) return null;
-  // The Connect key pasted into the billing slot would bill shops from the
-  // platform account Connect acts through, and blur which key touches which
-  // money. Treated as not configured rather than half-working.
+  // The Connect key pasted into the billing slot counts as not configured.
   if (parsed.data.secretKey === env.STRIPE_SECRET_KEY?.trim()) return null;
   return parsed.data;
 }
 
 /**
- * The percent plan's Stripe side (ADR 20261022-pricing-ab-test): a metered
- * price on a Stripe Billing Meter at $0.01 a unit, and the meter's event
- * name. DiveDay computes each month's fee itself and reports it in cents as
- * that meter's value, so changing the rate never needs a Stripe change. Both
- * or neither: without them the percent plan's Billing page says billing for
- * the plan is not on, and offers no button.
+ * A metered price at $0.01 a unit: DiveDay reports each month's fee in cents, so changing the rate
+ * needs no Stripe change (ADR 20261022-pricing-ab-test).
  */
 export type PercentBillingConfig = { priceId: string; meterEventName: string };
 
@@ -125,16 +93,7 @@ export type CheckoutLine =
   | { kind: "price"; priceId: string; metered: boolean }
   | { kind: "monthly_amount"; unitAmountCents: number };
 
-/**
- * What Checkout sells for a plan's numbers, or null when the plan cannot be
- * sold yet (the percent plan without its metered price configured).
- *
- * Today's flat price is the existing `BILLING_STRIPE_PRICE_ID`, unchanged. Any
- * other monthly fee is `price_data` on that price's product, recurring
- * monthly, so a new number in the environment needs no new Stripe price. The
- * percent plan adds its metered price; a base fee of zero sells the metered
- * line alone.
- */
+/** Any monthly fee but the flat price is `price_data` on its product, so a new number needs no new Stripe price. */
 export function checkoutLines(
   terms: PlanTerms,
   config: BillingConfig,
@@ -157,18 +116,11 @@ export function billingKeyIsLive(config: BillingConfig): boolean {
   return /^(sk|rk)_live_/.test(config.secretKey);
 }
 
-/**
- * The earliest first charge Stripe Checkout accepts on a deferred subscription:
- * `subscription_data.trial_end` must sit at least 48 hours out. A shop adding
- * its card with a day of free time left gets two days instead of a charge
- * today; the other choice — charging at once — takes money for days the shop
- * was told were free.
- */
+/** Stripe Checkout's `trial_end` must sit at least 48 hours out; charging at once would take free days' money. */
 export const CHECKOUT_MIN_TRIAL_MS = 48 * 60 * 60 * 1000 + 5 * 60 * 1000;
 
 type CheckoutRequest = {
   shopId: string;
-  /** What to sell, from `checkoutLines`. */
   lines: readonly CheckoutLine[];
   customerId: string;
   successUrl: string;
@@ -176,27 +128,14 @@ type CheckoutRequest = {
   /** When the first charge should land; null charges at once. */
   firstChargeAt: Date | null;
   now: Date;
-  /**
-   * The session the shop's row held, which the caller just settled, or null.
-   * Part of the idempotency key: each "Add a card" press after a settled
-   * session is a new request, while a retry of the same press (a lost answer,
-   * a second tab that read the same row) is the same one.
-   */
+  /** Part of the idempotency key: a press after a settled session is a new request, a retry is not. */
   replaces: string | null;
 };
 
 type BillingCallResult<T> = { status: "ok"; value: T } | { status: "failed" };
 
 const idResponse = z.object({ id: z.string().min(1) });
-/**
- * The actions redirect the owner's browser to this URL, so only an https one
- * is followed: Stripe's hosted pages are never plain http, and a
- * `javascript:` or `data:` value is never a page Stripe made. The host is
- * deliberately not pinned to `*.stripe.com`: Checkout and the Portal can be
- * served from a custom domain configured in Stripe (ADR
- * 20261007-subscription-billing), and the URL comes back over TLS from
- * Stripe's own API under DiveDay's key.
- */
+/** Only an https redirect is followed; the host is not pinned, since Stripe can serve a custom domain. */
 const checkoutResponse = z.object({ id: z.string().min(1) });
 const checkoutStatusResponse = z.object({ status: z.enum(["open", "complete", "expired"]) });
 const urlResponse = z.object({
@@ -206,7 +145,6 @@ const urlResponse = z.object({
     .refine((value) => URL.canParse(value) && new URL(value).protocol === "https:"),
 });
 
-/** The trial end Checkout should carry, in unix seconds, or null for none. */
 export function checkoutTrialEnd(firstChargeAt: Date | null, now: Date): number | null {
   if (!firstChargeAt || firstChargeAt.getTime() <= now.getTime()) return null;
   const earliest = now.getTime() + CHECKOUT_MIN_TRIAL_MS;
@@ -214,44 +152,24 @@ export function checkoutTrialEnd(firstChargeAt: Date | null, now: Date): number 
 }
 
 export interface BillingProvider {
-  /**
-   * One Stripe Customer per shop, minted before Checkout so every later event
-   * names a customer id this database already holds — the webhook resolves a
-   * shop by that id and nothing else. The idempotency key makes a double tap
-   * of "Add a card" one Customer, not two.
-   */
+  /** Minted before Checkout: the webhook resolves a shop by customer id and nothing else. */
   createCustomer(input: {
     shopId: string;
     shopName: string;
     email: string | null;
   }): Promise<BillingCallResult<string>>;
-  /** A Checkout session: its id, kept on the shop's row, and the URL to send the owner to. */
   createCheckoutSession(
     input: CheckoutRequest,
   ): Promise<BillingCallResult<{ id: string; url: string }>>;
-  /**
-   * Make sure the Checkout session "Add a card" opened last can no longer
-   * start a subscription: expire it if still open. `completed` means it
-   * already did — a subscription is on its way by webhook, and a second
-   * Checkout must not open.
-   */
+  /** Expires the last session if open; `completed` means a subscription is on its way by webhook. */
   settleCheckoutSession(sessionId: string): Promise<BillingCallResult<"cleared" | "completed">>;
-  /**
-   * A Customer Portal session. With `cancelSubscriptionId` the portal opens
-   * straight on its cancel confirmation for that subscription — one tap to
-   * cancel, as the price page promises.
-   */
+  /** With `cancelSubscriptionId` the portal opens on its cancel confirmation. */
   createPortalSession(input: {
     customerId: string;
     returnUrl: string;
     cancelSubscriptionId?: string;
   }): Promise<BillingCallResult<string>>;
-  /**
-   * One month's percent fee, reported to the meter (ADR
-   * 20261022-pricing-ab-test). `identifier` makes it once-only at Stripe as
-   * well as in DiveDay's statement row; `already_reported` is Stripe saying it
-   * holds an event with that identifier.
-   */
+  /** `identifier` makes it once-only at Stripe as well as in the statement row. */
   reportMeterEvent(input: {
     eventName: string;
     customerId: string;
@@ -259,25 +177,14 @@ export interface BillingProvider {
     identifier: string;
     timestamp: Date;
   }): Promise<BillingCallResult<"reported" | "already_reported">>;
-  /**
-   * What the meter behind the metered `priceId` holds for one customer over a
-   * window, in cents: how the monthly close learns whether a report whose
-   * answer was lost reached Stripe, once Stripe's 24-hour identifier window
-   * can no longer dedupe a re-send.
-   */
+  /** In cents: how the close learns whether a lost report reached Stripe past the 24-hour identifier window. */
   meterValueReported(input: {
     priceId: string;
     customerId: string;
     from: Date;
     to: Date;
   }): Promise<BillingCallResult<number>>;
-  /**
-   * A final month's percent fee, for a shop whose subscription ended before
-   * its month closed: no subscription item is left to bill a meter event, so
-   * it is an invoice item tagged with the statement's identifier, on an
-   * invoice Stripe emails. Once-only by that tag: an item already invoiced is
-   * `already_invoiced`, and a pending one is invoiced without a second item.
-   */
+  /** With the subscription ended, an invoice item tagged with the statement's identifier, once-only by that tag. */
   invoiceFinalMonth(input: {
     customerId: string;
     amountCents: number;
@@ -351,9 +258,7 @@ export function stripeBillingProvider(config: BillingConfig, fetchImpl: Fetch): 
     async createCustomer({ shopId, shopName, email }) {
       const body = new URLSearchParams({ name: shopName, "metadata[shop_id]": shopId });
       if (email) body.set("email", email);
-      // Keyed by the shop *and* what is sent: a double tap is one Customer,
-      // while a renamed shop or a changed owner email within Stripe's 24-hour
-      // key window is a new request rather than a 400 for a reused key.
+      // Keyed by what is sent too: a changed name within Stripe's 24-hour window is not a reused key.
       const parameters = createHash("sha256").update(body.toString()).digest("hex").slice(0, 16);
       const parsed = idResponse.safeParse(
         await post("customers", body, `diveday-billing-customer-${shopId}-${parameters}`),
@@ -398,12 +303,8 @@ export function stripeBillingProvider(config: BillingConfig, fetchImpl: Fetch): 
       }
       const trialEnd = checkoutTrialEnd(firstChargeAt, now);
       if (trialEnd !== null) body.set("subscription_data[trial_end]", String(trialEnd));
-      // Keyed by the shop, what is sent (its customer and trial end among it)
-      // and the session it replaces. A request that timed out and is pressed
-      // again gets Stripe's first session back rather than a second open one;
-      // two tabs racing get one session, which `recordShopCheckoutSession`
-      // accepts from both. The replaced id is what keeps a fresh press after
-      // a settled session from replaying the session that press just expired.
+      // A retried press gets Stripe's first session back; the replaced id keeps a fresh press from
+      // replaying the session it just expired.
       const parameters = createHash("sha256")
         .update(`${replaces ?? "none"}\n${body.toString()}`)
         .digest("hex")
@@ -469,13 +370,7 @@ export function stripeBillingProvider(config: BillingConfig, fetchImpl: Fetch): 
         });
         return { status: "ok", value: "reported" };
       } catch (error) {
-        // Stripe already holds an event with this identifier: an earlier run
-        // reported it and lost the answer before stamping the statement.
-        // `duplicate_meter_event` is the one duplicate code Stripe documents
-        // (its v2 meter-events API). This v1 endpoint validates
-        // asynchronously and documents none, so the close does not rely on
-        // it: past the identifier's 24 hours it asks the meter first
-        // (`meterValueReported`).
+        // This v1 endpoint documents no duplicate code, so past 24 hours the close asks the meter first.
         return stripeAnsweredStatus(error) !== null &&
           stripeErrorTokens(error).code === "duplicate_meter_event"
           ? { status: "ok", value: "already_reported" }
