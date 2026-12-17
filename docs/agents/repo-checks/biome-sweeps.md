@@ -66,6 +66,10 @@ Refuses a string, template or JSX text in production `src/app` or `src/component
 
 Refuses `rounded-inset`, `bg-surface-sunken` and `p-1` together in one string, template, call or JSX attribute in production `src` (`.ts` and `.tsx`, tests and `src/components/ui/segmented.ts` excluded). The segmented track is the recipe in `segmented.ts`; three hand copies carried the same mis-nested corner. Tests: `scripts/lint-rules/segmentedTrack.test.mjs`.
 
+## importFreeLeaf
+
+Refuses any import statement (named, type-only, namespace, default, side-effect, `import … = require`) in `src/lib/certifications/certification-levels.ts`, the one file it is scoped to. `src/i18n/readiness-labels.ts` reads the certification ladder from that leaf instead of `readiness.ts`; an import there can pull the waiver and medical copy back into the first load of the public diver pages and `/offline-manifest`. A dynamic `import()` and a re-export are left alone. Tests: `scripts/lint-rules/importFreeLeaf.test.mjs`, which also lints the real file clean.
+
 ## typedCross
 
 Refuses a typed multiplication sign used as a remove control in production `src` `.tsx` (tests excluded): JSX text that is only the sign, between two tags; `pendingLabel` set to it; or markup in a string with it alone between two tags. A remove control draws the close glyph (`DiveDayIcon` with `name="close"`). Tests: `scripts/lint-rules/typedCross.test.mjs`.

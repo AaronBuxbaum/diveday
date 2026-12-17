@@ -166,6 +166,7 @@ export const RULE_FILES = {
     "search-expressions",
   ],
   domain: [
+    "importFreeLeaf",
     "adviceNeverGates",
     "clock",
     "cookieScope",

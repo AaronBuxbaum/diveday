@@ -123,6 +123,7 @@
         "scripts/check-stylesheet.test.mjs": 1500,
         "scripts/check-focus-rings.test.mjs": 150,
         "scripts/check-palette.test.mjs": 120,
+        "scripts/lint-rules/importFreeLeaf.test.mjs": 3000,
         "scripts/stylesheet.test.mjs": 95,
         "scripts/check-source-reading-tests.test.mjs": 66,
         "scripts/check-source-text.test.mjs": 276,
