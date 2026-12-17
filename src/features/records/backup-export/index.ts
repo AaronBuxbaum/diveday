@@ -1,15 +1,6 @@
 /**
- * backup-export — a weekly full-shop backup bundle delivered to storage the
- * shop owns (docs ADR 20260804-shop-owned-backup-export).
- *
- * This file is the module's entire public surface: nothing outside
- * `src/features/records/backup-export/` may import its internals, and
- * `pnpm check:architecture` enforces that. See ./README.md for the contract.
- *
- * Deliberately absent: `openBackupCredentials` and the raw SigV4 signer. The
- * plaintext secret access key exists only inside `run-backup.ts`, at the
- * moment of upload — a caller that could read it back would put it in a
- * server response, a log line, and eventually a screenshot.
+ * Weekly backup bundle to storage the shop owns (ADR 20260804-shop-owned-backup-export); contract in
+ * ./README.md. `openBackupCredentials` and the signer are deliberately absent.
  */
 
 export {

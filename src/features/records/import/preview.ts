@@ -54,8 +54,7 @@ export async function previewContactImportMatches(
       const person = existing.find(
         (person) => person.email?.toLowerCase() === row.email?.toLowerCase(),
       );
-      // Match the commit identity, never a name alone; email-less rows create
-      // separate people and cannot safely be collapsed in a preview.
+      // Match the commit identity, never a name alone.
       const identity = row.email?.toLowerCase() ?? `row:${row.rowNumber}`;
       const key = JSON.stringify([identity, row.visit.dedupeKey]);
       visitOutcome = refused
