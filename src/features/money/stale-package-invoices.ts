@@ -8,25 +8,13 @@ import type { InvoicingProvider } from "@/lib/money/payments/invoicing";
 import { log } from "@/lib/platform/log";
 import { DAY_MS } from "@/lib/time/clock";
 
-/**
- * **How long a dive package bought on the shop's public pages may sit unpaid**
- * before it is voided: 7 days, the product owner's call (over a proposed 14).
- * The invoice is due in a day
- * (`createDiverPackageOrder`), so a week is a diver who meant to pay and
- * forgot, not one still deciding; after it the order is a dead row in the
- * Orders index's open list.
- */
+/** The invoice is due in a day, so a week unpaid is a diver who forgot, not one still deciding. */
 export const PUBLIC_PACKAGE_INVOICE_DAYS = 7;
 
 /** At most this many voids a night; a backlog drains over the following nights. */
 const SWEEP_LIMIT = 100;
 
-/**
- * Nights a refused void waits before it is tried again. A refusal Stripe will
- * repeat (an invoice deleted at Stripe, a disconnected account) would
- * otherwise come back first every night, and a hundred of them would hold the
- * whole batch.
- */
+/** A refusal Stripe will repeat would otherwise come back first every night and hold the batch. */
 const RETRY_AFTER_DAYS = 3;
 
 /**
@@ -36,19 +24,8 @@ const RETRY_AFTER_DAYS = 3;
 export const STALE_VOID_ALERT_AFTER = 3;
 
 /**
- * **Void the unpaid public package invoices older than the window**, across
- * every shop, from the nightly pass (`/api/cron/trip-series`).
- *
- * Only an order a diver raised themselves from the public pages
- * (`source = 'public'`) that bills a dive package and is still `open`: an
- * invoice a staffer raised is never touched, whatever its age, because the
- * shop may be chasing it. Each void goes through `voidOrder`, the same path a
- * staffer's Void takes: Stripe voids the invoice first, and only then does the
- * order read `void`, a status rather than a delete. A refusal is read back
- * from Stripe: a paid or void invoice is recorded as Stripe has it; one still
- * open or uncollectible stays open here, stamped, and waits
- * {@link RETRY_AFTER_DAYS} nights; a failed read counts nothing. The window is measured from the order's
- * creation against the clock passed in.
+ * Only `source = 'public'` package orders: a staffer's invoice is never touched, since the shop may
+ * be chasing it. Each void goes through `voidOrder`; a refusal is read back from Stripe.
  */
 export async function voidStalePublicPackageInvoices(
   db: AppDb,
@@ -125,8 +102,7 @@ export async function voidStalePublicPackageInvoices(
       });
       continue;
     }
-    // Read back why. A failed read is not a refusal: it says nothing about
-    // the invoice, so nothing is counted and tomorrow's pass tries again.
+    // A failed read is not a refusal: nothing is counted.
     const lookup =
       order.stripeAccountId && order.stripeInvoiceId
         ? await invoicing.retrieveInvoice(order.stripeAccountId, order.stripeInvoiceId)
@@ -139,9 +115,7 @@ export async function voidStalePublicPackageInvoices(
       });
       continue;
     }
-    // Paid meanwhile, before its webhook arrived, or voided at Stripe by
-    // hand: record what Stripe has. `uncollectible` is not settled (Stripe
-    // can still void it), so it is a refusal like `open`.
+    // `uncollectible` is not settled (Stripe can still void it), so it is a refusal like `open`.
     if (lookup.invoice.status === "paid" || lookup.invoice.status === "void") {
       const refreshed = await refreshOrderStatus(db, order.shopId, order.id, invoicing);
       if (refreshed && refreshed.status !== "open") {
