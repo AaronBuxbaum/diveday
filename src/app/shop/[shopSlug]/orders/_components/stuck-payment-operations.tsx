@@ -40,7 +40,6 @@ export function stuckPaymentOperationsPanel({
         <p className="font-medium">
           {t("orders.index.paymentOps.heading", { count: operations.length })}
         </p>
-        {/* The heading already states the action, so omit a repeated explanation. */}
         <ul className={NOTICE_ROWS}>
           {operations.map(({ intent, tripId: opTripId, tripTitle, personName }) => (
             <li key={intent.id} className="group/op">

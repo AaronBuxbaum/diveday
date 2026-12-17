@@ -3,22 +3,8 @@ import { CUSTOMER_ADDRESS_FIELDS } from "@/features/money/payments";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 
 /**
- * **Where the sale happened, for Stripe Tax** — the six billing fields every
- * staff invoice form asks for once a shop turns tax on. One component for the
- * new-order form and the counter rental's, so the two read the same and post
- * the names `customerAddressFromForm` reads back.
- *
- * **The demo shop's form arrives filled in.** Turning Stripe Tax on makes these
- * fields required, and a demo is meant to be walked through rather than typed
- * into — so the canonical demo prefills them with its own address, which for
- * the counter sale these forms mostly raise is also the honest answer to "where
- * did this sale happen?".
- *
- * `demoAddress` is for a demo shop only. On a real shop this is a *customer's*
- * billing address and Stripe Tax calculates from it, so defaulting it to the
- * shop's own would quietly compute the wrong jurisdiction's tax on every
- * invoice — a worse failure than an empty field, because it looks answered. A
- * real shop still types it.
+ * **Where the sale happened, for Stripe Tax** — the six billing fields every staff invoice form
+ * asks for once a shop turns tax on.
  */
 export function InvoiceAddressFields({
   t,

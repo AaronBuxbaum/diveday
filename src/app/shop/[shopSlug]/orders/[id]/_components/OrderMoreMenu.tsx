@@ -7,11 +7,8 @@ import { shopPath } from "@/lib/platform/staff-notices";
 import { refreshAction, voidAction } from "../actions";
 
 /**
- * **One overflow for the order's rare doors**: the dispute sheet and the
- * Stripe acts on an open invoice.
- * Record payment stays in the receipt card as the one row of work. A demo
- * shop sees Refresh and Void disabled, with the reason under them. Void asks
- * before it posts: it sits one row under Refresh and cannot be undone.
+ * **One overflow for the order's rare doors**: the dispute sheet and the Stripe acts on an open
+ * invoice.
  */
 export function OrderMoreMenu({
   t,

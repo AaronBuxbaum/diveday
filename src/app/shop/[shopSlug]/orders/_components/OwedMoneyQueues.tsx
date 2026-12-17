@@ -147,10 +147,7 @@ type QueueProps<Row> = {
   t: StaffTranslator;
 };
 
-/**
- * Cancellation refunds the shop still owes a diver. Use a warning because
- * money is due, but nothing is broken; omit the queue when empty.
- */
+/** Cancellation refunds the shop still owes a diver. */
 export function OwedRefundsQueue({
   queue,
   shopSlug,

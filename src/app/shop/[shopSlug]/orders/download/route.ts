@@ -9,11 +9,7 @@ import { nowDate } from "@/lib/time/clock";
 import { orderIndexFilter } from "../order-index-filter";
 import { ordersCsv } from "./orders-csv";
 
-/**
- * CSV export uses the index filter and includes every
- * matching page. The database rechecks the owner/manager role, and a route
- * slug that does not match the session shop returns 404.
- */
+/** CSV export uses the index filter and includes every matching page. */
 export async function GET(request: Request, { params }: { params: Promise<{ shopSlug: string }> }) {
   const { shopSlug } = await params;
   const session = await requireStaffSession();

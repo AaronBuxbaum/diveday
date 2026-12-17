@@ -112,8 +112,7 @@ export function CounterPaymentHold({
     router.push(tooLateHref);
   };
   return (
-    // One group, named once (visual review A16): the label and its two
-    // machines read as a single row of work.
+    // One group, named once: the label and its two machines read as a single row of work.
     <fieldset
       aria-labelledby={labelId}
       className="m-0 flex min-w-0 flex-wrap items-center gap-2 border-0 p-0"

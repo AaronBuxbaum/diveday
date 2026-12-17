@@ -27,8 +27,6 @@ export function RecordedPurchaseDaySummary({
   return (
     <details className="mt-6 rounded-lg border border-border p-4">
       <summary className="flex min-h-11 cursor-pointer items-center text-base font-medium">
-        {/* The shop's own date and the zone's short name ("Jul 21, 2026 ·
-            ET"), never an ISO date beside "America/New_York". */}
         {t("orders.purchaseDay.title")} · {formatCalendarDate(data.day, locale)} ·{" "}
         {formatTimeZoneGeneric(locale, data.timezone)}
       </summary>

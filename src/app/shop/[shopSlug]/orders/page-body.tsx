@@ -87,9 +87,7 @@ export async function OrdersIndexPageBody({
       : {
           filter: {
             personId: personFilter,
-            // The one search box reaches the diver's name here too. Imported
-            // records carry no departure, so the trip half of the search simply
-            // has nothing to match — the same honest narrowing `?tripId=` gets.
+            // The one search box reaches the diver's name here too.
             personQuery: personFilter ? undefined : trimmedQuery,
             from: customRange && from && isValidCalendarDate(from) ? from : undefined,
             to: customRange && to && isValidCalendarDate(to) ? to : undefined,
@@ -244,8 +242,6 @@ export async function OrdersIndexPageBody({
         </p>
       ) : null}
 
-      {/* A linked trip filter has no toolbar control, so identify the narrowed
-          list here and keep a path back to its departure. */}
       {tripFilter && filteredTripTitle ? (
         <p className="mt-4 flex flex-wrap items-baseline gap-x-2 text-sm text-muted">
           <span>{t("orders.index.filteredByTrip", { title: filteredTripTitle })}</span>
@@ -308,8 +304,6 @@ export async function OrdersIndexPageBody({
         </p>
       ) : null}
 
-      {/* Keep imported history findable as a separate collapsed record; leave it
-          open while paging through it. */}
       {hasImportedHistory && importedHistoryPage ? (
         <section aria-label={t("orders.index.importedHistory.sectionLabel")} className="mt-10">
           <LedgerGroup
@@ -327,7 +321,6 @@ export async function OrdersIndexPageBody({
               </span>
             }
           >
-            {/* Keep the explanation adjacent to the imported rows it describes. */}
             <p className="mt-2 max-w-3xl text-sm text-muted">
               {t("orders.index.importedHistory.detail")}
             </p>

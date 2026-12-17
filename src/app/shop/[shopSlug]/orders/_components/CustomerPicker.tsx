@@ -49,17 +49,9 @@ function writeKeptCustomer(key: string, customer: OrderableCustomer | null) {
 const SEARCH_PAUSE_MS = 200;
 
 /**
- * **Who the order is for, found by typing**. Both order forms
- * used to list every live person in the shop in one `<select>`, which for a
- * shop with years of divers is thousands of options in the page. Now the box
- * asks the server for a few matches by name, email or phone as the staffer
- * types (`searchOrderCustomersAction`), says when more match than are shown,
- * and holds the one chosen in a hidden `name` field. A link that named the
- * customer opens with them chosen.
- *
- * `emptyValue` is what the form sends with nobody chosen: nothing for a new
- * invoice, which needs a customer, and `walk-in` for a recorded purchase,
- * where nobody in particular is an answer.
+ * **Who the order is for, found by typing**. Both order forms used to list every live person in the
+ * shop in one `<select>`, which for a shop with years of divers is thousands of options in the
+ * page.
  */
 export function CustomerPicker({
   name,

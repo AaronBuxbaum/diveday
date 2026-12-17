@@ -4,13 +4,7 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { formatMoneyCents, formatShortDate } from "@/lib/time/format";
 
-/**
- * **Which departure, and what the seat still owes** (third UX review, item
- * 32). A deposit is half a payment: the new-order form named the booking it
- * was raised for and the sent order lost it. The line names it in the form's
- * own words, links to the departure, and gives the balance off the seat's own
- * price and payment row (`seatBalanceOwedCents`).
- */
+/** **Which departure, and what the seat still owes**. */
 export function OrderBookingLine({
   booking,
   personName,

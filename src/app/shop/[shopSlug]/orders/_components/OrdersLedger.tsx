@@ -13,22 +13,12 @@ export type OrderLedgerRow = {
   id: string;
   /** The order record. The whole row is a stretched link to it. */
   href: string;
-  /**
-   * The stretched link's accessible name. The diver and the amount — never the
-   * date, which the group heading above already carries.
-   */
+  /** The stretched link's accessible name. */
   linkLabel: string;
   diver: string;
-  /**
-   * What was bought: the departure title, or the order's own description for a
-   * counter sale. Muted, one line, and never the date.
-   */
+  /** What was bought: the departure title, or the order's own description for a counter sale. */
   detail: string | null;
-  /**
-   * Only when the status is exceptional. A settled order renders nothing here
-   * — "Paid" on 45 of 50 rows is the expected state formatted as information
-   * (principle 9), and `Badge` is the only pill on the page.
-   */
+  /** Only when the status is exceptional. */
   status: { word: string; tone: BadgeTone } | null;
   /**
    * How money taken at the counter was taken ("Cash", "Card machine"), already
@@ -67,8 +57,6 @@ export function OrdersLedger({
             <GroupLabel as="h2" id={labelId} meta={day.meta}>
               {day.label}
             </GroupLabel>
-            {/* Keep spacing on the list so it separates rows from GroupLabel's
-                combined label-and-facts line. */}
             <ul aria-labelledby={labelId} className="mt-2.5 flex flex-col">
               {day.rows.map((row) => (
                 <Row key={row.id} row={row} />
@@ -95,22 +83,16 @@ function Row({ row }: { row: OrderLedgerRow }) {
             </Badge>
           ) : null}
           {row.method ? <span className="text-sm text-muted">{row.method}</span> : null}
-          {/* The row's sole scan figure: tabular and right-aligned. */}
           <span className="min-w-20 text-end text-base font-semibold tabular-nums">
             {row.amount}
           </span>
         </div>
       }
     >
-      {/* Align names at a fixed measure on wider screens; stack name and title
-          on phones so the identity has its own line above payment facts. */}
       <div className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-4">
         <span className="break-words text-base font-medium sm:w-56 sm:shrink-0 sm:truncate">
           {row.diver}
         </span>
-        {/* Critical text stays 16px on phones (`scripts/check-critical-text.mjs`).
-            Titles wrap there so shared departure prefixes remain distinguishable;
-            from `sm` up they truncate on one line to keep row height stable. */}
         {row.detail ? (
           <span className="text-base text-muted text-pretty sm:truncate sm:text-sm">
             {row.detail}

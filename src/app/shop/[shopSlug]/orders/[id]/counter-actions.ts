@@ -90,8 +90,7 @@ export const holdCounterPaymentAction = defineAnswer({
     });
     if (!held) return failed;
     const pending = await pendingCounterPayment(db, session.user.shopId, orderId);
-    // `holdMs` on the server's clock; the screen counts it down on its own
-    // (see `HeldTicket`). A second tap gets what is left of the first hold.
+    // `holdMs` on the server's clock; the screen counts it down on its own (see `HeldTicket`).
     return {
       ok: true,
       ticket: {
@@ -105,8 +104,7 @@ export const holdCounterPaymentAction = defineAnswer({
   },
 });
 
-/** A countdown can find its hold consumed by this page's leave request or another screen.
- * Read the actual payment; a missing hold alone proves neither payment nor Undo. */
+/** A countdown can find its hold consumed by this page's leave request or another screen. */
 export const settledCounterPaymentHrefAction = defineAnswer({
   gate: "staff",
   takes: "args",
@@ -129,10 +127,8 @@ export const settledCounterPaymentHrefAction = defineAnswer({
 });
 
 /**
- * **Charge to room**: asks which room, so it is a
- * form with a confirm rather than a tap, and records at once. A demo shop has
- * no rooms to charge (its invoices are made up), so it is refused there, as
- * Refresh and Void are (`actions.ts`).
+ * **Charge to room**: asks which room, so it is a form with a confirm rather than a tap, and
+ * records at once.
  */
 export const recordRoomChargeAction = defineAction({
   gate: "staff",

@@ -66,9 +66,7 @@ export async function OrderDetailPageBody({
   const counterCollection =
     order.order.collection === "stripe_invoice" ? null : order.order.collection;
   const canVoidCounter = page.can.voidCounter;
-  // What is left to give back, as a number a person types. Read off the order
-  // rather than its total, so a second partial refund offers the remainder
-  // instead of re-offering the whole charge.
+  // What is left to give back, as a number a person types.
   const refundableMajor = minorToMajor(order.order.amountPaidCents, order.order.currency);
   // Built above the JSX rather than nested in it: `check:copy` reads a ternary
   // chain inside an element as prose, and with the demo branch this one is
@@ -87,8 +85,7 @@ export async function OrderDetailPageBody({
     stripeOpen || (order.order.status === "open" && isStaleCounterClaim(order.order, nowDate()));
   // A counter payment tapped and still inside its Undo hold.
   const counterHold = recordable ? await pendingCounterPayment(db, shop.id, order.order.id) : null;
-  // The amount typed before a step-up challenge, put back on the way in
-  //. A prefill only: refundAction re-reads the balance under its lock.
+  // The amount typed before a step-up challenge, put back on the way in.
   const refundPrefill =
     refundAmount && Number(refundAmount) > 0 && Number(refundAmount) <= refundableMajor
       ? Number(refundAmount)
@@ -109,7 +106,6 @@ export async function OrderDetailPageBody({
         title={order.person?.fullName ?? t("orders.purchase.walkIn")}
         description={order.order.description || t("orders.detail.fallbackDescription")}
         // One overflow for the dispute sheet and Stripe acts on an open invoice.
-        // Record payment stays in the receipt card as the one row of work.
         actions={
           canDisputeSheet || stripeOpen ? (
             <OrderMoreMenu
@@ -142,15 +138,8 @@ export async function OrderDetailPageBody({
         <StaffNoticeBanner tone={banner.tone}>{t(banner.key)}</StaffNoticeBanner>
       ) : null}
       <OrderDisputes header={header} timezone={timezone} locale={locale} t={t} />
-      {/* `padding="lg"`: the receipt is a card someone works *inside* —
-          Record payment and Refund live in it. No `title`; the page header
-          above already names the order, and the status badge is the heading
-          row's whole content. */}
       <SectionCard padding="lg">
         <div className="flex items-center justify-between gap-3">
-          {/* This page is *about* one order, so every status earns its badge —
-              including `paid`, which the index deliberately leaves off a
-              column of 50 rows. Same map, opposite call, both stated. */}
           <Badge tone={ORDER_STATUS_TONES[order.order.status] ?? "neutral"}>
             {STATUS_KEYS[order.order.status]
               ? t(STATUS_KEYS[order.order.status])
@@ -184,14 +173,6 @@ export async function OrderDetailPageBody({
           />
         ) : null}
 
-        {/* **What came back, and what is still here.** A `Partly refunded`
-            badge above a total is not a fact a shop can act on: it says money
-            moved without saying how much, so $10 back on $240 and $230 back on
-            $240 render identically. `refunded_cents` and `amount_paid_cents`
-            carry the whole story in the row — they were simply never put on
-            the screen (found by looking at the new capture).
-            Only on an order that has actually given something back, so a plain
-            paid order gains no line. */}
         {order.order.refundedCents > 0 ? (
           <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-base">
             <div className="flex gap-2">
@@ -209,13 +190,6 @@ export async function OrderDetailPageBody({
           </dl>
         ) : null}
 
-        {/* `items-baseline`: a description is free text, the one thing on
-            the row that wraps, and centred the price floated between its two
-            lines instead of on the one that names the item (K-575). Both
-            sides are `text-sm`, so a one-line row sits as it always did.
-            `min-w-0` lets the description shrink below its longest word, so
-            `break-words` lets that word break: a SKU or a pasted URL would
-            otherwise paint over the price. The price never shrinks. */}
         <OrderReceiptLines
           lineItems={order.lineItems}
           currency={order.order.currency}
@@ -347,8 +321,6 @@ export async function OrderDetailPageBody({
               : t("orders.detail.notice.fallback")
             : undefined}
         </FormStatus>
-        {/* Only beside a disabled button it explains: a paid order this
-            person cannot refund shows no button, so it gets no reason either. */}
         {demo && canOfferRefund ? (
           <p className="mt-2 text-xs text-muted">{t("orders.detail.demoRefundHint")}</p>
         ) : null}

@@ -130,9 +130,7 @@ export function OrderDisputeBanner({
 
 /**
  * The reversal line of each card dispute the shop lost on this order: what the bank took back, and
- * when. The order above still says what
- * was paid; this is the money that left after. Renders nothing when none was
- * lost; `loadOrderHeader` withholds it as it does the open dispute.
+ * when.
  */
 export function OrderLostDisputes({
   lost,

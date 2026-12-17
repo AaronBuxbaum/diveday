@@ -25,10 +25,8 @@ import {
 const dollarsSchema = z.coerce.number().nonnegative().max(100_000);
 const quantitySchema = z.coerce.number().int().min(1).max(100);
 const lineDescriptionSchema = z.string().trim().min(1).max(200);
-// The ids are uuid columns: without this, a crafted post reaches Postgres as
-// a 22P02 cast error (an unhandled 500) instead of the invalid-notice redirect
-// every other bad input gets. Same 200-char bound the line items carry, at
-// both layers (createOrder re-checks) — the client maxLength is advisory.
+// The ids are uuid columns: without this, a crafted post reaches Postgres as a 22P02 cast error (an
+// unhandled 500) instead of the invalid-notice redirect every other bad input gets.
 const personIdSchema = z.string().uuid();
 const bookingIdSchema = z.string().uuid().nullable();
 const orderDescriptionSchema = z.string().trim().max(200);
@@ -76,7 +74,6 @@ export const createOrderAction = defineAction({
     // Billing is money coming in: no step-up.
 
     // Refusals keep the actual route target, using only bounded UUID prefills.
-    // These fields restore display context; the person/booking billing gates remain below.
     const target = invoiceTargetFromKey(formData.get("invoiceTarget"));
     const prefill = {
       bookingId: target?.bookingId ?? undefined,
@@ -100,13 +97,7 @@ export const createOrderAction = defineAction({
     // shop setting for the invoice itself, so the two can't disagree.
     const currency = await getShopCurrency(db, session.user.shopId);
     const taxEnabled = await getShopTaxEnabled(db, session.user.shopId);
-    // Parsed, but **not refused here**. `createOrder` runs the identical check
-    // as its first gate and answers `tax_location_required`, which `noticeUrl`
-    // normalises to the same notice this used to redirect with — so a second
-    // copy bought nothing and cost the one case that is not a plain refusal: a
-    // demo shop, which bills itself when no usable address is supplied
-    // (`demoShopBillingAddress`). Refusing up here meant that fallback could
-    // never be reached from the form it exists for.
+    // Parsed, but **not refused here**.
     const customerAddress: InvoiceCustomerAddress | undefined = taxEnabled
       ? customerAddressFromForm(formData)
       : undefined;
@@ -151,16 +142,10 @@ export const createOrderAction = defineAction({
     });
 
     if (!result.ok) {
-      // Every reason lands back on the form with the reason, including the
-      // `not_authorized` `createOrder` raises when its own live-role check refuses
-      // a submission the gate above admitted (roles changed mid-flight): the page
-      // that form lives on runs the same check on render, so it re-lands them on
-      // Orders with the explanation. No special case needed here.
-      //
-      // `createOrder` answers in its own domain casing (`not_authorized`,
-      // `not_connected`, `stripe_failed`); `noticeUrl` normalises that to the one
-      // kebab spelling the page's `NOTICE_KEYS` holds, so this passes the reason
-      // straight through rather than hand-translating it.
+      // Every reason lands back on the form with the reason, including the `not_authorized`
+      // `createOrder` raises when its own live-role check refuses a submission the gate above
+      // admitted (roles changed mid-flight): the page that form lives on runs the same check on
+      // render, so it re-lands them on Orders with the explanation.
       return land(newOrder, reasonNotice(result.reason), { extra: prefill });
     }
     // `createOrder` enqueued an `order.created` event for every connected

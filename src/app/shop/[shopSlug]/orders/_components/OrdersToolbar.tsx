@@ -54,11 +54,7 @@ export type OrdersToolbarCopy = {
 /** How long the search box waits after the last keystroke before it applies. */
 const SEARCH_DEBOUNCE_MS = 300;
 
-/**
- * One control's box. On a phone the selects share a line rather than each
- * taking a full-width row under the search box — five stacked rows is the
- * filter card this replaces, wearing a different border.
- */
+/** One control's box. */
 const FIELD_CLASS = "min-w-36 flex-1 sm:w-44 sm:flex-none";
 
 export function OrdersToolbar({
@@ -79,18 +75,12 @@ export function OrdersToolbar({
   from: string;
   to: string;
   /**
-   * The two filters that arrive from a link rather than from a control here —
-   * the diver record's and the trip pulse's. They ride as hidden fields so
-   * changing the status does not silently widen the list back out to the whole
-   * shop, which is what this form's missing `personId` used to do.
+   * The two filters that arrive from a link rather than from a control here — the diver record's
+   * and the trip pulse's.
    */
   personId?: string;
   tripId?: string;
-  /**
-   * The way back out, or nothing when there is no filter to drop. It is a link
-   * rather than a control in the form because two of the filters — the pinned
-   * diver and the pinned departure — have no control here to reset.
-   */
+  /** The way back out, or nothing when there is no filter to drop. */
   clearHref?: string;
   copy: OrdersToolbarCopy;
 }) {
@@ -126,12 +116,6 @@ export function OrdersToolbar({
       {personId ? <input type="hidden" name="personId" value={personId} /> : null}
       {tripId ? <input type="hidden" name="tripId" value={tripId} /> : null}
 
-      {/* Each control is sized by its own wrapper rather than by a width class
-          appended to `controlClass`: that class already sets `w-full`, and
-          Tailwind emits width utilities in its own order rather than the order
-          they were written, so a `w-auto` beside it would win or lose by
-          accident (AGENTS.md's `buttonClass` warning). The wrapper decides the
-          box; the control fills it. */}
       <SearchField
         id="orders-search"
         name="q"
@@ -165,11 +149,6 @@ export function OrdersToolbar({
         </select>
       </div>
 
-      {/* "Custom dates" is always offered, unlike the card this replaces, where
-          it appeared only once a link had already set the bounds — so with the
-          date inputs now conditional there would otherwise be no way into a
-          custom range at all. Choosing it submits `range=custom` with no
-          bounds, which filters nothing and renders the two date inputs. */}
       <div className={FIELD_CLASS}>
         <label className="sr-only" htmlFor="orders-range">
           {copy.rangeLabel}

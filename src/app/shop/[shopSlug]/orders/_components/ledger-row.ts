@@ -4,10 +4,7 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 import { formatMoneyCents } from "@/lib/time/format";
 import type { OrderLedgerRow } from "./OrdersLedger";
 
-/**
- * One ledger row for an order or a seat paid online at booking. A seat opens
- * its departure because it has no order record of its own.
- */
+/** One ledger row for an order or a seat paid online at booking. */
 export function orderLedgerRow(
   row: LedgerRow,
   { t, locale, shopSlug }: { t: StaffTranslator; locale: string; shopSlug: string },
@@ -45,8 +42,7 @@ export function orderLedgerRow(
     diver: row.person?.fullName ?? t("orders.purchase.walkIn"),
     // The departure or the order's own description.
     detail: (row.trip?.title ?? row.order.description) || null,
-    // Paid is routine here, so only exceptional statuses get a badge
-    // (principle 9). Other surfaces still use its `success` tone.
+    // Paid is routine here, so only exceptional statuses get a badge (principle 9).
     status:
       row.order.status === "paid"
         ? null
