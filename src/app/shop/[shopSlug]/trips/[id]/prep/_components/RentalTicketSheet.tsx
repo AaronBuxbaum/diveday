@@ -39,11 +39,9 @@ export async function RentalTicketSheet({
   const locale = await requestLocale(shop.defaultLocale);
   const t = staffTranslator(locale);
 
-  // Tenancy is the session's shop, never the slug. A trip belonging to another
-  // shop — or a booking belonging to another trip — resolves to nothing here
-  // rather than printing one shop's diver on another's paper. A slip with
-  // nothing on it is a wrong one: the prep page's door only appears once a unit
-  // is assigned, so empty means it was released in another tab.
+  // Tenancy is the session's shop, never the slug. A trip belonging to another shop — or a booking
+  // belonging to another trip — resolves to nothing here rather than printing one shop's diver on
+  // another's paper.
   const ticket = await getRentalTicket(db, shop.id, tripId, bookingId);
   if (!ticket) notFound();
   const { trip, diver, assignments } = ticket;

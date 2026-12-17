@@ -270,10 +270,9 @@ export function boardWeekView({
           price,
         }),
         seatsLabel: seats,
-        // **Who is crewing it**, in the shop's own lead-first order. The row
-        // decides nothing with this — `WeekBoard` votes on the week's habit and
-        // prints only the departures that differ (`src/lib/crew-and-boats/usual-crew.ts`).
-        // Null for a shop that keeps no crew schedule: no crew line at all.
+        // **Who is crewing it**, in the shop's own lead-first order. The row decides nothing with
+        // this — `WeekBoard` votes on the week's habit and prints only the departures that differ
+        // (`src/lib/crew-and-boats/usual-crew.ts`).
         crew: shop.crewScheduleEnabled
           ? (crewByTrip.get(entry.tripId) ?? []).map((member) => member.name)
           : null,

@@ -37,14 +37,10 @@ export function otherSeatPriceLines(
 }
 
 /**
- * The masthead answers exactly what a diver arrives with — when is it, what is
- * it, how much — with type scale and space, not a stack of same-weight muted
- * lines. It used to carry up to nine of those (meeting days, course link,
- * minimum age, description, price, fee breakdown, deposit, cancellation,
- * contact links), which made the date indistinguishable from the fine print.
- * The money terms now live beside the booking button (`TripTerms`), where the
- * decision they inform is actually made, and the minimum age is stated by the
- * booking form's own attestation checkbox rather than twice.
+ * The masthead answers exactly what a diver arrives with — when is it, what is it, how much — with
+ * type scale and space, not a stack of same-weight muted lines. It used to carry up to nine of
+ * those (meeting days, course link, minimum age, description, price, fee breakdown, deposit,
+ * cancellation, contact links), which made the date indistinguishable from the fine print.
  */
 export function TripHeader({
   shop,
@@ -60,10 +56,9 @@ export function TripHeader({
   /** Exact meeting details are a booked-diver benefit. */
   showMeetingPoint?: boolean;
   /**
-   * Every day this departure meets on, in order. One entry is an
-   * ordinary single-day trip; more is an Open Water weekend or a liveaboard,
-   * and until now the diver was never told: the hero printed day one's date and
-   * time range and stopped, so a three-day course read as a Tuesday morning and
+   * Every day this departure meets on, in order. One entry is an ordinary single-day trip; more is
+   * an Open Water weekend or a liveaboard, and until now the diver was never told: the hero printed
+   * day one's date and time range and stopped, so a three-day course read as a Tuesday morning and
    * a student found out about Wednesday and Thursday from the shop.
    */
   meetingDays: TripMeetingDay[];
@@ -94,10 +89,9 @@ export function TripHeader({
   const perDiverPriceCents = perDiverBookingPriceCents(trip, trip.course);
   const multiDay = meetingDays.length > 1;
   const otherSeatPrices = otherSeatPriceLines(trip, currency, locale, t);
-  // The header opens the column, with no margin of its own above it: the page
-  // stands in the public pages' frame, and the staff preview bar keeps its own
-  // `mb-6`. A wrapping `mt-4` put the eyebrow 84px under the chrome's rule
-  // where every sibling page's sits 36–44 (pixel-craft class 3, K-170).
+  // The header opens the column, with no margin of its own above it: the page stands in the public
+  // pages' frame, and the staff preview bar keeps its own `mb-6`. A wrapping `mt-4` put the eyebrow
+  // 84px under the chrome's rule where every sibling page's sits 36–44.
   return (
     <ShopPageHeader
       eyebrow={embed ? shop.name : t("trip.backToAllTrips")}

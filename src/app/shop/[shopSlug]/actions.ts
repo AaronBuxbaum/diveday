@@ -332,22 +332,9 @@ export const sendRecapAction = defineAction({
 
 /**
  * **Keep the size a unit actually went out in** — the evening's one-tap answer, from the leftovers
- * group.
- *
- * Every staff role may answer it, the same rule as closing the day: whoever
- * was at the counter when the swap happened is who knows. That is only true
- * because the tap writes down what a human already decided rather than making
- * a new call — and until a `security-reviewer` pass read this next door to the
- * guardian layer, nothing made it true. The action took the *size* as an
- * argument, so a crew member could post any person id in their shop with any
- * string and rewrite that diver's stated fit, which is the act
- * `canOverrideGearRequest` reserves for owner, manager, instructor and
- * divemaster.
- *
- * So the tap names the reservation and nothing else. `fitAdjustedReturnTeaching`
- * re-proves the desk's own `fit_adjusted` return, shop-scoped, and hands back
- * the person, the kind and the size; a caller who invents an id gets `invalid`
- * and writes nothing.
+ * group. The action took the *size* as an argument, so a crew member could post any person id in
+ * their shop with any string and rewrite that diver's stated fit, which is the act
+ * `canOverrideGearRequest` reserves for owner, manager, instructor and divemaster.
  */
 export const keepRentalFitAction = defineAction({
   gate: "staff",

@@ -8,10 +8,8 @@ import type { TripManifest } from "@/lib/boarding/manifest-types";
 import { formatTime } from "@/lib/time/format";
 
 /**
- * **What the row says before it is opened**: the rail number, the name, the
- * quiet lines under it, and the line that holds the one capsule, the seat's type and
- * the counter's write-off. It is the person sheet's trigger, so all of it is
- * one tap target.
+ * **What the row says before it is opened**: the rail number, the name, the quiet lines under it,
+ * and the line that holds the one capsule, the seat's type and the counter's write-off.
  */
 export function DiverRowTrigger({
   diver,

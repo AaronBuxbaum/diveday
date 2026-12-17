@@ -19,9 +19,8 @@ export const BY_LINE_KEYS = {
 } as const satisfies Record<RevenueLine, string>;
 
 /**
- * The month's quiet lines under the figures: partner and buddy arrivals,
- * returning divers, and package dives still owed. Each is a number with no
- * heading over it, and a month with none of a thing renders nothing for it.
+ * The month's quiet lines under the figures: partner and buddy arrivals, returning divers, and
+ * package dives still owed.
  */
 export function MonthDetailLines({
   report,
@@ -110,12 +109,8 @@ export function BuddyReferrerLines({
 }
 
 /**
- * **Where the money came from**. Plain text, one
- * line per source, no bars: the figures are the facts, and a line that came
- * to nothing is left out rather than read as $0. Its basis is the day the
- * money was paid, not the departures the Revenue figure is anchored to, so it
- * says so under its heading. The month's money-out lines (refunded, discounted,
- * Stripe fees) sit under it for the same reason: same basis.
+ * **Where the money came from**. Plain text, one line per source, no bars: the figures are the
+ * facts, and a line that came to nothing is left out rather than read as $0.
  */
 export function MoneyByLine({
   detail,
@@ -184,13 +179,9 @@ export function MoneyByLine({
 }
 
 /**
- * A month with no departures. It is this page's rest state, not news about
- * it: `ShopNotice` is the vocabulary for something that *happened* (a save, a
- * refusal, a permission bounce), and wearing it here made an ordinary quiet
- * January read as a warning. No figure row either — five zeroes over an empty
- * ledger is a month described wrongly, not described quietly
- * (`monthHasActivity`). It can still have taken money, a package, a counter
- * sale, a gear-bench job, so the money by line still shows.
+ * A month with no departures. It is this page's rest state, not news about it: `ShopNotice` is the
+ * vocabulary for something that *happened* (a save, a refusal, a permission bounce), and wearing it
+ * here made an ordinary quiet January read as a warning.
  */
 export function QuietMonth({
   title,
@@ -212,10 +203,8 @@ export function QuietMonth({
 }
 
 /**
- * **The quiet line under the month's figures**: what Stripe Tax took out of
- * the revenue figure above. Tax used to be the sixth tile; it is a footnote to
- * net revenue, not a headline beside it. The month's three files sit in the
- * page header's Export menu (visual review A06).
+ * **The quiet line under the month's figures**: what Stripe Tax took out of the revenue figure
+ * above.
  */
 export function MonthFootnotes({
   taxCents,
@@ -225,9 +214,8 @@ export function MonthFootnotes({
 }: {
   taxCents: number;
   /**
-   * Counter money in the month, tax included: a line under the
-   * tax figure says so while it is above zero, since DiveDay holds no tax rate
-   * to split it by.
+   * Counter money in the month, tax included: a line under the tax figure says so while it is above
+   * zero, since DiveDay holds no tax rate to split it by.
    */
   counterTaxIncludedCents?: number;
   t: StaffTranslator;

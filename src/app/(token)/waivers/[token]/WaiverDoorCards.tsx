@@ -11,10 +11,9 @@ import { noticeFromParam } from "@/lib/platform/staff-notices";
 import { emailFreshWaiverLinkAction } from "./actions";
 
 /**
- * What the rescue send actually did, as one-word codes on the URL — the
- * action never puts a sentence (or an address, or a token) in the query
- * string, so this page picks the words in the reader's own language, the same
- * pattern `/ready`'s notices use.
+ * What the rescue send actually did, as one-word codes on the URL — the action never puts a
+ * sentence (or an address, or a token) in the query string, so this page picks the words in the
+ * reader's own language, the same pattern `/ready`'s notices use.
  */
 const RESCUE_NOTICES: Record<
   string,
@@ -92,8 +91,7 @@ export function UnavailableWaiverLink({ t }: { t: DiverTranslator }) {
 
 /**
  * A Sign through a link whose release another door signed first: what was entered was not saved. It
- * names the shop to tell, and
- * nothing of the signed release.
+ * names the shop to tell, and nothing of the signed release.
  */
 export function SignedElsewhereCard({
   shop,

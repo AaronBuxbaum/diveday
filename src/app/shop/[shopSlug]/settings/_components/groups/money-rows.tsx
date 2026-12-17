@@ -12,13 +12,9 @@ import { SettingsRow } from "../SettingsRows";
 import { SectionNotice, type SettingsView } from "./kit";
 
 /**
- * **The pass-through fee**, a Money row: a line the shop adds to what a diver
- * pays for something it passes on (a park fee, a harbour due). It sat in a
- * "Rarely changed" group; it is money, so it lives with the other money
- * settings. A function rather than a component, so the row is part of its
- * group's own element tree. The `#passThrough` fragment and `?saved=` id are
- * unchanged. Payment-settings work: the group draws it only for a reader who
- * may manage payments.
+ * **The pass-through fee**, a Money row: a line the shop adds to what a diver pays for something it
+ * passes on (a park fee, a harbour due). Payment-settings work: the group draws it only for a
+ * reader who may manage payments.
  */
 export function passThroughRow(view: SettingsView) {
   const { shop, t, locale, banner, activeSection, notSet } = view;

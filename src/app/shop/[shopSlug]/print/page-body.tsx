@@ -27,13 +27,9 @@ import { SheetDocument } from "./_components/SheetDocument";
 import { sheetAttribution } from "./_components/ShopSheet";
 
 /**
- * How many departures this document composes at once.
- *
- * Three, against a pool of five connections and roughly forty reads per
- * departure: enough to keep the pool busy, small enough that one captain's
- * printout cannot hold the whole instance's database access while a twenty-boat
- * day assembles. The reasoning in full, and the ordering and
- * failure guarantees this relies on, are in `src/features/platform/settle-with-limit.ts`.
+ * How many departures this document composes at once. Three, against a pool of five connections and
+ * roughly forty reads per departure: enough to keep the pool busy, small enough that one captain's
+ * printout cannot hold the whole instance's database access while a twenty-boat day assembles.
  */
 const DEPARTURES_IN_FLIGHT = 3;
 

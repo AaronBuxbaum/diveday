@@ -153,10 +153,9 @@ export const addKnownDiverToWaitlistAction = defineAction({
 });
 
 /**
- * Invites an existing diver without seating them on the departure. A cold
- * invitation is commercial mail, so a diver who turned off
- * courtesy email is not emailed — and the staffer is told so, rather than
- * landing on an "Invited" row that looks like a sent message.
+ * Invites an existing diver without seating them on the departure. A cold invitation is commercial
+ * mail, so a diver who turned off courtesy email is not emailed — and the staffer is told so,
+ * rather than landing on an "Invited" row that looks like a sent message.
  */
 export const createDirectTripInvitationAction = defineAction({
   gate: "staff",
@@ -603,10 +602,9 @@ const dietaryNoteSchema = z.object({
 });
 
 /**
- * **The desk writes a seat's lunch note**: for a walk-up, a phone booking, or one person who
- * filled in a whole group's forms. The same note the diver's Day-of form
- * writes, held to the same {@link DIETARY_NOTE_MAX}; a meal preference for the
- * galley, never an allergy record. Any staffer, like the pickup beside it.
+ * **The desk writes a seat's lunch note**: for a walk-up, a phone booking, or one person who filled
+ * in a whole group's forms. The same note the diver's Day-of form writes, held to the same {@link
+ * DIETARY_NOTE_MAX}; a meal preference for the galley, never an allergy record.
  */
 export const updateBookingDietaryNoteAction = defineAction({
   gate: "staff",

@@ -54,11 +54,9 @@ export function NoShowCard({
 }
 
 /**
- * **A held seat after the dive**. The recap
- * reads nothing for a seat whose diver the desk has not confirmed, and that
- * null used to read as "marked as a no-show", a false fact about somebody who
- * may well have dived. This card says only that the shop has it, and who to
- * ask.
+ * **A held seat after the dive**. The recap reads nothing for a seat whose diver the desk has not
+ * confirmed, and that null used to read as "marked as a no-show", a false fact about somebody who
+ * may well have dived. This card says only that the shop has it, and who to ask.
  */
 export function HeldAfterDiveCard({ shop, t }: { shop: ShopContact; t: DiverTranslator }) {
   return (

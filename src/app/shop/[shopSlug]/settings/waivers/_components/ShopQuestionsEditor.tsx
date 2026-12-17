@@ -120,9 +120,8 @@ function questionHealthWord(row: DraftQuestion, words: readonly string[]): strin
 }
 
 /**
- * A control that tells the browser it is invalid, so the form's own gate stops
- * Publish before anything is lost (dive-domain review 2, S2). The message is
- * the same words shown under the control.
+ * A control that tells the browser it is invalid, so the form's own gate stops Publish before
+ * anything is lost.
  */
 function useValidity<T extends HTMLInputElement | HTMLTextAreaElement>(message: string) {
   const ref = useRef<T>(null);

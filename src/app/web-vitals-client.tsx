@@ -76,10 +76,9 @@ export function WebVitals() {
       }
     };
 
-    // `visibilitychange` to hidden is the only event every browser reliably
-    // fires before a tab goes away; `pagehide` covers the bfcache path Safari
-    // takes instead. Both call the same guarded send, so a browser that fires
-    // both still sends once.
+    // `visibilitychange` to hidden is the only event every browser reliably fires before a tab goes
+    // away; `pagehide` covers the bfcache path Safari takes instead. Both call the same guarded
+    // send, so a browser that fires both still sends once.
     const onVisibilityChange = () => {
       if (document.visibilityState === "hidden") send();
     };

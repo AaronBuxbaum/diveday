@@ -8,16 +8,9 @@ export const MARK_FOAM = "#eafcff";
 export const MARK_CORAL = "#d97a1e";
 
 /**
- * What colours the browser chrome above the page, per skin.
- *
- * `--surface`, not `--primary`: the staff shell's header is `bg-surface` and
- * sticks to the top, so this is literally the pixel row beneath the status bar
- * on every installed surface. A teal bar over a white header is a seam rather
- * than a brand.
- *
- * Safari reads the `<meta name="theme-color">` this feeds and **not**
- * `manifest.ts`'s `theme_color`, because the manifest's value never reaches
- * iOS without the document's own tag.
+ * What colours the browser chrome above the page, per skin. Safari reads the `<meta
+ * name="theme-color">` this feeds and **not** `manifest.ts`'s `theme_color`, because the manifest's
+ * value never reaches iOS without the document's own tag.
  */
 export const THEME_COLORS = [
   { media: "(prefers-color-scheme: light)", color: "#ffffff" },

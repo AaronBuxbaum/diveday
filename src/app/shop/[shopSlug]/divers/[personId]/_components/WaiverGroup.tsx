@@ -81,10 +81,9 @@ function waiverDetail(
   if (diver.waiver.state === "medical_review") {
     return t("divers.stats.waiverHeldSince", { date: date(diver.waiver.at) });
   }
-  // The date the answer arrived, not the date the hold started, and worded so
-  // it adds a fact rather than repeating the row above it: that row already
-  // says "Not cleared", so the only thing left for this line to carry is *when*
-  // the shop learned it.
+  // The date the answer arrived, not the date the hold started, and worded so it adds a fact rather
+  // than repeating the row above it: that row already says "Not cleared", so the only thing left
+  // for this line to carry is *when* the shop learned it.
   if (diver.waiver.state === "medical_not_cleared") {
     return t("divers.stats.waiverNotClearedOn", { date: date(diver.waiver.declinedAt) });
   }
@@ -100,12 +99,9 @@ function waiverDetail(
 }
 
 /**
- * **The closed door's one fact: where the release stands, and until when.**
- *
- * The standing on its own — "Signed" — leaves the reader with the question they
- * opened the record to answer, so each state that has a date carries it. The
- * ones that do not are already whole sentences: "Not signed" needs no "· Not
- * sent" after it, and a minor's solo signature states its own problem.
+ * **The closed door's one fact: where the release stands, and until when.** The ones that do not
+ * are already whole sentences: "Not signed" needs no "· Not sent" after it, and a minor's solo
+ * signature states its own problem.
  */
 function waiverSummary(
   diver: DiverProfile,
@@ -153,10 +149,9 @@ function waiverSummary(
     return `${text} · ${t("divers.stats.waiverNotClearedOn", { date: date(diver.waiver.declinedAt) })}`;
   }
   if (diver.waiver.state === "lapsed") {
-    // The expired word, not `text`: a failed send turns `state` into
-    // "failed", whose word is "Not signed", and "Not signed · Last signed …"
-    // contradicts itself. The failure rides along, since the door is now the
-    // only status line the group draws.
+    // The expired word, not `text`: a failed send turns `state` into "failed", whose word is "Not
+    // signed", and "Not signed · Last signed …" contradicts itself. The failure rides along, since
+    // the door is now the only status line the group draws.
     const lastSigned = `${waiverRowStateText(t, "lapsed")} · ${t("divers.stats.waiverLastSigned", { date: date(diver.waiver.signedAt) })}`;
     return state === "failed" ? `${lastSigned} · ${t("divers.stats.waiverFailed")}` : lastSigned;
   }
@@ -186,9 +181,8 @@ export function WaiverGroup({
   timezone: string;
   /**
    * Whether this reader may open the physician's evaluation itself — owner or manager, and not the
-   * staff who may record a clearance.
-   * The route re-checks the same live roles; this only decides whether the
-   * door is drawn.
+   * staff who may record a clearance. The route re-checks the same live roles; this only decides
+   * whether the door is drawn.
    */
   canOpenClearance: boolean;
   /** This group's own outcome, rendered in the group rather than page-top. */
@@ -206,9 +200,8 @@ export function WaiverGroup({
   // a stale pending link overwrite its word read "Not signed" over a record
   // whose own line underneath said the diver had signed it that morning.
   const hasSigned = diver.waiver.state === "signed" || diver.waiver.state === "guardian_missing";
-  // **A release changed after signing is not "Signed"**: the
-  // departure's blocker says so, and the door takes the same word; with no
-  // seat ahead, the person's own seal verdict does (final dock review N2).
+  // **A release changed after signing is not "Signed"**: the departure's blocker says so, and the
+  // door takes the same word; with no seat ahead, the person's own seal verdict does.
   const sealFailed =
     diver.waiverSealFailed ||
     [gap?.sentence, ...(gap?.alsoBlockers ?? []).map((blocker) => ({ blocker }))].some(
@@ -470,10 +463,9 @@ export function WaiverGroup({
                     // true (`divers.notices.waiverGuardianName`).
                     variant="secondary"
                     className=""
-                    // A page-level notice that landed the staffer back here
-                    // re-opens the form. A refused attestation no longer
-                    // navigates: it answers under the button with what they
-                    // typed still in the boxes.
+                    // A page-level notice that landed the staffer back here re-opens the form. A
+                    // refused attestation no longer navigates: it answers under the button with
+                    // what they typed still in the boxes.
                     defaultOpen={Boolean(status) && status?.tone !== "success"}
                   />
                 )}

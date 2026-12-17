@@ -79,25 +79,10 @@ export function PacketSheet({
 export type PacketSheets = (lead?: ReactNode) => ReactNode;
 
 /**
- * **One departure as two sheets**: the dive plan with the
- * manifest under it, for the boat, and the morning packing list, for the gear
- * room.
- *
- * Shared by the trip packet and the day's paper
- * (N-54), so the day is the *same* document repeated per departure rather
- * than a second assembly of the same facts.
- *
- * **Sheets, read from the readers the tabs use.** The Boat and Gear tabs and
- * these sheets build their facts in one place each (`readManifestView`,
- * `getTripPrepPage`), so the sheet cannot drift from the screen a captain just
- * reviewed; the sheets render the paper half of each (`ManifestPaper`,
- * `PrepBody`'s paper), which holds no control at all. Nothing interactive
- * reaches paper because nothing interactive is rendered, not because a
- * stylesheet hides it.
- *
- * Returns `null` for a departure that is gone. A missing trip is a `notFound()`
- * for the single-trip packet, whose whole subject it is; on the day's sheet it
- * is one boat of several, and the honest answer is to print the rest.
+ * **One departure as two sheets**: the dive plan with the manifest under it, for the boat, and the
+ * morning packing list, for the gear room. A missing trip is a `notFound()` for the single-trip
+ * packet, whose whole subject it is; on the day's sheet it is one boat of several, and the honest
+ * answer is to print the rest.
  */
 async function composeTripPacket({
   shopSlug,
@@ -270,12 +255,10 @@ async function composeTripPacket({
 }
 
 /**
- * What a departure's packet came to: its sheets when every reader agreed
- * (`stable`), the one-sheet "this changed while we were printing" notice when
- * the identity moved under the reads (`changed`), or nothing when the
- * departure is gone (`missing`). Only a `stable` packet carries the departure's
- * facts, which is what "Print with medical alerts" asks before it writes the
- * trail.
+ * What a departure's packet came to: its sheets when every reader agreed (`stable`), the one-sheet
+ * "this changed while we were printing" notice when the identity moved under the reads (`changed`),
+ * or nothing when the departure is gone (`missing`). Only a `stable` packet carries the departure's
+ * facts, which is what "Print with medical alerts" asks before it writes the trail.
  */
 export type TripPacketResult =
   | { status: "missing" }

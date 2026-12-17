@@ -68,12 +68,9 @@ export function DayByDayEditor({
   const [days, setDays] = useState<CourseScheduleDay[]>(initialDays);
   const hidden = useRef<HTMLInputElement>(null);
 
-  // The plan as the writer last left it, if this visit is a return to unsaved
-  // work. These rows live in React state and post one hidden field, so
-  // `UnsavedChangesGuard` cannot restore them by assignment — see
-  // `draftFieldValue`. In an effect so the server and first client render
-  // agree; the `input` event is what marks the form dirty, since nothing was
-  // typed.
+  // The plan as the writer last left it, if this visit is a return to unsaved work. These rows live
+  // in React state and post one hidden field, so `UnsavedChangesGuard` cannot restore them by
+  // assignment — see `draftFieldValue`.
   useEffect(() => {
     const draft = draftFieldValue(storageKey, "scheduleDaysJson");
     if (!draft || draft === JSON.stringify(initialDays)) return;

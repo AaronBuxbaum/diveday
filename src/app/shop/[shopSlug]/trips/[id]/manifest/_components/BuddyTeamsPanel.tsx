@@ -61,9 +61,8 @@ export function BuddyTeamsPanel({
   /** Scopes this section's element ids to one departure — see `scopedId`. */
   idPrefix?: string;
   /**
-   * Arrive with the panel open — set by the `?buddies=open` the buddy actions
-   * redirect back with, so the panel does not fold shut between the steps of
-   * one team-building session.
+   * Arrive with the panel open — set by the `?buddies=open` the buddy actions redirect back with,
+   * so the panel does not fold shut between the steps of one team-building session.
    */
   defaultOpen: boolean;
   /**
@@ -92,9 +91,8 @@ export function BuddyTeamsPanel({
    */
   buddyErrorForm: "builder" | "panel" | null;
   /**
-   * "Came together: … / Came alone: …" over the divers still to team, and how
-   * many parties one tap would team. Null when no
-   * two of them booked together.
+   * "Came together: … / Came alone: …" over the divers still to team, and how many parties one tap
+   * would team.
    */
   partyLines?: {
     together: string;
@@ -163,11 +161,6 @@ export function BuddyTeamsPanel({
               : ""}
           </span>
         </summary>
-        {/* No caption under the heading. "Group people the way they'll dive"
-            was the heading again in a second voice; what a reader actually
-            needs to know to build one — that crew count and that a divemaster
-            can lead several — is on the builder's own hint below, where the
-            tick boxes are. */}
         {/* A sentence on a safety surface: no drawing, no coral, no tone (the
             budget's rule 8). It informs a conversation and decides nothing —
             a team that ignores it still forms. */}
@@ -186,9 +179,6 @@ export function BuddyTeamsPanel({
             {(partyLines.teamable > 0 || partyLines.confirmAdults.length > 0) &&
             teamUpPartiesAction ? (
               <form action={teamUpPartiesAction} className="mt-2">
-                {/* Nobody has said these divers are adults (no date
-                    of birth, no "Under 18" box), and two thirteen-year-olds
-                    look the same. Unticked, the tap leaves the party alone. */}
                 {partyLines.confirmAdults.length > 0 ? (
                   <fieldset className="mb-2">
                     <legend className="text-sm text-muted">
@@ -229,9 +219,8 @@ export function BuddyTeamsPanel({
           // Rows on the card's text column, a hairline between teams.
           <ul className="mt-3 divide-y divide-border border-y border-border">
             {buddyTeamsList.map((team, index) => {
-              // Members of *this* team can't join another, and neither can a
-              // diver already on one — so the "add" picker offers whoever is
-              // left, plus any crew not already on this team.
+              // Members of *this* team can't join another, and neither can a diver already on one —
+              // so the "add" picker offers whoever is left, plus any crew not already on this team.
               const onThisTeam = new Set(
                 team.members.map((member) =>
                   member.kind === "diver" ? `diver:${member.bookingId}` : `crew:${member.personId}`,
@@ -277,20 +266,15 @@ export function BuddyTeamsPanel({
                           : member.cancelled
                             ? t("manifest.buddyCancelledName", { name: member.fullName })
                             : member.fullName;
-                      // Only a team of three or more can lose a member and
-                      // stay a team; at two the act is a dissolve, which
-                      // has its own button and its own entry on the trail.
+                      // Only a team of three or more can lose a member and stay a team; at two the
+                      // act is a dissolve, which has its own button and its own entry on the trail.
                       const removable = team.members.length > 2;
                       return (
                         <li
                           key={token}
-                          // A team row carries two lists of names now — who
-                          // is *on* the team, and who its divers must dive
-                          // with — so "the row with Omar in
-                          // it" stopped being a question the DOM could
-                          // answer. This marks the membership half, which
-                          // is what `e2e/buddy-teams.spec.ts` means when it
-                          // asks for a diver's team.
+                          // A team row carries two lists of names now — who is *on* the team, and
+                          // who its divers must dive with — so "the row with Omar in it" stopped
+                          // being a question the DOM could answer.
                           data-buddy-member=""
                           className={`${MEMBER_CHIP_CLASS} ${removable ? "pe-1" : "pe-4"}`}
                         >
@@ -460,15 +444,8 @@ export function BuddyTeamsPanel({
             </form>
           </details>
         ) : unteamedDivers.length === 1 && unteamedDivers[0] ? (
-          // An odd roster is normal, never an error — say so instead of
-          // rendering a builder that can only fail.
-          //
-          // Deliberately a bare `<p>` where the sibling branch below is an
-          // `EmptyState`, and the difference is not an oversight: that one is a
-          // rest state (nobody is left to pair, the slot is finished), while
-          // this names a diver who is still on their own. A dashed placeholder
-          // card reads as "nothing here", which is the opposite of what this
-          // says — somebody is here, and unpaired.
+          // An odd roster is normal, never an error — say so instead of rendering a builder that
+          // can only fail.
           <p className="mt-3 text-sm text-muted">
             {t("manifest.buddyUnteamedOne", { name: unteamedDivers[0].fullName })}
           </p>
@@ -484,9 +461,8 @@ export function BuddyTeamsPanel({
 }
 
 /**
- * **One plain row per warned team, full width** (design review of the final
- * screens, finding 9): the team and its members, then only what is its own; a
- * caution every warned team shares is said once, under them.
+ * **One plain row per warned team, full width**: the team and its members, then only what is its
+ * own; a caution every warned team shares is said once, under them.
  */
 function BuddyWarnings({
   teams,
@@ -510,7 +486,6 @@ function BuddyWarnings({
   );
   return (
     <div className="mb-3 space-y-2">
-      {/* Rows on the card's text column: not a card in a card. */}
       <ul className="divide-y divide-border border-y border-border" aria-label={label}>
         {warnedTeams.map((team) => (
           <li key={team.id} className="py-3">

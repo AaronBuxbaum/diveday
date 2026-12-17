@@ -58,10 +58,8 @@ export async function DiverReadinessPage({
   const yourDays = <OwnPhotoAndDays {...{ db, token, bookingId, data, delivered, locale, t }} />;
 
   if (detail.cancelled) {
-    // The shop took this seat off the boat and this diver still holds a live
-    // link: the read above won a race against the capability revoke. Rare, and
-    // the one path a diver learns from this page, not the shop. Money is read
-    // from the payment row. `alone(null)` is the exit under the booked header.
+    // The shop took this seat off the boat and this diver still holds a live link: the read above
+    // won a race against the capability revoke.
     return alone(null) ?? cancelledNoticeForReady(db, data, bookingId, locale, t);
   }
 
@@ -110,10 +108,6 @@ export async function DiverReadinessPage({
    */
   const below = (
     <>
-      {/* `booked` among them: the celebration is the moment a seat was taken,
-          not a property of the link. Leaving it in the URL would replay
-          "You've got a seat" every time a diver reopened this page from
-          their history three days later. */}
       <FlashParams params={["saved", "error", "pay", "booked"]} />
       {notice ? (
         <div className="mt-6">

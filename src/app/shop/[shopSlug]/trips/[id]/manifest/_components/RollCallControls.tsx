@@ -46,16 +46,9 @@ import {
  */
 
 /**
- * Shared structure for the exception control below: the dock target
- * (design/forms-and-controls.md), coloured per row state at the call site.
- *
- * It used to be a literal class string, and its own comment named the API it
- * was bypassing — `buttonClass({ size: "boat" })`. Three other surfaces had
- * copied that literal, and all four had drifted apart on padding, press
- * scale, and disabled opacity; none of them carried the `cursor-pointer` that
- * Tailwind v4's Preflight removed from `<button>`. `variant: "bare"` is the
- * gap that made copying easier than importing: the shape and the touch target,
- * with the fill left to the row.
+ * Shared structure for the exception control below: the dock target (design/forms-and-controls.md),
+ * coloured per row state at the call site. It used to be a literal class string, and its own
+ * comment named the API it was bypassing — `buttonClass({ size: "boat" })`.
  */
 const BOAT_TARGET_CLASS = buttonClass({
   variant: "bare",
@@ -67,9 +60,8 @@ const BOAT_TARGET_CLASS = buttonClass({
 
 /**
  * The affirmative tap's circle, shared with the offline copy's roll call
- * (`src/components/RollCallMarkTap.tsx`), where its drawing and hit
- * area are explained. One class, so the two manifests cannot drift apart on
- * the control a crew member learns at the rail.
+ * (`src/components/RollCallMarkTap.tsx`), where its drawing and hit area are explained. One class,
+ * so the two manifests cannot drift apart on the control a crew member learns at the rail.
  */
 const MARK_BUTTON_CLASS = ROLL_CALL_MARK_BUTTON_CLASS;
 
@@ -225,13 +217,7 @@ export const PAPER_ROW_CLASS =
   "flex w-full flex-nowrap items-center gap-2.5 py-1 ps-4 pe-2 text-start";
 export const ROW_DISCLOSURE_SUMMARY_CLASS =
   "group/summary flex min-h-19 w-full cursor-pointer list-none items-center gap-2.5 rounded-panel py-3 ps-4 pe-2 text-start select-none focus-visible:focus-ring-inset [&::-webkit-details-marker]:hidden";
-/**
- * The box that holds a person's details, the blockers and the exception
- * control. It is drawn inside `PersonSheet`, whose body already pads the sheet
- * (`px-5 sm:px-7` and its own foot), so it carries **no margin of its own**:
- * the row-disclosure inset it had (`mx-4 mb-4`) stood it 16px inside the
- * "Buddy team" box above it, two box widths and three left edges on one sheet.
- */
+/** The box that holds a person's details, the blockers and the exception control. */
 export const ROW_DISCLOSURE_PANEL_CLASS =
   "rounded-inset border border-border/70 bg-surface-sunken/50 p-3";
 
@@ -290,10 +276,9 @@ export function RollCallMarkButton({
   const isCrew = kind === "crew";
   return (
     <RollCallButton
-      // Forces a remount — and a fresh `useActionState` `result` — on every
-      // checkpoint switch (see the component's own doc comment); this route/key
-      // is otherwise identical across checkpoints, so without it a refusal from
-      // one checkpoint can survive into another and misattribute.
+      // Forces a remount — and a fresh `useActionState` `result` — on every checkpoint switch (see
+      // the component's own doc comment); this route/key is otherwise identical across checkpoints,
+      // so without it a refusal from one checkpoint can survive into another and misattribute.
       key={isCrew ? `crew-aboard-${checkpoint}` : `board-${checkpoint}`}
       action={action}
       subject={
@@ -484,10 +469,6 @@ export function RollCallExceptionControl({
           ) : undefined
         }
         // Only the departure settled states get a words-say-it-too accessible name.
-        // "Not back aboard" is principle 7's one *visible* exception — it
-        // already carries its own on-screen undo sentence just below, which a
-        // screen reader reaches in the same forward read, so duplicating it
-        // into the accessible name would say it twice.
         ariaLabel={
           recordedNotBoarded && isDeparture
             ? isCrew
@@ -496,11 +477,8 @@ export function RollCallExceptionControl({
             : undefined
         }
         pendingLabel={t("words.busy.saving")}
-        // **The exception is never the filled action** (layer 4 review,
-        // dde-a F1): it is the deliberate second step, and a mis-tap on it
-        // takes a soul who is aboard out of every later count. Boat mode's
-        // action color belongs to the affirmative mark on the row; this
-        // control keeps the secondary look, settled or alarmed once recorded.
+        // **The exception is never the filled action**: it is the deliberate second step, and a
+        // mis-tap on it takes a soul who is aboard out of every later count.
         className={`${BOAT_TARGET_CLASS} ${
           notBackAboard
             ? "border border-danger bg-danger-tint text-danger"

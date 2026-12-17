@@ -255,10 +255,9 @@ export const TRIP_NOTICE_KEYS: Record<
     key: "trips.notices.diverAddedIdentityUnconfirmed",
   },
   "diver-waitlisted": { form: "add-diver", tone: "success", key: "trips.notices.diverWaitlisted" },
-  // A cold invitation is commercial mail, so a diver who turned off optional
-  // email is not sent one. Warning, not danger: the invitation
-  // is recorded and nothing needs undoing, but the staffer must not read
-  // "Invited" as "emailed".
+  // A cold invitation is commercial mail, so a diver who turned off optional email is not sent one.
+  // Warning, not danger: the invitation is recorded and nothing needs undoing, but the staffer must
+  // not read "Invited" as "emailed".
   "invitation-opted-out": {
     form: "add-diver",
     tone: "warning",
@@ -700,10 +699,9 @@ export const TRIP_NOTICE_KEYS: Record<
   invalid: { form: "page", tone: "danger", key: "trips.notices.invalid" },
   ...DIVE_NOT_MADE_NOTICES,
   ...DETAILS_SAVE_NOTICES,
-  // Both doors onto the same trap: a departure that demands payment and has no
-  // price asks nobody for money and blocks every diver who books it, forever
-  //. Danger, not warning — the save was refused, so the staffer
-  // has something to do before anything is stored.
+  // Both doors onto the same trap: a departure that demands payment and has no price asks nobody
+  // for money and blocks every diver who books it, forever. Danger, not warning — the save was
+  // refused, so the staffer has something to do before anything is stored.
   "price-required-by-gate": {
     form: "details",
     tone: "danger",

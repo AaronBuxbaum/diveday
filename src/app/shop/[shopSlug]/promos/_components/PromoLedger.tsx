@@ -58,17 +58,8 @@ export type PromoCodeRow = {
 const DOT = "\u00a0·";
 
 /**
- * **A row's quiet line of facts, broken between facts** (pixel-craft class 8;
- * K-387). The facts arrived as one pre-joined string, so a phone broke the
- * line at any space: "no / end date", "until Jul 20, 12:00 PM / EDT". Each
- * fact is one `inline-block` carrying the dot after it, and a line breaks at
- * the space between two boxes. A box is kept whole while it fits the line and
- * wraps inside itself only when it is wider than the whole line — a dated
- * "until …" is about 197px, and beside a failed code's "Try again" and
- * "Delete" the column is about 188px (120 in Spanish) — where
- * `whitespace-nowrap` ran it under the buttons. The dot lives inside the box
- * because a browser may break on either side of an atomic inline, no-break
- * space or not.
+ * **A row's quiet line of facts, broken between facts**. The dot lives inside the box because a
+ * browser may break on either side of an atomic inline, no-break space or not.
  */
 function FactsLine({ facts }: { facts: readonly string[] }) {
   return (

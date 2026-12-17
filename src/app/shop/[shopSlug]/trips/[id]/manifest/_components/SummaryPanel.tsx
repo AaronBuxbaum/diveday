@@ -93,16 +93,13 @@ export function SummaryPanel({
   notBackAboardDivers: ReadonlyArray<{ bookingId: string; fullName: string }>;
   notBackAboardCrew: ReadonlyArray<{ id: string; fullName: string }>;
   /**
-   * The blocked divers the head count speaks of (`blockedAtDock` in
-   * src/lib/boarding/manifests.ts): still to decide about, and marked aboard anyway.
-   * Read at the departure checkpoint only.
+   * The blocked divers the head count speaks of (`blockedAtDock` in src/lib/boarding/manifests.ts):
+   * still to decide about, and marked aboard anyway. Read at the departure checkpoint only.
    */
   blockedAtDock?: { undecided: number; aboard: number };
   /**
-   * Passengers counted aboard past the boat's certificate
-   * (`passengersAboveCertificateAboard`, src/lib/safety/boat-safety.ts), or null. The
-   * head count wears it; the seats line below stands down while it does,
-   * because the certificate is the lower of the two numbers and the graver.
+   * Passengers counted aboard past the boat's certificate (`passengersAboveCertificateAboard`,
+   * src/lib/safety/boat-safety.ts), or null.
    */
   overCertificate?: { aboard: number; limit: number } | null;
   /** Everyone aboard, crew included, past total persons (dive-domain review D2). */

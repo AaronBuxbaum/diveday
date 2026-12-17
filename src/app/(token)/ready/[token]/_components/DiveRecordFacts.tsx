@@ -81,16 +81,9 @@ export function RecordFacts({
         <Fact label={t("recap.crewLabel")}>{trip.crew.join(", ")}</Fact>
       ) : null}
       {recordedSiteNames.length > 0 ? (
-        // Names only. The site's own maximum depth used to sit beside each
-        // one under a "Max depth" label, on a card built to be printed and
-        // pasted into a logbook — see this component's doc comment for why
-        // that number is not this diver's.
-        //
-        // Which names these are depends on `diveRecord`: normally the day's
-        // published plan, and where a divemaster wrote down a different site
-        // the record instead, with the plan kept below. The
-        // label is honest either way — on a day that went to plan the two
-        // lists are the same list.
+        // Names only. The site's own maximum depth used to sit beside each one under a "Max depth"
+        // label, on a card built to be printed and pasted into a logbook — see this component's doc
+        // comment for why that number is not this diver's.
         <Fact
           label={t(paper ? "recap.printSitesOnTheDay" : "recap.sitesLabel")}
           testId={AFTER_STATE_TEST_IDS.sites}

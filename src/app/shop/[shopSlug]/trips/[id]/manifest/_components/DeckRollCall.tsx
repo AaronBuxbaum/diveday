@@ -107,9 +107,8 @@ export function DeckRollCall({
             ),
           })
         : undefined,
-      // Only recorded evidence says missing or conflicting. A cancelled
-      // departure nobody counted on takes no writes: its people are not
-      // counted, never missing.
+      // Only recorded evidence says missing or conflicting. A cancelled departure nobody counted on
+      // takes no writes: its people are not counted, never missing.
       record:
         missing || conflict ? (
           <p className="font-semibold text-danger">{t("manifest.deck.missing")}</p>

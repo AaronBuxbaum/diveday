@@ -85,10 +85,8 @@ export function PrepBody({
   /** What the two groupings link to — this list's own page, at a different `?group=`. */
   groupPath: string;
   /**
-   * A cancelled trip leaves bookings active, but derived pack/pick instructions
-   * no longer apply. Keep recorded reservations and handed-out sets visible so
-   * staff can release or return them. Centralize this rule so screen and paper
-   * agree; printed sheets cannot be corrected later.
+   * A cancelled trip leaves bookings active, but derived pack/pick instructions no longer apply.
+   * Centralize this rule so screen and paper agree; printed sheets cannot be corrected later.
    */
   cancelled?: boolean;
   /**

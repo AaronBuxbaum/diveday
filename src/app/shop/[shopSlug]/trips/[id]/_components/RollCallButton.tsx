@@ -50,15 +50,13 @@ export type RollCallButtonCopy = {
   errorRefusal: string;
   blockedMessage: ReactNode;
   /**
-   * Boarded at departure on a turned-away seat the desk has since sold
-   * (`boat_full`, dde-3 #6). Absent where the refusal cannot arise: the crew's
-   * own taps.
+   * Boarded at departure on a turned-away seat the desk has since sold (`boat_full`, dde-3 #6).
+   * Absent where the refusal cannot arise: the crew's own taps.
    */
   boatFull?: string;
   /**
-   * An undo whose mark changed before it landed (`superseded`): the
-   * row has refreshed to what stands, and nothing was taken back. Absent
-   * falls back to `errorRefusal`.
+   * An undo whose mark changed before it landed (`superseded`): the row has refreshed to what
+   * stands, and nothing was taken back. Absent falls back to `errorRefusal`.
    */
   superseded?: string;
   /** A tap with no signal, queued on this phone where no Deck receipt says so. */
@@ -102,9 +100,8 @@ export function RollCallButton({
   reconcilesEvidence?: boolean;
   action: RollCallAction;
   /**
-   * On an undo (`status="cleared"`): the stored event id of the mark on
-   * screen, posted as `retractsEventId` so the server takes back that mark and
-   * no other. Ignored on every other status.
+   * On an undo (`status="cleared"`): the stored event id of the mark on screen, posted as
+   * `retractsEventId` so the server takes back that mark and no other.
    */
   retracts?: string;
   /**
@@ -156,12 +153,7 @@ export function RollCallButton({
   /** A small drawn state mark kept beside visible status words. */
   leadingMark?: ReactNode;
   className: string;
-  /**
-   * Sizing for the `<form>` the button posts through. In the control
-   * cluster's flex row the form — not the button — is the flex item, so the
-   * "how much of the row does this control claim" classes have to land here
-   * while `className` keeps styling the button itself.
-   */
+  /** Sizing for the `<form>` the button posts through. */
   formClassName?: string;
   copy: RollCallButtonCopy;
   /**
@@ -367,21 +359,17 @@ export function RollCallButton({
           type="submit"
           disabled={isPending || (causal?.conflict === true && !reconcilesEvidence)}
           aria-busy={isPending}
-          // Spray and a wet palm land as several contacts at once; a press
-          // made under more than one does not submit (roll-call-touch-guard),
-          // and says so on this control. Never retried.
+          // Spray and a wet palm land as several contacts at once; a press made under more than one
+          // does not submit (roll-call-touch-guard), and says so on this control. Never retried.
           onClick={(event) => {
             if (!wasMultiTouch()) return;
             event.preventDefault();
             refusePress(event.currentTarget);
           }}
-          // With a drawn mark there is no visible text to be the accessible
-          // name, so the words always have to be said here — including while
-          // the submit is in flight, where a nameless button would otherwise
-          // go silent at the one moment a reader is waiting to hear what
-          // happened. Without a mark the rendered label *is* the name and this
-          // stays what it was: unset unless a settled control has no visible
-          // done-check to point at.
+          // With a drawn mark there is no visible text to be the accessible name, so the words
+          // always have to be said here — including while the submit is in flight, where a nameless
+          // button would otherwise go silent at the one moment a reader is waiting to hear what
+          // happened.
           aria-label={
             mark
               ? isPending

@@ -68,10 +68,6 @@ export function AddCertificationForm({
                 ))}
               </select>
             </Field>
-            {/* One question, not two: a staffer holding a card reads what it
-                  is, and the ladder and the specialties are the same list to
-                  them. The `<optgroup>`s are what keeps a rung from reading as
-                  a specialty. */}
             <Field label={t("divers.certifications.cardLabel")}>
               <select name="card" className={controlClass} defaultValue="level:open_water">
                 <optgroup label={t("divers.certifications.cardKindLevel")}>

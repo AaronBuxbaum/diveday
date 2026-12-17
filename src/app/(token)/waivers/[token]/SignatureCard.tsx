@@ -39,19 +39,16 @@ export function SignatureCard({
       <FieldGrid columns={1} className="mt-4">
         <Field
           label={t("waiver.typeFullName")}
-          // No `*`: this card asks for a
-          // signature, and the typed name is it. The control stays `required`
-          // and the server refuses a blank name with words on this field.
+          // No `*`: this card asks for a signature, and the typed name is it. The control stays
+          // `required` and the server refuses a blank name with words on this field.
           markRequired={false}
           description={
             signerOnFile ? t("waiver.typeFullNameHint", { name: signerOnFile.fullName }) : undefined
           }
-          // The refusal renders on the field it names — `Field` puts the
-          // words under the control and wires `aria-invalid` +
-          // `aria-describedby` for us — so the reader `FieldErrorFocus`
-          // scrolls here finds the reason waiting beside the ringed box,
-          // not a ring with its explanation stranded at the top of the
-          // page.
+          // The refusal renders on the field it names — `Field` puts the words under the control
+          // and wires `aria-invalid` + `aria-describedby` for us — so the reader `FieldErrorFocus`
+          // scrolls here finds the reason waiting beside the ringed box, not a ring with its
+          // explanation stranded at the top of the page.
           error={namedFieldError?.anchor === "signerName" ? t(namedFieldError.textKey) : undefined}
         >
           <input
@@ -73,17 +70,15 @@ export function SignatureCard({
         value="on"
         required
         defaultChecked={draft?.acknowledged ?? false}
-        // The checkbox isn't a `Field`, so its refusal wiring is by
-        // hand: the same aria pair `Field`'s `error` prop provides,
-        // pointing at the message rendered just below.
+        // The checkbox isn't a `Field`, so its refusal wiring is by hand: the same aria pair
+        // `Field`'s `error` prop provides, pointing at the message rendered just below.
         aria-invalid={namedFieldError?.anchor === "acknowledged" ? "true" : undefined}
         aria-describedby={
           namedFieldError?.anchor === "acknowledged" ? "acknowledged-error" : undefined
         }
-        // Last in the card when the guardian's card carries the Sign
-        // button, and then its target's unseen half sat under the
-        // agreement, 37px to the border against 30px over the heading
-        // (K-493). It gives that half back only while it ends the card.
+        // Last in the card when the guardian's card carries the Sign button, and then its target's
+        // unseen half sat under the agreement, 37px to the border against 30px over the heading. It
+        // gives that half back only while it ends the card.
         outdent="block-end"
         className="mt-4 text-base"
       >

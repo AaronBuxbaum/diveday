@@ -50,9 +50,8 @@ export function GuardianCard({
         <Field
           hint={t("common.optional")}
           label={t("waiver.guardianEmail")}
-          // Optional, and the description says what
-          // giving one buys — an address collected under no stated
-          // purpose is the wrong end of the promise.
+          // Optional, and the description says what giving one buys — an address collected under no
+          // stated purpose is the wrong end of the promise.
           description={t("waiver.guardianEmailDescription")}
           error={
             namedFieldError?.anchor === "guardianEmail" ? t(namedFieldError.textKey) : undefined
@@ -105,9 +104,8 @@ export function GuardianCard({
         name="guardianAcknowledged"
         value="on"
         required
-        // Kept across a refusal, like the diver's own box above: a
-        // family that hit one refusal should not have to re-read and
-        // re-tick the agreement to try the next answer.
+        // Kept across a refusal, like the diver's own box above: a family that hit one refusal
+        // should not have to re-read and re-tick the agreement to try the next answer.
         defaultChecked={draftGuardian?.acknowledged ?? false}
         aria-invalid={namedFieldError?.anchor === "guardianAcknowledged" ? "true" : undefined}
         aria-describedby={

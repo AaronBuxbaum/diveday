@@ -21,12 +21,10 @@ const QUIET_TIPS = [
 ] as const;
 
 /**
- * **The quiet day** (`spineIsQuiet`): the home collapsed to the boats that
- * could use divers, the one act available, the next departure, and, when
- * tomorrow sails, what it needs from tonight. A no-boat Monday before a full,
- * ready Tuesday is still the evening the fill station and the printed day are
- * for (dive-domain review FIX 2). The week after's boats with someone blocked
- * come first: that is real work a quiet day can start.
+ * **The quiet day** (`spineIsQuiet`): the home collapsed to the boats that could use divers, the
+ * one act available, the next departure, and, when tomorrow sails, what it needs from tonight. A
+ * no-boat Monday before a full, ready Tuesday is still the evening the fill station and the printed
+ * day are for.
  */
 export function QuietDay({
   shop,

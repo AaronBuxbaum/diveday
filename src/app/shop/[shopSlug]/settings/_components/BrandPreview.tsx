@@ -14,23 +14,9 @@ import {
 } from "@/lib/shop-setup/brand";
 
 /**
- * **What the shop's brand reads as, before it opens the storefront.**
- *
- * Without it a shop learns what its colour and face look like only by saving
- * and opening its public page. This strip is that fact: the
- * shop's name in the chosen face, on the derived fill, with the ink the rule
- * chose for it, once by day and once at night. It is rendered from the same
- * pure derivation the storefront runs (`deriveBrandTheme`,
- * `deriveDarkBrandTheme`), so it cannot show a colour the storefront will not.
- *
- * It reads the *saved* colour, not the field: the picker beside it is a plain
- * form control and the derivation runs on the server. A live preview would
- * mean running the contrast rule in the browser, which is a second copy of
- * the one rule the ADR keeps in one place; saving is one tap away.
- *
- * The face is loaded here exactly as the storefront loads it — one Google
- * Fonts stylesheet for the chosen family — and only when a family is chosen;
- * with none, the sample is Plex, which is what the storefront shows too.
+ * **What the shop's brand reads as, before it opens the storefront.** A live preview would mean
+ * running the contrast rule in the browser, which is a second copy of the one rule the ADR keeps in
+ * one place; saving is one tap away.
  */
 export function BrandPreview({
   shopName,

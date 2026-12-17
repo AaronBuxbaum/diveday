@@ -3,12 +3,7 @@
 import { useId } from "react";
 import { FIGURE_INLINE_CLASS } from "@/components/ui/typography";
 
-/**
- * **A labelled range slider for a money amount**, the one control on `/pricing`.
- * A real `<input type="range">`, so the keyboard, a screen reader and a touch
- * drag all work with no script of ours; the value is read out beside the label.
- * `format` turns the number into the words shown (a dollar figure or a percent).
- */
+/** **A labelled range slider for a money amount**, the one control on `/pricing`. */
 export function MoneySlider({
   label,
   value,

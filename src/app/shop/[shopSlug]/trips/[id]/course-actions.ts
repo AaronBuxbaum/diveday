@@ -72,17 +72,14 @@ export const certifyDiverFromRosterAction = defineAction({
     // The row posts its own booking; one from another departure of this shop is
     // not this roster's to certify from.
     await requireRosterBooking(db, s.user.shopId, tripId, bookingId, back);
-    // **An intro session certifies nobody** (dive-domain review). The roster
-    // draws no Certify control on one, but a post reaches this regardless, and
-    // a forged `award=open_water` on a DSD would otherwise land a verified card
-    // the booking gate trusts. Refused before any writer is reached, for all
-    // three kinds of card.
+    // **An intro session certifies nobody**. The roster draws no Certify control on one, but a post
+    // reaches this regardless, and a forged `award=open_water` on a DSD would otherwise land a
+    // verified card the booking gate trusts.
     if ((await courseCertifiesOnTrip(db, s.user.shopId, tripId)) === "not_a_certifying_course") {
       return land(back, "certify-failed", { extra: { bid: bookingId } });
     }
     // **The card lands on the student this seat holds**: the person is read from the diver's seat,
-    // shop- and trip-scoped,
-    // never from the posted `personId`. A snorkeler or a rider is not a
+    // shop- and trip-scoped, never from the posted `personId`. A snorkeler or a rider is not a
     // student, and a held seat certifies nobody; a forged post is refused.
     const personId = await studentOnSeat(db, s.user.shopId, tripId, bookingId);
     if (!personId || personId !== fields.personId) {

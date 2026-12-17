@@ -86,14 +86,10 @@ export async function GET(
   const customAddress = trip.meetingPointAddress?.trim() || null;
   const label = customLabel ?? shop.name;
   const addressText = customAddress ?? shopAddressLines(address).join(", ");
-  // The one link inside a file the diver keeps, so it is built from the
-  // canonical origin rather than this request's `Host`. A Host-derived link is
-  // fine for a redirect back to a sibling page and wrong on paper: whatever
-  // hostname the download happened to be made through — a preview deployment,
-  // a proxy, a forged header — is printed into a card nobody can correct
-  // afterwards. `publicAppUrl` exists for exactly this and refuses to come
-  // from a header; the request's own origin stays as the fallback for a
-  // deployment whose `APP_HOST` does not validate.
+  // The one link inside a file the diver keeps, so it is built from the canonical origin rather
+  // than this request's `Host`. A Host-derived link is fine for a redirect back to a sibling page
+  // and wrong on paper: whatever hostname the download happened to be made through — a preview
+  // deployment, a proxy, a forged header — is printed into a card nobody can correct afterwards.
   const tripUrl = new URL(publicTripPath(shopSlug, id), publicAppUrl() ?? request.url).toString();
   const support = [shop.contactPhone, shop.contactEmail].filter(Boolean).join(" · ");
   // The "be at the dock by" line `/ready` gives, on the paper a diver has at the dock — omitted, as

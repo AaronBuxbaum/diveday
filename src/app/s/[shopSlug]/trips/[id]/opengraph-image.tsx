@@ -15,16 +15,10 @@ import { seatsOnSale, spotsRemaining } from "@/lib/trips/trips";
 const t = diverTranslator(DEFAULT_DIVER_LOCALE);
 
 /**
- * The unfurl card for one departure's public trip page. A diver sharing a
- * trip link deserves better than the generic DiveDay card the root
- * `opengraph-image.tsx` renders everywhere — this one names the trip, date,
- * and price. Kept to the same non-personal facts an anonymous visitor of the
- * trip page already sees (title, date, price, open-seat count); never a
- * diver name or roster (mirrors the privacy contract in
- * `src/lib/public-site/structured-data.ts` and `src/app/(token)/recap/[token]/opengraph-image.tsx`).
- * A held or full trip never claims availability it doesn't have — the seats
- * line only renders when seats are actually open, same honesty the
- * `Event`/`Offer` availability field already commits to.
+ * The unfurl card for one departure's public trip page. Kept to the same non-personal facts an
+ * anonymous visitor of the trip page already sees (title, date, price, open-seat count); never a
+ * diver name or roster (mirrors the privacy contract in `src/lib/public-site/structured-data.ts`
+ * and `src/app/(token)/recap/[token]/opengraph-image.tsx`).
  */
 export const alt = t("linkCards.trip.alt");
 

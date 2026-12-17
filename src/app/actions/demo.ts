@@ -157,17 +157,10 @@ export async function enterDemoAction(formData?: FormData) {
   timing?.mark("entry.mint-transaction");
   const { slug, ownerEmail } = minted;
 
-  // Only now is the demo *entered*: the mint succeeded and this visitor has a
-  // shop to look at. Counting it at the top of the action instead — where it
-  // used to be — booked a throttled visitor and a failed mint as entries, which
-  // is the one thing a funnel number must never do (it inflates the numerator
-  // of every demo-to-trial ratio read off it). Deferred with after() for the
-  // same reason the trial half is (src/app/onboard/actions.ts): a redirect the
-  // visitor is waiting on must not queue behind a telemetry or mail round trip.
-  //
+  // Only now is the demo *entered*: the mint succeeded and this visitor has a shop to look at.
   // Skipped whole for a browser the founder marked as his own
-  // (src/features/demo/quiet-demo-device.ts): his own demo is neither news for his inbox
-  // nor a prospect for the funnel.
+  // (src/features/demo/quiet-demo-device.ts): his own demo is neither news for his inbox nor a
+  // prospect for the funnel.
   const quiet = isQuietDemoDevice((await cookies()).get(QUIET_DEMO_COOKIE)?.value);
   if (!quiet) after(() => announceDemoEntry({ slug, role, source }));
 

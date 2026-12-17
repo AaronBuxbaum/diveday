@@ -201,21 +201,10 @@ export const DAY_NUMERAL_CLASS = `${FIGURE_LARGE_CLASS} min-w-[2ch] leading-none
 export const DAY_LABEL_COLUMN_CLASS = "flex min-w-14 flex-col justify-center leading-tight";
 
 /**
- * The day header as a calendar block — a numeral a reader catches mid-scroll,
- * answering "which day can I go?" faster than a sentence-case date. Sticky, so
- * mid-list the rows under a thumb always belong to a named day.
- *
- * Presentational: every row's own stretched-link label already speaks its full
- * date, so a screen reader loses nothing and the announced item count stays the
- * number of bookable departures.
- *
- * **Each part stands in a fixed column**, so every rule's hairline starts at one
- * x (pixel-craft class 3). Shrink-wrapped, the hairline started 15px past each
- * weekday's own ink — nine rules 9px apart at 1280 — and a one-digit day would
- * have pulled its weekday and hairline 19px further left. The numeral's box is
- * two tabular digits (`2ch`); the weekday column holds the longest label either
- * locale prints, es-ES "SEPT" (about 51px with its tracking; en-US "MON" is 46).
- * `loading.tsx` draws its rule on the same columns.
+ * The day header as a calendar block — a numeral a reader catches mid-scroll, answering "which day
+ * can I go?" faster than a sentence-case date. The numeral's box is two tabular digits (`2ch`); the
+ * weekday column holds the longest label either locale prints, es-ES "SEPT" (about 51px with its
+ * tracking; en-US "MON" is 46).
  */
 function DayRule({ parts, stickyTop }: { parts: WeekLedgerRow["dayParts"]; stickyTop: string }) {
   return (

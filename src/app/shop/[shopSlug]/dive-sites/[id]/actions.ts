@@ -203,10 +203,9 @@ export const deleteDiveSiteAction = defineAction({
 });
 
 /**
- * **Close a site for a while, or open it again**. Two days and
- * a reason, both days blank to open it. Any staffer may close it, since a closure is
- * something logged, not the briefing: the write is scoped to the session's shop, and a tampered id names
- * only another of its own sites.
+ * **Close a site for a while, or open it again**. Two days and a reason, both days blank to open
+ * it. Any staffer may close it, since a closure is something logged, not the briefing: the write is
+ * scoped to the session's shop, and a tampered id names only another of its own sites.
  */
 export const closeDiveSiteAction = defineAction({
   gate: "staff",

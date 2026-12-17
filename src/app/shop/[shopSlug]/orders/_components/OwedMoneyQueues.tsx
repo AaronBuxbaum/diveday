@@ -24,9 +24,8 @@ import { FACT_SEPARATOR, NOTICE_ROWS, OPEN_TRIP_LINE, OPEN_TRIP_LINK } from "./n
 
 /**
  * The Orders index's money queues as one card, "Money that needs you", in the order a shop works
- * them: money held on cancelled seats, money paid after a checkout closed, refunds made in
- * Stripe waiting for a seat, and refunds that failed. Each row says who, how much and why, with
- * one button that fixes it. The card renders nothing while every queue is empty.
+ * them: money held on cancelled seats, money paid after a checkout closed, refunds made in Stripe
+ * waiting for a seat, and refunds that failed.
  */
 export function MoneyOwedQueues({
   queues,
@@ -63,8 +62,7 @@ export function MoneyOwedQueues({
 
 /**
  * Cancelled seats still holding money a person must settle: owed back, or a refund-or-keep
- * decision, each with who cancelled and the true reason. One button returns it (to the card, or
- * marked given back by hand); "Keep it" closes the row when the shop keeps the money.
+ * decision, each with who cancelled and the true reason.
  */
 export function OwedCancellationRefundsQueue({
   queue,
@@ -172,9 +170,8 @@ export function OwedRefundsQueue({
             <span className="text-muted">
               {FACT_SEPARATOR}
               {joinFacts([
-                // A counter mark often records no amount. Saying so
-                // beats printing a confident 0.00 the shop would have
-                // to distrust.
+                // A counter mark often records no amount. Saying so beats printing a confident 0.00
+                // the shop would have to distrust.
                 owed.amountCents === null
                   ? t("orders.index.owedRefunds.unrecordedAmount")
                   : formatMoneyCents(owed.amountCents, owed.currency, locale),
@@ -194,10 +191,7 @@ export function OwedRefundsQueue({
   );
 }
 
-/**
- * Card payments that arrive after checkout closes, each with its refund.
- * Omit the queue when empty.
- */
+/** Card payments that arrive after checkout closes, each with its refund. */
 export function PaidAfterCloseQueue({
   queue,
   shopSlug,
@@ -312,9 +306,8 @@ export function FailedRefundsQueue({
 }
 
 /**
- * A dashboard refund on a party checkout identifies an amount, not a seat.
- * Offer the seats still holding its money for staff to match; do not split it
- * automatically. Omit the queue when none is waiting.
+ * A dashboard refund on a party checkout identifies an amount, not a seat. Omit the queue when none
+ * is waiting.
  */
 export function UnattributedRefundsQueue({
   queue,

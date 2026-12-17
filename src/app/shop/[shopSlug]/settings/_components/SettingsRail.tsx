@@ -96,12 +96,10 @@ export function SettingsRail({
     reveal();
     setSettledFor(currentId);
     window.addEventListener("resize", reveal);
-    // The first reveal measures a page that is still settling: a logo, a font or
-    // a late banner moves the rows after it, and the current one then sits in the
-    // box's bottom fade or off its edge (a flaky `settings-findability` on CI).
-    // Observe the box too: late chrome can shrink its CSS maximum without
-    // changing the list's dimensions. Stop resettling once the reader touches
-    // the box; their scroll is never overridden.
+    // The first reveal measures a page that is still settling: a logo, a font or a late banner
+    // moves the rows after it, and the current one then sits in the box's bottom fade or off its
+    // edge (a flaky `settings-findability` on CI). Observe the box too: late chrome can shrink its
+    // CSS maximum without changing the list's dimensions.
     const scroller = scrollerRef.current;
     let handled = false;
     const markHandled = () => {

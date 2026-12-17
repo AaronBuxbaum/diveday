@@ -121,8 +121,7 @@ export function BuddyDragGroups({
     const start = origin.current;
     if (!start) return;
     if (!heldToken) {
-      // Still deciding. Movement before the hold elapses is a scroll, so let
-      // the page have it back.
+      // Still deciding. Movement before the hold elapses is a scroll, so let the page have it back.
       const moved = Math.hypot(event.clientX - start.x, event.clientY - start.y);
       if (moved > SLOP_PX) endDrag();
       return;

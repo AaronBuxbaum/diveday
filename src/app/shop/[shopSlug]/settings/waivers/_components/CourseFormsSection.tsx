@@ -178,9 +178,8 @@ export function CourseFormsSection({
 }
 
 /**
- * What saving new words costs, before the tap: the students on sessions not
- * yet started who signed this version and will be asked again. Nothing when
- * nobody would be.
+ * What saving new words costs, before the tap: the students on sessions not yet started who signed
+ * this version and will be asked again.
  */
 function ResignImpact({ impact, t }: { impact: CourseFormImpact | undefined; t: StaffTranslator }) {
   if (!impact || impact.students === 0) return null;

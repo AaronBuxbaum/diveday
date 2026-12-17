@@ -25,12 +25,8 @@ export const SETTINGS_RAIL_CONTENT_CLASS =
 export const SETTINGS_RAIL_LABEL_CLASS = "mb-2";
 
 /**
- * A group label's words: a 24px box, the text-xs line's 16px in `py-1`, inset
- * `px-3` onto the rows' text edge. A box of its own because it is what the
- * stuck label fills (`.settings-rail-label > span`, globals.css). Filled
- * always, not only when the scroll-state query says the label is stuck:
- * where that query is missing or late, a stuck label's words printed over
- * the row beneath them. On the rail's own
- * ground (`bg-background` on the frame) the fill shows only over a row.
+ * A group label's words: a 24px box, the text-xs line's 16px in `py-1`, inset `px-3` onto the rows'
+ * text edge. Filled always, not only when the scroll-state query says the label is stuck: where
+ * that query is missing or late, a stuck label's words printed over the row beneath them.
  */
 export const SETTINGS_RAIL_LABEL_WORDS_CLASS = "block bg-background! px-3 py-1";

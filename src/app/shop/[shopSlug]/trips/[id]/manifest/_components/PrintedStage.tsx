@@ -3,9 +3,8 @@ import type { TripStage } from "@/lib/trips/trip-stages";
 import type { StageStripCopy } from "./StageStrip";
 
 /**
- * The packet prints the current stage label and recorded line without the
- * interactive `StageStrip` (`ManifestPaper`). With no current stage, there is
- * nothing to print (K-141).
+ * The packet prints the current stage label and recorded line without the interactive `StageStrip`
+ * (`ManifestPaper`). With no current stage, there is nothing to print.
  */
 export function PrintedStage({
   copy,

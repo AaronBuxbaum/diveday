@@ -10,10 +10,9 @@ import type { TripManifest } from "@/lib/boarding/manifest-types";
 import type { DiverRowState } from "./diver-row-state";
 
 /**
- * **The row's one capsule**, drawn from the kind `diverRowState` chose —
- * or nothing (one chain decides it, so screen and paper
- * agree). A function rather than a component because the row asks whether
- * there *is* one before it draws the line that holds it.
+ * **The row's one capsule**, drawn from the kind `diverRowState` chose — or nothing (one chain
+ * decides it, so screen and paper agree). A function rather than a component because the row asks
+ * whether there *is* one before it draws the line that holds it.
  */
 export function diverCapsule(
   diver: TripManifest["divers"][number],

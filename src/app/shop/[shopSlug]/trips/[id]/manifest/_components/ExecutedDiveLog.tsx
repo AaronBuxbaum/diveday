@@ -41,11 +41,7 @@ export type ExecutedDiveLabels = {
   onMorningReport: string;
   notRecordedDepth: string;
   observedSpecies: string;
-  /**
-   * The six words that say this is not an internal note. It reaches every
-   * diver's recap, on a form otherwise made entirely of record-keeping, and a
-   * crew member noting something for their own log would be surprised.
-   */
+  /** The six words that say this is not an internal note. */
   observedSpeciesHint: string;
   /** The empty option: a dive where nothing stood out is an ordinary dive. */
   observedSpeciesNone: string;
@@ -53,9 +49,8 @@ export type ExecutedDiveLabels = {
   speciesAddTyped: string;
   speciesPlaceholder: string;
   /**
-   * **Why the boat did not dive the plan**.
-   * Four coded reasons plus an empty option, because this one reaches a diver's
-   * own record and has to arrive in their language.
+   * **Why the boat did not dive the plan**. Four coded reasons plus an empty option, because this
+   * one reaches a diver's own record and has to arrive in their language.
    */
   planChangeReason: string;
   planChangeReasonOptions: Record<PlanChangeReason, string>;
@@ -99,9 +94,8 @@ export function ExecutedDiveLog({
   row: inList,
 }: {
   /**
-   * Drawn as one row of a list rather than a card of its own: this replaces
-   * the collapsed line, and the row opens in place to the form (Wrapped up's
-   * What happened, one dives block).
+   * Drawn as one row of a list rather than a card of its own: this replaces the collapsed line, and
+   * the row opens in place to the form (Wrapped up's What happened, one dives block).
    */
   row?: ReactNode;
   /** Scopes this section's element ids to one departure — see `scopedId`. */
@@ -139,17 +133,14 @@ export function ExecutedDiveLog({
    */
   catalogSpecies: ReadonlyArray<{ slug: string; name: string }>;
   /**
-   * Each live site's field guide, keyed by site id — the faces that reef is
-   * named for, which *order* the picker rather than bounding it.
-   *
-   * Keyed by site rather than flattened because the ordering follows the
-   * *actual site* select above it, which the crew can change mid-form.
+   * Each live site's field guide, keyed by site id — the faces that reef is named for, which
+   * *order* the picker rather than bounding it. Keyed by site rather than flattened because the
+   * ordering follows the *actual site* select above it, which the crew can change mid-form.
    */
   speciesBySite: Readonly<Record<string, ReadonlyArray<{ slug: string; name: string }>>>;
   /**
-   * Whether the shop has sightings on (Features). Off, the species field is
-   * not drawn and the logged species rides along unseen, so saving the dive
-   * never erases it.
+   * Whether the shop has sightings on (Features). Off, the species field is not drawn and the
+   * logged species rides along unseen, so saving the dive never erases it.
    */
   sightingsOn?: boolean;
   /** The shop publishes a Morning Report, so visibility and current are public words. */
@@ -339,9 +330,8 @@ function ExecutedDiveForm({
   // `aria-invalid` and `aria-describedby` for a reader who never sees the row.
   const timesError = result?.status === "error" && result.reason === "times_transposed";
   const depthError = result?.status === "error" && result.reason === "depth_out_of_range";
-  // A note with no reason above it names the *reason* field, not the note: the
-  // fix is choosing one, and the box the divemaster already filled in is
-  // correct. A note that is too long names the note.
+  // A note with no reason above it names the *reason* field, not the note: the fix is choosing one,
+  // and the box the divemaster already filled in is correct.
   const planChangeReasonError =
     result?.status === "error" && result.reason === "plan_change_note_without_reason";
   const planChangeNoteError =

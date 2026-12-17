@@ -36,21 +36,9 @@ const shiftSchema = z.object({
 });
 
 /**
- * The week the staffer was working in, as the extra `noticeUrl` merges into
- * every redirect back to the page.
- *
- * Without it every act on this page landed on *this* week: adding next
- * Saturday's shift answered "Shift saved." above a week the shift is not in,
- * and the natural recovery — adding it again — is refused with "That person
- * already has an overlapping shift." Delete had the same shape, so a staffer
- * could not see the removal they had just made.
- *
- * The value is bound by the page from its own resolved `?week=`, so it is not
- * something a submitter chooses; it is still normalised to a Monday and
- * dropped when it is not a real date, because a bound argument still arrives
- * over the wire and a value that reached the URL unchecked would page the
- * board to nowhere. `resolveWeekStart` would forgive it on the way back in —
- * this refuses to write it in the first place.
+ * The week the staffer was working in, as the extra `noticeUrl` merges into every redirect back to
+ * the page. `resolveWeekStart` would forgive it on the way back in — this refuses to write it in
+ * the first place.
  */
 function weekExtra(week: string): { week?: string } {
   return isValidCalendarDate(week) ? { [WEEK_PARAM]: weekStartOf(week) } : {};

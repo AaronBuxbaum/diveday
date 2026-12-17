@@ -4,37 +4,10 @@ import { getCourseBySlug } from "@/features/training/courses";
 import { publicCoursePath } from "@/lib/public-site/public-routes";
 
 /**
- * **Where a course preview is minted**, and the only place it is.
- *
- * A course the shop has hidden answers 404 at the edge now, because leaving
- * `is_active` to the page put a draft on 200 and a slug that never existed on
- * 404 — and course slugs come from a shared template catalogue, so a dozen
- * guesses read a shop's unpublished drafts off the status line. The previewer
- * gets through by carrying a signed parameter the proxy can check without a
- * database (`src/features/training/course-preview-gate.ts`).
- *
- * **Minted on the tap rather than into the page.** The editor could have
- * embedded the token in its Preview link, and that was the first shape; this
- * one is better for two reasons. That editor is eight sections and four
- * thousand pixels tall, so a staffer reads it for twenty minutes and then taps
- * — which would need a TTL long enough to make the word "short-lived"
- * meaningless. And a capability rendered into HTML is a capability in every
- * screenshot of that page. Here it is minted at the moment a live staffer asks
- * for it, so the expiry can stay short and nothing carries it around.
- *
- * A Route Handler rather than a `page.tsx` that redirects, for the reason
- * `blockers/route.ts` gives: under `cacheComponents` a page is partially
- * prerendered, so a redirect thrown from its body answers 200 with the hop in
- * the streamed payload — a browser follows that, a bookmark manager and a
- * `curl` do not.
- *
- * **This is not the authorisation.** The public page runs its own
- * `isLiveShopStaff` a moment later, live and per-shop, so the parameter buys
- * being asked rather than being refused first. The same check runs here anyway:
- * `requireShopSurface` proves the session is staff of *this* shop, and the live
- * read proves the role has not been revoked since — "this route only redirects"
- * is exactly the reasoning by which a `/shop/**` route skips the recheck
- * (ADR-0006).
+ * **Where a course preview is minted**, and the only place it is. A Route Handler rather than a
+ * `page.tsx` that redirects, for the reason `blockers/route.ts` gives: under `cacheComponents` a
+ * page is partially prerendered, so a redirect thrown from its body answers 200 with the hop in the
+ * streamed payload — a browser follows that, a bookmark manager and a `curl` do not.
  */
 export async function GET(
   _request: Request,

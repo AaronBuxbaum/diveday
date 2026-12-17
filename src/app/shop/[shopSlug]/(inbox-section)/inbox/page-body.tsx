@@ -24,16 +24,8 @@ import {
 import { draftInboxResponseAction } from "../../inbox/assist-actions";
 
 /**
- * `?notice=` codes this page redirects back to itself with. Read through
- * `noticeFromParam`, never a bare `NOTICES[notice]` — the param is
- * attacker-supplied (src/lib/platform/staff-notices.ts).
- *
- * A delete has two outcomes: the row went, or it was not there to go. `gone`
- * covers a second click on a row a colleague already deleted, an id belonging
- * to another shop, and an id that is not an id at all — all of which name no
- * row, and all of which leave the staffer in the same place. Marking a sender
- * running late has two more: the seat took it (or already had it), or the seat
- * closed between the read and the tap.
+ * `?notice=` codes this page redirects back to itself with. Read through `noticeFromParam`, never a
+ * bare `NOTICES[notice]` — the param is attacker-supplied (src/lib/platform/staff-notices.ts).
  */
 const NOTICES: Record<string, { tone: NoticeTone; key: StaffMessageKey }> = {
   deleted: { tone: "success", key: "inbox.notices.deleted" },

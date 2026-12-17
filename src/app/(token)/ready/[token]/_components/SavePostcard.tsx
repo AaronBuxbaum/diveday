@@ -90,10 +90,9 @@ export type SavePostcardCopy = {
 const MAX_POSTCARD_LINE_LENGTH = 140;
 
 /**
- * Two device pixels per CSS pixel: the card is read at phone width and shared
- * into feeds that upscale, and 1x text on a 4:5 frame reads soft. The layout in
- * `drawPostcard` is in CSS pixels throughout, so this is the only place the
- * scale exists.
+ * Two device pixels per CSS pixel: the card is read at phone width and shared into feeds that
+ * upscale, and 1x text on a 4:5 frame reads soft. The layout in `drawPostcard` is in CSS pixels
+ * throughout, so this is the only place the scale exists.
  */
 const EXPORT_SCALE = 2;
 
@@ -110,10 +109,8 @@ export function SavePostcard({
   fileName: string;
   copy: SavePostcardCopy;
   /**
-   * "Recorded by {shop}" — the record's own footer line, passed in rather than
-   * spelled here, because this component owns the block those two rows are
-   * *both* in. Splitting them across two call sites was tried and is what puts
-   * a full-width textarea into a `justify-between` row.
+   * "Recorded by {shop}" — the record's own footer line, passed in rather than spelled here,
+   * because this component owns the block those two rows are *both* in.
    */
   recordedBy: ReactNode;
   /** What sits beside Save in the footer's action group — `PrintRecordButton`. */
@@ -232,9 +229,8 @@ async function shareCard(canvas: HTMLCanvasElement, fileName: string): Promise<b
   const blob = await canvasBlob(canvas);
   if (!blob) return false;
   const file = new File([blob], fileName, { type: "image/png" });
-  // The files test specifically. A browser can have `share` for links and still
-  // refuse a file, and `canShare()` with no argument would answer for the wrong
-  // question.
+  // The files test specifically. A browser can have `share` for links and still refuse a file, and
+  // `canShare()` with no argument would answer for the wrong question.
   if (!navigator.canShare({ files: [file] })) return false;
   try {
     await navigator.share({ files: [file] });
@@ -254,10 +250,8 @@ function canvasBlob(canvas: HTMLCanvasElement): Promise<Blob | null> {
 }
 
 /**
- * The six colours the card is drawn in, resolved off the live document — never
- * a hex here and never a palette-scale class (ADR-0004). A token the page has
- * not defined resolves to an empty string, which canvas ignores; the ground is
- * painted first, so the worst case is a flat card rather than a transparent one.
+ * The six colours the card is drawn in, resolved off the live document — never a hex here and never
+ * a palette-scale class (ADR-0004).
  */
 function readPalette(): PostcardPalette {
   const style = getComputedStyle(document.documentElement);

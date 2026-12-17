@@ -111,11 +111,9 @@ export async function PromosPageBody({
   const promosHref = (target: number) => pairedHref("page", target);
   const dealsHref = (target: number) => pairedHref("dealsPage", target);
   const [connected, banner] = [canAcceptPayments(stripeAccount), noticeFromParam(notice, NOTICES)];
-  // Three homes, decided once: a field in the new-code form, that form's
-  // action row, or the page. Nothing lands in more than one.
-  // `noticeFromParam`, not `NOTICE_FIELD[notice]`: `?notice=` is
-  // attacker-supplied and a bare index walks off `Object.prototype`
-  // (src/lib/platform/staff-notices.ts).
+  // Three homes, decided once: a field in the new-code form, that form's action row, or the page.
+  // `noticeFromParam`, not `NOTICE_FIELD[notice]`: `?notice=` is attacker-supplied and a bare index
+  // walks off `Object.prototype` (src/lib/platform/staff-notices.ts).
   const noticeField = noticeFromParam(notice, NOTICE_FIELD);
   const createStatus = notice && CREATE_FORM_NOTICES.has(notice) ? banner : undefined;
   const pageBanner = noticeField || createStatus ? undefined : banner;

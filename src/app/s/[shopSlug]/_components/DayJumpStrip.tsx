@@ -3,28 +3,9 @@ import { FIGURE_INLINE_CLASS } from "@/components/ui/typography";
 import { dayAnchorId, type WeekLedgerRow } from "./WeekLedger";
 
 /**
- * **Jump to a day**. A phone reads the week as one long column,
- * and a diver looking for Saturday scrolled past every boat before it. This is
- * the week's days as one row of numerals, each a link to that day's first
- * departure in the list below: the same calendar block the day rules wear,
- * shrunk to a tap target. Plain fragment links, so it works before hydration
- * and without JavaScript.
- *
- * Only the days on this page of the list: a day the pager has not loaded has
- * nothing to land on, and "Show later departures" is the way to it. Fewer than
- * two days is nothing to jump between, and renders nothing.
- *
- * A labeled region, not a `<nav>`, for the reason the month rail beside it is
- * one: the frame promises zero navigation landmarks, and this is a list of
- * dates rather than a way around the site. It never renders in the frame.
- *
- * On a phone the days share the row's width equally: the strip clipped the list's last day at 390,
- * so the strip
- * and the list below it named different weeks. Eight days fit at 44px each;
- * a longer run (twelve with a party size set) keeps 44px a day and scrolls,
- * under the scrolling tables' edge fade (`table-scroll-shell` in globals.css):
- * a `1fr` track alone shrank twelve days to 30px and ran the weekdays
- * together (phone polish).
+ * **Jump to a day**. A phone reads the week as one long column, and a diver looking for Saturday
+ * scrolled past every boat before it. Plain fragment links, so it works before hydration and
+ * without JavaScript.
  */
 export function DayJumpStrip({
   rows,

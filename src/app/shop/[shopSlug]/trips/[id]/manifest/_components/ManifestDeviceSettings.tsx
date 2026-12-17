@@ -41,10 +41,6 @@ export function ManifestDeviceSettings({
         <PhoneAlerts t={t} />
       </div>
 
-      {/* A *this device* preference, not a checkpoint destination. It
-        renders nothing on a phone with no vibration motor — which is
-        every iPhone (src/components/haptics.ts) — and the empty guard
-        keeps that from leaving a blank cell behind. */}
       <div className="grid gap-3 empty:hidden sm:grid-cols-2">
         <HapticsToggle
           copy={{ label: t("shared.haptics.toggleLabel") }}

@@ -91,10 +91,7 @@ function CrewFacts({
             ) : null}
           </>
         ) : (
-          // Said in words rather than left blank. Nobody is asked for a crew
-          // contact at hire, so absence is the common case — and an empty space
-          // on the sheet reads as "nothing to say here" rather than "we do not
-          // know who to call for the divemaster".
+          // Said in words rather than left blank.
           t("manifest.notOnFile")
         )}
       </span>
@@ -145,9 +142,8 @@ export function CrewRollCall({
   crewRollCallAction: RollCallAction;
   crewRollCallButtonCopy: RollCallButtonCopy;
   /**
-   * "Start a missing diver report" and "Missing diver, alert owners now"
-   * for a crew member marked not back aboard, bound to the
-   * departure; each null for a reader who may not start a report.
+   * "Start a missing diver report" and "Missing diver, alert owners now" for a crew member marked
+   * not back aboard, bound to the departure; each null for a reader who may not start a report.
    */
   missingDiver?: MissingDiverRowActions;
   /**
@@ -247,10 +243,7 @@ export function CrewRollCall({
               const rowState = rollCallRowState(checkpoint, rc);
               const { impliedNotBoarded } = rowState;
               const recordedTone = rollCallRecordedTone(rowState);
-              // The same one line under the name a diver's row carries: who
-              // said what, and when. Nothing said yet says nothing.
-              // Time, not a timestamp — the same rule, and the same reason, as
-              // a diver's row: same-day at the rail, full on the sheet below.
+              // The same one line under the name a diver's row carries: who said what, and when.
               const auditLabel = rollCallLabelText(t, rollCallLabel(checkpoint, rc));
               // Crew wear the same capsule rule as a diver — exceptions only,
               // at most one — so a split team reads identically on a
@@ -317,10 +310,9 @@ export function CrewRollCall({
               return (
                 <li
                   key={member.id}
-                  // A jump target, exactly as every diver row is: the count
-                  // panel's not-back-aboard chips name crew too, and this row
-                  // sits below the whole diver roster — so on a phone the chip
-                  // is often several screens from the person it names.
+                  // A jump target, exactly as every diver row is: the count panel's not-back-aboard
+                  // chips name crew too, and this row sits below the whole diver roster — so on a
+                  // phone the chip is often several screens from the person it names.
                   id={scopedId(idPrefix, crewRowId(member.id))}
                   // `break-inside-avoid` for the same reason a diver's row
                   // carries it: this sheet is printed and goes ashore, and a

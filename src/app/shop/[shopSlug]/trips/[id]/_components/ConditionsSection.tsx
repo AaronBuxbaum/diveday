@@ -198,11 +198,10 @@ export function ConditionsSection({
 }
 
 /**
- * **The model's read and the tide** beside the crew's conditions form. Both
- * come from providers outside DiveDay (Open-Meteo, NOAA) with a four-second
- * bound each, so the trip page renders this inside its own `<Suspense>` and
- * the form, the roster and everything else paint without waiting on them.
- * Informs; gates nothing.
+ * **The model's read and the tide** beside the crew's conditions form. Both come from providers
+ * outside DiveDay (Open-Meteo, NOAA) with a four-second bound each, so the trip page renders this
+ * inside its own `<Suspense>` and the form, the roster and everything else paint without waiting on
+ * them.
  */
 export function ConditionsOutlook({
   locale,

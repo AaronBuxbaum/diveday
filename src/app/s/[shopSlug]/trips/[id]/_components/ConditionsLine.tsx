@@ -36,10 +36,9 @@ export function ConditionsLine({
   ...rest
 }: Omit<ConditionsLineProps, "automatedForecast"> & {
   /**
-   * The outlook, or the provider call still on its way. A promise streams in
-   * inside its own `<Suspense>`, holding the line the page already knows (the
-   * crew's read, the languages aboard) until it answers, so a slow Open-Meteo
-   * never holds the booking form.
+   * The outlook, or the provider call still on its way. A promise streams in inside its own
+   * `<Suspense>`, holding the line the page already knows (the crew's read, the languages aboard)
+   * until it answers, so a slow Open-Meteo never holds the booking form.
    */
   automatedForecast: AutomatedForecast | Promise<AutomatedForecast>;
 }) {

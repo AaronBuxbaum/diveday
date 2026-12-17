@@ -161,10 +161,9 @@ export function SiteFormShell({
     if (details instanceof HTMLDetailsElement) details.open = true;
   }, [state]);
 
-  // Set once React owns the form. A field edited while the server-rendered
-  // markup is still being hydrated can lose the edit's selection half-way (a cleared note saved
-  // as itself minus its first letter), so
-  // the e2e suite waits on this before it types, never on a timer.
+  // Set once React owns the form. A field edited while the server-rendered markup is still being
+  // hydrated can lose the edit's selection half-way (a cleared note saved as itself minus its first
+  // letter), so the e2e suite waits on this before it types, never on a timer.
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => setHydrated(true), []);
 

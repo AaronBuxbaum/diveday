@@ -106,11 +106,8 @@ function CopyLink({
 }
 
 /**
- * Why staff must hand the link over themselves, phrased for one diver or
- * several — and, for the two reasons whose wording names a channel, phrased for
- * the channel the tap actually used. "Email could not be delivered" about a text
- * points a shop at the wrong setting, which is the confusion `no_app_origin`
- * already exists to prevent.
+ * Why staff must hand the link over themselves, phrased for one diver or several — and, for the two
+ * reasons whose wording names a channel, phrased for the channel the tap actually used.
  */
 function reasonCopy(
   copy: WaiverSendCopy,
@@ -153,13 +150,8 @@ function reasonCopy(
 }
 
 /**
- * One line per delivery reason, so "no address on file" never reads as "the
- * shop's email is broken" or the reverse — and under it, a way to take the
- * link for each diver it applies to.
- *
- * The reason stands alone. It used to be glued into "{reason} — share this
- * private link:", which spent a clause telling a staffer to do the thing the
- * control under it was already offering.
+ * One line per delivery reason, so "no address on file" never reads as "the shop's email is broken"
+ * or the reverse — and under it, a way to take the link for each diver it applies to.
  */
 function LinkGroups({
   links,
@@ -223,10 +215,9 @@ function LinkGroups({
 }
 
 /**
- * What the tap did, in place. Exported because the diver record's action row
- * drives the same server action from three buttons and must report its outcome
- * the same way — one vocabulary for "sent", "already signed", "here is the
- * link", wherever staff tapped.
+ * What the tap did, in place. Exported because the diver record's action row drives the same server
+ * action from three buttons and must report its outcome the same way — one vocabulary for "sent",
+ * "already signed", "here is the link", wherever staff tapped.
  */
 /** Where a seat's "Send by text" posts: the same surface the first tap was on. */
 type ResendTarget = { surface: WaiverSendSurface; tripId?: string; ticketId?: string };
@@ -272,10 +263,7 @@ function ResultNotice({
         </p>
       ) : null}
       {state.links.length > 0 ? (
-        // Only a deliberate "Copy link" writes to the clipboard. A fallback link
-        // shown *because* an email bounced is information, not a copy the
-        // staffer asked for, and silently overwriting their clipboard for it
-        // would be a side effect nobody chose.
+        // Only a deliberate "Copy link" writes to the clipboard.
         <LinkGroups
           links={state.links}
           copy={copy}

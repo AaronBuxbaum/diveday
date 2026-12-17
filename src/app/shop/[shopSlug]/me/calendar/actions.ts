@@ -39,19 +39,10 @@ async function requestOrigin(): Promise<string> {
 }
 
 /**
- * The panel's single mutation, dispatched on `intent`.
- *
- * One action rather than two because the panel drives it through one
- * `useActionState`: with a hook per action there is no way to tell which ran
- * most recently, so a revoke followed by a create left the panel rendering the
- * revoked state over a live subscription.
- *
- * Two other deliberate choices. The scope is the only thing the form controls —
- * whose calendar this is comes from the session, so no request can mint a
- * credential over someone else's schedule. And the raw token comes back in the
- * action's *return value* rather than a redirect query param: it is a
- * long-lived bearer credential, and a URL would put it in browser history, the
- * referrer of the next outbound click, and any proxy log in between.
+ * The panel's single mutation, dispatched on `intent`. And the raw token comes back in the action's
+ * *return value* rather than a redirect query param: it is a long-lived bearer credential, and a
+ * URL would put it in browser history, the referrer of the next outbound click, and any proxy log
+ * in between.
  */
 export const calendarFeedAction = defineAnswer({
   gate: "staff",

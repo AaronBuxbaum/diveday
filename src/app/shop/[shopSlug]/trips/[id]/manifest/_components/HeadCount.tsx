@@ -55,9 +55,8 @@ export function HeadCount({
   /** The population the count is about: everyone at the dock, or everyone who went out. */
   out: number;
   /**
-   * Blocked divers still to decide about (`summary.blockedUndecided`), said
-   * beside the count — the dock only; the caller passes 0 after a dive, where
-   * blocked gates nothing.
+   * Blocked divers still to decide about (`summary.blockedUndecided`), said beside the count — the
+   * dock only; the caller passes 0 after a dive, where blocked gates nothing.
    */
   blocked?: number;
   /** Blocked divers the crew marked aboard anyway (`summary.blockedAboard`); the dock only. */
@@ -78,9 +77,8 @@ export function HeadCount({
    */
   overCertificate?: { limit: number } | null;
   /**
-   * More people counted aboard, crew included, than the certificate's total
-   * persons (`personsAboveTotalPersonsAboard`, dive-domain review D2). Same
-   * danger, its own line; it caps no sale.
+   * More people counted aboard, crew included, than the certificate's total persons. Same danger,
+   * its own line; it caps no sale.
    */
   overTotalPersons?: { limit: number } | null;
   /**
@@ -117,8 +115,6 @@ export function HeadCount({
           className="absolute inset-0 origin-bottom bg-shallows transition-transform duration-300 ease-out-soft"
           style={{ transform: `scaleY(${fraction})` }}
         />
-        {/* The figure sits over the water, not in it: the number is the fact
-            and the water is its shape (principle 9). */}
         <span
           className={`absolute inset-0 flex items-center justify-center ${FIGURE_DIAL_CLASS}${
             over ? " text-danger" : ""

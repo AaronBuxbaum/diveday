@@ -14,11 +14,9 @@ import {
 } from "./_components/PublicShopShell";
 
 /**
- * Synchronous diver-facing shell for `/s/[shopSlug]/**`; `/shop/**` remains
- * staff-only. Keeping request-scoped work in the async shell components lets
- * the static frame and `{children}` render outside their Suspense boundaries.
- * The components that need the shop row use `shopBySlugCached`, memoized for
- * the render so separate boundaries share one query.
+ * Synchronous diver-facing shell for `/s/[shopSlug]/**`; `/shop/**` remains staff-only. Keeping
+ * request-scoped work in the async shell components lets the static frame and `{children}` render
+ * outside their Suspense boundaries.
  */
 export default function PublicShopLayout({
   children,

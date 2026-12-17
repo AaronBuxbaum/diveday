@@ -26,20 +26,10 @@ import { storeRecapImage } from "@/lib/platform/storage";
 const captionForm = z.object({ caption: z.string().default("") });
 
 /**
- * A diver attaches one or more photos to their own recap in a single submit,
- * one page reload for a whole pick. The only
- * credential is the signed recap token already in the URL — it resolves to
- * the booking the photos scope to, and shop/trip are derived from that
- * booking, never trusted from the form. The endpoint is public, so the
- * booking/cancelled/cap gate runs *before* bytes are stored (no orphaned blob
- * on a rejected upload), and only a lost race against the cap can leave a
- * stored object — which is then retired through the durable deletion ledger. Every file shares the
- * one caption field the form offers; an unconfigured provider or a rejected
- * file surfaces as a notice.
- *
- * `shareWithBoat` is the caller's to decide, never the form's alone: the
- * recap link passes false whatever was posted, and only the readiness link's
- * action passes the diver's tick through.
+ * A diver attaches one or more photos to their own recap in a single submit, one page reload for a
+ * whole pick. The endpoint is public, so the booking/cancelled/cap gate runs *before* bytes are
+ * stored (no orphaned blob on a rejected upload), and only a lost race against the cap can leave a
+ * stored object — which is then retired through the durable deletion ledger.
  */
 export async function uploadRecapPhotos(
   token: string,

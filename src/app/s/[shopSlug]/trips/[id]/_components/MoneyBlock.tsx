@@ -73,9 +73,8 @@ export type MoneyBlockContext = {
   courseFeeCents: number | null;
   eLearningFeeCents: number | null;
   /**
-   * The shop's third-party charge as words, already composed from
-   * `parsePassThroughFee` by the caller. `null` hides the line — and a caller
-   * with no fee to state passes `0` for its total.
+   * The shop's third-party charge as words, already composed from `parsePassThroughFee` by the
+   * caller.
    */
   passThroughFeeLine: string | null;
   passThroughTotalCents: number;
@@ -83,9 +82,8 @@ export type MoneyBlockContext = {
   taxLine: "checkout" | "none";
   dueNow: MoneyBlockDueNow;
   /**
-   * How the shop takes money at the desk, said under "Due at the shop".
-   * Read only in `"at_shop"` mode; null or
-   * absent says nothing.
+   * How the shop takes money at the desk, said under "Due at the shop". Read only in `"at_shop"`
+   * mode; null or absent says nothing.
    */
   deskPayment?: DeskPayment | null;
   /**
@@ -99,11 +97,7 @@ export type MoneyBlockContext = {
   locale: string;
   /** The shop's zone: a date rendered without one reads in the host's (UTC). */
   timeZone: string;
-  /**
-   * Snorkelers and riders in the party, one line per kind. `partySize` then
-   * counts the divers alone, and a party of no divers drops the diver line
-   * rather than showing "× 0 divers".
-   */
+  /** Snorkelers and riders in the party, one line per kind. */
   otherSeats?: ReadonlyArray<MoneyBlockSeatLine>;
 };
 
@@ -138,8 +132,7 @@ export function MoneyBlock({
   const money = (cents: number) => formatMoneyScanned(cents, currency, locale);
   if (dueNow === "none") return null;
 
-  // The deposit is a checkout mechanism. In `at_shop` mode nothing is charged
-  // now, so there is no "now" for a deposit to be due at.
+  // The deposit is a checkout mechanism.
   const deposit = dueNow === "checkout" ? depositCents : null;
   const extrasCents = gearCents + passThroughTotalCents;
   const seats = otherSeats.filter((seat) => seat.count > 0);

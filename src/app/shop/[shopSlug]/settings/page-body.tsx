@@ -132,10 +132,9 @@ function GroupFallback({ group, label }: Omit<Parameters<typeof SettingsGroup>[0
 export { SETTINGS_GROUPS, SettingsGroup };
 
 /**
- * **The settings hub** — one component per group in `settings-groups.ts`
- * (`_components/groups/`), composed here. The hub reads what more than one group
- * needs once (the shop, the gates, the Stripe account); a group that needs a read
- * of its own (Data) makes it itself under its own `<Suspense>`.
+ * **The settings hub** — one component per group in `settings-groups.ts` (`_components/groups/`),
+ * composed here. The hub reads what more than one group needs once (the shop, the gates, the Stripe
+ * account); a group that needs a read of its own (Data) makes it itself under its own `<Suspense>`.
  */
 export async function SettingsPageBody({
   surface: { session, db, shop },
@@ -145,11 +144,10 @@ export async function SettingsPageBody({
   { shopSlug: string },
   { notice?: string; saved?: string; count?: string; from?: string; sites?: string }
 >) {
-  // Asks the same resolvers the Connect flow itself asks, never the raw
-  // variables: two of these three are compiled in now (src/lib/platform/configured.ts),
-  // so reading `process.env` directly would report "not configured" on a
-  // deployment where the flow works perfectly. Only the secret key is a real
-  // environment secret with nothing to fall back to.
+  // Asks the same resolvers the Connect flow itself asks, never the raw variables: two of these
+  // three are compiled in now (src/lib/platform/configured.ts), so reading `process.env` directly
+  // would report "not configured" on a deployment where the flow works perfectly. Only the secret
+  // key is a real environment secret with nothing to fall back to.
   const connectConfigured = Boolean(
     readEnv("STRIPE_SECRET_KEY") &&
       configuredValue(readEnv("STRIPE_CONNECT_CLIENT_ID"), CONNECT_CLIENT_ID) &&

@@ -302,12 +302,10 @@ export async function TodayBody({
               ? t("shopHome.spine.quietSentence")
               : (daySummaryText ?? "")
         }
-        // The paper day (N-54) holds today’s departures in one printable document.
-        // Its header link appears only when there are boats, never on paper.
-        //
-        // A link, not `PrintTripBundleButton`'s form: that one records the click and so
-        // has to `window.open`, which a popup blocker can refuse silently; a real link
-        // is a navigation no blocker touches, so there is no refusal to explain.
+        // The paper day (N-54) holds today’s departures in one printable document. A link, not
+        // `PrintTripBundleButton`'s form: that one records the click and so has to `window.open`,
+        // which a popup blocker can refuse silently; a real link is a navigation no blocker
+        // touches, so there is no refusal to explain.
         action={
           spine.stations.length > 0 || eveningClose.stations.length > 0 ? (
             <TodayPrintDoor shopSlug={shopSlug} t={t} />

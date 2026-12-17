@@ -11,17 +11,9 @@ import { cachedListFormat } from "@/lib/time/intl-cache";
 import { scopedId } from "@/lib/trips/element-id";
 
 /**
- * The boat card's procedure and writable kit fields, on the printed manifest.
- *
- * ADR 20261001-logbook removed the card; the packet retains the shop's
- * emergency reference. The printed manifest also carries the missing-diver
- * procedure and ruled fields for kit locations, check date, and oxygen
- * pressure.
- *
- * Do not invent values for the blanks. Register facts about this
- * hull's kits appear on their own line; they do not answer where the kits are
- * aboard or what the crew's check measured. This is print-only; the screen
- * shows the live manifest.
+ * The boat card's procedure and writable kit fields, on the printed manifest. The printed manifest
+ * also carries the missing-diver procedure and ruled fields for kit locations, check date, and
+ * oxygen pressure. This is print-only; the screen shows the live manifest.
  */
 export type PrintedBoatProcedureCopy = {
   missingHeading: string;
@@ -46,10 +38,8 @@ export function printedBoatProcedureCopy(t: StaffTranslator): PrintedBoatProcedu
 }
 
 /**
- * The procedure, above the shop's numbers. It does not depend on them: the
- * radio call comes first and needs no number, because the shop's own numbers
- * may not be printed (dive-domain review). It then says "the numbers below",
- * so it is placed where that is true when they are.
+ * The procedure, above the shop's numbers. It does not depend on them: the radio call comes first
+ * and needs no number, because the shop's own numbers may not be printed.
  */
 export function PrintedMissingProcedure({
   copy,
@@ -70,9 +60,8 @@ export function PrintedMissingProcedure({
 }
 
 /**
- * The register's facts about this departure's kit, as one line: the units
- * aboard by their labels, and the newest oxygen kit service. Null when the
- * departure is on no boat or the register holds nothing aboard it.
+ * The register's facts about this departure's kit, as one line: the units aboard by their labels,
+ * and the newest oxygen kit service.
  */
 export function printedKitRegister(
   record: DepartureKitRecord | null,
@@ -140,9 +129,8 @@ export function PrintedKitBlanks({
 }
 
 /**
- * Print-only composition: missing-diver procedure, emergency reference, and
- * kit lines for this departure's boat and register. The screen reference remains behind the
- * manifest menus.
+ * Print-only composition: missing-diver procedure, emergency reference, and kit lines for this
+ * departure's boat and register.
  */
 export function PrintedBoatPaper({
   idPrefix,

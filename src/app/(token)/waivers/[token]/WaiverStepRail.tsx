@@ -129,8 +129,7 @@ export function waiverRailProgress(input: {
   /** How many page-one questions this jurisdiction's form asks. */
   medicalTotal: number;
   /**
-   * Questions that are on the page only because of an answer the diver gave,
-   * and are still blank. Zero on a form nobody has opened one on.
+   * Questions that are on the page only because of an answer the diver gave, and are still blank.
    */
   medicalFollowUpsRemaining?: number;
   /**
@@ -190,11 +189,7 @@ export function WaiverStepRail({
   labels: WaiverRailLabels;
   /** "2 of 3 done", already filled and pluralised by the caller. */
   doneLabel: string;
-  /**
-   * Same-page anchors, populated **only** for a segment a refusal has just
-   * named. An empty bag — the ordinary case — renders a rail with no links in
-   * it at all.
-   */
+  /** Same-page anchors, populated **only** for a segment a refusal has just named. */
   anchors?: Partial<Record<WaiverRailSegmentId, string>>;
   className?: string;
 }) {
@@ -234,8 +229,7 @@ export function WaiverStepRail({
             : settled
               ? "text-foreground"
               : "text-muted";
-          // A flex box, not a block, so the label and its middot sit on one
-          // line box (K-225).
+          // A flex box, not a block, so the label and its middot sit on one line box.
           return (
             <li
               key={id}

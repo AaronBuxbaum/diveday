@@ -268,12 +268,9 @@ export function GearAndSizes({
         {mayEdit ? (
           <details
             className="group px-5 py-3 sm:px-6"
-            // Open when *this form* has an outcome to show. The save redirects
-            // and the record re-renders with its disclosures shut, so the
-            // "Saved." this form is about would otherwise sit inside a closed
-            // box and the staffer be told nothing at all. `undefined` rather
-            // than `false` for every other render: a `<details>` React drives
-            // to `open={false}` cannot be opened by the reader's own tap.
+            // Open when *this form* has an outcome to show. `undefined` rather than `false` for
+            // every other render: a `<details>` React drives to `open={false}` cannot be opened by
+            // the reader's own tap.
             open={editorOutcome || undefined}
           >
             <summary

@@ -8,21 +8,9 @@ import { controlClass, DateField } from "@/components/ui/form";
 import { QueryForm } from "@/components/ui/QueryForm";
 
 /**
- * **The activity log's toolbar**: who, what, and a date range, the way the
- * Orders ledger filters (`OrdersToolbar`). Each control applies when it
- * changes; `QueryForm` keeps it a real GET form that works before hydration
- * and turns the hydrated submit into a router navigation.
- *
- * The selects' labels are `sr-only` for Orders' reason: each states its own
- * value ("Everyone", "Everything"), and a caption above it would restate it.
- * The date boxes do not: two empty boxes look identical, so each carries a
- * visible "From" / "To" on its own row, beside the box rather than above it
- * so the toolbar stays one line of controls.
- *
- * The two date boxes are one unit: they wrap together, so "To"
- * never lands under "From" on a wide screen, and on a phone they stack on a
- * two-column grid whose first column is the wider caption, so both boxes
- * start at the same left edge.
+ * **The activity log's toolbar**: who, what, and a date range, the way the Orders ledger filters
+ * (`OrdersToolbar`). Each control applies when it changes; `QueryForm` keeps it a real GET form
+ * that works before hydration and turns the hydrated submit into a router navigation.
  */
 export type ActivityToolbarCopy = {
   personLabel: string;

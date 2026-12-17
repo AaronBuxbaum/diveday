@@ -32,12 +32,7 @@ export function ErasePersonalData({
   diver: DiverProfile;
   personId: string;
   locale: string;
-  /**
-   * This section's own outcome. The typed-name mismatch in particular has to
-   * answer the box it was typed into: it is the last thing between a mis-click
-   * and an irreversible write, and reporting it two screens up reads as the
-   * erase having simply not happened.
-   */
+  /** This section's own outcome. */
   status?: DiverNotice;
 }) {
   const t = staffTranslator(locale);

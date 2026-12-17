@@ -7,21 +7,10 @@ import type { DateRequestMatch } from "@/lib/bookings/date-requests";
 import { type CalendarDate, formatCalendarDate } from "@/lib/time/calendar-date";
 
 /**
- * **The same request, seen from a day it did not ask for first.**
- *
- * A request lands in every group it could make — its first choice, its
- * alternative, and every day a flexible one can travel to. That is the whole
- * point of the grouping, and it used to mean the same four-line body printed
- * under each of them: five divers each appeared twice on one screen, identical
- * down to the phone number, and a staffer reading the page top to bottom could
- * not tell thirteen interests from five.
- *
- * So the full record renders once, under `homeDate` (`src/lib/bookings/date-requests.ts`),
- * and every other group it reaches gets this: who, how many, and which day
- * holds the rest of it, named in words (that day is a heading on this page,
- * and the page has one link idiom, the row act; A23). One line, because
- * everything else on it would be a second copy of something already on the
- * page (principle 9).
+ * **The same request, seen from a day it did not ask for first.** That is the whole point of the
+ * grouping, and it used to mean the same four-line body printed under each of them: five divers
+ * each appeared twice on one screen, identical down to the phone number, and a staffer reading the
+ * page top to bottom could not tell thirteen interests from five.
  */
 export function RequestReferenceRow({
   request,

@@ -9,10 +9,9 @@ import { payFromReady } from "../booking-actions";
 import type { packageDiveBreakdown } from "./pay-step-lines";
 
 /**
- * The Pay step's body: the balance a deposit leaves, the pay button when the
- * booking is payable, the trip's terms beside the money, and the package
- * dives broken down behind a closed disclosure. The page renders
- * it only when there is one of those to show.
+ * The Pay step's body: the balance a deposit leaves, the pay button when the booking is payable,
+ * the trip's terms beside the money, and the package dives broken down behind a closed disclosure.
+ * The page renders it only when there is one of those to show.
  */
 export function PayStepBody({
   token,

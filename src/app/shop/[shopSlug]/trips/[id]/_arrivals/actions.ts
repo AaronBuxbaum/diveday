@@ -65,20 +65,10 @@ export const checkInAction = defineAnswer({
       expectedTripId: tripId,
     });
     if (outcome.ok) {
-      // No success banner: the diver's row sinking into the settled group,
-      // wearing its drawn check where the finger just was, is the confirmation
-      // (docs/design/forms-and-controls.md; design principle 9). A duplicate tap
-      // lands on the same settled row, which already says everything a banner
-      // would. Refusals below keep their notices — they have no row state to
-      // land on.
-      //
-      // Nothing is carried back about *which* row settled, because nothing on
-      // the page needs it any more: the row used to wear a "tap again to undo"
-      // sentence, and a settled control that a finger just put into that state
-      // is its own affordance.
-      //
-      // Redirecting to the same path forces the server-rendered row to settle;
-      // unlike a bare revalidation it also refreshes the current browser view.
+      // No success banner: the diver's row sinking into the settled group, wearing its drawn check
+      // where the finger just was, is the confirmation (docs/design/forms-and-controls.md; design
+      // principle 9). Redirecting to the same path forces the server-rendered row to settle; unlike
+      // a bare revalidation it also refreshes the current browser view.
       ctx.revalidate(back);
       return { ok: true };
     }

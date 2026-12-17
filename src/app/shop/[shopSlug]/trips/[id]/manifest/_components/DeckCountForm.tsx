@@ -20,9 +20,8 @@ export type DeckCountCopy = {
 };
 
 /**
- * **The count on deck**: one number box and one save, for the
- * heads the captain counted at this checkpoint. Saving records it and the
- * manifest compares; nothing here gates the roll call.
+ * **The count on deck**: one number box and one save, for the heads the captain counted at this
+ * checkpoint. Saving records it and the manifest compares; nothing here gates the roll call.
  */
 export function DeckCountForm({
   action,

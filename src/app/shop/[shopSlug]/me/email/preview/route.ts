@@ -9,17 +9,10 @@ import {
 } from "@/lib/messages/notifications";
 
 /**
- * **This week's Monday email, as the signed-in staffer would get it** — the
- * same document the pass would send, rendered from the same reads, opened in
- * a tab of its own from their email settings. It is how a demo shop's email is
- * seen at all: demo shops never send (`sendDueWeeklyDigests`).
- *
- * Read-only: no claim, no opt-out token, nothing written. Its "stop these"
- * link is the settings page it was opened from. A week the pass would skip
- * renders one sentence saying so rather than an empty email.
- *
- * A Route Handler rather than a page because the answer is a whole HTML
- * document, chrome and all, which is what an inbox would render.
+ * **This week's Monday email, as the signed-in staffer would get it** — the same document the pass
+ * would send, rendered from the same reads, opened in a tab of its own from their email settings. A
+ * Route Handler rather than a page because the answer is a whole HTML document, chrome and all,
+ * which is what an inbox would render.
  */
 export async function GET(
   _request: Request,

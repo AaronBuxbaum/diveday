@@ -40,12 +40,7 @@ export function TripPlanSection({
    * and the site's last visit under it when a boat has been.
    */
   dives: readonly { diveNumber: number; line: string; lastTime?: string }[];
-  /**
-   * **Where the boat meets**, its word and the
-   * place, already worded. First, because it is where the day starts: the
-   * diver's `/ready` and every message say it, and the crew reading "The
-   * meeting point moved." on the strip above had no staff page that did.
-   */
+  /** **Where the boat meets**, its word and the place, already worded. */
   meeting?: { label: string; line: string };
 }) {
   if (dives.length === 0 && !meeting) return null;

@@ -84,10 +84,8 @@ export async function waiverSigningForm({
   /** When the link this form was opened through stops working: a release link's week. */
   linkExpiresAt: Date | null;
   /**
-   * Whether the saved medical answers and alert fill the form. Off on a counter
-   * QR unless this claimed code saved them itself (security review S2, dock
-   * review B1). Off, the form still says whether the diver's last release
-   * gave the crew an alert, never its words (dock review S1).
+   * Whether the saved medical answers and alert fill the form. Off, the form still says whether the
+   * diver's last release gave the crew an alert, never its words.
    */
   prefillMedical: boolean;
   /** The thread's way back to its checklist; none on the waiver link. */
@@ -100,9 +98,8 @@ export async function waiverSigningForm({
 }) {
   const { saved, error, field, q, at } = search;
   const shopName = shop.name;
-  // `Object.hasOwn`, not `in` — `field` is attacker-supplied and `in` walks
-  // the prototype chain (`?field=toString` would mint a fieldError whose
-  // anchor is a built-in function).
+  // `Object.hasOwn`, not `in` — `field` is attacker-supplied and `in` walks the prototype chain
+  // (`?field=toString` would mint a fieldError whose anchor is a built-in function).
   const fieldError =
     error === "invalid" && field && Object.hasOwn(WAIVER_FIELD_ERROR, field)
       ? WAIVER_FIELD_ERROR[field as WaiverInvalidField]
@@ -123,10 +120,9 @@ export async function waiverSigningForm({
   const emergencyContact = recordBookingId
     ? await getEmergencyContactForBearer(db, record.shopId, recordBookingId)
     : await getEmergencyContactForPerson(db, record.shopId, record.personId);
-  // The name this release has to be signed under (`completeWaiver` refuses
-  // anything else). Shown as the field's hint so the rule is guidance before
-  // it is ever a refusal — and it discloses nothing this booking-scoped
-  // bearer link doesn't already stand for.
+  // The name this release has to be signed under (`completeWaiver` refuses anything else). Shown as
+  // the field's hint so the rule is guidance before it is ever a refusal — and it discloses nothing
+  // this booking-scoped bearer link doesn't already stand for.
   const signerOnFile = await getWaiverSignerOnFile(db, record);
   /**
    * **A minor signs twice** (ADR 20260907-guardian-co-signature). Decided from
@@ -144,9 +140,8 @@ export async function waiverSigningForm({
   const questionnaire = questionnaireForJurisdiction(shop.jurisdiction);
   const { draftResponses, primaryQuestionCount, draftAnsweredFields, draftFollowUpsRemaining } =
     medicalDraftState(questionnaire, prefillMedical ? (draft?.medicalAnswers ?? null) : null);
-  // The trip this waiver is for — named on the page itself so the
-  // diver can verify what they're signing for, rather than trusting a link
-  // that names only the shop.
+  // The trip this waiver is for — named on the page itself so the diver can verify what they're
+  // signing for, rather than trusting a link that names only the shop.
   const tripHeader = recordBookingId
     ? await getWaiverTripHeader(db, record.shopId, recordBookingId)
     : null;

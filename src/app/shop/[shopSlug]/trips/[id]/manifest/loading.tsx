@@ -32,9 +32,8 @@ export default function ManifestLoading() {
         pending
         eyebrow={false}
         titleWidth="w-64 max-w-full"
-        // The page wears TripPageHeader, which has no description line and
-        // which these bars only approximate; left as they were until that
-        // header has a skeleton of its own.
+        // The page wears TripPageHeader, which has no description line and which these bars only
+        // approximate; left as they were until that header has a skeleton of its own.
         description
         descriptionWidth="w-72 max-w-full"
         meta={<Bone className="h-6 w-56 max-w-full" />}
@@ -64,9 +63,6 @@ export default function ManifestLoading() {
         <SectionCard as="div" pending padding="none" className="h-14" />
         <div>
           <Bone className="h-7 w-40 max-w-full" />
-          {/* The roll call is one ruled list card, so its skeleton is the same
-              single card — not a stack of floating bars that redraws into a
-              different shape when the list streams in. */}
           <SectionCard
             as="ul"
             pending

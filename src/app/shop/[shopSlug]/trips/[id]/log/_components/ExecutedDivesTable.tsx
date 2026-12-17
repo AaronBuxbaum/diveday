@@ -6,12 +6,10 @@ import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { formatDateTimeTz, formatShortDate, formatTimeRangeTz } from "@/lib/time/format";
 
 /**
- * **A dive's water times as one fact**. Printed as
- * two full date-times, a same-day dive wrapped onto four lines on paper
- * ("Oct 14, / 5:50 AM EDT – / Oct 14, / 6:30 AM EDT"). A dive in and out on
- * one shop-local day says the day once and the times as a range; one that
- * crosses midnight keeps both dates, because that is the fact. A missing end
- * says so in words.
+ * **A dive's water times as one fact**. Printed as two full date-times, a same-day dive wrapped
+ * onto four lines on paper ("Oct 14, / 5:50 AM EDT – / Oct 14, / 6:30 AM EDT"). Printed as two full
+ * date-times, a same-day dive wrapped onto four lines on paper ("Oct 14, / 5:50 AM EDT – / Oct 14,
+ * / 6:30 AM EDT").
  */
 export function waterTimes(
   dive: Pick<IncidentExecutedDive, "enteredAt" | "exitedAt">,

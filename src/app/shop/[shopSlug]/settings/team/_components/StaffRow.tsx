@@ -215,13 +215,10 @@ export function StaffRow({
                     ? t("settings.team.staffRow.enableAriaLabel", { name: member.fullName })
                     : t("settings.team.staffRow.disableAriaLabel", { name: member.fullName })
                 }
-                // Disable is demoted from a standing `secondary`: switching a
-                // colleague off is rare and consequential, and a bordered
-                // button on every one of four cards read as one of the row's
-                // ordinary moves. Ghost weight in the danger hue is the pair
-                // `button.ts` documents for a rare destructive act sitting
-                // among quiet ones. Enable is the recovery from it and keeps
-                // ordinary secondary weight.
+                // Disable is demoted from a standing `secondary`: switching a colleague off is rare
+                // and consequential, and a bordered button on every one of four cards read as one
+                // of the row's ordinary moves. Ghost weight in the danger hue is the pair
+                // `button.ts` documents for a rare destructive act sitting among quiet ones.
                 className={buttonClass({
                   variant: isDisabled ? "secondary" : "danger-ghost",
                   size: "sm",

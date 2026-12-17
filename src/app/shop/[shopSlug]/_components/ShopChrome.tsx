@@ -84,10 +84,9 @@ const loadShopChrome = cache(async (shopSlug: string) => {
   // This chrome owns the first shop query on the staff shell.
   await connection();
   const db = await getDb();
-  // The shop row and the session don't depend on one another, so they resolve together, and
-  // nothing else is read until the two refusals below have run. `shopBySlugCached` is the
-  // per-request memo every reader of the shop by its slug shares, so a page beside the chrome
-  // costs no second read.
+  // The shop row and the session don't depend on one another, so they resolve together, and nothing
+  // else is read until the two refusals below have run. `shopBySlugCached` is the per-request memo
+  // every reader of the shop by its slug shares, so a page beside the chrome costs no second read.
   const [shop, session] = await Promise.all([shopBySlugCached(shopSlug), auth()]);
 
   // INVARIANT: staff chrome and counts are scoped to the session's own shop —

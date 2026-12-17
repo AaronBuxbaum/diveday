@@ -9,18 +9,9 @@ import { nowDate } from "@/lib/time/clock";
 import type { ResendState } from "./notification-resend-types";
 
 /**
- * One-tap re-send of a failed booking confirmation from the Today queue, so an
- * email-delivery row is a fix, not just a link to the trip. Only confirmations
- * are retried here, and when a waiver is still owed the booking's live link
- * rides in the mail as its first step.
- *
- * Auth and shop ownership are re-checked server-side; the caller only supplies
- * booking ids. A batched row posts several, so the set is **re-derived on the
- * server**: only a booking whose confirmation is on the Today queue's own list
- * of failed deliveries is retried, and a post naming more than
- * `MAX_BATCH_RESEND` is refused whole. A forged or stale id is a no-op rather
- * than an email to whoever it names. Falls
- * back to a plain form post before hydration.
+ * One-tap re-send of a failed booking confirmation from the Today queue, so an email-delivery row
+ * is a fix, not just a link to the trip. A forged or stale id is a no-op rather than an email to
+ * whoever it names. Falls back to a plain form post before hydration.
  */
 const MAX_BATCH_RESEND = 50;
 

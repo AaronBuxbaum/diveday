@@ -101,10 +101,9 @@ function processorErasureFailureFact(t: StaffTranslator, lastError: string | nul
 }
 
 /**
- * The Data group. Async: the two data-compliance queues it leads with (stuck
- * media deletions, owed processor erasures) and whether this reader may close
- * an erasure are read here, so the group streams under its own `<Suspense>`.
- * Both queues render nothing when empty.
+ * The Data group. Async: the two data-compliance queues it leads with (stuck media deletions, owed
+ * processor erasures) and whether this reader may close an erasure are read here, so the group
+ * streams under its own `<Suspense>`.
  */
 export async function DataGroup({
   view,

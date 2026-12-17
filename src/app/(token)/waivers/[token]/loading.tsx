@@ -3,13 +3,9 @@ import { SectionCard } from "@/components/ui/card";
 import { Bone, Pending } from "@/components/ui/pending";
 
 /**
- * Body-shaped skeleton for /waivers (design principle 1) — the token lookup,
- * booking, and shop context have no loading state to show meanwhile, and
- * this is the page a diver opens from a text message the night before.
- *
- * Shaped like the page it stands in for: header, the step rail, then the
- * release document (unboxed text lines under a titled rule), then the form's
- * three sections.
+ * Body-shaped skeleton for /waivers (design principle 1) — the token lookup, booking, and shop
+ * context have no loading state to show meanwhile, and this is the page a diver opens from a text
+ * message the night before.
  */
 export default function WaiverLoading() {
   return (
@@ -17,8 +13,6 @@ export default function WaiverLoading() {
       <Pending>
         <Bone className="h-4 w-32" />
         <Bone className="mt-2 h-9 w-72 max-w-full" />
-        {/* The description, one `text-base` line: 24px, not the 20 it was
-            drawn at (K-226). */}
         <Bone className="mt-2 h-6 w-56 max-w-full" />
         {/* The trip line a booked waiver prints under it (`mt-3`, 24px lines).
             Two of them: a trip's title, date and zoned time range wrap to two

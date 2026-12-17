@@ -44,10 +44,9 @@ const ONBOARD_ERROR_MESSAGES: Record<
 };
 
 /**
- * Resolves a known `?error=` code. Anything unrecognized gets the generic
- * invalid-input message: every real code is in the map, so an unknown value is
- * a stale link or a hand-edited URL, and echoing it back would both leak raw
- * strings into the page and bypass the bundle.
+ * Resolves a known `?error=` code. Anything unrecognized gets the generic invalid-input message:
+ * every real code is in the map, so an unknown value is a stale link or a hand-edited URL, and
+ * echoing it back would both leak raw strings into the page and bypass the bundle.
  */
 export function onboardErrorMessage(
   t: DiverTranslator,

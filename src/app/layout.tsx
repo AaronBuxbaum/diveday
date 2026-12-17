@@ -44,24 +44,20 @@ export const metadata: Metadata = {
 };
 
 /**
- * **Safari reads a `<meta name="theme-color">` and not the manifest**, so
- * `manifest.ts`'s `theme_color` never reached iOS at all — the document carried
- * no such tag. Two media-qualified values, because the tag is the one thing
- * that colours the browser chrome above the page and the page has two skins.
- *
- * The two values, and why they are `--surface` rather than `--primary`, are in
- * `./_brand/colors`.
+ * **Safari reads a `<meta name="theme-color">` and not the manifest**, so `manifest.ts`'s
+ * `theme_color` never reached iOS at all — the document carried no such tag. Two media-qualified
+ * values, because the tag is the one thing that colours the browser chrome above the page and the
+ * page has two skins.
  */
 export const viewport: Viewport = {
   themeColor: [...THEME_COLORS],
 };
 
 /**
- * The skip link's label needs the negotiated locale (`requestLocale`, backed
- * by `headers()`), same as every other diver-facing surface. Isolated in its
- * own component and wrapped in `<Suspense>` below so only this small piece
- * streams in at request time — the rest of the shell (including `<html>`,
- * fixed by the inline script instead; see lang-script.ts) stays static.
+ * The skip link's label needs the negotiated locale (`requestLocale`, backed by `headers()`), same
+ * as every other diver-facing surface. Isolated in its own component and wrapped in `<Suspense>`
+ * below so only this small piece streams in at request time — the rest of the shell (including
+ * `<html>`, fixed by the inline script instead; see lang-script.ts) stays static.
  */
 async function LocalizedSkipLink() {
   const locale = await requestLocale();

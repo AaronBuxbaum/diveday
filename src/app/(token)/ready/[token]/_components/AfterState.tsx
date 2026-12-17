@@ -141,10 +141,9 @@ export function AfterState({
     actions,
     siteMark,
   } = context;
-  // Resolved before anything decides what to render, because
-  // `fieldGuideCards` drops a slug the catalog no longer carries: a site whose
-  // whole guide has aged out arrives with rows and resolves to no cards, and
-  // counting rows instead of cards would open a drawer onto a site heading with
+  // Resolved before anything decides what to render, because `fieldGuideCards` drops a slug the
+  // catalog no longer carries: a site whose whole guide has aged out arrives with rows and resolves
+  // to no cards, and counting rows instead of cards would open a drawer onto a site heading with
   // nothing under it — the empty drawer this feature exists not to render.
   const fieldGuideGroups = fieldGuide
     .map((site) => ({ siteName: site.siteName, cards: fieldGuideCards(site.rows, t) }))
@@ -279,9 +278,6 @@ export function AfterState({
           </p>
         ) : null}
 
-        {/* The crew's own words carry themselves — a quote, not a boxed panel.
-          The quote glyphs come from the bundle, since each locale sets its own
-          convention (es-ES/README.md keeps “ ”). */}
         {shoutout ? (
           <figure className="mt-10">
             <blockquote className="text-xl leading-relaxed font-medium text-pretty">
@@ -345,7 +341,6 @@ export function AfterState({
             />
           </Door>
 
-          {/* Recap photos switched off on Features: no door at all. */}
           {photosOn ? (
             <PhotoDoor
               t={t}

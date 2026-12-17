@@ -482,16 +482,10 @@ function railRoutePaths(row: SettingsRailRow): readonly string[] {
 }
 
 /**
- * **The selection model, decided in one place.** A route row wins whenever the
- * reader is standing on its path or a nested page — that is a fact the browser already has, and
- * it beats any guess about scroll. Only on the hub itself, where no route row
- * matches, does the scroll-spy's section id decide.
- *
- * A row's `path` is shop-relative, so `basePath` (`/shop/<slug>`) is what makes
- * it comparable with the browser's own pathname. The comparison drops any
- * fragment (two rows can point at one route), and a row carrying one loses
- * the tie deliberately: the bare route is the destination the reader is
- * actually standing on.
+ * **The selection model, decided in one place.** A route row wins whenever the reader is standing
+ * on its path or a nested page — that is a fact the browser already has, and it beats any guess
+ * about scroll. A row's `path` is shop-relative, so `basePath` (`/shop/<slug>`) is what makes it
+ * comparable with the browser's own pathname.
  */
 export function currentSettingsRailRowId(
   rows: readonly SettingsRailRow[],

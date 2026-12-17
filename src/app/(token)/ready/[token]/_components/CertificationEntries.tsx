@@ -44,10 +44,9 @@ const CERT_ENTRY_CODES = new Set<ReadinessBlockerCode>([
 ]);
 
 /**
- * Where "I'm not certified yet" is offered: the
- * shop holds nothing for the diver, so a first-timer is looking at agency,
- * level and number with nothing to pick. Never on `insufficient`, where a card
- * is on file and the statement would be refused (`card_on_file`).
+ * Where "I'm not certified yet" is offered: the shop holds nothing for the diver, so a first-timer
+ * is looking at agency, level and number with nothing to pick. Never on `insufficient`, where a
+ * card is on file and the statement would be refused (`card_on_file`).
  */
 const NOT_YET_OFFER_CODES = new Set<ReadinessBlockerCode>([
   "certification_missing",
@@ -70,9 +69,8 @@ const NOT_YET_OFFER_CODES = new Set<ReadinessBlockerCode>([
 const SPECIALTY_ENTRY_CODES = new Set<ReadinessBlockerCode>(["specialty_missing"]);
 
 /**
- * A nitrox card, likewise. `nitrox_self_declared` is here because a claim is
- * exactly the state a number resolves; `nitrox_pending` is not, because it
- * means a staffer already holds one.
+ * A nitrox card, likewise. `nitrox_self_declared` is here because a claim is exactly the state a
+ * number resolves; `nitrox_pending` is not, because it means a staffer already holds one.
  */
 const NITROX_ENTRY_CODES = new Set<ReadinessBlockerCode>([
   "nitrox_missing",
@@ -178,9 +176,8 @@ export function CertificationEntries({
   for (const blocker of item.actionable) forms.push(...entriesFor(blocker));
   function entriesFor(blocker: DiverChecklistItem["actionable"][number]): React.ReactNode[] {
     if (CERT_ENTRY_CODES.has(blocker.code)) {
-      // The filled primary only where the shop holds nothing (B26 review,
-      // dde-a F2): on `insufficient` a card is on file, re-typing it reads
-      // "Nothing more to do", and the step's own line sends the diver to the
+      // The filled primary only where the shop holds nothing: on `insufficient` a card is on file,
+      // re-typing it reads "Nothing more to do", and the step's own line sends the diver to the
       // shop, so the form stays the quiet disclosure it was.
       const entries = [
         ...(blocker.code === "certification_insufficient" &&
@@ -230,9 +227,8 @@ export function CertificationEntries({
     }
     return [];
   }
-  // Never both: a trip that demands nitrox already rendered the required one
-  // above, and a second disclosure calling the same card optional would be the
-  // page contradicting itself.
+  // Never both: a trip that demands nitrox already rendered the required one above, and a second
+  // disclosure calling the same card optional would be the page contradicting itself.
   if (offerNitrox && !nitroxRequired) {
     forms.push(<NitroxEntry key="nitrox-optional" token={token} optional t={t} />);
   }
@@ -383,11 +379,9 @@ function NotYetAnswer({ token, t }: { token: string; t: DiverTranslator }) {
 }
 
 /**
- * Once the diver has said "not yet": the shop's try-it course, the one door
- * that gets a non-diver into the water. Absent when the shop publishes none,
- * and the checklist line already says the shop will get in touch. Worded as
- * where to start, not "first": the trip may be gated well above Open Water,
- * and this component never sees its level.
+ * Once the diver has said "not yet": the shop's try-it course, the one door that gets a non-diver
+ * into the water. Worded as where to start, not "first": the trip may be gated well above Open
+ * Water, and this component never sees its level.
  */
 function IntroCourseDoor({
   course,

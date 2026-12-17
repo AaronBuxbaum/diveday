@@ -62,10 +62,9 @@ const FOLLOW_UP_RADIOS = `input[type="radio"][name^="${MEDICAL_FIELD_PREFIX}"][d
 const REQUIRED_SHOP_ANSWERS = `[name^="${SHOP_ANSWER_FIELD_PREFIX}"][data-shop-question-required]`;
 
 /**
- * The live count, for a component rendered under {@link WaiverPacing}. Returns
- * null when there is no provider above — this page's counter falls back to its
- * own server-known total rather than throwing, because a crash on a safety
- * surface is worse than a counter that reads zero.
+ * The live count, for a component rendered under {@link WaiverPacing}. Returns null when there is
+ * no provider above — this page's counter falls back to its own server-known total rather than
+ * throwing, because a crash on a safety surface is worse than a counter that reads zero.
  */
 export function useMedicalDraftCount(): MedicalDraftCount | null {
   return useContext(MedicalDraftContext);
@@ -86,10 +85,9 @@ export function WaiverPacing({
   /** The rail segment names, already translated; Questions only when the shop asks any. */
   labels: WaiverRailLabels;
   /**
-   * `waiver.railProgressOne` / `…Other` as raw templates (`t.raw`), filled here
-   * with the live figures — this page has no `DiverIntlProvider`, so a client
-   * component on it cannot call `useTranslations()` for itself. Same
-   * `fill()`-template pattern the questionnaire counter already uses.
+   * `waiver.railProgressOne` / `…Other` as raw templates (`t.raw`), filled here with the live
+   * figures — this page has no `DiverIntlProvider`, so a client component on it cannot call
+   * `useTranslations()` for itself.
    */
   progressOne: string;
   progressOther: string;
@@ -234,9 +232,8 @@ export function WaiverPacing({
     queueMicrotask(refreshFromDom);
   }
 
-  // `signed: false`, always — this component only ever renders on the page a
-  // diver is still filling in. The completed state renders the rail itself,
-  // from the server.
+  // `signed: false`, always — this component only ever renders on the page a diver is still filling
+  // in. The completed state renders the rail itself, from the server.
   const progress = waiverRailProgress({
     medicalAnswered: answered.size,
     medicalTotal: questionTotal,

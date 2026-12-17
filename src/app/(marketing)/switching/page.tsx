@@ -95,20 +95,10 @@ async function LocalizedSwitchHubBody() {
 }
 
 /**
- * Cached per negotiated locale (DIVER_LOCALES — two entries) and configured offer
- * — no session-scoped content.
- *
- * The hub has exactly one job: **help a shop owner recognize themselves.** So
- * the page is a list of names, not a gallery. It used to be six bordered
- * cards in a two-column grid, each ending in its own "Read the guide →" — the
- * same fact printed six times at equal weight (principles.md #9), in a shape
- * that reads as a brochure rather than an index. It is now one hairline-ruled
- * list whose rows are the links themselves (actions ride on their objects), which also lets the
- * list end in the row a reader who found nothing
- * needs: "something else, or nothing at all", with the demo and trial right
- * there. That row absorbed the whole closing CTA band, so the page is four
- * sections instead of five and the escape hatch sits where the search failed
- * rather than two screens below it.
+ * Cached per negotiated locale (DIVER_LOCALES — two entries) and configured offer — no
+ * session-scoped content. It used to be six bordered cards in a two-column grid, each ending in its
+ * own "Read the guide →" — the same fact printed six times at equal weight (principles.md #9), in a
+ * shape that reads as a brochure rather than an index.
  */
 async function SwitchHubBody({ locale }: { locale: DiverLocale }) {
   "use cache";

@@ -11,9 +11,8 @@ import type { SightingResult } from "../actions";
 import { SeenSaid, type SeenSaidCopy } from "./SeenSaid";
 
 /**
- * The words this group needs, resolved on the server and handed down —
- * `staffTranslator` is server-side only, and each row's delete label
- * interpolates a species name.
+ * The words this group needs, resolved on the server and handed down — `staffTranslator` is
+ * server-side only, and each row's delete label interpolates a species name.
  */
 export type SeenGroupCopy = {
   heading: string;
@@ -36,19 +35,9 @@ type SightingAction = (
 ) => Promise<SightingResult>;
 
 /**
- * One tap, with its own pending state.
- *
- * **Its own, deliberately.** A single `useActionState` shared by the whole row
- * disabled every chip for the duration of any one round trip, and on a boat
- * with one bar that is a second or two per tap — long enough that a crew
- * naming two species in quick succession would have the second tap land on a
- * disabled control and be swallowed. Each chip owning its own transition means
- * two taps are two requests, and the tally below settles when they both land.
- *
- * The refusal is lifted to the group instead of living here: twelve chips each
- * able to grow their own error line is a wall of red on the surface with the
- * least room for one, and what a crew needs to know is that *a* tap did not
- * count.
+ * One tap, with its own pending state. The refusal is lifted to the group instead of living here:
+ * twelve chips each able to grow their own error line is a wall of red on the surface with the
+ * least room for one, and what a crew needs to know is that *a* tap did not count.
  */
 function SeenTap({
   name,

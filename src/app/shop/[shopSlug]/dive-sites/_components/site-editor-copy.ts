@@ -68,19 +68,9 @@ export function fieldGuideEditorCopy(t: StaffTranslator): FieldGuideEditorCopy {
 }
 
 /**
- * DiveDay's species catalog, resolved and flattened for the picker's
- * `<datalist>`.
- *
- * The **diver** translator, on a staff form, deliberately: this list is a
- * preview of what a diver will read, so showing the staffer different words
- * than the briefing renders would be the bug. Both dive-site pages already
- * resolve `requestLocale()`, so the staffer sees it in their own language.
- *
- * The whole catalog rides to the browser — about 330 short records, roughly
- * the weight of one of the photos on this same form — because a `<datalist>` is a
- * real autocomplete only when it holds the options. Searching over the network
- * per keystroke would trade that for a round trip and a spinner on a
- * configure-once form.
+ * DiveDay's species catalog, resolved and flattened for the picker's `<datalist>`. The whole
+ * catalog rides to the browser — about 330 short records, roughly the weight of one of the photos
+ * on this same form — because a `<datalist>` is a real autocomplete only when it holds the options.
  */
 export function marineLifeCatalogEntries(t: DiverTranslator): FieldGuideCatalogEntry[] {
   return marineLifeCatalogCards(t).map((card) => ({

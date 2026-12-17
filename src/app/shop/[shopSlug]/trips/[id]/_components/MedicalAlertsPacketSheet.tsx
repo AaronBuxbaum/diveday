@@ -28,9 +28,8 @@ export async function MedicalAlertsPacketSheet({
   shopSlug: string;
   tripId: string;
 }) {
-  // A GET that writes the trail: another site's `window.open` carries the
-  // session cookie (SameSite=Lax), so it is refused with the same 404 before
-  // anything is read or recorded.
+  // A GET that writes the trail: another site's `window.open` carries the session cookie
+  // (SameSite=Lax), so it is refused with the same 404 before anything is read or recorded.
   if (isCrossSiteHeaders(await headers())) notFound();
 
   const { shop, session, db } = await requireShopSurface(shopSlug);

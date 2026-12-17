@@ -9,10 +9,9 @@ import type { NoticeMessage } from "@/lib/platform/staff-notices";
 import { SETTINGS_GROUPS, type SectionId } from "../../settings-groups";
 
 /**
- * **What every settings group is drawn from** — the settings hub's groups
- * (`settings-groups.ts`) are one component each under this folder, and the hub
- * (`page-body.tsx`) reads the request once and hands each the same view.
- * A group that needs a read of its own makes it itself, under its own
+ * **What every settings group is drawn from** — the settings hub's groups (`settings-groups.ts`)
+ * are one component each under this folder, and the hub (`page-body.tsx`) reads the request once
+ * and hands each the same view. A group that needs a read of its own makes it itself, under its own
  * `<Suspense>` in the hub.
  */
 export type SettingsShop = Awaited<ReturnType<typeof requireShopSurface>>["shop"];

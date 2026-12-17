@@ -87,18 +87,10 @@ function restore(form: HTMLFormElement, saved: FormControlSnapshot[]): number {
 }
 
 /**
- * One field's value out of a stored draft, for an editor that cannot be
- * restored by assignment.
- *
- * `restore()` above writes straight into the DOM, which works for every plain
- * box on this form. It cannot work for `DayByDayEditor` or `FaqEditor`: those
- * hold their rows in React state and post one hidden JSON field, so setting
- * that field's `value` changes nothing a writer can see and is overwritten on
- * the next render. So each of them seeds itself from the draft instead — the
- * state is theirs, and so is putting it back.
- *
- * Returns null for anything unreadable, and never throws: a draft is a
- * courtesy and must not be able to break the editor it protects.
+ * One field's value out of a stored draft, for an editor that cannot be restored by assignment. It
+ * cannot work for `DayByDayEditor` or `FaqEditor`: those hold their rows in React state and post
+ * one hidden JSON field, so setting that field's `value` changes nothing a writer can see and is
+ * overwritten on the next render.
  */
 export function draftFieldValue(storageKey: string, name: string): string | null {
   // Through `liveDraft`, so a draft the row has moved past is not one. These

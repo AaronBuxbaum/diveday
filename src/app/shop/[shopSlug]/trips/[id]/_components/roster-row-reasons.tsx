@@ -171,13 +171,9 @@ export function rowReasonLines(seat: RowReasonLinesInput) {
   // Each line's mark is its first column, one line of the words tall, so it
   // centres on their first line whatever wraps below it.
   /**
-   * **The matched record's contact stands beside the question**, so the staffer can ask the
-   * person on file. Only the record's email and phone come out from behind the flag: the diver
-   * record prints both in its header to every staffer anyway. Medical answers, date of birth,
-   * emergency contact and sizes still wait for "Same person".
-   *
-   * While arrivals are open the screen faces the queue, so the line moves behind the row's mark
-   * with the desk's other private lines.
+   * **The matched record's contact stands beside the question**, so the staffer can ask the person
+   * on file. Only the record's email and phone come out from behind the flag: the diver record
+   * prints both in its header to every staffer anyway.
    */
   return { reasonLines };
 }

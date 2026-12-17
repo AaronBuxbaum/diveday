@@ -14,11 +14,7 @@ export type YourDayRowWords = {
 
 const INITIAL: YourDayLinkState = { bookingId: null, outcome: null };
 
-/**
- * One of the diver's other days: its line, and a button that opens that day's
- * own page. The words arrive as props so the page needs no client
- * message namespace for it.
- */
+/** One of the diver's other days: its line, and a button that opens that day's own page. */
 export function YourDayRow({
   bookingId,
   label,

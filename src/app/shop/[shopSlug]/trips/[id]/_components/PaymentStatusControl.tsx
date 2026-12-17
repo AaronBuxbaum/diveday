@@ -19,10 +19,8 @@ import { paymentTransitionAllowed } from "@/lib/money/payment-transition";
 import { formatMoneyCents } from "@/lib/time/format";
 
 /**
- * Every value the column can hold — which is not the same as every value this
- * control may *set* (`isHandMarkStatus`). `partly_refunded` is here so a seat
- * that reached it through a recorded partial refund still shows its own word,
- * as a selected option that posts nothing.
+ * Every value the column can hold — which is not the same as every value this control may *set*
+ * (`isHandMarkStatus`).
  */
 export type PaymentStatus =
   | "unpaid"
@@ -36,10 +34,7 @@ export type PaymentStatus =
  * note in src/i18n/staff-messages.ts. */
 export type PaymentStatusControlCopy = {
   prefix: string;
-  /**
-   * The select's accessible name ("Payment status"). The visible prefix beside
-   * it reads as a sentence with the current status, not as the select's label.
-   */
+  /** The select's accessible name ("Payment status"). */
   label: string;
   statuses: Record<PaymentStatus, string>;
   update: string;
@@ -79,9 +74,8 @@ export type PaymentMarkDefaults = {
    */
   handMarkRefused?: boolean;
   /**
-   * The mark the server just refused: the status picked, the
-   * amount typed and the method chosen, so the sheet reopens holding them
-   * instead of empty. Absent on every other render.
+   * The mark the server just refused: the status picked, the amount typed and the method chosen, so
+   * the sheet reopens holding them instead of empty.
    */
   retry?: MarkRetry | null;
 };
@@ -259,9 +253,8 @@ export function PaymentStatusControl({
                   size="field"
                   name="method"
                   value={method}
-                  // No default: a method nobody picked would be recorded as
-                  // how the money came in. The browser asks first, and the
-                  // action asks again for a post without one.
+                  // No default: a method nobody picked would be recorded as how the money came in.
+                  // The browser asks first, and the action asks again for a post without one.
                   required
                   defaultChecked={mark.retry?.method === method}
                 >

@@ -22,11 +22,10 @@ import { FeaturePageSkeleton } from "../_components/FeaturePageSkeleton";
 // `next build` audits the claim (ADR 20260804-instant-navigation).
 export const instant = true;
 
-// Only the registered pages are routes. `dynamicParams` is not compatible with
-// Cache Components, so an unregistered slug is refused in `src/proxy.ts`, which
-// judges the segment against this same list before anything streams
-// (`src/features/public-site/public-route-shape.ts`); what this buys is the prerendered shell
-// of each page.
+// Only the registered pages are routes. `dynamicParams` is not compatible with Cache Components, so
+// an unregistered slug is refused in `src/proxy.ts`, which judges the segment against this same
+// list before anything streams (`src/features/public-site/public-route-shape.ts`); what this buys
+// is the prerendered shell of each page.
 export function generateStaticParams() {
   return FEATURE_PAGE_SLUGS.map((feature) => ({ feature }));
 }

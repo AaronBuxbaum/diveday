@@ -10,27 +10,10 @@ export type PacketDive = {
 };
 
 /**
- * **The dive plan, on paper, with nothing to tap.**
- *
- * The packet used to reach this by composing the Overview *tab*, which is the
- * trip's edit form — so the plan printed as a `<select>` of dive sites, a
- * `<textarea>` per dive, and a number box for travel minutes, beside a button
- * labelled "Cancel trip". A sheet a captain carries onto a boat
- * cannot have a dropdown drawn on it, and a control that looks fillable and
- * records nothing is worse than no control at all.
- *
- * So the packet renders the same facts itself, from the same reader the
- * Overview page uses (`getTripOverview`), and renders them as words. Only the
- * facts that live *nowhere else in the packet*: the manifest section already
- * carries the roster, each diver's emergency contact and the head count, and
- * the prep section carries the gear, so repeating any of that here would be a
- * second copy to keep in step rather than a document.
- *
- * Admission requirements are deliberately absent. They decide who may *book*,
- * which is answered before the boat leaves, and the manifest prints each
- * diver's own readiness — a trip-level "requires Nitrox" line on the sheet
- * would invite re-adjudicating a diver at the rail against a rule the office
- * already applied.
+ * **The dive plan, on paper, with nothing to tap.** They decide who may *book*, which is answered
+ * before the boat leaves, and the manifest prints each diver's own readiness — a trip-level
+ * "requires Nitrox" line on the sheet would invite re-adjudicating a diver at the rail against a
+ * rule the office already applied.
  */
 export function PacketDives({
   dives,

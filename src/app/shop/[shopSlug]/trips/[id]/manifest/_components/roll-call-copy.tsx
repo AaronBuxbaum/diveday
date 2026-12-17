@@ -4,9 +4,8 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 import { shopPath } from "@/lib/platform/staff-notices";
 
 /**
- * The roll-call buttons' refusals for this departure: one shared copy for the
- * crew's taps, and one per diver whose "still blocked" links to that diver's
- * own Guests anchor.
+ * The roll-call buttons' refusals for this departure: one shared copy for the crew's taps, and one
+ * per diver whose "still blocked" links to that diver's own Guests anchor.
  */
 export function rollCallCopies(
   t: StaffTranslator,
@@ -29,10 +28,9 @@ export function rollCallCopies(
     superseded,
     savedOnPhone,
   };
-  // One `RollCallButtonCopy` per diver: the "not ready" refusal embeds a rich
-  // link to that diver's own Guests anchor, so it is built here (server-side,
-  // with `t.rich`) rather than reassembled from string fragments in the
-  // Client Component — see the note on `RollCallButtonCopy`.
+  // One `RollCallButtonCopy` per diver: the "not ready" refusal embeds a rich link to that diver's
+  // own Guests anchor, so it is built here (server-side, with `t.rich`) rather than reassembled
+  // from string fragments in the Client Component — see the note on `RollCallButtonCopy`.
   function rollCallButtonCopy(bookingId: string) {
     return {
       errorRefusal,

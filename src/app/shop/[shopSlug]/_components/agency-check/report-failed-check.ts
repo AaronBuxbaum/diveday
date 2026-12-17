@@ -5,12 +5,10 @@ import {
 } from "@/lib/certifications/cert-check-extension";
 
 /**
- * Tell DiveDay's log why a check the extension could not finish ended: the
- * agency, the fixed reason, the extension's version and the page's shape,
- * form words only (`src/lib/certifications/page-shape.ts`). Fire and forget: the staffer's
- * sentence does not wait on it, and a report that does not arrive changes
- * nothing. A signed-out PADI check is the staffer's sign-in, not the page,
- * and sends nothing.
+ * Tell DiveDay's log why a check the extension could not finish ended: the agency, the fixed
+ * reason, the extension's version and the page's shape, form words only
+ * (`src/lib/certifications/page-shape.ts`). Fire and forget: the staffer's sentence does not wait
+ * on it, and a report that does not arrive changes nothing.
  */
 export function reportFailedCheck(
   agency: string,

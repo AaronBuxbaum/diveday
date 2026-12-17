@@ -49,10 +49,9 @@ const DIVER_SIZED_ITEM_KEYS: Record<RentalFitItem, DiverMessageKey> = {
 export type FitRecall = { staffFullName: string; item: RentalFitItem; size: string };
 
 /**
- * **D14's recall line**, or nothing. Never an inference: the staffer's name,
- * the piece they kept and the size the shop is holding must all be on file,
- * and the size is read off the fit's own column rather than composed here. It
- * claims nothing about the gear that actually went out.
+ * **D14's recall line**, or nothing. Never an inference: the staffer's name, the piece they kept
+ * and the size the shop is holding must all be on file, and the size is read off the fit's own
+ * column rather than composed here.
  */
 export function fitRecallFrom(data: {
   fitConfirmation: { staffFullName: string; item: RentalFitItem } | null;
@@ -134,13 +133,9 @@ export function ChangedFacts({
   const changeWord = t("ready.changeThis");
   const saveButton = buttonClass({ variant: "secondary", size: "sm" });
 
-  // What the shop is holding, item by item — never a summary the page composed.
-  // A diver bringing their own kit has no sizes and reads their own answer back
-  // (`rental.ownGear`) rather than an empty line.
-  //
-  // Each item is set whole and the list breaks only between them: joined into
-  // one string, a narrow line ended on "Weights 16" and began the next with
-  // "lb" (K-471).
+  // What the shop is holding, item by item — never a summary the page composed. Each item is set
+  // whole and the list breaks only between them: joined into one string, a narrow line ended on
+  // "Weights 16" and began the next with "lb".
   const sizes = SIZED_RENTAL_KINDS.map((kind) => {
     const size = sizeForRentalItem(fit, kind);
     return size

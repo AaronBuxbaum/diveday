@@ -17,18 +17,9 @@ import { isUuid } from "@/lib/platform/uuid";
 import { tripBound } from "./trip-config";
 
 /**
- * **Paste a list onto this departure** ("Try it Saturday", item 1). One
- * action, two steps, answered in the form rather than by a redirect: the
- * names, emails and numbers on a list never travel in a URL.
- *
- * - `read`: the pasted text read into people, each with who on file they
- *   could be and a default. Nothing is written.
- * - `seat`: the same text read again (the browser's copy of the preview is
- *   never trusted) with the staffer's choice for each person, and everybody
- *   seated on a booking of their own (`seatPastedList`, which says why).
- *
- * Staff only and shop scoped: `requireShopSurface` refuses a slug that is not
- * the session's shop, and every read and write takes the session's shop id.
+ * **Paste a list onto this departure**. Nothing is written. - `seat`: the same text read again (the
+ * browser's copy of the preview is never trusted) with the staffer's choice for each person, and
+ * everybody seated on a booking of their own (`seatPastedList`, which says why).
  */
 
 type PasteListPreviewRow = PastedPerson & {

@@ -18,16 +18,10 @@ export const metadata: Metadata = {
 };
 
 /**
- * Deliberately does not unsubscribe on the bare GET — a corporate link
- * pre-scanner fetching this URL would otherwise opt someone out before they
- * ever clicked (same reasoning as `/verify/[token]`). The button's own
- * submit is what mutates. State is always read fresh from the DB, never from
- * a query flag, so there is nothing here for a forged param to fake.
- *
- * One route serves five token kinds, since each is the same "tap once to stop
- * these emails" shape and nobody clicking a footer link should need to know
- * which internal mechanism sent it. `resolveUnsubscribeToken` is the one place
- * that decides which kind a token is; this page only words it.
+ * Deliberately does not unsubscribe on the bare GET — a corporate link pre-scanner fetching this
+ * URL would otherwise opt someone out before they ever clicked (same reasoning as
+ * `/verify/[token]`). State is always read fresh from the DB, never from a query flag, so there is
+ * nothing here for a forged param to fake.
  */
 // `instant = true`: this route has a real static shell. Every request-scoped
 // read below sits inside this segment's `loading.tsx` boundary, so the frame

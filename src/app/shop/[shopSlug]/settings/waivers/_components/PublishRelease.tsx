@@ -191,9 +191,8 @@ export function PublishRelease({
             confirmLabel={copy.confirm}
             pendingLabel={copy.pending}
             triggerClassName={publishClass}
-            // Armed, the button says what it is about to cost rather than
-            // repeating "Publish" in a second colour — the word carries the
-            // state, the tone only weights it.
+            // Armed, the button says what it is about to cost rather than repeating "Publish" in a
+            // second colour — the word carries the state, the tone only weights it.
             confirmClassName={buttonClass({ variant: "danger" })}
           />
         </div>

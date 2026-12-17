@@ -49,25 +49,18 @@ const assignSchema = z.object({
 });
 
 /**
- * **Where a gear form lands its staffer: the departure's Gear tab.**
- *
- * The packing list is the Gear tab (ADR 20261001-logbook, decision 3), so that
- * is where these forms are submitted from and where their `?notice=` belongs.
- *
- * One helper rather than five call sites, because the five must agree: a
- * redirect and the `revalidatePath` beside it naming different paths is a
- * staffer watching a stale count.
+ * **Where a gear form lands its staffer: the departure's Gear tab.** One helper rather than five
+ * call sites, because the five must agree: a redirect and the `revalidatePath` beside it naming
+ * different paths is a staffer watching a stale count.
  */
 function departureOf({ path }: Pick<ActionContext, "path">, tripId: string) {
   return path("trips", tripId, "prep");
 }
 
 /**
- * The Gear tab, landing on the list rather than the top of the page: a counter
- * working down twenty-one divers at 06:15 gets the section they tapped in, with
- * the answer to that tap in it.
- * `revalidatePath` takes the bare path: a fragment is the browser's business
- * and names no route.
+ * The Gear tab, landing on the list rather than the top of the page: a counter working down
+ * twenty-one divers at 06:15 gets the section they tapped in, with the answer to that tap in it.
+ * `revalidatePath` takes the bare path: a fragment is the browser's business and names no route.
  */
 function packingListOf(ctx: Pick<ActionContext, "path">, tripId: string) {
   return `${departureOf(ctx, tripId)}#${PREP_SECTION_ID}`;
@@ -239,10 +232,9 @@ export const returnTripGearSetAction = defineAction({
   run: async (ctx, parsed) => {
     const landing = packingListOf(ctx, parsed.tripId);
 
-    // The units ticked "Needs service" under a concern: a repeated
-    // field, so it is read on its own rather than through `fromEntries`. Anything
-    // that is not a unit id is dropped; the writer only reaches units this
-    // return closes, so a forged id pulls nothing.
+    // The units ticked "Needs service" under a concern: a repeated field, so it is read on its own
+    // rather than through `fromEntries`. Anything that is not a unit id is dropped; the writer only
+    // reaches units this return closes, so a forged id pulls nothing.
     const pullGearItemIds = ctx.form
       .getAll("pull")
       .filter((value): value is string => typeof value === "string")
@@ -279,11 +271,9 @@ const returnUnitSchema = z.object({
 });
 
 /**
- * **One unit back from the boat**: the Gear tab's
- * "Back from the boat" list, once the boat is home. "Back" closes the unit;
- * "Back with a problem" closes it as a service concern with the words, the
- * flag a technician answers on the unit's page. The writer proves the unit was
- * out on this departure, so a forged id from another departure closes nothing.
+ * **One unit back from the boat**: the Gear tab's "Back from the boat" list, once the boat is home.
+ * The writer proves the unit was out on this departure, so a forged id from another departure
+ * closes nothing.
  */
 export const returnTripGearUnitAction = defineAction({
   gate: "staff",

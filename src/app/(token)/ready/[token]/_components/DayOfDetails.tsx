@@ -91,9 +91,6 @@ export function DayOfDetails({
   const shopReachable = Boolean(data.shop.contactPhone || data.shop.contactEmail);
   return (
     <form action={saveDayOfDetailsFromReady.bind(null, token)}>
-      {/* The gear step's own "Saved.", for the same reason: the redirect
-          carries no hash, so the page-level notice is what a diver reads on
-          arrival and this is what they read in the step itself. */}
       {saved ? (
         <p
           role="status"
@@ -175,9 +172,6 @@ export function DayOfDetails({
                     </ChoiceRow>
                   ))}
                 </ChoiceFieldset>
-                {/* The one sentence here that has to exist: an offer of help on
-                    a readiness checklist reads as a condition unless it says it
-                    is not one. */}
                 <p className="text-sm text-muted">{t("booking.reEntry.noGate")}</p>
               </div>
             ) : null}
@@ -246,10 +240,6 @@ export function DayOfDetails({
             </Field>
           </div>
         ) : null}
-        {/* Help requests switched off (the Features page) take no new ask: the
-            question goes, a request already open still says where it stands
-            and can be withdrawn, and the shop's own contact stands in for the
-            question so a diver who needs a hand still knows who to ask. */}
         {data.helpRequestsOn || data.helpRequest || shopReachable ? (
           <div className="py-5">
             <h3 className="text-base font-semibold">{t("ready.helpHeading")}</h3>

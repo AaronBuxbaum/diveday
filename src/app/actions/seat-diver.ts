@@ -101,19 +101,10 @@ function surfaceFor(surfaceId: SeatSurfaceId): SeatSurface {
 }
 
 /**
- * Land back on the door that submitted, saying why nothing happened.
- *
- * Revalidated even though a refused seating wrote nothing: a refusal means the
- * door was working from stale facts — `trip_full` is precisely "the seats you
- * were shown are gone" — so the page it lands back on must be re-read rather
- * than served from the cache that misled the staffer.
- *
- * A refusal must also land on a URL that differs from the current one by more
- * than an appended query param: a server-action redirect to the page it was
- * already on, with a second query param, left the client router on the page it
- * held and the submit button spinning. Every door's refusal lands on a route
- * with a path segment of its own (the boat, the diver), led by its notice; what
- * follows is only the band's kept request (`bandKept`).
+ * Land back on the door that submitted, saying why nothing happened. Revalidated even though a
+ * refused seating wrote nothing: a refusal means the door was working from stale facts —
+ * `trip_full` is precisely "the seats you were shown are gone" — so the page it lands back on must
+ * be re-read rather than served from the cache that misled the staffer.
  */
 function refuse(
   surface: SeatSurface,
@@ -152,10 +143,9 @@ function bandKept(
 }
 
 /**
- * The date request this seating answers, when the departure's add band was
- * opened from one (`trips/[id]?add=1&request=`). A uuid or nothing; the writer
- * scopes it to the session's shop, so a forged id reaches no other tenant's
- * interest.
+ * The date request this seating answers, when the departure's add band was opened from one
+ * (`trips/[id]?add=1&request=`). A uuid or nothing; the writer scopes it to the session's shop, so
+ * a forged id reaches no other tenant's interest.
  */
 const answeredRequestForm = z.object({ request: formValue() });
 

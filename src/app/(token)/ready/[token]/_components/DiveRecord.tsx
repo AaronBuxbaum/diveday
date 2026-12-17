@@ -174,9 +174,6 @@ export function DiveRecord({
           }
         >
           <PrintRecordButton label={t("recap.printRecord")} />
-          {/* **The entry as a file**: the same recorded facts,
-              for the logbook app a diver already keeps. Plain links to a route
-              that answers with an attachment, so they work with no script. */}
           {logFilePath ? (
             <>
               <a
@@ -246,14 +243,8 @@ function MilestoneStamp({ label }: { label: string }) {
 }
 
 /**
- * The stamp's words, wrapped to fit inside a 56px roundel — greedily, at most
- * three lines, on whitespace only.
- *
- * A width in characters rather than in pixels because there is no text
- * measurement inside an SVG at render time; eleven is what fits the inner
- * circle at 7.5px in both bundled locales ("First dive day", "Primer día de
- * buceo"). A locale whose words genuinely do not fit overflows the ring rather
- * than being cut, which is the failure mode a reader can report.
+ * The stamp's words, wrapped to fit inside a 56px roundel — greedily, at most three lines, on
+ * whitespace only.
  */
 function stampLines(label: string): string[] {
   const lines: string[] = [];

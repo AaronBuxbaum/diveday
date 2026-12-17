@@ -49,7 +49,6 @@ export function PanelHeight({
       // One 3.5rem boat target plus its existing 1rem scroll clearance.
       const rowRoom = Math.max(44, rootSize * 4.5);
       // Desktop chrome still occupies the panel's resolved sticky inset.
-      // Budget the space below that inset, not the whole viewport.
       const pinnedTop = Math.max(0, Number.parseFloat(getComputedStyle(card).top) || 0);
       const flows = naturalHeight > viewport - pinnedTop - rowRoom;
       card.style.position = flows ? "static" : "";

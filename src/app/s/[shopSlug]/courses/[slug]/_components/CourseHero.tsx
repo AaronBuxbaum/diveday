@@ -143,15 +143,9 @@ export function CourseHero({
 }
 
 /**
- * The single home for who may enroll. Admission used to be stated twice — a
- * "Prerequisite" chip in the spec row and again here — which is duplication a
- * shop can only get wrong: the two drift, and a diver reads whichever suits.
- *
- * One type-led line now, no card: the agency's gate (and the minimum age when
- * there is one) in the foreground, and the shop's own prose labelled as the
- * shop talking. The two kinds of claim stay visibly distinct — which is how a
- * diver is kept from believing shop prose ("or a qualifying certification…")
- * overrides the card the desk will actually check.
+ * The single home for who may enroll. The two kinds of claim stay visibly distinct — which is how a
+ * diver is kept from believing shop prose ("or a qualifying certification…") overrides the card the
+ * desk will actually check.
  */
 export function CourseAdmission({
   certificationRequired,

@@ -31,9 +31,8 @@ export function DiverRowPrint({
 }: {
   diver: TripManifest["divers"][number];
   /**
-   * The diver's own words, only on a packet printed **with** the medical
-   * alerts, which recorded the print on their trail first.
-   * Absent on every other print: the flag only.
+   * The diver's own words, only on a packet printed **with** the medical alerts, which recorded the
+   * print on their trail first. Absent on every other print: the flag only.
    */
   printedAlert?: string;
   state: DiverRowState;

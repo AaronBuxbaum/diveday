@@ -116,13 +116,10 @@ export async function PublicShopChrome({ params }: { params: Promise<{ shopSlug:
           everHadDepartureRead(db, shop.id, false),
         ])
       : ([false, [], false] as const),
-    // Staff are no longer redirected off their own shop's public pages — this
-    // is the page divers buy from, and staff need to be able to look at it. A
-    // slim bar says "you work here" and points back at the operations board,
-    // so nobody is stranded on a diver surface with no staff chrome (task
-    // 153). Live-checked: it discloses nothing sensitive, but
-    // the same stale-JWT gap the other public surfaces had is worth closing
-    // uniformly.
+    // Staff are no longer redirected off their own shop's public pages — this is the page divers
+    // buy from, and staff need to be able to look at it. A slim bar says "you work here" and points
+    // back at the operations board, so nobody is stranded on a diver surface with no staff chrome
+    // (task 153).
     auth().then(async (session) => ({
       session,
       showStaffBar: !isEmbed && shop !== null && (await isLiveShopStaff(db, shop.id, session)),

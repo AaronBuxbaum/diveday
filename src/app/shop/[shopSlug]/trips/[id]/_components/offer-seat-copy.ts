@@ -3,10 +3,9 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { OfferSeatCopy } from "./OfferSeat";
 
 /**
- * Every word `OfferSeat` (a Client Component) renders, resolved on the server —
- * see the note in src/i18n/staff-messages.ts. Templates rather than finished
- * strings where the value is only known in the browser: the booking link the
- * composer fallback writes (`window.location.origin`).
+ * Every word `OfferSeat` (a Client Component) renders, resolved on the server — see the note in
+ * src/i18n/staff-messages.ts. Templates rather than finished strings where the value is only known
+ * in the browser: the booking link the composer fallback writes (`window.location.origin`).
  */
 export function offerSeatCopy(t: StaffTranslator): OfferSeatCopy {
   return {

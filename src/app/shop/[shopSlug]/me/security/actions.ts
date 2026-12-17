@@ -34,13 +34,9 @@ import { sealSecret, secretKeyFromEnvironment } from "@/lib/platform/secret-box"
 const RECOVERY_CODES_COOKIE = "diveday_totp_recovery_codes";
 
 /**
- * Bounds second-factor guessing at every door that accepts a code.
- *
- * The caller here already holds a session, so this is not the sign-in net --
- * it is what stops a stolen cookie grinding the million codes in a 30-second
- * window. `disableTotpAction` makes that urgent rather than theoretical: one
- * hit there clears the secret and every recovery hash, and nothing else stands
- * in front of it. Two dimensions so one attacker cannot fan out across
+ * Bounds second-factor guessing at every door that accepts a code. `disableTotpAction` makes that
+ * urgent rather than theoretical: one hit there clears the secret and every recovery hash, and
+ * nothing else stands in front of it. Two dimensions so one attacker cannot fan out across
  * accounts, and both are spent before the code is looked at.
  */
 async function secondFactorAttemptAllowed(accountId: string): Promise<boolean> {

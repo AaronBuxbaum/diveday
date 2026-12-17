@@ -55,21 +55,19 @@ export function TripPitch({
    */
   logEntry?: { startsAt: Date; isCourse: boolean };
   /**
-   * Whether the page is rendering inside an embed frame, where the whole column
-   * is `w-full` rather than `max-w-xl` — so a third of it is 413px at 1280
-   * rather than the 171px the ordinary page renders. It changes what this strip
-   * asks the browser for, and nothing about what it draws.
+   * Whether the page is rendering inside an embed frame, where the whole column is `w-full` rather
+   * than `max-w-xl` — so a third of it is 413px at 1280 rather than the 171px the ordinary page
+   * renders. It changes what this strip asks the browser for, and nothing about what it draws.
    */
   embed?: boolean;
 }) {
   const t = diverTranslator(locale);
   const cards = fieldGuideCardsFor(briefings);
   const tiles = wildlifeCards(briefings, sightings, t, nowDate(), timeZone);
-  // The one fact this block promotes out from behind the door: how demanding
-  // the day reads. Everything else on the chip line the artboard drew is
-  // already printed above it — the depth range rides on each `TripDayPlan`
-  // row, and the certification the trip asks for is the page's own
-  // requirement note under this block.
+  // The one fact this block promotes out from behind the door: how demanding the day reads.
+  // Everything else on the chip line the artboard drew is already printed above it — the depth
+  // range rides on each `TripDayPlan` row, and the certification the trip asks for is the page's
+  // own requirement note under this block.
   const fitWord = dayFitWord(briefings, t);
   const doorHasContent = profiles.length > 0 || pitchHasDoor(briefings, crew, Boolean(logEntry));
   if (!fitWord && tiles.length === 0 && !doorHasContent) return null;

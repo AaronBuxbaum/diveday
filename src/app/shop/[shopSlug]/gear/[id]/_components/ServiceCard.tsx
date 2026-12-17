@@ -69,12 +69,10 @@ export function ServiceCard({
       )}
 
       {history.length > 0 ? (
-        // Open on a deleted unit: the history is the whole reason that record
-        // is reachable, so folding it would hide what the reader came for.
-        //
-        // Its door is drawn as the log door above it is, caret and all: a
-        // flex summary drops the browser's marker, and a bare label was the
-        // one disclosure on the card that did not say it opened (K-302).
+        // Open on a deleted unit: the history is the whole reason that record is reachable, so
+        // folding it would hide what the reader came for. Its door is drawn as the log door above
+        // it is, caret and all: a flex summary drops the browser's marker, and a bare label was the
+        // one disclosure on the card that did not say it opened.
         <details open={readOnly} className="group mt-6 border-t border-border pt-4">
           <summary
             className={buttonClass({

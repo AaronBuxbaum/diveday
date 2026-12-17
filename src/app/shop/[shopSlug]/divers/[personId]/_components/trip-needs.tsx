@@ -40,10 +40,9 @@ export function onlyNotHeld(row: DiverStatusRow | undefined): boolean {
 export type TripNeedsLine = { text: string; notHeld: boolean };
 
 /**
- * One short line per requirement the diver does not meet, for the list behind
- * the door. A card that is only waiting for a look keeps its own full sentence,
- * because that sentence is its fix, and is not drawn in danger ink: it is a
- * verify task, not a missing card.
+ * One short line per requirement the diver does not meet, for the list behind the door. A card that
+ * is only waiting for a look keeps its own full sentence, because that sentence is its fix, and is
+ * not drawn in danger ink: it is a verify task, not a missing card.
  */
 export function tripNeedsLines(
   t: StaffTranslator,

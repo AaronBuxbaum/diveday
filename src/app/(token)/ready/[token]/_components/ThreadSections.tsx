@@ -64,10 +64,9 @@ export type ReadyThreadSectionsContext = {
 };
 
 /**
- * The nitrox depths to plan with, read off the page's own data
- * and never handed in: empty unless the diver asked for nitrox on this seat,
- * this seat can be given it (`nitroxAvailableOn`, the same answer as the
- * request box) and a verified card authorizes the fill (`nitroxPlanningLines`).
+ * The nitrox depths to plan with, read off the page's own data and never handed in: empty unless
+ * the diver asked for nitrox on this seat, this seat can be given it (`nitroxAvailableOn`, the same
+ * answer as the request box) and a verified card authorizes the fill (`nitroxPlanningLines`).
  */
 function readyNitroxPlan(data: ReadyPageData): NitroxMod[] {
   return nitroxPlanningLines({
@@ -145,11 +144,7 @@ export function ThreadSections({ context }: { context: ReadyThreadSectionsContex
             shop={arrivalCardShopOf(fullShop)}
             trip={fullTrip}
             locale={locale}
-            // Where the day is planned to go, in the order it runs them. No
-            // source chip: the row says
-            // "Planned sites" in words. A site change is written to this
-            // diver's change ledger, so "What changed" below
-            // says when the list moved and who moved it.
+            // Where the day is planned to go, in the order it runs them.
             sites={siteNames}
             downloadHref={`${publicTripArrivalCardPath(fullShop.slug, fullTrip.id)}?booking=${encodeURIComponent(
               token,
@@ -213,9 +208,8 @@ export function ThreadSections({ context }: { context: ReadyThreadSectionsContex
             shop={fullShop}
             trip={fullTrip}
             rentalFit={data.rentalFit}
-            // Never the "every day follows this shape" note here, even on a
-            // course weekend: this page is what a diver reads the morning they
-            // sail, about the day in front of them.
+            // Never the "every day follows this shape" note here, even on a course weekend: this
+            // page is what a diver reads the morning they sail, about the day in front of them.
             multiDay={false}
             siteBottomTimes={siteBottomTimes}
             legTravelTimes={legTravelTimes}
@@ -307,9 +301,6 @@ export function ThreadSections({ context }: { context: ReadyThreadSectionsContex
               <p className="text-base text-muted">{t(cancelPreviewKey)}</p>
             ) : null}
             <form action={cancelMyBookingAction.bind(null, token)}>
-              {/* The refund preview is repeated inside the confirm rather than
-                      left further up the page: the diver reads what it costs at the
-                      moment of commitment, not once on the way past. */}
               <InlineConfirm
                 triggerLabel={t("ready.cancelSpot")}
                 triggerClassName={buttonClass({ variant: "danger", size: "sm" })}

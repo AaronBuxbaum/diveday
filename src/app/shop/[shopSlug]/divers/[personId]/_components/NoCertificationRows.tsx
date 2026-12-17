@@ -6,9 +6,8 @@ import { clearNoCertificationAction } from "../card-actions";
 import type { DiverProfile, Shop } from "./shared";
 
 /**
- * The list items about a diver's "I hold no card": the standing statement with
- * its correction, the empty state when nothing else is on file, and the note a
- * correction leaves behind. Rendered inside the certifications group's `<ul>`.
+ * The list items about a diver's "I hold no card": the standing statement with its correction, the
+ * empty state when nothing else is on file, and the note a correction leaves behind.
  */
 export function NoCertificationRows({
   diver,

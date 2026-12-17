@@ -308,13 +308,10 @@ export function PackingSection({
   trip: Trip;
   rentalFit?: RentalFit;
   /**
-   * The one meeting day this rhythm is laid over. Defaults to the trip's own
-   * window, which for a single-day departure is the same thing.
-   *
-   * It is emphatically *not* the same thing on a course weekend: `trip.endsAt`
-   * on a three-day Open Water is the last day's 5:00 PM, so laying the rhythm
-   * over the trip row printed a day that departed at day one's 8:00 AM and came
-   * home at day three's 5:00 PM — a nine-hour morning nobody sells.
+   * The one meeting day this rhythm is laid over. It is emphatically *not* the same thing on a
+   * course weekend: `trip.endsAt` on a three-day Open Water is the last day's 5:00 PM, so laying
+   * the rhythm over the trip row printed a day that departed at day one's 8:00 AM and came home at
+   * day three's 5:00 PM — a nine-hour morning nobody sells.
    */
   day?: { startsAt: Date; endsAt: Date };
   /** All meeting windows when the departure repeats its dock rhythm. */

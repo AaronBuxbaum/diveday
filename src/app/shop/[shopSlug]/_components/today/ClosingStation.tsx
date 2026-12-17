@@ -75,17 +75,9 @@ export function ClosingStation({
     locale,
     timeZone,
   );
-  // The head count closed clean, so the numbers *are* the sentence: how many
-  // the day sent out and how many came back, said once. Every other status
-  // keeps the close-out's own per-reason wording, which names what is open
-  // rather than counting what is not (DOM-H3 — one sentence per reason, never
-  // a shared vague one).
-  // **`sailed`, never `booked`, in every number this sentence prints, and in
-  // the test that decides whether to print it at all**. A seat
-  // the crew marked not boarded at the dock, or the desk marked `no_show`, is
-  // a diver who was not on the boat; gating on the roster would put "0 of 0
-  // back" on a one-seat boat whose only diver stayed ashore, instead of
-  // falling through to the per-status wording that says so.
+  // The head count closed clean, so the numbers *are* the sentence: how many the day sent out and
+  // how many came back, said once. **`sailed`, never `booked`, in every number this sentence
+  // prints, and in the test that decides whether to print it at all**.
   const counted = close.status === "all_home" && close.sailed > 0;
   // **Souls, but only where the records support the claim**. A shop whose crew were counted gets
   // the sentence that names both; a shop that has never tapped a crew roll call keeps the

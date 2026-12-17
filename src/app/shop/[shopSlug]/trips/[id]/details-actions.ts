@@ -1,12 +1,9 @@
 "use server";
 
 /**
- * The departure's Details form, and cancelling or reinstating it. Trip definition
- * goes through `tripConfigGate`; a single trip's cancel is the crew's call and
- * takes the ordinary preamble (`actions.authz.test.ts` files each one). The rest
- * of the About and Details tab is split by what it changes: `series-actions.ts`,
- * `conditions-actions.ts`, `crew-actions.ts`, `terms-actions.ts` and
- * `print-actions.ts`.
+ * The departure's Details form, and cancelling or reinstating it. The rest of the About and Details
+ * tab is split by what it changes: `series-actions.ts`, `conditions-actions.ts`, `crew-actions.ts`,
+ * `terms-actions.ts` and `print-actions.ts`.
  */
 import { redirect } from "next/navigation";
 import { z } from "zod";

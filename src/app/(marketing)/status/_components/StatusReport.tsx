@@ -22,10 +22,9 @@ const HEADLINE_MARK: Record<PlatformStatus, StatusMarkVariant> = {
 };
 
 /**
- * `-strong` for the two hues that need it, the same numbers `FormStatus` and
- * `Badge` are written against: the raw `text-success`/`text-warning` clear AA
- * on `bg-surface` and miss it on the tinted and sunken grounds this page's
- * marks sit on. `danger` needs no nudge.
+ * `-strong` for the two hues that need it, the same numbers `FormStatus` and `Badge` are written
+ * against: the raw `text-success`/`text-warning` clear AA on `bg-surface` and miss it on the tinted
+ * and sunken grounds this page's marks sit on. `danger` needs no nudge.
  */
 const TONE_CLASS: Record<PlatformStatus, string> = {
   ok: "text-success-strong",

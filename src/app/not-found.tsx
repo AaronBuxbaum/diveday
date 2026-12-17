@@ -119,11 +119,10 @@ function refusedShopSlug(value: string | null): string | null {
 type Locale = DiverLocale;
 
 /**
- * DiveDay's own refusal, for a URL that names no shop — and the static shell
- * of this route, which is why `isShell` marks it. `capture()` in
- * `e2e/visual-harness.ts` waits for every `[data-suspense-placeholder]` to leave
- * the page before it shoots, so the marker is what stops a visual run
- * photographing this standing in for the shop's frame.
+ * DiveDay's own refusal, for a URL that names no shop — and the static shell of this route, which
+ * is why `isShell` marks it. `capture()` in `e2e/visual-harness.ts` waits for every
+ * `[data-suspense-placeholder]` to leave the page before it shoots, so the marker is what stops a
+ * visual run photographing this standing in for the shop's frame.
  */
 function DiveDayNotFound({ locale, isShell }: { locale: Locale; isShell?: boolean }) {
   const t = diverTranslator(locale);

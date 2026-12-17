@@ -41,10 +41,9 @@ export type PreDepartureCheckListItem = {
   /** Already resolved server-side ("Checked by the recorder · 7:12 AM") — see `formatDateTimeTz`. */
   checkedByLine?: string;
   /**
-   * The whole printed line, composed server-side — "Emergency oxygen kit
-   * aboard — Checked by the recorder · 7:12 AM" or "…— Not checked" — never
-   * assembled from parts client-side, the same rule every other sentence in
-   * this app follows (word order and the separator itself are locale
+   * The whole printed line, composed server-side — "Emergency oxygen kit aboard — Checked by the
+   * recorder · 7:12 AM" or "…— Not checked" — never assembled from parts client-side, the same rule
+   * every other sentence in this app follows (word order and the separator itself are locale
    * choices, not a JSX literal's to make).
    */
   printLine: string;
@@ -104,7 +103,6 @@ function PreDepartureCheckRow({
             )}
           </span>
         </button>
-        {/* A changed button name is not announced; this is. */}
         <span role="status" className="sr-only">
           {armed ? copy.confirmClear : ""}
         </span>
@@ -131,10 +129,8 @@ function PreDepartureCheckRow({
 }
 
 /**
- * **What an earlier crew handed on**: the boat's
- * open snags written on another departure, above the checklist and outside
- * its fold, so the crew read them before the first tap. Each takes "Fixed"
- * or "Still there"; nothing here holds the boat at the dock.
+ * **What an earlier crew handed on**: the boat's open snags written on another departure, above the
+ * checklist and outside its fold, so the crew read them before the first tap.
  */
 function CarriedSnags({
   idPrefix,
