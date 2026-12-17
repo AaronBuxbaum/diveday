@@ -1,4 +1,6 @@
 import { and, eq } from "drizzle-orm";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DiveDaySession } from "@/db/accounts/auth";
 import { listTripReadiness } from "@/db/boarding/readiness";
@@ -21,18 +23,12 @@ import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
-
-const { getDb } = await import("@/db/client");
 const authModule = (await import("@/db/accounts/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
 const auth = authModule.auth;
-const { POST } = await import("./route");
+
+import { POST } from "./route";
 
 const ALERT = "Bee-sting allergy. EpiPen in the blue dry bag.";
 const TITLE = "Two-Tank Reef — Molasses & French";
@@ -69,7 +65,6 @@ async function makeStaff(db: AppDb, shopId: string, roles: Role[]): Promise<stri
 /** An alert on one seat's standing release on the demo departure. */
 async function alerted() {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   const [trip] = await db
     .select({ id: tripsWithDeleted.id })
     .from(tripsWithDeleted)

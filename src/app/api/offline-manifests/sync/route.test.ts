@@ -1,4 +1,6 @@
 import { and, eq } from "drizzle-orm";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DiveDaySession } from "@/db/accounts/auth";
 import { standingArrivalStatus } from "@/db/boarding/arrival-provenance";
@@ -26,10 +28,6 @@ import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 // (src/test/db.ts, `fileScopedShopContext`).
 const fileCtx = fileScopedShopContext();
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 // Not importOriginal()'d: the real module pulls in better-auth, which this
 // preview-track Next/better-auth combo can't resolve outside Next's own
 // bundler (see ADR 20260719-msw-offline-sync-only). The route only needs
@@ -37,14 +35,13 @@ vi.mock("@/db/client", async (importOriginal) => {
 // type is NextAuth's overloaded (session-getter | middleware) signature,
 // which confuses `vi.mocked()`'s overload resolution — type the mock
 // directly as the narrow shape this route actually calls.
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
 
-const { getDb } = await import("@/db/client");
 const authModule = (await import("@/db/accounts/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
 const auth = authModule.auth;
-const { POST } = await import("./route");
+
+import { POST } from "./route";
 
 function postRequest(body: unknown, headers: Record<string, string> = {}) {
   return new Request("http://localhost/api/offline-manifests/sync", {
@@ -173,8 +170,7 @@ beforeEach(() => {
 
 describe("POST /api/offline-manifests/sync", () => {
   it("rejects a non-staff caller even with a valid session shape", async () => {
-    const { db, shop } = await seededContext();
-    vi.mocked(getDb).mockResolvedValue(db);
+    const { shop } = await seededContext();
     vi.mocked(auth).mockResolvedValue({
       user: {
         personId: "diver-1",
@@ -194,8 +190,7 @@ describe("POST /api/offline-manifests/sync", () => {
   });
 
   it("rejects a non-JSON body", async () => {
-    const { db, shop, staffPersonId } = await seededContext();
-    vi.mocked(getDb).mockResolvedValue(db);
+    const { shop, staffPersonId } = await seededContext();
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, staffPersonId));
 
     const response = await POST(postRequest({ events: [] }, { "content-type": "text/plain" }));
@@ -203,8 +198,7 @@ describe("POST /api/offline-manifests/sync", () => {
   });
 
   it("rejects a malformed event payload", async () => {
-    const { db, shop, staffPersonId } = await seededContext();
-    vi.mocked(getDb).mockResolvedValue(db);
+    const { shop, staffPersonId } = await seededContext();
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, staffPersonId));
 
     const response = await POST(postRequest({ events: [{ status: "boarded" }] }));
@@ -212,8 +206,7 @@ describe("POST /api/offline-manifests/sync", () => {
   });
 
   it("applies a valid roll-call event and reports it back by client event id", async () => {
-    const { db, shop, trip, booking, staffPersonId } = await seededContext();
-    vi.mocked(getDb).mockResolvedValue(db);
+    const { shop, trip, booking, staffPersonId } = await seededContext();
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, staffPersonId));
 
     const clientEventId = crypto.randomUUID();
@@ -260,7 +253,6 @@ describe("POST /api/offline-manifests/sync", () => {
    */
   it("applies an offline retraction naming the mark it undoes, in one batch, and returns the diver to awaiting", async () => {
     const { db, shop, trip, booking, staffPersonId } = await seededContext();
-    vi.mocked(getDb).mockResolvedValue(db);
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, staffPersonId));
     const now = nowDate().toISOString();
     const mark = crypto.randomUUID();
@@ -290,7 +282,6 @@ describe("POST /api/offline-manifests/sync", () => {
   // payload order proves that relation. Replay follows the captured basis.
   it("applies an observed same-timestamp correction despite reversed delivery order", async () => {
     const { db, shop, trip, staffPersonId } = await seededContext();
-    vi.mocked(getDb).mockResolvedValue(db);
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, staffPersonId));
     // Crew rather than a diver deliberately: crew carry no readiness, so
     // `boarded` cannot be refused for a reason that has nothing to do with the
@@ -342,7 +333,6 @@ describe("POST /api/offline-manifests/sync", () => {
    */
   it("applies a crew event to the crew recorder, by person id", async () => {
     const { db, shop, trip, staffPersonId } = await seededContext();
-    vi.mocked(getDb).mockResolvedValue(db);
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, staffPersonId));
     const crew = (await getTripManifest(db, shop.id, trip.id))?.crew ?? [];
     const member = crew[0];
@@ -401,7 +391,6 @@ describe("POST /api/offline-manifests/sync", () => {
    */
   it("refuses a batch whose event names neither subject, or both, and writes nothing", async () => {
     const { db, shop, trip, booking, staffPersonId } = await seededContext();
-    vi.mocked(getDb).mockResolvedValue(db);
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, staffPersonId));
     const crew = (await getTripManifest(db, shop.id, trip.id))?.crew ?? [];
     const member = crew[0];
@@ -446,8 +435,7 @@ describe("POST /api/offline-manifests/sync", () => {
   it("rejects boarding a diver who isn't ready instead of silently applying it", async () => {
     // Seeded bookings start blocked (no waiver signed yet) — see
     // src/db/boarding/manifests.test.ts's "derives every active booking ... blocked".
-    const { db, shop, trip, booking, staffPersonId } = await seededContext();
-    vi.mocked(getDb).mockResolvedValue(db);
+    const { shop, trip, booking, staffPersonId } = await seededContext();
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, staffPersonId));
 
     const clientEventId = crypto.randomUUID();
@@ -478,8 +466,7 @@ describe("POST /api/offline-manifests/sync", () => {
   });
 
   it("resubmitting the same offline event is idempotent, not a second roll-call record", async () => {
-    const { db, shop, trip, booking, staffPersonId } = await seededContext();
-    vi.mocked(getDb).mockResolvedValue(db);
+    const { shop, trip, booking, staffPersonId } = await seededContext();
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, staffPersonId));
 
     const clientEventId = crypto.randomUUID();
@@ -533,7 +520,6 @@ describe("POST /api/offline-manifests/sync", () => {
     it("refuses a caller whose person_roles rows are gone, token still saying owner", async () => {
       const { db, shop, trip, booking } = await seededContext();
       const stripped = await makeStaff(db, shop.id, []);
-      vi.mocked(getDb).mockResolvedValue(db);
       vi.mocked(auth).mockResolvedValue(staffSession(shop.id, stripped));
 
       const response = await POST(
@@ -549,7 +535,6 @@ describe("POST /api/offline-manifests/sync", () => {
     it("refuses a caller demoted to diver, token still saying owner", async () => {
       const { db, shop, trip, booking } = await seededContext();
       const demoted = await makeStaff(db, shop.id, ["diver"]);
-      vi.mocked(getDb).mockResolvedValue(db);
       vi.mocked(auth).mockResolvedValue(staffSession(shop.id, demoted));
 
       const response = await POST(
@@ -569,7 +554,6 @@ describe("POST /api/offline-manifests/sync", () => {
       const { db, shop, trip, booking } = await seededContext();
       const deleted = await makeStaff(db, shop.id, ["owner"], { deleted: true });
       const disabled = await makeStaff(db, shop.id, ["owner"], { status: "disabled" });
-      vi.mocked(getDb).mockResolvedValue(db);
 
       const before = await rollCallEventIds(db, shop.id);
       const statuses: number[] = [];
@@ -608,7 +592,6 @@ describe("POST /api/offline-manifests/sync", () => {
       if (!otherShop) throw new Error("insert failed");
       const foreign = await makeStaff(db, otherShop.id, ["owner"]);
 
-      vi.mocked(getDb).mockResolvedValue(db);
       vi.mocked(auth).mockResolvedValue(staffSession(shop.id, foreign));
 
       const response = await POST(
@@ -624,7 +607,6 @@ describe("POST /api/offline-manifests/sync", () => {
       const { db, shop, trip, booking } = await seededContext();
       const person = await makeStaff(db, shop.id, ["captain"]);
       const session = staffSession(shop.id, person, ["captain"]);
-      vi.mocked(getDb).mockResolvedValue(db);
       vi.mocked(auth).mockResolvedValue(session);
 
       const applied = rollCallEvent({ bookingId: booking.id, tripId: trip.id });
@@ -651,7 +633,6 @@ describe("POST /api/offline-manifests/sync", () => {
       // always says no". Re-granting the role is enough — no new sign-in.
       const { db, shop, trip, booking } = await seededContext();
       const person = await makeStaff(db, shop.id, []);
-      vi.mocked(getDb).mockResolvedValue(db);
       vi.mocked(auth).mockResolvedValue(staffSession(shop.id, person));
       expect(
         (
@@ -679,7 +660,6 @@ describe("POST /api/offline-manifests/sync", () => {
       // this an ordering assertion and not a restatement.
       const { db, shop } = await seededContext();
       const stripped = await makeStaff(db, shop.id, []);
-      vi.mocked(getDb).mockResolvedValue(db);
       vi.mocked(auth).mockResolvedValue(staffSession(shop.id, stripped));
 
       const wrongType = await POST(postRequest({ events: [] }, { "content-type": "text/plain" }));
@@ -733,7 +713,6 @@ describe("POST /api/offline-manifests/sync — queued arrivals", () => {
 
   it("applies a queued arrival and reports it back by client event id", async () => {
     const { db, shop, trip, booking, staffPersonId } = await readyContext();
-    vi.mocked(getDb).mockResolvedValue(db);
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, staffPersonId));
 
     const event = arrivalEvent({ bookingId: booking.id, tripId: trip.id });
@@ -755,7 +734,6 @@ describe("POST /api/offline-manifests/sync — queued arrivals", () => {
    */
   it("never boards anybody: an applied arrival writes no roll-call row", async () => {
     const { db, shop, trip, booking, staffPersonId } = await readyContext();
-    vi.mocked(getDb).mockResolvedValue(db);
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, staffPersonId));
 
     const before = await rollCallEventIds(db, shop.id);
@@ -774,7 +752,6 @@ describe("POST /api/offline-manifests/sync — queued arrivals", () => {
 
   it("refuses an arrival for a diver readiness no longer clears, and writes nothing", async () => {
     const { db, shop, trip, booking, staffPersonId } = await seededContext();
-    vi.mocked(getDb).mockResolvedValue(db);
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, staffPersonId));
 
     const event = arrivalEvent({ bookingId: booking.id, tripId: trip.id });
@@ -794,7 +771,6 @@ describe("POST /api/offline-manifests/sync — queued arrivals", () => {
 
   it("applies an arrival and its undo in one batch, in queue order, under one frozen clock", async () => {
     const { db, shop, trip, booking, staffPersonId } = await readyContext();
-    vi.mocked(getDb).mockResolvedValue(db);
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, staffPersonId));
 
     const arrived = arrivalEvent({ bookingId: booking.id, tripId: trip.id });
@@ -831,8 +807,7 @@ describe("POST /api/offline-manifests/sync — queued arrivals", () => {
   });
 
   it("still refuses a batch that names nothing at all", async () => {
-    const { db, shop, staffPersonId } = await seededContext();
-    vi.mocked(getDb).mockResolvedValue(db);
+    const { shop, staffPersonId } = await seededContext();
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, staffPersonId));
     const response = await POST(postRequest({ events: [], arrivalEvents: [] }));
     expect(response.status).toBe(400);
@@ -852,7 +827,6 @@ describe("POST /api/offline-manifests/sync — queued arrivals", () => {
    */
   it("refuses an arrival event that borrows roll call's vocabulary", async () => {
     const { db, shop, trip, booking, staffPersonId } = await readyContext();
-    vi.mocked(getDb).mockResolvedValue(db);
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, staffPersonId));
     const before = await rollCallEventIds(db, shop.id);
 

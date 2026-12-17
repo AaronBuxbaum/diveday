@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import "@/test/harness";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import type { DiveDaySession } from "@/db/accounts/auth";
 import { getTripManifest, recordRollCall } from "@/db/boarding/manifests";
@@ -27,17 +28,12 @@ import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 const fileCtx = fileScopedShopContext();
 beforeAll(() => vi.stubEnv("DIVEDAY_OFFLINE_ROLL_CALL_WITNESS", "1"));
 afterAll(() => vi.unstubAllEnvs());
-vi.mock("@/db/client", async (original) => ({
-  ...(await original<typeof import("@/db/client")>()),
-  getDb: vi.fn(),
-}));
-vi.mock("next/headers", async () => (await import("@/test/next-headers")).nextHeadersStub());
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
-const { getDb } = await import("@/db/client");
 const { auth } = (await import("@/db/accounts/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
-const { POST } = await import("./route");
+
+import { POST } from "./route";
+
 function postRequest(body: unknown) {
   return new Request("http://localhost/api/offline-manifests/sync", {
     method: "POST",
@@ -71,7 +67,6 @@ function staffSession(shopId: string, personId: string): DiveDaySession {
 
 it("refuses a cached review-protocol client before settling a batch", async () => {
   const { db, shop, trip, booking, staffPersonId } = await seededContext();
-  vi.mocked(getDb).mockResolvedValue(db);
   auth.mockResolvedValue(staffSession(shop.id, staffPersonId));
   const saved = (await buildOfflineManifestCopies(db, shop, staffPersonId, [trip.id])).payloads[0];
   if (!saved?.snapshotId) throw new Error("snapshot missing");
@@ -131,7 +126,6 @@ it("issues a signed snapshot witness for a represented seat", async () => {
 
 it("does not replay an observation after a schedule edit and revert", async () => {
   const { db, shop, trip, booking, staffPersonId } = await seededContext();
-  vi.mocked(getDb).mockResolvedValue(db);
   auth.mockResolvedValue(staffSession(shop.id, staffPersonId));
   const id = crypto.randomUUID();
   const saved = (await buildOfflineManifestCopies(db, shop, staffPersonId, [trip.id])).payloads[0];
@@ -201,7 +195,6 @@ it("does not replay an observation after a schedule edit and revert", async () =
 
 it("applies an unchanged witnessed seat observation and persists its capture generations", async () => {
   const { db, shop, trip, booking, staffPersonId } = await seededContext();
-  vi.mocked(getDb).mockResolvedValue(db);
   auth.mockResolvedValue(staffSession(shop.id, staffPersonId));
   const saved = (await buildOfflineManifestCopies(db, shop, staffPersonId, [trip.id])).payloads[0];
   if (!saved?.snapshotId) throw new Error("snapshot missing");
@@ -249,7 +242,6 @@ it("applies an unchanged witnessed seat observation and persists its capture gen
 
 it("keeps an unbound previously recorded observation pending rather than calling it a safe duplicate", async () => {
   const { db, shop, trip, booking, staffPersonId } = await seededContext();
-  vi.mocked(getDb).mockResolvedValue(db);
   auth.mockResolvedValue(staffSession(shop.id, staffPersonId));
   const saved = (await buildOfflineManifestCopies(db, shop, staffPersonId, [trip.id])).payloads[0];
   if (!saved?.snapshotId) throw new Error("snapshot missing");
@@ -304,7 +296,6 @@ it("keeps an unbound previously recorded observation pending rather than calling
 
 it("holds a conflicting seat while applying an unrelated witnessed seat", async () => {
   const { db, shop, trip, booking, staffPersonId } = await seededContext();
-  vi.mocked(getDb).mockResolvedValue(db);
   auth.mockResolvedValue(staffSession(shop.id, staffPersonId));
   const second = (await getTripRoster(db, shop.id, trip.id)).find(
     (row) => row.booking.id !== booking.id,
@@ -358,7 +349,6 @@ it("holds a conflicting seat while applying an unrelated witnessed seat", async 
 
 it("keeps an unwitnessed crew observation pending for review", async () => {
   const { db, shop, trip, staffPersonId } = await seededContext();
-  vi.mocked(getDb).mockResolvedValue(db);
   auth.mockResolvedValue(staffSession(shop.id, staffPersonId));
   const saved = (await buildOfflineManifestCopies(db, shop, staffPersonId, [trip.id])).payloads[0];
   const crew = saved?.manifests[0]?.crew[0];
@@ -396,7 +386,6 @@ it("keeps an unwitnessed crew observation pending for review", async () => {
 
 it("records an explicit current live confirmation exactly once", async () => {
   const { db, shop, trip, booking, staffPersonId } = await seededContext();
-  vi.mocked(getDb).mockResolvedValue(db);
   auth.mockResolvedValue(staffSession(shop.id, staffPersonId));
   const saved = (await buildOfflineManifestCopies(db, shop, staffPersonId, [trip.id])).payloads[0];
   if (!saved?.snapshotId) throw new Error("snapshot missing");
@@ -449,7 +438,6 @@ it("records an explicit current live confirmation exactly once", async () => {
 
 it("refuses to resolve an original observation against a different current person", async () => {
   const { db, shop, trip, booking, staffPersonId } = await seededContext();
-  vi.mocked(getDb).mockResolvedValue(db);
   auth.mockResolvedValue(staffSession(shop.id, staffPersonId));
   const saved = (await buildOfflineManifestCopies(db, shop, staffPersonId, [trip.id])).payloads[0];
   const witness = saved?.rollCallWitnesses?.[`seat:${booking.id}:after_dive_1`];
@@ -501,7 +489,6 @@ it("refuses to resolve an original observation against a different current perso
 
 it("never treats an empty review witness as an ordinary live mark", async () => {
   const { db, shop, trip, booking, staffPersonId } = await seededContext();
-  vi.mocked(getDb).mockResolvedValue(db);
   auth.mockResolvedValue(staffSession(shop.id, staffPersonId));
   const confirmationId = crypto.randomUUID();
   const snapshotId = crypto.randomUUID();
@@ -550,7 +537,6 @@ it("never treats an empty review witness as an ordinary live mark", async () => 
 
 it("does not create a live confirmation after the represented person was erased", async () => {
   const { db, shop, trip, booking, staffPersonId } = await seededContext();
-  vi.mocked(getDb).mockResolvedValue(db);
   auth.mockResolvedValue(staffSession(shop.id, staffPersonId));
   const saved = (await buildOfflineManifestCopies(db, shop, staffPersonId, [trip.id])).payloads[0];
   const witness = saved?.rollCallWitnesses?.[`seat:${booking.id}:after_dive_1`];
@@ -597,7 +583,6 @@ it("does not create a live confirmation after the represented person was erased"
 
 it("returns an exact durable refusal for a stale confirmation and never later applies its ID", async () => {
   const { db, shop, trip, booking, staffPersonId } = await seededContext();
-  vi.mocked(getDb).mockResolvedValue(db);
   auth.mockResolvedValue(staffSession(shop.id, staffPersonId));
   const saved = (await buildOfflineManifestCopies(db, shop, staffPersonId, [trip.id])).payloads[0];
   const witness = saved?.rollCallWitnesses?.[`seat:${booking.id}:after_dive_1`];
@@ -670,7 +655,6 @@ it("returns an exact durable refusal for a stale confirmation and never later ap
 
 it("keeps review private from signed-out, revoked and other-tenant staff", async () => {
   const { db, shop, trip, booking, staffPersonId } = await seededContext();
-  vi.mocked(getDb).mockResolvedValue(db);
   const { GET, POST: confirm } = await import("../review/route");
   const get = (tripId: string) =>
     new Request(`http://localhost/api/offline-manifests/review?tripId=${tripId}`);
@@ -743,7 +727,6 @@ it("keeps review private from signed-out, revoked and other-tenant staff", async
 
 it("opens only the witnessed original person for authorized review, and stops after erasure", async () => {
   const { db, shop, trip, booking, staffPersonId } = await seededContext();
-  vi.mocked(getDb).mockResolvedValue(db);
   auth.mockResolvedValue(staffSession(shop.id, staffPersonId));
   const saved = (await buildOfflineManifestCopies(db, shop, staffPersonId, [trip.id])).payloads[0];
   const witness = saved?.rollCallWitnesses?.[`seat:${booking.id}:after_dive_1`];
@@ -841,7 +824,6 @@ it("opens only the witnessed original person for authorized review, and stops af
 
 it("preserves status-aware checklist replay after a schedule edit and revert", async () => {
   const { db, shop, trip, staffPersonId } = await seededContext();
-  vi.mocked(getDb).mockResolvedValue(db);
   auth.mockResolvedValue(staffSession(shop.id, staffPersonId));
   const saved = (await buildOfflineManifestCopies(db, shop, staffPersonId, [trip.id])).payloads[0];
   const item = (await listChecklistItems(db, shop.id))[0];

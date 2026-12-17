@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
-import { expect, it, vi } from "vitest";
+import "@/test/harness";
+import { expect, it, type vi } from "vitest";
 import type { DiveDaySession } from "@/db/accounts/auth";
 import { getTripManifest } from "@/db/boarding/manifests";
 import { rollCallEventsBothSubjects, tripScheduleDays } from "@/db/schema";
@@ -12,16 +13,12 @@ import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 const fileCtx = fileScopedShopContext();
-vi.mock("@/db/client", async (original) => ({
-  ...(await original<typeof import("@/db/client")>()),
-  getDb: vi.fn(),
-}));
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
-const { getDb } = await import("@/db/client");
 const { auth } = (await import("@/db/accounts/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
-const { POST } = await import("./route");
+
+import { POST } from "./route";
+
 function postRequest(body: unknown) {
   return new Request("http://localhost/api/offline-manifests/sync", {
     method: "POST",
@@ -80,7 +77,6 @@ async function send(event: Event) {
 async function capturedEvent(role: "diver" | "crew") {
   const fixture = await seededContext();
   const { db, shop, trip, booking, staffPersonId } = fixture;
-  vi.mocked(getDb).mockResolvedValue(db);
   auth.mockResolvedValue(staffSession(shop.id, staffPersonId));
   const crewId = (await getTripManifest(db, shop.id, trip.id, "after_dive_1"))?.crew[0]?.id;
   if (!crewId) throw new Error("fixture missing assigned crew");

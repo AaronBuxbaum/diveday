@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 
 /**
  * **The gate on the most sensitive file the product holds**.
@@ -13,8 +15,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * What cannot be tested anywhere else is who gets that far.
  */
 
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn() }));
-vi.mock("@/db/client", () => ({ getDb: vi.fn() }));
 vi.mock("@/db/shop-setup/shops", () => ({ getShopById: vi.fn() }));
 vi.mock("@/db/accounts/authz", () => ({ canPerson: vi.fn() }));
 vi.mock("@/db/waivers/waivers", () => ({ getMedicalClearanceDocument: vi.fn() }));
@@ -24,14 +24,13 @@ vi.mock("@/lib/platform/storage", async (importOriginal) => {
   return { ...actual, readS3Object: vi.fn() };
 });
 
-const { auth } = await import("@/db/accounts/auth");
-const { getDb } = await import("@/db/client");
-const { getShopById } = await import("@/db/shop-setup/shops");
-const { canPerson } = await import("@/db/accounts/authz");
-const { getMedicalClearanceDocument } = await import("@/db/waivers/waivers");
-const { recordDiverActivity } = await import("@/db/platform/operations");
-const { readS3Object } = await import("@/lib/platform/storage");
-const { GET } = await import("./route");
+import { auth } from "@/db/accounts/auth";
+import { canPerson } from "@/db/accounts/authz";
+import { recordDiverActivity } from "@/db/platform/operations";
+import { getShopById } from "@/db/shop-setup/shops";
+import { getMedicalClearanceDocument } from "@/db/waivers/waivers";
+import { readS3Object } from "@/lib/platform/storage";
+import { GET } from "./route";
 
 const SHOP = { id: "shop-1", slug: "blue-mantis" };
 

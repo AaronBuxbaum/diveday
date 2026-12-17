@@ -1,5 +1,6 @@
 // The device half runs the real offline store over an in-memory IndexedDB.
 import "fake-indexeddb/auto";
+import "@/test/harness";
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -28,17 +29,11 @@ import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
-
-const { getDb } = await import("@/db/client");
 const authModule = (await import("@/db/accounts/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
-const { POST } = await import("./route");
+
+import { POST } from "./route";
 
 const TITLE = "Two-Tank Reef — Molasses & French";
 const WALK_UP = "Wren Walk-Up";
@@ -50,7 +45,6 @@ afterEach(() => {
 describe("a page save that lands after a newer copy (dock-operator review, issue #4391)", () => {
   it("keeps the newer copy with the walk-up diver, and refuses the older read's claim", async () => {
     const { db, shop } = ctx;
-    vi.mocked(getDb).mockResolvedValue(db);
     const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
     authModule.auth.mockResolvedValue({
       user: {

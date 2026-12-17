@@ -1,29 +1,23 @@
 import { eq } from "drizzle-orm";
+import "@/test/harness";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { DiveDaySession } from "@/db/accounts/auth";
 import { accountSessions, peopleWithRemoved, userAccounts } from "@/db/schema";
 import { STAFF_IDLE_LIMIT_MS } from "@/lib/accounts/session-idle";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 
 const ctx = fileScopedShopContext();
-vi.mock("@/db/client", async (original) => ({
-  ...(await original<typeof import("@/db/client")>()),
-  getDb: vi.fn(),
-}));
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
 vi.mock("next/server", () => ({ after: vi.fn((task: () => unknown) => task()) }));
 vi.mock("@/app/actions/demo-instrumentation", () => ({
   announcePreviewActivity: vi.fn(async () => {}),
 }));
-const { getDb } = await import("@/db/client");
-const { auth } = await import("@/db/accounts/auth");
-const { announcePreviewActivity } = await import("@/app/actions/demo-instrumentation");
-const { GET, POST } = await import("./route");
+
+import { announcePreviewActivity } from "@/app/actions/demo-instrumentation";
+import { auth } from "@/db/accounts/auth";
+import { GET, POST } from "./route";
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.mocked(getDb).mockResolvedValue(ctx.db);
 });
 const request = (origin = "https://diveday.example", sessionId = "") =>
   new Request("https://diveday.example/api/staff-activity", {

@@ -1,4 +1,6 @@
+import { getDb } from "@/db/client";
 import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/boarding/roll-call-protocol";
+import "@/test/harness";
 import {
   MANIFEST_TRIP_FACTS,
   SOLD_AS_DIVER,
@@ -30,14 +32,6 @@ import type { OfflineManifestPayload } from "@/lib/boarding/offline-manifests";
 import { fileScopedShopContext } from "@/test/db";
 import { purgeAsVerifiedShop } from "@/test/offline-manifest-purge";
 import { POST } from "./route";
-
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
-
-const { getDb } = await import("@/db/client");
 
 const { auth } = (await import("@/db/accounts/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
@@ -106,7 +100,6 @@ describe("offline sync when the authenticated tenant changes in flight", () => {
     const [diver] = await getTripRoster(db, shopA.id, trip.id);
     if (!diver) throw new Error("seeded test diver missing");
     const { shop: shopB, person: staffB } = await otherShopStaff(db);
-    vi.mocked(getDb).mockResolvedValue(db);
     // The request starts while A is the verified shop; the server handles it
     // after the authenticated session has switched to B.
     vi.mocked(auth).mockResolvedValue(staffSession(shopB, staffB.id));

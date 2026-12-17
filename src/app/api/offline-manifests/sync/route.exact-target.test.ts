@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import "@/test/harness";
 import type { DiveDaySession } from "@/db/accounts/auth";
 import { getTripManifest } from "@/db/boarding/manifests";
 import { getTripRoster } from "@/db/trips/trips";
@@ -8,14 +9,9 @@ import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 const fileCtx = fileScopedShopContext();
-vi.mock("@/db/client", async (original) => ({
-  ...(await original<typeof import("@/db/client")>()),
-  getDb: vi.fn(),
-}));
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
-const { getDb } = await import("@/db/client");
-const { auth } = await import("@/db/accounts/auth");
-const { POST } = await import("./route");
+
+import { auth } from "@/db/accounts/auth";
+import { POST } from "./route";
 
 function postRequest(body: unknown) {
   return new Request("http://localhost/api/offline-manifests/sync", {
@@ -64,7 +60,6 @@ describe("sync exact undo preserves independent evidence", () => {
    */
   it("carries an exact retraction target without taking back independent compatible evidence", async () => {
     const { db, shop, trip, booking, staffPersonId } = await seededContext();
-    vi.mocked(getDb).mockResolvedValue(db);
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, staffPersonId));
     const now = nowDate().toISOString();
     const mine = crypto.randomUUID();
