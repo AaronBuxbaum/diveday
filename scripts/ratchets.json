@@ -370,7 +370,6 @@
     "src/db/people/erasure-registry.test.ts": 1,
     "src/db/platform/booking-capability-door.test.ts": 3,
     "src/db/platform/cross-shop.sweep.test.ts": 1,
-    "src/db/platform/lock-bounds.test.ts": 1,
     "src/db/platform/search-indexes.test.ts": 1,
     "src/db/platform/shop-by-slug-cache.test.ts": 2,
     "src/db/records/erasure-coverage.test.ts": 1,
