@@ -8,6 +8,7 @@ import {
   canReadMedicalAlert,
   isStaff,
   type Permission,
+  type PermissionList,
   type Role,
 } from "@/lib/accounts/authz";
 import { rolesMayActOnKind, type TodayActionKind } from "@/lib/day/today-kinds";
@@ -145,7 +146,7 @@ export async function canPerson(
   db: DbExecutor,
   shopId: string,
   personId: string,
-  permission: Permission | readonly Permission[],
+  permission: Permission | PermissionList,
 ): Promise<boolean> {
   const asked: readonly Permission[] = typeof permission === "string" ? [permission] : permission;
   const roles = asked.some((each) => READ_UNCACHED.has(each))

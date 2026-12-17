@@ -184,7 +184,7 @@ afterEach(() => {
 
 describe("the course editor's visibility toggle", () => {
   it("draws the control for an owner or manager", async () => {
-    vi.mocked(canPerson).mockResolvedValue(true);
+    vi.mocked(canPerson).mockImplementation(async (...asked) => asked[3] === "editCourseTemplates");
     render(await renderPage());
     expect(
       screen.getByRole("button", { name: "courses.edit.hideFromCatalog" }),
@@ -193,7 +193,7 @@ describe("the course editor's visibility toggle", () => {
 
   /** Anyone who runs a course may schedule it; only an owner or manager rewrites it. */
   it("sends a reader who may not edit templates to the board with this course", async () => {
-    vi.mocked(canPerson).mockResolvedValue(false);
+    vi.mocked(canPerson).mockImplementation(async (...asked) => asked[3] !== "editCourseTemplates");
     await expect(renderPage()).rejects.toThrow(
       `REDIRECT:/shop/blue-mantis/schedule/board?course=${COURSE_ID}`,
     );
@@ -201,7 +201,7 @@ describe("the course editor's visibility toggle", () => {
 
   /** The gate itself is `setCourseVisibilityAction`'s, pinned in `actions.test.ts`. */
   it("binds the toggle to this course's slug and id", async () => {
-    vi.mocked(canPerson).mockResolvedValue(true);
+    vi.mocked(canPerson).mockImplementation(async (...asked) => asked[3] === "editCourseTemplates");
     const action = visibilityActionOf(await renderPage());
     expect(action).toBeTruthy();
 

@@ -26,7 +26,9 @@ vi.mock("@/features/records/import/store", async (importOriginal) => {
   };
 });
 vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
-vi.mock("@/db/accounts/authz", () => ({ canPerson: vi.fn(async () => true) }));
+vi.mock("@/db/accounts/authz", () => ({
+  canPerson: vi.fn(async (...asked) => asked[3] === "importShopData"),
+}));
 vi.mock("@/db/shop-setup/shops", () => ({ shopByIdCached: vi.fn() }));
 
 const { requireStaffSession } = await import("@/features/accounts/session");

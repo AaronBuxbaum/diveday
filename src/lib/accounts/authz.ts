@@ -103,6 +103,7 @@ export const PERMISSIONS = {
 } as const satisfies Record<string, readonly Role[]>;
 
 export type Permission = keyof typeof PERMISSIONS;
+export type PermissionList = readonly [Permission, ...Permission[]];
 
 export function can(roles: readonly Role[] | undefined, permission: Permission): boolean {
   const holders: readonly Role[] = PERMISSIONS[permission];

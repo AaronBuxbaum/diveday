@@ -50,7 +50,9 @@ function everythingInPlace() {
   } as never);
   vi.mocked(getDb).mockResolvedValue({} as never);
   vi.mocked(getShopById).mockResolvedValue(SHOP as never);
-  vi.mocked(canPerson).mockResolvedValue(true);
+  vi.mocked(canPerson).mockImplementation(
+    async (...asked) => asked[3] === "readMedicalClearanceDocument",
+  );
   vi.mocked(getMedicalClearanceDocument).mockResolvedValue({
     url: "https://media.example.com/medical-clearances/abc.pdf",
     personId: "diver-1",
@@ -138,7 +140,9 @@ describe("GET /api/medical-clearances/[recordId]", () => {
     vi.mocked(auth).mockResolvedValue({
       user: { personId: "person-2", shopId: SHOP.id, roles: ["divemaster"] },
     } as never);
-    vi.mocked(canPerson).mockResolvedValue(false);
+    vi.mocked(canPerson).mockImplementation(
+      async (...asked) => asked[3] !== "readMedicalClearanceDocument",
+    );
 
     await expectRefused(await GET(request(), params()));
     // And the record was never even looked up: the gate runs first, so a
