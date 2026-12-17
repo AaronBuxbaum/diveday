@@ -16,8 +16,8 @@ const ROW_CLASS =
 
 /**
  * **A feature page's "What's in it" list**. The list is the whole group from the capability index,
- * ten to sixteen lines, and on a phone it ran for two screens between the steps and the first
- * question.
+ * ten to sixteen lines, so on a phone it folds behind one button rather than run two screens
+ * between the steps and the first question.
  */
 export function IncludedList({ items, showAllLabel }: { items: string[]; showAllLabel: string }) {
   const [expanded, setExpanded] = useState(false);

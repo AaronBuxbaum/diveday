@@ -39,7 +39,7 @@ export const metadata: Metadata = {
 
 /**
  * The page a shop owner opens when they think DiveDay is down. See ADR
- * 20260907-external-uptime-monitor. ## Nothing here is cacheable No `"use cache"` anywhere near the
+ * 20260907-external-uptime-monitor. Nothing here is cacheable: no `"use cache"` anywhere near the
  * body, unlike every other marketing page.
  */
 export default async function StatusPage() {

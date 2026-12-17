@@ -151,9 +151,8 @@ describe("the rest of /about", () => {
   });
 
   it.each(LOCALES)("carries none of the retired spoken-register headings in %s", (_l, messages) => {
-    // A ratchet, not a style note. From 2026-09-24 to 2026-10-07 every heading on the page was the
-    // shop owner's question repeated back without a mark (H-20260903-voice-public-pages-speak); the
-    // owner retired the register with the copy ("I really really don't like the copy on About").
+    // A ratchet, not a style note: headings that repeat the shop owner's question back without a
+    // mark are a retired register (H-20260903-voice-public-pages-speak).
     const retired = new Set([
       "Why did you build this",
       "Who am I dealing with",

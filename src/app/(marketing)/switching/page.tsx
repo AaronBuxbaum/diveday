@@ -95,9 +95,7 @@ async function LocalizedSwitchHubBody() {
 
 /**
  * Cached per negotiated locale (DIVER_LOCALES — two entries) and configured offer — no
- * session-scoped content. It used to be six bordered cards in a two-column grid, each ending in its
- * own "Read the guide →" — the same fact printed six times at equal weight (principles.md #9), in a
- * shape that reads as a brochure rather than an index.
+ * session-scoped content.
  */
 async function SwitchHubBody({ locale }: { locale: DiverLocale }) {
   "use cache";

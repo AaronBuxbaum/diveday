@@ -32,10 +32,7 @@ export { generateMetadata } from "./metadata";
 const CONTAINER = "mx-auto w-full max-w-7xl px-6";
 
 /**
- * The body renders **once**, in the reader's own language — see `ProductPage` for the whole story.
- * In short: the fallback used to be a second, English render of this entire page, and swapping it
- * out for the negotiated-locale one tore down and rebuilt the subtree, discarding whatever the
- * visitor had already done to it (FU-20260812-marketing-suspense-swap-discards-interaction).
+ * The body renders **once**, in the reader's own language — see `ProductPage` for why.
  */
 export default async function PricingPage() {
   const [locale, offer] = await Promise.all([requestLocale(), requestPricingOffer()]);
@@ -66,8 +63,7 @@ async function PricingBody({ locale, offer }: { locale: DiverLocale; offer: Plan
   );
 
   /**
-   * The comparison against FareHarbor (replacing the old "no figure for what a shop pays in
-   * practice" rule), counted the same way, software fee plus card processing, off
+   * The comparison against FareHarbor, counted the same way, software fee plus card processing, off
    * `src/lib/fee-comparison.ts`.
    */
   const fareHarborGuide = getMigrationGuide("fareharbor");
