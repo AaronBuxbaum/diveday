@@ -1,19 +1,11 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { requireStaffSession } from "@/features/accounts/session";
+import { noteSnag } from "@/features/crew-and-boats/boat-snags";
 import { staffSession } from "@/test/staff-session";
+import { noteSnagAction } from "./actions";
+import "@/test/harness";
+import { getDb } from "@/db/client";
 
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-  notFound: vi.fn(() => {
-    throw new Error("NOT_FOUND");
-  }),
-}));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn(async () => ({})) };
-});
 vi.mock("@/features/crew-and-boats/boat-snags", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/crew-and-boats/boat-snags")>();
   return { ...actual, noteSnag: vi.fn(async () => ({ ok: true }) as const) };
@@ -21,9 +13,6 @@ vi.mock("@/features/crew-and-boats/boat-snags", async (importOriginal) => {
 vi.mock("@/features/accounts/session", async () =>
   (await import("@/test/staff-session")).sessionMockOverStaffSession(),
 );
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { noteSnag } = await import("@/features/crew-and-boats/boat-snags");
-const { noteSnagAction } = await import("./actions");
 
 const SHOP = { id: "00000000-0000-4000-8000-000000000001", slug: "blue-mantis" };
 const ctx = { shopSlug: SHOP.slug, tripId: "00000000-0000-4000-8000-0000000000aa" };
@@ -41,6 +30,10 @@ function form(fields: Record<string, string>): FormData {
  * arrives without a line (an old page, a hand-built post) is refused here
  * before any write, never filed against a line the crew did not choose.
  */
+beforeEach(() => {
+  vi.mocked(getDb).mockResolvedValue({} as never);
+});
+
 describe("noteSnagAction", () => {
   vi.mocked(requireStaffSession).mockResolvedValue(
     staffSession({

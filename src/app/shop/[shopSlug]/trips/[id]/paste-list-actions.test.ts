@@ -1,21 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import { requireStaffSession } from "@/features/accounts/session";
+import { matchPastedPeople, seatPastedList } from "@/features/bookings/paste-list/store";
+import { Redirected, redirectedTo } from "@/test/harness";
+import { pasteListAction } from "./paste-list-actions";
 
 /**
  * **Paste a list**, the action: staff only and shop scoped, a preview that writes nothing, and a
  * confirm that reads the text again rather than trusting the browser's copy of the preview.
  */
 
-vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({ db: "handle" })) }));
 vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 vi.mock("@/features/bookings/paste-list/store", () => ({
   PASTE_NEW_PERSON: "new",
   matchPastedPeople: vi.fn(),
   seatPastedList: vi.fn(),
 }));
-
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { matchPastedPeople, seatPastedList } = await import("@/features/bookings/paste-list/store");
-const { pasteListAction } = await import("./paste-list-actions");
 
 const SHOP_ID = "22222222-2222-4222-8222-222222222222";
 const TRIP_ID = "33333333-3333-4333-8333-333333333333";
@@ -30,6 +30,7 @@ function form(fields: Record<string, string>, choices: string[] = []): FormData 
 }
 
 beforeEach(() => {
+  vi.mocked(getDb).mockResolvedValue({ db: "handle" } as never);
   vi.mocked(requireStaffSession).mockResolvedValue({
     user: { shopId: SHOP_ID, shopSlug: "reef-life", personId: "staff" },
   } as never);
@@ -44,10 +45,10 @@ afterEach(() => vi.clearAllMocks());
 
 describe("pasteListAction", () => {
   it("asks for a staff session before reading anything", async () => {
-    vi.mocked(requireStaffSession).mockRejectedValue(new Error("REDIRECT:/sign-in"));
-    await expect(pasteListAction(TRIP_ID, undefined, form({ list: LIST }))).rejects.toThrow(
-      "REDIRECT:/sign-in",
-    );
+    vi.mocked(requireStaffSession).mockRejectedValue(new Redirected("/sign-in"));
+    expect(
+      await redirectedTo(() => pasteListAction(TRIP_ID, undefined, form({ list: LIST }))),
+    ).toBe("/sign-in");
     expect(matchPastedPeople).not.toHaveBeenCalled();
   });
 

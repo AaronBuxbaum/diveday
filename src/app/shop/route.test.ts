@@ -1,19 +1,20 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import { getShopById } from "@/db/shop-setup/shops";
+import { requireStaffSession } from "@/features/accounts/session";
+import { NotFound } from "@/test/harness";
+import { GET } from "./route";
 
 /** **`/shop` is where the installed app opens** (`start_url` in src/app/manifest.ts). */
 
 vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
-vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
 vi.mock("@/db/shop-setup/shops", () => ({ getShopById: vi.fn() }));
-
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { getShopById } = await import("@/db/shop-setup/shops");
-const { GET } = await import("./route");
 
 const STAFFER = { user: { personId: "person-1", shopId: "shop-1", shopSlug: "stale-slug" } };
 
 beforeEach(() => {
+  vi.mocked(getDb).mockResolvedValue({} as never);
   vi.mocked(requireStaffSession).mockReset();
   vi.mocked(getShopById).mockReset();
 });
@@ -56,6 +57,6 @@ describe("GET /shop", () => {
     vi.mocked(requireStaffSession).mockResolvedValue(STAFFER as never);
     vi.mocked(getShopById).mockResolvedValue(undefined as never);
 
-    await expect(GET()).rejects.toThrow(/NEXT_HTTP_ERROR_FALLBACK;404/);
+    await expect(GET()).rejects.toBeInstanceOf(NotFound);
   });
 });

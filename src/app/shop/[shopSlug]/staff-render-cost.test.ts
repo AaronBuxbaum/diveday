@@ -8,6 +8,7 @@ import {
 } from "@/db/bookings/booking-capabilities";
 import { createBookingParty } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
+import { getDb } from "@/db/client";
 import { packageDivesForBooking } from "@/db/money/dive-packages";
 import { getBookingPayment } from "@/db/money/payments";
 import { getShopStripeAccount } from "@/db/money/stripe-accounts";
@@ -16,6 +17,7 @@ import { getShopBySlug } from "@/db/shop-setup/shops";
 import { getCourseFormsForBooking } from "@/db/training/course-forms";
 import { listTripChangeEvents } from "@/db/trips/trip-change-events";
 import { createTrip, getTripWithBooked, listTripDives } from "@/db/trips/trips";
+import { requireShopSurface } from "@/features/accounts/session";
 import { inHorizonReadiness } from "@/features/boarding/blockers";
 import { getReadyPageData } from "@/features/boarding/ready";
 import { issuePartySeatClaims } from "@/features/bookings/seat-claims/store";
@@ -35,6 +37,7 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import { queryTimingLogger, withQueryStats } from "@/lib/platform/observability/query-timing";
 import { nowDate } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
+import { signInAsPerson } from "@/test/harness";
 import { phaseCountingDb, report } from "@/test/render-phases";
 
 /**
@@ -67,16 +70,7 @@ import { phaseCountingDb, report } from "@/test/render-phases";
  * through one after another.
  */
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn() }));
 vi.mock("next/server", () => ({ after: vi.fn() }));
-
-const { getDb } = await import("@/db/client");
-const { auth } = await import("@/db/accounts/auth");
-const { requireShopSurface } = await import("@/features/accounts/session");
 
 async function timedSeededShop() {
   const { db: plain, shop } = await seededShopContext();
@@ -92,16 +86,7 @@ async function timedSeededShop() {
     .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
     .limit(1);
   if (!owner) throw new Error("the seeded shop has no owner");
-  vi.mocked(auth).mockResolvedValue({
-    user: {
-      personId: owner.personId,
-      shopId: shop.id,
-      shopSlug: shop.slug,
-      roles: ["owner"],
-      name: "Seeded owner",
-      email: "seeded-owner@demo.invalid",
-    },
-  });
+  await signInAsPerson(owner.personId, { db: plain, shop });
   return { db, plain, shop, ownerId: owner.personId };
 }
 

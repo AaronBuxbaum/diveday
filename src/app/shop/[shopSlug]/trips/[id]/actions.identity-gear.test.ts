@@ -1,22 +1,18 @@
 // @vitest-environment node
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { redirectedTo, staffSession } from "@/test/staff-session";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { confirmBookingIdentity, splitBookingIdentity } from "@/db/bookings/bookings";
+import { getDb } from "@/db/client";
+import { applyPaidRentalKindsToFit } from "@/db/gear/rental-fit";
+import { requireShopSurface, requireStaffSession } from "@/features/accounts/session";
+import { redirectedTo } from "@/test/harness";
+import { staffSession } from "@/test/staff-session";
+import { confirmDiverIdentityAction, splitDiverIdentityAction } from "./roster-identity-actions";
 
 /**
  * **A held seat's paid gear follows the answer to "who is this?"** The checkout keeps a held seat's
  * paid rental pieces on the booking, never on the matched person's fit.
  */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn(async () => ({}) as never) };
-});
 vi.mock("@/features/accounts/session", () => ({
   requireShopSurface: vi.fn(),
   requireStaffSession: vi.fn(),
@@ -42,13 +38,6 @@ vi.mock("@/db/gear/rental-fit", async (importOriginal) => {
   return { ...actual, applyPaidRentalKindsToFit: vi.fn(async () => true) };
 });
 
-const { requireShopSurface, requireStaffSession } = await import("@/features/accounts/session");
-const { confirmBookingIdentity, splitBookingIdentity } = await import("@/db/bookings/bookings");
-const { applyPaidRentalKindsToFit } = await import("@/db/gear/rental-fit");
-const { confirmDiverIdentityAction, splitDiverIdentityAction } = await import(
-  "./roster-identity-actions"
-);
-
 const SHOP_SLUG = "reef-life";
 const SHOP_ID = "11111111-1111-4111-8111-111111111111";
 const STAFF_ID = "22222222-2222-4222-8222-222222222222";
@@ -72,6 +61,10 @@ function form(fields: Record<string, string>): FormData {
 }
 
 afterEach(() => vi.clearAllMocks());
+
+beforeEach(() => {
+  vi.mocked(getDb).mockResolvedValue({} as never);
+});
 
 describe("Same person, with gear paid for at checkout", () => {
   it("carries the paid pieces to the fit when the offer stays ticked", async () => {

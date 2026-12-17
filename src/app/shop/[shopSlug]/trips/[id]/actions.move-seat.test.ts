@@ -1,8 +1,16 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import { seatClashesAfterMove } from "@/db/people/person-clashes";
+import { requireShopSurface, requireStaffSession } from "@/features/accounts/session";
+import { carryInterests } from "@/features/bookings/interest-roll";
+import { moveParty, moveSeat } from "@/features/bookings/seat-diver";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { noLevel } from "@/test/admission-refusals";
-import { redirectedTo, staffSession } from "@/test/staff-session";
+import { redirectedTo } from "@/test/harness";
+import { staffSession } from "@/test/staff-session";
+import { requireRosterBooking } from "./roster-booking";
+import { carryWaitlistAction, moveSeatAction } from "./roster-seating-actions";
 
 /**
  * **"Move to another departure" answers in the roster's own words** (ADR
@@ -10,16 +18,6 @@ import { redirectedTo, staffSession } from "@/test/staff-session";
  * heard, and a seat that is not on this departure is refused before anything moves.
  */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 vi.mock("@/features/accounts/session", () => ({
   requireShopSurface: vi.fn(),
   requireStaffSession: vi.fn(),
@@ -34,14 +32,6 @@ vi.mock("./roster-booking", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./roster-booking")>();
   return { ...actual, requireRosterBooking: vi.fn() };
 });
-
-const { getDb } = await import("@/db/client");
-const { moveParty, moveSeat } = await import("@/features/bookings/seat-diver");
-const { requireShopSurface, requireStaffSession } = await import("@/features/accounts/session");
-const { requireRosterBooking } = await import("./roster-booking");
-const { carryInterests } = await import("@/features/bookings/interest-roll");
-const { seatClashesAfterMove } = await import("@/db/people/person-clashes");
-const { carryWaitlistAction, moveSeatAction } = await import("./roster-seating-actions");
 
 const SHOP_SLUG = "reef-life";
 const SHOP_ID = "11111111-1111-4111-8111-111111111111";

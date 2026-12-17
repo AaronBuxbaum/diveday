@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { requireShopSurface } from "@/features/accounts/session";
 import type { StaffingView } from "@/features/crew-and-boats/staffing/store";
+import { redirectedTo } from "@/test/harness";
+import StaffingPrintPage from "./page";
 
 const staffingView = vi.hoisted(() => vi.fn());
 const awayRead = vi.hoisted(() => vi.fn());
@@ -17,14 +20,6 @@ vi.mock("@/features/crew-and-boats/staffing/store", () => ({
 }));
 vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US") }));
 vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`redirect ${to}`);
-  }),
-}));
-
-const { requireShopSurface } = await import("@/features/accounts/session");
-const { default: StaffingPrintPage } = await import("./page");
 
 const PERSON_ID = "22222222-2222-4222-8222-222222222222";
 
@@ -132,6 +127,6 @@ describe("the crew rota page", () => {
 
   it("is the Crew view's to print: a shop that keeps no crew schedule has none", async () => {
     vi.mocked(requireShopSurface).mockResolvedValue(shop({ crewScheduleEnabled: false }));
-    await expect(renderRota()).rejects.toThrow(/redirect \/shop\/blue-mantis\/schedule\/board/);
+    expect(await redirectedTo(renderRota)).toBe("/shop/blue-mantis/schedule/board");
   });
 });
