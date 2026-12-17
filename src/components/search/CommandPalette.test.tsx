@@ -4,10 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SearchResults } from "@/lib/platform/search-results";
 import type { StaffDestinationLabels } from "@/lib/platform/staff-destinations";
+import { router } from "@/test/client-navigation";
 import { CommandPalette, type CommandPaletteCopy } from "./CommandPalette";
-
-const routerPush = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: routerPush }) }));
 
 /** Every destination labelled by its own id — the labels are not what these tests read. */
 const labels = new Proxy({}, { get: (_, id) => String(id) }) as StaffDestinationLabels;
@@ -100,7 +98,6 @@ function renderPalette(
 
 afterEach(() => {
   cleanup();
-  routerPush.mockClear();
   vi.unstubAllGlobals();
 });
 
@@ -125,7 +122,7 @@ describe("CommandPalette answer card", () => {
     expect(screen.getByRole("option", { name: "Grace Mensah" })).toBeInTheDocument();
 
     await userEvent.keyboard("{Enter}");
-    expect(routerPush).toHaveBeenCalledWith("/shop/blue-mantis/trips/t-1#booking-b-1");
+    expect(router.push).toHaveBeenCalledWith("/shop/blue-mantis/trips/t-1#booking-b-1");
   });
 
   it("renders no card at all when the query names nothing", async () => {
@@ -291,7 +288,7 @@ describe("CommandPalette settings shortcuts", () => {
     const option = await screen.findByRole("option", { name: /Tips/ });
     expect(option).toHaveTextContent("Money");
     await userEvent.click(option);
-    expect(routerPush).toHaveBeenCalledWith("/shop/blue-mantis/settings#tips");
+    expect(router.push).toHaveBeenCalledWith("/shop/blue-mantis/settings#tips");
   });
 
   it("finds a group's rows by the group's name, and offers none before anything is typed", async () => {
@@ -378,7 +375,7 @@ describe("CommandPalette recents and today's boats", () => {
     await userEvent.click(screen.getByRole("button", { name: /Search/ }));
     await userEvent.type(screen.getByRole("combobox"), "gra");
     await userEvent.click(await screen.findByRole("option", { name: "Grace Mensah" }));
-    expect(routerPush).toHaveBeenCalledWith("/shop/blue-mantis/divers/p-grace");
+    expect(router.push).toHaveBeenCalledWith("/shop/blue-mantis/divers/p-grace");
     // The device keeps which record, never its name or contact line.
     expect(
       JSON.parse(window.localStorage.getItem("diveday.palette.recent.blue-mantis.p-desk") ?? ""),
@@ -475,7 +472,7 @@ describe("CommandPalette search request lifecycle", () => {
     expect(screen.getByRole("combobox")).not.toHaveAttribute("aria-activedescendant");
     fireEvent.keyDown(screen.getByRole("combobox"), { key: "Enter" });
     fireEvent.click(oldRow);
-    expect(routerPush).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   it("ignores an out-of-order response even when it belongs to the same query text", async () => {
@@ -552,7 +549,7 @@ describe("CommandPalette search request lifecycle", () => {
     await openQuery("divers");
     await screen.findByText(COPY.searchFailed, { selector: "p" });
     await userEvent.click(screen.getByRole("option", { name: "divers" }));
-    expect(routerPush).toHaveBeenCalledWith("/shop/blue-mantis/divers");
+    expect(router.push).toHaveBeenCalledWith("/shop/blue-mantis/divers");
   });
 
   it("ignores a cancelled response whose JSON finishes after the new query", async () => {

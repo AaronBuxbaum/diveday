@@ -1,16 +1,12 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-
-const replace = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
-
+import { router } from "@/test/client-navigation";
 import { AddPanel } from "./AddPanel";
 import { AddPanelFocus } from "./AddPanelFocus";
 
 afterEach(() => {
   cleanup();
-  replace.mockReset();
 });
 
 describe("AddPanel", () => {
@@ -144,7 +140,7 @@ describe("AddPanel", () => {
           new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
         );
       });
-      expect(replace).toHaveBeenCalledWith("/shop/reef/divers", { scroll: false });
+      expect(router.replace).toHaveBeenCalledWith("/shop/reef/divers", { scroll: false });
       unmount();
       expect(current).not.toHaveAttribute("data-add-panel-settled");
       expect(previous).not.toHaveAttribute("data-add-panel-settled");
@@ -165,6 +161,6 @@ describe("AddPanel", () => {
         new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
       );
     });
-    expect(replace).toHaveBeenCalledWith("/shop/reef/divers", { scroll: false });
+    expect(router.replace).toHaveBeenCalledWith("/shop/reef/divers", { scroll: false });
   });
 });

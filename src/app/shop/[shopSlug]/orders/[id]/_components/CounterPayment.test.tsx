@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { router } from "@/test/client-navigation";
 import { RecordPaymentForm } from "./CounterPayment";
 
 // The forms post to server actions whose modules reach the database.
@@ -15,9 +16,6 @@ vi.mock("@/app/actions/held-sends", () => ({
   undoHeldSendAction: vi.fn(),
   releaseHeldSendAction: vi.fn(),
 }));
-const push = vi.fn();
-const refresh = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh }) }));
 
 const { holdCounterPaymentAction, settledCounterPaymentHrefAction } = await import(
   "../counter-actions"
@@ -88,7 +86,7 @@ describe("RecordPaymentForm", () => {
     expect(undoHeldSendAction).toHaveBeenCalledWith(HOLD_ID);
     expect(releaseHeldSendAction).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Cash" })).toBeInTheDocument();
-    expect(push).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   it("releases at the end of the hold and lands on the outcome's notice", async () => {
@@ -124,7 +122,7 @@ describe("RecordPaymentForm", () => {
       await vi.advanceTimersByTimeAsync(1_500);
     });
     expect(releaseHeldSendAction).toHaveBeenCalledWith(HOLD_ID);
-    expect(push).toHaveBeenCalledWith("/shop/x/orders/1?notice=payment-recorded-demo");
+    expect(router.push).toHaveBeenCalledWith("/shop/x/orders/1?notice=payment-recorded-demo");
   });
 
   it("goes where a refused hold says, and keeps the buttons", async () => {
@@ -136,7 +134,7 @@ describe("RecordPaymentForm", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Card machine" }));
     });
-    expect(push).toHaveBeenCalledWith("/step-up");
+    expect(router.push).toHaveBeenCalledWith("/step-up");
     expect(screen.getByRole("button", { name: "Cash" })).toBeInTheDocument();
   });
 
@@ -155,7 +153,7 @@ describe("RecordPaymentForm", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     });
-    expect(push).toHaveBeenCalledWith(TOO_LATE);
+    expect(router.push).toHaveBeenCalledWith(TOO_LATE);
     expect(screen.queryByRole("button", { name: "Cash" })).toBeNull();
   });
 
@@ -183,12 +181,12 @@ describe("RecordPaymentForm", () => {
       });
       expect(releaseHeldSendAction).toHaveBeenCalledWith(HOLD_ID);
       expect(settledCounterPaymentHrefAction).toHaveBeenCalledWith(ORDER_ID, "cash");
-      if (href) expect(push).toHaveBeenCalledWith(href);
+      if (href) expect(router.push).toHaveBeenCalledWith(href);
       else {
-        expect(refresh).toHaveBeenCalledOnce();
-        expect(push).not.toHaveBeenCalled();
+        expect(router.refresh).toHaveBeenCalledOnce();
+        expect(router.push).not.toHaveBeenCalled();
       }
-      expect(push).not.toHaveBeenCalledWith(TOO_LATE);
+      expect(router.push).not.toHaveBeenCalledWith(TOO_LATE);
       vi.unstubAllGlobals();
     },
   );

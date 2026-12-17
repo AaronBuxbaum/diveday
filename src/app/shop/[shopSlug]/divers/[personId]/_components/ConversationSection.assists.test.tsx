@@ -6,11 +6,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ThreadEntry } from "@/db/messages/inbound-messages";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { HOUR_MS } from "@/lib/time/clock";
+import { router } from "@/test/client-navigation";
 import { type ConversationAssist, ConversationSection } from "./ConversationSection";
 
 vi.mock("../details-actions", () => ({ replyToDiverAction: vi.fn() }));
-const push = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
 afterEach(cleanup);
 
@@ -90,7 +89,7 @@ describe("the conversation with the shop's assists on", () => {
     expect(document.querySelector('input[name="assistDraft"]')).toHaveValue(
       "Yes, there is room on the 8:00 boat.",
     );
-    expect(push).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   it("keeps the page where it is when the message asks for a booking, and offers the form", async () => {
@@ -112,7 +111,7 @@ describe("the conversation with the shop's assists on", () => {
       "href",
       "/shop/x?call=1",
     );
-    expect(push).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   it("sits on the Send row", () => {
