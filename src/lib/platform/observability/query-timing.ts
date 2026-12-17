@@ -17,9 +17,7 @@ export type QueryStats = {
   startedAt: number;
   route: string | null;
   armed: boolean;
-  /** Present only for test-only request diagnostics. */
   inFlightStatements?: Map<number, number>;
-  /** Present only for test-only request diagnostics. */
   statementSequence?: number;
 };
 
@@ -35,14 +33,12 @@ function freshStats(): QueryStats {
 
 const explicitScope = new AsyncLocalStorage<QueryStats>();
 
-/** React render-pass stats; React cache passes through outside a render. */
 const renderPassStats = cache(freshStats);
 
 function currentQueryStats(): QueryStats {
   return explicitScope.getStore() ?? renderPassStats();
 }
 
-/** Drizzle logger; receives no parameters and retains no SQL. */
 export const queryTimingLogger = {
   logQuery(): void {
     currentQueryStats().queries += 1;
@@ -78,21 +74,14 @@ export function timeStatement<T>(send: () => Promise<T>): Promise<T> {
 }
 
 /**
- * **The driver, with every statement timed** — a proxy over a PGlite client
- * or a `pg` pool that times `query()`, and hands back a timed client from the
- * two doors a transaction goes through: PGlite's `transaction(callback)` and
- * the pool's `connect()`. Everything else passes through to the driver itself.
- * The proxy keeps the driver's prototype, so Drizzle's own "is this a pool?"
- * check still answers the same.
+ * The driver with every statement timed, through `query()`, PGlite's `transaction` and the pool's
+ * `connect()`. Keeps the driver's prototype for Drizzle's pool check.
  */
 export function withStatementTiming<Client extends object>(
   client: Client,
   options: { serialize?: boolean } = {},
 ): Client {
-  // One connection runs one statement at a time. `pg` queues a second `query()`
-  // behind the first but warns (DeprecationWarning, removed in pg@9) every time,
-  // and a `Promise.all` of readers inside a transaction trips it on every
-  // render. Queuing here is the same order with no warning.
+  // One connection runs one statement at a time; queuing here avoids pg's deprecation warning.
   let tail: Promise<unknown> = Promise.resolve();
   const queued = (send: () => Promise<unknown>): Promise<unknown> => {
     const run = tail.then(send, send);
@@ -106,7 +95,6 @@ export function withStatementTiming<Client extends object>(
       if (property === "query") {
         return (...args: unknown[]) => {
           const send = () => Reflect.apply(value, target, args) as Promise<unknown>;
-          // A callback or a cursor is not a promise to chain on; pass it through.
           const chainable = options.serialize && typeof args[args.length - 1] !== "function";
           return timeStatement(chainable ? () => queued(send) : send);
         };
@@ -121,10 +109,8 @@ export function withStatementTiming<Client extends object>(
       if (property === "connect") {
         return (...args: unknown[]) => {
           const connected = Reflect.apply(value, target, args);
-          // The callback form (no promise) is never used by Drizzle; pass it through.
           return connected instanceof Promise
             ? connected.then((connection: object) =>
-                // A checked-out connection is one wire: its statements go one at a time.
                 withStatementTiming(connection, { serialize: true }),
               )
             : connected;
@@ -135,10 +121,7 @@ export function withStatementTiming<Client extends object>(
   });
 }
 
-/**
- * Run `work` in a scope of its own and hand back what it cost alongside its
- * result. For tests and the measurement harness; a render never needs it.
- */
+/** Runs `work` in its own scope and returns its cost; for tests and the measurement harness. */
 export async function withQueryStats<T>(
   work: () => Promise<T>,
 ): Promise<{ result: T; stats: QueryStats }> {
@@ -211,26 +194,14 @@ export async function withE2EApiTiming<T>(route: string, work: () => Promise<T>)
   }
 }
 
-/** Render query report event, logged after the response. */
 export const QUERY_TIMING_EVENT = "render.db_queries";
 
-/** Injected `after` scheduler from `next/server`. */
 export type AfterResponse = (task: () => void) => void;
 
 /**
- * Name the render pass's route and, the first time this is called in the
- * pass, schedule one {@link QUERY_TIMING_EVENT} line for after the response.
- *
- * A later call only renames the route, so a page can sharpen the label a
- * broad gate armed. A `fallback` label names the pass only when nothing else
- * has: the staff gate and the shell both pass one, so whichever of them runs
- * first can never overwrite the page's own name if they share its pass.
- *
- * Outside a render pass or an explicit scope it does nothing at all.
- *
- * `schedule` throwing — `after` outside any request scope, which is every
- * unit test that calls a gate — is not an error worth surfacing: there is no
- * response to wait for, so there is nothing to report.
+ * Names the pass's route and, the first time, schedules one {@link QUERY_TIMING_EVENT} line after
+ * the response. A `fallback` never overwrites the page's own name. A throwing `schedule` (no
+ * request scope) is ignored.
  */
 export function reportRenderQueries(
   route: string,
@@ -238,9 +209,7 @@ export function reportRenderQueries(
   { fallback = false }: { fallback?: boolean } = {},
 ): void {
   const stats = currentQueryStats();
-  // Outside every scope each ask is a fresh record (a server action, a route
-  // handler): the statements this call would report land somewhere else, so
-  // a line from here would always say zero. Say nothing instead.
+  // Outside every scope the statements land elsewhere, so this line would say zero.
   if (stats !== currentQueryStats()) return;
   if (!fallback || stats.route === null) stats.route = route;
   if (stats.armed) return;

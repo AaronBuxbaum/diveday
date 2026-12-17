@@ -1,56 +1,21 @@
 /**
- * **The route tree is the registry; a page's parent is its URL's parent**
- * (`docs/design/principles.md` §10).
- *
- * Every staff page under `/shop/<shopSlug>` is a node here, keyed by its
- * directory below `[shopSlug]` exactly as the file system spells it
- * (`staff-routes.test.ts` walks `src/app/shop/[shopSlug]` and fails on a page
- * with no node, or a node with no page). A node's way up is read off the URL:
- * the nearest ancestor that is itself a page. Depth 1 has none, so its eyebrow
- * is its own name. A node writes its parent only where the URL lies about it,
- * and each such line says why.
- *
- * `ShopPageHeader` and `EyebrowWayUp` resolve the link from the pathname, so a
- * page never carries a hand-written href for its way up, and a page added
- * below an existing one links to it without anyone writing the link.
- *
- * Paths only, never a word anyone reads: the eyebrow's words stay with the
- * page (they are often data — a diver's name), and this module returns hrefs.
+ * The route tree is the registry; a page's parent is its URL's parent (`docs/design/principles.md`
+ * §10). `staff-routes.test.ts` fails on a page with no node or a node with no page; a node writes
+ * its parent only where the URL lies about it.
  */
 
-/** One staff page. Every field is optional: most nodes are just their key. */
 export type StaffRouteNode = {
-  /**
-   * The parent's path below `[shopSlug]`, when the URL's own parent is not it.
-   * `[name]` segments take the current page's params by name, so
-   * `schedule/blowout/[tripId]` can name `trips/[tripId]`. `null` says the page
-   * has no way up although its URL is nested (a section's own home).
-   */
+  /** The parent below `[shopSlug]` when the URL's own is not it; `[name]` takes this page's params; `null` for none. */
   readonly parent?: string | null;
-  /**
-   * A departure's face: one of the strip's members (ADR
-   * 20260827-the-departure, decision 1). Its way up is the departure's parent,
-   * the board, not the departure itself, because the faces are readings of one
-   * departure rather than places below it.
-   */
+  /** A departure's face (ADR 20260827-the-departure): its way up is the departure's parent. */
   readonly face?: true;
-  /** Appended to the parent's href: where on the parent this page came from. */
   readonly upHash?: string;
 };
 
 const BOARD = "schedule/board";
 const SETTINGS = "settings";
 
-/**
- * Every staff page. Keys are sorted as the file system lists them.
- *
- * The overrides fall into three families. The shop's registers (boats, trip
- * tags, safety checklist) sit at depth 1 for their own nav rows but
- * are set up from Settings, so Settings is their parent until they move under
- * it. The board wears two URL segments (`/schedule` has no page), so every
- * reading of the schedule names it directly. And the faces and paper sheets say
- * where on the parent they were opened from.
- */
+/** Every staff page, keys sorted as the file system lists them. */
 export const STAFF_ROUTES = {
   "": {},
   boats: { parent: SETTINGS },
@@ -75,8 +40,7 @@ export const STAFF_ROUTES = {
   "gear/work-orders/[workOrderId]/tag": {},
   inbox: {},
   "lost-found": {},
-  // `/me` has no page: the account hub is `me/security`, and the staffer's own
-  // calendar feed and email hang off it.
+  // `/me` has no page: the account hub is `me/security`.
   "me/calendar": { parent: "me/security" },
   "me/email": { parent: "me/security" },
   "me/security": {},
@@ -84,7 +48,6 @@ export const STAFF_ROUTES = {
   "orders/[id]": {},
   "orders/[id]/print/dispute": {},
   print: {},
-  // The tag sheet is printed from Boats, and goes back there.
   "print/boat-tags": { parent: "boats" },
   "print/counter-card": { parent: SETTINGS },
   promos: {},
@@ -100,7 +63,6 @@ export const STAFF_ROUTES = {
   "schedule/boats": {},
   "schedule/day/[date]": { parent: BOARD },
   "schedule/month": { parent: BOARD },
-  // A run is opened from one of its dates' Edit trip, and goes back there.
   "schedule/series/[tripId]": { parent: "trips/[tripId]", upHash: "?view=edit" },
   settings: {},
   "settings/activity": {},
@@ -126,7 +88,6 @@ export const STAFF_ROUTES = {
   staffing: {},
   "staffing/print": {},
   "trip-tags": { parent: SETTINGS },
-  // `/trips` has no page: a departure is the board's detail view.
   "trips/[id]": { parent: BOARD },
   "trips/[id]/how-it-went": { upHash: "?phase=wrapped" },
   "trips/[id]/incidents/[reportId]": { upHash: "?phase=wrapped#incidents" },
@@ -140,12 +101,10 @@ export const STAFF_ROUTES = {
 
 export type StaffRouteKey = keyof typeof STAFF_ROUTES;
 
-/** Where a pathname sits in the tree. */
 export type StaffRouteMatch = {
   readonly key: StaffRouteKey;
   readonly shopSlug: string;
   readonly params: Readonly<Record<string, string>>;
-  /** The parent page's href, or `null` at depth 1 and for a section's own home. */
   readonly parentHref: string | null;
 };
 
@@ -159,7 +118,6 @@ function isParam(segment: string): boolean {
   return segment.startsWith("[") && segment.endsWith("]");
 }
 
-/** The params a key's pattern binds from `segments`, or `null` when it does not match. */
 function bind(key: string, segments: readonly string[]): Record<string, string> | null {
   const pattern = segmentsOf(key);
   if (pattern.length !== segments.length) return null;
@@ -207,7 +165,6 @@ function fill(template: string, params: Readonly<Record<string, string>>): strin
     .join("/");
 }
 
-/** The parent's path below `[shopSlug]`, before any `upHash`; `null` for none. */
 function parentPath(
   key: StaffRouteKey,
   segments: readonly string[],
@@ -220,10 +177,8 @@ function parentPath(
     return match ? parentPath(match.key, departure, match.params) : null;
   }
   if (node.parent !== undefined) return node.parent === null ? null : fill(node.parent, params);
-  // The URL's own parent: the nearest ancestor that is a page. The shop home is
-  // nobody's way up — depth 1 names itself (principle 10, first bullet). The
-  // ancestor is read off the node's own pattern, never matched afresh:
-  // `gear/rentals` would match `gear/[id]`, but it is not a page.
+  // The nearest ancestor that is a page, read off the pattern, never matched afresh:
+  // `gear/rentals` would match `gear/[id]`.
   const pattern = segmentsOf(key);
   for (let depth = pattern.length - 1; depth >= 1; depth -= 1) {
     if (Object.hasOwn(STAFF_ROUTES, pattern.slice(0, depth).join("/"))) {
@@ -233,10 +188,7 @@ function parentPath(
   return null;
 }
 
-/**
- * The staff page a pathname is, with its parent's href; `null` for a path that
- * is not a staff page. A query string or hash on the pathname is ignored.
- */
+/** The staff page a pathname is, with its parent's href; null for a non-staff path. */
 export function staffRouteAt(pathname: string): StaffRouteMatch | null {
   const path = pathname.split(/[?#]/, 1)[0] ?? "";
   if (!path.startsWith(STAFF_PREFIX)) return null;
@@ -260,20 +212,12 @@ export function staffRouteAt(pathname: string): StaffRouteMatch | null {
   };
 }
 
-/**
- * The diver pages with a way up, keyed below `/s/[shopSlug]`. Each one's
- * parent is the shop's schedule, `/s/<shopSlug>` itself, which is what their
- * URL says. Every other diver page is a destination of `PublicShopNav` and
- * names itself.
- */
+/** The diver pages with a way up, to `/s/<shopSlug>`; the rest are `PublicShopNav` destinations. */
 const PUBLIC_PAGES_WITH_A_WAY_UP = ["reviews", "sites/[siteSlug]", "trips/[id]"] as const;
 
 const PUBLIC_PREFIX = "/s/";
 
-/**
- * The href of the page above `pathname`, staff or diver; `null` when the page
- * has none. What `ShopPageHeader`'s eyebrow links to.
- */
+/** The href of the page above `pathname`, staff or diver; null when none. */
 export function wayUpHref(pathname: string): string | null {
   const staff = staffRouteAt(pathname);
   if (staff) return staff.parentHref;

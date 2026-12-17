@@ -1,19 +1,6 @@
 /**
- * A bounded, per-process map whose entries expire — the smallest cache that
- * can sit in front of a database read on a hot path without becoming a second
- * source of truth for longer than its TTL.
- *
- * - **Bounded.** At most `maxEntries`; the least recently read entry goes
- *   first. A crawler walking a million slugs costs this map `maxEntries` rows,
- *   not a million.
- * - **Expiring.** An entry older than `ttlMs` is never returned. Timed on a
- *   monotonic counter (`performance.now()` by default), not the app clock: the
- *   e2e fleet freezes that clock, and a frozen clock would make every entry
- *   immortal.
- * - **Per instance.** Nothing is shared between serverless instances; each
- *   warms its own. That is the point — no network hop, no invalidation
- *   protocol — and the reason a caller must be content with an answer up to
- *   `ttlMs` stale.
+ * A bounded, expiring per-process map. Timed on a monotonic counter, not the app clock, because
+ * the e2e fleet freezes that clock; nothing is shared between instances, so answers may be `ttlMs` stale.
  */
 export class TtlLru<V> {
   private readonly entries = new Map<string, { value: V; storedAt: number }>();
@@ -61,12 +48,7 @@ export class TtlLru<V> {
 
 type AsyncEntry<V> = { expiresAt: number; value: Promise<V> };
 
-/**
- * A bounded cache for values loaded asynchronously. The entry is installed
- * before the loader settles, so concurrent callers share its promise. Callers
- * choose the TTL for the in-flight entry and the settled value, and whether a
- * settled value is worth retaining.
- */
+/** A bounded cache for async values; the entry is installed before the loader settles, so callers share it. */
 export class AsyncTtlCache<K, V> {
   private readonly entries = new Map<K, AsyncEntry<V>>();
 

@@ -9,14 +9,8 @@ import { deleteS3Image, s3ImageStorageProvider, s3StorageConfigSchema } from "./
 import { purgeS3Versions } from "./s3-versions";
 
 /**
- * The image-storage seam. The provider lives behind one entry point so upload
- * flows stay testable without real storage credentials. The stored value is a
- * provider-neutral durable URL, matching the `*_image_url` / `*_url` columns.
- *
- * Callers share validation because the bytes are the same problem (re-encoding,
- * EXIF stripping, size caps); they keep separate key prefixes so public brochure
- * photos, shop logos, diver recap memories, and imported archival scans never
- * land in the same namespace.
+ * The image-storage seam: one entry point so uploads stay testable without credentials. Callers
+ * share validation but keep separate key prefixes so namespaces never mix.
  */
 export type StoredImage =
   | { status: "stored"; url: string }
@@ -24,19 +18,9 @@ export type StoredImage =
   | { status: "failed" };
 
 /**
- * **Every key prefix this module may write**, as a closed set.
- *
- * Typed rather than free text because two lists in `infra/lib/infra-stack.ts`
- * are derived from it -- the CloudFront behaviours that decide what is served,
- * and the media uploader's IAM write grant -- and `media-distribution.test.ts`
- * reads it to assert both. While `keyPrefix` was `string`, any module could
- * call `provider.upload({ keyPrefix: "gear-photos",... })` through a door
- * neither list knew about: the object would store, then be 403'd by IAM and
- * unreachable at the edge, and both tests would pass. That is exactly how
- * `shop-heroes` and `arrival` went missing, one layer down.
- *
- * A new prefix is now a compile-visible edit to this array, and the decision it
- * forces -- public at the edge, or private -- is the one worth forcing.
+ * Every key prefix this module may write. `infra/lib/infra-stack.ts` derives its CloudFront
+ * behaviours and the uploader's IAM grant from it (`media-distribution.test.ts`), so a new prefix
+ * forces the public-or-private decision.
  */
 export const MEDIA_KEY_PREFIXES = [
   "arrival",
@@ -55,7 +39,7 @@ export const MEDIA_KEY_PREFIXES = [
 type MediaKeyPrefix = (typeof MEDIA_KEY_PREFIXES)[number];
 
 export type ImageUpload = {
-  /** Stable-ish key prefix, e.g. "courses", "recap"; a random suffix keeps names unique. */
+  /** A random suffix keeps names unique. */
   keyPrefix: MediaKeyPrefix;
   filename: string;
   contentType: string;
@@ -77,11 +61,7 @@ const ALLOWED_CONTENT_TYPES = new Set<string>(ALLOWED_IMAGE_CONTENT_TYPES);
 
 type Fetch = typeof fetch;
 
-/**
- * Re-exported so existing callers keep working unchanged. Lives in its own
- * file, with no server-only imports, so a "use client" component can import it
- * directly without pulling in `sharp` via this module's `process-image.ts` import.
- */
+/** Lives in its own file so a client component can import it without pulling in `sharp`. */
 export {
   isManagedStorageUrl,
   managedImageRemotePatterns,
@@ -101,12 +81,7 @@ function withPdfExtension(filename: string): string {
   return `${filename.replace(/\.[a-z0-9]+$/i, "")}.pdf`;
 }
 
-/**
- * `%PDF-` — the authoritative signature at the head of every PDF. We route on
- * the actual bytes, not the caller's content-type claim, so a mislabeled or
- * disguised file can never take the PDF path (and a real PDF always does,
- * whatever header the source sent).
- */
+/** `%PDF-`: routing reads the bytes, never the caller's content-type claim. */
 const PDF_MAGIC = [0x25, 0x50, 0x44, 0x46, 0x2d] as const;
 
 function looksLikePdf(bytes: ArrayBuffer | Buffer): boolean {
@@ -120,23 +95,7 @@ const disabledImageStorageProvider: ImageStorageProvider = {
   },
 };
 
-/**
- * **The one reading of the media storage environment**.
- *
- * Four variable names, and until this there were three copies of them: two here
- * and one in `/api/medical-clearances/[recordId]`, which had them wrong. That
- * route read `MEDIA_S3_BUCKET`, `MEDIA_S3_REGION`, `MEDIA_S3_ACCESS_KEY_ID` and
- * `MEDIA_S3_SECRET_ACCESS_KEY` -- four names that appear nowhere else in the
- * repository, are produced by no stack output, and are declared in no registry.
- * The parse therefore failed in every deployed environment, and the route's own
- * "storage is not configured" branch turned that into a 404. A shop stored the
- * most sensitive document the product holds and could never open it, which is
- * the precise failure that route exists to remove.
- *
- * It stayed green because its test stubbed the same wrong names. So the fix is
- * not four renames -- it is one accessor, so that a fifth caller cannot invent a
- * fifth spelling.
- */
+/** The one reading of the media storage environment, so no caller invents its own variable names. */
 export function mediaStorageConfigFromEnvironment(env: Environment = liveEnvironment()) {
   return s3StorageConfigSchema.safeParse({
     bucket: env.MEDIA_BUCKET_NAME,
@@ -160,10 +119,8 @@ export function imageStorageProviderFromEnvironment(
 export type DeleteImageResult = { ok: true } | { ok: false; error: string };
 
 /**
- * Delete a stored media object by its URL, reporting whether it actually worked
- * — the primitive `queueAndAttemptMediaDeletion` (src/db/platform/media-deletions.ts)
- * durably records and retries on top of. With no credentials configured,
- * deleting is trivially "successful": there is nothing stored to leave behind.
+ * Deletes a stored object by URL and reports whether it worked, the primitive
+ * `src/db/platform/media-deletions.ts` retries; unconfigured storage counts as success.
  */
 export async function deleteStoredImageTracked(
   url: string,
@@ -175,11 +132,7 @@ export async function deleteStoredImageTracked(
   return deleteS3Image(url, config.data, fetchImpl);
 }
 
-/**
- * Best-effort delete of a stored media object by its URL — for cleaning up an object
- * that was written but then rejected downstream before anything ever
- * referenced it.
- */
+/** Best-effort delete of an object written but rejected before anything referenced it. */
 export async function deleteStoredImage(
   url: string,
   env: Environment = liveEnvironment(),
@@ -188,11 +141,7 @@ export async function deleteStoredImage(
   await deleteStoredImageTracked(url, env, fetchImpl);
 }
 
-/**
- * Store a photo for a course page. Same validation as other images, its own
- * "courses" key prefix, and the caller decides what an unconfigured provider
- * means — the course editor keeps the page and reports that the photo did not upload.
- */
+/** The caller decides what an unconfigured provider means. */
 export async function storeCourseImage(
   upload: Omit<ImageUpload, "keyPrefix">,
   provider: ImageStorageProvider = imageStorageProviderFromEnvironment(),
@@ -200,12 +149,6 @@ export async function storeCourseImage(
   return storeImage({ ...upload, keyPrefix: "courses" }, MAX_COURSE_IMAGE_BYTES, provider);
 }
 
-/**
- * Store a diver's post-trip recap photo. Same validation as the others, its own
- * `recap` key prefix so diver snapshots never share a namespace with marketing
- * or imported media; the caller keeps the recap page working whether or not a
- * provider is configured.
- */
 export async function storeRecapImage(
   upload: Omit<ImageUpload, "keyPrefix">,
   provider: ImageStorageProvider = imageStorageProviderFromEnvironment(),
@@ -214,12 +157,8 @@ export async function storeRecapImage(
 }
 
 /**
- * Store a dive-site briefing photo (satellite/route/gallery). Same
- * validation as the others, its own `dive-sites` key prefix. The only
- * caller is `src/features/platform/storage/ingest-url.ts` (CR-020) — a staff-pasted
- * third-party URL is fetched once server-side and re-stored here rather
- * than rendered directly, so public dive-site pages never make a live
- * request to a host outside this app.
+ * A staff-pasted third-party URL is fetched once and re-stored here, so public dive-site pages
+ * never request a host outside this app.
  */
 export async function storeDiveSiteImage(
   upload: Omit<ImageUpload, "keyPrefix">,
@@ -228,9 +167,6 @@ export async function storeDiveSiteImage(
   return storeImage({ ...upload, keyPrefix: "dive-sites" }, MAX_DIVE_SITE_IMAGE_BYTES, provider);
 }
 
-/**
- * Store a dive shop's brand logo.
- */
 export async function storeShopLogoImage(
   upload: Omit<ImageUpload, "keyPrefix">,
   provider: ImageStorageProvider = imageStorageProviderFromEnvironment(),
@@ -239,13 +175,8 @@ export async function storeShopLogoImage(
 }
 
 /**
- * The storefront's hero photograph (Harbor, ADR 20260901-diveday-reimagined).
- *
- * Rendered by `ShopfrontHero` on `/s/[shopSlug]`, which anyone can open, so
- * `shop-heroes` is one of `PUBLIC_MEDIA_PREFIXES` in `infra/lib/infra-stack.ts`
- * and CloudFront carries a behaviour for it. Without one the failure is
- * invisible from here: the upload succeeds and returns a URL,
- * and every viewer got nothing.
+ * The storefront hero, shown on `/s/[shopSlug]`: `shop-heroes` must stay one of
+ * `PUBLIC_MEDIA_PREFIXES` in `infra/lib/infra-stack.ts`, or the upload succeeds and nobody sees it.
  */
 export async function storeStaffProfileImage(
   upload: Omit<ImageUpload, "keyPrefix">,
@@ -262,31 +193,9 @@ export async function storeShopHeroImage(
 }
 
 /**
- * A shop-authored arrival landmark photo -- what to look for when you get
- * there -- in its own public-media namespace.
- *
- * **"Public at the edge" is not "shown to the public", and the difference is
- * deliberate here.** Two surfaces render this photo and both are gated, and
- * they share no code: `TripArrivalCard` on the diver's readiness thread
- * (`/ready/[token]`, its one caller in the tree), and `DetailsSection`'s
- * `trip.arrivalPhotoUrl` branch on the staff departure page. Never the
- * anonymous trip page: that page passes `revealArrivalDetails={false}`, and
- * `TripChangeLedger` reports only *that* the arrival photo changed while
- * withholding the value. A shop says when and how much in the open, and where
- * to meet only to somebody holding a booking.
- *
- * So the prefix is served from CloudFront for the same mechanical reason
- * `recap/` is, and it is the same reason `medical-clearances/` is not:
- * `next/image` fetches the remote URL server-side with no credentials, so an
- * object no anonymous request can fetch is an object that cannot render at all
- * -- including on the capability page it belongs to. What protects it is the
- * 128 bits of entropy in its key, exactly as for a diver's recap photo. A
- * gated route with its own role check and audit row is the other answer, and
- * it is right for a physician's letter and wrong for a photograph of a dock.
- *
- * Do not read this as licence to render it anonymously. The prefix having an
- * edge behaviour is what makes the capability page work; it is not a statement
- * that the address is public.
+ * A shop's arrival landmark photo. Served at the edge because `next/image` fetches without
+ * credentials, so it is protected by its key's entropy like `recap/`; it is still shown only to a
+ * booking holder, never on the anonymous trip page.
  */
 export async function storeArrivalImage(
   upload: Omit<ImageUpload, "keyPrefix">,
@@ -296,19 +205,8 @@ export async function storeArrivalImage(
 }
 
 /**
- * Store a contact-import waiver or medical document scan. Its own
- * `import-waivers` key prefix so imported evidence never shares a namespace with
- * a brochure, shop logo, or diver's own recap photo. Only called from the
- * server-side commit path (`src/features/records/import/store.ts`), on a URL a staff member pasted
- * into an import row — never rendered from that raw URL directly (ADR
- * 20260724-import-waiver-acceptance).
- *
- * Two shapes are accepted. An **image** takes the same decode-strip-re-encode path
- * as every other upload. A **PDF** (identified by its `%PDF-` magic bytes, not
- * the caller's content-type claim) is stored as-is: the `sharp` pipeline can't
- * decode a PDF, and an import document is archival evidence that is never
- * rendered from its raw bytes, so re-encoding it would be both impossible and
- * pointless. Anything that is neither a valid image nor a real PDF is rejected.
+ * An imported waiver or medical scan (ADR 20260724-import-waiver-acceptance). An image is
+ * re-encoded; a real PDF, by its magic bytes, is stored as-is; anything else is refused.
  */
 export async function storeImportWaiverDocument(
   upload: Omit<ImageUpload, "keyPrefix">,
@@ -322,16 +220,8 @@ export async function storeImportWaiverDocument(
 }
 
 /**
- * Store a physician's evaluation recorded against a medical referral.
- * Its own `medical-clearances` key prefix, for the same reason
- * `import-waivers` has one: this is the most sensitive document the app ever
- * holds, and it never shares a namespace with a brochure or a recap photo.
- *
- * Byte handling is identical to imported waiver evidence — an image takes the
- * decode-strip-re-encode path, a real PDF (by its magic bytes, never the
- * caller's content-type claim) is stored as-is, and anything that is neither is
- * refused. Uploaded by staff from the diver's own record, and destroyed by
- * `anonymizeDiver` along with every other document about that diver.
+ * A physician's evaluation for a medical referral, in its own namespace; bytes handled like
+ * imported waiver evidence, and destroyed by `anonymizeDiver`.
  */
 export async function storeMedicalClearanceDocument(
   upload: Omit<ImageUpload, "keyPrefix">,
@@ -344,13 +234,7 @@ export async function storeMedicalClearanceDocument(
   return storeImage(scoped, MAX_IMAGE_BYTES, provider);
 }
 
-/**
- * Store a receipt document supplied by a contact import. This follows the
- * exact same byte validation and re-storage path as imported waiver evidence,
- * but its `import-receipts` namespace keeps financial source documents out of
- * waiver and public-media storage. The caller is server-side and never
- * renders the source URL directly.
- */
+/** A contact import's receipt, kept out of waiver and public-media namespaces. */
 export async function storeImportReceiptDocument(
   upload: Omit<ImageUpload, "keyPrefix">,
   provider: ImageStorageProvider = imageStorageProviderFromEnvironment(),
@@ -362,13 +246,7 @@ export async function storeImportReceiptDocument(
   return storeImage(scoped, MAX_IMAGE_BYTES, provider);
 }
 
-/**
- * Store a PDF import document without the image pipeline. The bytes are already
- * bounded by the ingest fetch (`ingestImageUrl`, which enforces the same
- * `MAX_IMAGE_BYTES` cap and all the SSRF defenses); here we re-check the size
- * and confirm the `%PDF-` signature before handing the raw bytes to the
- * provider with an honest `application/pdf` content-type and `.pdf` name.
- */
+/** Stores a PDF without the image pipeline, after re-checking size and the `%PDF-` signature. */
 async function storePdfDocument(
   upload: ImageUpload,
   maxBytes: number,

@@ -3,40 +3,14 @@ import { z } from "zod";
 import { WEB_VITAL_NAMES, WEB_VITALS } from "./web-vitals";
 
 /**
- * The two request bodies `/api/vitals` accepts, kept apart from the constants
- * beside them for one reason: **zod does not belong in a browser bundle.**
- *
- * `web-vitals.ts` is imported by `src/app/web-vitals-client.tsx`, which the
- * root layout mounts, which means it is in the client graph of *every* route.
- * While the schemas lived there, `import { z } from "zod"` came with them:
- * measured on the build before this split, chunk `0aud-s06ac1ik.js` was
- * **375,158 bytes raw / 83.5 KB gzipped, in the first load of all 75 routes** —
- * 26.6% of the 314 KB gzip floor every page paid before rendering anything.
- * The client imports two names off that module, `WEB_VITAL_NAMES` and the
- * `WebVitalName` type, and neither needs a validator.
- *
- * The constants stay put rather than moving here, because
- * `infra/lib/observability.test.ts` greps `field: "..."` out of
- * `src/lib/platform/observability/web-vitals.ts` by path to prove the CloudWatch metric
- * filters name fields the log line actually writes. Splitting the other way
- * would have left that guard reading an empty file and passing.
+ * The `/api/vitals` request bodies, apart from `web-vitals.ts` so zod stays out of every route's
+ * browser bundle; the constants stay there because `infra/lib/observability.test.ts` reads it by path.
  */
 
-/**
- * Rejects a body before it can become a log line and a CloudWatch metric.
- *
- * This endpoint is public and unauthenticated — it has to be, the report comes
- * from a diver's browser — so every bound here is doing real work. The value
- * ceiling matters most: an unbounded number would let anyone move the p75 of a
- * Core Web Vital to whatever they liked, and an alarm that a stranger can fire
- * is an alarm that gets muted. An hour is far past any real measurement and
- * still finite.
- */
+/** Public and unauthenticated, so every bound matters: an unbounded value lets a stranger move a p75 alarm. */
 export const webVitalsBeaconSchema = z.object({
   url: z.string().trim().min(1).max(2_048),
-  // An enum, not a bounded string. This value is grouped on in Logs Insights,
-  // and a free-form field on a public endpoint is a field an anonymous caller
-  // chooses the cardinality of. The set is the Navigation Timing API's own.
+  // An enum: a free-form field on a public endpoint lets a caller choose its cardinality.
   navigationType: z
     .enum(["navigate", "reload", "back-forward", "back-forward-cache", "prerender", "restore"])
     .optional(),
@@ -53,12 +27,7 @@ export const webVitalsBeaconSchema = z.object({
 
 export type WebVitalsBeacon = z.infer<typeof webVitalsBeaconSchema>;
 
-/**
- * A settled staff mutation, measured in the browser from the tap through the
- * server action's response. It deliberately carries no URL or record id: the
- * action name is a bounded enum-like label, and the duration is the only
- * number the observability question needs.
- */
+/** A settled staff mutation's duration; no URL or record id. */
 export const mutationDurationBeaconSchema = z.object({
   mutations: z
     .array(

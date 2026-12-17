@@ -1,10 +1,5 @@
-/**
- * The spreadsheet formula guard shared by the CSV export (which adds it) and
- * every CSV import (which removes it). Framework- and server-free so the
- * browser preview can import it.
- */
+/** The spreadsheet formula guard the CSV export adds and every import removes; browser-safe. */
 
-/** The full-width signs an East Asian locale can read as their ASCII twins. */
 const FULL_WIDTH_SIGNS: Record<string, string> = {
   "\uff1d": "=",
   "\uff20": "@",
@@ -13,17 +8,9 @@ const FULL_WIDTH_SIGNS: Record<string, string> = {
 };
 
 /**
- * Would this diver-authored string execute as a formula in Excel/LibreOffice?
- * `=`, `@`, tab, and CR always count. A leading `+` or `-` counts only when
- * followed by anything beyond digits and phone punctuation: `+1 305 555 0100`
- * is an E.164 phone number a destination system must receive intact — the one
- * thing a purely numeric cell can do in a spreadsheet is display as a number,
- * never reach a DDE/command payload, which needs letters or pipes.
- *
- * The OWASP bypass set is read the same way: leading blanks and line breaks
- * are skipped (an import can trim them), and a full-width `＝ ＠ ＋ －` is read
- * as its ASCII sign. A line break *inside* a cell is left alone: RFC-4180
- * quoting keeps it in that cell, which does not start a formula.
+ * Whether a diver-authored string would execute as a formula. A leading `+` or `-` counts only
+ * beyond digits and phone punctuation, so an E.164 number survives; blanks and full-width signs are
+ * read as OWASP's bypass set reads them.
  */
 export function opensAsFormula(text: string): boolean {
   if (/^[=@\t\r]/.test(text)) return true;
@@ -34,12 +21,7 @@ export function opensAsFormula(text: string): boolean {
   return /^[+-]/.test(head) && !/^[+-][\d\s()./-]*$/.test(head);
 }
 
-/**
- * Undo the export's formula guard: a leading "'" in front of text that would
- * open as a formula ({@link opensAsFormula}) is the spreadsheet's text marker,
- * not part of the value. Anything else keeps its apostrophe, so "'Tis" and
- * "'-5" read as typed.
- */
+/** Removes the export's leading "'" only before text that would open as a formula, so "'Tis" stays. */
 export function unguardFormula(value: string): string {
   return value.startsWith("'") && opensAsFormula(value.slice(1)) ? value.slice(1) : value;
 }
