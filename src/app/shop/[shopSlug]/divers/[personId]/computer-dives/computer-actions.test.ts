@@ -1,13 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("next/navigation", () => ({
-  notFound: vi.fn(() => {
-    throw new Error("not_found");
-  }),
-}));
 vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
-vi.mock("@/db/client", () => ({ getDb: vi.fn() }));
 vi.mock("@/db/shop-setup/shops", () => ({ shopByIdCached: vi.fn() }));
 vi.mock("@/features/after-the-dive/computer-dives", () => ({
   annotateComputerDive: vi.fn(),
@@ -18,13 +11,18 @@ vi.mock("@/features/after-the-dive/computer-dives", () => ({
   previewComputerFiles: vi.fn(),
   restoreComputerDive: vi.fn(),
 }));
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { getDb } = await import("@/db/client");
-const { shopByIdCached } = await import("@/db/shop-setup/shops");
-const { previewComputerFiles, commitComputerFiles, exportComputerDiveSummaryCsv } = await import(
-  "@/features/after-the-dive/computer-dives"
-);
-const { previewAction, commitAction, exportCsvAction } = await import("./computer-actions");
+
+import { getDb } from "@/db/client";
+import { shopByIdCached } from "@/db/shop-setup/shops";
+import { requireStaffSession } from "@/features/accounts/session";
+import {
+  commitComputerFiles,
+  exportComputerDiveSummaryCsv,
+  previewComputerFiles,
+} from "@/features/after-the-dive/computer-dives";
+import { commitAction, exportCsvAction, previewAction } from "./computer-actions";
+import "@/test/harness";
+
 const personId = "11111111-1111-4111-8111-111111111111";
 const db = { handle: "session db" };
 const scope = { shopId: "session-shop", actorPersonId: "session-person", personId };

@@ -12,12 +12,7 @@ import {
 } from "@/db/schema";
 import { PAPER_WAIVER_IDLE } from "@/lib/waivers/paper-waiver-form";
 import { fileScopedShopContext } from "@/test/db";
-import {
-  redirectedTo,
-  SEEDED_OWNER_EMAIL,
-  seededStaffPersonId,
-  staffSession,
-} from "@/test/staff-session";
+import { redirectedTo, SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).
@@ -33,24 +28,10 @@ const ctx = fileScopedShopContext();
  * still required here (H-20260730-jurisdiction-waiver-text-medical/H-20260724-current-typed-name-explicit; ADR 20260811-person-scoped-paper-waivers).
  */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", async () =>
-  (await import("@/test/staff-session")).sessionMockOverStaffSession(),
-);
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
-const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { markWaiverInPersonAction } = await import("./waiver-actions");
+import { afterTheSessionGate, signInAsPerson } from "@/test/harness";
+import { markWaiverInPersonAction } from "./waiver-actions";
 
 /** A seeded person who owes a signature — exactly who this control is for. */
 async function diverOwingASignature(db: AppDb, shopId: string): Promise<string> {
@@ -84,11 +65,8 @@ async function completedWaivers(db: AppDb, shopId: string, personId: string) {
 
 async function context() {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: owner }),
-  );
+  await signInAsPerson(owner);
   return { db, shop, personId: await diverOwingASignature(db, shop.id) };
 }
 
@@ -363,7 +341,7 @@ describe("recording a paper waiver from the diver record", () => {
   it("refuses a staff account that was revoked after the page loaded", async () => {
     const { db, shop, personId } = await context();
     const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-    await db.delete(personRoles).where(eq(personRoles.personId, owner));
+    afterTheSessionGate(() => db.delete(personRoles).where(eq(personRoles.personId, owner)));
 
     const to = await redirectedTo(() => recordPaper(personId, attested()));
 

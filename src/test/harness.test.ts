@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
@@ -5,9 +6,18 @@ import { describe, expect, it } from "vitest";
 import { auth } from "@/db/accounts/auth";
 import { canPerson } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
+import { personRoles } from "@/db/schema";
 import { requireShopSurface, requireStaffSession } from "@/features/accounts/session";
 import { fileScopedShopContext } from "@/test/db";
-import { NotFound, Redirected, redirectedTo, requestWith, signInAs, signOut } from "@/test/harness";
+import {
+  afterTheSessionGate,
+  NotFound,
+  Redirected,
+  redirectedTo,
+  requestWith,
+  signInAs,
+  signOut,
+} from "@/test/harness";
 
 const ctx = fileScopedShopContext();
 
@@ -121,5 +131,42 @@ describe("signing in", () => {
 
   it("refuses to sign in someone the live gate would turn away", async () => {
     await expect(signInAs("assistant_instructor")).rejects.toThrow("who can sign in");
+  });
+});
+
+describe("a change after the session gate", () => {
+  async function rolesOf(personId: string) {
+    const rows = await ctx.db
+      .select({ role: personRoles.role })
+      .from(personRoles)
+      .where(eq(personRoles.personId, personId));
+    return rows.map((row) => row.role);
+  }
+
+  it("lets the staff gate pass on the live roles, then lands before the next read", async () => {
+    const { personId } = await signInAs("captain");
+    afterTheSessionGate(() => ctx.db.delete(personRoles).where(eq(personRoles.personId, personId)));
+    await getDb();
+    expect(await rolesOf(personId)).toEqual(["captain"]);
+
+    expect((await requireStaffSession()).user.personId).toBe(personId);
+    expect(await rolesOf(personId)).toEqual(["captain"]);
+
+    expect(await getDb()).toBe(ctx.db);
+    expect(await rolesOf(personId)).toEqual([]);
+  });
+
+  it("is armed and left unspent at the end of a test", async () => {
+    const { personId } = await signInAs("captain");
+    afterTheSessionGate(() => ctx.db.delete(personRoles).where(eq(personRoles.personId, personId)));
+    await requireStaffSession();
+    expect(await rolesOf(personId)).toEqual(["captain"]);
+  });
+
+  it("is gone by the next test", async () => {
+    const { personId } = await signInAs("captain");
+    await requireStaffSession();
+    await getDb();
+    expect(await rolesOf(personId)).toEqual(["captain"]);
   });
 });

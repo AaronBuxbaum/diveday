@@ -1,7 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import { isValidElement } from "react";
 import { describe, expect, it, vi } from "vitest";
-import type { DiveDaySession } from "@/db/accounts/auth";
 import type { AppDb } from "@/db/client";
 import { personRoles, shops, waiverRecords, waiverTemplates } from "@/db/schema";
 import { DEMO_SHOP_QUESTIONS } from "@/db/seed/waiver-questions";
@@ -12,7 +11,6 @@ import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { computeWaiverIntegrityHash } from "@/lib/waivers/waiver-integrity";
 import type { ShopAnswer, ShopQuestion } from "@/lib/waivers/waiver-questions";
 import { seededTestDb } from "@/test/db";
-import { nextHeadersStub } from "@/test/next-headers";
 import {
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
@@ -24,21 +22,13 @@ import type { ShowMedicalAnswersResult } from "./actions";
 // better-auth and request headers are stubbed and nothing else (same shape as
 // settings/team/page.test.tsx). The roles that decide what renders are read
 // live from `person_roles`, so each case rewrites the viewer's rows.
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
-vi.mock("next/headers", () => nextHeadersStub());
 
-const { getDb } = await import("@/db/client");
-const { auth } = (await import("@/db/accounts/auth")) as unknown as {
-  auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
-};
-const SignedWaiverPage = (await import("./page")).default;
-const { MedicalAnswers } = await import("./_components/MedicalAnswers");
-const { ShopAnswersCard } = await import("./_components/ShopAnswersCard");
-const { MedicalAlertCard } = await import("./_components/MedicalAlertCard");
+import { getDb } from "@/db/client";
+import { NotFound, signInAsPerson } from "@/test/harness";
+import { MedicalAlertCard } from "./_components/MedicalAlertCard";
+import { MedicalAnswers } from "./_components/MedicalAnswers";
+import { ShopAnswersCard } from "./_components/ShopAnswersCard";
+import SignedWaiverPage from "./page";
 
 /** The seeded refusal (`seed/medical-review.ts`) names this physician. */
 const PHYSICIAN = "Dr. Imani Reyes";
@@ -202,15 +192,10 @@ async function renderAs(
     await db.execute(sql`set session_replication_role = origin`);
   }
   vi.mocked(getDb).mockResolvedValue(db);
-  vi.mocked(auth).mockResolvedValue({
-    user: {
-      personId: viewer,
-      shopId: shop.id,
-      shopSlug: "blue-mantis",
-      name: "Viewer",
-      email,
-      roles: options.sessionRoles ?? viewerRoles,
-    },
+  await signInAsPerson(viewer, {
+    db,
+    shop,
+    claims: { roles: options.sessionRoles ?? viewerRoles },
   });
   const tree = await SignedWaiverPage({
     params: Promise.resolve({
@@ -300,8 +285,8 @@ describe("a signed release's medical answers, against a session that claims too 
   });
 
   it("does not find another shop's record, even for this shop's owner", async () => {
-    await expect(renderAs(["owner"], { recordInAnotherShop: true })).rejects.toThrow(
-      /NEXT_HTTP_ERROR_FALLBACK;404/,
+    await expect(renderAs(["owner"], { recordInAnotherShop: true })).rejects.toBeInstanceOf(
+      NotFound,
     );
   });
 });
