@@ -368,6 +368,7 @@ async function callerIn(db: AppDb, shop: Shop): Promise<Record<string, unknown>>
     now: nowDate(),
     asOf: nowDate(),
     timeZone: shop.timezone,
+    permission: "addDiver",
     limit: 50,
     pageSize: 50,
     buddyCreditCents: 0,
@@ -494,6 +495,7 @@ export async function buildTwoShops(db: AppDb): Promise<TwoShops> {
 
 /** Every parameter name the sweep fills; the sweep test checks each has a value. */
 export const FILLABLE_NAMES: ReadonlySet<string> = new Set([
+  "permission",
   "tripId",
   "tripIds",
   "bookingId",
