@@ -46,10 +46,8 @@ export const POST = defineTestRoute(async (request) => {
     return NextResponse.json({ error: "clock_would_move_backwards" }, { status: 409 });
   }
   moveServerClock(new Date(requested));
-  // A clock moved past the demo's boat at sea brings her home the way the
-  // nightly refresh does, rather than leaving dive 2's count open hours after
-  // she was due (item 1a). A boat still out by the
-  // new clock is left at sea.
+  // A clock moved past the demo's boat at sea brings her home the way the nightly refresh does,
+  // rather than leaving dive 2's count open hours after she was due.
   await bringDemoBoatsAtSeaHome(await getDb(), nowDate());
   return NextResponse.json({ now: nowDate().toISOString() });
 });

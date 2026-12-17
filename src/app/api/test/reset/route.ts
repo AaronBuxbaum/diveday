@@ -52,9 +52,8 @@ export const POST = defineTestRoute(async () => {
   }
   const mode = reset?.mode ?? "skipped";
   const resetAt = performance.now();
-  // Clear any disposable demo shops earlier tests minted via "Try the live
-  // demo", so they don't accumulate and bloat the shared test database. Its
-  // foreign-key checks run by set, not per row.
+  // Clear any disposable demo shops earlier tests minted via "Try the live demo", so they don't
+  // accumulate and bloat the shared test database.
   const purged = await purgeMintedDemoShopsWithoutTriggers(db);
   const purgedAt = performance.now();
   await reclaimDeadTuples(db, vacuumTables(reset?.wrote ?? null, purged));
@@ -80,10 +79,7 @@ export const POST = defineTestRoute(async () => {
   );
 });
 
-/**
- * The tables this reset left dead tuples in: a replay's, plus a purge's when
- * it can name them. Null asks for the whole database.
- */
+/** The tables this reset left dead tuples in: a replay's, plus a purge's when it can name them. */
 function vacuumTables(replayed: string[] | null, purged: DemoPurge): string[] | null {
   if (replayed === null) return null;
   if (purged.shops === 0) return replayed;
@@ -92,56 +88,18 @@ function vacuumTables(replayed: string[] | null, purged: DemoPurge): string[] | 
 }
 
 /**
- * Hand the rows this reset just deleted back to the page allocator, and give
- * the planner fresh statistics for the rows it wrote back.
- *
- * **Analyze, not only vacuum.** PGlite has no autovacuum daemon, so nothing
- * else ever refreshes the statistics of a table a reset just deleted and
- * re-inserted. Planned on stale ones, the Orders ledger's union (`pagedOrdersByDay`)
- * went from ~40ms to ~1.4s per render, every render of the Orders index, which
- * is also where every add-panel refusal lands: four landings of that
- * were most of a 15s test budget. Real Postgres autoanalyzes; this keeps the
- * e2e database planning the way production does, for ~100ms a reset.
- *
- * A reset deletes and re-inserts ~4,400 rows and PGlite ships no autovacuum
- * worker, so without this every call leaves its dead tuples and ~2MB of heap
- * behind: one worker server serves this endpoint once per test, and every
- * sequential scan inside the reset slows with the heap until the per-test
- * budget goes to the reset alone, which reads as a flake that moves between
- * runs. Vacuuming here holds it flat, ~1.2s per reset however long the server
- * lives. Plain VACUUM, not FULL: FULL rewrites every table under an exclusive
- * lock, which costs far more than it saves.
- *
- * Route-local rather than inside `resetDemoSchedule`, because that function is
- * also what the in-app "reset demo shop" action calls against real Postgres,
- * where autovacuum already does this and `VACUUM` needs privileges no request
- * should assume. This endpoint is e2e-only behind two independent guards.
- *
- * The real shops onboarding specs create are left alone, and measurably cost
- * nothing: a long run's slowdown tracks the machine's load, not the shop count.
- * Do not widen this route into "delete every shop that is not blue-mantis": that
- * puts a delete-everything-else primitive behind a test route, the opposite of
- * every other delete path here. Unowned onboarding specs owe **slugs unique per
- * run** (`Date.now()` + pid); the onboardForm fixture tears down exactly its own
- * signup instead.
+ * Hand the rows this reset just deleted back to the page allocator, and give the planner fresh
+ * statistics for the rows it wrote back.
  */
 async function reclaimDeadTuples(
   db: Awaited<ReturnType<typeof getDb>>,
   tables: string[] | null,
 ): Promise<void> {
-  // Postgres refuses VACUUM inside a transaction block, so it is deliberately
-  // not wrapped in one. A failure here is never worth failing a reset over —
-  // the fixture is already restored by this point, and the only cost of
-  // skipping it is the slow growth this exists to prevent.
+  // Postgres refuses VACUUM inside a transaction block, so it is deliberately not wrapped in one.
   try {
-    // A replay names the tables it deleted seeded rows from and wrote them
-    // back to, which is where a round's dead tuples are: vacuuming those
-    // alone cost a fraction of the whole database (catalogs and the
-    // snapshot's own copies included) on the same loaded box. A purge of
-    // minted shops adds the tables it deleted from, which skipped ~200ms of
-    // catalog vacuuming per reset after a minting test. The few rows a
-    // spec wrote elsewhere wait for the next whole vacuum, which a real reset
-    // or a purge that fell back to its triggers still runs.
+    // A replay names the tables it deleted seeded rows from and wrote them back to, which is where
+    // a round's dead tuples are: vacuuming those alone cost a fraction of the whole database
+    // (catalogs and the snapshot's own copies included) on the same loaded box.
     await db.execute(
       tables && tables.length > 0
         ? sql.raw(

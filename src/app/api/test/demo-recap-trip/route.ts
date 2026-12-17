@@ -8,13 +8,8 @@ import { getShopBySlug } from "@/db/shop-setup/shops";
 import { defineTestRoute, requireDemoTenant } from "@/features/platform/e2e-test-routes";
 
 /**
- * Returns the one demo recap fixture's trip id so the browser fleet can reach
- * its staff page without navigating through a diver directory. This is a
- * read-only lookup, scoped to the verified demo shop on both rows, and returns
- * no booking or diver details.
- *
- * Gated like every `/api/test/*` route and refuses if the canonical fixture is
- * not still a demo shop.
+ * Returns the one demo recap fixture's trip id so the browser fleet can reach its staff page
+ * without navigating through a diver directory.
  */
 export const GET = defineTestRoute(async (request) => {
   const db = await getDb();

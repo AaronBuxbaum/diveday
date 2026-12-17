@@ -6,8 +6,7 @@ import {
 } from "@/features/platform/e2e-test-routes";
 import { isUuid } from "@/lib/platform/uuid";
 
-// E2E-only synchronization. The normal test-route guard refuses both a
-// missing harness token and any environment where the test doors are closed.
+// E2E-only synchronization.
 export const POST = defineTestRoute(async (request) => {
   const body: unknown = await request.json().catch(() => null);
   if (typeof body !== "object" || body === null) return testRouteRefused();

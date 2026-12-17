@@ -122,8 +122,7 @@ export const POST = defineTestRoute(async (request) => {
   }
 
   const db = await getDb();
-  // The shop the facts land on. A shop this request minted is written to as
-  // it is (a real-shaped mint is not a demo); any other goes through the gate.
+  // The shop the facts land on.
   let shop: { id: string; slug: string; timezone: string };
   let minted: { ownerEmail: string } | null = null;
   if (mint) {
@@ -152,8 +151,7 @@ export const POST = defineTestRoute(async (request) => {
 
   let values: Record<string, unknown> = {};
   if (resolved.facts.length > 0) {
-    // One of the shop's own people, for the rows that name who acted. Which one
-    // does not matter to any fact; that it belongs to this shop does.
+    // One of the shop's own people, for the rows that name who acted.
     const [actor] = await db
       .select({ id: peopleWithRemoved.id })
       .from(includingRemoved(peopleWithRemoved))
@@ -191,16 +189,9 @@ export const POST = defineTestRoute(async (request) => {
   });
 });
 
-/**
- * Drop a shop this door minted, named by `?slug=`. Refuses the canonical
- * fixture by slug and leaves a real shop alone, the same two exclusions
- * `purgeMintedDemoShops` and the TTL reaper apply; `/api/test/reset` would
- * clear a minted shop anyway, but dropping it here charges the cascade to the
- * test that asked for the shop rather than to the next test's budget.
- */
+/** Drop a shop this door minted, named by `?slug=`. */
 export const DELETE = defineTestRoute(async (request) => {
-  // A capture owns its setup link, not an arbitrary real-shop slug. The
-  // server remembers which links its setupLink fact minted.
+  // A capture owns its setup link, not an arbitrary real-shop slug.
   if (request.headers.get("content-type")?.includes("application/json")) {
     const parsed = z
       .object({ setupToken: z.string().min(1) })
