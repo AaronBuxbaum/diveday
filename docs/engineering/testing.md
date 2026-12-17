@@ -68,7 +68,7 @@ importing from it (`import { redirectedTo, signInAs } from "@/test/harness"`, or
 | Module | The fake |
 | --- | --- |
 | `@/db/client` | `getDb` resolves to this test's transaction on the file's `fileScopedShopContext()` (or `fileScopedEmptyContext()`); it throws when the file has none or two. It is a `vi.fn`, so a test on its own `seededShopContext()` still writes `vi.mocked(getDb).mockResolvedValue(db)` |
-| `next/navigation` | `redirect` and `permanentRedirect` throw `Redirected` (`.to`, message `REDIRECT:<to>`); `notFound` throws `NotFound` (message `NOT_FOUND`); the client hooks are the real ones |
+| `next/navigation` | `redirect` and `permanentRedirect` throw `Redirected` (`.to`, message `REDIRECT:<to>`); `notFound` throws `NotFound` (message `NOT_FOUND`); the client hooks are the real ones, unless the file imports [`@/test/client-navigation`](#the-client-navigation-hooks) |
 | `next/cache` | `revalidatePath`, `revalidateTag`, `updateTag`, `refresh`, `cacheLife` and `cacheTag` are recording `vi.fn`s (the real `cacheLife` and `cacheTag` throw outside a cached scope); import them from `next/cache` to assert |
 | `next/headers` | an empty request; `requestWith({ headers, cookies })` sets one and returns the cookie jar, which keeps what an action sets |
 | `@/db/accounts/auth` | `auth()` returns the session `signInAs` set, `null` when signed out |
@@ -124,6 +124,18 @@ A hand-written `vi.mock("@/db/client", …)` is refused outside the files still 
 `db-client-mocks` in `scripts/ratchets.json`, and a hand-written mock of `next/navigation`,
 `next/cache`, `next/headers`, `@/features/accounts/session` or `@/db/accounts/auth` outside the files
 listed under `harness-module-mocks` ([db-mocks](../agents/repo-checks/db-mocks.md)).
+
+### The client navigation hooks
+
+A component test that needs `useRouter`, `usePathname` or `useSearchParams` imports `@/test/client-navigation`: `navigateTo(pathname, search?)` sets what the two read hooks return, and `router` is the one `useRouter()` returns, with recording `push`, `replace`, `refresh`, `back`, `forward` and `prefetch` and a settable `bfcacheId`. Before each test the place is `/` with no query, nothing is recorded and `bfcacheId` is `_b_0_`; `useSearchParams()` keeps its object until the next `navigateTo`, as Next's does. `src/test/setup.ts` loads it the way it loads the harness, so it opens no database; in a file that imports both, `redirect` and `notFound` stay the harness's.
+
+```ts
+import { navigateTo, router } from "@/test/client-navigation";
+
+beforeEach(() => navigateTo("/shop/blue-mantis/orders", { status: "paid" }));
+// in a test
+expect(router.replace).toHaveBeenCalledWith("/shop/blue-mantis/orders", { scroll: false });
+```
 
 ## Property tests
 
