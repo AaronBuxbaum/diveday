@@ -1,20 +1,34 @@
 import { and, asc, desc, eq, gt, lt } from "drizzle-orm";
+import Link from "next/link";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RetryReturningDiverMemory } from "@/app/_components/RetryReturningDiverMemory";
-import { bookings, peopleWithRemoved, trips, tripsWithDeleted } from "@/db/schema";
+import { SubmitButton } from "@/components/SubmitButton";
+import {
+  bookings,
+  peopleWithRemoved,
+  rentalFitProfiles,
+  trips,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { setTripStatus } from "@/db/trips/trips";
 import { diverTranslator } from "@/i18n/messages";
+import { BLOCKER_CATEGORY, type ReadinessBlockerCode } from "@/lib/boarding/readiness";
+import type { DiverChecklistItem } from "@/lib/boarding/readiness-summary";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { AddSeat } from "./_components/AddSeat";
 import { HeldAfterDiveCard, NoShowCard } from "./_components/AfterDiveDoors";
 import { AfterState } from "./_components/AfterState";
+import { ChangedFacts } from "./_components/ChangedFacts";
 import { DiverReadinessPage } from "./_components/DiverReadinessPage";
 import { UnavailableReadyLink } from "./_components/ExpiredLink";
 import { PartyClaimPanel } from "./_components/PartyClaimPanel";
-import { partyClaimSeats } from "./_components/PartySection";
+import { PartySection, partyClaimSeats } from "./_components/PartySection";
 import { ReadyBookedShell } from "./_components/ReadyBookedShell";
 import { ReadyBookedPage, ReadyThreadPage } from "./_components/ReadyMasthead";
-import { ThreadSpine, ThreadStatus } from "./_components/ThreadSpine";
+import { SignStepActions } from "./_components/SignStepActions";
+import { ThreadSections } from "./_components/ThreadSections";
+import { ThreadSpine, type ThreadSpineStep, ThreadStatus } from "./_components/ThreadSpine";
 import { TripCancelledCard } from "./_components/TripCancelledCard";
 import {
   drawn,
@@ -84,12 +98,38 @@ vi.mock("@/features/bookings/seat-claims", async (original) => {
   const real = await original<typeof import("@/features/bookings/seat-claims")>();
   return { ...real, issuePartySeatClaims: vi.fn(real.issuePartySeatClaims) };
 });
+vi.mock("@/db/training/course-forms", async (original) => {
+  const real = await original<typeof import("@/db/training/course-forms")>();
+  return { ...real, getCourseFormsForBooking: vi.fn(real.getCourseFormsForBooking) };
+});
+vi.mock("./booking-actions", async (original) => ({
+  ...(await original<typeof import("./booking-actions")>()),
+  addSeatFromReady: vi.fn(),
+}));
+vi.mock("./gear-actions", async (original) => ({
+  ...(await original<typeof import("./gear-actions")>()),
+  confirmCarriedFactsFromReady: vi.fn(),
+  saveTanksFromReady: vi.fn(),
+}));
+vi.mock("./paperwork-actions", async (original) => ({
+  ...(await original<typeof import("./paperwork-actions")>()),
+  saveEmergencyContactFromReady: vi.fn(),
+}));
+vi.mock("./day-of-actions", async (original) => ({
+  ...(await original<typeof import("./day-of-actions")>()),
+  saveDayOfDetailsFromReady: vi.fn(),
+}));
 
 const ctx = fileScopedShopContext({ history: true });
 const { getDb } = await import("@/db/client");
 const ready = await import("@/features/boarding/ready");
 const recap = await import("@/features/after-the-dive/recap");
 const seatClaims = await import("@/features/bookings/seat-claims");
+const courseForms = await import("@/db/training/course-forms");
+const bookingActions = await import("./booking-actions");
+const gearActions = await import("./gear-actions");
+const paperworkActions = await import("./paperwork-actions");
+const dayOfActions = await import("./day-of-actions");
 const realReady = await vi.importActual<typeof import("@/features/boarding/ready")>(
   "@/features/boarding/ready",
 );
@@ -400,5 +440,196 @@ describe("a seat the desk released", () => {
     expect(panels).toHaveLength(1);
     expect(panels[0]?.props.seats).toEqual(partyClaimSeats(claims));
     expect(releasedCardTitles(page)).toEqual([t("ready.seatReleasedHeading")]);
+  });
+});
+
+function spineSteps(page: unknown): ThreadSpineStep[] {
+  const spines = elementsOf(page, ThreadSpine);
+  expect(spines).toHaveLength(1);
+  return spines[0]?.props.steps as ThreadSpineStep[];
+}
+
+function spineStep(page: unknown, id: ThreadSpineStep["id"]): ThreadSpineStep {
+  const step = spineSteps(page).find((each) => each.id === id);
+  if (!step) throw new Error(`no ${id} step on the spine`);
+  return step;
+}
+
+function signStep(page: unknown, token: string): Element {
+  const body = spineStep(page, "sign").body as Element;
+  expect(body.type).toBe(SignStepActions);
+  expect(body.props.token).toBe(token);
+  return body;
+}
+
+function ofType(elements: Element[], type: unknown): Element[] {
+  return elements.filter((element) => element.type === type);
+}
+
+function signControls(step: Element): Element[] {
+  return everyElement(SignStepActions(step.props as Parameters<typeof SignStepActions>[0]));
+}
+
+function blockedOn(codes: readonly ReadinessBlockerCode[], patch: Partial<ReadyData> = {}) {
+  readyDataWith((data) => ({
+    ...patch,
+    detail: {
+      ...data.detail,
+      readiness: { ...data.detail.readiness, blockers: codes.map((code) => ({ code })) },
+    },
+  }));
+}
+
+async function carryFitFromBefore(bookingId: string) {
+  const [seat] = await ctx.db
+    .update(bookings)
+    .set({ carriedFactsConfirmedAt: null })
+    .where(eq(bookings.id, bookingId))
+    .returning({ personId: bookings.personId, createdAt: bookings.createdAt });
+  if (!seat) throw new Error("no seat to carry a fit to");
+  const fitStatedAt = new Date(seat.createdAt.getTime() - 24 * HOUR_MS);
+  await ctx.db
+    .insert(rentalFitProfiles)
+    .values({ shopId: ctx.shop.id, personId: seat.personId, rentsFins: true, fitStatedAt })
+    .onConflictDoUpdate({
+      target: [rentalFitProfiles.shopId, rentalFitProfiles.personId],
+      set: { fitStatedAt },
+    });
+}
+
+function functionsIn(value: unknown, seen = new Set<unknown>()): unknown[] {
+  if (typeof value === "function") return [value];
+  if (value === null || typeof value !== "object" || seen.has(value)) return [];
+  seen.add(value);
+  const proto = Object.getPrototypeOf(value);
+  const walked =
+    "type" in value && "props" in value
+      ? [(value as Element).props]
+      : Array.isArray(value) || proto === Object.prototype || proto === null
+        ? Object.values(value)
+        : [];
+  return walked.flatMap((each) => functionsIn(each, seen));
+}
+
+describe("anything changed", () => {
+  it("keeps the sensitive record out of the confirm-at-a-glance panel", async () => {
+    const { token, bookingId } = await seatBeforeTheDive();
+    await carryFitFromBefore(bookingId);
+    const page = await drawn(readyPage(token));
+    const panel = spineStep(page, "changes").body as Element;
+    expect(panel.type).toBe(ChangedFacts);
+    const actions = panel.props.actions as Record<string, (form: FormData) => Promise<void>>;
+    expect(Object.keys(actions).sort()).toEqual(["confirm", "saveContact", "saveTanks"]);
+    const doors = functionsIn(panel.props).filter((door) => door !== panel.props.t);
+    expect(new Set(doors)).toEqual(new Set(Object.values(actions)));
+
+    const form = new FormData();
+    for (const door of Object.values(actions)) await door(form);
+    for (const opened of [
+      gearActions.confirmCarriedFactsFromReady,
+      gearActions.saveTanksFromReady,
+      paperworkActions.saveEmergencyContactFromReady,
+    ]) {
+      expect(opened).toHaveBeenCalledTimes(1);
+    }
+    expect(dayOfActions.saveDayOfDetailsFromReady).not.toHaveBeenCalled();
+  });
+});
+
+describe("the sign step's actions", () => {
+  it("offers a control for every waiver blocker it calls the reader's to fix", async () => {
+    const { token } = await seatBeforeTheDive();
+    const waiverCodes = ["waiver_pending", "waiver_lapsed", "guardian_signature_missing"] as const;
+    for (const code of waiverCodes) {
+      blockedOn([code]);
+      const step = signStep(await drawn(readyPage(token)), token);
+      const item = step.props.item as DiverChecklistItem;
+      expect(item.code).toBe(code);
+      expect(item.state).toBe("action");
+      const controls = signControls(step);
+      expect(ofType(controls, "form")).toHaveLength(1);
+      expect(ofType(controls, SubmitButton).map((button) => button.props.children)).toEqual([
+        t(code === "waiver_pending" ? "ready.signWaiver" : "ready.freshWaiverLink"),
+      ]);
+    }
+
+    const signCodes = (Object.keys(BLOCKER_CATEGORY) as ReadinessBlockerCode[]).filter(
+      (code) => BLOCKER_CATEGORY[code] === "waiver",
+    );
+    const offered: ReadinessBlockerCode[] = [];
+    for (const code of signCodes) {
+      blockedOn([code]);
+      const step = signStep(await drawn(readyPage(token)), token);
+      if ((step.props.item as DiverChecklistItem).state !== "action") continue;
+      offered.push(code);
+      expect(signControls(step).filter((element) => element.type !== "div")).not.toEqual([]);
+    }
+    expect(offered).toEqual(expect.arrayContaining([...waiverCodes]));
+  });
+
+  it("offers the course forms' door when a form is owed", async () => {
+    const { token } = await seatBeforeTheDive();
+    for (const code of ["course_form_unsigned", "course_form_guardian_missing"] as const) {
+      blockedOn([code]);
+      const step = signStep(await drawn(readyPage(token)), token);
+      expect(step.props.courseFormsOwed).toBe(false);
+      const links = ofType(signControls(step), Link);
+      expect(links.map((link) => link.props.href)).toEqual([`/ready/${token}/forms`]);
+    }
+    blockedOn([]);
+    const settled = signStep(await drawn(readyPage(token)), token);
+    expect(signControls(settled)).toEqual([]);
+  });
+
+  it("asks what is owed whatever the boarding switch says (issue #2266)", async () => {
+    const { token, bookingId } = await seatBeforeTheDive();
+    for (const owed of [true, false]) {
+      blockedOn([], { asksCourseForms: true });
+      vi.mocked(courseForms.getCourseFormsForBooking).mockImplementationOnce(
+        async () =>
+          ({ outstanding: owed ? [{}] : [] }) as unknown as Awaited<
+            ReturnType<typeof courseForms.getCourseFormsForBooking>
+          >,
+      );
+      const step = signStep(await drawn(readyPage(token)), token);
+      expect(courseForms.getCourseFormsForBooking).toHaveBeenCalledWith(
+        ctx.db,
+        ctx.shop.id,
+        bookingId,
+      );
+      expect(step.props.courseFormsOwed).toBe(owed);
+      const links = ofType(signControls(step), Link).map((link) => link.props.href);
+      expect(links).toEqual(owed ? [`/ready/${token}/forms`] : []);
+      vi.mocked(courseForms.getCourseFormsForBooking).mockClear();
+    }
+  });
+});
+
+describe("adding a seat from the diver's page", () => {
+  it("hands the party section the action only when the booking may lead a seat", async () => {
+    const { token } = await seatBeforeTheDive();
+    for (const canAddSeat of [true, false]) {
+      readyDataWith(() => ({ canAddSeat }));
+      const page = await drawn(readyPage(token), new Set([ThreadSections]));
+      const bodies = spineSteps(page).map((step) => step.body);
+      expect(elementsOf([page, bodies], AddSeat)).toHaveLength(0);
+      const sections = elementsOf(page, PartySection);
+      expect(sections).toHaveLength(1);
+      const [section] = sections;
+      if (!section) throw new Error("no party section");
+      const action = section.props.addSeatAction;
+      const party = everyElement(PartySection(section.props as Parameters<typeof PartySection>[0]));
+      if (!canAddSeat) {
+        expect(action).toBeNull();
+        expect(ofType(party, AddSeat)).toHaveLength(0);
+        continue;
+      }
+      expect(action).toBeTypeOf("function");
+      const form = new FormData();
+      await (action as (form: FormData) => Promise<void>)(form);
+      expect(bookingActions.addSeatFromReady).toHaveBeenCalledTimes(1);
+      expect(bookingActions.addSeatFromReady).toHaveBeenCalledWith(token, form);
+      expect(ofType(party, AddSeat).map((seat) => seat.props.action)).toEqual([action]);
+    }
   });
 });
