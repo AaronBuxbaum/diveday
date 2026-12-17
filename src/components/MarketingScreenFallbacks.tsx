@@ -23,49 +23,17 @@ import {
 } from "@/lib/after-the-dive/dive-profile-sample";
 import { STAGE_WORD_KEYS } from "@/lib/trips/trip-stages";
 
-/**
- * Each fallback takes `locale` as a plain prop rather than reading
- * `requestLocale()` itself: these render inside the marketing pages'
- * `"use cache"` bodies (`src/app/(marketing)/page.tsx`, `src/app/(marketing)/product/page.tsx`), and
- * cached scopes cannot call `headers()`-backed functions themselves — see
- * AGENTS.md's `cacheComponents` notes.
- */
+/** Fallbacks take `locale` as a prop: they render inside `"use cache"` bodies, which cannot call `headers()`. */
 
-/**
- * **One edge for a mock's bar and body.** The app bar's shop name and the
- * body's first line start on one inset. The bar was `px-4` over bodies at
- * `p-5`, so the two missed each other by 4px on the seven card mocks (K-51),
- * which are all 20px now.
- *
- * The roll call is a phone screen and keeps a phone's 16px, bar and body, as
- * it always had. At 20px its bar no longer held "BLUE MANTIS DIVERS" and
- * "Offline copy · up to date" on one line in the landing hero's phone at 390
- * (135 + 136 in 272), and es-ES's "EMBARCADOS" (69.3px) outgrew its stat
- * tile's 67.3px label box.
- */
+/** One inset for a mock's bar and body; the roll call is a phone screen and keeps a phone's 16px. */
 const MOCK_INSET_X = "px-5";
 export const MOCK_BODY = `${MOCK_INSET_X} py-5`;
 const PHONE_INSET_X = "px-4";
 const PHONE_BODY = `${PHONE_INSET_X} py-4`;
 
-/**
- * The one primary button the mocks draw ("Mark boarded", "Download", "Leave my
- * review"), at the `sm` rung's 44px. The recap's was `min-h-10`, a 40px step
- * off the button ladder, in an otherwise identical string (K-516).
- */
 export const MOCK_PRIMARY_BUTTON =
   "inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground";
 
-/**
- * The shop name and the screen's label are each one unit. In /about's 290px
- * phone screen the pair does not fit on one line, and both used to wrap inside
- * themselves ("BLUE MANTIS / DIVERS" beside "Offline copy · up to / date",
- * K-398). Now the label moves under the name whole. Not `truncate`: the
- * ellipsis would land on "up to date", the half of the label that means
- * something. `gap-x-1.5` is only the floor between the two on one line,
- * where `justify-between` spreads them: the landing hero's phone holds the
- * pair with 9px to spare, and a 12px floor broke it onto two lines.
- */
 /** The mocks' secondary button, the primary's twin in the bordered material. */
 export const MOCK_SECONDARY_BUTTON =
   "inline-flex min-h-11 items-center justify-center rounded-lg border border-border bg-surface text-xs font-semibold text-foreground";
@@ -84,14 +52,7 @@ export function AppBar({ label, inset = MOCK_INSET_X }: { label: string; inset?:
   );
 }
 
-/**
- * One line of a mock checklist (the ready brief's, the trip prep's): a label
- * and its done badge. The label wraps without leaving one word alone ("Crew
- * assigned (Mateo & / Sarah)" at 390 on /product, K-578) and gives way to the
- * badge, which keeps its size 8px clear of it: at 12px the gap took the 3px
- * "Tanks analyzed & loaded" needed at 390, and a row that had fitted wrapped
- * to start its second line with "&" (K-578 review).
- */
+/** One line of a mock checklist: a label that wraps without an orphan, and its done badge. */
 function ChecklistRow({
   label,
   status,
@@ -117,30 +78,10 @@ function ChecklistRow({
 }
 
 /**
- * **The captain's roll call, drawn small** — the live Boat tab
- * (`trips/[id]/manifest/`), light by day, as the crew uses it at the rail (UX
- * audit #6: the selling screen is the shipped one). It carries what that page
- * carries at a glance: the head count's round figure ("4 of 9 divers aboard"),
- * the checkpoint switcher (Dock, Dive 1, Dive 2), the checkpoint's heading, and
- * a row per diver with its seat number, the name, the door into their sheet,
- * and the 56px circle the crew taps.
- *
- * **Drawn from the real parts.** The circle is `RollCallMark` and the row's
- * left rule and fill are `ROLL_CALL_ROW_TONE`, the same two pieces the live
- * rows and the offline copy wear, so a retune of the roll call reaches this
- * mock without anyone remembering it. The words are DiveDay's sample, not the
- * staff bundle's: the page's own copy can move without a marketing claim
- * moving under it.
- *
- * `state="dock"`, where the hero's phone and the boat manifest page show it:
- * four of nine aboard, Priya tapped, Tom still to call. `state="afterDive"` is
- * the Dive 1 checkpoint (`CheckpointSwitch`, the count `HeadCount` keeps open
- * until everyone who left the dock is counted back aboard): all nine back,
- * Priya's and Tom's rows both tapped, the heading the checkpoint's own.
- * `state="afterDivePending"` is the moment before: eight back, Tom already
- * counted and Priya's mark the one the crew taps next (`data-tap-target`,
- * which the homepage walkthrough pulses before it swaps to `afterDive`; the
- * walkthrough is about Priya, so the tap is hers).
+ * The captain's roll call, drawn small from the real parts (`RollCallMark`,
+ * `ROLL_CALL_ROW_TONE`) so a retune reaches it; words are DiveDay's sample, not
+ * the staff bundle's, so a marketing claim cannot move under it.
+ * `afterDivePending` is one tap before `afterDive`; the tap is Priya's.
  *
  * @mirrors src/app/shop/[shopSlug]/trips/[id]/manifest/_components/HeadCount.tsx
  * @mirrors src/app/shop/[shopSlug]/trips/[id]/manifest/_components/CheckpointSwitch.tsx
@@ -169,8 +110,6 @@ export function CaptainRollCallFallback({
           <h3 className={ITEM_TITLE_CLASS}>{t("fallback.tripName")}</h3>
           <p className="text-xs text-muted">{t("fallback.tripTime")}</p>
         </div>
-        {/* The head count: the figure in its round glass, the water at its
-            level, and the rest of the sentence beside it. */}
         <div className="flex items-center gap-3">
           <div className="relative size-14 shrink-0 overflow-hidden rounded-full border border-border bg-surface-sunken">
             <div
@@ -188,8 +127,6 @@ export function CaptainRollCallFallback({
             {t("fallback.ofTotalAboard", { total: 9 })}
           </p>
         </div>
-        {/* The checkpoint switcher: one segmented track, the current
-            checkpoint raised on it. */}
         <div className="inline-flex rounded-lg border border-border bg-surface-sunken p-0.5">
           {[
             [t("fallback.checkpointDock"), !afterDive],
@@ -214,9 +151,6 @@ export function CaptainRollCallFallback({
           </h3>
           <div className="mt-2 overflow-hidden rounded-lg border border-border">
             {divers.map((name, index) => {
-              // At the dock Priya has been tapped aboard and Tom is the one the
-              // crew is still to call; after the dive both are counted back,
-              // and just before that Priya is the one still to tap.
               const isAboard = bothBack || index === (state === "dock" ? 0 : 1);
               return (
                 <div
@@ -225,8 +159,6 @@ export function CaptainRollCallFallback({
                     isAboard ? ROLL_CALL_ROW_TONE.boarded : ROLL_CALL_ROW_TONE.awaiting
                   }`}
                 >
-                  {/* The rule between rows on the inner wrapper, as the live
-                      rows draw it: the tone owns the row's border colour. */}
                   <div
                     className={`flex items-center gap-2.5 py-2 ps-2.5 pe-2 ${rollCallRuleClass(index === 0)}`}
                   >
@@ -247,8 +179,6 @@ export function CaptainRollCallFallback({
               );
             })}
           </div>
-          {/* The list goes on below the frame: two rows drawn, nine on the
-              boat, so the head count and the rows read as one list. */}
           <p className="mt-1.5 text-xs text-muted">
             {t("fallback.moreOnTheList", { count: 9 - divers.length })}
           </p>
@@ -259,18 +189,9 @@ export function CaptainRollCallFallback({
 }
 
 /**
- * **Today, drawn small** — the shop home's two halves (ADR 20261001-logbook,
- * decision 4): one departure card as `DayStation` draws it (the time, its
- * stage pill, the readiness bar and the words under it), then two rows of the
- * "Needs you" list, each naming one diver, the one thing missing and its boat.
- * The waiver row carries its own button, as the real row does.
- *
- * Priya is the diver the homepage follows. `state="unsigned"` is the morning after she books: her
- * row is the waiver one, "link sent", with the nudge the real row carries. `state="ready"` is the
- * morning after she signs: her row is gone and the bar and the count under it are one ready
- * higher. `state="nudged"` is the unsigned screen a tap later: the button is replaced by the word
- * that the nudge went out, and the tap before it is hers (`data-tap-target` on the button).
- * Diego's certification row is in both, because the real list is never only good news.
+ * Today, drawn small (ADR 20261001-logbook): one departure card, then two
+ * "Needs you" rows. Diego's cert row stays in every state: the real list is
+ * never only good news.
  *
  * @mirrors src/app/shop/[shopSlug]/_components/today/DaySpine.tsx
  * @mirrors src/app/shop/[shopSlug]/_components/today/DayStation.tsx
@@ -288,12 +209,9 @@ export function FrontDeskReadinessFallback({
   const nudged = state === "nudged";
   const readyCount = unsigned ? 7 : 8;
   const blockedCount = unsigned ? 2 : 1;
-  // The stage chip is the staff chip's own word, read from the staff bundle by
-  // the same key, so the picture cannot drift from the product.
+  // The staff chip's own word, from the staff bundle, so it cannot drift.
   const stageWord = staffTranslator(locale)(STAGE_WORD_KEYS.boarding);
   const rows = [
-    // Her row is the one the finished screen drops: drawn collapsed (`walk-shrink`) it closes in the
-    // walk's last phase, and it takes no room anywhere else.
     {
       kind: t("fallback.kindWaiver"),
       // i18n-exempt: sample diver name used only in marketing mockups
@@ -328,8 +246,6 @@ export function FrontDeskReadinessFallback({
           <h3 className="mt-1 text-sm font-semibold">{t("fallback.tripName")}</h3>
           {/* i18n-exempt: sample site, boat and crew used only in marketing mockups */}
           <p className="text-xs text-muted">French Reef · Mantis II · Keiko Tanaka</p>
-          {/* Today's own bar (`ReadinessBar`): 7 ready and 2 blocked of a
-              twelve-seat boat, the three open seats the bare track. */}
           <ReadinessBar className="mt-3" ready={readyCount} blocked={blockedCount} of={12} />
           <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs tabular-nums">
             <span data-walk-pop={unsigned ? undefined : ""}>
@@ -342,10 +258,6 @@ export function FrontDeskReadinessFallback({
           </p>
         </div>
         <p className={`mt-5 ${groupLabelClass()}`}>{t("fallback.needsYou")}</p>
-        {/* Drawn as `DaySpine`'s `SpineRow` draws them: a stacked
-            `LedgerRow` with the warning `StatusMark`, one word of kind, the
-            person and the sentence, the boat on a quiet line under it, and
-            the row's one fix. Only the type is the mock's smaller scale. */}
         <ul className="mt-2">
           {rows.map((row) => (
             <LedgerRow
@@ -392,16 +304,8 @@ export function FrontDeskReadinessFallback({
 }
 
 /**
- * The contacts importer's preview step, in miniature — the one screen that
- * answers "what actually comes across?" with a picture instead of a paragraph.
- *
- * Every element mirrors the real wizard
- * (`src/app/shop/[shopSlug]/settings/import/ImportWizard.tsx`): the
- * mapped-column chips it builds from the file's own headers, its
- * "Not recognized, so ignored" line, three of its eight stat tiles, and the
- * row table with the same `skipped` badge and `{level} · {status}` card line.
- * Keeping it a mirror is what makes it a claim rather than an illustration —
- * if the wizard's shape changes, this changes with it.
+ * The contacts importer's preview step in miniature; it mirrors `ImportWizard`
+ * so it stays a claim rather than an illustration.
  */
 export function ImportPreviewFallback({ locale }: { locale: DiverLocale }) {
   const t = diverTranslator(locale);
@@ -435,18 +339,12 @@ export function ImportPreviewFallback({ locale }: { locale: DiverLocale }) {
           ))}
         </div>
         <p className="mt-3 text-xs text-warning">{t("fallback.import.ignored")}</p>
-        {/* No tile narrower than its longest word: es-ES's "Certificaciones"
-            is one word of about 72.9px, past even the 68.67px `px-2` leaves
-            at 360, so its column takes that and the other two share the rest.
-            In en-US every label fits and the three stay equal (K-122). */}
         <dl className="mt-4 grid grid-cols-[repeat(3,minmax(min-content,1fr))] gap-2">
           {[
             [t("fallback.import.statDivers"), "128"],
             [t("fallback.import.statCards"), "96"],
             [t("fallback.import.statSkipped"), "2"],
           ].map(([label, value]) => (
-            // `px-2` below sm: three tiles at 360 leave a 60.67px label box
-            // with `px-3`, and "Certifications" is 64.8px (K-122).
             <div key={label} className="rounded-lg bg-surface-sunken px-2 py-2 sm:px-3">
               <dt className="text-[10px] text-muted">{label}</dt>
               <dd className={FIGURE_INLINE_CLASS}>{value}</dd>
@@ -458,8 +356,6 @@ export function ImportPreviewFallback({ locale }: { locale: DiverLocale }) {
             <div
               key={row.row}
               className={`flex items-center justify-between gap-3 border-b border-border px-4 py-2.5 last:border-b-0 ${
-                // `text-muted`, not `opacity-60` — see `ImportWizard`, the
-                // real surface this is a still of.
                 row.skipped ? "text-muted" : ""
               }`}
             >
@@ -490,33 +386,14 @@ export function ImportPreviewFallback({ locale }: { locale: DiverLocale }) {
 }
 
 /**
- * Settings → Data export, in miniature — the screen behind "you can leave with
- * your records any day", which `/pricing` had been arguing in a paragraph.
- *
- * Every element mirrors the real surface
- * (`src/app/shop/[shopSlug]/settings/export/page-body.tsx`): its eyebrow and title,
- * the one download button in its header, the "What's in the bundle" row with the
- * file count on it, file cards carrying a real `EXPORT_FILE_NOTES` note and a row
- * count each, and the "Not included, on purpose:" line.
- *
- * That last line is the point of drawing this at all. It is the unflattering
- * part — it says out loud that login accounts and password hashes never leave —
- * and a mockup that cropped it out would be an illustration rather than a claim
- * (docs/product/marketing.md). The three files shown are three real entries from
- * `EXPORT_FILE_NOTES`, carrying their own notes, and the file count is the real
- * length of that list. Deliberately no `photos/` row: the bundled images are a
- * *directory* in the zip, not one of the counted files, so a row for them would
- * be an element the real screen does not have — the band's own copy is where the
- * photos claim belongs.
+ * Settings → Data export in miniature, mirroring `settings/export/page-body.tsx`.
+ * The "Not included, on purpose:" line is the point: a mock that cropped it
+ * would be an illustration, not a claim (docs/product/marketing.md). No
+ * `photos/` row: the real screen counts only files.
  */
 export function ExportBundleFallback({ locale }: { locale: DiverLocale }) {
   const t = diverTranslator(locale);
-  // **Numbers, not pre-grouped strings.** `fallback.export.rowCount` is an ICU
-  // plural now, and ICU formats `#` with the locale's own number
-  // format — so `1204` renders as "1,204" here and "1204" for a reader in
-  // Spanish, which the hard-coded English grouping never did. Passing the
-  // string instead renders **NaN**, because a comma is not a number: that is
-  // what the pricing page's visual capture caught.
+  // Numbers, not pre-grouped strings: the ICU plural formats `#` per locale; a string renders NaN.
   const files = [
     // i18n-exempt: the bundle's own file names, shown verbatim as they arrive
     { file: "contacts.csv", note: t("fallback.export.contactsNote"), rows: 128 },
@@ -583,35 +460,17 @@ function ReviewStar({ filled }: { filled: boolean }) {
   );
 }
 
-/**
- * **The keepsake a diver keeps** — the dive record, the crew's word, and the
- * one thing the page asks. It is the thread's after-state
- * ([20260827-the-divers-thread](../../docs/architecture/decisions/20260827-the-divers-thread.md),
- * decision 4, slice 7d) drawn small, so a buyer sees the artifact their shop's
- * name ends up on rather than a description of it.
- *
- * It was a stat row, a crew note and a photo grid before that slice landed —
- * a picture of a page that no longer exists. The redraw follows the real
- * surface's order: the record first (the *only* place the day's facts render),
- * then the crew's word, then the review ask as the one primary. The photo and
- * tip doors are deliberately absent: they are quiet on the real page, and a
- * mockup that shows every door shows none of them as quiet.
- *
- * **Its caller describes this screen in its own `aria-label`**: the
- * homepage's recap step, the last of one booking's six (H-20261005-public-pages-sell), which first
- * drew it as the evening moment (docs/product/marketing-review-20260827.md,
- * "A third moment: the evening"). So a redraw of this component has to carry
- * `marketing.home.steps.recap.mockupLabel` with it, in both locales, or the
- * label stops naming what the reader is looking at.
- *
- * Every control stays `disabled`: the homepage's steps open no door into the
- * demo, and this screen is not one (`e2e/marketing.spec.ts`).
- */
 /** The report page as the walk draws it (scrolled in a window) or as everyone else does (all of it). */
 function ScrollIf({ scroll, children }: { scroll: boolean; children: React.ReactNode }) {
   return scroll ? <WalkScroll ms={9000}>{children}</WalkScroll> : children;
 }
 
+/**
+ * The keepsake a diver keeps (ADR 20260827-the-divers-thread), in the real
+ * page's order. Its caller's `marketing.home.steps.recap.mockupLabel` describes
+ * it, so a redraw carries that label in both locales. Every control stays
+ * `disabled` (`e2e/marketing.spec.ts`).
+ */
 export function RecapPageFallback({
   locale,
   view = "report",
@@ -619,16 +478,9 @@ export function RecapPageFallback({
   scroll = false,
 }: {
   locale: DiverLocale;
-  /**
-   * `report` is the top of the page: the dive's record and its depth chart, the photos
-   * from the trip and the species seen. `review` is the rest: the crew's word and the
-   * review ask. The homepage walkthrough shows them one after the other.
-   */
+  /** `report`: the record, chart, photos and species; `review`: the crew's word and the ask. */
   view?: "report" | "review";
-  /**
-   * `writing` is the review ask while Priya fills the stars and types her review, then taps
-   * Leave my review (the walkthrough's tap); `posted` is the page a moment after.
-   */
+  /** `writing`: Priya fills the stars and taps Leave my review; `posted`: a moment after. */
   state?: "writing" | "posted";
   /** The homepage walkthrough scrolls the report page (`WalkScroll`) instead of drawing it all at once. */
   scroll?: boolean;
@@ -701,9 +553,6 @@ export function RecapPageFallback({
               />
             </div>
 
-            {/* The crew's photos from the trip, from the bundled, credited set in
-                public/dive-sites: the boat's diver posing on the wreck, and two
-                things she saw. */}
             <p className={`mt-4 ${groupLabelClass()}`}>{t("fallback.recap.photosHeading")}</p>
             <div className="mt-2 grid grid-cols-3 grid-rows-2 gap-1.5 overflow-hidden rounded-inset">
               <Image
@@ -810,12 +659,7 @@ export function RecapPageFallback({
   );
 }
 
-/**
- * **The diver's trip page the night before** (`/ready/[token]`), drawn small:
- * the dock call line, then the checklist in the page's own three words (Done,
- * Your turn, With the shop). The forecast is not here because the page does
- * not carry it; it arrives in the night-before email.
- */
+/** The diver's trip page the night before (`/ready/[token]`), drawn small; no forecast, as the page has none. */
 export function NightBeforeBriefFallback({ locale }: { locale: DiverLocale }) {
   const t = diverTranslator(locale);
   const done = "text-success-strong bg-success-tint";
