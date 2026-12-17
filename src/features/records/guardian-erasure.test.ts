@@ -37,8 +37,6 @@ import {
 import { anonymizeDiver } from "./anonymize";
 import { eraseGuardianEmail, listGuardianEmails } from "./guardian-erasure";
 
-// One seeded database for the file and a rolled-back transaction per test
-// (src/test/db.ts, `fileScopedShopContext`).
 const ctx = fileScopedShopContext();
 
 /**

@@ -18,7 +18,6 @@ import {
   wasShoreAlertConfirmed,
 } from "./shore-alert-tokens";
 
-// One seeded database for the file and a rolled-back transaction per test.
 const ctx = fileScopedShopContext();
 
 const at = new Date("2026-10-15T12:00:00.000Z");

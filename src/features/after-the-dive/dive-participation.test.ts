@@ -12,7 +12,6 @@ import {
   satOutDives,
 } from "./dive-participation";
 
-// One seeded database for the file and a rolled-back transaction per test.
 const ctx = fileScopedShopContext();
 
 async function noteContext() {

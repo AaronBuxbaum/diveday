@@ -59,8 +59,6 @@ async function connectQuickBooks(
  * Disconnect exactly when a token has errored, so the reconnect that follows is
  * the common path, not the rare one.
  */
-// One seeded database for the file and a rolled-back transaction per test
-// (src/test/db.ts, `fileScopedShopContext`); nothing here commits or races.
 const ctx = fileScopedShopContext();
 afterEach(() => vi.unstubAllEnvs());
 

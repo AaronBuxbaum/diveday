@@ -8,7 +8,6 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
 import { markPartyPaid, paymentMarkFactsForTrip, previewPartyPayment } from "./payment-marks";
 
-// One seeded database for the file and a rolled-back transaction per test.
 vi.mock("@/db/bookings/seat-locks", async (original) => {
   const real = await original<typeof import("@/db/bookings/seat-locks")>();
   return { ...real, lockSeatRows: vi.fn(real.lockSeatRows) };

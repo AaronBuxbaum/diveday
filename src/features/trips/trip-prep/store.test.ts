@@ -147,8 +147,6 @@ async function aWantedPick(ctx: Awaited<ReturnType<typeof context>>) {
   throw new Error("seeded trip has no wanted piece with a free unit");
 }
 
-// One seeded database for the file and a rolled-back transaction per test
-// (src/test/db.ts, `fileScopedShopContext`); nothing here commits or races.
 const fileCtx = fileScopedShopContext();
 
 describe("getTripPrep", () => {
