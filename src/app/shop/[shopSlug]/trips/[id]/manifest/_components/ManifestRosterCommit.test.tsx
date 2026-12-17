@@ -3,16 +3,14 @@ import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { Activity } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { announceSessionInvalidation } from "@/components/session-invalidation";
+import { router } from "@/test/client-navigation";
 import { ManifestRosterCommit } from "./ManifestRosterCommit";
 import { ManifestRosterFreshness } from "./ManifestRosterFreshness";
 import { readManifestHistoryCookie } from "./manifest-history-cookie";
 
-const router = { refresh: vi.fn() };
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
 const tripId = "11111111-1111-4111-8111-111111111111";
 const copy = { unconfirmed: "Not checked", confirmed: "Checked" };
 beforeEach(() => {
-  router.refresh.mockClear();
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 204 })));
   Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
 });

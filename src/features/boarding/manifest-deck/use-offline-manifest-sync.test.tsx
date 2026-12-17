@@ -22,6 +22,7 @@ import {
   type OfflineManifestEnvelope,
   type OfflineManifestPayload,
 } from "@/lib/boarding/offline-manifests";
+import { router } from "@/test/client-navigation";
 import { MANIFEST_TRIP_FACTS } from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 import {
   __resetForTests as forgetSavedOfflineReads,
@@ -29,8 +30,6 @@ import {
   useOfflineManifestSync,
 } from "./use-offline-manifest-sync";
 
-const mockRouter = { refresh: vi.fn() };
-vi.mock("next/navigation", () => ({ useRouter: () => mockRouter }));
 vi.mock("@/features/boarding/offline", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/boarding/offline")>();
   return {
@@ -176,10 +175,10 @@ describe("useOfflineManifestSync on a network that stops answering", () => {
     );
     renderHook(() => useOfflineManifestSync(payload, copy));
     await waitFor(() => expect(loadOfflineManifest).toHaveBeenCalled());
-    expect(mockRouter.refresh).not.toHaveBeenCalled();
+    expect(router.refresh).not.toHaveBeenCalled();
     Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
     act(() => window.dispatchEvent(new Event("online")));
-    expect(mockRouter.refresh).toHaveBeenCalledTimes(1);
+    expect(router.refresh).toHaveBeenCalledTimes(1);
     expect(screen.getByText("Not checked")).toBeVisible();
     await waitFor(() => expect(syncOfflineManifest).toHaveBeenCalled());
     vi.unstubAllGlobals();
@@ -240,7 +239,7 @@ describe("useOfflineManifestSync on a network that stops answering", () => {
     await waitFor(() => expect(result.current.saved).not.toBeNull());
     Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
     act(() => window.dispatchEvent(new Event("online")));
-    expect(mockRouter.refresh).toHaveBeenCalledTimes(1);
+    expect(router.refresh).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(syncOfflineManifest).toHaveBeenCalled());
   });
 
@@ -302,7 +301,7 @@ describe("useOfflineManifestSync on a network that stops answering", () => {
     vi.mocked(syncOfflineManifest).mockResolvedValue(null);
     const { result } = renderHook(() => useOfflineManifestSync(payload, copy));
     await waitFor(() => expect(result.current.saved).not.toBeNull());
-    mockRouter.refresh.mockClear();
+    router.refresh.mockClear();
     const channel = channels.find((item) => item.name === "diveday-offline-manifest-changes-v1");
     expect(channel).toBeDefined();
     act(() =>
@@ -312,7 +311,7 @@ describe("useOfflineManifestSync on a network that stops answering", () => {
         }),
       ),
     );
-    await waitFor(() => expect(mockRouter.refresh).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(1));
     vi.unstubAllGlobals();
   });
 
@@ -339,7 +338,7 @@ describe("useOfflineManifestSync on a network that stops answering", () => {
     });
     expect(owner).toHaveBeenCalledTimes(2);
     owner.mockClear();
-    mockRouter.refresh.mockClear();
+    router.refresh.mockClear();
     const channel = channels.find((item) => item.name === "diveday-offline-manifest-changes-v1");
     expect(channel).toBeDefined();
     act(() =>
@@ -350,7 +349,7 @@ describe("useOfflineManifestSync on a network that stops answering", () => {
       ),
     );
     await waitFor(() => expect(owner).toHaveBeenCalledTimes(1));
-    expect(mockRouter.refresh).not.toHaveBeenCalled();
+    expect(router.refresh).not.toHaveBeenCalled();
     unsubscribe();
     vi.unstubAllGlobals();
   });
@@ -422,7 +421,7 @@ describe("useOfflineManifestSync on a network that stops answering", () => {
     vi.mocked(syncOfflineManifest).mockResolvedValue(initial);
     act(() => result.current.refresh({ manual: false }));
     await waitFor(() => expect(result.current.message).toBe("caught up"));
-    expect(mockRouter.refresh).toHaveBeenCalled();
+    expect(router.refresh).toHaveBeenCalled();
   });
 
   it("refreshes after a worker reload observes a pending queue settle during sync", async () => {
@@ -447,11 +446,11 @@ describe("useOfflineManifestSync on a network that stops answering", () => {
     vi.mocked(syncOfflineManifest).mockReturnValueOnce(sync.promise);
     const { result } = renderHook(() => useOfflineManifestSync(payload, copy));
     await waitFor(() => expect(syncOfflineManifest).toHaveBeenCalled());
-    mockRouter.refresh.mockClear();
+    router.refresh.mockClear();
     vi.mocked(loadOfflineManifest).mockResolvedValue(settled);
     act(() => window.dispatchEvent(new Event("focus")));
     await waitFor(() => expect(result.current.saved).toEqual(settled));
-    expect(mockRouter.refresh).toHaveBeenCalled();
+    expect(router.refresh).toHaveBeenCalled();
     await act(async () => sync.resolve(settled));
   });
 
@@ -664,7 +663,7 @@ describe("useOfflineManifestSync on a network that stops answering", () => {
 
     renderHook(() => useOfflineManifestSync(payload, copy));
 
-    await waitFor(() => expect(mockRouter.refresh).toHaveBeenCalled());
+    await waitFor(() => expect(router.refresh).toHaveBeenCalled());
   });
 
   it("releases the queue when a sync gives up, and runs the pass queued behind it", async () => {
@@ -729,7 +728,7 @@ describe("useOfflineManifestSync saving the manifest page's rows (issue #4391)",
 
   function mountRereadOwner() {
     releaseRereadOwner = subscribeManifestReread(TRIP_ID, () => {
-      mockRouter.refresh();
+      router.refresh();
       return true;
     });
   }
@@ -759,10 +758,10 @@ describe("useOfflineManifestSync saving the manifest page's rows (issue #4391)",
         copy={status}
       />,
     );
-    await waitFor(() => expect(mockRouter.refresh).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(1));
     const first = readManifestHistoryCookie(document.cookie, TRIP_ID);
     renderPage(pagePayload);
-    await waitFor(() => expect(mockRouter.refresh).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(2));
     const second = readManifestHistoryCookie(document.cookie, TRIP_ID);
     expect(second).toBeDefined();
     expect(second).not.toBe(first);
@@ -780,7 +779,7 @@ describe("useOfflineManifestSync saving the manifest page's rows (issue #4391)",
       />,
     );
     await waitFor(() => expect(screen.getByText(status.confirmed)).toBeVisible());
-    expect(mockRouter.refresh).toHaveBeenCalledTimes(2);
+    expect(router.refresh).toHaveBeenCalledTimes(2);
   });
 
   it("saves the rows under the snapshot the server issues for the epoch and revision they were read at", async () => {
@@ -823,7 +822,7 @@ describe("useOfflineManifestSync saving the manifest page's rows (issue #4391)",
     renderPage(pagePayload);
     await waitFor(() => expect(loadOfflineManifest).toHaveBeenCalled());
     expect(claims()).toBe(1);
-    expect(mockRouter.refresh).not.toHaveBeenCalled();
+    expect(router.refresh).not.toHaveBeenCalled();
     expect(saveOfflineManifest).toHaveBeenCalledTimes(1);
   });
 
@@ -840,7 +839,7 @@ describe("useOfflineManifestSync saving the manifest page's rows (issue #4391)",
     fetchMock.mockImplementation(async () => stale());
     renderPage(pagePayload);
 
-    await waitFor(() => expect(mockRouter.refresh).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(1));
     const claims = fetchMock.mock.calls.filter(([url]) => url === SNAPSHOT_URL).length;
     expect(claims).toBe(2);
     expect(saveOfflineManifest).toHaveBeenCalledTimes(1);
@@ -855,11 +854,11 @@ describe("useOfflineManifestSync saving the manifest page's rows (issue #4391)",
 
     const { rerender } = renderPage(pagePayload);
 
-    await waitFor(() => expect(mockRouter.refresh).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(1));
     expect(saveOfflineManifest).not.toHaveBeenCalled();
     rerender({ page: reread });
     await waitFor(() => expect(saveOfflineManifest).toHaveBeenCalledTimes(1));
-    expect(mockRouter.refresh).toHaveBeenCalledTimes(1);
+    expect(router.refresh).toHaveBeenCalledTimes(1);
   });
 
   it("does not stay on Saving… after a manual refresh whose claim is stale and whose re-read never lands", async () => {
@@ -878,7 +877,7 @@ describe("useOfflineManifestSync saving the manifest page's rows (issue #4391)",
     act(() => result.current.refresh({ manual: true }));
     expect(result.current.message).toBe("saving");
     rerender({ page: reread });
-    await waitFor(() => expect(mockRouter.refresh).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(2));
 
     await waitFor(() => expect(result.current.message).not.toBe("saving"));
     expect(result.current.message).toBe("");

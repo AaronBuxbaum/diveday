@@ -9,15 +9,12 @@ import {
   syncOfflineManifest,
 } from "@/features/boarding/offline";
 import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
+import { navigateTo } from "@/test/client-navigation";
 import { OfflineManifestView } from "./OfflineManifestView";
 import { LIVE_RETRY_MS } from "./use-live-return";
 import { envelope, identityResponse, richEnvelope, setOnline } from "./view-fixtures";
 
-let searchParams = new URLSearchParams();
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/offline-manifest",
-  useSearchParams: () => searchParams,
-}));
+beforeEach(() => navigateTo("/offline-manifest"));
 vi.mock("@/features/boarding/offline", async () => ({
   offlineStoragePersistence: vi.fn().mockResolvedValue(undefined),
   OfflineManifestError: (
@@ -110,7 +107,7 @@ afterEach(() => {
  */
 describe("OfflineManifestView — a copy the worker served because DiveDay did not answer", () => {
   it("says this is the saved list and when it was saved, never that it is online or current", async () => {
-    searchParams = new URLSearchParams("trip=trip-1&fallback=slow");
+    navigateTo("/offline-manifest", "trip=trip-1&fallback=slow");
 
     render(<OfflineManifestView />);
 
@@ -128,7 +125,7 @@ describe("OfflineManifestView — a copy the worker served because DiveDay did n
   });
 
   it("keeps asking the live manifest without waiting for an online event", async () => {
-    searchParams = new URLSearchParams("trip=trip-1&fallback=slow");
+    navigateTo("/offline-manifest", "trip=trip-1&fallback=slow");
     render(<OfflineManifestView />);
     const status = await routineStatus();
     expect(status.getByText(t("shared.connectivity.unansweredWithCopy"))).toBeVisible();
@@ -139,7 +136,7 @@ describe("OfflineManifestView — a copy the worker served because DiveDay did n
   });
 
   it("offers the live manifest once DiveDay answers, and never leaves on its own (re-review R1)", async () => {
-    searchParams = new URLSearchParams("trip=trip-1&fallback=slow");
+    navigateTo("/offline-manifest", "trip=trip-1&fallback=slow");
     liveAnswers = true;
     const before = window.location.href;
     render(<OfflineManifestView />);
@@ -155,7 +152,7 @@ describe("OfflineManifestView — a copy the worker served because DiveDay did n
   });
 
   it("does not offer the live manifest while a mark on this phone has not reached DiveDay", async () => {
-    searchParams = new URLSearchParams("trip=trip-1&fallback=slow");
+    navigateTo("/offline-manifest", "trip=trip-1&fallback=slow");
     liveAnswers = true;
     vi.mocked(loadOfflineManifest).mockResolvedValue(
       envelope("trip-1", "Two-Tank Reef", { events: [pendingMark] }),
@@ -173,7 +170,7 @@ describe("OfflineManifestView — a copy the worker served because DiveDay did n
   });
 
   it("withholds the live offer while a named person's mark is being saved and while it waits to send", async () => {
-    searchParams = new URLSearchParams("trip=trip-1&fallback=slow");
+    navigateTo("/offline-manifest", "trip=trip-1&fallback=slow");
     liveAnswers = true;
     const saved = richEnvelope("trip-1");
     vi.mocked(loadOfflineManifest).mockResolvedValue(saved);
@@ -200,7 +197,7 @@ describe("OfflineManifestView — a copy the worker served because DiveDay did n
   });
 
   it("withholds the live offer while a person's unsent note is in the device's memory", async () => {
-    searchParams = new URLSearchParams("trip=trip-1&fallback=slow&checkpoint=after_dive_1");
+    navigateTo("/offline-manifest", "trip=trip-1&fallback=slow&checkpoint=after_dive_1");
     liveAnswers = true;
     vi.mocked(loadOfflineManifest).mockResolvedValue(richEnvelope("trip-1"));
     render(<OfflineManifestView />);
@@ -220,7 +217,7 @@ describe("OfflineManifestView — a copy the worker served because DiveDay did n
   });
 
   it("keeps the live offer hidden when a later arrival fails before an earlier save completes", async () => {
-    searchParams = new URLSearchParams("trip=trip-1&fallback=slow");
+    navigateTo("/offline-manifest", "trip=trip-1&fallback=slow");
     liveAnswers = true;
     vi.mocked(loadOfflineManifest).mockResolvedValue(
       richEnvelope("trip-1", { withCarriedNotBoarded: true }),
@@ -247,7 +244,7 @@ describe("OfflineManifestView — a copy the worker served because DiveDay did n
   });
 
   it("still calls a copy the captain opened online and current", async () => {
-    searchParams = new URLSearchParams("trip=trip-1");
+    navigateTo("/offline-manifest", "trip=trip-1");
 
     render(<OfflineManifestView />);
 
@@ -263,7 +260,7 @@ describe("OfflineManifestView — a copy the worker served because DiveDay did n
   });
 
   it("says No signal on a copy opened with no signal, never a green Fresh copy alone (review dde-b 1)", async () => {
-    searchParams = new URLSearchParams("trip=trip-1");
+    navigateTo("/offline-manifest", "trip=trip-1");
     setOnline(false);
 
     render(<OfflineManifestView />);
@@ -281,7 +278,7 @@ describe("OfflineManifestView — a copy the worker served because DiveDay did n
   });
 
   it("keeps the reason on the way from the saved list to a trip (re-review R2)", async () => {
-    searchParams = new URLSearchParams("fallback=slow");
+    navigateTo("/offline-manifest", "fallback=slow");
     vi.mocked(listOfflineManifests).mockResolvedValue([envelope("trip-1", "Two-Tank Reef")]);
 
     render(<OfflineManifestView />);
@@ -291,7 +288,7 @@ describe("OfflineManifestView — a copy the worker served because DiveDay did n
   });
 
   it("links a list the captain opened to the trip alone", async () => {
-    searchParams = new URLSearchParams();
+    navigateTo("/offline-manifest");
     vi.mocked(listOfflineManifests).mockResolvedValue([envelope("trip-1", "Two-Tank Reef")]);
 
     render(<OfflineManifestView />);

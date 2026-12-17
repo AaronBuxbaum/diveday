@@ -1,12 +1,10 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { navigateTo } from "@/test/client-navigation";
 import { activeNavIndex, PublicShopNav, type PublicShopNavItem } from "./PublicShopNav";
 
-let pathname = "/s/blue-mantis";
-vi.mock("next/navigation", () => ({
-  usePathname: () => pathname,
-}));
+beforeEach(() => navigateTo("/s/blue-mantis"));
 
 afterEach(cleanup);
 
@@ -45,7 +43,7 @@ describe("activeNavIndex", () => {
 
 describe("PublicShopNav", () => {
   it("keeps a related control after the destination links without changing the active page", () => {
-    pathname = "/s/blue-mantis/courses";
+    navigateTo("/s/blue-mantis/courses");
     render(
       <PublicShopNav
         ariaLabel="Shop pages"
@@ -62,7 +60,7 @@ describe("PublicShopNav", () => {
     expect(nav.querySelectorAll("a")).toHaveLength(2);
   });
   it("gives exactly one link aria-current, on the page being read", () => {
-    pathname = "/s/blue-mantis/courses/open-water-diver";
+    navigateTo("/s/blue-mantis/courses/open-water-diver");
     render(<PublicShopNav ariaLabel="Shop pages" items={ITEMS} />);
 
     expect(screen.getByRole("link", { name: "Courses" })).toHaveAttribute("aria-current", "page");
@@ -76,7 +74,7 @@ describe("PublicShopNav", () => {
     // navigation is not critical text, which is an argument against a written
     // rule rather than a way of changing one. The pixels came out of padding
     // instead, so the responsive halves that remain are `px-*`, never `text-*`.
-    pathname = "/s/blue-mantis";
+    navigateTo("/s/blue-mantis");
     render(<PublicShopNav ariaLabel="Shop pages" items={ITEMS} />);
 
     for (const label of ["Schedule", "Courses"]) {
@@ -90,7 +88,7 @@ describe("PublicShopNav", () => {
   });
 
   it("renders only the destinations it was handed — no Courses tab for a shop with none", () => {
-    pathname = "/s/blue-mantis";
+    navigateTo("/s/blue-mantis");
     render(<PublicShopNav ariaLabel="Shop pages" items={[ITEMS[0]]} />);
 
     expect(screen.getByRole("navigation", { name: "Shop pages" })).toBeInTheDocument();
@@ -101,7 +99,7 @@ describe("PublicShopNav", () => {
   it("keeps every tab on a phone, three of them included", () => {
     // The shop's name has its own line above the tabs below `sm` (issue
     // #2303), so nothing folds into it and no tab is hidden at any width.
-    pathname = "/s/blue-mantis";
+    navigateTo("/s/blue-mantis");
     const three = [...ITEMS, { href: "/s/blue-mantis/packages", label: "Packages" }];
     render(<PublicShopNav ariaLabel="Shop pages" items={three} />);
 
@@ -112,7 +110,7 @@ describe("PublicShopNav", () => {
   });
 
   it("keeps both tabs on a phone while there are only two", () => {
-    pathname = "/s/blue-mantis";
+    navigateTo("/s/blue-mantis");
     render(<PublicShopNav ariaLabel="Shop pages" items={ITEMS} />);
 
     expect(screen.getByRole("link", { name: "Schedule" }).closest("li")?.className).toBe("");

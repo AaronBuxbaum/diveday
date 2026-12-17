@@ -8,14 +8,10 @@ import {
   readDiscardedOfflineRecords,
   syncOfflineManifest,
 } from "@/features/boarding/offline";
+import { navigateTo } from "@/test/client-navigation";
 import { OfflineManifestView } from "./OfflineManifestView";
 import { envelope, FROZEN_MS, identityResponse, setOnline } from "./view-fixtures";
 
-let searchParams = new URLSearchParams();
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/offline-manifest",
-  useSearchParams: () => searchParams,
-}));
 vi.mock("@/features/boarding/offline", async () => ({
   offlineStoragePersistence: vi.fn().mockResolvedValue(undefined),
   OfflineManifestError: (
@@ -37,7 +33,7 @@ vi.mock("@/features/boarding/offline", async () => ({
 }));
 
 beforeEach(() => {
-  searchParams = new URLSearchParams();
+  navigateTo("/offline-manifest");
   setOnline(true);
   vi.stubGlobal(
     "fetch",
@@ -136,7 +132,7 @@ describe("OfflineManifestView note-loss status", () => {
   });
 
   it("keeps the selected trip's own loss notice after verifying its shop", async () => {
-    searchParams = new URLSearchParams({ trip: "trip-own-loss" });
+    navigateTo("/offline-manifest", { trip: "trip-own-loss" });
     const saved = envelope("trip-own-loss", "Synthetic own-shop trip");
     saved.events = [
       {
@@ -199,7 +195,7 @@ describe("OfflineManifestView — reporting offline changes the ceiling threw aw
   });
 
   it("says it on the single-trip branch too, wherever the captain happens to look", async () => {
-    searchParams = new URLSearchParams({ trip: "trip-1" });
+    navigateTo("/offline-manifest", { trip: "trip-1" });
     vi.mocked(loadOfflineManifest).mockResolvedValue(envelope("trip-1", "Two-Tank Reef"));
     vi.mocked(syncOfflineManifest).mockResolvedValue(null);
     vi.mocked(readDiscardedOfflineRecords).mockResolvedValue(discarded);

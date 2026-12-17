@@ -10,14 +10,10 @@ import {
 } from "@/features/boarding/offline";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
+import { navigateTo } from "@/test/client-navigation";
 import { OfflineManifestView } from "./OfflineManifestView";
 import { FROZEN_MS, identityResponse, richEnvelope, setOnline } from "./view-fixtures";
 
-let searchParams = new URLSearchParams();
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/offline-manifest",
-  useSearchParams: () => searchParams,
-}));
 vi.mock("@/features/boarding/offline", async () => ({
   offlineStoragePersistence: vi.fn().mockResolvedValue(undefined),
   beginOfflineTenantVerificationRound: vi.fn().mockResolvedValue(1),
@@ -50,7 +46,7 @@ vi.mock("@/features/boarding/offline", async () => ({
 }));
 
 beforeEach(() => {
-  searchParams = new URLSearchParams();
+  navigateTo("/offline-manifest");
   setOnline(true);
   vi.mocked(listOfflineManifests).mockResolvedValue([]);
   // reconcileList learns "the currently authenticated shop" from this same
@@ -76,7 +72,7 @@ const t = staffTranslator("en-US");
 /** The saved screen keeps safety facts available through its real Deck doors. */
 describe("OfflineManifestView — Deck and saved reference", () => {
   beforeEach(() => {
-    searchParams = new URLSearchParams({ trip: "trip-1" });
+    navigateTo("/offline-manifest", { trip: "trip-1" });
     vi.mocked(syncOfflineManifest).mockResolvedValue(null);
     vi.mocked(readDiscardedOfflineRecords).mockResolvedValue([]);
   });
@@ -217,7 +213,7 @@ describe("OfflineManifestView — Deck and saved reference", () => {
   });
 
   it("keeps a missing named crew report open and offers no routine recording action", async () => {
-    searchParams = new URLSearchParams({ trip: "trip-1", checkpoint: "after_dive_1" });
+    navigateTo("/offline-manifest", { trip: "trip-1", checkpoint: "after_dive_1" });
     await renderTrip(
       richEnvelope("trip-1", {
         withCarriedNotBoarded: true,
@@ -324,7 +320,7 @@ describe("OfflineManifestView — Deck and saved reference", () => {
 
 describe("OfflineManifestView — empty saved copies", () => {
   it("explains where the device-wide list comes from when nothing is saved", async () => {
-    searchParams = new URLSearchParams();
+    navigateTo("/offline-manifest");
     vi.mocked(listOfflineManifests).mockResolvedValue([]);
     render(<OfflineManifestView />);
     expect(await screen.findByText(/kept here/)).toBeVisible();
@@ -332,7 +328,7 @@ describe("OfflineManifestView — empty saved copies", () => {
   });
 
   it("points to the live manifest when the requested trip has no saved copy", async () => {
-    searchParams = new URLSearchParams({ trip: "trip-1" });
+    navigateTo("/offline-manifest", { trip: "trip-1" });
     vi.mocked(loadOfflineManifest).mockResolvedValue(null);
     render(<OfflineManifestView />);
     expect(await screen.findByText(/open the trip’s live manifest/)).toBeVisible();

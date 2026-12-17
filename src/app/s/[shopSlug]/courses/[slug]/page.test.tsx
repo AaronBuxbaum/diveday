@@ -1,23 +1,17 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { getDb } from "@/db/client";
-import "@/test/harness";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { COURSE_TEMPLATES } from "@/content/course-templates";
+import { getDb } from "@/db/client";
 import type { Course, Shop } from "@/db/schema";
 import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
 import { courseTemplateSnapshot } from "@/lib/training/course-template-sync";
+import { NotFound } from "@/test/harness";
 
 const request = vi.hoisted(() => ({ locale: "en-US" as DiverLocale }));
 
 vi.mock("next/server", () => ({ connection: vi.fn(async () => undefined) }));
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/s/blue-mantis/courses/open-water",
-  notFound: vi.fn(() => {
-    throw new Error("NOT_FOUND");
-  }),
-}));
 vi.mock("@/app/actions/inquiry", () => ({
   submitInquiryAction: vi.fn<typeof import("@/app/actions/inquiry").submitInquiryAction>(
     async () => ({ success: true }),
@@ -47,7 +41,10 @@ import { listUpcomingSessionsForCourse } from "@/db/trips/trips";
 import { shopBySlugCached } from "@/features/platform/shops-cached";
 import { assignedPublicStaffProfiles } from "@/features/public-site/public-staff-profiles";
 import { getCourseBySlug } from "@/features/training/courses/store";
+import { navigateTo } from "@/test/client-navigation";
 import { default as CoursePage } from "./page";
+
+beforeEach(() => navigateTo("/s/blue-mantis/courses/open-water"));
 
 const course: Course = {
   id: "course-1",
@@ -232,7 +229,7 @@ describe.each(["en-US", "es-ES"] as const)("public course requests in %s", (loca
       CoursePage({
         params: Promise.resolve({ shopSlug: "blue-mantis", slug: "open-water-diver" }),
       }),
-    ).rejects.toThrow("NOT_FOUND");
+    ).rejects.toBeInstanceOf(NotFound);
   });
 });
 

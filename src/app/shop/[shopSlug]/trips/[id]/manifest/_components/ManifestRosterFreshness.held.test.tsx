@@ -3,11 +3,9 @@ import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { __resetForTests as resetManifestRereadForTests } from "@/components/manifest-stale-generation";
+import { router } from "@/test/client-navigation";
 import { ManifestRosterFreshness } from "./ManifestRosterFreshness";
 import { manifestHistoryCookieName, readManifestHistoryCookie } from "./manifest-history-cookie";
-
-const router = { refresh: vi.fn() };
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 const copy = { unconfirmed: "Guest list may be out of date", confirmed: "Guest list checked" };
 
@@ -41,7 +39,6 @@ const line = () => document.querySelector("[data-roster-freshness]");
 const answeredToken = () => readManifestHistoryCookie(document.cookie, "trip-1") ?? undefined;
 
 beforeEach(() => {
-  router.refresh.mockClear();
   // biome-ignore lint/suspicious/noDocumentCookie: exercise the real cookie-backed challenge.
   document.cookie = `${manifestHistoryCookieName("trip-1")}=; Path=/; Max-Age=0`;
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 204 })));

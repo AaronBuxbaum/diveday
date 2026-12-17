@@ -1,18 +1,14 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { navigateTo, router } from "@/test/client-navigation";
 import { ManifestRosterFreshness } from "./ManifestRosterFreshness";
 import { manifestHistoryCookieName, readManifestHistoryCookie } from "./manifest-history-cookie";
 
-const router = { refresh: vi.fn() };
-vi.mock("next/navigation", () => ({
-  useRouter: () => router,
-  useSearchParams: () => new URLSearchParams(window.location.search),
-}));
 const trip = "11111111-1111-4111-8111-111111111111";
 const copy = { unconfirmed: "Not checked", confirmed: "Checked" };
 beforeEach(() => {
-  router.refresh.mockClear();
+  navigateTo("/manifest", "checkpoint=departure");
   window.history.replaceState(null, "", "/manifest?checkpoint=departure");
   // biome-ignore lint/suspicious/noDocumentCookie: reset the real browser cookie for this challenge test.
   document.cookie = `${manifestHistoryCookieName(trip)}=; Path=/; Max-Age=0`;

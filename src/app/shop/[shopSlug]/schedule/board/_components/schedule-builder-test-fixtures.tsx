@@ -9,17 +9,6 @@ import type { BuilderWeek } from "./WeekBoard";
  * create form, the week board and the move preview), which were one 2,626-line file.
  */
 
-// Each test file hands these to `vi.mock("next/navigation", …)`.
-export const routerReplace = vi.fn();
-export const usePathname = vi.fn(() => "/shop/blue-mantis/schedule/board");
-let bfcacheId = "_b_0_";
-export function setMockVisit(next: string) {
-  bfcacheId = next;
-}
-export const routerPush = vi.fn();
-export const useRouter = vi.fn(() => ({ replace: routerReplace, push: routerPush, bfcacheId }));
-export const useSearchParams = vi.fn(() => new URLSearchParams());
-
 export const COPY: BuilderCopy = {
   typedAs: "typed as “{raw}”",
   draftPickedUp: "Picked up from the desk, {time}.",
@@ -334,7 +323,4 @@ export function resetScheduleBuilderFixtures() {
   loadOptions.mockClear();
   loadMovePreflight.mockClear();
   loadMovePreflight.mockImplementation(async () => ({ blocked: null, sections: [] }));
-  routerReplace.mockClear();
-  useSearchParams.mockReturnValue(new URLSearchParams());
-  setMockVisit("_b_0_");
 }
