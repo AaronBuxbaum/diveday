@@ -1,5 +1,6 @@
 import { ShopPageHeader } from "@/components/ShopPageHeader";
 import { buttonClass } from "@/components/ui/button";
+import { byPlace } from "@/components/ui/by-place";
 import { cardSummaryClass, SectionCard } from "@/components/ui/card";
 import { SummaryCaret } from "@/components/ui/disclosure";
 import { controlClass, Field } from "@/components/ui/form";
@@ -104,9 +105,8 @@ export async function DataOutSettingsPageBody({
                         {/* A long name folds after an underscore, never
                             mid-word ("certification_junior_review / s.csv"). */}
                         <span className="block font-mono text-base wrap-anywhere">
-                          {family.file.split("_").map((part, index) => (
-                            // biome-ignore lint/suspicious/noArrayIndexKey: the name's own parts, in order
-                            <span key={index}>
+                          {byPlace(family.file.split("_"), (part, index) => (
+                            <span>
                               {index > 0 ? (
                                 <>
                                   _<wbr />

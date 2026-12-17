@@ -1,9 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Fragment } from "react";
 import { DiveDayIcon } from "@/components/DiveDayIcon";
 import { Badge } from "@/components/ui/badge";
 import { buttonClass, tapTargetLinkClass } from "@/components/ui/button";
+import { byPlace } from "@/components/ui/by-place";
 import { SectionCard } from "@/components/ui/card";
 import { ReadinessBar } from "@/components/ui/ProgressBar";
 import { INLINE_LINE_BOX } from "@/components/ui/StatusMark";
@@ -187,12 +187,10 @@ export function DayStation({
               {index > 0 ? " · " : null}
               {!fact.crew
                 ? fact.text
-                : station.crew.map((person, personIndex) => (
-                    // Names can repeat; the list is already ordered by person ID.
+                : byPlace(station.crew, (person, personIndex) => (
                     // A photo and its name never part across a line; the comma follows the name
                     // closely (no break falls before it) and the break falls after it, between people.
-                    // biome-ignore lint/suspicious/noArrayIndexKey: this display has no mutable state.
-                    <Fragment key={personIndex}>
+                    <>
                       <span className="whitespace-nowrap">
                         {person.staffPhotoPath ? (
                           <Image
@@ -208,7 +206,7 @@ export function DayStation({
                         {person.fullName}
                       </span>
                       {personIndex < station.crew.length - 1 ? ", " : ""}
-                    </Fragment>
+                    </>
                   ))}
             </span>
           ))}

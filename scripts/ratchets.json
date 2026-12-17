@@ -265,9 +265,7 @@
       {
         "why": "timeLastOrder: an order now names the key that breaks a same-instant tie, and a wrapped orderBy or its ignore line costs one to five lines",
         "files": {
-          "src/db/training/course-forms.ts": "2006 -> 2012",
-          "src/db/waivers/waiver-issue.ts": "1447 -> 1448",
-          "src/features/bookings/seat-claims/store.ts": "1182 -> 1183"
+          "src/db/waivers/waiver-issue.ts": "1447 -> 1448"
         }
       },
       {
@@ -276,6 +274,12 @@
           "e2e/agency-check-extension.spec.ts": "1040 -> 1045",
           "e2e/visual-staff-divers.spec.ts": "917 -> 924",
           "e2e/visual-staff-trips.spec.ts": "1102 -> 1104"
+        }
+      },
+      {
+        "why": "waiver-issue.ts: the drain order's biome-ignore became unshownOrder, and at 103 characters the formatter splits the call over three lines",
+        "files": {
+          "src/db/waivers/waiver-issue.ts": "1448 -> 1449"
         }
       }
     ],
@@ -306,7 +310,7 @@
     "scripts/visual-affected.mjs": 1270,
     "scripts/visual-affected.test.mjs": 1008,
     "scripts/visual-report-lib.test.mjs": 915,
-    "src/db/boarding/buddy-teams.ts": 1294,
+    "src/db/boarding/buddy-teams.ts": 1293,
     "src/db/boarding/roll-call-causal-store.ts": 956,
     "src/db/bookings/booking-capabilities.ts": 1471,
     "src/db/bookings/interest-offers.optout.test.ts": 912,
@@ -317,16 +321,16 @@
     "src/db/people/person-columns.ts": 1825,
     "src/db/platform/operations.ts": 1156,
     "src/db/safety/fly-safe-correction.ts": 1162,
-    "src/db/safety/incident-reports.ts": 1614,
+    "src/db/safety/incident-reports.ts": 1609,
     "src/db/schema/payments.ts": 1509,
     "src/db/sites/dive-sites.ts": 1858,
-    "src/db/training/course-forms.ts": 2012,
+    "src/db/training/course-forms.ts": 2010,
     "src/db/trips/trip-rescheduled.ts": 906,
-    "src/db/trips/trips-series.ts": 1790,
-    "src/db/waivers/waiver-issue.ts": 1448,
+    "src/db/trips/trips-series.ts": 1789,
+    "src/db/waivers/waiver-issue.ts": 1449,
     "src/db/waivers/waivers-completion.ts": 1507,
     "src/features/boarding/roll-call-gaps.ts": 1056,
-    "src/features/bookings/seat-claims/store.ts": 1183,
+    "src/features/bookings/seat-claims/store.ts": 1182,
     "src/features/people/divers/store.test.ts": 2768,
     "src/lib/boarding/offline-manifests.ts": 1832,
     "src/lib/waivers/waivers.ts": 1307
@@ -397,15 +401,9 @@
         "files": {
           "src/app/(token)": "22033 -> 22034"
         }
-      },
-      {
-        "why": "the ready page split into page.tsx, _components/DiverReadinessPage.tsx and _components/ready-thread-body.tsx to come under the 400-line page limit: the 43 lines are the new files' imports, the thread body's typed parameters and the call that passes them",
-        "files": {
-          "src/app/(token)": "22034 -> 22077"
-        }
       }
     ],
-    "src/app/(token)": 22077,
+    "src/app/(token)": 22073,
     "src/app/s": 21654
   },
   "voice": {

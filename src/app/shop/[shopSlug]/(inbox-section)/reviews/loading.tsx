@@ -1,3 +1,4 @@
+import { placeholders } from "@/components/ui/by-place";
 import { LedgerRow } from "@/components/ui/ledger";
 import { Bone, Pending } from "@/components/ui/pending";
 
@@ -19,13 +20,11 @@ import { Bone, Pending } from "@/components/ui/pending";
 function LedgerRows({ count, quote }: { count: number; quote: "h-6" | "h-5" }) {
   return (
     <div className="mt-2">
-      {Array.from({ length: count }, (_, index) => (
+      {placeholders(count, () => (
         <LedgerRow
           as="div"
           stacked
           pad="lg"
-          // biome-ignore lint/suspicious/noArrayIndexKey: static bars, no identity of their own
-          key={index}
           trailing={<Bone shape="control" className="h-11 w-28" />}
         >
           <Bone className="h-6 w-24" />

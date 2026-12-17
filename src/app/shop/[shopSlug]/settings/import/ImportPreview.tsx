@@ -1,6 +1,7 @@
 import { ShopStat } from "@/components/ShopPageHeader";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
+import { byPlace } from "@/components/ui/by-place";
 import { FormStatus } from "@/components/ui/form";
 import { Table, TBody, Td, THead, Th } from "@/components/ui/table";
 import { fill, pluralForm } from "@/i18n/fill";
@@ -355,12 +356,8 @@ export function ImportPreview({
                                 identity — there's no other natural key, since two issues can
                                 legitimately share the same code and params (e.g. "agency
                                 unrecognized" from both a cert and a specialty column). */}
-                        {row.issues.map((issue, index) => (
-                          <li
-                            // biome-ignore lint/suspicious/noArrayIndexKey: static, unreordered list
-                            key={`${issue.code}-${index}`}
-                            className={`text-xs ${issueTone[issue.level]}`}
-                          >
+                        {byPlace(row.issues, (issue) => (
+                          <li className={`text-xs ${issueTone[issue.level]}`}>
                             {fill(
                               issueTemplate(copy.issues[issue.code], issue.params?.count),
                               issueValues(copy, issue.params),

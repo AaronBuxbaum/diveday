@@ -1,5 +1,6 @@
 import { StaffPage } from "@/app/shop/[shopSlug]/_components/StaffPage";
 import { ShopPageHeader } from "@/components/ShopPageHeader";
+import { placeholders } from "@/components/ui/by-place";
 import { Bone, Pending } from "@/components/ui/pending";
 import { ScheduleViewsSkeleton } from "../_components/ScheduleViews";
 
@@ -10,9 +11,8 @@ export default function ScheduleMonthLoading() {
       <ShopPageHeader pending titleWidth="w-48 max-w-full" description={false} />
       <ScheduleViewsSkeleton />
       <div className="mt-8 grid grid-cols-7 gap-px">
-        {Array.from({ length: 35 }, (_, index) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: skeleton cells have no identity
-          <Bone key={index} className="h-20" />
+        {placeholders(35, () => (
+          <Bone className="h-20" />
         ))}
       </div>
     </Pending>

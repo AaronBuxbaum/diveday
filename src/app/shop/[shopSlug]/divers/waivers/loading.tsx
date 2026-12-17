@@ -1,17 +1,14 @@
 import { StaffPage } from "@/app/shop/[shopSlug]/_components/StaffPage";
 import { ShopPageHeader } from "@/components/ShopPageHeader";
+import { placeholders } from "@/components/ui/by-place";
 import { ledgerRowBoxClass } from "@/components/ui/ledger";
 import { Bone, Pending } from "@/components/ui/pending";
 
 function LogRows({ count }: { count: number }) {
   return (
     <div className="mt-2">
-      {Array.from({ length: count }, (_, index) => (
-        <div
-          // biome-ignore lint/suspicious/noArrayIndexKey: static bars, no identity of their own
-          key={index}
-          className={ledgerRowBoxClass}
-        >
+      {placeholders(count, () => (
+        <div className={ledgerRowBoxClass}>
           {/* A signature row as `SignatureLog` draws it: the summary's grammar,
               the departure on a full-width line at every width. */}
           <div className="flex min-h-12.75 flex-wrap items-center gap-x-3 gap-y-1 py-2">

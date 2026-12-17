@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { callAction } from "@/components/call-action";
 import { ErrorToast } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
+import { byPlace } from "@/components/ui/by-place";
 import { fillField } from "./AssistDraftButton";
 
 /**
@@ -100,9 +101,8 @@ export function PdfDraftButton({
         <div className="text-sm">
           <p className="font-medium text-foreground">{words.leftOutHeading}</p>
           <ul className="mt-1 list-disc space-y-1 ps-5 text-muted">
-            {leftOut.map((paragraph, index) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: one draft's list, never reordered
-              <li key={index}>
+            {byPlace(leftOut, (paragraph) => (
+              <li>
                 {words.leftOutReason[paragraph.reason]}: “{paragraph.excerpt}”
               </li>
             ))}

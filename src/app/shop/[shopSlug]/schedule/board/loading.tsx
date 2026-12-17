@@ -1,5 +1,6 @@
 import { StaffPage } from "@/app/shop/[shopSlug]/_components/StaffPage";
 import { ShopPageHeader } from "@/components/ShopPageHeader";
+import { byPlace, placeholders } from "@/components/ui/by-place";
 import { Bone, Pending } from "@/components/ui/pending";
 import { ScheduleViewsSkeleton } from "../_components/ScheduleViews";
 import {
@@ -50,9 +51,8 @@ export default function ScheduleBoardLoading() {
               <Bone className="h-3.5 w-24" />
             </div>
           </div>
-          {DEPARTURES_PER_DAY.map((departures, day) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: a skeleton day's only identity is its place in the week
-            <div key={day} className="border-b border-border">
+          {byPlace(DEPARTURES_PER_DAY, (departures) => (
+            <div className="border-b border-border">
               <div className={WEEK_DAY_GRID_CLASS}>
                 {/* The day's label: its weekday and the numeral beside it,
                     one line at every width. */}
@@ -75,9 +75,8 @@ export default function ScheduleBoardLoading() {
                       <Bone className="h-3.5 w-10" />
                     </div>
                   ) : (
-                    Array.from({ length: departures }, (_, departure) => (
-                      // biome-ignore lint/suspicious/noArrayIndexKey: a skeleton row's only identity is its place in the day
-                      <div key={departure} className={WEEK_ROW_BOX_CLASS}>
+                    placeholders(departures, () => (
+                      <div className={WEEK_ROW_BOX_CLASS}>
                         {/* The row's columns: the time, the title over its
                             facts, the seats. Below `md` the title and its
                             facts take the line under the time. */}

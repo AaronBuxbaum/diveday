@@ -1,3 +1,4 @@
+import { placeholders } from "@/components/ui/by-place";
 import { DISPLAY_TITLE_CLASS } from "@/components/ui/typography";
 
 /**
@@ -35,12 +36,8 @@ function LineBars({ lines, type, width }: { lines: HeroLines; type: string; widt
   const most = Math.max(lines.base, lines.sm, lines.lg, lines.xl);
   return (
     <div className={type}>
-      {Array.from({ length: most }, (_, line) => (
-        <div
-          // biome-ignore lint/suspicious/noArrayIndexKey: bars, not records; the line number is the only identity a placeholder line has
-          key={line}
-          className={`h-lh ${line === 0 ? "" : "pt-1"} ${shownWhere(line, lines)}`}
-        >
+      {placeholders(most, (line) => (
+        <div className={`h-lh ${line === 0 ? "" : "pt-1"} ${shownWhere(line, lines)}`}>
           <div className={`h-full ${width} rounded bg-surface-sunken`} />
         </div>
       ))}

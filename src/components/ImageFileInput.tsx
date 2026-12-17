@@ -3,6 +3,7 @@
 import { type ChangeEvent, useEffect, useState } from "react";
 import { DiveDayIcon } from "@/components/DiveDayIcon";
 import { ErrorToast } from "@/components/Toast";
+import { byPlace } from "@/components/ui/by-place";
 import { ALLOWED_IMAGE_CONTENT_TYPES, MAX_IMAGE_BYTES } from "@/lib/platform/image-limits";
 
 export const IMAGE_ACCEPT = ALLOWED_IMAGE_CONTENT_TYPES.join(",");
@@ -164,9 +165,8 @@ export function ImageFileInput({
   return (
     <>
       {picked.length > 1
-        ? picked.map((file, index) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: one pick's files, replaced whole, never reordered
-            <div key={index} className={shape === "logo" ? "w-24" : undefined}>
+        ? byPlace(picked, (file) => (
+            <div className={shape === "logo" ? "w-24" : undefined}>
               <PickedPhoto preview={file.preview} className={size} />
               {caption(file.name)}
             </div>

@@ -1,3 +1,4 @@
+import { byPlace } from "@/components/ui/by-place";
 import { CERTIFICATION_LEVEL_KEYS, SPECIALTY_KEYS } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
@@ -68,16 +69,15 @@ export function CertificationLine({
             agency: agencyText(card.agency),
             identifier,
           });
-  const line = translated.split(NUMBER_SLOT).flatMap((part, index) =>
-    index === 0
-      ? [part]
-      : [
-          // biome-ignore lint/suspicious/noArrayIndexKey: the message's own order, never reordered
-          <span key={index} className="whitespace-nowrap device-text-number">
-            {card.identifier}
-          </span>,
-          part,
-        ],
+  const line = byPlace(translated.split(NUMBER_SLOT), (part, index) =>
+    index === 0 ? (
+      part
+    ) : (
+      <>
+        <span className="whitespace-nowrap device-text-number">{card.identifier}</span>
+        {part}
+      </>
+    ),
   );
   const status =
     card.status === "verified"

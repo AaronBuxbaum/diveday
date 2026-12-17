@@ -1,3 +1,4 @@
+import { byPlace } from "@/components/ui/by-place";
 import { GroupLabel } from "@/components/ui/group-label";
 import type { PublicCrewMember } from "@/db/trips/trips";
 import { languageNameIn } from "@/i18n/language-labels";
@@ -45,7 +46,7 @@ export function TripCrewLine({
           of the last dive site above it. */}
       <GroupLabel as="h2">{t("trip.crewHeading")}</GroupLabel>
       <ul className="mt-2 flex flex-col gap-1 text-sm text-muted">
-        {crew.map((member, index) => {
+        {byPlace(crew, (member) => {
           const languages = member.languages
             .map((language) => languageNameIn(language, locale) ?? language)
             .filter(Boolean);
@@ -58,8 +59,7 @@ export function TripCrewLine({
             // anyone can read and Google indexes, as a stable cross-departure
             // correlator for an individual. The list is server-ordered by name
             // and nothing else here needs the id.
-            // biome-ignore lint/suspicious/noArrayIndexKey: see above
-            <li key={index}>
+            <li>
               {member.away ? (
                 // Away on this departure's days (item 12): the role stays,
                 // the name and languages go, so nobody is promised.

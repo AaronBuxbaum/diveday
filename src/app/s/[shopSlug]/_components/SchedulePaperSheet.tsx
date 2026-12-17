@@ -1,4 +1,5 @@
-import { Fragment, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { byPlace } from "@/components/ui/by-place";
 import type { DiverTranslator } from "@/i18n/messages";
 import { DIVER_CERTIFICATION_LEVEL_KEYS } from "@/i18n/readiness-labels";
 import { publicSchedulePath } from "@/lib/public-site/public-routes";
@@ -150,12 +151,11 @@ function PaperRow({ row, locale, zone }: { row: WeekLedgerRow; locale: string; z
       · <span className="font-semibold">{row.title}</span>
       {meta.length > 0 ? (
         <span className="block">
-          {meta.map((part, index) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: the separator's only identity is its position
-            <Fragment key={index}>
+          {byPlace(meta, (part, index) => (
+            <>
               {index > 0 ? " · " : null}
               {part}
-            </Fragment>
+            </>
           ))}
         </span>
       ) : null}

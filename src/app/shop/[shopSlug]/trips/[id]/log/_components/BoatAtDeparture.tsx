@@ -1,3 +1,4 @@
+import { byPlace } from "@/components/ui/by-place";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import { boatSafetyNoticeText } from "@/i18n/boat-safety-labels";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
@@ -111,10 +112,9 @@ export function BoatAtDeparture({
                 <p className="mt-1">{t("incidentExport.boatNoNotices")}</p>
               ) : (
                 <ul className="mt-1 list-disc space-y-1 ps-5">
-                  {boatSafety.notices.map((notice, index) => (
+                  {byPlace(boatSafety.notices, (notice) => (
                     // Codes kept in the snapshot's order; two can word alike.
-                    // biome-ignore lint/suspicious/noArrayIndexKey: a fixed, never-reordered record
-                    <li key={index}>{boatSafetyNoticeText(t, locale, notice)}</li>
+                    <li>{boatSafetyNoticeText(t, locale, notice)}</li>
                   ))}
                 </ul>
               )}

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { buttonClass } from "@/components/ui/button";
+import { placeholders } from "@/components/ui/by-place";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import type { TripSentence } from "./trip-sentence";
 
@@ -73,10 +74,8 @@ function SeatBar({ booked, capacity }: { booked: number; capacity: number }) {
   const filled = Math.min(booked, capacity);
   return (
     <div data-seat-bar="" aria-hidden="true" className="mt-4 flex max-w-md gap-1">
-      {Array.from({ length: capacity }, (_, seat) => (
+      {placeholders(capacity, (seat) => (
         <span
-          // biome-ignore lint/suspicious/noArrayIndexKey: a seat is its position
-          key={seat}
           data-seat={seat < filled ? "booked" : "open"}
           className={`h-2.5 min-w-0 flex-1 rounded-full ${seat < filled ? "bg-primary" : "bg-border"}`}
         />

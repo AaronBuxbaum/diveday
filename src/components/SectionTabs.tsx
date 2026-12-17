@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { placeholders } from "@/components/ui/by-place";
 import { Bone } from "@/components/ui/pending";
 
 /**
@@ -95,9 +96,8 @@ function PendingSectionTabs({ count }: { count: number }) {
   return (
     <div data-section-tabs className="mb-6 border-b border-border">
       <div className={SECTION_TAB_LIST_CLASS}>
-        {Array.from({ length: count }, (_, index) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: placeholders with no identity
-          <div key={index} className={SKELETON_TAB_CLASS}>
+        {placeholders(count, () => (
+          <div className={SKELETON_TAB_CLASS}>
             <Bone className="h-4 w-16" />
           </div>
         ))}

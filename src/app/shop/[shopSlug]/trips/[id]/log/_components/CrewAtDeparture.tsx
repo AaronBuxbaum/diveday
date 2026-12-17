@@ -1,5 +1,6 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
+import { byPlace } from "@/components/ui/by-place";
 import { Table, TBody, Td, THead, Th } from "@/components/ui/table";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import { rollCallLabelText } from "@/i18n/manifest-labels";
@@ -105,14 +106,8 @@ function CrewTable({
         ))}
       </THead>
       <TBody>
-        {doc.crew.map((member, index) => (
-          <tr
-            // Two crew can share a full name, and the document carries
-            // no person id on purpose (the hash covers printed facts
-            // only). Static list, never reordered.
-            // biome-ignore lint/suspicious/noArrayIndexKey: static, never reordered
-            key={index}
-          >
+        {byPlace(doc.crew, (member, index) => (
+          <tr>
             <Td className="font-semibold">
               {crewPhotos[index] ? (
                 <Image

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { byPlace } from "@/components/ui/by-place";
 import { controlClass, DateField, Field } from "@/components/ui/form";
 import { fill } from "@/i18n/fill";
 import { MAX_MEETING_DAY_GAP_DAYS, type MeetingDayHours } from "@/lib/trips/trip-days";
@@ -185,12 +186,8 @@ export function MeetingDaysField({
       </Field>
       {namedDates && later > 0 && firstDate ? (
         <div className="mt-4 space-y-4">
-          {laterOffsets.map((offset, index) => (
-            <div
-              // biome-ignore lint/suspicious/noArrayIndexKey: a day's position is its identity
-              key={index}
-              className="grid gap-4 sm:grid-cols-3"
-            >
+          {byPlace(laterOffsets, (offset, index) => (
+            <div className="grid gap-4 sm:grid-cols-3">
               <Field label={fill(copy.dayLabel, { number: index + 2 })}>
                 <DateField
                   name="meetingDate"

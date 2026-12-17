@@ -332,11 +332,8 @@ export async function listCourseFormRequirements(
       ),
     )
     .orderBy(
-      ...unshownOrder(
-        asc(courseFormRequirements.position),
-        asc(courseFormRequirements.createdAt),
-        asc(courseFormRequirements.id),
-      ),
+      asc(courseFormRequirements.position),
+      ...unshownOrder(asc(courseFormRequirements.createdAt), asc(courseFormRequirements.id)),
     );
   return rows.map((row) => row.formId);
 }

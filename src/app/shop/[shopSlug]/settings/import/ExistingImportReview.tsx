@@ -1,10 +1,10 @@
-// biome-ignore-all lint/suspicious/noArrayIndexKey: Immutable CSV positions identify repeated headers and rows; this grid cannot reorder.
 "use client";
 
 import { useRouter } from "next/navigation";
 import { type ComponentProps, useRef, useState, useTransition } from "react";
 import { callAction } from "@/components/call-action";
 import { buttonClass } from "@/components/ui/button";
+import { byPlace } from "@/components/ui/by-place";
 import { ChoiceFieldset, controlClass, Field, FormStatus } from "@/components/ui/form";
 import { Table, TBody, Td, THead, Th, Tr } from "@/components/ui/table";
 import { MAX_IMPORT_BYTES, parseCsv } from "@/lib/records/import";
@@ -171,8 +171,8 @@ function ExistingImportVisit({
         <p className="text-sm text-muted">{copy.mappingRequired}</p>
       ) : null}
       {reading ? <p className="text-sm text-muted">{copy.busy}</p> : null}
-      {picked.map((file, index) => (
-        <section key={`${index}-${file.file.name}`} className="min-w-0 space-y-4">
+      {byPlace(picked, (file, index) => (
+        <section className="min-w-0 space-y-4">
           <h3 className="break-words font-medium">{file.file.name}</h3>
           {kind === "sites" ? (
             <Field label={copy.fileType}>
@@ -197,8 +197,8 @@ function ExistingImportVisit({
             </Field>
           ) : null}
           <ChoiceFieldset legend={copy.mapping} className="grid gap-3 sm:grid-cols-2">
-            {(file.grid[0] ?? []).map((header, column) => (
-              <Field key={`${column}-${header}`} label={`${column + 1}. ${header}`}>
+            {byPlace(file.grid[0] ?? [], (header, column) => (
+              <Field label={`${column + 1}. ${header}`}>
                 <select
                   className={controlClass}
                   value={file.mapping[column] ?? ""}
@@ -245,17 +245,17 @@ function ExistingImportVisit({
               <THead>
                 <Th>{copy.row}</Th>
                 <Th>{copy.outcome}</Th>
-                {(file.grid[0] ?? []).map((header, at) => (
-                  <Th key={`${at}-${header}`}>{header}</Th>
+                {byPlace(file.grid[0] ?? [], (header) => (
+                  <Th>{header}</Th>
                 ))}
               </THead>
               <TBody>
-                {file.grid.slice(1, 61).map((row, at) => {
+                {byPlace(file.grid.slice(1, 61), (row, at) => {
                   const outcome = result?.rows?.[index]?.find(
                     (entry) => entry.rowNumber === at + 2,
                   );
                   return (
-                    <Tr key={at + 2}>
+                    <Tr>
                       <Td>{at + 2}</Td>
                       <Td>
                         {outcome ? copy.outcomes[outcome.outcome] : copy.stale}
@@ -271,8 +271,8 @@ function ExistingImportVisit({
                           </p>
                         ) : null}
                       </Td>
-                      {(file.grid[0] ?? []).map((_, column) => (
-                        <Td key={column}>
+                      {byPlace(file.grid[0] ?? [], (_, column) => (
+                        <Td>
                           <span className="break-words">{row[column] ?? ""}</span>
                         </Td>
                       ))}

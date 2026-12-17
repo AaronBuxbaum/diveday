@@ -1,4 +1,5 @@
 import { type CSSProperties, Fragment } from "react";
+import { byPlace } from "@/components/ui/by-place";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 
 /** One typing rate for every field in the walk: 40 ms a character is about 300 words a minute. */
@@ -31,13 +32,8 @@ export function WalkTyped({ text, delay = 0 }: { text: string; delay?: number })
           // A word is never split across lines, so a wrapped line fills before the next begins.
           <Fragment key={start}>
             <span className="whitespace-nowrap">
-              {[...word].map((char, i) => (
-                <span
-                  // biome-ignore lint/suspicious/noArrayIndexKey: a character's place is its identity
-                  key={i}
-                  data-walk-char=""
-                  style={{ "--i": start + i } as CSSProperties}
-                >
+              {byPlace([...word], (char, i) => (
+                <span data-walk-char="" style={{ "--i": start + i } as CSSProperties}>
                   {char}
                 </span>
               ))}
