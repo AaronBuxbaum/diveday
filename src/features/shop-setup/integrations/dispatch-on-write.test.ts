@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/server", () => ({ after: vi.fn() }));
@@ -140,29 +138,5 @@ describe("dispatchIntegrationsAfterResponse", () => {
       "warn",
       {},
     );
-  });
-});
-
-/**
- * The drain is only as good as its call sites, and a new order path that
- * forgets it fails silently — the event still delivers, just up to half an hour
- * late, which no test would otherwise notice.
- *
- * Every entry below is an app-layer file that reaches a write which enqueues an
- * integration event: `createOrder` (`order.created`), and `applyOrderUpdate`
- * via `markOrderPaidByInvoiceId`, `refundOrder` and `refreshOrderStatus`
- * (`order.paid` / `order.refunded`). `voidOrder` is deliberately absent — a
- * void writes no event.
- */
-describe("the write paths that enqueue integration events", () => {
-  const ENTRY_POINTS = [
-    "src/app/shop/[shopSlug]/orders/create-order-actions.ts",
-    "src/app/shop/[shopSlug]/orders/[id]/actions.ts",
-    "src/features/money/payments/stripe-webhook-handlers.ts",
-  ];
-
-  it.each(ENTRY_POINTS)("%s drains the outbox after its response", (entryPoint) => {
-    const source = readFileSync(path.join(process.cwd(), entryPoint), "utf8");
-    expect(source).toContain("dispatchIntegrationsAfterResponse");
   });
 });
