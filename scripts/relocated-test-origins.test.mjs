@@ -1,13 +1,13 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { needsDatabaseTimeout } from "./db-timeout";
-import { classifyTestFile } from "./projects";
+import { needsDatabaseTimeout } from "../src/test/db-timeout.ts";
+import { classifyTestFile } from "../src/test/projects.ts";
 import {
   originalTestPath,
   RELOCATED_TEST_ORIGINS,
   RELOCATED_TEST_PROJECTS,
-} from "./relocated-test-origins";
+} from "../src/test/relocated-test-origins.ts";
 
 describe("relocated test ownership", () => {
   it("keeps every moved test in exactly its original project", () => {

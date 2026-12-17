@@ -338,8 +338,7 @@
         "why": "detection widened to reader helpers found under src/test, imported by alias or relative path",
         "files": {
           "src/db/records/erasure-coverage.test.ts": "0 -> 1",
-          "src/test/cross-shop/cross-shop.test.ts": "0 -> 1",
-          "src/test/route-source.test.ts": "1 -> 8"
+          "src/test/cross-shop/cross-shop.test.ts": "0 -> 1"
         }
       }
     ],
@@ -397,10 +396,7 @@
     "src/lib/public-site/embed-loader.test.ts": 1,
     "src/lib/public-site/marketing.test.ts": 1,
     "src/lib/shop-setup/brand.test.ts": 1,
-    "src/test/cross-shop/cross-shop.test.ts": 1,
-    "src/test/projects.test.ts": 3,
-    "src/test/relocated-test-origins.test.ts": 1,
-    "src/test/route-source.test.ts": 8
+    "src/test/cross-shop/cross-shop.test.ts": 1
   },
   "surface-size": {
     "//": "Non-test source lines under each diver surface. Written by `node scripts/check-page-length.mjs --write`. Each number may only go down unless `--absorb` records why — see scripts/check-page-length.mjs.",

@@ -6,9 +6,9 @@ import {
   literalGlob,
   PROJECT_NAMES,
   partitionTestFiles,
-} from "./projects";
+} from "../src/test/projects.ts";
 
-const ROOT = path.resolve(__dirname, "../..");
+const ROOT = path.resolve(import.meta.dirname, "..");
 // Spelled in pieces so that this file's own source does not match the rules it
 // tests: the classifier reads source text, and so does Vitest's docblock parser.
 const FIXTURE = ["@", "test", "db"].join("/");
@@ -132,7 +132,7 @@ describe("partitionTestFiles", () => {
     const groups = partitionTestFiles(ROOT);
     const all = PROJECT_NAMES.flatMap((name) => groups[name]);
     expect(new Set(all).size).toBe(all.length);
-    expect(all).toContain("src/test/projects.test.ts");
+    expect(all).toContain("scripts/test-projects.test.mjs");
     expect(all).toContain("src/db/bookings/bookings.test.ts");
     expect(all.some((file) => file.includes("node_modules"))).toBe(false);
     for (const name of PROJECT_NAMES) expect(groups[name].length).toBeGreaterThan(0);
