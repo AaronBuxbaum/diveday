@@ -34,6 +34,25 @@ describe("labelMapProblems", () => {
     );
   });
 
+  it("refuses a fixture list the table no longer spreads, and leaves a spread one", () => {
+    const fixture = [
+      "src/i18n/label-maps-gear-test-fixtures.ts",
+      `export const GEAR_LABEL_MAP_CASES = [\n${ROW}];\n`,
+    ];
+    const tableWith = (body) => [["src/i18n/label-maps.test.ts", `const CASES = [\n${body}];\n`]];
+    expect(
+      labelMapProblems({ modules: modules(MAP), tables: [...tableWith(""), fixture] }),
+    ).toEqual([
+      "src/i18n/label-maps-gear-test-fixtures.ts: GEAR_LABEL_MAP_CASES is not spread into the table in label-maps.test.ts, so its rows render nowhere",
+    ]);
+    expect(
+      labelMapProblems({
+        modules: modules(MAP),
+        tables: [...tableWith("  ...GEAR_LABEL_MAP_CASES,\n"), fixture],
+      }),
+    ).toEqual([]);
+  });
+
   it("refuses a second row for one map", () => {
     expect(labelMapProblems({ modules: modules(MAP), tables: table(ROW + ROW) })).toEqual([
       "src/i18n/label-maps.test.ts:8: activity-labels.ts LINE_KEYS has a second row",

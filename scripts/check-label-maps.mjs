@@ -20,6 +20,7 @@ const I18N = "src/i18n";
 const TABLE_FILE = /^label-maps(?:\.test|-[\w-]+-test-fixtures)\.ts$/;
 const ROW = /module:\s*"([^"]+)",\s*map:\s*"([^"]+)"/g;
 const MODULE_KEY = /^\s*module:/gm;
+const FIXTURE_CASES = /export const (\w+_LABEL_MAP_CASES)\b/g;
 
 /** The rows of the table files, as `{ id: "<module> <map>", file, line }`. */
 export function tableRows(tables) {
@@ -48,6 +49,24 @@ export function tableRows(tables) {
 /** Every way the maps in `modules` and the rows in `tables` disagree. */
 export function labelMapProblems({ modules, tables }) {
   const { rows, problems } = tableRows(tables);
+  const rendered = tables
+    .filter(([file]) => file.endsWith(".test.ts"))
+    .map(([, source]) => withoutComments(source))
+    .join("\n");
+  for (const [file, source] of tables) {
+    if (file.endsWith(".test.ts")) continue;
+    if (!ROW.test(withoutComments(source))) continue;
+    ROW.lastIndex = 0;
+    const exported = [...withoutComments(source).matchAll(FIXTURE_CASES)].map((match) => match[1]);
+    if (exported.length === 0)
+      problems.push(`${file}: holds rows but exports no \`…_LABEL_MAP_CASES\` list`);
+    for (const name of exported) {
+      if (!new RegExp(`\\.\\.\\.${name}\\b`).test(rendered))
+        problems.push(
+          `${file}: ${name} is not spread into the table in label-maps.test.ts, so its rows render nowhere`,
+        );
+    }
+  }
   const maps = modules.flatMap(([module, source]) =>
     messageKeyMaps(withoutComments(source)).map((map) => `${module} ${map}`),
   );

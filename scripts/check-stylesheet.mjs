@@ -732,6 +732,8 @@ function boatMotion(rawCss) {
   )) {
     if (drawing[1] !== "boat-leaves")
       add(`.${drawing[1]} is a second drawing that moves`, lineAt(rawCss, drawing.index ?? -1));
+    else if (drawing.index !== rule?.index)
+      add(".boat-leaves is animated by a second rule", lineAt(rawCss, drawing.index ?? -1));
   }
   return found;
 }

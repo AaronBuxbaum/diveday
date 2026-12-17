@@ -450,6 +450,14 @@ describe("boat-motion", () => {
     expect(line).toContain(".turtle-swims");
   });
 
+  it("refuses a second rule that animates the boat", () => {
+    const [line] = refusedBy(
+      "boat-motion",
+      `${REAL}\n@media (width > 40rem) {\n  .boat-leaves { animation: boat-leaves 900ms ease-in; }\n}\n`,
+    );
+    expect(line).toContain("second rule");
+  });
+
   it("leaves a boat-free animation alone", () => {
     expect(
       problemsOf(`${REAL}\n.spinner-x { animation: none; }\n`).filter((p) =>
