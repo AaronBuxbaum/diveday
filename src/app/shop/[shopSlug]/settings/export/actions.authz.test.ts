@@ -7,7 +7,6 @@ import {
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
   seededStaffPersonId,
-  staffSession,
 } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
@@ -21,39 +20,17 @@ const ctx = fileScopedShopContext();
  * notice alone.
  */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
-
-const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { saveBackupDestinationAction, testBackupAction, disconnectBackupAction } = await import(
-  "./actions"
-);
+import { signInAsPerson } from "@/test/harness";
+import { disconnectBackupAction, saveBackupDestinationAction, testBackupAction } from "./actions";
 
 async function context() {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   return {
     db,
     shop,
     owner: await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL),
     captain: await seededStaffPersonId(db, shop.id, SEEDED_CAPTAIN_EMAIL),
   };
-}
-
-function signIn(shop: { id: string; slug: string }, personId: string) {
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId }),
-  );
 }
 
 const SECRET = "captain-smuggled-secret";
@@ -78,7 +55,7 @@ describe("backup settings authorization", () => {
 
   it("a captain cannot repoint the destination — the seeded row survives untouched", async () => {
     const { db, shop, captain } = await context();
-    signIn(shop, captain);
+    await signInAsPerson(captain);
 
     const to = await redirectedTo(() => saveBackupDestinationAction(destinationForm()));
     expect(to).toBe(`/shop/${shop.slug}?notice=backup-not-authorized`);
@@ -90,7 +67,7 @@ describe("backup settings authorization", () => {
 
   it("a captain cannot trigger a delivery or disconnect", async () => {
     const { shop, captain } = await context();
-    signIn(shop, captain);
+    await signInAsPerson(captain);
 
     await expect(redirectedTo(() => testBackupAction())).resolves.toBe(
       `/shop/${shop.slug}?notice=backup-not-authorized`,
@@ -102,7 +79,7 @@ describe("backup settings authorization", () => {
 
   it("an owner saves, and the redirect carries a code — never the secret", async () => {
     const { db, shop, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
 
     const to = await redirectedTo(() => saveBackupDestinationAction(destinationForm()));
     expect(to).toBe(`/shop/${shop.slug}/settings/backups?notice=saved`);
@@ -116,7 +93,7 @@ describe("backup settings authorization", () => {
 
   it("refuses a private-host destination with a code, even from an owner", async () => {
     const { db, shop, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const before = (await getShopBackupDestination(db, shop.id))?.endpoint;
 
     const form = destinationForm();

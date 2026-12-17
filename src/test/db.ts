@@ -246,20 +246,46 @@ export function fileScopedShopContext(
         }
       : undefined,
   );
-  return {
+  return registerFileContext({
     get db() {
       return context.db;
     },
-    get shop(): NonNullable<Awaited<ReturnType<typeof getShopBySlug>>> {
+    get shop(): TestShop {
       if (!shop) throw new Error("fileScopedShopContext: read outside a test");
       return shop;
     },
-  };
+  });
+}
+
+type FileContext = { readonly db: AppDb; readonly shop?: TestShop };
+export type TestShop = NonNullable<Awaited<ReturnType<typeof getShopBySlug>>>;
+
+const FILE_CONTEXTS = Symbol.for("diveday.test.fileContexts");
+const registry = globalThis as typeof globalThis & { [FILE_CONTEXTS]?: Set<FileContext> };
+registry[FILE_CONTEXTS] ??= new Set<FileContext>();
+const fileContexts = registry[FILE_CONTEXTS];
+
+function registerFileContext<Context extends FileContext>(context: Context): Context {
+  fileContexts.add(context);
+  afterAll(() => {
+    fileContexts.delete(context);
+  });
+  return context;
+}
+
+export function theFileContext(): FileContext {
+  const [only, ...others] = fileContexts;
+  if (!only || others.length > 0) {
+    throw new Error(
+      `this file has ${fileContexts.size} file-scoped databases; the harness's getDb needs exactly one (fileScopedShopContext() or fileScopedEmptyContext() at the top of the file), or a test's own vi.mocked(getDb).mockResolvedValue(db)`,
+    );
+  }
+  return only;
 }
 
 /** Empty counterpart for read-only projections, never transaction/locking subjects. */
 export function fileScopedEmptyContext() {
-  return fileScopedDbContext(unseededTestDbWithoutTeardown);
+  return registerFileContext(fileScopedDbContext(unseededTestDbWithoutTeardown));
 }
 
 function fileScopedDbContext(create: () => Promise<AppDb>, prepare?: (db: AppDb) => Promise<void>) {

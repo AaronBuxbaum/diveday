@@ -3,12 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { diveSites, shops } from "@/db/schema";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { fileScopedShopContext } from "@/test/db";
-import {
-  redirectedTo,
-  SEEDED_OWNER_EMAIL,
-  seededStaffPersonId,
-  staffSession,
-} from "@/test/staff-session";
+import { redirectedTo, SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
 
@@ -22,24 +17,14 @@ vi.mock("next/navigation", () => ({
     throw new Error("NOT_FOUND");
   }),
 }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 
-const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { createDiveSiteAction } = await import("./create-site-actions");
+import { signInAsPerson } from "@/test/harness";
+import { createDiveSiteAction } from "./create-site-actions";
 
 async function signedIn() {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   const personId = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId }),
-  );
+  await signInAsPerson(personId);
   return { db, shop, personId, back: shopPath(shop.slug, "dive-sites") };
 }
 

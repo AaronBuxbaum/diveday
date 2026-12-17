@@ -4,9 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 // The booking confirmation's cache header, apart from
 // `proxy.test.ts`, which is at its file-length baseline. The confirmation
 // carries a confirm token in `?booking=` and shows the diver's readiness link,
-// so no shared cache may keep it. The database is stubbed away at the module
-// boundary; every route exists.
-vi.mock("@/db/client", () => ({ getDb: async () => ({}) }));
+// so no shared cache may keep it. Every route exists.
 vi.mock("./features/public-site/public-route-existence", () => ({
   rememberedPublicRouteLookup: async () => ({ exists: true, shopExists: true, hidden: false }),
 }));

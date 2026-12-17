@@ -2,9 +2,13 @@ import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { REFUSED_SHOP_SLUG_HEADER, REQUEST_PATH_HEADER } from "@/lib/public-site/embed-routes";
 import type { proxy } from "@/proxy";
+import { fileScopedShopContext } from "@/test/db";
 import { TEST_FROZEN_CLOCK } from "@/test/frozen-clock";
+import "@/test/harness";
 import type { PublicRouteQuery } from "./features/public-site/public-route-shape";
 import { request, run } from "./proxy.test-support";
+
+fileScopedShopContext();
 
 const existence = vi.hoisted(() => ({
   answer: true as boolean,
@@ -27,8 +31,6 @@ vi.mock("./features/training/course-preview-gate", async (importOriginal) => {
     },
   };
 });
-
-vi.mock("@/db/client", () => ({ getDb: async () => ({}) }));
 
 vi.mock("./features/public-site/public-route-existence", () => ({
   rememberedPublicRouteLookup: async (shape: PublicRouteQuery, open: () => Promise<unknown>) => {

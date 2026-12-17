@@ -1,28 +1,10 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { fileScopedShopContext } from "@/test/db";
-import {
-  redirectedTo,
-  SEEDED_OWNER_EMAIL,
-  seededStaffPersonId,
-  staffSession,
-} from "@/test/staff-session";
+import { signInAsPerson } from "@/test/harness";
+import { redirectedTo, SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
-
-const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("@/features/accounts/session");
 const actions = await import("./actions");
 
 const NOT_A_UUID = "not-a-uuid";
@@ -73,11 +55,8 @@ describe("team forms with a malformed id", () => {
 
   it.each(cases)("%s refuses without reaching the database", async (_name, key, fields) => {
     const { db, shop } = ctx;
-    vi.mocked(getDb).mockResolvedValue(db);
     const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-    vi.mocked(requireStaffSession).mockResolvedValue(
-      staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: owner }),
-    );
+    await signInAsPerson(owner);
     const form = new FormData();
     for (const [name, value] of Object.entries(fields)) form.set(name, value);
     const action = actions[key] as (formData: FormData) => Promise<unknown>;

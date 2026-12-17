@@ -1,12 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { createChecklistItem, listChecklistItems } from "@/db/boarding/pre-departure-check";
 import { fileScopedShopContext } from "@/test/db";
-import {
-  redirectedTo,
-  SEEDED_OWNER_EMAIL,
-  seededStaffPersonId,
-  staffSession,
-} from "@/test/staff-session";
+import { redirectedTo, SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
 
@@ -14,33 +9,20 @@ const ctx = fileScopedShopContext();
  * A write that redirects without marking the route stale can leave the page showing the list as it
  * was (`revalidateAndRedirect`'s own contract).
  */
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 
-const { getDb } = await import("@/db/client");
-const { revalidatePath } = await import("next/cache");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { addChecklistItemAction, deleteChecklistItemAction, moveChecklistItemAction } = await import(
-  "./actions"
-);
+import { revalidatePath } from "next/cache";
+import { signInAsPerson } from "@/test/harness";
+import {
+  addChecklistItemAction,
+  deleteChecklistItemAction,
+  moveChecklistItemAction,
+} from "./actions";
 
 describe("the safety checklist actions mark their page stale", () => {
   it("on add, move and delete", async () => {
     const { db, shop } = ctx;
-    vi.mocked(getDb).mockResolvedValue(db);
     const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-    vi.mocked(requireStaffSession).mockResolvedValue(
-      staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: owner }),
-    );
+    await signInAsPerson(owner);
     const page = `/shop/${shop.slug}/safety-checklist`;
     for (const label of ["First line", "Second line"]) {
       await createChecklistItem(db, { shopId: shop.id, personId: owner, label });

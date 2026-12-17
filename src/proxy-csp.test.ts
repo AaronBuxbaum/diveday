@@ -2,9 +2,7 @@ import { NextRequest } from "next/server";
 import { describe, expect, it, vi } from "vitest";
 
 // The CSP header the proxy sets, apart from `proxy.test.ts`, which is about
-// routing and is at its file-length baseline. Both stub the database away at
-// the module boundary, and the auth cookie as a signed-in owner.
-vi.mock("@/db/client", () => ({ getDb: async () => ({}) }));
+// routing and is at its file-length baseline. The auth cookie is a signed-in owner.
 vi.mock("./features/public-site/public-route-existence", () => ({
   rememberedPublicRouteLookup: async () => ({ exists: true, shopExists: true, hidden: false }),
 }));

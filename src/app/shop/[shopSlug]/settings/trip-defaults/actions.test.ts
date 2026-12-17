@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { expect, it, vi } from "vitest";
+import { expect, it } from "vitest";
 import { shops } from "@/db/schema";
 import { createTripLens } from "@/features/trips/trip-lenses";
 import { fileScopedShopContext } from "@/test/db";
@@ -8,32 +8,17 @@ import {
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
   seededStaffPersonId,
-  staffSession,
 } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (original) => ({
-  ...(await original<typeof import("@/db/client")>()),
-  getDb: vi.fn(),
-}));
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
-const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { saveTripDefaultsAction } = await import("./actions");
+
+import { signInAsPerson } from "@/test/harness";
+import { saveTripDefaultsAction } from "./actions";
 
 async function signIn(email: string) {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   const personId = await seededStaffPersonId(db, shop.id, email);
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId }),
-  );
+  await signInAsPerson(personId);
   return { db, shop };
 }
 function form(overrides: Record<string, string> = {}) {

@@ -2,10 +2,8 @@ import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // Pricing is configuration and no longer assigned by the proxy,
-// apart from `proxy.test.ts`, which is at its file-length baseline. Both stub
-// the database away at the module boundary, and the auth cookie as a
-// signed-in owner.
-vi.mock("@/db/client", () => ({ getDb: async () => ({}) }));
+// apart from `proxy.test.ts`, which is at its file-length baseline. The auth
+// cookie is a signed-in owner.
 vi.mock("@/features/public-site/public-route-existence", () => ({
   rememberedPublicRouteLookup: async () => ({ exists: true, shopExists: true, hidden: false }),
 }));

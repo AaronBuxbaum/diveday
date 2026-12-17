@@ -1,9 +1,8 @@
 import { NextRequest } from "next/server";
 import { describe, expect, it, vi } from "vitest";
 
-// No database, as `proxy-staff-gate.test.ts`: the staff cookie is read from
-// the request itself, so a diver's cookie beside it is really sent.
-vi.mock("@/db/client", () => ({ getDb: async () => ({}) }));
+// The staff cookie is read from the request itself, so a diver's cookie
+// beside it is really sent.
 vi.mock("./features/public-site/public-route-existence", () => ({
   rememberedPublicRouteLookup: async () => ({ exists: true, shopExists: true, hidden: false }),
 }));

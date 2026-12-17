@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { inviteStaffMember, listShopStaff } from "@/features/accounts/staff-accounts";
 import { fileScopedShopContext } from "@/test/db";
 import {
@@ -6,31 +6,16 @@ import {
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
   seededStaffPersonId,
-  staffSession,
 } from "@/test/staff-session";
 
 // Withdrawing a pending invite, issue #4013.
 const ctx = fileScopedShopContext();
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
-
-const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { cancelInviteAction } = await import("./actions");
+import { signInAsPerson } from "@/test/harness";
+import { cancelInviteAction } from "./actions";
 
 async function pendingInvite(signInAs: "owner" | "captain") {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   const invited = await inviteStaffMember(db, {
     shopId: shop.id,
     fullName: "Pat Pending",
@@ -43,9 +28,7 @@ async function pendingInvite(signInAs: "owner" | "captain") {
     shop.id,
     signInAs === "owner" ? SEEDED_OWNER_EMAIL : SEEDED_CAPTAIN_EMAIL,
   );
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId }),
-  );
+  await signInAsPerson(personId);
   const form = new FormData();
   form.set("personId", invited.personId);
   form.set("userAccountId", invited.userAccountId);

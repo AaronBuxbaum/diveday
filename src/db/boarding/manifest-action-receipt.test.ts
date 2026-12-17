@@ -1,39 +1,23 @@
 import { eq } from "drizzle-orm";
 import { expect, it, vi } from "vitest";
+import {
+  crewRollCallAction,
+  rollCallAction,
+} from "@/app/shop/[shopSlug]/trips/[id]/manifest/actions";
+import { getDb } from "@/db/client";
 import { rollCallEventsBothSubjects } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
+import { signInAsPerson } from "@/test/harness";
 import { manifestContext } from "@/test/substrate-fixtures/db/manifests-test-fixtures";
 import { getTripManifest } from "./manifests";
-
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
-vi.mock("@/db/client", async (original) => ({
-  ...(await original<typeof import("@/db/client")>()),
-  getDb: vi.fn(),
-}));
-
-const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { crewRollCallAction, rollCallAction } = await import(
-  "@/app/shop/[shopSlug]/trips/[id]/manifest/actions"
-);
 
 for (const role of ["diver", "crew"] as const) {
   for (const timing of ["current", "delayed"] as const) {
     it(`returns the exact saved ${timing} receipt for ${role}, without inventing a timestamp on retry`, async () => {
       const { db, shop, reef, booking, staff } = await manifestContext();
       vi.mocked(getDb).mockResolvedValue(db);
-      vi.mocked(requireStaffSession).mockResolvedValue({
-        user: {
-          shopId: shop.id,
-          shopSlug: shop.slug,
-          personId: staff.id,
-          name: staff.fullName,
-          email: "staff@demo.invalid",
-          roles: ["owner"],
-        },
-      } as Awaited<ReturnType<typeof requireStaffSession>>);
+      await signInAsPerson(staff.id, { db, shop, claims: { roles: ["owner"] } });
       const crewId = (await getTripManifest(db, shop.id, reef.id))?.crew[0]?.id;
       if (!crewId) throw new Error("fixture crew missing");
       const expectedAt = timing === "delayed" ? new Date(nowDate().getTime() - 60_000) : nowDate();

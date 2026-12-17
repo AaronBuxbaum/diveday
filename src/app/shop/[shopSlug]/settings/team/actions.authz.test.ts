@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { peopleWithRemoved, personRoles, userAccounts } from "@/db/schema";
 import { listShopStaff } from "@/features/accounts/staff-accounts";
@@ -10,7 +10,6 @@ import {
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
   seededStaffPersonId,
-  staffSession,
 } from "@/test/staff-session";
 
 // One seeded database for the file and a rolled-back transaction per test
@@ -22,26 +21,13 @@ const ctx = fileScopedShopContext();
  * other H-20260724-staff-role-reach surface — refunds, erasure, pricing — on the next request.
  */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
-
-const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const {
+import { signInAsPerson } from "@/test/harness";
+import {
   removeStaffAction,
   saveStaffEmergencyContactAction,
   saveStaffRolesAction,
   setStaffStatusAction,
-} = await import("./actions");
+} from "./actions";
 
 async function rolesOf(db: AppDb, personId: string): Promise<Role[]> {
   const rows = await db
@@ -75,7 +61,6 @@ function rolesForm(personId: string, roles: Role[], extra: Record<string, string
 
 async function context() {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   return {
     db,
     shop,
@@ -84,16 +69,10 @@ async function context() {
   };
 }
 
-function signIn(shop: { id: string; slug: string }, personId: string) {
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId }),
-  );
-}
-
 describe("editing the team's roles", () => {
   it("refuses a captain who posts himself an owner role — this is the escalation path", async () => {
     const { db, shop, captain } = await context();
-    signIn(shop, captain);
+    await signInAsPerson(captain);
     const formData = rolesForm(captain, ["owner", "manager"]);
 
     const to = await redirectedTo(() => saveStaffRolesAction(formData));
@@ -104,7 +83,7 @@ describe("editing the team's roles", () => {
 
   it("refuses a captain who posts the owner *out* of her own roles", async () => {
     const { db, shop, captain, owner } = await context();
-    signIn(shop, captain);
+    await signInAsPerson(captain);
     const formData = rolesForm(owner, ["crew"]);
 
     const to = await redirectedTo(() => saveStaffRolesAction(formData));
@@ -117,7 +96,7 @@ describe("editing the team's roles", () => {
   // the row it is about so nothing lands in a page banner.
   it("saves one row and answers on that row, carrying its Undo", async () => {
     const { db, shop, captain, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
 
     const to = await redirectedTo(() =>
       saveStaffRolesAction(rolesForm(captain, ["captain", "divemaster"])),
@@ -130,8 +109,8 @@ describe("editing the team's roles", () => {
   });
 
   it("leaves every other row alone — a row's save is only ever its own", async () => {
-    const { db, shop, captain, owner } = await context();
-    signIn(shop, owner);
+    const { db, captain, owner } = await context();
+    await signInAsPerson(owner);
     const ownerRolesBefore = await rolesOf(db, owner);
 
     await redirectedTo(() => saveStaffRolesAction(rolesForm(captain, ["crew"])));
@@ -141,7 +120,7 @@ describe("editing the team's roles", () => {
 
   it("undoes in exactly one re-save, and offers no undo back", async () => {
     const { db, shop, captain, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     await redirectedTo(() => saveStaffRolesAction(rolesForm(captain, ["crew"])));
     expect(await rolesOf(db, captain)).toEqual(["crew"]);
 
@@ -159,8 +138,8 @@ describe("editing the team's roles", () => {
   });
 
   it("offers no Undo for a save that changed nothing", async () => {
-    const { db, shop, captain, owner } = await context();
-    signIn(shop, owner);
+    const { db, captain, owner } = await context();
+    await signInAsPerson(owner);
 
     const to = await redirectedTo(() => saveStaffRolesAction(rolesForm(captain, ["captain"])));
 
@@ -171,7 +150,7 @@ describe("editing the team's roles", () => {
   // The two refusals a row's disclosure can produce.
   it("refuses an empty row on the row itself, writing nothing", async () => {
     const { db, shop, captain, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
 
     const to = await redirectedTo(() => saveStaffRolesAction(rolesForm(captain, [])));
 
@@ -184,7 +163,7 @@ describe("editing the team's roles", () => {
   // The lost update.
   it("refuses a close whose baseline is no longer the row's roles, writing nothing", async () => {
     const { db, shop, captain, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     // Somebody else got there first: the captain is a divemaster now.
     await redirectedTo(() => saveStaffRolesAction(rolesForm(captain, ["captain", "divemaster"])));
 
@@ -200,8 +179,8 @@ describe("editing the team's roles", () => {
   });
 
   it("writes when the baseline still is the row's roles, whatever order it arrives in", async () => {
-    const { db, shop, owner } = await context();
-    signIn(shop, owner);
+    const { db, owner } = await context();
+    await signInAsPerson(owner);
 
     const to = await redirectedTo(() =>
       saveStaffRolesAction(
@@ -215,7 +194,7 @@ describe("editing the team's roles", () => {
 
   it("refuses an Undo left on screen while somebody else edited the same person", async () => {
     const { db, shop, captain, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     // The save whose answer offered the Undo: the row held "captain" before it.
     await redirectedTo(() => saveStaffRolesAction(rolesForm(captain, ["crew"])));
     // Then somebody else moved, and that Undo button is still on screen.
@@ -235,7 +214,7 @@ describe("editing the team's roles", () => {
 
   it("refuses the last owner on the owner's own row, writing nothing", async () => {
     const { db, shop, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
 
     const to = await redirectedTo(() => saveStaffRolesAction(rolesForm(owner, ["manager"])));
 
@@ -252,7 +231,7 @@ describe("disabling and removing a teammate's access", () => {
     const staff = await listShopStaff(db, shop.id);
     const ownerMember = staff.find((member) => member.personId === owner);
     if (!ownerMember) throw new Error("seeded owner is not on the team list");
-    signIn(shop, captain);
+    await signInAsPerson(captain);
     const formData = new FormData();
     formData.set("personId", owner);
     formData.set("userAccountId", ownerMember.userAccountId);
@@ -269,7 +248,7 @@ describe("disabling and removing a teammate's access", () => {
     const staff = await listShopStaff(db, shop.id);
     const ownerMember = staff.find((member) => member.personId === owner);
     if (!ownerMember) throw new Error("seeded owner is not on the team list");
-    signIn(shop, captain);
+    await signInAsPerson(captain);
     const formData = new FormData();
     formData.set("personId", owner);
     formData.set("userAccountId", ownerMember.userAccountId);
@@ -287,7 +266,7 @@ describe("disabling and removing a teammate's access", () => {
     const staff = await listShopStaff(db, shop.id);
     const captainMember = staff.find((member) => member.personId === captain);
     if (!captainMember) throw new Error("seeded captain is not on the team list");
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const formData = new FormData();
     formData.set("personId", captain);
     formData.set("userAccountId", captainMember.userAccountId);
@@ -324,7 +303,7 @@ describe("editing a teammate's emergency contact", () => {
 
   it("refuses a captain editing the owner's contact", async () => {
     const { db, shop, captain, owner } = await context();
-    signIn(shop, captain);
+    await signInAsPerson(captain);
     // Asserted as *unchanged* rather than empty: the demo seed gives its people contacts, so "still
     // null" would pass for the wrong reason on a row that was never null.
     const before = await contactOf(db, owner);
@@ -341,7 +320,7 @@ describe("editing a teammate's emergency contact", () => {
     // Not a self-service field: the gate is about who may read and write staff
     // personal data on this page, not about whose row it is.
     const { db, shop, captain } = await context();
-    signIn(shop, captain);
+    await signInAsPerson(captain);
     const before = await contactOf(db, captain);
 
     const to = await redirectedTo(() =>
@@ -354,7 +333,7 @@ describe("editing a teammate's emergency contact", () => {
 
   it("lets an owner set one, and names the card the outcome belongs to", async () => {
     const { db, shop, captain, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
 
     const to = await redirectedTo(() =>
       saveStaffEmergencyContactAction(contactForm(captain, "Marta Okonkwo", "+1-305-555-0114")),
@@ -373,7 +352,7 @@ describe("editing a teammate's emergency contact", () => {
 
   it("reports a half-filled contact on the card, and writes nothing", async () => {
     const { db, shop, captain, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const before = await contactOf(db, captain);
 
     const to = await redirectedTo(() =>
