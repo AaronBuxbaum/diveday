@@ -60,7 +60,7 @@ export function getDb(): Promise<AppDb> {
  * through them most of `src/db` — which imports `getDb` back from here. A
  * static edge put this module, the one that owns boot order, in a 26-file
  * import cycle with the Stripe providers and the trips modules
- * (`src/db/platform/import-cycles.test.ts`); a dynamic one runs after this module has
+ * (`scripts/check-import-cycles.mjs`); a dynamic one runs after this module has
  * finished evaluating, so the cycle cannot decide evaluation order. It also
  * keeps the bootstrap out of the module closure of every route that never
  * opens a cold database.

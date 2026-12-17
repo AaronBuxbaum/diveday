@@ -64,6 +64,9 @@ export const GUARDS = [
   ["assist-prompts", "check-assist-prompts.mjs"],
   ["db-mocks", "check-db-mocks.mjs"],
   ["source-reading-tests", "check-source-reading-tests.mjs"],
+  ["import-cycles", "check-import-cycles.mjs"],
+  ["offline-manifest-bundle", "check-offline-manifest-bundle.mjs"],
+  ["search-expressions", "check-search-expressions.mjs"],
 ];
 
 /**
@@ -153,6 +156,8 @@ export const RULE_FILES = {
     "db-mocks",
     "migrations",
     "migration-graph",
+    "import-cycles",
+    "search-expressions",
   ],
   domain: [
     "adviceNeverGates",
@@ -185,6 +190,7 @@ export const RULE_FILES = {
     "copy",
     "words",
     "intl-providers",
+    "offline-manifest-bundle",
   ],
   e2e: [
     "screenshotMask",

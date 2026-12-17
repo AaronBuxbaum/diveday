@@ -217,20 +217,9 @@ describe("leading-wildcard ILIKE search is indexed (DATA-L6)", () => {
  * **The name is searched without its accents** ("Jose" finds José), through an
  * `immutable_unaccent(...)` expression rather than a plain column, so the sweep above
  * cannot see it: an `ilike` on the bare column would not use this index, which is why
- * no such arm is left. The query and the index must carry the same expression.
+ * no such arm is left. `scripts/check-search-expressions.mjs` holds the two texts equal.
  */
 describe("the accent-blind name search expression", () => {
-  const NAME_EXPRESSION = "immutable_unaccent(${person.fullName})";
-
-  it("is the same expression in the query and in the index", () => {
-    const query = readFileSync(path.join(process.cwd(), "src/db/people/person-search.ts"), "utf8");
-    const schemaSource = readFileSync(path.join(process.cwd(), "src/db/schema/core.ts"), "utf8");
-    expect(query).toContain(`${NAME_EXPRESSION} ilike`);
-    expect(schemaSource).toContain(
-      `${NAME_EXPRESSION.replace("person.fullName", "table.fullName")} gin_trgm_ops`,
-    );
-  });
-
   it("is backed by a committed trigram index", async () => {
     const db = await unseededTestDb();
     const result = await db.execute<{ indexdef: string }>(
@@ -276,26 +265,11 @@ describe("the accent-blind name search expression", () => {
  * class, a missing `coalesce`, a different column) leaves the index unmatched
  * and silently turns every bare-digit search into a sequential scan of
  * `people`, which is exactly the failure mode DATA-L6 was about. Comparing the
- * source text of the two files is a stricter rule than Postgres's, chosen
- * because it is the one a test can actually check cheaply; the second test
+ * source text of the two files is a stricter rule than Postgres's, held by
+ * `scripts/check-search-expressions.mjs`; the test
  * below reads what Postgres *stored*, which is the honest half.
  */
 describe("the phone-digits search expression", () => {
-  // Deliberately a plain string, `${…}` and all: this *is* the source text the
-  // two files must share, so interpolating it here would compare something
-  // neither of them contains. The placeholder is drizzle's, not JavaScript's.
-  const DIGITS_EXPRESSION = "regexp_replace(coalesce(${person.phone}, ''), '[^0-9]', '', 'g')";
-
-  it("is the same expression in the query and in the index", async () => {
-    const query = readFileSync(path.join(process.cwd(), "src/db/people/person-search.ts"), "utf8");
-    const schemaSource = readFileSync(path.join(process.cwd(), "src/db/schema/core.ts"), "utf8");
-
-    expect(query).toContain(DIGITS_EXPRESSION);
-    // The schema writes it against `table.phone` rather than `person.phone`,
-    // which is the only difference allowed — everything else must match.
-    expect(schemaSource).toContain(DIGITS_EXPRESSION.replace("person.phone", "table.phone"));
-  });
-
   it("is backed by a committed index", async () => {
     const db = await unseededTestDb();
     const result = await db.execute<{ indexdef: string }>(

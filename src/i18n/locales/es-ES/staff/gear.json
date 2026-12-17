@@ -156,9 +156,6 @@
   "import": {
     "help": "Una fila por unidad o evento. Las unidades coinciden primero por etiqueta y luego por número de serie; las reimportaciones se deduplican.",
     "downloadTemplate": "Descargar plantilla CSV del equipo",
-    "submit": "Importar historial",
-    "chooseFile": "Elegir archivo CSV",
-    "chooseDifferentFile": "Elegir otro archivo",
     "existing": {
       "choose": "Elegir archivos CSV",
       "chooseAnother": "Elegir otros archivos",
@@ -310,7 +307,6 @@
       "cancel": "Cancelar"
     },
     "status": {
-      "title": "Estado",
       "pull": "Enviar a mantenimiento",
       "pulling": "Enviando…",
       "pullNote": "Por qué sale de la pared",
