@@ -36,9 +36,9 @@ function shownAt(lines: Element[]) {
 }
 
 /**
- * **The landing's skeleton is the hero it stands in for**. The 2026-10-05 rewrite
- * (H-20261005-public-pages-sell) moved every count: a four-line title on a phone (three from sm and
- * at 1280), a five-line lede, and a phone that renders 544px tall, not the 450 drawn here.
+ * **The landing's skeleton is the hero it stands in for** (H-20261005-public-pages-sell): a
+ * four-line title on a phone (three from sm and at 1280), a five-line lede, and a phone that
+ * renders 544px tall.
  */
 describe("the landing's skeleton", () => {
   it("draws no try-it panel under the hero's doors", () => {
