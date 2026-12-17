@@ -1,23 +1,15 @@
 import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
 import { tripStageEvents } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips";
 import { latestTripStage } from "@/features/trips/trip-stages";
 import { boatStageOf } from "@/lib/trips/trip-phase";
 import { seededShopContext } from "@/test/db";
-import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/staff-session";
+import { signInAsPerson } from "@/test/harness";
+import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
+import { setTripStageAction } from "./actions";
 
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/db/client")>()),
-  getDb: vi.fn(),
-}));
-vi.mock("@/features/accounts/session", async () =>
-  (await import("@/test/staff-session")).sessionMockOverStaffSession(),
-);
-const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { setTripStageAction } = await import("./actions");
 const zone = "America/New_York";
 const form = (stage: string) => {
   const data = new FormData();
@@ -45,9 +37,7 @@ describe("stage action persistence before and during a departure", () => {
       });
       if (!trip) throw new Error("departure was not created");
       vi.mocked(getDb).mockResolvedValue(db);
-      vi.mocked(requireStaffSession).mockResolvedValue(
-        staffSession({ shopId: shop.id, shopSlug: shop.slug, personId }),
-      );
+      await signInAsPerson(personId, { db, shop });
       vi.stubEnv("DIVEDAY_CLOCK", "2026-07-21T13:30:00Z");
       const ctx = { shopSlug: shop.slug, tripId: trip.id };
       expect(await setTripStageAction(ctx, null, form("underway"))).toMatchObject({ ok: true });

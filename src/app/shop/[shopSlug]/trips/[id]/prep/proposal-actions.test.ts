@@ -25,33 +25,28 @@ const ctx = fileScopedShopContext();
  * action exactly as these tests do.
  */
 
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 vi.mock("@/db/gear/gear", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/gear/gear")>();
   return { ...actual, reserveGearUnit: vi.fn(actual.reserveGearUnit) };
 });
 vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 
-const { revalidatePath } = await import("next/cache");
-const { getDb } = await import("@/db/client");
-const { reserveGearUnit } = await import("@/db/gear/gear");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { confirmProposedGearUnits } = await import("./proposal-actions");
-const { assignGearUnit } = await import("./actions");
+import { revalidatePath } from "next/cache";
+import { reserveGearUnit } from "@/db/gear/gear";
+import { requireStaffSession } from "@/features/accounts/session";
+import { assignGearUnit } from "./actions";
+import { confirmProposedGearUnits } from "./proposal-actions";
 
 afterEach(() => {
   vi.clearAllMocks();
 });
 
+import "@/test/harness";
+
 const PREP_PATH = (shopSlug: string, tripId: string) => `/shop/${shopSlug}/trips/${tripId}/prep`;
 
 async function context() {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   vi.mocked(requireStaffSession).mockResolvedValue(
     staffSession({
       shopId: shop.id,

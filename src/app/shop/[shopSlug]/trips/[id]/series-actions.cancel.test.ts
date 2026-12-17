@@ -7,58 +7,22 @@ import { nowDate } from "@/lib/time/clock";
 import { wallTimeToUtc } from "@/lib/time/zoned";
 import { EVERY_WEEKDAY } from "@/lib/trips/recurrence";
 import { fileScopedShopContext } from "@/test/db";
-import {
-  redirectedTo,
-  SEEDED_OWNER_EMAIL,
-  seededStaffPersonId,
-  staffSession,
-} from "@/test/staff-session";
+import { redirectedTo, SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
 
 /** **"Cancel every upcoming date" says what it did**. */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", () => ({
-  requireShopSurface: vi.fn(),
-  requireStaffSession: vi.fn(),
-}));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
-const { getDb } = await import("@/db/client");
-const { requireShopSurface, requireStaffSession } = await import("@/features/accounts/session");
-const { cancelSeriesAction } = await import("./series-actions");
+import { signInAsPerson } from "@/test/harness";
+import { cancelSeriesAction } from "./series-actions";
 
 describe("cancelling a run whose only upcoming date is underway", () => {
   it("says the date still stands, not that nothing went through", async () => {
     const { db, shop } = ctx;
-    vi.mocked(getDb).mockResolvedValue(db);
     const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-    vi.mocked(requireShopSurface).mockResolvedValue({
-      session: staffSession({
-        shopId: shop.id,
-        shopSlug: shop.slug,
-        personId: owner,
-        roles: ["owner"],
-      }),
-    } as never);
-    vi.mocked(requireStaffSession).mockResolvedValue(
-      staffSession({
-        shopId: shop.id,
-        shopSlug: shop.slug,
-        personId: owner,
-        roles: ["owner"],
-      }),
-    );
+    await signInAsPerson(owner, { claims: { roles: ["owner"] } });
     const date = shiftCalendarDate(calendarDateInTimezone(nowDate(), shop.timezone), 3);
     const [year, month, day] = date.split("-").map(Number);
     const startsAt = wallTimeToUtc({ year, month, day, hour: 8, minute: 0 }, shop.timezone);

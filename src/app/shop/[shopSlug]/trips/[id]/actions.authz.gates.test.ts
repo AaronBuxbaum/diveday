@@ -428,8 +428,9 @@ async function outcomeAs(staffer: Staffer, run: () => Promise<unknown>): Promise
   let outcome = "";
   await ctx.db
     .transaction(async (tx) => {
-      vi.mocked(getDb).mockResolvedValue(tx as unknown as Awaited<ReturnType<typeof getDb>>);
-      await signInAsPerson(staffer.personId, { db: tx, claims: { roles: ["captain"] } });
+      const inside = tx as unknown as Awaited<ReturnType<typeof getDb>>;
+      vi.mocked(getDb).mockResolvedValue(inside);
+      await signInAsPerson(staffer.personId, { db: inside, claims: { roles: ["captain"] } });
       try {
         outcome = `answered ${JSON.stringify((await run()) ?? null)}`;
       } catch (error) {

@@ -8,23 +8,9 @@ import { issueCounterCourseForms } from "@/features/training/course-counter-qr";
 import { courseFormsLinkPath } from "@/lib/bookings/booking-capabilities";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { staffSession } from "@/test/staff-session";
+import { signInAsPerson } from "@/test/harness";
+import { issueCourseFormQrAction } from "./course-form-qr-action";
 
-vi.mock("next/navigation", () => ({
-  notFound: () => {
-    throw new Error("NOT_FOUND");
-  },
-}));
-vi.mock("@/db/client", async (load) => ({
-  ...(await load<typeof import("@/db/client")>()),
-  getDb: vi.fn(),
-}));
-vi.mock("@/features/accounts/session", async () =>
-  (await import("@/test/staff-session")).sessionMockOverStaffSession(),
-);
-const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { issueCourseFormQrAction } = await import("./course-form-qr-action");
 const ctx = fileScopedShopContext();
 
 describe("course form QR action", () => {
@@ -71,10 +57,7 @@ describe("course form QR action", () => {
       formIds: [form.id],
       mayNarrow: true,
     });
-    vi.mocked(getDb).mockResolvedValue(db);
-    vi.mocked(requireStaffSession).mockResolvedValue(
-      staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: staff.person.id }),
-    );
+    await signInAsPerson(staff.person.id);
     const issued = await issueCounterCourseForms(db, {
       shopId: shop.id,
       tripId: seat.tripId,

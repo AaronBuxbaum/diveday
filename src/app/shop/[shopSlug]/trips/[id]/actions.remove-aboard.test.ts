@@ -6,12 +6,7 @@ import { activityEvents, bookings, notificationDeliveries, tripsWithDeleted } fr
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import {
-  redirectedTo,
-  SEEDED_OWNER_EMAIL,
-  seededStaffPersonId,
-  staffSession,
-} from "@/test/staff-session";
+import { redirectedTo, SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 /**
  * **A diver marked aboard a boat that has left stays on the roster**
@@ -20,20 +15,6 @@ import {
 
 const ctx = fileScopedShopContext();
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", () => ({
-  requireShopSurface: vi.fn(),
-  requireStaffSession: vi.fn(),
-}));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 // The money seam, so a refusal is checked where the refund would have gone.
 vi.mock("@/db/money/refunds", async (importOriginal) => {
@@ -41,10 +22,9 @@ vi.mock("@/db/money/refunds", async (importOriginal) => {
   return { ...actual, refundBookingOnCancellation: vi.fn() };
 });
 
-const { getDb } = await import("@/db/client");
-const { requireShopSurface, requireStaffSession } = await import("@/features/accounts/session");
-const { refundBookingOnCancellation } = await import("@/db/money/refunds");
-const { removeBookingAction } = await import("./roster-seating-actions");
+import { refundBookingOnCancellation } from "@/db/money/refunds";
+import { signInAsPerson } from "@/test/harness";
+import { removeBookingAction } from "./roster-seating-actions";
 
 /** A paid, booked seat on a departure that left two hours ago, boarded at the dock. */
 async function paidSeatAboardAtSea(db: AppDb, shopId: string, recorder: string) {
@@ -87,16 +67,8 @@ async function paidSeatAboardAtSea(db: AppDb, shopId: string, recorder: string) 
 describe("removing a diver marked aboard at sea", () => {
   it("refuses an owner, moves no money and tells nobody the seat was cancelled", async () => {
     const { db, shop } = ctx;
-    vi.mocked(getDb).mockResolvedValue(db);
     const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-    vi.mocked(requireShopSurface).mockResolvedValue({
-      session: staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: owner }),
-      db,
-      shop,
-    } as never);
-    vi.mocked(requireStaffSession).mockResolvedValue(
-      staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: owner }),
-    );
+    await signInAsPerson(owner);
     const seat = await paidSeatAboardAtSea(db, shop.id, owner);
     const formData = new FormData();
     formData.set("bookingId", seat.id);

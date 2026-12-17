@@ -1,40 +1,16 @@
 import { and, eq } from "drizzle-orm";
 import QRCode from "qrcode";
 import type { ReactElement } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { bookings } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
-import { nextHeadersStub } from "@/test/next-headers";
-import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/staff-session";
+import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { SheetCode } from "../../../print/_components/SheetCode";
 
 const ctx = fileScopedShopContext();
 
-vi.mock("next/headers", () => nextHeadersStub());
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-  notFound: vi.fn(() => {
-    throw new Error("NOT_FOUND");
-  }),
-}));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", async () => {
-  const base = await (await import("@/test/staff-session")).sessionMockOverStaffSession();
-  const requireShopSurface = vi.fn(async (shopSlug: string) => ({
-    ...(await base.requireShopSurface(shopSlug)),
-    shop: ctx.shop,
-  }));
-  return { ...base, requireShopSurface };
-});
-
-const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { PaperPassSheet } = await import("./PaperPassSheet");
+import { signInAsPerson } from "@/test/harness";
+import { PaperPassSheet } from "./PaperPassSheet";
 
 type Props = Record<string, unknown> & { children?: unknown };
 type Element = ReactElement<Props>;
@@ -63,11 +39,8 @@ const mm = (token: string) => {
 
 async function passRow(receipt: boolean) {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: owner }),
-  );
+  await signInAsPerson(owner);
   const [seat] = await db
     .select({ bookingId: bookings.id, tripId: bookings.tripId })
     .from(bookings)
