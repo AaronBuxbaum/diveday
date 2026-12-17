@@ -4,11 +4,16 @@ import process from "node:process";
 import { filesUnder } from "./files-under.mjs";
 import { bankCounts, ratchetFlags, readCounts } from "./ratchet.mjs";
 
-// A test under `src/db` runs on a real database and never mocks a module of `@/db`, by alias or by a relative path: the count of such mocks may only fall.
+// A test under `src/db` runs on a real database and never mocks a module of `@/db`, by alias or by a relative path: the count of such mocks may only fall. A test anywhere under `src` takes `getDb` from `@/test/harness`; a hand-written mock of `@/db/client` stays only in the files listed, and only falls.
 
 const ROOT = process.cwd();
 const GUARD = "db-mocks";
+const CLIENT_GUARD = "db-client-mocks";
 export const DB_ROOT = "src/db";
+const SRC_ROOT = "src";
+const HARNESS = "src/test/harness.ts";
+const CLIENT_FIX =
+  'Import from `@/test/harness`: its getDb resolves to the file\'s `fileScopedShopContext()` database (docs/engineering/testing.md, "The test harness").';
 const TEST_FILE = /\.test\.(?:ts|tsx)$/;
 const MOCK = /\bvi\.(?:mock|doMock)\(\s*["'`]([^"'`]+)["'`]/g;
 const FIX =
@@ -26,6 +31,32 @@ export function dbMockCount(source, file = `${DB_ROOT}/test.test.ts`) {
   return count;
 }
 
+export function clientMockCount(source) {
+  let count = 0;
+  for (const [, specifier] of source.matchAll(MOCK)) if (specifier === "@/db/client") count += 1;
+  return count;
+}
+
+export function compareClientMocks(counts, allowed) {
+  const problems = [];
+  for (const [file, count] of Object.entries(counts)) {
+    const was = allowed[file] ?? 0;
+    if (count > was)
+      problems.push(
+        `${file}: ${count} hand-written mocks of @/db/client, ${was} allowed. ${CLIENT_FIX}`,
+      );
+  }
+  for (const [file, was] of Object.entries(allowed)) {
+    if (file.startsWith("//")) continue;
+    if ((counts[file] ?? 0) < was) {
+      problems.push(
+        `${file}: down to ${counts[file] ?? 0} mocks of @/db/client from ${was} — bank it in this change (\`node scripts/check-db-mocks.mjs --write\`).`,
+      );
+    }
+  }
+  return problems;
+}
+
 export function compareDbMocks(total, allowed) {
   if (total > allowed)
     return [`${DB_ROOT}: ${total} mocks of @/db in its tests, ${allowed} allowed. ${FIX}`];
@@ -37,12 +68,27 @@ export function compareDbMocks(total, allowed) {
   return [];
 }
 
-async function countMocks() {
-  const files = await filesUnder(
-    DB_ROOT,
+async function testFilesUnder(root) {
+  return filesUnder(
+    root,
     (directory) => readdir(path.join(ROOT, directory), { withFileTypes: true }),
     (relative) => TEST_FILE.test(relative),
   );
+}
+
+async function countClientMocks() {
+  const counts = {};
+  for (const file of await testFilesUnder(SRC_ROOT)) {
+    const posix = file.split(path.sep).join("/");
+    if (posix === HARNESS) continue;
+    const count = clientMockCount(await readFile(path.join(ROOT, file), "utf8"));
+    if (count > 0) counts[posix] = count;
+  }
+  return counts;
+}
+
+async function countMocks() {
+  const files = await testFilesUnder(DB_ROOT);
   let total = 0;
   for (const file of files)
     total += dbMockCount(
@@ -54,9 +100,24 @@ async function countMocks() {
 
 async function main() {
   const total = await countMocks();
+  const clientCounts = await countClientMocks();
   const { counts: baseline, exists } = await readCounts(ROOT, GUARD);
+  const client = await readCounts(ROOT, CLIENT_GUARD);
   const { write, absorb } = ratchetFlags();
   if (write || absorb !== null) {
+    const clientExit = await bankCounts({
+      root: ROOT,
+      guard: CLIENT_GUARD,
+      script: "check-db-mocks",
+      counts: clientCounts,
+      allowed: client.counts,
+      exists: client.exists,
+      note: "Hand-written mocks of @/db/client per test file under src; the harness owns the fake. Written by `node scripts/check-db-mocks.mjs --write`. Each number may only go down — see scripts/check-db-mocks.mjs.",
+      refusal: CLIENT_FIX,
+      absorb,
+      summary: (files, sum) => `${sum} mocks of @/db/client in ${files} files`,
+    });
+    if (clientExit !== 0) process.exit(clientExit);
     process.exit(
       await bankCounts({
         root: ROOT,
@@ -71,12 +132,17 @@ async function main() {
       }),
     );
   }
-  const problems = compareDbMocks(total, baseline[DB_ROOT] ?? 0);
+  const problems = [
+    ...compareDbMocks(total, baseline[DB_ROOT] ?? 0),
+    ...compareClientMocks(clientCounts, client.counts),
+  ];
   if (problems.length > 0) {
     console.error(`db-mocks:\n${problems.map((p) => `- ${p}`).join("\n")}`);
     process.exit(1);
   }
-  console.log(`db-mocks: ${total} mocks of @/db under ${DB_ROOT}, none new`);
+  console.log(
+    `db-mocks: ${total} mocks of @/db under ${DB_ROOT}, ${Object.keys(clientCounts).length} files still mock @/db/client, none new`,
+  );
 }
 
 if (import.meta.main) await main();

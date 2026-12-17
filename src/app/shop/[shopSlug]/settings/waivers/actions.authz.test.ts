@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { courseForms, peopleWithRemoved, shops } from "@/db/schema";
 import { createCourseForm, listCourseForms } from "@/db/training/course-forms";
@@ -10,7 +10,6 @@ import {
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
   seededStaffPersonId,
-  staffSession,
 } from "@/test/staff-session";
 
 // One seeded database for the file and a rolled-back transaction per test
@@ -32,43 +31,21 @@ const ctx = fileScopedShopContext();
  * current template is untouched behind it.
  */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
-
-const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { deleteCourseFormAction, saveCourseFormAction, saveWaiverAction } = await import(
-  "./actions"
-);
-const { RELEASE_FORM_IDLE } = await import("./release-form-state");
+import { signInAsPerson } from "@/test/harness";
+import { deleteCourseFormAction, saveCourseFormAction, saveWaiverAction } from "./actions";
+import { RELEASE_FORM_IDLE } from "./release-form-state";
 
 /** Long enough to clear the 40-character minimum the schema enforces. */
 const NEW_BODY = "Rewritten release text posted by someone who should not be able to publish it.";
 
 async function context() {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   return {
     db,
     shop,
     owner: await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL),
     captain: await seededStaffPersonId(db, shop.id, SEEDED_CAPTAIN_EMAIL),
   };
-}
-
-function signIn(shop: { id: string; slug: string }, personId: string) {
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId }),
-  );
 }
 
 function withBody(body: string, material: "material" | "non-material" = "material") {
@@ -90,7 +67,7 @@ describe("publishing a waiver template", () => {
   it("refuses a captain, and the text divers sign is unchanged", async () => {
     const { db, shop, captain } = await context();
     const before = await currentTemplate(db, shop.id);
-    signIn(shop, captain);
+    await signInAsPerson(captain);
 
     const to = await redirectedTo(() => saveWaiverAction(RELEASE_FORM_IDLE, withBody(NEW_BODY)));
 
@@ -106,14 +83,7 @@ describe("publishing a waiver template", () => {
     // `person_roles`.
     const { db, shop, captain } = await context();
     const before = await currentTemplate(db, shop.id);
-    vi.mocked(requireStaffSession).mockResolvedValue(
-      staffSession({
-        shopId: shop.id,
-        shopSlug: shop.slug,
-        personId: captain,
-        roles: ["owner", "manager"],
-      }),
-    );
+    await signInAsPerson(captain, { claims: { roles: ["owner", "manager"] } });
 
     const to = await redirectedTo(() => saveWaiverAction(RELEASE_FORM_IDLE, withBody(NEW_BODY)));
 
@@ -124,7 +94,7 @@ describe("publishing a waiver template", () => {
   it("lets an owner publish a new version", async () => {
     const { db, shop, owner } = await context();
     const before = await currentTemplate(db, shop.id);
-    signIn(shop, owner);
+    await signInAsPerson(owner);
 
     const to = await redirectedTo(() => saveWaiverAction(RELEASE_FORM_IDLE, withBody(NEW_BODY)));
 
@@ -147,7 +117,7 @@ describe("publishing a waiver template", () => {
   it("lets an owner publish a non-material version without forcing resigning", async () => {
     const { db, shop, owner } = await context();
     const before = await currentTemplate(db, shop.id);
-    signIn(shop, owner);
+    await signInAsPerson(owner);
 
     const to = await redirectedTo(() =>
       saveWaiverAction(RELEASE_FORM_IDLE, withBody(NEW_BODY, "non-material")),
@@ -163,7 +133,7 @@ describe("publishing a waiver template", () => {
   it("publishes nothing when the body has not changed, and does not say 'saved'", async () => {
     const { db, shop, owner } = await context();
     const before = await currentTemplate(db, shop.id);
-    signIn(shop, owner);
+    await signInAsPerson(owner);
 
     const to = await redirectedTo(() =>
       saveWaiverAction(RELEASE_FORM_IDLE, withBody(before?.body ?? "")),
@@ -177,7 +147,7 @@ describe("publishing a waiver template", () => {
     const { db, shop, owner } = await context();
     const before = await getCurrentWaiverTemplate(db, shop.id);
     if (!before) throw new Error("seeded template missing");
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const formData = withBody(before.body, "non-material");
     const questions = [
       { id: "insurance01", kind: "yes_no", prompt: "Do you carry DAN insurance?", required: true },
@@ -197,7 +167,7 @@ describe("publishing a waiver template", () => {
   it("refuses a question list the server cannot read, without touching the current version", async () => {
     const { db, shop, owner } = await context();
     const before = await currentTemplate(db, shop.id);
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     for (const questions of [
       "not json",
       JSON.stringify([{ id: "bad id", kind: "yes_no", prompt: "Insured?", required: false }]),
@@ -220,7 +190,7 @@ describe("publishing a waiver template", () => {
   it("hands a refused list back with the text and the question it refused", async () => {
     const { db, shop, owner } = await context();
     const before = await currentTemplate(db, shop.id);
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const formData = withBody(NEW_BODY, "non-material");
     const nine = Array.from({ length: 9 }, (_, i) => `Option ${i + 1}`);
     const questions = [
@@ -243,7 +213,7 @@ describe("publishing a waiver template", () => {
   it("refuses a huge question list unread", async () => {
     const { db, shop, owner } = await context();
     const before = await currentTemplate(db, shop.id);
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const formData = withBody(NEW_BODY);
     const options = Array.from({ length: 150_000 }, (_, i) => String(i));
     formData.set(
@@ -265,7 +235,7 @@ describe("publishing a waiver template", () => {
   it("refuses a body too short to be a release, without touching the current one", async () => {
     const { db, shop, owner } = await context();
     const before = await currentTemplate(db, shop.id);
-    signIn(shop, owner);
+    await signInAsPerson(owner);
 
     expect(await saveWaiverAction(RELEASE_FORM_IDLE, withBody("Too short."))).toMatchObject({
       status: "refused",
@@ -299,7 +269,7 @@ describe("publishing a waiver template", () => {
   it("refuses a publish that calls the edit neither thing, while signatures stand", async () => {
     const { db, shop, owner } = await context();
     const before = await currentTemplate(db, shop.id);
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const formData = new FormData();
     formData.set("body", NEW_BODY);
 
@@ -312,8 +282,8 @@ describe("publishing a waiver template", () => {
   });
 
   it("tells that refusal apart from a release too short to be one", async () => {
-    const { shop, owner } = await context();
-    signIn(shop, owner);
+    const { owner } = await context();
+    await signInAsPerson(owner);
     const noChoice = new FormData();
     noChoice.set("body", NEW_BODY);
 
@@ -349,7 +319,7 @@ describe("writing a course form", () => {
 
   it("refuses a captain, and writes no form", async () => {
     const { db, shop, captain } = await context();
-    signIn(shop, captain);
+    await signInAsPerson(captain);
 
     const to = await redirectedTo(() =>
       saveCourseFormAction(formPost({ title: "Course release", body: FORM_BODY })),
@@ -361,7 +331,7 @@ describe("writing a course form", () => {
 
   it("lets an owner add a form, and lands on that form", async () => {
     const { db, shop, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
 
     const to = await redirectedTo(() =>
       saveCourseFormAction(formPost({ title: "Course release", body: FORM_BODY })),
@@ -376,7 +346,7 @@ describe("writing a course form", () => {
 
   it("says 'unchanged' and writes no version when nothing changed", async () => {
     const { db, shop, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const created = await createCourseForm(db, {
       shopId: shop.id,
       title: "Course release",
@@ -401,7 +371,7 @@ describe("writing a course form", () => {
    */
   it("keeps the medical marker when the post names none, and clears it only when told", async () => {
     const { db, shop, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const created = await createCourseForm(db, {
       shopId: shop.id,
       title: "Course release",
@@ -432,7 +402,7 @@ describe("writing a course form", () => {
 
   it("refuses a form too short to be one, beside the new-form box", async () => {
     const { db, shop, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
 
     const to = await redirectedTo(() =>
       saveCourseFormAction(formPost({ title: "Course release", body: "Too short." })),
@@ -445,7 +415,7 @@ describe("writing a course form", () => {
   });
 
   it("will not version another shop's form", async () => {
-    const { db, shop, owner } = await context();
+    const { db, owner } = await context();
     const [other] = await db
       .insert(shops)
       .values({ name: "Other Reef", slug: "other-reef-forms", timezone: "America/New_York" })
@@ -462,7 +432,7 @@ describe("writing a course form", () => {
       body: FORM_BODY,
       actorPersonId: theirOwner.id,
     });
-    signIn(shop, owner);
+    await signInAsPerson(owner);
 
     const to = await redirectedTo(() =>
       saveCourseFormAction(
@@ -484,14 +454,14 @@ describe("writing a course form", () => {
       actorPersonId: owner,
     });
 
-    signIn(shop, captain);
+    await signInAsPerson(captain);
     const refused = await redirectedTo(() =>
       deleteCourseFormAction(formPost({ formId: created.id })),
     );
     expect(refused).toBe(`/shop/${shop.slug}?notice=waivers-not-authorized`);
     expect(await formTitled(db, shop.id, "Course release")).toBeDefined();
 
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const deleted = await redirectedTo(() =>
       deleteCourseFormAction(formPost({ formId: created.id })),
     );

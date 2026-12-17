@@ -5,20 +5,21 @@ import {
   REQUEST_PATH_HEADER,
 } from "@/lib/public-site/embed-routes";
 import { nowMs } from "@/lib/time/clock";
+import { fileScopedShopContext } from "@/test/db";
 import type { PublicRouteQuery } from "./features/public-site/public-route-shape";
 import {
   COURSE_PREVIEW_PARAM,
   COURSE_PREVIEW_TTL_MS,
   signCoursePreview,
 } from "./features/training/course-preview-gate";
+import "@/test/harness";
 import { request, run } from "./proxy.test-support";
 
+fileScopedShopContext();
+
 /**
- * The edge refusal's two database modules, stubbed at the module boundary.
- *
- * A factory mock means neither real module is ever evaluated, which is the
- * point: `@/db/client` opens an embedded Postgres at import time, and this file
- * is about the proxy's routing decisions rather than about rows. What each
+ * The edge refusal's lookup, stubbed at the module boundary: this file is about
+ * the proxy's routing decisions rather than about rows. What each
  * lookup *answers* is pinned in `src/features/public-site/public-route-existence.test.ts` against
  * a real database; what the proxy does with the answer is pinned here.
  */
@@ -69,7 +70,6 @@ vi.mock("./features/training/course-preview-gate", async (importOriginal) => {
   };
 });
 
-vi.mock("@/db/client", () => ({ getDb: async () => ({}) }));
 vi.mock("./features/public-site/public-route-existence", () => ({
   // The per-instance memory in front of the lookup is pinned in its own test
   // file; here every ask reaches the stub, so each test sees its own answer.

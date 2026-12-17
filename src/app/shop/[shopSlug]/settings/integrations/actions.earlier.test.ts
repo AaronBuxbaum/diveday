@@ -16,7 +16,6 @@ import {
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
   seededStaffPersonId,
-  staffSession,
 } from "@/test/staff-session";
 import { insertTip } from "@/test/tips";
 
@@ -28,35 +27,16 @@ const fileCtx = fileScopedShopContext();
  * integration resolved inside the shop before anything is queued.
  */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
-
-const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { sendEarlierCheckoutsAction } = await import("./actions");
+import { signInAsPerson } from "@/test/harness";
+import { sendEarlierCheckoutsAction } from "./actions";
 
 const PATH = "/shop/blue-mantis/settings/integrations";
 
 async function context() {
   const { db, shop } = fileCtx;
-  vi.mocked(getDb).mockResolvedValue(db);
   const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
   const captain = await seededStaffPersonId(db, shop.id, SEEDED_CAPTAIN_EMAIL);
-  const signIn = (personId: string) =>
-    vi
-      .mocked(requireStaffSession)
-      .mockResolvedValue(
-        staffSession({ shopId: shop.id, shopSlug: shop.slug, personId, roles: ["owner"] }) as never,
-      );
+  const signIn = (personId: string) => signInAsPerson(personId, { claims: { roles: ["owner"] } });
   const [integration] = await db
     .insert(shopIntegrations)
     .values({
@@ -104,7 +84,7 @@ beforeEach(() => {
 describe("sendEarlierCheckoutsAction", () => {
   it("queues the unsent events for the owner, and says how many", async () => {
     const { owner, signIn, integration } = await context();
-    signIn(owner);
+    await signIn(owner);
     const to = await redirectedTo(() =>
       sendEarlierCheckoutsAction(form({ integrationId: integration.id, since: WEEK_AGO() })),
     );
@@ -114,7 +94,7 @@ describe("sendEarlierCheckoutsAction", () => {
 
   it("writes one activity line naming the provider, the count and the day, and no ids", async () => {
     const { owner, signIn, integration } = await context();
-    signIn(owner);
+    await signIn(owner);
     const since = WEEK_AGO();
     const data = () => form({ integrationId: integration.id, since });
     await redirectedTo(() => sendEarlierCheckoutsAction(data()));
@@ -134,7 +114,7 @@ describe("sendEarlierCheckoutsAction", () => {
 
   it("sends nothing the second time", async () => {
     const { owner, signIn, integration } = await context();
-    signIn(owner);
+    await signIn(owner);
     const data = () => form({ integrationId: integration.id, since: WEEK_AGO() });
     await redirectedTo(() => sendEarlierCheckoutsAction(data()));
     const again = await redirectedTo(() => sendEarlierCheckoutsAction(data()));
@@ -145,7 +125,7 @@ describe("sendEarlierCheckoutsAction", () => {
   it("refuses a manager whose session claims owner, and queues nothing", async () => {
     const { db, owner, signIn, integration } = await context();
     await demoteOwnerToManager(db, owner);
-    signIn(owner);
+    await signIn(owner);
     const to = await redirectedTo(() =>
       sendEarlierCheckoutsAction(form({ integrationId: integration.id, since: WEEK_AGO() })),
     );
@@ -155,7 +135,7 @@ describe("sendEarlierCheckoutsAction", () => {
 
   it("refuses a captain at the settings door, and queues nothing", async () => {
     const { captain, signIn, integration } = await context();
-    signIn(captain);
+    await signIn(captain);
     const to = await redirectedTo(() =>
       sendEarlierCheckoutsAction(form({ integrationId: integration.id, since: WEEK_AGO() })),
     );
@@ -165,7 +145,7 @@ describe("sendEarlierCheckoutsAction", () => {
 
   it("refuses a day that is not on the calendar, and one that is not a day", async () => {
     const { owner, signIn, integration } = await context();
-    signIn(owner);
+    await signIn(owner);
     for (const since of ["2026-02-31", "yesterday", ""]) {
       const to = await redirectedTo(() =>
         sendEarlierCheckoutsAction(form({ integrationId: integration.id, since })),
@@ -177,7 +157,7 @@ describe("sendEarlierCheckoutsAction", () => {
 
   it("refuses an integration that belongs to another shop", async () => {
     const { db, owner, signIn } = await context();
-    signIn(owner);
+    await signIn(owner);
     const [other] = await db
       .insert(shops)
       .values({ name: "Other Reef", slug: "other-reef-earlier", timezone: "America/New_York" })

@@ -71,6 +71,12 @@ const DB_IMPORT =
 const DB_FACTORY = /\b(?:createTestDb|seededTestDb|unseededTestDb)\s*\(/;
 /** The jsdom opt-in. Only a docblock counts, the way Vitest reads it. */
 const JSDOM_DOCBLOCK = /^\s*(?:\/\/|\/?\*+)\s*@vitest-environment\s+jsdom\b/m;
+const HARNESS_IMPORT = /\b(?:from|import)\s+["']@\/test\/harness["']/;
+
+export function importsHarness(source: string): boolean {
+  return HARNESS_IMPORT.test(source);
+}
+
 /** Anything that makes a file's module registry its own business. */
 const MODULE_STATE =
   /\bvi\.(?:mock|doMock|unmock|doUnmock|resetModules|importActual|importMock|stubGlobal|stubEnv)\s*\(/;
@@ -121,11 +127,12 @@ export function classifyTestFile(file: string, source: string): ProjectName {
   // trial applies only where no explicit isolated-db ownership was registered.
   if (relocatedTestProject(file) === "db") return "db";
   if (DB_IMPORT.test(source) || DB_FACTORY.test(source)) {
-    return WORKER_STATE.test(source) ? "db" : "dbShared";
+    return WORKER_STATE.test(source) || importsHarness(source) ? "db" : "dbShared";
   }
   if (JSDOM_DOCBLOCK.test(source)) return "ui";
   if (posix.startsWith("src/") && isSourceGuard(source)) return "guards";
-  if (posix.startsWith("src/lib/") && !MODULE_STATE.test(source)) return "lib";
+  if (posix.startsWith("src/lib/") && !MODULE_STATE.test(source) && !importsHarness(source))
+    return "lib";
   return "node";
 }
 

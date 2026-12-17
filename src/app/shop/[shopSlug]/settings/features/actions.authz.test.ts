@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { getShopById } from "@/db/shop-setup/shops";
 import { REPLY_NOTES_MAX_LENGTH } from "@/lib/ai/assists/inbox";
@@ -8,7 +8,6 @@ import {
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
   seededStaffPersonId,
-  staffSession,
 } from "@/test/staff-session";
 import { FEATURE_ROWS, type FeatureRowGate, type FeatureRowId } from "./feature-rows";
 import {
@@ -23,37 +22,17 @@ import {
 
 const ctx = fileScopedShopContext();
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
-
-const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { saveFeaturesAction } = await import("./actions");
+import { signInAsPerson } from "@/test/harness";
+import { saveFeaturesAction } from "./actions";
 
 async function context() {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   return {
     db,
     shop,
     owner: await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL),
     captain: await seededStaffPersonId(db, shop.id, SEEDED_CAPTAIN_EMAIL),
   };
-}
-
-function signIn(shop: { id: string; slug: string }, personId: string) {
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId }),
-  );
 }
 
 const ALL_ROWS = FEATURE_ROWS.map((row) => row.id);
@@ -136,7 +115,7 @@ describe("the Features page's save", () => {
 
   it("refuses a captain whole, writing nothing", async () => {
     const { db, shop, captain } = await context();
-    signIn(shop, captain);
+    await signInAsPerson(captain);
     const before = await getShopById(db, shop.id);
 
     const to = await redirectedTo(() => saveFeaturesAction(post(ALL_ROWS)));
@@ -147,7 +126,7 @@ describe("the Features page's save", () => {
 
   it("applies every switch at once, with one notice for the page", async () => {
     const { db, shop, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const before = await getShopById(db, shop.id);
 
     // Off: reviews, tips, the PADI checks and the crew schedule.
@@ -200,7 +179,7 @@ describe("the Features page's save", () => {
 
   it("leaves a row the page did not draw as it was, never reading it as off", async () => {
     const { db, shop, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     await redirectedTo(() => saveFeaturesAction(allOn()));
 
     // Tips, tax and the crew schedule absent from the page, nothing ticked.
@@ -217,7 +196,7 @@ describe("the Features page's save", () => {
 
   it("refuses all three kinds of diving off and writes nothing, the other switches included", async () => {
     const { db, shop, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const before = await getShopById(db, shop.id);
 
     // Hand-built: every row named, every box unticked.
@@ -229,7 +208,7 @@ describe("the Features page's save", () => {
 
   it("ignores rows it does not know, including a column name", async () => {
     const { db, shop, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const before = await getShopById(db, shop.id);
 
     const to = await redirectedTo(() =>
@@ -289,7 +268,7 @@ describe("the notes for AI, saved with the switches", () => {
 
   it("writes an owner's trimmed words with the switches, and an empty box clears them", async () => {
     const { db, shop, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
 
     const to = await redirectedTo(() =>
       saveFeaturesAction(withNotes(allOn(), "  Gate opens at 7:15.  ")),
@@ -306,7 +285,7 @@ describe("the notes for AI, saved with the switches", () => {
 
   it("caps the notes at their length", async () => {
     const { db, shop, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
 
     await redirectedTo(() =>
       saveFeaturesAction(withNotes(allOn(), "a".repeat(REPLY_NOTES_MAX_LENGTH + 50))),
@@ -316,7 +295,7 @@ describe("the notes for AI, saved with the switches", () => {
 
   it("leaves the notes untouched when the page did not draw the box", async () => {
     const { db, shop, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     await redirectedTo(() => saveFeaturesAction(withNotes(allOn(), "Gate opens at 7:15.")));
 
     // No marker: an absent box is not an empty one, even with a stray notes field.
@@ -328,7 +307,7 @@ describe("the notes for AI, saved with the switches", () => {
 
   it("writes no notes when the diving refusal stops the save", async () => {
     const { db, shop, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const before = await getShopById(db, shop.id);
 
     const to = await redirectedTo(() => saveFeaturesAction(withNotes(post(ALL_ROWS), "Refused")));
@@ -339,7 +318,7 @@ describe("the notes for AI, saved with the switches", () => {
   it("refuses a captain, as it refuses every switch, and writes nothing", async () => {
     const { db, shop, captain } = await context();
     const before = await notesOf(db, shop.id);
-    signIn(shop, captain);
+    await signInAsPerson(captain);
 
     const to = await redirectedTo(() =>
       saveFeaturesAction(withNotes(post(ALL_ROWS), "A captain’s words")),

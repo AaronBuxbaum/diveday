@@ -2,6 +2,7 @@ import { count, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { beginTotpEnrollment, enableTotp } from "@/db/accounts/account-security";
 import type { AppDb } from "@/db/client";
+import { getDb } from "@/db/client";
 import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
 import {
   accountSecurity,
@@ -11,13 +12,10 @@ import {
 } from "@/db/schema";
 import { totpCode } from "@/lib/accounts/totp";
 import { fileScopedShopContext } from "@/test/db";
+import "@/test/harness";
 
 const ctx = fileScopedShopContext();
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.9") }));
 vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
@@ -25,7 +23,6 @@ vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
 });
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn(async () => {}) }));
 
-const { getDb } = await import("@/db/client");
 const { checkRateLimit, rateLimitKey, refundRateLimit } = await import("@/lib/platform/rate-limit");
 const { createAuth } = await import("@/db/accounts/auth");
 
@@ -39,7 +36,6 @@ const OWNER = DEV_STAFF_LOGINS.owner;
  */
 async function harness() {
   const db = ctx.db;
-  vi.mocked(getDb).mockResolvedValue(db);
   const auth = createAuth(db);
   const [account] = await db
     .select({ id: userAccounts.id })

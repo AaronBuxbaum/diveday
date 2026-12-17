@@ -32,7 +32,8 @@ is the shape Next's own docs say Vitest does not support
 flow belongs in `e2e/` ([ADR 20260720](../architecture/decisions/20260720-vitest-plugin-rsc-evaluation.md)). MSW is for the rare client component that fetches one of our own routes.
 
 **Mock the framework edge, never `@/db/*`.** A unit test may replace `next/*` (headers,
-navigation, cache), the session, and provider HTTP (Stripe, email, SMS: `src/test/fakes.ts`). The
+navigation, cache), the session, and provider HTTP (Stripe, email, SMS: `src/test/fakes.ts`);
+the first four come from [the test harness](#the-test-harness), not a hand-written `vi.mock`. The
 database is always real PGlite: a test that mocks `@/db/*` pins call shapes, breaks on a harmless
 refactor and stays green when the query's contract drifts. Files that still mock it move to a real
 database when touched; `src/app/s/[shopSlug]/trips/[id]/actions.gear-fit.test.ts` is the worked
@@ -57,6 +58,67 @@ assertion: the screenshot shows the overlap gone.
 failure site and the product does not prioritize automated a11y (Aaron, 2026-10-24). Markup fixes
 that are free still land: a name on a control, a label on an input, a real heading. The weekly
 persona walk's axe probe went the same day, and `@axe-core/playwright` with it.
+
+## The test harness
+
+`src/test/harness.ts` owns the fakes almost every server test needs. A test file asks for them by
+importing from it (`import { redirectedTo, signInAs } from "@/test/harness"`, or a bare
+`import "@/test/harness"` when it needs only the database):
+
+| Module | The fake |
+| --- | --- |
+| `@/db/client` | `getDb` resolves to this test's transaction on the file's `fileScopedShopContext()` (or `fileScopedEmptyContext()`); it throws when the file has none or two. It is a `vi.fn`, so a test on its own `seededShopContext()` still writes `vi.mocked(getDb).mockResolvedValue(db)` |
+| `next/navigation` | `redirect` and `permanentRedirect` throw `Redirected` (`.to`, message `REDIRECT:<to>`); `notFound` throws `NotFound` (message `NOT_FOUND`); the client hooks are the real ones |
+| `next/cache` | `revalidatePath`, `revalidateTag`, `updateTag` and `refresh` are recording `vi.fn`s; import them from `next/cache` to assert |
+| `next/headers` | an empty request; `requestWith({ headers, cookies })` sets one and returns the cookie jar, which keeps what an action sets |
+| `@/db/accounts/auth` | `auth()` returns the session `signInAs` set, `null` when signed out |
+
+`signInAs(role)` signs in the seeded staff member who holds that role and can sign in (owner and
+manager: Dana; instructor: Marcus; divemaster: Keiko; captain: Sal) and returns
+`{ personId, shop, session }`. `signInAsPerson(personId)` signs in anyone with an active account.
+The session's roles are the person's live roles; `{ claims: { roles, shop } }` forges a stale or
+cross-shop token. `@/features/accounts/session` is **not** faked: `requireStaffSession`,
+`requireShopSurface` and every `canPerson` run for real against the database, so a gate removed
+from an action turns its test red. Every fake resets before each test.
+
+**How the mocks are registered.** `src/test/setup.ts` reads the test file's source and, when it
+imports `@/test/harness`, imports the harness before the file's own imports run. The harness's
+`vi.mock` calls are therefore registered before anything loads `@/db/client` or `next/*`, whatever
+order Biome sorts the file's imports into, and a file's own `vi.mock` of the same module still wins
+because it is registered later. A file that does not import the harness pays one source read and
+none of its mocks, so pure unit tests stay in the shared `lib` worker. `src/test/projects.ts` runs
+every harness file isolated (`db` or `node`, never `dbShared` or `lib`), because the harness's
+mocks are per file.
+
+Before and after, a typical action test:
+
+```ts
+// before
+vi.mock("next/navigation", () => ({
+  redirect: vi.fn((to: string) => { throw new Error(`REDIRECT:${to}`); }),
+}));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/db/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/db/client")>()),
+  getDb: vi.fn(),
+}));
+vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
+const { getDb } = await import("@/db/client");
+const { requireStaffSession } = await import("@/features/accounts/session");
+const { deletePromoAction } = await import("./actions");
+// in each test
+vi.mocked(getDb).mockResolvedValue(ctx.db);
+vi.mocked(requireStaffSession).mockResolvedValue(staffSession({ shopId, shopSlug, personId }));
+
+// after
+import { redirectedTo, signInAs } from "@/test/harness";
+import { deletePromoAction } from "./actions";
+// in each test
+await signInAs("captain");
+```
+
+A hand-written `vi.mock("@/db/client", …)` is refused outside the files still listed under
+`db-client-mocks` in `scripts/ratchets.json` ([db-mocks](../agents/repo-checks/db-mocks.md)).
 
 ## Property tests
 

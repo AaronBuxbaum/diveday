@@ -6,12 +6,12 @@ import { bookings, inboundMessages, shops } from "@/db/schema";
 import { messageSeats } from "@/features/boarding/running-late";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { signInAsPerson } from "@/test/harness";
 import {
   redirectedTo,
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
   seededStaffPersonId,
-  staffSession,
 } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
@@ -43,14 +43,6 @@ vi.mock("next/navigation", () => ({
     throw new Error("NOT_FOUND");
   }),
 }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
-const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("@/features/accounts/session");
 const { deleteInboxMessageAction, markInboxSenderLateAction, setInboxMessageDoneAction } =
   await import("./actions");
 
@@ -82,7 +74,6 @@ async function deletedAt(db: AppDb, messageId: string): Promise<Date | null> {
 
 async function context() {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   return {
     db,
     shop,
@@ -90,12 +81,6 @@ async function context() {
     owner: await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL),
     captain: await seededStaffPersonId(db, shop.id, SEEDED_CAPTAIN_EMAIL),
   };
-}
-
-function signIn(shop: { id: string; slug: string }, personId: string) {
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId }),
-  );
 }
 
 function form(messageId: string): FormData {
@@ -108,7 +93,7 @@ describe("deleting a message from a sender nobody on the roster holds", () => {
   it("clears the worklist row and Today's unanswered count in one write", async () => {
     const { db, shop, message, owner } = await context();
     const before = await countUnansweredMessages(db, shop.id);
-    signIn(shop, owner);
+    await signInAsPerson(owner);
 
     const to = await redirectedTo(() => deleteInboxMessageAction(form(message)));
 
@@ -120,7 +105,7 @@ describe("deleting a message from a sender nobody on the roster holds", () => {
 
   it("lets a captain do it — the inbox carries no predicate since 2026-09-10", async () => {
     const { db, shop, message, captain } = await context();
-    signIn(shop, captain);
+    await signInAsPerson(captain);
 
     const to = await redirectedTo(() => deleteInboxMessageAction(form(message)));
 
@@ -132,7 +117,7 @@ describe("deleting a message from a sender nobody on the roster holds", () => {
     // A real owner, a session claiming a shop they do not belong to.
     const { db, shop, message, owner } = await context();
     const otherShop = { id: "00000000-0000-4000-8000-000000000000", slug: "other-shop" };
-    signIn(otherShop, owner);
+    await signInAsPerson(owner, { claims: { shop: otherShop } });
 
     await expect(deleteInboxMessageAction(form(message))).rejects.toThrow("NOT_FOUND");
 
@@ -155,7 +140,7 @@ describe("deleting a message from a sender nobody on the roster holds", () => {
       )
       .limit(1);
     if (!linked) throw new Error("seeded shop has no diver-linked message");
-    signIn(shop, owner);
+    await signInAsPerson(owner);
 
     const to = await redirectedTo(() => deleteInboxMessageAction(form(linked.id)));
 
@@ -167,7 +152,7 @@ describe("deleting a message from a sender nobody on the roster holds", () => {
     // Narrowed before it reaches a `uuid` comparison: unparsed, Postgres would
     // raise rather than return, and a hand-built post would be a 500.
     const { shop, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
 
     const to = await redirectedTo(() => deleteInboxMessageAction(form("not-a-uuid")));
 
@@ -176,7 +161,7 @@ describe("deleting a message from a sender nobody on the roster holds", () => {
 
   it("says gone rather than deleted the second time, so nobody is told twice", async () => {
     const { shop, message, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     await redirectedTo(() => deleteInboxMessageAction(form(message)));
 
     const to = await redirectedTo(() => deleteInboxMessageAction(form(message)));
@@ -207,7 +192,7 @@ describe("marking a message done, and taking it back", () => {
     const { db, shop, message, captain } = await context();
     const before = await countUnansweredMessages(db, shop.id);
     // A captain: the inbox's open gate, the same as the delete's.
-    signIn(shop, captain);
+    await signInAsPerson(captain);
 
     expect(
       await redirectedTo(async () => setInboxMessageDoneAction(await doneForm(message, true))),
@@ -223,7 +208,9 @@ describe("marking a message done, and taking it back", () => {
   it("404s a session whose claimed shop is not the acting person's", async () => {
     const { db, shop, message, owner } = await context();
     const before = await countUnansweredMessages(db, shop.id);
-    signIn({ id: "00000000-0000-4000-8000-000000000000", slug: "other-shop" }, owner);
+    await signInAsPerson(owner, {
+      claims: { shop: { id: "00000000-0000-4000-8000-000000000000", slug: "other-shop" } },
+    });
 
     await expect(setInboxMessageDoneAction(await doneForm(message, true))).rejects.toThrow(
       "NOT_FOUND",
@@ -250,7 +237,7 @@ describe("marking a message done, and taking it back", () => {
       })
       .returning({ id: inboundMessages.id });
     if (!theirs) throw new Error("rival message insert failed");
-    signIn(shop, owner);
+    await signInAsPerson(owner);
 
     const to = await redirectedTo(async () =>
       setInboxMessageDoneAction(await doneForm(theirs.id, true)),
@@ -266,7 +253,7 @@ describe("marking a message done, and taking it back", () => {
 
   it("answers a posted id that is not an id with gone", async () => {
     const { shop, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
 
     const to = await redirectedTo(async () =>
       setInboxMessageDoneAction(await doneForm("not-a-uuid", true)),
@@ -331,7 +318,7 @@ describe("marking a message's sender running late", () => {
   it("puts the mark on his seat with the moment he wrote, for any staff role", async () => {
     const { db, shop, captain } = await context();
     const { late, seat } = await offeredSeat(db, shop.id);
-    signIn(shop, captain);
+    await signInAsPerson(captain);
 
     const to = await redirectedTo(() =>
       markInboxSenderLateAction(lateForm(late.id, seat.bookingId)),
@@ -344,7 +331,9 @@ describe("marking a message's sender running late", () => {
   it("404s a session whose claimed shop is not the acting person's", async () => {
     const { db, shop, owner } = await context();
     const { late, seat } = await offeredSeat(db, shop.id);
-    signIn({ id: "00000000-0000-4000-8000-000000000000", slug: "other-shop" }, owner);
+    await signInAsPerson(owner, {
+      claims: { shop: { id: "00000000-0000-4000-8000-000000000000", slug: "other-shop" } },
+    });
 
     await expect(markInboxSenderLateAction(lateForm(late.id, seat.bookingId))).rejects.toThrow(
       "NOT_FOUND",
@@ -354,7 +343,7 @@ describe("marking a message's sender running late", () => {
 
   it("answers a stranger's message and a non-id with gone, and writes nothing", async () => {
     const { shop, message, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
 
     for (const id of [message, "not-a-uuid"]) {
       expect(
@@ -368,7 +357,7 @@ describe("marking a message's sender running late", () => {
   it("answers a post with no seat, or a malformed one, with gone, and writes nothing", async () => {
     const { db, shop, owner } = await context();
     const { late } = await offeredSeat(db, shop.id);
-    signIn(shop, owner);
+    await signInAsPerson(owner);
 
     for (const bookingId of ["", "not-a-uuid"]) {
       expect(
@@ -391,7 +380,7 @@ describe("marking a message's sender running late", () => {
       .where(and(eq(bookings.shopId, shop.id), ne(bookings.personId, late.personId)))
       .limit(1);
     if (!other) throw new Error("seeded shop has no other booking");
-    signIn(shop, owner);
+    await signInAsPerson(owner);
 
     for (const forged of [other.id, "00000000-0000-4000-8000-000000000000"]) {
       expect(forged).not.toBe(seat.bookingId);

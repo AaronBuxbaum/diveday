@@ -17,7 +17,6 @@ import {
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
   seededStaffPersonId,
-  staffSession,
 } from "@/test/staff-session";
 
 // One seeded database for the file and a rolled-back transaction per test
@@ -31,50 +30,32 @@ const ctx = fileScopedShopContext();
  * (H-20260724-staff-role-reach).
  */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
+import { revalidatePath } from "next/cache";
+import { resendShoreAlertConfirmationAction, saveEmergencyReferenceAction } from "./boat-actions";
+import { savePackingAction } from "./booking-actions";
+import { saveDockDayAction } from "./dock-day/actions";
 
-const { getDb } = await import("@/db/client");
-const { revalidatePath } = await import("next/cache");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { resendShoreAlertConfirmationAction, saveEmergencyReferenceAction } = await import(
-  "./boat-actions"
-);
-const { saveDockDayAction } = await import("./dock-day/actions");
-const { savePackingAction } = await import("./booking-actions");
 const { dischargeProcessorErasureAction, retryMediaDeletionAction, retryProcessorErasureAction } =
   await import("./data-actions");
-const { disconnectAction, refreshAction } = await import("./money-actions");
-const { saveRentalsAction } = await import("./rental-actions");
+
+import { disconnectAction, refreshAction } from "./money-actions";
+import { saveRentalsAction } from "./rental-actions";
+
 const { saveAddressAction, saveReopensOnAction, saveTimezoneAction, saveUnitsAction } =
   await import("./shop-actions");
-const { saveCrewScheduleAction } = await import("./team-actions");
-const { saveProfileAction } = await import("./website-actions");
+
+import { signInAsPerson } from "@/test/harness";
+import { saveCrewScheduleAction } from "./team-actions";
+import { saveProfileAction } from "./website-actions";
 
 async function context() {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   return {
     db,
     shop,
     owner: await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL),
     captain: await seededStaffPersonId(db, shop.id, SEEDED_CAPTAIN_EMAIL),
   };
-}
-
-function signIn(shop: { id: string; slug: string }, personId: string) {
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId }),
-  );
 }
 
 /** A complete, valid rhythm submission. */
@@ -118,7 +99,7 @@ async function unitsOf(db: AppDb, shopId: string) {
 describe("saving the shop's units", () => {
   it("refuses a captain outright — settings are owner/manager work now", async () => {
     const { db, shop, captain } = await context();
-    signIn(shop, captain);
+    await signInAsPerson(captain);
     const before = await unitsOf(db, shop.id);
 
     const to = await redirectedTo(() => saveUnitsAction(unitsForm({})));
@@ -129,7 +110,7 @@ describe("saving the shop's units", () => {
 
   it("lets an owner set all three, keeping the currency the shop already charges in", async () => {
     const { db, shop, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
 
     const to = await redirectedTo(() => saveUnitsAction(unitsForm({ currency: "usd" })));
 
@@ -143,7 +124,7 @@ describe("saving the shop's units", () => {
 
   it("refuses a currency switch once the shop has taken money, and saves neither unit", async () => {
     const { db, shop, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const before = await unitsOf(db, shop.id);
 
     const to = await redirectedTo(() => saveUnitsAction(unitsForm({ currency: "eur" })));
@@ -154,7 +135,7 @@ describe("saving the shop's units", () => {
 
   it("refuses an owner's unrecognized currency rather than coercing it to dollars", async () => {
     const { db, shop, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const before = await unitsOf(db, shop.id);
 
     const to = await redirectedTo(() => saveUnitsAction(unitsForm({ currency: "xyz" })));
@@ -165,7 +146,7 @@ describe("saving the shop's units", () => {
 
   it("refuses a depth unit that is not one of the two", async () => {
     const { db, shop, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const before = await unitsOf(db, shop.id);
 
     const to = await redirectedTo(() => saveUnitsAction(unitsForm({ depthUnit: "fathoms" })));
@@ -178,7 +159,7 @@ describe("saving the shop's units", () => {
 describe("saving the crew schedule's divemaster target", () => {
   it("refuses a captain's change", async () => {
     const { db, shop, captain } = await context();
-    signIn(shop, captain);
+    await signInAsPerson(captain);
     const before = (await getShopById(db, shop.id))?.diversPerDivemaster;
     const form = new FormData();
     form.set("diversPerDivemaster", "4");
@@ -191,7 +172,7 @@ describe("saving the crew schedule's divemaster target", () => {
 
   it("lets an owner set the target and leaves the switch where the Features page put it", async () => {
     const { db, shop, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const switchBefore = (await getShopById(db, shop.id))?.crewScheduleEnabled;
     const form = new FormData();
     form.set("diversPerDivemaster", "4");
@@ -207,7 +188,7 @@ describe("saving the crew schedule's divemaster target", () => {
 
   it("refuses a target outside 1 to 20 and leaves the switch alone", async () => {
     const { db, shop, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const before = await getShopById(db, shop.id);
     const form = new FormData();
     form.set("diversPerDivemaster", "60");
@@ -230,7 +211,7 @@ describe("saving the crew schedule's divemaster target", () => {
 describe("every settings mutation refuses the daily crew", () => {
   it("refuses a captain's timezone change", async () => {
     const { db, shop, captain } = await context();
-    signIn(shop, captain);
+    await signInAsPerson(captain);
     const before = await getShopById(db, shop.id);
 
     const form = new FormData();
@@ -243,7 +224,7 @@ describe("every settings mutation refuses the daily crew", () => {
 
   it("refuses a back-on-the-water date more than eighteen months out, and keeps the old one", async () => {
     const { db, shop, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const today = calendarDateInTimezone(nowDate(), shop.timezone);
 
     const form = new FormData();
@@ -263,7 +244,7 @@ describe("every settings mutation refuses the daily crew", () => {
 
   it("refuses a captain's address change", async () => {
     const { db, shop, captain } = await context();
-    signIn(shop, captain);
+    await signInAsPerson(captain);
 
     const form = new FormData();
     for (const field of [
@@ -283,7 +264,7 @@ describe("every settings mutation refuses the daily crew", () => {
 
   it("refuses a captain's packing list and dock call, which had no gate at all before", async () => {
     const { db, shop, captain } = await context();
-    signIn(shop, captain);
+    await signInAsPerson(captain);
     const before = await getShopById(db, shop.id);
 
     const packing = new FormData();
@@ -317,7 +298,7 @@ describe("every settings mutation refuses the daily crew", () => {
    */
   it("refuses a captain's emergency reference, rentals and profile", async () => {
     const { db, shop, captain, owner } = await context();
-    signIn(shop, captain);
+    await signInAsPerson(captain);
     const before = await getShopById(db, shop.id);
     const refused = `/shop/${shop.slug}/settings?notice=not-authorized`;
 
@@ -372,7 +353,7 @@ describe("every settings mutation refuses the daily crew", () => {
    */
   it("writes nothing when any part of the rentals form is invalid", async () => {
     const { db, shop, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const before = await getShopById(db, shop.id);
     const page = `/shop/${shop.slug}/settings/rentals?notice=`;
     const form = (overrides: Record<string, string>) => {
@@ -413,7 +394,7 @@ describe("every settings mutation refuses the daily crew", () => {
 
   it("saves the catalog, prices, terms and interval together, keeping an unticked piece's price", async () => {
     const { db, shop, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const page = `/shop/${shop.slug}/settings/rentals?notice=`;
     const first = new FormData();
     first.set("drysuit", "on");
@@ -455,7 +436,7 @@ describe("every settings mutation refuses the daily crew", () => {
    */
   it("keeps, ignores and clears the nitrox price as the tick says", async () => {
     const { db, shop, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const form = (fields: Record<string, string>) => {
       const data = new FormData();
       data.set("regulatorServiceMonths", "12");
@@ -477,7 +458,7 @@ describe("every settings mutation refuses the daily crew", () => {
 
   it("still lets an owner through every one of them", async () => {
     const { db, shop, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
 
     const page = `/shop/${shop.slug}/settings/dock-day`;
     // One Save writes all four sections, with one notice.
@@ -533,7 +514,7 @@ describe("every settings mutation refuses the daily crew", () => {
    */
   it("saves a shore contact's alert address only with its consent", async () => {
     const { db, shop, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const page = `/shop/${shop.slug}/settings/emergency-reference?notice=`;
     const form = (email: string, consent: boolean) => {
       const data = new FormData();
@@ -581,7 +562,7 @@ describe("every settings mutation refuses the daily crew", () => {
 
   it("refuses a captain's shore contact address like the rest of the reference", async () => {
     const { db, shop, captain } = await context();
-    signIn(shop, captain);
+    await signInAsPerson(captain);
     const data = new FormData();
     data.set("shoreAlertEmail", "mine@example.com");
     data.set("shoreAlertConsent", "on");
@@ -596,7 +577,7 @@ describe("every settings mutation refuses the daily crew", () => {
    */
   it("answers each editor that left the hub on its own page", async () => {
     const { shop, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const page = (route: string) => `/shop/${shop.slug}/settings/${route}?notice=`;
 
     const emergency = new FormData();
@@ -679,7 +660,7 @@ describe("the data-compliance queue actions", () => {
     // The gate is this page's `canPerson(…, "manageShopSettings")`.
     const { db, shop, captain } = await context();
     const attemptId = await queueStuckDeletion(db, shop.id);
-    signIn(shop, captain);
+    await signInAsPerson(captain);
 
     await retryMediaDeletionAction(withId("attemptId", attemptId));
 
@@ -693,7 +674,7 @@ describe("the data-compliance queue actions", () => {
     const { db, shop, owner } = await context();
     const obligationId = await oweErasure(db, shop.id, owner);
     await demoteOwnerToManager(db, owner);
-    signIn(shop, owner);
+    await signInAsPerson(owner);
 
     await retryProcessorErasureAction(withId("obligationId", obligationId));
     await dischargeProcessorErasureAction(withId("obligationId", obligationId));
@@ -704,7 +685,7 @@ describe("the data-compliance queue actions", () => {
   it("lets an owner discharge an invoice snapshot — the only way that debt ever closes", async () => {
     const { db, shop, owner } = await context();
     const obligationId = await oweErasure(db, shop.id, owner);
-    signIn(shop, owner);
+    await signInAsPerson(owner);
 
     await dischargeProcessorErasureAction(withId("obligationId", obligationId));
 
@@ -717,7 +698,7 @@ describe("the data-compliance queue actions", () => {
   it("ignores a submission with no id rather than acting on a blank one", async () => {
     const { db, shop, owner } = await context();
     const obligationId = await oweErasure(db, shop.id, owner);
-    signIn(shop, owner);
+    await signInAsPerson(owner);
 
     await dischargeProcessorErasureAction(new FormData());
 
@@ -741,7 +722,7 @@ describe("the demo shop's Stripe connection", () => {
       accountId: "acct_demoTestMode1",
       secretKey: "sk_test_demoTestMode1",
     });
-    signIn(shop, owner);
+    await signInAsPerson(owner);
 
     for (const action of [disconnectAction, refreshAction]) {
       const to = await redirectedTo(() => action());
@@ -767,7 +748,7 @@ describe("saveProfileAction's pick", () => {
 
   it("saves a departure, and refuses one that is gone while keeping the rest of the form", async () => {
     const { db, shop, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const { pickChoices } = await import("@/features/public-site/shop-pick");
     const [trip] = (await pickChoices(db, shop, nowDate())).trips;
     if (!trip) throw new Error("the seeded shop has an upcoming trip");
@@ -789,7 +770,7 @@ describe("saveProfileAction's pick", () => {
 
   it("keeps the pick when the form is saved before the pick select has streamed in", async () => {
     const { db, shop, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const { pickChoices } = await import("@/features/public-site/shop-pick");
     const [trip] = (await pickChoices(db, shop, nowDate())).trips;
     if (!trip) throw new Error("the seeded shop has an upcoming trip");
@@ -806,8 +787,8 @@ describe("saveProfileAction's pick", () => {
   });
 
   it("refuses a pick that is not a trip or a course", async () => {
-    const { shop, owner } = await context();
-    signIn(shop, owner);
+    const { owner } = await context();
+    await signInAsPerson(owner);
     expect(await redirectedTo(() => saveProfileAction(profile("boat:nope")))).toContain(
       "notice=profile-invalid",
     );
@@ -829,7 +810,7 @@ describe("saveProfileAction's welcome note", () => {
 
   it("saves a note of 280 characters and refuses one longer", async () => {
     const { db, shop, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     const full = "a".repeat(280);
     await redirectedTo(() => saveProfileAction(profile(full)));
     expect((await getShopById(db, shop.id))?.welcomeText).toBe(full);

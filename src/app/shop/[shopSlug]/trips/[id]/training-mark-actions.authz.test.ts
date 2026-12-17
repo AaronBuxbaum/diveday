@@ -1,41 +1,22 @@
 import { and, eq, isNull } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
-import { trips } from "@/db/schema";
+import { describe, expect, it } from "vitest";
+import { loadActiveStaffRoles } from "@/db/accounts/authz";
+import { trips, userAccounts } from "@/db/schema";
 import { staffDefs } from "@/db/seed/cast";
 import { can } from "@/lib/accounts/authz";
 import { fileScopedShopContext } from "@/test/db";
-import { redirectedTo, seededStaffPersonId, staffSession } from "@/test/staff-session";
+import { redirectedTo, signInAsPerson } from "@/test/harness";
+import { seededStaffPersonId } from "@/test/staff-session";
+import * as trainingMarkActions from "./training-mark-actions";
 
 const ctx = fileScopedShopContext();
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-  notFound: vi.fn(() => {
-    throw new Error("NOT_FOUND");
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", () => ({
-  requireShopSurface: vi.fn(),
-  requireStaffSession: vi.fn(),
-}));
-
-const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const trainingMarkActions = await import("./training-mark-actions");
-
 async function staffAndWhetherTheyMayConfigure() {
-  const { loadActiveStaffRoles } = await import("@/db/accounts/authz");
   const staff = [];
   for (const { local } of staffDefs) {
     const email = `${local}@demo.invalid`;
     const personId = await seededStaffPersonId(ctx.db, ctx.shop.id, email);
+    await ctx.db.insert(userAccounts).values({ personId, email }).onConflictDoNothing();
     const roles = await loadActiveStaffRoles(ctx.db, ctx.shop.id, personId);
     staff.push({ email, roles, mayConfigure: roles !== null && can(roles, "configureTrips") });
   }
@@ -55,11 +36,8 @@ async function charterId(): Promise<string> {
 
 async function landingFor(email: string, run: (tripId: string) => Promise<unknown>) {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   const personId = await seededStaffPersonId(db, shop.id, email);
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId }),
-  );
+  await signInAsPerson(personId);
   const tripId = await charterId();
   return { tripId, to: await redirectedTo(() => run(tripId)) };
 }

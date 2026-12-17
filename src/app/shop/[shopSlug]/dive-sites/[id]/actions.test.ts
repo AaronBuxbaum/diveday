@@ -9,7 +9,6 @@ import {
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
   seededStaffPersonId,
-  staffSession,
 } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
@@ -22,29 +21,19 @@ vi.mock("next/navigation", () => ({
     throw new Error("NOT_FOUND");
   }),
 }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 
-const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const {
+import { signInAsPerson } from "@/test/harness";
+import {
   deleteDiveSiteAction,
   pullDiveSiteTemplateAction,
   saveDiveSiteAction,
   undoDiveSiteTemplateAction,
-} = await import("./actions");
+} from "./actions";
 
 async function signedIn() {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   const personId = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId }),
-  );
+  await signInAsPerson(personId);
   const [site] = await db
     .select({ id: diveSites.id })
     .from(diveSites)
@@ -92,11 +81,8 @@ describe("pulling a template update", () => {
 describe("who may edit a dive site", () => {
   async function asRole(email: string) {
     const { db, shop } = ctx;
-    vi.mocked(getDb).mockResolvedValue(db);
     const personId = await seededStaffPersonId(db, shop.id, email);
-    vi.mocked(requireStaffSession).mockResolvedValue(
-      staffSession({ shopId: shop.id, shopSlug: shop.slug, personId }),
-    );
+    await signInAsPerson(personId);
     const [site] = await db
       .select({ id: diveSites.id })
       .from(diveSites)

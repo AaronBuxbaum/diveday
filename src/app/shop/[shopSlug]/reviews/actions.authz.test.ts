@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { bookings, recapPulses, tripAssignments, tripReviews } from "@/db/schema";
 import { crewThanksChoice } from "@/features/after-the-dive/crew-thanks-choice";
@@ -14,7 +14,6 @@ import {
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
   seededStaffPersonId,
-  staffSession,
 } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
@@ -24,21 +23,8 @@ const ctx = fileScopedShopContext();
  * public words and stays open to every staff role.
  */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
-
-const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { markPulseAddressedAction, reviewReplyAction, reviewRowAction } = await import("./actions");
+import { signInAsPerson } from "@/test/harness";
+import { markPulseAddressedAction, reviewReplyAction, reviewRowAction } from "./actions";
 
 /** The pulse row as the shop's panel would find it: open, or answered. */
 async function pulseFor(db: AppDb, bookingId: string) {
@@ -56,7 +42,6 @@ async function pulseFor(db: AppDb, bookingId: string) {
  */
 async function context() {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   const [booking] = await db
     .select({ id: bookings.id })
     .from(bookings)
@@ -80,12 +65,6 @@ async function context() {
   };
 }
 
-function signIn(shop: { id: string; slug: string }, personId: string) {
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId }),
-  );
-}
-
 function withPulse(pulseId: string) {
   const formData = new FormData();
   formData.set("pulseId", pulseId);
@@ -95,7 +74,7 @@ function withPulse(pulseId: string) {
 describe("marking a private pulse addressed", () => {
   it("refuses a captain, and the pulse is still waiting afterwards", async () => {
     const { db, shop, bookingId, pulse, captain } = await context();
-    signIn(shop, captain);
+    await signInAsPerson(captain);
 
     const to = await redirectedTo(() => markPulseAddressedAction(withPulse(pulse.id)));
 
@@ -106,7 +85,7 @@ describe("marking a private pulse addressed", () => {
 
   it("lets the owner answer it", async () => {
     const { db, shop, bookingId, pulse, owner } = await context();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
 
     const to = await redirectedTo(() => markPulseAddressedAction(withPulse(pulse.id)));
 
@@ -119,7 +98,7 @@ describe("marking a private pulse addressed", () => {
     // off before a manager is a distinct person to test (`demoteOwnerToManager`).
     const { db, shop, bookingId, pulse, owner } = await context();
     await demoteOwnerToManager(db, owner);
-    signIn(shop, owner);
+    await signInAsPerson(owner);
 
     const to = await redirectedTo(() => markPulseAddressedAction(withPulse(pulse.id)));
 
@@ -131,14 +110,7 @@ describe("marking a private pulse addressed", () => {
     // A stale or forged JWT: the gate re-reads live roles from the database
     // rather than believing what the session claims.
     const { db, shop, bookingId, pulse, captain } = await context();
-    vi.mocked(requireStaffSession).mockResolvedValue(
-      staffSession({
-        shopId: shop.id,
-        shopSlug: shop.slug,
-        personId: captain,
-        roles: ["owner", "manager"],
-      }),
-    );
+    await signInAsPerson(captain, { claims: { roles: ["owner", "manager"] } });
 
     const to = await redirectedTo(() => markPulseAddressedAction(withPulse(pulse.id)));
 
@@ -151,7 +123,6 @@ describe("marking a private pulse addressed", () => {
 describe("replying to a review in public", () => {
   async function replyContext() {
     const { db, shop } = ctx;
-    vi.mocked(getDb).mockResolvedValue(db);
     const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
     // The seed publishes no written review, so the fixture writes one the way
     // a diver does and publishes it the way staff do.
@@ -193,7 +164,7 @@ describe("replying to a review in public", () => {
 
   it("refuses a captain, and no reply is written", async () => {
     const { db, shop, reviewId, captain } = await replyContext();
-    signIn(shop, captain);
+    await signInAsPerson(captain);
     const result = await reviewReplyAction(null, replyForm(reviewId));
     expect(result).toEqual({ ok: false, reviewId, reason: "not-authorized" });
     expect(await liveReviewReply(db, shop.id, reviewId)).toBeNull();
@@ -201,7 +172,7 @@ describe("replying to a review in public", () => {
 
   it("lets the owner reply, edit and delete", async () => {
     const { db, shop, reviewId, owner } = await replyContext();
-    signIn(shop, owner);
+    await signInAsPerson(owner);
     expect(await reviewReplyAction(null, replyForm(reviewId))).toEqual({
       ok: true,
       reviewId,
@@ -228,7 +199,6 @@ describe("replying to a review in public", () => {
 describe("hiding a thanks to the crew", () => {
   async function thanksContext() {
     const { db, shop } = ctx;
-    vi.mocked(getDb).mockResolvedValue(db);
     const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
     const captain = await seededStaffPersonId(db, shop.id, SEEDED_CAPTAIN_EMAIL);
     const [booking] = await db
@@ -276,15 +246,15 @@ describe("hiding a thanks to the crew", () => {
   }
 
   it("refuses a crew login, and the line is unchanged", async () => {
-    const { db, shop, captain, reviewId } = await thanksContext();
-    signIn(shop, captain);
+    const { db, captain, reviewId } = await thanksContext();
+    await signInAsPerson(captain);
     expect(await reviewRowAction(null, post(reviewId, "passed"))).toMatchObject({ ok: false });
     expect((await ruledState(db, reviewId))?.ruling).toBeNull();
   });
 
   it("lets the owner pass it on and records the owner", async () => {
-    const { db, shop, owner, reviewId } = await thanksContext();
-    signIn(shop, owner);
+    const { db, owner, reviewId } = await thanksContext();
+    await signInAsPerson(owner);
     expect(await reviewRowAction(null, post(reviewId, "passed"))).toMatchObject({
       ok: true,
       effect: "thanks-passed",
@@ -293,10 +263,10 @@ describe("hiding a thanks to the crew", () => {
   });
 
   it("refuses a crew login who passes on a line a manager kept back", async () => {
-    const { db, shop, owner, captain, reviewId } = await thanksContext();
-    signIn(shop, owner);
+    const { db, owner, captain, reviewId } = await thanksContext();
+    await signInAsPerson(owner);
     await reviewRowAction(null, post(reviewId, "held"));
-    signIn(shop, captain);
+    await signInAsPerson(captain);
     expect(await reviewRowAction(null, post(reviewId, "passed"))).toMatchObject({ ok: false });
     expect((await ruledState(db, reviewId))?.ruling).toBe("held");
   });

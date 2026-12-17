@@ -1,5 +1,5 @@
 import { and, eq, isNull } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { createChecklistItem } from "@/db/boarding/pre-departure-check";
 import { preDepartureChecklistItems } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
@@ -8,34 +8,22 @@ import {
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
   seededStaffPersonId,
-  staffSession,
 } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
 
 /** The checklist register's writes are owner/manager work, checked against live roles. */
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 
-const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { addChecklistItemAction, deleteChecklistItemAction, moveChecklistItemAction } = await import(
-  "./actions"
-);
+import { signInAsPerson } from "@/test/harness";
+import {
+  addChecklistItemAction,
+  deleteChecklistItemAction,
+  moveChecklistItemAction,
+} from "./actions";
 
 describe("the safety checklist actions", () => {
   it("refuse a captain, leave the item in place and never say it was removed", async () => {
     const { db, shop } = ctx;
-    vi.mocked(getDb).mockResolvedValue(db);
     const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
     const captain = await seededStaffPersonId(db, shop.id, SEEDED_CAPTAIN_EMAIL);
     const made = await createChecklistItem(db, {
@@ -57,9 +45,7 @@ describe("the safety checklist actions", () => {
     const before = await live();
     const itemId = before.find((row) => row.label === "Spare oxygen bottle")?.id as string;
 
-    vi.mocked(requireStaffSession).mockResolvedValue(
-      staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: captain }),
-    );
+    await signInAsPerson(captain);
     const refused = `/shop/${shop.slug}/settings?notice=not-authorized`;
 
     const remove = new FormData();
