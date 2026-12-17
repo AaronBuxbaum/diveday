@@ -1,0 +1,9 @@
+language js
+
+or {
+  JsModuleSource() as $source,
+  `import($source)`
+} as $import where {
+  $source <: r"[\"'][^\"']*(?:StaffDestinationIcon|staff-destinations)[\"']",
+  register_diagnostic(span=$import, message="iconLeaf: DiveDayIcon draws the shared marks (a caret, a tick) for the language picker, the info hint and the diver pages, so it is in every route's first load; it imports nothing that draws a staff destination, or that artwork and its record ride along. Draw a destination with StaffDestinationIcon where it is used.", severity="error")
+}

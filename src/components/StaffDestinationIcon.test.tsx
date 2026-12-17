@@ -1,7 +1,4 @@
 // @vitest-environment jsdom
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import {
@@ -43,20 +40,6 @@ describe("the destination icons", () => {
     const svg = container.querySelector("svg");
     expect(svg).not.toBeNull();
     expect(svg?.querySelectorAll("path, circle, rect").length).toBeGreaterThan(0);
-  });
-
-  /**
-   * The language picker, the info hint and the diver pages draw a caret or a
-   * tick through `DiveDayIcon`; when it lived beside the destination artwork
-   * every route's first load carried that record too. The leaf imports
-   * nothing that draws a destination.
-   */
-  it("stay out of the shared marks' module", () => {
-    const leaf = readFileSync(
-      join(dirname(fileURLToPath(import.meta.url)), "DiveDayIcon.tsx"),
-      "utf8",
-    );
-    expect(leaf).not.toMatch(/from\s+["'][^"']*(StaffDestinationIcon|staff-destinations)["']/);
   });
 });
 

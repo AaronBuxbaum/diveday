@@ -902,6 +902,10 @@
       "plugins": ["./scripts/lint-rules/typedCross.grit"]
     },
     {
+      "includes": ["src/components/DiveDayIcon.tsx"],
+      "plugins": ["./scripts/lint-rules/iconLeaf.grit"]
+    },
+    {
       "includes": ["src/lib/certifications/certification-levels.ts"],
       "plugins": ["./scripts/lint-rules/importFreeLeaf.grit"]
     },

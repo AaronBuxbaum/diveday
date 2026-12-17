@@ -205,6 +205,7 @@
         "scripts/label-map-source.test.mjs": 65,
         "scripts/lint-rules/adviceNeverGates.test.mjs": 1736,
         "scripts/lint-rules/bareUnderline.test.mjs": 1500,
+        "scripts/lint-rules/iconLeaf.test.mjs": 1500,
         "scripts/lint-rules/phoneJoinsWhole.test.mjs": 1500,
         "scripts/lint-rules/ogCardChrome.test.mjs": 1500,
         "scripts/lint-rules/ogShopCard.test.mjs": 1500,

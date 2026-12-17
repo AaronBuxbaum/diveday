@@ -141,3 +141,7 @@ The link-preview cards render in someone else's chat window and nowhere else, so
 ## phoneJoinsWhole
 
 Refuses a call to `displayStoredPhone` anywhere inside an array literal or a computed member key in production `.ts`/`.tsx` under `src/app` and `src/components`. A list a number is joined into (a contact line, a check-in row, a name-match prompt) reads it with `displayStoredPhoneWhole` (`src/lib/people/forgiving-fields.ts`), whose no-break spaces keep the number on one line; with plain spaces a narrow column broke inside it. A number on its own, in an SMS body or a field's value keeps `displayStoredPhone`. Comments are not read. Tests: `scripts/lint-rules/phoneJoinsWhole.test.mjs`.
+
+## iconLeaf
+
+Scoped to `src/components/DiveDayIcon.tsx`. Refuses an import, re-export or dynamic `import()` whose path ends in `StaffDestinationIcon` or `staff-destinations`. `DiveDayIcon` draws the shared marks the language picker, the info hint and the diver pages use, so it is in every route's first load; the destination artwork and its record stay in `StaffDestinationIcon`. Tests: `scripts/lint-rules/iconLeaf.test.mjs`, which plants each import on the real file.

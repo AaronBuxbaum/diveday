@@ -115,6 +115,7 @@ export const RULE_FILES = {
     "ogOwnCard",
     "ogRootRenderer",
     "phoneJoinsWhole",
+    "iconLeaf",
     "redirectInTry",
     "redirectSlugs",
     "serverExport",
