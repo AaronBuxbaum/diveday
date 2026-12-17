@@ -2,9 +2,8 @@ import { connection } from "next/server";
 import { readEnv } from "@/lib/platform/env";
 
 /**
- * A liveness probe should answer fast or not at all — a slow answer is itself
- * the failure a monitor is looking for. Well under any sane monitor timeout,
- * and far below the daily cron's budget, because nothing here does work.
+ * A liveness probe should answer fast or not at all — a slow answer is itself the failure a monitor
+ * is looking for.
  */
 export const maxDuration = 5;
 
