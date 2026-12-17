@@ -16,9 +16,8 @@ import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-d
 import { nowDate } from "@/lib/time/clock";
 
 /**
- * The refusal, and what the diver typed: React resets a form after its action
- * runs, so a refusal that did not hand the answers back would make the diver
- * type their name and email again to retry.
+ * The refusal, and what the diver typed: React resets a form after its action runs, so a refusal
+ * that did not hand the answers back would make the diver type their name and email again to retry.
  */
 export type PackagePurchaseState = {
   error?: string;
@@ -52,10 +51,7 @@ const purchaseSchema = z.object({
   email: z.email().max(200),
 });
 
-/**
- * "This is a gift": who the dives go to, and the shop-local date
- * the gift email goes out. Read only when the box is ticked.
- */
+/** "This is a gift": who the dives go to, and the shop-local date the gift email goes out. */
 const giftSchema = z.object({
   recipientName: z.string().trim().min(1).max(120),
   recipientEmail: z.email().max(200),
@@ -65,23 +61,7 @@ const giftSchema = z.object({
 /** How far ahead a gift email can be set: a birthday next year, not a decade out. */
 const GIFT_DAYS_AHEAD_MAX = 366;
 
-/**
- * A diver buys one dive package from the shop's public pages.
- *
- * `shopSlug` is bound on the page, but a bound argument travels with the
- * request like any other, so a caller can name any shop: that is fine, because
- * every shop's packages page is public and the shop is only ever the one the
- * slug resolves to. What a caller cannot steer is the package or its price.
- * The package is looked up again here and again inside
- * `createDiverPackageOrder`, and its price is the row's, so nothing the visitor
- * posts can change what is billed. A raised invoice sends the diver straight to Stripe's hosted page;
- * Stripe's `invoice.paid` webhook then grants the dives through the same
- * `grantPackageEntitlementsForPaidOrder` a staff-raised invoice uses.
- *
- * **A gift** names a recipient and a send date; the buyer still
- * pays and gets the receipt, and the dives land on the recipient's email when
- * the invoice is paid.
- */
+/** A diver buys one dive package from the shop's public pages. */
 export const buyPackageAction = defineTokenAnswer({
   door: publicDoor(z.string()),
   takes: "state",

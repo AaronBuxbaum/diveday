@@ -61,8 +61,7 @@ export default async function PublicPackagesPage({
   const { shopSlug } = await params;
   const db = await getDb();
   const shop = await shopBySlugCached(shopSlug);
-  // Switched off on the Features page: no price list, like any other page a
-  // shop does not offer.
+  // Switched off on the Features page: no price list, like any other page a shop does not offer.
   if (!shop?.divePackagesEnabled) notFound();
   const [packages, singleDiveCents, stripeAccount] = await Promise.all([
     listPackagesOnSale(db, shop.id),
@@ -97,9 +96,8 @@ export default async function PublicPackagesPage({
     ? (packages[0]?.scope ?? null)
     : null;
   const offers: PackageOffer[] = packages.map((pkg) => {
-    // What the card saves against the same dives bought singly, computed from
-    // the schedule's own prices and never typed; no line when nothing on the
-    // schedule compares honestly.
+    // What the card saves against the same dives bought singly, computed from the schedule's own
+    // prices and never typed; no line when nothing on the schedule compares honestly.
     const saving = packageSavingCents(pkg, singleDiveCents);
     return {
       id: pkg.id,
@@ -127,10 +125,6 @@ export default async function PublicPackagesPage({
 
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
-      {/* No eyebrow: the public nav already marks Packages current, as it
-          does Courses. */}
-      {/* What a package is, said once above the first card: the sentence
-          lived only in the meta description. */}
       <div id="package-introduction">
         <ShopPageHeader
           title={t("packages.title")}
@@ -144,9 +138,6 @@ export default async function PublicPackagesPage({
           }
         />
       </div>
-      {/* A shop that cannot take a card online shows the price list and how to
-          buy one from them, never a form that fails after the typing
-          (diver-public-05). */}
       {canAcceptPayments(stripeAccount) ? (
         <DiverIntlProvider
           locale={locale}

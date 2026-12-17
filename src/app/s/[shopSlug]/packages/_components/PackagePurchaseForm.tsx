@@ -14,8 +14,7 @@ export type PackageOffer = {
   /** "$450", for the pill and the button. */
   priceText: string;
   /**
-   * Two or three short facts, one a line: the dives, the price per dive, how
-   * long the card lasts.
+   * Two or three short facts, one a line: the dives, the price per dive, how long the card lasts.
    */
   facts: readonly string[];
   /** H-20261014-package-dive-is-a tank accounting, shared only when every option says the same. */
@@ -24,17 +23,7 @@ export type PackageOffer = {
 
 const INITIAL_STATE: PackagePurchaseState = {};
 
-/**
- * Pick a package, say who it is for, and go to Stripe's payment page.
- *
- * One form for the whole price list rather than a Buy button per row: a diver
- * buys one package at a time, and a name and an email asked once read as one
- * purchase, not as a row of forms. The button names the price of whichever
- * package is picked, so what the diver taps is what Stripe will ask for.
- *
- * "This is a gift" asks for the recipient and the day their
- * email goes out, today by default in the shop's zone.
- */
+/** Pick a package, say who it is for, and go to Stripe's payment page. */
 export function PackagePurchaseForm({
   shopSlug,
   offers,
@@ -100,8 +89,6 @@ export function PackagePurchaseForm({
               aside={<span className="font-semibold tabular-nums">{offer.priceText}</span>}
             >
               <span className="block font-semibold">{offer.name}</span>
-              {/* Phrasing content only inside the pill's `<label>`, so the
-                  short list is one span per fact, a line each. */}
               <span className="mt-1 block text-base text-muted">
                 {offer.facts.map((fact) => (
                   <span key={fact} className="block">
@@ -157,8 +144,6 @@ export function PackagePurchaseForm({
             />
           </Field>
         </div>
-        {/* The recipient, and when they hear. Their dives land
-            on this email when the order is paid; there is no claim step. */}
         {giving ? (
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label={t("packages.gift.recipientName")}>
