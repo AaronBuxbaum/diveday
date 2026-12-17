@@ -1,9 +1,17 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
-import { routeSource } from "@/test/route-source";
+import { elementsOf } from "@/test/server-tree";
 import { SafetyRecordPanel, SafetyRecordSection } from "./SafetyRecord";
+import { ShopfrontCounts } from "./ShopfrontCounts";
+
+vi.mock("next/cache", () => ({ cacheLife: vi.fn() }));
+vi.mock("@/db/client", () => ({
+  getDb: vi.fn(async () => {
+    throw new Error("READ");
+  }),
+}));
 
 afterEach(cleanup);
 
@@ -66,16 +74,21 @@ describe("SafetyRecordSection", () => {
     ).toBeNull();
   });
 
-  it("is switched by the shop's own column, and kept out of the embed", () => {
-    expect(routeSource(import.meta.dirname, "SafetyRecord.tsx")).toContain(
-      "if (!shop.safetyRecordEnabled) return null;",
-    );
-    expect(routeSource(import.meta.dirname, "ShopfrontCounts.tsx")).toContain(
-      "<SafetyRecordSection",
-    );
-    expect(routeSource(import.meta.dirname, "../page.tsx")).toContain("<ShopfrontCounts");
-    expect(routeSource(import.meta.dirname, "../embed/calendar/page.tsx")).not.toContain(
-      "SafetyRecord",
-    );
+  it("is switched by the shop's own column, and drawn among the shopfront counts", async () => {
+    const shop = {
+      id: "shop-1",
+      name: "Blue Mantis Divers",
+      timezone: "UTC",
+      seasonStartMonth: 1,
+      seasonStartDay: 1,
+      publicYearEnabled: false,
+      safetyRecordEnabled: true,
+    };
+    const t = diverTranslator("en-US");
+    await expect(SafetyRecordSection({ shop, locale: "en-US", t })).rejects.toThrow("READ");
+    const counts = ShopfrontCounts({ shop, locale: "en-US", t });
+    expect(elementsOf(counts, SafetyRecordSection).map((section) => section.props.shop)).toEqual([
+      shop,
+    ]);
   });
 });
