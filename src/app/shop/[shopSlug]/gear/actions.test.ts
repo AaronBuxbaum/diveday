@@ -1,7 +1,14 @@
 // @vitest-environment node
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { redirectedTo } from "@/test/staff-session";
+import { getDb } from "@/db/client";
+import { redirectedTo } from "@/test/harness";
+import {
+  checkOutGearReservationAction,
+  createGearItemAction,
+  releaseGearReservationAction,
+  restoreGearItemAction,
+} from "./actions";
 
 const mocks = vi.hoisted(() => ({
   requireStaffSession: vi.fn(),
@@ -12,22 +19,8 @@ const mocks = vi.hoisted(() => ({
   restoreGearItem: vi.fn(),
 }));
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({ db: "pool" })) }));
 vi.mock("@/features/accounts/session", () => ({ requireStaffSession: mocks.requireStaffSession }));
 vi.mock("@/db/gear/gear", () => mocks);
-
-const {
-  checkOutGearReservationAction,
-  createGearItemAction,
-  releaseGearReservationAction,
-  restoreGearItemAction,
-} = await import("./actions");
 
 const RESERVATION = "0e6b6f0c-2f4f-4f4e-9d5c-1b1f3f1b1a01";
 const UNIT = "0e6b6f0c-2f4f-4f4e-9d5c-1b1f3f1b1a02";
@@ -39,6 +32,7 @@ function form(fields: Record<string, string>) {
 }
 
 beforeEach(() => {
+  vi.mocked(getDb).mockResolvedValue({ db: "pool" } as never);
   vi.clearAllMocks();
   mocks.requireStaffSession.mockResolvedValue({
     user: { shopId: "shop-1", shopSlug: "reef", personId: "person-1", roles: ["captain"] },

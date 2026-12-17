@@ -1,12 +1,10 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { findSimilarDivers } from "@/features/people/divers/store";
+import { AddDiverPanel, addDiverCloseHref } from "./AddDiverPanel";
+import "@/test/harness";
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn(() => {
-    throw new Error("REDIRECT");
-  }),
-}));
 vi.mock("@/components/FormDraft", () => ({ FormDraft: () => null }));
 vi.mock("@/app/actions/form-drafts", () => ({
   discardFormDraftAction: vi.fn(),
@@ -19,7 +17,6 @@ vi.mock("@/app/actions/seat-diver", () => ({
 vi.mock("@/app/shop/[shopSlug]/trips/[id]/roster-seating-actions", () => ({
   addToWaitlistAction: vi.fn(),
 }));
-vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
 vi.mock("@/features/people/divers/store", () => ({
   createDiver: vi.fn(),
   findSimilarDivers: vi.fn(),
@@ -31,9 +28,6 @@ vi.mock("@/features/platform/form-drafts", () => ({
 vi.mock("@/features/accounts/session", () => ({
   requireStaffSession: vi.fn(),
 }));
-
-const { findSimilarDivers } = await import("@/features/people/divers/store");
-const { AddDiverPanel, addDiverCloseHref } = await import("./AddDiverPanel");
 
 const t = Object.assign((key: string) => key, {
   raw: (key: string) => key,

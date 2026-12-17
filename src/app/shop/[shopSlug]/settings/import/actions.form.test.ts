@@ -1,6 +1,12 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { shopByIdCached } from "@/db/shop-setup/shops";
+import { requireStaffSession } from "@/features/accounts/session";
+import { commitContactImport } from "@/features/records/import/store";
 import { staffSession } from "@/test/staff-session";
+import { importContactsAction } from "./actions";
+import "@/test/harness";
+import { getDb } from "@/db/client";
 
 /**
  * **An import with nothing in it is refused before anything is read or
@@ -8,16 +14,6 @@ import { staffSession } from "@/test/staff-session";
  * one answers `csv_required` in the wizard's state.
  */
 
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/features/platform/navigation", () => ({
-  revalidateAndRedirect: vi.fn((_path: string, to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn(async () => ({}) as never) };
-});
 vi.mock("@/features/records/import/store", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/records/import/store")>();
   return {
@@ -31,14 +27,10 @@ vi.mock("@/db/accounts/authz", () => ({
 }));
 vi.mock("@/db/shop-setup/shops", () => ({ shopByIdCached: vi.fn() }));
 
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { commitContactImport } = await import("@/features/records/import/store");
-const { shopByIdCached } = await import("@/db/shop-setup/shops");
-const { importContactsAction } = await import("./actions");
-
 const SHOP_SLUG = "reef-life";
 
 beforeEach(() => {
+  vi.mocked(getDb).mockResolvedValue({} as never);
   vi.clearAllMocks();
   vi.mocked(requireStaffSession).mockResolvedValue(
     staffSession({

@@ -1,4 +1,14 @@
+import { revalidatePath } from "next/cache";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { requireStaffSession } from "@/features/accounts/session";
+import {
+  setReviewPublished,
+  setReviewStandout,
+  setReviewsPublished,
+} from "@/features/after-the-dive/reviews/moderation";
+import { publishReviewsAction, reviewRowAction } from "./actions";
+import "@/test/harness";
+import { getDb } from "@/db/client";
 
 /**
  * The moderation actions' own job, isolated from the writes they wrap: read the form, refuse what
@@ -7,11 +17,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * these tests are about is the result the control settles on.
  */
 
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn(async () => ({}) as never) };
-});
 vi.mock("@/features/after-the-dive/reviews/moderation", () => ({
   REVIEW_MODERATION_REASONS: ["abusive", "names_a_person", "wrong_subject", "spam", "other"],
   setReviewPublished: vi.fn(),
@@ -19,13 +24,6 @@ vi.mock("@/features/after-the-dive/reviews/moderation", () => ({
   setReviewsPublished: vi.fn(),
 }));
 vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
-
-const { revalidatePath } = await import("next/cache");
-const { setReviewPublished, setReviewStandout, setReviewsPublished } = await import(
-  "@/features/after-the-dive/reviews/moderation"
-);
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { publishReviewsAction, reviewRowAction } = await import("./actions");
 
 const SHOP_ID = "3f4b1a2c-1111-4222-8333-444444444444";
 const REVIEW_A = "11111111-1111-4111-8111-111111111111";
@@ -47,6 +45,7 @@ function form(fields: Record<string, string>): FormData {
 }
 
 beforeEach(() => {
+  vi.mocked(getDb).mockResolvedValue({} as never);
   vi.mocked(requireStaffSession).mockResolvedValue({
     user: { shopId: SHOP_ID, shopSlug: "blue-mantis", personId: STAFF_ID },
   } as unknown as Awaited<ReturnType<typeof requireStaffSession>>);

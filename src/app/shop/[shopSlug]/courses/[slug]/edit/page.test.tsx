@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { requireShopSurface } from "@/features/accounts/session";
+import { getCourseBySlug, getCourseTemplateUpdate } from "@/features/training/courses/store";
+import { loadTranslationBox } from "../../../_components/ShopTextTranslation";
+import EditCoursePage from "./page";
+import "@/test/harness";
+import { getDb } from "@/db/client";
 
-vi.mock("next/navigation", () => ({
-  notFound: vi.fn(() => {
-    throw new Error("NOT_FOUND");
-  }),
-}));
 vi.mock("@/components/FlashParams", () => ({ FlashParams: () => null }));
 vi.mock("@/components/ImageFileInput", () => ({ ImageFileInput: () => null }));
 vi.mock("@/components/StoredPhoto", () => ({ StoredPhoto: () => null }));
@@ -31,7 +32,6 @@ vi.mock("./actions", () => ({
   saveCourseFormRequirementsAction: vi.fn(),
   setCourseVisibilityAction: vi.fn(),
 }));
-vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
 vi.mock("@/db/training/course-codes", () => ({
   courseCodeCounts: vi.fn(async () => ({ left: 0, handedOut: 0 })),
 }));
@@ -66,13 +66,6 @@ vi.mock("@/i18n/staff-messages", () => ({
     });
   },
 }));
-
-const { getCourseBySlug, getCourseTemplateUpdate } = await import(
-  "@/features/training/courses/store"
-);
-const { requireShopSurface } = await import("@/features/accounts/session");
-const { default: EditCoursePage } = await import("./page");
-const { loadTranslationBox } = await import("../../../_components/ShopTextTranslation");
 
 const COURSE = {
   id: "11111111-1111-4111-8111-111111111111",
@@ -109,6 +102,10 @@ const COURSE = {
 };
 
 afterEach(() => cleanup());
+
+beforeEach(() => {
+  vi.mocked(getDb).mockResolvedValue({} as never);
+});
 
 describe("EditCoursePage template update panel", () => {
   it("shows the diff and both explicit update choices", async () => {

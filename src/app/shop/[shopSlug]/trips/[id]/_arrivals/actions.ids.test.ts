@@ -1,9 +1,14 @@
 // @vitest-environment node
 
 import { describe, expect, it, vi } from "vitest";
+import { getShopBookingTripId } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
+import { getDb } from "@/db/client";
+import { requireStaffSession } from "@/features/accounts/session";
+import { checkInBooking } from "@/features/boarding/check-in/store";
 import { noticeUrl } from "@/lib/platform/staff-notices";
-import { redirectedTo, staffSession, unreachableDb } from "@/test/staff-session";
+import { redirectedTo } from "@/test/harness";
+import { staffSession, unreachableDb } from "@/test/staff-session";
 import { counterQueuePath } from "./focus";
 
 /**
@@ -11,16 +16,6 @@ import { counterQueuePath } from "./focus";
  * `../trips/[id]/actions.ids.test.ts` holds over the roster's actions.
  */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 vi.mock("@/db/bookings/bookings", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/bookings/bookings")>();
   return { ...actual, getShopBookingTripId: vi.fn() };
@@ -37,10 +32,6 @@ vi.mock("@/features/accounts/session", () => {
   };
 });
 
-const { getDb } = await import("@/db/client");
-const { getShopBookingTripId } = await import("@/db/bookings/bookings");
-const { checkInBooking } = await import("@/features/boarding/check-in/store");
-const { requireStaffSession } = await import("@/features/accounts/session");
 const { checkInAction, markNoShowAction, turnAwayAction, undoCheckInAction, undoNoShowAction } =
   await import("./actions");
 

@@ -4,15 +4,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DateInterestRow } from "@/db/bookings/interest-dates";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { BookableDiver } from "@/lib/people/diver-choice-types";
+import { readSeatRequest } from "../_lib/seat-request";
 import { addBandFor, seatRequestBand } from "./seat-request-band";
 
-vi.mock("next/navigation", () => ({
-  notFound: () => {
-    throw new Error("NOT_FOUND");
-  },
-}));
 vi.mock("../_lib/seat-request", () => ({ readSeatRequest: vi.fn() }));
-const { readSeatRequest } = await import("../_lib/seat-request");
 
 afterEach(cleanup);
 

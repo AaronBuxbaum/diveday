@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { requireShopSurface } from "@/features/accounts/session";
 import type { IncidentExportDocument } from "@/lib/safety/incident-export-document";
+import { redirectedTo } from "@/test/harness";
+import IncidentExportPage from "./page";
+import IncidentPrintPage from "./print/page";
 
 const TRIP_ID = "5a5bd26d-553a-4c5c-9609-ca048049f010";
 const exportRead = vi.hoisted(() => vi.fn());
@@ -16,20 +20,8 @@ vi.mock("@/features/safety/incident-export", () => ({
 vi.mock("@/db/accounts/authz", () => ({ canPerson: mayExport }));
 vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US") }));
 vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
-vi.mock("next/navigation", () => ({
-  notFound: vi.fn(() => {
-    throw new Error("notFound");
-  }),
-  redirect: vi.fn((to: string) => {
-    throw new Error(`redirect ${to}`);
-  }),
-}));
 // An async Server Component with its own read; the trail it prints is its own test's.
 vi.mock("./_components/CrewAwayWorkingLog", () => ({ CrewAwayWorkingLog: () => null }));
-
-const { requireShopSurface } = await import("@/features/accounts/session");
-const { default: IncidentExportPage } = await import("./page");
-const { default: IncidentPrintPage } = await import("./print/page");
 
 const DOC: IncidentExportDocument = {
   meta: {
@@ -176,7 +168,9 @@ describe("the departure log", () => {
     "refuses a non-owner before reading the record (print=%s)",
     async (print) => {
       mayExport.mockResolvedValue(false);
-      await expect(renderLog(print)).rejects.toThrow(/redirect .*log-not-authorized/);
+      expect(await redirectedTo(() => renderLog(print))).toBe(
+        "/shop/blue-mantis?notice=log-not-authorized",
+      );
       expect(exportRead).not.toHaveBeenCalled();
     },
   );

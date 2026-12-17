@@ -1,22 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import { requireStaffSession } from "@/features/accounts/session";
 import { hasSailed } from "@/lib/trips/trips";
-import { redirectedTo, staffSession, unreachableDb } from "@/test/staff-session";
+import { redirectedTo } from "@/test/harness";
+import { staffSession, unreachableDb } from "@/test/staff-session";
 import { counterQueuePath } from "./focus";
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
-
-const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("@/features/accounts/session");
 
 const SHOP_SLUG = "blue mantis";
 const TRIP_ID = "33333333-3333-4333-8333-333333333333";

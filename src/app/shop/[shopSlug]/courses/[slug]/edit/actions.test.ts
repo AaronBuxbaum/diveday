@@ -1,26 +1,28 @@
+import { revalidatePath } from "next/cache";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { canPerson } from "@/db/accounts/authz";
+import { getDb } from "@/db/client";
+import { queueAndAttemptMediaDeletion } from "@/db/platform/media-deletions";
+import { readTranslations, recordTranslation } from "@/db/shop-setup/shop-text-translations";
+import { cancelUnusedCourseCodes, recordCourseCodes } from "@/db/training/course-codes";
+import { courseFormListRefusal, setCourseFormRequirements } from "@/db/training/course-forms";
+import { requireStaffSession } from "@/features/accounts/session";
+import {
+  editCourse,
+  editCourseContent,
+  getCourseBySlug,
+  pullCourseTemplateUpdates,
+  setCourseVisibility,
+} from "@/features/training/courses/store";
+import { storeCourseImage } from "@/lib/platform/storage";
+import { NotFound, Redirected, redirectedTo } from "@/test/harness";
 
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("next/navigation", () => ({
-  notFound: vi.fn(() => {
-    throw new Error("NOT_FOUND");
-  }),
-  redirect: vi.fn((target: string) => {
-    throw new Error(`REDIRECT:${target}`);
-  }),
-}));
-vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
 vi.mock("@/features/training/courses/store", () => ({
   getCourseBySlug: vi.fn(),
   pullCourseTemplateUpdates: vi.fn(),
   setCourseVisibility: vi.fn(),
   editCourse: vi.fn(),
   editCourseContent: vi.fn(),
-}));
-vi.mock("@/features/platform/navigation", () => ({
-  revalidateAndRedirect: vi.fn((_path: string, target: string) => {
-    throw new Error(`REDIRECT:${target}`);
-  }),
 }));
 vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 vi.mock("@/db/accounts/authz", () => ({
@@ -44,43 +46,24 @@ vi.mock("@/db/training/course-forms", () => ({
   setCourseFormRequirements: vi.fn(),
 }));
 
-const { revalidatePath } = await import("next/cache");
-const {
-  editCourse,
-  getCourseBySlug,
-  pullCourseTemplateUpdates,
-  setCourseVisibility,
-  editCourseContent,
-} = await import("@/features/training/courses/store");
-const { readTranslations, recordTranslation } = await import(
-  "@/db/shop-setup/shop-text-translations"
-);
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { canPerson } = await import("@/db/accounts/authz");
-const { queueAndAttemptMediaDeletion } = await import("@/db/platform/media-deletions");
-const { storeCourseImage } = await import("@/lib/platform/storage");
-const { courseFormListRefusal, setCourseFormRequirements } = await import(
-  "@/db/training/course-forms"
-);
-const { recordCourseCodes, cancelUnusedCourseCodes } = await import("@/db/training/course-codes");
 const { pullCourseTemplateUpdatesAction, saveCourseContentAction, setCourseVisibilityAction } =
   await import("./actions");
 
 const SHOP_ID = "3f4b1a2c-1111-4222-8333-444444444444";
 const COURSE_ID = "11111111-1111-4111-8111-111111111111";
 
-async function redirectedTo(mode: "preserve-shop-edits" | "replace-template-copy") {
+async function pulledTo(mode: "preserve-shop-edits" | "replace-template-copy") {
   try {
     await pullCourseTemplateUpdatesAction({ slug: "open-water-diver", mode }, new FormData());
   } catch (error) {
-    const message = error instanceof Error ? error.message : "";
-    if (message.startsWith("REDIRECT:")) return message.slice("REDIRECT:".length);
+    if (error instanceof Redirected) return error.to;
     throw error;
   }
   throw new Error("action returned without redirecting");
 }
 
 beforeEach(() => {
+  vi.mocked(getDb).mockResolvedValue({} as never);
   vi.mocked(requireStaffSession).mockResolvedValue({
     user: { shopId: SHOP_ID, shopSlug: "blue-mantis", personId: "staff" },
   } as never);
@@ -122,8 +105,7 @@ async function savedTo(formData: FormData) {
   try {
     await saveCourseContentAction("open-water-diver", formData);
   } catch (error) {
-    const message = error instanceof Error ? error.message : "";
-    if (message.startsWith("REDIRECT:")) return message.slice("REDIRECT:".length);
+    if (error instanceof Redirected) return error.to;
     throw error;
   }
   throw new Error("action returned without redirecting");
@@ -135,7 +117,7 @@ describe("pullCourseTemplateUpdatesAction", () => {
   it("uses the safe merge mode and revalidates both staff and public pages", async () => {
     vi.mocked(pullCourseTemplateUpdates).mockResolvedValue({ status: "updated" } as never);
 
-    expect(await redirectedTo("preserve-shop-edits")).toBe(
+    expect(await pulledTo("preserve-shop-edits")).toBe(
       "/shop/blue-mantis/courses/open-water-diver/edit?notice=template-updated",
     );
     expect(pullCourseTemplateUpdates).toHaveBeenCalledWith(
@@ -153,7 +135,7 @@ describe("pullCourseTemplateUpdatesAction", () => {
       async (...asked) => asked[3] !== "editCourseTemplates",
     );
 
-    expect(await redirectedTo("replace-template-copy")).toBe(
+    expect(await pulledTo("replace-template-copy")).toBe(
       "/shop/blue-mantis/courses/open-water-diver/edit?error=not-authorized",
     );
     expect(pullCourseTemplateUpdates).not.toHaveBeenCalled();
@@ -162,7 +144,7 @@ describe("pullCourseTemplateUpdatesAction", () => {
   it("does not claim success when the source revision is unavailable", async () => {
     vi.mocked(pullCourseTemplateUpdates).mockResolvedValue({ status: "unavailable" });
 
-    expect(await redirectedTo("replace-template-copy")).toBe(
+    expect(await pulledTo("replace-template-copy")).toBe(
       "/shop/blue-mantis/courses/open-water-diver/edit?notice=template-update-unavailable",
     );
     expect(revalidatePath).not.toHaveBeenCalled();
@@ -442,8 +424,8 @@ describe("saveCourseContentAction, with photos a refused save uploaded", () => {
 
   it("deletes the upload when the course vanished under the save", async () => {
     vi.mocked(editCourseContent).mockResolvedValue({ ok: false, reason: "missing" } as never);
-    await expect(saveCourseContentAction("open-water-diver", withHero())).rejects.toThrow(
-      "NOT_FOUND",
+    await expect(saveCourseContentAction("open-water-diver", withHero())).rejects.toBeInstanceOf(
+      NotFound,
     );
     expect(deleted()).toEqual([UPLOADED]);
   });
@@ -528,11 +510,11 @@ describe("setCourseVisibilityAction", () => {
   /** A tab opened while the reader still had the role, posted after it was taken away. */
   it("refuses the post from a role that may not define trips", async () => {
     vi.mocked(canPerson).mockImplementation(async (...asked) => asked[3] !== "editCourseTemplates");
-    await expect(
-      setCourseVisibilityAction({ slug: "open-water-diver", courseId: COURSE_ID }),
-    ).rejects.toThrow(
-      "REDIRECT:/shop/blue-mantis/courses/open-water-diver/edit?error=not-authorized",
-    );
+    expect(
+      await redirectedTo(() =>
+        setCourseVisibilityAction({ slug: "open-water-diver", courseId: COURSE_ID }),
+      ),
+    ).toBe("/shop/blue-mantis/courses/open-water-diver/edit?error=not-authorized");
     expect(setCourseVisibility).not.toHaveBeenCalled();
   });
 
@@ -556,7 +538,7 @@ describe("setCourseVisibilityAction", () => {
     vi.mocked(getCourseBySlug).mockResolvedValue({ ...ACTIVE_COURSE, id: "other-course" } as never);
     await expect(
       setCourseVisibilityAction({ slug: "open-water-diver", courseId: COURSE_ID }),
-    ).rejects.toThrow("NOT_FOUND");
+    ).rejects.toBeInstanceOf(NotFound);
     expect(setCourseVisibility).not.toHaveBeenCalled();
   });
 
@@ -564,7 +546,7 @@ describe("setCourseVisibilityAction", () => {
     vi.mocked(getCourseBySlug).mockResolvedValue(null as never);
     await expect(
       setCourseVisibilityAction({ slug: "someone-elses", courseId: COURSE_ID }),
-    ).rejects.toThrow("NOT_FOUND");
+    ).rejects.toBeInstanceOf(NotFound);
     expect(setCourseVisibility).not.toHaveBeenCalled();
   });
 });

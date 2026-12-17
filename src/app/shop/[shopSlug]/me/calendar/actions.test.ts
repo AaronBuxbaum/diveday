@@ -1,6 +1,11 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import { requireStaffSession } from "@/features/accounts/session";
+import { revokeCalendarFeeds } from "@/features/crew-and-boats/calendar-sync";
 import { staffSession, unreachableDb } from "@/test/staff-session";
+import { calendarFeedAction } from "./actions";
+import "@/test/harness";
 
 /**
  * **A scope the panel never offers mints nothing.** Whose calendar a feed is comes from the
@@ -8,22 +13,11 @@ import { staffSession, unreachableDb } from "@/test/staff-session";
  * refusal before the database is touched — `getDb` throws below, so a lost guard fails loudly.
  */
 
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("next/headers", () => ({ headers: vi.fn(async () => new Headers()) }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 vi.mock("@/features/crew-and-boats/calendar-sync", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/crew-and-boats/calendar-sync")>();
   return { ...actual, revokeCalendarFeeds: vi.fn(async () => undefined) };
 });
-
-const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { revokeCalendarFeeds } = await import("@/features/crew-and-boats/calendar-sync");
-const { calendarFeedAction } = await import("./actions");
 
 function form(entries: Array<[string, string]>): FormData {
   const data = new FormData();
