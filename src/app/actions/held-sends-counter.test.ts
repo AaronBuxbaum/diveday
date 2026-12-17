@@ -1,19 +1,15 @@
-import { eq } from "drizzle-orm";
-import "@/test/harness";
 import { describe, expect, it, vi } from "vitest";
-import { peopleWithRemoved, personRoles } from "@/db/schema";
 import { SEND_HOLD_MS } from "@/lib/messages/held-sends";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { signInAs } from "@/test/harness";
 import { heldRows, insertHeldRow } from "@/test/held-sends";
 
 const fileCtx = fileScopedShopContext();
 
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/features/accounts/step-up", () => ({ hasRequiredStepUp: vi.fn() }));
 
-import { requireStaffSession } from "@/features/accounts/session";
 import { hasRequiredStepUp } from "@/features/accounts/step-up";
 import { releaseHeldSendAction, undoHeldSendAction } from "./held-sends";
 
@@ -24,13 +20,7 @@ import { releaseHeldSendAction, undoHeldSendAction } from "./held-sends";
  */
 async function heldPayment() {
   const { db, shop } = fileCtx;
-  const [owner] = await db
-    .select({ personId: personRoles.personId })
-    .from(personRoles)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, personRoles.personId))
-    .where(eq(peopleWithRemoved.shopId, shop.id))
-    .limit(1);
-  if (!owner) throw new Error("fixture needs staff");
+  const owner = await signInAs("owner");
   const row = await insertHeldRow(db, {
     shopId: shop.id,
     payload: {
@@ -42,9 +32,6 @@ async function heldPayment() {
     actorPersonId: owner.personId,
     runAt: new Date(nowMs() + SEND_HOLD_MS),
   });
-  vi.mocked(requireStaffSession).mockResolvedValue({
-    user: { shopId: shop.id, personId: owner.personId, roles: ["owner"] },
-  } as never);
   return { db, row };
 }
 

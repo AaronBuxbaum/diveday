@@ -10,13 +10,6 @@ import "@/test/harness";
 
 const { retireRejectedRecapPhoto } = vi.hoisted(() => ({ retireRejectedRecapPhoto: vi.fn() }));
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((path: string) => {
-    // The real `redirect` throws to unwind the action; mirroring that keeps the
-    // tests honest about the code after a redirect never running.
-    throw new Error(`REDIRECT:${path}`);
-  }),
-}));
 vi.mock("@/features/after-the-dive/recap/recap-pulses.store", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("@/features/after-the-dive/recap/recap-pulses.store")>();

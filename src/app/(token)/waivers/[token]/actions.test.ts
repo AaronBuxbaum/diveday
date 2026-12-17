@@ -9,13 +9,6 @@ import "@/test/harness";
  * `src/db/waivers/waiver-issue.test.ts`.
  */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((path: string) => {
-    // The real `redirect` throws to unwind the action; mirroring that keeps the
-    // tests honest about the code after a redirect never running.
-    throw new Error(`REDIRECT:${path}`);
-  }),
-}));
 vi.mock("@/db/waivers/waiver-issue", () => ({ emailFreshWaiverLink: vi.fn() }));
 vi.mock("@/db/waivers/waivers", () => ({ staleWaiverRecordForToken: vi.fn() }));
 vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));

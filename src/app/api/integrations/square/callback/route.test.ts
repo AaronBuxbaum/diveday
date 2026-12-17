@@ -1,5 +1,4 @@
 import { eq } from "drizzle-orm";
-import "@/test/harness";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { integrationOauthStates, personRoles, shops } from "@/db/schema";
 import {
@@ -8,16 +7,13 @@ import {
 } from "@/features/shop-setup/integrations";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { signInAsPerson } from "@/test/harness";
 import {
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
   seededStaffPersonId,
-  staffSession,
 } from "@/test/staff-session";
 
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
-
-import { requireStaffSession } from "@/features/accounts/session";
 import { GET } from "./route";
 
 const ctx = fileScopedShopContext({ realShop: true });
@@ -44,9 +40,7 @@ afterEach(() => {
 });
 async function authorize(email = SEEDED_OWNER_EMAIL, environment = "sandbox") {
   const personId = await seededStaffPersonId(ctx.db, ctx.shop.id, email);
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({ shopId: ctx.shop.id, shopSlug: ctx.shop.slug, personId }),
-  );
+  await signInAsPerson(personId);
   return createIntegrationOAuthState(ctx.db, {
     shopId: ctx.shop.id,
     personId,
@@ -99,14 +93,7 @@ describe("Square callback", () => {
     const stranger = await seededStaffPersonId(ctx.db, ctx.shop.id, SEEDED_CAPTAIN_EMAIL);
     // A second real manager still cannot spend the initiating person’s state.
     await ctx.db.insert(personRoles).values({ personId: stranger, role: "manager" });
-    vi.mocked(requireStaffSession).mockResolvedValue(
-      staffSession({
-        shopId: ctx.shop.id,
-        shopSlug: ctx.shop.slug,
-        personId: stranger,
-        roles: ["manager"],
-      }),
-    );
+    await signInAsPerson(stranger);
     expect(
       (await GET(callback(`state=${state}&code=test-code`))).headers.get("location"),
     ).toContain("notice=failed");
