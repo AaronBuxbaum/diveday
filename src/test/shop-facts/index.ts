@@ -111,7 +111,7 @@ import {
 import { prepareSignedInDiver } from "./signed-in-diver";
 import { slideOneDepartureOntoAnother } from "./slide-one-departure-onto-another";
 import { seedDisconnectedSquareReceipt } from "./square-receipt";
-import { holdAStaffCalendarFeed } from "./staff-calendar-feed";
+import { holdAStaffCalendarFeed, holdNoStaffCalendarFeed } from "./staff-calendar-feed";
 import { standingCrewShifts, standingCrewShiftsArgs } from "./standing-crew-shifts";
 import { takeMoneyIn, takeMoneyInArgs } from "./take-money-in";
 import {
@@ -211,6 +211,7 @@ const FACTS = {
   owedRefund: ({ db, shop }) => cancelADepartureSomebodyPaidFor(db, shop.id),
   stuckMediaDeletion: ({ db, shop, now }) => refuseAPhotoDelete(db, shop.id, now),
   staffCalendarFeed: ({ db, shop, actorId }) => holdAStaffCalendarFeed(db, shop.id, actorId),
+  noStaffCalendarFeed: ({ db, shop, actorId }) => holdNoStaffCalendarFeed(db, shop.id, actorId),
   owedErasures: ({ db, shop, actorId, now }) => oweStripeTwoErasures(db, shop.id, actorId, now),
   ratingWithheld: ({ db, shop, actorId }) =>
     hideEnoughReviewsToWithholdTheRating(db, shop.id, actorId),
