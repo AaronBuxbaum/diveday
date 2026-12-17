@@ -1,28 +1,10 @@
 import { canPersonManagePaymentSettings, canPersonManageShopSettings } from "@/db/accounts/authz";
 import type { ActionGate } from "@/features/platform/server-action";
 
-/* -------------------------------------------------------------------------- *
- * Shop settings mutations
- *
- * Every form on `./page-body.tsx` posts to an action in one of this folder's
- * `*-actions.ts` files, split by the settings group (or sub-page) that owns it:
- * shop, website, messages, money, rentals, boats, team, bookings, data, trip
- * tags and packages. Each is a `defineAction` declaration (`src/features/platform/server-action.ts`):
- * the pipeline re-derives the session, asks the gates below against live roles,
- * reads the form, and lands where `run` says with `?notice=<code>&saved=<section>`
- * so the page can render the outcome *inside* the section that produced it.
- *
- * The notice codes are matched by `noticeMessages()` in `page-body.tsx` and
- * the section ids by its `SECTION_IDS` — a new action needs a row in both.
- *
- * **Some editors answer on a page of their own**, not in a hub row: boats,
- * trip tags, dive packages, and what the shop rents, its rental
- * prices, the emergency reference, the dock-day rhythm and the shop profile.
- * Their actions land on that page and carry no `?saved=` — there is no row to
- * reopen, and the page's own banner renders the code (`./sub-page-notices.ts`).
- * A refusal from either gate below still lands on the hub, which is where a
- * staffer who may not manage the shop can read why.
- * -------------------------------------------------------------------------- */
+/*
+ * -------------------------------------------------------------------------- * Shop settings
+ * mutations
+ */
 
 /**
  * **Every** mutation on the settings pages is owner/manager work, re-checked

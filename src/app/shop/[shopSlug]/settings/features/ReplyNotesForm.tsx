@@ -3,18 +3,7 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 import { ReplyNotesBox } from "./ReplyNotesBox";
 import { REPLY_NOTES_DRAWN_FIELD, REPLY_NOTES_FIELD } from "./save-plan";
 
-/**
- * **What AI should know about the shop**: one box in the
- * shop's own words. It replaced saved answers and their `{name}`/`{trip}`
- * markers: the shop writes a fact once, and the draft on a diver's record
- * (`inbox-draft`) puts it in a reply to whatever the diver asked. It sits
- * under the AI switch on the Features page, drawn only while the shop's
- * assists are lit: dark, it would be a box nothing reads.
- *
- * It is part of the page's one form and saves with its one Save; the hidden marker tells the save
- * the box was drawn, so a page
- * without it leaves the notes as they were.
- */
+/** **What AI should know about the shop**: one box in the shop's own words. */
 export function ReplyNotesForm({ notes, t }: { notes: string | null; t: StaffTranslator }) {
   return (
     <>

@@ -14,8 +14,6 @@ export default function EmbedSettingsLoading() {
           descriptionIsCaption
           descriptionWidth="w-full max-w-xl"
         />
-        {/* Shell and gap from the same places the page takes them, so the
-            skeleton cannot drift into a layout jump. */}
         <div className="space-y-10">
           <SectionCard as="div" pending padding="none" className="h-40" />
           <SectionCard as="div" pending padding="none" className="h-64" />

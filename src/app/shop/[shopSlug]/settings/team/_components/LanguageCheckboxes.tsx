@@ -22,10 +22,9 @@ export function StaffLanguagesValue({
 }
 
 /**
- * One staff member's spoken languages — a checkbox per language
- * DiveDay can render, each labelled in the *reader's* own language
- * (`languageNameIn`) so the staffer filling this in recognises the option,
- * unlike the diver-facing badge below which uses each language's endonym.
+ * One staff member's spoken languages — a checkbox per language DiveDay can render, each labelled
+ * in the *reader's* own language (`languageNameIn`) so the staffer filling this in recognises the
+ * option, unlike the diver-facing badge below which uses each language's endonym.
  */
 export function LanguageCheckboxes({
   defaultLanguages,

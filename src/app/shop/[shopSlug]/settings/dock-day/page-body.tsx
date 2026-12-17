@@ -26,18 +26,9 @@ const DESK_PAYMENT_CHOICES = [
 ] as const satisfies ReadonlyArray<{ code: DeskPayment | ""; label: string }>;
 
 /**
- * The six minute amounts the dock day is built from and the beats they produce
- * beneath, with the sites whose own bottom time overrides the shop-wide one;
- * then the crew's lead time, the turnaround and how divers pay at the desk.
- *
- * **One form, one Save**:
- * the four sections were four forms with four Saves. They are headed groups of
- * one form now, and the Save rides the bottom edge (`StickyFormActions`, as
- * Features does) with the outcome beside it (`saveDockDayAction`).
- *
- * Its own page: a form this long is a page wearing a
- * disclosure, so the hub lists it as a door and this is what the door opens.
- * The action answers here with a plain `?notice=` (`sub-page-notices.ts`).
+ * The six minute amounts the dock day is built from and the beats they produce beneath, with the
+ * sites whose own bottom time overrides the shop-wide one; then the crew's lead time, the
+ * turnaround and how divers pay at the desk.
  */
 export async function DockDaySettingsPageBody({
   surface: { db, shop },
@@ -46,10 +37,8 @@ export async function DockDaySettingsPageBody({
 }: StaffPageBodyProps<{ shopSlug: string }, { notice?: string }>) {
   const locale = await requestLocale(shop.defaultLocale);
   const t = staffTranslator(locale);
-  // A site carrying its own `expectedBottomTimeMinutes` overrides the
-  // shop-wide figure for any dive that visits it, and the preview is drawn
-  // from the shop-wide figure alone. Empty for a shop that has overridden
-  // nothing, and then the preview says nothing extra.
+  // A site carrying its own `expectedBottomTimeMinutes` overrides the shop-wide figure for any dive
+  // that visits it, and the preview is drawn from the shop-wide figure alone.
   const { siteBottomTimeOverrides } = await getDockDayPage(db, shop.id);
 
   const banner = noticeFromParam(notice, dockDayNoticeMessages(t));
@@ -88,8 +77,6 @@ export async function DockDaySettingsPageBody({
           </GroupLabel>
           <TurnaroundFields shop={shop} t={t} />
         </section>
-        {/* How divers pay at the desk: one sentence
-            after every "due at the shop", so a visitor brings cash or a card. */}
         <section aria-labelledby="dock-day-desk" className="space-y-3">
           <GroupLabel as="h2" id="dock-day-desk">
             {t("settings.dockDay.groups.desk")}

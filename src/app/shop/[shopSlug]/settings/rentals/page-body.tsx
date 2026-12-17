@@ -8,10 +8,8 @@ import { SettingsEditorPage } from "../_components/SettingsEditorPage";
 import { rentalsNoticeMessages } from "../sub-page-notices";
 
 /**
- * **Rentals**: what the shop rents, what it charges, the terms a rental
- * ticket prints and how often a customer's regulator is serviced, in one table
- * and one save. Unticked kinds drop off the kit form; a diver whose fit still
- * asks for one is counted under the table, never cleared.
+ * **Rentals**: what the shop rents, what it charges, the terms a rental ticket prints and how often
+ * a customer's regulator is serviced, in one table and one save.
  */
 export async function RentalItemsSettingsPageBody({
   surface: { db, shop },

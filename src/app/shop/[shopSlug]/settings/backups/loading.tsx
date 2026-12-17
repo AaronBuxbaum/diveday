@@ -4,8 +4,7 @@ import { Bone, Pending } from "@/components/ui/pending";
 import { settingsPaneClass } from "../_components/settings-pane";
 
 /**
- * Header and the backups page (status card and
- * destination form), so the route never blocks blank.
+ * Header and the backups page (status card and destination form), so the route never blocks blank.
  */
 export default function Loading() {
   return (

@@ -14,11 +14,7 @@ import { SettingsDoorRow, SettingsRow } from "../SettingsRows";
 import { BOOKINGS_GROUP, SectionNotice, SettingsGroup, type SettingsView } from "./kit";
 import { rentalRows } from "./rental-rows";
 
-/**
- * The Bookings group: how a booking is taken and prepared. The waiver template,
- * the counter's QR door, card checks and the packing list, the dock day's
- * rhythm, and what the shop rents (for the reader who may manage payments).
- */
+/** The Bookings group: how a booking is taken and prepared. */
 export function BookingsGroup({
   view,
   canManageWaivers,
@@ -127,22 +123,16 @@ export function BookingsGroup({
           </FieldGrid>
         </SettingsRow>
 
-        {/* How the day on the dock runs: the arrival call and the minutes the
-          rest of the day is built from. A page of its own. */}
         <SettingsDoorRow
           href={`/shop/${shopSlug}/settings/dock-day`}
           heading={t("settings.main.dockCall.heading")}
         />
 
-        {/* Today's boats on a screen in the shop, and the link that opens it. */}
         <SettingsDoorRow
           href={`/shop/${shopSlug}/settings/dock-board`}
           heading={t("dock.boardHeading")}
         />
 
-        {/* Rentals are payment-settings work: the catalogue and its prices
-          price a booking. Currency is not here; it lives in the Shop group's
-          Units row with depth and water temperature. */}
         {canPayments ? rentalRows(view) : null}
       </InsetGroup>
     </SettingsGroup>

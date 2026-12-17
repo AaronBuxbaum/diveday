@@ -18,12 +18,7 @@ async function boardOrigin(): Promise<string> {
   return `${headerList.get("x-forwarded-proto") ?? (loopback ? "http" : "https")}://${host}`;
 }
 
-/**
- * Makes a board link (turning off the last one) or turns the board off. The
- * link comes back in the action's result, never a redirect's query string: a
- * standing credential does not belong in history or a referrer. Owners and
- * managers only, checked live.
- */
+/** Makes a board link (turning off the last one) or turns the board off. */
 export const dockBoardAction = defineAnswer({
   gate: "staff",
   takes: "state",

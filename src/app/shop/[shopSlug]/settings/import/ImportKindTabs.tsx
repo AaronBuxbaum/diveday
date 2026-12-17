@@ -1,11 +1,7 @@
 import { SectionTabs } from "@/components/SectionTabs";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 
-/**
- * The kind of file an import takes, as tabs under "Your data"'s own: Divers,
- * Gear, Dive sites. `?what=` picks one (`importTab` in `page.tsx`); the Divers
- * tab is the bare URL, the one a switching shop arrives for.
- */
+/** The kind of file an import takes, as tabs under "Your data"'s own: Divers, Gear, Dive sites. */
 export function ImportKindTabs({
   t,
   base,

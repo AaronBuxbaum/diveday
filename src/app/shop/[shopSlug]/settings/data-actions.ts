@@ -47,9 +47,8 @@ const obligationForm = z.object({
 });
 
 /**
- * The "Retry" for a stuck provider delete (CR-012) — same owner/manager weight
- * as every other control on this page, so a crew member can't reach it by
- * posting directly to the action.
+ * The "Retry" for a stuck provider delete (CR-012) — same owner/manager weight as every other
+ * control on this page, so a crew member can't reach it by posting directly to the action.
  */
 export const retryMediaDeletionAction = defineAnswer({
   gate: "staff",

@@ -13,10 +13,7 @@ import {
 /** The hidden field, one per row drawn, that tells the save which rows were on the page. */
 export const ROWS_FIELD = "rows";
 
-/**
- * Posted only when the page drew the notes for AI (assists lit). Without it
- * the save leaves the notes as they were: an absent box is not an empty one.
- */
+/** Posted only when the page drew the notes for AI (assists lit). */
 export const REPLY_NOTES_DRAWN_FIELD = "replyNotesDrawn";
 
 /** The notes for AI textarea. */

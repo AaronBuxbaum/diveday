@@ -7,9 +7,8 @@ import { utcToWallTime } from "@/lib/time/zoned";
 export type { CrewYear };
 
 /**
- * **Each teammate's year so far**: the cards they
- * issued and the days they went to sea, read once for the whole roster
- * (`crewYearFacts`), in the shop's own calendar year.
+ * **Each teammate's year so far**: the cards they issued and the days they went to sea, read once
+ * for the whole roster (`crewYearFacts`), in the shop's own calendar year.
  */
 export function readStaffYears(
   db: DbExecutor,
@@ -20,11 +19,7 @@ export function readStaffYears(
   return crewYearFacts(db, shop.id, { timeZone: shop.timezone, year, now });
 }
 
-/**
- * "4 certifications issued this year · 38 days at sea": the line under a
- * teammate's name. Each half only when it is more than none, and nothing at
- * all for somebody who has neither yet.
- */
+/** "4 certifications issued this year · 38 days at sea": the line under a teammate's name. */
 export function StaffYearLine({ year, t }: { year: CrewYear | undefined; t: StaffTranslator }) {
   if (!year || (year.certified === 0 && year.daysAtSea === 0)) return null;
   return (

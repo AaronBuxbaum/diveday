@@ -38,9 +38,6 @@ export function StaffIdentity({
               somebody's consent from the other side. Nothing at all for
               somebody who declined — a row that said so would be a list of who
               declined, which is the boundary the feature rests on. */}
-        {/* The stamp rides the name and only the name: a row with no name
-              shows nothing at all, so a declined answer and a never-asked one
-              stay indistinguishable. */}
         {publicName(member) && member.crewPublicConsentAt ? (
           <p className="text-sm text-muted">
             {t("settings.team.publicNameSeen", {

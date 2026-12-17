@@ -66,11 +66,7 @@ export const createDivePackageAction = defineAction({
   },
 });
 
-/**
- * Stop selling one. Soft, and here that is load-bearing rather than
- * conventional: the dives somebody already bought reference this row and must
- * outlive it.
- */
+/** Stop selling one. */
 export const deleteDivePackageAction = defineAction({
   gate: SETTINGS_AND_PAYMENT_GATES,
   input: packageIdForm,

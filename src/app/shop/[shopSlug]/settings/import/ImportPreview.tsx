@@ -10,26 +10,14 @@ import { formatCalendarDate } from "@/lib/time/calendar-date";
 import type { ImportActionState } from "./actions";
 import type { ImportWizardCopy } from "./import-wizard-copy";
 
-/**
- * One issue's template, choosing the plural form where the sentence counts
- * something.
- *
- * Most issue codes are one fixed sentence; two of them ("N specialty
- * certifications imported…") count. Rather than give every code a `{ one,
- * other }` it does not need, the map holds whichever shape the message is and
- * this picks — through `pluralForm`, which asks `Intl.PluralRules` rather than
- * testing `count === 1`, so a locale with more plural categories than en/es
- * does not silently take the wrong branch.
- */
+/** One issue's template, choosing the plural form where the sentence counts something. */
 function issueTemplate(template: string | { one: string; other: string }, count?: number): string {
   return typeof template === "string" ? template : pluralForm(count ?? 0, template);
 }
 
 /**
- * One issue's placeholder values, with `field` resolved from the `ImportField`
- * code to the column label this staffer is already reading on the mapping
- * table above. `src/lib/records/import/` emits codes and never words, so the label
- * can only be looked up here, where the translated copy is.
+ * One issue's placeholder values, with `field` resolved from the `ImportField` code to the column
+ * label this staffer is already reading on the mapping table above.
  */
 function issueValues(
   copy: ImportWizardCopy,
@@ -151,9 +139,6 @@ export function ImportPreview({
           )}
         </p>
       ) : null}
-      {/* Seats sold in the old system for a day that has not come. They are
-          not visits and not seats here; each is named so the shop can add it
-          on the board or leave it where it was sold until it sails. */}
       {afterTodayCount > 0 ? (
         <div className="mt-3 text-sm">
           <p id="import-bookings-after-today" className="text-warning">
@@ -204,15 +189,11 @@ export function ImportPreview({
         </p>
       ) : null}
 
-      {/* Seven tiles across a max-w-3xl column wrapped their labels to different
-              heights, which knocked the numbers off a shared baseline. Four wide,
-              two rows. */}
       <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
           { label: copy.stats.diversInFile, value: prepared.totals.importable },
-          // A certification export lists one row per card, so rows that add
-          // cards to a diver an earlier row brought in are the norm, not
-          // duplicates to explain away.
+          // A certification export lists one row per card, so rows that add cards to a diver an
+          // earlier row brought in are the norm, not duplicates to explain away.
           { label: copy.stats.extraCardRows, value: prepared.totals.merged },
           { label: copy.stats.skipped, value: prepared.totals.skipped },
           { label: copy.stats.cards, value: prepared.totals.withCard },
@@ -240,22 +221,12 @@ export function ImportPreview({
         ))}
       </dl>
 
-      {/* Importing a roster is desk work, but a shop owner who opened the
-              confirmation on a phone gets six columns in a 390px window and no
-              sign that four of them are off to the right. Same one-line hint the
-              public trip page uses over its swipeable briefings — say the
-              gesture rather than redesign the table for a screen it isn't for. */}
       <p className="mt-4 text-sm font-medium text-muted sm:hidden">{copy.previewSwipeHint}</p>
-      {/* `flush` inside the wizard's card, with a thin border kept as the
-              boundary of the sideways-scroll region — but no card-on-card
-              shadow or second bg-surface. */}
       <Table
         flush
-        // Six equal tracks at 36rem gave the row number as much room as the
-        // notes, so a note or a "same diver as row 1" chip folded into a 96px
-        // column and swelled its row to 180–280px on a phone
-        // (`assist-import-mapping`, `settings-import-bookings-after-today`).
-        // The describing columns are pinned; the name and the notes share the rest.
+        // Six equal tracks at 36rem gave the row number as much room as the notes, so a note or a
+        // "same diver as row 1" chip folded into a 96px column and swelled its row to 180–280px on
+        // a phone (`assist-import-mapping`, `settings-import-bookings-after-today`).
         minWidth="56rem"
         shellClassName="mt-2 rounded-inset border border-border sm:mt-4"
       >
@@ -271,11 +242,9 @@ export function ImportPreview({
         </THead>
         <TBody>
           {previewRows.map((row) => (
-            // Quiet ink rather than `opacity-60`: dimming the whole row
-            // dimmed its "skipped" chip with it, to 2.81:1 — a row you are
-            // being asked to *check* rendered below the floor for reading
-            // it. `text-muted` is the same signal at a ratio
-            // the palette stands behind, and the chip keeps its own colour.
+            // Quiet ink rather than `opacity-60`: dimming the whole row dimmed its "skipped" chip
+            // with it, to 2.81:1 — a row you are being asked to *check* rendered below the floor
+            // for reading it.
             <tr key={row.rowNumber} className={row.action === "skip" ? "text-muted" : ""}>
               <Td numeric muted>
                 {row.rowNumber}
@@ -298,10 +267,6 @@ export function ImportPreview({
                 ) : null}
               </Td>
               <Td muted>{row.email ?? copy.table.emptyValue}</Td>
-              {/* One row can carry a level card and a specialty card (a
-                      certification export lists one card per row, so usually
-                      it's one or the other). Both belong here — a specialty
-                      showing as "—" would read as "nothing came across". */}
               <Td muted>
                 {row.cert || row.specialties.length > 0 ? (
                   <span className="flex flex-col gap-0.5">
@@ -351,11 +316,6 @@ export function ImportPreview({
                     ) : null}
                     {row.issues.length > 0 ? (
                       <ul className="space-y-0.5">
-                        {/* The issue list is built once per row by prepareContactImport and
-                                never reordered or filtered afterward, so the index is a stable
-                                identity — there's no other natural key, since two issues can
-                                legitimately share the same code and params (e.g. "agency
-                                unrecognized" from both a cert and a specialty column). */}
                         {byPlace(row.issues, (issue) => (
                           <li className={`text-xs ${issueTone[issue.level]}`}>
                             {fill(
@@ -386,10 +346,9 @@ export function ImportPreview({
       ) : null}
 
       {!showResult ? (
-        // The import's own refusal moved inside this form, into the action
-        // row beside the button that was pressed: a preview table of up to
-        // sixty rows sat between the two, so a banner above it answered a
-        // tap the staffer had made a screenful below (see `FormStatus`,
+        // The import's own refusal moved inside this form, into the action row beside the button
+        // that was pressed: a preview table of up to sixty rows sat between the two, so a banner
+        // above it answered a tap the staffer had made a screenful below (see `FormStatus`,
         // components/ui/form.tsx).
         <ImportConfirmForm
           formAction={formAction}

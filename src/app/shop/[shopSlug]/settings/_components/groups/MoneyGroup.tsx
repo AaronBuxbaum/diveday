@@ -21,9 +21,8 @@ function StatusRow({
   yesLabel: string;
   notYetLabel: string;
 }) {
-  // Badges mark the exceptional state (principle 9): the settled "Yes" reads
-  // as quiet muted text, so a warning pill in this list means something the
-  // moment it appears.
+  // Badges mark the exceptional state (principle 9): the settled "Yes" reads as quiet muted text,
+  // so a warning pill in this list means something the moment it appears.
   return (
     <li className="flex items-center justify-between gap-3 py-1.5 text-sm">
       <span>{label}</span>

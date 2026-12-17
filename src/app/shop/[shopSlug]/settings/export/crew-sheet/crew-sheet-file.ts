@@ -11,9 +11,8 @@ import { type MonthRef, monthKey } from "@/lib/time/calendar";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 
 /**
- * **One month's crew sheet as a file**: what the Settings door downloads,
- * and the third of the month-end files the bookkeeper's email attaches, built once so the two
- * cannot drift.
+ * **One month's crew sheet as a file**: what the Settings door downloads, and the third of the
+ * month-end files the bookkeeper's email attaches, built once so the two cannot drift.
  */
 export async function crewSheetFile(
   db: DbExecutor,
@@ -27,18 +26,8 @@ export async function crewSheetFile(
     rows: assembleCrewSheet({ ...input, locale }),
     currency: toShopCurrency(shop.currency),
     /**
-     * **The header row is localized**, unlike the full-shop bundle's (which
-     * carries database column names, machine to machine) and the monthly
-     * report's (fixed English). This file is different in kind: it is handed
-     * to a person, and its *body* is already translated — the job words come
-     * from the shop's own bundle and the unassigned line is a sentence — so an
-     * English header on a Spanish sheet would be the one shape that reads
-     * wrong in both languages.
-     *
-     * The numbers stay locale-independent for the same reason: hours and tips
-     * are plain decimals in a fixed format, with the currency in its own
-     * column, so the destination spreadsheet sums a column of `42.5` instead
-     * of parsing `42,50 €` as text.
+     * **The header row is localized**, unlike the full-shop bundle's (which carries database column
+     * names, machine to machine) and the monthly report's (fixed English).
      */
     header: [
       t("settings.crewSheet.column.person"),

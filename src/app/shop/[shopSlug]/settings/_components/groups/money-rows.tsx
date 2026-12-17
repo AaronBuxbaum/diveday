@@ -83,9 +83,8 @@ export function passThroughRow(view: SettingsView) {
 }
 
 /**
- * **Buddy credit**, a Money row: the trip credit a diver earns once a friend
- * who booked on their Bring a buddy link has dived. Zero, the
- * default, gives none. The Features page's Bring a buddy row links here.
+ * **Buddy credit**, a Money row: the trip credit a diver earns once a friend who booked on their
+ * Bring a buddy link has dived.
  */
 export function buddyCreditRow(view: SettingsView) {
   const { shop, t, locale, banner, activeSection, notSet } = view;

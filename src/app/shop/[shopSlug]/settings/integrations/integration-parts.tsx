@@ -36,8 +36,7 @@ export function EventCheckboxes({
 
 /**
  * A card's description, then its state as a line of text under it: a pill on every card that said
- * the same thing was
- * a row of labels, not news. Only a connection that needs attention takes ink.
+ * the same thing was a row of labels, not news.
  */
 export function describedWithStatus(
   t: StaffTranslator,

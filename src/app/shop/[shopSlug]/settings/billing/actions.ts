@@ -54,9 +54,8 @@ type BillingContext = {
 };
 
 /**
- * The owner gate, re-read from live roles on every call — a server action can
- * be invoked without its page, so the page having rendered proves nothing.
- * The shop is the session's own, never one named by the form.
+ * The owner gate, re-read from live roles on every call — a server action can be invoked without
+ * its page, so the page having rendered proves nothing.
  */
 async function requireBillingOwner(): Promise<BillingContext> {
   const session = await requireStaffSession();
@@ -89,21 +88,9 @@ function refuse(slug: string, notice: BillingNotice): never {
 }
 
 /**
- * "Add a card": mint (or reuse) the shop's Stripe Customer, then open
- * Checkout for the shop's agreed terms (or the configured offer),
- * with the first charge deferred to the end of a free term DiveDay granted,
- * if one is running.
- *
- * Two guards keep a shop to one subscription, both decided on the row rather
- * than on the standing the page shows:
- *
- * - A shop whose row holds a subscription that has not ended — including one
- *   Checkout linked whose status has not arrived, and one still `incomplete` —
- *   is sent to the Portal instead.
- * - The Checkout session opened last is settled at Stripe before another
- *   opens: expired if still open (a second tab), and a refusal ("pending")
- *   if it already completed but its webhook has not landed. The new session
- *   is then recorded only if no other tab recorded one in between.
+ * "Add a card": mint (or reuse) the shop's Stripe Customer, then open Checkout for the shop's
+ * agreed terms (or the configured offer), with the first charge deferred to the end of a free term
+ * DiveDay granted, if one is running.
  */
 export const startBillingCheckoutAction = defineAction({
   gate: "staff",
@@ -188,10 +175,8 @@ export const startBillingCheckoutAction = defineAction({
 });
 
 /**
- * "Manage billing" and "Cancel plan": the Customer Portal, either at its front
- * door or opened straight on the cancel confirmation for the shop's live
- * subscription. The subscription id comes from the shop's own row, never from
- * the form, so a crafted post cannot aim the cancel flow at anything else.
+ * "Manage billing" and "Cancel plan": the Customer Portal, either at its front door or opened
+ * straight on the cancel confirmation for the shop's live subscription.
  */
 export const openBillingPortalAction = defineAction({
   gate: "staff",

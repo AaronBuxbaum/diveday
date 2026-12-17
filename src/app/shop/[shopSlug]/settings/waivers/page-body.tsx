@@ -227,9 +227,6 @@ export async function WaiversPageBody({
                   content: (
                     <>
                       {banner}
-                      {/* The shop now owes those divers a link, and every one of
-                          them is a waiver row on their boat's station on the
-                          home. A door, rather than leaving them to hunt for it. */}
                       {notice === "waiver-resigning" &&
                       Number.isFinite(resigning) &&
                       resigning > 0 ? (

@@ -41,9 +41,8 @@ import { isValidCalendarDate } from "@/lib/time/calendar-date";
 import { TEAM_GATE } from "./team-gate";
 
 /**
- * An invite is an email to an address the staffer typed, so each kind of send
- * is bounded per staff member (`RATE_LIMITS.staffSendByActor`). Checked after
- * the gate and before anything is written or sent.
+ * An invite is an email to an address the staffer typed, so each kind of send is bounded per staff
+ * member (`RATE_LIMITS.staffSendByActor`).
  */
 async function withinInviteSendLimit(kind: "invite" | "invite-resend", personId: string) {
   const result = await checkRateLimit(
@@ -54,9 +53,8 @@ async function withinInviteSendLimit(kind: "invite" | "invite-resend", personId:
 }
 
 /**
- * Every field the team forms post, each read as `FormData.get` read it, with
- * a `role_<role>` and `language_<code>` tick per option on the catch-all; each
- * action narrows what it reads itself.
+ * Every field the team forms post, each read as `FormData.get` read it, with a `role_<role>` and
+ * `language_<code>` tick per option on the catch-all; each action narrows what it reads itself.
  */
 const teamForm = z
   .object({
@@ -77,9 +75,8 @@ const teamForm = z
 const UUID = z.string().uuid();
 
 /**
- * A row id that is not a UUID cannot be on the roster, so it gets the answer a
- * missing row gets (`not-found`) rather than reaching a uuid column and
- * raising. A blank id keeps each action's own landing.
+ * A row id that is not a UUID cannot be on the roster, so it gets the answer a missing row gets
+ * (`not-found`) rather than reaching a uuid column and raising.
  */
 function malformedId(...ids: string[]): boolean {
   return ids.some((id) => id !== "" && !UUID.safeParse(id).success);
@@ -94,12 +91,7 @@ function rolesKey(roles: readonly string[]): string {
   return [...roles].sort().join(",");
 }
 
-// No message arguments. A Zod message is a sentence in the language whoever
-// typed the schema happened to speak, and `pnpm check:copy` cannot see a string
-// literal passed as a validator argument — so one lands in the UI untranslated
-// the first time a caller renders `error.issues[].message`. This schema fails
-// with issue codes; the page turns a refusal into a `?notice=invite-invalid`
-// and the staff bundle picks the words.
+// No message arguments.
 const inviteSchema = z.object({
   fullName: z.string().trim().min(1).max(120),
   email: z.string().trim().toLowerCase().pipe(z.email().max(150)),
@@ -282,18 +274,7 @@ export const saveStaffRolesAction = defineAction({
     // what `setStaffRoles` replaces, so an Undo hands back the same shape.
     const before = await getStaffRoles(db, shopId, personId);
 
-    // The roles the row was rendered with, posted back by the disclosure (and by
-    // its Undo). `setStaffRoles` is a delete-then-insert of the whole staff
-    // subset, so without this a second writer's close silently reverts whatever
-    // the first one added — the lost update the course editor already refuses
-    // rather than performs (`ConflictGuardedForm`). The comparison
-    // runs inside `setStaffRoles`, under the shop lock, so two closes from the
-    // same baseline cannot both pass it.
-    //
-    // Absent means unchecked, and deliberately so: this is a concurrency guard,
-    // not an authorization one — `TEAM_GATE` above is what a hand-made
-    // post has to get past, and a caller who omits the field only forfeits being
-    // told that somebody moved first.
+    // The roles the row was rendered with, posted back by the disclosure (and by its Undo).
     const baseline = fields.baseline;
     const base = { shopId, personId, roles };
     const result =
@@ -319,14 +300,7 @@ export const saveStaffRolesAction = defineAction({
   },
 });
 
-/**
- * One staff member's emergency contact, from the team page.
- *
- * Behind the same `teamManagementBlock` gate as every other mutation here: an
- * emergency contact is personal data about a colleague, so it sits with role
- * and account management rather than being readable-and-writable by anyone who
- * can open the settings page.
- */
+/** One staff member's emergency contact, from the team page. */
 export const saveStaffEmergencyContactAction = defineAction({
   gate: [TEAM_GATE],
   input: teamForm,
@@ -355,10 +329,7 @@ export const saveStaffEmergencyContactAction = defineAction({
   },
 });
 
-/**
- * One staff member's spoken languages, from the team page.
- * Behind `teamManagementBlock`, the same gate every other mutation here uses.
- */
+/** One staff member's spoken languages, from the team page. */
 export const saveStaffLanguagesAction = defineAction({
   gate: [TEAM_GATE],
   input: teamForm,
@@ -406,10 +377,9 @@ export const removeStaffAction = defineAction({
     const { personId, userAccountId, fullName } = fields;
     if (!personId || !userAccountId) return land(page);
 
-    // Snapshotted before the strip below — a land-then-undo toast needs it to
-    // hand back to `setStaffRoles` on restore (principle 7: stripping roles is
-    // a purely reversible edit, not a send or a money-mover, so it gets an
-    // Undo banner rather than a blocking confirm).
+    // Snapshotted before the strip below — a land-then-undo toast needs it to hand back to
+    // `setStaffRoles` on restore (principle 7: stripping roles is a purely reversible edit, not a
+    // send or a money-mover, so it gets an Undo banner rather than a blocking confirm).
     const roles = await getStaffRoles(db, shopId, personId);
     const result = await removeStaffMember(db, { shopId, personId, userAccountId });
     if (!result.ok) return land(page, reasonNotice(result.reason));

@@ -78,7 +78,6 @@ export async function BillingSettingsPageBody({
   const { subscription: row } = await getBillingPage(db, shop.id);
   const now = nowDate();
   // Resolve the configured offer, preserving this shop’s subscription terms.
-  // Percentage billing also requires its metered price and meter.
   const terms = shopPricing(row, pricingConfig());
   const percentPlan = terms.plan === "percent_of_volume";
   const billingOn = billingConfigFromEnvironment() !== null;
@@ -103,8 +102,7 @@ export async function BillingSettingsPageBody({
       </Badge>
     );
 
-  // The one date money next moves, or stops: a scheduled charge, an end the
-  // owner chose.
+  // The one date money next moves, or stops: a scheduled charge, an end the owner chose.
   const dateFact = standing.nextChargeAt
     ? { label: t("billing.plan.nextCharge"), value: date(standing.nextChargeAt) }
     : standing.endsAt
@@ -182,9 +180,8 @@ export async function BillingSettingsPageBody({
   }
   const canAct = configured && !shop.isDemo;
   const canCancel = standing.hasSubscription && standing.nextChargeAt !== null;
-  // Which button, decided on the row as the actions decide it: a subscription
-  // that has not ended — even one whose status Stripe has not sent yet — is
-  // managed in the Portal, never added to.
+  // Which button, decided on the row as the actions decide it: a subscription that has not ended —
+  // even one whose status Stripe has not sent yet — is managed in the Portal, never added to.
   const live = holdsLiveSubscription(row);
   // Back from Checkout before its webhook, or linked with no status yet: say
   // Stripe is still confirming instead of offering the card button again.

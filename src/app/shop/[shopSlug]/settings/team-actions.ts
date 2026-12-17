@@ -17,9 +17,7 @@ const crewScheduleForm = z.object({
 
 /**
  * Saves the divemaster target the crew schedule's nudges read
- * (`src/features/crew-and-boats/crew-schedule.ts`). The switch itself is a row of the Features
- * page;
- * only a shop that plans its crew is measured against this.
+ * (`src/features/crew-and-boats/crew-schedule.ts`).
  */
 export const saveCrewScheduleAction = defineAction({
   gate: [SETTINGS_GATE],
@@ -36,10 +34,8 @@ export const saveCrewScheduleAction = defineAction({
 });
 
 /**
- * Blank falls back to the default rather than storing nothing: every
- * suggestion needs a number, and the column is not null. A typed number must
- * be a sane one — the same bounds the `shops_divers_per_divemaster_in_range`
- * check enforces underneath.
+ * Blank falls back to the default rather than storing nothing: every suggestion needs a number, and
+ * the column is not null.
  */
 function parseDiversPerDivemaster(raw: FormDataEntryValue | null): number | "invalid" {
   const text = typeof raw === "string" ? raw.trim() : "";

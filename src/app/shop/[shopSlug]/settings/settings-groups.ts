@@ -44,12 +44,7 @@ export const SETTINGS_GROUPS = [
 
 type SettingsGroupId = (typeof SETTINGS_GROUPS)[number]["id"];
 
-/**
- * A permission (or shop-shape) condition a rail row shares with the hub row it
- * points at. The rail may **hide** a row its reader cannot reach; it never
- * grants one — every destination re-checks server-side, which is what keeps
- * this a convenience rather than a gate.
- */
+/** A permission (or shop-shape) condition a rail row shares with the hub row it points at. */
 export type SettingsRailGate =
   | "payments"
   | "team"
@@ -67,13 +62,7 @@ export type SettingsRailGate =
  */
 type SettingsRailBadgeSource = "payments";
 
-/**
- * One row of the rail. `target` is the whole selection model: a `section` row
- * is a `#fragment` link into the pane and selects by scroll position; a
- * `route` row is a sub-route (or an out-of-namespace door) and selects by
- * pathname. Nothing else selects, and the two never blur —
- * `currentSettingsRailRowId` below is the single place that decides.
- */
+/** One row of the rail. */
 type SettingsRailRowSpec = {
   id: string;
   labelKey: StaffMessageKey;
@@ -403,10 +392,9 @@ export function settingsRailRowsFor(
 }
 
 /**
- * **The rail's gates, from what a reader is.** One reading for the rail
- * (`layout.tsx`, which passes the live payment check) and the ⌘K settings
- * shortcuts (`ShopChrome.tsx`, which passes the session's). Either way it only
- * hides: every destination re-checks server-side.
+ * **The rail's gates, from what a reader is.** One reading for the rail (`layout.tsx`, which passes
+ * the live payment check) and the ⌘K settings shortcuts (`ShopChrome.tsx`, which passes the
+ * session's).
  */
 export function settingsRailGatesFor(reader: {
   canPayments: boolean;
@@ -439,12 +427,7 @@ function settingsRailRowHref(shopBasePath: string, row: SettingsRailRow): string
     : `${shopBasePath}/settings#${row.target.id}`;
 }
 
-/**
- * **⌘K reaches a setting** (the Settings rail's rows, by label or group). Only
- * for a reader inside the settings gate, and through the rail's own gates read
- * from the session's roles: hiding is convenience, and every row's page
- * re-checks its own permission server-side.
- */
+/** **⌘K reaches a setting** (the Settings rail's rows, by label or group). */
 export function settingsShortcutsFor(
   shop: {
     hasBoatDiving: boolean;

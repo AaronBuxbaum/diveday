@@ -19,9 +19,8 @@ import { nowDate } from "@/lib/time/clock";
 /** The pasted or uploaded CSV, as text the client read off the file. */
 const contactsForm = z.object({
   csv: z.string().default(""),
-  // Claude's mapping as the preview showed it (the `import` assist): re-read
-  // through its own schema below and never trusted further than the importer
-  // trusts any header.
+  // Claude's mapping as the preview showed it (the `import` assist): re-read through its own schema
+  // below and never trusted further than the importer trusts any header.
   assist: z.string().max(20_000).optional(),
   manual: z.string().max(20_000).optional(),
   requestId: z.string().max(100).optional(),
@@ -40,11 +39,9 @@ export type ImportActionState =
   | { status: "done"; summary: ImportSummary; requestId?: string };
 
 /**
- * Commits a pasted/uploaded contacts CSV. The client previews with the same
- * pure preparation, but this is the authority: it re-checks owner/manager
- * against the database, re-prepares the raw text server-side (so the safety
- * normalization is never client-trusted), and only then writes. The shop comes
- * from the session, never the URL.
+ * Commits a pasted/uploaded contacts CSV. The client previews with the same pure preparation, but
+ * this is the authority: it re-checks owner/manager against the database, re-prepares the raw text
+ * server-side (so the safety normalization is never client-trusted), and only then writes.
  */
 export const importContactsAction = defineAnswer({
   gate: "staff",

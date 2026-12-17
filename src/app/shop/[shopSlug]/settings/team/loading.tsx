@@ -12,8 +12,6 @@ export default function TeamSettingsLoading() {
     <main className={settingsPaneClass()}>
       <Pending>
         <ShopPageHeader pending titleWidth="w-40" description={false} />
-        {/* The invite card, then the roster of person-cards — the order the
-            page renders them in, at the page's own `space-y-10`. */}
         <div className="space-y-10">
           <SectionCard as="div" pending padding="none" className="h-56" />
           <div className="flex flex-col gap-3">

@@ -173,8 +173,6 @@ export function WebsiteSetupPanel({
                     </div>
                     {line.status === "open" ? (
                       <div className="flex flex-wrap gap-2">
-                        {/* A policy has nowhere here to go: its text is shown
-                            like any line's, and Copy stands where Accept would. */}
                         {line.kind === "policy" ? (
                           <Copyable
                             value={line.text}

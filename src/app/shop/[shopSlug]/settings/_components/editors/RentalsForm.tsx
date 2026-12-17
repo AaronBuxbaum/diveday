@@ -22,15 +22,8 @@ import { saveRentalsAction } from "../../rental-actions";
 import type { SettingsShop } from "../groups/kit";
 
 /**
- * **Everything about renting gear, in one table and one save**: which
- * pieces the shop rents, what each costs, the terms a rental ticket prints and
- * how often a customer's regulator is serviced. They were two pages and four
- * rail rows, each saving a slice; a shop sets them in one sitting.
- *
- * A row is a piece: tick it to rent it, and its price box is live. An unticked
- * row uses a sunken box with muted ink (and the server keeps the price it had), so there is no
- * second page of boxes for pieces that are not rented. Nitrox is a row like
- * the rest, priced per dive.
+ * **Everything about renting gear, in one table and one save**: which pieces the shop rents, what
+ * each costs, the terms a rental ticket prints and how often a customer's regulator is serviced.
  */
 export function RentalsForm({
   shop,
@@ -44,8 +37,7 @@ export function RentalsForm({
   locale: string;
   /**
    * Divers whose fit still asks for a piece this catalog no longer offers
-   * (`countFitsAskingForDroppedItems`). Said under the table so
-   * the standing answers are visible; nothing here clears them. Silent at zero.
+   * (`countFitsAskingForDroppedItems`).
    */
   droppedFits?: number;
   className?: string;
@@ -161,8 +153,6 @@ export function RentalsForm({
             </select>
           </Field>
         ) : null}
-        {/* Where Rent out's O2-clean warning starts. Shown to every
-            shop, because the counter's fill menu offers EANx to every shop. */}
         <Field
           label={t("settings.main.rentals.nitroxFill.label")}
           description={t("settings.main.rentals.nitroxFill.hint")}

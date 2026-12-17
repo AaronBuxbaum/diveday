@@ -54,10 +54,9 @@ const MEDIA_KIND_KEYS: Record<MediaDeletionKind, StaffMessageKey> = {
 };
 
 /**
- * Which record at the processor is still owed an erasure, present for the same
- * reason `MEDIA_KIND_KEYS` is: without it the lookup falls through to the raw
- * enum value and the panel reads "stripe_invoice_snapshot". Keyed by the enum
- * for the same reason, so a fourth target fails typecheck rather than the panel.
+ * Which record at the processor is still owed an erasure, present for the same reason
+ * `MEDIA_KIND_KEYS` is: without it the lookup falls through to the raw enum value and the panel
+ * reads "stripe_invoice_snapshot".
  */
 const PROCESSOR_ERASURE_TARGET_KEYS: Record<ProcessorErasureTarget, StaffMessageKey> = {
   stripe_customer: "settings.main.dataJobs.erasureTarget.stripe_customer",
@@ -74,11 +73,7 @@ const PROCESSOR_ERASURE_TODO_KEYS: Record<ProcessorErasureTarget, StaffMessageKe
     "settings.main.dataJobs.processorErasures.todo.stripe_checkout_session_snapshot",
 };
 
-/**
- * Why an erasure is still owed, in shop words. The row's
- * `last_error` is Stripe's own English and stays in the ledger; the panel
- * reads its class (`erasureFailureOf`), keyed so a new class fails typecheck.
- */
+/** Why an erasure is still owed, in shop words. */
 const PROCESSOR_ERASURE_FAILURE_KEYS: Record<ErasureFailure, StaffMessageKey> = {
   account_not_owned: "settings.main.dataJobs.processorErasures.failure.account_not_owned",
   refused: "settings.main.dataJobs.processorErasures.failure.refused",
@@ -162,18 +157,9 @@ export async function DataGroup({
               })}
             </p>
             <p className="mt-1 text-sm">{t("settings.main.dataJobs.mediaDeletions.detail")}</p>
-            {/* Each item is its words as one line of facts, then its
-                actions on a line of their own, so no line opens with "·"
-                and every item's buttons start at one x (K-341). An item's
-                two lines sit 8px apart, and items 16px. */}
             <ul className="mt-3 space-y-4 text-sm">
               {pendingMediaDeletions.map((attempt) => (
-                // The provider's own words are deliberately not here. A
-                // shop read "Blob storage returned 503" beside a photo and
-                // learned nothing it could act on; the two sentences above
-                // already say what happened and what to do, and tonight's
-                // retry is what actually fixes it. The reason stays on the
-                // row in the database for whoever is on call.
+                // The provider's own words are deliberately not here.
                 <li key={attempt.id} className="flex flex-col items-start gap-2">
                   <p className="min-w-0">
                     <FactLine
@@ -254,8 +240,6 @@ export async function DataGroup({
                     />
                   </p>
                   <p className="text-sm">{t(PROCESSOR_ERASURE_TODO_KEYS[obligation.target])}</p>
-                  {/* Only an owner may close an erasure, so a manager's
-                      item is its words alone, with no empty row under it. */}
                   {canErase ? (
                     <div className="flex flex-wrap gap-2">
                       {obligation.target === "stripe_customer" ? (
@@ -287,9 +271,6 @@ export async function DataGroup({
         </section>
       ) : null}
 
-      {/* Every connection, one state word each. Read-only for
-          now: each connection is still changed on its own page, and this list
-          comes first so those pages can fold into it one at a time. */}
       <InsetGroup
         label={t("settings.main.connections.heading")}
         as="h3"
@@ -330,7 +311,6 @@ export async function DataGroup({
         ))}
       </InsetGroup>
 
-      {/* Four doors, one per page; each page re-checks its own gate. */}
       <InsetGroup>
         {canExport ? (
           <SettingsDoorRow

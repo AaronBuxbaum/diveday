@@ -9,10 +9,9 @@ import { parseDeskHours } from "@/lib/messages/desk-hours";
 import { SETTINGS_GATE } from "./action-gates";
 
 const reviewUrlSchema = z.object({
-  // Empty clears it — the recap flow simply skips the review ask when unset,
-  // rather than guessing a platform. z.url() alone accepts any scheme
-  // (data:, mailto:, ftp:, even plain http:); this renders directly as a
-  // public `target="_blank"` link on the recap page, so only https is safe.
+  // Empty clears it — the recap flow simply skips the review ask when unset, rather than guessing a
+  // platform. z.url() alone accepts any scheme (data:, mailto:, ftp:, even plain http:); this
+  // renders directly as a public `target="_blank"` link on the recap page, so only https is safe.
   reviewUrl: z.union([
     z.literal(""),
     z
@@ -32,8 +31,7 @@ export const saveReviewUrlAction = defineAction({
   gate: [SETTINGS_GATE],
   input: reviewUrlForm,
   async run({ db, shopId, path }, form) {
-    // The Reviews page's empty state offers the same box in place (fifth-loop
-    // ideas, item 59), and its save lands back there.
+    // The Reviews page's empty state offers the same box in place, and its save lands back there.
     const fromReviews = form.from === "reviews";
     const back = fromReviews ? path("reviews") : path("settings");
     const extra = fromReviews ? {} : { saved: "reviewLink" };
@@ -46,10 +44,7 @@ export const saveReviewUrlAction = defineAction({
 
 const deskHoursForm = z.object({ deskOpens: formValue(), deskCloses: formValue() });
 
-/**
- * When somebody is at the desk: one window every day, in the shop's own zone.
- * A diver message outside it pings the staff who asked (`src/lib/messages/desk-hours.ts`).
- */
+/** When somebody is at the desk: one window every day, in the shop's own zone. */
 export const saveDeskHoursAction = defineAction({
   gate: [SETTINGS_GATE],
   input: deskHoursForm,

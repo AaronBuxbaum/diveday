@@ -4,8 +4,7 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 import { cancelInviteAction, resendInviteAction } from "../actions";
 
 /**
- * What a card offers for somebody who has not accepted yet: send the invite again, or withdraw
- * it. Cancel lands with an Undo toast, as Delete does for a teammate who joined.
+ * What a card offers for somebody who has not accepted yet: send the invite again, or withdraw it.
  */
 export function PendingInviteActions({
   member,

@@ -3,10 +3,7 @@ import { SectionCard } from "@/components/ui/card";
 import { Bone, Pending } from "@/components/ui/pending";
 import { settingsPaneClass } from "./_components/settings-pane";
 
-/**
- * Panel-shaped skeleton for shop settings (design principle 1). It is also the
- * fallback the settings sub-pages inherit when they have none of their own.
- */
+/** Panel-shaped skeleton for shop settings (design principle 1). */
 export default function SettingsLoading() {
   return (
     // The pane SettingsPage takes — a wider skeleton made every navigation
@@ -14,9 +11,6 @@ export default function SettingsLoading() {
     <main className={settingsPaneClass()}>
       <Pending>
         <ShopPageHeader pending eyebrow={false} titleWidth="w-32" description={false} />
-        {/* Three labelled groups, each a row list wearing the card shell — the
-            shape and the `space-y-10` both come from where the page takes
-            them, so the skeleton cannot drift into a layout jump. */}
         <div className="mt-8 space-y-10">
           {[0, 1, 2].map((i) => (
             <div key={i}>

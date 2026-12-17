@@ -245,7 +245,6 @@ function CourseFormFields({
         />
       </Field>
       <div className="flex flex-col gap-1">
-        {/* Posted beside the box, so an unticked box reads as "off" and a post without the field leaves the mark alone. */}
         <input type="hidden" name="medicalScreening" value="unmarked" />
         <ChoiceRow
           type="checkbox"

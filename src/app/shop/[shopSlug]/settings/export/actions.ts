@@ -88,11 +88,9 @@ async function backupContext(): Promise<{
 }
 
 /**
- * `SaveBackupDestinationRefusal` rides along beside `Notice` because the feature
- * module answers in its own snake_case domain spelling; `noticeUrl` normalises
- * it to the kebab the bundle key uses, so the refusal arrives worded rather than
- * silent. `reason` is a delivery error code, not a notice — it keeps its own
- * spelling (`backup.deliveryError.<code>`) and simply drops out when absent.
+ * `SaveBackupDestinationRefusal` rides along beside `Notice` because the feature module answers in
+ * its own snake_case domain spelling; `noticeUrl` normalises it to the kebab the bundle key uses,
+ * so the refusal arrives worded rather than silent.
  */
 const done: NoticeRedirect<Notice | SaveBackupDestinationRefusal> = revalidateWithNotice;
 
@@ -118,10 +116,8 @@ export const saveBackupDestinationAction = defineAction({
 });
 
 /**
- * Run a real backup right now — the same bundle, the same upload path the
- * weekly cron takes — so "is this bucket actually reachable with this key"
- * is answered by a delivery row, not by hope. The outcome lands in the
- * history either way; the notice just saves a scroll.
+ * Run a real backup right now — the same bundle, the same upload path the weekly cron takes — so
+ * "is this bucket actually reachable with this key" is answered by a delivery row, not by hope.
  */
 export const testBackupAction = defineAction({
   gate: "staff",

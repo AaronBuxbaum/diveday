@@ -47,10 +47,7 @@ function Submit({
   );
 }
 
-/**
- * Make, remake or turn off the shop's board link. The link itself is shown
- * only in the answer that made it: the server keeps its digest, not the link.
- */
+/** Make, remake or turn off the shop's board link. */
 export function DockBoardPanel({ on, words }: { on: boolean; words: DockBoardPanelWords }) {
   const [state, formAction] = useActionState<BoardLinkState, FormData>(
     dockBoardAction,

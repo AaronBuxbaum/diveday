@@ -13,25 +13,15 @@ export type StaffRoleOption = {
   checked: boolean;
 };
 
-/**
- * One checkbox's field name. The wire format is the invite form's exactly —
- * `role_<role>` present and `"on"` — so both doors post through the same
- * `rolesFromFormData` reader in ./actions.ts.
- */
+/** One checkbox's field name. */
 const inputName = (role: string) => `role_${role}`;
 
 /** The same map back: `role_captain` is the box for `captain`. */
 const roleOf = (name: string) => name.slice("role_".length);
 
 /**
- * Reports the moment this row's save has settled — the action ran, the
- * redirect landed, and the props below are the server's answer to it.
- *
- * It exists because "a refusal reopens the row" cannot be read off the
- * `refusal` prop alone: refusing the same save twice hands back the *same*
- * string, so nothing in the props changes and no effect keyed on them fires.
- * `useFormStatus` sees the submission itself, which is the fact being waited
- * on. Must be rendered inside the `<form>` whose status it reads.
+ * Reports the moment this row's save has settled — the action ran, the redirect landed, and the
+ * props below are the server's answer to it.
  */
 function SaveSettled({ onSettled }: { onSettled: () => void }) {
   const { pending } = useFormStatus();
@@ -152,10 +142,7 @@ export function StaffRolesDisclosure({
         (option) => inputName(option.value) === box.name && option.checked,
       );
     }
-    // The panel is about to be hidden, so anything focused inside it would take
-    // focus to nowhere. Only when it *was* inside: an Escape pressed with focus
-    // elsewhere on the page still closes this row, and stealing the cursor back
-    // to it would be the rudest possible answer.
+    // The panel is about to be hidden, so anything focused inside it would take focus to nowhere.
     const root = rootRef.current;
     if (root && document.activeElement instanceof Node && root.contains(document.activeElement)) {
       toggleRef.current?.focus();
@@ -163,17 +150,8 @@ export function StaffRolesDisclosure({
     setOpen(false);
   }, [checkboxes, open, options]);
 
-  // A refusal that arrives while the row sits shut puts it back on screen with
-  // the words beside the boxes. Two signals, because neither covers the other:
-  // this one catches a refusal whose wording differs from the last render (and
-  // the first render, where the page loaded straight into one), `SaveSettled`
-  // catches the same refusal handed back twice.
-  // Reopening is not enough on its own: the row that was refused was usually
-  // closed by a click somewhere else, so focus is already off it and the
-  // reader has no keyboard route back to the boxes the refusal is about. The
-  // counter is what the focus effect below waits on — a bare flag could not
-  // tell one refusal from the next, which is the same reason `SaveSettled`
-  // exists.
+  // A refusal that arrives while the row sits shut puts it back on screen with the words beside the
+  // boxes.
   const [refusalCount, setRefusalCount] = useState(0);
   useEffect(() => {
     if (!refusal) return;
@@ -202,9 +180,7 @@ export function StaffRolesDisclosure({
   const abortRef = useRef(abort);
   abortRef.current = abort;
 
-  // A click anywhere else on the page is a close, and therefore a save. Bound
-  // on `pointerdown` rather than `click` so the save is already in flight
-  // before whatever was clicked navigates away with it.
+  // A click anywhere else on the page is a close, and therefore a save.
   useEffect(() => {
     if (!open) return;
     const onPointerDown = (event: PointerEvent) => {
@@ -212,13 +188,10 @@ export function StaffRolesDisclosure({
       if (target instanceof Node && rootRef.current?.contains(target)) return;
       closeAndSave();
     };
-    // Escape belongs to the open row, not to whatever happens to hold focus:
-    // a refusal reopens this panel programmatically, and a click on the
-    // panel's own padding blurs to `<body>` — both leave the row open with
-    // focus outside it, where a fieldset-scoped handler is unreachable and the
-    // next click elsewhere would write the abandoned edit. The element-level
-    // handlers below stay for the `stopPropagation` an ancestor listener (the
-    // command palette) depends on.
+    // Escape belongs to the open row, not to whatever happens to hold focus: a refusal reopens this
+    // panel programmatically, and a click on the panel's own padding blurs to `<body>` — both leave
+    // the row open with focus outside it, where a fieldset-scoped handler is unreachable and the
+    // next click elsewhere would write the abandoned edit.
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") abortRef.current();
     };
@@ -238,10 +211,8 @@ export function StaffRolesDisclosure({
     event.stopPropagation();
     abort();
   };
-  // Tabbing past the last checkbox leaves the row, which is a close like any
-  // other — the keyboard's version of clicking elsewhere. A null
-  // `relatedTarget` (a click landing on nothing focusable) is left to the
-  // pointerdown listener above rather than guessed at here.
+  // Tabbing past the last checkbox leaves the row, which is a close like any other — the keyboard's
+  // version of clicking elsewhere.
   const onFocusLeave = (event: React.FocusEvent) => {
     const next = event.relatedTarget;
     if (!next || rootRef.current?.contains(next)) return;
@@ -250,9 +221,6 @@ export function StaffRolesDisclosure({
 
   return (
     <div ref={rootRef}>
-      {/* The row's width, not the words': its hover fill spans the row like
-          every disclosure row around it (`CompactDisclosureRow`'s summary)
-          rather than a pill hugging "Owner and Manager" (K-522). */}
       <button
         ref={toggleRef}
         type="button"
@@ -270,8 +238,6 @@ export function StaffRolesDisclosure({
       <form ref={formRef} action={action}>
         <SaveSettled onSettled={onSettled} />
         <input type="hidden" name="personId" value={personId} />
-        {/* What this row was rendered with. The action refuses rather than
-            writes when it no longer matches — see `saveStaffRolesAction`. */}
         <input type="hidden" name="baseline" value={saved} />
         <div id={panelId} hidden={!open} className="mt-2 flex flex-col gap-2">
           {/* Keyed on the server's answer so a save the reader did not make in
@@ -281,11 +247,6 @@ export function StaffRolesDisclosure({
               value it was last clicked to and the row shows roles the shop no
               longer holds. A refusal leaves `saved` alone, which is the point:
               the boxes stay as the reader left them, ready to be corrected. */}
-          {/* `aria-describedby` and not `aria-invalid`: ARIA 1.2 dropped
-              `aria-invalid` from the global set, so on a fieldset's implicit
-              `group` role it is an attribute axe refuses. The refusal is a
-              `role="alert"`, announced as it arrives and named here, which is
-              what a reader on this group actually needs. */}
           <fieldset
             key={saved}
             onKeyDown={onEscape}

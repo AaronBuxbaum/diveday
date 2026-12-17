@@ -24,21 +24,17 @@ import { settingsPaneClass } from "../_components/settings-pane";
 import { ActivityToolbar } from "./_components/ActivityToolbar";
 
 /**
- * A line's object link stands a 44px target on a 20px line, the Orders
- * page's "Open trip" idiom (K-389): the wrapper is one `text-sm` line tall,
- * so the target spills above and below without moving the line, and the
- * rows' padding and gap keep two rows' spills from crossing.
+ * A line's object link stands a 44px target on a 20px line, the Orders page's "Open trip" idiom:
+ * the wrapper is one `text-sm` line tall, so the target spills above and below without moving the
+ * line, and the rows' padding and gap keep two rows' spills from crossing.
  */
 const OBJECT_LINE = "inline-flex h-5 items-center";
 
 const OBJECT_LINK = `${tapTargetLinkClass} font-medium text-primary hover:underline`;
 
 /**
- * **What the line is about, as a link to it.** A departure by its title (a
- * deleted one by its title alone: it has no page), an order, the reviews
- * queue, or the diver record a note was written on. A line about nothing in
- * particular — the trail's oldest shapes — has no object, and the line is its
- * sentence and its time.
+ * **What the line is about, as a link to it.** A departure by its title (a deleted one by its title
+ * alone: it has no page), an order, the reviews queue, or the diver record a note was written on.
  */
 function lineObject(t: StaffTranslator, shopSlug: string, line: ShopActivityLine) {
   const link = (href: string, label: string) => ({
@@ -66,18 +62,8 @@ function lineObject(t: StaffTranslator, shopSlug: string, line: ShopActivityLine
 }
 
 /**
- * **The shop's activity log** (D5): who did what, to what, when — across the
- * whole team, newest first, filtered by person, by kind and by date.
- *
- * Owner and manager reading (`canViewShopActivity`), checked against the
- * database before a single line is read: `requireShopSurface`'s gate runs to
- * completion, alone, ahead of the page's own reads, the export page's order.
- * Everyone else lands on Today with the reason.
- *
- * The lines are the trails' own (`src/db/day/shop-activity.ts`): an erased
- * diver's lines already read `[redacted]` in the table, and every other name
- * is the people row as it reads today, so nothing here filters or redacts at
- * read time.
+ * **The shop's activity log** (D5): who did what, to what, when — across the whole team, newest
+ * first, filtered by person, by kind and by date.
  */
 export async function ShopActivityPageBody({
   surface: { db, shop },

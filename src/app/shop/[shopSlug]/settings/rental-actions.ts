@@ -18,20 +18,14 @@ import { majorToMinor, maxPriceMajor, toShopCurrency } from "@/lib/money/money";
 import { SETTINGS_AND_PAYMENT_GATES } from "./action-gates";
 
 /**
- * The rental forms name a field per catalog item (`mask`, `price_mask`), so
- * every field rides the catch-all, each read as `FormData.get` read it; the
- * actions below narrow each one themselves.
+ * The rental forms name a field per catalog item (`mask`, `price_mask`), so every field rides the
+ * catch-all, each read as `FormData.get` read it; the actions below narrow each one themselves.
  */
 const rentalFields = z.object({}).catchall(formValue());
 
 /**
- * A major-unit amount from a price box → stored minor units, or null for an
- * empty box (not priced online). Anything else — a negative, a non-number, an
- * absurd amount — is invalid so the whole save is rejected rather than
- * silently zeroed.
- *
- * The currency decides the multiplier: typing 5000 into a JPY shop's box means
- * ¥5,000 and stores 5000, not 500000 (`majorToMinor`).
+ * A major-unit amount from a price box → stored minor units, or null for an empty box (not priced
+ * online).
  */
 function parsePriceAmount(
   raw: FormDataEntryValue | null,
@@ -99,9 +93,8 @@ export const saveRentalsAction = defineAction({
     const terms = parseRentalTerms(fields.rentalTerms ?? null);
     if (!terms.ok) return land(page, "rental-terms-invalid");
 
-    // The regulator interval belongs to gear servicing: while that is switched
-    // off (the Features page) the field is not on the form and the saved value
-    // waits unchanged.
+    // The regulator interval belongs to gear servicing: while that is switched off (the Features
+    // page) the field is not on the form and the saved value waits unchanged.
     const months = shop.workOrdersEnabled ? Number(fields.regulatorServiceMonths) : null;
     if (months !== null && !isCustomerRegulatorServiceMonths(months)) {
       return land(page, "regulator-service-invalid");

@@ -2,35 +2,13 @@ import type { AssistDarkReason } from "@/features/ai/claude";
 import type { StaffMessageKey } from "@/i18n/staff-messages";
 import { SHOP_FEATURES, type ShopFeature, type ShopSwitch } from "@/lib/shop-setup/shop-features";
 
-/**
- * **The Features page's one list**: every
- * on/off switch a shop owns, once. Nine switches were drawn in seven places
- * (six optional features in four groups, the crew schedule, Stripe Tax, and
- * which kinds of diving the shop runs); they are rows of one page now, under
- * five small group headings since the list grew past a screen.
- *
- * A row is **only the switch**. Value settings (the divemaster target, the
- * pass-through fee) stay where they were; a row that has one links to it once
- * it is on. Off hides the feature and deletes nothing (`shop-features.ts`).
- *
- * **Each row keeps its own gate**, the one its switch had before it moved:
- * most optional features are shop settings; the money ones (tips, Stripe
- * Tax, promo codes, packages) are payment settings; the crew schedule is the
- * team's. The four predicates
- * resolve to owner and manager today and each states its own reason so one can
- * move without dragging the others (`../action-gates.ts`). The page hides a row
- * its reader may not flip, and the one Save writes only the rows the page drew
- * and the reader passes the gate of (`save-plan.ts`).
- */
+/** **The Features page's one list**: every on/off switch a shop owns, once. */
 export type FeatureRowGate = "settings" | "payments" | "team";
 
 /** Every switch on the page (`ShopSwitch` in `shop-features.ts`). */
 export type FeatureRowId = ShopSwitch;
 
-/**
- * The small headings the list falls under, in page order. A row belongs to
- * exactly one; a group none of whose rows the reader may flip is not drawn.
- */
+/** The small headings the list falls under, in page order. */
 export const FEATURE_GROUPS = ["diving", "bookings", "divers", "crew", "claude"] as const;
 type FeatureGroup = (typeof FEATURE_GROUPS)[number];
 
@@ -55,11 +33,7 @@ function optional(id: ShopFeature, group: FeatureGroup, gate: FeatureRowGate): F
   return { id, group, gate, headingKey: `settings.main.features.${id}.heading` };
 }
 
-/**
- * The rows in page order, grouped. Money features (tips, tax, promo codes,
- * packages) keep the payments gate tips always had; the crew schedule keeps
- * the team's; everything else is a shop setting.
- */
+/** The rows in page order, grouped. */
 export const FEATURE_ROWS: readonly FeatureRow[] = [
   {
     id: "divingOptions",
@@ -124,9 +98,8 @@ export function isOptionalFeature(id: FeatureRowId): id is ShopFeature {
 }
 
 /**
- * Why the AI suggestions stay hidden with their switch on, so the switch never reads on while
- * every page says they are off. `shop_off` needs no
- * line, the switch itself says it.
+ * Why the AI suggestions stay hidden with their switch on, so the switch never reads on while every
+ * page says they are off.
  */
 const DARK_WHILE_ON: Record<Exclude<AssistDarkReason, "shop_off">, StaffMessageKey> = {
   no_key: "settings.main.features.claudeSuggestions.dark.noProvider",

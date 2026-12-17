@@ -221,9 +221,6 @@ export async function SettingsPageBody({
         <StaffNoticeBanner tone={banner.tone}>{banner.text}</StaffNoticeBanner>
       ) : null}
 
-      {/* Section rhythm belongs to the page, not to each section: one
-          `space-y-10` here, and no `mt-*` on any group or card
-          (docs/design/forms-and-controls.md). */}
       <SettingsSelection initialSection={activeSection}>
         <ShopGroup
           view={view}
@@ -266,13 +263,8 @@ export async function SettingsPageBody({
           />
         </Suspense>
 
-        {/* The stack's last child, so it sits a section's 40px under the last
-            card like every section above it; on its own `mt-12` it sat 48px
-            under (K-488). */}
         <footer className="border-t border-border pt-6 text-sm text-muted">
           <p>{t("settings.main.support.description")}</p>
-          {/* A link under a paragraph, not inside a sentence, so it takes the
-            44px floor: it was a 159×17 target at 390 (K-153). */}
           <a
             href={`mailto:${SUPPORT_EMAIL}`}
             className={`${tapTargetLinkClass} font-medium text-primary hover:underline`}

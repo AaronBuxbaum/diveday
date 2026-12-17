@@ -40,11 +40,7 @@ import { disconnectBackupAction, saveBackupDestinationAction, testBackupAction }
 type BackupDestination = Awaited<ReturnType<typeof getShopBackupDestination>>;
 type BackupDeliveries = Awaited<ReturnType<typeof listBackupDeliveries>>;
 
-/**
- * Every code a delivery row (or the test-run notice) can carry, mapped to its
- * words. A closed set on purpose: `reason` arrives via the URL, and anything
- * outside this map renders as the generic failure line rather than echoing.
- */
+/** Every code a delivery row (or the test-run notice) can carry, mapped to its words. */
 const DELIVERY_ERROR_KEYS: Record<string, StaffMessageKey> = {
   upload_unauthorized: "backup.deliveryError.upload_unauthorized",
   bucket_not_found: "backup.deliveryError.bucket_not_found",
@@ -98,18 +94,11 @@ export function BackupsSection({
   basePath: string;
 }) {
   return (
-    // `id`/`scroll-mt` because the settings hub still keeps a "Set up backups"
-    // door of its own — one surface, two doors — and it deep-links here rather
-    // than to a route of its own.
-    // No `mt-*`: the page stacks its two halves in `space-y-10`, and a card
-    // carries no outer margin (docs/design/forms-and-controls.md).
+    // `id`/`scroll-mt` because the settings hub still keeps a "Set up backups" door of its own —
+    // one surface, two doors — and it deep-links here rather than to a route of its own.
     <section id="backups" className="scroll-mt-8">
       <h2 className={SECTION_TITLE_CLASS}>{t("backup.title")}</h2>
 
-      {/* The cards under this group are a stack within one section, not a run
-          of sections — so they take the tighter list gap, and their headings
-          step down to `h3` so the group above them still reads as their
-          parent. */}
       <div className="mt-4 space-y-6">
         <SectionCard
           padding="lg"
@@ -281,10 +270,9 @@ export function BackupsSection({
 
         <SectionCard padding="lg" titleAs="h3" title={t("backup.history.heading")}>
           {deliveries.total === 0 ? (
-            // `icon={false}`: this sits inside the history card, under its own
-            // `<h3>` — the bubbles belong to a page-level rest state, not to a
-            // panel nested two boxes deep — and, `nested`, neither does a fill
-            // or a shadow of its own.
+            // `icon={false}`: this sits inside the history card, under its own `<h3>` — the bubbles
+            // belong to a page-level rest state, not to a panel nested two boxes deep — and,
+            // `nested`, neither does a fill or a shadow of its own.
             <EmptyState title={t("backup.history.empty")} icon={false} nested />
           ) : (
             <>
@@ -323,11 +311,6 @@ export function BackupsSection({
                       key={delivery.id}
                       className="flex flex-wrap items-center gap-x-2 gap-y-1 px-4 py-3"
                     >
-                      {/* `align="baseline"` keeps the status Badge's word on
-                        the line beside the run and size. The stamp wraps: the
-                        formatter keeps its time and zone whole, so a stamp
-                        longer than its line ("Sep 29, 10:00 PM GMT+10", a shop
-                        in Sydney) ends a line after its comma. */}
                       <Td pad={false} align="baseline" className="basis-full font-medium">
                         {formatDateTimeTz(delivery.startedAt, locale, timeZone)}
                       </Td>
@@ -346,9 +329,6 @@ export function BackupsSection({
                           ? "—"
                           : formatByteSize(delivery.byteCount, locale)}
                       </Td>
-                      {/* Its own line: this is the cell a shop came for on a
-                        failed row, and it is a sentence, not a chip. The key
-                        breaks anywhere only once a line of its own is full. */}
                       <Td pad={false} muted align="baseline" className="basis-full">
                         {delivery.status === "failed" ? (
                           deliveryErrorText(t, delivery.errorCode)
@@ -376,9 +356,6 @@ export function BackupsSection({
                   ))}
                 </TBody>
               </Table>
-              {/* `#backups` on every pager link: paging the delivery history is a
-                move *within* this section, and landing back at the top of a long
-                page is how a reader loses the row they were reading. */}
               <Pager
                 page={deliveries.page}
                 pageCount={deliveries.pageCount}

@@ -33,10 +33,7 @@ declare global {
 const SDK_SRC = "https://connect.facebook.net/en_US/sdk.js";
 const SDK_ELEMENT_ID = "facebook-jssdk";
 
-/**
- * Pinned to the same Graph version the send path uses. Session info v3 is
- * required: v2 of Embedded Signup is being retired by Meta in October 2026.
- */
+/** Pinned to the same Graph version the send path uses. */
 const SDK_GRAPH_VERSION = "v23.0";
 
 export function EmbeddedSignupButton({
@@ -59,8 +56,7 @@ export function EmbeddedSignupButton({
   const sessionRef = useRef<{ wabaId?: string; phoneNumberId?: string }>({});
 
   useEffect(() => {
-    // The ids arrive by postMessage rather than in the login callback. Origin is
-    // checked because any page can postMessage into this window.
+    // The ids arrive by postMessage rather than in the login callback.
     function onMessage(event: MessageEvent) {
       if (
         event.origin !== "https://www.facebook.com" &&
@@ -147,9 +143,6 @@ export function EmbeddedSignupButton({
         <input type="hidden" name="code" />
         <input type="hidden" name="wabaId" />
         <input type="hidden" name="phoneNumberId" />
-        {/* Rendered but not the button the shop presses: submission is driven by
-            requestSubmit() once Meta's popup returns, while this keeps the
-            pending state wired to the action the same way every other form does. */}
         <SubmitButton pendingLabel={copy.connecting} className="hidden">
           {copy.connect}
         </SubmitButton>

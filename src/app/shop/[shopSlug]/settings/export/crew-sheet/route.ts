@@ -10,25 +10,7 @@ import { nowDate } from "@/lib/time/clock";
 import { utcToWallTime } from "@/lib/time/zoned";
 import { crewSheetFile } from "./crew-sheet-file";
 
-/**
- * **The crew sheet for one month, as a CSV** (N-43).
- *
- * Per crew member: the departures they worked, the jobs they did, the hours
- * those departures ran, and their share of the month's tips. **Not payroll** —
- * no rate, no total owed, no period — and nothing on this route or the section
- * that links it says otherwise.
- *
- * Gated exactly like the full-shop export beside it: crew names and money
- * leaving the tenant is the same class of act as the bundle, so it takes the
- * same owner/manager check, re-read from the database rather than the
- * session's JWT so a demoted manager loses it immediately, and the same
- * step-up challenge. **The shop comes from the session, never the URL** — a
- * capability URL is never protected by the page that links it.
- *
- * `?month=` is the one input, and it is parsed rather than trusted:
- * `parseMonthKey` returns null for anything that is not `YYYY-MM`, and this
- * answers 400 instead of quietly serving some other month.
- */
+/** **The crew sheet for one month, as a CSV** (N-43). */
 export async function GET(request: Request) {
   const session = await requireStaffSession();
   const db = await getDb();

@@ -38,10 +38,8 @@ export async function DataOutSettingsPageBody({
   const t = staffTranslator(locale);
   const basePath = `/shop/${session.user.shopSlug}/settings/export`;
 
-  // The twelve months back from the shop's own current one — a bookkeeper
-  // closes last month, and nobody reconciles a year and a half ago from here.
-  // Read through `utcToWallTime` so a shop in Key Largo on the 1st at 01:00
-  // sees the month it is actually in rather than the UTC one.
+  // The twelve months back from the shop's own current one — a bookkeeper closes last month, and
+  // nobody reconciles a year and a half ago from here.
   const nowWall = utcToWallTime(nowDate(), shop.timezone);
   const thisMonth: MonthRef = { year: nowWall.year, month: nowWall.month };
   const crewSheetMonths = Array.from({ length: 12 }, (_, back) => addMonths(thisMonth, -back));
@@ -60,21 +58,7 @@ export async function DataOutSettingsPageBody({
         }
       />
 
-      {/* Collapsed by default. This is the page's *reference*, not its work:
-          forty-odd file cards, several of them fifteen lines of prose, ran
-          about 5,000px and pushed Backups — a destination a shop actually
-          configures — entirely below the fold. The question the page answers
-          is "how do I get my data out", and the button above already answers
-          it; "exactly which files, with how many rows in each" is the question
-          after that, and it waits behind its own summary with the file count
-          on the closed row so the reader knows what is in there. */}
-      {/* Section rhythm belongs to the page, not to each section: one
-          `space-y-10` here, and no `mt-*` on any card
-          (docs/design/forms-and-controls.md). */}
       <div className="space-y-10">
-        {/* `padding="none"`: the summary and the open body pad themselves, so a
-            closed disclosure is one padded row rather than a row inside a box
-            of extra space. */}
         <SectionCard as="details" padding="none" className="group/bundle">
           <summary
             className={cardSummaryClass({ className: "min-h-11 justify-between p-5 sm:p-6" })}
@@ -94,16 +78,12 @@ export async function DataOutSettingsPageBody({
             <p className="max-w-2xl text-sm text-muted">
               {t("settings.export.bundle.description")}
             </p>
-            {/* Every file remains in the index, including zero rows. Its complete
-                canonical README note stays copyable inside its own disclosure. */}
             <ul className="mt-4 divide-y divide-border">
               {(families ?? []).map((family) => (
                 <li key={family.file}>
                   <details className="group/file">
                     <summary className="flex min-h-11 cursor-pointer list-none items-start justify-between gap-3 py-3 focus-visible:focus-ring-inset">
                       <span className="min-w-0">
-                        {/* A long name folds after an underscore, never
-                            mid-word ("certification_junior_review / s.csv"). */}
                         <span className="block font-mono text-base wrap-anywhere">
                           {byPlace(family.file.split("_"), (part, index) => (
                             <span>
@@ -153,10 +133,6 @@ export async function DataOutSettingsPageBody({
         <SectionCard padding="lg">
           <h2 className={SECTION_TITLE_CLASS}>{t("settings.crewSheet.heading")}</h2>
           <p className="mt-1 max-w-2xl text-sm text-muted">{t("settings.crewSheet.description")}</p>
-          {/* The one sentence that earns its place here: hours and a tips
-              column beside a person's name read as a pay run, and this is a
-              record of the month rather than a statement of what anyone is
-              owed. */}
           <p className="mt-1 max-w-2xl text-sm text-muted">{t("settings.crewSheet.note")}</p>
           <form
             action={`${basePath}/crew-sheet`}

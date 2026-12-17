@@ -24,15 +24,9 @@ import {
 } from "./actions";
 import { EmbeddedSignupButton } from "./EmbeddedSignupButton";
 
-// Every key here is also a `whatsapp.notice.<code>` key in the staff bundle —
-// the banner below looks the words up by the code itself — so the two are
-// renamed together or the banner renders nothing (src/lib/platform/staff-notices.ts).
-//
-// The `satisfies` is what makes a missing tone a `pnpm typecheck` failure
-// rather than a silent no-banner: `NoticeCodeOf` is the kebab spelling of the
-// action's own `Notice` union plus the snake_case refusals `src/db` answers
-// with, which reach here normalised. Both halves of the drift are compile
-// errors now — a code with no tone, and a tone for a code nothing can emit
+// Every key here is also a `whatsapp.notice.<code>` key in the staff bundle — the banner below
+// looks the words up by the code itself — so the two are renamed together or the banner renders
+// nothing (src/lib/platform/staff-notices.ts).
 const NOTICE_TONE = {
   connected: "success",
   disconnected: "success",
@@ -107,17 +101,7 @@ export async function WhatsAppSettingsPageBody({
         </p>
       ) : null}
 
-      {/* Section rhythm belongs to the page, not to each section: one
-          `space-y-10` here, and no `mt-*` on any card
-          (docs/design/forms-and-controls.md). */}
       <div className="space-y-10">
-        {/* **One card for the state, not three.** Until Meta approves DiveDay
-            there is nothing here to do, and the surface used to say so three
-            times over — a "Coming soon" banner, this card, and a "How
-            connecting works" card whose Connect button was inert. The state
-            line is the whole surface in that state;
-            the how-to renders when following it would actually get a shop
-            somewhere (principle 9). */}
         <SectionCard
           padding="lg"
           title={
@@ -125,10 +109,8 @@ export async function WhatsAppSettingsPageBody({
               ? t("whatsapp.status.connectedHeading")
               : t("whatsapp.status.notConnectedHeading")
           }
-          // With no number, the state is one sentence, and it is the card's
-          // description, `mt-1` under the title like every card's sentence. As
-          // the body, behind the card's `mt-4`, it sat 28px under the title
-          // where the security and team cards' sit 15px (K-315).
+          // With no number, the state is one sentence, and it is the card's description, `mt-1`
+          // under the title like every card's sentence.
           description={
             account
               ? undefined

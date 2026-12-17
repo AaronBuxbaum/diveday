@@ -1,11 +1,6 @@
 /**
- * Types shared between the WhatsApp settings page (server) and its Embedded
- * Signup launcher (client), kept in their own module the same way the calendar
- * panel's `feed-panel-types.ts` is.
- *
- * Separate file, not an export from the `.tsx`: staff copy is server-side only
- * (AGENTS.md), so a Client Component takes its words as props — and keeping
- * those prop shapes here leaves the component file as markup and behaviour.
+ * Types shared between the WhatsApp settings page (server) and its Embedded Signup launcher
+ * (client), kept in their own module the same way the calendar panel's `feed-panel-types.ts` is.
  */
 
 /** Words the launcher renders, resolved on the server. */

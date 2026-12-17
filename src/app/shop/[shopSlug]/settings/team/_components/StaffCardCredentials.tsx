@@ -66,11 +66,8 @@ export function StaffCardCredentials({
     roles,
     credentials.map((credential) => credential.kind),
   ).map((role) => t(MISSING_KIND_KEYS[role]));
-  // **What needs someone stands at rest**: an expired credential, or one nobody has reviewed, is
-  // a row
-  // on the card with its state, never a line inside a closed disclosure. Only
-  // the in-date, reviewed ones fold, and `#credentials` (Today's and the
-  // staffing week's credential lines) lands on these cards.
+  // **What needs someone stands at rest**: an expired credential, or one nobody has reviewed, is a
+  // row on the card with its state, never a line inside a closed disclosure.
   const needsSomeone = (credential: CardCredential) =>
     credential.renewal === "overdue" || !credential.reviewed;
   const atRest = credentials.filter(needsSomeone);
@@ -144,10 +141,8 @@ export function StaffCardCredentials({
 }
 
 /**
- * One credential: its name, its renewal word, a muted "Needs review" while
- * nobody has looked at it, and its acts. Delete is a second, deliberate tap:
- * it sat a finger's width from
- * "Mark reviewed" and took the record on one.
+ * One credential: its name, its renewal word, a muted "Needs review" while nobody has looked at it,
+ * and its acts.
  */
 function CredentialRow({
   credential,

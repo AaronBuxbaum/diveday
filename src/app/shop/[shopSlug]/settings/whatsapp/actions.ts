@@ -68,11 +68,7 @@ export type Notice =
   | "encryption-key-invalid"
   | "phone-number-already-connected";
 
-/**
- * What Meta's Embedded Signup popup hands back. All three are opaque ids from
- * Meta, not shop input — validated only for shape, because a value that is not
- * one of these will simply fail the exchange a moment later.
- */
+/** What Meta's Embedded Signup popup hands back. */
 const signupSchema = z.object({
   code: single(z.string().trim().min(10).max(2_000), ""),
   wabaId: single(
@@ -113,13 +109,8 @@ const done: NoticeRedirect<Notice | WhatsAppConnectRefusal | WhatsAppSignupOutco
   revalidateWithNotice;
 
 /**
- * Finish an Embedded Signup: exchange Meta's one-time code for the shop's
- * business token, register and subscribe the number, provision the courtesy
- * template, and store the result sealed.
- *
- * The shop never sees or types a credential — that is the whole point of moving
- * off the paste-your-own-token flow. The code is single-use and short-lived, so
- * a replayed submission fails at Meta rather than minting a second connection.
+ * Finish an Embedded Signup: exchange Meta's one-time code for the shop's business token, register
+ * and subscribe the number, provision the courtesy template, and store the result sealed.
  */
 export const completeWhatsAppSignupAction = defineAction({
   gate: "staff",
@@ -149,11 +140,10 @@ export const completeWhatsAppSignupAction = defineAction({
       };
     };
 
-    // Exchange and confirm the number is in the WABA first, then claim the shop,
-    // the WABA and the number, then register: the one order in which a junk code
-    // learns nothing about other shops and no Connect that will be
-    // refused ever mints a PIN. The order and the
-    // locks live in `completeWhatsAppSignup`; this action only words the outcome.
+    // Exchange and confirm the number is in the WABA first, then claim the shop, the WABA and the
+    // number, then register: the one order in which a junk code learns nothing about other shops
+    // and no Connect that will be refused ever mints a PIN. The order and the locks live in
+    // `completeWhatsAppSignup`; this action only words the outcome.
     const outcome = await completeWhatsAppSignup(
       db,
       {
@@ -176,16 +166,7 @@ export const completeWhatsAppSignupAction = defineAction({
   },
 });
 
-/**
- * Send one real template message to a number the staff member controls.
- *
- * This exists because everything else about this connection is unverifiable
- * guesswork until a message actually lands: whether the token has the right
- * scope, whether the template cleared review, whether the language code matches
- * the approval. Saving credentials proves none of it, so a shop that only
- * "saved" has no idea whether divers will hear from them until a boat is
- * already booked.
- */
+/** Send one real template message to a number the staff member controls. */
 export const testWhatsAppAction = defineAction({
   gate: "staff",
   run: async (ctx, _input) => {

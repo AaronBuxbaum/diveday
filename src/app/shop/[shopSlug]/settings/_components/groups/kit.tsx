@@ -47,14 +47,7 @@ export const [
   DATA_GROUP,
 ] = SETTINGS_GROUPS;
 
-/**
- * A labelled group of settings rows with an anchor `#id`. Rows keep their own
- * `<h3>`; this is the page's real `<h2>` level, so the heading hierarchy stays
- * `<h1>` (ShopPageHeader) -> group `<h2>` -> row `<h3>`.
- *
- * No outer margin: the page stacks its groups in one `space-y-10`, the same
- * rhythm `SectionCard` assumes (docs/design/forms-and-controls.md).
- */
+/** A labelled group of settings rows with an anchor `#id`. */
 export function SettingsGroup({
   group,
   label,

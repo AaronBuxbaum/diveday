@@ -11,11 +11,7 @@ import {
 } from "@/lib/shop-setup/address-lookup";
 import { saveAddressAction, suggestAddressAction } from "./shop-actions";
 
-/**
- * Every word this component renders, resolved server-side. Staff Client
- * Components take their copy as props — `staffTranslator` is server-only
- * (AGENTS.md).
- */
+/** Every word this component renders, resolved server-side. */
 export type AddressSearchCopy = {
   searchLabel: string;
   optional: string;
@@ -37,19 +33,7 @@ export type AddressSearchCopy = {
   removing: string;
 };
 
-/**
- * How long to wait after the last keystroke before spending a billed request.
- *
- * 400ms, not the 250 this shipped with. Every fire is a *billed* Amazon
- * Location request against an hourly budget, and at 250ms any typist slower
- * than four characters a second spends one per keystroke — so composing one
- * long street address could cost thirty requests, and a couple of attempts
- * could walk through a good share of the hour. The budget running out is
- * indistinguishable, from the box, from the geocoder being down; both used to
- * read as "not available right now", which is how this was reported as simply
- * not working. 400ms sits under the ~500ms where a
- * type-ahead starts to feel unresponsive, and roughly halves the spend.
- */
+/** How long to wait after the last keystroke before spending a billed request. */
 const DEBOUNCE_MS = 400;
 
 const EMPTY_ADDRESS: ShopAddressFields = {
@@ -77,13 +61,7 @@ function addressLines(address: ShopAddressFields): string[] {
   return [address.addressStreet, rest].filter(Boolean);
 }
 
-/**
- * Every field the action's schema reads, as strings a hidden input can hold.
- *
- * Written into the DOM rather than rendered from state: `commit` has to fill
- * the form and submit it in the same synchronous tick as the pick, and a
- * re-render has not happened by then.
- */
+/** Every field the action's schema reads, as strings a hidden input can hold. */
 function toFieldValues(address: ShopAddressFields): Record<string, string> {
   return {
     addressStreet: address.addressStreet,
@@ -91,9 +69,8 @@ function toFieldValues(address: ShopAddressFields): Record<string, string> {
     addressRegion: address.addressRegion,
     addressPostalCode: address.addressPostalCode,
     addressCountry: address.addressCountry,
-    // `""` is exactly what `addressSchema` accepts for "this place has no
-    // coordinates", so an absent value and an empty box are the same answer and
-    // the form's field list can stay fixed.
+    // `""` is exactly what `addressSchema` accepts for "this place has no coordinates", so an
+    // absent value and an empty box are the same answer and the form's field list can stay fixed.
     latitude: address.latitude == null ? "" : String(address.latitude),
     longitude: address.longitude == null ? "" : String(address.longitude),
   };
@@ -104,37 +81,7 @@ function setField(form: HTMLFormElement, name: string, value: string) {
   if (field instanceof HTMLInputElement) field.value = value;
 }
 
-/**
- * The shop's address: one search box, and the address it found.
- *
- * This was five free-text boxes with a lookup bolted on top, and it carried
- * every problem a five-box address form has — a shop inventing its own spelling
- * of its own town, the postcode in the region box, `USA` where the column wants
- * `US` — plus a Save button between the shop and the thing it had already
- * chosen. All of it is gone. The boxes are not editable-and-optional, they are
- * absent; **picking a suggestion is the save**, because a shop that has just
- * clicked its own storefront out of a list has already expressed the whole of
- * its intent and a second confirmation only adds a way to lose it.
- *
- * That makes the search box the only way in, which is what makes the *quality*
- * of the search a correctness matter rather than a convenience: a shop
- * searches for itself by **name** far more readily than it recites its own
- * street address, so the lookup answers businesses, not only streets (see
- * `src/features/platform/address-lookup-aws.ts`).
- *
- * A pick **replaces** the whole address rather than merging into it
- * (`toShopAddressFields` returns every field, empty ones included). Merging
- * would leave a shop holding half of one address and half of another, which is
- * worse than either. Getting it wrong is one more search away, and clearing it
- * outright is the Remove control — with the boxes gone, that button is the only
- * way back to no address at all, so it is not optional garnish.
- *
- * `enabled` is false when the deployment has no geocoder credentials, which is
- * the ordinary local and self-hosted case. There is nothing to type into, so
- * the card says that in a sentence rather than rendering a box that answers
- * nothing — and the address the shop already has still reads back, because
- * being unable to *change* it is no reason to hide it.
- */
+/** The shop's address: one search box, and the address it found. */
 export function AddressSearch({
   initial,
   enabled,
@@ -144,30 +91,20 @@ export function AddressSearch({
   enabled: boolean;
   copy: AddressSearchCopy;
 }) {
-  // The saved address, held locally so the picked one is on screen during the
-  // round-trip. The action redirects, so the server's answer lands as a fresh
-  // render rather than as a merge into this.
+  // The saved address, held locally so the picked one is on screen during the round-trip.
   const [address, setAddress] = useState(initial);
   const [query, setQuery] = useState("");
   const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([]);
   const [status, setStatus] = useState<"idle" | "none" | "failed" | "resting">("idle");
   const [active, setActive] = useState(-1);
   const [isPending, startTransition] = useTransition();
-  // *Which* control started the save, for the Remove button's own label. The
-  // question of whether one is still in flight belongs to the form below.
+  // *Which* control started the save, for the Remove button's own label.
   const [savingKind, setSavingKind] = useState<"picking" | "removing">("picking");
   const formRef = useRef<HTMLFormElement>(null);
-  // The action is reached through a real `<form>` submit, and that is the whole
-  // point rather than a style choice: `saveAddressAction` redirects on its
-  // validation-failure branch, and `PreserveFormScroll` can only remember the
-  // viewport for a mutation that fires a `submit` DOM event. Called straight
-  // out of the click handler, as this was, a staffer who picks an address
-  // two-thirds of the way down Settings and hits that branch is thrown back to
-  // the top of the page with nothing to restore them.
-  //
-  // `useActionState` rather than `useFormStatus`: the pending flag is read here,
-  // beside the three call sites that share this one form, instead of inside a
-  // child component that would exist only to report it upwards.
+  // The action is reached through a real `<form>` submit, and that is the whole point rather than a
+  // style choice: `saveAddressAction` redirects on its validation-failure branch, and
+  // `PreserveFormScroll` can only remember the viewport for a mutation that fires a `submit` DOM
+  // event.
   const [, saveAction, isSaving] = useActionState(async (_previous: null, formData: FormData) => {
     await saveAddressAction(formData);
     return null;
@@ -178,9 +115,7 @@ export function AddressSearch({
   // Guards against an out-of-order response overwriting a newer one: only the
   // most recent request may set state.
   const requestSeq = useRef(0);
-  // The last query actually sent. Typing a character and deleting it, or
-  // pausing twice on the same text, would otherwise spend a second billed
-  // request to be told the same thing.
+  // The last query actually sent.
   const lastSent = useRef<string | null>(null);
   // Keep the last successful answer so briefly shortening a query can hide the
   // list without making the same billed lookup again when the query returns.
@@ -191,9 +126,8 @@ export function AddressSearch({
 
   function runLookup(value: string) {
     if (!isLookupWorthy(value)) {
-      // A pending response for the previous query must not repopulate the list
-      // after this shorter query has cleared it. If no successful result was
-      // cached, allow that interrupted query to be sent again when restored.
+      // A pending response for the previous query must not repopulate the list after this shorter
+      // query has cleared it.
       requestSeq.current += 1;
       if (lastSuccessfulLookup.current?.query !== lastSent.current) lastSent.current = null;
       setSuggestions([]);
@@ -201,9 +135,7 @@ export function AddressSearch({
       return;
     }
     const normalizedQuery = value.trim();
-    // Reuse a completed answer when the same query returns after being
-    // shortened. If its earlier request was interrupted before completion,
-    // the short-query branch cleared lastSent so it is sent again instead.
+    // Reuse a completed answer when the same query returns after being shortened.
     if (normalizedQuery === lastSent.current) {
       const cached = lastSuccessfulLookup.current;
       if (cached?.query === normalizedQuery) {
@@ -223,9 +155,8 @@ export function AddressSearch({
         setSuggestions(result.suggestions);
         setStatus(result.suggestions.length === 0 ? "none" : "idle");
       } else if (result.status === "rate_limited") {
-        // Temporary and self-healing, so it gets its own sentence — reported
-        // as "failed" it read as permanent breakage, and the staffer stopped
-        // trying rather than waiting.
+        // Temporary and self-healing, so it gets its own sentence — reported as "failed" it read as
+        // permanent breakage, and the staffer stopped trying rather than waiting.
         setSuggestions([]);
         setStatus("resting");
         // Nothing was learned about this query, so let it be asked again.
@@ -258,12 +189,7 @@ export function AddressSearch({
     debounce.current = setTimeout(() => runLookup(value), DEBOUNCE_MS);
   }
 
-  /**
-   * A pick is the save. The action re-checks the session and the settings gate
-   * server-side and then redirects, so the page comes back with its notice and
-   * this component is replaced by one built from the stored row — the local
-   * state below only carries the address across that round-trip.
-   */
+  /** A pick is the save. */
   function commit(next: ShopAddressFields, kind: "picking" | "removing") {
     setAddress(next);
     setQuery("");
@@ -318,11 +244,6 @@ export function AddressSearch({
 
   return (
     <div className="mt-4 grid gap-4">
-      {/* Every mutation this card makes goes through here. It has no submit
-          control of its own: picking a suggestion *is* the save, so the three
-          call sites fill these boxes and call `requestSubmit()`. */}
-      {/* `hidden`, not merely empty: the wrapper above is a grid, so a
-          zero-height child would still take a row and a `gap-4` with it. */}
       <form ref={formRef} action={saveAction} className="hidden">
         {Object.keys(toFieldValues(EMPTY_ADDRESS)).map((field) => (
           <input key={field} type="hidden" name={field} />
@@ -330,8 +251,6 @@ export function AddressSearch({
       </form>
       {enabled ? (
         <div>
-          {/* `Field` subgrids its caption and control onto two rows of the grid
-              above it, so it needs a `FieldGrid` and not a bare div. */}
           <FieldGrid>
             <Field label={copy.searchLabel} hint={copy.optional}>
               <div className="relative">
@@ -351,14 +270,10 @@ export function AddressSearch({
                   className={controlClass}
                 />
                 {suggestions.length > 0 ? (
-                  // `listbox`/`option` rather than a bare list: the input above
-                  // is a `combobox` whose `aria-controls` and
-                  // `aria-activedescendant` both point in here, and a screen
-                  // reader only announces "3 of 5" for rows that carry the role
-                  // those attributes promise.
-                  // A `div` of buttons, not a `ul` of `li`s: a listbox's
-                  // children must all be `option`, and an intervening
-                  // `listitem` is exactly the child axe refuses.
+                  // `listbox`/`option` rather than a bare list: the input above is a `combobox`
+                  // whose `aria-controls` and `aria-activedescendant` both point in here, and a
+                  // screen reader only announces "3 of 5" for rows that carry the role those
+                  // attributes promise.
                   <div
                     id={listId}
                     role="listbox"
@@ -395,8 +310,6 @@ export function AddressSearch({
               </div>
             </Field>
           </FieldGrid>
-          {/* One live region for every transient state, so a screen reader
-              hears the outcome without the list stealing focus. */}
           <p aria-live="polite" className="mt-1 min-h-5 text-sm text-muted">
             {message}
           </p>

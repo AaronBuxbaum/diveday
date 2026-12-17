@@ -9,13 +9,8 @@ import { SettingsEditorPage } from "../_components/SettingsEditorPage";
 import { profileNoticeMessages } from "../sub-page-notices";
 
 /**
- * The storefront's tagline, about prose, logo, colour, display face, cover
- * photo and badges, with the brand preview between them.
- *
- * Its own page: a form this long is a page wearing a
- * disclosure, so the hub lists it as a door and this is what the door opens.
- * The editor is the row's own, unchanged, and its action answers here with a
- * plain `?notice=` (`sub-page-notices.ts`).
+ * The storefront's tagline, about prose, logo, colour, display face, cover photo and badges, with
+ * the brand preview between them.
  */
 export async function ProfileSettingsPageBody({
   surface: { shop },
@@ -30,8 +25,7 @@ export async function ProfileSettingsPageBody({
       title={t("settings.main.profile.heading")}
       description={t("settings.main.profile.description")}
       banner={noticeFromParam(notice, profileNoticeMessages(t))}
-      // The saved storefront opens in a new tab, so a draft in this form
-      // survives the look.
+      // The saved storefront opens in a new tab, so a draft in this form survives the look.
       actions={
         <a
           href={publicSchedulePath(shop.slug)}

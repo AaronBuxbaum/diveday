@@ -187,17 +187,7 @@ export const saveProfileAction = defineAction({
 /** What `/settings/profile` can be told after a save (`profileNoticeMessages`). */
 export type ProfileNotice = NoticeOf<typeof saveProfileAction>;
 
-/**
- * The storefront's photo strip: keep what was not ticked, add what was picked.
- *
- * Its own form rather than a field on the profile, because the profile already
- * posts a logo and a cover, and three more photos beside them would push one
- * save past the Server Action body limit (`MAX_NEW_SHOPFRONT_PHOTOS_PER_SAVE`).
- * Both caps are checked before a byte is stored. A refusal after storing (one
- * file of three rejected, or another save landing first) queues what it stored
- * for deletion, so it leaves no object behind; a photo taken off is queued for
- * deletion only once the row is saved (CR-012).
- */
+/** The storefront's photo strip: keep what was not ticked, add what was picked. */
 export const saveShopPhotosAction = defineAction({
   gate: [SETTINGS_GATE],
   input: shopPhotosForm,

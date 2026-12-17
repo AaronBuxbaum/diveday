@@ -9,16 +9,8 @@ import {
 } from "./settings-rail-geometry";
 
 /**
- * **The rail, drawn as bars**, while `SettingsRailPanel`'s session, shop and
- * permission reads stream in (`settings/layout.tsx`).
- *
- * Every box is the rail's own (`settings-rail-geometry.ts`, and the page
- * rail's `RAIL_ROW_BOX`), so the rail lands exactly where its bars were
- * (pixel-craft class 11). Each group draws as many rows as the whole map has
- * for it, which is the rail an owner sees. On a phone the rows share a
- * horizontal line; at desktop width the sticky box clips rows past its fold.
- * The bars are each line's own height: `h-4` a text-xs label's line, `h-5` a
- * text-sm row's.
+ * **The rail, drawn as bars**, while `SettingsRailPanel`'s session, shop and permission reads
+ * stream in (`settings/layout.tsx`).
  */
 export function SettingsRailSkeleton() {
   return (
