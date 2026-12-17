@@ -56,11 +56,9 @@ export function TodayAgencyCheck({
 const CHECK_ALL_AHEAD_MS = 3 * 24 * 60 * 60 * 1000;
 
 /**
- * **Every pending card Today's rows offer to check, for the next three days**
- * (extension-certs-18): the "certification pending" rows of today's and
- * tomorrow's departures, the desk and the week, each card once, earliest
- * departure first. The same cards the rows' own buttons check, so a "Check
- * all" here is those buttons pressed in turn.
+ * **Every pending card Today's rows offer to check, for the next three days** (extension-certs-18):
+ * the "certification pending" rows of today's and tomorrow's departures, the desk and the week,
+ * each card once, earliest departure first.
  */
 export function agencyCheckCardsAhead(spine: DaySpineData, now: Date): AgencyCheckableCard[] {
   const until = now.getTime() + CHECK_ALL_AHEAD_MS;

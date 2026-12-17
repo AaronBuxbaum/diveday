@@ -34,7 +34,6 @@ export function TodayHeaderNotes({
       {/* First run says nothing here: the
             checklist below counts what is left, and its share row carries the
             address as a copy control rather than a URL printed in prose. */}
-      {/* A day with no boats answers its follow-up question right here. */}
       {!quietDay && !hasStations && nextDeparture ? (
         <p className="mt-1 max-w-2xl text-muted">
           {t.rich("shopHome.nextDeparture", {
@@ -52,11 +51,6 @@ export function TodayHeaderNotes({
           })}
         </p>
       ) : null}
-      {/* Nothing left on the books (and past first-run, whose ledger
-                owns "schedule your first trip"): one sentence and the door, not
-                a boxed section. A day whose boats are all home says "no more",
-                never "yet": the header above already counts them. The door's
-                words never split across lines. */}
       {!quietDay && !hasStations && !nextDeparture && !showFirstRunChecklist ? (
         <p className="mt-1 max-w-2xl text-muted">
           {t(boatsToday ? "shopHome.noDeparturesLeft" : "shopHome.noDeparturesEmpty")}{" "}
@@ -68,11 +62,6 @@ export function TodayHeaderNotes({
           </Link>
         </p>
       ) : null}
-      {/* **Live-only, and it should say so.** This board is read straight
-                from the server every render — the boat has an encrypted device
-                copy, this does not — so a dropped signal means the counts, the
-                crew line and the blocked names are whatever they were when the
-                signal went. */}
       <ConnectivityStatus
         offlineLabel={t("shopHome.offlineLabel")}
         onlyWhenOffline

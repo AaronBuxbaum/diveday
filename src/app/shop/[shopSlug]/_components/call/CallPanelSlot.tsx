@@ -10,10 +10,9 @@ import { CallPanel, type CallPanelSearch } from "./CallPanel";
 type CallPanelParams = CallPanelSearch & { call?: string };
 
 /**
- * The shop home's "Add a booking" panel (`?call=1`), above the day and
- * in its own boundary, so the panel paints without waiting on the day's queue
- * and the home's static shell never waits on its query. Nothing at all
- * without `call`.
+ * The shop home's "Add a booking" panel (`?call=1`), above the day and in its own boundary, so the
+ * panel paints without waiting on the day's queue and the home's static shell never waits on its
+ * query.
  */
 export function CallPanelSlot(props: {
   session: Awaited<ReturnType<typeof requireStaffSession>>;
@@ -41,8 +40,7 @@ async function CallPanelBody({
   if (!call) return null;
   const db = await getDb();
   const shop = await shopByIdCached(db, session.user.shopId);
-  // The home's own rule (`TodayBody`): the session's shop, under its own
-  // slug, or nothing. The day below says `notFound()` for both.
+  // The home's own rule (`TodayBody`): the session's shop, under its own slug, or nothing.
   if (!shop || shop.slug !== shopSlug) return null;
   const locale = await requestLocale(shop.defaultLocale);
   return (

@@ -6,9 +6,8 @@ import type { ACTION_KIND_META, TodayAction } from "@/features/day/today";
 import type { StaffDestinationId } from "@/lib/platform/staff-destinations";
 
 /*
- * A Needs you row's leading mark, shared by Today's rows and a departure's
- * Needs you strip, so the two draw one kind
- * with one picture.
+ * A Needs you row's leading mark, shared by Today's rows and a departure's Needs you strip, so the
+ * two draw one kind with one picture.
  */
 
 /** The status family's shape for a row that is wrong, and the ink it takes. */

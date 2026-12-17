@@ -26,14 +26,9 @@ export type RescheduleHoldCopy = {
 };
 
 /**
- * **The divers hear that the departure moved**.
- *
- * The move already held the notice (`holdRescheduleNotice`); this is the line
- * the board and the trip page draw for it under their saved notice: "Telling
- * 6 divers the new time…" with Undo, then what the send did. After an Undo the
- * row says the divers still have the old time and offers "Tell them", which
- * holds the same notice again. Neither the recipients nor the time the divers
- * were last told are on this form: the server reads both off the trip.
+ * **The divers hear that the departure moved**. The move already held the notice
+ * (`holdRescheduleNotice`); this is the line the board and the trip page draw for it under their
+ * saved notice: "Telling 6 divers the new time…" with Undo, then what the send did.
  */
 export type RescheduleNoticeSnapshot = {
   ticket: HeldTicket;

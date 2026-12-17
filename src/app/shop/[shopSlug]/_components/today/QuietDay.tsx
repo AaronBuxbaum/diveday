@@ -95,7 +95,6 @@ export function QuietDay({
         </ul>
       ) : null}
       {loadOut ? <TomorrowFromTonight loadOut={loadOut} shopSlug={shopSlug} t={t} /> : null}
-      {/* After the work, never before it: one line for the dock, by the shop's own day. */}
       <p className="text-sm text-muted">
         {t(
           QUIET_TIPS[quietDayTipIndex(calendarDateInTimezone(nowDate(), timeZone))] ??

@@ -84,11 +84,9 @@ export function RoleOrientationCard({
 }
 
 /**
- * The busy-day form of the orientation: one muted line — the pointer as a
- * link, the same per-account dismissal — so a new hire still finds their
- * bearings without the queue losing its place at the top of the page. Its
- * intro is its own key (`orientation.lineHeading`, singular framing) because
- * the card's "a few pointers" promises more than the one link this line keeps.
+ * The busy-day form of the orientation: one muted line — the pointer as a link, the same
+ * per-account dismissal — so a new hire still finds their bearings without the queue losing its
+ * place at the top of the page.
  */
 export function RoleOrientationLine({
   tourHref,
@@ -100,10 +98,8 @@ export function RoleOrientationLine({
   copy: Pick<RoleOrientationCardCopy, "heading" | "dismiss" | "tryThis">;
 }) {
   return (
-    // "Got it" is flush: on a phone it wraps to a line of its own and its word
-    // lands on the sentence's column, not 12px inside it. On one line with the
-    // sentence, `gap-x-5` hands back the 12px it gave up, so the word stays
-    // 20px from the link and its hover fill 12px.
+    // "Got it" is flush: on a phone it wraps to a line of its own and its word lands on the
+    // sentence's column, not 12px inside it.
     <div className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted">
       <p className="min-w-0">
         {copy.heading}{" "}

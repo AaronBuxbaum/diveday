@@ -43,7 +43,6 @@ export function YourSessions({
             <div className="min-w-0">
               <p className="font-medium">{session.title}</p>
               <p className="mt-0.5 text-sm text-muted tabular-nums">
-                {/* The dot stays on the fact before it, so a wrapped line never opens with one. */}
                 {[
                   formatShortDate(session.startsAt, locale, timeZone),
                   formatTime(session.startsAt, locale, timeZone),

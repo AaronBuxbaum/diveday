@@ -25,10 +25,6 @@ export function TodayNoticeStack({
 }) {
   return (
     <>
-      {/* One notice surface. A visit rarely carries more than one of these;
-          when it does, they read as one stack of arrivals rather than four
-          competing banners. `mb-10` is the spine's own `gap-10`: the stack is
-          one more block in that column, not closer to it (K-316). */}
       {(created && !firstBookableMoment) ||
       reset === "1" ||
       reset === "refused" ||

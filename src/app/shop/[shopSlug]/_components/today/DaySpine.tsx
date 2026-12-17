@@ -100,26 +100,9 @@ import { WeekHorizon } from "./WeekHorizon";
 export type SpineDraft = { form: FormDraftKind; href: string };
 
 /**
- * A horizon's panel: the tideline, the panel radius, no bed (a sunken panel
- * sits *in* the sand rather than on it), and the same inset padding on the
- * summary row and the week row so the two doors align. From `sm` up only —
- * on a phone the two horizons keep the row grammar they always had, one under
- * the other, because a panel's own padding was what pushed "Tomorrow · Wed,
- * Jul 22" onto two lines at 390px.
- *
- * **A hover shows on the panel's edge** (pixel-craft class 7, K-261). The rows
- * inside hover to `bg-surface-sunken`, which on this sunken panel is #ececf1
- * on #ececf1: hovering either door painted nothing at all. So the panel's
- * edge steps to `border-strong` while its door — Tomorrow's summary, the
- * week's row, each the panel's direct child — is under the pointer. An inset
- * ring, not a border: it is drawn at rest too, clear, so neither the hover nor
- * its arrival moves a pixel. The rows keep their fills for the phone, where no
- * panel is painted under them.
- *
- * **Only where a pointer can hover.** Every `hover:` utility carries
- * Tailwind's `@media (hover: hover)` gate; a `:hover` written inside `has-[]`
- * does not, so on a touch tablet a tap that opened Tomorrow left the whole
- * panel ringed until the next tap somewhere else. The step names the gate.
+ * A horizon's panel: the tideline, the panel radius, no bed (a sunken panel sits *in* the sand
+ * rather than on it), and the same inset padding on the summary row and the week row so the two
+ * doors align.
  */
 const HORIZON_PANEL_CLASS =
   "sm:rounded-panel sm:bg-surface-sunken sm:px-5 sm:py-1 sm:inset-ring sm:inset-ring-transparent sm:[@media(hover:hover)]:has-[>summary:hover,>li:hover]:inset-ring-border-strong";
@@ -199,11 +182,8 @@ async function WindGate({
 
 /**
  * **A claim a wind row would contradict waits for the wind**. "Today's boats are all clear" and
- * "nothing is waiting on you" are statements about every row, and the
- * high-wind rows stream in after the queue: painted first, either line could
- * stand above a 25 kt warning a second later. So each renders only once the
- * forecast has answered and `show` agrees; nothing else on the page waits.
- * Without a forecast promise it decides at once, from no wind.
+ * "nothing is waiting on you" are statements about every row, and the high-wind rows stream in
+ * after the queue: painted first, either line could stand above a 25 kt warning a second later.
  */
 function UnlessWindy({
   wind,
@@ -288,18 +268,11 @@ function Stations({
 }
 
 /**
- * One place in the day's column of times: a departure still ahead (or in
- * progress), or one whose evening has begun. Discriminated rather than
- * inferred from a null, because the two halves come from two readers and the
- * compiler is the only thing that can promise they never render twice.
+ * One place in the day's column of times: a departure still ahead (or in progress), or one whose
+ * evening has begun.
  */
 
-/**
- * Everything the evening reading needs, read once by the page and handed down
- * whole. Absent on a morning that has nothing settled — and absent is the
- * honest default, because a spine with no closing state is exactly the spine
- * this component rendered before 6d.
- */
+/** Everything the evening reading needs, read once by the page and handed down whole. */
 export type EveningReading = {
   /** The day's departures with their closing state (`src/features/day/today/closeout.ts`). */
   close: EveningClose;
@@ -316,18 +289,11 @@ export type EveningReading = {
    * settled — the amendment to ADR 20260804-incident-export-owner-gate is
    * explicit that the document is offered on a boat that has not come home.
    */
-  /**
-   * **What today made**, or null — the evening's one money reading. Null means either of the two
-   * things the page resolves and a spine
-   * must never ask about: the reader fails `canPersonViewShopReports`, or the
-   * day took nothing at all. The third absence — a day still sailing — is the
-   * `closing` condition this component already holds.
-   */
+  /** **What today made**, or null — the evening's one money reading. */
   takings: DayTakingsReading | null;
   /**
-   * No earlier day of this shop holds a sailed departure, so tonight is the
-   * first boat that ever came home. The once-ever wording the coral table
-   * sanctions — condition-derived, self-expiring, never stored.
+   * No earlier day of this shop holds a sailed departure, so tonight is the first boat that ever
+   * came home.
    */
   firstEver: boolean;
 };
@@ -384,11 +350,7 @@ export type DaySpineContext = {
    * which owns the five persisted reads behind it.
    */
   firstRun?: React.ReactNode;
-  /**
-   * The shop's first booking ever, while it is still the only one
-   * (`shopFirstBooking`). Present means the moment is live; the coral
-   * resolution above decides whether it renders.
-   */
+  /** The shop's first booking ever, while it is still the only one (`shopFirstBooking`). */
   firstBooking?: FirstBooking | null;
   /**
    * The season's one fact of scale, on the day it is true (`factOfScaleFor`;
@@ -495,10 +457,6 @@ export function DaySpine({ context }: { context: DaySpineContext }) {
           sit the header's 32px under it like every first block. */}
       {allHomeLine && evening ? (
         <AllClearLine className={`rise-in tabular-nums${underHeader ? " -mt-4" : ""}`}>
-          {/* **Souls, not seats**. The one sentence in the
-              product about who came home used to leave the crew out of both
-              numbers — and they are the people most reliably still in the
-              water at the end of a day. */}
           {t(evening.firstEver ? "shopHome.spine.firstBoatHome" : "shopHome.spine.allHome", {
             divers: evening.close.divers,
             crew: evening.close.crew,
@@ -551,12 +509,6 @@ export function DaySpine({ context }: { context: DaySpineContext }) {
           decision 6; the coral budget's once-ever row). */}
       {firstBookingMark && firstBooking ? (
         <div>
-          {/* `animate={false}`: this moment is a *state* the owner arrives
-              holding, and it can hold for days — the seat is booked, the boat
-              is Saturday. Replaying the entrance on every visit until then is
-              exactly how a celebration stops meaning anything (the rule
-              `EarnedMomentLine` carries). The two lines above are today's and
-              reset with the day; this one does not. */}
           <EarnedMomentLine tone="ink" animate={false} className="flex items-center gap-2">
             <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-accent" />
             {t("shopHome.spine.firstBooking")}
@@ -650,8 +602,6 @@ export function DaySpine({ context }: { context: DaySpineContext }) {
         drafts={drafts.length > 0 ? <DraftRows drafts={drafts} t={t} /> : null}
         payments={paymentsRow}
       />
-      {/* The other cards an agency check's page listed (layer 3), under the
-          list: the row they came from leaves it once its card is certified. */}
       <AgencyListedOffersSlot shopSlug={shopSlug} />
 
       {highWind ? (
@@ -660,18 +610,12 @@ export function DaySpine({ context }: { context: DaySpineContext }) {
         </Suspense>
       ) : null}
 
-      {/* The whole week is in order — the queue's own good-news moment, and the
-          only thing that stands where the work would be. It never renders for
-          a shop still in first-run: that shop has no roster to make a claim
-          about, and its setup ledger leads the page. */}
       {jobs === 0 && !closing && !firstRun ? (
         <UnlessWindy wind={highWind} show={(wind) => wind.length === 0}>
           <QueueEmpty t={t} shopSlug={shopSlug} />
         </UnlessWindy>
       ) : null}
 
-      {/* **What today made**, and what tomorrow needs from
-          tonight. Neither while a boat is out. */}
       <EveningReadings
         evening={evening}
         currency={currency}
@@ -681,17 +625,6 @@ export function DaySpine({ context }: { context: DaySpineContext }) {
         t={t}
       />
 
-      {/* The two horizons, collapsed. Tomorrow expands in place through the
-          app's one disclosure spelling (`LedgerGroup`'s `folded`); the week is
-          a plain row pointing at the board, because a week is a board
-          question. Neither links to a queue view — there is no longer one. */}
-      {/* Drawn as two tideline panels side by side from `sm` up (the board's
-          "Later, collapsed" row): sunken, no bed, at the panel radius, so the
-          two horizons read as one pair of doors rather than two more rows of
-          today's work. Tomorrow still expands in place — a `<details>` on the
-          `open:` variant takes both columns so its stations get the width —
-          and the week still points at the board, because a week is a board
-          question. A door that stands alone takes the whole row. */}
       {spine.tomorrow.stations.length > 0 || spine.week.jobs > 0 ? (
         <div className="grid sm:grid-cols-2 sm:gap-5 sm:[&>:only-child]:col-span-2">
           {spine.tomorrow.stations.length > 0 ? (
@@ -699,11 +632,9 @@ export function DaySpine({ context }: { context: DaySpineContext }) {
               as="h2"
               folded
               summaryVariant="row"
-              // On a phone the pair is ruled like any ledger list: Tomorrow's
-              // own top rule, the week row's top rule between them, and its
-              // `last:border-b` under the pair — or, with no week row, a
-              // closing rule of Tomorrow's own. Taking Tomorrow's top rule
-              // away left the pair open above (pixel-craft K-230).
+              // On a phone the pair is ruled like any ledger list: Tomorrow's own top rule, the
+              // week row's top rule between them, and its `last:border-b` under the pair — or, with
+              // no week row, a closing rule of Tomorrow's own.
               className={`${HORIZON_PANEL_CLASS} open:sm:col-span-2 sm:[&>summary]:border-0 sm:[&>summary]:rounded-panel ${
                 spine.week.jobs > 0 ? "" : "max-sm:[&>summary]:border-b"
               }`}

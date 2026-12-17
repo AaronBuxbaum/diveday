@@ -102,17 +102,11 @@ export async function CallPanel({
   // band: never a picker that quietly drops what the caller asked for.
   if (request && !requestId) notFound();
   // Today and tomorrow unless the staffer asked for another day: the departures in that window,
-  // paged only if a
-  // window ever holds more than a page.
+  // paged only if a window ever holds more than a page.
   const pickerWindow = departurePickerWindow({ now: nowDate(), timeZone: shop.timezone, from });
 
-  // A non-numeric or missing `?page=` reads as page 1; the query clamps it into
-  // range so a bookmarked page past the end lands on the last real one. An
-  // empty window says where the next open seat is, rather than leaving the
-  // staffer to step through empty days to find it; nothing open anywhere
-  // ahead is the board's empty state below. The date requests are read for
-  // whoever can open this page, scoped to `shop.id`, so a
-  // `?request=` id cannot reach another tenant.
+  // A non-numeric or missing `?page=` reads as page 1; the query clamps it into range so a
+  // bookmarked page past the end lands on the last real one.
   const {
     tripPage,
     trips,
@@ -176,15 +170,7 @@ export async function CallPanel({
           ];
         })
     : [];
-  /**
-   * The days, and the departures inside each. `groupByLocalDay` buckets the
-   * instants in the **shop's** zone, not the server's — on a UTC box a 9:00 PM
-   * Key Largo departure is stored on tomorrow's date, so a host-zone read
-   * would file a shop's evening under the wrong heading and no test on a UTC
-   * runner could see it. The rows already arrive in `startsAt` order, so the
-   * days come back consecutive and the Pager cannot split one across a page
-   * boundary out of order.
-   */
+  /** The days, and the departures inside each. */
   const pickerDays: DeparturePickerDay[] = groupByLocalDay(
     trips,
     shop.timezone,
@@ -258,9 +244,6 @@ export async function CallPanel({
         t={t}
       />
 
-      {/* `padding="none"`: summary and body pad themselves. Closed by default
-          (A32); opens on `#call`, its own refusal or a kept draft, never hiding
-          an answer or a half-typed call. No notice is `undefined`, not null. */}
       <AutoOpenDetails
         openOnHash="call"
         id="call"
@@ -318,8 +301,6 @@ export async function CallPanel({
             waitlistOn={shop.waitlistEnabled}
             defaultOutcome={isCallOutcome(outcome) ? outcome : null}
           />
-          {/* The refusal sits in the action row beside the button that
-              produced it, never in a banner at the top of the page. */}
           <FieldActions className="mt-4">
             <SubmitButton pendingLabel={t("calls.submitting")} className={buttonClass()}>
               {t("calls.submit")}

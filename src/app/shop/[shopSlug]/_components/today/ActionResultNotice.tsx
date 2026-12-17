@@ -1,11 +1,8 @@
 import { StatusMark } from "@/components/ui/StatusMark";
 
 /**
- * The one-line sent/error readout under a Today-queue inline action (resend an
- * invoice, resend a booking confirmation). One implementation — the two
- * controls used to carry structurally identical private copies. The caller
- * resolves its action's reason code to words; this only says them, in the
- * shared success/refusal shape.
+ * The one-line sent/error readout under a Today-queue inline action (resend an invoice, resend a
+ * booking confirmation).
  */
 export function ActionResultNotice({
   status,

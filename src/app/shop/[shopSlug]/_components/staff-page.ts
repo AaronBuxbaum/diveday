@@ -1,26 +1,4 @@
-/**
- * **The two widths a staff page comes in, set here and nowhere else.**
- *
- * - `reading` (`max-w-3xl`): a form, one record, a setting, an editor. A
- *   comfortable line, and the page a staffer reads down.
- * - `full` (`max-w-6xl`): a board, a table, a ledger, a departure (all of its
- *   tabs, the manifest and prep among them), a report. The page a staffer
- *   scans across, and every tablet surface.
- *
- * Staff pages used to spell their own `<main>`, at five widths (`2xl` to
- * `6xl`), so moving between tabs at 1280 moved the heading's left edge and
- * the header actions' right edge every time.
- * There is no third value and no per-page exception: a page that "needs"
- * `4xl` or `5xl` is `full`. A `max-w-*` inside a page bounds a paragraph's
- * measure, never the page; `scripts/check-loading-skeletons.mjs` (in
- * `pnpm check:repo`) refuses any other in a staff `page.tsx` or
- * `loading.tsx`, and a skeleton takes its page's width.
- *
- * Every staff shell takes its width from here: `StaffPage` (most pages),
- * `settingsPaneClass` (beside the Settings rail), `registerPaneClass` (boats,
- * trip tags, the pre-departure checklist) and `TRIP_SHELL_CLASS` (every
- * departure surface and the day's packet).
- */
+/** **The two widths a staff page comes in, set here and nowhere else.** */
 export const STAFF_PAGE_WIDTHS = {
   reading: "max-w-3xl",
   full: "max-w-6xl",

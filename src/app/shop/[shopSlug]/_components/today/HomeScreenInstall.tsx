@@ -140,8 +140,6 @@ export function HomeScreenInstall({ copy }: { copy: HomeScreenInstallCopy }) {
       aria-label={copy.install}
       className={sectionCardClass({ className: "mt-10" })}
     >
-      {/* The buttons drop under the sentence when the row cannot hold both, at any text size: the
-          sentence keeps a 24-character floor, so a large device body never squeezes it into a column. */}
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
         <p className="min-w-0 flex-1 basis-[24ch] text-base font-medium text-balance">
           {copy.body}

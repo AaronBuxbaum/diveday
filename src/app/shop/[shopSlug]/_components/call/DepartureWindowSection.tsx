@@ -11,13 +11,9 @@ import { DepartureDayNav, DepartureDaySteps } from "./DepartureDayNav";
 import { DeparturePicker, type DeparturePickerDay } from "./DeparturePicker";
 
 /**
- * **The departures in the picker's window, and the ways to another window**:
- * the day control, the days themselves or the
- * next open seat when the window holds none, and Earlier / Later days under
+ * **The departures in the picker's window, and the ways to another window**: the day control, the
+ * days themselves or the next open seat when the window holds none, and Earlier / Later days under
  * the list.
- *
- * Every link keeps the date request being booked, and a window's own `from`
- * drops out of the URL when it is today, so the default view has one address.
  */
 export function DepartureWindowSection({
   shopSlug,
@@ -50,11 +46,9 @@ export function DepartureWindowSection({
       page: (target.page ?? 1) > 1 ? String(target.page) : undefined,
     });
 
-  // The list is filtered to departures with a seat left, and a filter nobody
-  // announced reads as a missing departure: a sold-out Saturday simply wasn't
-  // here, with nothing on screen to say why or what to do about it. The
-  // picker says both, and names the board as the place to do something
-  // about it.
+  // The list is filtered to departures with a seat left, and a filter nobody announced reads as a
+  // missing departure: a sold-out Saturday simply wasn't here, with nothing on screen to say why or
+  // what to do about it.
   if (days.length === 0 && !nextOpenDay) {
     return (
       <EmptyState
@@ -112,8 +106,6 @@ export function DepartureWindowSection({
         laterHref={pickerHref({ from: pickerWindow.later })}
         words={{ earlier: t("bookings.new.day.earlier"), later: t("bookings.new.day.later") }}
       />
-      {/* Under the list rather than over it: it explains an absence, and an
-          absence is only noticed once the reader has looked for it. */}
       <p className="mt-4 text-sm text-muted">{t("bookings.new.fullExcluded")}</p>
     </>
   );

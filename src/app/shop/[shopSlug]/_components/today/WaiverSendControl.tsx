@@ -249,9 +249,8 @@ function ResultNotice({
   if (nothing && !state.emptySelection) return null;
 
   return (
-    // A note carved into the station's card, so the one inset box on the
-    // sunken fill: it was a third spelling, 10px down behind a hairline the
-    // sunken fill already made redundant (pixel-craft class 12).
+    // A note carved into the station's card, so the one inset box on the sunken fill: it was a
+    // third spelling, 10px down behind a hairline the sunken fill already made redundant.
     <div role="status" className={`mt-3 ${INSET_NOTE_BOX} bg-surface-sunken`}>
       {state.emptySelection ? (
         <p className="flex items-start gap-1.5 text-danger">
@@ -336,10 +335,8 @@ export function WaiverSendControl({
   /** An in-page `InlineConfirm` guard before a resend — the roster's already-sent case wants this. */
   confirmMessage?: string;
   /**
-   * Overrides the default secondary-button look — the roster's per-status
-   * `buttonClass`, `danger` for an expired link. The default is `sm`: its home
-   * is a ledger row on Today, beside fixes that are all `sm` (`button.ts`, "a
-   * ledger row … takes `sm`").
+   * Overrides the default secondary-button look — the roster's per-status `buttonClass`, `danger`
+   * for an expired link.
    */
   className?: string;
   /** Overrides the outer `sm:text-right` alignment — the roster's two-column grid wants it left. */

@@ -71,8 +71,6 @@ export function TookACallFields({
 
   return (
     <>
-      {/* `required`: a choice with no default is the one control on this form
-          that must say it is mandatory. */}
       <ChoiceFieldset
         legend={copy.outcomeHeading}
         required

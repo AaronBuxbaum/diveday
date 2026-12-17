@@ -10,13 +10,9 @@ import { FormattedWords } from "./FormattedWords";
 import { rankBoatRows } from "./spine-reading";
 
 /**
- * **Needs you, one heading per boat**: the boat's time
- * and name once, linked to the departure, with its rows under it saying only
- * their own sentence; then the desk's rows, the reader's drafts and the
- * payments row under "The desk". `groupByDeparture` keeps the ranked order,
- * and `rankBoatRows` reorders a boat's rows by boarding impact (A43) before
- * the list, so the rows that matter most at the dock lead. Every row is shown:
- * nothing sits behind "and N more".
+ * **Needs you, one heading per boat**: the boat's time and name once, linked to the departure, with
+ * its rows under it saying only their own sentence; then the desk's rows, the reader's drafts and
+ * the payments row under "The desk".
  */
 export function NeedsYouGroups({
   rows,
@@ -68,7 +64,6 @@ export function NeedsYouGroups({
             <ul>
               {rankBoatRows(group.rows).map((action) => {
                 // One trip may contain several meeting days or departure/return moments.
-                // Only elide context when the heading names every row's exact moment.
                 const headingCoversRows = group.rows.every(
                   (item) =>
                     item.departure?.label === group.departure?.label &&
@@ -107,14 +102,9 @@ export function NeedsYouGroups({
 }
 
 /**
- * **The list says how long it is**: the summary
- * under the date counts what is due before the next boat and the badge counts
- * blocked divers, so the list carries its own total rather than leaving the
- * reader to reconcile three numbers.
- *
- * **And says how much of it is the next boat's** when that is not all
- * of it, so the sentence's smaller number over this one reads as a part of it
- * rather than a contradiction.
+ * **The list says how long it is**: the summary under the date counts what is due before the next
+ * boat and the badge counts blocked divers, so the list carries its own total rather than leaving
+ * the reader to reconcile three numbers.
  */
 function needsYouMeta(
   t: StaffTranslator,

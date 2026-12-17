@@ -101,11 +101,9 @@ function AgencyCheckRowItem({
   const settled = state?.phase === "settled" ? state : null;
   const match =
     settled?.result?.ok === true && settled.result.verdict === "match" ? settled.result : null;
-  // The agency's page answered, short of a match (or came back without this
-  // diver on it), asked whether the staffer is human, or has changed: the
-  // next step is the staffer on the agency's own page, so the link takes the
-  // button's place rather than standing under it with the same words. A check
-  // that came back with no page keeps the button, for another try.
+  // The agency's page answered, short of a match (or came back without this diver on it), asked
+  // whether the staffer is human, or has changed: the next step is the staffer on the agency's own
+  // page, so the link takes the button's place rather than standing under it with the same words.
   const answered = settled ? agencyCheckSendsToAgency(settled.result, settled.failure) : false;
   const showButton = host.hasExtension && pending && match === null && !answered && copy;
   const outcome =

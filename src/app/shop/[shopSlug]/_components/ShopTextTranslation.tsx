@@ -39,11 +39,10 @@ export type TranslationBox = {
 };
 
 /**
- * The Spanish box for one of the shop's own fields, read from
- * `shop_text_translations`, or null when there is no box to draw: a shop
- * whose own language is Spanish (its divers already read the original), a
- * field with no original yet, or a read that failed (the editor around it
- * still renders; a translation box is never why a page breaks).
+ * The Spanish box for one of the shop's own fields, read from `shop_text_translations`, or null
+ * when there is no box to draw: a shop whose own language is Spanish (its divers already read the
+ * original), a field with no original yet, or a read that failed (the editor around it still
+ * renders; a translation box is never why a page breaks).
  */
 export async function loadTranslationBox(
   db: DbExecutor,

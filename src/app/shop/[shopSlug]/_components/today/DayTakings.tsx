@@ -69,16 +69,9 @@ export function DayTakings({
       <GroupLabel as="h2" id="day-takings-label">
         {t("closeout.takings.heading")}
       </GroupLabel>
-      {/* The figure leads its own block, so it takes the ordinary leading
-          rung rather than the month's headline one: the home's idea is the
-          day's work, and the takings are a fact the day carries, not the
-          number this page exists to show. */}
       <p className={`mt-2 ${FIGURE_CLASS}`}>
         {formatReportMoney(takings.revenueCents, currency, locale)}
       </p>
-      {/* Zero tips render no clause at all rather than "$0 in tips", which is
-          the same restraint that keeps a cash shop from meeting this whole
-          section every night. */}
       {takings.tipsCents !== 0 ? (
         <p className="mt-1 text-sm text-muted tabular-nums">
           {onlyBoat
@@ -91,10 +84,6 @@ export function DayTakings({
               })}
         </p>
       ) : null}
-      {/* **Which boat the tips came off**: a
-          diver tips "the crew", and this is where the crew of each boat can
-          see it. Two or more boats list each; with one, the sentence above
-          names it. */}
       {takings.boatTips.length > 1 ? (
         <ul className="mt-1 text-sm text-muted tabular-nums">
           {takings.boatTips.map((boat) => (
@@ -108,10 +97,6 @@ export function DayTakings({
           ))}
         </ul>
       ) : null}
-      {/* Money inside the figure that Stripe never confirmed, named where the
-          figure is read — the month's revenue card says the same thing, and a
-          shop mid-migration from another system is exactly the reader who
-          needs it said twice. */}
       {takings.importedRecordCount > 0 ? (
         <p className="mt-1 text-sm text-muted">
           {t("closeout.takings.imported", { count: takings.importedRecordCount })}

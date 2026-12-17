@@ -47,9 +47,8 @@ export function DepartureDayNav({
 }
 
 /**
- * The two steps through the days, under the list the way a pager sits under
- * a page: a staffer reads today and tomorrow first and only then wants the
- * next two. Earlier days only once the window has left today.
+ * The two steps through the days, under the list the way a pager sits under a page: a staffer reads
+ * today and tomorrow first and only then wants the next two.
  */
 export function DepartureDaySteps({
   earlierHref,

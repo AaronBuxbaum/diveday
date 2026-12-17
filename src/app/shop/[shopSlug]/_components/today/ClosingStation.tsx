@@ -87,10 +87,9 @@ export function ClosingStation({
   // back" on a one-seat boat whose only diver stayed ashore, instead of
   // falling through to the per-status wording that says so.
   const counted = close.status === "all_home" && close.sailed > 0;
-  // **Souls, but only where the records support the claim**. A
-  // shop whose crew were counted gets the sentence that names both; a shop
-  // that has never tapped a crew roll call keeps the diver-only wording it has
-  // always had, rather than a line asserting a crew count nobody made.
+  // **Souls, but only where the records support the claim**. A shop whose crew were counted gets
+  // the sentence that names both; a shop that has never tapped a crew roll call keeps the
+  // diver-only wording it has always had, rather than a line asserting a crew count nobody made.
   const souls = counted && close.crewAccountedFor;
   const soulCounts = {
     divers: close.sailed,
@@ -130,10 +129,6 @@ export function ClosingStation({
     // that is done.
     <SectionCard as="li" padding="lg" className="device-text-station">
       <p>
-        {/* The same machine-readable instant the morning station renders: the
-            spine's whole claim is that these read in clock order, and a
-            settled station holds its place in that order rather than leaving
-            a gap where a boat used to be. */}
         <time
           dateTime={close.startsAt.toISOString()}
           className={`block ${FIGURE_CLASS} leading-none tracking-tight text-muted`}
@@ -142,10 +137,6 @@ export function ClosingStation({
         </time>
       </p>
       <h3 className={`mt-1.5 ${ITEM_TITLE_CLASS} tracking-tight`}>
-        {/* A real tap target, like the live station's title: an inline link
-            in an 18px heading is a 23px hit area, which the dock test
-            (principle 2) and axe's target-size rule both refuse — and on a
-            phone the settled boat's name can sit a hair above the dock. */}
         <Link
           href={`/shop/${shopSlug}/trips/${close.tripId}`}
           className={`${tapTargetLinkClass} -mx-2 rounded-lg px-2 transition-colors hover:bg-surface-sunken hover:no-underline`}
@@ -153,9 +144,6 @@ export function ClosingStation({
           {close.title}
         </Link>
       </h3>
-      {/* The count and who closed it are the status line's own facts, so they
-          ride inside the mark's text block: a fact that wraps starts under the
-          status word, never back under the glyph (pixel-craft K-593). */}
       <p className="mt-1.5 text-sm">
         <SettledCheck
           settled={close.status === "all_home"}
@@ -176,12 +164,6 @@ export function ClosingStation({
           ) : null}
         </SettledCheck>
       </p>
-      {/* **What the boat actually dived**. Its own line,
-          and its own sentence: it rode inside the status line above until the
-          status detail became a full sentence of its own, and the two then
-          read as one run-on with a lower-case second half ("No roll call was
-          recorded on this trip. the plan changed: dive 1 moved to Benwood
-          Wreck"). Absent on a day that went to plan, which is most days. */}
       {planChanged ? <p className="mt-1 text-sm text-muted">{planChanged}</p> : null}
       {notes?.map((note) => (
         <p key={note} className="mt-1 text-sm text-warning-strong">
@@ -190,9 +172,6 @@ export function ClosingStation({
       ))}
       {close.gapReason || close.status === "still_out" ? (
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-          {/* A boat still out is exactly the row you would chase, so it gets
-            the manifest door too — not only the rows with a recorded gap
-            (principle 10: no dead ends on the row that matters most). */}
           <Link
             href={`/shop/${shopSlug}/trips/${close.tripId}/manifest?checkpoint=${checkpoint}`}
             className={buttonClass({ variant: "secondary", size: "sm" })}
@@ -201,9 +180,6 @@ export function ClosingStation({
           </Link>
         </div>
       ) : null}
-      {/* **One hairline between the station and its recap**, drawn here
-          because the recap draws no rule of its own; and nothing renders when
-          there is no recap to write, since a rule under thin air is a defect. */}
       {children ? (
         <div className={`mt-3 border-t border-border pt-3 ${ledgerRowRoomClass}`}>{children}</div>
       ) : null}

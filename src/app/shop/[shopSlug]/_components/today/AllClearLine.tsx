@@ -1,13 +1,9 @@
 import { StatusMark } from "@/components/ui/StatusMark";
 
 /**
- * **Good news wears the good-news tone**. The
- * home's all-clear lines, the morning's boats-clear and the evening's "All
- * boats are home", draw in the success wash the gear register's "All home"
- * band uses. They once wore the coral wash or coral ink, which read as the
- * amber of a warning on a phone in the sun; amber is rationed for things that
- * need a hand, and a crew taught that amber can mean "all clear" stops reading
- * amber (visual review A07).
+ * **Good news wears the good-news tone**. The home's all-clear lines, the morning's boats-clear and
+ * the evening's "All boats are home", draw in the success wash the gear register's "All home" band
+ * uses.
  */
 export function AllClearLine({
   children,

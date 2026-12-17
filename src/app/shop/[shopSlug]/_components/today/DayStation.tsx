@@ -47,9 +47,8 @@ import { FormattedWords } from "./FormattedWords";
  */
 
 /**
- * A title cut before its last word: everything up to and including the last
- * space, then the last word. The last word rides with the title's chevron as
- * one unbreakable unit (K-464); a one-word title is all last word.
+ * A title cut before its last word: everything up to and including the last space, then the last
+ * word.
  */
 function lastWordApart(title: string): [head: string, last: string] {
   const match = title.match(/^([\s\S]*\s)?(\S+)\s*$/);
@@ -119,7 +118,6 @@ export function DayStation({
   return (
     <SectionCard as="li" padding="lg" className="device-text-station">
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        {/* A real `<time>`: the list's claim is that these read in clock order. */}
         <time dateTime={station.startsAt.toISOString()} className={FIGURE_INLINE_CLASS}>
           <FormattedWords text={formatTime(station.startsAt, locale, timeZone)} />
         </time>
@@ -143,7 +141,6 @@ export function DayStation({
             <span className="text-sm text-muted tabular-nums">{stageSince}</span>
           </>
         ) : null}
-        {/* Before leaving the dock: is this boat on the phone? (mobile-dock-06) */}
         {!home ? (
           <OnThisPhoneChip
             tripId={station.tripId}
@@ -163,7 +160,6 @@ export function DayStation({
           href={`/shop/${shopSlug}/trips/${station.tripId}`}
           className={`${tapTargetLinkClass} group/station -mx-2 rounded-lg px-2 transition-colors hover:bg-surface-sunken hover:no-underline`}
         >
-          {/* One run of text, its chevron on the end of it (pixel-craft K-464). */}
           <span>
             {titleHead}
             <span className="whitespace-nowrap">
@@ -212,12 +208,7 @@ export function DayStation({
           ))}
         </p>
       ) : null}
-      {/* What the divers said they came for is the briefing's colour, not the
-          day's work: a desktop line, never a phone's third row of grey. */}
       {intentLine ? <p className="mt-1 text-sm text-muted max-sm:hidden">{intentLine}</p> : null}
-      {/* **Who to say hello to**: a line on the card at
-          both widths, never a Needs you row, because a greeting has no done
-          state. The roster and manifest carry the same cue on the diver's row. */}
       {hello ? (
         <p className="mt-1 text-sm">
           <span className="font-medium">{t("shopHome.spine.sayHello")}</span>
@@ -228,11 +219,6 @@ export function DayStation({
         </p>
       ) : null}
 
-      {/* **The readiness bar.** Ready, then blocked, then the open seats, as
-          one bar the boat's capacity wide; the words under it are the
-          accessible reading, so the bar itself is decoration. The arrival
-          desk draws the same bar (`ReadinessBar`). A boat that is home
-          draws neither: they are boarding facts. */}
       {home ? null : (
         <>
           <ReadinessBar
@@ -257,8 +243,6 @@ export function DayStation({
         </>
       )}
 
-      {/* **Home said with people unaccounted for**: the tap is never refused, so the card
-          says so in the manifest strip's words rather than look as settled as a counted boat. */}
       {home && stage?.notCounted ? (
         <p className="mt-3 text-sm font-medium text-warning">
           {t("manifest.stage.homeNotCounted", { count: stage.notCounted })}
@@ -271,10 +255,6 @@ export function DayStation({
         </p>
       ) : null}
 
-      {/* **The crew's door to the roll call**.
-          The title goes to Divers, the desk's tab; a captain at the rail wants
-          the manifest, which was the title, then the Boat tab, then a scroll.
-          Only on a card the reader crews: for everyone else Divers is right. */}
       {crewed ? (
         <Link
           href={shopPath(shopSlug, "trips", station.tripId, "manifest")}

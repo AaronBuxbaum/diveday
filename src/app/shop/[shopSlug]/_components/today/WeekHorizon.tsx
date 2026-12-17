@@ -1,10 +1,7 @@
 import { LedgerGroup } from "@/components/ui/ledger";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 
-/**
- * The week's door: a disclosure like Tomorrow's. No board link inside it: the
- * side panel's Board is the same door.
- */
+/** The week's door: a disclosure like Tomorrow's. */
 export function WeekHorizon({
   panelClass,
   jobs,

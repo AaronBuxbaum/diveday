@@ -34,10 +34,7 @@ type DeparturePickerRow = {
   time: string;
   /** "4 seats left". The question this list is being read to answer. */
   seats: string;
-  /**
-   * "2 requests" — divers who asked for this day and are not on a boat yet.
-   * Only rendered when there are any; a "0 requests" is not a fact.
-   */
+  /** "2 requests" — divers who asked for this day and are not on a boat yet. */
   requests?: string;
 };
 
@@ -84,13 +81,6 @@ export function DeparturePicker({
                     </span>
                   }
                 >
-                  {/* **The time is a column from `sm`** (K-455): a box as wide
-                      as its own words started each title after a different
-                      string, 11px of spread down one day. 144px holds the
-                      longest 12-hour range ("10:00 AM – 11:30 AM", about
-                      140px; es-ES reads 24-hour and is narrower), and the line
-                      stops wrapping there so a long title wraps inside its own
-                      column instead of dropping under the time. */}
                   <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 sm:flex-nowrap">
                     <span className="shrink-0 text-sm text-muted tabular-nums sm:w-36">
                       {row.time}

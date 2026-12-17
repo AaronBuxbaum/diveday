@@ -7,13 +7,7 @@ import { nowMs } from "@/lib/time/clock";
 import { RescheduleHold, type RescheduleNoticeSnapshot } from "./RescheduleHold";
 import { rescheduleHoldCopy } from "./reschedule-hold-copy";
 
-/**
- * The reschedule notice a move just held, read
- * back from the `?held=` the move redirected with. Only a hold that is still
- * this shop's, still a reschedule notice and, on a trip page, for this trip
- * populates the initial client snapshot. A fresh absent/foreign hold renders
- * nothing; the same mounted identity survives Undo's row-absent refresh.
- */
+/** The reschedule notice a move just held, read back from the `?held=` the move redirected with. */
 export type RescheduleNoticeProps = {
   shopId: string;
   heldId: string | undefined;

@@ -3,19 +3,13 @@ import type { StaffMessageKey } from "@/i18n/staff-messages";
 import type { TodayRefusalNotice } from "@/lib/platform/staff-notices";
 
 // The words for every `TodayRefusalNotice` (`src/lib/platform/staff-notices.ts`), in
-// `shared.refusal.*`: a code with no entry here is a compile error. These are the explanatory landings for authorization refusals elsewhere in
-// the app that redirect a non-owner/manager back to Today, rather than a silent redirect.
+// `shared.refusal.*`: a code with no entry here is a compile error.
 export const AUTH_NOTICES: Record<TodayRefusalNotice, StaffMessageKey | StaffWords> = {
   "waivers-not-authorized": "shared.refusal.waiversNotAuthorized",
   "export-not-authorized": "shared.refusal.exportNotAuthorized",
   "reports-not-authorized": "shared.refusal.reportsNotAuthorized",
   "settings-not-authorized": "shared.refusal.settingsNotAuthorized",
-  // These four used to land on Settings, which was the nearest parent that
-  // could explain them. Settings is owner/manager work now, and every one of
-  // these gates is the *same* owner/manager gate — so a staffer refused there
-  // is refused from Settings too, and landing them on it meant a second bounce
-  // that dropped their reason on the floor. They land here instead, where the
-  // reason survives.
+  // These four used to land on Settings, which was the nearest parent that could explain them.
   "team-not-authorized": "shared.refusal.teamNotAuthorized",
   "import-not-authorized": "shared.refusal.importNotAuthorized",
   "backup-not-authorized": ownerOrManagerWords("backup"),

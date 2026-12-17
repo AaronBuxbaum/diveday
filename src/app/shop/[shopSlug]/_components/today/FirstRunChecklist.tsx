@@ -146,10 +146,8 @@ function ChecklistStep({
   /** This is the one open step carrying the page's primary. */
   primary: boolean;
 }) {
-  // One object, not two props: `LedgerRow`'s door is a union, so a row can
-  // never reach a reader as a link with no accessible name. A step holding the
-  // primary is deliberately *not* a door — the button beside it is the tap,
-  // and a stretched overlay under it would be a second one.
+  // One object, not two props: `LedgerRow`'s door is a union, so a row can never reach a reader as
+  // a link with no accessible name.
   const door = done || primary ? {} : { href, linkLabel: actionLabel };
   return (
     <LedgerRow
@@ -168,11 +166,7 @@ function ChecklistStep({
             {actionLabel}
           </Link>
         ) : // **Nothing: the row is the door** (ADR 20260911-clear-the-deck,
-        // the floor's first row). This step used to end in its own verb and
-        // its own chevron, beside the chevron `LedgerRow` draws for any row
-        // carrying an `href` — the same verb the stretched overlay below
-        // already names for a screen reader. The one filled control above is
-        // the group's one primary; the rest are rows you press.
+        // the floor's first row).
         null
       }
       {...door}
@@ -283,9 +277,8 @@ export function FirstRunChecklist({
           done={contactDone}
           doneLabel={copy.contactDone}
           doneBadge={copy.doneBadge}
-          // Straight to the open contact row — the settings hub keeps its forms
-          // behind summary rows, and a link that promises a form must land on
-          // it open.
+          // Straight to the open contact row — the settings hub keeps its forms behind summary
+          // rows, and a link that promises a form must land on it open.
           href={`/shop/${shopSlug}/settings#contact`}
           actionLabel={copy.contactAction}
           primary={nextStep === "contact"}
@@ -300,12 +293,6 @@ export function FirstRunChecklist({
           actionLabel={copy.profileAction}
           primary={nextStep === "profile"}
         />
-        {/* **The two settings the shop never chose.** Onboarding derives both
-            from the timezone it picked (`src/lib/shop-setup/curated-defaults.ts`), and
-            both are expensive to get wrong: `price_cents` counts the *current*
-            currency's minor unit, and a depth typed under the wrong unit was
-            converted on the way in. So the shop is asked to look, once, before
-            it has priced anything. */}
         <ChecklistStep
           title={copy.unitsTitle}
           body={copy.unitsBody}
@@ -347,10 +334,6 @@ export function FirstRunChecklist({
           actionLabel={copy.releaseAction}
           primary={nextStep === "release"}
         />
-        {/* **The numbers the crew dials at sea**. They ride
-            on every manifest, offline too, and DiveDay fills in none of them;
-            asked before the first departure so no boat sails with a blank
-            card. */}
         <ChecklistStep
           title={copy.emergencyTitle}
           body={copy.emergencyBody}
@@ -383,17 +366,9 @@ export function FirstRunChecklist({
             />
           }
         >
-          {/* `min-w-0`, or the `truncate` below never fires: a flex item
-              defaults to `min-width:auto`, so the row grows to its widest child
-              — the URL — and pushes the page wider than the viewport instead of
-              clipping it. */}
           <div className="min-w-0">
             <p className="font-medium">{copy.scheduleTitle}</p>
             <p className="mt-0.5 text-sm text-muted">{copy.scheduleBody}</p>
-            {/* The address as a short door, not a URL in prose: the path names the page, the copy control
-                beside it carries the whole address. The 44px floor overhangs
-                the line (`-my-3`), so the target costs the row no height; the
-                inner span truncates, since a flex box cannot. */}
             <a
               href={scheduleUrl}
               target="_blank"
@@ -404,9 +379,6 @@ export function FirstRunChecklist({
             </a>
           </div>
         </LedgerRow>
-        {/* **Bring the divers over** (desk-ops-03): a switching shop arrives with
-            thousands of customers. The import opens on the system its set-up
-            request named, which names its switching guide. */}
         <ChecklistStep
           title={copy.diversTitle}
           body={copy.diversBody}
@@ -427,15 +399,6 @@ export function FirstRunChecklist({
           actionLabel={copy.teamAction}
           primary={nextStep === "team"}
         />
-        {/* **The one step that is not the row.** Every other open step is a
-            door — the row itself, stretched over a `<Link>`. This one cannot
-            be: its route 302s to Stripe's OAuth authorize URL, and Next's
-            client-side navigation would follow that redirect via fetch, a
-            cross-origin request Stripe's CORS policy rejects. So the fix sits
-            beside the row as a plain `<a>` doing a full navigation, wearing
-            the same words and chevron the doors wear — and the 44px floor
-            the overlay gives them (K-451): the row centres its trailing slot
-            and overhangs its inset, so the target costs the row no height. */}
         <LedgerRow
           trailing={
             stripeDone ? (

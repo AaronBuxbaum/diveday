@@ -7,15 +7,12 @@ import { shopPath } from "@/lib/platform/staff-notices";
 export function TodayPrintDoor({ shopSlug, t }: { shopSlug: string; t: StaffTranslator }) {
   return (
     <Link
-      // `shopPath`, not a template literal: it escapes each segment, so
-      // nobody reading this line has to re-derive that `shopSlug` was
-      // already narrowed by `requireShopSurface` upstream.
+      // `shopPath`, not a template literal: it escapes each segment, so nobody reading this line
+      // has to re-derive that `shopSlug` was already narrowed by `requireShopSurface` upstream.
       href={shopPath(shopSlug, "print")}
       target="_blank"
       rel="noreferrer"
-      // The band's own chip, as the trip masthead draws it: a 44px
-      // target on the control rung. It was typed out by hand as a
-      // 32px pill in a heavier weight (K-152).
+      // The band's own chip, as the trip masthead draws it: a 44px target on the control rung.
       className={buttonClass({
         variant: "secondary",
         size: "sm",

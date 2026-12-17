@@ -51,10 +51,9 @@ export function TomorrowFromTonight({
 }
 
 /**
- * **The evening's two readings**: what today made (`DayTakings`, for a reader
- * who may read money, once every boat has settled) and what tomorrow needs
- * from tonight (once today's boats are due back, `loadOutDue`). Fragments, so
- * each stays a section of the spine's own column.
+ * **The evening's two readings**: what today made (`DayTakings`, for a reader who may read money,
+ * once every boat has settled) and what tomorrow needs from tonight (once today's boats are due
+ * back, `loadOutDue`).
  */
 export function EveningReadings({
   evening,
