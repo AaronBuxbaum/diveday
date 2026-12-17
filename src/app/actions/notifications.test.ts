@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
 vi.mock("@/features/accounts/session", () => ({
   requireStaffSession: vi.fn(async () => ({
     user: { shopId: "shop-1", shopSlug: "blue-mantis", personId: "person-1", roles: ["owner"] },
@@ -13,9 +13,9 @@ vi.mock("@/db/messages/notification-deliveries", () => ({
   listNotificationDeliveryIssues: vi.fn(),
 }));
 
-const { retryBookingConfirmation } = await import("@/db/messages/notifications");
-const { listNotificationDeliveryIssues } = await import("@/db/messages/notification-deliveries");
-const { resendConfirmationAction } = await import("./notifications");
+import { listNotificationDeliveryIssues } from "@/db/messages/notification-deliveries";
+import { retryBookingConfirmation } from "@/db/messages/notifications";
+import { resendConfirmationAction } from "./notifications";
 
 function issue(bookingId: string, kind = "booking_confirmation") {
   return { delivery: { kind }, booking: { id: bookingId } };
@@ -98,4 +98,8 @@ describe("resendConfirmationAction", () => {
       reason: "failed",
     });
   });
+});
+
+beforeEach(() => {
+  vi.mocked(getDb).mockResolvedValue({} as never);
 });

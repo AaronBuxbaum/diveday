@@ -1,18 +1,14 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 
 vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 vi.mock("@/lib/platform/log", () => ({ log: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn(async () => ({}) as never) };
-});
 
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { log } = await import("@/lib/platform/log");
-const { reportAgencyCheckPageAction, sendCertCheckTryReportAction } = await import(
-  "./agency-check-report"
-);
-const { RATE_LIMITS } = await import("@/lib/platform/rate-limit");
+import { requireStaffSession } from "@/features/accounts/session";
+import { log } from "@/lib/platform/log";
+import { RATE_LIMITS } from "@/lib/platform/rate-limit";
+import { reportAgencyCheckPageAction, sendCertCheckTryReportAction } from "./agency-check-report";
 
 /**
  * A failed check's report: one log line, from a signed-in staffer, and never
@@ -107,4 +103,8 @@ describe("sendCertCheckTryReportAction", () => {
     ).toEqual({ ok: false });
     expect(log).not.toHaveBeenCalled();
   });
+});
+
+beforeEach(() => {
+  vi.mocked(getDb).mockResolvedValue({} as never);
 });

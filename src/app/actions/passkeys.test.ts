@@ -1,19 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 
-vi.mock("next/cache", () => ({ refresh: vi.fn(), revalidatePath: vi.fn() }));
 vi.mock("next/headers", () => ({
   headers: vi.fn(async () => new Headers({ origin: "https://diveday.test" })),
   cookies: vi.fn(async () => ({ set: vi.fn(), delete: vi.fn() })),
 }));
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-  notFound: vi.fn(() => {
-    throw new Error("NOT_FOUND");
-  }),
-}));
-vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({ db: "handle" })) }));
 vi.mock("@/features/accounts/session", () => ({
   requireStaffSession: vi.fn(async () => ({
     user: {
@@ -49,8 +41,8 @@ vi.mock("@/db/accounts/passkeys", () => ({
   verifyPasskeyStepUp: vi.fn(async () => true),
 }));
 
-const { renameAccountPasskey, verifyPasskeyStepUp } = await import("@/db/accounts/passkeys");
-const { completePasskeyStepUpAction, renamePasskeyAction } = await import("./passkeys");
+import { renameAccountPasskey, verifyPasskeyStepUp } from "@/db/accounts/passkeys";
+import { completePasskeyStepUpAction, renamePasskeyAction } from "./passkeys";
 
 const BINDING = { userAccountId: "account-1", accountSessionId: "session-1", shopId: "shop-1" };
 const KEY_ID = "44444444-4444-4444-8444-444444444444";
@@ -85,4 +77,8 @@ describe("a staff passkey action takes its shop from the session", () => {
     await expect(renamePasskeyAction("not-an-id", "Desk laptop")).resolves.toBe(false);
     expect(renameAccountPasskey).toHaveBeenCalledOnce();
   });
+});
+
+beforeEach(() => {
+  vi.mocked(getDb).mockResolvedValue({ db: "handle" } as never);
 });

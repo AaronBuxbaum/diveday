@@ -198,15 +198,6 @@
   },
   "db-client-mocks": {
     "//": "Hand-written mocks of @/db/client per file under src (tests and their helpers); the harness owns the fake. Written by `node scripts/check-db-mocks.mjs --write`. Each number may only go down — see scripts/check-db-mocks.mjs.",
-    "src/app/actions/agency-check-report.test.ts": 1,
-    "src/app/actions/divers.test.ts": 1,
-    "src/app/actions/notifications.test.ts": 1,
-    "src/app/actions/passkeys.test.ts": 1,
-    "src/app/actions/returning-diver-memory.test.ts": 1,
-    "src/app/actions/seat-diver.test.ts": 1,
-    "src/app/actions/seat-party.test.ts": 1,
-    "src/app/onboard/_components/setup-link-door.test.ts": 1,
-    "src/app/onboard/actions.test.ts": 1,
     "src/app/shop/[shopSlug]/_components/RescheduleNotice.test.tsx": 1,
     "src/app/shop/[shopSlug]/_components/today/fly-safe-follow-up-actions.test.ts": 1,
     "src/app/shop/[shopSlug]/_components/today/FlySafeFollowUps.test.tsx": 1,
@@ -338,11 +329,7 @@
     "src/app/shop/[shopSlug]/trips/[id]/roster-waitlist-request.test.ts": 1,
     "src/app/shop/[shopSlug]/trips/[id]/series-actions.cancel.test.ts": 1,
     "src/app/shop/route.test.ts": 1,
-    "src/db/accounts/auth-prerender.test.ts": 1,
-    "src/features/boarding/offline-manifest-snapshots/restore-drill.postgres.test.ts": 1,
-    "src/features/platform/server-action.test.ts": 1,
-    "src/features/shop-setup/integrations/dispatch-on-write.test.ts": 1,
-    "src/features/shop-setup/setup-request-receipts/setup-request-receipts.postgres.test.ts": 1
+    "src/db/accounts/auth-prerender.test.ts": 1
   },
   "db-mocks": {
     "//": "Mocks of an @/db module in the tests under src/db. Written by `node scripts/check-db-mocks.mjs --write`. The number may only go down — see scripts/check-db-mocks.mjs.",

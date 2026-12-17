@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 import { levelShort, NO_NITROX, noSpecialty } from "@/test/admission-refusals";
 
 /**
@@ -6,7 +8,6 @@ import { levelShort, NO_NITROX, noSpecialty } from "@/test/admission-refusals";
  * after five seconds (`src/db/platform/lock-bounds.ts`).
  */
 
-vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({ db: "handle" })) }));
 vi.mock("@/features/people/divers/store", () => ({ findSimilarDivers: vi.fn(async () => []) }));
 vi.mock("@/features/bookings/seat-diver", () => ({ seatDiver: vi.fn() }));
 vi.mock("@/features/platform/navigation", () => ({
@@ -16,11 +17,11 @@ vi.mock("@/features/platform/navigation", () => ({
 }));
 vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 
-const { seatDiver } = await import("@/features/bookings/seat-diver");
-const { findSimilarDivers } = await import("@/features/people/divers/store");
-const { verifyTripAdmissionGate } = await import("@/lib/bookings/trip-admission-gate");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { seatExistingDiverAction, seatNewDiverAction } = await import("./seat-diver");
+import { requireStaffSession } from "@/features/accounts/session";
+import { seatDiver } from "@/features/bookings/seat-diver";
+import { findSimilarDivers } from "@/features/people/divers/store";
+import { verifyTripAdmissionGate } from "@/lib/bookings/trip-admission-gate";
+import { seatExistingDiverAction, seatNewDiverAction } from "./seat-diver";
 
 const SHOP_ID = "22222222-2222-4222-8222-222222222222";
 const TRIP_ID = "33333333-3333-4333-8333-333333333333";
@@ -336,4 +337,8 @@ describe("adding a diver to a boat", () => {
       expect.objectContaining({ dateRequestInterestId: undefined }),
     );
   });
+});
+
+beforeEach(() => {
+  vi.mocked(getDb).mockResolvedValue({ db: "handle" } as never);
 });

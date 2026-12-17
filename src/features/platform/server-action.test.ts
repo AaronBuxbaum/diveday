@@ -1,12 +1,13 @@
 // @vitest-environment node
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 import { z } from "zod";
 import { redirectedTo } from "@/test/staff-session";
 
 const mocks = vi.hoisted(() => ({
   requireStaffSession: vi.fn(),
-  getDb: vi.fn(async () => ({ db: "pool" })),
   revalidatePath: vi.fn(),
   shopByIdCached: vi.fn(async () => ({ id: "shop-1", timezone: "Pacific/Guam" }) as unknown),
 }));
@@ -20,7 +21,6 @@ vi.mock("next/navigation", () => ({
   }),
 }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
-vi.mock("@/db/client", () => ({ getDb: mocks.getDb }));
 vi.mock("@/features/accounts/session", () => ({ requireStaffSession: mocks.requireStaffSession }));
 vi.mock("@/db/shop-setup/shops", () => ({ shopByIdCached: mocks.shopByIdCached }));
 
@@ -137,7 +137,7 @@ describe("defineAction", () => {
 
     expect(await redirectedTo(() => action(form({})))).toBe("/sign-in");
     expect(allow).not.toHaveBeenCalled();
-    expect(mocks.getDb).not.toHaveBeenCalled();
+    expect(getDb).not.toHaveBeenCalled();
     expect(run).not.toHaveBeenCalled();
   });
 
@@ -442,4 +442,8 @@ describe("land", () => {
       also: undefined,
     });
   });
+});
+
+beforeEach(() => {
+  vi.mocked(getDb).mockResolvedValue({ db: "pool" } as never);
 });
