@@ -81,11 +81,7 @@ export async function waiverSigningForm({
   search: WaiverFormSearch;
   completeAction: (formData: FormData) => Promise<void>;
   saveAction: (formData: FormData) => Promise<void>;
-  /**
-   * When the link this form was opened through stops working: a release link's
-   * week. Null for the thread, which reopens its release itself, and for a
-   * counter link, whose half hour is one sitting at the shop.
-   */
+  /** When the link this form was opened through stops working: a release link's week. */
   linkExpiresAt: Date | null;
   /**
    * Whether the saved medical answers and alert fill the form. Off on a counter
@@ -96,10 +92,7 @@ export async function waiverSigningForm({
   prefillMedical: boolean;
   /** The thread's way back to its checklist; none on the waiver link. */
   backHref?: string;
-  /**
-   * A counter code: when it closes, and the draft save each
-   * step makes. It replaces "Save and finish later" with the time left.
-   */
+  /** A counter code: when it closes, and the draft save each step makes. */
   counter?: {
     expiresAt: Date;
     autosaveAction: (formData: FormData) => Promise<"saved" | "skipped" | "closed" | "rate">;

@@ -29,10 +29,6 @@ export default function WaiverLoading() {
           <Bone className="h-5 w-full" />
           <Bone className="h-5 w-2/3" />
         </div>
-        {/* The step rail (`WaiverStepRail`): hairlines above and below, three
-            step names on one line, the count pushed to the end. It holds the rail's
-            own height, which is the whole job — a skeleton that skipped it
-            would drop the release a rail's worth up the page on arrival. */}
         <div className="mt-6 flex items-center gap-4 border-y border-border py-3">
           {[
             ["release", "w-20"],

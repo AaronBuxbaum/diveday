@@ -71,7 +71,6 @@ function RadioQuestion({
       <legend className="float-start mb-2 w-full p-0 text-base font-medium text-pretty">
         {question.prompt}
       </legend>
-      {/* `size="md"`: the diver reads this form at 16px, the answers too. */}
       <div className="clear-both flex gap-3">
         <ChoicePill
           type="radio"

@@ -58,11 +58,7 @@ const PRIMARY_RADIOS = `input[type="radio"][name^="${MEDICAL_FIELD_PREFIX}"][dat
  * applicable set — no second copy of `applicableMedicalQuestions` here.
  */
 const FOLLOW_UP_RADIOS = `input[type="radio"][name^="${MEDICAL_FIELD_PREFIX}"][data-question-scope="follow-up"]`;
-/**
- * The shop's own required questions (glossary *Shop question*), every
- * control of each. What the Questions step waits on: a required question is
- * answered once any of its radios is chosen or its box holds something.
- */
+/** The shop's own required questions (glossary *Shop question*), every control of each. */
 const REQUIRED_SHOP_ANSWERS = `[name^="${SHOP_ANSWER_FIELD_PREFIX}"][data-shop-question-required]`;
 
 /**
@@ -102,19 +98,16 @@ export function WaiverPacing({
   /** How many page-one questions this jurisdiction's form asks. */
   medicalTotal: number;
   /**
-   * The page-one field names the server has already rendered answered, off the
-   * saved draft — the first paint's own count, and the state this starts at.
-   * Names rather than a number: a diver changing a question the draft already
-   * answered fires a `change` this would otherwise add on top of the seed.
+   * The page-one field names the server has already rendered answered, off the saved draft — the
+   * first paint's own count, and the state this starts at.
    */
   initialAnswered: readonly string[];
   /** Blank follow-ups the saved draft's own answers put on the page. */
   initialFollowUpsRemaining: number;
   /**
-   * The shop's own questions, when the release asks any: how many required
-   * ones the saved draft leaves blank, and whether the draft shows the diver
-   * has already been there, for the first paint. Absent, the rail has three
-   * steps.
+   * The shop's own questions, when the release asks any: how many required ones the saved draft
+   * leaves blank, and whether the draft shows the diver has already been there, for the first
+   * paint.
    */
   shopQuestions?: { initialRequiredRemaining: number; initialReached: boolean };
   locale: string;
@@ -132,9 +125,8 @@ export function WaiverPacing({
   const refreshFromDom = useCallback(() => {
     const container = containerRef.current;
     if (!container) return;
-    // The page-one questions are static, so re-deriving the denominator is
-    // belt-and-braces: it stays honest if the questionnaire ever grows a
-    // primary question that appears conditionally.
+    // The page-one questions are static, so re-deriving the denominator is belt-and-braces: it
+    // stays honest if the questionnaire ever grows a primary question that appears conditionally.
     const names = new Set(
       Array.from(container.querySelectorAll<HTMLInputElement>(PRIMARY_RADIOS), (i) => i.name),
     );
@@ -188,10 +180,9 @@ export function WaiverPacing({
     return () => observer.disconnect();
   }, [refreshFromDom]);
 
-  // The Questions step waits until the diver has reached the section (review
-  // 2, S7): once any of it has been on screen, or once focus lands on one of
-  // its controls, which is all a browser without the observer has. An answer
-  // counts too (`handleChange`).
+  // The Questions step waits until the diver has reached the section: once any of it has been on
+  // screen, or once focus lands on one of its controls, which is all a browser without the observer
+  // has.
   useEffect(() => {
     const container = containerRef.current;
     if (shopReached || !container) return;

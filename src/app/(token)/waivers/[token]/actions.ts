@@ -47,10 +47,9 @@ const RESCUE_PARAM: Record<WaiverLinkRescue, string> = {
 };
 
 export const emailFreshWaiverLinkAction = defineTokenAction({
-  // Two nets, because they bound different abuses: the shared per-IP waiver
-  // bucket (the same one the sign/save actions on this page spend from) stops
-  // one client hammering many tokens, and the narrow bucket below stops many
-  // clients hammering one diver's inbox.
+  // Two nets, because they bound different abuses: the shared per-IP waiver bucket (the same one
+  // the sign/save actions on this page spend from) stops one client hammering many tokens, and the
+  // narrow bucket below stops many clients hammering one diver's inbox.
   door: throttledLinkDoor(
     "waiver-token",
     RATE_LIMITS.capabilityAction,
