@@ -86,7 +86,6 @@ export async function hasSentTripRecap(db: DbExecutor, shopId: string, tripId: s
   return owed.length > 0 && owed.every((row) => row.deliveryStatus === "sent");
 }
 
-/** Set (or clear, with an empty string) a trip's crew-authored recap shout-out. */
 export async function setTripRecapShoutout(
   db: AppDb,
   shopId: string,
@@ -103,10 +102,8 @@ export async function setTripRecapShoutout(
 }
 
 /**
- * How far back a run looks for departed trips. The hourly recap scan catches a
- * trip on its first run after the four-hour floor; 48h leaves a full missed-run
- * of slack, and the once-per-booking `trip_recap` delivery row means an
- * overlapping window never double-sends (docs ADR 20260721-scheduled-reminder-cadence).
+ * Slack for missed runs; the once-per-booking `trip_recap` delivery row keeps an
+ * overlapping window from double-sending (ADR 20260721-scheduled-reminder-cadence).
  */
 const RECAP_LOOKBACK_HOURS = 48;
 
@@ -115,14 +112,8 @@ export type RecapRunSummary = {
   scanned: number;
   /** Recaps whose tracked channel reported a real send. */
   sent: number;
-  /** Bookings whose recap was already delivered. */
   skipped: number;
-  /**
-   * Recaps that were due and were held for the shop's civil hours
-   * (`src/lib/messages/send-window.ts`) — a four-hour delay after a night dive lands at
-   * 3 AM. Counted apart from `skipped`: that one means "nothing to send", this
-   * one means "something, waiting for morning".
-   */
+  /** Due but held for the shop's civil hours; apart from `skipped`, which means nothing to send. */
   held: number;
   /** Recaps whose tracked channel failed or was not configured. */
   failed: number;
@@ -136,20 +127,13 @@ export type SendDueRecapsOptions = {
   now?: Date;
   emailProvider?: NotificationProvider;
   smsProvider?: SmsProvider;
-  /**
-   * Per-shop WhatsApp senders, keyed by shop id; defaults to whatever the
-   * scanned shops have connected (docs ADR 20260802-whatsapp-cloud-api-per-shop).
-   */
+  /** Keyed by shop id; defaults to what the scanned shops have connected. */
   whatsAppProviders?: Map<string, CourtesyProvider>;
-  /** Origin for the recap link; defaults to the configured public app URL. */
   appOrigin?: string | null;
 };
 
 type RecapScanScope = { shopId?: string; tripId?: string };
 
-/**
- * Pause automatic recap sending for a trip.
- */
 export async function pauseTripRecapAutoSend(
   db: DbExecutor,
   shopId: string,
@@ -162,10 +146,6 @@ export async function pauseTripRecapAutoSend(
   return (result.rowCount ?? 0) > 0;
 }
 
-/**
- * Unpause automatic recap sending for a trip.
- * Sets the new auto-send time to the later of (the original sending time, 1 hour after the unpause).
- */
 export async function unpauseTripRecapAutoSend(
   db: DbExecutor,
   shopId: string,
@@ -191,10 +171,7 @@ export async function unpauseTripRecapAutoSend(
   return { ok: true, autoSendAt: nextAutoSendAt };
 }
 
-/**
- * A staff-triggered send can be initiated whenever staff wants on an ended departure.
- * Sending recaps creates delivery records, naturally stopping any future automatic send.
- */
+/** A staff send writes delivery records, which stop any later automatic send. */
 export type SendTripRecapsResult =
   | { ok: true; summary: RecapRunSummary }
   | { ok: false; reason: "not_found" }
@@ -226,14 +203,8 @@ export async function sendTripRecaps(
 }
 
 /**
- * Send the post-trip recap for every booking on a trip that departed within the
- * lookback window and hasn't been sent one yet. Idempotent by the same
- * one-row-per-(booking, kind) delivery dedup as the pre-trip reminders. The
- * recap link is the whole point, so a run with no resolvable app origin records
- * `not_configured` (surfaced on the staff dashboard) rather than sending a
- * dead-end email. Email is the tracked channel; a textable phone gets a
- * courtesy text on top — over the shop's own WhatsApp when it has connected
- * one, over platform SMS otherwise (`src/lib/messages/notifications/courtesy.ts`).
+ * Idempotent by the one-row-per-(booking, kind) delivery dedup. With no app
+ * origin there is no link, so the run records `not_configured` instead of sending.
  */
 export async function sendDueRecaps(
   db: AppDb,
@@ -242,7 +213,6 @@ export async function sendDueRecaps(
   return sendRecaps(db, options);
 }
 
-/** Shared dispatcher for the all-shop cron and a single eligible departure. */
 async function sendRecaps(
   db: AppDb,
   options: SendDueRecapsOptions,
@@ -272,16 +242,13 @@ async function sendRecaps(
     .where(
       and(
         seatNotCancelled,
-        // A no-show never dived — sending "here's what you dived" (and the
-        // tip/review asks that ride the same page) would be dishonest
-        // (Codex finding).
+        // A no-show never dived, so "here's what you dived" would be dishonest.
         ne(bookings.status, "no_show"),
         // A held seat waits for staff to confirm who took it: the
         // recap is about the matched diver record, sent to its address.
         isNull(bookings.identityUnconfirmedAt),
         eq(tripsWithDeleted.status, "scheduled"),
-        // A rehearsal's test divers get no recap, by any channel (ADR
-        // 20261012-rehearsal-departures).
+        // ADR 20261012-rehearsal-departures
         notRehearsal(tripsWithDeleted),
         ...(scope.shopId ? [eq(tripsWithDeleted.shopId, scope.shopId)] : []),
         ...(scope.tripId
@@ -306,9 +273,8 @@ async function sendRecaps(
             ]),
       ),
     );
-  // A diver the crew left at the dock never dived, for the same reason a
-  // no-show never did — but nobody marks a no-show for someone who turned up,
-  // so the roll call is the only place that fact is written.
+  // Nobody marks a no-show for someone who turned up, so only the roll call
+  // knows who was left at the dock.
   const ashore = await bookingsLeftAtTheDock(db, candidates);
   // And nobody on a boat with somebody "not back aboard" is told "welcome
   // back". Not recorded as skipped: the recap is still owed.
@@ -326,7 +292,6 @@ async function sendRecaps(
   };
   if (rows.length === 0) return summary;
 
-  // One query for the whole scan rather than a lookup per booking.
   const whatsAppProviders =
     options.whatsAppProviders ??
     (await whatsAppProvidersForShops(
@@ -358,11 +323,8 @@ async function sendRecaps(
     else pendingByTrip.set(row.trip.id, [row]);
   }
 
-  // **The highlight a crew left blank**, for a shop that switched on "Recap
-  // highlights": Claude's line from the logged sightings, written to the trip
-  // before the first recap of it goes, so every diver on the boat and the page
-  // read the same words. Never over a crew's own; dark or refused, the recap
-  // goes without one exactly as before (`src/features/after-the-dive/recap/recap-assist.store.ts`).
+  // A generated highlight is written to the trip before the first recap goes, so
+  // every diver and the page read the same words; never over a crew's own.
   for (const [first] of pendingByTrip.values()) {
     const { trip, shop } = first;
     await autoFillRecapLine(db, trip, shop, options.marineLifeNamesIn);
@@ -370,10 +332,8 @@ async function sendRecaps(
   // Read after the fill, so the email carries the line the page shows.
   const highlightByTrip = await recapHighlights(db, [...pendingByTrip.keys()]);
 
-  // When each diver may fly (`src/lib/safety/fly-safe.ts`), from the same
-  // `executed_dives` the after-state reads. Read once per departure, answered
-  // per diver: "dived on an earlier day" is a fact about a person, so this
-  // email and `getRecapPageData` agree about one diver, not about a whole boat.
+  // Answered per diver, not per boat: "dived on an earlier day" is about a
+  // person, so this email and `getRecapPageData` agree.
   const flySafeByBooking = new Map<string, FlySafeResult | null>();
   await queryBatches(
     db,
@@ -442,8 +402,7 @@ async function sendRecaps(
       summary.skipped += 1;
       continue;
     }
-    // A recap four hours after a night dive would land at 3 AM: held, not
-    // dropped, because it stays due until a pass inside the shop's hours.
+    // Held, not dropped: it stays due until a pass inside the shop's hours.
     if (!shopClock(shop, now).maySend("trip_recap")) {
       summary.held += 1;
       continue;
@@ -453,7 +412,7 @@ async function sendRecaps(
       ? new URL(recapLinkPath(booking.id, booking.recapLinkEpoch), `${origin}/`).toString()
       : null;
     const phone = smsRecipient(person.phone);
-    // The diver's recorded locale, then the shop's (ADR 20260731-per-person-notification-locale).
+    // ADR 20260731-per-person-notification-locale
     const locale = recipientLocale(person.locale, shop.defaultLocale);
     const smsBody = recapUrl ? recapText(locale, { shopName: shop.name, recapUrl }) : "";
 
@@ -525,14 +484,13 @@ async function sendRecaps(
       kind: "trip_recap",
       delivery,
     });
-    // A dead address does not silence the phone (notifications-03): the text
-    // stands in, and its `sent` row is what stops the next pass.
+    // A dead address does not silence the phone: the text stands in, and its
+    // `sent` row is what stops the next pass.
     if (delivery.status === "failed" && !delivery.retryable && work.phone) {
       smsWork.push({ ...work, phone: work.phone, standsInForEmail: true });
       continue;
     }
-    // The courtesy text beside a sent email is a row of its own, on its own
-    // channel (notifications-14); texts switched off write nothing.
+    // The courtesy text is a row of its own; texts switched off write nothing.
     if (delivery.status === "sent" && work.phone) {
       const courtesy = await sendCourtesyMessage(
         {
