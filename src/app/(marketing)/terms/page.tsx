@@ -159,11 +159,6 @@ async function TermsBody({ locale, percentPlan }: { locale: DiverLocale; percent
       </LegalSection>
 
       <LegalSection heading={p("contact.heading")}>
-        {/* The one action on the page, so it is a real mailto rather than an
-            address a reader has to select and copy. `t.rich` because the link
-            has to wrap the address *inside* the sentence — the address itself
-            stays `SUPPORT_EMAIL` (src/lib/platform/platform-mail.ts) rather than being
-            typed into two locale bundles where it could drift. */}
         <p>
           {t.rich("marketing.terms.contact.body", {
             address: SUPPORT_EMAIL,
