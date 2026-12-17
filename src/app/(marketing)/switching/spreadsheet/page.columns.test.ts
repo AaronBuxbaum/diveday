@@ -1,6 +1,9 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join, relative } from "node:path";
-import { describe, expect, it } from "vitest";
+// @vitest-environment jsdom
+import { cleanup, render } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { MIGRATION_GUIDE_SLUGS } from "@/lib/public-site/migration-guides";
+import { drawn } from "@/test/server-tree";
 
 /**
  * **One term column on every switching guide** (pixel-craft class 12, K-580).
@@ -12,43 +15,49 @@ import { describe, expect, it } from "vitest";
  * table and the website ledger use `15rem`, so on one rail the detail column
  * started at x 472 and then at x 536, and "Waivers and documents" wrapped in
  * a column too narrow for it.
- *
- * It reads the route sources because the pages are cached server components
- * with no render to inspect without a request; the rendered offsets are the
- * pixel probe's to measure (docs/design/pixel-craft.md).
  */
 
-const SWITCHING_DIR = join(__dirname, "..");
+vi.mock("next/cache", () => ({ cacheLife: vi.fn() }));
+vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn(async () => null) }));
+vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US") }));
+vi.mock("@/app/actions/demo", () => ({ enterDemoAction: vi.fn() }));
 
-/** Every page and component source under `src/app/switching`, tests excluded. */
-function switchingSources(dir: string = SWITCHING_DIR): string[] {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) return switchingSources(full);
-    return entry.name.endsWith(".tsx") && !entry.name.includes(".test.") ? [full] : [];
-  });
-}
+const { default: SpreadsheetSwitchPage } = await import("./page");
+const { default: AlongsideSwitchPage } = await import("../alongside/page");
+const { default: MigrationGuidePage } = await import("../[competitor]/page");
 
-/** Every `sm:grid-cols-[<term>_1fr]` term width, with the file it sits in. */
-function termColumns(): { file: string; width: string }[] {
-  return switchingSources().flatMap((file) =>
-    [...readFileSync(file, "utf8").matchAll(/sm:grid-cols-\[([^\]_]+)_1fr\]/g)].map((match) => ({
-      file: relative(SWITCHING_DIR, file),
-      width: match[1],
-    })),
+afterEach(cleanup);
+
+const TERM_COLUMN = /^sm:grid-cols-\[([^\]_]+)_1fr\]$/;
+
+async function termColumns(page: unknown): Promise<string[]> {
+  const { container } = render((await drawn(page)) as ReactNode);
+  return [...container.querySelectorAll("[class]")].flatMap((element) =>
+    [...element.classList].flatMap((name) => name.match(TERM_COLUMN)?.[1] ?? []),
   );
 }
 
+function guide(competitor: string) {
+  return MigrationGuidePage({ params: Promise.resolve({ competitor }) });
+}
+
 describe("the switching guides' ruled term/detail tables", () => {
-  it("finds the tables it is guarding", () => {
-    const files = new Set(termColumns().map(({ file }) => file));
-    expect(files).toContain("spreadsheet/page.tsx");
-    expect(files).toContain("_components/guide-phases.tsx");
-    expect(files).toContain("[competitor]/page.tsx");
+  it("finds the tables it is guarding", async () => {
+    const spreadsheet = await termColumns(SpreadsheetSwitchPage());
+    const scope = await termColumns(guide("eve"));
+    expect(scope.length).toBeGreaterThan(0);
+    expect(spreadsheet.length).toBeGreaterThan(scope.length);
+    expect((await termColumns(guide("fareharbor"))).length).toBeGreaterThan(scope.length);
   });
 
-  it("start their detail column at one x: a 15rem term column from sm up", () => {
-    const offWidth = termColumns().filter(({ width }) => width !== "15rem");
-    expect(offWidth).toEqual([]);
+  it("start their detail column at one x: a 15rem term column from sm up", async () => {
+    const pages = [
+      SpreadsheetSwitchPage(),
+      AlongsideSwitchPage(),
+      ...MIGRATION_GUIDE_SLUGS.map(guide),
+    ];
+    const widths = (await Promise.all(pages.map(termColumns))).flat();
+    expect(widths.length).toBeGreaterThan(0);
+    expect(widths.filter((width) => width !== "15rem")).toEqual([]);
   });
 });
