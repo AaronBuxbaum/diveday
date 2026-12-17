@@ -22,15 +22,8 @@ import { useSavedManifest } from "./use-saved-manifest";
 const subscribeNever = () => () => {};
 
 /**
- * **Words only once the device's language is known.** The words on this page
- * come from `navigator.language`, which the server does not have: it rendered
- * the default language, and a phone set to Spanish then hydrated Spanish over
- * English text, a hydration mismatch React answers by throwing the server's
- * markup away. So the server and the hydrating render both draw the
- * wordless skeleton, and the screen with words mounts on the render right
- * after hydration, with the device's language from its first render on. One
- * mount, one translator: the store read below never runs in one language and
- * then again in another.
+ * Words only once the device's language is known: it comes from `navigator.language`, which the server
+ * lacks, so the server and hydrating render draw the wordless skeleton to avoid a hydration mismatch.
  */
 export function OfflineManifestView() {
   const onThisDevice = useSyncExternalStore(
@@ -42,12 +35,8 @@ export function OfflineManifestView() {
 }
 
 function OfflineManifestScreen() {
-  // A palm or spray on the glass is not a mark (roll-call-touch-guard).
   useEffect(() => watchRollCallTouches(), []);
-  // Memoized so `reconcile`/`reconcileList` below (and the effect that reruns
-  // whenever they change) stay referentially stable across renders — the
-  // device's language doesn't change mid-session, so recreating the
-  // translator on every render bought nothing except spurious effect reruns.
+  // Memoized so `reconcile` and its effect stay stable; the device's language does not change mid-session.
   const { t, locale } = useMemo(() => translatorForThisDevice(), []);
   const shellVersionCopy = useMemo(
     () => ({
@@ -83,10 +72,7 @@ function OfflineManifestScreen() {
     reviewTenant,
     onReviewEnvelope,
   } = useSavedManifest(t);
-  // A marker for the tools that photograph this page (`scripts/screenshot.mjs`):
-  // set on the document once the store has been read, so a
-  // capture waits for the real branch rather than the "Opening…" one.
-  // It changes nothing anyone sees.
+  // A marker for `scripts/screenshot.mjs`: set once the store has been read.
   useEffect(() => {
     if (!storeRead) return;
     document.documentElement.dataset.offlineSettled = "";
@@ -97,22 +83,12 @@ function OfflineManifestScreen() {
   const [selectedDay, setSelectedDay] = useState<{ tripId: string; day: number } | null>(null);
   const [busyBooking, setBusyBooking] = useState<string | null>(null);
   const [busyChecklistItem, setBusyChecklistItem] = useState<string | null>(null);
-  // Its own busy key, like the checklist's: a counter tap must never appear to
-  // disable a diver's roll-call row, and vice versa.
+  // Its own busy key: a counter tap must never appear to disable a roll-call row.
   const [busyArrival, setBusyArrival] = useState<string | null>(null);
   const [activeWrites, setActiveWrites] = useState(0);
   /**
-   * What the crew is typing about a person who is unaccounted for, keyed by the
-   * booking or person id the row is about (ADR
-   * 20260828-a-missing-diver-gets-a-sentence). It rides the next result queued
-   * for that subject and is cleared with it.
-   *
-   * Ordinary component state, deliberately: the deleted apparatus mirrored a
-   * draft into IndexedDB and cleared it on sync, which is a second store to
-   * keep honest for a box that lives one tap away from the submit that empties
-   * it. Losing an unsent sentence to a reload is the same loss as losing an
-   * unsent one on the live manifest, and the live manifest does not mirror
-   * either.
+   * What the crew is typing about an unaccounted person, keyed by subject; it rides the next queued result
+   * (ADR 20260828-a-missing-diver-gets-a-sentence). Plain state: a reload loses it, as on the live manifest.
    */
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
   const visibleDiscarded = verifiedTenantSlug
@@ -134,26 +110,20 @@ function OfflineManifestScreen() {
       />
     </>
   );
-  // Sent here because DiveDay did not answer: keep asking the live manifest,
-  // and offer it once it answers in time. Never a swap: the captain chooses
-  // when to leave a count (re-review R1).
+  // Offer the live manifest once it answers; never a swap: the captain chooses when to leave a count.
   const liveHref =
     servedWithoutAnswer && envelope && tripId
       ? liveManifestHref(envelope, tripId, checkpoint)
       : null;
   const liveAnswering = useLiveAnswering(liveHref);
 
-  // Before the store has been read, say what is actually true and nothing
-  // more. See `storeRead` above for why this branch sits ahead of the
-  // `tripId` split rather than inside either side of it: it must not depend on
-  // the URL, because the cached shell is one document replayed for all of them.
+  // Before the store has been read, independent of the URL: the cached shell is one document for all.
   if (!storeRead) {
     return <OfflineOpeningScreen t={t} message={message} />;
   }
 
   if (tenantChangePending) {
-    // Other in-flight reads can settle with ordinary "ready" copy after the
-    // 409. The quarantine status must remain authoritative until verification.
+    // The quarantine status stays authoritative after the 409 until verification.
     return (
       <OfflineTenantVerificationScreen
         t={t}
@@ -181,12 +151,8 @@ function OfflineManifestScreen() {
     );
   }
 
-  // `envelope` is null for two different reasons and this branch covers both,
-  // because `savedCopyReducer` makes them the same state: nothing has been
-  // loaded, or the store said this trip's copy is gone. The second cannot be
-  // undone by a read that was already in flight (see the reducer), so there is
-  // no ordering in which a roster reaches the screen after its record has been
-  // deleted — including for a single commit.
+  // Null both before load and once the copy is gone; `savedCopyReducer` makes deletion final, so no
+  // roster reaches the screen after its record is deleted.
   const foreignTrip =
     verifiedTenantSlug !== null &&
     envelope !== null &&

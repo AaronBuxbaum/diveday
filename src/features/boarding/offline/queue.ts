@@ -35,19 +35,9 @@ import {
 } from "./storage";
 
 /**
- * Queue one roll-call result on this device — a diver's or a crew member's.
- *
- * The subject comes in as the two optional fields `OfflineRollCallEvent` now
- * carries, and is read exactly once, through `offlineRollCallSubject`. An input
- * naming neither or both is refused as `not_allowed` rather than written: an
- * event nobody can attribute is worse than no event, because it survives in
- * storage, syncs, and is a claim about the one thing this surface exists to
- * record.
- *
- * A `cleared` names the exact statement it withdraws. Its identity and
- * observed basis are captured at tap and preserved while queued; only the
- * server validates the named target in the tenant/subject/checkpoint scope.
- * Receipt order and clocks cannot retarget it to another crew member's fact.
+ * Queue one roll-call result for a diver or crew member, the subject read once through
+ * `offlineRollCallSubject`. An input naming neither or both is refused: an unattributable event survives,
+ * syncs, and makes a claim. A `cleared` names the exact statement it withdraws; only the server validates it.
  */
 export async function appendOfflineRollCall(
   tripId: string,
@@ -73,8 +63,7 @@ export async function appendOfflineRollCall(
 ): Promise<OfflineManifestEnvelope> {
   const capturedAt = nowDate().toISOString();
   const occurredAt = input.occurredAt ?? capturedAt;
-  // A deliberate delayed entry is an audit instant, never causal observation.
-  // Reject a malformed/future selection before writing the encrypted queue.
+  // A delayed entry is an audit instant, never causal observation.
   if (
     !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/.test(occurredAt) ||
     !Number.isFinite(Date.parse(occurredAt)) ||
@@ -87,11 +76,7 @@ export async function appendOfflineRollCall(
   return withManifestLock(tripId, async () => {
     const envelope = await loadOfflineManifest(tripId);
     if (!envelope) throw new OfflineManifestError("unavailable");
-    // A snapshot kept alive past its retention window (loadOfflineManifest
-    // preserves one that still has an unsynced event) is not a boarding
-    // source — the H-20260724-product-now-uses-explicit stop rule treats expired the same as missing. It
-    // stays readable so its pending evidence can still reconcile, but
-    // records no new roll call.
+    // An expired copy kept only for unsynced evidence records no new roll call (H-20260724-product-now-uses-explicit).
     if (isOfflineManifestExpired(envelope.snapshot)) {
       throw new OfflineManifestError("expired");
     }
@@ -157,12 +142,7 @@ export async function appendOfflineRollCall(
   });
 }
 
-/**
- * Queue one tap against one checklist item — `appendOfflineRollCall`'s
- * sibling, narrowed to the simpler subject `OfflineChecklistEvent` carries
- * (see that type's doc comment for why this is a second array rather than a
- * widened roll-call event).
- */
+/** `appendOfflineRollCall`'s sibling for one checklist item. */
 export async function appendOfflineChecklistCheck(
   tripId: string,
   input: Pick<
@@ -195,18 +175,8 @@ export async function appendOfflineChecklistCheck(
 }
 
 /**
- * Queue one tap at the counter on this device — `appendOfflineChecklistCheck`'s
- * sibling, narrowed to a seat (ADR 20260907-the-counter-survives-offline).
- *
- * The same expiry rule the two recorders beside it apply: a copy kept alive
- * past its retention window only because it still holds unsynced evidence is
- * readable so that evidence can reconcile, and records nothing new.
- *
- * `retractsClientEventId` rides along on a `cleared` and names the arrival it
- * takes back. Nothing is validated about it here, for the same reason roll
- * call validates nothing about its own: the only honest check is against the
- * newest statement the *server* holds, and this function runs where there is
- * no server.
+ * The counter's tap on this device (ADR 20260907-the-counter-survives-offline). Same expiry rule.
+ * `retractsClientEventId` is validated only by the server, which holds the newest statement.
  */
 export async function appendOfflineArrival(
   tripId: string,
@@ -236,32 +206,17 @@ export async function appendOfflineArrival(
 }
 
 /**
- * How long one sync waits for the server before it gives up and leaves the
- * events for the next pass. Dock Wi-Fi can show full bars and carry nothing,
- * and on that network a request neither answers nor fails: it waits, and
- * every later reconcile on the page used to wait behind it until a reload.
- * Ten seconds is long enough for a cold database and a full boat's batch.
+ * Dock Wi-Fi can show full bars and carry nothing: a request that neither answers nor fails must not
+ * hold every later reconcile.
  */
 export const SYNC_TIMEOUT_MS = 10_000;
 
 /**
- * The one round trip, under a deadline that covers the reply's body as well
- * as its headers. Every way it can fail — no answer, an error status, a body
- * that stops halfway, a body that is not JSON — is the same
- * `sync_unreachable`, except an explicit maintenance refusal returns
- * `sync_paused` and a signed-out session `sign_in_required`. All leave events
- * pending with their original IDs.
- *
- * Giving up does not mean the server never got it. A request abandoned here
- * may still have landed, or still be running, which is safe only because the
- * next pass resends the same ids and the server dedupes on
- * `(shop_id, client_event_id)` (the unique indexes in
- * `src/db/schema/dive-day.ts`): each writer asks again under its lock, so a
- * resend that overlaps the abandoned request is answered as a duplicate
- * instead of a second row, a 500, or a refusal (`roll-call.postgres.test.ts`).
+ * One round trip under a deadline covering the body too. Every failure is `sync_unreachable`, except
+ * `sync_paused` and `sign_in_required`; all leave events pending with their ids. An abandoned request may
+ * still land, which is safe because the server dedupes on `(shop_id, client_event_id)` under each writer's lock.
  */
 async function postPendingEvents(batch: {
-  /** Client's server-verified tenant at sync start; comparison only, never authority. */
   expectedShopSlug?: string;
   events: OfflineRollCallEvent[];
   reviewEvents: OfflineRollCallEvent[];
@@ -285,8 +240,7 @@ async function postPendingEvents(batch: {
       signal: controller.signal,
     });
     if (!response.ok) {
-      // The staff session ended (12 idle hours): no retry sends these until
-      // someone signs in again, so say that rather than "no connection".
+      // The staff session ended: say so rather than "no connection".
       if (response.status === 401) throw new OfflineManifestError("sign_in_required");
       if (response.status === 409 || response.status === 503) {
         const body = (await response.json().catch(() => null)) as { error?: string } | null;
@@ -300,8 +254,7 @@ async function postPendingEvents(batch: {
     return (await response.json()) as OfflineSyncResponse;
   })();
   try {
-    // Raced as well as aborted: a fetch (or a body stream) that ignores its
-    // signal still cannot hold this past the deadline.
+    // Raced as well as aborted: a fetch that ignores its signal cannot outlast the deadline.
     return await Promise.race([roundTrip, deadline]);
   } catch (error) {
     if (
@@ -410,8 +363,7 @@ export async function syncOfflineManifest(
   ) {
     throw new OfflineManifestError("sync_unreachable");
   }
-  // Never settle success against an old frontier. Saving uses the existing
-  // locked merge and erasure/medical-viewer gates, preserving concurrent taps.
+  // Never settle success against an old frontier.
   await wipeOfflineMedicalAlerts(
     offlineManifestViewerPersonId(refreshed) ?? undefined,
     tenantRound,
@@ -420,9 +372,7 @@ export async function syncOfflineManifest(
     keepMedicalAlertWords: offlineManifestMayHoldMedicalAlertWords(refreshed, tripId),
     tenantRound,
   });
-  // One map for both arrays: a roll-call event id and a checklist event id are
-  // both `crypto.randomUUID()`, so they never collide, and the sync route
-  // returns one flat `results` list naming whichever kind each id belongs to.
+  // Both id kinds are `crypto.randomUUID()`, and the route returns one flat `results` list.
   const postedIds = new Set(
     [...pending, ...reviewEvents, ...pendingChecklist, ...pendingArrivals].map(
       (event) => event.clientEventId,
@@ -433,10 +383,7 @@ export async function syncOfflineManifest(
       .filter((result) => postedIds.has(result.clientEventId))
       .map((result) => [result.clientEventId, result]),
   );
-  // Re-read and merge under the lock instead of writing back the envelope
-  // read before the network round-trip: a concurrent appendOfflineRollCall
-  // (this tab or another) could have recorded a new pending event while the
-  // request was in flight, and writing the pre-fetch snapshot would discard it.
+  // Re-read and merge under the lock: writing back the pre-fetch envelope would discard a tap made meanwhile.
   return withManifestLock(tripId, async () => {
     const current = await loadOfflineManifest(tripId);
     if (!current) return null;
@@ -496,8 +443,7 @@ export async function syncOfflineManifest(
         ...(!review && result.status !== "rejected" && result.storedOccurredAt
           ? { storedOccurredAt: result.storedOccurredAt }
           : {}),
-        // The revision DiveDay held this event by (`offlineEventInCopy`). A
-        // replayed answer keeps the first one, which was already true.
+        // A replayed answer keeps the first revision.
         ...(!review && result.status !== "rejected" && syncedAtRevision !== undefined
           ? { syncedAtRevision: event.syncedAtRevision ?? syncedAtRevision }
           : {}),

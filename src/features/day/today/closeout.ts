@@ -19,11 +19,7 @@ import { boatStageOf, finalHomeSaid, type MeetingWindow } from "@/lib/trips/trip
 import { liveStageOf, type TripStageReading } from "@/lib/trips/trip-stages";
 import { hasReturned, hasSailed } from "@/lib/trips/trips";
 
-/**
- * **The day's closing state — the evening half of the shop home's spine.**
- *
- * Why, at length: `docs/engineering/code-notes/features-day-today-closeout.md`, "CLOSEOUT_STATUS_RANK".
- */
+/** The day's closing state. Why at length: `docs/engineering/code-notes/features-day-today-closeout.md`, "CLOSEOUT_STATUS_RANK". */
 
 /** Page order: loudest first; `startsAt` breaks ties inside a band. */
 const CLOSEOUT_STATUS_RANK: Record<CloseoutDepartureStatus, number> = {
@@ -34,12 +30,7 @@ const CLOSEOUT_STATUS_RANK: Record<CloseoutDepartureStatus, number> = {
   all_home: 4,
 };
 
-/**
- * Tone only — the words live in `src/i18n/closeout-labels.ts`, so colour never
- * carries the meaning alone (design/principles.md §6). `positive` exists here
- * and not in `ACTION_KIND_META` because "all home" is the earned state this
- * surface is *for*, not the absence of a row.
- */
+/** Tone only; the words live in `src/i18n/closeout-labels.ts`. */
 export const CLOSEOUT_STATUS_TONES: Record<
   CloseoutDepartureStatus,
   "danger" | "warning" | "neutral" | "positive"
@@ -52,11 +43,8 @@ export const CLOSEOUT_STATUS_TONES: Record<
 };
 
 /**
- * Which gap headlines a trip that carries several (`listRollCallGaps` emits at
- * most one diver, one crew, and one dock row per trip). Presentation order
- * only — detection stays in `src/features/day/today/today-reader.ts` — matching the glossary's
- * severity numbering so the close-out can never headline a clerical gap over
- * a missing person.
+ * Presentation order only, matching the glossary's severity, so a clerical gap never headlines over a
+ * missing person.
  */
 const GAP_REASON_RANK: Record<RollCallGapReason, number> = {
   missing_diver: 0,
@@ -67,76 +55,34 @@ const GAP_REASON_RANK: Record<RollCallGapReason, number> = {
   no_roll_call: 5,
 };
 
-/** One of today's departures, as the db layer hands it in. */
 export type CloseoutTripInput = {
   tripId: string;
   title: string;
   startsAt: Date;
   endsAt: Date;
-  /** Non-cancelled bookings — a fact about the trip, shown beside its state. */
   booked: number;
   /**
-   * **Divers the departure actually carried** — the roster less every seat the
-   * shop's own records place ashore, which is the crew's `not_boarded` at the
-   * dock first and the desk's `no_show` mark second (`seatSailed`).
-   *
-   * Its own field rather than a narrowing of `booked`, because the readers
-   * either side of it want the roster: the departure's open-seats debrief
-   * (`src/features/bookings/open-seats/store.ts`) subtracts seats from capacity, and a released
-   * seat never came back to the shelf. The homecoming
-   * sentence is the one reader asking who was *aboard*, and it counted a diver
-   * left standing on the dock as having gone out and come home because both
-   * questions shared one number.
-   *
-   * **Never defaulted to `booked`.** A default is how a later caller puts that
-   * miscount back with a green suite, which is why this is required on the
-   * input rather than optional.
+   * The roster less every seat the records place ashore (`seatSailed`). Required, never defaulted to
+   * `booked`: the debrief wants the roster, the homecoming wants who sailed.
    */
   sailed: number;
   /** Same person in both roles; back requires positive final evidence in both. */
   physicalOverlap?: { out: number; back: number };
-  /** Seats the departure had. */
   capacity: number;
-  /** Decides the closing checkpoint the crew are counted at. */
   plannedDives: number;
-  /**
-   * The trip's **assigned** crew — `trip_assignments` — each carrying their
-   * result at the closing checkpoint. Not "whoever already has a result": that
-   * distinction is the whole point, and `crewIsAccountedFor`'s
-   * docblock has the reasoning. Absence of a result is *awaiting*, never
-   * accounted for, so an empty list withholds the moment rather than granting
-   * it.
-   */
+  /** The assigned crew, not whoever has a result: absence is awaiting (`crewIsAccountedFor`). */
   crew: readonly CrewRollCallSubject[];
-  /**
-   * The crew's last tap on the manifest (`src/lib/trips/trip-stages.ts`), or null.
-   * Read through the staff boat-stage rule: a late boat keeps its recorded
-   * word while the roster and Today still count it as out.
-   */
+  /** Read through the staff boat-stage rule. */
   stage?: TripStageReading | null;
   meetingWindows?: readonly MeetingWindow[];
-  /** Dives whose actual site was not the planned one. */
   planChanges?: readonly CloseoutPlanChange[];
-  /**
-   * The highest dive number the crew logged in `executed_dives`, `0` when none.
-   * Absent reads as unknown, and an unknown never softens an open count.
-   */
+  /** Absent is unknown, and unknown never softens an open count. */
   loggedDives?: number;
-  /**
-   * The crew's post-trip note, as it stands. Carried here because the close-out
-   * is where it gets written: the hourly recap scan mails each diver no earlier
-   * than four hours after the departure ends, so the evening the boat came in is
-   * both the last chance to add "the eagle ray on the second dive" and the one
-   * moment someone still remembers it. Null when nothing is written yet.
-   */
+  /** Here because the evening is the last chance to write it before the recap mails (four hours past the end). */
   recapShoutout: string | null;
-  /** The latest successful recap send, if this departure is now locked. */
   recapSentAt?: Date | null;
-  /** Whether automatic recap sending is paused for this departure. */
   recapAutoSendPaused?: boolean;
-  /** Custom/unpaused automatic recap delivery target time. */
   recapAutoSendAt?: Date | null;
-  /** Whether automatic recap delivery failed for this departure. */
   recapFailed?: boolean;
   photos?: {
     id: string;
@@ -147,7 +93,6 @@ export type CloseoutTripInput = {
     /** Its diver shared it with everyone on the boat (H-20261014-share-photo-with-boat). */
     sharedWithBoat?: boolean;
   }[];
-  /** Staff photos shared with every diver's recap for the completed departure. */
   crewPhotos?: {
     id: string;
     imageUrl: string;
@@ -162,9 +107,7 @@ export type CloseoutTripInput = {
 export type CloseoutRollCallGap = {
   tripId: string;
   reason: RollCallGapReason;
-  /** 1-based dive number for an after-dive gap, `0` for the dock kinds. */
   diveNumber: number;
-  /** People not accounted for at that checkpoint. */
   uncounted: number;
   /**
    * The latest after-dive checkpoint carrying any result, diver or crew, `0`
@@ -179,12 +122,7 @@ export type CloseoutRollCallGap = {
   latestMarkAt?: Date | null;
 };
 
-/**
- * **How long an open count may sit with no new mark and still read as being
- * taken**. Past this, nobody is
- * counting, and an open count on a boat at sea is an unreconciled count. A
- * false alarm costs the desk a glance; a false calm costs a missing diver.
- */
+/** How long an open count may sit with no new mark and still read as being taken. A false alarm costs a glance; a false calm costs a missing diver. */
 export const OPEN_COUNT_QUIET_MS = 20 * 60 * 1000;
 
 export type CloseoutDeparture = {
@@ -193,17 +131,14 @@ export type CloseoutDeparture = {
   startsAt: Date;
   endsAt: Date;
   booked: number;
-  /** See `CloseoutTripInput.sailed` — the divers aboard, never the seats sold. */
   sailed: number;
   /** Same person in both roles; back requires positive final evidence in both. */
   physicalOverlap?: { out: number; back: number };
   capacity: number;
   plannedDives: number;
-  /** See `CloseoutTripInput.crew` — the assigned crew, at the closing checkpoint. */
   crew: readonly CrewRollCallSubject[];
   planChanges: readonly CloseoutPlanChange[];
   status: CloseoutDepartureStatus;
-  /** The headline gap when `status` is `unreconciled`/`count_open`. */
   gapReason: RollCallGapReason | null;
   diveNumber: number;
   uncounted: number;
@@ -213,18 +148,12 @@ export type CloseoutDeparture = {
    * apart, so the station never folds a crew member into "people".
    */
   openCount?: OpenCount;
-  /** See `CloseoutTripInput.recapShoutout`. */
   recapShoutout: string | null;
   recapSentAt: Date | null;
   recapAutoSendPaused: boolean;
   recapAutoSendAt: Date | null;
   recapFailed: boolean;
-  /**
-   * Whether this departure is behind the shop — the same reading `sendDueRecaps`
-   * makes about whose recap is due. Only a returned boat is offered the recap
-   * note: a trip still out has no day to write about yet, and one that never
-   * left has none coming.
-   */
+  /** Behind the shop, as `sendDueRecaps` reads it. Only a returned boat is offered the recap note. */
   ended: boolean;
   photos: {
     id: string;
@@ -242,9 +171,7 @@ export type CloseoutDeparture = {
 };
 
 export type DayCloseoutState = {
-  /** The shop-local date, as "YYYY-MM-DD". */
   shopDay: string;
-  /** Today's departures, loudest first. */
   departures: CloseoutDeparture[];
   /**
    * The demo's last completed dusk boat outside booth hours. Kept separate
@@ -408,7 +335,6 @@ export function assembleDayCloseout(input: {
   gaps: readonly CloseoutRollCallGap[];
   timeZone: string;
   now?: Date;
-  /** The day the trips are from, when it is not today's (a past day). */
   shopDay?: string;
   /** A past day's record (`pastDayCloseout`): an open count never softens on it. */
   historical?: boolean;
@@ -469,178 +395,62 @@ export function assembleDayCloseout(input: {
   };
 }
 
-/**
- * **One departure of the shop day, as the evening reads it** — ADR
- * 20260827-clearwater-surface-language, decision 4.
- *
- * A settled station is a *reduced* reading of the same departure the morning
- * showed in full: the time, the title, how the head count ended, the recap and
- * the log. The site, the hull, the crew line, the price and the capacity meter
- * are morning facts — they answer "can this boat sail?", and by the evening
- * nobody is asking.
- */
+/** One departure as the evening reads it (ADR 20260827-clearwater-surface-language, decision 4): a reduced reading of the morning's station. */
 export type StationClose = {
   tripId: string;
   title: string;
   startsAt: Date;
   endsAt: Date;
-  /**
-   * **The whole evening turns on this one boolean.** A station settles when
-   * its head count has closed, or when its scheduled return is an hour behind
-   * it ({@link DEPARTURE_BUFFER_MS}). Until then the boat is out, and the day
-   * cannot close over it.
-   */
+  /** Settles when the head count closed or the scheduled return is an hour past ({@link DEPARTURE_BUFFER_MS}); until then the day cannot close. */
   settled: boolean;
   status: CloseoutDepartureStatus;
-  /** The headline gap, carried through so the station can say what is open. */
   gapReason: RollCallGapReason | null;
   diveNumber: number;
   uncounted: number;
-  /** See `CloseoutDeparture.openCount`. */
   openCount?: OpenCount;
-  /** The roster the day is judged against — non-cancelled bookings. */
   booked: number;
-  /**
-   * **The divers this station sent out** — see `CloseoutTripInput.sailed`.
-   *
-   * The homecoming numbers are built from this and never from `booked`, at
-   * both scales: the day's sentence and the station's own sentence say the
-   * same thing about one boat, and reading two different counts is how they
-   * would come to disagree.
-   */
+  /** The divers this station sent out (`CloseoutTripInput.sailed`); homecoming numbers use this, never `booked`, so day and station agree. */
   sailed: number;
   /** Same person in both roles; back requires positive final evidence in both. */
   physicalOverlap?: { out: number; back: number };
   /**
-   * **{@link sailed} less the headline gap's own count** — not a head count of
-   * everyone who came back.
-   *
-   * Only an **after-dive** gap subtracts: those are the reasons that can mean
-   * a person is still in the water (`AFTER_DIVE_GAP_REASONS`). A dock-count
-   * gap means the *departure* count was never closed, which is paperwork about
-   * who got on the boat rather than a claim about who did not get off it — so
-   * it leaves this number alone and says so through `status` instead.
-   *
-   * **It subtracts one gap, because there is only ever one to subtract.**
-   * `listRollCallGaps` emits at most one diver row per trip, reporting the
-   * first dive that has one and ranking `missing_diver` above
-   * `after_dive_uncounted` — so a boat missing one diver after dive 1 and a
-   * *different* diver after dive 2 subtracts 1 and reads one too high. That is
-   * safe rather than correct: such a station is `unreconciled`, `allHome` is
-   * false, and the sentence on screen is the gap reason's own rather than these
-   * numbers. Widening it would mean a second gap reader, which is the thing
-   * this file exists not to have.
+   * {@link sailed} less the headline gap's count. Only an after-dive gap subtracts; a dock gap is paperwork, said through `status`.
+   * `listRollCallGaps` emits at most one diver row per trip, so two different missing divers read one too high: safe, since such a station is `unreconciled`.
    */
   back: number;
-  /**
-   * **Crew this station sent out** — the trip's assigned crew less the ones a
-   * human recorded ashore at the dock (`crewAshore`, src/lib/boarding/manifests.ts).
-   *
-   * Assigned was the wrong number for a sentence about who came home, and the
-   * dock reality that reaches it is a last-minute crew change: swap a
-   * divemaster at 07:00, the crew mark the original ashore, and `changeTripCrew`
-   * refuses to unassign anybody who has roll-call history — so they stay
-   * assigned forever and the evening counted them out *and* back. "Souls on
-   * board" is how many people the vessel *left with* (glossary), and a
-   * divemaster standing on the dock is precisely the body that term exists to
-   * keep out of it. Zero is its own open state: `crewIsAccountedFor` makes the
-   * same subtraction before it grants the moment.
-   */
+  /** Assigned crew less those recorded ashore at the dock (`crewAshore`): a swapped divemaster stays assigned forever and must not count out and back. */
   crewSailed: number;
-  /**
-   * Whether every assigned crew member is accounted for at the closing
-   * checkpoint, through the *same* predicate the manifest asks
-   * ({@link crewIsAccountedFor}). False on a trip that named nobody, and false
-   * on a shop that has never tapped a crew roll call — in both cases the
-   * station keeps its diver-only sentence rather than claiming souls it cannot
-   * count.
-   */
+  /** Same predicate as the manifest ({@link crewIsAccountedFor}); false when no crew is named or no crew roll call was taken, so the sentence stays diver-only. */
   crewAccountedFor: boolean;
-  /** Crew who sailed and whom the closing checkpoint brought back. */
   crewBack: number;
-  /** Dives whose actual site was not the planned one. */
   planChanges: readonly CloseoutPlanChange[];
   recapSentAt: Date | null;
-  /** Behind the shop — the same reading `sendDueRecaps` makes about a due recap. */
   ended: boolean;
 };
 
-/**
- * The day's closing state, as the spine renders it.
- *
- * Every number here is a **sum of what {@link assembleDayCloseout} already
- * decided**, never a second reading of the water. That is the same rule the
- * rest of this file keeps, and it is what stops the home's evening sentence
- * from disagreeing with the station it sits above.
- */
+/** The day's closing state as the spine renders it: every number is a sum of what {@link assembleDayCloseout} decided, never a second reading. */
 export type EveningClose = {
-  /** Every departure of the shop day, clock order — settled or still out. */
   stations: StationClose[];
-  /** The demo's last finished dusk roll call, shown separately from this day's totals. */
   carryover?: StationClose;
-  /**
-   * Whether the day has ended: at least one departure, and every one of them
-   * settled. **The pin.** While one boat is out there are no takings and
-   * nothing on the page suggesting the day is over.
-   */
+  /** At least one departure and every one settled. While one boat is out there are no takings and nothing says the day is over. */
   closing: boolean;
-  /**
-   * **Souls the day sent out** — divers and crew, across every departure
-   * (ADR 20260904-reef-all-the-way-down, slice 16h). Tabular
-   * figures.
-   *
-   * Not a count of seats: a sum of non-cancelled bookings would
-   * put the crew in neither number on a sentence whose whole subject is who
-   * came home. The people most reliably still in the water at the end of a day
-   * are the crew, and the homecoming line was the one sentence in the product
-   * that left them out.
-   */
+  /** Souls the day sent out, divers and crew (ADR 20260904-reef-all-the-way-down); not a sum of seats, which would leave the crew out. */
   out: number;
-  /** Souls the head counts brought back. */
   back: number;
-  /**
-   * The diver half of {@link out}, for a sentence that names both.
-   *
-   * **Divers who sailed, not seats that were sold** (the rule is `seatSailed`). A seat the crew
-   * marked `not_boarded` at the dock, or
-   * the desk marked `no_show`, is the shop's own word that the person was not
-   * aboard, and while this summed `booked` the sentence counted them out *and*
-   * back — both numbers moving together, so even `out === back` held and the
-   * moment below was still spent.
-   */
+  /** Divers who sailed, not seats sold (`seatSailed`): a `not_boarded` or `no_show` seat must not count out and back. */
   divers: number;
-  /**
-   * The crew half of {@link out} — the crew the day's boats **carried**, never
-   * the crew they rostered (see {@link StationClose.crewSailed}).
-   */
+  /** The crew the boats carried, never the crew rostered ({@link StationClose.crewSailed}). */
   crew: number;
   /**
-   * The evening's earned moment: the day is closing and every head count
-   * closed clean. Condition-derived and self-expiring, like every other row of
-   * the ADR's coral table — never stored, never decorative. A day that sent
-   * nobody out has nothing to celebrate, so `out` must be positive.
-   *
+   * The day is closing and every head count closed clean; derived, never stored; `out` must be positive.
    * Why, at length: `docs/engineering/code-notes/features-day-today-closeout.md`, "allHome".
    */
   allHome: boolean;
-  /**
-   * **Tomorrow from tonight**: tomorrow's tanks and
-   * rental pieces across its departures, said once `loadOutDue`. Null before
-   * today's last scheduled return, or for a tomorrow with no departure.
-   */
+  /** Tomorrow's tanks and rental pieces, said once `loadOutDue`; null before then or with no departure tomorrow. */
   tomorrow: DayLoadOut | null;
 };
 
-/**
- * Join the day's departures to the clock, in one pass.
- *
- * `departures` is {@link assembleDayCloseout}'s own list — the whole shop day,
- * backwards-looking, which is what lets a boat that sailed at dawn still have
- * a station at 11 p.m. The morning spine's stations come from a
- * forward-looking reader and drop a departure an hour after it leaves; this is
- * the half that catches it again, so the day reads as one row of stations
- * settling rather than a board quietly emptying.
- */
+/** Join the day's departures to the clock. `departures` covers the whole shop day, so a dawn boat still has a station at night, unlike the forward-looking morning reader. */
 export function assembleEveningClose(
   departures: readonly CloseoutDeparture[],
   now: Date = nowDate(),
@@ -655,18 +465,10 @@ export function assembleEveningClose(
         departure.gapReason !== null && AFTER_DIVE_GAP_REASONS.has(departure.gapReason)
           ? departure.uncounted
           : 0;
-      // The last checkpoint of the trip's own plan — never a hand-built
-      // `after_dive_N`, so a four-dive day and a one-dive day are read by the
-      // same rule (`rollCallCheckpoints`, src/lib/boarding/roll-call.ts).
+      // The trip plan's last checkpoint, never a hand-built `after_dive_N` (`rollCallCheckpoints`).
       const closingCheckpoint = rollCallCheckpoints(departure.plannedDives).at(-1) ?? "departure";
       const crewCounts = crewRollCallCounts(closingCheckpoint, departure.crew);
-      // **Both halves of the sentence count who was carried**. A
-      // rostered hand the crew recorded ashore at the dock is not a body the
-      // boat left with, and reading `crewAssigned` put them in `out` and in
-      // `back` at once — so the arithmetic came out even and the moment was
-      // granted over a divemaster standing on the dock. This is the same
-      // subtraction `crewIsAccountedFor` already makes below, on the same
-      // counts, which is what keeps the number and the verdict in step.
+      // Count who was carried: a hand recorded ashore at the dock is neither out nor back, matching `crewIsAccountedFor`.
       const crewSailed = Math.max(0, crewCounts.crewAssigned - crewCounts.crewAshore);
       return {
         tripId: departure.tripId,
@@ -734,13 +536,7 @@ export function assembleEveningClose(
   };
 }
 
-/**
- * **When tomorrow's load-out is worth saying** (dive-domain review FIX 3):
- * once the clock is past the last scheduled return of today's boats, or on a
- * day with none. Not "every boat settled", the takings' rule: a Monday with no
- * boats before a full Tuesday is the evening the fill station most needs the
- * count, and a night boat's roll call is no reason to wait for it.
- */
+/** Once the clock is past today's last scheduled return, or on a day with none; not "every boat settled", so a boatless day before a full one still gets the count. */
 export function loadOutDue(departures: readonly { endsAt: Date }[], now: Date): boolean {
   return departures.every((departure) => now.getTime() >= departure.endsAt.getTime());
 }
@@ -763,50 +559,19 @@ export function dayTakings(
   };
 }
 
-/**
- * One departure's paid tips (`tipsByDeparture`, `src/features/after-the-dive/crew-tips.ts`): the
- * per-boat line under the day's tips, so the crew of each boat can see what
- * the divers left them.
- */
+/** One departure's paid tips (`tipsByDeparture`), the per-boat line under the day's tips. */
 export type BoatTips = { tripId: string; startsAt: Date; label: string; cents: number };
 
-/** The three figures the evening's takings reading renders, and nothing more. */
 export type DayTakings = {
-  /**
-   * The headline: `getMonthlyReport`'s own net figure over the shop's day,
-   * after tax and pass-through.
-   *
-   * **Two sources, bucketed two ways, and the difference matters to whoever
-   * reads this next.** Money collected on bookings is anchored to
-   * `trips.startsAt`, so it belongs to the day its boat left. Imported source
-   * history — a shop's payments from whatever it used before DiveDay — has no
-   * departure to hang on and is bucketed by its own `occurred_on` calendar
-   * date in the shop's zone. So a day with no boat at all can still carry a
-   * figure, and `importedRecordCount` below is what lets the surface say so.
-   */
+  /** `getMonthlyReport`'s net figure over the shop day. Booking money is bucketed by `trips.startsAt`; imported history by its own `occurred_on`, so a boatless day can carry a figure. */
   revenueCents: number;
-  /** Settled tips on the same departures. Zero renders no clause. */
   tipsCents: number;
-  /** The same tips by departure, clock order; empty when the day took none. */
   boatTips: BoatTips[];
-  /**
-   * How many unverified imported source rows are inside `revenueCents`. The
-   * evening names them for the same reason the month's revenue card does: a
-   * figure carrying money Stripe never confirmed should say so where it is
-   * read, not only where it is reconciled.
-   */
+  /** Unverified imported rows inside `revenueCents`, named where the figure is read, as on the month's revenue card. */
   importedRecordCount: number;
 };
 
-/**
- * Noon on the shop's *next* calendar day, in its own zone: the instant a
- * reader of "tomorrow's departures" (`listShopDayDepartures`,
- * `getShopDayDepartures`) brackets the day from.
- *
- * Noon rather than midnight so a daylight-saving jump cannot land it on the
- * wrong side of the boundary it is naming, and the shop's zone rather than the
- * server's because "tomorrow" is a fact about where the boat sails from.
- */
+/** Noon on the shop's next calendar day in its own zone: noon so a daylight-saving jump cannot cross the boundary. */
 export function tomorrowNoon(now: Date, timeZone: string): Date {
   const wall = utcToWallTime(now, timeZone);
   const next = new Date(Date.UTC(wall.year, wall.month - 1, wall.day + 1));
@@ -824,26 +589,15 @@ export function tomorrowNoon(now: Date, timeZone: string): Date {
 
 /** One departure's share of a day's load-out, as its own Gear tab counts it. */
 export type DepartureLoadOut = {
-  /** `buildDivePrepChecklist`'s tanks: (divers + diving crew) × dives, split air and nitrox. */
+  /** `buildDivePrepChecklist`'s tanks: (divers + diving crew) × dives. */
   tanks: { total: number; air: number; nitrox: number };
-  /** The packing list's lines, each a count of one piece in one size. */
   lines: readonly { count: number; notOffered: boolean }[];
 };
 
 /**
- * **Tomorrow from tonight**: a day's departures
- * added together, which is what the fill station and the gear room do every
- * evening on a whiteboard. Null for a day with no departure, so nothing is
- * said about it.
- *
- * **A count, never a fill log** (H-20260730-nitrox-fill-station-procedure). The nitrox figure is seats that asked
- * and hold a verified card, the same number each Gear tab's Nitrox tile shows;
- * every cylinder is still analyzed and signed for at the fill station, and
- * nothing here records that it was.
- *
- * Rental pieces are the packing list's own lines, less any piece the shop no
- * longer offers (`notOffered`), which the list says to ask about rather than
- * to pull.
+ * Tomorrow's departures added together; null with no departure.
+ * A count, never a fill log (H-20260730-nitrox-fill-station-procedure): every cylinder is still analyzed and signed for at the fill station.
+ * Rental pieces exclude any the shop no longer offers (`notOffered`).
  */
 export function dayLoadOut(departures: readonly DepartureLoadOut[]): DayLoadOut | null {
   if (departures.length === 0) return null;

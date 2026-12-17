@@ -24,7 +24,7 @@
     "src/app": 31132,
     "src/components": 8481,
     "src/db": 29260,
-    "src/features": 33406,
+    "src/features": 24561,
     "src/i18n": 2634,
     "src/lib": 21481,
     "src/test": 2941,
@@ -316,8 +316,7 @@
     "src/db/trips/trips-series.ts": 1507,
     "src/db/waivers/waiver-issue.ts": 1202,
     "src/db/waivers/waivers-completion.ts": 1204,
-    "src/features/boarding/roll-call-gaps.ts": 1056,
-    "src/features/bookings/seat-claims/store.ts": 1182,
+    "src/features/bookings/seat-claims/store.ts": 902,
     "src/features/people/divers/store.test.ts": 2768,
     "src/lib/boarding/offline-manifests.ts": 1220,
     "src/lib/waivers/waivers.ts": 1307

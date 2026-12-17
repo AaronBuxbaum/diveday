@@ -4,28 +4,14 @@ import { boats, bookings, people, trips } from "@/db/schema/index";
 import { seatNotCancelled } from "@/db/trips/trips";
 
 /**
- * **The seat a paper pass is printed from** (ADR 20260908-one-hand, decision 6,
- * lever X).
- *
- * One booking, read as the pass prints it: who, which departure, which hull,
- * where it leaves from. Its own reader rather than a widening of the counter's
- * queue, because the pass is a document about *one* seat and the queue is a
- * list about a day — and because a document handed to a diver should be
- * obvious about every field it carries.
- *
- * **What it deliberately does not read**: readiness, waivers, medical answers,
- * money. A pass is where to be and when; a diver's state belongs to the
- * counter's screen, and a printed sheet with a medical flag on it is a sheet
- * left on a boat seat.
- *
- * Tenancy is the caller's shop, and the trip must be live: a departure the shop
- * has taken off the board has no pass to print, and the `trips` view is what stops a
- * deleted one printing (`scripts/check-live-trips.mjs`).
+ * One booking as a paper pass prints it (ADR 20260908-one-hand): who, which departure, which hull, where.
+ * Never readiness, waivers, medical answers or money: a sheet left on a boat seat. Live trips only, via
+ * the `trips` view.
  */
 export type PassBooking = {
   bookingId: string;
   diverName: string;
-  /** The language the diver reads, first-hand (`people.locale`), or null: the pass prints in it. */
+  /** The diver's first-hand language, or null: the pass prints in it. */
   diverLocale: string | null;
   tripId: string;
   tripTitle: string;
@@ -33,10 +19,8 @@ export type PassBooking = {
   boatName: string | null;
   meetingPointLabel: string | null;
   meetingPointAddress: string | null;
-  /** The two finding-the-place notes the trip page shows. */
   arrivalLandmark: string | null;
   arrivalParkingNote: string | null;
-  /** The departure is a course session: its pass suggests no logbook, the pass reads no cards. */
   courseSession: boolean;
 };
 
@@ -61,8 +45,7 @@ export async function getPassBooking(
       courseId: trips.courseId,
     })
     .from(bookings)
-    // The diver and the departure are read within the caller's shop too, as
-    // the reschedule reader does: the name on the paper is this shop's record.
+    // The name on the paper is this shop's record.
     .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, shopId)))
     .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, shopId)))
     .leftJoin(boats, eq(boats.id, trips.boatId))
@@ -70,9 +53,7 @@ export async function getPassBooking(
       and(
         eq(bookings.id, bookingId),
         eq(bookings.shopId, shopId),
-        // A cancelled seat is not a pass. The row survives (every delete is
-        // soft), and printing one would hand a diver paper for a boat they are
-        // not on.
+        // A cancelled seat is not a pass.
         seatNotCancelled,
       ),
     );

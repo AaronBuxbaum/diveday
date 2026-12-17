@@ -1,8 +1,4 @@
-/**
- * **Paste a list onto one departure** ("Try it Saturday"): `read.ts`
- * turns pasted rows into people, `store.ts` finds who is on file and seats
- * everybody, each on a booking of their own.
- */
+/** Paste a list onto one departure: `read.ts` reads rows into people, `store.ts` seats each on their own booking. */
 export {
   PASTE_CHOICE_FIELD,
   PASTE_LIST_MAX_ROWS,

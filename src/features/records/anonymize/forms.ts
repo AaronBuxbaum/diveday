@@ -30,7 +30,6 @@ import {
   WAIVER_INTEGRITY_VERSION_ERASED,
 } from "@/lib/waivers/waiver-integrity";
 
-/** The erasure's "waiver records: strip, retire the link, re-seal under version 2" sweep. */
 export async function scrubWaiverRecords(
   tx: AppTransaction,
   ctx: ScrubSectionContext,
@@ -41,8 +40,7 @@ export async function scrubWaiverRecords(
     .from(waiverRecords)
     .where(and(eq(waiverRecords.shopId, shopId), eq(waiverRecords.personId, personId)));
 
-  // What any door typed into these releases and never signed — names, the
-  // medical answers and alert, a guardian's half.
+  // What any door typed into these releases and never signed.
   await clearWaiverDrafts(
     tx,
     shopId,
@@ -52,13 +50,9 @@ export async function scrubWaiverRecords(
   for (const record of waiverRows) {
     await retire("waiver_document", record.importSourceDocumentUrl);
     await retire("waiver_document", record.importSourceMedicalDocumentUrl);
-    // A physician's evaluation is the diver's own medical document, and goes
-    // with the rest of them. The *fact* of the clearance survives — like the
-    // certification sighting below, and for the same reason: it is the shop's
-    // record of an act it performed, not a document about this person.
+    // The physician's document goes; the fact of the clearance is the shop's record and stays.
     await retire("waiver_document", record.medicalClearanceDocumentUrl);
-    // The signed doctor's form the diver sent and nobody has answered yet:
-    // the same document, a step earlier.
+    // The signed doctor's form still unanswered.
     await retire("waiver_document", record.diverMedicalFormUrl);
   }
 
@@ -73,13 +67,8 @@ export async function scrubWaiverRecords(
     { now, actorPersonId: ctx.actorPersonId },
   );
   for (const stripped of strippedRows) {
-    // Only a record whose seal verified before the strip is re-sealed. A record
-    // that was never sealed (a pending link) stays unsealed: minting a seal here
-    // would manufacture assurance the original signing never had. A record whose
-    // seal already fails keeps its hash and version, so it goes on reading as
-    // tampered rather than having the edit laundered by a fresh seal — the same
-    // rule `refileWaiverRecords` follows. Either way the row's cached verdict
-    // is re-written from the row as it now stands.
+    // Only a record whose seal verified before the strip is re-sealed: never manufacture assurance for an
+    // unsealed record or launder a tampered one (as `refileWaiverRecords`). The cached verdict is re-written.
     const sealed = sealedBeforeStrip.has(stripped.id)
       ? {
           ...stripped,
@@ -90,10 +79,7 @@ export async function scrubWaiverRecords(
     await sealWaiverRecord(tx, recordKeyOf(stripped), sealed, now);
   }
 
-  // A manager's note on a broken seal will often restate the answer
-  // that was tampered with ("Q4 asthma changed Yes to No"): medical words
-  // about this diver, kept beside their release. The fact of the
-  // acknowledgement, who and when, stays; the words go.
+  // A manager's note on a broken seal may restate medical answers: the words go, who and when stay.
   if (waiverRows.length > 0) {
     await tx
       .update(waiverSealAcknowledgements)
@@ -109,11 +95,8 @@ export async function scrubWaiverRecords(
       );
   }
 
-  // The per-channel mechanics behind the column above (ADR
-  // 20260820-waiver-delivery-is-per-channel): one current row per channel, each
-  // carrying the provider's own bounce text. Swept by waiver record rather than
-  // by booking — a release is attached to a person, and a diver with no seat
-  // still has one.
+  // Per-channel bounce text (ADR 20260820-waiver-delivery-is-per-channel), swept by waiver record: a diver
+  // with no seat still has a release.
   const waiverRecordIds = waiverRows.map((record) => record.id);
   if (waiverRecordIds.length > 0) {
     await tx
@@ -130,19 +113,13 @@ export async function scrubWaiverRecords(
   return [];
 }
 
-/** The erasure's "course form records: strip the names, keep the fact" sweep. */
 export async function scrubCourseFormRecords(
   tx: AppTransaction,
   ctx: ScrubSectionContext,
 ): Promise<ProcessorErasureTargetInput[]> {
   const { shopId, personId, now } = ctx;
-  // The release's own rule (ADR 20261008-course-forms): the typed name and a
-  // guardian's name are this person's (and a third party's) personal data and
-  // go; that a form was signed, which version, how and when, is the shop's
-  // record of an act and stays. The form's words are the shop's, not the
-  // diver's, so they stay too. The seal is re-minted as version 2 over what
-  // survives, exactly as the release's is, and only over a record whose seal
-  // verified the moment before: erasure must never launder an earlier edit
+  // The typed and guardian names go; that a form was signed, which version, how and when stays
+  // (ADR 20261008-course-forms). Re-sealed as version 2 only over a record that verified the moment before.
   const formRecords = await tx
     .select()
     .from(courseFormRecords)
@@ -173,20 +150,12 @@ export async function scrubCourseFormRecords(
   return [];
 }
 
-/** The erasure's "certification evidence" sweep. */
 export async function scrubCertificationEvidence(
   tx: AppTransaction,
   ctx: ScrubSectionContext,
 ): Promise<ProcessorErasureTargetInput[]> {
   const { shopId, personId, now } = ctx;
-  // The card *sighting* survives (agency, level, status, when it was reviewed);
-  // the diver's agency number does not. Cards are archived at the same time: an
-  // erased diver has no future readiness to satisfy, and archiving frees the
-  // number's partial unique index.
-  //
-  // Nothing to retire from the blob store here any more: a card never carried a
-  // photograph after ADR 20260811-retire-the-digital-card dropped
-  // `card_image_url`. Recap photos and waiver documents still do, below.
+  // The sighting survives, the agency number does not. Archiving frees the number's partial unique index.
   const personCards = await tx
     .select()
     .from(cards)
@@ -199,17 +168,13 @@ export async function scrubCertificationEvidence(
         eq(certificationJuniorReviews.personId, personId),
       ),
     );
-  // Every kind of card at once: erasure is the one reader that means them all.
-  // The level-only columns (the diver's own claimed number, the junior wording)
-  // are null on the other kinds already, so clearing them on every row is the
-  // same act for each.
+  // Every kind of card at once; the level-only columns are already null on the others.
   if (personCards.length)
     await tx
       .update(cards)
       .set({
         identifier: sql<string>`'redacted-' || gen_random_uuid()::text`,
-        // The diver's own claimed number is theirs too, and it is the one a
-        // staffer never overwrote — so erasure has to reach it explicitly.
+        // The diver's own claimed number, which a staffer never overwrote.
         declaredIdentifier: null,
         reviewNote: null,
         importedFromLabel: null,
@@ -217,7 +182,6 @@ export async function scrubCertificationEvidence(
         juniorStatusVerifiedAt: null,
         juniorStatusVerifiedByPersonId: null,
         deletedAt: sql`coalesce(${cards.deletedAt}, ${now.toISOString()}::timestamptz)`,
-        // Erased with its diver: no card's Undo reaches it.
         deletionKind: "system",
       })
       .where(
@@ -229,41 +193,15 @@ export async function scrubCertificationEvidence(
   return [];
 }
 
-/** The erasure's "unfinished forms" sweep. */
 export async function scrubUnfinishedForms(
   tx: AppTransaction,
   ctx: ScrubSectionContext,
 ): Promise<ProcessorErasureTargetInput[]> {
   const { shopId } = ctx;
-  // `form_drafts.fields` is whatever a staffer had typed into a form and not
-  // yet submitted, and on a `new_diver` draft that is a person's name, address,
-  // phone and emergency contact. `person_id` on the row is the **author**, so
-  // no person-scoped sweep reaches the subject: a draft about this diver sits
-  // under a staff member's id.
-  //
-  // The bound the table was trusted to have is smaller than it looked. Its
-  // reader drops anything over 24h and `NEVER_DRAFTED` keeps card, medical and
-  // token fields out — but not a name, an address or a phone, and the retention
-  // prune runs **weekly** against that one-day cutoff (`8 3 * * 0`). So a draft
-  // could outlive an erasure by five more days.
-  //
-  // Deleted rather than redacted. A draft is one person's unfinished work about
-  // one subject: clearing the field that matched would leave the other three
-  // standing, because only the address field ever equals the address. The row
-  // is the unit that is about somebody, so the row is the unit that goes.
-  //
-  // **All three handles, not just the address.** The first cut of this ran only
-  // when `ctx.email` was non-null, and `people.email` is nullable — so a
-  // phone-only walk-in's draft survived the erasure entirely while the coverage
-  // guard read green, because that guard sees the `delete` statement and not the
-  // `if` above it. A `security-reviewer` pass caught it. The name handle is what
-  // makes the sweep unconditional: `people.full_name` is NOT NULL.
-  //
-  // Each handle costs the over-reach it always costs here, and each is counted
-  // separately so an owner can see which one fired: a household shares a phone
-  // (the reasoning the date-interest sweep records), and a name reaches a
-  // namesake — which is why it goes through `buddyMemberNameMatch`, anchored on
-  // word boundaries and refused below three word characters.
+  // A `new_diver` draft holds a person's details under the author's `person_id`, and the weekly prune
+  // can let it outlive an erasure by days. Deleted, not redacted: the row is the unit about somebody.
+  // All three handles, because `people.email` is nullable; the name (NOT NULL) makes the sweep unconditional.
+  // Each over-reaches as it does elsewhere and is counted separately.
   const draftHandles: { predicate: string; match: SQL }[] = [];
   if (ctx.email) {
     draftHandles.push({
@@ -291,13 +229,8 @@ export async function scrubUnfinishedForms(
       .where(
         and(
           eq(formDrafts.shopId, shopId),
-          // `jsonb_typeof` is inside the function argument rather than beside
-          // it: Postgres does not promise to evaluate `and` left to right, so a
-          // sibling guard would not stop `jsonb_each_text` being handed a
-          // non-object — and that raises inside the one transaction the whole
-          // erasure runs in, which would refuse every erasure this shop ever
-          // asks for. Unreachable today (`draftableFields` only ever builds a
-          // string record) and cheap to make unreachable by construction.
+          // `jsonb_typeof` inside the argument: Postgres does not promise `and` order, and a non-object would
+          // throw inside the one erasure transaction.
           sql`exists (
             select 1 from jsonb_each_text(
               case when jsonb_typeof(${formDrafts.fields}) = 'object'

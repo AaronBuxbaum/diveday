@@ -1,12 +1,4 @@
-/**
- * today — the shop home's work queue, its day spine and the evening close-out:
- * the one module that reads every other one (ADR 20260720-today-work-queue,
- * ADR 20260804-day-closeout).
- *
- * This file is the module's entire public surface: nothing outside
- * `src/features/day/today/` may import its internals, and `pnpm check:architecture`
- * enforces that. See ./README.md for the contract.
- */
+/** The shop home's queue, day spine and evening close-out (ADR 20260720-today-work-queue, ADR 20260804-day-closeout). Public surface; `pnpm check:architecture` keeps internals private. */
 
 export { ACTION_KIND_META } from "./action-kind-meta";
 export {

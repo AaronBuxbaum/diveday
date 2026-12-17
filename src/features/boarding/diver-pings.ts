@@ -8,12 +8,8 @@ import { shopPath } from "@/lib/platform/staff-notices";
 type HelpKind = "carry_gear" | "first_timer" | "find_group";
 
 /**
- * **A diver who needs the crew pings the crew** (ADR
- * 20261204-staff-alerts-follow-the-person): "Ana is running late", "Ana asked
- * for help finding the group", pushed to the departure's followers the moment
- * the diver says it, so a nervous first-timer is not waiting on someone
- * glancing at Today. Best-effort: a push service that is down never fails the
- * diver's tap.
+ * A diver's "running late" or "need help" pushed to the departure's followers (ADR 20261204-staff-alerts-follow-the-person).
+ * Best-effort: a down push service never fails the diver's tap.
  */
 export async function pingCrewAboutDiver(
   db: AppDb,

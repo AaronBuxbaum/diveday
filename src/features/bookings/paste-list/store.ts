@@ -13,24 +13,10 @@ import { phoneForStorage } from "@/lib/people/phone";
 import type { PastedPerson } from "./read";
 
 /**
- * **Seating a pasted trip list** ("Try it Saturday"): who on the
- * list is already on file, and then everybody seated, each on a booking of
- * their own.
- *
- * Each person is their own booking, not one party of fifteen. A booking
- * tool's manifest is a list of passengers from many bookings: a party would
- * make the first name the lead of strangers, put the rest on one payment and
- * one waiver queue, and refuse everybody when one seat cannot be had. Per
- * seat, the one who cannot be seated is named and the rest sail.
- *
- * Nobody is refused for a name that reads like somebody on file. The match is
- * shown per row with a default, and staff change the few that need it:
- *
- * - the diver on file when the email or number is theirs and the name agrees;
- * - otherwise a new person, with the namesakes offered beside it.
+ * Each person is their own booking, not one party: a manifest lists passengers from many bookings, and a party would refuse everybody over one seat.
+ * Nobody is refused for a name like somebody on file: the record when its email or number matches and the name agrees, otherwise a new person with namesakes offered.
  */
 
-/** "New person": what a row's choice says when it is not a record's id. */
 export const PASTE_NEW_PERSON = "new";
 
 export type PasteCandidate = {
@@ -38,20 +24,15 @@ export type PasteCandidate = {
   fullName: string;
   email: string | null;
   phone: string | null;
-  /** Found by the row's own email or number, not only by its name. */
   byContact: boolean;
 };
 
 export type PasteMatch = {
   candidates: PasteCandidate[];
-  /** A candidate's id, or {@link PASTE_NEW_PERSON}. */
   choice: string;
 };
 
-/**
- * The people on file each pasted row could be, contact matches first, and the
- * default choice. Shop scoped, live divers only.
- */
+/** Contact matches first; shop scoped, live divers only. */
 export async function matchPastedPeople(
   db: AppDb,
   shopId: string,
@@ -91,7 +72,7 @@ export async function matchPastedPeople(
       : [];
 
   const matches: PasteMatch[] = [];
-  // One at a time: a list of two hundred must not take every pooled connection.
+  // One at a time, so two hundred rows do not take every pooled connection.
   for (const [index, person] of pasted.entries()) {
     const phone = stored[index];
     const contact = byContact
@@ -123,26 +104,18 @@ export type PastedSeatRequest = Pick<PastedPerson, "row" | "fullName" | "email" 
 export type PastedSeatOutcome =
   | {
       ok: true;
-      /** The row's number in what was pasted. */
       row: number;
       fullName: string;
       bookingId: string;
       reached: SeatDiverChannel[];
-      /** Seated on a namesake's record and held until a staffer confirms it is them. */
+      /** Held until a staffer confirms it is them. */
       held: boolean;
     }
   | { ok: false; row: number; fullName: string; reason: SeatDiverRefusal | "busy" };
 
 /**
- * Seat every row on the departure, each through `seatDiver`, in list order.
- * A refusal names its row and the next row is still tried.
- *
- * A chosen record must be one the preview could have offered for that row,
- * re-read here: a posted id never names somebody the staffer was not shown.
- * A record picked by its name alone carries the typed name, so the booking
- * holds the seat when the names disagree, as the counter's
- * name prompt does; one picked by its own email or number lands released, as
- * a search pick does.
+ * Each through `seatDiver`; a refusal names its row and the next is still tried.
+ * A chosen record must be one the preview could have offered, re-read here. Picked by name alone, a disagreeing name holds the seat; picked by contact, it lands released.
  */
 export async function seatPastedList(
   db: AppDb,

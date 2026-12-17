@@ -131,7 +131,6 @@ export async function discardOfflineRollCallReview(
   });
 }
 
-/** Keep the crew's explicit meeting-day choice across reloads without recording a mark. */
 export async function selectOfflineRollCallDay(
   tripId: string,
   day: number,

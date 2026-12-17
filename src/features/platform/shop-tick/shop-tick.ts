@@ -22,24 +22,8 @@ import { log } from "@/lib/platform/log";
 import { sweepMinimumSeats } from "./minimum-seats";
 
 /**
- * **The shop tick: every shop cadence, every three hours**.
- *
- * Seven hourly routes used to wake at seven minutes of every hour, each with
- * its own monitor, its own `maxDuration` and its own crontab constant tested
- * against config/crons.json. Each was the same promise: a shop's work that a fixed
- * UTC hour cannot serve, decided per shop in the shop's own day (the send
- * window, the desk's hours, a departure's printed decision time). They are now
- * scans of one tick. Platform cadences (retention, backups, the daily retry
- * drain, integrations) stay UTC routes of their own.
- *
- * Every scan is isolated: a throw is reported to Sentry under its own
- * `cron_scan` tag, logged as `cron_shop_tick.scan_failed` with the scan's
- * name, and answered as `null`, so a broken recap pass never costs a diver a
- * reminder or a shop its missing-diver alert. The monitor's check-in turns to
- * error when any scan failed, or when a filed missing-diver report is still
- * untold half an hour after filing (`shopTickIsHealthy`).
- *
- * Every scan reads one instant, so one tick is one moment.
+ * Every shop cadence, every three hours: shop work decided in each shop's own day. Platform cadences stay their own UTC routes.
+ * Each scan is isolated: a throw goes to Sentry under its `cron_scan` tag, logs `cron_shop_tick.scan_failed`, and answers `null`, so one broken scan never costs another. Health also fails when a missing-diver report is untold half an hour after filing (`shopTickIsHealthy`). One instant per tick.
  */
 export const SHOP_TICK_SCANS = [
   "demo-boats-at-sea",
@@ -69,48 +53,29 @@ export function isShopTickScan(value: string): value is ShopTickScan {
 
 const RUNS = {
   "group-holds": (db, now) => expireGroupHolds(db, now),
-  // Brings every demo shop's boat at sea home once she is past her return
-  //: a count left open read as divers lost at sea. Demo shops
-  // only, and a boat already home is left alone. It runs before the others so
-  // the roll-call alert never reads a demo boat as overdue.
+  // Demo boats past their return come home first: an open count read as divers lost at sea, and the roll-call alert must not read a demo boat overdue.
   "demo-boats-at-sea": (db, now) => bringDemoBoatsAtSeaHome(db, now),
-  // A departure's minimum-head-count decision, at the moment printed on the
-  // booking page, to within the hour (ADR 20260813-minimum-head-count-departures).
+  // ADR 20260813-minimum-head-count-departures.
   "minimum-seats": (db, now) => sweepMinimumSeats(db, now),
-  // Pre-trip reminders inside each shop's own waking hours.
   "trip-reminders": (db, now) => sendDueReminders(db, { now }),
-  // The abandoned-checkout nudge, inside the shop's waking hours and after
-  // reconciling each candidate with Stripe (ADR 20260726-abandoned-checkout-recovery).
+  // ADR 20260726-abandoned-checkout-recovery.
   "checkout-recovery": (db, now) => sendDueCheckoutRecoveries(db, { now }),
-  // Held sends whose client never came back (ADR 20260906-before-you-ask, decision 2).
-  // The one send queue's held arm alone; its sealed retries stay
-  // on the daily drain, whose backoff is counted in daily ticks.
+  // ADR 20260906-before-you-ask, decision 2: the held arm only; sealed retries stay on the daily drain.
   "held-sends": async (db, now) =>
     (await drainNotificationRetries(db, { now, scope: "held" })).held,
-  // A customer's own gear coming due for service (ADR 20261008-work-order-follow-up).
   "service-reminders": (db, now) => sendDueServiceReminders(db, { now }),
-  // The post-dive recap, never before four hours, normally within an hour after.
+  // Never before four hours.
   recaps: (db, now) => sendDueRecaps(db, { marineLifeNamesIn, now }),
-  // The owner's account of a departure, once the recap is due (glossary, "How it went").
   "how-it-went": (db, now) => sendDueHowItWentEmails(db, { now }),
-  // Crew hear about their boats (ADR 20261009-crew-hear-about-their-boats).
   "crew-notices": (db, now) => sendDueCrewNotices(db, { now }),
-  // An after-dive count still open after the boat was due back.
   "roll-call-alerts": (db, now) => sendStaleRollCallAlerts(db, { now }),
-  // The missing-diver alert's retry (H-20261016-missing-diver-report-alerts).
   "missing-diver-alerts": (db, now) => sendMissingDiverAlerts(db, { now }),
-  // The after-hours desk ping's trailing catch-up.
   "desk-pings": (db, now) => sendTrailingDeskPings(db, { now }),
-  // The hourly seat-sold email to the desk, for a shop that switched it on.
   "seat-sold-alerts": (db, now) => sendSeatSoldAlerts(db, { now }),
-  // A diver seen at the dock whose seat the tap could not take back at once
-  // (the departure was busy, or the worker stopped after the intake): settled
-  // here if nothing on the page did it first.
+  // A dock sighting the tap could not settle at once.
   "dock-observations": (db, now) => settleOpenBoardingObservations(db, { now }),
-  // A dive package bought as a gift: its email on the chosen date, in the
-  // shop's zone and send window.
+  // On the chosen date, in the shop's zone and send window.
   "package-gifts": (db, now) => sendDuePackageGifts(db, { now }),
-  // A diver's trip credit for a friend who booked on their link and has dived.
   "buddy-credits": (db, now) => grantBuddyCredits(db, { now }),
 } satisfies Record<ShopTickScan, (db: AppDb, now: Date) => Promise<unknown>>;
 
@@ -138,19 +103,9 @@ async function runScan<Scan extends ShopTickScan>(
   }
 }
 
-/**
- * The scans that run one after another, in this order, before the rest. The
- * demo boats come home before any alert reads a demo boat as overdue. The
- * minimum-head-count decision commits before the reminders read the day, so a
- * diver whose departure was just cancelled is never also told "see you
- * tomorrow" by the same tick.
- */
+/** In order before the rest: demo boats come home before any alert reads them overdue, and a minimum-head-count cancel commits before reminders say "see you tomorrow". */
 const RUN_FIRST: readonly ShopTickScan[] = ["demo-boats-at-sea", "minimum-seats"];
 
-/**
- * Runs the named scans (all of them by default) at one instant: the
- * `RUN_FIRST` scans in order, then the rest side by side, each isolated.
- */
 export async function runShopTick(
   db: AppDb,
   now: Date,
@@ -165,11 +120,7 @@ export async function runShopTick(
   return summary;
 }
 
-/**
- * Whether the tick did its work: every scan it ran answered, and no filed
- * missing-diver report is still untold half an hour after filing. A false here
- * is the monitor's error, so someone is paged.
- */
+/** False pages someone. */
 export function shopTickIsHealthy(summary: ShopTickSummary): boolean {
   const ran = Object.values(summary);
   if (ran.some((result) => result === null)) return false;

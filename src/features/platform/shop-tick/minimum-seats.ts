@@ -16,25 +16,16 @@ import { publicSchedulePath } from "@/lib/public-site/public-routes";
 export type MinimumSeatsSweepSummary = {
   considered: number;
   cancelled: number;
-  /** Departures past their moment that this pass left for the next: never silently capped. */
+  /** Never silently capped. */
   deferred: number;
   notified: number;
   unreachable: number;
   refunded: number;
-  /** Captured money this pass could not reverse: a staff queue, never silence. */
+  /** A staff queue, never silence. */
   refundsOwed: number;
 };
 
-/**
- * **Make the call on every departure that named a minimum head count** and has
- * reached the moment it said it would decide (ADR
- * 20260813-minimum-head-count-departures), then refund and tell its divers.
- *
- * Idempotent by construction. Cancelling is conditional on the departure still
- * being `scheduled`, and reinstating one clears its minimum
- * (`clearMinimumSeats`), so a trip a human has put back is never taken away
- * again by the next tick: the shop always gets the last word.
- */
+/** At each departure's printed decision moment (ADR 20260813-minimum-head-count-departures), cancel, refund and tell its divers. Idempotent: cancelling requires `scheduled`, and reinstating clears the minimum, so the shop has the last word. */
 export async function sweepMinimumSeats(
   db: AppDb,
   now: Date,
@@ -53,11 +44,7 @@ export async function sweepMinimumSeats(
   };
 
   for (const departure of sweep.cancelled) {
-    // The money half of the same promise. A diver who paid a full fare for a
-    // departure a machine cancelled at 4 AM must not be holding a captured
-    // charge when they read the mail, and the refund runs over every active
-    // seat, not just the reachable ones, so a walk-in with no address gets
-    // their money back too (ADR 20260813-shop-cancellation-refunds-itself).
+    // Every active seat is refunded, reachable or not (ADR 20260813-shop-cancellation-refunds-itself).
     const refunds = await refundBookingsForShopCancelledTrip(db, {
       shopId: departure.shopId,
       tripId: departure.tripId,
@@ -68,7 +55,7 @@ export async function sweepMinimumSeats(
     }
     const recipients = await listMinimumNotMetRecipients(db, departure.shopId, departure.tripId);
     if (!origin) {
-      // No public origin, no link to send: every seat is recorded untold.
+      // No public origin: every seat is recorded untold.
       for (const recipient of recipients) {
         await recordNotificationDelivery(db, {
           shopId: departure.shopId,
@@ -81,8 +68,7 @@ export async function sweepMinimumSeats(
       continue;
     }
     const scheduleUrl = new URL(publicSchedulePath(departure.shopSlug), `${origin}/`).toString();
-    // The "wake me" message (notifications-01): the boat is not sailing, and an
-    // email is not read before the drive to the dock, so a phone is texted too.
+    // Email is not read before the drive to the dock, so a phone is texted too.
     const text = await departureCallTexter(
       db,
       { id: departure.shopId, name: departure.shopName, timezone: departure.shopTimezone },
@@ -108,9 +94,7 @@ export async function sweepMinimumSeats(
           delivery: texted.delivery,
         });
       }
-      // No email on file is not a failure to retry: it is a walk-in the shop
-      // seated on a name alone. Recorded so a shop can see who was *not*
-      // emailed, which is the whole reason this channel is tracked per booking.
+      // A name-only walk-in, recorded so the shop sees who was not emailed.
       if (!recipient.email) {
         await recordNotificationDelivery(db, {
           shopId: departure.shopId,
@@ -122,10 +106,7 @@ export async function sweepMinimumSeats(
         else summary.unreachable += 1;
         continue;
       }
-      // Through the one send door (notifications-13): a bounced address and a
-      // rehearsal are held, and a throttled send is queued for the daily
-      // drain, which a cancellation may use: it is exempt from quiet hours,
-      // and no hourly pass would ever re-tell a departure already cancelled.
+      // The one send door: bounced and rehearsal sends are held; a throttled one queues for the daily drain, as a cancellation is exempt from quiet hours.
       const delivery = await sendAndRecordNotification(
         db,
         {

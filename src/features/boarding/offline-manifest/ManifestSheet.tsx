@@ -25,16 +25,11 @@ import { offlineDiverFactLines, offlineDiverRowFacts } from "./diver-row-facts";
 import { buddyNamesList } from "./shared";
 import type { OfflineTripView } from "./trip-view";
 
-/**
- * The saved copy's band. The copy carries no brand colour, so the sheet
- * wears DiveDay's own, as a shop that never chose one does.
- */
+/** The copy carries no brand colour, so the sheet wears DiveDay's own. */
 
-/** How often an open sheet asks whether its copy has expired under it. */
 // mutation-ok: a millisecond either way is the same cadence
 export const SHEET_EXPIRY_CHECK_MS = 15_000;
 
-/** One empty box to tick per checkpoint: paper outlives the phone it came from. */
 function CheckpointBoxes({ labels }: { labels: readonly string[] }) {
   return (
     <p data-sheet-boxes="" className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
@@ -49,31 +44,9 @@ function CheckpointBoxes({ labels }: { labels: readonly string[] }) {
 }
 
 /**
- * **The saved copy's paper face**: the offline manifest at the
- * checkpoint on screen, as one sheet, the paper a crew boards from when the
- * phone is the only copy (the fallback boarding source).
- *
- * A state of the offline page, never a second page: it draws from the same
- * decrypted copy and the same view, with no network, and the screen is gone
- * while it shows, so nothing that taps prints and nothing printed taps. Every
- * row's words are the roll-call row's own (`offlineDiverRowFacts`), so the
- * sheet cannot say something the phone does not, and it restates what the
- * live printed manifest restates: gear and nitrox, every medical sentence,
- * the lunch note, persons on board, the boat's safety lines, and a box to
- * tick per checkpoint.
- *
- * **Expiry holds at print time, not at the door** (layer 7 review D1): every
- * print, the door's or the browser's, asks the clock first, and an open
- * sheet asks on a timer; a copy that has expired drops back to the screen,
- * which never prints. The sheet says when it stops being a boarding source,
- * and the fold line says when it was printed, read as it prints.
- *
- * **What it never prints**: a medical alert's words, whatever this phone
- * holds. Paper with them on it is the medical-alerts packet's job, which a
- * permitted reader prints with signal and which records who printed it; a
- * row says an alert exists, and the sheet says where to read it. A held
- * seat prints as the row on the phone does: why it is withheld, and the
- * desk's contact for it, never the matched person's particulars.
+ * The saved copy's paper face, a state of the offline page drawn from the same decrypted view, with
+ * the row words of `offlineDiverRowFacts`. Expiry holds at print time: every print asks the clock first.
+ * It never prints a medical alert's words; that is the recorded medical-alerts packet's job.
  */
 export function OfflineManifestSheet({
   view,
@@ -83,18 +56,14 @@ export function OfflineManifestSheet({
 }: {
   view: OfflineTripView;
   controls: Pick<OfflineTripControls, "t" | "locale" | "copyCaveat">;
-  /** The app's origin, read by the door, for the fold's storefront address. */
   origin: string | null;
-  /** Back to the screen: the crew's door, and where an expired copy goes. */
   onBack: () => void;
 }) {
   const { t, locale } = controls;
   const { envelope, manifest, checkpoint } = view;
   const { shop } = envelope.snapshot;
   const [printedAt, setPrintedAt] = useState(() => nowDate());
-  // Who recorded a saved state and when, zone named, as the live printed row
-  // says it (`DiverRowPrint`). A tap queued on this device has no name to
-  // print, and an implied reading nobody recorded.
+  // A tap queued on this device has no name to print.
   const recordedLine = (state: OfflineRollCallResult | undefined) =>
     state?.recordedByName && !state.implied ? (
       <p data-sheet-recorded="">
@@ -108,8 +77,7 @@ export function OfflineManifestSheet({
 
   useEffect(() => {
     const expired = () => isOfflineManifestExpired(envelope.snapshot, nowDate());
-    // `flushSync`: the browser takes its picture of the page as soon as this
-    // returns, so the screen (or the new time) must already be drawn.
+    // `flushSync`: the browser photographs the page as soon as this returns.
     const beforePrint = () => {
       if (expired()) flushSync(onBack);
       else flushSync(() => setPrintedAt(nowDate()));
@@ -193,11 +161,9 @@ export function OfflineManifestSheet({
                     checkpoint: rollCallCheckpointText(t, checkpoint),
                   })}
                 </p>
-                {/* How old this paper is, before anyone reads a name off it. */}
                 <p className="mt-1 font-semibold">
                   {t(COPY_CAVEAT_KEY[controls.copyCaveat], { when: view.savedAtZoned })}
                 </p>
-                {/* And when it stops being one: paper outlives the copy. */}
                 <p data-sheet-expires="" className="mt-1 font-bold">
                   {t("shared.offlineManifest.sheet.expires", {
                     when: formatDateTimeTz(

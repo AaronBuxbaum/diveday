@@ -8,7 +8,6 @@ import type { SavedCopyAction } from "./saved-copy";
 import { useDeviceOnline } from "./use-device-online";
 import type { SelectedTripStorageState } from "./use-selected-trip-storage";
 
-/** Keep the saved copy's age current while the screen remains open. */
 export function useFreshnessTick() {
   const [, forceFreshnessRecompute] = useState(0);
   useEffect(() => {

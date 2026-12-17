@@ -11,7 +11,7 @@ export function closeoutRoleOverlap(
   );
   return {
     out: crew.filter((row) => !row.ashore && out.has(row.personId)).length,
-    // Unknown or conflicting final evidence never establishes a shared return.
+    // Unknown or conflicting evidence never establishes a shared return.
     back: crew.filter((row) => !row.ashore && row.back && back.has(row.personId)).length,
   };
 }

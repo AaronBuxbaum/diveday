@@ -4,14 +4,8 @@ import type { DbExecutor } from "@/db/client";
 import { crewMarks, seatMarks, tripsWithDeleted } from "@/db/schema/index";
 
 /**
- * Whether the trip in the outer query has any **standing** roll-call result
- * that says someone sailed. This mirrors `standingResultMeansSailed` in
- * `src/lib/boarding/roll-call.ts`: `boarded` means sailed at any checkpoint, and
- * `not_boarded` means sailed only after a dive. A newer result at the same
- * subject/checkpoint supersedes the old one, including `cleared`.
- *
- * Booking and trip status are deliberately not part of the evidence: cancelling
- * either at a desk later cannot undo a result recorded on the boat.
+ * Mirrors `standingResultMeansSailed`: `boarded` sails at any checkpoint, `not_boarded` only after a dive,
+ * and a newer result supersedes. Booking and trip status are not evidence: a later desk cancel cannot undo the boat's record.
  */
 export function tripHasStandingSailedRollCall(db: DbExecutor) {
   const diverMarks = markWithNewer(seatMarks, "sailed_diver_event");

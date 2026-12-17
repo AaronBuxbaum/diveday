@@ -13,14 +13,8 @@ export type OfflineShellVersionBannerCopy = {
 };
 
 /**
- * A deploy that lands while a device is offline leaves its service worker —
- * and the shell it serves from cache — on whatever version it last
- * installed, with no signal anything changed (`manifest-sw.js` calls
- * `skipWaiting()` silently). This covers the two distinct moments that
- * matters for: the *currently active* worker already predates this page's
- * own build (a stale saved copy — compared against
- * `OFFLINE_MANIFEST_SHELL_VERSION`), and a *new* worker taking over
- * mid-session (an update just landed; refreshing picks it up).
+ * A deploy that lands while offline leaves the worker's cached shell behind (`skipWaiting()` is silent).
+ * Covers an active worker older than this build and a new worker taking over mid-session.
  */
 export function OfflineShellVersionBanner({ copy }: { copy: OfflineShellVersionBannerCopy }) {
   const [stale, setStale] = useState(false);
@@ -32,9 +26,7 @@ export function OfflineShellVersionBanner({ copy }: { copy: OfflineShellVersionB
       if (!cancelled && version && version !== OFFLINE_MANIFEST_SHELL_VERSION) setStale(true);
     });
     if (!("serviceWorker" in navigator)) return;
-    // `controllerchange` also fires when the first worker takes control of a
-    // page that had none, which is an install, not an update.
-    // Only a change from one controller to another means a newer version.
+    // The first worker taking control is an install, not an update.
     let hadController = navigator.serviceWorker.controller !== null;
     const onControllerChange = () => {
       if (hadController) setUpdateReady(true);
@@ -47,9 +39,7 @@ export function OfflineShellVersionBanner({ copy }: { copy: OfflineShellVersionB
     };
   }, []);
 
-  // A freshly activated worker takes priority over the stale-on-load check —
-  // it means an update is already sitting there ready, which a reload
-  // resolves outright, so there's nothing left to warn about separately.
+  // A ready update outranks the stale-on-load warning: a reload resolves both.
   if (updateReady) {
     return (
       <p

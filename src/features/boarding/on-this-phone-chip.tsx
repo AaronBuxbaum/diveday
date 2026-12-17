@@ -25,18 +25,8 @@ const TONE: Record<OfflineManifestFreshness | "missing", string> = {
 };
 
 /**
- * **Whether this departure is on this phone** (mobile-dock-06): "On this
- * phone · 7:42", or in warning ink "Not on this phone yet", read from the
- * device's own store so it says what the phone will actually open at sea.
- * Shown on Today's departure cards and the Deck's home.
- *
- * Green only while the copy is current: it takes the saved copy's own
- * freshness tone, says "Old copy" once stale and "Expired" once past its
- * expiry (a record the store keeps only for an unsent roll-call mark is not a
- * boarding source). A copy saved on another day names its date and zone.
- *
- * Only on a touch device: a desk computer never goes to sea, and the chip
- * there would be noise. Nothing until the store has answered.
+ * Whether this departure is on this phone, read from the device's store. Green only while current; an
+ * expired copy is not a boarding source. Touch devices only.
  */
 export function OnThisPhoneChip({
   tripId,
@@ -47,7 +37,6 @@ export function OnThisPhoneChip({
   tripId: string;
   locale: string;
   timeZone: string;
-  /** `saved`, `stale` and `expired` carry `{time}`. */
   words: { saved: string; stale: string; expired: string; notSaved: string };
 }) {
   const [saved, setSaved] = useState<SavedStamp | null | undefined>(undefined);
@@ -72,7 +61,7 @@ export function OnThisPhoneChip({
     const unsubscribe = subscribeOfflineManifestChanges((changed) => {
       if (changed === tripId) void read();
     });
-    // A copy ages while the card sits open; re-read the clock each minute.
+    // A copy ages while the card sits open.
     const tick = setInterval(() => setNow(nowDate()), MINUTE_MS);
     return () => {
       current = false;

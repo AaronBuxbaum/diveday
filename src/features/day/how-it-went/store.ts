@@ -12,9 +12,8 @@ import { shopDayBounds } from "@/lib/time/zoned";
 import { type HowItWent, howItWent, seatsTurnedAway } from "./rules";
 
 /**
- * The marks the live manifest does not settle, per checkpoint: a dock mark two
- * devices disagree on (ADR 20261112-roll-call-observes-evidence) and a mark
- * waiting on the crew's review. Seats by booking id, crew by name.
+ * Marks the manifest does not settle: a disputed dock mark (ADR 20261112-roll-call-observes-evidence) or one
+ * awaiting review.
  */
 function unsettledMarks(manifests: readonly TripManifest[]): Map<string, Set<string>> {
   const byCheckpoint = new Map<string, Set<string>>();
@@ -36,10 +35,7 @@ function unsettledMarks(manifests: readonly TripManifest[]): Map<string, Set<str
   return byCheckpoint;
 }
 
-/**
- * The refusals the activity trail kept, by booking: a seat the crew later boarded is `booked`
- * again and its row no longer says the desk turned it away.
- */
+/** A seat the crew later boarded no longer says the desk turned it away. */
 async function refusalsKept(
   db: AppDb,
   shopId: string,
@@ -60,7 +56,6 @@ async function refusalsKept(
         isNotNull(activityEvents.bookingId),
       ),
     )
-    // The latest refusal wins when a seat was refused twice.
     .orderBy(asc(activityEvents.occurredAt), asc(activityEvents.seq));
   const kept = new Map<string, { reason: TurnAwayReason | null; at: Date }>();
   for (const row of rows) {
@@ -83,15 +78,7 @@ export type HowItWentMeta = {
   boatName: string | null;
 };
 
-/**
- * **How it went, for one departure** (glossary): the owner's short account,
- * composed by `howItWent` (src/features/day/how-it-went/rules.ts) from the departure log's
- * own document, the readiness each boarding mark kept, and when each seat's
- * rental fit was stated. The gate is the departure log's (owner-only,
- * checked against the database), because it reads the same record.
- *
- * `page` is null for another shop's trip: tenancy is the caller's shop.
- */
+/** How it went for one departure, behind the departure log's owner-only gate. `page` is null for another shop's trip. */
 export async function getHowItWentPage(
   db: AppDb,
   shopId: string,

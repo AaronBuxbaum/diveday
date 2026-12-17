@@ -1,16 +1,7 @@
 import { periodBounds, type UsageSample } from "@/lib/platform/cost-guardrails";
 import type { Environment } from "@/lib/platform/env";
 
-/**
- * Reads one month's Claude spend from DiveDay's own ledger (`claude_usage`),
- * which the usage cron hands in as `readSpendUsd` because `src/lib` makes no
- * database reads (`claudeSpendUsdBetween` in `src/features/ai/assists/store.ts`).
- *
- * The same honesty rule as every probe in this folder: no `ANTHROPIC_API_KEY`
- * is `not_configured` (nothing can have been spent), a key with no reader
- * wired, or a reader that throws, is `unavailable`, and only a number that came
- * back is `measured`.
- */
+/** One month's Claude spend from the `claude_usage` ledger, read by the cron (`claudeSpendUsdBetween`) since `src/lib` reads no database. No key is `not_configured`; no reader or a throw is `unavailable`; only a number is `measured`. */
 export type AnthropicSpendReader = (start: Date, end: Date) => Promise<number>;
 
 export async function readAnthropicSpend({

@@ -99,11 +99,7 @@ export async function renewShopBackupDeliveryClaim(
   return Boolean(renewed);
 }
 
-/**
- * Finish a scheduled upload only while its fencing token still owns the week.
- * Attempt-specific object keys ensure an expired worker cannot overwrite a
- * newer run even if its already-sent S3 request finishes late.
- */
+/** Only while its fencing token owns the week; attempt-specific keys stop a late upload overwriting a newer run. */
 export async function finishShopBackupDelivery(
   db: AppDb,
   input: {

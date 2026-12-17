@@ -7,34 +7,11 @@ import { nowDate } from "@/lib/time/clock";
 import { httpFailureReason, type ProbeOptions, probeRequest, unavailable } from "./probe";
 
 /**
- * What Neon has consumed this period, across every project on the account.
- *
- * Reads `GET https://console.neon.tech/api/v2/consumption_history/v2/projects`
- * with `from`, `to`, `granularity=monthly`, `org_id`, and an explicit `metrics`
- * list. This is the **v2** consumption endpoint: the older
- * `/consumption_history/account` route was removed in June 2026 along with its
- * legacy metric names (`active_time_seconds`, `compute_time_seconds`,
- * `written_data_bytes`, `synthetic_storage_size_bytes`), so anything written
- * against those names is reading an endpoint that no longer exists.
- *
- * Three ceilings come out of one request, because they come out of one row:
- * compute, storage, and egress. Making that three round trips would triple the
- * failure surface for no extra information.
- *
- * **Not verified against a live response.** No Neon API key exists in this
- * repo, so the shape below comes from Neon's published documentation rather
- * than a recorded payload. Every metric is therefore optional in the schema and
- * a metric that is absent yields `unavailable` for *its own* ceiling only —
- * never a zero, and never a failure that takes the other two down with it. The
- * runbook says to reconcile the first logged figures against the Neon console
- * once.
+ * Neon consumption across every project, from the v2 endpoint (`/consumption_history/v2/projects`); the account route and its metric names were removed in June 2026. Compute, storage and egress from one request.
+ * Not verified against a live response: every metric is optional, and a missing one is `unavailable` for its own ceiling only, never zero. Reconcile the first logged figures against the console.
  */
 
-/**
- * The v2 metric names, as documented. Requested explicitly rather than relying
- * on a default set, so a Neon-side change to what "all metrics" means cannot
- * silently change what this measures.
- */
+/** Requested explicitly so a change to Neon's default set cannot change what this measures. */
 const REQUESTED_METRICS = [
   "compute_unit_seconds",
   "root_branch_bytes_month",
@@ -90,19 +67,15 @@ export type NeonProjectUsage = {
 };
 
 export type NeonUsageResult = {
-  /** `neon_compute` — compute-unit hours. */
   readonly compute: UsageSample;
-  /** `neon_storage` — GiB-months across root and child branches. */
   readonly storage: UsageSample;
-  /** `neon_egress` — GiB of public network transfer. */
   readonly egress: UsageSample;
-  /** How many projects contributed. Logged so a zero reading is legible. */
+  /** Logged so a zero reading is legible. */
   readonly projects: number;
-  /** Identity-preserving observations; never use an org sum as a project quota. */
+  /** Never use an org sum as a project quota. */
   readonly projectUsage: readonly NeonProjectUsage[];
 };
 
-/** The same non-answer for all three ceilings — one failed read, three blind spots. */
 function allSamples(sample: UsageSample, projects = 0): NeonUsageResult {
   return { compute: sample, storage: sample, egress: sample, projects, projectUsage: [] };
 }
@@ -155,9 +128,7 @@ export async function fetchNeonUsage(options: ProbeOptions = {}): Promise<NeonUs
   const parsed = consumptionResponseSchema.safeParse(payload);
   if (!parsed.success) return allSamples(unavailable("unrecognised_shape"));
 
-  // Sum every period of every project. `granularity=monthly` over a
-  // single-month window should return one period per project, but summing is
-  // correct either way and cannot silently drop a project that reported two.
+  // Summing cannot drop a project that reported two periods.
   let computeUnitSeconds: number | null = null;
   let storageBytesMonth: number | null = null;
   let egressBytes: number | null = null;
@@ -223,9 +194,7 @@ export async function fetchNeonUsage(options: ProbeOptions = {}): Promise<NeonUs
     });
   }
 
-  // `null` means the metric never appeared in any row — a renamed field, an
-  // empty account, a scope the key cannot see. Per ceiling, so one missing
-  // metric costs one blind spot rather than three.
+  // `null` means the metric never appeared; per ceiling, one missing metric is one blind spot.
   return {
     compute: measured(computeUnitSeconds, SECONDS_PER_HOUR, !incompleteCompute),
     storage: measured(storageBytesMonth, BYTES_PER_GIB, !incompleteStorage),

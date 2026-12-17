@@ -20,11 +20,8 @@ import type { OfflineTripView } from "./trip-view";
 type OfflineDiver = OfflineTripView["manifest"]["divers"][number];
 
 /**
- * **What one saved diver's row says at this checkpoint** — read once, for the
- * screen's roll-call row and the saved copy's paper sheet alike,
- * so the sheet a crew prints offshore can never say something the row on the
- * phone does not. Pure: the view the counts were built from, the words, and
- * nothing else.
+ * What one saved diver's row says at this checkpoint, for the screen and the paper sheet alike, so the
+ * sheet can never say what the phone does not. Pure.
  */
 export function offlineDiverRowFacts(
   diver: OfflineDiver,
@@ -33,40 +30,22 @@ export function offlineDiverRowFacts(
   { t, locale }: Pick<OfflineTripControls, "t" | "locale">,
 ) {
   const { checkpoint, isDeparture } = view;
-  // The one answer the head count above this row was built from
-  // (`offlineTripView`); a second call here could drift from it.
+  // The answer the head count was built from; a second call could drift.
   const state = view.localStates[index];
   const ready = diver.readiness.status === "ready";
-  // The live manifest's own derivation, not a second copy of it
-  // (`src/lib/boarding/manifests.ts`). The copy this replaces got two things
-  // wrong that only showed on the water: it keyed the *boarded* fill
-  // off "any result exists", so a diver recorded **not boarded** at
-  // the dock rendered in the aboard colour, and it painted a diver
-  // nobody had called yet amber with a ring — the two marks reserved
-  // for "left ashore" and "did not come back".
+  // The live manifest's own derivation (`src/lib/boarding/manifests.ts`), never a copy of it.
   const rowState = rollCallRowState(checkpoint, state);
   const missing = rowState.notBackAboard;
   const recordedTone = rollCallRecordedTone(rowState);
-  // The live page's rule for the fill, from the one predicate both read
-  // (`blockedAtRail`): at the dock a diver readiness has not
-  // cleared is blocked, and so is one after a dive with no earlier boarding;
-  // aboard over that block keeps the blocked tone rather than the boarded green.
+  // The live page's fill rule, from `blockedAtRail`: aboard over a block keeps the blocked tone.
   const blockedAtDock = view.blockedAtRail[index] ?? !ready;
-  // Same condition the live page passes as `showBoardControl`: divers
-  // only board at departure once readiness clears them, so a blocked
-  // diver's circle is a drawn held ring with no tap.
+  // Divers board at departure only once readiness clears them.
   const showBoardControl = ready || !isDeparture;
-  // The live roll call's four medical warnings, dates only: two riding-only
-  // (H-20261009-rider-snorkeler-medical), an earlier refusal (H-20261007-after-physician-says-no) and
-  // a referral still open. A
-  // held seat never carries them, and the facts block says why instead.
+  // The live roll call's medical warnings, dates only. A held seat never carries them.
   const withheld = diver.identityWithheld || isHeldSeat(diver);
   const medicalWarnings = withheld ? undefined : diver.medicalWarnings;
-  // The live roll call's capsule for the same facts, strongest first: riding
-  // only (H-20261009-rider-snorkeler-medical), then an earlier refusal (H-20261007-after-physician-says-no), then an open referral.
-  // Ahead of them, after a dive, the live row's medical-hold capsule:
-  // a diver boarded over a physician's "no" or an open review, read through
-  // the one predicate both surfaces share (`medicalHoldAfterDive`).
+  // Strongest first (H-20261009-rider-snorkeler-medical, H-20261007-after-physician-says-no), with the
+  // after-dive medical hold ahead (`medicalHoldAfterDive`).
   const medicalHold = withheld ? null : (view.medicalHold[index] ?? null);
   const medicalChip = medicalHold
     ? medicalHoldChip(t, medicalHold)
@@ -74,9 +53,7 @@ export function offlineDiverRowFacts(
       ? medicalWarningChips(t, medicalWarnings)[0]
       : undefined;
   const training = trainingDiveLines(t, diver);
-  // The diver's own "running late", on the live page's terms: a dock
-  // row not boarded yet, with nothing from the counter on it — this device's
-  // queued arrival included, which is the counter's newest word here.
+  // A dock row not boarded yet with no counter word, this device's queued arrival included.
   const arrived =
     latestOfflineArrival(view.envelope.snapshot, diver.bookingId, view.envelope.arrivalEvents)
       ?.state === "arrived";
@@ -123,14 +100,8 @@ export function offlineDiverRowFacts(
 }
 
 /**
- * **The facts the screen keeps behind "Contact & gear", as paper restates
- * them** (layer 7 review D2): the live printed manifest prints
- * every one unconditionally (`DiverRowPrint.tsx`), so the saved copy's sheet
- * does too. Nitrox first among the gear, because the rack is handed out from
- * this paper; every riding-only, refusal and referral sentence, because the
- * status line carries only the strongest capsule and after a dive a hold
- * takes that slot. A held seat prints none of them, and a medical alert's
- * words are never a fact here.
+ * The facts behind "Contact & gear", as paper restates them (`DiverRowPrint.tsx` prints every one).
+ * Nitrox first: the rack is handed out from this paper. A medical alert's words are never a fact here.
  */
 export function offlineDiverFactLines(
   diver: OfflineDiver,
@@ -141,8 +112,7 @@ export function offlineDiverFactLines(
   const warningDate = (day: string) => formatCalendarDate(day, locale);
   const gear: string[] = [];
   if (diver.nitroxRequested) gear.push(t("shared.offlineManifest.sheet.nitroxRequested"));
-  // The screen's own rule: a rider, or nothing recorded and no nitrox asked
-  // for, has no fit line — a fact not recorded is never shown as one.
+  // A fact not recorded is never shown as one.
   if (
     !(
       diver.participantType === "rider" ||
@@ -173,10 +143,7 @@ export function offlineDiverFactLines(
   return { gear, medical, other };
 }
 
-/**
- * Snorkeler or rider, as on the live roll call (ADR 20261007-participant-types):
- * every row is still called; this only says who the body is.
- */
+/** Every row is still called; this only says who the body is (ADR 20261007-participant-types). */
 function participantWord(diver: OfflineDiver, t: OfflineTripControls["t"]): string | null {
   const left = leftDiving(diver);
   if (left === "snorkeler") return t("manifest.participantType.bookedAsDiver.snorkeler");

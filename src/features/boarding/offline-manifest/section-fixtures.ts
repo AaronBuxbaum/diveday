@@ -12,12 +12,7 @@ import {
 import type { OfflineTripControls } from "./controls";
 import { type OfflineTripView, offlineTripView } from "./trip-view";
 
-/**
- * **One saved copy, drawn a section at a time**: two ready divers and a
- * divemaster on a departure, the controls a section reads, and the view built
- * from them. The whole-screen tests use `view-fixtures.ts`; these are for a
- * test that renders one section alone.
- */
+/** One saved copy for a test that renders one section alone; whole-screen tests use `view-fixtures.ts`. */
 
 export type Diver = OfflineManifestPayload["manifests"][number]["divers"][number];
 

@@ -1,11 +1,7 @@
 import { divemastersNeeded } from "@/features/crew-and-boats/divemaster-ratio";
 import type { CourseInquiryExperience } from "@/lib/training/course-inquiry";
 
-/**
- * The request planner's deliberately boring input. It is a planning hint, not
- * a safety or booking decision, so it only reads facts a diver volunteered and
- * never pretends to know which boat a shop has available.
- */
+/** A planning hint, not a safety or booking decision: only volunteered facts, never which boat is free. */
 export type RequestAdvisorInput = {
   id: string;
   divers: number | null;
@@ -29,28 +25,15 @@ export type RequestAdvice = {
   experienceMix: Record<CourseInquiryExperience, number>;
   suggestedBoat: { id: string; name: string; capacity: number } | null;
   exceedsKnownBoats: boolean;
-  /** Stable strategy id so a later heuristic or provider can be compared. */
   strategy: "transparent-headcount-v1";
 };
 
-/**
- * What the shop can put a day's requests on.
- *
- * `hulls` is a *fact* a boat shop has and a shore-and-pool shop does not — a
- * 12-seat boat holds twelve people — so it is null rather than empty for a
- * shop that runs no boats, and the planner never names a hull it hasn't got.
- *
- * `diversPerDivemaster` is the shop's own target (`src/features/crew-and-boats/divemaster-ratio.ts`)
- * and every shop has one, because it is the question that survives having no
- * boat: how many people one divemaster takes into the water. It is what the
- * planner sizes a beach day by, and what it recommends a crew from either way.
- */
+/** `hulls` is null for a shop that runs no boats, so the planner never names one. `diversPerDivemaster` is the shop's own target (`divemaster-ratio.ts`), which survives having no boat. */
 export type DepartureShape = {
   hulls: readonly BoatAdvisorInput[] | null;
   diversPerDivemaster: number;
 };
 
-/** The only default we assume about a departure: a common 12-seat starting point. */
 export const DEFAULT_DEPARTURE_CAPACITY = 12;
 const MAX_DEPARTURE_CAPACITY = 60;
 
@@ -60,20 +43,8 @@ export type RequestAdvisor = (
 ) => RequestAdvice;
 
 /**
- * A transparent, zero-cost baseline for turning requests into a planning hint.
- *
- * `divers` is a party size, not a guaranteed head count: a blank means one
- * person because the request still represents one conversation. Capacity is
- * rounded to six-seat steps and capped at the product's trip maximum.
- *
- * When the shop has configured boats, the advisor finds the smallest boat that
- * fits the group and its recommended divemasters, or flags if the group exceeds
- * every known boat. A boat's capacity includes all occupants; the suggested
- * departure capacity remains passenger places. When the
- * shop runs no boats there is no seat count to fit anyone into, so the day is
- * one departure the size of the people who asked for it. Either way the crew
- * suggestion comes off the shop's target ratio. Nothing here books a seat,
- * clears a diver, chooses a real boat, or rosters anybody.
+ * A zero-cost baseline. A blank party size counts as one person; capacity rounds to six-seat steps, capped at the trip maximum.
+ * With boats, the smallest that fits the group and its divemasters (boat capacity counts all occupants); without, one departure the size of the asking. Nothing here books, clears, chooses a real boat or rosters.
  */
 export const transparentHeadcountAdvisor: RequestAdvisor = (requests, shape) => {
   const experienceMix: Record<CourseInquiryExperience, number> = {
@@ -100,11 +71,7 @@ export const transparentHeadcountAdvisor: RequestAdvisor = (requests, shape) => 
   let exceedsKnownBoats = false;
 
   if (shape.hulls === null) {
-    // No hull to ask, so nothing fixes the size of the day but the people who
-    // asked for it — the shop brings the divemasters its target implies rather
-    // than splitting a beach into arbitrary "departures". `exceedsKnownBoats`
-    // stays false and `suggestedBoat` stays null: there is no boat to exceed,
-    // and a warning about one would be nonsense on a beach.
+    // No hull: `exceedsKnownBoats` stays false and `suggestedBoat` null.
     suggestedCapacity = Math.min(MAX_DEPARTURE_CAPACITY, Math.max(1, estimatedDivers));
     suggestedDepartureCount = Math.max(1, Math.ceil(estimatedDivers / MAX_DEPARTURE_CAPACITY));
   } else if (shape.hulls.length > 0) {
@@ -134,10 +101,7 @@ export const transparentHeadcountAdvisor: RequestAdvisor = (requests, shape) => 
     estimatedDivers,
     suggestedCapacity,
     suggestedDepartureCount,
-    // Crewed for the people who actually asked, never for the empty seats a
-    // suggested hull happens to carry: recommending three divemasters for a
-    // party of four because the smallest free boat seats twelve is advice no
-    // shop would follow.
+    // Crewed for the people who asked, never a suggested hull's empty seats.
     suggestedDivemasters,
     experienceMix,
     suggestedBoat,
@@ -146,7 +110,6 @@ export const transparentHeadcountAdvisor: RequestAdvisor = (requests, shape) => 
   };
 };
 
-/** Injection point for a future shop-specific strategy or offline model. */
 export function adviseRequests(
   requests: readonly RequestAdvisorInput[],
   shape: DepartureShape,
@@ -155,11 +118,7 @@ export function adviseRequests(
   return advisor(requests, shape);
 }
 
-/**
- * The one place that turns a shop row into a `DepartureShape`, so the two
- * callers (the Requests page and the schedule board) cannot disagree about what
- * a shop with boat diving off is planning against.
- */
+/** So the Requests page and the schedule board plan against the same shape. */
 export function departureShapeFor(
   shop: { hasBoatDiving: boolean; diversPerDivemaster: number },
   boats: readonly BoatAdvisorInput[],

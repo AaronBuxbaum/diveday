@@ -4,12 +4,8 @@ import { bookings, shops, trips } from "@/db/schema/index";
 import type { ReadyPageData } from "@/features/boarding/ready";
 
 /**
- * **What the afterglow needs, and nothing else**: the slice of
- * {@link ReadyPageData} the page reads before it knows whether this diver's
- * day is over, in the same shape so the same code takes either. Once the boat
- * is home the page reads this and the dock, and the full loader (the
- * readiness engine, payments, gear, the party) runs only if the page stays on
- * the thread.
+ * The slice of {@link ReadyPageData} the page needs before it knows whether the diver's day is over;
+ * the full loader runs only if the page stays on the thread.
  */
 export type ReadyPageHead = {
   shop: Pick<ReadyPageData["shop"], "id" | "defaultLocale" | "contactEmail" | "contactPhone">;

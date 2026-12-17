@@ -9,34 +9,14 @@ import { isDiver, seatRefusal } from "@/lib/bookings/participant-types";
 import { seatListPriceCents } from "@/lib/money/deposits";
 import { courseSeatCapacity, courseSession } from "@/lib/training/course-ratios";
 
-/**
- * **How many departures one cancelled card weighs**, soonest first. The card
- * renders on a GET with no throttle of its own (layer 4 security review, note
- * 1), and each candidate costs a few exact reads, so one SQL read narrows the
- * field and takes only this many: past the next few boats that could be
- * offered, the schedule link below covers the rest.
- */
+/** The card renders on an unthrottled GET and each candidate costs a few reads, so SQL takes only this many. */
 export const MOVE_OFFER_CANDIDATES = 5;
 
 export type MoveOffer = { tripId: string; title: string; startsAt: Date };
 
 /**
- * **The one boat a called-off seat is offered** (H-20261022-called-off-boat-offers): the soonest
- * departure of the same kind, at this shop, at the same
- * price or lower for this seat's type, with a seat free that this diver could
- * be sold today. Null when nothing qualifies, and the card stays as it was.
- *
- * **Advice, never a gate.** The diver's tap files an ordinary move ask
- * (`recordMoveAsk`); the desk moves the seat through `moveBooking`, which
- * re-reads every limit, the course's gates and admission under the trip lock.
- * What this read buys is that the card never names a boat that would be
- * refused on sight: full, pricier, private, already this diver's, or one the
- * booking-time card check would turn them away from.
- *
- * Only for a live seat on a departure the shop cancelled. Everything is read
- * from the booking at `shopId`, so a seat at another shop resolves nothing,
- * and the server action calls this again rather than trusting a trip id it
- * was posted.
+ * The one boat a called-off seat is offered (H-20261022-called-off-boat-offers): soonest same-kind departure, same price or lower, with a seat this diver could buy today.
+ * Advice, never a gate: the tap files a move ask, and `moveBooking` re-reads every limit under the trip lock. Read from the booking at `shopId`, and re-run by the action rather than trusting a posted trip id.
  */
 export async function strandedMoveOffer(
   db: AppDb,
@@ -51,7 +31,7 @@ export async function strandedMoveOffer(
       identityUnconfirmedAt: bookings.identityUnconfirmedAt,
       tripId: trips.id,
       tripStatus: trips.status,
-      // Seen at the desk: `recordMoveAsk` refuses the seat, so no card offers it.
+      // `recordMoveAsk` refuses a checked-in seat.
       checkedIn: seatCheckedIn,
       courseId: trips.courseId,
       priceCents: trips.priceCents,
@@ -63,8 +43,7 @@ export async function strandedMoveOffer(
     .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId)))
     .limit(1);
   if (seat?.status !== "booked" || seat.checkedIn || seat.tripStatus !== "cancelled") return null;
-  // A held seat's link may be in someone else's hands; staff confirm
-  // who it is before anything is offered on it.
+  // A held seat's link may be in someone else's hands.
   if (seat.identityUnconfirmedAt !== null) return null;
 
   const course = seat.courseId
@@ -77,16 +56,9 @@ export async function strandedMoveOffer(
       )[0] ?? null)
     : null;
   const paid = seatListPriceCents(seat, course, seat.participantType);
-  // An unpriced seat has no "same price or lower" to measure against.
   if (paid === null) return null;
 
-  // One read, soonest first, filtered in SQL so the cap counts only boats
-  // that could be offered: scheduled, not held, not a rehearsal, not private,
-  // not yet left, same course or another dive, not already this diver's,
-  // fewer seats held than the departure's own capacity, and, where the
-  // price is a plain column, priced no higher. The loop below re-checks each
-  // one exactly (`seatListPriceCents`, the boat certificate, the divers-only
-  // cap, the course ratio, admission), so this only ever narrows.
+  // SQL narrows so the cap counts only candidates; the loop re-checks each exactly.
   const priceColumn = isDiver(seat.participantType)
     ? seat.courseId
       ? null
@@ -162,11 +134,7 @@ export async function strandedMoveOffer(
   return null;
 }
 
-/**
- * What the cancelled card offers: the asked line once an ask stands (the
- * ordinary Ask to move, or this card's own), otherwise the boat to ask for.
- * Null leaves the card as it was.
- */
+/** The asked line once an ask stands, otherwise the boat to ask for. Null leaves the card as it was. */
 export type StrandedMoveAsk = { state: "asked" } | { state: "open"; offer: MoveOffer };
 
 export async function strandedMoveAsk(

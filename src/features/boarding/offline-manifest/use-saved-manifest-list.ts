@@ -26,7 +26,6 @@ export function hasForeignPendingManifestChanges(
   );
 }
 
-/** Use the selected copy as the newest inventory row for its trip. */
 export function foreignPendingTrip(
   inventory: readonly OfflineManifestEnvelope[],
   selected: OfflineManifestEnvelope | null,
@@ -65,9 +64,7 @@ export function useTripPendingManifestInventory({
     let latestRequest = 0;
     const refresh = () => {
       const request = ++latestRequest;
-      // A new read makes the previous inventory stale. Until this tenant's
-      // latest read settles, selected-trip sync must not claim everything was
-      // sent: the device-wide pending queue may contain another shop's work.
+      // Until this tenant's latest read settles, the pending queue may hold another shop's work.
       inventoryReadyRef.current = false;
       void listOfflineManifests()
         .then((saved) => {
@@ -84,8 +81,7 @@ export function useTripPendingManifestInventory({
           }
         })
         .catch(() => {
-          // An unreadable or failed inventory is not evidence that there are
-          // no foreign pending events. Keep caught-up copy suppressed.
+          // A failed inventory is no evidence of zero foreign pending events.
         });
     };
     refresh();
@@ -163,9 +159,7 @@ export function useSavedManifestList({
                   }
                   if (isShopChanged(error) && !shopChanged) {
                     shopChanged = true;
-                    // Quarantine on the first explicit mismatch. Another
-                    // trip sync can remain pending indefinitely; waiting for
-                    // Promise.all would keep this tenant's roster actionable.
+                    // Quarantine on the first mismatch: waiting for every sync would keep the roster actionable.
                     handleTenantChanged();
                   }
                   return null;

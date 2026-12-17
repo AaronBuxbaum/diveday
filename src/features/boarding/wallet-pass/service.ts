@@ -86,8 +86,7 @@ export const applePassService = {
       return 200;
     });
   },
-  // Apple's serial-list request has no Authorization header (PassKit protocol).
-  // The unguessable device identifier scopes it to existing registrations only.
+  // Apple's serial-list request has no Authorization header; the unguessable device id scopes it.
   async updatedSince(
     db: DbExecutor,
     input: {

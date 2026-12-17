@@ -50,10 +50,8 @@ export function useSelectedTripEnvelopeHandler({
       }
       const noteMessage = tripNoticeForEnvelope(saved);
       if (!tripPurgedRef.current) {
-        // A cold read may find nothing, then a cross-tab invalidation may find
-        // a saved copy. Establish its starting status when that copy first
-        // appears. Later invalidations can be caused by this tab's own recorder;
-        // replacing the explicit save confirmation would hide a successful tap.
+        // Set the starting status when the copy first appears; a later invalidation from this tab's own
+        // recorder must not replace the save confirmation.
         if (statusInitializedForTripRef.current !== tripId) {
           setMessage(initialTripStatusMessage(noteMessage, Boolean(saved), t));
           if (saved) statusInitializedForTripRef.current = tripId;

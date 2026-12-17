@@ -21,11 +21,7 @@ import { PendingRollCallWarning } from "./PendingRollCallWarning";
 import { StatusMessage } from "./StatusMessage";
 import { deviceLocale, relativeAge } from "./shared";
 
-/**
- * **Every copy saved on this device**, the page `/offline-manifest` shows
- * with no `?trip=`: one row per departure, how fresh each is, and what is
- * still queued on it.
- */
+/** Every copy saved on this device: `/offline-manifest` with no `?trip=`. */
 export function OfflineManifestList({
   t,
   shellVersionCopy,
@@ -38,31 +34,20 @@ export function OfflineManifestList({
 }: {
   t: OfflineManifestTranslator;
   shellVersionCopy: ComponentProps<typeof OfflineShellVersionBanner>["copy"];
-  /** `null` until the store has been read. */
   list: OfflineManifestEnvelope[] | null;
   message: string;
-  /** Pending records from another tenant remain saved on this device. */
   foreignPendingChanges?: boolean;
   discardNotice: ReactNode;
-  /**
-   * Why the worker opened this list, when it did: carried onto each trip's
-   * link so the trip screen says the same (re-review R2).
-   */
+  /** Why the worker opened this list, carried onto each trip's link. */
   fallback?: OfflineFallbackReason | null;
-  /**
-   * The store read threw (dive-domain review D4): copies may well exist, so
-   * the page says it could not open them, never that nothing is saved.
-   */
+  /** The store read threw: copies may exist, so never say nothing is saved. */
   readFailed?: boolean;
 }) {
   const online = useOnline();
   const unanswered = fallback !== null && online;
   const savedTrips = list ?? [];
-  // Derived once, for the header's count, the header's shop name and the rows
-  // alike: all three must be answers about the same set of copies. A record
-  // carrying no manifest renders no row, so it is dropped here rather than
-  // downstream — counted, it would have the header report a copy needing a
-  // refresh that a reader can find nowhere on the page.
+  // Derived once so the count, the shop name and the rows answer about the same set; a record with no
+  // manifest is dropped here.
   const savedRows = savedTrips.flatMap((saved) => {
     const tripManifest = saved.snapshot.manifests[0];
     if (!tripManifest) return [];
@@ -71,10 +56,7 @@ export function OfflineManifestList({
         saved,
         tripManifest,
         freshness: offlineManifestFreshness(new Date(saved.snapshot.savedAt)),
-        // An expired-but-kept-alive record (see loadOfflineManifest) is not a
-        // boarding source even though it's still readable, so it keeps its
-        // own distinct label rather than an age (the per-trip view already
-        // says this plainly once opened).
+        // An expired-but-kept record is not a boarding source: its own label rather than an age.
         expired: isOfflineManifestExpired(saved.snapshot),
       },
     ];
@@ -82,24 +64,13 @@ export function OfflineManifestList({
   const needRefreshCount = savedRows.filter(
     (row) => row.expired || row.freshness !== "current",
   ).length;
-  // Roster freshness is separate from event delivery, but this line sits
-  // beside the durable note-loss notice and can read as if omitted notes sent.
   const noteLossVisible = message.includes(t("shared.offlineManifest.reconcile.noteRemovedList"));
-  // The shop belongs to the page, not to the row: this viewer is single-shop
-  // by construction, because the shell purges the store when a different
-  // shop signs in on the device. `null` is the window where that has not run
-  // yet — genuinely offline, two shops' records side by side — and there the
-  // boundary between them is the most important thing on screen, so the name
-  // stays on each row and out of the header. Never a header naming one shop
-  // over records belonging to another.
+  // The shell purges the store when another shop signs in; `null` is the window before that, where the
+  // name stays on each row and never in a header over another shop's records.
   const shopNames = new Set(savedRows.map((row) => row.saved.snapshot.shop.name));
   const oneShopName = shopNames.size === 1 ? [...shopNames][0] : undefined;
   if (savedRows.length === 0) {
-    // **The empty state is one card**: the
-    // wordmark, one heading, one line and one way out, centred on the page,
-    // rather than an eyebrow, a page title and a second box under it saying
-    // the same thing. A read that threw keeps its own heading and line
-    // (dive-domain review D4): copies may exist, so it never says none do.
+    // The empty state is one card. A read that threw never says no copies exist.
     return (
       <main className="boat-mode grid w-full flex-1 place-items-center px-4 py-16">
         <div className="w-full max-w-md">
@@ -135,14 +106,10 @@ export function OfflineManifestList({
                   : t("shared.offlineManifest.list.emptyHint")}
               </p>
             ) : null}
-            {/* A door, not a dead end. `/shop`
-                lands a signed-in staffer on their own Today (`src/proxy.ts`)
-                and anyone else on sign-in; a plain anchor, because this page
-                is the cached shell and must not lean on the client router. */}
+            {/* A plain anchor: this page is the cached shell and must not lean on the client router. */}
             <a href="/shop" className={buttonClass({ className: "mt-6" })}>
               {t("shared.notFound.backToToday")}
             </a>
-            {/* The store's own word, for a reader who needs it announced. */}
             <p className="sr-only" role="status" aria-live="polite">
               <StatusMessage message={message} />
             </p>
@@ -186,11 +153,7 @@ export function OfflineManifestList({
                 {t("shared.offlineManifest.reconcile.foreignPending")}
               </p>
             ) : null}
-            {/* Principle 2 wants a freshness state visible on a boat surface;
-                principle 9 refuses to spend a badge on the state every row is
-                normally in. Said once here, for the group, it is both: the
-                reader is still told, and a pill below now only ever appears on
-                a copy that needs them. */}
+            {/* Freshness said once for the group; a pill appears only on a copy that needs one. */}
             {(!unanswered || needRefreshCount > 0) &&
             (needRefreshCount > 0 || (!noteLossVisible && !foreignPendingChanges)) ? (
               <p className="mt-1 text-sm font-semibold">
@@ -221,10 +184,7 @@ export function OfflineManifestList({
               timeZone: saved.snapshot.shop.timezone,
               timeZoneName: "short",
             });
-            // The row fills the card, whose `overflow-hidden` cut the
-            // outset ring on three sides: the ring goes inside, and the
-            // first and last rows take the card's corners so the clip
-            // cannot shave the ring's.
+            // The ring goes inside: the card's `overflow-hidden` would cut an outset one.
             return (
               <li key={tripManifest.trip.id} className="first:rounded-t-panel last:rounded-b-panel">
                 <a
@@ -252,10 +212,7 @@ export function OfflineManifestList({
                       {t("shared.offlineManifest.list.expiredViewOnly")}
                     </span>
                   ) : savedFreshness === "current" ? null : (
-                    // Principle 4's carve-out: a copy that is no longer
-                    // current names its age and what to do about it, never a
-                    // tier word. Only these rows carry a pill at all now, so
-                    // the one that appears is the one to look at.
+                    // A copy no longer current names its age and what to do, never a tier word.
                     <div className="flex shrink-0 flex-col items-start gap-1 self-start">
                       <OfflineFreshnessPill freshness={savedFreshness}>
                         {t("shared.offlineManifest.list.savedAgo", {

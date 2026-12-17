@@ -62,26 +62,13 @@ import {
 import { closeoutRoleOverlap } from "./closeout-role-overlap";
 
 /**
- * The db half of the day's closing state (the shop home's evening, ADR
- * 20260827-clearwater-surface-language decision 4).
- * `getDayCloseout` gathers the day's facts through the reader that already
- * owns them — `listRollCallGaps` (src/features/boarding/roll-call-gaps.ts) — and hands them to the
- * pure assembly (src/features/day/today/closeout.ts). Nothing here detects anything of its
- * own: an evening that counted a head count differently from the queue that
- * chases it would let the two disagree about whether a person is accounted for.
- *
- * Its one caller is the shop home.
+ * The db half of the day's closing state (ADR 20260827-clearwater-surface-language): facts through
+ * `listRollCallGaps`, assembly in `closeout.ts`. Detects nothing of its own, so evening and queue agree.
  */
 
 /**
- * One trip's assigned crew as the closing checkpoint sees them.
- *
- * Carry-forward is the reason this is a function rather than a lookup: a crew
- * member marked ashore at the dock with nothing after it is *accounted for* at
- * every later checkpoint (`carryForwardNotBoarded`, src/lib/boarding/roll-call.ts), and
- * reading only the last checkpoint's own row would call them awaiting and hold
- * the evening open over somebody who never left the dock. The same walk the
- * manifest makes, on the same function.
+ * Carry-forward: a crew member ashore at the dock is accounted for at every later checkpoint
+ * (`carryForwardNotBoarded`), as the manifest walks it.
  */
 function crewSubjectsAtClose(
   plannedDives: number,
@@ -98,12 +85,7 @@ function crewSubjectsAtClose(
   });
 }
 
-/**
- * One shop day's departures — today's, or a past day's —
- * backwards-looking on purpose, like `listRollCallGaps`: the boats this
- * surface reconciles have mostly already fallen out of every forward-looking
- * reader.
- */
+/** Backwards-looking, like `listRollCallGaps`. */
 async function dayTrips(
   db: AppDb,
   shopId: string,
@@ -127,7 +109,6 @@ async function dayTrips(
     .where(
       and(
         eq(trips.shopId, shopId),
-        // A cancelled trip never sailed; it has no end-state to confirm.
         eq(trips.status, "scheduled"),
         // diveday:allow-rehearsal: Today keeps a rehearsal in the water on its spine; a past day does not.
         ...(options.rehearsals === false ? [notRehearsal(trips)] : []),
@@ -152,21 +133,8 @@ async function dayTrips(
     stagesByTrip,
     meetingWindows,
   ] = await Promise.all([
-    // **Two counts off one roster, because the evening and the shelf ask
-    // different questions**. `booked` is the seats this
-    // departure sold — what the open-seats debrief subtracts from capacity, since
-    // a released seat never came back to the shelf. `sailed` is the divers the
-    // day actually carried, and the homecoming line counted a diver left
-    // standing on the dock out *and* home because both numbers came off the
-    // one count.
-    //
-    // The rows themselves rather than `count()` and a `filter (where …)`,
-    // because deciding whether a seat sailed takes two statements about that
-    // seat and only one of them is on this row: the rule is
-    // `seatSailed` (src/features/bookings/seat-sailed.ts) and the other half is the query
-    // below. One shop day of non-cancelled bookings is bounded by the day's
-    // capacity, which is the same population `listRollCallGaps` already walks
-    // per booking over a thirty-day residue window.
+    // Two counts off one roster: `booked` (what the debrief subtracts from capacity) and `sailed` (who the
+    // day carried, via `seatSailed`, which needs the roll-call reads below).
     db
       .select({
         tripId: bookings.tripId,
@@ -177,21 +145,10 @@ async function dayTrips(
       })
       .from(bookings)
       .where(and(eq(bookings.shopId, shopId), inArray(bookings.tripId, tripIds), seatNotCancelled)),
-    // **The crew's own word on who got on the boat**, which outranks the desk's
-    // (`seatSailed`). Through the manifest's departure-pinned reader rather
-    // than a second scan of `roll_call_events` here: it already applies the
-    // supersession every reader of that trail applies (newest event per
-    // booking wins, a newest `cleared` drops out) and the cancelled-booking
-    // guard, and a second copy of those rules beside the head count is the
-    // drift `src/db/boarding/manifests/` keeps warning about.
-    //
-    // Pinned to `departure` is the whole of why this is safe: `not_boarded`
-    // there means "never left the dock", and the same word at an after-dive
-    // checkpoint means "did not come back" — a diver who sailed.
+    // The crew's own word, through the manifest's departure-pinned reader. At `departure`, `not_boarded`
+    // means "never left".
     listDepartureRollCallByTrip(db, shopId, tripIds),
-    // The other half of the crew's evidence: a seat spoken for at sea. Read
-    // beside the dock rather than instead of it, because the two words mean
-    // opposite things at the two checkpoints ({@link seatSailed}).
+    // A seat spoken for at sea; the two checkpoints' words mean opposite things ({@link seatSailed}).
     readAfterDiveRollCallByTrip(db, shopId, tripIds),
     listRecapPhotosForTrips(
       db,
@@ -228,19 +185,13 @@ async function dayTrips(
           ),
         ),
       ),
-    // **The assigned crew**. Tenancy through `trips`:
-    // `trip_assignments` carries no `shop_id` of its own (CR-007), so a trip id
-    // alone must never reach a roster.
+    // `trip_assignments` has no `shop_id`: tenancy through `trips`.
     db
       .select({ tripId: tripAssignments.tripId, personId: tripAssignments.personId })
       .from(tripAssignments)
       .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
       .where(and(eq(trips.shopId, shopId), inArray(tripAssignments.tripId, tripIds))),
-    // Their results, joined back to the roster with the same guard
-    // `listRollCallGaps` uses, so a person taken off the trip cannot answer
-    // for it. Oldest first: the last row read per (trip, person, checkpoint)
-    // is the one that stands, which is the order every reader of this trail
-    // walks it in.
+    // `listRollCallGaps`'s guard; oldest first, so the last row read stands.
     db
       .select({
         event: getViewSelectedFields(crewMarks),
@@ -256,9 +207,7 @@ async function dayTrips(
       )
       .where(and(eq(crewMarks.shopId, shopId), inArray(crewMarks.tripId, tripIds)))
       .orderBy(...oldestMarkFirst(crewMarks)),
-    // **D24** — dives whose actual site was not the planned one. A dive with no
-    // planned site is deliberately not a change: there was no plan to depart
-    // from, and "the plan changed" would be the surface inventing one.
+    // A dive with no planned site is not a change.
     db
       .select({
         tripId: executedDives.tripId,
@@ -286,9 +235,7 @@ async function dayTrips(
         ),
       )
       .orderBy(asc(executedDives.diveNumber)),
-    // The highest dive the crew logged, so an open count on an earlier dive
-    // never reads as a count still being taken (dive-domain review of
-    // 56ba7c1, auditor F2).
+    // So an open count on an earlier dive never reads as one being taken.
     db
       .select({
         tripId: executedDives.tripId,
@@ -303,15 +250,11 @@ async function dayTrips(
         ),
       )
       .groupBy(executedDives.tripId),
-    // The crew's last tap, so a Home at the rail can settle a
-    // station the return buffer still calls "still out". One batched query for
-    // the whole day, never one per boat.
+    // One batched query: a Home tap can settle a station the return buffer calls out.
     latestTripStagesByTrip(db, shopId, tripIds),
     meetingWindowsByTrip(db, shopId, tripIds),
   ]);
-  // **The roster, and the subset of it the boat carried**. One
-  // walk, one rule per seat, so the two numbers can never be derived by
-  // different readings of the same rows.
+  // One walk, one rule per seat, so the two numbers never disagree.
   const countsAsSailed = closeoutSailedReader(dockResults, afterDiveReads);
   const bookedByTrip = new Map<string, number>();
   const sailedByTrip = new Map<string, number>();
@@ -355,10 +298,7 @@ async function dayTrips(
     }
     recapStateByTrip.set(delivery.tripId, state);
   }
-  // **The assigned crew, each with the result that stands at each checkpoint.**
-  // Absence is *awaiting*, never accounted for (`crewIsAccountedFor`), so a
-  // crew member with no result at all reaches the evening as an empty record
-  // rather than being left out of the list.
+  // Absence is awaiting, never accounted for (`crewIsAccountedFor`).
   const crewByTrip = new Map<string, string[]>();
   for (const row of crewRoster) {
     const list = crewByTrip.get(row.tripId) ?? [];
@@ -366,7 +306,6 @@ async function dayTrips(
     crewByTrip.set(row.tripId, list);
   }
   const standingCrewResult = new Map<string, "boarded" | "not_boarded">();
-  // Past-day closeout is historical; today's operational count applies current eligibility.
   const effectiveCrew =
     options.rehearsals === false
       ? crewResults
@@ -374,8 +313,7 @@ async function dayTrips(
   for (const { event } of effectiveCrew) {
     if (!event.crewPersonId) continue;
     const key = `${event.tripId}\0${event.crewPersonId}\0${event.checkpoint}`;
-    // A `cleared` undo collapses to "no result", the same reading every other
-    // reader of this trail makes, so an undone tap can never satisfy a count.
+    // An undo is "no result".
     if (event.status === "cleared") standingCrewResult.delete(key);
     else standingCrewResult.set(key, event.status);
   }
@@ -463,25 +401,14 @@ function closeoutSailedReader(
   };
 }
 
-/**
- * Everything the home's evening reading needs, in one pass: today's
- * departures and the roll-call gaps that decide how each one settled.
- */
 export async function getDayCloseout(
   db: AppDb,
   shopId: string,
   timeZone: string,
   now: Date = nowDate(),
-  /**
-   * The shop whose tomorrow to add up once every boat today has settled.
-   * Absent, tomorrow is never read.
-   */
+  /** Absent, tomorrow is never read. */
   loadOutShop?: TripPrepShop,
-  /**
-   * **A past shop day instead of today**, `YYYY-MM-DD` in the
-   * shop's zone: how that day's boats closed, read now. Never a load-out: a
-   * past day has no tomorrow to fill tanks for.
-   */
+  /** A past shop day in the shop's zone; never a load-out. */
   day?: CalendarDate,
 ): Promise<DayCloseoutState> {
   if (day !== undefined) return pastDayCloseout(db, shopId, timeZone, now, day);
@@ -499,8 +426,7 @@ export async function getDayCloseout(
   if (carryover && !tripsToday.some((trip) => trip.tripId === carryover.tripId)) {
     state.carryover = carryover;
   }
-  // Only once it is due (`loadOutDue`): a dozen prep reads for a day still sailing would
-  // be spent on a block nobody is shown.
+  // Only once due (`loadOutDue`).
   if (!loadOutShop || !loadOutDue(state.departures, now)) return state;
   return {
     ...state,
@@ -515,10 +441,7 @@ async function demoDuskCarryover(
   timeZone: string,
   now: Date,
 ): Promise<DayCloseoutState["carryover"]> {
-  // This fixture's timestamps are seeded against its fixed demo clock zone.
-  // Read/render them in the shop's current zone below, but match the seed plan
-  // in the same zone that created it so a staffer changing the shop timezone
-  // cannot make the finished demo departure disappear.
+  // Matched in the zone that seeded the fixture, so a timezone change cannot hide the demo departure.
   const plan = demoFinishedDuskDeparture(now, DEMO_SHOP_TIMEZONE);
   if (!plan || !(await isDemoShopWithDemoOwnerOrCaptainAccount(db, shopId))) return undefined;
 
@@ -556,17 +479,8 @@ async function demoDuskCarryover(
 }
 
 /**
- * **A past day, closed as it stands now**. The same assembly as
- * today's, over that day's departures, and the same head-count reader: every
- * roll-call mark ever written on those boats, so a count corrected on Monday
- * reads corrected on Saturday's page.
- *
- * **Never "all home" by age** (review dom-w4-dock B1). Today's reader drops a
- * dock count after 48 hours home and a boat after thirty days, because Today
- * is a queue. This page is a record, so it asks `listRollCallGaps` in its
- * `historical` mode: those boats only, no window, `home` from each boat's own
- * `endsAt`. A rehearsal is left off (ADR 20261012-rehearsal-departures:
- * counted nowhere); Today still shows one in the water.
+ * A past day as it stands now. A record, not a queue, so `listRollCallGaps` in `historical` mode: never
+ * "all home" by age. A rehearsal is left off (ADR 20261012-rehearsal-departures).
  */
 async function pastDayCloseout(
   db: AppDb,
@@ -599,40 +513,10 @@ async function pastDayCloseout(
 }
 
 /**
- * **Who closed each head count, and when** — the two facts a settled station
- * says about itself beyond its numbers (ADR
- * 20260827-clearwater-surface-language, decision 4; the Evening artboard's
- * "back by 10:26 AM · last roll call closed by Keiko").
- *
- * The latest standing mark at the trip's **final checkpoint** *is* the moment
- * the count closed: these rows are append-only and a count is closed by its
- * last mark. A mark on an earlier checkpoint (a dock mis-tap corrected from the
- * shop at 4:10) and a `cleared` retraction anywhere close nothing, so neither
- * moves the time or the name. So this asks for the newest such mark per
- * trip and nothing else — it decides no state,
- * raises no gap and disagrees with nobody. Whether a count is closed at all
- * stays `listRollCallGaps`'s answer alone (an absent gap), which is why this
- * can be a plain read.
- *
- * **Both halves of the count, once both are closed**: the
- * newest diver mark and the newest crew mark per trip, and the later of the two
- * supplies the time *and* the name. Reading diver marks alone named whoever
- * made the last diver mark when a crew member's own back-aboard mark closed the
- * count. But a trip whose crew are not all accounted for (`crewClosed` false)
- * keeps the diver-only sentence, "8 of 8 back by {time}", and a crew mark is
- * no part of that claim: the divers were back when the last diver was, so the
- * diver half alone answers both the time and the name there. A trip with no roll call at all is
- * simply absent from the map,
- * and the station drops the clause rather than guessing at one.
- *
- * Each half is ordered by the trio every roll-call read in this repo orders by
- * — `occurredAt`, then `createdAt`, then `seq` — because the first two tie
- * constantly (a frozen test clock, an offline batch applied in one
- * transaction) and `seq` is the only column that records what actually came
- * first (ADR 20260815-roll-call-order-is-a-property-of-the-data). Between the
- * halves only `occurredAt` and `createdAt` compare: each table has its own
- * sequence, so a diver `seq` says nothing against a crew one. On a tie on both,
- * the diver mark stands, as it did before crew marks were read here.
+ * Who closed each head count, and when: the newest mark at the trip's final checkpoint, diver or crew,
+ * whichever is later (diver-only while the crew is not closed). Decides no state. Ordered
+ * `occurredAt, createdAt, seq` (ADR 20260815-roll-call-order-is-a-property-of-the-data); across the two
+ * tables only the first two compare, and a tie goes to the diver mark.
  */
 export async function listHeadCountCloses(
   db: AppDb,
@@ -721,12 +605,7 @@ export async function listHeadCountCloses(
   return closes;
 }
 
-/**
- * **Was a diver ever recorded not back after a dive?** Per trip, the first
- * dive with a `not_boarded` mark at its after-dive checkpoint, even when a
- * later mark resolved it. A past day's station reads as it closed, so a
- * resolved scare would otherwise vanish; the roll call log stays the record.
- */
+/** The first dive with a `not_boarded` after-dive mark, even if later resolved: a past day reads as it closed. */
 export async function listNotBackAfterDive(
   db: AppDb,
   shopId: string,
@@ -755,18 +634,8 @@ export async function listNotBackAfterDive(
 }
 
 /**
- * **Has this shop ever had a boat come home before today?**
- *
- * The one input to the evening's once-ever wording: on the day a shop's first
- * departure ties up, "all boats are home" is a smaller sentence than the
- * moment deserves, and the coral table sanctions "your first boat is home"
- * instead (ADR 20260827-clearwater-surface-language, decision 11, the
- * home-evening row). It expires by itself — the moment any earlier day holds a
- * sailed departure this answers true forever after, with nothing stored and
- * nothing to clean up.
- *
- * `before` is the start of the shop's own calendar day, so a second boat
- * landing this afternoon does not cancel this morning's first.
+ * For the once-ever "your first boat is home" (ADR 20260827-clearwater-surface-language). Expires by
+ * itself. `before` is the start of the shop's day.
  */
 export async function shopHasSailedBefore(
   db: AppDb,
@@ -781,22 +650,16 @@ export async function shopHasSailedBefore(
   return Boolean(row);
 }
 
-/** Departures whose prep is read at once: the paper day's own bound, for its reason. */
 const LOAD_OUTS_IN_FLIGHT = 3;
 
 /**
- * **One shop day's tanks and rental pieces, added together**: every scheduled departure of the day
- * `at` falls in, each
- * read through its own Gear tab's reader (`getTripPrep`), so the evening's
- * sum and each boat's tiles cannot disagree. Null for a day with no departure.
- *
- * A departure whose prep cannot be read (taken off the board mid-read) drops
- * out of the sum, and `departures` says how many were counted.
+ * One day's tanks and rental pieces, each departure through its own `getTripPrep`, so the sum and the tiles
+ * agree. An unreadable departure drops out; `departures` says how many counted.
  */
 export async function readDayLoadOut(
   db: AppDb,
   shop: TripPrepShop,
-  /** Any instant inside the day to add up (`tomorrowNoon` for tomorrow). */
+  /** `tomorrowNoon` for tomorrow. */
   at: Date,
   now: Date,
 ): Promise<DayLoadOut | null> {
@@ -815,11 +678,8 @@ export async function readDayLoadOut(
 }
 
 /**
- * **A past day, read later**: the day's closeout as the evening
- * left it, its stations, who closed each head count, whether this staffer may
- * open a departure's log, and who was never marked back after a dive. Both
- * per-trip readers answer an empty map for no trips, so an empty day reads
- * nothing past the closeout.
+ * A past day: its closeout, who closed each count, whether this staffer may open the log, and who was
+ * never marked back.
  */
 export async function getPastDay(
   db: AppDb,

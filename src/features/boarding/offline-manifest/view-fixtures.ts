@@ -9,28 +9,10 @@ import {
   SOLD_AS_DIVER,
 } from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 
-/**
- * **Saved copies for the offline manifest's tests** — the payloads and
- * envelopes every `OfflineManifestView` test file renders from, and the two
- * device facts (signal, the signed-in shop) they switch.
- */
-
-// nowDate() (read by isOfflineManifestExpired/offlineManifestFreshness, both
-// imported for real below) resolves to TEST_FROZEN_CLOCK under vitest, not
-// wall-clock Date.now() — fixture timestamps must be relative to *this*
-// reference or "in the past"/"in the future" assertions are meaningless.
+// `nowDate()` is `TEST_FROZEN_CLOCK` under vitest, so fixture times are relative to it.
 export const FROZEN_MS = Date.parse(TEST_FROZEN_CLOCK);
 
-/**
- * The border *utilities* in a class list — `border`, `border-danger`,
- * `sm:border-2` — and nothing that merely contains the word.
- *
- * A substring check on `"border"` used to stand in for this, and it started
- * matching the moment these buttons began going through `buttonClass`, whose
- * base transitions `border-color`. The assertion it broke ("the exception
- * control has no box") was still true; only the way of asking was wrong, so
- * this asks per token instead.
- */
+/** The border utilities in a class list, per token: `buttonClass`'s base transitions `border-color`. */
 export function borderUtilities(classes: string): string[] {
   return classes.split(/\s+/).filter((token) => /^(?:[\w.-]+:)*border(?:-|$)/.test(token));
 }
@@ -110,11 +92,7 @@ export function envelope(
 
 type DiverFixture = OfflineManifestPayload["manifests"][number]["divers"][number];
 
-/**
- * A payload with a real roster (unlike `payload()` above, whose `divers: []`
- * suits the list-mode tests but can't exercise roll-call rendering) across
- * "departure" and "after_dive_1" — for the roll-call invariants.
- */
+/** A payload with a real roster across "departure" and "after_dive_1". */
 export function richPayload(
   tripId: string,
   opts: {
@@ -122,30 +100,24 @@ export function richPayload(
     /** Second diver, present at departure and carried not-boarded after dive 1. */
     withCarriedNotBoarded?: boolean;
     /**
-     * Crew were counted at both checkpoints before the snapshot was saved —
-     * both halves: the attested count *and* a per-person result for each crew
-     * member. Divers alone no longer close a checkpoint (DOM-H1, ADRs
-     * 20260802-crew-roll-call-attestation and
-     * 20260803-per-person-crew-roll-call), so anything asserting "roll call
-     * complete" needs this; anything asserting it *stays open* leaves it off.
+     * Crew counted at both checkpoints, attested and per person: divers alone no longer close a checkpoint
+     * (ADR 20260803-per-person-crew-roll-call).
      */
     crewCalled?: boolean;
     /** One named crew member has no result of their own at this checkpoint. */
     crewMemberUncounted?: boolean;
     /** A named crew member the crew recorded as *not back aboard* after the dive. */
     crewNotBackAboard?: boolean;
-    /** Two crew who share a full name and a role — the list-key collision. */
+    /** The list-key collision. */
     crewNamesake?: boolean;
     /** The counter released this diver's seat before the copy was saved. */
     notHere?: boolean;
-    /** The desk turned the diver away, which also released the seat (H-20261015-who-may-turn-someone). */
+    /** Turned away, which also releases the seat (H-20261015-who-may-turn-someone). */
     turnedAway?: boolean;
     /** The diver said they were running late, at this instant. */
     runningLateAt?: string;
   } = {},
 ): OfflineManifestPayload {
-  // Every charter is crewed, so both cases carry the same two people; the
-  // difference under test is whether anyone called them.
   const crewRollCall = opts.crewCalled
     ? {
         state: "boarded" as const,
@@ -318,12 +290,7 @@ export function setOnline(online: boolean) {
   Object.defineProperty(navigator, "onLine", { configurable: true, value: online });
 }
 
-/**
- * What `GET /api/offline-manifests/identity` answers: the tenant slug, and
- * nothing else. This shell asks a one-word question and now gets a one-word
- * answer — it used to call `/upcoming`, which replies with the shop's entire
- * 48-hour board.
- */
+/** What `GET /api/offline-manifests/identity` answers: the tenant slug only. */
 export function identityResponse(shopSlug: string) {
   return new Response(JSON.stringify({ shop: { slug: shopSlug } }), { status: 200 });
 }

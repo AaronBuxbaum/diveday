@@ -11,15 +11,9 @@ import {
 } from "@/lib/platform/form-drafts";
 import { nowDate } from "@/lib/time/clock";
 
-/**
- * Staff form drafts (ADR 20260906-before-you-ask, decision 3): one row per
- * person and form, bumped on every write, read back fresh for a day. Nothing
- * here is a record of anything — it is what a person had typed the moment
- * they were interrupted — so a stale one is dropped rather than shown.
- */
+/** Staff form drafts (ADR 20260906-before-you-ask, decision 3): one row per person and form, fresh for a day. Not a record of anything, so a stale one is dropped. */
 export type FormDraft = { form: FormDraftKind; fields: DraftFields; savedAt: Date };
 
-/** Create a generated draft only if a staffer's fresh draft is not already present. */
 export async function recordFormDraftIfVacant(
   db: DbExecutor,
   input: {
@@ -56,8 +50,7 @@ export async function recordFormDraft(
   },
 ): Promise<"saved" | "empty"> {
   const fields = draftableFields(input.fields);
-  // A form of blanks is not a draft; an existing one is cleared rather than
-  // overwritten with nothing.
+  // A form of blanks clears an existing draft rather than overwriting it.
   if (!draftHasContent(fields)) {
     await discardFormDraft(db, input.shopId, input.personId, input.form);
     return "empty";
@@ -111,7 +104,6 @@ export async function discardFormDraft(
     );
 }
 
-/** Every fresh draft this person holds — the home's "Unfinished" rows. */
 export async function listFreshFormDrafts(
   db: AppDb,
   shopId: string,

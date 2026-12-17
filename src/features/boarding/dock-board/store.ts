@@ -32,7 +32,6 @@ import {
 
 const PURPOSE = "dock_board" as const;
 
-/** One departure as the board draws it. */
 export type BoardDeparture = {
   id: string;
   title: string;
@@ -41,10 +40,9 @@ export type BoardDeparture = {
   endsAt: Date;
   boatName: string | null;
   meetingPoint: string | null;
-  /** The captain's first name, when the departure names one. */
   captain: string | null;
   stage: Exclude<BoardStage, "gone">;
-  /** Empty once the boat has sailed or the departure is cancelled: nobody to send anywhere. */
+  /** Empty once the boat has sailed or the departure is cancelled. */
   people: BoardPerson[];
   ready: number;
   seeDesk: number;
@@ -55,11 +53,7 @@ export type DockBoard = {
   departures: BoardDeparture[];
 };
 
-/**
- * The shop a board link opens, or null for a link that is not one, was
- * replaced or was turned off. Each open stamps the link's last use, so the
- * settings page can tell a screen that is on from a link nobody opened.
- */
+/** The shop a board link opens, or null. Each open stamps the link's last use. */
 export async function openDockBoard(
   db: AppDb,
   input: { token: string; now: Date },
@@ -71,11 +65,8 @@ export async function openDockBoard(
 }
 
 /**
- * Today's departures in the shop's own day, by meeting day so a course's day
- * two is on the wall, in clock order, each with its names and marks from the
- * same readiness pass the roll call reads and its stage from the crew's own
- * tap. Seats the desk turned away or that did not come are not on the wall; a
- * departure that is back is off it.
+ * Today's departures by meeting day, with names and marks from the roll call's readiness pass. Turned-away
+ * and no-show seats are left off.
  */
 export async function readDockBoard(
   db: AppDb,
@@ -203,15 +194,11 @@ export async function readDockBoard(
   };
 }
 
-/** The shop's board link: when it was made and last opened, or null when there is none. */
 export async function dockBoardLink(db: AppDb, input: { shopId: string; now: Date }) {
   return liveShopCapability(db, { purpose: PURPOSE, shopId: input.shopId, now: input.now });
 }
 
-/**
- * A new board link, which turns off the shop's last one: the only way to see
- * a link again, since only its digest is kept. Named for the staffer who made it.
- */
+/** A new board link turns off the last one: only its digest is kept. */
 export async function makeDockBoardLink(
   db: AppDb,
   input: { shopId: string; personId: string; now: Date },
@@ -227,7 +214,6 @@ export async function makeDockBoardLink(
   });
 }
 
-/** Turns the board off: every screen showing it stops on its next refresh. */
 export async function turnOffDockBoard(db: AppDb, input: { shopId: string }): Promise<void> {
   await withdrawUnspentCapabilities(db, { purpose: PURPOSE, shopId: input.shopId });
 }

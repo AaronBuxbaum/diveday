@@ -1,26 +1,11 @@
 /**
- * **Did this seat sail?** Evidence order for every non-cancelled booking:
- * explicit departure-checkpoint `boarded` or
- * `not_boarded` wins; otherwise any standing after-dive result means sailed;
- * otherwise `no_show` is the desk fallback. `not_boarded` means different
- * things at departure (did not sail) and after-dive (did not return), so the
- * caller uses checkpoint-specific readers.
- *
- * No dock result and no `no_show` leaves the count open through
- * `listRollCallGaps`; this fallback cannot grant `allHome`. Offline events
- * that never sync remain invisible.
+ * Evidence order for a non-cancelled booking: dock `boarded`/`not_boarded` wins; else any standing after-dive result means sailed; else `no_show`.
+ * No dock result and no `no_show` leaves the count open through `listRollCallGaps`; this cannot grant `allHome`. Unsynced offline events stay invisible.
  */
 export function seatSailed(input: {
-  /** `bookings.status === "no_show"` — the desk's own statement. */
   noShow: boolean;
-  /** The standing result at the **departure** checkpoint; null when there is none. */
   dockResult: "boarded" | "not_boarded" | null;
-  /**
-   * Whether a result stands at any **after-dive** checkpoint —
-   * `standingResultMeansSailed` over `listAfterDiveRollCallByTrip`. Either word
-   * there means the person was on the boat: `boarded` counted them at a later
-   * site, and `not_boarded` says they did not come *back*.
-   */
+  /** Either word there means on the boat: `not_boarded` after a dive means did not come back. */
   afterDiveResultStands: boolean;
 }): boolean {
   if (input.dockResult === "boarded") return true;

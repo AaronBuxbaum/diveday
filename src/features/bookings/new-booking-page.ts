@@ -14,27 +14,12 @@ import {
 } from "@/lib/time/calendar-date";
 import { seatsOnSale } from "@/lib/trips/trips";
 
-/**
- * How many departures the picker offers at once. A page, not a shop's whole
- * future: a busy season has hundreds of upcoming departures, and a picker that
- * rendered all of them would be a screen nobody can scan (AGENTS.md — bound
- * the page, not the capture).
- *
- * The picker shows two days at a time now (`departurePickerWindow`), with a
- * date control and Earlier / Later days beside it, so the pager only appears
- * for a window that holds more than a page (ADR 20260803-one-pagination-model
- * still governs it when it does).
- */
+/** A page, not a season; the picker shows two days at a time (`departurePickerWindow`), so the pager appears only for a crowded window (ADR 20260803-one-pagination-model). */
 const TRIP_PAGE_SIZE = PAGE_SIZE.list;
 
-/**
- * How far ahead the call form looks for a full departure to wait-list. A phone
- * call is about the next week or two, and a `<select>` holding a season is a
- * control nobody can use one-handed with a handset to their ear.
- */
+/** A phone call is about the next week or two; a season-long `<select>` is unusable with a handset at your ear. */
 const CALL_DEPARTURE_LOOKAHEAD = 40;
 
-/** The `±FLEXIBLE_WINDOW_DAYS` around each date, once each. */
 function flexibleLookupDates(dates: readonly CalendarDate[]): CalendarDate[] {
   return [
     ...new Set(
@@ -47,17 +32,7 @@ function flexibleLookupDates(dates: readonly CalendarDate[]): CalendarDate[] {
   ];
 }
 
-/**
- * **New booking's picker in one call**: the window's page of
- * departures with space, the reader's unfinished call form, and the next few
- * weeks for the call form's full boats; when the window is empty, where the
- * next open seat is; then the date requests a booking could answer — the one
- * `?request=` names and every open one within the flexible window of a day in
- * the picker. Read for whoever can open this page, still scoped
- * to the shop so a `?request=` id cannot reach another tenant.
- *
- * A non-numeric `page` reads as page 1; the query clamps it into range.
- */
+/** New booking's picker in one call. Scoped to the shop so a `?request=` id cannot reach another tenant. A non-numeric `page` reads as page 1. */
 export async function getNewBookingPage(
   db: AppDb,
   shop: { id: string; timezone: string },

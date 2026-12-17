@@ -45,16 +45,7 @@ import {
   type KnownDiverFact,
 } from "./rules";
 
-/**
- * The door remembers who opened it (ADR 20260906-before-you-ask, decision 3).
- *
- * A handoff is a `booking_capabilities` row with purpose `handoff`: minted by
- * the diver's own thread when it links to the next dive, ten minutes long,
- * and consumed by the booking it leads to. The booking page reads a known
- * diver's facts only through it — never from an email typed into the form,
- * which is what keeps the page from confirming to a stranger that an address
- * is on file.
- */
+/** A handoff is a `booking_capabilities` row with purpose `handoff`, ten minutes long, consumed by its booking. Known facts are read only through it, never from a typed email, so the page cannot confirm an address is on file. */
 
 export type KnownDiver = {
   bookingId: string;
@@ -63,16 +54,10 @@ export type KnownDiver = {
   email: string | null;
   phone: string | null;
   facts: KnownDiverFact[];
-  /**
-   * What their last trip with the shop carried, to start the gear step from:
-   * "as on your last trip". Null when it carried
-   * nothing, or there was no last trip. Nitrox only while their card still
-   * authorizes a fill.
-   */
+  /** Their last trip's gear, to start from; nitrox only while their card still authorizes a fill. */
   lastGear: LastGear | null;
 };
 
-/** Mint a handoff for a booking's diver. Null for a booking that is not this shop's or is cancelled. */
 export async function issueBookingHandoff(
   db: DbExecutor,
   input: {
@@ -95,12 +80,7 @@ export async function issueBookingHandoff(
   });
 }
 
-/**
- * Who arrived, and what the shop already holds about them — or null, which
- * the page renders as the cold form it ships. Null covers every refusal at
- * once (unknown, expired, consumed, another shop's booking), deliberately: a
- * public page must not say which.
- */
+/** Null covers every refusal at once (unknown, expired, consumed, another shop's): a public page must not say which. */
 export async function readKnownDiver(
   db: AppDb,
   input: { shopId: string; token: string; now?: Date },
@@ -112,8 +92,7 @@ export async function readKnownDiver(
     now,
   });
   if (!capability || capability.shopId !== input.shopId) return null;
-  // A handoff minted from a held seat speaks for a diver record staff
-  // have not yet matched to whoever holds the link: nothing is pre-filled.
+  // A held seat's handoff speaks for a record staff have not matched to the link holder: nothing is pre-filled.
   const [seat] = await db
     .select({ identityUnconfirmedAt: bookings.identityUnconfirmedAt })
     .from(bookings)
@@ -128,12 +107,7 @@ export async function readKnownDiver(
   return known ? { ...known, bookingId: capability.bookingId } : null;
 }
 
-/**
- * What the shop already holds about one of its own people, for the booking
- * form to start from: the handoff's read once it has proved who arrived, and a
- * signed-in diver's (ADR 20261125-diver-sign-in). Null for a person who is not
- * a live row of this shop.
- */
+/** For the handoff once it proved who arrived, and for a signed-in diver (ADR 20261125-diver-sign-in). Null unless a live row of this shop. */
 export async function readKnownPerson(
   db: AppDb,
   input: { shopId: string; personId: string; now?: Date },
@@ -175,13 +149,7 @@ export async function readKnownPerson(
   };
 }
 
-/**
- * The gear on a person's most recent sailed diver seat with the shop: the
- * rental pieces its checkout charged for, and nitrox when that seat asked for
- * it **and** their card still authorizes a fill (`authorizesNitroxFill`, the
- * one predicate every fill gate shares). A ticked box on the next form is a
- * starting point the diver can untick, never a fill decision.
- */
+/** Rental pieces from the latest sailed seat, and nitrox only when it asked and `authorizesNitroxFill` holds. A starting point, never a fill decision. */
 export async function lastGearFor(
   db: DbExecutor,
   input: { shopId: string; personId: string; now: Date },
@@ -195,8 +163,7 @@ export async function lastGearFor(
         eq(bookings.shopId, input.shopId),
         eq(bookings.personId, input.personId),
         eq(bookings.participantType, "diver"),
-        // A held seat's gear was chosen by whoever booked it, who may not be
-        // this person (security review r5-4).
+        // A held seat's gear was chosen by whoever booked it, who may not be this person.
         isNull(bookings.identityUnconfirmedAt),
         diveDay(tripsWithDeleted),
         lte(tripsWithDeleted.startsAt, input.now),
@@ -227,11 +194,7 @@ export async function lastGearFor(
   return nitrox || rentedKinds.length > 0 ? { nitrox, rentedKinds } : null;
 }
 
-/**
- * Single use: the booking that carried the handoff consumes it. A consumed
- * token reads as no token from then on. Idempotent — consuming twice, or
- * consuming a token that never existed, changes nothing.
- */
+/** Single use and idempotent. */
 export async function consumeBookingHandoff(
   db: DbExecutor,
   input: { shopId: string; token: string; now?: Date },
@@ -241,24 +204,13 @@ export async function consumeBookingHandoff(
 
 export type HandoffOfferOutcome = "sent" | "queued" | "failed" | "skipped";
 
-/**
- * **One link, to an address typed cold** (H-20260906-diveday-fill-already-knows b). When the lead email on a
- * booking form matches a live diver with a booking at this shop, that diver
- * gets one email carrying a handoff onto the same departure. The page never
- * learns the answer — the public action discards this internal result — and the
- * delivery row keeps it to one an hour, so a form that blurs the field ten
- * times sends once.
- *
- * Only while a booking form is mid-fill with that address: the caller is the
- * form's own blur, never a page load.
- */
+/** When a typed lead email matches a live diver here, they get one email with a handoff (H-20260906-diveday-fill-already-knows b). The page never learns the answer; one an hour per person. Called from the form's blur only. */
 export async function offerBookingHandoffByEmail(
   db: AppDb,
   input: {
     shopId: string;
     tripId: string;
     email: string;
-    /** The app origin the link is built on; null (unconfigured) sends nothing. */
     origin: string | null;
     requestLocale: DiverLocale;
     now?: Date;
@@ -289,8 +241,7 @@ export async function offerBookingHandoffByEmail(
     .orderBy(desc(trips.startsAt), asc(trips.title), asc(trips.id))
     .limit(1);
   if (!match?.personEmail) return "skipped";
-  // A public departure only: the mail names the trip, and a private one is
-  // not the shop's to announce to whoever typed an address.
+  // Public departures only: a private one is not the shop's to announce.
   const [trip] = await db
     .select({ title: trips.title })
     .from(trips)
@@ -299,8 +250,7 @@ export async function offerBookingHandoffByEmail(
     )
     .limit(1);
   if (!trip) return "skipped";
-  // One an hour per *person*, over every booking of theirs — keyed on the
-  // newest booking alone, a fresh public booking in their name would reset it.
+  // Per person over all their bookings; keyed on the newest booking, a fresh booking would reset it.
   const [recent] = await db
     .select({ id: notificationDeliveries.id })
     .from(notificationDeliveries)
@@ -354,16 +304,13 @@ export async function offerBookingHandoffByEmail(
         {
           provider: options.provider,
           signal: notificationProviderSignal(),
-          // Handoff links expire in ten minutes, while notification retries
-          // can sit until tomorrow. A queued payload would carry a dead link.
+          // Handoffs expire in ten minutes; a queued retry would carry a dead link.
           retryPolicy: "disabled",
         },
       );
       const queued =
         delivery.status === "failed" && "retryQueued" in delivery && delivery.retryQueued === true;
-      // A handoff is never reused, so the live one is the row
-      // this offer just minted and nobody holds: a send that did not go takes
-      // it back. Unlike a readiness link, no earlier mail can carry it.
+      // A send that did not go takes back the handoff it just minted; nobody else holds it.
       if (delivery.status !== "sent" && !queued) {
         await revokeBookingCapabilities(tx, {
           shopId: input.shopId,

@@ -7,14 +7,8 @@ import {
 } from "./port";
 
 /**
- * The web adapter. Raising `DB_VERSION` drops everything a device saved under
- * an earlier one: a copy is re-saved from the server, never migrated.
- *
- * **That includes roll calls not yet sent.** Dropping the stores deletes every
- * queued tap with them, silently, and an unsent tap is the only record of who
- * a crew member saw come back aboard. Fine while no real device holds one;
- * once crews count with this, a bump needs an upgrade that keeps the
- * unsynced events (or refuses to run until they are sent).
+ * Raising `DB_VERSION` drops everything saved under an earlier one, unsent roll calls included. Fine
+ * while no real device holds one; once crews count with this, a bump needs an upgrade that keeps them.
  */
 const DB_NAME = "diveday-offline-manifests";
 const DB_VERSION = 3;
@@ -72,7 +66,7 @@ async function openDatabase(): Promise<IDBDatabase> {
   });
 }
 
-/** Each call opens and closes its own connection, so a version change in another tab is never held up. */
+/** Each call opens and closes its own connection, so another tab's version change never waits. */
 async function withDatabase<T>(fn: (db: IDBDatabase) => Promise<T>): Promise<T> {
   const db = await openDatabase();
   try {
@@ -82,11 +76,7 @@ async function withDatabase<T>(fn: (db: IDBDatabase) => Promise<T>): Promise<T> 
   }
 }
 
-/**
- * Serializes the read-or-generate-and-write of the key. Two first-ever
- * callers would otherwise each generate their own key, and only the last
- * write survives: every record sealed under the other could never be opened.
- */
+/** Two first-ever callers would each generate a key, and records sealed under the loser's never open. */
 function withKeyLock<T>(fn: () => Promise<T>): Promise<T> {
   if (typeof navigator === "undefined" || !navigator.locks) return fn();
   return navigator.locks.request("diveday-offline-manifest-key", fn);
@@ -172,8 +162,7 @@ export function indexedDbBlobStore(): OfflineBlobStore {
           records.delete(tripId);
           deleted = true;
         } else {
-          // Both reads land in this one transaction, and the delete is queued
-          // from whichever callback arrives second, so nothing can slip between.
+          // Both reads land in this transaction and the delete is queued from the second callback.
           let round: { value: unknown } | undefined;
           let record: { value: SealedManifestRecord | undefined } | undefined;
           const decide = () => {

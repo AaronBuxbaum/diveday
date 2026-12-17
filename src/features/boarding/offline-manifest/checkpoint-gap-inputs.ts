@@ -7,15 +7,8 @@ import {
 } from "@/lib/boarding/offline-manifests";
 
 /**
- * **The saved copy, read the way `checkpointGap` wants it**
- * (`src/lib/boarding/checkpoint-gaps.ts`): per checkpoint, how many divers have no
- * result or are recorded not back aboard, and each crew member's result. Both
- * halves read this device's own taps ahead of the saved copy
- * (`latestOfflineRollCall`, `latestOfflineCrewRollCall`), so a count taken
- * with no signal is a count here the moment it is tapped.
- *
- * Absence is "nobody has said", never "accounted for" (the same rule
- * `offlineTripView` follows).
+ * The saved copy as `checkpointGap` reads it, this device's taps ahead of the saved copy. Absence is
+ * "nobody has said", never "accounted for".
  */
 export function offlineCheckpointGapInputs(envelope: OfflineManifestEnvelope) {
   const { snapshot, events } = envelope;
@@ -38,7 +31,6 @@ export function offlineCheckpointGapInputs(envelope: OfflineManifestEnvelope) {
   });
 }
 
-/** The gap at the checkpoint before each after-dive one, keyed by the one being opened. */
 export function offlinePreviousGaps(
   envelope: OfflineManifestEnvelope,
 ): Map<RollCallCheckpoint, CheckpointGap> {

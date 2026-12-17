@@ -15,36 +15,18 @@ import {
 } from "@/lib/records/export";
 
 /**
- * One shop's backup bundle: the same zip the staff export download produces
- * (README, every CSV, photos) with the shop-wide `trips.ics` riding along.
- *
- * Extracted from `run-backup.ts` when the DiveDay-side platform backup landed,
- * because the two runners must produce the *same artifact* — the restore
- * procedure in docs/engineering/backup-and-restore-runbook.md §4 is written
- * once and applied to whichever copy is at hand, so a file that appears in one
- * bundle and not the other makes that procedure wrong for one of them. Sharing
- * the assembly is what makes "the same bundle, two destinations" a fact rather
- * than an intention.
- *
- * Deliberately not exported from the module's `index.ts`: a caller outside this
- * feature that could assemble a bundle could also put one somewhere, and the
- * two places a bundle is allowed to go both live in here.
+ * One shop's backup bundle: the staff export zip plus `trips.ics`. Shared by both runners so the restore
+ * procedure (docs/engineering/backup-and-restore-runbook.md §4) applies to either copy. Not exported from
+ * `index.ts`: only this feature may place a bundle.
  */
 
 export type BuildBackupBundleInput = {
   shopId: string;
-  /** Translated words for the ride-along `trips.ics`, resolved against the shop's locale. */
   icsLabels: FeedLabels;
-  /** Canonical app origin for the event links inside `trips.ics`. */
   origin: string;
   now: Date;
-  /**
-   * The staffer who pressed "Test backup". The bundle hands out every release's
-   * medical answers, so each diver's trail gets the same line the download
-   * route writes, before anything is assembled.
-   */
+  /** The bundle carries medical answers, so each diver's trail gets the download route's line first. */
   readerPersonId?: string;
-  /** Used for the photo fetches, so tests own all I/O. */
   fetchImpl?: typeof fetch;
 };
 
@@ -54,28 +36,19 @@ export type BuildBackupBundleResult =
       zip: Uint8Array;
       shopSlug: string;
       mediaComplete: boolean;
-      /**
-       * Whose medical answers the bundle carries. A scheduled run writes its
-       * system lines from these once the upload has landed: the line
-       * says the answers were sent, so it is written only when they were.
-       */
+      /** A scheduled run writes its trail lines only once the upload has landed. */
       medicalAnswerPersonIds: readonly string[];
     }
-  /** The shop row is gone — deleted between the caller's listing and here. */
   | { ok: false; reason: "shop_missing" };
 
-/**
- * Throws only on a genuine bug: both callers wrap this in their own try/catch
- * and turn a throw into a recorded failure code, because a bundle that cannot
- * be assembled for one shop must never take a whole pass down.
- */
+/** Throws only on a bug: both callers record a throw as a failure so one shop never takes a pass down. */
 export async function buildBackupBundle(
   db: AppDb,
   input: BuildBackupBundleInput,
 ): Promise<BuildBackupBundleResult> {
   const bundleInput = await loadShopExportBundleInput(db, input.shopId, input.now);
   if (!bundleInput) return { ok: false, reason: "shop_missing" };
-  // Fail closed: a throw here is a recorded bundle_failed and nothing leaves.
+  // Fail closed: nothing leaves.
   if (input.readerPersonId) {
     await recordMedicalAnswersExported(db, {
       shopId: input.shopId,
@@ -84,8 +57,7 @@ export async function buildBackupBundle(
     });
   }
 
-  // The .ics rides along: the shop-wide departures document, which by
-  // calendar-sync's own invariant never contains a diver.
+  // The departures document never contains a diver.
   const trips = await listFeedTrips(db, {
     shopId: input.shopId,
     personId: "",

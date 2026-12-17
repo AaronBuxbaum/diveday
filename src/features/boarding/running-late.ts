@@ -9,36 +9,17 @@ import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
 import { pingCrewAboutDiver } from "./diver-pings";
 
 /**
- * **"Running late", written** (J3). Three doors reach this module — the
- * diver's own `/ready` link, a `LATE` reply on the shop's WhatsApp or email
- * (`src/features/messages/reply-keywords/store.ts`), and a `LATE` text to DiveDay's number
- * (`/api/webhooks/sms`) — and all of them end in one guarded update:
- *
- * - **Only an open seat.** `canSayRunningLate` (src/lib/boarding/running-late.ts):
- *   booked, not checked in, on a scheduled departure that leaves within the
- *   next day and has not sailed (`hasSailed`). Re-checked in the `where` clause, so a
- *   check-in landing between the read and the write wins.
- * - **The first statement stands.** A second tap, or a provider redelivering
- *   the same reply, changes nothing: "said 7:42" stays the moment the diver
- *   first said it. Only the diver's own link takes it back
- *   (`clearBookingRunningLate`), while the seat could still say it.
- *
- * It gates nothing (see `src/lib/boarding/running-late.ts`), which is why a reply
- * channel authenticated by an address alone may write it.
+ * "Running late", written. Every door (the `/ready` link, a `LATE` reply, a `LATE` text) ends in one
+ * guarded update: only an open seat (`canSayRunningLate`, re-checked in the `where`), and the first
+ * statement stands. It gates nothing, so a channel authenticated by address alone may write it.
  */
 
 export type RunningLateOutcome =
   | { status: "marked"; bookingId: string; at: Date }
-  /** Said before; the stored instant is the one returned. */
   | { status: "already"; bookingId: string; at: Date }
-  /** No seat this could be about: checked in, released, the boat gone, or too far off. */
   | { status: "closed" };
 
-/**
- * The one write. Guarded by the same rule the read applied. `saidAt` is the
- * instant stored, when the diver said it somewhere other than this request (a
- * message a staffer marks later); the window is always checked at `now`.
- */
+/** `saidAt` is the stored instant when the diver said it elsewhere; the window is checked at `now`. */
 async function stamp(
   db: DbExecutor,
   shopId: string,
@@ -111,7 +92,6 @@ async function stamp(
       });
       return { status: "marked", bookingId, at: updated.at };
     }
-    // Lost a race: either a check-in (closed) or a concurrent tap (already).
     const [after] = await tx
       .select({ status: bookings.status, checkedIn: seatCheckedIn, at: bookings.runningLateAt })
       .from(bookings)
@@ -123,13 +103,7 @@ async function stamp(
   });
 }
 
-/**
- * The `/ready` button: this exact seat, which the signed link already named —
- * and, when it is a party organizer's, the party's other seats on the same
- * boat that can still say it. The organizer typed every one of those names
- * and they travel together; a desk that saw one of a family of four late and
- * three blanks would be reading a guess. The outcome is the organizer's own.
- */
+/** This seat and, for a party organizer, the party's other open seats on the same boat. */
 export async function markBookingRunningLate(
   db: AppDb,
   input: { shopId: string; bookingId: string; now: Date },
@@ -141,7 +115,6 @@ export async function markBookingRunningLate(
   );
 }
 
-/** A diver's own "running late" pings the crew once, when it is news. */
 async function pingWhenMarked(
   db: AppDb,
   shopId: string,
@@ -154,13 +127,8 @@ async function pingWhenMarked(
 }
 
 /**
- * **"I'm on time after all"**, from the `/ready` link that said it: a statement made the night
- * before by a stray thumb read
- * "running late" on the arrivals list until the diver checked in. Clears this
- * seat and, for an organizer, the party seats their tap stamped (the same
- * instant, so a member who said it for themselves keeps their own word).
- * Only while the seat could still say it: once the boat has sailed or the
- * diver checked in, the line has stopped mattering and the record stands.
+ * "I'm on time after all", from the same link: clears this seat and the party seats the tap stamped (same
+ * instant). Only while the seat could still say it.
  */
 export async function clearBookingRunningLate(
   db: AppDb,
@@ -210,19 +178,13 @@ export async function clearBookingRunningLate(
   return { status: "cleared" };
 }
 
-/**
- * One seat, then — when it is a party organizer's — the party's other seats
- * (`partyLeadBookingId`). Every door that names a seat goes through here, so
- * the `/ready` tap, a WhatsApp or email `LATE` and a texted `LATE` cover the
- * same family the same way.
- */
+/** Every door that names a seat goes through here, so the whole party is covered the same way. */
 async function stampWithParty(
   db: DbExecutor,
   shopId: string,
   bookingId: string,
   now: Date,
   saidAt: Date = now,
-  /** Collects the people of the party seats this call newly stamped. */
   stampedPeople?: string[],
   actorPersonId?: string,
 ): Promise<RunningLateOutcome> {
@@ -245,30 +207,19 @@ async function stampWithParty(
   return own;
 }
 
-/**
- * The seats a person could say "running late" about right now, soonest first.
- * The window is applied in SQL as a bound and again by `canSayRunningLate`.
- */
+/** The window is a SQL bound and checked again by `canSayRunningLate`. */
 function openSeatsWhere(now: Date) {
   return and(
     eq(bookings.status, "booked"),
-    // A diver the desk has seen is not late (the trail).
     not(seatCheckedIn),
     eq(tripsWithDeleted.status, "scheduled"),
-    // Not yet sailed: `hasSailed` is the scheduled time plus the buffer.
+    // `hasSailed`: the scheduled time plus the buffer.
     gt(tripsWithDeleted.startsAt, new Date(now.getTime() - DEPARTURE_BUFFER_MS)),
     lte(tripsWithDeleted.startsAt, new Date(now.getTime() + RUNNING_LATE_LEAD_MS)),
   );
 }
 
-/**
- * A `LATE` reply from a diver this shop already attributed (WhatsApp or
- * email). **The soonest open seat**, never an ambiguity refusal like `C`'s:
- * cancelling the wrong seat loses one, while "running late" on the morning's
- * first boat is what a diver typing it on the way to the dock means, and it
- * only ever adds a line to a list. An organizer's reply covers the party they
- * booked, as the `/ready` tap does.
- */
+/** A `LATE` reply: the soonest open seat, never an ambiguity refusal. It only adds a line to a list. */
 export async function markPersonRunningLate(
   db: AppDb,
   input: { shopId: string; personId: string; now: Date },
@@ -297,18 +248,9 @@ export async function markPersonRunningLate(
 }
 
 /**
- * A `LATE` text. The carrier vouches for the phone. When the number it was sent
- * *to* belongs to one shop (`shopId`, from `shopForSmsSender`), this marks that
- * shop's soonest open seat and never another shop's: a diver who is booked at
- * two shops and replies to one shop's reminder is late for that shop. On DiveDay's shared sender
- * nothing names a shop (`shopId` absent or
- * null), so this finds **the soonest open seat held under
- * exactly that number, in any shop**, and every other seat on that same
- * departure held under it: every writer of `people.phone` stores
- * E.164 (`storedPhone`), the same digits the carrier reports. A number on two
- * divers' records, or on none, finds what it finds — the statement gates
- * nothing, and the answer (`answerLateByText`) goes only to the phone that
- * texted and names no booking.
+ * A `LATE` text. With a shop sender, that shop's soonest open seat only; on the shared sender, the soonest
+ * open seat under exactly that E.164 number in any shop, plus that departure's other seats under it. It
+ * gates nothing, and the answer goes only to the phone that texted.
  */
 export async function markPhoneRunningLate(
   db: AppDb,
@@ -334,9 +276,7 @@ export async function markPhoneRunningLate(
     .limit(1);
   if (!next) return { status: "closed" };
   const outcome = await stampWithParty(db, next.shopId, next.bookingId, input.now);
-  // **Every seat on that boat under the same number**: a parent who booked
-  // the family with one phone texts once for all of them. Same shop, same
-  // departure, same exact digits — never a second boat.
+  // A parent texts once for the family: same shop, departure and digits.
   const family = await db
     .select({ bookingId: bookings.id })
     .from(bookings)
@@ -356,13 +296,11 @@ export async function markPhoneRunningLate(
   return pingWhenMarked(db, next.shopId, outcome);
 }
 
-/** The seat a message from this diver could be about, as the Inbox row names it. */
 export type MessageSeat = {
   bookingId: string;
   tripId: string;
   title: string;
   startsAt: Date;
-  /** Already said, by any door: the row says so and offers nothing. */
   runningLateAt: Date | null;
 };
 
@@ -373,7 +311,6 @@ type SeatRow = MessageSeat & {
   checkedIn: boolean;
 };
 
-/** Every seat these people could still be late for, soonest first. */
 async function openSeatsOf(
   db: AppDb,
   shopId: string,
@@ -408,13 +345,8 @@ async function openSeatsOf(
 }
 
 /**
- * **The seats a message could be about**: every one of the sender's seats that is open now *and*
- * was
- * already inside the running-late window when they wrote, soonest first. The
- * second half keeps a "running late" from last Tuesday off this Saturday's
- * boat: the words were about a boat that has gone, and the seats open now are
- * different ones. When more than one is left, the desk chooses; a `LATE`
- * keyword reply, which names no seat, stays the soonest (`markPersonRunningLate`).
+ * Seats open now and already inside the running-late window when the message was written, so last
+ * Tuesday's words never land on Saturday's boat.
  */
 function seatsForMessage(seats: readonly SeatRow[], personId: string, receivedAt: Date) {
   return seats.filter(
@@ -430,14 +362,7 @@ function seatsForMessage(seats: readonly SeatRow[], personId: string, receivedAt
   );
 }
 
-/**
- * The seats each Inbox message could be about, keyed by message id, for the
- * rows of one page. A message that names its booking (an "Ask to move" from
- * the booking page, H-20261014-ask-to-move) is about that one seat, whenever it departs; every
- * other message is read off the sender's open seats (`seatsForMessage`). A
- * message from a stranger, or from a diver with no open seat it could be
- * about, is absent.
- */
+/** A message naming its booking is about that seat; others read the sender's open seats. Absent when none. */
 export async function messageSeats(
   db: AppDb,
   shopId: string,
@@ -508,33 +433,15 @@ export async function messageSeats(
 }
 
 /**
- * **A staffer marks it from what the diver wrote**. "Running about 15 min late, traffic on the
- * causeway" is a
- * sentence, and a sentence is never read as a command (ADR
- * 20260909-reply-keywords), so nothing marks it on arrival; the Inbox row
- * names the seat and a person decides. The seat is the one the row named
- * the desk chose among (`seatsForMessage`), the instant stored is when the
- * diver wrote, and an organizer's party travels with them as on every other
- * door.
- *
- * **The booking id is the desk's choice, never trusted**: the
- * candidates are re-derived here from the stored message (person, `receivedAt`)
- * and a booking id that is not among them is refused as `closed`, so a hand-built
- * form can name neither somebody else's seat nor a boat the message was not
- * about.
- *
- * A fresh mark files a line on the diver's record naming the staffer
- * (`running_late_from_message`), because the roster's "said {time}" reads as
- * the diver's own tap otherwise; each party seat the mark stamped gets its own
- * line, in the same transaction as the stamps. A repeat changes nothing and
- * files nothing.
+ * A staffer marks it from a sentence (never read as a command, ADR 20260909-reply-keywords). The booking id
+ * is re-derived from the stored message and refused when not a candidate. A fresh mark files a line naming
+ * the staffer per stamped seat, in the same transaction; a repeat files nothing.
  */
 export async function markMessageRunningLate(
   db: AppDb,
   input: {
     shopId: string;
     personId: string;
-    /** The seat the desk chose; refused unless it is one of the message's own. */
     bookingId: string;
     receivedAt: Date;
     now: Date;
@@ -546,8 +453,7 @@ export async function markMessageRunningLate(
     (candidate) => candidate.bookingId === input.bookingId,
   );
   if (!seat) return { status: "closed" };
-  // The stamps and the staffer's lines commit together: a mark with no line
-  // would read as the diver's own tap, and a line with no mark would lie.
+  // A mark with no line would read as the diver's own tap.
   return db.transaction(async (tx) => {
     const partyPeople: string[] = [];
     const outcome = await stampWithParty(

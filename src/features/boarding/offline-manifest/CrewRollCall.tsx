@@ -10,9 +10,7 @@ import { OfflineRollCallException } from "./RollCallException";
 import { BUDDY_NAMES_WRAP, buddyNamesList, reTap } from "./shared";
 import type { OfflineTripView } from "./trip-view";
 
-/**
- * The crew half of the head count, recordable on this copy since H-20260814-where-diveday-sit-between.
- */
+/** The crew half of the head count (H-20260814-where-diveday-sit-between). */
 export function OfflineCrewRollCall({
   view,
   controls,
@@ -67,17 +65,11 @@ export function OfflineCrewRollCall({
                     })}
         </p>
       </div>
-      {/* Who, not just how many — and now with the controls to answer for
-        each one: a circle and a panel, as the diver rows carry. */}
       {crewAssigned > 0 ? (
-        // Ided like the diver list below it, and for the same reason: both
-        // are now lists of rows with roll-call controls on them, so
-        // anything reaching for "the first Mark aboard button" has to be
-        // able to say which list it means.
+        // Ided like the diver list: a test reaching for a button must say which list.
         <ul id="offline-crew-roll-call" className="divide-y divide-border border-t border-border">
           {crewWithKeys.map((member) => {
-            // Hoisted so the guard below narrows it for both handlers: a
-            // crew member with no id has no subject to record against.
+            // Hoisted so the guard narrows it for both handlers.
             const crewPersonId = member.id;
             const crewRowState = rollCallRowState(checkpoint, member.state);
             const missingCrew = crewRowState.notBackAboard;
@@ -85,25 +77,15 @@ export function OfflineCrewRollCall({
             return (
               <li
                 key={member.key}
-                // The diver rows' own left rule, tone and inset, and the
-                // live crew list's: one colour vocabulary by import.
                 data-print-critical={missingCrew ? "" : undefined}
                 className={`border-s-4 p-4 sm:p-5 ${
                   crewTone ? ROLL_CALL_ROW_TONE[crewTone] : ROLL_CALL_ROW_TONE.awaiting
                 }`}
               >
-                {/* **The passenger row's shape** (visual review polish, B01):
-                  the name, bold, then one status line, as every diver row
-                  reads, so a crew member is not a smaller kind of person on
-                  this list. A missing crew member's status line is danger
-                  ink, as a diver's is. A name and a mark, as on the diver
-                  rows and the live crew list: the circle is the row's
-                  one tap, the exception a deliberate tap away in the panel
-                  below. No tap on an expired copy (the H-20260724-product-now-uses-explicit stop rule, stated
-                  once in the banner above and enforced in `record`), and none
-                  for a crew member this copy has no id for. Otherwise always:
-                  crew carry no readiness, so nothing withholds the aboard
-                  tap. */}
+                {/*
+                  The passenger row's shape: name, then one status line. No tap on an expired copy or for a crew member
+                  with no id. Crew carry no readiness.
+                */}
                 <div className="flex items-start gap-3">
                   <div className="min-w-0 flex-1">
                     <h3 className={`min-w-0 break-words ${ITEM_TITLE_CLASS}`}>{member.fullName}</h3>
@@ -117,18 +99,10 @@ export function OfflineCrewRollCall({
                         ? ` ${t("shared.offlineManifest.single.statePendingSuffix")}`
                         : ""}
                     </p>
-                    {/* **Printed aboard another boat too**.
-                      The dock copy is the one read at the rail with no
-                      signal, which is exactly when nobody can ring the
-                      office to ask where the divemaster is.
-
-                      Departure only, and only while nobody has tapped this
-                      person — the same two bounds the live row keeps, and
-                      the second is the one that matters: after a dive this
-                      would be a pre-written excuse for a body that is
-                      unaccounted for, which is the sentence that stops a
-                      search. It marks and gates nothing; the aboard control
-                      below is unchanged. */}
+                    {/*
+                      Printed aboard another boat too: departure only, and only while untapped. After a dive it would be a
+                      pre-written excuse for an unaccounted body. It gates nothing.
+                    */}
                     {isDeparture && !member.state && (member.clashDepartures ?? []).length > 0 ? (
                       <p className="mt-1 text-sm text-warning-strong">
                         {t("manifest.crewClashDetail", {
@@ -138,15 +112,10 @@ export function OfflineCrewRollCall({
                         })}
                       </p>
                     ) : null}
-                    {/* The sentence already on the record, under the status
-                      line as on a diver row. */}
                     {member.state?.note ? (
                       <p className="mt-1 max-w-xl text-base break-words">{member.state.note}</p>
                     ) : null}
-                    {/* The groups this crew member is on, saved as names, in
-                      the open: crew have no contact or gear facts on this
-                      copy, so a disclosure would hide the one line a
-                      divemaster leading three groups needs at the rail. */}
+                    {/* In the open: a divemaster leading three groups needs this line at the rail. */}
                     {(member.buddyTeamNames ?? []).length > 0 ? (
                       <p className={`mt-1 text-sm text-muted ${BUDDY_NAMES_WRAP}`}>
                         {t("shared.buddyTeam.with", {
@@ -182,7 +151,6 @@ export function OfflineCrewRollCall({
                     </div>
                   )}
                 </div>
-                {/* Under the whole row, at its width, as on the diver rows. */}
                 {expired || !crewPersonId ? null : (
                   <OfflineRollCallException
                     key={checkpoint}
