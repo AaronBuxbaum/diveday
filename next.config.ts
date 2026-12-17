@@ -196,10 +196,10 @@ const nextConfig: NextConfig = {
     // *substring* of the route and have no negation, and an
     // `outputFileTracingIncludes` entry for one route does not win over an
     // exclusion. There is no key meaning "every `/shop/` route except this
-    // one". `src/test/next-config.test.ts` walks `src/app` for every route file
-    // that imports `ImageResponse` and fails if a key naming `@vercel/og`
-    // matches its route path, which is the check the old key's comment
-    // ("no route under `/shop/` renders an image") was missing.
+    // one". So `src/test/next-config.test.ts` fails on any key naming
+    // `@vercel/og`, whatever route it matches: a key cannot spare the image
+    // routes, and the old key's comment ("no route under `/shop/` renders an
+    // image") could not notice a new one.
     //
     // The sixteen routes that do trace it are the four image routes
     // (`link-card` and the `opengraph-image` cards at
