@@ -38,7 +38,6 @@ export default function PricingLoading() {
             <Bone className="mt-4 h-6 w-32" />
             <Bone className="mt-2 h-6 w-96 max-w-full" />
 
-            {/* The annotated invoice, and the one Notes list beside it. */}
             <div className="mt-12 grid gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:gap-14">
               <div className="divide-y divide-border border-y border-border">
                 {INVOICE_ROWS.map((row) => (
@@ -61,7 +60,6 @@ export default function PricingLoading() {
               </div>
             </div>
 
-            {/* The two doors, and the hero's footnotes under them. */}
             <div className="mt-12 flex flex-col gap-3 sm:flex-row">
               <Bone shape="control" className="h-12 w-full sm:w-48" />
               <Bone shape="control" className="h-12 w-full sm:w-36" />
@@ -72,7 +70,6 @@ export default function PricingLoading() {
           </div>
         </section>
 
-        {/* The fee anchor: heading, two quiet rows, the one line in full ink. */}
         <section className="border-b border-border">
           <div className={`${CONTAINER} py-16 lg:py-24`}>
             <div className="max-w-3xl">

@@ -76,11 +76,6 @@ async function PricingBody({ locale, offer }: { locale: DiverLocale; offer: Plan
    * The comparison against FareHarbor (replacing the old "no figure for what a shop pays in
    * practice" rule), counted the same way, software fee plus card processing, off
    * `src/lib/fee-comparison.ts`.
-   * Every figure is labelled an estimate beside its source and the date it was
-   * checked, and each links to the switching guide that carries the citations
-   * (docs/product/marketing.md: competitor statements are documented fact, an
-   * unpublished fee is never stated as a published price). Rows come from the
-   * guide registry, so a de-registered guide drops its link.
    */
   const fareHarborGuide = getMigrationGuide("fareharbor");
   const comparison = {
@@ -122,16 +117,8 @@ async function PricingBody({ locale, offer }: { locale: DiverLocale; offer: Plan
       <JsonLd data={faqJsonLd} />
       <main className="flex-1">
         <MarketingSectionMotion />
-        {/* The price is the hero, then the invoice beside its one list of
-            notes, then the pair with the terms under it. Every band sits in the marketing shell's
-            container (`max-w-7xl px-6`, the nav's and the footer's), so the
-            page has one left edge (B12); a prose band keeps its measure inside
-            it rather than centring its own. */}
         <section className="border-b border-border">
           <div className={`${CONTAINER} pt-20 pb-16 lg:pt-28 lg:pb-20`}>
-            {/* The spaces around the separator are load-bearing: the middot
-                is `aria-hidden`, and without them the accessible name runs
-                the two words together. */}
             <Eyebrow>
               {t(earlyAccessPrice.nameKey)}{" "}
               <span aria-hidden="true" className="mx-1 text-border-strong">
@@ -157,9 +144,6 @@ async function PricingBody({ locale, offer }: { locale: DiverLocale; offer: Plan
           </div>
         </section>
 
-        {/* The comparison: one slider, two columns counted the same way, and the
-            sources and assumptions written beside the figures (docs/product/marketing.md,
-            claims policy). DiveDay's column is the only one in full ink. */}
         <section className="border-b border-border" aria-labelledby="compare-fees">
           <div className={`${CONTAINER} py-16 lg:py-24`}>
             <h2 id="compare-fees" className={`${BANNER_TITLE_CLASS} sm:text-4xl`}>
@@ -197,8 +181,6 @@ async function PricingBody({ locale, offer }: { locale: DiverLocale; offer: Plan
           </div>
         </section>
 
-        {/* The notes: what the comparison cannot say, one short list, below the
-            numbers it qualifies. */}
         <section className="border-b border-border" aria-label={t("marketing.pricing.notes.title")}>
           <div className={`${CONTAINER} py-12 lg:py-16`}>
             <div className="max-w-2xl">
@@ -232,9 +214,6 @@ async function PricingBody({ locale, offer }: { locale: DiverLocale; offer: Plan
 
         <PricingExportBand locale={locale} />
 
-        {/* The objection layer: two columns of plain Q&A, only the questions
-            the table and the notes do not answer (B11). Answers stay in the
-            document; they are also the FAQPage structured data above. */}
         <section className={`${CONTAINER} py-16 lg:py-24`}>
           <h2 className={`${BANNER_TITLE_CLASS} sm:text-4xl`}>{t("marketing.pricing.faqTitle")}</h2>
           <div className="mt-10 grid gap-x-14 gap-y-10 md:grid-cols-2">
