@@ -219,7 +219,7 @@ stagger cannot survive it.
 decision 2). The tree held ten durations with one token among them, and every JS timer that had to
 outlast a keyframe was that keyframe's number copied into another file under a comment asking the
 next reader to keep the two in step. Three rungs now, declared in `@theme` and stated again in
-`src/lib/platform/motion.ts`, with `motion-tokens.test.ts` reading the stylesheet to prove they agree:
+`src/lib/platform/motion.ts`, with `scripts/check-stylesheet.mjs` reading the stylesheet to prove they agree:
 
 | Rung | | What takes it |
 | --- | --- | --- |

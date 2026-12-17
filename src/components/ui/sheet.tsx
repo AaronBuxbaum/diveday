@@ -14,7 +14,7 @@ import { LEAD_TITLE_CLASS } from "@/components/ui/typography";
  *
  * `outline-none` is not in it: it goes on the `tabIndex={-1}` dialog the focus
  * trap moves into, beside the `role="dialog"` that says why, where
- * `focus-ring.test.ts` can see it is a container and not a control.
+ * `check:focus-rings` can see it is a container and not a control.
  */
 export const SHEET_PANEL_CLASS =
   "max-h-[min(90dvh,48rem)] w-full overflow-y-auto overscroll-contain rounded-t-panel border-t border-border bg-surface px-5 pt-2 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl sm:mx-auto sm:max-w-2xl sm:px-7";

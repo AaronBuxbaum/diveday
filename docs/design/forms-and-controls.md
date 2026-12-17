@@ -704,7 +704,7 @@ them cut it away. The pixel probe's first pass counted 1,700 clipped rings.
   the link instead, which keeps the global ring: an element's `overflow` never clips its own
   outline.
 
-`src/app/focus-ring.test.ts` refuses a width or an offset under any focus variant, and an outline
+`scripts/check-focus-rings.mjs` refuses a width or an offset under any focus variant, and an outline
 switched off anywhere but an element the global rule never rings (in practice a `tabIndex={-1}`
 container a script moves focus into) and those exceptions. It also lists the elements the
 probe measured a clip cutting whose components do not render in jsdom; the rest are pinned in

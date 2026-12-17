@@ -92,6 +92,8 @@
     "check:import-cycles": "node scripts/check-import-cycles.mjs",
     "check:offline-manifest-bundle": "node scripts/check-offline-manifest-bundle.mjs",
     "check:search-expressions": "node scripts/check-search-expressions.mjs",
+    "check:stylesheet": "node scripts/check-stylesheet.mjs",
+    "check:focus-rings": "node scripts/check-focus-rings.mjs",
     "check:repo": "node scripts/check-repo.mjs",
     "guards:refresh": "node scripts/guard-refusals.mjs --refresh",
     "guards:stale": "node scripts/guard-refusals.mjs",

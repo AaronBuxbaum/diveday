@@ -20,7 +20,7 @@ page's own sheet (the logbook, the doctor referral, the public trip, course and 
 ## A screen never prints
 
 No component wears a print face: no `print:` variant, no `@media print` rule for a screen
-(`src/app/paper-face.test.ts` fails on one). A page that holds a sheet prints its sheets and nothing
+(`scripts/check-stylesheet.mjs` fails on one, outside its shrinking `PRINT_VARIANT_FOLLOW_UP` list). A page that holds a sheet prints its sheets and nothing
 of its screen (`globals.css`); a page with none prints as the browser draws it, and offers no Print.
 A surface people print becomes a sheet. A screen whose raw print would be unsafe paper (the offline
 roll call, whose sheet is the dated boarding source) renders `ScreenNotPrinted`, so Ctrl+P gets one
@@ -57,7 +57,7 @@ it is not.
 
 - `src/app/globals.css` `.paper-sheet`: inside a sheet, on screen and paper alike, no background,
   shadow or thick edge bar, `print-color-adjust: economy`, and achromatic `--sheet-*` tokens.
-  `src/app/paper-face.test.ts` pins the CSS.
+  `scripts/check-stylesheet.mjs` pins the CSS.
 - `e2e/print-ink.ts` `assertPrintInk` reads the computed style of every drawn element in print media
   and fails on each violation above (held: e2e/print-ink.ts). `capturePrint` (`e2e/visual-harness.ts`) runs it, so every
   `e2e/visual-print*.spec.ts` capture is audited, and it refuses a page with no sheet. A new

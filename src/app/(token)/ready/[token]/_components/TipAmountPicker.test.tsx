@@ -53,7 +53,7 @@ describe("TipAmountPicker currency (task 60)", () => {
  * ringed; the custom field is a 64px strip of the "Other" box, so its own ring
  * would circle the digits alone. The field switching its outline off is one of
  * the two named exceptions to the outline guard in
- * `src/app/focus-ring.test.ts`. jsdom has no layout, so this pins which
+ * `scripts/check-focus-rings.mjs`. jsdom has no layout, so this pins which
  * element carries the ring.
  */
 describe("TipAmountPicker focus", () => {

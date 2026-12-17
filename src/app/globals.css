@@ -645,7 +645,7 @@ html[data-device-text-size] legend {
    * (ADR 20260907-nothing-from-nowhere, decision 2).
    *
    * `motionMs()` in `src/lib/platform/motion.ts` is the same ladder for JS, and
-   * `motion-tokens.test.ts` reads these three lines to prove the two agree —
+   * `check:stylesheet` reads these three lines to prove the two agree —
    * so a timer names a rung and cannot drift from the CSS it must outlast.
    *
    * The two ceilings principle 5 already grants stay literals at their call
@@ -1166,7 +1166,7 @@ body {
  * utility on the same element. In the base layer each is the default a
  * utility can still change. The one rule that must not lose to a utility,
  * the closed select's arrow strip, stays outside and says why.
- * `unlayered-rules.test.ts` refuses a new bare-element rule out here.
+ * `check:stylesheet` refuses a new bare-element rule out here.
  */
 @layer base {
   input,
@@ -1283,7 +1283,7 @@ select:not([multiple]):not([size]):dir(rtl) {
  * rendered this one at +2px instead, and their `overflow-hidden` card cut it
  * away — the pixel probe measured the outline at 3px / +2px on both, among
  * 1,700 clipped rings. In the base layer it is the default every control gets
- * and a utility below can still move. `focus-ring.test.ts` holds both halves.
+ * and a utility below can still move. `check:stylesheet` holds it there.
  */
 @layer base {
   summary {
@@ -1315,7 +1315,7 @@ select:not([multiple]):not([size]):dir(rtl) {
 
   /* Running text never ends on one word. The longhand, not `text-wrap`: the
      shorthand also sets `text-wrap-mode: wrap`, which would undo the `nowrap`
-     a `<p>` inherits from a `truncate` parent (`text-wrap.test.ts`). */
+     a `<p>` inherits from a `truncate` parent (`check:stylesheet`). */
   :where(p, li, dd, figcaption) {
     text-wrap-style: pretty;
   }
@@ -1350,7 +1350,7 @@ select:not([multiple]):not([size]):dir(rtl) {
  * on its surface and 7.03:1 on the same boarded row.
  *
  * A width or an offset written at a call site is a second spelling of the
- * ring, and `focus-ring.test.ts` refuses one under any focus variant.
+ * ring, and `check:focus-rings` refuses one under any focus variant.
  */
 @utility focus-ring {
   outline: 3px solid var(--focus-ring);
@@ -1391,7 +1391,7 @@ select:not([multiple]):not([size]):dir(rtl) {
  *
  * Invisible on desktop, invisible in CI: the highlight exists only while a
  * finger is down, and the Playwright project is `Desktop Chrome`, which never
- * taps. `tap-highlight.test.ts` reads this rule out of the stylesheet instead.
+ * taps. `check:stylesheet` reads this rule out of the stylesheet instead.
  *
  * The app draws its own press feedback (`active:` fills, the focus ring above)
  * on the surfaces that want one, so nothing is lost by turning the UA's off.

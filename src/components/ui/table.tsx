@@ -302,7 +302,7 @@ export function Tr({ className = "", children, ...rest }: React.ComponentPropsWi
  * wore a second ring. The pixel probe reads only the element's own outline, so
  * it calls this `focus-invisible` — settled in
  * `scripts/pixel-probe-settled.json`, and one of the two named exceptions to
- * the outline guard in `src/app/focus-ring.test.ts`.
+ * the outline guard in `scripts/check-focus-rings.mjs`.
  *
  * **To win the whole row**, the cell holding this says `clip={false}` — see
  * `Td`, which carries the two conditions that come with it. Trip prep's

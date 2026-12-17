@@ -67,6 +67,8 @@ export const GUARDS = [
   ["import-cycles", "check-import-cycles.mjs"],
   ["offline-manifest-bundle", "check-offline-manifest-bundle.mjs"],
   ["search-expressions", "check-search-expressions.mjs"],
+  ["stylesheet", "check-stylesheet.mjs"],
+  ["focus-rings", "check-focus-rings.mjs"],
 ];
 
 /**
@@ -116,6 +118,8 @@ export const RULE_FILES = {
     "timezone",
     "tokenNotFound",
     "styles",
+    "stylesheet",
+    "focus-rings",
     "page-length",
     "effects",
     "form-controls",

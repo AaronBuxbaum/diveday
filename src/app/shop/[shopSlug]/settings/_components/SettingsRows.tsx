@@ -247,7 +247,7 @@ export function SettingsDoorRow({
   // group's corners at either end, so a keyboard reader sees one ring shape
   // down the whole hub. The link's own ring is off, so focus is drawn once —
   // `RowLink` (src/components/ui/table.tsx) is the same pattern, and both are
-  // named in `FOCUS_SHOWN_ELSEWHERE` (src/app/focus-ring.test.ts).
+  // named in `FOCUS_SHOWN_ELSEWHERE` (scripts/check-focus-rings.mjs).
   const linkClass =
     "font-medium after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:focus-ring-inset group-first/door:after:rounded-t-panel group-last/door:after:rounded-b-panel";
   // The outer box is what the group's `divide-y` hangs its rule on, and the
