@@ -301,8 +301,8 @@ describe("disclosure-motion", () => {
     refusedBy(
       "disclosure-motion",
       edited(
-        "  details::details-content,\n  details[open]::details-content {\n    \x2f* accessibility",
-        "  .x {\n    \x2f* accessibility",
+        "  details::details-content,\n  details[open]::details-content {\n    /* accessibility",
+        "  .x {\n    /* accessibility",
       ),
     );
   });
