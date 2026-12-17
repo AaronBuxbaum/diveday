@@ -6,50 +6,18 @@ import type { TripStage } from "./trip-stages";
 import { hasReturned, hasSailed } from "./trips";
 
 /**
- * **Where a departure is in its own day**: Prep, Check-in, Aboard, Back. ADR
- * 20261001-logbook.
+ * Where a departure is in its own day: Prep, Check-in, Aboard, Back (ADR
+ * 20261001-logbook). Orientation for layout, never a word on screen; a chip
+ * prints {@link boatStageOf}.
  *
- * This is the staff page's orientation, never a word on screen: it decides
- * how a surface lays itself out (a departure that is Back shows its Trip page
- * as a record), and which boats Today still counts as out. That is why it may
- * lean on the clock where `trip-stages.ts` may not. The word a chip prints is
- * {@link boatStageOf}'s, the crew's own tap, so Today, the header and the
- * manifest cannot disagree.
- *
- * **The crew's word beats the clock.** A tap on the manifest (`TripStage`)
- * decides the phase while it still speaks ({@link boatStageOf}): a boat that
- * is two hours late and still `heading_in` reads Aboard, and one that tied up
- * early reads Back. This reads the raw tap, never `liveStageOf`: that rule
- * stops DiveDay *publishing* a stale word, and dropping a late boat's tap here
- * would turn it Back exactly when it is overdue.
- *
- * **A tap never finishes a departure sooner than silence would.** Only `home`
- * from the departure's last day makes it Back. Any other word that has stopped
- * speaking hands the question back to the clock below, so a night boat tapped
- * Underway is not finished at midnight while its untapped twin is still
- * Aboard, and a crew that forgot to say `home` does not leave the page Aboard
- * for a week.
- *
- * With no tap, the clock speaks:
- *
- * - **Prep** before the departure's own shop-local day.
- * - **Check-in** from that day's midnight until the scheduled departure.
- * - **Aboard** from then until `hasReturned` (an hour past the scheduled
- *   return, the same buffer every "is everyone home" question uses).
- * - **Back** after that.
- *
- * A run with its meeting days on file (`meetingWindows`, more than one) is
- * Aboard only inside a day's window and its return hour, and Prep or Check-in
- * for the next day between them: a course on two Saturdays is not a
- * boat on the water for the fortnight between.
- *
- * A cancelled departure has no phase: none of the four is its next step.
+ * The crew's raw tap beats the clock while it speaks (never `liveStageOf`: dropping
+ * a late boat's tap would turn it Back exactly when it is overdue). A tap never
+ * finishes a departure sooner than silence would: only `home` from the last day
+ * makes it Back. With no tap: Prep before its shop-local day, Check-in until
+ * departure, Aboard until `hasReturned`, then Back. A run with meeting windows is
+ * Aboard only inside them. A cancelled departure has no phase.
  */
-/**
- * One real meeting window of a multi-day run (`trip_schedule_days`,
- * `trip-days.ts`). Optional on every reader here: a departure with none is
- * read from its shop days alone, exactly as before.
- */
+/** One meeting window of a multi-day run (`trip-days.ts`); optional on every reader. */
 export type MeetingWindow = { startsAt: Date; endsAt: Date };
 
 export const TRIP_PHASES = ["prep", "checkin", "aboard", "back"] as const;
@@ -86,9 +54,7 @@ export function tripPhaseOf({
   if (reading === "speaks" && stage?.stage !== "home") return "aboard";
   if (hasReturned(endsAt, now)) return "back";
   if (meetingWindows && meetingWindows.length > 1) {
-    // A run with real meeting days is out only inside one of them:
-    // between a course's two Saturdays nobody is aboard, and the next day is
-    // ahead of it the way a departure's first day is.
+    // A run with real meeting days is out only inside one of them.
     const days = meetingDayWindows({ startsAt, endsAt }, meetingWindows);
     if (onTheWaterDay(days, now)) return "aboard";
     const next = days.find((day) => day.startsAt.getTime() > now.getTime());
@@ -104,31 +70,15 @@ export function tripPhaseOf({
 }
 
 /**
- * **The one word a chip says about where a departure is**: the crew's own tap, in the five boat
- * words the manifest
- * strip offers (Boarding, Underway, Surface, Heading in, Home), or nothing.
+ * The one word a chip says about where a departure is: the crew's own tap, or
+ * nothing. Today, the header and the manifest strip all read it; a clock's
+ * "Aboard" is never printed, being a claim about where people are nobody made.
  *
- * Today's departure card, the departure header and the manifest's stage strip
- * all read this, so the three can never say different words about one boat.
- * The clock-derived phase above stays an orientation the page uses for its
- * own layout (a finished departure's Trip page is a record); it is never
- * printed, because "Aboard" from a clock is a claim about where people are
- * that nobody made.
- *
- * - A tap from before the departure's own shop day belongs to another sailing
- *   and says nothing.
- * - `home` from the departure's last day stays said: it is the last word a
- *   departure has.
- * - Any other word from the last day speaks until the shop day the departure
- *   ends on is over *and* the hour past its scheduled return (`hasReturned`)
- *   has gone, whichever is later: however late the boat is, which is exactly
- *   when it matters, but a crew that forgot to tap Home does not leave
- *   "Underway" on the header for a week, and a night boat back at 23:30 still
- *   says Underway at 00:15.
- * - On a multi-day course (`starts_at`/`ends_at` bound the whole run) a word
- *   from an earlier day, `home` included, speaks only on the day it was said:
- *   day two never reads "Underway since 10:30" with yesterday's time.
- * - A cancelled departure has no stage.
+ * - A tap from before the departure's shop day says nothing.
+ * - `home` from the last day stays said.
+ * - Any other last-day word speaks until both that shop day and `hasReturned`
+ *   have passed, so a late boat keeps its word and a forgotten Home does not linger.
+ * - On a multi-day course an earlier day's word speaks only on its own day.
  */
 export function boatStageOf<R extends { stage: TripStage; recordedAt: Date }>({
   startsAt,
@@ -155,20 +105,9 @@ export function boatStageOf<R extends { stage: TripStage; recordedAt: Date }>({
 }
 
 /**
- * Whether one tap still speaks, the single rule {@link tripPhaseOf} and
- * {@link boatStageOf} share: `final_home` is a `home` from the departure's
- * last day, `speaks` any word still current, `null` a word that says nothing.
- *
- * A departure shorter than a day is one sailing even when it crosses
- * midnight, so every tap from its own day is "from its last day". A longer one
- * is a multi-day run (`trip-days.ts`: the same window on several days), and
- * its last day is the shop day `endsAt` falls on.
- *
- * A word from the last day speaks until that day is over or an hour past the
- * scheduled return, whichever is later; for one sailing "that day" is the day
- * it left on, so a forgotten Home tap does not hold a midnight boat for a
- * second day, unless the word itself was said on the later day, which holds
- * it to the end of that day.
+ * Whether one tap still speaks, the rule {@link tripPhaseOf} and {@link boatStageOf}
+ * share. A departure shorter than a day is one sailing even across midnight; a
+ * longer one's last day is the shop day `endsAt` falls on.
  */
 function readTap({
   startsAt,
@@ -189,10 +128,7 @@ function readTap({
   if (at < shopDayBounds(startsAt, timeZone).from.getTime()) return null;
   const returnDay = shopDayBounds(endsAt, timeZone);
   const oneSailing = endsAt.getTime() - startsAt.getTime() < DAY_MS;
-  // On a multi-day run with real meeting windows, the last day begins where
-  // the last window does when that is earlier than the shop day `endsAt` falls
-  // on: a 22:00 to 02:00 night's Home tap at 23:30 is the run's last word,
-  // though its window ends on the next shop day.
+  // The last day begins where the last window does when earlier: a 22:00–02:00 night's 23:30 Home is the run's last word.
   const lastWindow = meetingWindows.reduce<MeetingWindow | null>(
     (latest, window) => (!latest || window.endsAt > latest.endsAt ? window : latest),
     null,
@@ -205,11 +141,7 @@ function readTap({
       );
   const fromLastDay = oneSailing || at >= lastDayFrom;
   if (fromLastDay && tap.stage === "home") return "final_home";
-  // One sailing holds its word to the end of the day it left on (or the day
-  // the word was said, when that is later), or the hour past its return when
-  // that is later: a boat back at 02:00 lets go at 03:00, not at the end of
-  // the day 02:00 falls on, but a "Heading in" said at 02:40 is the
-  // crew's word and outlasts the clock.
+  // One sailing holds its word to the end of the day it left on (or was said), or `hasReturned` if later.
   const lastDayEnd = oneSailing
     ? shopDayBounds(new Date(Math.max(startsAt.getTime(), at)), timeZone).to
     : returnDay.to;
@@ -219,14 +151,7 @@ function readTap({
   return now.getTime() < until ? "speaks" : null;
 }
 
-/**
- * Where an earlier day's tap on a multi-day run stops speaking: the end of the
- * shop day it was said on, or the end of the meeting window it was said inside
- * when that is later. A window that crosses midnight (22:00 to 02:00 each
- * night) is still one sailing at 01:00, and its Boarding tap from 23:30 has not
- * gone quiet at 00:00. A tap said outside every window, and a run
- * with no windows on file, keep the shop-day rule.
- */
+/** Where an earlier day's tap stops speaking: its shop day's end, or its meeting window's end if later. */
 function earlierDayEnd(
   recordedAt: Date,
   timeZone: string,
@@ -241,16 +166,8 @@ function earlierDayEnd(
 }
 
 /**
- * **Whether the desk may say check-in is open**: the clock's Check-in phase, while the crew have
- * said nothing.
- *
- * It is the one place the clock's phase reaches a word on screen, and it is
- * built not to compete with the stage. It never names a stage (it is not one
- * of the five boat words), it is said on the Trip page only, where the desk
- * checks people in, and it goes silent the moment a crew tap speaks, so the
- * header's chip and this line can never both be talking. Before it the desk
- * had no word at all for its busiest half hour: the chip is silent until the
- * crew taps ("never a word from the clock").
+ * Whether the desk may say check-in is open: the clock's Check-in phase while
+ * the crew have said nothing. Never a stage word, so it cannot compete with the chip.
  */
 export function checkInOpen(input: Parameters<typeof tripPhaseOf>[0]): boolean {
   return tripPhaseOf(input) === "checkin" && boatStageOf(input) === null;
@@ -266,26 +183,12 @@ export function finalHomeSaid(input: Parameters<typeof tripPhaseOf>[0]): boolean
 }
 
 /**
- * A departure page's readings of where the boat is, from one input: the
- * crew's word the header chip prints (`boatStageOf`), whether the departure is
- * finished, which turns its Trip page into a record and stops its header
- * counting seats, whether the boat has
- * sailed (`departureSailed`), and whether the Trip page says check-in is open
- * (`checkInOpen`).
+ * A departure page's readings of where the boat is, from one input.
  *
- * **A departure is not finished while the roll call still lacks a diver**.
- * `unaccountedFor` is the page's answer to "is any seat recorded
- * not back aboard at an after-dive checkpoint and not counted since"
- * (`listUnaccountedForByTrip`, src/db/boarding/manifests/). The clock and a stale tap
- * would call a night boat out past its hour Back while someone may still be in
- * the water, and the desk would give way to a record that files them under
- * "Sailed". So the clock and a stale tap no longer finish it. **The crew's own
- * `home` from the departure's last day still does**: it is the last word a
- * departure has, and the record then names the seat as unaccounted for rather
- * than hiding it. Nothing else moves: the chip, the clock's phase and
- * check-in read as they did. The page reads the roll call only once the
- * departure would otherwise read as finished, so a boat still out costs it
- * nothing.
+ * A departure is not finished while the roll call still lacks a diver
+ * (`unaccountedFor`, from `listUnaccountedForByTrip`): the clock and a stale tap
+ * must not file someone possibly in the water under "Sailed". Only the crew's
+ * `home` from the last day finishes it, and the record then names the seat.
  */
 export function departureStage<R extends { stage: TripStage; recordedAt: Date }>(
   input: Parameters<typeof boatStageOf<R>>[0] & { unaccountedFor?: boolean },
@@ -304,24 +207,11 @@ export function departureStage<R extends { stage: TripStage; recordedAt: Date }>
 export const AT_SEA_STAGES: ReadonlySet<TripStage> = new Set(["underway", "surface", "heading_in"]);
 
 /**
- * **Has this departure left the dock?**. Once it has,
- * nothing on its pages is for sale and nothing is still to pack: "4 seats
- * left", "6 people missing rental sizes" and "12 pieces still to pick" are
- * dock words on the one page open during the trip.
- *
- * Back is sailed. Otherwise the crew's word answers when it still speaks:
- * underway, at the surface and heading in are at sea; a course's "home" from
- * an earlier day is tied up for the night, with tomorrow still to pack for.
- * With no word, the clock answers for a single sailing once its hour and the
- * departure buffer have passed (`hasSailed`, the dock rider's door's own
- * rule), so a boat running late at the dock keeps its prompts; never for a
- * course, whose later days still need their kit.
- *
- * **Boarding yields to the clock the way silence does** (review F3). The tap
- * a busy dock makes is Boarding and the one it forgets is Underway, so a
- * Boarding nobody followed up would otherwise hold the boat at the dock all
- * day. A tap never holds a boat at the dock longer than silence would, as it
- * never finishes one sooner.
+ * Has this departure left the dock? Then nothing is for sale or still to pack.
+ * Back is sailed; otherwise a speaking crew word answers; with none, the clock
+ * answers for a single sailing (`hasSailed`), never for a course. Boarding
+ * yields to the clock as silence does, so a forgotten follow-up does not hold
+ * the boat at the dock all day.
  */
 export function departureSailed(input: Parameters<typeof tripPhaseOf>[0]): boolean {
   const phase = tripPhaseOf(input);
@@ -336,12 +226,7 @@ export function departureSailed(input: Parameters<typeof tripPhaseOf>[0]): boole
   );
 }
 
-/**
- * **When the "Left aboard" form is the crew's job**:
- * from "Heading in", when the crew sweeps the deck, and on a departure that is
- * back. Not while the boat is still diving, where a form for what was found
- * after the trip is a question nobody can answer yet.
- */
+/** The "Left aboard" form opens from "Heading in" and on a departure that is back. */
 export function leftAboardOpen(input: Parameters<typeof tripPhaseOf>[0]): boolean {
   if (tripPhaseOf(input) === "back") return true;
   const shown = boatStageOf(input);
