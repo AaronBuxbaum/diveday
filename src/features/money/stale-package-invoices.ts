@@ -2,6 +2,7 @@ import { and, asc, eq, exists, isNull, lt, or, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { refreshOrderStatus, voidOrder } from "@/db/money/orders";
 import { invoicingProviderFromEnvironment } from "@/db/money/stripe-providers";
+import { unshownOrder } from "@/db/platform/query-helpers";
 import { orderLineItems, orders } from "@/db/schema/index";
 import type { InvoicingProvider } from "@/lib/money/payments/invoicing";
 import { log } from "@/lib/platform/log";
@@ -97,8 +98,13 @@ export async function voidStalePublicPackageInvoices(
         ),
       ),
     )
-    // biome-ignore lint/plugin/timeIdOrder: a batch nobody is shown. Never-refused first, then oldest first, so a backlog drains in the order it built up and a refused invoice goes to the back.
-    .orderBy(sql`${orders.autoVoidFailedAt} asc nulls first`, asc(orders.createdAt), asc(orders.id))
+    .orderBy(
+      ...unshownOrder(
+        sql`${orders.autoVoidFailedAt} asc nulls first`,
+        asc(orders.createdAt),
+        asc(orders.id),
+      ),
+    )
     .limit(SWEEP_LIMIT);
 
   const summary = {

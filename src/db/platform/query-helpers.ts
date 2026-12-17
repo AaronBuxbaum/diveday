@@ -1,3 +1,4 @@
+import type { AnyColumn, SQL } from "drizzle-orm";
 import { PgAsyncTransaction } from "drizzle-orm/pg-core";
 import type { DbExecutor } from "@/db/client";
 
@@ -38,6 +39,12 @@ export async function queryAll(
   const results = [];
   for (const run of queries) results.push(await run());
   return results;
+}
+
+export function unshownOrder<const Keys extends readonly (AnyColumn | SQL | SQL.Aliased)[]>(
+  ...keys: Keys
+): Keys {
+  return keys;
 }
 
 /** Bound independent pool reads without queuing concurrent work on a pinned transaction. */

@@ -13,6 +13,7 @@ import { releaseUnclaimedGearReservations } from "@/db/gear/gear";
 import { rearmTripReminders } from "@/db/messages/reminder-rearm";
 import { getBookingPayment } from "@/db/money/payments";
 import { recordSeatChange } from "@/db/platform/operations";
+import { unshownOrder } from "@/db/platform/query-helpers";
 import {
   bookings,
   buddyTeamMembers,
@@ -619,8 +620,7 @@ export async function moveParty(
                   seatNotCancelled,
                 ),
               )
-              // biome-ignore lint/plugin/timeIdOrder: the order the seats land in; nobody is shown it.
-              .orderBy(asc(bookings.createdAt), asc(bookings.id)),
+              .orderBy(...unshownOrder(asc(bookings.createdAt), asc(bookings.id))),
           )
         : [];
       if (!lead || followers.length === 0) {

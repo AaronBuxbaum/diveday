@@ -3,6 +3,7 @@ import type { AnyPgColumn, PgTable } from "drizzle-orm/pg-core";
 import { auditMarkFirst } from "@/db/boarding/roll-call-order";
 import type { DbExecutor } from "@/db/client";
 import { tipAmountCents } from "@/db/money/tip-amounts";
+import { unshownOrder } from "@/db/platform/query-helpers";
 import {
   activityEvents,
   boatSnags,
@@ -761,38 +762,35 @@ export type DiverScopedExportTable = PersonScopedExportTable | BookingScopedExpo
  */
 export async function readTipRows(db: DbExecutor, scope: ExportScope) {
   if (scope.kind === "diver" && scope.bookingIds.length === 0) return [];
-  return (
-    db
-      .select({
-        id: tipCheckouts.id,
-        bookingId: checkoutBookingsOfEitherPurpose.bookingId,
-        status: tipCheckouts.status,
-        currency: tipCheckouts.currency,
-        amountCents: tipAmountCents,
-        stripeSessionId: tipCheckouts.stripeSessionId,
-        expiresAt: tipCheckouts.expiresAt,
-        completedAt: tipCheckouts.completedAt,
-        createdAt: tipCheckouts.createdAt,
-      })
-      .from(tipCheckouts)
-      .innerJoin(
-        checkoutBookingsOfEitherPurpose,
-        and(
-          eq(checkoutBookingsOfEitherPurpose.checkoutId, tipCheckouts.id),
-          eq(checkoutBookingsOfEitherPurpose.shopId, scope.shopId),
-        ),
-      )
-      .where(
-        and(
-          eq(tipCheckouts.shopId, scope.shopId),
-          scope.kind === "diver"
-            ? inArray(checkoutBookingsOfEitherPurpose.bookingId, [...scope.bookingIds])
-            : undefined,
-        ),
-      )
-      // biome-ignore lint/plugin/timeIdOrder: a file's row order, the same rule as every EXPORT_TABLES entry.
-      .orderBy(asc(tipCheckouts.createdAt), asc(tipCheckouts.id))
-  );
+  return db
+    .select({
+      id: tipCheckouts.id,
+      bookingId: checkoutBookingsOfEitherPurpose.bookingId,
+      status: tipCheckouts.status,
+      currency: tipCheckouts.currency,
+      amountCents: tipAmountCents,
+      stripeSessionId: tipCheckouts.stripeSessionId,
+      expiresAt: tipCheckouts.expiresAt,
+      completedAt: tipCheckouts.completedAt,
+      createdAt: tipCheckouts.createdAt,
+    })
+    .from(tipCheckouts)
+    .innerJoin(
+      checkoutBookingsOfEitherPurpose,
+      and(
+        eq(checkoutBookingsOfEitherPurpose.checkoutId, tipCheckouts.id),
+        eq(checkoutBookingsOfEitherPurpose.shopId, scope.shopId),
+      ),
+    )
+    .where(
+      and(
+        eq(tipCheckouts.shopId, scope.shopId),
+        scope.kind === "diver"
+          ? inArray(checkoutBookingsOfEitherPurpose.bookingId, [...scope.bookingIds])
+          : undefined,
+      ),
+    )
+    .orderBy(...unshownOrder(asc(tipCheckouts.createdAt), asc(tipCheckouts.id)));
 }
 
 /** How many tips a shop's bundle holds — the settings page's cheap view. */

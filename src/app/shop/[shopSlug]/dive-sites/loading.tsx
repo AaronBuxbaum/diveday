@@ -1,5 +1,6 @@
 import { StaffPage } from "@/app/shop/[shopSlug]/_components/StaffPage";
 import { ShopPageHeader } from "@/components/ShopPageHeader";
+import { placeholders } from "@/components/ui/by-place";
 import { ledgerRowBoxClass } from "@/components/ui/ledger";
 import { Bone, Pending } from "@/components/ui/pending";
 
@@ -33,18 +34,13 @@ export default function DiveSitesLoading() {
               </div>
             </div>
             <div className="space-y-8">
-              {[3, 2].map((rows, group) => (
+              {[3, 2].map((rows) => (
                 <div key={rows}>
                   {/* The group label, at `GroupLabel`'s own height. */}
                   <Bone className="h-4 w-28" />
                   <div className="mt-2">
-                    {Array.from({ length: rows }, (_unused, row) => (
+                    {placeholders(rows, () => (
                       <div
-                        // Bars, not records: this list has a fixed length, never
-                        // reorders, and holds no state — the position is the only
-                        // identity a placeholder row has.
-                        // biome-ignore lint/suspicious/noArrayIndexKey: see above
-                        key={`${group}-${row}`}
                         className={`flex min-h-13 items-center justify-between gap-4 ${ledgerRowBoxClass}`}
                       >
                         <SiteLineBars nameWidth="w-40" metaWidth="w-56" />

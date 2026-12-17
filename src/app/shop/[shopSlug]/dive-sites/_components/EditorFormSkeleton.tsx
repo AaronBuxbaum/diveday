@@ -1,3 +1,4 @@
+import { placeholders } from "@/components/ui/by-place";
 import { sectionCardClass } from "@/components/ui/card";
 
 /**
@@ -10,10 +11,8 @@ import { sectionCardClass } from "@/components/ui/card";
 export function EditorFormSkeleton({ open, closed }: { open: number; closed: number }) {
   return (
     <div className="flex min-w-0 flex-col gap-6" data-editor-form-skeleton="">
-      {Array.from({ length: open }, (_, section) => (
+      {placeholders(open, (section) => (
         <div
-          // biome-ignore lint/suspicious/noArrayIndexKey: a fixed run of placeholders, never reordered.
-          key={section}
           data-open-section-stub=""
           className={section === 0 ? "" : "border-t border-border pt-6"}
         >
@@ -34,13 +33,8 @@ export function EditorFormSkeleton({ open, closed }: { open: number; closed: num
           className: "divide-y divide-border overflow-hidden",
         })}
       >
-        {Array.from({ length: closed }, (_, row) => (
-          <div
-            // biome-ignore lint/suspicious/noArrayIndexKey: a fixed run of placeholders, never reordered.
-            key={row}
-            data-closed-section-stub=""
-            className="flex min-h-14 items-center px-4 py-4 sm:px-5"
-          >
+        {placeholders(closed, () => (
+          <div data-closed-section-stub="" className="flex min-h-14 items-center px-4 py-4 sm:px-5">
             <div className="h-4 w-40 rounded bg-surface-sunken" />
           </div>
         ))}

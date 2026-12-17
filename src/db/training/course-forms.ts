@@ -11,6 +11,7 @@ import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
 import { recordActivityRow } from "@/db/platform/operations";
+import { unshownOrder } from "@/db/platform/query-helpers";
 import {
   bookingCapabilities,
   bookings,
@@ -332,9 +333,7 @@ export async function listCourseFormRequirements(
     )
     .orderBy(
       asc(courseFormRequirements.position),
-      // biome-ignore lint/plugin/timeIdOrder: position decides; the id only splits two forms given one position, and only form ids are returned.
-      asc(courseFormRequirements.createdAt),
-      asc(courseFormRequirements.id),
+      ...unshownOrder(asc(courseFormRequirements.createdAt), asc(courseFormRequirements.id)),
     );
   return rows.map((row) => row.formId);
 }
@@ -628,8 +627,7 @@ export async function attachStandardCourseForms(
     .select({ createdAt: courseForms.createdAt })
     .from(courseForms)
     .where(eq(courseForms.shopId, input.shopId))
-    // biome-ignore lint/plugin/timeIdOrder: reads only the newest stamp; nobody is shown a list.
-    .orderBy(desc(courseForms.createdAt), desc(courseForms.id))
+    .orderBy(...unshownOrder(desc(courseForms.createdAt), desc(courseForms.id)))
     .limit(1);
   let stamp = Math.max(nowDate().getTime(), (newest?.createdAt.getTime() ?? 0) + 1);
   for (const title of titles) {

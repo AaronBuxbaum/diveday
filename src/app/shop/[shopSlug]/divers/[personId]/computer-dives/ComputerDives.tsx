@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useRef, useState, useTransition } from "react";
 import { EmptyState } from "@/components/EmptyState";
 import { buttonClass } from "@/components/ui/button";
+import { byPlace } from "@/components/ui/by-place";
 import { ChoiceRow, controlClass, Field, FormStatus, textareaClassFor } from "@/components/ui/form";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import type { StaffMessages } from "@/i18n/staff-messages";
@@ -180,12 +181,8 @@ function RecordDetails({ record, copy }: { record: ParsedComputerDive; copy: Cop
       {record.tanks.length ? (
         <div>
           <h3 className="font-medium">{copy.tanks}</h3>
-          {record.tanks.map((tank, index) => (
-            <dl
-              // biome-ignore lint/suspicious/noArrayIndexKey: Tanks have no source id; this immutable recording preserves source order.
-              key={`${tank.gasId}-${index}`}
-              className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2"
-            >
+          {byPlace(record.tanks, (tank) => (
+            <dl className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Fact label={copy.gasId} value={tank.gasId} unknown={copy.unknown} />
               <Fact label={copy.volume} value={tank.volumeLiters} unknown={copy.unknown} />
               <Fact
@@ -637,25 +634,24 @@ export function ComputerDives({
             <div>
               <h3 className="font-medium">{copy.fileErrors}</h3>
               <ul className="list-inside list-disc text-sm text-warning-strong">
-                {preview.files
-                  .filter((file) => file.error)
-                  .map((file, index) => (
-                    // biome-ignore lint/suspicious/noArrayIndexKey: Repeated file names are valid in this immutable preview.
-                    <li key={`${file.name}-${index}`}>
+                {byPlace(
+                  preview.files.filter((file) => file.error),
+                  (file) => (
+                    <li>
                       {file.name}:{" "}
                       {copy.fileErrorCodes[
                         file.error?.replace("archive", "zip") as keyof Copy["fileErrorCodes"]
                       ] ?? copy.fileError}
                     </li>
-                  ))}
+                  ),
+                )}
               </ul>
             </div>
           ) : null}
           <form onSubmit={onCommit} className="space-y-6">
             <p className="text-sm text-muted">{copy.selectionHint}</p>
-            {preview.dives.map((dive, index) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: Identical uploaded files keep their source order throughout this preview.
-              <div key={`${dive.key}-${index}`} className="space-y-4 border-t border-border pt-4">
+            {byPlace(preview.dives, (dive, index) => (
+              <div className="space-y-4 border-t border-border pt-4">
                 <ChoiceRow
                   type="checkbox"
                   checked={selected.has(dive.key)}

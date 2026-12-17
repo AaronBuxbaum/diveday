@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { type CSSProperties, Fragment, type ReactNode } from "react";
 import { StoredPhoto } from "@/components/StoredPhoto";
+import { byPlace } from "@/components/ui/by-place";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import { DoorChevron } from "@/components/ui/ledger";
 import { FIGURE_LARGE_CLASS } from "@/components/ui/typography";
@@ -413,14 +414,13 @@ function Row({
             </h3>
             {meta.length > 0 ? (
               <p className="mt-1 text-sm text-muted">
-                {meta.map((part, index) => (
+                {byPlace(meta, (part, index) => (
                   // The dot rides on the fact before it (no-break space), so no
                   // wrapped line opens with "·".
-                  // biome-ignore lint/suspicious/noArrayIndexKey: the separator's only identity is its position
-                  <Fragment key={index}>
+                  <>
                     {index > 0 ? "\u00a0· " : null}
                     {part}
-                  </Fragment>
+                  </>
                 ))}
               </p>
             ) : null}

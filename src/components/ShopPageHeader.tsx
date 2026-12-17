@@ -3,6 +3,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { FoldedPageTitle } from "@/components/chrome/FoldedPageTitle";
 import { EyebrowWayUp } from "@/components/EyebrowWayUp";
 import { tapTargetOverhangClass } from "@/components/ui/button";
+import { placeholders } from "@/components/ui/by-place";
 import { sectionCardClass } from "@/components/ui/card";
 import { Bone, boneClass } from "@/components/ui/pending";
 import { GREETING_TITLE_CLASS, PAGE_TITLE_CLASS } from "@/components/ui/typography";
@@ -412,9 +413,8 @@ function PendingShopPageHeader({
       {meta ? <div className="mt-3">{meta}</div> : null}
       {actionRows > 0 ? (
         <div className="mt-5 flex flex-col gap-2 sm:hidden">
-          {Array.from({ length: actionRows }, (_, row) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: bars, not records — the row number is the only identity a placeholder row has
-            <Bone key={row} shape="control" className="h-12 w-full" />
+          {placeholders(actionRows, () => (
+            <Bone shape="control" className="h-12 w-full" />
           ))}
         </div>
       ) : null}
@@ -486,15 +486,13 @@ export function SkeletonLineBars({
 }) {
   const { base, sm } = typeof lines === "number" ? { base: lines, sm: lines } : lines;
   const bar = boneClass("line", width);
-  return Array.from({ length: Math.max(base, sm) }, (_, line) => {
+  return placeholders(Math.max(base, sm), (line) => {
     const onlyOneSide =
       line < base && line < sm ? "" : line < base ? " sm:hidden" : " max-sm:hidden";
     return line === 0 ? (
-      // biome-ignore lint/suspicious/noArrayIndexKey: bars, not records — the line number is the only identity a placeholder line has
-      <div key={line} className={`${height} ${bar}${onlyOneSide}`} />
+      <div className={`${height} ${bar}${onlyOneSide}`} />
     ) : (
-      // biome-ignore lint/suspicious/noArrayIndexKey: as above
-      <div key={line} className={`${height} pt-1${onlyOneSide}`}>
+      <div className={`${height} pt-1${onlyOneSide}`}>
         <div className={`h-full ${bar}`} />
       </div>
     );

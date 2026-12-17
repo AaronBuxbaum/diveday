@@ -1,3 +1,4 @@
+import { byPlace } from "@/components/ui/by-place";
 import { Table, TBody, Td, THead, Th } from "@/components/ui/table";
 import { SECTION_TITLE_CLASS, SHELL_TITLE_CLASS } from "@/components/ui/typography";
 import type {
@@ -91,13 +92,8 @@ export function DisputeSheetPaper({
           ) : null}
         </p>
         <ul className="mt-4 divide-y divide-border">
-          {order.lines.map((line, index) => (
-            <li
-              // Lines carry no id here and are never reordered.
-              // biome-ignore lint/suspicious/noArrayIndexKey: static, never reordered
-              key={index}
-              className="flex items-baseline justify-between gap-3 py-2 text-sm"
-            >
+          {byPlace(order.lines, (line) => (
+            <li className="flex items-baseline justify-between gap-3 py-2 text-sm">
               <span className="min-w-0 break-words">
                 {t("disputeSheet.lineKind", {
                   description: line.description,
@@ -201,13 +197,8 @@ export function DisputeSheetPaper({
           <p className="mt-2 text-sm text-muted">{t("disputeSheet.activityNone")}</p>
         ) : (
           <ul className="mt-3 divide-y divide-border">
-            {sheet.activity.map((line, index) => (
-              <li
-                // A trail line has no id on the sheet and the list is never reordered.
-                // biome-ignore lint/suspicious/noArrayIndexKey: static, never reordered
-                key={index}
-                className="py-2 text-sm"
-              >
+            {byPlace(sheet.activity, (line) => (
+              <li className="py-2 text-sm">
                 {t("disputeSheet.activityLine", {
                   date: dateTime(line.at),
                   line: activityLine(t, { code: line.code, params: line.params }),

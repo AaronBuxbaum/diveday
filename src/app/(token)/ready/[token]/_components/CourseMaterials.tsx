@@ -1,4 +1,5 @@
 import { tapTargetLinkClass } from "@/components/ui/button";
+import { byPlace } from "@/components/ui/by-place";
 import { SettledCheck } from "@/components/ui/SettledCheck";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import type { ReadyPageData } from "@/features/boarding/ready";
@@ -60,9 +61,8 @@ export function CourseMaterials({
         </p>
       ) : null}
       <ul className="mt-3 space-y-2">
-        {materials.map((material, index) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: the shop's order is the identity; names may repeat.
-          <li key={index} className="text-base">
+        {byPlace(materials, (material) => (
+          <li className="text-base">
             {material.url && isLearningMaterialLink(material.url) ? (
               <a
                 href={material.url}

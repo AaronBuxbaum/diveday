@@ -1,4 +1,5 @@
-import { Fragment, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { byPlace } from "@/components/ui/by-place";
 
 /**
  * One fact on a `FactLine`.
@@ -77,16 +78,15 @@ export function FactLine({
   );
   return (
     <>
-      {kept.map((fact, index) => {
+      {byPlace(kept, (fact, index) => {
         const nowrap = "wraps" in fact && fact.wraps ? "" : "whitespace-nowrap";
         const ink = "className" in fact && fact.className ? fact.className : "";
         const className = `${nowrap} ${ink}`.trim();
         return (
-          // biome-ignore lint/suspicious/noArrayIndexKey: facts are positional and never reordered
-          <Fragment key={index}>
+          <>
             {index > 0 ? separator : null}
             <span className={className || undefined}>{fact.value}</span>
-          </Fragment>
+          </>
         );
       })}
     </>

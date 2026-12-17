@@ -1,3 +1,4 @@
+import { placeholders } from "@/components/ui/by-place";
 import { ledgerRowBoxClass } from "@/components/ui/ledger";
 import { Bone, Pending } from "@/components/ui/pending";
 
@@ -11,12 +12,8 @@ import { Bone, Pending } from "@/components/ui/pending";
 function RequestRows({ count }: { count: number }) {
   return (
     <div className="mt-2">
-      {Array.from({ length: count }, (_, index) => (
-        <div
-          // biome-ignore lint/suspicious/noArrayIndexKey: static bars, no identity of their own
-          key={index}
-          className={`flex items-center gap-4 py-3 ${ledgerRowBoxClass}`}
-        >
+      {placeholders(count, () => (
+        <div className={`flex items-center gap-4 py-3 ${ledgerRowBoxClass}`}>
           <Bone className="h-4 w-32 shrink-0" />
           <div className="flex-1 space-y-2">
             <Bone className="h-4 w-2/3" />

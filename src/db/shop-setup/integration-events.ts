@@ -12,6 +12,7 @@ import {
   sql,
 } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
+import { unshownOrder } from "@/db/platform/query-helpers";
 import {
   bookings,
   checkoutBookingsOfEitherPurpose,
@@ -314,8 +315,7 @@ async function loadCheckoutIntegrationPayload(
         eq(checkoutBookingsOfEitherPurpose.checkoutId, checkoutId),
       ),
     )
-    // biome-ignore lint/plugin/timeIdOrder: the seats are summed into lines nobody sees per seat; order only picks a fallback lead.
-    .orderBy(asc(bookings.createdAt), asc(bookings.id));
+    .orderBy(...unshownOrder(asc(bookings.createdAt), asc(bookings.id)));
   // The party lead is the one seat that points at no lead; a checkout of one
   // seat is its own lead either way.
   const lead = seats.find((seat) => seat.partyLeadBookingId === null) ?? seats[0];

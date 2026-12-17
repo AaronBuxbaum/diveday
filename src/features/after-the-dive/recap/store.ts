@@ -12,7 +12,7 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { refreshCheckoutFromStripe } from "@/db/money/checkouts";
 import { canAcceptPayments, getShopStripeAccount } from "@/db/money/stripe-accounts";
 import { getLatestTipForBooking } from "@/db/money/tips";
-import { queryAll } from "@/db/platform/query-helpers";
+import { queryAll, unshownOrder } from "@/db/platform/query-helpers";
 import {
   bookings,
   cards,
@@ -602,8 +602,7 @@ async function loadRecapPageData(
               isNull(cards.deletedAt),
             ),
           )
-          // biome-ignore lint/plugin/timeIdOrder: picks the newest card; nobody is shown a list.
-          .orderBy(desc(cards.issuedByShopAt), desc(cards.id))
+          .orderBy(...unshownOrder(desc(cards.issuedByShopAt), desc(cards.id)))
           .limit(1)
       : Promise.resolve([]),
     // Who wrote the next step, for the name under the words. Read only when

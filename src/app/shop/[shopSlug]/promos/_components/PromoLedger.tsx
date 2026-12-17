@@ -1,6 +1,7 @@
-import { Fragment, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Copyable } from "@/components/Copyable";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
+import { byPlace } from "@/components/ui/by-place";
 import { LedgerGroup, LedgerRow } from "@/components/ui/ledger";
 import type { PromoLedgerGroup } from "@/lib/money/promo-codes";
 
@@ -75,15 +76,14 @@ const DOT = "\u00a0·";
 function FactsLine({ facts }: { facts: readonly string[] }) {
   return (
     <p className="mt-0.5 text-sm text-muted tabular-nums">
-      {facts.map((fact, index) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: a row's facts are a fixed sequence, never reordered, and two may read alike
-        <Fragment key={index}>
+      {byPlace(facts, (fact, index) => (
+        <>
           {index > 0 ? " " : null}
           <span className="inline-block">
             {fact}
             {index < facts.length - 1 ? DOT : null}
           </span>
-        </Fragment>
+        </>
       ))}
     </p>
   );

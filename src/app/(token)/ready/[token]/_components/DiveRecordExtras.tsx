@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { DiveProfileChart } from "@/components/DiveProfileChart";
+import { byPlace } from "@/components/ui/by-place";
 import { groupLabelClass } from "@/components/ui/group-label";
 import type { AfterStateProps } from "@/features/after-the-dive/recap-after-state";
 import { depthText, temperatureText } from "@/i18n/unit-labels";
@@ -82,7 +83,7 @@ export function RecordComputerDives({
         <h2 className={groupLabelClass()}>{heading}</h2>
         <p className="mt-2 text-sm text-muted">{t("recap.profile.unlinked")}</p>
       </div>
-      {computerDives.map((dive, index) => {
+      {byPlace(computerDives, (dive) => {
         const minutes =
           dive.durationSeconds === null ? null : Math.max(1, Math.round(dive.durationSeconds / 60));
         const facts = [
@@ -100,12 +101,7 @@ export function RecordComputerDives({
             : null,
         ].filter((fact): fact is string[] => fact !== null);
         return (
-          <section
-            // A day holds a handful of recordings in file order; the index is their identity.
-            // biome-ignore lint/suspicious/noArrayIndexKey: see above
-            key={index}
-            aria-label={dive.recordedAt}
-          >
+          <section aria-label={dive.recordedAt}>
             <div className="flex flex-wrap items-baseline justify-between gap-x-3">
               <h3 className={groupLabelClass()}>{dive.recordedAt}</h3>
               {dive.device ? <p className="text-xs text-muted">{dive.device}</p> : null}

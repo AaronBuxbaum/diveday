@@ -6,6 +6,7 @@ import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { boundLockWaits, isLockWaitRefusal } from "@/db/platform/lock-bounds";
 import { recordActivityRow } from "@/db/platform/operations";
+import { unshownOrder } from "@/db/platform/query-helpers";
 import {
   type BoardingObservation,
   boardingObservations,
@@ -285,8 +286,9 @@ export async function settleBoardingObservations(
             inArray(boardingObservations.state, ["pending", "conflict"]),
           ),
         )
-        // biome-ignore lint/plugin/timeIdOrder: the allocation's own turn order, never shown; the earliest sighting gets the seat first.
-        .orderBy(asc(boardingObservations.observedAt), asc(boardingObservations.id))
+        .orderBy(
+          ...unshownOrder(asc(boardingObservations.observedAt), asc(boardingObservations.id)),
+        )
         .for("update", { skipLocked: true });
       const settled: SettledObservation[] = [];
       for (const observation of open) {

@@ -1,3 +1,4 @@
+import { byPlace } from "@/components/ui/by-place";
 import { SECTION_TITLE_CLASS, SHELL_TITLE_CLASS } from "@/components/ui/typography";
 import type { HowItWent, HowItWentCount, HowItWentMeta } from "@/features/day/how-it-went";
 import { readinessBlockerText } from "@/i18n/readiness-labels";
@@ -223,10 +224,8 @@ function SortedLines({ recap, time, names, t }: Words & { recap: HowItWent }) {
           })}
         </li>
       ))}
-      {recap.turnedAway.map((row, index) => (
+      {byPlace(recap.turnedAway, (row) => (
         <li
-          // biome-ignore lint/suspicious/noArrayIndexKey: two divers can share a name and the list is static
-          key={`away-${index}-${row.name}`}
           {...(row.thenBoarded && row.reason === "medical" ? { "data-print-critical": true } : {})}
         >
           {t(

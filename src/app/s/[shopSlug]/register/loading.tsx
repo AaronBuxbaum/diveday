@@ -1,4 +1,5 @@
 import { ShopPageHeader, SkeletonLineBars } from "@/components/ShopPageHeader";
+import { byPlace } from "@/components/ui/by-place";
 import { Bone, Pending } from "@/components/ui/pending";
 
 /**
@@ -39,9 +40,8 @@ function GroupBars({
         <SkeletonLineBars lines={{ base: 2, sm: 1 }} height="h-5" width="w-full" />
       </div>
       <div className={`grid grid-cols-1 gap-x-4 gap-y-4 ${columns}`}>
-        {fields.map((label, index) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: bars, not records — the position is the only identity a placeholder field has
-          <FieldBars key={index} label={label} />
+        {byPlace(fields, (label) => (
+          <FieldBars label={label} />
         ))}
       </div>
     </div>

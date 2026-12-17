@@ -1,5 +1,6 @@
 import { and, asc, eq, gte, inArray, isNull, min, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
+import { unshownOrder } from "@/db/platform/query-helpers";
 import {
   bookings,
   tripsWithDeleted,
@@ -148,8 +149,7 @@ export async function seedWaiverEvidence(db: DbExecutor, shopId: string): Promis
         inArray(waiverRecords.status, ["completed", "medical_review"]),
       ),
     )
-    // biome-ignore lint/plugin/timeIdOrder: `createdAt` is unique per row here, so the id never decides.
-    .orderBy(asc(waiverRecords.createdAt), asc(waiverRecords.id));
+    .orderBy(...unshownOrder(asc(waiverRecords.createdAt), asc(waiverRecords.id)));
   if (records.length === 0) return;
 
   // Only the ones stamped at the seed's own "now" get re-dated. The history

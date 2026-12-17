@@ -35,6 +35,20 @@ describe(RULE, () => {
         "no rasterizer call, arrow",
         ownCard({ shape: "arrow" }).replace("  await allowSvgRasterization();", ""),
       ],
+      [
+        "no shared chrome import, exported as { Image as default }",
+        `${ownCard({ head: without("@/app/_og/card") }).replace(
+          "export default async function Image() {",
+          "async function Image() {",
+        )}export { Image as default };\n`,
+      ],
+      [
+        "no next/og import, exported as { handler as GET }",
+        `${ownCard({ head: without("next/og"), shape: "arrow" }).replace(
+          "export const GET = async () => {",
+          "const handler = async () => {",
+        )}export { handler as GET };\n`,
+      ],
       ["a hand-drawn bubble", ownCard({ body: "<div style={{ borderRadius: 999 }} />" })],
       ["a bubble in a string", ownCard({ body: '<div data-x="borderRadius" />' })],
       ["a raw hex in a style", ownCard({ body: '<p style={{ color: "#0e7490" }}>x</p>' })],

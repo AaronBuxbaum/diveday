@@ -6,6 +6,7 @@ import {
   repeatingItemAddClass,
   repeatingItemRemoveClass,
 } from "@/components/editor/RepeatingItemCard";
+import { byPlace } from "@/components/ui/by-place";
 import { controlClass, DateField, Field, FieldGrid, textareaClassFor } from "@/components/ui/form";
 import { fill, pluralForm } from "@/i18n/fill";
 import { MAX_SCHEDULE_DAY_ITEMS, MAX_SCHEDULE_DAYS } from "@/lib/training/course-limits";
@@ -123,7 +124,7 @@ export function DayByDayEditor({
   return (
     <div className="flex flex-col gap-4">
       <input ref={hidden} type="hidden" name="scheduleDaysJson" value={JSON.stringify(days)} />
-      {days.map((day, dayIndex) => {
+      {byPlace(days, (day, dayIndex) => {
         const dayNumber = dayIndex + 1;
         // A row nobody touched is dropped on save; one with anything in it needs its title.
         const started = Boolean(
@@ -136,8 +137,6 @@ export function DayByDayEditor({
         );
         return (
           <RepeatingItemCard
-            // biome-ignore lint/suspicious/noArrayIndexKey: rows have no stable id and are only ever appended/removed by position, never reordered.
-            key={dayIndex}
             title={<h4 className="font-medium">{fill(copy.dayLabel, { number: dayNumber })}</h4>}
             remove={
               <button

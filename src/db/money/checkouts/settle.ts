@@ -4,6 +4,7 @@ import type { AppTransaction, DbExecutor } from "@/db/client";
 import { recordCheckoutCollection } from "@/db/money/collection-ledger";
 import { setBookingPaymentIfNotFinal } from "@/db/money/payments";
 import { checkoutProviderFromEnvironment } from "@/db/money/stripe-providers";
+import { unshownOrder } from "@/db/platform/query-helpers";
 import type { BookingCheckout } from "@/db/schema";
 import {
   checkoutBookingsOfEitherPurpose,
@@ -640,8 +641,7 @@ export async function recheckCollectionReview(
         eq(fareCheckouts.collectionNeedsReview, true),
       ),
     )
-    // biome-ignore lint/plugin/timeIdOrder: a batch nobody is shown, oldest first so a backlog drains in the order it built up.
-    .orderBy(asc(fareCheckouts.createdAt), asc(fareCheckouts.id))
+    .orderBy(...unshownOrder(asc(fareCheckouts.createdAt), asc(fareCheckouts.id)))
     .limit(25);
   let stillHeld = 0;
   for (const row of held) {

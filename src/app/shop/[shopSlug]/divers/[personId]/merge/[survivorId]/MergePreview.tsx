@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
+import { byPlace } from "@/components/ui/by-place";
 import { SectionCard } from "@/components/ui/card";
 import { ChoicePill, ChoiceRow } from "@/components/ui/form";
 import {
@@ -136,12 +137,11 @@ function EmailCell({ value }: { value: string }) {
     <span className="break-words">
       {local}
       {domain ? <wbr /> : null}
-      {parts.map((part, index) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: the parts of one fixed string
-        <Fragment key={index}>
+      {byPlace(parts, (part, index) => (
+        <>
           {index > 0 ? <wbr /> : null}
           {part}
-        </Fragment>
+        </>
       ))}
     </span>
   );

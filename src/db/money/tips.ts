@@ -3,6 +3,7 @@ import { bookingAddress } from "@/db/bookings/booking-address";
 import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
+import { unshownOrder } from "@/db/platform/query-helpers";
 import {
   type BookingCheckout,
   bookings,
@@ -317,8 +318,7 @@ export async function getLatestTipForBooking(
       ),
     )
     .where(eq(tipCheckouts.shopId, shopId))
-    // biome-ignore lint/plugin/timeIdOrder: picks the one newest tip; nobody is shown a list.
-    .orderBy(desc(tipCheckouts.createdAt), desc(tipCheckouts.id))
+    .orderBy(...unshownOrder(desc(tipCheckouts.createdAt), desc(tipCheckouts.id)))
     .limit(1);
   return row?.tip ?? null;
 }

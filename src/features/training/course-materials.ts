@@ -1,8 +1,8 @@
 import { aliasedTable, and, asc, eq, gte, inArray, isNotNull, lte } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
+import { unshownOrder } from "@/db/platform/query-helpers";
 import { bookings, peopleWithRemoved, trips } from "@/db/schema/index";
 import { seatNotCancelled } from "@/db/trips/trips";
-
 import { nowDate } from "@/lib/time/clock";
 
 export type CourseMaterialsDoneOutcome =
@@ -61,8 +61,7 @@ export async function courseMaterialsDoneByPerson(
         lte(trips.startsAt, new Date(input.around.getTime() + WINDOW_MS)),
       ),
     )
-    // biome-ignore lint/plugin/timeIdOrder: only the first per person is kept; nobody is shown this order.
-    .orderBy(asc(bookings.courseMaterialsDoneAt), asc(bookings.id));
+    .orderBy(...unshownOrder(asc(bookings.courseMaterialsDoneAt), asc(bookings.id)));
   for (const row of rows) {
     if (!row.at || !row.byPersonId || done.has(row.personId)) continue;
     done.set(row.personId, { at: row.at, byPersonId: row.byPersonId, byName: row.byName });

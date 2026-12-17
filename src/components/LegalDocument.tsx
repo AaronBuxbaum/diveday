@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from "react";
 import { SkeletonLineBars, type SkeletonLines } from "@/components/ShopPageHeader";
+import { byPlace } from "@/components/ui/by-place";
 import { Pending } from "@/components/ui/pending";
 import {
   BANNER_TITLE_CLASS,
@@ -189,27 +190,23 @@ function PendingLegalDocument({
           <SkeletonLineBars lines={introLines} height="h-lh" width="w-full" />
         </div>
         <div className={SECTIONS_CLASS}>
-          {sections.map((blocks, section) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: bars, not records — the section number is the only identity a placeholder section has
-            <div key={section}>
+          {byPlace(sections, (blocks) => (
+            <div>
               <div className={SUB_TITLE_CLASS}>
                 <SkeletonLineBars lines={1} height="h-lh" width="w-1/2 sm:w-2/5" />
               </div>
               <div className={SECTION_BODY_CLASS}>
-                {blocks.map((block, index) =>
+                {byPlace(blocks, (block) =>
                   typeof block === "object" && "terms" in block ? (
-                    // biome-ignore lint/suspicious/noArrayIndexKey: as above
-                    <div key={index} className={TERM_LIST_CLASS}>
-                      {block.terms.map((lines, term) => (
-                        // biome-ignore lint/suspicious/noArrayIndexKey: as above
-                        <div key={term}>
+                    <div className={TERM_LIST_CLASS}>
+                      {byPlace(block.terms, (lines) => (
+                        <div>
                           <SkeletonLineBars lines={lines} height="h-lh" width="w-full" />
                         </div>
                       ))}
                     </div>
                   ) : (
-                    // biome-ignore lint/suspicious/noArrayIndexKey: as above
-                    <div key={index}>
+                    <div>
                       <SkeletonLineBars lines={block} height="h-lh" width="w-full" />
                     </div>
                   ),

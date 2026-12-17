@@ -29,7 +29,7 @@ import {
 } from "@/db/boarding/missing-subject";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordTripActivity } from "@/db/platform/operations";
-import { queryAll } from "@/db/platform/query-helpers";
+import { queryAll, unshownOrder } from "@/db/platform/query-helpers";
 import {
   bookings,
   diveSites,
@@ -245,8 +245,7 @@ async function openUntouchedDraft(
         sql`not exists (select 1 from ${incidentReportPeople} where ${incidentReportPeople.reportId} = ${incidentReports.id})`,
       ),
     )
-    // biome-ignore lint/plugin/timeIdOrder: picks the one draft to reopen; nobody is shown this order.
-    .orderBy(asc(incidentReports.createdAt), asc(incidentReports.id))
+    .orderBy(...unshownOrder(asc(incidentReports.createdAt), asc(incidentReports.id)))
     .limit(1);
   if (open) return { ok: true, reportId: open.id, reused: true };
   const reportId = await insertDraft(tx, input);
@@ -375,8 +374,7 @@ async function openMissingReport(
           : eq(incidentReportPeople.personId, subject.personId),
       ),
     )
-    // biome-ignore lint/plugin/timeIdOrder: picks the one report to reopen; nobody is shown this order.
-    .orderBy(asc(incidentReports.createdAt), asc(incidentReports.id))
+    .orderBy(...unshownOrder(asc(incidentReports.createdAt), asc(incidentReports.id)))
     .limit(1);
   if (open) return { ok: true, report: open, created: false };
   const reportId = await insertDraft(tx, input, { kind: "missing_diver", occurredAt: since });
@@ -668,29 +666,26 @@ export async function openMissingAlerts(
   shopId: string,
   tripId: string,
 ): Promise<OpenMissingAlert[]> {
-  return (
-    db
-      .select({
-        reportId: incidentReports.id,
-        bookingId: incidentReportPeople.bookingId,
-        personId: incidentReportPeople.personId,
-      })
-      .from(incidentReports)
-      .innerJoin(incidentReportPeople, eq(incidentReportPeople.reportId, incidentReports.id))
-      .where(
-        and(
-          eq(incidentReports.shopId, shopId),
-          eq(incidentReports.tripId, tripId),
-          eq(incidentReports.kind, "missing_diver"),
-          or(eq(incidentReports.status, "filed"), isNotNull(incidentReports.missingAlertRaisedAt)),
-          isNull(incidentReports.missingFoundAt),
-          liveReport,
-          eq(incidentReportPeople.involvement, "affected"),
-        ),
-      )
-      // biome-ignore lint/plugin/timeIdOrder: picks the newest open report per person; nobody is shown this order.
-      .orderBy(desc(incidentReports.createdAt), asc(incidentReports.id))
-  );
+  return db
+    .select({
+      reportId: incidentReports.id,
+      bookingId: incidentReportPeople.bookingId,
+      personId: incidentReportPeople.personId,
+    })
+    .from(incidentReports)
+    .innerJoin(incidentReportPeople, eq(incidentReportPeople.reportId, incidentReports.id))
+    .where(
+      and(
+        eq(incidentReports.shopId, shopId),
+        eq(incidentReports.tripId, tripId),
+        eq(incidentReports.kind, "missing_diver"),
+        or(eq(incidentReports.status, "filed"), isNotNull(incidentReports.missingAlertRaisedAt)),
+        isNull(incidentReports.missingFoundAt),
+        liveReport,
+        eq(incidentReportPeople.involvement, "affected"),
+      ),
+    )
+    .orderBy(...unshownOrder(desc(incidentReports.createdAt), asc(incidentReports.id)));
 }
 
 /**

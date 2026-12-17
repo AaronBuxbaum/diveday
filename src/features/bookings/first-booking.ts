@@ -1,6 +1,6 @@
 import { and, desc, eq, isNull } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { queryAll } from "@/db/platform/query-helpers";
+import { queryAll, unshownOrder } from "@/db/platform/query-helpers";
 import type { PaymentStatus, WaiverRecord } from "@/db/schema/index";
 import {
   bookingPayments,
@@ -140,8 +140,7 @@ export async function shopFirstBooking(
             eq(waiverRecords.status, "completed"),
           ),
         )
-        // biome-ignore lint/plugin/timeIdOrder: picks the newest record; nobody is shown a list.
-        .orderBy(desc(waiverRecords.createdAt), desc(waiverRecords.id))
+        .orderBy(...unshownOrder(desc(waiverRecords.createdAt), desc(waiverRecords.id)))
         .limit(1),
   ]);
   const payment = paymentRows[0];

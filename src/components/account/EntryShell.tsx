@@ -1,6 +1,7 @@
 import type { ComponentProps, ReactNode } from "react";
 import { Wordmark } from "@/components/Logo";
 import { EYEBROW_CLASS, SkeletonLineBars, type SkeletonLines } from "@/components/ShopPageHeader";
+import { byPlace } from "@/components/ui/by-place";
 import { Bone, Pending } from "@/components/ui/pending";
 import { SHELL_TITLE_CLASS } from "@/components/ui/typography";
 
@@ -429,9 +430,8 @@ function PendingEntryShell({
           </div>
         ) : footnote ? (
           <div className="mt-8 flex flex-col gap-2">
-            {footnote.map((lines, row) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: bars, not records — the row number is the only identity a placeholder row has
-              <div key={row}>
+            {byPlace(footnote, (lines) => (
+              <div>
                 <SkeletonLineBars lines={lines} height="h-5" width="mx-auto w-72 max-w-full" />
               </div>
             ))}

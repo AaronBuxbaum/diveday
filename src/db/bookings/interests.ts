@@ -9,6 +9,7 @@ import {
 } from "@/db/certifications/self-declared-cards";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { findOrCreatePerson } from "@/db/people/people";
+import { unshownOrder } from "@/db/platform/query-helpers";
 import {
   bookings,
   cards,
@@ -1112,8 +1113,7 @@ export async function listAnytimeInterestsCovering(
         eq(interests.askedBy, "diver"),
       ),
     )
-    // biome-ignore lint/plugin/timeIdOrder: the send order of wait-listers only; nobody is shown it
-    .orderBy(asc(interests.askedAt), asc(interests.id));
+    .orderBy(...unshownOrder(asc(interests.askedAt), asc(interests.id)));
 
   const reachableIds = reachable.map(({ person }) => person.id);
   const summaries = await listCertificationSummaries(db, shopId, reachableIds);

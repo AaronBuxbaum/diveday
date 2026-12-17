@@ -1,4 +1,5 @@
 import { SkeletonLineBars, type SkeletonLines } from "@/components/ShopPageHeader";
+import { byPlace } from "@/components/ui/by-place";
 import {
   CONTEXT_PARAGRAPHS_CLASS,
   DIVIDED_ITEM_CLASS,
@@ -109,18 +110,16 @@ export function GuideBodySkeleton({ lines }: { lines: GuideSkeletonLines }) {
         <div className={GUIDE_BAND_CLASS}>
           <div className={`h-5 w-44 ${bar}`} />
           <div className={CONTEXT_PARAGRAPHS_CLASS}>
-            {lines.context.map((paragraph, index) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: bars, not records — the paragraph's place is the only identity a placeholder has
-              <div key={index}>
+            {byPlace(lines.context, (paragraph) => (
+              <div>
                 <SkeletonLineBars lines={paragraph} height="h-8" width="w-full" />
               </div>
             ))}
           </div>
           {lines.list ? (
             <div className={DIVIDED_LIST_CLASS}>
-              {lines.list.map((item, index) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: as above
-                <div key={index} className={DIVIDED_ITEM_CLASS}>
+              {byPlace(lines.list, (item) => (
+                <div className={DIVIDED_ITEM_CLASS}>
                   <div>
                     <SkeletonLineBars lines={item.title} height="h-6" width="w-40 max-w-full" />
                   </div>

@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, isNull, lt } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
+import { unshownOrder } from "@/db/platform/query-helpers";
 import { departureNotes, reviewReplies, tripReviews, trips } from "@/db/schema";
 import { notRehearsal } from "@/db/trips/trips-live";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
@@ -26,8 +27,7 @@ export async function seedShopVoice(db: DbExecutor, shopId: string, writerId: st
       .select({ id: tripReviews.id, rating: tripReviews.rating, createdAt: tripReviews.createdAt })
       .from(tripReviews)
       .where(and(eq(tripReviews.shopId, shopId), eq(tripReviews.isPublished, true)))
-      // biome-ignore lint/plugin/timeIdOrder: seed picks the two oldest published reviews to answer; no ordered list is shown.
-      .orderBy(asc(tripReviews.createdAt), asc(tripReviews.id))
+      .orderBy(...unshownOrder(asc(tripReviews.createdAt), asc(tripReviews.id)))
       .limit(2);
     const answers = [
       // i18n-exempt: the shop's own words, like its tagline.
@@ -62,8 +62,7 @@ export async function seedShopVoice(db: DbExecutor, shopId: string, writerId: st
         notRehearsal(trips),
       ),
     )
-    // biome-ignore lint/plugin/timeIdOrder: seed picks one returned departure; no ordered list is shown.
-    .orderBy(desc(trips.endsAt), desc(trips.id))
+    .orderBy(...unshownOrder(desc(trips.endsAt), desc(trips.id)))
     .limit(1);
   if (!trip) return;
   await db.insert(departureNotes).values({

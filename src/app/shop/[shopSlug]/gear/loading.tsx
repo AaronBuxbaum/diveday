@@ -1,5 +1,6 @@
 import { StaffPage } from "@/app/shop/[shopSlug]/_components/StaffPage";
 import { ShopPageHeader } from "@/components/ShopPageHeader";
+import { placeholders } from "@/components/ui/by-place";
 import { LedgerRow } from "@/components/ui/ledger";
 import { Bone, Pending } from "@/components/ui/pending";
 import { StaffSectionTabsSkeleton } from "../_components/StaffSectionTabs";
@@ -55,19 +56,14 @@ export default function GearLoading() {
           {[
             { rows: 2, act: true },
             { rows: 4, act: false },
-          ].map(({ rows, act }, group) => (
+          ].map(({ rows, act }) => (
             <div key={rows}>
               {/* The group label, at `GroupLabel`'s own height. */}
               <Bone className="h-4 w-32" />
               <div className="mt-2">
-                {Array.from({ length: rows }, (_unused, row) => (
+                {placeholders(rows, () => (
                   <LedgerRow
                     as="div"
-                    // Bars, not records: this list has a fixed length, never
-                    // reorders, and holds no state — the position is the only
-                    // identity a placeholder row has.
-                    // biome-ignore lint/suspicious/noArrayIndexKey: see above
-                    key={`${group}-${row}`}
                     trailing={
                       act ? <Bone as="span" shape="control" className="block h-11 w-32" /> : null
                     }

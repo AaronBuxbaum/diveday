@@ -1,5 +1,6 @@
 import { and, desc, eq, gte, inArray, isNotNull, ne } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
+import { unshownOrder } from "@/db/platform/query-helpers";
 import { tripReviews } from "@/db/schema/index";
 import {
   isReviewFlag,
@@ -146,8 +147,7 @@ async function themeInputs(db: AppDb, shopId: string, now: Date) {
         gte(tripReviews.publishedAt, new Date(now.getTime() - REVIEW_THEMES_WINDOW_DAYS * DAY_MS)),
       ),
     )
-    // biome-ignore lint/plugin/timeIdOrder: the order the themes prompt numbers reviews in (r1, r2…); nobody is shown it
-    .orderBy(desc(tripReviews.publishedAt), desc(tripReviews.id));
+    .orderBy(...unshownOrder(desc(tripReviews.publishedAt), desc(tripReviews.id)));
   return rows.flatMap((row) => (row.comment ? [{ id: row.id, comment: row.comment }] : []));
 }
 

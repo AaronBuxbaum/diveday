@@ -5,6 +5,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { MapEmbed } from "@/components/MapEmbed";
 import { RouteWaypoint } from "@/components/RouteWaypoint";
 import { buttonClass } from "@/components/ui/button";
+import { byPlace } from "@/components/ui/by-place";
 import { controlClass, Field, FieldGrid } from "@/components/ui/form";
 import {
   DEFAULT_ROUTE_ZOOM,
@@ -161,11 +162,8 @@ export function RouteEditor({
                 ) : null}
               </svg>
               {/* Separate dots stay circular over the stretched route frame (K-413). */}
-              {points.map((point, index) => (
+              {byPlace(points, (point, index) => (
                 <RouteWaypoint
-                  // Duplicate points are allowed; index is their only identity.
-                  // biome-ignore lint/suspicious/noArrayIndexKey: points have no unique id
-                  key={index}
                   point={point}
                   className={`border-surface ${
                     index === 0

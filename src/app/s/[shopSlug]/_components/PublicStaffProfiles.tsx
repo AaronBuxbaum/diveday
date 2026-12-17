@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { byPlace } from "@/components/ui/by-place";
 import { GroupLabel } from "@/components/ui/group-label";
 import { diverTranslator } from "@/i18n/messages";
 import type { PublicStaffProfile } from "@/lib/public-site/public-staff-profile";
@@ -17,9 +18,8 @@ export function PublicStaffProfiles({
     <section className="mt-8">
       <GroupLabel as="h2">{t("staffProfiles.heading")}</GroupLabel>
       <ul className="mt-4 grid gap-8 sm:grid-cols-2">
-        {profiles.map((profile, index) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: an internal person identifier must never be serialized publicly.
-          <li key={index} className="min-w-0 space-y-3">
+        {byPlace(profiles, (profile) => (
+          <li className="min-w-0 space-y-3">
             {profile.photoUrls.length > 0 ? (
               <div className="flex gap-2 overflow-x-auto">
                 {profile.photoUrls.map((url) => (

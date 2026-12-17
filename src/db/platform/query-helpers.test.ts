@@ -1,10 +1,14 @@
+import { asc, desc, sql } from "drizzle-orm";
 import { DrizzleQueryError } from "drizzle-orm/errors";
+import { QueryBuilder } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
+import { waiverRecords } from "@/db/schema";
 import { unseededTestDb } from "@/test/db";
 import {
   isTransactionExecutor,
   queryAll,
   queryBatches,
+  unshownOrder,
   violatesUniqueIndex,
 } from "./query-helpers";
 
@@ -12,6 +16,26 @@ import {
 function wrappedDriverError(fields: { code: string; constraint?: string }) {
   return new DrizzleQueryError("insert into ...", [], Object.assign(new Error("boom"), fields));
 }
+
+describe("unshownOrder", () => {
+  it("orders by exactly the keys it is given", () => {
+    const read = () => new QueryBuilder().select({ id: waiverRecords.id }).from(waiverRecords);
+    const keys = [
+      sql`${waiverRecords.integrityCheckedAt} asc nulls first`,
+      desc(waiverRecords.createdAt),
+      asc(waiverRecords.id),
+    ] as const;
+    expect(
+      read()
+        .orderBy(...unshownOrder(...keys))
+        .toSQL(),
+    ).toEqual(
+      read()
+        .orderBy(...keys)
+        .toSQL(),
+    );
+  });
+});
 
 describe("reading a failed query's SQLSTATE", () => {
   /**

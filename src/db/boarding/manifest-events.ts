@@ -4,6 +4,7 @@ import { Client } from "pg";
 import type { AppDb } from "@/db/client";
 import { pushManifestChanged } from "@/db/messages/push-subscriptions";
 import { withExplicitSslMode } from "@/db/platform/connection-string";
+import { unshownOrder } from "@/db/platform/query-helpers";
 import { bookings, trips } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { readEnv } from "@/lib/platform/env";
@@ -456,8 +457,7 @@ export async function publishManifestEventsForPerson(
           gte(trips.startsAt, new Date(now.getTime() - DAY_MS)),
         ),
       )
-      // biome-ignore lint/plugin/timeIdOrder: a capped list of ids to republish to, never shown to anyone.
-      .orderBy(asc(trips.startsAt), asc(trips.id))
+      .orderBy(...unshownOrder(asc(trips.startsAt), asc(trips.id)))
       .limit(MAX_DEPARTURES_PER_PERSON_CHANGE);
     departures = rows.filter((row) => !hasSailed(row.startsAt, now)).map((row) => row.id);
   } catch {

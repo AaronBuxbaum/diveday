@@ -3,8 +3,10 @@ import {
   commentLines,
   compareComments,
   compareHistory,
+  compareLintIgnores,
   countComments,
   countHistoryMarkers,
+  countLintIgnores,
   holdsHistory,
   isHeld,
 } from "./check-comments.mjs";
@@ -69,6 +71,39 @@ describe("which comment lines count", () => {
     expect(isHeld("src/content/sites/reef.ts")).toBe(false);
     expect(isHeld("scripts/check-comments.mjs")).toBe(false);
     expect(isHeld("src/i18n/locales/en-US/diver.json")).toBe(false);
+  });
+});
+
+describe("which lines switch a lint rule off", () => {
+  it("counts a line, file-wide and JSX biome-ignore, and leaves its end marker and code alone", () => {
+    const source = [
+      "// biome-ignore lint/suspicious/noExplicitAny: the vendor type is wrong",
+      "// biome-ignore-all lint/a11y/noSvgWithoutTitle: decorative",
+      "{/* biome-ignore lint/suspicious/noArrayIndexKey: bars */}",
+      "// biome-ignore-start lint/style/useNamingConvention: wire names",
+      "// biome-ignore-end lint/style/useNamingConvention: wire names",
+      'const note = "biome-ignore";',
+      "// the biome-ignore pile fell",
+    ].join("\n");
+    expect(countLintIgnores(source)).toBe(4);
+  });
+
+  it("refuses a file that switches a rule off once more, naming the names the rules read", () => {
+    const violations = compareLintIgnores([
+      { file: "src/db/a.ts", before: 1, after: 2, added: false },
+    ]);
+    expect(violations).toHaveLength(2);
+    expect(violations[0]).toMatch(/src\/db\/a\.ts: 2 biome-ignore lines, 1 more than before/);
+    expect(violations[0]).toMatch(/unshownOrder.*byPlace/);
+  });
+
+  it("lets a move carry an ignore along and a removal pass", () => {
+    expect(
+      compareLintIgnores([
+        { file: "src/a.ts", before: 3, after: 0, added: false },
+        { file: "src/b.ts", before: 0, after: 1, added: true },
+      ]),
+    ).toEqual([]);
   });
 });
 

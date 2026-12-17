@@ -1,5 +1,6 @@
 import { StaffPage } from "@/app/shop/[shopSlug]/_components/StaffPage";
 import { ShopPageHeader } from "@/components/ShopPageHeader";
+import { placeholders } from "@/components/ui/by-place";
 import { LedgerRow } from "@/components/ui/ledger";
 import { Bone, Pending } from "@/components/ui/pending";
 import { StaffSectionTabsSkeleton } from "../../_components/StaffSectionTabs";
@@ -24,14 +25,8 @@ export default function WorkOrdersLoading() {
             <div key={key}>
               <Bone className="h-4 w-36" />
               <div className="mt-2.5">
-                {Array.from({ length: rows }, (_unused, row) => (
-                  <LedgerRow
-                    as="div"
-                    // Bars, not records: fixed length, no reordering, no state.
-                    // biome-ignore lint/suspicious/noArrayIndexKey: see above
-                    key={`${key}-${row}`}
-                    trailing={<Bone as="span" className="block h-4 w-16" />}
-                  >
+                {placeholders(rows, () => (
+                  <LedgerRow as="div" trailing={<Bone as="span" className="block h-4 w-16" />}>
                     <span className="flex w-full max-w-lg flex-col gap-1">
                       <Bone as="span" className="block h-5 w-40" />
                       <Bone as="span" className="block h-4 w-56 max-w-full" />

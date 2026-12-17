@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { StoredPhoto } from "@/components/StoredPhoto";
+import { byPlace } from "@/components/ui/by-place";
 import { diveSiteDifficultyLabel } from "@/i18n/dive-site-labels";
 import { marineLifeCard } from "@/i18n/marine-life-labels";
 import type { DiverTranslator } from "@/i18n/messages";
@@ -39,10 +40,9 @@ export function TemplateValueComparison({
     if (field === "landmarks" && Array.isArray(content))
       return (
         <ul className="space-y-3">
-          {content.map((landmark, index) =>
+          {byPlace<(typeof content)[number]>(content, (landmark) =>
             typeof landmark === "object" ? (
-              // biome-ignore lint/suspicious/noArrayIndexKey: immutable version comparison rows have no editable local state and may share names
-              <li key={`${landmark.name}-${index}`}>
+              <li>
                 <p className="font-medium">{landmark.name}</p>
                 <p className="text-muted">{t(`diveSites.form.landmarks.kinds.${landmark.kind}`)}</p>
                 {landmark.note ? <p className="whitespace-pre-wrap">{landmark.note}</p> : null}

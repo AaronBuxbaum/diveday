@@ -5,6 +5,7 @@
 import { and, desc, eq, isNull } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { latestDeliveryOnly } from "@/db/messages/latest-delivery";
+import { unshownOrder } from "@/db/platform/query-helpers";
 import { notificationDeliveries, waiverDeliveries, waiverRecords } from "@/db/schema";
 import { recordWaiverDeliveryAttempt } from "@/db/waivers/waiver-records";
 import { nowDate } from "@/lib/time/clock";
@@ -153,8 +154,7 @@ export async function getDiverWaiverChannelStates(
         isNull(waiverRecords.supersededAt),
       ),
     )
-    // biome-ignore lint/plugin/timeIdOrder: picks the newest record; nobody is shown a list.
-    .orderBy(desc(waiverRecords.createdAt), desc(waiverRecords.id))
+    .orderBy(...unshownOrder(desc(waiverRecords.createdAt), desc(waiverRecords.id)))
     .limit(1);
   if (!record) return NO_WAIVER_CHANNEL_STATES;
 
@@ -223,8 +223,7 @@ export async function getDiverWaiverRequestStatus(
         isNull(waiverRecords.supersededAt),
       ),
     )
-    // biome-ignore lint/plugin/timeIdOrder: picks the newest record; nobody is shown a list.
-    .orderBy(desc(waiverRecords.createdAt), desc(waiverRecords.id))
+    .orderBy(...unshownOrder(desc(waiverRecords.createdAt), desc(waiverRecords.id)))
     .limit(1);
 
   if (!row) return "not_sent";

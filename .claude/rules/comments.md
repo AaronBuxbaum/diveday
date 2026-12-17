@@ -16,6 +16,8 @@ the next agent to copy it.
 - **Not counted**: a tool directive with its reason (`biome-ignore`, `@ts-expect-error`), and one
   line citing the id of an ADR (`20261119-offline-roll-call-review`) or H- decision
   (`H-20260815-no-legacy`) that exists, for a constraint code cannot express (held: comments).
+- **A change adds no `biome-ignore` line** (`pnpm check:comments`): do what the rule asks, or use
+  the name the rule reads (`unshownOrder`, `byPlace`, `placeholders`).
 - **Guidance for the next agent goes in the lint rule or guard that fires when it goes wrong**,
   whose message names the fix.
 - **No history in a comment**, under `scripts/` too: no issue or PR number, date, review citation
