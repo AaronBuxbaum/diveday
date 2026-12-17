@@ -557,8 +557,7 @@ async function paintWholeDocument(page: Page) {
           const selectionBefore = selectionOf();
           await Promise.all(
             images
-              // `decode()` on an image with no source selected never settles; the `pending` check speaks for them.
-              // Complete ones are decoded too: `complete` means the bytes arrived, not that a frame is ready to paint.
+              // No source selected never settles (`pending` speaks for those); complete ones decode too: bytes arrived is not a paintable frame.
               .filter((image) => image.currentSrc !== "")
               .map(
                 (image) =>
