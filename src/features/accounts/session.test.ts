@@ -11,20 +11,8 @@ import {
 } from "@/test/staff-session";
 
 /**
- * `requireShopSurface` is the preamble every staff page runs before it reads a
- * row: who is asking, which shop they are on, and whether their live roles
- * still allow this surface. It is therefore an authz helper, and the failure
- * mode that matters is not "wrong words in the banner" — it is **returning at
- * all** after deciding against the caller.
- *
- * A gate that returned `{ allowed: false }` instead of throwing would compile,
- * pass review, and render another tenant's page the first time a caller forgot
- * to branch on it. So the assertions below are mostly about the *absence* of a
- * return value: every refusal path is asserted to unwind, and asserted not to
- * hand back a shop.
- *
- * `notFound()` and `redirect()` are mocked to throw, exactly as Next's real
- * ones do (both are typed `never`).
+ * The failure that matters in `requireShopSurface` is returning at all after deciding against
+ * the caller, so every refusal path is asserted to unwind. `notFound()` and `redirect()` throw, as Next's do.
  */
 
 class NotFoundError extends Error {}
@@ -56,8 +44,6 @@ type Context = Awaited<ReturnType<typeof seededShopContext>>;
 
 let context: Context;
 
-// One seeded database for the file and a rolled-back transaction per test
-// (src/test/db.ts, `fileScopedShopContext`); nothing here commits or races.
 const ctx = fileScopedShopContext();
 
 beforeEach(async () => {
@@ -123,19 +109,10 @@ describe("requireStaffSession", () => {
     expect(session.user.personId).toBe(owner);
   });
 
-  /**
-   * Sessions are stateless 30-day JWTs with no built-in
-   * re-validation — without this check, a disabled account's already-issued
-   * session kept passing `requireStaffSession()` (and therefore every
-   * ordinary `/shop/**` page) because only `isStaff(session.user.roles)`,
-   * the *cached* claim, was ever checked. This is the scenario the issue
-   * asked to be verified and fixed first, ahead of anything else in it.
-   */
+  /** Sessions are stateless 30-day JWTs, so the cached role claim alone would outlive a disabled account. */
   it("ends a session the moment its account is disabled, even with unchanged JWT claims", async () => {
     const captain = await seededStaffPersonId(context.db, context.shop.id, SEEDED_CAPTAIN_EMAIL);
-    // The JWT is untouched — same roles it had at sign-in — only the
-    // database row changes, exactly as it would for a real disabled session
-    // that hasn't hit its 30-day expiry yet.
+    // The JWT is untouched; only the database row changes.
     signIn({ personId: captain, roles: ["captain"] });
     await context.db
       .update(userAccounts)
@@ -144,10 +121,7 @@ describe("requireStaffSession", () => {
 
     const error = await refusal(() => requireStaffSession());
     expect(error).toBeInstanceOf(RedirectError);
-    // Distinct from a plain `/sign-in`: the edge gate (src/proxy.ts,
-    // `authGateResponse`) reads this exact param to stop bouncing the
-    // request straight back to `/shop/<slug>` off a still-warm cookie
-    // cache, which would otherwise loop forever between the two layers.
+    // `authGateResponse` reads this param, or a warm cookie cache would loop the request back to `/shop/<slug>`.
     expect(error.message).toBe("/sign-in?session=ended");
   });
 
@@ -179,15 +153,11 @@ describe("requireShopSurface", () => {
     const error = await refusal(() => requireShopSurface(context.shop.slug));
     expect(error).toBeInstanceOf(RedirectError);
     expect(error.message).toBe("/sign-in");
-    // The gate runs first: no shop row was ever fetched for a visitor with no
-    // session to scope it to.
+    // The gate runs first: no shop row is fetched for a visitor with no session.
     expect(getDb).not.toHaveBeenCalled();
   });
 
-  /**
-   * The tenant assert. The staff layout refuses a mismatched slug too, but a
-   * layout is chrome — this is the copy that travels with the read.
-   */
+  /** The staff layout refuses a mismatched slug too, but this is the copy that travels with the read. */
   it("404s a staff member visiting another shop's slug rather than rendering their own rows", async () => {
     const owner = await seededStaffPersonId(context.db, context.shop.id, SEEDED_OWNER_EMAIL);
     signIn({ personId: owner });
@@ -199,9 +169,6 @@ describe("requireShopSurface", () => {
     const owner = await seededStaffPersonId(context.db, context.shop.id, SEEDED_OWNER_EMAIL);
     signIn({ personId: owner, shopId: "00000000-0000-4000-8000-000000000000" });
     const error = await refusal(() => requireShopSurface(context.shop.slug));
-    // Never `return null` (a blank 200 that says nothing) and never
-    // `redirect("/")` (which ejects a signed-in staffer out to marketing) —
-    // both of which this settled.
     expect(error).toBeInstanceOf(NotFoundError);
   });
 
@@ -218,8 +185,7 @@ describe("requireShopSurface", () => {
 
   it("redirects with a notice — and does not return — when the live gate refuses", async () => {
     const captain = await seededStaffPersonId(context.db, context.shop.id, SEEDED_CAPTAIN_EMAIL);
-    // A stale or forged JWT claiming owner: the gate re-reads the database, so
-    // the roles here are deliberately inflated and deliberately ignored.
+    // A stale or forged JWT claiming owner: the gate re-reads the database.
     signIn({ personId: captain, roles: ["owner", "manager"] });
     const { canPersonManageShopSettings } = await import("@/db/accounts/authz");
     const error = await refusal(() =>
@@ -245,12 +211,7 @@ describe("requireShopSurface", () => {
     expect(error.message).toBe(`/shop/${context.shop.slug}/gear?notice=not-authorized`);
   });
 
-  /**
-   * The refusal target is a string that goes straight into `redirect()`. It is
-   * built from `shop.slug` — the row the session resolved — and escaped
-   * segments, so no caller can steer it out of this shop's namespace even by
-   * asking to.
-   */
+  /** The refusal target goes straight into `redirect()`, so it is built from the resolved `shop.slug`. */
   it("builds the refusal inside this shop's namespace whatever the landing says", async () => {
     const captain = await seededStaffPersonId(context.db, context.shop.id, SEEDED_CAPTAIN_EMAIL);
     signIn({ personId: captain });
@@ -264,11 +225,7 @@ describe("requireShopSurface", () => {
     expect(error.message).toBe(`/shop/${context.shop.slug}/..%2F..%2Fadmin?notice=not-authorized`);
   });
 
-  /**
-   * Ordering. The tenant assert has to run *before* the gate, or a staff member
-   * on another shop's slug gets that shop's permission question asked about
-   * them. The code is right; without this a reorder would stay green.
-   */
+  /** The tenant assert runs before the gate, or another shop's permission question is asked about this staffer. */
   it("404s a mismatched slug before it ever asks the permission gate", async () => {
     const owner = await seededStaffPersonId(context.db, context.shop.id, SEEDED_OWNER_EMAIL);
     signIn({ personId: owner });
@@ -283,11 +240,6 @@ describe("requireShopSurface", () => {
     expect(allow).not.toHaveBeenCalled();
   });
 
-  /**
-   * The gate is a function rather than a boolean the caller pre-computes,
-   * which means it must actually be called — with the shop and person the
-   * surface resolved, never with anything the URL supplied.
-   */
   it("hands the live gate the resolved shop and the session's person", async () => {
     const owner = await seededStaffPersonId(context.db, context.shop.id, SEEDED_OWNER_EMAIL);
     signIn({ personId: owner });
@@ -300,14 +252,7 @@ describe("requireShopSurface", () => {
   });
 });
 
-/**
- * The public `/s/[shopSlug]/**` surfaces (the course page, the trip page, the
- * layout's "you work here" bar) can never call `requireStaffSession()` — a
- * genuine diver visitor must not be redirected to `/sign-in` — so they gate a
- * staff-only preview with this instead. It takes a session directly rather
- * than calling `auth()` itself, so these tests build one with `staffSession()`
- * rather than mocking the module.
- */
+/** Public pages gate a staff-only preview with this, since a diver visitor must not be sent to `/sign-in`. */
 describe("isLiveShopStaff", () => {
   it("is false for a signed-out visitor", async () => {
     expect(await isLiveShopStaff(context.db, context.shop.id, null)).toBe(false);
@@ -324,15 +269,6 @@ describe("isLiveShopStaff", () => {
     expect(await isLiveShopStaff(context.db, context.shop.id, session)).toBe(true);
   });
 
-  /**
-   * These pages used to compare only `isStaff(session.user.roles)`
-   * — the cached JWT claim — against `session.user.shopId === shop.id`, so a
-   * disabled staffer's already-issued 30-day session could still unlock a
-   * shop's unpublished course preview. Same shape as the check in
-   * `requireStaffSession()`, just returning `false` here instead of
-   * redirecting, since these callers must render the ordinary public page for
-   * anyone this returns false for rather than bouncing them anywhere.
-   */
   it("is false for a disabled staffer's stale session, even with unchanged JWT claims", async () => {
     const captain = await seededStaffPersonId(context.db, context.shop.id, SEEDED_CAPTAIN_EMAIL);
     await context.db

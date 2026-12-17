@@ -25,7 +25,6 @@ import type * as Snapshot from "./demo-reset-snapshot";
 
 type Export = Map<string, string[]>;
 
-/** Every row of every table in `public`, as sorted JSON, per table. */
 async function exportDatabase(db: AppDb): Promise<Export> {
   const tables = (
     (await db.execute(
@@ -135,7 +134,6 @@ function normalize(data: Export): Map<string, string[]> {
   );
 }
 
-/** The tables whose rows differ between two exports, for a failure message that names them. */
 function differingTables(left: Map<string, string[]>, right: Map<string, string[]>): string[] {
   const tables = new Set([...left.keys(), ...right.keys()]);
   return [...tables]
@@ -143,7 +141,6 @@ function differingTables(left: Map<string, string[]>, right: Map<string, string[
     .sort();
 }
 
-/** Copy a row of `table` under a new id, with `changes` applied. */
 async function copyRow(
   db: AppDb,
   table: string,
@@ -162,13 +159,7 @@ async function copyRow(
   return row.id;
 }
 
-/**
- * Drive the demo shop the way a spec does: a new departure with a booking on
- * it, a walk-up with a login, a note, a seeded booking cancelled, a seeded
- * departure deleted, a signed waiver re-signed, an order copied — and, given
- * a name, one *kept* row changed (every boat renamed), which a reset must
- * leave as it is.
- */
+/** Drives the demo shop the way a spec does; given a name, it renames every boat, a kept row a reset must leave. */
 async function mutate(db: AppDb, shopId: string, boatName?: string): Promise<void> {
   const [trip] = await db
     .select()
@@ -222,12 +213,8 @@ async function mutate(db: AppDb, shopId: string, boatName?: string): Promise<voi
 }
 
 /**
- * The modules under test, loaded into a registry of their own. The re-seed
- * stamps `created_at` from a per-process counter (`nextCreatedAt`,
- * src/db/seed/clock.ts) that never goes back to zero, so two real resets in one
- * process write the same rows a few hundred milliseconds apart. A fresh
- * registry starts the counter where a fresh server's does, so the reset each
- * side of a comparison runs is the first that process ever ran.
+ * A fresh module registry restarts the re-seed's `nextCreatedAt` counter, which otherwise never
+ * goes back to zero, so each side of a comparison is a process's first reset.
  */
 async function freshModules(): Promise<{ snapshot: typeof Snapshot; seed: typeof Seed }> {
   vi.resetModules();
@@ -280,7 +267,6 @@ describe("the e2e demo reset's snapshot", () => {
       .from(boats)
       .where(eq(boats.shopId, shop.id));
 
-    // The first reset is a real one and captures the shadow from it.
     expect((await resetDemoFromSnapshot(db, shop.id)).mode).toBe("captured");
     const captured = await exportDatabase(db);
 
@@ -296,12 +282,7 @@ describe("the e2e demo reset's snapshot", () => {
       ),
     ).toBe(true);
 
-    // And that state is what a fresh real reset produces, row for row once the
-    // ids each run generates are named by what they identify. The fresh reset
-    // runs on its own copy of the same seeded database: the re-seed hands out
-    // people and seats in the order unordered reads return them, which is the
-    // heap's order, so two real resets agree only from the same starting heap
-    // (and do not on a heap a test has churned — see the note on NONDETERMINISTIC).
+    // The re-seed hands out seats in heap order, so two real resets agree only from the same starting heap.
     // The boats get their names back first: the re-seed reads them.
     for (const boat of fleet) {
       await db.update(boats).set({ name: boat.name }).where(eq(boats.id, boat.id));
@@ -325,9 +306,7 @@ describe("the e2e demo reset's snapshot", () => {
     const { db, shop } = await seededShopContext({ history: true });
     const { resetDemoFromSnapshot, capturedDemoResetPlan } = (await freshModules()).snapshot;
     expect((await resetDemoFromSnapshot(db, shop.id)).mode).toBe("captured");
-    // A shadow the replay can no longer use. The replay's transaction rolls back
-    // whole, so the shop is never left half-cleared: the reset runs for real
-    // and takes a fresh copy, and the copy after that is used again.
+    // A shadow the replay can no longer use: it rolls back whole and the reset runs for real.
     const plan = capturedDemoResetPlan(db);
     expect(plan?.inserts.length).toBeGreaterThan(0);
     await db.execute(sql`drop table ${sql.raw(plan?.inserts[0]?.shadow ?? "missing")}`);
@@ -364,9 +343,7 @@ describe("the e2e demo reset's snapshot", () => {
     )) as unknown as { rows: { cascaded: number; nulled: number }[] };
     expect(survivors.rows[0]).toEqual({ cascaded: 0, nulled: 1 });
 
-    // A key with no delete action: the trigger would have raised 23503, so the
-    // replay refuses, rolls back, and the real reset raises it — the same
-    // failure, naming the same key, that a missing delete always produced.
+    // A key with no delete action: the replay rolls back and the real reset raises the same 23503.
     const [booking] = await db
       .select({ id: bookings.id })
       .from(bookings)
@@ -416,7 +393,6 @@ describe("the e2e purge of minted demos", () => {
     const { db } = await seededShopContext({ history: true });
     const { snapshot, seed } = await freshModules();
     const before = await exportDatabase(db);
-    // The demo a visitor gets, the one the reset deletes after every demo spec.
     await db.transaction((tx) => seed.createDemoShop(tx, { brand: true }));
     const purged = await snapshot.purgeMintedDemoShopsWithoutTriggers(db);
     expect(purged.shops).toBe(1);
@@ -451,9 +427,7 @@ describe("the e2e purge of minted demos", () => {
     )) as unknown as { rows: { n: number }[] };
     expect(cascaded.rows[0]?.n).toBe(0);
 
-    // A person row the cascade does not know to clear first: the set check
-    // refuses, the shop is deleted again with its triggers on, and that raises
-    // the 23503 a missing delete always raised. Nothing is half-done.
+    // A row the cascade does not clear first: the set check refuses and the triggered delete raises 23503.
     const second = await minted();
     const [person] = await db
       .select({ id: peopleWithRemoved.id })

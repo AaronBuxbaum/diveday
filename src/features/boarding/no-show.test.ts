@@ -30,23 +30,13 @@ import { fileScopedShopContext } from "@/test/db";
 import { checkInBooking, undoCheckInBooking } from "./check-in/store";
 import { markBookingNoShow, undoBookingNoShow } from "./no-show";
 
-// One seeded database for the file and a rolled-back transaction per test
-// (src/test/db.ts, `fileScopedShopContext`).
 const fileCtx = fileScopedShopContext();
 
 /**
- * The first writer of `bookings.status = "no_show"`, and the two things it is
- * not allowed to do: put a diver the crew recorded aboard onto the absent
- * list, and touch money.
- *
- * The module's subject is transactions — `FOR UPDATE` on the booking and on
- * the trip — and it runs here inside the file's rolled-back transaction, where
- * its own transaction is a savepoint. That proves the same thing a fresh
- * database did: PGlite is one connection, so the lock was uncontended there
- * too. Contention itself is a `*.postgres.test.ts` question.
+ * The first writer of `bookings.status = "no_show"`: it may not mark a diver the crew
+ * recorded aboard absent, and may not touch money.
  */
 
-/** Every table this module must leave alone, in one list (see below). */
 const MONEY_TABLES = {
   orders,
   orderLineItems,
@@ -107,11 +97,8 @@ async function heldSeats(db: Awaited<ReturnType<typeof context>>["db"], tripId: 
 }
 
 /**
- * **The desk really sees the diver**, through `checkInBooking` rather than a
- * hand-written `booking_arrival_events` row, so what the cases below pin is the
- * whole path: the counter leaves the trail this module reads back, and the two
- * cannot drift apart in a fixture. Readiness gates the tap, so the seat's
- * waiver is signed first — the same setup the boarded-diver cases use.
+ * Checks in through `checkInBooking`, not a hand-written arrival row, so the trail this
+ * module reads comes from the real path. Readiness gates the tap, so the waiver is signed first.
  */
 async function checkInAtTheDesk(ctx: Awaited<ReturnType<typeof context>>): Promise<void> {
   const issued = await issueWaiverRequest(ctx.db, {
@@ -131,8 +118,6 @@ async function checkInAtTheDesk(ctx: Awaited<ReturnType<typeof context>>): Promi
     now: ctx.now,
   });
   if (!outcome.ok) {
-    // The blockers, not just "not_ready": a fixture that stops being ready
-    // because readiness grew a rule is otherwise a silent afternoon.
     const blockers = "blockers" in outcome ? JSON.stringify(outcome.blockers) : "";
     throw new Error(`check-in refused: ${outcome.reason} ${blockers}`);
   }
@@ -154,10 +139,8 @@ async function arrivalTrail(db: Awaited<ReturnType<typeof context>>["db"], booki
 }
 
 /**
- * A solo-instructor Discover Scuba session on a hull with room to spare, so the
- * only limit that can ever refuse a seat here is the 2:1 intro ratio. Far out
- * on the calendar for the reason `src/db/bookings/bookings.restore.test.ts` gives its twin: it
- * must not land among the seeded board the other tests read.
+ * A solo-instructor intro session on a roomy hull, so only the 2:1 ratio can refuse a seat;
+ * far out so it never lands among the seeded trips other tests read.
  */
 const INTRO_SESSION_OFFSET_MS = 180 * 24 * 60 * 60 * 1000;
 
@@ -188,15 +171,7 @@ async function introSession(db: Awaited<ReturnType<typeof context>>["db"], shopI
   return trip;
 }
 
-/**
- * **A second shop, with a departure, a diver and a seat of its own.**
- *
- * Every reader in this module takes the caller's `shopId` *and* a
- * caller-supplied id, and the pairing is the whole tenancy boundary (CR-007).
- * A fixture that only ever holds this shop's rows can prove a function returns
- * the right answer and nothing about whose rows it looked at, so the cases
- * below hand each one a row that really belongs to somebody else.
- */
+/** A second shop with its own departure, diver and seat, to hand each reader a row that is not this shop's. */
 async function otherTenant(db: Awaited<ReturnType<typeof context>>["db"], now: Date, slug: string) {
   const [shop] = await db
     .insert(shops)
@@ -226,7 +201,6 @@ async function otherTenant(db: Awaited<ReturnType<typeof context>>["db"], now: D
   return { shop, stranger, trip, seat };
 }
 
-/** Books `seats` students onto a session, asserting every one is accepted. */
 async function seatStudents(
   db: Awaited<ReturnType<typeof context>>["db"],
   shopId: string,
@@ -273,14 +247,8 @@ describe("markBookingNoShow", () => {
   });
 
   /**
-   * **The mark does not take the sighting back**. A staffer stood
-   * in front of this diver at 06:40 and tapped them in; that they then missed
-   * the boat is a different statement, and writing a `cleared` row here would
-   * erase the first one. Two readers spend the standing `arrived` row precisely
-   * to contradict this status — `findSimilarDivers` prints "Last dive day here"
-   * at the counter's identity question, and `peopleWhoDivedBefore` feeds the
-   * fly-safe multi-day advisory — so a retraction written here costs a diver a
-   * day off their surface interval for a morning the shop really did see them.
+   * `findSimilarDivers` and `peopleWhoDivedBefore` read the standing `arrived` row, so a
+   * `cleared` row written here would cost the diver a day off their surface interval.
    */
   it("leaves the sighting the desk already made standing on the trail", async () => {
     const ctx = await context();
@@ -301,14 +269,8 @@ describe("markBookingNoShow", () => {
   });
 
   /**
-   * **The mark is not a roll call, and the after-dive head count rests on
-   * that** (`inAfterDivePopulation`, src/features/day/today/today-reader.ts). That reader decides who
-   * is at risk in the water from `roll_call_events` alone, because a walk-away
-   * leaves no result at any checkpoint whether or not the desk released their
-   * seat. Releasing it writes `bookings.status` and a trail line; the day it
-   * also wrote a checkpoint result, every released seat would join the
-   * population the danger-toned "still in the water" row counts, and a red row
-   * that fires on most trips is read by nobody within a fortnight.
+   * `inAfterDivePopulation` decides who may be in the water from `roll_call_events` alone, so
+   * a checkpoint result written here would put every released seat on the "still in the water" row.
    */
   it("writes nothing into the crew's roll call", async () => {
     const { db, shop, trip, staffId, bookingId, now } = await context();
@@ -330,15 +292,7 @@ describe("markBookingNoShow", () => {
     ).toEqual([{ rows: 0 }]);
   });
 
-  /**
-   * **The money boundary, as an assertion rather than a comment.**
-   *
-   * A diver who missed a boat may be owed a refund, may owe the fare, or may
-   * be a regular the owner waves through, and which of those it is is a
-   * decision a person makes on the order. If this writer ever grows a money
-   * side effect — an auto-refund, a cancellation fee, a voided checkout — this
-   * test is what fails, on the row count of every table that could carry one.
-   */
+  /** Refund, fare or waiver for a missed boat is a person's decision on the order. */
   it("moves no money at all", async () => {
     const { db, shop, staffId, bookingId, now } = await context();
     const before = await moneyRowCounts(db);
@@ -357,11 +311,6 @@ describe("markBookingNoShow", () => {
     ).toEqual(paymentsBefore);
   });
 
-  /**
-   * **A diver the crew recorded aboard is on the water.** Marking them absent
-   * would take a person the manifest is holding off the counter's expected
-   * list while somebody may be counting heads at the rail.
-   */
   it("refuses a diver roll call already recorded aboard", async () => {
     const { db, shop, trip, staffId, bookingId, personName, now } = await context();
     const issued = await issueWaiverRequest(db, { shopId: shop.id, bookingId });
@@ -388,16 +337,8 @@ describe("markBookingNoShow", () => {
   });
 
   /**
-   * **The dock is not the only place the crew says a diver is aboard.** A diver
-   * who joined at the second site, or one the crew counted without a dock
-   * result, has no departure event at all — the population `src/features/day/today/today-reader.ts`
-   * names at `inAfterDivePopulation`. Reading the departure checkpoint alone
-   * left the counter's first and most important refusal silent about exactly
-   * those divers, and the counter's window runs six hours past `startsAt`,
-   * which covers a whole two-tank morning.
-   *
-   * No waiver here on purpose: readiness gates boarding at the dock only, so an
-   * after-dive head count takes the diver as they are (`recordRollCall`).
+   * A diver who joined at the second site has no departure event, so the refusal cannot read
+   * the departure checkpoint alone. No waiver: readiness gates boarding at the dock only.
    */
   it("refuses a diver the crew counted at an after-dive checkpoint", async () => {
     const { db, shop, trip, staffId, bookingId, now } = await context();
@@ -419,20 +360,8 @@ describe("markBookingNoShow", () => {
   });
 
   /**
-   * **The crew recorded this diver missing after a dive, and the desk may not
-   * call that an absence**.
-   *
-   * `not_boarded` at an after-dive checkpoint is not "never came": it is "did
-   * not come back from the dive", and it is the one row on the manifest that
-   * means somebody may still be in the water (`isAccountedForAfterDive` and
-   * `inAfterDivePopulation`, src/features/day/today/today-reader.ts; **sailed** in the glossary, which
-   * says that diver sailed and is the one the day is still looking for).
-   * Releasing their seat here would put it back on sale — and a wait-list diver
-   * into it — while the crew are still counting heads at the rail.
-   *
-   * Reached without any departure event at all, which is the adversarial half:
-   * `recordRollCall` accepts an after-dive result with no prior dock result, so
-   * the refusal cannot lean on a departure row being there to find.
+   * After a dive `not_boarded` means "did not come back": somebody may still be in the water.
+   * No departure event, since `recordRollCall` accepts an after-dive result without one.
    */
   it("refuses a diver the crew recorded missing after a dive", async () => {
     const { db, shop, trip, staffId, bookingId, now } = await context();
@@ -454,18 +383,8 @@ describe("markBookingNoShow", () => {
   });
 
   /**
-   * **The other direction, and the reason this is not one rule about
-   * `not_boarded`.** At the dock the same word means "never left the dock",
-   * which is the benign half and the ordinary absence the counter exists to
-   * record: the crew have already said this diver did not come, and the desk
-   * saying so too must still release the seat.
-   *
-   * The second case is the one that fails if the refusal is built on
-   * `carryForwardNotBoarded` (src/lib/boarding/roll-call.ts) rather than on persisted
-   * rows. That helper carries the dock's `not_boarded` onto every later
-   * checkpoint, so a reader composed on it sees a standing after-dive result
-   * here — on a seat the crew touched exactly once, at the dock — and makes
-   * every walk-away on every trip permanently un-markable.
+   * At the dock `not_boarded` means "never left". This fails if the refusal reads
+   * `carryForwardNotBoarded` instead of persisted rows.
    */
   it("still releases the seat of a diver the crew recorded ashore at the dock", async () => {
     const { db, shop, trip, staffId, bookingId, now } = await context();
@@ -499,11 +418,7 @@ describe("markBookingNoShow", () => {
     expect(await statusOf(db, bookingId)).toBe("no_show");
   });
 
-  /**
-   * The opening is not the shop's dock call: a diver who is
-   * late for the arrival time the shop asked for has not missed the boat, and
-   * this tap writes the second fact rather than the first.
-   */
+  /** A diver late for the shop's dock call has not missed the boat. */
   it("refuses before the boat leaves and after the counter stops looking back", async () => {
     const { db, shop, trip, staffId, bookingId } = await context();
     expect(
@@ -511,8 +426,7 @@ describe("markBookingNoShow", () => {
         shopId: shop.id,
         bookingId,
         recordedByPersonId: staffId,
-        // Past the shop's own dock call, which used to open this door, and
-        // still ten minutes before the lines come off.
+        // Past the shop's own dock call, and still ten minutes before the lines come off.
         now: new Date(trip.startsAt.getTime() - 10 * MINUTE_MS),
       }),
     ).toEqual({ ok: false, reason: "before_departure" });
@@ -604,15 +518,7 @@ describe("undoBookingNoShow", () => {
     ]);
   });
 
-  /**
-   * **The seat comes back as what it was.** The undo is for the diver who walks
-   * up as the lines come off, and half of them are people the desk had already
-   * checked in before releasing the seat. Restoring every one of them to
-   * `booked` put a diver standing at the counter back on the "still to come"
-   * list and asked the staffer to check them in a second time with the diver in
-   * front of them. The arrival trail is the
-   * only record of which it was, because the mark deliberately leaves it alone.
-   */
+  /** The arrival trail, which the mark leaves alone, is the only record of whether the desk had seen the diver. */
   it("puts a diver the desk had already seen back as checked in", async () => {
     const ctx = await context();
     await checkInAtTheDesk(ctx);
@@ -638,12 +544,6 @@ describe("undoBookingNoShow", () => {
     expect(await heldSeats(ctx.db, ctx.trip.id)).toBe(seatsBefore);
   });
 
-  /**
-   * The other half of the same rule, and the reason it is the trail that
-   * decides rather than "was there ever an arrival": a sighting the desk took
-   * back before the mark leaves a `cleared` row standing, nothing says this
-   * diver is in the building, and the seat comes back as `booked`.
-   */
   it("puts a seat whose sighting was taken back before the mark back as booked", async () => {
     const ctx = await context();
     await checkInAtTheDesk(ctx);
@@ -674,17 +574,7 @@ describe("undoBookingNoShow", () => {
     expect(await statusOf(ctx.db, ctx.bookingId)).toBe("booked");
   });
 
-  /**
-   * **The release was real, so the undo can fail.** By the time somebody taps
-   * it the shop may have sold the freed seat to the diver who was waiting for
-   * it, and putting the first one back would overfill the boat.
-   *
-   * And the failure is itself history: a staffer stood at a desk with a diver
-   * in front of them who could not get back on, and the shop reconciling that
-   * departure afterwards can only see it if the refusal left a line. The seat
-   * does **not** move, so the roster write is still the thing that must not
-   * happen.
-   */
+  /** The freed seat may be resold; the refusal leaves a trail line so the shop can reconcile the departure. */
   it("refuses a resold seat and puts the attempt on the trail", async () => {
     const { db, shop, trip, staffId, bookingId, now } = await context();
     await markBookingNoShow(db, { shopId: shop.id, bookingId, recordedByPersonId: staffId, now });
@@ -729,15 +619,7 @@ describe("undoBookingNoShow", () => {
     expect(refused[0]?.params).toMatchObject({ reason: "trip_full" });
   });
 
-  /**
-   * **The boat is not the tightest limit a seat can hit.** An intro session
-   * seats two students per instructor whatever the boat holds (DOM-H2,
-   * `src/lib/training/course-ratios.ts`), and an undo is a seat-granting write like
-   * every other one: capacity alone reads room on a twelve-seat hull while the
-   * instructor has none, and the morning it costs somebody looks like this —
-   * a late participant marked not here as the boat pulls out, a walk-up seated
-   * into the freed place, then Undo as the lines come off.
-   */
+  /** An intro session seats two students per instructor whatever the boat holds (`src/lib/training/course-ratios.ts`). */
   it("refuses an undo that would put a third student on a two-seat intro session", async () => {
     const { db, shop, staffId } = await context();
     const trip = await introSession(db, shop.id);
@@ -809,13 +691,7 @@ describe("undoBookingNoShow", () => {
     expect(await statusOf(db, late)).toBe("booked");
   });
 
-  /**
-   * Nobody fails to show for a boat that never left, and nobody goes back on
-   * one either: the mark is already refused on a cancelled departure
-   * (`noShowGate`), and the undo answers the way `restoreBooking` does —
-   * reinstating the trip is the recovery, not a roster write against a day
-   * that is off the board.
-   */
+  /** The undo answers the way `restoreBooking` does: reinstating the trip is the recovery. */
   it("refuses an undo onto a departure the shop canceled in between", async () => {
     const { db, shop, trip, staffId, bookingId, now } = await context();
     await markBookingNoShow(db, { shopId: shop.id, bookingId, recordedByPersonId: staffId, now });
@@ -862,13 +738,7 @@ describe("undoBookingNoShow", () => {
     expect(await moneyRowCounts(db)).toEqual(before);
   });
 
-  /**
-   * The undo is the half that hands a seat back, so a leak here is worse than
-   * the mark's: it would put a stranger's diver onto a departure this shop
-   * cannot see, under a cap this shop did not set. Not found, like the mark,
-   * and for the same reason — a refusal on the merits (`not_marked`,
-   * `trip_full`) would confirm to one shop that a seat exists at another.
-   */
+  /** Not found: a refusal on the merits would confirm to one shop that a seat exists at another. */
   it("never reaches across shops either", async () => {
     const { db, shop, staffId, now } = await context();
     const { seat: theirSeat } = await otherTenant(db, now, "other-reef-no-show-undo");

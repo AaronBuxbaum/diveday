@@ -32,8 +32,7 @@ function directives(policy: string): Map<string, string[]> {
 
 describe("the policy", () => {
   it("carries every directive, in a fixed order", () => {
-    // Deliberately an exact list, not a subset: a directive arriving or
-    // leaving is a change to what the browser blocks, made knowingly.
+    // An exact list: a directive arriving or leaving changes what the browser blocks.
     expect([...directives(enforcedPolicy(base)).keys()]).toEqual([
       "default-src",
       "script-src",
@@ -65,12 +64,9 @@ describe("the policy", () => {
   });
 
   it("names both reporting mechanisms, at the endpoint the route serves", () => {
-    // An enforced block is the one the ADR's "worse than no CSP" warning is
-    // about, so it must be audible: it produces a security.csp_violation line.
     const policy = directives(enforcedPolicy(base));
     expect(policy.get("report-uri")).toEqual([CSP_REPORT_PATH]);
-    // `report-to` names a group, and the group is defined by the companion
-    // header — one without the other reports nowhere.
+    // `report-to` names a group the companion header defines; one without the other reports nowhere.
     expect(policy.get("report-to")).toEqual(["csp"]);
     expect(reportingEndpointsHeader()).toBe(`csp="${CSP_REPORT_PATH}"`);
   });
@@ -87,7 +83,6 @@ describe("the policy", () => {
   });
 
   it("frames the app's own pages, for the staff embed preview", () => {
-    // settings/embed/EmbedGenerator.tsx frames this app's own `embed/**` pages, and
     // frame-src does not fall back to default-src once it is set.
     expect(directives(enforcedPolicy(base)).get("frame-src")).toContain("'self'");
   });
@@ -105,12 +100,7 @@ describe("the policy", () => {
   });
 
   it("does not let Stripe be reached from the browser at all", () => {
-    // Every Stripe call in this app is a server-side fetch, and Stripe.js is
-    // never loaded — so a connect-src entry for Stripe would be widening the
-    // policy for traffic that does not exist.
-    // The exact list is pinned in "names none of them when RUM is not
-    // configured"; this states the Stripe half separately because its reason is
-    // different and a reader looking for Stripe should find it here.
+    // Every Stripe call is a server-side fetch and Stripe.js is never loaded.
     expect(directives(enforcedPolicy(base)).get("connect-src")).not.toContain(
       "https://api.stripe.com",
     );
@@ -142,12 +132,7 @@ describe("the policy", () => {
     });
 
     it("takes the credential hops' region from the identity pool, as the SDK does", () => {
-      // aws-rum-web never reads the region argument for its credential calls:
-      // Cognito and STS are both addressed at `identityPoolId.split(":")[0]`
-      // (@aws-rum/web-core's BasicAuthentication). Deriving them from
-      // NEXT_PUBLIC_RUM_REGION instead let a deployment whose two values
-      // disagree, or whose region did not survive validation, report
-      // `connect-src` against cognito-identity.us-east-1 on every page load.
+      // aws-rum-web addresses Cognito and STS at `identityPoolId.split(":")[0]`, never the region argument.
       const connect = directives(
         enforcedPolicy({
           ...base,
@@ -174,9 +159,7 @@ describe("the policy", () => {
     });
 
     it("names none of them when RUM is not configured", () => {
-      // A deployment without telemetry gets a tighter policy, not a vaguer one.
-      // Stated as the exact list rather than as an absence: an exact list also
-      // says what IS there, so a host added without a reason fails here too.
+      // An exact list, so a host added without a reason fails here too.
       expect(directives(enforcedPolicy(base)).get("connect-src")).toEqual([
         "'self'",
         "https://va.vercel-scripts.com",
@@ -192,10 +175,7 @@ describe("the policy", () => {
         ...base,
         rumRegion: "eu-west-1; script-src *",
       });
-      // A rejected region contributes nothing at all: neither a second
-      // directive nor a host, so the policy is identical to the unconfigured
-      // one. Compared whole rather than probed for a substring, which is both
-      // stricter and not a thing that reads as URL sanitization.
+      // A rejected region contributes nothing, so the policy equals the unconfigured one.
       expect(injected).toEqual(enforcedPolicy(base));
     });
 
@@ -230,8 +210,6 @@ describe("the policy", () => {
     // globals.css sets a background-image from a data: URI, which CSS resolves
     // against img-src rather than style-src.
     expect(imgSrc).toContain("data:");
-    // Media image hosts: AWS S3 and CloudFront. The regional bucket form is a
-    // function of `mediaRegion` rather than a second wildcard —
     // `https://*.s3.*.amazonaws.com` is a source expression every browser drops.
     expect(imgSrc).toContain("https://*.s3.amazonaws.com");
     expect(imgSrc).toContain("https://*.cloudfront.net");
@@ -250,19 +228,8 @@ describe("the policy", () => {
 });
 
 /**
- * A CSP host source may wildcard only the **leftmost** label: `*.example.com`
- * is legal, `a.*.example.com` is not, and a browser drops the whole source
- * silently apart from one console line. That is not a style rule — a dropped
- * source means the hosts it was meant to admit are blocked in production while
- * the policy still reads as if it covers them.
- *
- * It had already happened once. With `img-src` carrying `https://*.s3.*.amazonaws.com`,
- * every regional bucket URL — the shape
- * `managedStorageOrigins` produces whenever `MEDIA_AWS_REGION` is set — was
- * admitted by nothing, while the legacy global-endpoint form kept matching the
- * neighbouring entry and hid it. `rumConnectHosts` had the rule
- * written down two hundred lines below the entry that broke it, which is
- * exactly why this is now a test rather than a comment.
+ * A CSP host source may wildcard only the leftmost label; a browser silently drops
+ * `a.*.example.com` whole, blocking the hosts it was meant to admit.
  */
 describe("every source is a legal source expression", () => {
   const policies = [
@@ -288,11 +255,7 @@ describe("every source is a legal source expression", () => {
       for (const source of sources) {
         expect(source).not.toContain(";");
         expect(source).not.toContain(",");
-        // `\s`, not `trim()`. `trim()` catches only the ends, and `directives`
-        // splits on a literal space, so a plain space is invisible here by
-        // construction — while an *internal* CR or LF, which is the character
-        // class that actually splits a header, passes `trim()` untouched. No
-        // source expression in this policy legitimately contains whitespace.
+        // `\s`, not `trim()`: an internal CR or LF splits a header and passes `trim()`.
         expect(source).not.toMatch(/\s/);
       }
     }
@@ -315,16 +278,7 @@ describe("every source is a legal source expression", () => {
   });
 
   it("refuses a region that is not a plain AWS region label", () => {
-    // Compared whole rather than probed for a substring, following the RUM
-    // test above: a `some(...).includes("s3.us")` probe is fooled by case (it
-    // would pass while the policy emitted `s3.US-EAST-1`), by a partial match,
-    // and by the value landing in a directive other than the one being read.
-    //
-    // The CR/LF payloads are the header-splitting ones the concern is actually
-    // about, and they are safe for a reason worth writing down: JavaScript's
-    // `$` without the `m` flag asserts end of *input*, not end of line — unlike
-    // Python and Ruby, where `$` also matches before a trailing newline. Port
-    // this regex to one of those and `"us-east-1\n"` starts matching.
+    // JavaScript's `$` without `m` is end of input; ported to Python or Ruby, `"us-east-1\n"` would match.
     for (const region of [
       "us-east-1 https://evil.example",
       "*",
@@ -338,14 +292,7 @@ describe("every source is a legal source expression", () => {
     }
   });
 
-  /**
-   * The media origin stops being an AWS hostname the moment the distribution
-   * answers on a domain DiveDay owns (`mediaDomainName`, infra-stack.ts S11b).
-   * `https://*.cloudfront.net` then covers nothing this app serves, and every
-   * course photo, dive-site image, shop logo and recap picture is blocked.
-   * It would read in the console as a broken CDN rather than as a policy that
-   * was never told where the media went.
-   */
+  /** On a domain DiveDay owns, `https://*.cloudfront.net` covers none of the media. */
   it("admits the media origin the stack actually configured", () => {
     const sources =
       directives(enforcedPolicy({ ...base, mediaPublicUrlBase: "https://media.dive.day" })).get(
@@ -364,14 +311,8 @@ describe("every source is a legal source expression", () => {
   });
 
   /**
-   * The regional bucket endpoint is the pre-verification fallback
-   * (`infra/lib/infra-stack.ts` S11, when `cloudfrontVerified` is false), and it
-   * is **not** covered by `https://*.s3.amazonaws.com` -- a CSP source wildcards
-   * exactly one leftmost label. The only
-   * other thing that admits it is `mediaRegionalImageHosts`, gated on a
-   * *different* variable. Deduplicating it away here, as this function did when
-   * it was first written, deletes the one source that admits it whenever
-   * `MEDIA_AWS_REGION` is missing or malformed: a broken-images bug.
+   * The regional bucket endpoint (the pre-verification fallback) is not covered by
+   * `https://*.s3.amazonaws.com`, and `mediaRegionalImageHosts` is gated on a different variable.
    */
   it("keeps the regional bucket endpoint, which no wildcard covers", () => {
     const sources =
@@ -386,11 +327,7 @@ describe("every source is a legal source expression", () => {
   });
 
   it("refuses a media base that is not a plain https origin", () => {
-    // Same discipline as the region above, and the same reason: this value is
-    // interpolated into a header, so anything that could introduce a second
-    // source or a second directive must contribute nothing at all. `http:` is
-    // in the list because an origin admitted over plaintext is a downgrade the
-    // policy would be granting on the app's behalf.
+    // Interpolated into a header, so a value that could add a source contributes nothing; `http:` is a downgrade.
     for (const value of [
       "http://media.dive.day",
       "media.dive.day",
