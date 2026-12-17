@@ -320,7 +320,7 @@ describe("emergencyShowSeatMedicalAlertAction", () => {
     const outsider = await seededStaffPersonId(db, shop.id, SEEDED_CAPTAIN_EMAIL);
     // Disabled since the page loaded: the session still stands, the live roles do not.
     await signInAsPerson(outsider);
-    afterTheSessionGate(() =>
+    await afterTheSessionGate(() =>
       db
         .update(userAccounts)
         .set({ status: "disabled" })

@@ -192,7 +192,7 @@ describe("erasing a diver's personal and medical data", () => {
     const before = await personRow(db, diver);
     await signInAsPerson(owner);
     await redirectedTo(() => deletePersonAction(diver, new FormData()));
-    afterTheSessionGate(() =>
+    await afterTheSessionGate(() =>
       db.update(userAccounts).set({ status: "disabled" }).where(eq(userAccounts.personId, owner)),
     );
     const formData = new FormData();
@@ -467,7 +467,7 @@ describe("answering a diver from their record", () => {
     // Demoted off every staff role between sign-in and the post — the window
     // `isLiveStaff` exists to close, and the only gate left on this action.
     await signInAsPerson(captain);
-    afterTheSessionGate(() => db.delete(personRoles).where(eq(personRoles.personId, captain)));
+    await afterTheSessionGate(() => db.delete(personRoles).where(eq(personRoles.personId, captain)));
 
     const to = await redirectedTo(() =>
       replyToDiverAction(diver.id, reply(messageId, "You’re on the 1pm boat now.")),

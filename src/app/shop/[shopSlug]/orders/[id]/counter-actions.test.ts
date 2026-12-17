@@ -275,7 +275,7 @@ describe("countdown reconciliation after a hold is gone", () => {
 
   it("rechecks live roles before reporting payment", async () => {
     const { orderId, personId } = await paid();
-    afterTheSessionGate(() => ctx.db.delete(personRoles).where(eq(personRoles.personId, personId)));
+    await afterTheSessionGate(() => ctx.db.delete(personRoles).where(eq(personRoles.personId, personId)));
     expect(await settledCounterPaymentHrefAction(orderId, "card_machine")).toBeNull();
   });
 });

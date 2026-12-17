@@ -285,7 +285,7 @@ describe("clearing a wrong 'not certified yet'", () => {
     const { db, shop, personId } = await context();
     await recordSelfDeclaredCards(db, { shopId: shop.id, personId, noCertification: true });
     const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-    afterTheSessionGate(() => db.delete(personRoles).where(eq(personRoles.personId, owner)));
+    await afterTheSessionGate(() => db.delete(personRoles).where(eq(personRoles.personId, owner)));
 
     const to = await redirectedTo(() => clearNoCertificationAction(personId, new FormData()));
 
@@ -305,7 +305,7 @@ describe("clearing a wrong 'not certified yet'", () => {
     const { db, shop, personId } = await context();
     const card = await claimedLevel(db, shop.id, personId);
     const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-    afterTheSessionGate(() =>
+    await afterTheSessionGate(() =>
       db.update(userAccounts).set({ status: "disabled" }).where(eq(userAccounts.personId, owner)),
     );
 

@@ -341,7 +341,7 @@ describe("recording a paper waiver from the diver record", () => {
   it("refuses a staff account that was revoked after the page loaded", async () => {
     const { db, shop, personId } = await context();
     const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-    afterTheSessionGate(() => db.delete(personRoles).where(eq(personRoles.personId, owner)));
+    await afterTheSessionGate(() => db.delete(personRoles).where(eq(personRoles.personId, owner)));
 
     const to = await redirectedTo(() => recordPaper(personId, attested()));
 

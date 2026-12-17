@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { beforeEach, onTestFinished, vi } from "vitest";
-import { auth, type DiveDaySession } from "@/db/accounts/auth";
-import { type AppDb, getDb } from "@/db/client";
+import type { DiveDaySession } from "@/db/accounts/auth";
+import type { AppDb } from "@/db/client";
 import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
 import { people } from "@/db/schema";
 import { staffDefs } from "@/db/seed/cast";
@@ -148,7 +148,9 @@ export async function redirectedTo(run: () => Promise<unknown>): Promise<string>
   throw new Error("returned without redirecting");
 }
 
-export function afterTheSessionGate(change: () => Promise<unknown>): void {
+export async function afterTheSessionGate(change: () => Promise<unknown>): Promise<void> {
+  const { auth } = await import("@/db/accounts/auth");
+  const { getDb } = await import("@/db/client");
   const authMock = vi.mocked(auth);
   const dbMock = vi.mocked(getDb);
   const realAuth = authMock.getMockImplementation();

@@ -194,7 +194,7 @@ describe("agencyCheckAction", () => {
   it("refuses an account that is no longer staff here, wherever it was pressed", async () => {
     const { db, shop, owner, personId } = await context();
     const card = await pendingCard(db, shop.id, personId);
-    afterTheSessionGate(() => db.delete(personRoles).where(eq(personRoles.personId, owner)));
+    await afterTheSessionGate(() => db.delete(personRoles).where(eq(personRoles.personId, owner)));
 
     await expect(agencyCheckAction(personId, null, check(card.id, NAUI_PAGE))).rejects.toThrow(
       `REDIRECT:/shop/${shop.slug}/divers/${personId}?notice=not-authorized-cards`,

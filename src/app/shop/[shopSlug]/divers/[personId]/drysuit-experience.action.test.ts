@@ -81,7 +81,7 @@ describe("recordDrysuitExperienceAction", () => {
 
   it("sends a demoted account back without writing", async () => {
     const { db, owner, personId } = await setUp("Demoted Dee");
-    afterTheSessionGate(() =>
+    await afterTheSessionGate(() =>
       db.update(userAccounts).set({ status: "disabled" }).where(eq(userAccounts.personId, owner)),
     );
     try {

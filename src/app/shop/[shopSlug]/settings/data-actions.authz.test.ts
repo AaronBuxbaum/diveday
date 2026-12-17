@@ -99,7 +99,7 @@ describe("discharging a processor-erasure obligation", () => {
     const id = await owedObligation(db, shop.id);
     const dana = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
     await signInAsPerson(dana);
-    afterTheSessionGate(() =>
+    await afterTheSessionGate(() =>
       db.update(userAccounts).set({ status: "disabled" }).where(eq(userAccounts.personId, dana)),
     );
 
@@ -142,7 +142,7 @@ describe("retrying a processor-erasure obligation", () => {
     const id = await owedObligation(db, shop.id);
     const dana = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
     await signInAsPerson(dana);
-    afterTheSessionGate(() =>
+    await afterTheSessionGate(() =>
       db.update(userAccounts).set({ status: "disabled" }).where(eq(userAccounts.personId, dana)),
     );
     vi.mocked(retryProcessorErasure).mockClear();

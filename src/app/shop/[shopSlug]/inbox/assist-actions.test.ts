@@ -35,7 +35,7 @@ describe("Draft response", () => {
   });
   it("refuses a revoked staff role before reading a message", async () => {
     const { db, owner } = await signedIn();
-    afterTheSessionGate(() => db.delete(personRoles).where(eq(personRoles.personId, owner)));
+    await afterTheSessionGate(() => db.delete(personRoles).where(eq(personRoles.personId, owner)));
     vi.mocked(draftReplyToMessage).mockClear();
     expect(await draftInboxResponseAction(MESSAGE_ID)).toBeNull();
     expect(draftReplyToMessage).not.toHaveBeenCalled();
