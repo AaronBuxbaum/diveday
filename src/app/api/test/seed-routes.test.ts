@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 
 /**
  * The auth gate on every handler under `/api/test/*`, found by walking the route files rather than
@@ -7,17 +9,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * hydrated PGlite.
  */
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 vi.mock("@/db/shop-setup/shops", () => ({ getShopBySlug: vi.fn() }));
 
-const { getDb } = await import("@/db/client");
-const { getShopBySlug } = await import("@/db/shop-setup/shops");
-const shopDoor = await import("./shop/route");
-const { knownFactNames, resolveFacts } = await import("@/test/shop-facts/index");
-const { isDoorMadeTestRoute } = await import("@/features/platform/e2e-test-routes");
+import { getShopBySlug } from "@/db/shop-setup/shops";
+import { isDoorMadeTestRoute } from "@/features/platform/e2e-test-routes";
+import { knownFactNames, resolveFacts } from "@/test/shop-facts/index";
+import * as shopDoor from "./shop/route";
 
 const secret = "e2e-test-secret";
 
@@ -41,7 +38,9 @@ const handlers = (
 beforeEach(() => {
   vi.stubEnv("DATABASE_URL", "");
   vi.stubEnv("DIVEDAY_E2E_SECRET", secret);
-  vi.mocked(getDb).mockReset();
+  vi.mocked(getDb)
+    .mockReset()
+    .mockResolvedValue(undefined as never);
   vi.mocked(getShopBySlug)
     .mockReset()
     .mockResolvedValue(undefined as never);

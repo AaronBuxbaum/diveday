@@ -1,4 +1,6 @@
 import { and, desc, eq, gte, inArray, lt, ne } from "drizzle-orm";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getTripManifest } from "@/db/boarding/manifests";
 import { listFitAdjustedReturns } from "@/db/gear/gear";
@@ -26,13 +28,7 @@ import { seededShopContext } from "@/test/db";
  * claim the shop's own records do not support.
  */
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-
-const { getDb } = await import("@/db/client");
-const { POST } = await import("./route");
+import { POST } from "./route";
 
 /** One of **today's** departures, a seat on it, and somebody to record against. */
 async function aSeatToday(db: Awaited<ReturnType<typeof seededShopContext>>["db"], shop: Shop) {

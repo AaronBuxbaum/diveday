@@ -1,4 +1,5 @@
 import { and, eq } from "drizzle-orm";
+import "@/test/harness";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { peopleWithRemoved, shops } from "@/db/schema";
 import { createDiver } from "@/features/people/divers/store";
@@ -12,13 +13,7 @@ const ctx = fileScopedShopContext();
  * read the database's wall clock until the `pinAddedDate` fact pins them.
  */
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-
-const { getDb } = await import("@/db/client");
-const { POST } = await import("./route");
+import { POST } from "./route";
 
 const secret = "e2e-test-secret";
 
@@ -42,7 +37,6 @@ afterEach(() => {
 describe("the pinAddedDate fact", () => {
   it("stamps every live record of the name with the app's clock, and no one else", async () => {
     const { db, shop } = ctx;
-    vi.mocked(getDb).mockResolvedValue(db);
     await createDiver(db, {
       shopId: shop.id,
       fullName: "Priya Sharma",
@@ -77,7 +71,6 @@ describe("the pinAddedDate fact", () => {
 
   it("refuses a shop that is not the demo, and pins nothing", async () => {
     const { db, shop } = ctx;
-    vi.mocked(getDb).mockResolvedValue(db);
     await db.update(shops).set({ isDemo: false }).where(eq(shops.id, shop.id));
     await db.update(peopleWithRemoved).set({ createdAt: new Date("2020-01-01T00:00:00Z") });
 

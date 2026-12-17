@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import "@/test/harness";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { shops, tripsWithDeleted } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
@@ -14,13 +15,7 @@ const ctx = fileScopedShopContext();
  * and `noShowClaim` over the trip's own departure.
  */
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-
-const { getDb } = await import("@/db/client");
-const { POST } = await import("./route");
+import { POST } from "./route";
 
 const secret = "e2e-test-secret";
 
@@ -73,7 +68,6 @@ afterEach(() => {
 describe("the departTrip fact", () => {
   it("opens the counter's door on a boat that was still ahead a moment ago", async () => {
     const { db, shop } = ctx;
-    vi.mocked(getDb).mockResolvedValue(db);
     const trip = await aTripAhead(db, shop.id);
     expect(doorFor(trip.startsAt)).toBe("before_departure");
 
@@ -94,7 +88,6 @@ describe("the departTrip fact", () => {
 
   it("reaches the other half of the door once the boat is really gone", async () => {
     const { db, shop } = ctx;
-    vi.mocked(getDb).mockResolvedValue(db);
     const trip = await aTripAhead(db, shop.id);
 
     expect((await POST(departRequest({ tripId: trip.id, minutesAgo: 90 }))).status).toBe(200);
@@ -109,7 +102,6 @@ describe("the departTrip fact", () => {
 
   it("refuses to drag a departure forwards, so no arrival predates its own boat", async () => {
     const { db, shop } = ctx;
-    vi.mocked(getDb).mockResolvedValue(db);
     const trip = await aTripAhead(db, shop.id);
     await db
       .update(tripsWithDeleted)
@@ -125,7 +117,6 @@ describe("the departTrip fact", () => {
 
   it("answers nothing at all without the harness's bearer token", async () => {
     const { db, shop } = ctx;
-    vi.mocked(getDb).mockResolvedValue(db);
     const trip = await aTripAhead(db, shop.id);
 
     const response = await POST(departRequest({ tripId: trip.id, minutesAgo: 10 }, false));
@@ -137,9 +128,6 @@ describe("the departTrip fact", () => {
   });
 
   it("refuses a trip that is not this shop's, by the same not-found answer", async () => {
-    const { db } = ctx;
-    vi.mocked(getDb).mockResolvedValue(db);
-
     const response = await POST(
       departRequest({ tripId: "00000000-0000-4000-8000-000000000000", minutesAgo: 10 }),
     );
@@ -168,7 +156,6 @@ describe("the departTrip fact", () => {
       })
       .returning();
     if (!foreign) throw new Error("insert failed");
-    vi.mocked(getDb).mockResolvedValue(db);
 
     const response = await POST(departRequest({ tripId: foreign.id, minutesAgo: 10 }));
     expect(response.status).toBe(404);
@@ -194,9 +181,6 @@ describe("the departTrip fact", () => {
   });
 
   it("refuses a body with no trip or no distance to move", async () => {
-    const { db } = ctx;
-    vi.mocked(getDb).mockResolvedValue(db);
-
     expect((await POST(departRequest({ minutesAgo: 10 }))).status).toBe(400);
     expect((await POST(departRequest({ tripId: "x", minutesAgo: 0 }))).status).toBe(400);
     expect((await POST(departRequest({ tripId: "x", minutesAgo: -MINUTE_MS }))).status).toBe(400);

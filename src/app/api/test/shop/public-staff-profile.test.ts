@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import "@/test/harness";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { shops, tripsWithDeleted } from "@/db/schema";
 import {
@@ -7,17 +8,12 @@ import {
 } from "@/features/public-site/public-staff-profiles";
 import { fileScopedShopContext } from "@/test/db";
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-const { getDb } = await import("@/db/client");
-const { POST } = await import("./route");
+import { POST } from "./route";
+
 const ctx = fileScopedShopContext();
 beforeEach(() => {
   vi.stubEnv("DATABASE_URL", "");
   vi.stubEnv("DIVEDAY_E2E_SECRET", "profile-fact-secret");
-  vi.mocked(getDb).mockResolvedValue(ctx.db);
 });
 afterEach(() => vi.unstubAllEnvs());
 const request = (slug: string) =>

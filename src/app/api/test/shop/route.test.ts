@@ -1,4 +1,6 @@
 import { and, eq } from "drizzle-orm";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { standingArrivalStatus } from "@/db/boarding/arrival-provenance";
 import { getTripManifest } from "@/db/boarding/manifests";
@@ -25,13 +27,7 @@ import { mintASetupLink } from "@/test/shop-facts/mint-tokens";
  * the caller who asked for it.
  */
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-
-const { getDb } = await import("@/db/client");
-const { DELETE, POST } = await import("./route");
+import { DELETE, POST } from "./route";
 
 const secret = "e2e-test-secret";
 
