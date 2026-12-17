@@ -17,13 +17,8 @@ import {
 import { restoreWorkOrderAction, setWorkOrderStatusAction } from "../actions";
 
 /**
- * **Where the ticket goes next**: show current status as a non-interactive
- * pill, the forward move as a secondary button, and other allowed moves in a
- * menu. The labelled ChoiceFieldset groups actions; status is never a choice
- * or picker selection.
- *
- * Pickup in the menu requires confirmation. Collected tickets have no further
- * moves; the header badge shows outcome. Deleted tickets offer Restore only.
+ * **Where the ticket goes next**: show current status as a non-interactive pill, the forward move
+ * as a secondary button, and other allowed moves in a menu.
  */
 export function WorkOrderStatusCard({
   workOrder,

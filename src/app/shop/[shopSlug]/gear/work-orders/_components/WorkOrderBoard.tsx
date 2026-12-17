@@ -68,9 +68,6 @@ export function WorkOrderBoard({
                       </span>
                       <span className="font-medium">{row.personName ?? row.gearItemLabel}</span>
                       {row.late ? <Badge tone="warning">{t("workOrders.board.late")}</Badge> : null}
-                      {/* The group says the status; a row adds one only where
-                          it says more: a customer's gear ready to collect, or
-                          how a shop unit left the bench. */}
                       {row.status === "ready" || (row.gearItemId && row.status === "picked_up") ? (
                         <Badge tone={workOrderStatusTone(row.status)}>
                           {workOrderStatusLabel(

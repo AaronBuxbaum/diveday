@@ -31,10 +31,8 @@ export function counterRentalCartWords(t: StaffTranslator, days: number): CartWo
 }
 
 /**
- * What a tank's row says once its gas is EANx: a lapsed O2
- * cleaning and one never recorded each with the next move; null when the
- * cleaning stands or the unit is not a tank. Read on the window's last day, as
- * the service clocks are.
+ * What a tank's row says once its gas is EANx: a lapsed O2 cleaning and one never recorded each
+ * with the next move; null when the cleaning stands or the unit is not a tank.
  */
 export function o2CleanWarning(
   t: StaffTranslator,

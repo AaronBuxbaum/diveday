@@ -36,17 +36,8 @@ import { recordWorkOrderWorkAction } from "../actions";
 type WorkPiece = { id: string | null; kind: GearItemKind; label: string };
 
 /**
- * **The Work done record**: how the job ended and, when it was done, each
- * check the technician performed, passed or failed, on the day they did it,
- * with the next due date they confirm.
- *
- * It is the only thing on a ticket that moves a clock, so every value it
- * writes is on this form in front of the technician: the next due date is
- * prefilled (a shop unit carries its own interval forward; a cylinder and
- * anything without a convention get nothing) and they confirm or clear it.
- * Moving the ticket, pickup included, writes nothing.
- *
- * Recorded once; afterwards the card reads the record back.
+ * **The Work done record**: how the job ended and, when it was done, each check the technician
+ * performed, passed or failed, on the day they did it, with the next due date they confirm.
  */
 export function WorkOrderWorkCard({
   detail,

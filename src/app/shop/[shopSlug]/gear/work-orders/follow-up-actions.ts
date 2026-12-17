@@ -46,8 +46,7 @@ function onBoard({ path }: ActionContext) {
 }
 
 /**
- * The ticket a bill is made from, in the shop's day and language; null for a
- * ticket that is gone.
+ * The ticket a bill is made from, in the shop's day and language; null for a ticket that is gone.
  */
 async function billableTicket(ctx: ActionContext, workOrderId: string) {
   const shop = await ctx.shop();
@@ -63,10 +62,7 @@ async function billableTicket(ctx: ActionContext, workOrderId: string) {
   };
 }
 
-/**
- * The ticket's live parts and labor as order lines. The words are the shop's,
- * in the shop's language: the order freezes them (`NewOrderLineItem.description`).
- */
+/** The ticket's live parts and labor as order lines. */
 function benchLineItems(lines: readonly WorkOrderLine[]) {
   return billLinesForWorkOrder(lines.filter((line) => line.deletedAt === null)).map(
     ({ fractionalQuantityHundredths, ...line }) => ({

@@ -53,9 +53,8 @@ import { BENCH_GATE } from "./bench-gate";
  * another shop's ticket.
  */
 
-// Copied because `GEAR_KIND_ORDER` is `as const`, which is what makes a gear
-// kind with no position a compile error; zod wants a mutable
-// tuple.
+// Copied because `GEAR_KIND_ORDER` is `as const`, which is what makes a gear kind with no position
+// a compile error; zod wants a mutable tuple.
 const kindValues = [...GEAR_KIND_ORDER] as [GearItemKind, ...GearItemKind[]];
 
 /** The bench's pages, under the session's shop. */
@@ -131,9 +130,8 @@ const newOrderSchema = z.object({
 });
 
 /**
- * The bench's add panel, open on the subject the staffer already chose, so a
- * refusal does not send them back to pick the customer or the unit again.
- * Only an id that parses rides along.
+ * The bench's add panel, open on the subject the staffer already chose, so a refusal does not send
+ * them back to pick the customer or the unit again.
  */
 function newOrderPath(board: string, subject: { personId?: unknown; gearItemId?: unknown }) {
   const personId = z.uuid().safeParse(subject.personId);
@@ -185,10 +183,7 @@ export const createWorkOrderAction = defineAction({
 
 const orderActionSchema = z.object({ workOrderId: single(z.uuid()) });
 
-/**
- * Move a ticket. Only that: no move, pickup included, writes a service clock
- * or touches a unit's register status; the Work done record does that.
- */
+/** Move a ticket. */
 export const setWorkOrderStatusAction = defineAction({
   gate: [BENCH_GATE],
   input: orderActionSchema.extend({
@@ -254,11 +249,7 @@ const careRowSchema = z.object({
   nextDueDives: z.string().trim().max(6).optional(),
 });
 
-/**
- * The rows of the Work done form, grouped by their index. The form is a fixed
- * grid of checks per piece, so a row is only recorded once the technician has
- * said passed or failed on it.
- */
+/** The rows of the Work done form, grouped by their index. */
 function careRowsFrom(fields: Record<string, unknown>): Record<string, Record<string, string>> {
   const rows: Record<string, Record<string, string>> = {};
   for (const [name, value] of Object.entries(fields)) {
@@ -272,11 +263,7 @@ function careRowsFrom(fields: Record<string, unknown>): Record<string, Record<st
   return rows;
 }
 
-/**
- * **The Work done record**: how the job ended and the checks behind it. The
- * only act on a ticket that ever writes a clock, and only with the values the
- * technician confirmed on this form.
- */
+/** **The Work done record**: how the job ended and the checks behind it. */
 export const recordWorkOrderWorkAction = defineAction({
   gate: [BENCH_GATE],
   // The grid's `care.<n>.<field>` rows ride on the catch-all, each read as

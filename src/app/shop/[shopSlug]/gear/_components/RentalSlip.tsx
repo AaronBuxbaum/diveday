@@ -9,14 +9,9 @@ import { RentalTicketReceipt } from "./RentalTicketReceipt";
 export type RentalSlipUnit = { id: string; label: string; detail: string };
 
 /**
- * **A rental ticket on the shop's paper**, shared by the trip
- * slip (`trips/[id]/prep?diver=`) and the counter ticket
- * (`gear/rentals/[ticketId]`): who has the gear, the unit tags, the one date
+ * **A rental ticket on the shop's paper**, shared by the trip slip (`trips/[id]/prep?diver=`) and
+ * the counter ticket (`gear/rentals/[ticketId]`): who has the gear, the unit tags, the one date
  * that matters, then the shared foot (`RentalTicketReceipt`).
- *
- * The page a counter reviews is the page the person walks off with, so
- * nothing here is a control: the counter's acts sit above the sheet, on the
- * screen alone (`SheetDocument`'s `screen`).
  */
 export function RentalSlip({
   shop,
@@ -67,8 +62,6 @@ export function RentalSlip({
           <h2 id="ticket-units-heading" className={SECTION_TITLE_CLASS}>
             {t("gear.ticket.unitsHeading")}
           </h2>
-          {/* One column for the tags, so every kind starts at one x (K-505): two
-              columns sized by the widest tag, each row a subgrid. */}
           <ul className="mt-3 grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3 divide-y divide-border rounded-panel border border-border">
             {units.map((unit) => (
               <li

@@ -12,14 +12,8 @@ export type WorkOrderHistoryEvent = WorkOrderEvent & {
 };
 
 /**
- * **How the ticket got here**: one row per act, oldest first, each with the
- * day and the staffer who made it.
- *
- * Append-only and never edited, which is the point — "who said this was ready
- * on Tuesday" is a question a shop gets asked, and the answer has to be the
- * record rather than somebody's memory. Ordered by the row's own sequence, not
- * its timestamp, so two acts in the same second read in the order they
- * happened.
+ * **How the ticket got here**: one row per act, oldest first, each with the day and the staffer who
+ * made it.
  */
 export function WorkOrderHistoryCard({
   events,

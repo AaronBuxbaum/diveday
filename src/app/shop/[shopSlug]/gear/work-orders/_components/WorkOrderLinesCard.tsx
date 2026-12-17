@@ -18,19 +18,7 @@ import { LINE_EDIT_REFUSAL_FIELDS, type LineEditFeedback } from "../_lib/line-ed
 import { WorkOrderAddLine } from "./WorkOrderAddLine";
 import { WorkOrderLineMenu, type WorkOrderLineMenuCopy } from "./WorkOrderLineMenu";
 
-/**
- * **Parts and labor estimates** recorded while the gear is on the bench.
- *
- * Accessible table headers label each line; Edit and Delete are in its row
- * menu, with an add row below and the total in the card header. The native
- * table lets the row menu escape its cell; the shared Table scroll clips it.
- *
- * On narrow screens, quantity and price fold under the description.
- *
- * These are estimates, not charges. Billing stays in Orders/Stripe. Deleted
- * tickets retain read-only figures; the total remains a focus target for
- * post-action feedback.
- */
+/** **Parts and labor estimates** recorded while the gear is on the bench. */
 export function WorkOrderLinesCard({
   workOrderId,
   scope,

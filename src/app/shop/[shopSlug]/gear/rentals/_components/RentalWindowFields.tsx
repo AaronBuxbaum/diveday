@@ -9,16 +9,7 @@ import { RENT_OUT_PANEL } from "../rental-form";
 /** How long a typed date settles before the free units are read again. */
 const SETTLE_MS = 350;
 
-/**
- * **When** — the rental's window, read again as the dates change.
- *
- * There is no "show what's free" button: a date that is whole and valid
- * re-renders the page through `QueryForm` (a router replace, scroll kept), so
- * the units below always answer for the dates on screen. A short settle
- * absorbs typing digit by digit, where "2" is briefly the year 0002. A start
- * moved past the return date drags the return date with it, the way a
- * one-day rental grows into two.
- */
+/** **When** — the rental's window, read again as the dates change. */
 export function RentalWindowFields({
   personId,
   from,

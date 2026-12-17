@@ -42,8 +42,6 @@ export function ClaimTag({
       <header className="border-b border-border pb-6">
         <h1 className={SHELL_TITLE_CLASS}>{subject}</h1>
         <p className="mt-1 text-muted">
-          {/* The ticket number is what the diver reads down the phone, so it
-              leads the line. */}
           <span className="font-medium text-foreground tabular-nums">
             {t("workOrders.number", { number })}
           </span>
@@ -81,7 +79,6 @@ export function ClaimTag({
       {promised ? (
         <p className="mt-6 text-lg">{t("workOrders.tag.promised", { date: promised })}</p>
       ) : null}
-      {/* The shop's own name is on the band; the foot is the number to call. */}
       {phone ? (
         <p className="mt-8 border-t border-border pt-4 text-muted text-sm">
           {t("workOrders.tag.phone", { phone })}

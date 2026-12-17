@@ -219,11 +219,6 @@ export async function BillAndPickupCard({
                   </Link>
                 </p>
               ) : null}
-              {/* **Paid at pickup**: cash or the
-                shop's card machine, recorded as the ticket's bill so it reads
-                Paid here and reaches Reports' Gear bench line. Any staff, with
-                or without Stripe; the line that stood here said "Collected at
-                the counter." on an unpaid ticket, which read as paid. */}
               {!mayBillAgain || lineCount === 0 ? null : workOrder.status === "picked_up" ? (
                 <details className="group mt-3" open={outcome?.form === "bill" || undefined}>
                   <summary

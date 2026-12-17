@@ -14,13 +14,7 @@ import { ADD_PARAM } from "@/lib/platform/add-panel";
 import { addCounterRentalPersonAction } from "../actions";
 import { counterRentalFormPath, RENT_OUT_PANEL } from "../rental-form";
 
-/**
- * **Who the gear goes to** — the rent-out form's first step. The person chosen,
- * with a way to change them; or a search over the shop's people (asked first,
- * so one person is not split in two), then, once something was searched for,
- * the roster's own add-a-person fields prefilled from the search. Once chosen,
- * `cards` is what the counter knows about their cards (`RentalCardSeen`).
- */
+/** **Who the gear goes to** — the rent-out form's first step. */
 export function RentalPersonStep({
   t,
   shopSlug,

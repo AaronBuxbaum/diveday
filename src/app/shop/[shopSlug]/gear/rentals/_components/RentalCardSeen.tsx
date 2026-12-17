@@ -8,14 +8,9 @@ import { AGENCY_KEYS } from "../../../divers/[personId]/_components/shared";
 import { recordCounterRentalCardAction } from "../actions";
 
 /**
- * **What the counter knows about this person's cards**, and the way to tell
- * it more: the highest verified level, the drysuit card, cards on file that
- * do not count yet, and whether they are a minor on the first day.
- *
- * "Card seen" is the diver record's capture-and-certify act, here because the
- * card is in the staffer's hand here (`recordCounterRentalCardSighting`): the
- * agency and number are written down and the staffer is recorded as the one
- * who saw it. Offered while life support on offer would still be refused.
+ * **What the counter knows about this person's cards**, and the way to tell it more: the highest
+ * verified level, the drysuit card, cards on file that do not count yet, and whether they are a
+ * minor on the first day.
  */
 export function RentalCardSeen({
   t,

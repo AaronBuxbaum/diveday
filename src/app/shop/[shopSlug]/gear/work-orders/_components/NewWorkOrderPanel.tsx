@@ -81,8 +81,7 @@ export async function NewWorkOrderPanel({
 
   const notice = noticeFromParam(search.notice, NEW_ORDER_NOTICES);
   const noticeKey = notice?.messageKey;
-  // A refusal says itself beside the box it is about;
-  // the foot keeps the ones no single box owns.
+  // A refusal says itself beside the box it is about; the foot keeps the ones no single box owns.
   const fieldError = (field: NewOrderNoticeField) =>
     notice?.field === field && noticeKey ? t(noticeKey) : undefined;
   const refused = noticeKey != null && search.notice !== "piece-added";
@@ -180,7 +179,6 @@ export async function NewWorkOrderPanel({
       {personId || chosenUnit ? (
         <SectionCard title={t("workOrders.new.jobHeading")} padding="lg">
           <FieldGrid as="form" action={createWorkOrderAction} columns={2}>
-            {/* The customer's paragraph survives a refused date. */}
             <KeepTypedOnRefusal
               form="work-order-new"
               scope={keptTypedScope(shopSlug, session.user.personId)}
@@ -300,11 +298,9 @@ function AddPieceForm({
       id="add-piece"
       label={t("workOrders.new.addPieceHeading")}
       className="mt-4"
-      // Open when this form has an outcome to show: the save redirects and the
-      // page re-renders with the disclosure shut, so the "On the record." it
-      // earned would otherwise sit inside a closed box (the call
-      // `GearAndSizes` documents at length). `undefined` on every other
-      // render, never `false`, or the reader's own tap cannot open it.
+      // Open when this form has an outcome to show: the save redirects and the page re-renders with
+      // the disclosure shut, so the "On the record." it earned would otherwise sit inside a closed
+      // box (the call `GearAndSizes` documents at length).
       open={status ? true : undefined}
     >
       <FieldGrid as="form" action={addCustomerGearItemAction} columns={2} className="mt-4">

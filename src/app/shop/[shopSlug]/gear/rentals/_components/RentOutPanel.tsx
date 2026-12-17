@@ -205,10 +205,8 @@ async function RentOutPanel({
       </>
     ) : null;
   const cardSummary = cards ? counterRentalCardSummary(cards) : null;
-  // Each unit judged as the action will judge it: the card rule for its kind,
-  // then its service record read on the window's last day. Blocked units are
-  // shown (so nobody wonders where the regulators went) but cannot be ticked;
-  // flagged soft goods sort last and ask for their own "lend anyway".
+  // Each unit judged as the action will judge it: the card rule for its kind, then its service
+  // record read on the window's last day.
   const pickerUnit = (unit: (typeof units)[number]): PickerUnit & { order: number } => {
     const flagged = gearServiceKeepsUnitBack(unit);
     const cardRefusal = cards ? counterRentalCardRefusal([unit.kind], cards) : null;

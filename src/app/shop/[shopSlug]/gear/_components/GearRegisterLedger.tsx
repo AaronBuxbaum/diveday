@@ -74,9 +74,8 @@ export function GearRegisterLedger({
   timeZone: string;
   todayLocal: CalendarDate;
   /**
-   * Units on the register, nothing out and nothing overdue — the register's
-   * one coral moment (Clearwater ADR, decision 11's table). Condition-derived
-   * and transient: it disappears the moment a unit leaves the counter.
+   * Units on the register, nothing out and nothing overdue — the register's one coral moment
+   * (Clearwater ADR, decision 11's table).
    */
   allHome: boolean;
   /** Play the entrance, for the reader who just closed the last one out. */
@@ -92,8 +91,7 @@ export function GearRegisterLedger({
   return (
     <div className="space-y-8">
       {allHome ? (
-        // The success wash, never coral: a calm state is not a warning (visual
-        // review A07).
+        // The success wash, never coral: a calm state is not a warning.
         <p
           role="status"
           className={`${celebrate ? "rise-in " : ""}rounded-lg border border-success/30 bg-success-tint px-3 py-2 text-sm font-semibold text-success-strong`}
@@ -101,9 +99,6 @@ export function GearRegisterLedger({
           {t("gear.notice.allHome")}
         </p>
       ) : null}
-      {/* A group renders only when it has rows: "Out — 0" is a heading over
-          nothing, and a register that says it three times on a quiet morning
-          is the tile row again in another typeface. */}
       <GearGroup name="out" rows={groups.out} count={groups.out.length} t={t} {...rowProps} />
       <GearGroup
         name="overdue"
@@ -121,8 +116,6 @@ export function GearRegisterLedger({
             t={t}
             {...rowProps}
           />
-          {/* No `total`: the heading above already states how many are on the
-              wall, and the pager repeating it is the same fact twice. */}
           <Pager
             page={groups.onWall.page}
             pageCount={groups.onWall.pageCount}
@@ -281,15 +274,7 @@ function GearUnitRow({
   groupedUncollected = false,
 }: GearUnitRowProps) {
   const { item, reservation } = row;
-  // Brand and size, the two things a hand reaching for a unit checks. The
-  // serial lives on the unit's own record — it identifies a unit to an
-  // insurer, never to a staffer at the rack.
-  // A size on its own names itself: a bare "7" on a row of boots read as a
-  // count or a tag, not a size.
-  // A unit with neither says which kind of nothing it is: a mask or a torch takes no size, and a
-  // blank beside
-  // its tag read as missing data; a BCD or a wetsuit does take one, and its
-  // blank *was* missing data, the one gap that keeps a unit out of a fit.
+  // Brand and size, the two things a hand reaching for a unit checks.
   const descriptor = item.brandModel
     ? [item.brandModel, item.size].filter(Boolean).join(" · ")
     : item.size
@@ -324,11 +309,6 @@ function GearUnitRow({
       }
     >
       <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
-        {/* **The tag is a column, not a width** (pixel-craft class 3, K-248).
-            In mono, a tag's character count set where its brand and size
-            began, so the register's descriptors wandered 214–256px from row
-            to row. `11ch` holds "Computer #2", the longest tag a working
-            register reads at the rack; a longer one still pushes its own row. */}
         <span className="min-w-[11ch] font-mono text-sm font-medium">{item.label}</span>
         {descriptor ? <span className="min-w-0 text-sm text-muted">{descriptor}</span> : null}
         {where ? (
@@ -341,12 +321,6 @@ function GearUnitRow({
                   : "basis-full text-sm text-muted"
             }
           >
-            {/* **The fact takes its baseline from its words** (pixel-craft
-                class 1, K-429). A bare svg first has no baseline, so the box
-                made one from the mark's bottom edge and stood 3px high of the
-                tag beside it; and `items-center` centred the mark on a fact
-                wrapped to two lines. The mark rides a box one line tall at the
-                top, as `FormStatus`'s does, and the words are the baseline. */}
             {where.tone === "warning" ? (
               <span className="flex h-lh shrink-0 items-center self-start">
                 <DiveDayIcon name="warning" className="size-4 shrink-0" />
@@ -373,14 +347,7 @@ function GearUnitRow({
 
 type RowFact = { text: string; tone: "warning" | "muted" | "plain" };
 
-/**
- * Where the unit stands, in the words its own group has not already said.
- *
- * The two lapsed states read differently on purpose. An overdue unit is with
- * somebody and wears the warning word and mark; one that was never collected
- * is hanging on the wall under a stale claim — quieter, because it is a
- * release to make rather than a diver to chase.
- */
+/** Where the unit stands, in the words its own group has not already said. */
 function whereFact({
   reservation,
   group,
@@ -428,9 +395,8 @@ function whereFact({
   if (reservation.reservedUntil !== todayLocal) {
     return { text: t("gear.fleet.outWith", { name, dueOn }), tone: "plain" };
   }
-  // The last day of the window is the one a time helps with — and the time is
-  // the departure's own `endsAt`, in the shop's zone. A reservation with no
-  // trip behind it falls back to the date words.
+  // The last day of the window is the one a time helps with — and the time is the departure's own
+  // `endsAt`, in the shop's zone.
   return reservation.tripEndsAt
     ? {
         text: t("gear.fleet.outWithTime", {
@@ -443,9 +409,8 @@ function whereFact({
 }
 
 /**
- * The unit's care clock, **only where it has something to say**: a unit pulled
- * to the bench, or a clock that has run out or is about to. A healthy unit
- * says nothing at all, which is what makes the ones that speak visible.
+ * The unit's care clock, **only where it has something to say**: a unit pulled to the bench, or a
+ * clock that has run out or is about to.
  */
 function serviceFact({
   row,
@@ -472,11 +437,7 @@ function serviceFact({
   return text ? { text, tone: serviceState.state === "overdue" ? "warning" : "muted" } : null;
 }
 
-/**
- * The act the row exists for. It follows the handover stamp, never the group:
- * a unit that left the counter is marked returned, and one that never left is
- * released (or checked out late, for the diver standing there now).
- */
+/** The act the row exists for. */
 function GearRowActs({
   reservation,
   label,

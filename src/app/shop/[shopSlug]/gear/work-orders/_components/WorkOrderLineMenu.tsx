@@ -31,9 +31,7 @@ const MENU_ROW_CLASS = `${menuRowClass("quiet", { gutter: false })} whitespace-n
 const MENU_DANGER_CLASS = `${menuRowClass("danger", { gutter: false })} whitespace-nowrap`;
 
 /**
- * A line's "⋯": Edit, which swaps the list for the line's own form in the same
- * panel, and Delete. The table stays a table to read; changing a figure is a
- * deliberate act rather than a row of open boxes.
+ * A line's "⋯": Edit, which swaps the list for the line's own form in the same panel, and Delete.
  */
 export function WorkOrderLineMenu({
   workOrderId,
