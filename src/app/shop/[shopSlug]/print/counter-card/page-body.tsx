@@ -15,12 +15,8 @@ import { SheetDocument } from "../_components/SheetDocument";
 import { sheetAttribution } from "../_components/ShopSheet";
 
 /**
- * **The counter card**, on paper: the sign a shop stands on its
- * desk so a walk-in can register from their own phone while they queue.
- *
- * The code carries the shop's public register address and nothing else — the
- * same address Settings shows under "The counter card", which is a public page
- * anyone can open, so the card hands a finder nothing they could not type.
+ * **The counter card**, on paper: the sign a shop stands on its desk so a walk-in can register from
+ * their own phone while they queue.
  */
 export async function CounterCardPageBody({
   surface: { shop, session },

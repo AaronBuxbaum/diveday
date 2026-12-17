@@ -16,10 +16,8 @@ import { SheetDocument } from "../_components/SheetDocument";
 import { sheetAttribution } from "../_components/ShopSheet";
 
 /**
- * **The boat tags, on paper** (glossary, "Boat tag"): one sheet per hull, its
- * name, a code and the same link to write to an NFC sticker. The link opens
- * nothing without a crew session in this shop, so a sticker in public view
- * hands a stranger a sign-in page.
+ * **The boat tags, on paper** (glossary, "Boat tag"): one sheet per hull, its name, a code and the
+ * same link to write to an NFC sticker.
  */
 export async function BoatTagsSheetPageBody({
   surface: { db, shop, session },
@@ -63,7 +61,6 @@ export async function BoatTagsSheetPageBody({
                 {boat.name}
               </h1>
               <p className="paper-sheet-muted mt-1 text-sm leading-snug">{t("dock.tagHeading")}</p>
-              {/* The code's quiet zone overhangs its box (`SheetCode`): `mt-10` keeps it off the words. */}
               <div className="mt-10 flex justify-center">
                 <SheetCode value={url} label={boat.name} size={52} />
               </div>
