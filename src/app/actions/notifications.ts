@@ -29,8 +29,7 @@ export const resendConfirmationAction = defineAnswer({
   takes: "state",
   run: async (ctx): Promise<ResendState> => {
     const { db, shopId, form: formData } = ctx;
-    // One booking, or every one a batched Today row stands for. Each retry is
-    // scoped to the session's shop by `resendConfirmationWithWaiver` itself.
+    // One booking, or every one a batched Today row stands for.
     const bookingIds = [
       ...new Set(
         formData

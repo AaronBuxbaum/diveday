@@ -43,48 +43,24 @@ import {
 const comingAs = blankAsAbsent(z.enum(PARTICIPANT_TYPES)).transform((type) => type ?? "diver");
 
 /**
- * The two staff seat-a-diver submissions — pick a returning diver, or type a
- * new one — as one implementation each, shared by both doors (from a
- * departure, from a diver).
- *
- * Shared rather than per-page because they were once the same code four
- * times over and had drifted apart in the copying (see `src/features/bookings/seat-diver.ts`).
- * `src/app/actions/` is exactly the home AGENTS.md reserves for an action used
- * across pages. What a door still chooses is its `SeatSurfaceId`, bound
- * server-side; everything that follows from it is table-driven
- * (`./seat-diver-surfaces.ts`).
- *
- * Both read `tripId` from the form, so a trip-first door (the roster, the
- * global Add booking) and a diver-first one (a diver's record) submit the
- * same shape. Email and phone are optional on both: a name is enough.
+ * The two staff seat-a-diver submissions — pick a returning diver, or type a new one — as one
+ * implementation each, shared by both doors (from a departure, from a diver).
  */
 
 const existingDiverSchema = z.object({
   tripId: single(z.uuid()),
   personId: single(z.uuid()),
-  /**
-   * Present only on the candidate forms of the "is this the same diver?"
-   * prompt. A literal rather than a boolean because a form field
-   * is a string and absence is the ordinary case: every other door submits
-   * nothing here, and nothing must read as "this was a real pick".
-   */
+  /** Present only on the candidate forms of the "is this the same diver?" prompt. */
   fromNameMatch: single(z.literal("true").optional()),
-  /**
-   * What the staffer typed to raise that prompt. The prompt also fires on an
-   * exact spelling, so the tap by itself says nothing about whether the
-   * identity is in doubt — `createBooking` compares this against the matched
-   * diver's name on file. Unbounded on purpose: it is compared and discarded,
-   * never stored.
-   */
+  /** What the staffer typed to raise that prompt. */
   nameMatchQuery: single(z.string().optional()),
   /** What the seat is for (ADR 20261007-participant-types); absent is a diver's. */
   participantType: comingAs,
 });
 
 /**
- * The fields a refused seating lands back by, read raw: the staffer must get
- * back to the page they submitted from even when what they submitted was
- * unusable.
+ * The fields a refused seating lands back by, read raw: the staffer must get back to the page they
+ * submitted from even when what they submitted was unusable.
  */
 const landingFields = z.object({
   tripId: formValue(),
@@ -143,19 +119,7 @@ function refuse(
   surface: SeatSurface,
   landing: SeatLanding,
   notice: string,
-  /**
-   * The `trip_prerequisite` refusal's structured detail, flattened into the one
-   * `gate=` param. Codes only, and only on a staff URL — the banner turns it
-   * into the sentence that says *which* requirement failed and what the diver
-   * holds, instead of the one static line that used to point every refusal at
-   * the certifications form.
-   *
-   * **Signed, and bound to the landing route's own id, this notice and the
-   * hour it was raised** (`signTripAdmissionGate`). Unsigned, the param was an instruction anyone
-   * could write: a hand-made link rendered a specific, fabricated refusal, and
-   * the specific ones are exactly what send a staffer to the certifications
-   * form (security review finding).
-   */
+  /** The `trip_prerequisite` refusal's structured detail, flattened into the one `gate=` param. */
   gate?: TripAdmissionRefusal,
   requestId?: string | null,
 ): never {
@@ -175,9 +139,8 @@ function refuse(
 }
 
 /**
- * What the departure's add band was doing, kept on the landing so the next
- * seat is made the same way: a date request's party still being seated
- * (`add=1&request=`). Nothing on the diver's record.
+ * What the departure's add band was doing, kept on the landing so the next seat is made the same
+ * way: a date request's party still being seated (`add=1&request=`).
  */
 function bandKept(
   surface: SeatSurface,
@@ -210,11 +173,8 @@ async function seat(
   participantType: ParticipantType,
   requestId?: string | null,
 ): Promise<never> {
-  // A seat transaction waits five seconds for a held departure and then gives
-  // up with `55P03` (`src/db/platform/lock-bounds.ts`). That is a busy boat, not a
-  // fault: the staffer reads "tap again" on the page they were on, rather than
-  // a crash page with the diver still at the counter. Anything else still
-  // throws. The redirect is outside the `try`, since `redirect` throws too.
+  // A seat transaction waits five seconds for a held departure and then gives up with `55P03`
+  // (`src/db/platform/lock-bounds.ts`).
   const request = requestId ?? null;
   const door = surface;
   const db = await getDb();
@@ -238,11 +198,8 @@ async function seat(
     : result.waiver === "not_delivered" || result.waiver === "failed"
       ? door.seatedWaiverUndeliveredNotice
       : null;
-  // Keep the request context in front of the staffer until every requested
-  // seat has been linked to this offered departure. The booking transaction
-  // serializes the count and closes the parent on the final seat. A held seat
-  // or an unsent waiver still outranks "add the rest": the party goes on, but
-  // the row it names is pointed at (`bid`), as on every other seat.
+  // Keep the request context in front of the staffer until every requested seat has been linked to
+  // this offered departure.
   if (request && result.dateRequestPartyComplete === false) {
     const tripPath = shopPath(landing.shopSlug, "trips", landing.tripId);
     return revalidateAndRedirect(
@@ -291,11 +248,7 @@ async function seat(
   );
 }
 
-/**
- * Seat a diver already on file — the "enter once, reuse everywhere" path. No
- * name or email is re-typed: the existing person row carries their certs,
- * waivers, rental fit, and history straight onto the trip.
- */
+/** Seat a diver already on file — the "enter once, reuse everywhere" path. */
 export const seatExistingDiverAction = defineAction({
   gate: "staff",
   bound: seatDoor,
@@ -320,11 +273,8 @@ async function seatExistingDiver(
   return seat(
     surface,
     landing,
-    // A tap on the name prompt carries the name it was guessing from through to
-    // the booking, which is what decides whether the seat may quietly inherit
-    // this person's certifications and waiver. A missing query
-    // stays an empty string rather than dropping the field: it reads as
-    // disagreement there, and the blocker is the safe side of this.
+    // A tap on the name prompt carries the name it was guessing from through to the booking, which
+    // is what decides whether the seat may quietly inherit this person's certifications and waiver.
     {
       personId: parsed.data.personId,
       fromNameMatch:
@@ -338,10 +288,7 @@ async function seatExistingDiver(
   );
 }
 
-/**
- * Seat a diver typed in by hand — a genuine first-timer, or someone tracked in
- * another system. A name is enough; the email and phone can be collected later.
- */
+/** Seat a diver typed in by hand — a genuine first-timer, or someone tracked in another system. */
 export const seatNewDiverAction = defineAction({
   gate: "staff",
   bound: seatDoor,

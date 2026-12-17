@@ -40,13 +40,7 @@ const inquirySchema = z.object({
   dateFlexible: formValue().transform((value) => value === "on" || value === "true"),
 });
 
-/**
- * A request the shop cannot answer is not an interest. The composer asks for both an
- * email and a phone and requires neither on its own, because a diver on a dock
- * may have only one of the two — but one of them has to be there, or the row
- * records a question with no way back to whoever asked it. Enforced here as
- * well as in the composer: the client guard is the courtesy, this is the rule.
- */
+/** A request the shop cannot answer is not an interest. */
 function hasReplyPath(input: { email?: string; phone?: string }): boolean {
   return Boolean(input.email?.trim() || input.phone?.trim());
 }
@@ -54,18 +48,9 @@ function hasReplyPath(input: { email?: string; phone?: string }): boolean {
 export type { InquiryFormState };
 
 /**
- * Records a diver's request for a date, from either surface that asks for one:
- * a course page (`courseSlug` bound from its URL) or the shop's schedule page
- * (`courseSlug` null, and the request says what it is about in `interest`).
- *
- * Shared rather than duplicated because the two differ in exactly one field,
- * and because the either-or below — a request names a course *or* an interest
- * — has to hold identically on both, or the check constraint on
- * `interests` (`interests_scope_columns`) becomes the thing a diver meets instead of a sentence.
- *
- * `shopSlug`/`courseSlug` are bound server-side from the calling page's own URL
- * params, never taken from the submitted form — the same discipline
- * `askAnytimeAction` uses for `shopSlug`.
+ * Records a diver's request for a date, from either surface that asks for one: a course page
+ * (`courseSlug` bound from its URL) or the shop's schedule page (`courseSlug` null, and the request
+ * says what it is about in `interest`).
  */
 export const submitInquiryAction = defineTokenAnswer({
   door: publicDoor(z.tuple([z.string(), z.string().nullable()])),
@@ -78,9 +63,8 @@ async function submitInquiry(
   courseSlug: string | null,
   formData: FormData,
 ): Promise<InquiryFormState> {
-  // Resolved here, not passed back as a code: this state reaches
-  // DateRequestForm.tsx straight off the transition, with no Server Component
-  // render in between to translate it first.
+  // Resolved here, not passed back as a code: this state reaches DateRequestForm.tsx straight off
+  // the transition, with no Server Component render in between to translate it first.
   const t = diverTranslator(await requestLocale());
   const ip = await clientIp();
   if (
@@ -125,9 +109,8 @@ async function submitInquiry(
     charter,
     dateFlexible,
   } = parsed.data;
-  // The either-or, in the diver's own words rather than as a constraint
-  // violation: a request with no course in the URL and nothing typed into
-  // "what would you like to dive?" is about nothing.
+  // The either-or, in the diver's own words rather than as a constraint violation: a request with
+  // no course in the URL and nothing typed into "what would you like to dive?" is about nothing.
   if (!course && !activity && !interest) return { error: t("inquiry.errors.interestRequired") };
 
   const record = await askForDate(db, {
@@ -144,9 +127,8 @@ async function submitInquiry(
     dateFlexible,
     partySize: divers,
     message,
-    // A private charter: only off the shopfront's own form,
-    // at a shop that runs boats and keeps charters on. Anything else is an
-    // ordinary request, whatever the form carried.
+    // A private charter: only off the shopfront's own form, at a shop that runs boats and keeps
+    // charters on.
     charter: charter && !course && !activity && shop.privateChartersEnabled && shop.hasBoatDiving,
   });
 
@@ -186,14 +168,8 @@ async function submitInquiry(
     });
   }
 
-  // **The diver hears it arrived**. "We'll be in
-  // touch" used to be the whole of it, and the only message DiveDay sent went
-  // to the shop. Only to an address the diver gave, and carrying nothing they
-  // typed (`interestReceivedAckEmail`); best-effort, after the response,
-  // like the shop's note above. Two a day per address at most, across shops:
-  // the address is whatever was typed, so the IP bucket alone would let one
-  // inbox be written to in the shop's name on every submission. Past that the
-  // acknowledgment is dropped and the request still stands.
+  // **The diver hears it arrived**. "We'll be in touch" used to be the whole of it, and the only
+  // message DiveDay sent went to the shop.
   if (
     email &&
     (

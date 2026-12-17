@@ -30,11 +30,8 @@ export const requestMarineLifeSpecies = defineAnswer({
   input: z.tuple([z.string(), z.string().nullable()]),
   invalid: () => undefined,
   run: async ({ session, db }, [query, diveSiteId]): Promise<void> => {
-    // The site id arrives from the browser, so it is checked against this
-    // staffer's own shop before it is stored. Nothing here is worth stealing, but
-    // a cross-tenant id landing in a row is a tenant-isolation hole regardless of
-    // what the row is for, and the read costs one indexed lookup on a form that
-    // submits once.
+    // The site id arrives from the browser, so it is checked against this staffer's own shop before
+    // it is stored.
     const site = diveSiteId ? await getDiveSite(db, session.user.shopId, diveSiteId) : null;
     await recordMarineLifeRequest(db, {
       shopId: session.user.shopId,

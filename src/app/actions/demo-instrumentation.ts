@@ -28,20 +28,7 @@ import type { FunnelSource } from "@/lib/reports/funnel";
  * `seat-diver-surfaces.ts` is a plain sibling of `seat-diver.ts`.)
  */
 
-/**
- * Announce one demo entry, best-effort.
- *
- * **Every failure in here is swallowed.** It runs inside `after()`, so a throw
- * would surface as an unhandled rejection long after the visitor is already in
- * their demo, and nothing it does is worth a single lost entry. Telemetry and
- * alerting observe this flow; they are never part of it.
- *
- * Nothing personal crosses either boundary, because nothing personal exists to
- * cross it: a demo visitor has no session, no account, and typed nothing. The
- * three values carried out are the throwaway shop's slug, the role button
- * pressed, and a funnel tag the caller has already clamped to the closed
- * `FunnelSource` registry.
- */
+/** Announce one demo entry, best-effort. */
 export async function announceDemoEntry(input: {
   slug: string;
   role: DemoRoleId;
@@ -49,12 +36,7 @@ export async function announceDemoEntry(input: {
 }): Promise<void> {
   const { slug, role, source } = input;
 
-  // Two independent observers, two independent guards — never one try block
-  // around both. `trackEvent` already swallows its own provider failures, so
-  // this catch looks redundant; sharing a block with the alert is what makes
-  // it not. A throw escaping the analytics seam would skip the founder's mail
-  // entirely, which is the failure mode least likely to be noticed: the inbox
-  // goes quiet and nothing anywhere says why.
+  // Two independent observers, two independent guards — never one try block around both.
   try {
     await trackEvent({ name: "demo_entered", source, role });
   } catch (error) {

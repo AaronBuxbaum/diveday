@@ -86,10 +86,8 @@ const heldSendForm = z.object({
 type HeldSendForm = z.infer<typeof heldSendForm>;
 
 /**
- * An offer's discount off the form: a percent, or a fixed amount the staffer
- * typed in whole currency units and DiveDay stores in minor units. `discount`
- * and `discountKind` are the deal form's two controls; a bare `discountPercent`
- * is the older single-box spelling and still reads as a percent.
+ * An offer's discount off the form: a percent, or a fixed amount the staffer typed in whole
+ * currency units and DiveDay stores in minor units.
  */
 function offerDiscountFromForm(
   form: HeldSendForm,
@@ -146,11 +144,10 @@ function payloadFromForm(formData: FormData, currency: string): HeldSendPayload 
 }
 
 /**
- * "Tell them" after an Undo names the departure and nothing else about the
- * move: the time the divers were last told and whether the meeting point moved
- * are the server's record (`trips.divers_told_starts_at`,
- * `trips.divers_told_meeting_point`), never form fields, so a posted
- * `previousStartsAt` or `meetingPointMoved` is not read at all.
+ * "Tell them" after an Undo names the departure and nothing else about the move: the time the
+ * divers were last told and whether the meeting point moved are the server's record
+ * (`trips.divers_told_starts_at`, `trips.divers_told_meeting_point`), never form fields, so a
+ * posted `previousStartsAt` or `meetingPointMoved` is not read at all.
  */
 const tellThemForm = z.object({ tripId: single(z.uuid()) });
 const holdKindForm = z.object({ holdKind: formValue() });
@@ -160,9 +157,8 @@ export const holdSendAction = defineAnswer({
   run: async ({ session, db, form: formData }): Promise<HeldTicket> => {
     // The shop's currency, only to read a fixed-amount deal's major units.
     if (readForm(holdKindForm, formData).holdKind === "trip_rescheduled") {
-      // "Tell them" after an Undo: the same gate as the move that held it, and
-      // the same hold, so a second tap folds into the first rather than sending
-      // twice. The recipients are read off the trip at send time, never here.
+      // "Tell them" after an Undo: the same gate as the move that held it, and the same hold, so a
+      // second tap folds into the first rather than sending twice.
       if (!(await canPersonConfigureTrips(db, session.user.shopId, session.user.personId))) {
         throw new Error("not_authorized");
       }
@@ -225,11 +221,9 @@ function ticketFor(held: { id: string; runAt: Date }): HeldTicket {
 }
 
 /**
- * Undo and an early release re-run the gate the hold stood behind, read off
- * the held row's own kind: a crew member who sees a manager's `?held=` id may
- * not take back the manager's reschedule notice or deal blast, nor send it
- * sooner. A row that is gone or not this shop's passes through to the store,
- * which answers it as it always has.
+ * Undo and an early release re-run the gate the hold stood behind, read off the held row's own
+ * kind: a crew member who sees a manager's `?held=` id may not take back the manager's reschedule
+ * notice or deal blast, nor send it sooner.
  */
 async function assertMayActOnHeld(
   db: AppDb,
@@ -280,11 +274,7 @@ export type ReleasedSend =
       };
     };
 
-/**
- * The page a waiver send was made from, refreshed once it lands. A counter
- * send refreshes the rental ticket it was made on, or the new-rental form
- * when the person was still choosing gear.
- */
+/** The page a waiver send was made from, refreshed once it lands. */
 function waiverSendPath(
   slug: string,
   payload: Extract<HeldSendPayload, { kind: "waiver_send" }>,
@@ -331,8 +321,7 @@ export const releaseHeldSendAction = defineAnswer({
     }
 
     if (payload.kind === "counter_payment") {
-      // The order page shows what the release recorded, as the one-tap
-      // button's redirect did.
+      // The order page shows what the release recorded, as the one-tap button's redirect did.
       const back = shopPath(shop.slug, "orders", payload.orderId);
       revalidatePath(back);
       revalidatePath(shopPath(shop.slug, "orders"));
