@@ -43,10 +43,10 @@ const TRIP_DEFINERS: readonly Role[] = ["owner", "manager", "instructor"];
 
 /**
  * Who may do what in a shop (H-20260724-staff-role-reach, ADR 20260724-role-authorization): each
- * capability is the roles that hold it, and any one of them is enough. The UI hides a control its
- * capability refuses. Why each row: `docs/engineering/code-notes/lib-accounts-authz.md`.
+ * permission is the roles that hold it, and any one of them is enough. The UI hides a control its
+ * permission refuses. Why each row: `docs/engineering/code-notes/lib-accounts-authz.md`.
  */
-export const CAPABILITIES = {
+export const PERMISSIONS = {
   // ADR 20260722-full-shop-export
   exportShopData: OWNER_OR_MANAGER,
   // ADR 20260723-contact-importer
@@ -102,10 +102,10 @@ export const CAPABILITIES = {
   overrideGearRequest: ["owner", "manager", "instructor", "divemaster"],
 } as const satisfies Record<string, readonly Role[]>;
 
-export type Capability = keyof typeof CAPABILITIES;
+export type Permission = keyof typeof PERMISSIONS;
 
-export function can(roles: readonly Role[] | undefined, capability: Capability): boolean {
-  const holders: readonly Role[] = CAPABILITIES[capability];
+export function can(roles: readonly Role[] | undefined, permission: Permission): boolean {
+  const holders: readonly Role[] = PERMISSIONS[permission];
   return (roles ?? []).some((role) => holders.includes(role));
 }
 

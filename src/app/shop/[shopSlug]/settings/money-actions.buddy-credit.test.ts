@@ -33,8 +33,8 @@ vi.mock("@/features/accounts/session", () => ({
   requireStaffSession: mocks.requireStaffSession,
 }));
 vi.mock("@/db/accounts/authz", () => ({
-  canPerson: vi.fn(async (_db: unknown, _shopId: string, _personId: string, capability: string) =>
-    capability === "managePaymentSettings" ? mocks.managePaymentSettings() : true,
+  canPerson: vi.fn(async (_db: unknown, _shopId: string, _personId: string, permission: string) =>
+    permission === "managePaymentSettings" ? mocks.managePaymentSettings() : true,
   ),
 }));
 

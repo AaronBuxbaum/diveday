@@ -3,7 +3,7 @@ import { messagesFor } from "@/i18n/messages";
 import { DIVER_LOCALES, type DiverLocale } from "@/i18n/settings";
 import {
   ALL_ROLES,
-  type Capability,
+  type Permission,
   can,
   canEmergencyReadMedicalAlert,
   canReadMedicalAlert,
@@ -71,11 +71,11 @@ describe("accountable-role gates (export/import/reports)", () => {
     "manageSafetyChecklist",
     // A dive site's level, specialties, nitrox and max depth.
     "editDiveSites",
-  ] as const satisfies readonly Capability[];
+  ] as const satisfies readonly Permission[];
 
-  for (const capability of gates) {
-    const gate = (roles: readonly Role[] | undefined) => can(roles, capability);
-    describe(capability, () => {
+  for (const permission of gates) {
+    const gate = (roles: readonly Role[] | undefined) => can(roles, permission);
+    describe(permission, () => {
       it("admits owner and manager", () => {
         expect(gate(["owner"])).toBe(true);
         expect(gate(["manager"])).toBe(true);

@@ -1,10 +1,10 @@
-# `src/lib/accounts/authz.ts`: why each row of the capability table holds its roles
+# `src/lib/accounts/authz.ts`: why each row of the permission table holds its roles
 
-`CAPABILITIES` names who may do what; `authz.matrix.test.ts` pins every row's roles literally, so a change to who may do what is a change to that test. Each section here is the reasoning for a row (or a group of rows). Read it before you change the row; delete it when the row goes.
+`PERMISSIONS` names who may do what; `authz.matrix.test.ts` pins every row's roles literally, so a change to who may do what is a change to that test. Each section here is the reasoning for a row (or a group of rows). Read it before you change the row; delete it when the row goes.
 
 ## The owner/manager rows
 
-Money, legal templates, roster deletion and shop-wide configuration are not every staff member's job (H-20260724-staff-role-reach, ADR 20260724-role-authorization). The UI hides a control its capability refuses.
+Money, legal templates, roster deletion and shop-wide configuration are not every staff member's job (H-20260724-staff-role-reach, ADR 20260724-role-authorization). The UI hides a control its permission refuses.
 
 - `exportShopData`, `importShopData`, `viewShopReports`: the accountable roles; the export carries contacts and complete medical answers, the importer is gated like the export, and revenue is owner-grade.
 - `managePaymentSettings`: connect or disconnect Stripe, set the rental catalog and its prices. `manageMessagingSettings`: the WhatsApp credential sends as the business. `manageStaffAccounts`: grants logins and role authority.

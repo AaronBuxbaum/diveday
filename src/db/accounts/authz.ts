@@ -3,7 +3,7 @@ import { cache } from "react";
 import type { DbExecutor } from "@/db/client";
 import { people, personRoles, shops, tripAssignments, trips, userAccounts } from "@/db/schema";
 import {
-  type Capability,
+  type Permission,
   can,
   canEmergencyReadMedicalAlert,
   canReadMedicalAlert,
@@ -126,10 +126,10 @@ export async function requireActiveStaffId(
 export const loadActiveStaffRolesByPerson = cache(readActiveStaffRolesByPerson);
 
 /**
- * The capabilities a packet or a bulk export answers on: it can take several reads to assemble, so
+ * The permissions a packet or a bulk export answers on: it can take several reads to assemble, so
  * the account and roles are re-read without React's request cache before anything is disclosed.
  */
-const READ_UNCACHED: ReadonlySet<Capability> = new Set<Capability>([
+const READ_UNCACHED: ReadonlySet<Permission> = new Set<Permission>([
   "exportShopData",
   "importShopData",
   "viewShopReports",
@@ -137,7 +137,7 @@ const READ_UNCACHED: ReadonlySet<Capability> = new Set<Capability>([
 ]);
 
 /**
- * Live DB-checked: does this person hold the capability (every one, given a list) right now?
+ * Live DB-checked: does this person hold the permission (every one, given a list) right now?
  * Read from `person_roles`, never the session's cached roles, so a demoted, disabled or deleted
  * staff member loses it on their next request.
  */
@@ -145,9 +145,9 @@ export async function canPerson(
   db: DbExecutor,
   shopId: string,
   personId: string,
-  capability: Capability | readonly Capability[],
+  permission: Permission | readonly Permission[],
 ): Promise<boolean> {
-  const asked: readonly Capability[] = typeof capability === "string" ? [capability] : capability;
+  const asked: readonly Permission[] = typeof permission === "string" ? [permission] : permission;
   const roles = asked.some((each) => READ_UNCACHED.has(each))
     ? await readActiveStaffRoles(db, shopId, personId)
     : await loadActiveStaffRoles(db, shopId, personId);

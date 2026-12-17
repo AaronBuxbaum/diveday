@@ -1,11 +1,11 @@
 import { canPerson } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
-import type { Capability } from "@/lib/accounts/authz";
+import type { Permission } from "@/lib/accounts/authz";
 
-/** A capability, every one of a list, or a check of its own (a feature switch, say). */
+/** A permission, every one of a list, or a check of its own (a feature switch, say). */
 export type PersonGate =
-  | Capability
-  | readonly Capability[]
+  | Permission
+  | readonly Permission[]
   | ((db: AppDb, shopId: string, personId: string) => Promise<boolean>);
 
 export function passesGate(

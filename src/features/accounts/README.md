@@ -8,7 +8,7 @@ step-up and passkeys.
 - Sessions: `session.ts` (the live staff session and `requireShopSurface`), `session-activity.ts`,
   `account-session-device.ts`.
 - Staff and roles: `staff-accounts.ts`, `shop-roles.ts`, `person-gate.ts` (a page's or action's
-  `allow`: a capability from `src/lib/accounts/authz.ts`, or a check of its own).
+  `allow`: a permission from `src/lib/accounts/authz.ts`, or a check of its own).
 - Proof of presence: `step-up.ts`, `security-step-up.ts`, `passkeys.ts`, `email-sign-in.ts`.
 - Diver sign-in (ADR 20261125-diver-sign-in): `diver-sign-in.ts` (the emailed link, the
   `diveday_diver` cookie scoped to one shop's `/s/<slug>` pages, and who it names) and
@@ -17,7 +17,7 @@ step-up and passkeys.
 
 ## Does not own
 
-The capability table (`src/lib/accounts/authz.ts`) and its live check `canPerson` (`src/db/accounts/authz.ts`), the edge proxy (`src/proxy.ts`) and the sign-in
+The permission table (`src/lib/accounts/authz.ts`) and its live check `canPerson` (`src/db/accounts/authz.ts`), the edge proxy (`src/proxy.ts`) and the sign-in
 pages in `src/app`. A diver's bearer links belong to the area that issues them.
 
 ## Invariants

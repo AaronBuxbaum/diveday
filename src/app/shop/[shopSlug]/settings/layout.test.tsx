@@ -18,8 +18,8 @@ vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
 const passes = vi.hoisted(() => ({ manageShopSettings: false }));
 vi.mock("@/db/accounts/authz", () => ({
   canPerson: vi.fn(
-    async (_db: unknown, _shopId: string, _personId: string, capability: string) =>
-      capability === "manageShopSettings" && passes.manageShopSettings,
+    async (_db: unknown, _shopId: string, _personId: string, permission: string) =>
+      permission === "manageShopSettings" && passes.manageShopSettings,
   ),
 }));
 vi.mock("@/db/money/stripe-accounts", () => ({

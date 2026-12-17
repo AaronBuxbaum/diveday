@@ -26,7 +26,7 @@ import {
 } from "@/features/platform/form-parse";
 import { defineAnswer } from "@/features/platform/server-action";
 import { dispatchIntegrationsAfterResponse } from "@/features/shop-setup/integrations";
-import type { Capability } from "@/lib/accounts/authz";
+import type { Permission } from "@/lib/accounts/authz";
 import { type HeldSendPayload, heldSendPayloadSchema } from "@/lib/messages/held-sends";
 import { majorToMinor, toShopCurrency } from "@/lib/money/money";
 import { addPanelHref } from "@/lib/platform/add-panel";
@@ -229,15 +229,15 @@ async function assertMayActOnHeld(
 ): Promise<void> {
   const row = await pendingHeldSend(db, session.user.shopId, id);
   if (!row) return;
-  const capability: Capability | null =
+  const permission: Permission | null =
     row.kind === "trip_rescheduled"
       ? "configureTrips"
       : row.kind === "seat_offer" && row.payload.kind === "seat_offer" && row.payload.discount
         ? "managePaymentSettings"
         : null;
   if (
-    capability &&
-    !(await canPerson(db, session.user.shopId, session.user.personId, capability))
+    permission &&
+    !(await canPerson(db, session.user.shopId, session.user.personId, permission))
   ) {
     throw new Error("not_authorized");
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ALL_ROLES, CAPABILITIES, type Capability, can, type Role } from "./authz";
+import { ALL_ROLES, PERMISSIONS, type Permission, can, type Role } from "./authz";
 
 const MATRIX: Record<string, readonly Role[]> = {
   addDiver: [
@@ -77,32 +77,32 @@ const MATRIX: Record<string, readonly Role[]> = {
 
 const NOBODY_PASSES_WITHOUT_ROLES: readonly string[] = [];
 
-function answer(capability: string, roles: readonly Role[] | undefined): boolean {
-  if (!(capability in CAPABILITIES)) throw new Error(`no row for ${capability}`);
-  return can(roles, capability as Capability);
+function answer(permission: string, roles: readonly Role[] | undefined): boolean {
+  if (!(permission in PERMISSIONS)) throw new Error(`no row for ${permission}`);
+  return can(roles, permission as Permission);
 }
 
 describe("who may do what", () => {
-  it("has a row for every capability and a capability for every row", () => {
-    expect(Object.keys(CAPABILITIES).sort()).toEqual(Object.keys(MATRIX).sort());
+  it("has a row for every permission and a permission for every row", () => {
+    expect(Object.keys(PERMISSIONS).sort()).toEqual(Object.keys(MATRIX).sort());
   });
 
-  it.each(Object.entries(MATRIX))("%s passes exactly its roles", (capability, roles) => {
-    expect(ALL_ROLES.filter((role) => answer(capability, [role]))).toEqual(roles);
+  it.each(Object.entries(MATRIX))("%s passes exactly its roles", (permission, roles) => {
+    expect(ALL_ROLES.filter((role) => answer(permission, [role]))).toEqual(roles);
   });
 
   it("passes nobody without roles", () => {
     const passes = Object.keys(MATRIX).filter(
-      (capability) => answer(capability, undefined) || answer(capability, []),
+      (permission) => answer(permission, undefined) || answer(permission, []),
     );
     expect(passes).toEqual(NOBODY_PASSES_WITHOUT_ROLES);
   });
 
-  it.each(Object.keys(MATRIX))("%s answers several roles as any one of them", (capability) => {
+  it.each(Object.keys(MATRIX))("%s answers several roles as any one of them", (permission) => {
     for (const first of ALL_ROLES) {
       for (const second of ALL_ROLES) {
-        expect(answer(capability, [first, second])).toBe(
-          answer(capability, [first]) || answer(capability, [second]),
+        expect(answer(permission, [first, second])).toBe(
+          answer(permission, [first]) || answer(permission, [second]),
         );
       }
     }

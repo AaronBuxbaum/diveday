@@ -92,7 +92,7 @@ export async function isLiveShopStaff(
 }
 
 /**
- * A capability name (`"viewShopReports"`), a list that must all pass, or a live check of its own.
+ * A permission name (`"viewShopReports"`), a list that must all pass, or a live check of its own.
  * Named as a type so `requireShopSurface` takes the gate itself rather than a pre-computed boolean:
  * a boolean parameter would be evaluated by the caller, which is exactly the step that gets
  * forgotten.

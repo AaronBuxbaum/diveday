@@ -1,7 +1,7 @@
 import { canPerson } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import type { Capability } from "@/lib/accounts/authz";
+import type { Permission } from "@/lib/accounts/authz";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 
 /**
@@ -14,9 +14,9 @@ import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
  */
 export async function registerBlock(
   session: { user: { shopId: string; personId: string; shopSlug: string } },
-  capability: Capability,
+  permission: Permission,
 ): Promise<void> {
-  if (await canPerson(await getDb(), session.user.shopId, session.user.personId, capability))
+  if (await canPerson(await getDb(), session.user.shopId, session.user.personId, permission))
     return;
   const settings = shopPath(session.user.shopSlug, "settings");
   revalidateAndRedirect(settings, noticeUrl(settings, "not-authorized"));

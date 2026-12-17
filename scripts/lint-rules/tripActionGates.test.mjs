@@ -28,7 +28,7 @@ describe("tripActionGates", () => {
     ],
     ["a role predicate read off a namespace", OPEN("    await roles.canPerson(ctx.db);")],
     [
-      "a capability asked through the gate runner in an open action's body",
+      "a permission asked through the gate runner in an open action's body",
       OPEN(
         '    if (!(await passesGate(ctx.db, ctx.shopId, ctx.personId, "refund"))) return land(back);',
       ),
