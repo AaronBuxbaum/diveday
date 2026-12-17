@@ -11,14 +11,14 @@ export const EXPRESSIONS = [
   {
     name: "accent-blind name",
     anchor: "immutable_unaccent(",
-    query: "immutable_unaccent(${person.fullName}) ilike",
-    index: "immutable_unaccent(${table.fullName}) gin_trgm_ops",
+    query: `immutable_unaccent(\${person.fullName}) ilike`,
+    index: `immutable_unaccent(\${table.fullName}) gin_trgm_ops`,
   },
   {
     name: "phone digits",
     anchor: "regexp_replace(",
-    query: "regexp_replace(coalesce(${person.phone}, ''), '[^0-9]', '', 'g')",
-    index: "regexp_replace(coalesce(${table.phone}, ''), '[^0-9]', '', 'g')",
+    query: `regexp_replace(coalesce(\${person.phone}, ''), '[^0-9]', '', 'g')`,
+    index: `regexp_replace(coalesce(\${table.phone}, ''), '[^0-9]', '', 'g')`,
   },
 ];
 const FIX =
