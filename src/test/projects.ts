@@ -43,7 +43,7 @@ import { originalTestPath, relocatedTestProject } from "./relocated-test-origins
  * src/test/db-timeout.ts), because "imports the database fixture" is not a path
  * a glob can express. It runs once per Vitest start over the files the root
  * `include` matches, and every matched file lands in exactly one project
- * (`projects.test.ts` pins that).
+ * (`scripts/test-projects.test.mjs` pins that).
  */
 export type ProjectName = "db" | "dbShared" | "ui" | "guards" | "lib" | "scripts" | "node";
 

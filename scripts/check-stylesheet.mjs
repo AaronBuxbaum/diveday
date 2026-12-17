@@ -16,7 +16,8 @@ import { readBounded, SUBPROCESS_TIMEOUTS } from "./subprocess.mjs";
  * `src/app/globals.css` keeps the app-wide contracts every component leans on: one focus ring and
  * the element defaults in `@layer base` where a utility can still beat them, no unlayered element
  * rule without its stated reason, no tap highlight on any control, the motion curves and rungs in
- * `@theme`, a disclosure body that moves only opacity and a translate, and paper with one face.
+ * `@theme`, a disclosure body that moves only opacity and a translate, paper with one face, the
+ * scroll-driven fades on a chip row and a table, a segment corner of 3px, and one moving drawing.
  *
  * Each contract in `CONTRACTS` reads the stylesheet as rules (`scripts/stylesheet.mjs`) or as text,
  * and asks jsdom what a selector matches where a selector read as a string cannot say. The paper
@@ -629,6 +630,114 @@ export function printVariants(file, text) {
     );
 }
 
+/** The body of the block opened by the first `prelude {` at or after `from`, braces balanced. */
+function blockAfter(css, prelude, from = 0) {
+  const at = css.indexOf(prelude, from);
+  if (at < 0) return "";
+  const open = css.indexOf("{", at);
+  let depth = 0;
+  for (let index = open; index < css.length; index++) {
+    if (css[index] === "{") depth++;
+    if (css[index] === "}" && --depth === 0) return css.slice(open + 1, index);
+  }
+  return "";
+}
+
+const SCROLL_TIMELINE_SUPPORT = "@supports (animation-timeline: scroll())";
+
+function chipFades(css) {
+  const found = [];
+  const add = (text) => found.push(problem("chip-fades", text));
+  for (const name of ["--chip-fade-start", "--chip-fade-end"]) {
+    const rule = blockAfter(css, `@property ${name}`);
+    if (!/syntax:\s*"<length>"/.test(rule)) add(`\`@property ${name}\` is not a <length>`);
+    if (!/initial-value:\s*0(px)?;/.test(rule)) add(`\`@property ${name}\` does not start at 0`);
+  }
+  const supports = [];
+  for (let at = css.indexOf(SCROLL_TIMELINE_SUPPORT); at >= 0; ) {
+    supports.push(blockAfter(css, SCROLL_TIMELINE_SUPPORT, at));
+    at = css.indexOf(SCROLL_TIMELINE_SUPPORT, at + 1);
+  }
+  const block = supports.find((body) => body.includes(".chip-scroller"));
+  if (block === undefined) add(`no \`${SCROLL_TIMELINE_SUPPORT}\` block holds .chip-scroller`);
+  const rule = (block ?? "").slice((block ?? "").indexOf(".chip-scroller"));
+  if (!/^\.chip-scroller\s*\{\s*@variant max-sm\s*\{/.test(rule))
+    add(".chip-scroller's fade is not inside its own `@variant max-sm`");
+  if (!/mask-image:[^;]*var\(--chip-fade-start\)[^;]*var\(--chip-fade-end\)/.test(rule))
+    add(".chip-scroller's mask does not use --chip-fade-start then --chip-fade-end");
+  if (!/animation-timeline:\s*scroll\(self inline\)/.test(rule))
+    add(".chip-scroller's fades do not run on its own inline scroll");
+  const end = blockAfter(css, "@keyframes chip-fade-end");
+  if (
+    !/--chip-fade-end:\s*[1-9]/.test(
+      blockAfter(css, "from", css.indexOf("@keyframes chip-fade-end")),
+    )
+  )
+    add("`@keyframes chip-fade-end` does not start at a length");
+  if (!/to\s*\{\s*--chip-fade-end:\s*0(px)?;?\s*\}/.test(end))
+    add("`@keyframes chip-fade-end` does not end at 0");
+  if (
+    !/from\s*\{\s*--chip-fade-start:\s*0(px)?;?\s*\}/.test(
+      blockAfter(css, "@keyframes chip-fade-start"),
+    )
+  )
+    add("`@keyframes chip-fade-start` does not start at 0");
+  return found;
+}
+
+function segmentCorner(rawCss) {
+  const found = [];
+  const add = (text) => found.push(problem("segment-corner", text));
+  const inset = rawCss.match(/--radius-inset:\s*([\d.]+)rem;/);
+  if (!inset) add("globals.css does not declare --radius-inset in rem");
+  if ((rawCss.match(/--spacing:/g) ?? []).length !== 1)
+    add("--spacing is declared other than once");
+  if (!/html\[data-device-text-size\] \{\s*--spacing: min\(0\.25rem,/.test(rawCss))
+    add("enlarged device text no longer holds --spacing at min(0.25rem, …)");
+  const px = Number(inset?.[1]) * 16 - 0.25 * 16 - 1;
+  if (inset && px !== 3)
+    add(
+      `a segment's corner comes to ${px}px, not the 3px docs/design/pixel-craft.md and forms-and-controls.md quote`,
+    );
+  return found;
+}
+
+function tableScrollFade(css) {
+  const found = [];
+  const add = (text) => found.push(problem("table-scroll-fade", text));
+  const rule = css.match(/(?<!\.paper-sheet )\.table-scroll-shell\s*\{([^}]*)\}/)?.[1] ?? "";
+  if (!/animation-timeline:\s*scroll\(self inline\)/.test(rule))
+    add(".table-scroll-shell's fade does not run on its own inline scroll");
+  if (!/mask-image:/.test(rule)) add(".table-scroll-shell has no mask-image");
+  const sheet = css.match(/\.paper-sheet \.table-scroll-shell\s*\{([^}]*)\}/)?.[1] ?? "";
+  if (!/mask-image:\s*none/.test(sheet)) add("a table on a paper sheet keeps its mask");
+  if (!/animation:\s*none/.test(sheet)) add("a table on a paper sheet keeps its animation");
+  return found;
+}
+
+function boatMotion(rawCss) {
+  const found = [];
+  const add = (text, line) => found.push(problem("boat-motion", text, line));
+  const rule = rawCss.match(/\.boat-leaves\s*\{([^}]*)\}/);
+  if (!rule) add("globals.css does not declare .boat-leaves");
+  const body = rule?.[1] ?? "";
+  const line = lineAt(rawCss, rule?.index ?? -1);
+  const duration = body.match(/animation:\s*boat-leaves\s+(\d+)ms/);
+  if (rule && !duration) add(".boat-leaves does not state its own duration", line);
+  if (Number(duration?.[1]) > 600) add(".boat-leaves runs past 600ms", line);
+  if (rule && !body.includes("var(--ease-out-soft)"))
+    add(".boat-leaves is not on --ease-out-soft", line);
+  for (const drawing of rawCss.matchAll(
+    /\.([a-z-]*(?:boat|turtle|reef|wreck)[a-z-]*)\s*\{[^}]*animation:/g,
+  )) {
+    if (drawing[1] !== "boat-leaves")
+      add(`.${drawing[1]} is a second drawing that moves`, lineAt(rawCss, drawing.index ?? -1));
+    else if (drawing.index !== rule?.index)
+      add(".boat-leaves is animated by a second rule", lineAt(rawCss, drawing.index ?? -1));
+  }
+  return found;
+}
+
 export const CONTRACTS = [
   { id: "focus-ring", read: "comment-free", find: focusRing },
   { id: "pointer-cursor", read: "comment-free", find: pointerCursor },
@@ -638,6 +747,10 @@ export const CONTRACTS = [
   { id: "motion-tokens", read: "raw", find: motionTokens },
   { id: "disclosure-motion", read: "raw", find: disclosureMotion },
   { id: "paper-face", read: "raw", find: paperFace },
+  { id: "chip-fades", read: "comment-free", find: chipFades },
+  { id: "segment-corner", read: "raw", find: segmentCorner },
+  { id: "table-scroll-fade", read: "comment-free", find: tableScrollFade },
+  { id: "boat-motion", read: "raw", find: boatMotion },
 ];
 
 /** Every contract `rawCss` breaks, as `{ contract, text, line? }`. */

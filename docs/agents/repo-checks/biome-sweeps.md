@@ -118,3 +118,11 @@ Refuses, in production `src` (`.ts` and `.tsx`, tests excluded), a call to `butt
 ## chromeOffset
 
 Holds ADR 20260827-clearwater-surface-language, decision 10, over production `.ts` and `.tsx` in `src/app`, `src/components` (the chrome module included), `src/features` and `e2e` (files with `.test.` excluded): the chrome bar's height is a token, so nothing pinned under it spells a distance. It refuses a string, template, JSX text, regex or string type holding a bracketed `top`, `bottom`, `inset`, `inset-x`, `inset-y`, `pt`, `mt`, `scroll-mt` or `scroll-pt` whose value holds an absolute length (`68px`, `3.5rem`, a bare number) and no `var(--`, and one holding `sticky` or `fixed` (not variant-prefixed) beside a `top-<n>` from the scale other than `top-0` and `top-(…)`. `ScheduleBuilder` once wrote `sticky top-[68px]` three directories from the bar and the roll-call panel pinned at `top-20`; both are silent when wrong. A class split across separate arguments (`cx("sticky", "top-20")`) is not read for the second part. Tests: `scripts/lint-rules/chromeOffset.test.mjs`.
+
+## personRowsFormatNothing
+
+Refuses, in `src/components/person/rows.tsx` only, a `new Intl.*` formatter, `new Date`, `nowDate()`, a `toLocale…String` call, a string or template text holding `shared.readiness.`, and any name `CERTIFICATION_LEVEL_KEYS` or `SPECIALTY_KEYS`. The rows render a `date`, `meta` or money `label` their caller formatted in the shop's locale and zone; a row that formatted one would use the host zone, UTC on every server. A readiness or level word resolves once, through `src/i18n/readiness-labels.ts`, and arrives as the caller's `title`. Tests: `scripts/lint-rules/personRowsFormatNothing.test.mjs`, which plants each shape at the top and inside a function declaration and lints the real file clean.
+
+## bareUnderline
+
+Refuses a JSX `className` that is exactly `underline` (any quote, braces or not) in production `src` `.tsx` (tests excluded). A link inside a sentence that is only underlined looks the same under the pointer as at rest; `proseLinkClass` in `src/components/ui/button.ts` keeps the sentence's ink and repaints on hover. A class list that holds `underline` among others is left alone. Tests: `scripts/lint-rules/bareUnderline.test.mjs`.

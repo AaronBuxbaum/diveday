@@ -2,11 +2,11 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
-import { routeSource } from "./route-source";
+import { routeSource } from "../src/test/route-source.ts";
 
-const APP = path.join(import.meta.dirname, "..", "app");
+const APP = path.join(import.meta.dirname, "..", "src", "app");
 const TRIP = path.join(APP, "s", "[shopSlug]", "trips", "[id]");
-const read = (...parts: string[]) => readFileSync(path.join(...parts), "utf8");
+const read = (...parts) => readFileSync(path.join(...parts), "utf8");
 
 describe("routeSource", () => {
   it("reads a file beside the route first", () => {

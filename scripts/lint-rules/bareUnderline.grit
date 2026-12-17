@@ -1,0 +1,6 @@
+language js
+
+JsxAttribute() as $attr where {
+  $attr <: r"(?s)className\s*=\s*\{?\s*[\"'`]underline[\"'`]\s*\}?",
+  register_diagnostic(span=$attr, message="bareUnderline: a link inside a sentence that is only underlined looks the same under the pointer as at rest. Wear proseLinkClass from src/components/ui/button.ts, which keeps the sentence's ink and repaints on hover.", severity="error")
+}

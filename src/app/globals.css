@@ -1881,7 +1881,7 @@ select:not([multiple]):not([size]):dir(rtl) {
  * resting place once, when the crew taps Underway, so it keeps the default
  * entrance curve. The one drawing this app ever animates, and the whole of
  * what rule 2 permits it — 600ms is the budget's ceiling and this sits inside
- * it. `illustration.test.ts` reads the duration and the curve back out of this
+ * it. The stylesheet guard's `boat-motion` reads the duration and the curve back out of this
  * file rather than trusting the number in this comment.
  */
 @keyframes boat-leaves {

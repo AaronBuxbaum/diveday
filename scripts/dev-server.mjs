@@ -812,7 +812,7 @@ async function warm(currentPort, childPid, signal) {
  * Each is `??=`, so naming one on the command line still wins:
  * `DIVEDAY_DISABLE_EXTERNAL_HTTP=0 pnpm dev` is how you work on the forecast.
  */
-function applyDevDefaults(env = process.env) {
+export function applyDevDefaults(env = process.env) {
   // Sign-in is rate-limited eight attempts per email per fifteen minutes, which
   // `scripts/screenshot.mjs` can spend in one run of captures across four roles.
   env.DIVEDAY_RATE_LIMIT_DISABLED ??= "1";

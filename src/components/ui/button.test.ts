@@ -1,11 +1,6 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { EDGE_PADDING, PADDED_SIZES, SIZES } from "@/test/button-sizes";
 import { type ButtonVariant, buttonClass, proseLinkClass, tapTargetLineClass } from "./button";
-
-const SRC_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 /**
  * Every variant, as a record keyed by the type so that a variant added to
@@ -580,7 +575,7 @@ describe("buttonClass", () => {
  * under the pointer they looked exactly as they did at rest (the state atlas
  * measured no pixel over threshold), where most links on the site change
  * colour or gain their underline. `proseLinkClass` is the spelling for a link
- * that keeps its sentence's ink, and the sweep keeps a bare `underline` out.
+ * that keeps its sentence's ink, and `bareUnderline` keeps a bare `underline` out.
  * It is not the only spelling of an inline link: most are
  * `font-medium text-primary hover:underline`, and the ones underlined in the
  * link colour at rest (Orders, Reports, the switching guides, WaiverGroup,
@@ -592,18 +587,5 @@ describe("proseLinkClass", () => {
     const tokens = proseLinkClass.split(" ");
     expect(tokens).toContain("underline");
     expect(tokens.filter((token) => token.startsWith("hover:text-"))).toHaveLength(1);
-  });
-
-  it("is what every underlined link in a sentence wears", () => {
-    const walk = (dir: string): string[] =>
-      readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-        const full = join(dir, entry.name);
-        if (entry.isDirectory()) return walk(full);
-        return /\.tsx$/.test(entry.name) && !/\.test\.tsx$/.test(entry.name) ? [full] : [];
-      });
-    const offenders = walk(SRC_DIR).filter((file) =>
-      /className="underline"/.test(readFileSync(file, "utf8")),
-    );
-    expect(offenders.map((file) => relative(SRC_DIR, file))).toEqual([]);
   });
 });

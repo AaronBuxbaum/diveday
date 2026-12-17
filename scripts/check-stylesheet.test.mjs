@@ -362,3 +362,107 @@ describe("paper-face", () => {
     expect(found[1]).toMatch(/^src\/components\/Tip\.tsx:1: \[paper-face\]/);
   });
 });
+
+describe("chip-fades", () => {
+  it.each([
+    [
+      "a fade length that is not a length",
+      '@property --chip-fade-end {\n  syntax: "<length>"',
+      '@property --chip-fade-end {\n  syntax: "<number>"',
+    ],
+    [
+      "a fade that starts above none",
+      "inherits: false;\n  initial-value: 0px;\n}\n\n@property --chip-fade-end",
+      "inherits: false;\n  initial-value: 4px;\n}\n\n@property --chip-fade-end",
+    ],
+    [
+      "a mask on the page's scroll",
+      "chip-fade-end linear both;\n      animation-timeline: scroll(self inline)",
+      "chip-fade-end linear both;\n      animation-timeline: scroll(root inline)",
+    ],
+    ["an end fade that never reaches none", "--chip-fade-end: 0px;", "--chip-fade-end: 2px;"],
+    [
+      "a start fade that begins visible",
+      "--chip-fade-start: 0px;\n  }",
+      "--chip-fade-start: 1rem;\n  }",
+    ],
+  ])("refuses %s", (_, from, to) => {
+    refusedBy("chip-fades", edited(from, to));
+  });
+
+  it("refuses a row with no scroll-driven fade at all", () => {
+    refusedBy("chip-fades", REAL.replaceAll(".chip-scroller", ".chip-row"));
+  });
+});
+
+describe("segment-corner", () => {
+  it("refuses an inset rung that moves the corner off 3px", () => {
+    const [line] = refusedBy(
+      "segment-corner",
+      edited("--radius-inset: 0.5rem;", "--radius-inset: 0.75rem;"),
+    );
+    expect(line).toContain("7px");
+  });
+
+  it("refuses a second --spacing and a device-text rule that lets spacing grow", () => {
+    refusedBy("segment-corner", `${REAL}\n:root { --spacing: 0.3rem; }\n`);
+    refusedBy("segment-corner", edited("--spacing: min(0.25rem, 1.1vw);", "--spacing: 1.1vw;"));
+  });
+});
+
+describe("table-scroll-fade", () => {
+  it("refuses a screen fade off the table's own scroll, and a sheet that keeps it", () => {
+    refusedBy(
+      "table-scroll-fade",
+      edited(
+        "animation: table-scroll-fade linear both;\n    animation-timeline: scroll(self inline);",
+        "animation: table-scroll-fade linear both;",
+      ),
+    );
+    refusedBy(
+      "table-scroll-fade",
+      edited("  overflow: visible;\n  mask-image: none;\n", "  overflow: visible;\n"),
+    );
+    refusedBy(
+      "table-scroll-fade",
+      edited("  mask-image: none;\n  animation: none;\n", "  mask-image: none;\n"),
+    );
+  });
+});
+
+describe("boat-motion", () => {
+  it.each([
+    ["a slower boat", "boat-leaves 520ms", "boat-leaves 700ms"],
+    [
+      "a boat off the soft curve",
+      "boat-leaves 520ms var(--ease-out-soft)",
+      "boat-leaves 520ms ease-in",
+    ],
+  ])("refuses %s", (_, from, to) => {
+    refusedBy("boat-motion", edited(from, to));
+  });
+
+  it("refuses a second drawing that moves, naming it", () => {
+    const [line] = refusedBy(
+      "boat-motion",
+      `${REAL}\n.turtle-swims { animation: boat-leaves 300ms; }\n`,
+    );
+    expect(line).toContain(".turtle-swims");
+  });
+
+  it("refuses a second rule that animates the boat", () => {
+    const [line] = refusedBy(
+      "boat-motion",
+      `${REAL}\n@media (width > 40rem) {\n  .boat-leaves { animation: boat-leaves 900ms ease-in; }\n}\n`,
+    );
+    expect(line).toContain("second rule");
+  });
+
+  it("leaves a boat-free animation alone", () => {
+    expect(
+      problemsOf(`${REAL}\n.spinner-x { animation: none; }\n`).filter((p) =>
+        p.includes("[boat-motion]"),
+      ),
+    ).toEqual([]);
+  });
+});

@@ -70,6 +70,9 @@ export const GUARDS = [
   ["stylesheet", "check-stylesheet.mjs"],
   ["focus-rings", "check-focus-rings.mjs"],
   ["palette", "check-palette.mjs"],
+  ["label-maps", "check-label-maps.mjs"],
+  ["raw-messages", "check-raw-messages.mjs"],
+  ["font-faces", "check-font-faces.mjs"],
 ];
 
 /**
@@ -114,6 +117,8 @@ export const RULE_FILES = {
     "medicalAlertsHand",
     "seatsOnSale",
     "buttonClassOverride",
+    "bareUnderline",
+    "personRowsFormatNothing",
     "chromeOffset",
     "staffDestination",
     "timezone",
@@ -122,6 +127,7 @@ export const RULE_FILES = {
     "stylesheet",
     "focus-rings",
     "palette",
+    "font-faces",
     "page-length",
     "effects",
     "form-controls",
@@ -198,6 +204,8 @@ export const RULE_FILES = {
     "words",
     "intl-providers",
     "offline-manifest-bundle",
+    "label-maps",
+    "raw-messages",
   ],
   e2e: [
     "screenshotMask",

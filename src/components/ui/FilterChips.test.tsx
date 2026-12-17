@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FilterChips } from "./FilterChips";
@@ -102,72 +100,14 @@ describe("FilterChips", () => {
  * chip and its focus ring once the row is scrolled to its end, so each fade's
  * length is animated on the row's own scroll: the start fade grows over the
  * first gutter of scroll, the end fade shrinks away over the last, and a row
- * that does not scroll has an inactive timeline and so no fade at all.
+ * that does not scroll has an inactive timeline and so no fade at all
  */
 describe("the phone row's edge fades", () => {
-  const CSS = readFileSync(
-    path.join(import.meta.dirname, "..", "..", "app", "globals.css"),
-    "utf8",
-  ).replace(/\/\*[\s\S]*?\*\//g, "");
-
-  /** The body of the block opened by the first `prelude {` after `from`, braces balanced. */
-  function blockAfter(prelude: string, from = 0): string {
-    const at = CSS.indexOf(prelude, from);
-    if (at < 0) return "";
-    const open = CSS.indexOf("{", at);
-    let depth = 0;
-    for (let index = open; index < CSS.length; index++) {
-      if (CSS[index] === "{") depth++;
-      if (CSS[index] === "}" && --depth === 0) return CSS.slice(open + 1, index);
-    }
-    return "";
-  }
-
-  function supportsBlocks(): string[] {
-    const blocks: string[] = [];
-    let from = 0;
-    for (;;) {
-      const at = CSS.indexOf("@supports (animation-timeline: scroll())", from);
-      if (at < 0) return blocks;
-      blocks.push(blockAfter("@supports (animation-timeline: scroll())", at));
-      from = at + 1;
-    }
-  }
-
   it("marks the phone scroller as the row the fades belong to", () => {
     render(<FilterChips label="Roster views" chips={chips} />);
     expect(screen.getByRole("link", { name: "All divers" }).parentElement).toHaveClass(
       "chip-scroller",
     );
-  });
-
-  it("registers both fade lengths as lengths, starting at none", () => {
-    for (const name of ["--chip-fade-start", "--chip-fade-end"]) {
-      const rule = blockAfter(`@property ${name}`);
-      expect(rule, name).toMatch(/syntax:\s*"<length>"/);
-      expect(rule, name).toMatch(/initial-value:\s*0(px)?;/);
-    }
-  });
-
-  it("masks the row with the two lengths, on the row's own inline scroll, on a phone", () => {
-    const supports = supportsBlocks().find((block) => block.includes(".chip-scroller"));
-    expect(supports).toBeDefined();
-    const rule = (supports ?? "").slice((supports ?? "").indexOf(".chip-scroller"));
-    // The row's own `max-sm` variant, so the fade and the scroll share one
-    // breakpoint (Tailwind compiles it to the same media query as the classes).
-    expect(rule).toMatch(/^\.chip-scroller\s*\{\s*@variant max-sm\s*\{/);
-    expect(rule).toMatch(/mask-image:[^;]*var\(--chip-fade-start\)[^;]*var\(--chip-fade-end\)/);
-    expect(rule).toMatch(/animation-timeline:\s*scroll\(self inline\)/);
-  });
-
-  it("fades the end away as the row reaches it, and the start in as it leaves it", () => {
-    const end = blockAfter("@keyframes chip-fade-end");
-    expect(blockAfter("from", CSS.indexOf("@keyframes chip-fade-end"))).toMatch(
-      /--chip-fade-end:\s*[1-9]/,
-    );
-    expect(end).toMatch(/to\s*\{\s*--chip-fade-end:\s*0(px)?;?\s*\}/);
-    const start = blockAfter("@keyframes chip-fade-start");
-    expect(start).toMatch(/from\s*\{\s*--chip-fade-start:\s*0(px)?;?\s*\}/);
   });
 });
 
