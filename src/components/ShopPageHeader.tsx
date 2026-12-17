@@ -9,76 +9,27 @@ import { Bone, boneClass } from "@/components/ui/pending";
 import { GREETING_TITLE_CLASS, PAGE_TITLE_CLASS } from "@/components/ui/typography";
 import { bindTitleDash } from "@/lib/time/format";
 
-/**
- * The eyebrow — "where you are", one line above the title. Reef's rung: 11px,
- * bold, `+0.16em`, lagoon (ADR 20260901-diveday-reimagined's system sheet).
- * `leading-4` pins the line box to 16px so `<ShopPageHeader pending>`'s `h-4`
- * bar stands in for it exactly.
- */
+/** The eyebrow (ADR 20260901-diveday-reimagined's system sheet); `leading-4` lets the pending `h-4` bar stand in exactly. */
 const EYEBROW_SHAPE = "text-[11px] leading-4 font-bold tracking-[0.16em] uppercase";
 
 export const EYEBROW_CLASS = `${EYEBROW_SHAPE} text-primary`;
 
 /**
- * **A 44px tap target that costs the layout the same 16px a `<p>` costs.**
- *
- * `tapTargetLinkClass`'s `min-h-11` is what keeps a linked eyebrow over WCAG
- * 2.5.8's 24px floor, and it is not negotiable — axe measures the element's own
- * box, so moving the hit area onto a pseudo-element would satisfy a person and
- * fail the scan. The box has to be 44px. The *flow* has to be 16, or the header
- * is a different height depending on whether its eyebrow links anywhere, and
- * one pending header cannot stand in for both.
- *
- * **The negative margin that used to do this never did.** `-my-2` sat on the
- * link itself, and the link is `inline-flex` — an *inline-level* box, whose
- * vertical margins do not move the line box it sits on. Measured on a running
- * dev server: the eyebrow occupied 28px against `EYEBROW_CLASS`'s
- * 16, so the pending header's `h-4` bar was 12px short of the header it
- * stands in for and **every sub-page with a back-link jumped its title 12px**
- * the instant the page landed — the exact jump `loading.tsx` exists to prevent,
- * on every navigation staff make all day. Widening the margin to 14px a side
- * moved the number to 8 and never to 0, which is what said the mechanism was
- * wrong rather than the arithmetic.
- *
- * So the link is wrapped instead. The wrapper is block-level and exactly the
- * eyebrow's line box, and the link's text lands on the same line as a `<p>`
- * eyebrow's — it used to sit 6px lower — so the header is the same height
- * either way. `ShopPageHeader.test.tsx` pins it.
- *
- * **The spare 28px goes above the line, none below it** (K-395). The wrapper
- * used to centre the link, bleeding 14px each way — and 14px below is into the
- * title's `mt-2`, which is only 8. There was nothing to *hit* there, but the
- * focus ring draws 5px outside the box, and it ran a 3px band through the
- * title's cap tops. `items-end` stands the box on the line's bottom edge (and
- * `EYEBROW_TAP_TARGET` keeps the words there too), so the ring ends 5px under
- * the eyebrow, inside the `mt-2`. Above, the box reaches 28px into the page's
- * top padding (32px on a phone, 40 from `sm`), and in the trip band it rises
- * inside the 44px row it is centred in.
+ * A 44px tap target that costs the layout 16px, like a `<p>`. The box must be 44px (axe measures the
+ * element, WCAG 2.5.8); the flow must be 16 so linked and unlinked headers match. A margin on the
+ * inline-flex link cannot move its line box, so a block wrapper is the eyebrow's line box. The spare
+ * 28px goes above the line, none below, so the focus ring stays clear of the title. Pinned by
+ * `ShopPageHeader.test.tsx`.
  */
 const EYEBROW_TAP_WRAPPER = `${tapTargetOverhangClass.up.line} h-4`;
 
 /**
- * `tapTargetLinkClass`'s 44px floor with its content on the box's bottom edge
- * rather than centred — the bottom edge is the eyebrow's line, see
- * `EYEBROW_TAP_WRAPPER`. It is `tapTargetOverhangClass.up` in button.ts, the
- * shape the Today log door takes the other way up.
- *
- * Its content is **one** item, a row the eyebrow's line box tall that centres
- * the chevron on the words. Two items on the bottom edge each stand on it by
- * their own height, and the 12px chevron sat 2px under the 16px line's centre.
+ * The 44px floor with content on the bottom edge (`tapTargetOverhangClass.up`, see `EYEBROW_TAP_WRAPPER`).
+ * One row as content, so the chevron centres on the words.
  */
 const EYEBROW_TAP_TARGET = tapTargetOverhangClass.up.target;
 
-/**
- * The eyebrow-as-breadcrumb, for a header that is not `ShopPageHeader`.
- *
- * `TripPageHeader` is the one — the four trip surfaces share their own header,
- * and they were the only staff pages at depth 2–3 with no way back to their
- * parent at all. Exported rather than copied so the chevron, the
- * sizing and the `min-h-11` thumb target stay one decision: a second hand-rolled
- * back link is how three ways up became three (a linked eyebrow, an explicit
- * "← Parent", and the global nav).
- */
+/** The eyebrow-as-breadcrumb for `TripPageHeader`, shared so the back link stays one decision. */
 export function EyebrowBackLink({
   href,
   children,
@@ -86,12 +37,7 @@ export function EyebrowBackLink({
 }: {
   href: string;
   children: ReactNode;
-  /**
-   * **Layout classes land on the wrapper, not the link.** The wrapper is the
-   * element the caller's parent lays out -- a grid places it with
-   * `col-start-1 row-start-1`. On the link those do nothing and the wrapper
-   * auto-places, which is a back-link in the wrong grid cell.
-   */
+  /** Layout classes land on the wrapper, which is what the parent lays out; on the link they do nothing. */
   className?: string;
 }) {
   return (
@@ -100,22 +46,10 @@ export function EyebrowBackLink({
         href={href}
         className={`${EYEBROW_TAP_TARGET} ${EYEBROW_SHAPE} text-primary hover:underline`}
       >
-        {/* **One row, the words' own line box, centred inside** (K-395). The
-            link stands its content on its bottom edge, and as two items of the
-            link the chevron and the words each stood there: the words' 16px
-            line at 28–44, the 12px chevron at 32–44, its centre 2px under
-            theirs. As one row they share a centre line again, and the row is
-            what stands on the edge. `min-h-4`, not `h-4`: a wrapped eyebrow
-            grows the row upward inside the link's box rather than spilling
-            below it onto the title. */}
+        {/* One row, the words' line box, so chevron and words share a centre line; `min-h-4` lets a
+            wrapped eyebrow grow upward inside the link's box. */}
         <span className="flex min-h-4 items-center gap-2">
-          {/* **The box is the ink** (K-114). Centred in a 24-unit square, the
-              stroke (x 9–15, plus half its 2.5 width) began 3.9px into the
-              box, so every back-link stood 3–4px right of the title's column.
-              The viewBox is cut to the stroke across and kept whole down, so
-              the height and centre are the square's; the width follows the
-              cut. `gap-2` carries the ink-to-words distance the square's empty
-              right side used to share with `gap-1`. `ShopPageHeader.test.tsx`. */}
+          {/* The viewBox is cut to the stroke across, so the ink starts at the title's column. */}
           <svg
             aria-hidden="true"
             viewBox="7.75 0 8.5 24"
@@ -149,39 +83,21 @@ function ResolvedShopPageHeader({
   display = false,
   titleClassName = "",
   titleLang,
-  /** "end" bottom-aligns actions with the title block, right for a static
-   * button/print row. Use "start" when actions can grow much taller than the
-   * title — an expandable form — so opening it doesn't drag the title down. */
+  /** "end" bottom-aligns actions with the title; "start" when actions can grow taller than the title. */
   align = "end",
 }: {
   eyebrow?: string;
   /**
-   * Below depth 1 the eyebrow is the page's way back up, a breadcrumb rather
-   * than a second strip of chrome, and its href is read off the URL by
-   * `EyebrowWayUp` (`src/lib/platform/staff-routes.ts`): the words name the parent, the
-   * route tree says where it is. At depth 1 the same words stand unlinked.
-   *
-   * `returnTo` only when a query says the page was opened from somewhere that
-   * is not its parent, or `null` where the page has no way up at all: an
-   * embedded page, whose frame has no parent to go to (`EyebrowWayUp`).
+   * Below depth 1 the eyebrow links up, its href read off the URL by `EyebrowWayUp`. `returnTo` when a
+   * query says the page came from elsewhere, or `null` for no way up (an embedded page).
    */
   returnTo?: string | null;
   title: string;
   titlePrefix?: React.ReactNode;
-  /**
-   * One small control at the title row's end, such as a record's "⋯". As an
-   * `actions` door it fell under the meta lines on a phone and stood alone on
-   * a row of its own (`diver-activity-open`); here it stays beside the name.
-   */
+  /** One small control at the title row's end, such as a record's "⋯"; stays beside the name on a phone. */
   titleEnd?: React.ReactNode;
   description?: string;
-  /**
-   * The description explains the page rather than naming its subject
-   * ("The lines your crew confirms before a boat leaves the dock."), so it
-   * steps aside below `sm`, where it stood between the title and the first
-   * thing to tap. A description that *is* content (an order's "Counter sale",
-   * a unit's make and size) leaves this off and shows at every width.
-   */
+  /** The description explains the page, so it hides below `sm`; leave it off when the description is content. */
   descriptionIsCaption?: boolean;
   meta?: React.ReactNode;
   actions?: React.ReactNode;
@@ -202,16 +118,8 @@ function ResolvedShopPageHeader({
   const hasBrand = Boolean(brand?.logoUrl || brand?.tagline || brand?.description);
   return (
     <header className="mb-8" data-device-text-page-header="">
-      {/* **From `sm` up, a row with doors is a grid, so the title keeps its
-          longest word.** As a flex row beside a `shrink-0` band of doors, the
-          title column took whatever the doors left: at 640 the schedule
-          board's three doors left "Board" 103.6px of the 106 it needs, and the
-          word ran past its column. The title's track is at least its longest
-          word and takes the rest (`minmax(min-content, 1fr)`); the doors' is
-          `auto`, which keeps them on one row while there is room and folds
-          them only once the title has wrapped as far as it can — the order the
-          flex row had, without the overrun. With no doors there is no second
-          track to leave a gap for, and the row stays the flex row it was. */}
+      {/* From `sm`, a row with doors is a grid: the title's track is at least its longest word
+          (`minmax(min-content, 1fr)`) and the doors fold only after the title has wrapped. */}
       <div
         className={`flex flex-col gap-5 ${
           actions
@@ -241,20 +149,10 @@ function ResolvedShopPageHeader({
             </div>
           ) : null}
           {eyebrow ? <EyebrowWayUp returnTo={returnTo}>{eyebrow}</EyebrowWayUp> : null}
-          {/* One size at every width. Below `sm` this used to step down to
-              `text-3xl` from a time when the staff header wrapped its tabs
-              across two or three rows on a phone and the title was competing
-              for the same vertical space. The tabs live in the bottom dock
-              now (StaffTabBar) and the header block owns the full content
-              width, so the page's own name gets to be the biggest thing on
-              screen there too — which is what a phone, read at arm's length
-              on a wet dock, most needs it to be.
-              `text-balance` because the titles that do wrap here are boat
-              names ("Two-Tank Reef — Molasses & French"), and an even two
-              lines reads better than a full line plus one orphaned word. */}
+          {/* One size at every width: the page name is the biggest thing on a phone. `text-balance`
+              for wrapped boat names. */}
           <div
-            // The eyebrow's gap belongs to the row, not the heading: on the
-            // heading it pushed the name below the photo's centre.
+            // The eyebrow's gap belongs to the row, so the name stays centred on the photo.
             className={
               titlePrefix || titleEnd
                 ? `flex items-center gap-3${eyebrow ? " mt-2" : ""}`
@@ -263,11 +161,8 @@ function ResolvedShopPageHeader({
           >
             {titlePrefix}
             <h1
-              // The heading fades as it passes under the bar, so it and the
-              // folded label are never the same word twice on one screen (ADR
-              // 20260907-nothing-from-nowhere, decision 5). Marked on every
-              // shell; the CSS only acts where a bar has a filled title slot,
-              // which is the staff shell alone.
+              // Fades under the bar so the heading and folded label never show twice
+              // (ADR 20260907-nothing-from-nowhere, decision 5); only the staff shell acts on it.
               data-chrome-fold-title
               lang={titleLang}
               className={`min-w-0 font-brand-display ${display ? GREETING_TITLE_CLASS : PAGE_TITLE_CLASS}${eyebrow && !(titlePrefix || titleEnd) ? " mt-2" : ""}${titleClassName ? ` ${titleClassName}` : ""}`}
@@ -276,11 +171,8 @@ function ResolvedShopPageHeader({
             </h1>
             {titleEnd ? <div className="ms-auto shrink-0">{titleEnd}</div> : null}
           </div>
-          {/* The same words, delivered into the staff shell's bar so they can
-              fold into it as the page scrolls (ADR
-              20260907-nothing-from-nowhere, decision 5). Renders nothing at all
-              on the storefront, which has no slot to portal into — this header
-              serves both shells and only one of them folds. */}
+          {/* The same words, portalled into the staff bar to fold on scroll
+              (ADR 20260907-nothing-from-nowhere); nothing on the storefront. */}
           <FoldedPageTitle title={title} />
           {description ? (
             <p
@@ -289,20 +181,11 @@ function ResolvedShopPageHeader({
               {description}
             </p>
           ) : null}
-          {/* `empty:hidden`: a meta whose content renders nothing (check-in's
-              offline-only pill, online) leaves no 12px of margin behind. */}
+          {/* `empty:hidden`: a meta that renders nothing leaves no margin. */}
           {meta ? <div className="mt-3 empty:hidden">{meta}</div> : null}
         </div>
-        {/* Below `sm` the header stacks and its actions share the row, each
-            growing to an equal share, so two doors read as one tidy band
-            rather than two buttons of different widths hugging the left.
-            Doors only — a link, a button, a form holding one. The offline
-            manifest's actions are two status pills, and growing every child
-            stretched each into a half-width bar with its words hugging the
-            left and 91px of empty fill beside them (K-65). */}
-        {/* Off the paper unless the caller says its actions are facts: a door
-            ("Add a departure", "Connect payments") is a tap, and on a printed
-            page it reads as an instruction nobody can follow. */}
+        {/* Below `sm` doors share the row in equal shares; only doors grow, not status pills. */}
+        {/* Off the paper unless the actions are facts: a door is an instruction nobody can follow in print. */}
         {actions ? (
           <div className="flex shrink-0 flex-wrap gap-2 max-sm:[&>:is(a,button,form)]:grow">
             {actions}
@@ -314,32 +197,12 @@ function ResolvedShopPageHeader({
 }
 
 /**
- * {@link ShopPageHeader} drawn as bars — what a route's `loading.tsx` stands in
- * with while the real header streams in.
- *
- * It exists because thirty-odd `loading.tsx` files each hand-rolled the same
- * three bars, and every one of them was the wrong size: an `h-9` title bar
- * under a `text-4xl` `<h1>` whose line box is 40px, `mt-3` where the header
- * itself uses `mt-2`, and a description bar of `h-4` (or `h-5`, depending on
- * the file) under a `<p>` that renders 24px. Every staff route therefore
- * shifted a few pixels the instant its page landed — the exact jump a
- * `loading.tsx` exists to prevent, repeated on every navigation staff make all
- * day.
- *
- * The numbers are read off the header above and must move with it:
- *   - `h-4`  — the eyebrow's line box (`EYEBROW_CLASS` pins `leading-4`)
- *   - `h-11` — the `<h1>`'s line box: 40px at `leading-[1.1]`, or the home's
- *     44px at `leading-none` — both 44px, by design, so one bar serves both
- *   - `h-6`  — the description `<p>`'s unsized line box (1rem × 1.5)
- *   - `mt-2` after the eyebrow and before the description, `mt-3` before meta,
- *     and `mb-8` on the wrapper — all straight off `<header className="mb-8">`.
- *   - `mb-5` under the `brand` block, whose tagline is an `h-6` `text-base`
- *     line — the header's own block, where a framed page names its shop.
- *
- * Widths stay per-caller: a bar should be about as wide as the words it stands
- * in for, and that is the page's business, not this component's. So do line
- * counts (`titleLines`, `descriptionLines`): a width cannot stand in for text
- * that wraps, and how far a page's words wrap at 390px is the page's too.
+ * {@link ShopPageHeader} drawn as bars for a route's `loading.tsx`. The numbers are read off the
+ * header above and must move with it:
+ *   - `h-4` the eyebrow's line box (`leading-4`); `h-11` the `<h1>` (40 or the home's 44, one bar serves both)
+ *   - `h-6` the description; `mt-2` after the eyebrow and before the description, `mt-3` before meta, `mb-8`
+ *   - `mb-5` under the `brand` block.
+ * Widths and line counts are the caller's.
  */
 function PendingShopPageHeader({
   brand,
@@ -353,12 +216,7 @@ function PendingShopPageHeader({
   meta,
   actions = false,
 }: {
-  /**
-   * The header carries `brand`: how many lines its tagline wraps to, drawn
-   * above the eyebrow as the header draws the block (K-382: the framed trip
-   * page, which names its shop there because the frame has no chrome). Left
-   * out for a header without one.
-   */
+  /** The header carries `brand`: how many lines its tagline wraps to. */
   brand?: SkeletonLines;
   /** Pass `false` for a header with no eyebrow — the `<h1>` then loses its `mt-2`, same as the real one. */
   eyebrow?: boolean;
@@ -366,12 +224,7 @@ function PendingShopPageHeader({
   titleWidth?: string;
   /** How many lines the `<h1>` wraps to — see `SkeletonLines`. */
   titleLines?: SkeletonLines;
-  /**
-   * Whether the page's header has a description line. **Required** (K-28):
-   * it used to default to `true`, and most loading files took the default,
-   * including pages whose header has none — a 32px bar-and-gap the page never
-   * had, and a drop of everything below it when the page landed.
-   */
+  /** Whether the header has a description line; required so no page draws a bar it does not have. */
   description: boolean;
   /** The header's `descriptionIsCaption`: the bar is absent below `sm` too. */
   descriptionIsCaption?: boolean;
@@ -382,14 +235,8 @@ function PendingShopPageHeader({
   /** Bars for a header that carries `meta` — the trip tabs' seat badge and date line. */
   meta?: React.ReactNode;
   /**
-   * The header carries `actions`: `true` for one row of doors, or the number
-   * of rows they wrap to on a phone. Below `sm` the header stacks them under
-   * the title, `gap-5` down, each grown to the row at `md`'s 48px — part of
-   * its height, so the skeleton draws them there (K-86: 68px of drop on
-   * Reviews and a dive site's page without). From `sm` they sit beside the
-   * title, so the bars are phone-only — but a 48px door beside a 44px title
-   * line is what the header's height is there, so the skeleton holds that
-   * 48px floor from `sm`.
+   * The header carries `actions`: `true` for one row, or rows wrapped on a phone, where they stack
+   * under the title. From `sm` the skeleton holds the 48px door height beside the title.
    */
   actions?: boolean | number;
 }) {
@@ -423,15 +270,8 @@ function PendingShopPageHeader({
 }
 
 /**
- * The staff page header — or, with `pending`, the same header drawn as bars for
- * a route's `loading.tsx`. The bars live beside the header and measure
- * themselves off the header's own line boxes (see `PendingShopPageHeader`), so
- * a loading file writes `<ShopPageHeader pending description />` and never a
- * second component that has to be kept in step.
- *
- * Pending takes the shape of the header, not its words: `eyebrow` and
- * `description` are booleans, `titleWidth`, `titleLines` and `descriptionLines`
- * size the bars.
+ * The staff page header, or with `pending` the same header as bars (`PendingShopPageHeader`), so a
+ * loading file never keeps a second component in step. Pending takes shape props, not words.
  */
 export function ShopPageHeader(
   props: ({ pending?: false } & ComponentProps<typeof ResolvedShopPageHeader>) | PendingProps,
@@ -446,29 +286,12 @@ export function ShopPageHeader(
 
 type PendingProps = { pending: true } & ComponentProps<typeof PendingShopPageHeader>;
 
-/**
- * **How many lines a heading or a description wraps to**, for
- * `<ShopPageHeader pending>`: one count, or one below `sm` and one from it —
- * `{ base: 3, sm: 2 }` for a description that is three lines on a phone and two
- * on a desk. The skeleton could once draw only one line of each, so every
- * header that wrapped dropped the page 24px a line when it landed (K-97:
- * WhatsApp's card 48px lower at 390, 24px at 1280; K-292: `/dive`).
- */
+/** Lines a heading or description wraps to for `<ShopPageHeader pending>`: one count, or `{ base, sm }`. */
 export type SkeletonLines = number | { base: number; sm: number };
 
 /**
- * One box per line, each the line's own height (`h-11`, `h-6`, a meta line's
- * `h-5`) and stacked with no gap, because a paragraph's line boxes have none —
- * so N lines are exactly N line-heights, the one number that decides where the
- * page below lands. A second line's bar is inset `pt-1` inside its box so two
- * lines read as two rather than one tall slab; the box keeps the full height.
- * A line one side of `sm` does not have is hidden on that side.
- *
- * Exported for any skeleton that draws lines of words: a header skeleton's own
- * `meta`, whose line can wrap the same way, and a whole document's lines, as
- * `<LegalDocument pending>` draws the legal pages. That one passes `h-lh` inside
- * a wrapper wearing the text's own type classes, so each bar is exactly the
- * line box of the words it stands for, whatever their size.
+ * One box per line, each the line's own height and stacked with no gap, so N lines are N line-heights.
+ * A second line's bar is inset `pt-1`. Also used by `<LegalDocument pending>` with `h-lh`.
  */
 export function SkeletonLineBars({
   lines,
@@ -500,17 +323,8 @@ export function SkeletonLineBars({
 }
 
 /**
- * **Two rows of the grid the tile stands in: labels, then figures** (K-75).
- * In block flow a label that wrapped ("Divers on the / manifest") pushed its
- * own figure 20px below the figures beside it. Subgridding onto the parent's
- * rows — the mechanism `Field` uses for captions over controls
- * (`ui/form.tsx`) — makes the label row as tall as the row's longest label,
- * so every figure starts on one line. Not `flex-col` with the figure
- * `mt-auto`: that aligns figures only when every tile carries the same lines
- * under them, and the blowout record's first tile has no detail where its
- * neighbours do. The row gap is the space the figure's `mt-2` / `mt-0.5`
- * gave. Outside a grid, `subgrid` falls back to plain rows and the tile
- * reads exactly as it did.
+ * Two subgrid rows, labels then figures (as `Field` in `ui/form.tsx`), so every figure starts on one
+ * line even when a label wraps. Outside a grid it falls back to plain rows.
  */
 function statRowsClass(inset: boolean) {
   return `grid row-span-2 grid-rows-subgrid ${inset ? "gap-y-0.5" : "gap-y-2"}`;
@@ -518,10 +332,7 @@ function statRowsClass(inset: boolean) {
 
 /** The raised tile's chrome, or the sunken inset's, around its two rows. */
 function statTileClass(inset: boolean) {
-  // The raised tile takes its chrome from the card, not from a copy of the
-  // card's spelling: a stat tile and a section card are the same object
-  // (docs/design/forms-and-controls.md), so neither can drift from the
-  // other. `inset` is the sunken, chrome-less variant and has none of it.
+  // The raised tile takes the card's own chrome (docs/design/forms-and-controls.md); `inset` has none.
   const rows = statRowsClass(inset);
   return inset
     ? `${rows} rounded-inset bg-surface-sunken px-4 py-3`
@@ -533,27 +344,9 @@ const STAT_LABEL_SIZE = { card: "text-sm", inset: "text-xs" } as const;
 const STAT_FIGURE_SIZE = { card: "text-3xl", inset: "text-2xl" } as const;
 
 /**
- * The one stat tile: a quiet label, the figure at headline size, and an
- * optional plain-language line under it. This anatomy used to exist twice —
- * here as a label-plus-pill card, and on Reports as a local `Metric` with the
- * big number — two shapes for the same concept, one click apart. The big
- * number won: a stat's value is the content, not a badge on the content, and
- * `tabular-nums` keeps a wall of these inspectable at a glance (design
- * principle 6).
- *
- * `tone` colors the figure itself — emphasis, never the sole carrier of
- * meaning: the label and detail line always say the words.
- *
- * Elevation follows containment, the same rule the Table shell keeps: a stat
- * on the page wears the card (`variant="card"`, the default); a stat already
- * inside a card sits `inset` — a sunken tile, one size down, no border or
- * shadow of its own — so surface never stacks on surface. The anatomy is the
- * vocabulary; only the container adapts.
- *
- * `definition` renders the label/value pair as `<dt>`/`<dd>` for tiles that
- * sit in a `<dl>` — the departure log's summary is a definition-list document
- * an insurer's screen-reader user must be able to navigate as one, and the
- * import confirmation keeps the same shape.
+ * The one stat tile: a quiet label, the figure at headline size, an optional line under it. `tone`
+ * colours the figure but never carries meaning alone. `card` on the page, `inset` inside a card.
+ * `definition` renders `<dt>`/`<dd>` inside a `<dl>`.
  */
 function ResolvedShopStat({
   label,
@@ -570,14 +363,7 @@ function ResolvedShopStat({
   label: string;
   value: string | number;
   detail?: string;
-  /**
-   * A baseline reading beside this month's own — "vs last August"
-   * or "up vs last August". A distinct line from
-   * `detail` rather than folded into it: `detail` states a fact about this
-   * month alone ("8 bookings this month"), and a baseline is a second,
-   * separable fact a reader may not want translated as one interpolated
-   * sentence.
-   */
+  /** A baseline reading ("vs last August"), separate from `detail` so each translates on its own. */
   comparison?: string;
   tone?: "default" | "primary" | "warning" | "success";
   /** `card` on the page; `inset` (sunken, chrome-less) inside an existing card. */
@@ -590,14 +376,8 @@ function ResolvedShopStat({
   linkHref?: string;
   linkLabel?: string;
 }) {
-  // The -strong feedback tokens, not the raw hues — because of `inset`, not
-  // because of `card`. On `bg-surface` the raw light-palette hues are fine
-  // (5.02:1); it is the sunken inset tile that drops them to 4.36:1, under AA.
-  // `-strong` clears both (5.54 / 4.82) and one tile cannot pick per variant
-  // without the figure changing hue when it moves inside a card. (An earlier
-  // version of this comment cited `bg-surface` as the sub-AA case, which is
-  // badge.tsx's *tinted fill* number misquoted; the table in
-  // docs/design/forms-and-controls.md is the one to read.)
+  // The -strong feedback tokens: the raw hues fall under AA on the sunken inset tile
+  // (docs/design/forms-and-controls.md has the table).
   const toneClass =
     tone === "primary"
       ? "text-primary"
@@ -618,14 +398,11 @@ function ResolvedShopStat({
       {definition ? (
         <Value className={valueClass}>
           {value}
-          {/* In definition mode the detail and link live inside the <dd> — a
-              <dl>'s groups may hold only <dt>/<dd>, and the sentence *is* part
-              of the value's definition. */}
+          {/* In definition mode the detail and link live inside the <dd>: a <dl> group holds only <dt>/<dd>. */}
           {statDetail({ detail, comparison, celebrate, linkHref, linkLabel })}
         </Value>
       ) : (
-        // The figure and the lines under it are one row: a detail line as a
-        // third child would open a third track the neighbours do not have.
+        // One row: a third child would open a track the neighbours lack.
         <div>
           <Value className={valueClass}>{value}</Value>
           {statDetail({ detail, comparison, celebrate, linkHref, linkLabel })}
@@ -673,8 +450,7 @@ function statDetail({
           {detail}
         </span>
       ) : null}
-      {/* Its own line, one step quieter than `detail`: a baseline is
-          supporting reading, not the fact `detail` already states. */}
+      {/* One step quieter than `detail`. */}
       {comparison ? (
         <span className="mt-1 block text-sm tracking-normal text-muted tabular-nums">
           {comparison}
@@ -692,18 +468,7 @@ function statDetail({
   );
 }
 
-/**
- * The stat tile — or, with `pending`, the same tile drawn as bars for a
- * `loading.tsx`: the raised tile's own box and rows, holding one bar per row,
- * each the line box of the text it stands in for (`h-lh` at the label's and
- * the figure's own sizes).
- *
- * The packing list stood its tank tiles in with `h-28` boxes: 112px against
- * the tile's 98 on a phone and 106 from `sm`, so the tiles shrank and the
- * list below them moved when it arrived (K-188). A fixed height is a guess at
- * the padding, the border and two line boxes; this reads all of them from the
- * tile. Like the tile, it subgrids onto the rows of the grid it stands in.
- */
+/** The stat tile, or with `pending` the same tile as bars sized from its own rows, subgridded like the tile. */
 export function ShopStat(
   props: ({ pending?: false } & ComponentProps<typeof ResolvedShopStat>) | { pending: true },
 ) {
