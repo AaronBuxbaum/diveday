@@ -188,7 +188,7 @@ export function CourseSessions({
 }
 
 /**
- * Phone CTA mirrors `#dates` (UX audit #8): enroll if any date is open, the same word the form
+ * Phone CTA mirrors `#dates`: enroll if any date is open, the same word the form
  * says; otherwise show the enabled waitlist or full-date label.
  */
 export function courseFootBar(

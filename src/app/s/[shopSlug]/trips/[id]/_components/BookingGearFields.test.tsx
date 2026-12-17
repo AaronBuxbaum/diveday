@@ -124,7 +124,6 @@ describe("BookingGearFields", () => {
     expect(onSubtotalChange).toHaveBeenLastCalledWith(0, 0);
   });
 
-  /** The definitions used to sit under the checklist as permanent paragraphs. */
   it("explains the jargon it just put in front of a newcomer, one hover away", () => {
     renderDiver(
       <BookingGearFields

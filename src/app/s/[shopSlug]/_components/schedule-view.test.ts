@@ -281,7 +281,7 @@ describe("scheduleSeatState", () => {
     expect(scheduleSeatState(t, { capacity: 10, booked: 2 }).tone).toBe("quiet");
   });
 
-  /** Visual review 2026-10-24, B19: one neutral count, two seats as plainly as eight. */
+  /** One neutral count, two seats as plainly as eight. */
   it("words two seats as plainly as eight, with no urgent tone", () => {
     expect(scheduleSeatState(t, { capacity: 10, booked: 8 })).toEqual({
       text: "2 seats",
@@ -351,8 +351,7 @@ describe("scheduleNextBoat", () => {
 });
 
 /**
- * Visual review 2026-10-24, B17: the card repeated the list's first row when that row was the next
- * boat with space.
+ * The card never repeats the list's first row when that row is the next boat with space.
  */
 describe("the next-boat card", () => {
   const base = {

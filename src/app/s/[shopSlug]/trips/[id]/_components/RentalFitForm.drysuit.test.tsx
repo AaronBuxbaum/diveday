@@ -15,8 +15,7 @@ afterEach(() => {
 
 /**
  * A drysuit is offered on the drysuit grid, not the wetsuit's: the wall is racked by girth and cut.
- * The owner kept the existing grid and added short cuts on 2026-11-10
- * (H-20260912-drysuit-sizes-diver-own).
+ * Short cuts sit beside the existing grid (H-20260912-drysuit-sizes-diver-own).
  */
 describe("RentalFitForm drysuit size (issue 1414)", () => {
   function renderDrysuit(fit?: Partial<DiverRentalFit>) {

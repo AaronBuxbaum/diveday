@@ -26,7 +26,7 @@ export function hasShopWelcomeContent(
 }
 
 /**
- * **A short welcome above the timetable** (option B). Screen only: the printed sheet keeps the
+ * **A short welcome above the timetable**. Screen only: the printed sheet keeps the
  * operational facts.
  */
 export function ShopWelcome({

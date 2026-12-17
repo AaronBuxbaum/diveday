@@ -43,9 +43,9 @@ export type { SelfRegistrationFormState };
 
 /**
  * **The counter's QR, submitted**. `shopSlug` is bound server-side from the page's own URL param,
- * never taken from the form — the discipline every public write on this namespace uses. ### Every
- * failure here is about the submission, never about the person A missing name, an unreadable email,
- * a rate limit, a shop that does not exist: those the visitor may see.
+ * never taken from the form — the discipline every public write on this namespace uses. Every
+ * failure here is about the submission, never the person, so the visitor may see each: a missing
+ * name, an unreadable email, a rate limit, a shop that does not exist.
  */
 export const registerAtShopAction = defineTokenAnswer({
   door: publicDoor(z.string()),

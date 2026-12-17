@@ -12,8 +12,7 @@ import { nowDate } from "@/lib/time/clock";
 
 /**
  * **The year's counts, read at most once an hour per shop and day**: a five-statement aggregate
- * over the whole year, for a sentence that changes once a day, used to run on every anonymous view
- * of the shopfront.
+ * over the whole year, for a sentence that changes once a day.
  */
 async function publicShopYear(
   shopId: string,

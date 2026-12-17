@@ -67,9 +67,8 @@ export default async function TripOpenGraphImage({
   // count (mirrors `tripJsonLd`'s SoldOut handling).
   const remaining = trip.conditionsHold ? 0 : spotsRemaining(seatsOnSale(trip));
 
-  // **The shop's card, not ours**. The wordmark used to be the largest, topmost element and the
-  // footer spliced the shop's own scarcity line onto DiveDay's tagline with a middot — "3 spots
-  // left · A calmer way to run a dive day" reads as one claim about the same thing.
+  // **The shop's card, not ours**: the shop's logo and name lead, and its scarcity line never runs
+  // into DiveDay's tagline.
   return new ImageResponse(
     <div style={CARD_STYLE}>
       <div style={{ display: "flex", alignItems: "center", gap: 18 }}>

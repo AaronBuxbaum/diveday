@@ -42,7 +42,6 @@ describe("TripTerms", () => {
   });
 
   it("renders nothing at all when the shop states no window", () => {
-    // Not an apology for the absence: "Cancellation questions?
     const { container } = render(
       <TripTerms
         shop={shop}

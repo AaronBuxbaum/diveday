@@ -83,7 +83,7 @@ describe("TripCrewLine", () => {
     expect(row.textContent?.trim().endsWith("Divemaster")).toBe(true);
   });
 
-  /** Fourth UX review, item 12: an instructor away on this departure's days is not promised. */
+  /** An instructor away on this departure's days is not promised. */
   it("names no one who is away, only the role to be confirmed", () => {
     render(
       <TripCrewLine

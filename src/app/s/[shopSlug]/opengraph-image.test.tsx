@@ -26,8 +26,8 @@ import ScheduleOpenGraphImage from "./opengraph-image";
 type Card = { options: { headers?: Record<string, string> } };
 
 describe("shop Open Graph image", () => {
-  // Every crawler fetch read the shop, fetched its logo and rasterized, under Next's default
-  // `max-age=0`.
+  // Under Next's default `max-age=0`, every crawler fetch would read the shop, fetch its logo and
+  // rasterize.
   it("lets the CDN hold the shop's card for an hour", async () => {
     mocks.getDb.mockResolvedValue({});
     mocks.getShopBySlug.mockResolvedValue({ id: "shop-1", name: "Blue Mantis", logoUrl: null });

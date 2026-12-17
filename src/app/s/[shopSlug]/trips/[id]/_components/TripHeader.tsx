@@ -36,9 +36,7 @@ export function otherSeatPriceLines(
 
 /**
  * The masthead answers exactly what a diver arrives with — when is it, what is it, how much — with
- * type scale and space, not a stack of same-weight muted lines. It used to carry up to nine of
- * those (meeting days, course link, minimum age, description, price, fee breakdown, deposit,
- * cancellation, contact links), which made the date indistinguishable from the fine print.
+ * type scale and space, not a stack of same-weight muted lines.
  */
 export function TripHeader({
   shop,

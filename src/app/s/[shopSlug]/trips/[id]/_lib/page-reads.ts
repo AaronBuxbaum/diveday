@@ -145,10 +145,8 @@ export async function readTripPage(
     run,
     readinessLink,
   ] = await Promise.all([
-    // A staffer looking at their own shop's booking page is *previewing* it, and this page used to
-    // answer that with a redirect straight back to the management view — so "View booking page" on
-    // the trip overview could never show the booking page at all, it just bounced to where the
-    // click came from.
+    // A staffer looking at their own shop's booking page is *previewing* it, so it renders rather
+    // than redirecting to the management view.
     !isEmbed && session.then((reader) => isLiveShopStaff(db, shop.id, reader)),
     tripRead,
     tripDivesRead,

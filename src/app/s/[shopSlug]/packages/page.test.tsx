@@ -115,7 +115,7 @@ describe("the public packages page with a package on sale", () => {
   });
 
   /**
-   * Visual review 2026-10-24, B39: the card lists its facts one a line, and a
+   * The card lists its facts one a line, and a
    * fact true of every card is said once, in the intro, never on each card.
    */
   it("lists each card's facts and lifts the shared scope into the intro", async () => {

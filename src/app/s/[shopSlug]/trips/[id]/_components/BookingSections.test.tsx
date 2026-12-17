@@ -451,7 +451,6 @@ describe("BookSpotSection rental gear at checkout", () => {
   });
 });
 
-/** Issue #1019. */
 describe("BookSpotSection tax disclosure", () => {
   it("says tax is added at checkout when the shop has Stripe Tax on", () => {
     renderDiver(
@@ -650,7 +649,7 @@ describe("TripFullSection with the wait list off", () => {
   });
 
   /**
-   * Visual review 2026-10-24, B57: the panel opens on its heading, then the alternatives, then a
+   * The panel opens on its heading, then the alternatives, then a
    * wait list of name and email. No "the reef isn't going anywhere", no phone and texting consent,
    * no certification question, and no last-minute list link.
    */

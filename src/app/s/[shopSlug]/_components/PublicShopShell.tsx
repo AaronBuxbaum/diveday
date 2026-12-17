@@ -115,9 +115,9 @@ export async function PublicShopChrome({ params }: { params: Promise<{ shopSlug:
           everHadDepartureRead(db, shop.id, false),
         ])
       : ([false, [], false] as const),
-    // Staff are no longer redirected off their own shop's public pages — this is the page divers
-    // buy from, and staff need to be able to look at it. A slim bar says "you work here" and points
-    // back at the operations board, so nobody is stranded on a diver surface with no staff chrome.
+    // Staff may look at their own shop's public pages — this is the page divers buy from. A slim
+    // bar says "you work here" and points back at the operations board, so nobody is stranded on a
+    // diver surface with no staff chrome.
     auth().then(async (session) => ({
       session,
       showStaffBar: !isEmbed && shop !== null && (await isLiveShopStaff(db, shop.id, session)),

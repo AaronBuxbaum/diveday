@@ -4,7 +4,6 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { copyToClipboard } from "@/components/Copyable";
 
-/** ADR 20260907-nothing-from-nowhere adds the credential-gated departure pass. */
 const QUIET_LINK_CLASS =
   "inline-flex min-h-11 items-center font-medium text-primary hover:underline";
 

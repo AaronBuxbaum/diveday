@@ -15,9 +15,8 @@ const capabilityIssueHook = vi.hoisted(() => ({
 
 /**
  * **The public booking form asks nothing about anybody's diving, and this action reads nothing
- * about it either.** It asked, per diver, between 2026-08-20 and 2026-08-27 (ADR
- * 20260820-attested-at-booking-verified-at-boarding and its 2026-08-27 amendment); `/ready/<token>`
- * asks the diver whose booking it is instead.
+ * about it either.** `/ready/<token>` asks the diver whose booking it is instead (ADR
+ * 20260820-attested-at-booking-verified-at-boarding and its 2026-08-27 amendment).
  */
 
 const ctx = fileScopedShopContext();
@@ -217,7 +216,6 @@ describe("the booking form's certification fields", () => {
   });
 
   it("costs one token per submission, not one per claim", async () => {
-    // The count-scaled charge existed to price the declaration writes a booking could make.
     const { db, shop } = ctx;
     const tripId = await freeDeparture(db, shop.id);
 
@@ -249,8 +247,7 @@ describe("the booking form's certification fields", () => {
 });
 
 /**
- * **The two optional questions are not asked here** (ADR 20260904-reef-all-the-way-down, moved
- * 2026-09-06).
+ * **The two optional questions are not asked here** (ADR 20260904-reef-all-the-way-down).
  */
 describe("what this dive is for, and what would help", () => {
   it("ignores both fields when a hand-crafted post carries them", async () => {

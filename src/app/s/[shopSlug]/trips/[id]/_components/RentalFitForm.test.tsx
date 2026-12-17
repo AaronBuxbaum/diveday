@@ -229,9 +229,8 @@ describe("RentalFitForm nitrox card gate", () => {
   }
 
   it("never asks for the card here — it is a certification, and it is captured with the others", async () => {
-    // The two boxes this form used to grow when the request was ticked now live behind the "Add
-    // your nitrox card" disclosure in the certification checklist row, beside the level and
-    // specialty cards.
+    // The nitrox card boxes live behind the "Add your nitrox card" disclosure in the
+    // certification checklist row, beside the level and specialty cards.
     const user = userEvent.setup();
     renderNitrox({
       wantsNitrox: true,
@@ -244,7 +243,6 @@ describe("RentalFitForm nitrox card gate", () => {
   });
 
   it("hides the request entirely until a card is on file (issue 627)", () => {
-    // Was a disabled checkbox under a line pointing at the card disclosure.
     renderNitrox({
       wantsNitrox: false,
       nitroxCardVerified: false,
@@ -501,7 +499,7 @@ describe("RentalFitForm suit choice", () => {
   });
 
   it("keeps a rented drysuit selected after the shop stops renting them", () => {
-    // Left off the list, the next save would post the diver's answer as a different one.
+    // Left off the radio list, the next save would post the diver's answer as a different one.
     renderSuit({ ...emptyFit, rentsDrysuit: true, divesDry: true }, ["bcd", "wetsuit"]);
     expect(screen.getByRole("radio", { name: /^Rent a drysuit/ })).toBeChecked();
   });

@@ -4,7 +4,7 @@ import { buttonClass } from "@/components/ui/button";
 
 /**
  * **The month rail** above the public schedule: the month being read, and an arrow to step a month
- * either way. A labeled region rather than a `<nav>` landmark, matching the month grid it replaced:
+ * either way. A labeled region rather than a `<nav>` landmark:
  * the embed widget promises "no page chrome" as literally zero navigation landmarks inside the
  * iframe (e2e/schedule-embed.spec.ts), and two month arrows don't merit one.
  */

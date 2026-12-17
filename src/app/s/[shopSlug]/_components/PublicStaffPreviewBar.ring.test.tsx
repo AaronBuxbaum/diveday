@@ -61,8 +61,7 @@ describe("the public staff bar", () => {
   });
 
   it("holds a phone's bar to one row, the short sentence beside the link", () => {
-    // Phone text density pass: the long sentence wrapped and the link fell under it, three lines
-    // over every public page.
+    // The long sentence would wrap and drop the link under it, three lines over every public page.
     expect(row()).not.toContain("flex-wrap");
     expect(row()).toContain("sm:flex-wrap");
     expect(staffBar().sentence).toContainElement(screen.getByText(WORDS.short));

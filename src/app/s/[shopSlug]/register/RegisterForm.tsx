@@ -23,8 +23,7 @@ import styles from "./RegisterForm.module.css";
 
 /**
  * **The counter's QR, as a form**. A diver who has not booked anything types their name in, and the
- * shop has a person, a self-declared card and a set of sizes before they walk through the door —
- * the pre-arrival onboarding twelve of the 32 surveyed products sell and DiveDay had no door for.
+ * shop has a person, a self-declared card and a set of sizes before they walk through the door.
  */
 export function RegisterForm({
   action,
@@ -102,7 +101,7 @@ export function RegisterForm({
           label={t("register.phoneLabel")}
           htmlFor="phone"
           // Shown once the field holds a number, the moment the words start to apply. Always in the
-          // server HTML, hidden by CSS while the box is empty, so a no-JS submit still carried them
+          // server HTML, hidden by CSS while the box is empty, so a no-JS submit still carries them
           // (H-20260724-channel-sends-booking-waiver).
           description={<SmsConsentNote t={t} />}
           className={SMS_CONSENT_ONCE_FILLED}

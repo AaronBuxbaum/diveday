@@ -7,9 +7,9 @@ import { ConditionsLine } from "./ConditionsLine";
 import type { AutomatedForecast, Shop, Trip } from "./types";
 
 /**
- * What a diver reads about the day, in one line above the form. The automated path in particular
- * used to print the model's raw output ("0.7 m seas from E · 7 s period"), which is a statistic
- * about the highest third of waves and a bearing nobody on a booking page asked for.
+ * What a diver reads about the day, in one line above the form: never the marine model's raw output
+ * ("0.7 m seas from E · 7 s period"), a statistic about the highest third of waves and a bearing
+ * nobody on a booking page asked for.
  */
 
 afterEach(() => {

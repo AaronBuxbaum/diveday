@@ -127,7 +127,7 @@ describe("TripPitch", () => {
   });
 
   it("sets the crew line 24px under the beat above it, inside the door", () => {
-    // The crew line brings no margin of its own any more, so the door says it.
+    // The crew line brings no margin of its own, so the door sets its gap.
     const { container } = fullDay();
     const door = container.querySelector("[data-pitch-door-body]") as HTMLElement | null;
     if (!door) throw new Error("expected the pitch to render a door");
@@ -288,7 +288,7 @@ describe("TripPitch", () => {
 });
 
 /**
- * Visual review 2026-10-24, B41: the fit word is a plain line, never a chip, and only for a day
+ * The fit word is a plain line, never a chip, and only for a day
  * that asks something of a diver.
  */
 describe("the pitch's fit line", () => {

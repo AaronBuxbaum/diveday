@@ -103,9 +103,8 @@ describe("EmbedBookedNotice", () => {
   });
 
   /**
-   * The link used to render `href="#"` under `aria-disabled` whenever no capability could be
-   * minted, styled inert with `pointer-events-none`. Now the page reads the booking's live browser
-   * link and never mints one; with none, no link is drawn at all.
+   * The page reads the booking's live browser link and never mints one; with none, no link is
+   * drawn at all, since `href="#"` under `target="_top"` would replace the shop's own page.
    */
   it("never points the top-level window at a bare fragment", () => {
     renderNotice();

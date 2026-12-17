@@ -41,8 +41,7 @@ export function MonthSightingsSection({
 
 /**
  * **The month's sightings, read at most once an hour per shop and month**: three statements over
- * every season the shop has logged, for a shelf whose answer turns over once a month, used to run
- * on every anonymous view of the shopfront.
+ * every season the shop has logged, for a shelf whose answer turns over once a month.
  */
 async function publicMonthSightings(
   shopId: string,
@@ -77,7 +76,7 @@ async function MonthSightingsLoaded({
 }
 
 /**
- * **"What you might see in March"** on the shopfront (batch 4, K4): the species this shop's own
+ * **"What you might see in March"** on the shopfront: the species this shop's own
  * crews logged most often in the current month, across every season they have recorded. The
  * evidence picks and orders the animals; the page prints no tallies (a number reads as a promise),
  * just each animal's name and its one-line description from the catalog.

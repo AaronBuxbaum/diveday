@@ -180,7 +180,7 @@ describe("the public booking form, for an address that already holds a seat", ()
   });
 
   it("mails the lead the same words whatever rolled the party back", async () => {
-    // Security review of #2691: lead = the prober's own address, member = the address probed.
+    // Lead = the prober's own address, member = the address probed.
     const tripId = await freeDeparture();
     await post(tripId, [{ name: "Nora Diaz", email: "nora@example.com" }]);
     const rendered = (sent: Awaited<ReturnType<typeof post>>["sent"]) =>

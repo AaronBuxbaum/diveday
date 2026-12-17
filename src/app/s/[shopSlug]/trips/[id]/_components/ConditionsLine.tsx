@@ -85,8 +85,7 @@ function ConditionsLineView({
 }: ConditionsLineProps) {
   const t = diverTranslator(locale);
   // Stored metric, displayed in the shop's own units (src/lib/sites/depth-units.ts,
-  // src/lib/sites/temperature-units.ts): a Florida shop set to feet was still being shown "24°C"
-  // and "12 m" on its own diver-facing trip page.
+  // src/lib/sites/temperature-units.ts).
   const depthUnit = shop.depthUnit;
   const temperatureUnit = temperatureUnitFor(shop);
   const hasForecast = crewPrediction || Boolean(automatedForecast);
@@ -95,7 +94,7 @@ function ConditionsLineView({
     : crewPrediction
       ? trip.waterTemperatureC
       : (automatedForecast?.waterTemperatureC ?? null);
-  // Two different things share this line.
+  // Two sources share this line: the crew's own prediction wins over the automated sea state.
   const seaState = crewPrediction ? null : seaStateReading(automatedForecast?.surface ?? null);
   const windState = crewPrediction ? null : windReading(automatedForecast?.wind ?? null);
   const wind = windState ? windText(t, windState) : null;

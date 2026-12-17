@@ -176,8 +176,7 @@ export function aboveStatedLevelIds(
 }
 
 /**
- * The month rail: one row of "where am I / step a month" instead of the full month grid this page
- * used to open with.
+ * The month rail: one row of "where am I / step a month".
  */
 export function scheduleMonthRail({
   range,

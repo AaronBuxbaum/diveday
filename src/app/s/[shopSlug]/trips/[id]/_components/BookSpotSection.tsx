@@ -129,8 +129,8 @@ export type BookSpotSectionContext = {
 /**
  * **The form, terminal** — the last thing on the page, with the money resolved once directly above
  * the button (ADR 20260827-the-divers-thread, decision 2). The hero states the per-diver price;
- * this block states the booking total and preserves the itemized fees, gear, deposit and balance. -
- * **Nothing under the button but fine print.**
+ * this block states the booking total and preserves the itemized fees, gear, deposit and balance.
+ * Nothing under the button but fine print.
  */
 export function BookSpotSection({ context }: { context: BookSpotSectionContext }) {
   const {
@@ -251,7 +251,7 @@ export function BookSpotSection({ context }: { context: BookSpotSectionContext }
       // and only its heading steps to the shared size.
       padding="lg"
       // No top margin, here or on any state that stands in this slot: the page's `space-y-10` sets
-      // the distance above, where each state used to carry a top margin of its own.
+      // the distance above.
       className="scroll-mt-4"
       title={t(trip.course ? "courseHeading" : "heading")}
       actions={

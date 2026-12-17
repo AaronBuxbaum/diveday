@@ -60,7 +60,7 @@ describe("the public h1 joins the display scale", () => {
 });
 
 /**
- * Visual review 2026-10-24, B34: the hero fills a landscape frame (`object-cover`) rather than
+ * The hero fills a landscape frame (`object-cover`) rather than
  * standing at its own pixels on a gray letterbox.
  */
 describe("CourseHero photo", () => {
@@ -126,7 +126,7 @@ describe("CourseHero photo", () => {
   });
 });
 
-/** Visual review 2026-10-24, B34: a caption shows only when the photo's record has one. */
+/** A caption shows only when the photo's record has one. */
 describe("CourseAdmission", () => {
   // Issue #4329: the medical questions are a link away before booking, and nowhere on paper.
   it("links to the medical questions when the page has them, and not on paper", () => {
@@ -556,7 +556,7 @@ describe("courseFootBar", () => {
   });
 });
 
-/** Visual review 2026-10-24, B35: the FAQ wears the diver pages' one disclosure face. */
+/** The FAQ wears the diver pages' one disclosure face. */
 describe("CourseFaqs", () => {
   it("opens each question on the turning chevron, never a +", () => {
     render(

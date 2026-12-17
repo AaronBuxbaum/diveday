@@ -734,10 +734,10 @@ describe("TripSiteNotes", () => {
     );
 
     expect(screen.getByText(/Welcoming dive/)).toBeInTheDocument();
-    // The tone's standing explainer sentence is gone: the fit word states the fit, and every
+    // No standing explainer sentence under the tone: the fit word states the fit, and every
     // sentence under it is the shop's own.
     expect(screen.queryByText(/approachable crew-led day/)).not.toBeInTheDocument();
-    // So are the captions that restated the prose beneath them.
+    // Nor the captions that restated the prose beneath them.
     expect(screen.queryByText("How the dive unfolds")).not.toBeInTheDocument();
     expect(screen.queryByText("Water movement")).not.toBeInTheDocument();
     expect(screen.getByText(site.fitNote)).toBeInTheDocument();
@@ -751,7 +751,7 @@ describe("TripSiteNotes", () => {
     expect(screen.getByText(site.conservationNote)).toBeInTheDocument();
   });
 
-  /** Visual review 2026-10-24, B50: three landmarks in a two-up grid left one large empty cell. */
+  /** Three landmarks in a two-up grid left one large empty cell. */
   it("lists fewer than four landmarks, and grids four or more with a photo", () => {
     const mark = (n: number) => ({
       name: `Mark ${n}`,

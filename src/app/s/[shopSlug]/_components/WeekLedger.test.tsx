@@ -358,7 +358,7 @@ describe("seat state and price", () => {
     expect(full.className).not.toMatch(/\bbg-/);
   });
 
-  /** Visual review 2026-10-24, B19: two seats read as plainly as twelve. */
+  /** Two seats read as plainly as twelve. */
   it("gives two seats the same muted words as twelve, never a chip", () => {
     render(
       <WeekLedger
@@ -477,7 +477,6 @@ describe("seat state and price", () => {
     expect(priced[1]).not.toHaveClass("max-lg:hidden");
   });
 
-  /** The column was a fixed 5.5ch: a four-figure dollar or euro price and nothing longer. */
   it("sizes the price's column to the list's longest price, in any currency", () => {
     render(
       <WeekLedger

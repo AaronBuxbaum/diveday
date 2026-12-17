@@ -52,7 +52,6 @@ describe("three cards and one door", () => {
   });
 
   it("makes the door a 44px target on a 20px line, so the header row stays the heading's height", () => {
-    // It was a bare 72.7×20 word.
     render(
       <CoursesShelf
         dates={dateProps}

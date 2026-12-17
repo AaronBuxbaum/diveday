@@ -26,10 +26,6 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-/**
- * Visual review 2026-10-24, B25: the estimate is one line. The set-price math is unchanged
- * (H-20260724-initial-gear-policy-sizing).
- */
 describe("RentalFitForm's estimate", () => {
   it("says the full-set price in one line, with nothing struck through", () => {
     const { container } = renderDiver(
