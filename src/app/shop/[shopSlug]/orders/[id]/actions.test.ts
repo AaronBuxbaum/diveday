@@ -46,7 +46,12 @@ vi.mock("@/db/money/orders", async (importOriginal) => {
   };
 });
 
+vi.mock("@/features/shop-setup/integrations", () => ({
+  dispatchIntegrationsAfterResponse: vi.fn(),
+}));
+
 const { getDb } = await import("@/db/client");
+const { dispatchIntegrationsAfterResponse } = await import("@/features/shop-setup/integrations");
 const { hasRequiredStepUp } = await import("@/features/accounts/step-up");
 const { stepUpChallengeUrl } = await import("@/features/accounts/security-step-up");
 const { requireStaffSession } = await import("@/features/accounts/session");
@@ -129,5 +134,40 @@ describe("refunding", () => {
     expect(await redirectedTo(() => refundAction(form({ orderId: ORDER_ID })))).toBe(
       noticeUrl(back, "refund-in-progress"),
     );
+  });
+});
+
+describe("the integrations outbox after an order write", () => {
+  const settled = { id: ORDER_ID } as never;
+
+  it.each([
+    ["refresh", refreshAction, refreshOrderStatus],
+    ["void", voidAction, voidOrder],
+  ] as const)(
+    "is drained after a %s that changed the order, and only then",
+    async (_, action, write) => {
+      await as(SEEDED_OWNER_EMAIL, { demo: false });
+      vi.mocked(dispatchIntegrationsAfterResponse).mockClear();
+      vi.mocked(write).mockResolvedValueOnce(null);
+      await redirectedTo(() => action(form({ orderId: ORDER_ID })));
+      expect(dispatchIntegrationsAfterResponse).not.toHaveBeenCalled();
+      vi.mocked(write).mockResolvedValueOnce(settled);
+      await redirectedTo(() => action(form({ orderId: ORDER_ID })));
+      expect(dispatchIntegrationsAfterResponse).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("is drained after a refund that moved money, and not after one that did not", async () => {
+    await as(SEEDED_OWNER_EMAIL, { demo: false });
+    vi.mocked(dispatchIntegrationsAfterResponse).mockClear();
+    vi.mocked(refundOrder).mockResolvedValueOnce({ status: "in_progress" } as never);
+    await redirectedTo(() => refundAction(form({ orderId: ORDER_ID })));
+    expect(dispatchIntegrationsAfterResponse).not.toHaveBeenCalled();
+    vi.mocked(refundOrder).mockResolvedValueOnce({
+      status: "refunded",
+      order: { status: "refunded" },
+    } as never);
+    await redirectedTo(() => refundAction(form({ orderId: ORDER_ID })));
+    expect(dispatchIntegrationsAfterResponse).toHaveBeenCalledTimes(1);
   });
 });
