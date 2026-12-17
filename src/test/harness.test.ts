@@ -145,7 +145,9 @@ describe("a change after the session gate", () => {
 
   it("lets the staff gate pass on the live roles, then lands before the next read", async () => {
     const { personId } = await signInAs("captain");
-    await afterTheSessionGate(() => ctx.db.delete(personRoles).where(eq(personRoles.personId, personId)));
+    await afterTheSessionGate(() =>
+      ctx.db.delete(personRoles).where(eq(personRoles.personId, personId)),
+    );
     await getDb();
     expect(await rolesOf(personId)).toEqual(["captain"]);
 
@@ -158,7 +160,9 @@ describe("a change after the session gate", () => {
 
   it("is armed and left unspent at the end of a test", async () => {
     const { personId } = await signInAs("captain");
-    await afterTheSessionGate(() => ctx.db.delete(personRoles).where(eq(personRoles.personId, personId)));
+    await afterTheSessionGate(() =>
+      ctx.db.delete(personRoles).where(eq(personRoles.personId, personId)),
+    );
     await requireStaffSession();
     expect(await rolesOf(personId)).toEqual(["captain"]);
   });

@@ -467,7 +467,9 @@ describe("answering a diver from their record", () => {
     // Demoted off every staff role between sign-in and the post — the window
     // `isLiveStaff` exists to close, and the only gate left on this action.
     await signInAsPerson(captain);
-    await afterTheSessionGate(() => db.delete(personRoles).where(eq(personRoles.personId, captain)));
+    await afterTheSessionGate(() =>
+      db.delete(personRoles).where(eq(personRoles.personId, captain)),
+    );
 
     const to = await redirectedTo(() =>
       replyToDiverAction(diver.id, reply(messageId, "You’re on the 1pm boat now.")),
