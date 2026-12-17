@@ -11,33 +11,16 @@ import {
 } from "./course-limits";
 
 /**
- * A course's agency, canonicalised: `" PADI "` and `"padi"` are one agency.
- *
- * `courses.agency` is free text a CSV import can carry anything into, and this
- * catalog has held both of those spellings from exactly that. The staff roster
- * groups by agency (ADR 20260827-the-shops-shelves, decision 1) and the query
- * sorts by `lower(trim(agency))` to keep those groups from interleaving across
- * a page — so a grouping keyed on the raw column would draw one agency as
- * three headings while the query believed it had ordered them into a single
- * run. This is the SQL expression's twin, kept here rather than in `src/db` so
- * a surface can canonicalise without loading the schema.
- *
- * Not a translation: an agency code is a proper noun, and the surface
- * upper-cases it rather than looking it up in a bundle.
+ * A course's agency canonicalised (`" PADI "` = `"padi"`), the twin of the roster query's
+ * `lower(trim(agency))` (ADR 20260827-the-shops-shelves). A proper noun, upper-cased, never translated.
  */
 export function canonicalAgency(agency: string): string {
   return agency.trim().toLowerCase();
 }
 
 /**
- * One block of a course's day-by-day plan: a title over a list of what
- * happens in it, with real clock times when the shop runs that day on a fixed
- * schedule. `startTime`/`endTime` are 24-hour "HH:mm" clock values — nothing
- * in the app schedules against them (the dated session does that), but they
- * are real times, not prose. `timeNote` is the escape hatch for a day that
- * doesn't run on a fixed clock at all (a multi-week internship phase, "about
- * 3 hours" for a single session) — formatScheduleDayTime prefers the clock
- * time and falls back to it.
+ * One block of a course's day plan; `startTime`/`endTime` are "HH:mm" wall clock (nothing schedules
+ * against them), `timeNote` the fallback for a day with no fixed clock.
  */
 export type CourseScheduleDay = {
   title: string;
@@ -62,9 +45,7 @@ const CLOCK_TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
 function formatClockTime(value: string, locale: string): string | null {
   if (!CLOCK_TIME_RE.test(value)) return null;
   const [hours, minutes] = value.split(":").map(Number);
-  // The stored value is a wall-clock time of day with no date attached, so a
-  // fixed UTC reference date is correct here — only the locale may vary, or a
-  // Spanish diver reads "2:00 PM" where their own clock says "14:00".
+  // A dateless wall-clock time: a fixed UTC reference date, only the locale varies.
   const reference = new Date(Date.UTC(2000, 0, 1, hours, minutes));
   return cachedFormatter("dt", Intl.DateTimeFormat, locale, {
     hour: "numeric",
@@ -106,12 +87,8 @@ const scheduleDayInputSchema = z.object({
 });
 
 /**
- * Normalizes the day-by-day editor's serialized state (DayByDayEditor posts
- * one JSON-encoded array) into `CourseScheduleDay[]`. A day left completely
- * blank (added, then never filled in) is dropped rather than rejected; a day
- * with *some* content but no title fails the save outright — the title is
- * the one thing every day needs. Returns null on malformed input (not an
- * array of day-shaped objects) or a title-less day with content.
+ * Normalizes the day-by-day editor's JSON: blank days drop; a day with content but no title fails the
+ * save. Null on malformed input.
  */
 export function sanitizeScheduleDays(raw: unknown): CourseScheduleDay[] | null {
   const parsedArray = z.array(scheduleDayInputSchema).max(MAX_SCHEDULE_DAYS).safeParse(raw);
@@ -143,29 +120,10 @@ export function sanitizeScheduleDays(raw: unknown): CourseScheduleDay[] | null {
   return days;
 }
 
-/**
- * A published depth limit as the agencies print it: a **pair**, never a
- * conversion. Identical in intent (and in its five values) to `DepthCeiling`
- * in src/lib/certifications/depth-ceiling.ts — 18 m and 60 ft are both the standard, and
- * neither is derived from the other. `courseDepths.test.ts` asserts the two
- * tables still agree, so a page and a roster warning can never quote different
- * limits.
- */
+/** A published depth limit as a metric/imperial pair, never a conversion; `courseDepths.test.ts` keeps it in step with `DepthCeiling`. */
 export type CourseDepth = { meters: number; feet: number };
 
-/**
- * How long each prose field on the course page may be, in characters.
- *
- * Here rather than inline in the editor's zod schema because DiveDay's own
- * published course templates have to fit through that same form: they are
- * *seed* content a shop then owns and edits, so a limit the templates violate
- * fires only on words the shop never wrote. That is exactly what happened —
- * `prerequisiteNote` capped at 400 while seven templates shipped longer notes
- * (Wreck Diver's is 510), so opening one of those courses and changing anything
- * at all was refused, with the cursor thrown into an untouched box.
- * `src/content/course-templates.test.ts` asserts every template fits, so the two
- * cannot drift apart again.
- */
+/** Course prose field lengths, shared with the templates that seed them (`src/content/course-templates.test.ts` asserts they fit). */
 export const COURSE_CONTENT_LIMITS = {
   summary: 200,
   overview: 6_000,
@@ -179,15 +137,7 @@ export const COURSE_CONTENT_LIMITS = {
   learningMaterialsJson: 8_000,
 } as const;
 
-/**
- * The only depths course prose may name through a placeholder.
- *
- * Closed on purpose. A placeholder is not a converter: `depthInUnit(18, "feet")`
- * is 59, a number that appears in no dive manual anywhere (the same bug
- * `DepthCeiling` was created to kill). So `{depth18}` is a *lookup* into the
- * agency table, and a depth the table does not carry is refused at save rather
- * than silently converted into something wrong.
- */
+/** The only depths a placeholder may name: a lookup into the agency table, never a conversion (18 m is 60 ft, not 59). */
 export const COURSE_DEPTHS: readonly CourseDepth[] = [
   { meters: 12, feet: 40 },
   { meters: 18, feet: 60 },
@@ -199,30 +149,12 @@ export const COURSE_DEPTHS: readonly CourseDepth[] = [
 const COURSE_DEPTH_BY_METERS = new Map(COURSE_DEPTHS.map((depth) => [depth.meters, depth]));
 
 /**
- * The placeholder grammar, exactly. Two forms and no options:
- *
- * - `{depth18}`  → "18 meters" / "60 feet" — a number and its unit word.
- * - `{depth18n}` → "18" / "60" — the bare number, for a range or a list
- *   ("to {depth30n}–{depth40}") where one unit word at the end is the only
- *   readable shape.
- *
- * Deliberately **not** run through `intl-messageformat`. Course prose is a
- * shop's own free text: an apostrophe, a `#`, or a stray brace typed into a
- * paragraph is an ICU syntax error, and the translators are built with
- * `onError: () => {}` (src/i18n/messages.ts), so a real MessageFormat pass over
- * shop prose would swallow the error and hand the page a degraded or empty
- * string — a whole paragraph vanishing with nothing in the log. This scanner
- * is total instead: it rewrites what it recognises and leaves every other
- * character, brace or not, exactly as the shop typed it.
+ * The placeholder grammar: `{depth18}` → "18 meters" / "60 feet"; `{depth18n}` → the bare number. Not
+ * ICU: shop prose with a stray brace would be swallowed by `onError`. This scanner leaves the rest verbatim.
  */
 const DEPTH_PLACEHOLDER = /\{depth(\d{1,3})(n?)\}/g;
 
-/**
- * Anything brace-wrapped that was *aiming* at a depth placeholder. Wider than
- * {@link DEPTH_PLACEHOLDER} on purpose — this is what save-time validation
- * refuses, so `{depth 18}`, `{Depth18}` and `{depth18 m}` are caught as typos
- * instead of shipping to divers as literal braces.
- */
+/** Anything brace-wrapped aiming at a depth placeholder, wider than {@link DEPTH_PLACEHOLDER} to catch typos at save. */
 const DEPTH_PLACEHOLDER_ATTEMPT = /\{[^{}]*\}/g;
 const LOOKS_LIKE_DEPTH = /^\s*depth/i;
 /** A `{` that never closes, and a `}` whose `{` was deleted — both directions of a half-edit. */
@@ -236,15 +168,7 @@ export type CourseDepthPlaceholderIssue = {
   reason: "malformed" | "unknown";
 };
 
-/**
- * Every broken depth placeholder in one string a shop just typed.
- *
- * **Removing a placeholder is not an issue.** A shop that deletes `{depth18}`
- * and writes "sixty feet" has written prose, which is exactly what this content
- * is for; the sentence simply stops following `shops.depth_unit`, and that is
- * their call. Only a *broken attempt* is refused — the half-edit that would
- * otherwise render `{depth 18}` to a diver.
- */
+/** Every broken depth placeholder in a string; removing one is prose, not an issue. */
 export function courseDepthPlaceholderIssues(text: string): CourseDepthPlaceholderIssue[] {
   const issues: CourseDepthPlaceholderIssue[] = [];
   for (const match of text.matchAll(DEPTH_PLACEHOLDER_ATTEMPT)) {
@@ -273,17 +197,7 @@ export type CourseDepthFormat = {
   withUnit: (value: number) => string;
 };
 
-/**
- * Course prose with its depth placeholders resolved into the shop's own unit.
- *
- * Total by construction — it cannot throw and cannot lose text. A placeholder
- * the grammar does not recognise is left **verbatim**, so the worst a broken
- * one can do is render `{depth 18}` on the page: visible, ugly, and reported by
- * the same run of `courseDepthPlaceholderIssues` that refused the save it came
- * from. That is the deliberate trade against the alternative — a format pass
- * that throws mid-render, or an ICU pass whose error is swallowed and takes the
- * paragraph with it.
- */
+/** Course prose with depth placeholders resolved; total, leaving unrecognised placeholders verbatim. */
 export function resolveCourseDepths(text: string, format: CourseDepthFormat): string {
   return text.replace(DEPTH_PLACEHOLDER, (whole, meters: string, bare: string) => {
     const depth = COURSE_DEPTH_BY_METERS.get(Number(meters));
@@ -297,23 +211,11 @@ function resolveOptional(text: string | null, format: CourseDepthFormat): string
   return text === null ? null : resolveCourseDepths(text, format);
 }
 
-/**
- * The prose half of a course, with every depth placeholder resolved. Applied
- * once at the top of a rendering page rather than field by field in the
- * components — a field added to {@link CourseContent} that this forgets is a
- * compile error, not a sentence that quietly stops following the shop's unit.
- *
- * The staff editor deliberately does **not** call this: it edits the source,
- * and a resolved page is not the thing being written.
- */
+/** The prose half of a course resolved, once per page; the staff editor edits the source and never calls it. */
 export function resolveCourseContentDepths<
   T extends CourseContent & { description?: string | null },
 >(content: T, format: CourseDepthFormat): T {
-  // Generic so a caller can hand in the whole `courses` row and get the row
-  // back — the alternative leaves `course.summary` (unresolved) and
-  // `content.summary` (resolved) side by side at every call site, which is a
-  // trap. The cast is the price of spreading over a generic; every property
-  // written below is checked against `CourseContent` by the signature.
+  // Generic so a caller gets the whole row back; the cast is the price of spreading a generic.
   return {
     ...content,
     // The staff-picker blurb, which JSON-LD falls back to when there is no
@@ -348,15 +250,8 @@ export function resolveCourseContentDepths<
 export type CourseFaq = { question: string; answer: string };
 
 /**
- * **One thing a student works through before the first day** — the agency's
- * eLearning, a manual, a video the shop recorded — in the shop's own words
- * (ADR 20261008-course-learning-materials).
- *
- * DiveDay delivers it; it does not provision it. No agency exposes an API that
- * enrolls a student (H-20261007-request-supported-c-card), so `url` is a link the shop pasted — often its own
- * affiliate link into the agency's store — and nothing here claims the student
- * has been signed up anywhere. Optional keys are omitted rather than stored
- * empty, the same shape `CourseScheduleDay` keeps.
+ * One thing a student works through before day one (ADR 20261008-course-learning-materials): a link the
+ * shop pasted; nothing claims enrolment (H-20261007-request-supported-c-card). Optional keys are omitted.
  */
 export type CourseLearningMaterial = {
   name: string;
@@ -372,13 +267,7 @@ const learningMaterialInputSchema = z.object({
   note: z.string().max(LEARNING_MATERIAL_LIMITS.note).optional().default(""),
 });
 
-/**
- * Whether a typed link may be sent to a diver: an absolute `https:` URL with a
- * host and no credentials, nothing else. `http:` is refused rather than
- * upgraded — a link that silently changes is not the link the shop checked —
- * and so is every other scheme (`javascript:`, `mailto:`, a bare path),
- * because this string becomes an `href` in an email.
- */
+/** Whether a link may be sent to a diver: absolute `https:` with a host and no credentials; never upgraded. */
 export function isLearningMaterialLink(value: string): boolean {
   let parsed: URL;
   try {
@@ -399,14 +288,7 @@ export type LearningMaterialsParse =
   /** `invalid`: not the editor's shape, or a link or note with no name. `link`: a link that is not https. */
   | { ok: false; reason: "invalid" | "link" };
 
-/**
- * Normalizes the materials editor's serialized state into
- * `CourseLearningMaterial[]`, under `sanitizeFaqs`' contract: a row added and
- * never filled in is dropped, a row with a link or a note but no name refuses
- * the save (the name is what a diver reads), and so does any link that is not
- * `https:` — said apart, because that is the one refusal the writer cannot see
- * from the boxes.
- */
+/** Normalizes the materials editor's JSON like `sanitizeFaqs`; a non-`https:` link is refused and said apart. */
 export function sanitizeLearningMaterials(raw: unknown): LearningMaterialsParse {
   const parsed = z.array(learningMaterialInputSchema).max(MAX_LEARNING_MATERIALS).safeParse(raw);
   if (!parsed.success) return { ok: false, reason: "invalid" };
@@ -424,12 +306,7 @@ export function sanitizeLearningMaterials(raw: unknown): LearningMaterialsParse 
   return { ok: true, materials };
 }
 
-/**
- * The stored column, read defensively: whatever a CSV import or a hand fix put
- * in the jsonb, a reader gets only well-formed rows with sendable links. A row
- * whose link is not `https:` keeps its name and loses the link, so a diver is
- * still told the material exists and is never handed an unsafe `href`.
- */
+/** The stored column read defensively: a row with an unsafe link keeps its name and loses the link. */
 export function readLearningMaterials(value: unknown): CourseLearningMaterial[] {
   if (!Array.isArray(value)) return [];
   const materials: CourseLearningMaterial[] = [];
@@ -449,32 +326,13 @@ export function readLearningMaterials(value: unknown): CourseLearningMaterial[] 
   return materials;
 }
 
-/**
- * One gallery photo and the caption that belongs to *it*.
- *
- * Deliberately one object per photo rather than the `image_urls` / `image_alts`
- * pair this replaced: two arrays whose correspondence was positional and
- * unenforced, so a single drifted row silently captioned every photo after it
- * with the previous photo's words — plausible on screen, wrong for exactly the
- * reader alt text exists for. A caption cannot
- * outlive or slide past its photo when it is a field of it.
- *
- * `alt` is "" when the shop has not written one; the renderer falls back to the
- * generated "{title} — photo {n}" caption (`resolveImageAlt`). It is never null
- * — the empty string *is* "no caption yet", one representation rather than two.
- */
+/** One gallery photo and its own caption, so captions cannot slide; `alt` "" means none yet (`resolveImageAlt`). */
 export type CourseGalleryPhoto = {
   url: string;
   alt: string;
 };
 
-/**
- * The marketing surface of a course: everything a diver reads before booking,
- * and nothing an operation depends on. Prices, the cert gate, and scheduling
- * live on the course row itself because they carry operational weight; these
- * fields only ever render. Kept as one shape so a DiveDay-published template and
- * a shop's own copy are the same thing (src/features/training/courses/store.ts).
- */
+/** A course's marketing surface: render-only fields; operational ones live on the row. */
 export type CourseContent = {
   summary: string | null;
   overview: string | null;
@@ -491,12 +349,7 @@ export type CourseContent = {
   excludes: string[];
   scheduleDays: CourseScheduleDay[];
   faqs: CourseFaq[];
-  /**
-   * What a student works through before the first day, delivered by the
-   * booking confirmation, the week-out reminder and the diver's `/ready` page.
-   * Shop content: a template seeds it once and never syncs it again, because
-   * the links are usually the shop's own (ADR 20261008-course-learning-materials).
-   */
+  /** Pre-course materials (ADR 20261008-course-learning-materials): a template seeds them once, never syncs. */
   learningMaterials: CourseLearningMaterial[];
   /** A no-certification-required taster session (Discover Scuba, Try Scuba, …). */
   isIntroCourse: boolean;
@@ -505,11 +358,7 @@ export type CourseContent = {
 /** Route segments under `/shop/[slug]/courses/` that are staff pages, not course slugs; slug minting refuses these words. */
 const RESERVED_COURSE_SEGMENTS = new Set(["catalog", "new", "follow-up"]);
 
-/**
- * A stable, readable URL segment for a course. Collides by design when two
- * courses share a title — the (shop_id, slug) unique index is what catches it,
- * and the caller disambiguates.
- */
+/** A course URL segment; title collisions are caught by the (shop_id, slug) unique index. */
 export function courseSlug(title: string): string {
   const slug = title
     .trim()
@@ -530,17 +379,7 @@ export function parseLines(value: string): string[] {
     .filter(Boolean);
 }
 
-/**
- * Normalizes the FAQ editor's serialized state (`FaqEditor` posts one
- * JSON-encoded array) into `CourseFaq[]`.
- *
- * The same contract as `sanitizeScheduleDays` above, for the same reason: a
- * pair added and then never filled in is dropped rather than refused, and a
- * half-filled one fails the save outright. Which half is missing does not
- * matter here — a question with no answer is the thing a diver would read and
- * get nothing from, and an answer with no question has nowhere to render.
- * Returns null on malformed input or a half-filled pair.
- */
+/** Normalizes the FAQ editor's JSON like `sanitizeScheduleDays`: blank pairs drop, half-filled fail. Null on malformed. */
 export function sanitizeFaqs(raw: unknown): CourseFaq[] | null {
   const parsed = z.array(faqInputSchema).max(MAX_FAQS).safeParse(raw);
   if (!parsed.success) return null;
@@ -556,11 +395,7 @@ export function sanitizeFaqs(raw: unknown): CourseFaq[] | null {
   return faqs;
 }
 
-/**
- * A staff-authored caption if there is one, otherwise the caller's already-
- * localized fallback ("{title} — photo {n}"). Kept copy-free (src/lib returns
- * codes/values, not sentences) — the caller resolves the fallback string.
- */
+/** A staff caption, or the caller's localized fallback. */
 export function resolveImageAlt(caption: string | null | undefined, fallback: string): string {
   const trimmed = caption?.trim();
   return trimmed ? trimmed : fallback;
@@ -568,11 +403,7 @@ export function resolveImageAlt(caption: string | null | undefined, fallback: st
 
 const MAX_COURSE_IMAGES = 8;
 
-/**
- * Gallery links, one per line. Unlike the dive-site splitter this accepts a
- * root-relative path so template content can point at bundled art in
- * public/courses/ without inventing an absolute origin.
- */
+/** Gallery links, one per line; root-relative paths allowed for bundled template art. */
 export function splitCourseImageUrls(value: string): string[] {
   const urls = [...new Set(parseLines(value))];
   if (urls.length > MAX_COURSE_IMAGES) throw new Error("Choose up to eight images.");
@@ -592,26 +423,12 @@ export function splitCourseImageUrls(value: string): string[] {
 }
 
 /**
- * A course invoices as two lines on one bill, never as one bundled number.
- *
- * The diver still makes a single payment — but the shop's instruction and the
- * agency's e-learning code are separate goods, and they part ways often enough
- * that arithmetic-by-hand is the wrong answer: a student who already completed
- * e-learning elsewhere should have that line dropped before the invoice goes
- * out (or refunded after, if it already went), and the shop can settle the
- * instruction side on its own when weather or a withdrawal eats the dives.
- *
- * Enrollment assumes the e-learning is included; removing it is the exception,
- * so the price a shop advertises is the sum of both lines.
+ * A course invoices as two lines, instruction and e-learning, so either can be dropped or refunded
+ * alone; the advertised price is their sum.
  */
 export type CourseCharge = {
   kind: Extract<OrderLineItemKind, "course_fee" | "e_learning_fee">;
-  /**
-   * The course's own title — a shop-authored proper noun, not copy. The words
-   * *around* it ("— instruction", "— e-learning") are copy and belong to the
-   * caller's message bundle, which is why this returns the parts rather than a
-   * composed sentence (docs ADR 20260731-domain-layer-copy-leaks).
-   */
+  /** The course title, a proper noun; the surrounding words are the caller's (ADR 20260731-domain-layer-copy-leaks). */
   courseTitle: string;
   /** An integer count of the shop currency's minor unit (docs ADR 20260731-shop-currency). */
   amountCents: number;
@@ -623,13 +440,7 @@ export type CoursePricing = {
   eLearningPriceCents: number | null;
 };
 
-/**
- * The invoice lines for enrolling one student; priced items only.
- *
- * Returns the *parts* of each line — a kind and the course title — never the
- * finished label. The order form composes the words from the staff bundle
- * (`orderLine.*`) and hands the composed string to `createOrder`.
- */
+/** The invoice lines for one enrollment as parts, priced items only; the form composes the words. */
 export function courseCharges(course: CoursePricing): CourseCharge[] {
   const charges: CourseCharge[] = [];
   if (course.priceCents !== null) {
@@ -649,12 +460,7 @@ export function courseCharges(course: CoursePricing): CourseCharge[] {
   return charges;
 }
 
-/**
- * One prefilled line on the new-order form, as parts rather than as a
- * sentence. A course line names the course; a trip line names the trip. The
- * form turns the pair into the description staff see (and can edit) before it
- * is frozen onto the invoice.
- */
+/** One prefilled order line as parts; the form composes the editable description. */
 export type BookingInvoiceLine =
   | {
       kind: Extract<OrderLineItemKind, "course_fee" | "e_learning_fee">;
@@ -667,11 +473,7 @@ export type BookingInvoiceLine =
       amountCents: number | null;
     };
 
-/**
- * The lines an order form should start from for one booking. A course session
- * bills its catalog pair; anything else is a single trip fee, whose amount is
- * null when the trip carries no price and staff must type one.
- */
+/** An order form's starting lines for a booking: a course's pair, else a trip fee (null when unpriced). */
 export function bookingInvoiceLines(booking: {
   trip: { title: string; priceCents: number | null };
   course: CoursePricing | null;
@@ -690,12 +492,7 @@ export function bookingInvoiceLines(booking: {
   ];
 }
 
-/**
- * The per-diver amount a pay-at-booking checkout charges: the course's
- * priced pair (with the trip fee standing in for an unpriced catalog entry,
- * as in bookingInvoiceLines) or the plain trip fee. Null means the trip is
- * unpriced and checkout simply doesn't happen — never a $0 charge.
- */
+/** The per-diver checkout amount; null means unpriced and no checkout, never a $0 charge. */
 export function perDiverBookingPriceCents(
   trip: { priceCents: number | null },
   course: CoursePricing | null,
@@ -710,23 +507,14 @@ export function perDiverBookingPriceCents(
   return trip.priceCents;
 }
 
-/**
- * One payment, both lines: what the diver is asked for at enrollment, or null
- * when the shop has not priced the course at all.
- */
+/** One payment, both lines, or null when the course is unpriced. */
 export function courseTotalCents(course: CoursePricing): number | null {
   const charges = courseCharges(course);
   if (charges.length === 0) return null;
   return charges.reduce((sum, charge) => sum + charge.amountCents, 0);
 }
 
-/**
- * Whether a session of this course can certify a student from its roster.
- * An intro session (a DSD, a Try Scuba, a refresher) issues no card, so it
- * offers no Certify control; a fun dive has no course at all. The certify
- * action refuses the intro case on its own (`courseCertifiesOnTrip`), so this
- * is the courtesy and that is the gate.
- */
+/** Whether a session can certify from its roster; the certify action refuses intro sessions itself (`courseCertifiesOnTrip`). */
 export function courseCertifiesStudents(course: { isIntroCourse: boolean } | null): boolean {
   return course !== null && !course.isIntroCourse;
 }
