@@ -292,7 +292,7 @@ describe("markBookingNoShow", () => {
     ).toEqual([{ rows: 0 }]);
   });
 
-  /** Refund, fare or waiver for a missed boat is a person's decision on the order. */
+  /** Refunding, keeping the fare or letting it go for a missed boat is a person's decision on the order. */
   it("moves no money at all", async () => {
     const { db, shop, staffId, bookingId, now } = await context();
     const before = await moneyRowCounts(db);

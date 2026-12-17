@@ -612,7 +612,7 @@ test.describe("schedule builder", () => {
     await expect(entry.getByText("No price set")).toHaveCount(0);
   });
 
-  /** **Move and remove from the week grid's own "⋯"**: the functional fleet drives 1279, and no other spec uses these panels. */
+  /** **Move and remove from the week grid's own "⋯"**, at desktop width. */
   test("staff move and remove a departure from the week, not only from the stream", async ({
     page,
   }) => {
@@ -652,7 +652,7 @@ test.describe("schedule builder", () => {
   });
 
   test("the board pages by week, and by nothing else", async ({ page }) => {
-    // An old `?after=` cursor reaches a board that pages by week.
+    // The stream's `?after=` cursor is gone: nothing on the board links with `after=`.
     await page.goto(`${BOARD}?week=2026-01-05`);
     const week = page.getByRole("region", { name: "The week" });
     await expect(week).toBeVisible();

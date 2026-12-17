@@ -237,7 +237,7 @@ test.describe("staff", () => {
   });
 
   /**
-   * `?gearOut=1` supplies a set that is out. Proves the pane shows only for that
+   * The `gearOut` fact supplies a set that is out. Proves the pane shows only for that
    * diver, one tap closes the set, and a service concern refuses at the form.
    */
   test("returns a whole rental set from the departure, and refuses a wordless concern", async ({

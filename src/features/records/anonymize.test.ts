@@ -382,8 +382,8 @@ describe("anonymizeDiver — a provider login (issue #1594)", () => {
 
 /**
  * The erasure is one transaction, so a refusing foreign key undoes all of it. This is a state
- * assertion; `erasure-coverage.test.ts` holds the foreign-key class. It asserts on a later
- * redaction because a rollback would also leave the wait-list rows gone.
+ * assertion; `erasure-coverage.test.ts` holds the foreign-key class. It asserts on
+ * `people.anonymized_at`, which a rolled-back scrub never stamps.
  */
 describe("anonymizeDiver — a wait-listed diver who was also invited (issue #1616)", () => {
   it("erases through, rather than rolling the whole transaction back", async () => {

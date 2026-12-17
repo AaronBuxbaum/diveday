@@ -811,5 +811,3 @@ describe("seatDiver trip admission (the boat's own cert gate reaches every staff
     ).resolves.toMatchObject({ ok: true, personName: "Counter Cass" });
   });
 });
-
-/** A failing mail never unseats a diver: every consequence after the seat commits is best-effort. */

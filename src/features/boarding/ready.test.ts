@@ -105,7 +105,6 @@ describe("getReadyPageData", () => {
     await expect(getReadyPageData(db, "00000000-0000-4000-8000-000000000099")).resolves.toBeNull();
   });
 
-  // `canCancelBooking` must agree with `selfCancelBooking`'s own pre-checks exactly.
   it("marks a priced seat the page cannot charge as owed at the shop, and a paid one not", async () => {
     const { db, shop, bookingId } = await unpaidBooking();
     expect((await getReadyPageData(db, bookingId))?.owesAtShop).toBe(true);

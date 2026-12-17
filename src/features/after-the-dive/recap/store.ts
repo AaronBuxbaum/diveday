@@ -231,8 +231,8 @@ export async function isRecapOpen(
 }
 
 /**
- * A standing dock `not_boarded` with no after-dive `boarded`, read through the manifest's own
- * readers. `/ready` asks this too, so the two links never disagree about whether there was a day.
+ * A standing dock `not_boarded` with no after-dive `boarded`, or a seat never counted on a departure
+ * whose roll call was taken, read through the manifest's own readers. `/ready` asks this too, so the two links never disagree about whether there was a day.
  * A departure with no roll call at all is never in the set.
  */
 export async function bookingsLeftAtTheDock(
