@@ -5,12 +5,7 @@ import {
 } from "@/db/demo/demo-refresh";
 import { cronRoute } from "@/features/platform/cron-route";
 
-/**
- * Most passes are one indexed aggregate and no write at all. The pass that does
- * act deletes and re-inserts the whole demo playground -- a few thousand rows
- * over the pooled connection -- so this matches the reminders cron's ceiling
- * rather than the 60s the read-only passes get by.
- */
+/** Most passes are one indexed aggregate and no write at all. */
 export const maxDuration = 300;
 
 /**
@@ -37,12 +32,10 @@ export const maxDuration = 300;
  */
 export const GET = cronRoute({
   id: "demo-refresh",
-  // 09:08 UTC is 4:08 to 5:08 AM in the demo shop's zone, before its day: the
-  // today pass moves a boat onto `demoTodayDepartureStart(now)`, and run in the
-  // shop's evening that boat would sail at 11:46 PM. The minute is the one after the usage pass, so the 09:xx dailies
-  // wake the database once (`src/lib/time/cron-schedule.test.ts`). `checkinMargin`
-  // is generous because the pass only has to act before the board runs out,
-  // which `DEMO_SCHEDULE_MIN_RUNWAY_DAYS` leaves three weeks for.
+  // 09:08 UTC is 4:08 to 5:08 AM in the demo shop's zone, before its day: the today pass moves a
+  // boat onto `demoTodayDepartureStart(now)`, and run in the shop's evening that boat would sail at
+  // 11:46 PM. The minute is the one after the usage pass, so the 09:xx dailies wake the database
+  // once (`src/lib/time/cron-schedule.test.ts`).
   crontab: "8 9 * * *",
   checkinMargin: 240,
   maxRuntime: 10,

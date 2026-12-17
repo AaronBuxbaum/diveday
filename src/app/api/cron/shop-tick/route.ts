@@ -16,9 +16,8 @@ import { SHOP_TICK_CRONTAB } from "@/lib/time/cron-schedule";
 export const maxDuration = 300;
 
 /**
- * **Every shop cadence, hourly**: one route, one monitor, the
- * scans in `src/features/platform/shop-tick`. Each scan is isolated, and a failed one
- * turns the check-in to error without costing the others their pass.
+ * **Every shop cadence, hourly**: one route, one monitor, the scans in
+ * `src/features/platform/shop-tick`.
  */
 const tick = cronRoute({
   id: "shop-tick",
@@ -27,14 +26,7 @@ const tick = cronRoute({
   healthy: shopTickIsHealthy,
 });
 
-/**
- * `?scan=<name>` (repeatable) reruns only those scans, by hand or from an
- * end-to-end test. It never checks in to the tick's monitor: a partial run
- * filling the hour's slot would hide a missed tick whose other scans never
- * ran. An unknown name is a 400 before anything runs, never a silent full
- * tick; a repeated name runs once. A scan that fails still logs
- * `cron_shop_tick.scan_failed`, because the failure is real.
- */
+/** `?scan=<name>` (repeatable) reruns only those scans, by hand or from an end-to-end test. */
 export async function GET(request: Request): Promise<Response> {
   const named = new URL(request.url).searchParams.getAll("scan");
   if (named.length === 0) return tick(request);

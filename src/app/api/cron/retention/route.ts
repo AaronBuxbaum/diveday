@@ -38,7 +38,6 @@ export const GET = cronRoute({
     }
 
     // Unknown eligibility and an unresolved full batch both need attention.
-    // The existing CronPassFailures alarm counts this event.
     const stillCapped = summary.outcomes.filter((outcome) => outcome.capped);
     if (stillCapped.length > 0 || summary.skippedTables.length > 0) {
       log("cron_retention.prune_capped", "warn", {
@@ -48,8 +47,7 @@ export const GET = cronRoute({
     }
     return summary;
   },
-  // Failed, capped and skipped tables all flag the monitor. Every arm is
-  // idempotent, so a retry re-runs the failed one without re-deleting anything.
+  // Failed, capped and skipped tables all flag the monitor.
   healthy: (summary) =>
     summary.failedTables.length === 0 &&
     summary.skippedTables.length === 0 &&

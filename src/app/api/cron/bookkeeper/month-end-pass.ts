@@ -179,11 +179,8 @@ export async function sendDueMonthEndEmails(
 }
 
 /**
- * **A send the provider certainly did not deliver** (final attacker review
- * S2): nothing configured to send with, or a refusal of the request itself
- * (4xx, not a timeout) that was not queued to try again. Anything else, a 5xx,
- * a timeout or a queued retry, may have reached the inbox, so its stop link
- * stays; the next delivered month keeps only its own (`keepOnlyNewestBookkeeperStop`).
+ * **A send the provider certainly did not deliver**: nothing configured to send with, or a refusal
+ * of the request itself (4xx, not a timeout) that was not queued to try again.
  */
 function neverDelivered(delivery: NotificationDelivery): boolean {
   if (delivery.status === "not_configured") return true;

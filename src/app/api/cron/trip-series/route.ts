@@ -12,19 +12,16 @@ import { nowDate } from "@/lib/time/clock";
 import { SERIES_HORIZON_DAYS } from "@/lib/trips/recurrence";
 
 /**
- * A pass is one bounded transaction per still-running series, and each writes
- * at most a handful of rows — a weekly series adds seven dates on the day it
- * crosses the horizon and nothing on the six days either side. 60s is far above
- * the observed tick and still kills a pass that has wedged. Raise it only with
- * evidence from `cron_trip_series.scan_complete`.
+ * A pass is one bounded transaction per still-running series, and each writes at most a handful of
+ * rows — a weekly series adds seven dates on the day it crosses the horizon and nothing on the six
+ * days either side. 60s is far above the observed tick and still kills a pass that has wedged.
  */
 export const maxDuration = 60;
 
 /**
- * Run one step of the nightly pass so its failure costs the others nothing: a
- * throw is reported to Sentry under the step's name, the step is recorded in
- * `stepsFailed`, and the pass carries on with `fallback`. Every step is
- * idempotent, so tomorrow's pass tries again.
+ * Run one step of the nightly pass so its failure costs the others nothing: a throw is reported to
+ * Sentry under the step's name, the step is recorded in `stepsFailed`, and the pass carries on with
+ * `fallback`.
  */
 async function isolated<T>(step: string, failed: string[], fallback: T, run: () => Promise<T>) {
   try {
@@ -84,8 +81,7 @@ export const GET = cronRoute({
     // A "Back on the water" date that has passed comes off Settings; the
     // storefront had already stopped reading it.
     const reopensCleared = await isolated("reopens", failed, 0, () => clearPassedReopensOn(db));
-    // Interests nobody invited on a series date that sailed roll onto the run's
-    // next date.
+    // Interests nobody invited on a series date that sailed roll onto the run's next date.
     const waitlist = await isolated("waitlist", failed, { rolled: 0, invited: 0 }, () =>
       rollSailedSeriesInterests(db),
     );
@@ -105,9 +101,8 @@ export const GET = cronRoute({
         tags: { stale_invoices_stuck: String(staleInvoices.stuck) },
       });
     }
-    // A series that cannot be rolled will fail the same way every night until
-    // somebody looks (every instance deleted, its course archived). A warning,
-    // not an error: the shop's existing dates are all still on the board.
+    // A series that cannot be rolled will fail the same way every night until somebody looks (every
+    // instance deleted, its course archived).
     if (summary.failures > 0) {
       await sentry.captureMessage("trip series could not be rolled forward", {
         level: "warning",

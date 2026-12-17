@@ -38,12 +38,7 @@ export type PricingClosePassSummary = {
   failed: number;
 };
 
-/**
- * How long after a statement's first send the close asks the meter before it
- * sends again. Stripe dedupes an identifier, and replays an idempotency key,
- * for 24 hours; the runs a few hours apart on the 2nd re-send inside that
- * window, and anything later is checked first.
- */
+/** How long after a statement's first send the close asks the meter before it sends again. */
 const REPORT_RECHECK_AFTER_MS = 20 * 60 * 60 * 1000;
 
 /** The shop-local month that ended most recently before `now`. */
@@ -167,8 +162,7 @@ export async function closePercentMonths(
             summary.nothingToReport += 1;
             continue;
           }
-          // This configured meter and final-invoice path are USD only. A native
-          // currency amount must never be relabeled as dollars or silently converted.
+          // This configured meter and final-invoice path are USD only.
           if (statement.currency !== "usd") {
             summary.notConfigured += 1;
             log("pricing_close.currency_not_configured", "warn", logged);

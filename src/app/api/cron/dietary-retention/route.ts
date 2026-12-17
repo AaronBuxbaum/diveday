@@ -44,9 +44,8 @@ export const GET = cronRoute({
       }
       return { ...summary, claudeCallContent: claude };
     } catch (error) {
-      // Even a connection error can quote credentials or query parameters, so
-      // the helper reports a new error that carries only the class, never the
-      // original message or cause.
+      // Even a connection error can quote credentials or query parameters, so the helper reports a
+      // new error that carries only the class, never the original message or cause.
       throw new Error(`dietary_retention_${errorClassToken(error)}`);
     }
   },

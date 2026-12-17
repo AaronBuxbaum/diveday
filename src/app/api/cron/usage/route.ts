@@ -17,12 +17,11 @@ import { alertRecipient } from "@/lib/platform/platform-mail";
 import { nowDate } from "@/lib/time/clock";
 
 /**
- * Four HTTP reads against two vendors' usage APIs and one sum over `claude_usage`, each already bounded by its
- * own `PROBE_TIMEOUT_MS`, plus at most a handful of SES sends. 60s is far above
- * the observed tick and still a bound: a provider that stops answering gets the
- * whole request killed rather than holding a function slot open, and the Sentry
- * check-in below then never lands its terminal status, so the monitor alerts.
- * Raise it only with evidence from `cron_usage.scan_complete`.
+ * Four HTTP reads against two vendors' usage APIs and one sum over `claude_usage`, each already
+ * bounded by its own `PROBE_TIMEOUT_MS`, plus at most a handful of SES sends. 60s is far above the
+ * observed tick and still a bound: a provider that stops answering gets the whole request killed
+ * rather than holding a function slot open, and the Sentry check-in below then never lands its
+ * terminal status, so the monitor alerts.
  */
 export const maxDuration = 60;
 
@@ -84,10 +83,8 @@ export const GET = cronRoute({
     let alertsFailed = 0;
 
     for (const evaluation of evaluations) {
-      // A probe that broke while holding a credential is its own signal: we are
-      // blind on this ceiling, and nothing else in the system would say so.
-      // Not an email — a blind probe is an engineering problem, and Sentry is
-      // where DiveDay's engineering problems already land.
+      // A probe that broke while holding a credential is its own signal: we are blind on this
+      // ceiling, and nothing else in the system would say so.
       if (evaluation.level === "unavailable") {
         await sentry.captureMessage("usage probe unavailable", {
           level: "warning",
@@ -107,10 +104,7 @@ export const GET = cronRoute({
       const key = ceilingAlertKey(evaluation, evaluation.level);
       const { end } = periodBounds(evaluation.period, now);
 
-      // Claim before sending, so two overlapping runs cannot both mail. A
-      // claim that cannot be taken at all is treated as "send anyway": a cost
-      // alert seen twice costs a duplicate email, a cost alert never seen costs
-      // money, and the two are not close.
+      // Claim before sending, so two overlapping runs cannot both mail.
       let claimed = true;
       try {
         claimed = await claimUsageAlert(db, key, end, now);
@@ -161,9 +155,8 @@ export const GET = cronRoute({
       }
     }
 
-    // Every ceiling's verdict, as flat fields (ids, codes and numbers about an
-    // invoice, which is all this pass ever knows; LogContext's rule) plus the
-    // evaluations themselves. The helper logs this as `cron_usage.scan_complete`.
+    // Every ceiling's verdict, as flat fields (ids, codes and numbers about an invoice, which is
+    // all this pass ever knows; LogContext's rule) plus the evaluations themselves.
     return {
       period: evaluations[0]?.periodKey,
       ceilings: evaluations.length,
