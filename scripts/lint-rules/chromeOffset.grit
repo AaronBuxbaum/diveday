@@ -1,0 +1,28 @@
+language js
+
+or {
+  or {
+    JsStringLiteralExpression(),
+    JsxString(),
+    JsTemplateExpression(),
+    JsxText(),
+    JsRegexLiteralExpression(),
+    TsStringLiteralType(),
+    TsTemplateLiteralType()
+  } as $text where {
+    $text <: r"(?s).*\b(?:top|bottom|inset|inset-x|inset-y|pt|mt|scroll-mt|scroll-pt)-\[(?:(?:[^v\]]|v(?:(?:a(?:r(?:\(-?)?)?)?v)*(?:[^av\]]|a[^rv\]]|ar[^(v\]]|ar\([^-v\]]|ar\(-[^-v\]]))*(?:v(?:(?:a(?:r(?:\(-?)?)?)?v)*(?:a(?:r(?:\(-?)?)?)?)?[^\w.\-\]])?\d+(?:\.\d+)?(?:px|rem|em)?(?:[^\w.%\-\]](?:[^v\]]|v(?:(?:a(?:r(?:\(-?)?)?)?v)*(?:[^av\]]|a[^rv\]]|ar[^(v\]]|ar\([^-v\]]|ar\(-[^-v\]]))*(?:v(?:(?:a(?:r(?:\(-?)?)?)?v)*(?:a(?:r(?:\(-?)?)?)?)?)?\].*",
+    register_diagnostic(span=$text, message="chromeOffset: a bracketed top, bottom, inset, pt, mt, scroll-mt or scroll-pt here is a distance somebody measured, and the chrome bar's height is a token (ADR 20260827-clearwater-surface-language, decision 10). Read what it clears: top-(--chrome-h), or calc(var(--chrome-h)+...) for a gap below the bar.", severity="error")
+  },
+  or {
+    JsStringLiteralExpression(),
+    JsxString(),
+    JsTemplateExpression(),
+    JsxText(),
+    TsStringLiteralType(),
+    TsTemplateLiteralType()
+  } as $pinned where {
+    $pinned <: r"(?s)(?:.*[^\w:-])?(?:sticky|fixed)(?:[^\w-].*|$)",
+    $pinned <: r"(?s)(?:.*[^\w:-])?top-(?:[1-9A-Za-z_.]|0[\w.]).*",
+    register_diagnostic(span=$pinned, message="chromeOffset: a sticky or fixed element pinned at a top-<n> from Tailwind's scale sits that many pixels below the viewport, not below the chrome bar, whose height is a token (ADR 20260827-clearwater-surface-language, decision 10). Use top-0 for the viewport's edge or top-(--chrome-h) to sit under the bar.", severity="error")
+  }
+}

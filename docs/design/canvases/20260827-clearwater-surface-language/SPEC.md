@@ -193,7 +193,7 @@ export function ChromeBar(props: {
 
 | Test | Where | Pins |
 | --- | --- | --- |
-| No `top-[68px]`-style literal outside the chrome module | new `src/components/chrome/chrome.test.ts` (grep-style) | decision 10 |
+| No `top-[68px]`-style literal, the chrome module included | Biome rule `chromeOffset` (`scripts/lint-rules/chromeOffset.grit`) | decision 10 |
 | Both shells render one bar height | same | decision 10 |
 | e2e: sticky day headers still pin below the bar on `/shop/*/schedule/board` and `/s/*` | extend the board's existing spec | regression guard |
 

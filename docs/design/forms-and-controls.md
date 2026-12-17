@@ -735,7 +735,7 @@ default, 48px with a 16px label), `sm` (44px with a 14px label), `boat` (56px wi
 semibold label), `icon` (a 48px square), `icon-sm` (a 44px square, for a glyph in a row of `sm`
 controls), and `mark` (a 56px circle, for the roll call). The corner is the control rung,
 `rounded-lg` (12px), unless `shape: "pill"` asks for a pill; `mark` is always round. A radius
-passed through `className` loses to the rung by stylesheet order, so `button.test.ts` refuses one.
+passed through `className` loses to the rung by stylesheet order, so Biome rule `buttonClassOverride` refuses one.
 Pass one-off adjustments through `className`; do not rebuild the base. If you find yourself
 cancelling a variant's own styles, the variant is wrong — add one.
 

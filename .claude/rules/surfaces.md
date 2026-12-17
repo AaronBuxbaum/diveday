@@ -57,7 +57,7 @@ schedule builder, date requests, site briefings, bearer-token routes). What they
 - **A surface draws its empty, loading, validation, error and success states**, not only the
   happy path.
 - **Fields, buttons, controls and panels go through the wrappers**; never a `text-<colour>` into
-  `buttonClass()` (`button.test.ts`); sections space with `space-y-10`.
+  `buttonClass()` (Biome rule `buttonClassOverride`); sections space with `space-y-10`.
 - **An error is a toast, never a component left on the page** (Aaron, 2026-11-13): `ErrorToast`
   (`src/components/Toast.tsx`), reached through `FormStatus`, a `danger` `ShopNotice` or directly; a
   `role="alert"` element in `src/app`/`src/components`/`src/features` fails Biome rule `errorToast`. Only a
