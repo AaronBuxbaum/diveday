@@ -142,9 +142,6 @@ export function BoatPaperFields({
           className={`${controlClass} font-mono tabular-nums`}
         />
       </Field>
-      {/* The hull in the yard: both days or neither. The
-          builder refuses the boat for a day inside them and the board warns
-          about a departure already on it. */}
       <Field hint={t("boats.optionalHint")} label={t("boats.outOfServiceFromLabel")}>
         <DateField name="outOfServiceFrom" defaultValue={boat?.outOfServiceFrom ?? ""} />
       </Field>
@@ -193,8 +190,7 @@ export function BoatPaperFacts({
 }) {
   const papers = boatPaperNotices(boat, todayLocal);
   const overTotalPersons = boatCapacityAboveTotalPersons(boat.capacity, boat.certifiedTotalPersons);
-  // The yard window while it is ahead or under way; a past
-  // one says nothing.
+  // The yard window while it is ahead or under way; a past one says nothing.
   const yard =
     boat.outOfServiceFrom && boat.outOfServiceUntil && boat.outOfServiceUntil >= todayLocal
       ? {

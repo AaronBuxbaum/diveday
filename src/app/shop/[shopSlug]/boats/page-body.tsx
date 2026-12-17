@@ -68,9 +68,8 @@ export async function BoatsSettingsPageBody({
 
   const locale = await requestLocale(shop.defaultLocale);
   const t = staffTranslator(locale);
-  // **How much history each hull carries**, so the confirm can say so before a
-  // shop taps Delete: one grouped read beside the fleet, where it used to be
-  // one count per hull after it.
+  // **How much history each hull carries**, so the confirm can say so before a shop taps Delete:
+  // one grouped read beside the fleet, where it used to be one count per hull after it.
   const { boats: shopBoats, departures: boatDepartures } = await getBoatsPage(
     db,
     session.user.shopId,
@@ -161,8 +160,6 @@ export async function BoatsSettingsPageBody({
                       className={`${controlClass} tabular-nums`}
                     />
                   </Field>
-                  {/* Descriptions are sentences up to 200 characters; the textarea avoids the
-                      mid-word clipping noted in K-446, grows with its text, and shows two lines. */}
                   <Field
                     hint={t("boats.optionalHint")}
                     label={t("boats.descriptionLabel")}
@@ -205,9 +202,6 @@ export async function BoatsSettingsPageBody({
                   error={error?.text}
                 />
                 {error ? <ErrorToast message={error.text} /> : null}
-                {/* Keep Save and Delete in the update form's action row. Delete's `formAction`
-                    submits the hidden boat ID; Save comes first so Enter submits the update.
-                    Wrapping gives an armed confirmation message its own line. */}
                 <div className="flex flex-wrap items-center gap-x-5 gap-y-2 w-full sm:w-auto justify-end">
                   <SubmitButton
                     pendingLabel={t("words.busy.saving")}
@@ -263,8 +257,6 @@ export async function BoatsSettingsPageBody({
           );
         })}
 
-        {/* Give each empty-form field a visible caption; placeholders alone do not identify the
-            fields, especially when narrow boxes truncate their text (K-145). */}
         <DisclosureRow
           id={boatRowId("new")}
           heading={t("boats.createTitle")}

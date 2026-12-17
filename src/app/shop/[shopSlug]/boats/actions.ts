@@ -57,12 +57,7 @@ function boatDescription(form: BoatForm): string | null {
 
 /**
  * The certificate's two limits (passengers, and total persons with the crew) and the boat's four
- * paper dates, as the fleet row posts them. Every
- * one optional, and an empty box is a cleared value; anything that is not a
- * whole number of people or a real calendar day refuses the save rather than
- * being dropped, so a typo is never stored as "nothing said" (roadmap N-10).
- * The radio identity rides with them: an MMSI that is
- * not nine digits refuses the save the same way.
+ * paper dates, as the fleet row posts them.
  */
 function boatPapers(
   form: BoatForm,
