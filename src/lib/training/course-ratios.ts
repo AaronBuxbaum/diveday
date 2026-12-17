@@ -15,21 +15,11 @@ export type CourseRatioRule = {
 };
 
 /**
- * PADI's published in-water ratio for Open Water Diver open-water training
- * dives: up to 8 students per instructor, extendable by 2 per certified
- * assistant (a Divemaster or an Assistant Instructor aboard, in DiveDay's role
- * model) to a hard ceiling of 12 — see H-20260724-certification-levels-agency-rules (docs/product/human-decisions/) and
- * docs/architecture/decisions/20260724-course-admission-standards.md for the
- * PADI/SSI sourcing. Continuing-education courses (Advanced Open Water,
- * Rescue, specialties) are not modeled here: their in-water limits depend on
- * dive and student conditions the departure does not currently record.
- *
- * Discover Scuba Diving (DSD) is a *different, tighter* PADI ratio — see
- * {@link DSD_RATIO} — because DSD participants have had zero prior water
- * time, unlike an Open Water student who has already completed confined
- * dives. The two were previously conflated (this constant applied to both),
- * which overstated DSD capacity; HD-6 (docs/product/human-decisions/, H-20260724-certification-levels-agency-rules
- * reopened) obtained the real PADI Instructor Manual figures and split them.
+ * PADI's published in-water ratio for Open Water Diver training dives: 8 per
+ * instructor, +2 per certified assistant, ceiling 12 (H-20260724-certification-levels-agency-rules;
+ * docs/architecture/decisions/20260724-course-admission-standards.md).
+ * Continuing-education courses are not modeled: their limits depend on
+ * conditions the departure does not record. DSD is tighter: {@link DSD_RATIO} (HD-6).
  */
 export const ENTRY_LEVEL_COURSE_RATIO: CourseRatioRule = {
   baseStudentsPerInstructor: 8,
@@ -38,14 +28,8 @@ export const ENTRY_LEVEL_COURSE_RATIO: CourseRatioRule = {
 };
 
 /**
- * PADI's published Discover Scuba Diving ratio, from the Instructor Manual
- *4 students per instructor in confined/pool
- * water, tightening to 2 students per instructor for the open-water dive.
- * A departure marked `trips.dive_mode = 'pool'` is confined water, so an
- * intro session there takes the confined figure ({@link POOL_INTRO_COURSE_RATIO})
- * and every other intro session the open-water one ({@link INTRO_COURSE_RATIO})
- * by the owner's call.
- * No published assistant bonus for DSD, so none is credited here.
+ * PADI's published Discover Scuba Diving ratio (Instructor Manual): 4 per
+ * instructor in confined water, 2 for the open-water dive. No assistant bonus.
  */
 export const DSD_RATIO = {
   confinedWaterStudentsPerInstructor: 4,
@@ -53,22 +37,10 @@ export const DSD_RATIO = {
 } as const;
 
 /**
- * The ratio for a no-certification-required taster session (Discover Scuba
- * Diving, Try Scuba — `courses.is_intro_course`): the Instructor Manual's
- * **open-water DSD figure, with no assistant bonus at all**. These are
- * uncertified people breathing compressed gas for the first time, so the crew
- * cannot buy extra seats.
- *
- * Derived from {@link DSD_RATIO} rather than restating the number, so the one
- * sourced figure (HD-6) cannot drift out of step with the rule that enforces
- * it. Expressed as a {@link CourseRatioRule} so intro and entry-level sessions
- * flow through the same `courseRatioCapacity` arithmetic.
- *
- * The DSD *rationale* — participants who have had zero prior water time — does
- * not depend on whose logo is on the course, so this cap is
- * **agency-independent**: an SSI Try Scuba and a NAUI intro session take it
- * exactly as a PADI DSD does. Only the sourced 8/+2/12 entry-level figure above
- * is PADI-scoped, because that one is a cited PADI number.
+ * A no-certification taster session (`courses.is_intro_course`): the open-water
+ * DSD figure, no assistant bonus. Derived from {@link DSD_RATIO} so the sourced
+ * figure cannot drift. Agency-independent: the reason (zero prior water time)
+ * does not depend on the logo; only the 8/+2/12 figure is PADI-scoped.
  */
 export const INTRO_COURSE_RATIO: CourseRatioRule = {
   baseStudentsPerInstructor: DSD_RATIO.openWaterStudentsPerInstructor,
@@ -76,13 +48,7 @@ export const INTRO_COURSE_RATIO: CourseRatioRule = {
   maxStudentsPerInstructor: DSD_RATIO.openWaterStudentsPerInstructor,
 };
 
-/**
- * The ratio for an intro session that runs in a pool (`trips.dive_mode =
- * 'pool'`): the Instructor Manual's **confined-water DSD figure**, 4 per
- * instructor, again with no assistant bonus at all. Agency-independent for the
- * same reason as {@link INTRO_COURSE_RATIO}, and derived from {@link DSD_RATIO}
- * so the sourced figure cannot drift.
- */
+/** An intro session in a pool (`trips.dive_mode = 'pool'`): the confined-water DSD figure, no assistant bonus. */
 export const POOL_INTRO_COURSE_RATIO: CourseRatioRule = {
   baseStudentsPerInstructor: DSD_RATIO.confinedWaterStudentsPerInstructor,
   assistantBonusPerInstructor: 0,
@@ -90,11 +56,8 @@ export const POOL_INTRO_COURSE_RATIO: CourseRatioRule = {
 };
 
 /**
- * How many students a session may seat under `rule` given the instructors and
- * certified assistants (Divemasters) actually assigned as crew. Deliberately
- * conservative: caps at the per-instructor ceiling regardless of assistant
- * count, and a session with no instructor seats nobody — that's the existing
- * `course_unstaffed` gate's job, not this one's.
+ * Students a session may seat under `rule` given its assigned crew. Conservative:
+ * capped at the ceiling; no instructor seats nobody (`course_unstaffed` gates that).
  */
 export function courseRatioCapacity(
   rule: CourseRatioRule,
@@ -108,12 +71,7 @@ export function courseRatioCapacity(
   return Math.min(uncapped, instructorCount * rule.maxStudentsPerInstructor);
 }
 
-/**
- * The subset of a course row that decides *whether* a session is ratio-gated
- * and under which kind of rule — narrower than the full `courses` row so every
- * caller (a joined query, a form field, a test fixture) can pass its own shape
- * without importing the schema type.
- */
+/** The part of a course row that decides whether and how a session is ratio-gated. */
 export type RatioCourse = {
   agency: string;
   minimumCertificationLevel: string | null;
@@ -121,19 +79,10 @@ export type RatioCourse = {
   isIntroCourse: boolean;
 } | null;
 
-/**
- * A course session as the ratio caps read it: the course row's part, plus the
- * one fact of the departure that changes a figure. Required, never defaulted,
- * so every surface that counts seats says which water the session is in and
- * none can disagree with the sale about it.
- */
+/** A course session as the caps read it; `poolSession` is required so no surface disagrees with the sale. */
 export type CourseCrewGapCourse =
   | (NonNullable<RatioCourse> & {
-      /**
-       * The session runs in a pool (`trips.dive_mode = 'pool'`), i.e. confined
-       * water. Moves an intro session to {@link POOL_INTRO_COURSE_RATIO}; an
-       * Open Water course's pool session keeps its own cap.
-       */
+      /** Confined water: moves an intro session to {@link POOL_INTRO_COURSE_RATIO}. */
       poolSession: boolean;
     })
   | null;
@@ -147,11 +96,7 @@ function normalizeAgency(agency: string): string {
   return agency.trim().toLowerCase();
 }
 
-/**
- * A course row read as one session of it: `poolSession` from the departure's
- * `trips.dive_mode`. Every surface that counts a session's seats builds its
- * course through this, so none can read the water differently from the sale.
- */
+/** A course row read as one session; every seat-counting surface builds its course through this. */
 export function courseSession<C extends NonNullable<RatioCourse>>(
   course: C | null | undefined,
   diveMode: TripDiveMode,
@@ -164,27 +109,15 @@ export function courseSession<C extends NonNullable<RatioCourse>>(
 export type CourseRatioKind = "intro" | "entry_level";
 
 /**
- * The one definition of "is this session ratio-gated, and under which rule" —
- * null when it isn't gated at all. Every enforcing and advisory caller reads
- * this (or `courseRatioRule`/`courseSeatCapacity` on top of it) rather than
- * re-deriving the predicate, because three inline copies of it is exactly how
- * the DSD case drifted out of the gate in the first place.
+ * The one definition of "is this session ratio-gated, and under which rule", or
+ * null.
  *
- * - An **intro session** (`is_intro_course`) is gated at `INTRO_COURSE_RATIO`
- *   whatever else the row says: nobody on it holds a card, so a
- *   `minimum_certification_level` typed onto it by mistake must not be able to
- *   switch the cap off. **Every agency, not just PADI** — the reason the DSD
- *   figure is tighter is that intro participants have had zero water time, and
- *   that rationale does not depend on whose logo is on the course. Scoping it
- *   to PADI would leave an SSI/NAUI Try Scuba capped by nothing but the boat's
- *   capacity, which is worse than the 8/12 rule it replaced.
- * - A **non-intro entry-level** session (no `minimum_certification_level` — the
- *   Open Water training dives) is gated at `ENTRY_LEVEL_COURSE_RATIO`, and
- *   **only for PADI**: 8/+2/12 is a cited PADI figure, `courses.agency` is free
- *   text an SSI/NAUI course legitimately fills in, and applying a PADI number to
- *   another agency's course would be a wrong-but-confident safety control.
- * - Everything else is ungated at booking. A missing booking cap is not a
- *   statement that an agency has no in-water ratio.
+ * - An intro session is gated at `INTRO_COURSE_RATIO` whatever else the row
+ *   says, for every agency: a mistyped minimum level must not switch the cap off.
+ * - A non-intro entry-level session (no minimum level) is gated at
+ *   `ENTRY_LEVEL_COURSE_RATIO`, only for PADI: a PADI number on another agency's
+ *   course would be a wrong-but-confident safety control.
+ * - Everything else is ungated at booking, which says nothing of the agency's ratio.
  */
 export function courseRatioKind(course: RatioCourse): CourseRatioKind | null {
   if (!course) return null;
@@ -194,12 +127,7 @@ export function courseRatioKind(course: RatioCourse): CourseRatioKind | null {
   return "entry_level";
 }
 
-/**
- * The figure for a gated session. Only an intro session's figure depends on
- * the water: the pool takes the confined DSD figure, every other mode the
- * open-water one. An Open Water course's pool session keeps 8/+2/12, as it
- * always has.
- */
+/** Only an intro session's figure depends on the water: a pool takes the confined DSD figure. */
 function ratioRuleOf(kind: CourseRatioKind, poolSession: boolean): CourseRatioRule {
   if (kind === "entry_level") return ENTRY_LEVEL_COURSE_RATIO;
   return poolSession ? POOL_INTRO_COURSE_RATIO : INTRO_COURSE_RATIO;
@@ -213,13 +141,9 @@ export function courseRatioRule(course: CourseCrewGapCourse): CourseRatioRule | 
 }
 
 /**
- * A booking cap is not evidence that a training mark may relax a level.
- * Continuing-education dives may have stricter conditions that the departure
- * does not record (including Deep, student age and equipment). In particular,
- * an edited prerequisite cannot turn a known continuing-ed course into Open
- * Water for this decision. A shop-created non-intro course without a declared
- * level is unclassified, so it cannot claim entry-level ratio coverage. An
- * explicit Open Water course is still only a plan; its actual dive is unknown.
+ * A booking cap is not evidence that a training mark may relax a level:
+ * continuing-ed dives may have conditions the departure does not record, and an
+ * unclassified shop course cannot claim entry-level coverage.
  */
 export function trainingCourseRatioRule(
   course: {
@@ -249,11 +173,7 @@ export function trainingCourseRatioRule(
   });
 }
 
-/**
- * How many students this course session's assigned crew may seat, or null when
- * the session carries no ratio cap at all (so the trip's own capacity is the
- * only limit, exactly as before this gate existed).
- */
+/** Students this session's crew may seat, or null when it carries no ratio cap. */
 export function courseSeatCapacity(
   course: CourseCrewGapCourse,
   instructorCount: number,
@@ -265,27 +185,16 @@ export function courseSeatCapacity(
 }
 
 /**
- * Whether — and why — a course session's assigned crew falls short of what
- * the session needs, and how far. A trip with no course never has a gap: this
- * is entirely about the crew a *course* session needs to run at all.
+ * Whether a course session's crew falls short, and how.
  *
- * - `no_instructor`: the session has zero instructors assigned. Blocks
- *   enrolment outright (`reviewManifestChange`) — every agency, not just PADI.
- * - `over_ratio`: a ratio-gated session (see `courseRatioKind`) has at least
- *   one instructor, but the crew's ratio capacity has fallen below the trip's
- *   booked count — day-of crew changes are unblocked (H-20260724-staff-role-reach), so this can drift
- *   after booking. A nudge to fix before sailing, never a retroactive block on
- *   the bookings already taken, and never a reason to refuse to *record* a crew
- *   change: an unrecorded change means the manifest lists crew who are not on
- *   the boat.
- * - `none`: adequately crewed, or not a ratio-gated session.
+ * - `no_instructor`: blocks enrolment outright (`reviewManifestChange`), every agency.
+ * - `over_ratio`: crew capacity fell below the booked count (day-of crew changes
+ *   are unblocked, H-20260724-staff-role-reach). A nudge, never a retroactive
+ *   block nor a refusal to record a crew change.
+ * - `none`: adequately crewed, or not gated.
  *
- * `over_ratio` carries the `ratio` it was measured against, because the two
- * rules need different words: the entry-level cap is PADI's published Open
- * Water training figure and a certified assistant raises it, while the intro
- * cap is PADI's tighter published DSD open-water figure that an assistant does
- * not move at all. Telling a manager to add a divemaster to a DSD session is
- * advice that cannot work.
+ * `over_ratio` carries its `ratio`: an assistant raises the entry-level cap but
+ * not the intro one, so advice to add a divemaster to a DSD session cannot work.
  */
 export type CourseCrewGap =
   | { code: "none" }
@@ -295,32 +204,18 @@ export type CourseCrewGap =
       booked: number;
       capacity: number;
       ratio: CourseRatioKind;
-      /**
-       * The per-instructor ceiling the gap was measured at — 2 for an intro
-       * session in open water, 4 in a pool — so a sentence quoting the figure
-       * quotes the one the session carries.
-       */
+      /** The per-instructor ceiling measured at: 2 for an intro in open water, 4 in a pool. */
       perInstructor: number;
       remedy: CourseCrewRemedy;
     };
 
 /**
- * **Who a manager goes to find** to close an `over_ratio` gap. A certified
- * assistant raises the entry-level cap 2 at a time, but never past the
- * per-instructor ceiling (12 for the entry-level rule), so once the bookings
- * are past that ceiling only another instructor adds a seat; the intro cap
- * credits an assistant nothing at all, so it is always `"instructor"`.
- * Moving a booking also closes a gap; this
- * names the crew member, never the only fix.
+ * Who a manager goes to find for an `over_ratio` gap: an assistant helps only
+ * below the entry-level ceiling; the intro cap credits assistants nothing.
  */
 export type CourseCrewRemedy = "assistant" | "instructor";
 
-/**
- * The one computation of "does this course session have enough crew",
- * consumed by the trip page, the staffing coverage list, and the Today queue
- * (docs/product/archive/ux-personas-20260730-findings.md) so the
- * three surfaces can no longer disagree about the same trip.
- */
+/** The one "does this course session have enough crew", shared by the trip page, staffing and Today. */
 export function courseCrewGap(input: {
   course: CourseCrewGapCourse;
   instructorCount: number;
