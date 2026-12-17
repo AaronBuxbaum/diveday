@@ -22,12 +22,7 @@ export const metadata: Metadata = {
 
 export const instant = true;
 
-/**
- * **A boat's tag** (glossary, "Boat tag"): the sticker by the helm. A signed-in
- * crew member of the boat's shop lands on today's roll call for this boat; one
- * signed out signs in and comes straight back here. Anyone else, and any
- * token that is not a boat's, gets the closed door.
- */
+/** **A boat's tag** (glossary, "Boat tag"): the sticker by the helm. */
 export default async function BoatTagPage({ params }: { params: Promise<{ token: string }> }) {
   await connection();
   const { token } = await params;
