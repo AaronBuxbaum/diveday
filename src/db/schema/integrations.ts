@@ -15,44 +15,31 @@ import {
 import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
 
-/**
- * What a shop connects outward: backup destinations and deliveries,
- * integrations (Shopify, QuickBooks, Zapier) and their outbox, and staff
- * calendar feeds.
- */
-
 export const shopBackupDestinations = pgTable("shop_backup_destinations", {
-  /** One destination per shop, like `shop_whatsapp_accounts` — reconfiguring is an upsert, never a second row. */
+  /** One per shop; reconfiguring is an upsert. */
   shopId: uuid("shop_id")
     .primaryKey()
     .references(() => shops.id),
   /**
-   * The S3-compatible API origin the weekly bundle is PUT to — AWS S3, Cloudflare
-   * R2, Backblaze B2, MinIO, anything speaking SigV4. HTTPS only, and never a
-   * loopback/private host; `src/features/records/backup-export` refuses those before a
-   * row is written (the server is the one making this request).
+   * The S3-compatible origin (SigV4). HTTPS only, never a loopback or private host: the server makes
+   * the request.
    */
   endpoint: text("endpoint").notNull(),
-  /** The SigV4 signing region ("us-east-1", "auto" for R2). Part of the signature, not routing. */
+  /** Part of the signature, not routing ("auto" for R2). */
   region: text("region").notNull(),
   bucket: text("bucket").notNull(),
-  /** Optional key prefix inside the bucket ("diveday/"); empty means the bucket root. */
+  /** Empty means the bucket root. */
   prefix: text("prefix").notNull().default(""),
   /**
-   * The credential's public identifier. Stored plain — it names the key the
-   * way a Stripe account id names an account — and shown back to staff so they
-   * can tell which credential is connected.
+   * Stored plain, like a Stripe account id, and shown back to staff.
    */
   accessKeyId: text("access_key_id").notNull(),
   /**
-   * The secret access key, sealed with AES-256-GCM (`src/lib/platform/secret-box.ts`) —
-   * never plaintext, exactly like `shop_whatsapp_accounts.access_token_sealed`.
-   * It is a live credential to storage the shop owns; a database dump must not
-   * be enough to use it, and no code path ever returns it to a caller or a UI.
+   * Sealed (`secret-box.ts`); never returned to a caller or a UI.
    */
   secretAccessKeySealed: text("secret_access_key_sealed").notNull(),
   connectedAt: appNowTimestamp("connected_at").notNull(),
-  /** Set when a delivery has actually landed in the bucket, so staff see proven rather than merely saved. */
+  /** Proven, not merely saved. */
   verifiedAt: timestamp("verified_at", { withTimezone: true }),
   updatedAt: appNowTimestamp("updated_at").notNull(),
 });
@@ -67,12 +54,8 @@ export const backupDeliveryStatus = pgEnum("backup_delivery_status", [
 export const backupDeliveryTrigger = pgEnum("backup_delivery_trigger", ["scheduled", "manual"]);
 
 /**
- * One row per backup delivery attempt — the shop-visible answer to "when did
- * my data last actually land in my bucket". Append-only: a row is inserted as
- * `started` and finished in place as `succeeded`/`failed`, so a crash
- * mid-delivery leaves an honest `started` row rather than silence.
- * `error_code` carries a code, never a sentence — the UI picks the words
- * (ADR 20260731-domain-layer-copy-leaks).
+ * One row per backup attempt: inserted `started` and finished in place, so a crash leaves an
+ * honest row. `error_code` is a code (ADR 20260731-domain-layer-copy-leaks).
  */
 export const shopBackupDeliveries = pgTable(
   "shop_backup_deliveries",
@@ -82,16 +65,14 @@ export const shopBackupDeliveries = pgTable(
       .notNull()
       .references(() => shops.id),
     /**
-     * The ISO week this delivery covers ("2026-W32"). The weekly cron skips a
-     * shop that already has a succeeded scheduled delivery for the period, so a
-     * re-invoked cron never uploads the same week twice.
+     * The ISO week covered ("2026-W32"); the cron skips a week already delivered.
      */
     periodKey: text("period_key").notNull(),
     trigger: backupDeliveryTrigger("trigger").notNull(),
     status: backupDeliveryStatus("status").notNull(),
-    /** Where in the bucket the bundle went (prefix included); null until the key is computed. */
+    /** Prefix included. */
     objectKey: text("object_key"),
-    /** Uploaded bundle size in bytes; bigint because a photo-heavy shop clears 2 GiB. */
+    /** Bigint: a photo-heavy shop clears 2 GiB. */
     byteCount: bigint("byte_count", { mode: "number" }),
     errorCode: text("error_code"),
     startedAt: appNowTimestamp("started_at").notNull(),
@@ -104,8 +85,7 @@ export const shopBackupDeliveries = pgTable(
 );
 
 /**
- * One scheduled shop backup claim per shop and ISO week; attempt tokens fence late workers.
- * Completed and expired claims are retained 400 days.
+ * One scheduled claim per shop and ISO week; attempt tokens fence late workers. Kept 400 days.
  */
 export const shopBackupDeliveryClaims = pgTable(
   "shop_backup_delivery_claims",
@@ -126,9 +106,7 @@ export const shopBackupDeliveryClaims = pgTable(
 );
 
 /**
- * The platform's scheduler checkpoint for each shop, kept separate from the
- * shop-visible history for destinations the shop owns. One row per shop makes
- * scheduling fair across weeks without retaining an unbounded attempt history.
+ * The platform's per-shop scheduler checkpoint, apart from shop-visible history.
  */
 export const platformBackupProgress = pgTable(
   "platform_backup_progress",
@@ -147,7 +125,7 @@ export const platformBackupProgress = pgTable(
   ],
 );
 
-/** Provider ids are deliberately closed here; adding a provider requires a registry entry. */
+/** Closed: a new provider needs a registry entry. */
 export const integrationProvider = pgEnum("integration_provider", [
   "shopify",
   "quickbooks",
@@ -167,7 +145,7 @@ export const integrationDeliveryStatus = pgEnum("integration_delivery_status", [
   "failed",
 ]);
 
-/** Non-secret provider configuration. Secrets and OAuth tokens live sealed in credentials_sealed. */
+/** Secrets and OAuth tokens live sealed in `credentials_sealed`. */
 export type IntegrationSettings = {
   eventTypes?: string[];
   shopDomain?: string;
@@ -180,7 +158,7 @@ export type IntegrationSettings = {
 /** The one encrypted credential envelope shared by OAuth and webhook providers. */
 export type IntegrationCredentials = Record<string, string | number | undefined>;
 
-/** One connected provider per shop. A row is the registry's durable installation record. */
+/** One connected provider per shop. */
 export const shopIntegrations = pgTable(
   "shop_integrations",
   {
@@ -190,9 +168,8 @@ export const shopIntegrations = pgTable(
       .references(() => shops.id, { onDelete: "cascade" }),
     provider: integrationProvider("provider").notNull(),
     status: integrationConnectionStatus("status").notNull().default("connected"),
-    /** Realm id, Shopify shop id, or another non-secret provider identifier. */
     externalAccountId: text("external_account_id"),
-    /** Safe display label, never an access token or URL secret. */
+    /** Never a token or URL secret. */
     externalLabel: text("external_label"),
     credentialsSealed: text("credentials_sealed").notNull(),
     settings: jsonb("settings").$type<IntegrationSettings>().notNull().default({}),
@@ -201,13 +178,8 @@ export const shopIntegrations = pgTable(
     connectedAt: appNowTimestamp("connected_at").notNull(),
     updatedAt: appNowTimestamp("updated_at").notNull(),
     /**
-     * Disconnected, not destroyed (ADR 20260820-every-delete-is-soft). Tapping
-     * Disconnect used to `DELETE` this row, and the two `ON DELETE CASCADE`
-     * children went with it — the undelivered outbox and, worse, the QuickBooks
-     * idempotency map, so reconnecting after an errored token re-created every
-     * already-synced customer. The unique index below is partial
-     * over live rows precisely so a reconnect can insert a fresh row beside the
-     * stamped one.
+     * Soft delete (ADR 20260820-every-delete-is-soft): the outbox and the QuickBooks id map must
+     * survive a disconnect. The unique index covers live rows so a reconnect inserts beside it.
      */
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
   },
@@ -220,7 +192,7 @@ export const shopIntegrations = pgTable(
   ],
 );
 
-/** Short-lived, one-time OAuth state. Only the hash of the browser state is stored. */
+/** Only the hash of the browser state is stored. */
 export const integrationOauthStates = pgTable(
   "integration_oauth_states",
   {
@@ -242,7 +214,7 @@ export const integrationOauthStates = pgTable(
   ],
 );
 
-/** Transactional business event. The idempotency key makes order replays harmless. */
+/** The idempotency key makes replays harmless. */
 export const integrationEvents = pgTable(
   "integration_events",
   {
@@ -267,7 +239,7 @@ export const integrationEvents = pgTable(
   ],
 );
 
-/** Delivery state for one event/provider pair. This is the retryable outbox. */
+/** The retryable outbox. */
 export const integrationDeliveries = pgTable(
   "integration_deliveries",
   {
@@ -298,18 +270,8 @@ export const integrationDeliveries = pgTable(
 );
 
 /**
- * Idempotent mapping from a DiveDay source record to a provider record.
- *
- * **Keyed on `(shop_id, provider)`, deliberately not on one `shop_integrations`
- * row.** This table is the *only* thing that stops `ensureQuickBooksCustomer`
- * POSTing a second Customer with the same `DisplayName` for a diver it has
- * already synced, and a shop reconnects a provider exactly when something has
- * gone wrong — an errored token, a re-auth. Hanging it off the connection row
- * meant the mapping either cascaded away with the disconnect or, once the
- * disconnect went soft, sat orphaned beside a new row that started with an
- * empty map: both spellings of the same duplicate. A connection
- * is a credential; the mapping is a fact about the shop's own books, and it
- * outlives any one credential.
+ * Source record to provider record, keyed on `(shop_id, provider)`, never a connection row: it is
+ * the only thing stopping a duplicate QuickBooks customer after a reconnect.
  */
 export const integrationSyncRecords = pgTable(
   "integration_sync_records",
@@ -323,7 +285,7 @@ export const integrationSyncRecords = pgTable(
     sourceId: text("source_id").notNull(),
     operation: text("operation").notNull(),
     externalId: text("external_id").notNull(),
-    /** Minimal read-only Square receipt observation; never raw provider payloads or card data. */
+    /** Never raw provider payloads or card data. */
     receiptEvidence: jsonb("receipt_evidence").$type<{
       environment: "sandbox" | "production";
       merchantId: string;
@@ -348,7 +310,7 @@ export const integrationSyncRecords = pgTable(
       table.sourceId,
       table.operation,
     ),
-    // One Square payment can evidence only one order, even across shops sharing a merchant.
+    // One Square payment evidences one order, even across shops sharing a merchant.
     uniqueIndex("integration_sync_records_square_receipt_unique")
       .on(table.externalId)
       .where(

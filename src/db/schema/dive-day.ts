@@ -29,11 +29,6 @@ import { appNowTimestamp, checkpointKnown, sameShopKey, seatOnItsTrip } from "./
 import { peopleWithRemoved, shops } from "./core";
 import { tripsWithDeleted } from "./trips";
 
-/**
- * The day on the boat: roll call (divers and crew), the pre-departure
- * checklist, counter arrivals, buddy teams, and blow-outs.
- */
-
 /** Append-only original statements. Ordinary withdrawal names one target;
  * deliberate conflict reconciliation separately names the observed frontier. */
 
@@ -41,16 +36,13 @@ export const rollCallStatus = pgEnum("roll_call_status", ROLL_CALL_EVENT_STATUSE
 
 export const rollCallSource = pgEnum("roll_call_source", ["live", "offline"]);
 
-/** Seat or crew: see `ROLL_CALL_SUBJECT_KINDS` (src/lib/boarding/roll-call.ts). */
+/** Seat or crew (`ROLL_CALL_SUBJECT_KINDS`). */
 export const rollCallSubjectKind = pgEnum("roll_call_subject_kind", ROLL_CALL_SUBJECT_KINDS);
 
 /**
- * Append-only safety history: one row per tap, about one subject at one
- * checkpoint. Absence means the subject is still awaiting roll call; the
- * newest row per (trip, checkpoint, subject) answers their current state
- * without rewriting what staff recorded earlier.
- *
- * Why, at length: `docs/engineering/code-notes/db-schema-dive-day.md`, "rollCallEventsBothSubjects".
+ * Append-only safety history, one row per tap; absence is still awaiting roll call, and the
+ * newest row per (trip, checkpoint, subject) is the current state. Why:
+ * `docs/engineering/code-notes/db-schema-dive-day.md`, "rollCallEventsBothSubjects".
  */
 export const rollCallEventsBothSubjects = pgTable(
   "roll_call_events",
@@ -61,21 +53,18 @@ export const rollCallEventsBothSubjects = pgTable(
       .references(() => shops.id),
     tripId: uuid("trip_id").notNull(),
     /**
-     * Seat or crew, always named by the writer: there is no default, so a
-     * writer that forgets fails at the database instead of writing a diver row.
+     * No default, so a writer that forgets fails instead of writing a diver row.
      */
     subjectKind: rollCallSubjectKind("subject_kind").notNull(),
-    /** The seat this is about. Set exactly when `subject_kind = 'seat'`. */
+    /** Set exactly when `subject_kind = 'seat'`. */
     bookingId: uuid("booking_id"),
     /**
-     * The crew member this is about, a `trip_assignments` row's person. Set
-     * exactly when `subject_kind = 'crew'`. Writers prove the person is
-     * assigned to the trip, joining through `trips`.
+     * Set exactly when `subject_kind = 'crew'`; writers prove the person is assigned to the trip.
      */
     crewPersonId: uuid("crew_person_id"),
     recordedByPersonId: uuid("recorded_by_person_id").notNull(),
     status: rollCallStatus("effective_status").notNull(),
-    /** Original crew intent; status above is the separately maintained risk projection. */
+    /** The crew's original intent; `status` is the separately maintained risk projection. */
     statementStatus: rollCallStatus("statement_status").notNull(),
     /** Authenticated capture generations, present only for a verified offline observation. */
     offlineMeetingGeneration: integer("offline_meeting_generation"),
@@ -108,53 +97,31 @@ export const rollCallEventsBothSubjects = pgTable(
     checkpoint: text("checkpoint").notNull().default("departure"),
     source: rollCallSource("source").notNull().default("live"),
     /**
-     * Tap-generated idempotency key for live and offline statements. Seat and
-     * crew keys share one namespace, so a replayed sync is idempotent across
-     * both halves; the sync reader still checks the stored row's subject
-     * before treating a key as already applied.
+     * Idempotency key; seat and crew share one namespace, and the sync still checks the stored row's
+     * subject before treating a key as applied.
      */
     clientEventId: uuid("client_event_id"),
     /**
-     * **The event a `cleared` takes back** (ADR 20260815-an-offline-retraction-names-its-target).
-     * Written only after the
-     * writer proved it was the mark the manifest showed at this subject and
-     * checkpoint, so it is what lets an undo of an earlier meeting day's
-     * carried "did not come back" reach that day (`standingByDay`). Null on
-     * every other status and on a bare dock undo.
+     * **The event a `cleared` takes back** (ADR 20260815-an-offline-retraction-names-its-target),
+     * written only once proved to be the mark shown, so an undo reaches an earlier meeting day.
      */
     retractsEventId: uuid("retracts_event_id").references(
       (): AnyPgColumn => rollCallEventsBothSubjects.id,
     ),
     /**
-     * Which encrypted snapshot supplied the offline readiness evidence. Seat
-     * rows only: crew have no readiness to evidence (nothing gates a crew
-     * member at departure), so a crew row leaves it null even though the
-     * snapshot time is still the input its staleness bound is computed from.
+     * Which encrypted snapshot supplied offline readiness evidence; seat rows only.
      */
     offlineSnapshotSavedAt: timestamp("offline_snapshot_saved_at", { withTimezone: true }),
     /**
-     * What a crew member observed about a person who is unaccounted for
-     * (ADR 20260828-a-missing-diver-gets-a-sentence). **After-dive checkpoints
-     * only** — `rollCallNoteAllowed` in src/lib/boarding/roll-call.ts is the rule, and
-     * both writers apply it, so a note arriving on a departure event is
-     * dropped rather than written. At the dock `not_boarded` means "never
-     * left", which is clerical and has never needed a sentence.
-     *
-     * Written with the event and never edited afterwards: it rides the same
-     * submit as the tap that states the alarm, so the recorded fact and the
-     * observation behind it are one append-only row. `updateLatestRollCallNote`
-     * is deliberately gone.
+     * What a crew member observed about someone unaccounted for
+     * (ADR 20260828-a-missing-diver-gets-a-sentence); after-dive checkpoints only
+     * (`rollCallNoteAllowed`). Written with the event, never edited.
      */
     note: text("note"),
     /**
      * **What readiness said when this diver was counted aboard**
-     * (ADR 20261015-roll-call-records-readiness): `ready` or
-     * `blocked`, written with a seat's `boarded` event and null on every other
-     * one. Readiness is recomputed live, so without this a card verified at
-     * 09:00 after a 05:30 boat would make "was blocked" unsayable afterwards,
-     * and a finished departure's record would file a diver counted aboard
-     * while blocked under "Sailed" with no trace. A record of what was true,
-     * never a gate: nothing reads it to refuse or allow anything.
+     * (ADR 20261015-roll-call-records-readiness), on a seat's `boarded` event only. A record, never a
+     * gate.
      */
     readinessStatus: text("readiness_status"),
     /** The card evidence captured in a seat's live boarding INSERT; null means unavailable. */
@@ -162,19 +129,18 @@ export const rollCallEventsBothSubjects = pgTable(
       jsonb("certification_snapshot").$type<
         (IncidentCertificationEvidence & { reviewedByPersonId: string | null })[]
       >(),
-    /** The app clock before issuing the statement that reads the cards. */
+    /** The app clock before the statement that reads the cards. */
     certificationSnapshotStartedAt: timestamp("certification_snapshot_started_at", {
       withTimezone: true,
     }),
-    /** When the statement finished; it can be later than the snapshot it read. */
+    /** Can be later than the snapshot it read. */
     certificationSnapshotCapturedAt: timestamp("certification_snapshot_captured_at", {
       withTimezone: true,
     }),
-    /** The blockers behind a `blocked` snapshot, as the engine raised them; null otherwise. */
+    /** Null unless the snapshot is `blocked`. */
     readinessBlockers: jsonb("readiness_blockers").$type<ReadinessBlocker[]>(),
     /**
-     * A crew member's live boarding mark: the credential state observed, never
-     * an assertion about sailing time. Crew rows only.
+     * The credential state observed at a crew member's boarding; crew rows only.
      */
     credentialSnapshot: jsonb("credential_snapshot").$type<CrewCredentialSnapshot[]>(),
     credentialSnapshotStartedAt: timestamp("credential_snapshot_started_at", {
@@ -186,24 +152,19 @@ export const rollCallEventsBothSubjects = pgTable(
     occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
     createdAt: appNowTimestamp("created_at").notNull(),
     /**
-     * The order these were written in — **the final tiebreak on every
-     * roll-call read**, and the only column here that records what actually
-     * came first (ADR 20260815-roll-call-order-is-a-property-of-the-data).
-     *
-     * Why, at length: `docs/engineering/code-notes/db-schema-dive-day.md`, "seq".
+     * **The final tiebreak on every roll-call read**
+     * (ADR 20260815-roll-call-order-is-a-property-of-the-data). Why:
+     * `docs/engineering/code-notes/db-schema-dive-day.md`, "seq".
      */
     seq: bigserial("seq", { mode: "number" }).notNull(),
   },
   (table) => [
     seatOnItsTrip(table.shopId, table.tripId, table.bookingId, bookings),
-    // Lead on the person columns so deleting a person (a demo shop's cascade,
-    // `discardUnusedBuyer`) probes each foreign key by index, not by scanning
-    // every shop's rows; a (shop_id, …) composite cannot serve that probe.
-    // `people-fk-indexes.test.ts` holds the list.
+    // Person first, so deleting a person probes each FK by index (`people-fk-indexes.test.ts`).
     index("roll_call_events_recorded_by_person_id_idx").on(table.recordedByPersonId),
     checkpointKnown("roll_call_events_checkpoint_known", table.checkpoint),
     index("roll_call_events_crew_person_id_idx").on(table.crewPersonId),
-    // The self-reference's probe: a demo shop's ledger delete checks it per row.
+    // The self-reference's probe on a demo shop's ledger delete.
     index("roll_call_events_retracts_event_id_idx").on(table.retractsEventId),
     index("roll_call_events_shop_trip_checkpoint_booking_occurred_idx")
       .on(table.shopId, table.tripId, table.checkpoint, table.bookingId, table.occurredAt)
@@ -260,16 +221,9 @@ export const crewMarks = pgView("crew_marks").as((qb) =>
 );
 
 /**
- * One line a shop wants confirmed before a boat leaves the dock — "Emergency
- * oxygen aboard", "Life jackets counted" — in the order the shop wants it read
- * (ADR 20260824-pre-departure-safety-check).
- *
- * **DiveDay authors none of this** but the oxygen line a new shop starts with
- * (`createSignedUpShop`), which is the shop's to edit from then.
- * The required set differs by flag state, vessel class and jurisdiction, so the
- * label is free text, not a code this table looks up. `sortOrder` is the shop's own
- * reading order, not a priority; it may repeat or skip after edits, and reads
- * always resolve ties on `createdAt`.
+ * One line a shop confirms before a boat leaves, in its own order
+ * (ADR 20260824-pre-departure-safety-check). The shop's free text: DiveDay authors only the
+ * starting oxygen line. Ties in `sortOrder` resolve on `createdAt`.
  */
 export const preDepartureChecklistItems = pgTable(
   "pre_departure_checklist_items",
@@ -280,8 +234,7 @@ export const preDepartureChecklistItems = pgTable(
       .references(() => shops.id),
     label: text("label").notNull(),
     sortOrder: integer("sort_order").notNull().default(0),
-    /** Set when staff remove an item (ADR 20260820-every-delete-is-soft). The
-     * row stays so `pre_departure_check_events` naming it keeps reading. */
+    /** Soft delete (ADR 20260820-every-delete-is-soft), so events naming it keep reading. */
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
     deletedByPersonId: uuid("deleted_by_person_id"),
     createdAt: appNowTimestamp("created_at").notNull(),
@@ -300,22 +253,14 @@ export const preDepartureChecklistItems = pgTable(
 );
 
 /**
- * `cleared` mirrors roll call's own undo grammar: a re-tap of an already-
- * checked item retracts it rather than being silently ignored, so an accidental
- * tap leaves a correction in the trail instead of a claim nobody can take back.
+ * A re-tap retracts, so a mis-tap leaves a correction in the trail.
  */
 export const preDepartureCheckStatus = pgEnum("pre_departure_check_status", ["checked", "cleared"]);
 
 /**
- * Append-only, one row per tap — never a boarding gate. `divemaster-ratio.ts`
- * and the gear service clocks are both "informs, never gates"; this is
- * modeled on the same stance and nothing here may block a departure page from
- * rendering or a trip from sailing (see the ADR — whether it *should* gate is
- * recorded as an open call, H-20261025-shop-authored-pre-departure, not decided by this table's shape).
- *
- * The newest event per `checklistItemId` is the current answer, exactly like
- * `rollCallEventsBothSubjects`; absence means not yet checked, and the manifest and the
- * departure log both say so explicitly rather than rendering nothing.
+ * Append-only, one row per tap; informs, never gates (H-20261025-shop-authored-pre-departure).
+ * The newest event per `checklistItemId` is the answer; absence is "not yet checked", said
+ * explicitly.
  */
 export const preDepartureCheckEvents = pgTable(
   "pre_departure_check_events",
@@ -328,16 +273,14 @@ export const preDepartureCheckEvents = pgTable(
     checklistItemId: uuid("checklist_item_id").notNull(),
     recordedByPersonId: uuid("recorded_by_person_id").notNull(),
     status: preDepartureCheckStatus("status").notNull(),
-    /** Same offline contract as `rollCallEventsBothSubjects.source` — rides the same queue. */
+    /** Rides the roll-call offline queue. */
     source: rollCallSource("source").notNull().default("live"),
-    /** Tap-generated idempotency key for live and offline statements. */
+    /** Idempotency key. */
     clientEventId: uuid("client_event_id"),
     note: text("note"),
     occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
     createdAt: appNowTimestamp("created_at").notNull(),
-    /** The same final tiebreak `rollCallEventsBothSubjects.seq` carries, and for the same
-     * reason: this document is hashed for the incident export, and `occurred_at`
-     * ties constantly under a frozen e2e clock or a batched offline sync. */
+    /** Final tiebreak: the export hashes this trail and `occurred_at` ties under a frozen clock. */
     seq: bigserial("seq", { mode: "number" }).notNull(),
   },
   (table) => [
@@ -360,15 +303,9 @@ export const preDepartureCheckEvents = pgTable(
 );
 
 /**
- * **A deck count**: the number of heads the captain counted on
- * deck at one roll-call checkpoint, crew included, as they typed it. The
- * manifest compares the newest one with the people marked aboard and says so
- * calmly when they differ. It informs and never gates: no checkpoint waits on
- * it, and the per-person roll call stays the head count (ADR
- * 20260804-crew-roll-call-is-per-person, amended for this).
- *
- * Append-only; the newest row per (trip, checkpoint) is the count. A recount is
- * a new row, so the trail keeps every number somebody said.
+ * **A deck count**: heads the captain counted at one checkpoint, crew included. Informs, never
+ * gates; the per-person roll call stays the head count (ADR 20260804-crew-roll-call-is-per-person).
+ * Append-only; the newest row per (trip, checkpoint) is the count.
  */
 export const rollCallDeckCounts = pgTable(
   "roll_call_deck_counts",
@@ -378,12 +315,12 @@ export const rollCallDeckCounts = pgTable(
       .notNull()
       .references(() => shops.id),
     tripId: uuid("trip_id").notNull(),
-    /** `departure` or `after_dive_N`, validated against the trip's planned dives. */
+    /** Validated against the trip's planned dives. */
     checkpoint: text("checkpoint").notNull(),
     counted: integer("counted").notNull(),
     recordedByPersonId: uuid("recorded_by_person_id").notNull(),
     recordedAt: appNowTimestamp("recorded_at").notNull(),
-    /** Final tiebreak for "the newest", since `recorded_at` ties under a frozen clock. */
+    /** Final tiebreak: `recorded_at` ties under a frozen clock. */
     seq: bigserial("seq", { mode: "number" }).notNull(),
   },
   (table) => [
@@ -403,19 +340,9 @@ export const rollCallDeckCounts = pgTable(
 export const diveParticipation = pgEnum("dive_participation", DIVE_PARTICIPATIONS);
 
 /**
- * **A dive participation note** (glossary "Dive participation note"): the crew saying one diver
- * dived, sat out, or is unknown for one dive
- * of the day, from the person sheet at that dive's roll-call checkpoint.
- *
- * Kept apart from `roll_call_events` on purpose. Roll call says where a person
- * is; this says whether they went in. Nothing here is inferred from a roll-call
- * mark and nothing reads it to count heads, clear a seat, hold anyone, or say
- * when anyone may fly. The recap reads it only to stop
- * naming a site or a sighting from a dive this diver sat out.
- *
- * Append-only; the newest row per (booking, dive) is the note, and no row at
- * all is `unknown`. A correction is a new row, `unknown` included, so the trail
- * keeps every word somebody said.
+ * **A dive participation note** (glossary): one diver dived, sat out, or unknown for one dive.
+ * Apart from roll call: never inferred from it, and nothing counts heads, clears a seat or says
+ * when anyone may fly from it. Append-only; no row is `unknown`.
  */
 export const diveParticipationNotes = pgTable(
   "dive_participation_notes",
@@ -426,12 +353,11 @@ export const diveParticipationNotes = pgTable(
       .references(() => shops.id),
     tripId: uuid("trip_id").notNull(),
     bookingId: uuid("booking_id").notNull(),
-    /** Validated against the trip's planned dives at write. */
     diveNumber: integer("dive_number").notNull(),
     participation: diveParticipation("participation").notNull(),
     recordedByPersonId: uuid("recorded_by_person_id").notNull(),
     recordedAt: appNowTimestamp("recorded_at").notNull(),
-    /** Final tiebreak for "the newest", since `recorded_at` ties under a frozen clock. */
+    /** Final tiebreak: `recorded_at` ties under a frozen clock. */
     seq: bigserial("seq", { mode: "number" }).notNull(),
   },
   (table) => [
@@ -443,7 +369,6 @@ export const diveParticipationNotes = pgTable(
       table.diveNumber,
       table.seq,
     ),
-    // A booking's erasure or merge probes this foreign key by index.
     index("dive_participation_notes_booking_idx").on(table.bookingId),
     index("dive_participation_notes_recorded_by_person_id_idx").on(table.recordedByPersonId),
     check("dive_participation_notes_dive_number_positive", sql`${table.diveNumber} >= 1`),
@@ -454,21 +379,9 @@ export const diveParticipationNotes = pgTable(
 );
 
 /**
- * **A snag**: a problem the crew wrote against one checklist line on one boat
- * ("VHF crackles on 16"), carried to that boat's next departures until somebody
- * says it is fixed (glossary "Snag").
- *
- * Its own table, not a note on `pre_departure_check_events`: those rows are
- * append-only and hashed into the departure log, and a snag has a life the
- * tap does not (open, still there, fixed). The tap's own `note` column stays
- * what it was, the offline queue's.
- *
- * Informs, never gates, like the checklist it hangs from (ADR
- * 20260824-pre-departure-safety-check): an open snag blocks no departure.
- *
- * `still_there_*` is the newest crew to look and find it still there, so the
- * next departure says who last saw it. `fixed_*` closes it; a fixed snag is
- * never reopened, a recurring problem is a new note.
+ * **A snag** (glossary): a problem written against one checklist line on one boat, carried to its
+ * next departures until fixed. Its own table, as check events are append-only and hashed. Informs,
+ * never gates (ADR 20260824-pre-departure-safety-check). A fixed snag is never reopened.
  */
 export const boatSnags = pgTable(
   "boat_snags",
@@ -479,7 +392,6 @@ export const boatSnags = pgTable(
       .references(() => shops.id),
     boatId: uuid("boat_id").notNull(),
     checklistItemId: uuid("checklist_item_id").notNull(),
-    /** The departure whose crew wrote it. */
     notedOnTripId: uuid("noted_on_trip_id").notNull(),
     note: text("note").notNull(),
     notedByPersonId: uuid("noted_by_person_id").notNull(),
@@ -498,8 +410,7 @@ export const boatSnags = pgTable(
       .on(table.shopId, table.boatId, table.notedAt)
       .where(sql`${table.fixedAt} is null`),
     index("boat_snags_noted_on_trip_idx").on(table.shopId, table.notedOnTripId),
-    // Led by the person column, so removing a person probes each by index
-    // (`people-fk-indexes.test.ts`).
+    // Person first (`people-fk-indexes.test.ts`).
     index("boat_snags_noted_by_person_id_idx").on(table.notedByPersonId),
     index("boat_snags_still_there_by_person_id_idx").on(table.stillThereByPersonId),
     index("boat_snags_fixed_by_person_id_idx").on(table.fixedByPersonId),
@@ -527,24 +438,15 @@ export const boatSnags = pgTable(
 );
 
 /**
- * `cleared` is the counter's undo, mirroring roll call's own grammar: a
- * settled "Checked in" row tapped again retracts the arrival rather than
- * deleting it, so a mis-tap leaves a correction in the trail instead of a
- * claim nobody can take back.
- *
- * **There is deliberately no `boarded` here.** Arrival is the desk's question
- * and boarding is the rail's, and the two vocabularies are kept apart at the
- * type and the table so a queue reconciling with no human present cannot
- * promote one into the other (ADR 20260907-the-counter-survives-offline).
+ * `cleared` is the counter's undo. No `boarded`: arrival is the desk's, boarding the rail's, kept
+ * apart so an unattended queue cannot promote one into the other
+ * (ADR 20260907-the-counter-survives-offline).
  */
 export const arrivalStatus = pgEnum("arrival_status", ["arrived", "cleared"]);
 
 /**
- * **One tap at the counter** — a diver turned up, or that was taken back.
- * Append-only, one row per tap, and the newest row per booking is the current
- * answer, exactly like `rollCallEventsBothSubjects` and `preDepartureCheckEvents`.
- *
- * Why, at length: `docs/engineering/code-notes/db-schema-dive-day.md`, "bookingArrivalEvents".
+ * **One tap at the counter**; append-only, the newest row per booking is the answer. Why:
+ * `docs/engineering/code-notes/db-schema-dive-day.md`, "bookingArrivalEvents".
  */
 export const bookingArrivalEvents = pgTable(
   "booking_arrival_events",
@@ -555,28 +457,20 @@ export const bookingArrivalEvents = pgTable(
       .references(() => shops.id),
     tripId: uuid("trip_id").notNull(),
     bookingId: uuid("booking_id").notNull(),
-    /**
-     * Who said so: the staffer at the desk.
-     */
+    /** The staffer at the desk. */
     recordedByPersonId: uuid("recorded_by_person_id").notNull(),
     status: arrivalStatus("status").notNull(),
-    /** Same offline contract as `rollCallEventsBothSubjects.source` — rides the same queue. */
+    /** Rides the roll-call offline queue. */
     source: rollCallSource("source").notNull().default("live"),
-    /** Device-generated idempotency key. Live taps leave this null. */
+    /** Live taps leave this null. */
     clientEventId: uuid("client_event_id"),
     /**
-     * When the device's copy of the board was saved, for an offline tap. The
-     * staleness bound is checked against it before the event is applied, and
-     * it stays on the row so a later reader can see how old the copy behind a
-     * queued arrival was — the same field and the same reason as
-     * `rollCallEventsBothSubjects.offlineSnapshotSavedAt`.
+     * When the device's copy was saved, for an offline tap; the staleness bound is checked against it.
      */
     offlineSnapshotSavedAt: timestamp("offline_snapshot_saved_at", { withTimezone: true }),
     occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
     createdAt: appNowTimestamp("created_at").notNull(),
-    /** The same final tiebreak `rollCallEventsBothSubjects.seq` carries, and for the same
-     * reason: `occurred_at` ties constantly under a frozen e2e clock or a
-     * batched offline sync, and this trail is replayed in order. */
+    /** Final tiebreak: this trail is replayed in order, and `occurred_at` ties under a frozen clock. */
     seq: bigserial("seq", { mode: "number" }).notNull(),
   },
   (table) => [
@@ -597,11 +491,8 @@ export const bookingArrivalEvents = pgTable(
 );
 
 /**
- * Buddy teams: staff group a departure's roster the way it will dive, so roll
- * call can read "someone is back aboard and someone on their team is not" as a
- * first-class state instead of a flat list (ADR 20260804-buddy-teams).
- *
- * Why, at length: `docs/engineering/code-notes/db-schema-dive-day.md`, "buddyTeamMembers".
+ * Buddy teams, so roll call can say a teammate is missing (ADR 20260804-buddy-teams). Why:
+ * `docs/engineering/code-notes/db-schema-dive-day.md`, "buddyTeamMembers".
  */
 export const buddyTeamMembers = pgTable(
   "buddy_team_members",
@@ -611,29 +502,23 @@ export const buddyTeamMembers = pgTable(
       .notNull()
       .references(() => shops.id),
     tripId: uuid("trip_id").notNull(),
-    /** Groups the two members of one pair. Writer-generated, no parent row. */
+    /** Writer-generated; no parent row. */
     pairId: uuid("pair_id").notNull(),
     /**
-     * A seated diver's membership. Null when this member is crew, who hold no
-     * booking — exactly one of this and `crewPersonId` is set
-     * (ADR 20260804-buddy-teams).
+     * Exactly one of this and `crewPersonId` is set (ADR 20260804-buddy-teams).
      */
     bookingId: uuid("booking_id"),
     /**
-     * A crew member's membership — the divemaster leading the group. Deliberately
-     * *not* unique: one DM commonly leads several teams on one boat, which is how
-     * guided diving runs. The uniqueness rule below is about divers only.
+     * The divemaster leading the group; not unique, as one DM leads several teams.
      */
     crewPersonId: uuid("crew_person_id"),
-    /** Who made the pairing call. A pairing is never anonymous. */
+    /** A pairing is never anonymous. */
     pairedByPersonId: uuid("paired_by_person_id").notNull(),
     createdAt: appNowTimestamp("created_at").notNull(),
   },
   (table) => [
     seatOnItsTrip(table.shopId, table.tripId, table.bookingId, bookings),
-    // A diver is in at most one team per departure — the invariant that keeps
-    // the manifest unambiguous. Holds under concurrency, where a check in
-    // application code cannot.
+    // A diver is in at most one team per departure, enforced under concurrency.
     uniqueIndex("buddy_team_members_booking_unique").on(table.bookingId),
     index("buddy_team_members_shop_trip_idx").on(table.shopId, table.tripId),
     index("buddy_team_members_pair_idx").on(table.pairId),
@@ -648,7 +533,6 @@ export const buddyTeamMembers = pgTable(
   ],
 );
 
-/** What a `buddy_team_events` row records. */
 export const buddyTeamEventAction = pgEnum("buddy_team_event_action", [
   "formed",
   "dissolved",
@@ -657,22 +541,9 @@ export const buddyTeamEventAction = pgEnum("buddy_team_event_action", [
 ]);
 
 /**
- * The append-only trail behind buddy teams (ADR 20260804-buddy-teams).
- *
- * Membership rows are deleted when a team dissolves, so who was paired with
- * whom would otherwise be unreconstructable the moment someone unpaired — on
- * the one document handed to authorities, that reads as laundering. This table
- * is what makes the pairing auditable, and it is why `member_names` is
- * denormalised: its whole job is to outlive the rows it describes, so it cannot
- * resolve them by id afterwards.
- *
- * **Deliberately not pruned** (`RETENTION_DAYS`, src/features/records/retention/rules.ts). It is
- * safety evidence about a departure, in the same class as `roll_call_events`,
- * which is not pruned either — a window here
- * would put an expiry on the answer to "who was this diver with?" precisely
- * when an old incident is being reconstructed. Demo shops still clear it: both
- * reset orderings delete it, and `delete-path-coverage.test.ts` keeps them
- * honest about that.
+ * The append-only trail behind buddy teams (ADR 20260804-buddy-teams): membership rows are deleted
+ * on dissolve, so `member_names` is denormalised to outlive them. Never pruned: it is safety
+ * evidence like `roll_call_events`.
  */
 export const buddyTeamEvents = pgTable(
   "buddy_team_events",
@@ -682,16 +553,14 @@ export const buddyTeamEvents = pgTable(
       .notNull()
       .references(() => shops.id),
     tripId: uuid("trip_id").notNull(),
-    /** The team this act was about. No parent row — teams are a grouping, not an entity. */
+    /** Teams are a grouping, not an entity. */
     pairId: uuid("pair_id").notNull(),
     action: buddyTeamEventAction("action").notNull(),
-    /** The members as they stood at this moment, in display order. */
+    /** As they stood at this moment, in display order. */
     memberNames: jsonb("member_names").$type<string[]>().notNull().default([]),
     recordedByPersonId: uuid("recorded_by_person_id").notNull(),
     /**
-     * The recorder said everyone on the team is 18 or over, where no date of
-     * birth or "Under 18" box on file said so ("Team up each party", issue
-     * 2808). The attestation and who gave it, kept with the act.
+     * The recorder attested everyone is 18 or over where nothing on file said so.
      */
     adultsConfirmed: boolean("adults_confirmed").notNull().default(false),
     occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
@@ -707,15 +576,9 @@ export const buddyTeamEvents = pgTable(
 );
 
 /**
- * What happened to one diver's blow-out message. `pending` is the resumable
- * state: the cascade has snapshotted the diver but no send has settled yet, so
- * calling the blow-out again picks exactly these rows up. `sending` is a
- * claim: a live pass flipped the row pending→sending before handing it to the
- * provider, so a *concurrent* second call ("did you call it?" — "I'll call
- * it") claims nothing and double-sends nobody. `queued` means the durable
- * retry queue owns the send now (`notification_send_queue`, keyed by the
- * diver row's own id) — a resume never re-sends it, which is what keeps the
- * cascade send-once (ADR 20260804-blowout-cascade).
+ * One diver's blow-out message. `pending` is resumable; `sending` is a claim, so a concurrent call
+ * double-sends nobody; `queued` belongs to the retry queue and is never re-sent
+ * (ADR 20260804-blowout-cascade).
  */
 export const blowoutMessageStatus = pgEnum("blowout_message_status", [
   "pending",
@@ -727,22 +590,15 @@ export const blowoutMessageStatus = pgEnum("blowout_message_status", [
 ]);
 
 /**
- * Why the shop called a departure off, which is what the diver's message says
- * happened. `weather` is the blow-out proper (glossary **Blow-out**);
- * `run_ended` is a repeating trip's "Cancel every upcoming date", which sends
- * each of those dates through the same cascade (refunds, one message each, the
- * record) but must not tell anybody it was the weather (ADR
- * 20260810-open-ended-recurring-trips).
+ * What the diver is told: `weather` is the blow-out; `run_ended` ends a repeating trip's dates
+ * through the same cascade without blaming weather (ADR 20260810-open-ended-recurring-trips).
  */
 export const blowoutCause = pgEnum("trip_blowout_cause", ["weather", "run_ended"]);
 
 export type BlowoutCause = (typeof blowoutCause.enumValues)[number];
 
 /**
- * A shop-called weather cancellation of one departure ("blow-out", glossary)
- * and the cascade it triggered. One per trip, ever (`trip_id` unique): calling
- * the blow-out again *resumes* the same cascade rather than double-messaging
- * the roster, and a reinstated trip keeps its record as history.
+ * A shop-called weather cancellation and its cascade. One per trip ever: calling again resumes.
  */
 export const tripBlowouts = pgTable(
   "trip_blowouts",
@@ -752,14 +608,14 @@ export const tripBlowouts = pgTable(
       .notNull()
       .references(() => shops.id),
     tripId: uuid("trip_id").notNull(),
-    /** The staff member who made the call — the go/no-go is a named act. */
+    /** The go/no-go is a named act. */
     calledByPersonId: uuid("called_by_person_id").notNull(),
     calledAt: timestamp("called_at", { withTimezone: true }).notNull(),
-    /** What the diver is told the cancellation was; see `blowoutCause`. */
+    /** See `blowoutCause`. */
     cause: blowoutCause("cause").notNull().default("weather"),
-    /** Scoped source departures of this call; retained so a resume cannot offer a reinstated sister. */
+    /** Retained so a resume cannot offer a reinstated sister. */
     sameCallTripIds: uuid("same_call_trip_ids").array().notNull().default(sql`'{}'::uuid[]`),
-    /** Staff preference intent, recorded once; diver offer snapshots remain on the cascade rows. */
+    /** Recorded once; offers per diver stay on the cascade rows. */
     preferredAlternativeTripIds: uuid("preferred_alternative_trip_ids")
       .array()
       .notNull()
@@ -780,12 +636,8 @@ export const tripBlowouts = pgTable(
 );
 
 /**
- * One booked diver inside a blow-out cascade: the snapshot row the send loop
- * works through and the staff surface reads back. Snapshotted at call time
- * (active bookings only) so a booking cancelled *after* the call still shows
- * what the cascade did for that diver. `offered_trip_ids` records exactly
- * which alternatives this diver's message carried — the audit answer to "what
- * did we tell them?", independent of what the schedule looks like later.
+ * One booked diver in a blow-out cascade, snapshotted at call time; `offered_trip_ids` is what
+ * their message carried.
  */
 export const tripBlowoutDivers = pgTable(
   "trip_blowout_divers",
@@ -798,19 +650,17 @@ export const tripBlowoutDivers = pgTable(
     bookingId: uuid("booking_id").notNull(),
     personId: uuid("person_id").notNull(),
     messageStatus: blowoutMessageStatus("message_status").notNull().default("pending"),
-    /** When the message settled as sent; null while pending/queued/failed/no_email. */
+    /** Null while pending, queued, failed or no_email. */
     notifiedAt: timestamp("notified_at", { withTimezone: true }),
-    /** When the cancellation text went out (WhatsApp, else SMS); null when none did. */
+    /** WhatsApp, else SMS. */
     textedAt: timestamp("texted_at", { withTimezone: true }),
     offeredTripIds: jsonb("offered_trip_ids").$type<string[]>().notNull().default([]),
     createdAt: appNowTimestamp("created_at").notNull(),
   },
   (table) => [
-    // A booking belongs to exactly one trip and a trip to one blow-out, so the
-    // booking alone is the natural key — the send loop's resume guarantee.
+    // The send loop's resume key: a booking is in at most one blow-out.
     uniqueIndex("trip_blowout_divers_booking_unique").on(table.bookingId),
     index("trip_blowout_divers_blowout_idx").on(table.blowoutId),
-    // Merge and erasure scans find a person's rows by person.
     index("trip_blowout_divers_person_idx").on(table.personId),
     uniqueIndex("trip_blowout_divers_shop_id_id_unique").on(table.shopId, table.id),
     sameShopKey(table.shopId, table.bookingId, bookings),
@@ -819,7 +669,7 @@ export const tripBlowoutDivers = pgTable(
   ],
 );
 
-/** Staff follow-up history, separate from notification/refund evidence. Corrections append. */
+/** Staff follow-up history; corrections append. */
 export const disruptionRecoveryEvents = pgTable(
   "disruption_recovery_events",
   {

@@ -32,12 +32,11 @@ import { userAccounts } from "./user-accounts";
 import { waiverRecords } from "./waivers";
 
 /**
- * Mirrors `CapabilityPurpose` in `src/lib/accounts/capabilities.ts`, which is its only
- * source: the values are read from there.
+ * Read from `CAPABILITY_PURPOSES`, its only source.
  */
 export const capabilityPurpose = pgEnum("capability_purpose", CAPABILITY_PURPOSES);
 
-/** A SQL list of purposes, read from `CAPABILITY_POLICY` so a check cannot disagree with it. */
+/** From `CAPABILITY_POLICY`, so a check cannot disagree with it. */
 function sqlList(purposes: CapabilityPurpose[]) {
   return sql.raw(purposes.map((purpose) => `'${purpose}'`).join(", "));
 }
@@ -45,8 +44,7 @@ function sqlList(purposes: CapabilityPurpose[]) {
 const naming = (subject: CapabilitySubject) => sqlList(purposesNaming(subject));
 
 /**
- * The column each subject sits in. `capabilities_subject_by_purpose` holds a
- * row to exactly its purpose's column and every other one null.
+ * The column each subject sits in (`capabilities_subject_by_purpose`).
  */
 const SUBJECT_COLUMNS = [
   ["interest", "interestId"],
@@ -60,29 +58,11 @@ const SUBJECT_COLUMNS = [
 ] as const satisfies readonly (readonly [CapabilitySubject, string])[];
 
 /**
- * **Every bearer capability that has moved off its own table**.
- * A row is one hashed link, for one purpose, opening one subject. What the
- * purpose may do (its subject, its lifetime, whether a use spends it) is one
- * record in `CAPABILITY_POLICY` (`src/lib/accounts/capabilities.ts`), and every read and
- * write goes through `src/db/accounts/capabilities.ts`, whose verify carries the purpose
- * in its predicate: a token minted for one purpose never resolves as another.
- *
- * The subject is a typed nullable column per kind, not a polymorphic id, so
- * each one is a real foreign key and an erasure or a merge can find it.
- * `shop_id` is null exactly on a purpose whose policy `scope` is `platform`
- * (an account token names a sign-in account, not a shop's records):
- * `capabilities_scope_by_purpose` holds that both ways (ADR
- * 20261105-capabilities-shop-id-nullable).
- * `capabilities_subject_by_purpose` holds every row to exactly the subject its
- * purpose names. Facts about the thing a capability opens stay on that thing.
- *
- * `token_hash` is the SHA-256 of the token (`src/lib/accounts/bearer-tokens.ts`); the
- * token itself is never stored. `used_at` is set only on a purpose a use
- * spends (`use: "once"`). `expires_at` is set on exactly the purposes that
- * expire (`lifetime: "expires"`). `revoked_at` marks a link a newer mint
- * superseded (`reissue: "supersedes"`) or that was turned off; a revoked row
- * opens nothing but stays, so its page can still say the link is no longer
- * available.
+ * **Every bearer capability that has moved off its own table**: one hashed link, one purpose, one
+ * subject. Policy lives in `CAPABILITY_POLICY`; every read goes through
+ * `src/db/accounts/capabilities.ts`, whose verify includes the purpose. Each subject is a real FK.
+ * `shop_id` is null exactly on a platform purpose (ADR 20261105-capabilities-shop-id-nullable). Only
+ * the SHA-256 of the token is stored. A revoked row opens nothing but stays.
  */
 export const capabilities = pgTable(
   "capabilities",
@@ -92,62 +72,50 @@ export const capabilities = pgTable(
     /** Null exactly on a `platform` purpose (`capabilities_scope_by_purpose`). */
     shopId: uuid("shop_id").references(() => shops.id),
     personId: uuid("person_id").references(() => peopleWithRemoved.id),
-    /** A `user_account` purpose's subject: the sign-in account an account token proves. */
     userAccountId: uuid("user_account_id").references(() => userAccounts.id),
-    /** A `setup_request` purpose's subject; the link goes with its request. */
+    /** The link goes with its request. */
     setupRequestId: uuid("setup_request_id").references(() => setupRequests.id, {
       onDelete: "cascade",
     }),
     /**
-     * The shop a spent setup link opened, set in the transaction that created
-     * it: which request became which shop. Cleared if that shop is deleted;
-     * the spend stands. Only ever on `shop_setup`.
+     * Which shop a spent setup link created; cleared if that shop is deleted. Only on `shop_setup`.
      */
     spentByShopId: uuid("spent_by_shop_id").references(() => shops.id, { onDelete: "set null" }),
     /**
-     * A `waiver_record` purpose's subject: the one release a counter link
-     * opens. The link goes with its record.
+     * The one release a counter link opens.
      */
     waiverRecordId: uuid("waiver_record_id").references(() => waiverRecords.id, {
       onDelete: "cascade",
     }),
-    // Bound to the row's own shop by the composite key below, not a bare id.
+    // Bound to its own shop by the composite key below.
     interestId: uuid("interest_id"),
-    /** A group list's links (leader, join, boat) name the list; they go with it. */
+    /** They go with the list. */
     groupListId: uuid("group_list_id").references(() => groupLists.id, { onDelete: "cascade" }),
-    /** A diver's own group-list link names their row on the list; it goes with it. */
+    /** It goes with the row. */
     groupListDiverId: uuid("group_list_diver_id").references(() => groupListDivers.id, {
       onDelete: "cascade",
     }),
-    /** A `shop_address` purpose's subject: the lower-cased address the link was mailed to. */
+    /** Lower-cased. */
     sentTo: text("sent_to"),
     tokenHash: text("token_hash").notNull().unique(),
     issuedAt: appNowTimestamp("issued_at").notNull(),
     usedAt: timestamp("used_at", { withTimezone: true }),
-    /** Set on exactly the purposes that expire (`CAPABILITY_POLICY[purpose].lifetime`). */
+    /** `CAPABILITY_POLICY[purpose].lifetime`. */
     expiresAt: timestamp("expires_at", { withTimezone: true }),
-    /** The link was turned off (superseded, or its contact changed); it opens nothing. */
+    /** Superseded, or its contact changed; it opens nothing. */
     revokedAt: timestamp("revoked_at", { withTimezone: true }),
     /**
-     * A reusable purpose's last successful use (a calendar client's fetch), so
-     * staff can tell a live subscription from a URL nobody pasted anywhere.
-     * Coarse on purpose: a client polls often. Only on `use: "reusable"`.
+     * A reusable link's last use, coarse, so staff can tell a live feed from an unused URL.
      */
     lastAccessedAt: timestamp("last_accessed_at", { withTimezone: true }),
     /**
-     * The digest of the secret the first device to open a claimable link keeps
-     * in a cookie (`claim: "first_device"`, the counter link): that device
-     * opens it, every other is refused. Null until claimed; only ever on a
-     * claimable purpose.
+     * The digest of the cookie secret held by the first device to open a claimable link; others are
+     * refused.
      */
     claimHash: text("claim_hash"),
     /**
-     * True exactly on a `person` purpose of which a person holds one live link
-     * (`per: "subject"`: the calendar feeds), as `capabilities_one_live_by_purpose`
-     * holds. It exists for the partial unique index below: an index predicate
-     * must be immutable, which an enum-to-text cast is not, and a purpose added
-     * in a migration cannot be named as an enum literal in the transaction that
-     * adds it, so the index names these rows by this column instead.
+     * Mirrors the policy's one-live rule for the partial unique index: an index predicate cannot cast
+     * an enum, nor name a value added in the same transaction.
      */
     oneLive: boolean("one_live").notNull().default(false),
   },
@@ -159,22 +127,18 @@ export const capabilities = pgTable(
     index("capabilities_waiver_record_idx").on(table.waiverRecordId),
     index("capabilities_group_list_idx").on(table.groupListId),
     index("capabilities_group_list_diver_idx").on(table.groupListDiverId),
-    // One live link per person and purpose where the policy says so (the
-    // calendar feeds): the mint's revoke under the person-row lock is the rule,
-    // this is its backstop.
+    // The backstop for the mint's revoke under the person-row lock.
     uniqueIndex("capabilities_live_person_purpose_idx")
       .on(table.personId, table.purpose)
       .where(sql`${table.oneLive} and ${table.usedAt} is null and ${table.revokedAt} is null`),
     index("capabilities_spent_by_shop_idx").on(table.spentByShopId),
-    // One live account token per account and purpose: the mint's revoke under
-    // the account-row lock is the rule, this is its backstop.
+    // The backstop for the mint's revoke under the account-row lock.
     uniqueIndex("capabilities_live_account_purpose_idx")
       .on(table.userAccountId, table.purpose)
       .where(
         sql`${table.userAccountId} is not null and ${table.usedAt} is null and ${table.revokedAt} is null`,
       ),
-    // An interest capability can only name an interest of its own shop, so an
-    // erasure, a merge or a demo reset scoped by shop always finds it.
+    // An interest capability names only its own shop's interest.
     foreignKey({
       name: "capabilities_shop_interest_fkey",
       columns: [table.shopId, table.interestId],
@@ -199,42 +163,35 @@ export const capabilities = pgTable(
         sql` or `,
       ),
     ),
-    // A platform purpose names no shop, and every other purpose names one.
     check(
       "capabilities_scope_by_purpose",
       sql`(${table.shopId} is null) = (${table.purpose}::text in (${sqlList(platformPurposes())}))`,
     ),
-    // Only a purpose a use spends is ever marked used.
     check(
       "capabilities_used_only_when_spent",
       sql`${table.usedAt} is null or ${table.purpose}::text in (${sqlList(spentPurposes())})`,
     ),
-    // A purpose that expires always carries its deadline, and no other does.
     check(
       "capabilities_expiry_by_purpose",
       sql`(${table.expiresAt} is not null) = (${table.purpose}::text in (${sqlList(expiringPurposes())}))`,
     ),
-    // `one_live` mirrors the purpose's policy, so the index above cannot miss a row.
+    // `one_live` mirrors the policy, so the index cannot miss a row.
     check(
       "capabilities_one_live_by_purpose",
       sql`${table.oneLive} = (${table.purpose}::text in (${sqlList(onePerPersonPurposes())}))`,
     ),
-    // Only a reusable purpose records its last use.
     check(
       "capabilities_accessed_only_when_reusable",
       sql`${table.lastAccessedAt} is null or ${table.purpose}::text in (${sqlList(reusablePurposes())})`,
     ),
-    // Only a link the first device claims carries that device's digest.
     check(
       "capabilities_claim_only_when_claimable",
       sql`${table.claimHash} is null or ${table.purpose}::text in (${sqlList(claimablePurposes())})`,
     ),
-    // Only a setup link records the shop it opened.
     check(
       "capabilities_spent_by_shop_only_setup",
       sql`${table.spentByShopId} is null or ${table.purpose}::text in (${naming("setup_request")})`,
     ),
-    // An erasure sweeps a shop's links by the address they went to.
     index("capabilities_sent_to_idx").on(table.shopId, table.sentTo),
     sameShopKey(table.shopId, table.personId, peopleWithRemoved),
     sameShopKey(table.shopId, table.waiverRecordId, waiverRecords),

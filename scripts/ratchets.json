@@ -322,7 +322,7 @@
     "src/db/platform/operations.ts": 1156,
     "src/db/safety/fly-safe-correction.ts": 1162,
     "src/db/safety/incident-reports.ts": 1609,
-    "src/db/schema/payments.ts": 1509,
+    "src/db/schema/payments.ts": 1134,
     "src/db/sites/dive-sites.ts": 1858,
     "src/db/training/course-forms.ts": 2010,
     "src/db/trips/trip-rescheduled.ts": 906,
