@@ -1,5 +1,8 @@
 language js
 
-or { JsImport(), TsImportEqualsDeclaration() } as $import where {
+or {
+  JsImport(),
+  TsImportEqualsDeclaration()
+} as $import where {
   register_diagnostic(span=$import, message="importFreeLeaf: this module is a leaf that imports nothing. src/lib/certifications/certification-levels.ts is what src/i18n/readiness-labels.ts reads instead of readiness.ts, so a single import here can pull the waiver and medical copy back into the first load of the public diver pages and /offline-manifest. State the value here, or import it where it is used.", severity="error")
 }
