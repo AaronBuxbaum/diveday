@@ -13,7 +13,6 @@ const HARNESS_GUARD = "harness-module-mocks";
 export const DB_ROOT = "src/db";
 const SRC_ROOT = "src";
 const HARNESS = "src/test/harness.ts";
-const SHARED_NAVIGATION_FAKES = new Set([HARNESS, "src/test/client-navigation.ts"]);
 const CLIENT_FIX =
   'Import from `@/test/harness`: its getDb resolves to the file\'s `fileScopedShopContext()` database (docs/engineering/testing.md, "The test harness").';
 const HARNESS_FIX =
@@ -30,7 +29,7 @@ const EAGER_IMPORTS_ALLOWED = {
   [HARNESS]: new Set(["vitest", "./harness-state", "./next-headers"]),
   [FAKE_SESSION]: new Set(["vitest", "./harness-state"]),
 };
-const HARNESS_MODULE_FAKERS = new Set([HARNESS, FAKE_SESSION]);
+const HARNESS_MODULE_FAKERS = new Set([HARNESS, FAKE_SESSION, "src/test/client-navigation.ts"]);
 const EAGER_LOADS = [
   /^import\s+(?!type\s)(?:[^"'`;]*?\sfrom\s+)?["'`]([^"'`]+)["'`]/gm,
   /^export\s+(?!type\s)[^;]*?\bfrom\s+["'`]([^"'`]+)["'`]/gm,
@@ -75,10 +74,6 @@ export function scannedForHarnessModuleMocks(file) {
 
 export function scannedForClientMocks(file) {
   return SOURCE_FILE.test(file) && file !== HARNESS;
-}
-
-export function scannedForHarnessModuleMocks(file) {
-  return SOURCE_FILE.test(file) && !SHARED_NAVIGATION_FAKES.has(file);
 }
 
 function clientTarget(specifier, file) {
