@@ -413,7 +413,7 @@ for (const scheme of ["light", "dark"] as const) {
 
       // **A counter rental out to someone with no waiver on file** (issue
       // #2570, #2261): the Rentals list's "Waiver: …" word in the warning ink.
-      // The opt-in `?rentalWaiverWarning=1` state lends Mask #1 to a new person.
+      // The `rentalWaiverWarning` fact lends Mask #1 to a new person.
       test(`the rentals view warns about a holder's waiver (${scheme})`, async ({
         page,
         request,
