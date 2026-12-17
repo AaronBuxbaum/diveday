@@ -114,6 +114,7 @@ export const RULE_FILES = {
     "ogShopCard",
     "ogOwnCard",
     "ogRootRenderer",
+    "phoneJoinsWhole",
     "redirectInTry",
     "redirectSlugs",
     "serverExport",

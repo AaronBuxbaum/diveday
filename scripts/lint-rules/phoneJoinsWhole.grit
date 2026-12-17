@@ -1,0 +1,12 @@
+language js
+
+or {
+  JsArrayExpression() as $list where {
+    $list <: contains JsCallExpression(callee=$read) where { $read <: r"(?s)(?:.*\.)?displayStoredPhone" }
+  },
+  JsComputedMemberExpression(member=$list) where {
+    $list <: contains JsCallExpression(callee=$read) where { $read <: r"(?s)(?:.*\.)?displayStoredPhone" }
+  }
+} where {
+  register_diagnostic(span=$list, message="phoneJoinsWhole: a number joined into a list with other facts is read with displayStoredPhoneWhole (@/lib/people/forgiving-fields), whose no-break spaces keep the number on one line; with plain spaces a narrow column broke inside it, and the two halves read as a different number. Keep displayStoredPhone for a number that stands alone, an SMS body or a field's value.", severity="error")
+}

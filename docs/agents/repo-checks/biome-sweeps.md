@@ -137,3 +137,7 @@ The link-preview cards render in someone else's chat window and nowhere else, so
 - `ogRootRenderer` (`icon`, `apple-icon`, `opengraph-image`, `twitter-image` in the root of `src/app`, any of `.ts`, `.tsx`, `.js`, `.jsx`): no `next/og` import, static, re-export or dynamic. Next attaches a root metadata module to every page entry, so its renderer would be traced into every route; DiveDay's own card is the route handler `src/app/link-card/route.tsx`.
 
 `src/app/_og/card.test.tsx` keeps the mark's geometry and the list of the six cards. Tests: `scripts/lint-rules/ogCardChrome.test.mjs`, `ogShopCard.test.mjs`, `ogOwnCard.test.mjs` (with a real shop card linted under a covered name to show the `!src/app/s/**` exclusion is load-bearing), `ogRootRenderer.test.mjs`.
+
+## phoneJoinsWhole
+
+Refuses a call to `displayStoredPhone` anywhere inside an array literal or a computed member key in production `.ts`/`.tsx` under `src/app` and `src/components`. A list a number is joined into (a contact line, a check-in row, a name-match prompt) reads it with `displayStoredPhoneWhole` (`src/lib/people/forgiving-fields.ts`), whose no-break spaces keep the number on one line; with plain spaces a narrow column broke inside it. A number on its own, in an SMS body or a field's value keeps `displayStoredPhone`. Comments are not read. Tests: `scripts/lint-rules/phoneJoinsWhole.test.mjs`.

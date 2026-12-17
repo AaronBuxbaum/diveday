@@ -216,6 +216,17 @@
     },
     {
       "includes": [
+        "src/app/**/*.ts",
+        "src/app/**/*.tsx",
+        "src/components/**/*.ts",
+        "src/components/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx"
+      ],
+      "plugins": ["./scripts/lint-rules/phoneJoinsWhole.grit"]
+    },
+    {
+      "includes": [
         "src/app/**/opengraph-image.tsx",
         "src/app/**/twitter-image.tsx",
         "src/app/link-card/route.tsx"

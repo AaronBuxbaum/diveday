@@ -381,7 +381,6 @@
     "src/lib/certifications/cert-check-extension.test.ts": 6,
     "src/lib/money/payments/stripe-api-version.test.ts": 1,
     "src/lib/money/payments/stripe-keys.server-only.test.ts": 2,
-    "src/lib/people/forgiving-fields.test.ts": 1,
     "src/lib/shop-setup/brand.test.ts": 1,
     "src/test/cross-shop/cross-shop.test.ts": 1
   },

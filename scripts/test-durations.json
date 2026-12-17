@@ -176,6 +176,7 @@
   "scripts/lint-rules/adviceNeverGates.test.mjs": 1937,
   "scripts/lint-rules/badgeMark.test.mjs": 1573,
   "scripts/lint-rules/bareUnderline.test.mjs": 1500,
+  "scripts/lint-rules/phoneJoinsWhole.test.mjs": 1500,
   "scripts/lint-rules/ogCardChrome.test.mjs": 1500,
   "scripts/lint-rules/ogShopCard.test.mjs": 1500,
   "scripts/lint-rules/ogOwnCard.test.mjs": 1500,
