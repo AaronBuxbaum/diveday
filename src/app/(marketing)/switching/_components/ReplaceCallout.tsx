@@ -3,12 +3,8 @@ import { ARROW_LINK_CLASS, tapTargetLinkClass } from "@/components/ui/button";
 import { ITEM_TITLE_CLASS } from "@/components/ui/typography";
 
 /**
- * The one link inside the coexist and website callouts: a 44px target
- * (`tapTargetLinkClass`) whose underline thickens on hover. They were 24px
- * `inline-block` words, already underlined, so a hover changed no pixel
- * (K-258). Each sits in a `flex h-6 items-center` line, the 16px text's own
- * 24px, so the target bleeds 10px into the gap above and the callout's
- * padding below and the callout keeps its shape.
+ * The one link inside the coexist and website callouts: a 44px target (`tapTargetLinkClass`) whose
+ * underline thickens on hover.
  */
 export const CALLOUT_LINK_CLASS = `${tapTargetLinkClass} font-medium text-primary underline underline-offset-4 hover:decoration-2 ${ARROW_LINK_CLASS}`;
 

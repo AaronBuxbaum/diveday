@@ -36,12 +36,8 @@ import {
 // request. `next build` audits the claim. See ADR 20260804-instant-navigation.
 export const instant = true;
 
-// Generated from the migration-guides registry, never hand-listed, so a new
-// guide can't be silently omitted from this page's own metadata. `metadata`
-// is a static export (no `generateMetadata` here), so this stays fixed to the
-// default locale — consistent with the rest of this file's un-negotiated
-// metadata, and the reason this reaches for the named constant rather than a
-// literal (pnpm check:locale bans the literal outright).
+// Generated from the migration-guides registry, never hand-listed, so a new guide can't be silently
+// omitted from this page's own metadata.
 const metadataCompetitors = cachedListFormat(DEFAULT_DIVER_LOCALE, {
   type: "disjunction",
 }).format(MIGRATION_GUIDES.map((guide) => guide.competitor));
@@ -57,11 +53,8 @@ export const metadata: Metadata = {
       "Compare the dive-day workflow, what to keep in your current system, and the records you can bring into DiveDay.",
     url: "/switching",
   },
-  // `summary_large_image`: the shared link card (`sharedLinkCard`, served from
-  // `/link-card`) gives the large card an image to fill it — docs/product/marketing.md,
-  // Twitter-card policy. These
-  // pages get pasted into shop owners' chat groups more than any other, which
-  // is the whole reason the card block is not optional here.
+  // `summary_large_image`: the shared link card (`sharedLinkCard`, served from `/link-card`) gives
+  // the large card an image to fill it — docs/product/marketing.md, Twitter-card policy.
   twitter: {
     card: "summary_large_image",
     title: "Switching guides — DiveDay",
@@ -162,8 +155,6 @@ async function SwitchHubBody({ locale }: { locale: DiverLocale }) {
           ))}
         </ul>
 
-        {/* The last row of the same list, for the reader who found nothing in
-            it. The pair is the page's close (B15). */}
         <div className={HUB_CLOSING_ROW_CLASS}>
           <a
             href={`mailto:${SWITCH_EMAIL}`}
@@ -185,23 +176,6 @@ async function SwitchHubBody({ locale }: { locale: DiverLocale }) {
         </div>
       </section>
 
-      {/* "Exactly what comes across" is this page's whole promise, and it used
-          to be made only in prose. This is the importer's real preview step in
-          miniature — mapped columns, the ignored ones named, the skipped row
-          visible — so the promise is shown before it is described.
-          Stacked inside the page's own `max-w-4xl` measure rather than beside
-          the words at `max-w-7xl`: the wide band started 130px left of every
-          other section on the page, and stacking gives the mockup ~200px more
-          width than the two-column version it replaced.
-
-          The words under the screen are the builder's notes (docs/design/
-          brand.md, "The builder's note"): each names one thing visible in the
-          mockup and gives its reason or its limit, and the band ends in one
-          door into the demo as the role that uses this screen. The door is
-          link-weight, so the band's primary count stays at zero and the
-          page's one primary is still the pair above. */}
-      {/* `#preview`: every guide's import step links here, so the screen is
-          drawn once on the site. */}
       <section id="preview" className={`scroll-mt-10 ${HUB_PREVIEW_BAND_CLASS}`}>
         <div className={HUB_PREVIEW_BOX_CLASS}>
           <Eyebrow>{t("switching.hub.previewEyebrow")}</Eyebrow>
@@ -229,10 +203,6 @@ async function SwitchHubBody({ locale }: { locale: DiverLocale }) {
         </div>
       </section>
 
-      {/* The owner-authorized concierge offer is the close's support line
-          here, not a card above it, so the hub closes once; the guides still carry the shared card. It keeps
-          the hub's `max-w-4xl` column, so its heading starts on the same left
-          edge as every section above it. */}
       <ClosingCta
         locale={locale}
         source="switching-hub"
