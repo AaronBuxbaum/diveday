@@ -10,9 +10,8 @@ import { GEAR_KEYS } from "../../_group/group-words";
 type BoatDiver = BoatList["divers"][number];
 
 /**
- * **One diver as the boat reads them**, cell by cell: the page's table and
- * the CSV are built from the same words so the two cannot disagree. A blank
- * answer is a dash, so a gap reads as a gap and never as a missing column.
+ * **One diver as the boat reads them**, cell by cell: the page's table and the CSV are built from
+ * the same words so the two cannot disagree.
  */
 export function boatListCells(diver: BoatDiver, t: DiverTranslator, locale: string) {
   const none = "—";
