@@ -17,141 +17,62 @@ export type ManifestDiverInput = {
   /** Their picture, withheld on a held seat whose matched record is not confirmed. */
   photoPath?: string | null;
   /**
-   * **What this person is doing on the boat** — diver, snorkeler or rider
-   * (ADR 20261007-participant-types).
-   *
-   * Display only, and **never a filter**: every row on this list is a body the
-   * crew counts at every checkpoint, whatever its type. A rider who stays
-   * aboard is still somebody to account for before the lines come off, and a
-   * snorkeler in the water is a person in the water — a head count that quietly
-   * dropped either would be the one failure this list exists to prevent.
+   * Diver, snorkeler or rider (ADR 20261007-participant-types). Display only, never a filter: every
+   * row is a body the crew counts at every checkpoint.
    */
   participantType: ParticipantType;
-  /**
-   * What the seat was sold as. Read with `participantType` by `leftDiving`
-   * (src/lib/bookings/participant-types.ts): a seat sold to dive that is snorkeling or
-   * riding now carries a warning-toned "booked as diver" on the rail.
-   */
+  /** What the seat was sold as; with `participantType`, `leftDiving` warns "booked as diver". */
   bookedAs: ParticipantType;
   email: string | null;
   emergencyContactName: string | null;
   emergencyContactPhone: string | null;
   /**
-   * **The diver wrote a medical alert for the crew** on their standing
-   * release (glossary *Medical alert for the crew*): the fact,
-   * never the text, which only the owner, a manager and this departure's
-   * crew read, one tap at a time (`showMedicalAlertAction`). False on a held
-   * seat. Informs and never gates: no count, readiness or roll-call rule
-   * reads it. Optional: absent on a manifest built by hand reads as none.
+   * The diver wrote a medical alert for the crew: the fact, never the text (`showMedicalAlertAction`).
+   * False on a held seat; informs and never gates.
    */
   medicalAlert?: boolean;
   readiness?: ReadinessResult;
-  /**
-   * The name a held seat was booked under before it was matched to this
-   * diver (H-20260724-one-person-per-email), so its `identity_unconfirmed` line can name both people
-   * (`identityReasonText`) rather than say "might be someone else" with
-   * nothing to compare. Absent on a seat that was never held.
-   */
+  /** The name a held seat was booked under (H-20260724-one-person-per-email), so its line names both people. */
   identityClaim?: {
     bookedAs: string | null;
-    /**
-     * The emergency contact the desk recorded for the person on this held seat
-     * (`bookings.held_emergency_contact_*`), which
-     * `withholdHeldSeatParticulars` shows in place of the matched record's.
-     * Null when none was recorded; absent on a manifest built by hand.
-     */
+    /** The desk's recorded contact for the person on this held seat; null when none. */
     heldEmergencyContact?: { name: string; phone: string } | null;
   };
-  /**
-   * Set only by `withholdHeldSeatParticulars` (`src/lib/bookings/held-seat.ts`): this
-   * row is a held seat and the matched person's particulars were cleared, so a
-   * surface says they wait for confirmation instead of "Not on file".
-   */
+  /** Set only by `withholdHeldSeatParticulars`: the matched person's particulars were cleared. */
   identityWithheld?: boolean;
-  /**
-   * Set only by `withholdHeldSeatParticulars`, beside `identityWithheld`: the
-   * contact the desk recorded for the person on this held seat.
-   * Its own field, never `emergencyContact*`, which a withheld row leaves
-   * empty, so no surface can show the matched record's next of kin as the
-   * seat's (dive-domain review H7, security review Y3).
-   */
+  /** The desk's contact for the held seat, never `emergencyContact*`, so no matched record's next of kin shows. */
   heldEmergencyContact?: { name: string; phone: string } | null;
-  /**
-   * Set beside `identityWithheld`: withholding dropped at least one blocker
-   * measured against the matched person, so the crew line says other holds may
-   * still apply. Deliberately a boolean with no category: which hold it was
-   * (a medical one, say) is a fact about the matched person.
-   */
+  /** Withholding dropped a blocker measured against the matched person: a boolean, since the category is theirs. */
   moreHoldsBehindConfirmation?: boolean;
-  /** Rental kit line, including whether a fit was ever recorded at all. */
   rentalFit: RentalFitLine;
-  /**
-   * The diver *asked* for enriched air and holds a verified card. It is not a
-   * record of what is in a cylinder: DiveDay logs no gas analysis, so the crew
-   * still analyzes and signs for the actual mix before anyone breathes it.
-   */
+  /** The diver asked for nitrox and holds a verified card; not a gas analysis, which the crew still does. */
   nitroxRequested: boolean;
-  /**
-   * Whole years on the trip date, and whether that makes them a minor (H-20260730-minimum-age-gate-data).
-   * Both null/false when the shop holds no date of birth — the captain reading
-   * the boarding list sees nothing rather than an "unknown age" on most of the
-   * boat. Not a gate: nothing here blocks boarding, it is a fact the crew is
-   * entitled to know before the lines come off.
-   */
+  /** Whole years on the trip date (H-20260730-minimum-age-gate-data); null with no date of birth. Not a gate. */
   age?: number | null;
   /** Null on a held seat (`identityWithheld`): unknown, which is not "an adult". */
   minor?: boolean | null;
-  /** The diver has a birthday today or within the callout window (H-20260730-minimum-age-gate-data). */
+  /** H-20260730-minimum-age-gate-data. */
   birthday?: BirthdayCallout | null;
   /**
-   * The word under this diver's name: "First dive with us", or "Back after" a long
-   * gap. Null unless the diver themselves
-   * said the crew may know, and null again an hour after the boat is home.
-   *
-   * Not a badge and not part of the one-capsule chain — it renders as muted
-   * text under the name, so a diver with a birthday shows the birthday capsule
-   * *and* this. Deliberately absent from the offline snapshot: a saved copy
-   * cannot re-derive an expiry, and a stale welcome cue is worse than none.
+   * "First dive with us" or "Back after" a gap, only with the diver's consent, for an hour past
+   * return. Not in the offline snapshot: a saved copy cannot re-derive the expiry.
    */
   welcomeCue?: WelcomeCue | null;
   /**
-   * Whether the trip's deepest site goes past this diver's ceiling (H-20260724-certification-levels-agency-rules).
-   * Carried here and not only on the roster because the plan for dive two is
-   * made on the boat during the surface interval, from this list — which is
-   * exactly when a depth advisory is actionable. Findings at strictness zero
-   * (`src/lib/boarding/findings.ts`): never a gate.
+   * Depth advisories (H-20260724-certification-levels-agency-rules), carried for the surface interval's
+   * dive-two plan; findings at strictness zero, never a gate.
    */
   advisories?: readonly BookingAdvisory[];
   /**
-   * When and how the diver's medical currency was last established, for spotting
-   * a statement going stale. Null unless the governing waiver is a clean
-   * completion — digital (questionnaire), a staff-attested paper review, or a
-   * contact-imported acceptance DiveDay never itself reviewed (`source:
-   * "imported"`, ADR 20260724-import-waiver-acceptance — crew-facing surfaces
-   * must render this distinctly from a real review, never folded into the same
-   * label). Not carried into the offline snapshot (dock roll call doesn't need
-   * it).
+   * When medical currency was last established, on a clean completion only. An `"imported"` source
+   * (ADR 20260724-import-waiver-acceptance) must render distinctly from a real review.
    */
   medicalWaiver?: MedicalWaiverMark | null;
-  /**
-   * A rider boarding, riding only, on a release a referral or a physician's
-   * "no" holds (H-20261009-rider-snorkeler-medical, `riderMedicalHold`): never a blocker, always a warning
-   * at the rail. A person fact, so a held seat drops it with the medical mark.
-   */
+  /** A rider under a referral or a "no" (H-20261009-rider-snorkeler-medical): a warning at the rail, never a blocker. */
   riderMedicalHold?: RiderMedicalHold | null;
-  /**
-   * A staffer cleared this seat's training mark in a way that relaxed a
-   * boarding block — its course forms still owed, or a mark that
-   * no longer held — and the crew sees who decided. Never a blocker.
-   */
+  /** Who cleared a training mark over a boarding block; never a blocker. */
   trainingMarkCleared?: TrainingMarkCleared | null;
-  /**
-   * A training mark that stands on this seat: the course the
-   * dive counts toward, and whether an instructor is on this departure's crew
-   * as the manifest is read — a warning when not, never a blocker. Null on an
-   * unmarked seat and on a mark that no longer stands (`training_mark_invalid`
-   * says that).
-   */
+  /** A standing training mark and whether an instructor is on the crew: a warning, never a blocker. */
   trainingDive?: {
     courseTitle: string;
     instructorAboard: boolean;
@@ -159,24 +80,13 @@ export type ManifestDiverInput = {
     siteAttributionUnknown?: boolean;
     intro?: boolean;
   } | null;
-  /**
-   * Lodging / hotel location stated by diver on /ready (marker only, not a checkpoint).
-   */
+  /** Stated by the diver on /ready; a marker, not a checkpoint. */
   hotelPickupLocation?: string | null;
-  /** Staff-set pickup time for this booking (e.g. "07:15"). */
+  /** Staff-set, e.g. "07:15". */
   pickupTime?: string | null;
-  /**
-   * The lunch note on this booking: a meal
-   * preference for the galley, from the diver's Day-of form or the desk. Not
-   * an allergy record (dive-domain review B1), and it gates nothing.
-   */
+  /** A meal preference; not an allergy record, and it gates nothing. */
   dietaryNote?: string | null;
-  /**
-   * When the diver said they were running late, already through
-   * `runningLateShown`, so it is null on a seat that has arrived or been
-   * released. Display only: `runningLateOnManifest` (src/lib/boarding/running-late.ts)
-   * decides the row's line, and nothing in this file reads it.
-   */
+  /** Already through `runningLateShown`; display only (`runningLateOnManifest`). */
   runningLateAt?: Date | null;
   rollCall?: RollCallRecord;
   /** A prior offline presence needs a fresh count for this meeting. */
@@ -184,49 +94,24 @@ export type ManifestDiverInput = {
   historicalReviewRequired?: boolean;
   rollCallContext?: RollCallCausalContext;
   /**
-   * The buddy team staff put this diver on, when they did
-   * (ADR 20260804-buddy-teams). Teammates are only ever people who are
-   * actually aboard — the db assembly drops a member whose seat was since
-   * cancelled, so a cancelled teammate can never raise an alert about someone
-   * who is not on the boat. Display and alert input only; never a gate.
+   * ADR 20260804-buddy-teams. Teammates are only people aboard, so a cancelled one never raises an
+   * alert. Display and alert input only; never a gate.
    */
   buddyTeam?: ManifestBuddyTeam | null;
-  /**
-   * The diver came through the counter: the seat is held and the arrival
-   * trail has them seen (`seatCheckedIn`). Counter check-in and
-   * boat roll call are two different questions — arrived vs. aboard — and
-   * arrival used to have exactly one reader in the app
-   * (the check-in page itself). Carrying it onto the manifest lets crew see
-   * who already showed up even before boarding them.
-   */
+  /** Came through the counter (`seatCheckedIn`): arrived, which is not aboard. */
   checkedIn: boolean;
-  /**
-   * **The desk wrote this diver off and the seat went back on sale**
-   * (`bookings.status === "no_show"`).
-   *
-   * Why, at length: `docs/engineering/code-notes/lib-boarding-manifests.md`, "notHere".
-   */
+  /** The desk wrote this diver off (`docs/engineering/code-notes/lib-boarding-manifests.md`, "notHere"). */
   notHere?: boolean;
   /**
-   * The desk saw this diver and turned them away (H-20261015-who-may-turn-someone): a released seat like
-   * `notHere`, worded apart from it on the row. Never a gate; absent reads as
-   * false. With no roll-call result it takes the seat out of every head count
-   * ({@link isTurnedAwayOffBoat}).
+   * The desk turned them away (H-20261015-who-may-turn-someone). Never a gate; with no roll-call
+   * result it leaves every head count ({@link isTurnedAwayOffBoat}).
    */
   turnedAway?: boolean;
-  /**
-   * Why the desk turned them away: the category only, never the evidence
-   * behind it (H-20261015-who-may-turn-someone). Null after erasure or when unknown. The departure log
-   * prints it on the seat's "turned away" line.
-   */
+  /** The category only, never the evidence; null after erasure. */
   turnedAwayReason?: TurnAwayReason | null;
   /**
-   * Whether a standing `boarded` result sits at a checkpoint **before** this
-   * one. False at an after-dive checkpoint means a
-   * `boarded` here would be this diver's first — they joined at the second
-   * site — so the roll call shows their readiness the way the dock does.
-   * Absent reads as true: a manifest assembled by hand, or an older snapshot,
-   * says nothing it cannot back.
+   * Whether a standing `boarded` sits at an earlier checkpoint; false after a dive means they joined
+   * at the second site. Absent reads as true.
    */
   boardedEarlier?: boolean;
 };
@@ -234,94 +119,39 @@ export type ManifestDiverInput = {
 export type ManifestCrewMember = {
   recountRequired?: boolean;
   historicalReviewRequired?: boolean;
-  /**
-   * The crew member's `people.id` — the **subject** of their roll-call result
-   * (ADR 20260803-per-person-crew-roll-call). Carrying it is what made a
-   * per-person crew roll call reachable at all; dropping it is what foreclosed
-   * one, since no id ever reached a surface that could name a crew member (ADR
-   * 20260802). It is also the stable list key — two crew can share a full name.
-   */
+  /** The subject of their roll-call result (ADR 20260803-per-person-crew-roll-call); also the list key. */
   id: string;
   fullName: string;
   photoPath?: string | null;
-  /**
-   * What this person is doing on **this** trip when the roster says so
-   * (`effectiveCrewRoles`, src/lib/crew-and-boats/crew-roles.ts), otherwise their standing
-   * shop-wide roles. Display only — the supervision ratio reads the per-trip
-   * role and the shop-wide roles together, never this list.
-   */
+  /** This trip's roles when rostered, else standing ones. Display only; never the supervision ratio. */
   roles: string[];
-  /**
-   * The standing professional ratings the job in `roles` does not already say
-   * (`standingRatingsBesideJob`, src/lib/crew-and-boats/crew-roles.ts): an
-   * Assistant Instructor rostered as the day's divemaster carries
-   * `["assistant_instructor"]` here. Empty is the ordinary state. Read by the
-   * departure log and the incident export, which are asked what rating each
-   * professional held; never by the supervision ratio.
-   */
+  /** Standing ratings the job does not already say (`standingRatingsBesideJob`); never the supervision ratio. */
   standingRatings: string[];
   /**
-   * Who to call for **this crew member**, carried for exactly the reason a
-   * diver's is: the glossary defines a manifest as every person on the boat
-   * with their emergency contacts, and the printed sheet is what a coastguard
-   * reads. Before these two fields the paper answered "who do we call?" for
-   * nine paying divers and for neither of the two staff most reliably in the
-   * water.
-   *
-   * Null is the ordinary state, not an error: nobody is asked for these at
-   * hire. The row says so in words on paper rather than leaving a blank, so a
-   * gap reads as a gap at the dock instead of at the hospital.
+   * Who to call for this crew member: a manifest is every person aboard with their contacts. Null
+   * is ordinary, and the paper says so in words.
    */
   emergencyContactName: string | null;
   emergencyContactPhone: string | null;
-  /**
-   * Their result at this checkpoint, read through the same predicates a diver's
-   * is (`isNotBackAboard`, `carryForwardNotBoarded`). Absent means
-   * nobody has said, which keeps the checkpoint open.
-   */
+  /** Read through the diver predicates; absent keeps the checkpoint open. */
   rollCall?: RollCallRecord;
   rollCallContext?: RollCallCausalContext;
   /**
-   * The buddy teams this crew member leads or dives on
-   * (ADR 20260804-buddy-teams). Crew hold no booking, so before that model a
-   * divemaster leading a group was unrecordable and a diver placed with one
-   * printed identically to a diver nobody paired. Carried here for the same
-   * reason a diver's team is: a crew member who is back while a group they lead
-   * is not is exactly the split the deck watches for.
-   *
-   * **Plural, unlike a diver's.** One divemaster commonly leads several groups
-   * on one boat, which is how guided diving runs, so crew carry no "at most one
-   * team" constraint — that rule is a statement about divers only, and it is
-   * what keeps a diver's row unambiguous.
+   * The buddy teams this crew member leads or dives on (ADR 20260804-buddy-teams). Plural: one
+   * divemaster leads several groups, so crew carry no one-team rule.
    */
   buddyTeams?: ManifestBuddyTeam[];
-  /**
-   * Other departures this person is also rostered on whose hours overlap this
-   * one — they are printed aboard two hulls (`crewClashes`).
-   *
-   * Why, at length: `docs/engineering/code-notes/lib-boarding-manifests.md`, "clashes".
-   */
+  /** Overlapping departures they are also rostered on (`docs/engineering/code-notes/lib-boarding-manifests.md`, "clashes"). */
   clashes?: { tripId: string; title: string }[];
 };
 
-/** One teammate, as the manifest carries them — a seated diver, or crew. */
 export type BuddyTeammate =
   | { kind: "diver"; bookingId: string; fullName: string }
   | { kind: "crew"; personId: string; fullName: string };
 
 /**
- * The buddy team one roster entry belongs to, from that entry's own point of
- * view (ADR 20260804-buddy-teams).
- *
- * `others` is everyone on the team **except** this person, which is what both
- * the chip and the alert read: a team is a fact about a group, but a row on the
- * manifest is a fact about one body, and the question that row answers is "who
- * am I supposed to be with?".
- *
- * Only members who are actually aboard appear. The db assembly drops a diver
- * whose seat was since cancelled, so an alert can never accuse someone who is
- * not on the boat; the teams panel keeps showing them so the team stays
- * dissolvable.
+ * One roster entry's buddy team from its own view (ADR 20260804-buddy-teams): `others` is everyone
+ * else. Only members aboard appear, so an alert never accuses someone not on the boat.
  */
 export type ManifestBuddyTeam = {
   teamId: string;
@@ -329,33 +159,21 @@ export type ManifestBuddyTeam = {
 };
 
 /**
- * Buddy teams on the roll call (ADR 20260804-buddy-teams). The state a real
- * deck watches for is **at least one member back aboard while at least one is
- * not**. This predicate turns that watch into a first-class, derived attention
- * state on the manifest — quiet when a team's statuses agree, loud when they
- * split.
- *
- * Why, at length: `docs/engineering/code-notes/lib-boarding-manifests.md`, "BuddyAlert".
+ * A team split: at least one member back aboard while one is not
+ * (`docs/engineering/code-notes/lib-boarding-manifests.md`, "BuddyAlert").
  */
 export type BuddyAlert = "separated_dock" | "separated_after_dive" | "teammate_ashore";
 
 export type CrewRollCallCounts = {
-  /** How many crew the trip names at all. Zero is its own open state. */
+  /** Zero is its own open state. */
   crewAssigned: number;
-  /** Assigned crew with no result of their own at this checkpoint. */
   crewAwaiting: number;
-  /** Assigned crew a human recorded as not back aboard *after a dive*. */
+  /** Recorded not back aboard after a dive. */
   crewNotBackAboard: number;
-  /** Assigned crew the per-person half already accounts for as ashore. */
   crewAshore: number;
 };
 
-/**
- * Why a checkpoint is not closed yet. Codes, not sentences — the UI picks the
- * words from each locale's staff bundle.
- *
- * Why, at length: `docs/engineering/code-notes/lib-boarding-manifests.md`, "CrewIncompleteReason".
- */
+/** Codes, not sentences (`docs/engineering/code-notes/lib-boarding-manifests.md`, "CrewIncompleteReason"). */
 export type CrewIncompleteReason =
   | "crew_not_back_aboard"
   | "crew_none_assigned"
@@ -372,17 +190,10 @@ export type RollCallCompleteness = {
   complete: boolean;
   diversAccountedFor: boolean;
   crewAccountedFor: boolean;
-  /** The single top reason this checkpoint is open — divers outrank crew. */
+  /** Divers outrank crew. */
   reason: RollCallIncompleteReason | null;
-  /**
-   * The **crew half's own** reason, independent of the divers'. A surface that
-   * renders a crew panel has to read this rather than `reason`: with a diver
-   * still awaiting, `reason` is `divers_awaiting` and a crew panel keyed off it
-   * would quietly show "nobody has attested" on a boat where a named crew
-   * member has been recorded as not back aboard.
-   */
+  /** The crew half's own reason: a crew panel keyed off `reason` would hide a crew member not back aboard. */
   crewReason: CrewIncompleteReason | null;
-  /** The crew counts this verdict was reached with, so no caller recomputes them. */
   crewCounts: CrewRollCallCounts;
 };
 
@@ -393,149 +204,68 @@ export type TripManifest = {
     startsAt: Date;
     endsAt: Date;
     plannedDives: number;
-    /**
-     * The passenger capacity stored on this departure. `summary.overCapacity`
-     * compares it with the people the crew has counted aboard, independently
-     * of the boat certificate.
-     */
+    /** Compared with the people counted aboard (`summary.overCapacity`), independent of the certificate. */
     capacity: number;
-    /** The assigned boat's total-occupant capacity, independent of certificates. */
     boatCapacity: number | null;
-    /**
-     * The boat's certificate passenger limit (`boats.certified_passengers`),
-     * null for no boat or none recorded. The head count turns danger past it
-     * (`passengersAboveCertificateAboard`).
-     */
+    /** `boats.certified_passengers`; the head count turns danger past it. */
     certifiedPassengers: number | null;
-    /**
-     * The certificate's total persons, crew included
-     * (`boats.certified_total_persons`); null for no boat or none
-     * recorded. The head count turns danger past it.
-     */
+    /** `boats.certified_total_persons`, crew included; the head count turns danger past it. */
     certifiedTotalPersons: number | null;
-    /**
-     * A rehearsal (ADR 20261012-rehearsal-departures): the paper manifest says
-     * so beside souls on board.
-     */
+    /** ADR 20261012-rehearsal-departures: the paper manifest says so. */
     isRehearsal: boolean;
-    /** Past no-decompression limits: the roll call reminds crew to check technical cards. */
     exceedsNoDecoLimits?: boolean;
-    /** A cancelled departure: the dock takes no rider. */
     cancelled: boolean;
   };
   checkpoint: RollCallCheckpoint;
   crew: (ManifestCrewMember & {
-    /**
-     * This crew member is back and at least one teammate is not — the same
-     * derivation a diver's row carries, on the same terms (ADR
-     * 20260804-buddy-teams).
-     */
+    /** Back while a teammate is not, as a diver's row derives it (ADR 20260804-buddy-teams). */
     buddyAlert: BuddyAlert | null;
-    /**
-     * Who raises it: the teammates' full names, empty without an alert.
-     * Absent on a hand-built row, which reads as the generic words.
-     */
+    /** The teammates' names; absent on a hand-built row. */
     buddyMissing?: string[];
   })[];
-  /**
-   * Whether this checkpoint is closed — divers *and* crew. Derived here so the
-   * live page and the offline copy cannot drift apart; the offline view
-   * recomputes it with `rollCallCompleteness` because its `awaiting` count comes
-   * from events on the device, not from this snapshot.
-   */
+  /** Divers and crew, derived here so the live page and the offline copy cannot drift. */
   completeness: RollCallCompleteness;
   divers: (ManifestDiverInput & {
     readiness: ReadinessResult;
     rollCall: ManifestDiverInput["rollCall"];
-    /**
-     * This diver is back and at least one teammate is not (`buddyAlertFor`).
-     * Derived here — the one derivation both the screen and the tests read —
-     * and deliberately absent from the offline snapshot: a saved copy cannot
-     * know who came back, so it displays teams and computes nothing.
-     */
+    /** Back while a teammate is not (`buddyAlertFor`); absent offline, where nobody knows who came back. */
     buddyAlert: BuddyAlert | null;
-    /**
-     * Who raises it: the teammates' full names, empty without an alert.
-     * Absent on a hand-built row, which reads as the generic words.
-     */
+    /** The teammates' names; absent on a hand-built row. */
     buddyMissing?: string[];
   })[];
   summary: {
     /**
-     * **Every person the boat counts** — divers, snorkelers and riders alike.
-     * The name predates the other two types. It is every row on this list but
-     * a seat the desk turned away that nobody at the boat has answered for
-     * (`isTurnedAwayOffBoat`): that row stays on the list and out
-     * of every count below, so the count row still sums to this number.
+     * Every person the boat counts, whatever their type, except a turned-away seat nobody at the boat
+     * answered for (`isTurnedAwayOffBoat`); the count row still sums to it.
      */
     totalDivers: number;
-    /**
-     * The same people split by what they are doing aboard. Informs the words
-     * on screen ("12 aboard: 9 diving, 2 snorkeling, 1 riding") and never the
-     * count that closes a checkpoint, which is {@link totalDivers}.
-     */
+    /** By type, for the words only; the checkpoint closes on {@link totalDivers}. */
     byType?: ParticipantCounts;
     ready: number;
     blocked: number;
     boarded: number;
-    /** Divers deliberately left ashore, including carried-forward defaults. */
     notBoarded: number;
-    /**
-     * Divers a human recorded as **not back aboard** after a dive — the
-     * missing-diver count. Always 0 at `departure`, where `not_boarded` means
-     * "never left the dock" instead (`isNotBackAboard`).
-     */
+    /** The missing-diver count; always 0 at `departure` (`isNotBackAboard`). */
     notBackAboard: number;
     awaiting: number;
-    /** A subset of awaiting whose earlier offline observation needs a fresh count. */
     recountRequired?: number;
     historicalReviewRequired?: number;
-    /**
-     * `awaiting + notBackAboard`. The number that decides whether this
-     * checkpoint's diver half is closed — never `awaiting` on its own.
-     */
+    /** What closes the diver half: never `awaiting` alone. */
     unaccountedFor: number;
     /**
-     * **How many passengers are aboard beyond this trip's configured
-     * capacity**, 0 when within it.
-     *
-     * `boarded`, not the roster: a manifest lists every non-cancelled booking,
-     * including a seat the counter released as a no-show, so counting rows
-     * would raise an alarm about paper. Counting bodies the crew have recorded
-     * aboard raises it about the departure.
-     *
-     * It exists because nothing on the boarding path refuses: a diver marked
-     * not here has a released seat a walk-in can buy, and boarding them at the
-     * rail takes it back (`reclaimReleasedSeat`, src/db/boarding/manifests/) rather
-     * than refusing a body the crew is looking at. Over-capacity is the
-     * consequence that must then be *said*, since it is no longer prevented.
-     * Attention state only — it gates nothing, here or anywhere.
+     * Passengers aboard beyond capacity: counted bodies, not rows. Nothing on the boarding path
+     * refuses (`reclaimReleasedSeat`), so over-capacity must be said; it gates nothing.
      */
     overCapacity: number;
-    /** Passengers and crew counted aboard beyond the assigned boat's capacity. */
     overBoatCapacity: number;
     /**
-     * **Divers the desk wrote off and nobody at the boat has spoken for** —
-     * `notHere` rows with no roll-call result of any kind.
-     *
-     * A subset of {@link awaiting}, deliberately, rather than a bucket beside
-     * it. Two things fall out of that. The count row's entries stay mutually
-     * exclusive and still sum to `totalDivers`, so nothing double-counts a
-     * diver the desk released *and* the crew then marked not boarded. And the
-     * rule that closes a checkpoint stays the crew's: a statement made at a
-     * desk does not account for a body at the rail, which is the same
-     * precedence `noShowGate`'s `already_boarded` refusal sets in the other
-     * direction (src/lib/boarding/no-show.ts).
-     *
-     * What it does change is who the crew are *expecting*. The head count's
-     * denominator drops a released seat, so the figure is a fraction of the
-     * people who could actually walk up the gangway rather than of the paper.
+     * Written-off rows nobody at the boat has spoken for: a subset of {@link awaiting}, so the count
+     * row still sums and a desk statement never closes a checkpoint (see `noShowGate`).
      */
     notHere: number;
   };
 };
 
-/** Who cleared a seat's training mark over a boarding block, and which one. */
 export type TrainingMarkCleared = {
   byName: string | null;
   reason: "forms_owed" | "mark_invalid";

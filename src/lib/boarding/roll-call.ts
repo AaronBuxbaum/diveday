@@ -1,25 +1,6 @@
 /**
- * The roll-call vocabulary: what a checkpoint is, what one recorded result is,
- * and the two rules that read a result — **and nothing else**.
- *
- * Split out of `src/lib/boarding/manifests.ts`, which stays the home of everything a
- * manifest *is* (the diver and crew shapes, completeness, buddy alerts, the
- * assembly). Every name here is re-exported from there, so nothing that
- * already imports from `@/lib/boarding/manifests` changes.
- *
- * **The split is a bundling constraint, not taste.** `src/lib/boarding/offline-manifests.ts`
- * is compiled into the offline **service worker**
- * (`scripts/build-service-worker.mjs` → `public/manifest-sw.js`), and esbuild
- * resolves an import graph eagerly: one *value* import from `manifests.ts`
- * reaches `unavailableReadiness` → `readiness.ts` → `waivers.ts` →
- * `node:crypto`, and the worker build fails outright. `pnpm typecheck` is
- * happy with that chain, so the first sign of it is a boat with no offline
- * shell. This module imports nothing at all, which is what lets the device
- * read a head count through the *same* functions the server does instead of
- * keeping a second copy of the rules that decide whether somebody is still in
- * the water.
- *
- * Keep it that way: anything added here must be pure and dependency-free.
+ * The roll-call vocabulary and the rules that read a result, re-exported from `manifests.ts`.
+ * Bundled into the offline service worker, so it imports nothing (ADR 20260815-roll-call-order-is-a-property-of-the-data).
  */
 
 /**
@@ -32,11 +13,8 @@ export const ROLL_CALL_EVENT_STATUSES = ["boarded", "not_boarded", "cleared"] as
 export type RollCallEventStatus = (typeof ROLL_CALL_EVENT_STATUSES)[number];
 
 /**
- * Who a roll-call mark is about. A `seat` is a paid booking; a `crew` subject
- * is an assigned crew member, a roster line that never becomes a booking (ADR
- * 20260804-crew-roll-call-is-per-person). Both halves of a head count are one
- * ledger, `roll_call_events`: the same checkpoint, the same
- * newest-wins read, the same `cleared` undo and the same `seq` tiebreak.
+ * Who a roll-call mark is about: a `seat` booking or an assigned `crew` member
+ * (ADR 20260804-crew-roll-call-is-per-person); one ledger, one newest-wins read.
  */
 export const ROLL_CALL_SUBJECT_KINDS = ["seat", "crew"] as const;
 
@@ -69,12 +47,8 @@ export function compareAuditMarkOrder(
 export type RollCallState = "awaiting" | "boarded" | "not_boarded";
 
 /**
- * A named retraction cannot be applied to its exact target: it may no longer
- * stand, be unavailable in this scope, or have no validated target relation.
- * Both server writers and saved-copy readers use this refusal. A rejected
- * dock undo invalidates that device's old ashore exemption without inventing
- * an accepted aboard statement or superseding actual missing evidence.
- * This dependency-free leaf is also bundled into the service worker.
+ * A named retraction cannot be applied to its exact target. A rejected dock undo invalidates that
+ * device's old ashore exemption without inventing an aboard statement or superseding missing evidence.
  */
 export const RETRACTION_SUPERSEDED = "retraction_superseded";
 
@@ -110,84 +84,22 @@ export type RollCallRecord = {
   evidenceConflict?: boolean;
   occurredAt: Date;
   recordedByName: string;
-  /**
-   * True when this result was not recorded at this checkpoint but carried
-   * forward: a diver left the boat at an earlier checkpoint, so every later
-   * checkpoint defaults to not boarded until staff say otherwise.
-   */
+  /** Carried forward from a departure `not_boarded`, not recorded at this checkpoint. */
   implied?: boolean;
-  /**
-   * What the crew observed about a person who is unaccounted for — after-dive
-   * checkpoints only (`rollCallNoteAllowed`, ADR
-   * 20260828-a-missing-diver-gets-a-sentence). Absent on every carried-forward
-   * result, which nobody wrote.
-   */
+  /** After-dive checkpoints only (ADR 20260828-a-missing-diver-gets-a-sentence); absent when carried forward. */
   note?: string | null;
-  /**
-   * The stored event this result came from (a `roll_call_events` id, seat
-   * or crew). Lets a list tell whether two results are the
-   * same event without comparing formatted text. Absent on results never
-   * stored; a carried-forward (`implied`) result keeps its source event's id.
-   */
+  /** The stored `roll_call_events` id; a carried-forward result keeps its source event's id. */
   eventId?: string;
-  /**
-   * True on an earlier meeting day's "did not come back" carried onto today
-   * (`manifestRollCallView`): its time and recorder are that day's, so
-   * the row says where it came from.
-   */
+  /** An earlier meeting day's "did not come back" carried onto today. */
   fromEarlierDay?: boolean;
 };
 
-/**
- * `not_boarded` means two opposite things depending on where it was recorded,
- * and conflating them is what let the manifest print "Roll call complete ✦" on
- * a boat the Today queue was raising a missing-diver alarm about (DOM-H3):
- *
- * - at `departure` it means **never left the dock**. Benign, genuinely
- *   accounted for, and correctly true of every later checkpoint too — which is
- *   what `carryForwardNotBoarded` below fills in (`implied: true`).
- * - explicitly at an `after_dive_n` checkpoint it means **did not return to the
- *   boat**. That *is* the missing-diver event: the crew member who taps the
- *   only control that isn't "Boarded" is saying "not back yet, check again",
- *   and the checkpoint must stay open.
- *
- * This predicate is the single place that split lives on the manifest side.
- * `src/features/day/today/today-reader.ts` states the same rule for the work queue (see
- * `isAccountedForAfterDive` there); the two are asserted against each other on
- * one trip in src/features/day/today/today-reader.test.ts so they can never drift apart again.
- */
-/**
- * How long a roll-call note may be. One bound, shared by the form, the two
- * server actions and the offline queue, so a sentence a crew member could type
- * into the box can never be the thing a sync refuses.
- */
+/** One bound for the form, both server actions and the offline queue, so sync never refuses typed text. */
 export const ROLL_CALL_NOTE_MAX = 300;
 
 /**
- * Whether a roll-call event at this checkpoint may carry a note
- * (ADR 20260828-a-missing-diver-gets-a-sentence).
- *
- * **After a dive, and nowhere else.** At the dock `not_boarded` means "never
- * left", a clerical fact that has never needed a sentence; after a dive it
- * means "did not come back", which is the one state in the product where a
- * shop has to be able to say *what happened* and not merely *that it did*. The
- * two most common real outcomes — "surfaced 200 m north, recovered by Reef
- * Runner" and "left early, signed out with Marisol" — are both benign, and
- * without this the printed manifest carried neither.
- *
- * Three conditions, and the third is why this takes the standing result rather
- * than only the checkpoint. `boarded` after a dive is **two different acts** —
- * the ordinary "came back", which is most of a roll call and has nothing to
- * say, and the retraction of a stated alarm, which is the sighting most worth
- * describing. Nothing in the payload tells them apart, so the row's current
- * state has to. Leaving it at "after a dive" let a note ride an ordinary
- * boarded tap onto the append-only trail from any surface that offered a box,
- * which is the same "which surface a crew happened to hold decided whether
- * their sentence went ashore" failure.
- *
- * `standing` is the newest result at this subject and checkpoint, and it is
- * only consulted when the caller is not raising the alarm — so an ordinary
- * "not back aboard" costs no extra read.
+ * Whether a roll-call event may carry a note (ADR 20260828-a-missing-diver-gets-a-sentence): after a
+ * dive only, when raising the alarm or retracting one that stands — never on an ordinary boarded tap.
  */
 export function rollCallNoteAllowed(
   checkpoint: RollCallCheckpoint,
@@ -202,37 +114,9 @@ export function rollCallNoteAllowed(
 }
 
 /**
- * **Does one standing roll-call result mean this person went to sea?**
- *
- * The atom under every reader that answers that question, so none of them can
- * drift about one diver. Two statements a crew can make mean it:
- *
- * - `boarded`, at **any** checkpoint. A diver who joined at the second site has
- *   no departure event at all.
- * - `not_boarded` at an **after-dive** checkpoint, which is not "never came"
- *   but **did not come back from the dive**. That is the missing-diver row, and
- *   the diver it is about sailed (`docs/product/glossary.md`, **sailed**).
- *
- * **A `departure` `not_boarded` is deliberately false, and that asymmetry is
- * the whole of this function.** At the dock the same word means "never left the
- * dock" — the benign half, and the ordinary absence the counter exists to let a
- * shop record.
- *
- * **Standing results only.** A superseded row, and a `cleared` that undid one,
- * must already have been collapsed away by the caller; this reads one result at
- * face value. `cleared` answers false, which is what makes a checkpoint whose
- * newest row is an undo drop out rather than fall back to an older one.
- *
- * The five callers, each of which said this in its own words before a
- * dive-domain-expert review found two of them disagreeing:
- * `onTheWaterByRollCall` and the seat reclaim in **both** `recordRollCall` and
- * `recordCrewRollCall` (src/db/boarding/manifests/), `inAfterDivePopulation`
- * (src/features/day/today/today-reader.ts), and `seatSailed` (src/features/bookings/seat-sailed.ts). The two reclaims
- * are one predicate for one reason: the reader that refuses the desk consults
- * both trails, so a mirror act on only one of them is a promise the reader
- * makes and the writer does not keep. A sixth, the fly-safe
- * dive-day reader `peopleWhoDivedBefore` (src/db/after-the-dive/executed-dives.ts), reads it
- * to let the roll call outrank a booking or departure cancelled later at a desk.
+ * Whether one standing result means this person went to sea: `boarded` anywhere, or `not_boarded`
+ * after a dive (missing, but sailed). A departure `not_boarded` is never-left, so false.
+ * Standing results only: superseded rows and `cleared` undos must already be collapsed.
  */
 export function standingResultMeansSailed(
   checkpoint: string,
@@ -242,6 +126,10 @@ export function standingResultMeansSailed(
   return status === "not_boarded" && checkpoint !== "departure";
 }
 
+/**
+ * After a dive, `not_boarded` means did not come back — the missing-diver alarm; at departure it means
+ * never left. today-reader.test.ts asserts this against `isAccountedForAfterDive`.
+ */
 export function isNotBackAboard(
   checkpoint: RollCallCheckpoint,
   rollCall: Pick<RollCallRecord, "state" | "implied" | "evidenceConflict"> | undefined,
@@ -254,38 +142,10 @@ export function isNotBackAboard(
 }
 
 /**
- * Fills the "never left the dock, so still ashore" default across one diver's
- * ordered checkpoints. A diver marked not boarded **at departure** defaults to
- * not boarded at every later checkpoint with no result of its own (flagged
- * `implied`) until an explicit result breaks the chain. Carry-forward never
- * fabricates a "boarded": the default can only ever read absent.
- *
- * **Only index 0 — `departure` — is ever a source, and this is the whole point
- * (DOM-H3).** A `not_boarded` at an after-dive checkpoint does not mean "left
- * ashore", it means **did not return to the boat** (`isNotBackAboard` above).
- * Carrying that forward as an accounted-for record is what closed every
- * subsequent checkpoint on exactly the boat that had a diver in the water — the
- * manifest printed "Roll call complete ✦" while the Today queue was raising a
- * top-severity missing-diver row about the same trip. A missing diver must
- * never satisfy a later count; the crew have to state, per checkpoint, whether
- * that person came back.
- *
- * A `cleared` undo has already been collapsed to "no result" upstream
- * (listLatestRollCallsByCheckpoint, and `latestOfflineRollCall` on the device), so
- * it is not seen here as a breaker. Clearing the originating departure
- * not-boarded removes the source and the whole chain reverts to awaiting;
- * clearing a later re-board reverts that checkpoint to the carried default.
- * Pure and order-sensitive: pass the checkpoints in departure→last order.
- *
- * **Generic over the record shape, so the offline copy runs this one instead
- * of a second copy of it** (ADR 20260815-roll-call-order-is-a-property-of-the-data).
- * The device's results carry an ISO string `occurredAt` and a `pending` flag
- * rather than a `Date` and a recorder name, and nothing here reads either —
- * only `state` and `implied` decide anything. Until the device ran this, a
- * diver marked ashore at the dock with no signal read *awaiting* at every later
- * checkpoint on that phone, where online they read "not boarded · carried": the
- * only offline control that would take a result for them then is "Mark not back
- * aboard", which after a dive means *did not come back from a dive*.
+ * Fills the departure `not_boarded` default (`implied`) across later checkpoints until an explicit
+ * result breaks it; never fabricates `boarded`. Only departure is a source: an after-dive
+ * `not_boarded` is a missing diver and must never satisfy a later count. Pass checkpoints in order;
+ * `cleared` is already collapsed upstream. Shared with the offline copy.
  */
 export function carryForwardNotBoarded<
   T extends Pick<RollCallRecord, "state" | "implied" | "evidenceConflict">,
@@ -299,20 +159,12 @@ export function carryForwardNotBoarded<
           : undefined;
       return result;
     }
-    // The cast is the one TypeScript cannot see through: spreading a generic
-    // and adding a property it already declares optionally widens to
-    // `T & { implied: boolean }`, which is a `T`. Nothing else about the
-    // record changes — the carried default is the dock's own record, re-read
-    // at a later checkpoint.
+    // Spreading a generic widens past `T`; the carried record is the dock's own, unchanged.
     return carried ? ({ ...carried, implied: true } as T) : undefined;
   });
 }
 
-/**
- * Whether a standing `boarded` result sits at any earlier checkpoint — the
- * `boardedEarlier` a manifest diver carries. Handed
- * the results *before* the checkpoint in question, in any order.
- */
+/** Whether a standing `boarded` sits at any earlier checkpoint; pass the earlier results. */
 export function boardedBefore(
   earlier: ReadonlyArray<Pick<RollCallRecord, "state"> | null | undefined>,
 ): boolean {
@@ -320,20 +172,9 @@ export function boardedBefore(
 }
 
 /**
- * **Whether a roll-call row still speaks a person's readiness** — its blocked
- * fill, and on the live page the blocked capsule and the list of blockers.
- *
- * At the dock always: readiness is the thing to fix before they board. After a
- * dive only for someone with no earlier boarding (`boardedEarlier` not true),
- * because a `boarded` there is their first — they joined at the second site —
- * so the row reads as the dock's would. Never on a row
- * recorded not back aboard: that row is the alarm, and no paperwork word may
- * sit on it (DD9). Absent `boardedEarlier` reads as not boarded: a row that
- * cannot say whether anyone boarded them keeps its blocker in view rather than
- * hiding it.
- *
- * One predicate for the live manifest and the offline copy, so
- * the same boat never shows two safety pictures depending on signal.
+ * Whether a roll-call row still shows readiness: always at the dock; after a dive only for someone
+ * not boarded earlier (absent reads as not). Never on a not-back-aboard row, which is the alarm.
+ * Shared by the live manifest and the offline copy.
  */
 export function blockedAtRail(input: {
   ready: boolean;
@@ -350,27 +191,10 @@ export function blockedAtRail(input: {
 export type MedicalHoldCode = "medical_not_cleared" | "medical_review";
 
 /**
- * **A medical block stays on the row between dives**: which medical blocker
- * a row names after a dive,
- * for a diver a captain boarded over it — or null.
- *
- * `blockedAtRail` stops speaking readiness for that diver after a dive
- * (decision 4 of ADR 20260827-the-departure-is-two-working-surfaces): roll
- * call there is a head count, and a danger-toned "Blocked" would compete with
- * the one red that means somebody is in the water. That stays. But a person a
- * physician did not clear, between dives, is not a paperwork state, and a
- * rider under the same "no" already keeps a chip at every checkpoint (H-20261009-rider-snorkeler-medical).
- * So this names the medical fact for a warning-toned capsule, ranked where the
- * rider's sits — never "Blocked", and never a gate on the after-dive mark.
- *
- * Quiet at the dock and for a diver nobody boarded earlier: `blockedAtRail`
- * already shows "Blocked" there, so between the two predicates a medical
- * blocker is never silent at a rail. Quiet on a row recorded not back aboard:
- * that row is the alarm and carries nothing else (DD9). A physician's "no"
- * outranks an open review when both stand.
- *
- * One predicate for the live roll call and the offline copy, so the two never
- * disagree. Takes the codes as plain strings to stay dependency-free.
+ * The medical blocker a row names after a dive for a diver boarded over it (ADR
+ * 20260827-the-departure-is-two-working-surfaces; H-20261009-rider-snorkeler-medical): a warning, never
+ * "Blocked" and never a gate. Quiet where `blockedAtRail` shows Blocked and on not-back-aboard rows.
+ * A physician's "no" outranks an open review. Shared live and offline.
  */
 export function medicalHoldAfterDive(input: {
   checkpoint: RollCallCheckpoint;
@@ -386,12 +210,8 @@ export function medicalHoldAfterDive(input: {
 }
 
 /**
- * **What a cancelled departure's manifest says about its roll call**,
- * read off the writers' own gate (`rollCallOpenOnTrip`). `closed`: nobody was
- * counted before the cancel, so every roll-call write is refused and the page
- * draws no control that only refuses. `still_counting`: the count had begun,
- * so it stays open to the end and the page
- * says why. Null for a departure that is not cancelled.
+ * A cancelled departure's roll call, from `rollCallOpenOnTrip`: `closed` if nobody was counted before
+ * the cancel (writes refused), `still_counting` otherwise. Null when not cancelled.
  */
 export type CancelledRollCall = "closed" | "still_counting";
 

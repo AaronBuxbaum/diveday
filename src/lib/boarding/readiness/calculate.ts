@@ -29,14 +29,8 @@ import type { SiteCertRequirement } from "./requirements";
 import { standing } from "./standing";
 
 /**
- * Payment states that clear the "ready to board" payment gate.
- *
- * `partly_refunded` is in here for the same reason `deposit_paid` is: the
- * shop is holding real money against this seat. A goodwill part-refund —
- * weather cut the boat short, half the dives done, half the money back — is
- * the commonest partial there is, and leaving it out would have made every
- * diver it was granted to unboardable at the next roll call.
- * The gate asks whether money was collected, never whether the sum is tidy.
+ * Payment states that clear the payment gate. `partly_refunded` counts like `deposit_paid`: the shop
+ * holds real money (a goodwill part-refund is common); the gate asks whether money was collected.
  */
 const PAYMENT_CLEARED: ReadonlySet<PaymentStatus> = new Set<PaymentStatus>([
   "deposit_paid",
@@ -45,18 +39,12 @@ const PAYMENT_CLEARED: ReadonlySet<PaymentStatus> = new Set<PaymentStatus>([
   "waived",
 ]);
 
-/**
- * **A payment gate on a departure with no price is a gate nobody can clear.**
- *
- * Why, at length: `docs/engineering/code-notes/lib-boarding-readiness.md`, "paymentGateIsUnclearable".
- */
+/** A payment gate on a departure with no price is one nobody can clear. Why: `docs/engineering/code-notes/lib-boarding-readiness.md`, "paymentGateIsUnclearable". */
 export function paymentGateIsUnclearable(
   requiresPayment: boolean,
   priceCents: number | null,
 ): boolean {
-  // `<= 0` as well as null: `checkoutCharge` refuses a zero price by the same
-  // test, so a departure priced at nothing gates exactly as hard as an unpriced
-  // one.
+  // `<= 0` too: `checkoutCharge` refuses a zero price by the same test.
   return requiresPayment && (priceCents === null || priceCents <= 0);
 }
 
@@ -65,145 +53,65 @@ export type ReadinessInput = {
   /** The primary dive site's inherent gate, composed with the trip's own. */
   siteRequirement?: SiteCertRequirement | null;
   waiver: WaiverStateFields | null;
-  /**
-   * With no `waiver` handed in: the diver signed a release here that has since
-   * lapsed (`releaseLapseForBooking`). Changes the blocker's name from
-   * `waiver_not_sent` to `waiver_lapsed` (aged out already) or
-   * `waiver_runs_out` (runs out before the trip), never whether there is one.
-   */
+  /** A lapsed release here (no `waiver` given): renames `waiver_not_sent` to `waiver_lapsed` or `waiver_runs_out`. */
   releaseLapse?: ReleaseLapse | null;
   certifications: readonly Certification[];
-  /**
-   * Courses this diver is booked on that certify a level and finish before
-   * this trip starts (`src/db/training/certifications-in-training.ts` does the
-   * filtering by trip). Never evidence: they turn a "not certified" blocker
-   * into the softer `certification_in_training`, and nothing here clears.
-   */
+  /** Courses finishing before the trip that certify a level; soften "not certified" to in-training, never clear. */
   certificationsInTraining?: readonly CertificationInTraining[];
-  /**
-   * Course sessions this diver sat that certify a level and have **already
-   * ended** before this trip (`courseEndedBefore`, src/lib/training/in-training.ts).
-   * Never evidence: they only name, on a blocker that stands anyway, the
-   * session whose result is the fix.
-   */
+  /** Certifying course sessions already ended; only name the fix on a blocker that stands. */
   coursesEnded?: readonly (CertificationInTraining & { tripId: string })[];
-  /**
-   * The diver's own standing "I'm not certified yet" (`people.
-   * no_certification_declared_at`, not cleared by staff). Never evidence and
-   * never a clearance: it only names *why* a level gate is unmet, below every
-   * card the shop holds. See `noCertificationStands`.
-   */
+  /** The diver's standing "I'm not certified yet"; never evidence or clearance, only names why (`noCertificationStands`). */
   noCertificationDeclared?: boolean;
   specialtyCertifications?: readonly SpecialtyCertification[];
   nitroxCertifications?: readonly NitroxCertification[];
   /** The booking's current payment state; absent is treated as unpaid. */
   paymentStatus?: PaymentStatus | null;
   /**
-   * The booking attached itself to an existing person on something short of
-   * proof and has not been staff-confirmed (H-20260724-one-person-per-email). Fails closed until staff
-   * confirm it is the same human, so a seat can't board on borrowed evidence.
-   *
-   * **One door raises it**: the counter's name-match prompt handed over a
-   * person id on a tap, where either the typed name disagrees with the one on
-   * file or a second diver in the shop answers to that exact name
-   * (`nameMatchLeavesIdentityInDoubt`, `src/db/bookings/bookings/`). A
-   * different name on an address another diver holds no longer raises it:
-   * that is another diver on a shared inbox, who gets a record of their own.
+   * Attached to an existing person on less than proof and not staff-confirmed (H-20260724-one-person-per-email);
+   * fails closed so a seat cannot board on borrowed evidence. Raised only by the counter's name-match prompt
+   * (`nameMatchLeavesIdentityInDoubt`); another diver on a shared address gets a record of their own.
    */
   identityUnconfirmed?: boolean;
   /**
-   * The course's stated minimum age and the diver's date of birth, if the shop
-   * has one on file (H-20260724-certification-levels-agency-rules). Checked here as well as at booking, because a
-   * booking-time-only gate is inert for every diver whose date was recorded
-   * *after* they booked — which, since nothing collected dates before this
-   * shipped, is nearly all of them. Fails open: no date, no minimum, no
-   * blocker.
+   * The course minimum age (H-20260724-certification-levels-agency-rules); checked here as well as at booking
+   * because dates of birth often arrive after booking. Fails open with no date or minimum.
    */
   courseMinimumAge?: number | null;
   dateOfBirth?: CalendarDate | null;
-  /**
-   * The seat's booker said this diver is under 18
-   * (`bookings.minor_declared_at`). Read only by the guardian co-signature
-   * rule, and only where no date of birth is on file; never by the minimum-age
-   * gate, which needs an age, not a yes.
-   */
+  /** The booker said this diver is under 18; read only by the guardian rule, where no birth date is on file. */
   minorDeclared?: boolean;
   /** The shop-local calendar date the course runs, which is when age is measured. */
   courseDate?: CalendarDate | null;
-  /**
-   * The shop's zone, which turns the instant a release was signed into the
-   * calendar day the guardian rule measures the diver's age on
-   * (`src/lib/people/guardian.ts`). Required: a guessed zone moves that day near
-   * midnight, and the guess decides whether a diver signing on the eve of
-   * their 18th birthday needs a guardian. The one production caller
-   * (`src/db/boarding/readiness/`) passes the shop's own.
-   */
+  /** The shop's zone, required: it fixes the day the guardian rule measures age on, near midnight birthdays included. */
   timezone: string;
   /**
-   * What this person is doing on the boat (ADR 20261007-participant-types).
-   *
-   * A snorkeler or a rider is held to the trip's **waiver** (H-20260730-jurisdiction-waiver-text-medical/H-20260724-current-typed-name-explicit) and a
-   * snorkeler to its medical too; a rider is never held on a medical referral
-   * or refusal (H-20261009-rider-snorkeler-medical, `isHeldToMedical`). Both are held to its **payment**
-   * gate, and to the identity and minimum-age checks, which are about the
-   * person rather than the dive. They are held to
-   * **no** certification, specialty or nitrox requirement: there is no dive for
-   * a card to qualify, and the trip's or a site's gate composes to nothing for
-   * them, exactly as `decideTripAdmission` composes it at the sale.
+   * ADR 20261007-participant-types. Snorkelers and riders are held to waiver (H-20260730-jurisdiction-waiver-text-medical,
+   * H-20260724-current-typed-name-explicit), payment, identity and minimum age; snorkelers to medical, riders never
+   * (H-20261009-rider-snorkeler-medical). No certification, specialty or nitrox gate, as at the sale.
    */
   participantType: ParticipantType;
   /**
-   * The departure states this seat's kind as free (a rider at no charge,
-   * `trips.rider_price_cents = 0`). Only ever set for a seat that is not a
-   * diver's, by the one production caller (`src/db/boarding/readiness/`).
-   *
-   * A payment gate then has nothing to ask of this seat. Deliberately narrower
-   * than "unpriced": `paymentGateIsUnclearable` explains why a price the shop
-   * forgot must never clear the gate, and a price the shop *stated* as nothing
-   * is the opposite case — a human decided.
+   * The departure states this non-diver seat as free (`rider_price_cents = 0`): no payment to ask.
+   * Narrower than "unpriced", which must never clear the gate (`paymentGateIsUnclearable`).
    */
   statedFree?: boolean;
-  /**
-   * The forms this booking's course requires and every signature on file for
-   * the booking (ADR 20261008-course-forms). Absent on a departure that is not
-   * a course session, or on a course that asks for none.
-   */
+  /** The course's required forms and signatures on file (ADR 20261008-course-forms). */
   courseForms?: {
     shopId: string;
     bookingId: string;
     personId: string;
     required: readonly RequiredCourseForm[];
     signatures: readonly CourseFormSignature[];
-    /**
-     * The shop's zone, required: whether a student was a minor is measured on
-     * the day they signed, and a guessed zone moves that day near midnight.
-     */
+    /** The shop's zone, required: minority is measured on the signing day. */
     timezone: string;
   };
-  /**
-   * The seat carries a training mark that no longer stands
-   * (`trainingMarkProblem`). A mark that stands arrives as
-   * `courseForms` above instead, keyed on the enrollment's booking.
-   */
+  /** The seat's training mark no longer stands (`trainingMarkProblem`). */
   trainingMarkInvalid?: boolean;
-  /**
-   * Any release this person signed at the shop failed its seal check and no
-   * clean signature since has replaced it (`personSealFailed`, attacker review B1), whichever
-   * release this seat reads.
-   */
+  /** A release this person signed failed its seal check and no clean signature replaced it (`personSealFailed`). */
   waiverSealFailed?: boolean;
-  /**
-   * The seat's training mark stands and the course's instructor is aboard
-   * for it (`trainingDiveLevel`): a site's level may be lowered
-   * to the course's minimum where the course certifies it. The departure's
-   * own level, specialty, and nitrox requirements always stand.
-   */
+  /** Training mark stands with the instructor aboard: a site's level may lower to the course minimum; the trip's own gates stand. */
   trainingDive?: TrainingDiveCourse | null;
-  /**
-   * How far `trainingDive` lowers (`trainingDiveReach`): `site`
-   * on one dive at one site, `default` on a charter of two or more dives,
-   * where only a default level nobody chose is lowered. `site` when omitted.
-   */
+  /** How far `trainingDive` lowers: `site` (one dive, one site; the default) or `default` (charter of two or more). */
   trainingDiveReach?: TrainingDiveReach;
   now?: Date;
 };
@@ -225,21 +133,14 @@ export function calculateReadiness(input: ReadinessInput): ReadinessResult {
   const now = input.now ?? nowDate();
   const blockers: ReadinessBlocker[] = [];
 
-  // Evaluated ahead of — and independently of — the trip's own requirements: a
-  // booking that attached itself to an existing person on something short of
-  // proof must never board on that person's certs/waiver until staff confirm it
-  // is the same human (H-20260724-one-person-per-email), even on a trip whose requirements aren't
-  // configured yet.
+  // Ahead of the trip's requirements, configured or not: unconfirmed identity never boards on another
+  // person's evidence (H-20260724-one-person-per-email).
   if (input.identityUnconfirmed) {
     blockers.push({ code: "identity_unconfirmed" });
   }
 
-  // Also ahead of the trip's requirements, and for the same reason: an
-  // under-age student is under-age whether or not anyone has configured the
-  // trip's cert gates yet. Measured on the day the course runs, matching the
-  // booking gate (src/db/bookings/bookings/).
-  // A course's student is its diver: a snorkeler or a rider beside them is
-  // asked neither the course's age nor its forms.
+  // Also ahead of requirements: under-age is measured on the course day, as at booking.
+  // Only the course's diver is asked its age and forms.
   const student = isDiver(input.participantType);
   if (input.courseDate && student) {
     const age = checkMinimumAge(input.dateOfBirth, input.courseMinimumAge, input.courseDate);
@@ -252,39 +153,26 @@ export function calculateReadiness(input: ReadinessInput): ReadinessResult {
   }
 
   const rawState = waiverStanding(input.waiver);
-  // A rider is never held on a medical (H-20261009-rider-snorkeler-medical): a release a
-  // referral parked or a physician refused is still the release they signed,
-  // and the caller hands in the one `effectiveReleaseForRiderSeat` chose, which
-  // has already been checked for currency. A snorkeler keeps the dive medical.
+  // A rider is never held on a medical (H-20261009-rider-snorkeler-medical); the caller hands in the
+  // release `effectiveReleaseForRiderSeat` chose. A snorkeler keeps the dive medical.
   const state =
     !isHeldToMedical(input.participantType) &&
     (rawState === "medical_review" || rawState === "medical_not_cleared")
       ? "signed"
       : rawState;
 
-  // A medical answer is a fact about the diver, not about the departure
-  // (H-20261006-medical-holds-every-departure): a referral nobody has cleared, or a physician's "no",
-  // holds the diver on every trip, including one whose requirements leave the
-  // release off, and — like the two checks above — one whose requirements
-  // nobody has configured yet. A clean release signed after a refusal is the
-  // record handed in here instead (H-20261007-after-physician-says-no), so it reads "signed" and raises
-  // neither.
+  // A medical answer holds the diver on every trip, configured or not (H-20261006-medical-holds-every-departure);
+  // a clean release after a refusal is handed in instead (H-20261007-after-physician-says-no).
   if (state === "medical_review") {
     blockers.push({ code: "medical_review" });
   }
-  // The block is identical — a refused evaluation lifts nothing — and only
-  // the word changes, so the crew reads "the doctor said no" rather than
-  // "still waiting on the doctor".
+  // Same block as review; only the word changes, "the doctor said no".
   if (state === "medical_not_cleared") {
     blockers.push({ code: "medical_not_cleared" });
   }
 
-  // A release whose seal failed its last check was changed
-  // after the diver signed it, so neither its signature nor its medical
-  // answers can be relied on. Like the medical hold above it holds on every
-  // departure, the ones that ask no waiver and the ones nobody configured,
-  // because the seal covers the medical answers. A never-sealed release
-  // (`null`) is unchanged: the verdict, not its absence, is the signal.
+  // A failed seal means the signature and medical answers cannot be relied on: holds on every departure.
+  // A never-sealed release (`null`) is unchanged.
   if (input.waiver?.integrityValid === false || input.waiverSealFailed === true) {
     blockers.push({ code: "waiver_seal_failed" });
   }
@@ -309,11 +197,8 @@ export function calculateReadiness(input: ReadinessInput): ReadinessResult {
     if (state === "awaiting_signature") {
       blockers.push({ code: "waiver_pending" });
     }
-    // A signed release a minor gave alone (ADR 20260907-guardian-co-signature).
-    // Only ever raised over a record that *is* signed: an unsigned or held
-    // release already has its own line above, and a second one here
-    // would tell the crew two things about one fact. Measured on the day the
-    // diver signed, in the shop's own zone — never on today's date.
+    // A minor signed alone (ADR 20260907-guardian-co-signature): only over a signed record, age measured
+    // on the signing day in the shop's zone.
     if (
       input.waiver &&
       state === "signed" &&
@@ -327,11 +212,8 @@ export function calculateReadiness(input: ReadinessInput): ReadinessResult {
     }
   }
 
-  // The course's own forms, one blocker per form still unsigned for this
-  // enrollment. Independent of the departure's waiver setting: a course that
-  // lists a form has said, on its own, that every student signs it. Behind one
-  // switch until the owner rules on block-or-warn (ADR 20261008-course-forms);
-  // a form marked medical screening blocks whatever the switch says.
+  // One blocker per unsigned course form, independent of the waiver setting (ADR 20261008-course-forms);
+  // a medical-screening form blocks whatever the switch says.
   if (input.courseForms && student) {
     for (const { form, gap, ageUnknown } of courseFormGaps({
       ...input.courseForms,
@@ -352,18 +234,11 @@ export function calculateReadiness(input: ReadinessInput): ReadinessResult {
     }
   }
 
-  // A training mark that stopped being true. Whatever the course-forms switch
-  // says: until staff fix the mark, nobody knows which forms this seat owes.
+  // Until staff fix the mark, nobody knows which forms this seat owes.
   if (input.trainingMarkInvalid) blockers.push({ code: "training_mark_invalid" });
 
-  // A site-level training exception cannot erase a requirement the trip set
-  // (`trainingDiveSiteRequirement`, the same fold the sale makes);
-  // a default level nobody chose counts as the site's (`tripAndSiteSides`).
-  // A supplied training context must already have passed its own
-  // safety gates.
-  // On a charter of two or more dives, only the default is lowered
-  // (`trainingDiveReach`).
-  // Riders and snorkelers have no dive for a certification to qualify.
+  // A site-level training exception never erases a trip requirement (`trainingDiveSiteRequirement`);
+  // the training context must already have passed its own gates. Non-divers have no cert gate.
   const effective = isDiver(input.participantType)
     ? markedTrainingRequirement(
         input.requirement,
@@ -397,8 +272,6 @@ export function calculateReadiness(input: ReadinessInput): ReadinessResult {
       blockers.push({ code: status === "refunded" ? "payment_refunded" : "payment_due" });
     }
   }
-  // By the strictness table (`src/lib/boarding/findings.ts`), which fails closed. Every
-  // code `blockers` can hold is tabled "blocks", so this is `blockers.length`
-  // spelled through the one place strictness is recorded.
+  // Through the strictness table (`src/lib/boarding/findings.ts`), which fails closed.
   return { status: findingsStatus(blockers), blockers };
 }

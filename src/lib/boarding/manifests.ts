@@ -15,14 +15,7 @@ import type { ReadinessResult } from "./readiness";
 import type { RollCallCheckpoint, RollCallRecord } from "./roll-call";
 import { compareMarkOrder, isNotBackAboard, isRollCallCheckpoint } from "./roll-call";
 
-/**
- * The roll-call vocabulary lives in `./roll-call`, and is re-exported here so
- * every existing `@/lib/boarding/manifests` import keeps working. It is split out for a
- * bundling reason, stated in full at the top of that file: `offline-manifests.ts`
- * is compiled into the service worker, and one value import from *this* module
- * drags `readiness.ts` → `waivers.ts` → `node:crypto` into that bundle and
- * fails the build.
- */
+/** Re-exported from `./roll-call`, which the service worker bundles and so must import nothing. */
 export type {
   MedicalHoldCode,
   RollCallCheckpoint,
@@ -53,14 +46,8 @@ export {
 } from "./roll-call";
 
 /**
- * The highest dive number any *currently live* recorded roll-call checkpoint
- * for a trip refers to — 0 when history only ever touched "departure" or
- * there is no history at all. Used to stop a planned-dive-count edit from
- * silently orphaning operational history that already happened (CR-006): a
- * trip cannot be edited down to fewer dives than staff have already recorded
- * a roll call against.
- *
- * Why, at length: `docs/engineering/code-notes/lib-boarding-manifests.md`, "maxRecordedDiveNumber".
+ * The highest dive number any live recorded roll-call checkpoint refers to (0 if none), so a
+ * dive-count edit cannot orphan history. Why: `docs/engineering/code-notes/lib-boarding-manifests.md`, "maxRecordedDiveNumber".
  */
 export function maxRecordedDiveNumber(
   events: readonly {
@@ -69,15 +56,7 @@ export function maxRecordedDiveNumber(
     status: string;
     occurredAt: Date;
     createdAt: Date;
-    /**
-     * The append sequence, when the caller selected it. Optional only because
-     * a caller may not join it; one that can supply it always should, because
-     * `createdAt` is *transaction* time and two events written in one
-     * transaction tie on it exactly — leaving "which came last" to whatever
-     * order the heap hands back. Here that decides whether a `cleared` undoes
-     * a live result or the live result stands, which is the difference
-     * between a dive count that can be shrunk and one that cannot.
-     */
+    /** Pass it when selected: events in one transaction tie on `createdAt`, and the order decides whether a `cleared` undoes a live result. */
     seq: number;
     day?: number;
   }[],
@@ -103,16 +82,8 @@ export function maxRecordedDiveNumber(
 }
 
 /**
- * The person is recorded as **ashore**: somebody said they are not aboard, and
- * that statement is the benign kind — a dock-side "never left" or the
- * carried-forward default that follows from it (`carryForwardNotBoarded`), not
- * an after-dive "did not come back" (`isNotBackAboard`).
- *
- * For a crew member this is the fact the count-level attestation has to be
- * reconciled against: a rostered hand the per-person half has already recorded
- * as ashore is **not a body the boat can count aboard**, and demanding that the
- * attestation cover them anyway is what made an honest count unclosable (see
- * `crewRollCallCounts`).
+ * Recorded ashore: a dock "never left" or its carried-forward default, not an after-dive
+ * "did not come back". A crew member recorded ashore is not a body the boat can count aboard.
  */
 export function isRecordedAshore(
   checkpoint: RollCallCheckpoint,
@@ -123,52 +94,25 @@ export function isRecordedAshore(
 }
 
 /**
- * What a roll-call record means for the row that shows it.
- *
- * **One derivation, four readers.** The diver list, the crew list, the button
- * stack, and the offline manifest each rebuilt these from `rollCall` by hand,
- * and the lines were subtly different in each — which is the shape of the bug
- * that once printed a green-checked "Not boarded ✓" beside a diver who had not
- * come back from dive one (DOM-H3). A row's *own* extras (a diver's readiness
- * fallback, the scroll margin the missing row wears) stay at the call site;
- * what a roll-call record means does not.
- *
- * This lives in `src/lib` rather than beside the manifest components because
- * the fourth reader is `src/features/boarding/offline-manifest/OfflineManifestView.tsx`, and
- * `src/components` may not import from `src/app` (`pnpm check:architecture`).
- * That import boundary is the whole reason the offline surface had its own
- * copy, and the copy had drifted: it painted an *awaiting* diver amber with a
- * ring, where amber means "left ashore" and the ring is reserved for "did not
- * come back" — so on the boat-mode screen every un-called diver wore the alarm
- * that is supposed to distinguish the one who is still in the water.
+ * What a roll-call record means for the row that shows it: one derivation for the diver list,
+ * crew list, button stack and offline manifest, so none can show a missing diver as handled.
  */
 export type RollCallRowState = {
   /** A human recorded this person aboard here. */
   boarded: boolean;
-  /**
-   * A result staff recorded at *this* checkpoint, either way round. An implied
-   * not-boarded is carried forward from the dock, so it is not one — nothing
-   * there is undoable and no note attaches to it.
-   */
+  /** Recorded not-boarded at this checkpoint; a carried-forward one is not undoable and takes no note. */
   recordedNotBoarded: boolean;
   /** Recorded not-boarded, and it means "never left the dock", not "did not come back". */
   explicitNotBoarded: boolean;
   /** Carried forward from the dock rather than said here. */
   impliedNotBoarded: boolean;
-  /** After a dive: a human said they did not return to the boat (DOM-H3). */
+  /** After a dive: a human said they did not return to the boat. */
   notBackAboard: boolean;
   /** Whether a human has said anything about this person *at this checkpoint*. */
   recordedHere: boolean;
 };
 
-/**
- * The row tones a *recorded* result can resolve to.
- *
- * Named here, in the layer every surface may import, so the fill map in
- * `src/components/row-tones.ts` can be pinned against it — a tone added there
- * without a meaning here, or dropped here while a surface still asks for it,
- * is then a compile error rather than a row that silently renders unstyled.
- */
+/** The tones a recorded result resolves to; `src/components/row-tones.ts` is pinned against it. */
 export type RollCallRecordedTone = "notBackAboard" | "boarded" | "notBoarded" | "notBoardedImplied";
 
 export function rollCallRowState(
@@ -189,11 +133,8 @@ export function rollCallRowState(
 }
 
 /**
- * The fill a *recorded* result wears, in the one order every list reads it —
- * a stated "did not come back" outranks everything, then aboard, then the two
- * flavours of ashore. `null` means nothing has been recorded here, and the
- * caller decides what an untouched row looks like (a diver's depends on
- * readiness at the dock; a crew member's never does).
+ * The fill a recorded result wears: not-back-aboard, then aboard, then the two ashore flavours.
+ * `null` means nothing recorded here; the caller styles an untouched row.
  */
 export function rollCallRecordedTone(state: RollCallRowState): RollCallRecordedTone | null {
   if (state.notBackAboard) return "notBackAboard";
@@ -234,12 +175,8 @@ function teammateRaisesAlert(
 }
 
 /**
- * **Who the buddy alert is about**: the full names of the teammates
- * whose records raise it, across every team the row is on, in team order.
- * Empty when the row has no alert. The words and the first-name rule live in
- * `src/i18n/buddy-labels.ts`; this only answers who, from the same predicate
- * `buddyAlertFor` asks, so the name and the alert cannot disagree. A
- * teammate the caller cannot resolve is dropped like everywhere here.
+ * Full names of the teammates whose records raise the buddy alert, in team order, from the same
+ * predicate as `buddyAlertFor`. Unresolvable teammates are dropped.
  */
 function buddyMissingNamesIn(
   checkpoint: RollCallCheckpoint,
@@ -269,23 +206,13 @@ export type CrewRollCallSubject = {
 };
 
 /**
- * The crew half of "who is unaccounted for", from the crew list itself. The
- * same predicates a diver's result goes through, so the live manifest, the
- * dock copy, and every test answer this identically — and so a crew member who
- * did not come back can never read as handled (DOM-H3's rule, applied to the
- * people most reliably in the water).
- *
- * Absence is *awaiting*, never accounted for. That is what makes the offline
- * copy fail closed: a snapshot saved before per-person crew results existed
- * carries no results, so every crew member on it reads as awaiting and the
- * checkpoint stays open there exactly as it does online.
+ * The crew half of "who is unaccounted for", through the diver predicates. Absence is awaiting,
+ * never accounted for, so an older offline snapshot with no crew results fails closed.
  */
 export function crewRollCallCounts(
   checkpoint: RollCallCheckpoint,
   crew: readonly CrewRollCallSubject[],
 ): CrewRollCallCounts {
-  // Named `crew*` rather than `awaiting`/`notBackAboard` so a caller reading
-  // one of these next to the diver counts cannot confuse the two.
   const crewAshore = crew.filter((member) => isRecordedAshore(checkpoint, member.rollCall)).length;
   return {
     crewAssigned: crew.length,
@@ -297,23 +224,8 @@ export function crewRollCallCounts(
 }
 
 /**
- * **Is every crew member this trip names accounted for at this checkpoint?**
- *
- * The crew half of {@link rollCallCompleteness}, extracted so a second surface
- * cannot answer it differently. The rule is "at least one rostered body
- * aboard, and everybody rostered accounted for" — the reasoning is in that
- * function's docblock, and it is the reasoning that matters here too: a crew
- * recorded ashore at the dock is *accounted for* and carries forward, so a
- * trip whose whole roster was marked not-aboard would otherwise close every
- * checkpoint with nobody aboard.
- *
- * **The evening reads this too** (ADR 20260904-reef-all-the-way-down, slice 16h).
- * `assembleEveningClose` used to reach "all boats are home"
- * from the absence of a `listRollCallGaps` row, and those rows count only crew
- * who already have a result — so a shop that has never tapped a crew roll call
- * could never raise a crew gap, the shop home said every boat was home, and
- * the same boat's manifest said `crew_awaiting`. Both surfaces call this now,
- * so the home and the manifest cannot drift again.
+ * Whether every rostered crew member is accounted for here: at least one aboard, and everybody
+ * accounted for. Shared by the manifest and the evening close (ADR 20260904-reef-all-the-way-down).
  */
 export function crewIsAccountedFor(
   checkpoint: RollCallCheckpoint,
@@ -327,12 +239,8 @@ export function crewIsAccountedFor(
 }
 
 /**
- * **The desk turned this seat away and nobody at the boat has spoken for it
- * since**: the one predicate every head count reads, so the
- * manifest, the checkpoint warning, the departure log, Today and the dock copy
- * cannot disagree about it again.
- *
- * Why, at length: `docs/engineering/code-notes/lib-boarding-manifests.md`, "isTurnedAwayOffBoat".
+ * The desk turned this seat away and nobody at the boat has spoken for it since; every head count reads it.
+ * Why: `docs/engineering/code-notes/lib-boarding-manifests.md`, "isTurnedAwayOffBoat".
  */
 export function isTurnedAwayOffBoat(seat: {
   turnedAway?: boolean | null;
@@ -341,25 +249,14 @@ export function isTurnedAwayOffBoat(seat: {
   return seat.turnedAway === true && !seat.rollCall;
 }
 
-/**
- * The booking half of a turn-away: the desk released this seat and recorded
- * that it turned the diver away (`turnBookingAway`, H-20261015-who-may-turn-someone), rather than that
- * they never arrived. Read by every loader that sets `turnedAway`, and by the
- * ones that drop such a seat from a count with no roll call in hand.
- */
+/** The desk released this seat as turned away (`turnBookingAway`, H-20261015-who-may-turn-someone), not a no-show. */
 export function isTurnedAwaySeat(booking: { status: string; turnedAwayAt: Date | null }): boolean {
   return booking.status === "no_show" && booking.turnedAwayAt !== null;
 }
 
 /**
- * The single definition of "this checkpoint is closed", shared by the live
- * manifest and the offline copy. It used to be written twice, inline, at the UI
- * layer (`manifest/page.tsx` and `OfflineManifestView.tsx`), as
- * `totalDivers > 0 && awaiting === 0` — divers only. Crew are the people most
- * reliably in the water and were not part of it, so a boat could read "roll call
- * complete" with a divemaster still down.
- *
- * Why, at length: `docs/engineering/code-notes/lib-boarding-manifests.md`, "rollCallCompleteness".
+ * "This checkpoint is closed", for the live manifest and the offline copy; crew count too.
+ * Why: `docs/engineering/code-notes/lib-boarding-manifests.md`, "rollCallCompleteness".
  */
 export function rollCallCompleteness(input: {
   /** Which checkpoint this is — decides what a crew `not_boarded` means. */
@@ -367,11 +264,7 @@ export function rollCallCompleteness(input: {
   totalDivers: number;
   /** Booked divers with no result at all at this checkpoint. */
   awaiting: number;
-  /**
-   * Divers a human explicitly recorded as not back aboard *after a dive*
-   * (`isNotBackAboard`). Structurally always 0 at departure — pass it anyway,
-   * so no caller can quietly omit the half that means somebody is in the water.
-   */
+  /** Divers recorded not back aboard after a dive; always 0 at departure, but required so no caller drops it. */
   notBackAboard: number;
   /** The trip's assigned crew *now*, each with their result at this checkpoint. */
   crew: readonly CrewRollCallSubject[];
@@ -380,13 +273,8 @@ export function rollCallCompleteness(input: {
   const diversAccountedFor = input.totalDivers > 0 && unaccountedFor === 0;
   const crewCounts = crewRollCallCounts(input.checkpoint, input.crew);
   const { crewAssigned, crewAwaiting, crewNotBackAboard, crewAshore } = crewCounts;
-  // Somebody rostered has to actually be on the boat. `crewAssigned > 0` alone
-  // was not enough: a crew recorded ashore at the dock is *accounted for* and
-  // carries forward, so a trip whose whole crew was marked not-aboard closed
-  // every checkpoint with nobody aboard and printed "everyone's accounted for"
-  // over a boat that had sailed with divers on it (dive-domain review
-  // 20260804). Under the retired attestation this state still cost a human
-  // saying "0 aboard" out loud; dropping the count must not make it free.
+  // Somebody rostered must be aboard: crew recorded ashore carry forward as accounted for, and an
+  // all-ashore crew would otherwise close every checkpoint with nobody aboard.
   const crewAboard = crewAssigned - crewAshore;
   const crewAccountedFor = crewIsAccountedFor(input.checkpoint, input.crew);
   const crewReason: CrewIncompleteReason | null =
@@ -419,13 +307,7 @@ export function rollCallCompleteness(input: {
 
 type MaybeRollCall = Pick<RollCallRecord, "state" | "implied" | "evidenceConflict"> | undefined;
 
-/**
- * Every teammate's roll-call record, across however many teams a row is on.
- *
- * A teammate the caller cannot resolve is **dropped, not counted as
- * unaccounted for** — a stale reference is a bug in the assembly, and a bug
- * must not manufacture an alarm about a person nobody can name.
- */
+/** Every teammate's record across the row's teams; an unresolvable teammate is dropped, never an alarm. */
 function teammateRollCallsIn(
   teams: ReadonlyArray<ManifestBuddyTeam | null | undefined>,
   byBooking: ReadonlyMap<string, MaybeRollCall>,
@@ -445,16 +327,8 @@ function teammateRollCallsIn(
 }
 
 /**
- * The teams that are split at this checkpoint, by team id.
- *
- * A **team** count, not a count of rows wearing an alert: a team of four with
- * three back and one not puts the alert on three rows, and "3 teams are split"
- * would be a lie told by counting. It is also why this cannot be derived from
- * a crew member's `buddyAlert` alone — one divemaster leads several teams and
- * carries one flag between them, so the flag says *a* team of theirs split, not
- * which.
- *
- * Attention state only, like the alert it reads: nothing here gates anything.
+ * The teams split at this checkpoint, by team id: a team count, not a count of alerted rows, since
+ * one divemaster's flag can span several teams. Attention only; gates nothing.
  */
 export function splitBuddyTeamIds(manifest: TripManifest, alert: BuddyAlert): Set<string> {
   const byBooking = new Map<string, MaybeRollCall>(
@@ -476,12 +350,7 @@ export function splitBuddyTeamIds(manifest: TripManifest, alert: BuddyAlert): Se
   return split;
 }
 
-/**
- * The manifest at one roll-call checkpoint, or `null` when the trip has no
- * such checkpoint (an `after_dive_3` on a two-dive boat, or junk from a URL).
- * The one rule for "which checkpoint is this", shared by `getTripManifest`
- * and the manifest page, which already holds every checkpoint's manifest.
- */
+/** The manifest at one checkpoint, or `null` when the trip has no such checkpoint. */
 export function manifestAtCheckpoint(
   manifests: readonly TripManifest[],
   checkpoint: string,
@@ -503,11 +372,7 @@ export function buildTripManifest(input: {
   divers: ManifestDiverInput[];
 }): TripManifest {
   const checkpoint = input.checkpoint ?? "departure";
-  // A buddy alert reads every *teammate's* record, so it needs the whole
-  // roster — divers and crew — in hand. Defensive on the lookup: a teammate
-  // pointing at somebody who is not among the supplied rows (a caller bug, or
-  // a roster that changed between reads) is dropped rather than counted as
-  // unaccounted for, so a stale reference can never fabricate an alert.
+  // A teammate missing from the supplied rows is dropped, never counted as unaccounted for.
   const rollCallByBooking = new Map(
     input.divers.map((diver) => [diver.bookingId, diver.rollCall] as const),
   );
@@ -544,9 +409,7 @@ export function buildTripManifest(input: {
       rollCallByCrewId,
     ),
   }));
-  // Every count below reads the people the boat counts: every row but a seat
-  // the desk turned away that nobody at the boat has answered for
-  // (`isTurnedAwayOffBoat`). The row itself stays on the list.
+  // Counts skip a turned-away seat nobody at the boat has answered for; the row stays listed.
   const counted = divers.filter((diver) => !isTurnedAwayOffBoat(diver));
   const awaiting = counted.filter(
     (diver) => !diver.rollCall || (checkpoint === "departure" && diver.rollCall.evidenceConflict),
@@ -580,13 +443,9 @@ export function buildTripManifest(input: {
     ),
     unaccountedFor: awaiting + notBackAboard,
     overCapacity: Math.max(0, boarded - capacity),
-    // Every passenger type holds a seat. Crew are only counted when their
-    // standing result at this checkpoint says they are aboard.
+    // Crew count only when their standing result says aboard.
     overBoatCapacity: boatCapacity === null ? 0 : Math.max(0, aboardPeople - boatCapacity),
-    // `!rollCall` is what keeps this disjoint from every other entry: the
-    // moment anybody at the boat states a result — boarded, which takes the
-    // released seat back, or not boarded — that result is the row's answer and
-    // the desk's is history.
+    // `!rollCall`: once the boat states a result, the desk's answer is history.
     notHere: counted.filter((diver) => diver.notHere && !diver.rollCall).length,
   };
   return {
@@ -608,15 +467,7 @@ export function buildTripManifest(input: {
   };
 }
 
-/**
- * What a diver's roll-call pill says at this checkpoint — as a **code**, not a
- * sentence: `src/lib` hands back the state and the UI picks the words
- * (`rollCallLabelText`, src/i18n/manifest-labels.ts). This used to return
- * hard-coded English and take no checkpoint at all, which is why an after-dive
- * "did not return to the boat" rendered as "Not boarded" — and, on the button
- * beside it, as a green-checked "Not boarded ✓" — on both the live and the
- * offline manifest.
- */
+/** A diver's roll-call pill as a code; the UI picks the words (`src/i18n/manifest-labels.ts`). */
 export type RollCallLabel =
   | "awaiting"
   | "boarded"
@@ -626,9 +477,6 @@ export type RollCallLabel =
 
 export function rollCallLabel(
   checkpoint: RollCallCheckpoint,
-  // Only the state and the carried-forward flag decide the word, so the offline
-  // copy — whose `occurredAt` is an ISO string, not a Date — resolves through
-  // this same function rather than keeping a second word list of its own.
   rollCall: Pick<RollCallRecord, "state" | "implied" | "evidenceConflict"> | undefined,
 ): RollCallLabel {
   if (!rollCall) return "awaiting";
@@ -638,19 +486,9 @@ export function rollCallLabel(
 }
 
 /**
- * **The blocked divers the dock's head count may speak of**, split in two and never summed.
- *
- * - `undecided`: readiness blocked, no roll-call result at this checkpoint, and
- *   not released by the desk as not here.
- * - `aboard`: readiness blocked and marked aboard anyway. Nothing on the
- *   boarding path refuses that tap, so it is the louder fact.
- *
- * Not `summary.blocked`, which is the roster's readiness: a blocked diver the
- * crew left ashore, or whose seat the desk released, is settled and is outside
- * the count's own total, so counting them read "5 of 5 aboard, 3 blocked" over
- * a boat with nobody blocked aboard (dive-domain review of that change). The
- * caller asks this at the departure checkpoint only; after a dive, blocked
- * gates nothing.
+ * The blocked divers the dock's head count may speak of, never summed: `undecided` (no result, not
+ * released) and `aboard` (marked aboard anyway). Not `summary.blocked`, which counts settled divers
+ * too. Asked at departure only.
  */
 export function blockedAtDock(
   divers: ReadonlyArray<Pick<TripManifest["divers"][number], "readiness" | "rollCall" | "notHere">>,

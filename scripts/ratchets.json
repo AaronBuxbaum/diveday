@@ -332,7 +332,7 @@
     "src/features/boarding/roll-call-gaps.ts": 1056,
     "src/features/bookings/seat-claims/store.ts": 1182,
     "src/features/people/divers/store.test.ts": 2768,
-    "src/lib/boarding/offline-manifests.ts": 1832,
+    "src/lib/boarding/offline-manifests.ts": 1220,
     "src/lib/waivers/waivers.ts": 1307
   },
   "source-reading-tests": {

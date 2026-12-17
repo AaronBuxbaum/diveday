@@ -3,27 +3,9 @@ import { arrivalsWindow } from "@/lib/trips/departure-clock";
 import type { ReadinessBlocker, ReadinessBlockerCode, ReadinessResult } from "./readiness";
 
 /**
- * **"Turned away" at the desk** (H-20261015-who-may-turn-someone).
- *
- * A diver the desk saw and would not board used to have one door, "Not here",
- * which records that they did not arrive. An insurer reading that line about
- * somebody the desk stood in front of and refused reads the opposite of what
- * happened. This module is the gate in front of the second statement: the
- * diver was seen, they could not board, and this is why.
- *
- * **The reason is a category, never the evidence.** It is chosen from the
- * row's own readiness blockers, so a staffer can only say what readiness
- * already says, and it is stored as one word (`card`, `waiver`, `medical`…).
- * A medical answer or a card number never reaches the column, the trail or the
- * export: the category is the whole record.
- *
- * **Any active staff member, blocked rows only** (H-20261015-who-may-turn-someone). The system already
- * refuses this diver's boarding, so recording why is no new power; it frees the
- * seat at once with the same capacity effect as a no-show, and "Put back on the
- * list" takes it back.
- *
- * Codes only — the words live in the staff bundle (ADR
- * 20260731-domain-layer-copy-leaks).
+ * "Turned away" at the desk (H-20261015-who-may-turn-someone): seen, could not board, and why. The
+ * reason is a category from the row's own blockers, never the evidence. Any active staff, blocked rows
+ * only; frees the seat like a no-show. Codes only (ADR 20260731-domain-layer-copy-leaks).
  */
 
 export const TURN_AWAY_REASONS = [
@@ -42,17 +24,8 @@ export function isTurnAwayReason(value: string): value is TurnAwayReason {
 }
 
 /**
- * Which reason each blocker lets the desk give. **Total by construction**, so a
- * new blocker code is a compile error here until somebody decides it.
- *
- * `null` is a blocker that says nothing about the diver: the shop never set the
- * departure's requirements, or the readiness lookup failed. Neither is a reason
- * to send a person home, so neither is offered.
- *
- * `medical` is its own reason rather than folded into `waiver`, because at the
- * desk it is a different conversation (a doctor's sign-off, not a signature),
- * and it is the word a staffer needs to see on the record afterwards. Only the
- * word: the answers stay on the release.
+ * Which reason each blocker allows; total, so a new code fails to compile. `null` says nothing about
+ * the diver (setup, failed lookup). `medical` is its own word; the answers stay on the release.
  */
 const REASON_FOR_BLOCKER: Record<ReadinessBlockerCode, TurnAwayReason | null> = {
   requirements_not_configured: null,
@@ -65,8 +38,7 @@ const REASON_FOR_BLOCKER: Record<ReadinessBlockerCode, TurnAwayReason | null> = 
   guardian_signature_missing: "waiver",
   course_form_unsigned: "waiver",
   course_form_guardian_missing: "waiver",
-  // The desk's own record is wrong (readiness files it under setup): staff
-  // clear the mark, and it says nothing about the diver.
+  // The desk's own record is wrong; it says nothing about the diver.
   training_mark_invalid: null,
   medical_review: "medical",
   medical_not_cleared: "medical",
@@ -89,17 +61,8 @@ const REASON_FOR_BLOCKER: Record<ReadinessBlockerCode, TurnAwayReason | null> = 
 };
 
 /**
- * The reasons this row's own blockers allow, in `TURN_AWAY_REASONS` order and
- * without repeats. Empty for a ready row, and for a row blocked only by shop
- * setup or a failed lookup.
- *
- * **A held seat says only what belongs to the seat**: while `identity_unconfirmed` stands, every
- * other blocker is
- * measured against the matched person's record, so it is filtered through
- * `heldSeatBlockers`, the same allow-list the held row's own copy reads. The
- * desk is offered "identity" (and "payment" when the seat owes), and the writer
- * refuses anything else, so no stranger's medical hold can become this seat's
- * recorded reason.
+ * The reasons this row's blockers allow, in order, deduplicated. While `identity_unconfirmed` stands,
+ * filtered through `heldSeatBlockers` so a stranger's medical hold never becomes this seat's reason.
  */
 export function turnAwayReasons(readiness: {
   status: ReadinessResult["status"];
@@ -115,31 +78,12 @@ export function turnAwayReasons(readiness: {
 }
 
 /**
- * Whether the desk may record this diver as turned away for this reason, or
- * why not.
- *
- * - `already_boarded` / `already_missing_after_dive` — the crew's roll call
- *   puts this diver on the water. The same refusal, first and for the same
- *   reason, as `noShowGate` (src/lib/boarding/no-show.ts): nothing at the desk may take
- *   a person the manifest is holding off the expected list.
- * - `already_marked` — the seat is already released (turned away, or marked
- *   not here). The seat is freed once.
- * - `sailed` — the diver checked in and the boat has left (layer 3 review,
- *   dde-1 F1). As far as anyone ashore knows they are aboard; a blocker that
- *   lands afterwards (a refund at 09:30) does not bring them back to the desk,
- *   and turning them away would take a person off the head count. A *booked*
- *   row after sailing keeps the door: the desk never saw that diver go.
- * - `not_booked` — the seat was given up.
- * - `trip_cancelled` — the boat is not going.
- * - `outside_window` — the departure is outside the counter's own reach
- *   (`arrivalsWindow`); a correction there belongs on the booking.
- * - `not_blocked` — readiness clears this diver, so there is nothing to turn
- *   them away for (H-20261015-who-may-turn-someone: blocked rows only).
- * - `reason_not_blocking` — the reason given is not one of this row's own
- *   blockers.
- *
- * **Open before the boat's start time**, unlike "Not here": the desk can see
- * the diver now, so "turned away" is a statement, not a guess.
+ * Whether the desk may record this turn-away, or why not:
+ * - `already_boarded` / `already_missing_after_dive`: as `noShowGate`, the roll call wins.
+ * - `already_marked`: the seat is freed once. `sailed`: checked in and the boat left; presumed aboard.
+ * - `not_booked`, `trip_cancelled`, `outside_window` (`arrivalsWindow`).
+ * - `not_blocked`: blocked rows only. `reason_not_blocking`: not one of this row's blockers.
+ * Open before the start time, unlike "Not here".
  */
 export type TurnAwayGate =
   | "eligible"
@@ -156,10 +100,7 @@ export type TurnAwayGate =
 
 export type TurnAwayGateInput = {
   bookingStatus: string;
-  /**
-   * The desk has this diver seen: the arrival trail's word, never a seat
-   * status. Read with the seat under its lock by the writer.
-   */
+  /** Seen by the desk (the arrival trail's word); read under the seat lock by the writer. */
   checkedIn: boolean;
   /** As `NoShowGateInput.onTheWater`: `onTheWaterByRollCall` (src/db/boarding/manifests/). */
   onTheWater: "boarded" | "missing_after_dive" | "uncertain" | null;
@@ -178,12 +119,7 @@ export function turnAwayGate(input: TurnAwayGateInput): TurnAwayGate {
   return "eligible";
 }
 
-/**
- * Everything `turnAwayGate` asks except which reason was posted: whether the
- * door may exist on this row at all. The writer runs it inside the gate, and
- * the desk runs it (through {@link turnAwayOffer}) to decide what to draw, so
- * the two cannot disagree about a row.
- */
+/** Whether the door may exist on this row at all; the writer and the desk ({@link turnAwayOffer}) share it. */
 function turnAwayDoor(
   input: Omit<TurnAwayGateInput, "reason">,
 ): Exclude<TurnAwayGate, "reason_not_blocking"> {
@@ -193,9 +129,7 @@ function turnAwayDoor(
   if (input.onTheWater === "uncertain") return "presence_uncertain";
   if (input.bookingStatus === "no_show") return "already_marked";
   if (input.bookingStatus !== "booked") return "not_booked";
-  // The scheduled start, the boundary "Not here" opens on (`noShowGate`), not
-  // `hasSailed`'s buffered hour: a diver checked in at 07:30 for an 08:00 boat
-  // is presumed aboard from 08:00.
+  // The scheduled start, as `noShowGate`, not `hasSailed`'s buffered hour.
   if (input.checkedIn && input.now.getTime() >= input.startsAt.getTime()) {
     return "sailed";
   }
@@ -206,11 +140,7 @@ function turnAwayDoor(
   return "eligible";
 }
 
-/**
- * **The reasons the desk may offer on this row**, each one the writer would
- * accept: empty wherever {@link turnAwayGate} would refuse the row whatever the
- * reason. The counter draws the door from this and nothing else.
- */
+/** The reasons the desk may offer; empty wherever {@link turnAwayGate} would refuse. */
 export function turnAwayOffer(input: Omit<TurnAwayGateInput, "reason">): TurnAwayReason[] {
   return turnAwayDoor(input) === "eligible" ? turnAwayReasons(input.readiness) : [];
 }
