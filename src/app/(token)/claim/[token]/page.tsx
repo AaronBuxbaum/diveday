@@ -74,13 +74,7 @@ function DeadClaim({
   return <DeadLink t={t} next={t(DEAD_CLAIM_BODY[cause])} shop={shop} />;
 }
 
-/**
- * **The other tier: a token that resolves to nothing at all.**
- *
- * No record, so no shop — naming one would mean guessing, and a bearer token
- * reveals only its own record. The heading is the same sentence the tier above
- * opens with; what it cannot do is offer a hand.
- */
+/** **The other tier: a token that resolves to nothing at all.** */
 function Unavailable({ t }: { t: DiverTranslator }) {
   return <DeadLink t={t} next={t("seatClaim.unavailableBody")} diveDayDoor={false} />;
 }
@@ -127,8 +121,7 @@ export default async function SeatClaimPage({
   // it.
   const state = await getClaimPageState(db, token);
   if (state.kind === "unknown") {
-    // Nothing resolved, so nothing to negotiate a language against but the
-    // visitor's own device.
+    // Nothing resolved, so nothing to negotiate a language against but the visitor's own device.
     return <Unavailable t={diverTranslator(await requestLocale())} />;
   }
   if (state.kind === "dead") {

@@ -3,16 +3,9 @@ import { THREAD_MEASURE_CLASS } from "@/components/thread/ThreadShell";
 import { Bone, Pending } from "@/components/ui/pending";
 
 /**
- * Body-shaped skeleton for /claim (design principle 1) — the token lookup has
- * no loading state of its own to show, and this page is opened from a chat
- * message on a phone more often than anywhere else.
- *
- * `ThreadShell`'s header as bars — the eyebrow's 16px, the `text-3xl` title's
- * 36px lines, the date line's 24px `mt-1` under it — then the one
- * `SectionCard` the page works in, `mt-8` below. "A seat on … is waiting for
- * you" wraps to three lines in a phone's 350px and two in the column's 528,
- * so the card lands at y 224 and 204, where the skeleton's stands (K-224: it
- * drew two panels, the first at 132).
+ * Body-shaped skeleton for /claim (design principle 1) — the token lookup has no loading state of
+ * its own to show, and this page is opened from a chat message on a phone more often than anywhere
+ * else.
  */
 export default function ClaimLoading() {
   return (

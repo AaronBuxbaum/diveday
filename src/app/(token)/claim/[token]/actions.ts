@@ -19,18 +19,7 @@ const claimSchema = z.object({
   phone: z.preprocess((value) => value || undefined, diverPhoneSchema.optional()),
 });
 
-/**
- * Claim one party seat from its bearer link. The booking, shop, and trip are
- * derived from the verified `claim` capability and nothing else — no id from
- * the client is trusted — and the same IP rate limit that guards every other
- * capability action throttles both guessing and replay spam ahead of
- * verification (the pattern `confirmContextFor` set, CR-013).
- *
- * Every answer lands back on the claim page, which says what happened: the
- * seat is theirs (`?claimed=1`), the typed address already holds a seat on
- * this trip (`?error=held`, the link still live so they can use their own
- * address), a gate refused, or the link is dead and the page says why.
- */
+/** Claim one party seat from its bearer link. */
 export const claimSeatAction = defineTokenAction({
   door: throttledLinkDoor(
     "claim-token",
@@ -66,8 +55,7 @@ export const claimSeatAction = defineTokenAction({
         bookingId: outcome.bookingId,
         locale: ownLocale,
       });
-      // The confirmation with its Sign step, the analytics event and the
-      // activity trail.
+      // The confirmation with its Sign step, the analytics event and the activity trail.
       await settleClaimedSeat(db, outcome);
     });
     return go(`${base}?claimed=1`);
