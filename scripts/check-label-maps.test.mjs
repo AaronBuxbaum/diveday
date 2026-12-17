@@ -43,8 +43,16 @@ describe("labelMapProblems", () => {
     expect(
       labelMapProblems({ modules: modules(MAP), tables: [...tableWith(""), fixture] }),
     ).toEqual([
-      "src/i18n/label-maps-gear-test-fixtures.ts: GEAR_LABEL_MAP_CASES is not spread into the table in label-maps.test.ts, so its rows render nowhere",
+      "src/i18n/label-maps-gear-test-fixtures.ts: GEAR_LABEL_MAP_CASES is not spread into CASES in label-maps.test.ts, so its rows render nowhere",
     ]);
+    const outside = [
+      [
+        "src/i18n/label-maps.test.ts",
+        "const CASES = [\n];\nconst spare = [...GEAR_LABEL_MAP_CASES];\n",
+      ],
+      fixture,
+    ];
+    expect(labelMapProblems({ modules: modules(MAP), tables: outside })).toHaveLength(1);
     expect(
       labelMapProblems({
         modules: modules(MAP),
