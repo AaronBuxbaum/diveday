@@ -14,7 +14,7 @@ export function PublicStaffProfiles({
   if (profiles.length === 0) return null;
   const t = diverTranslator(locale);
   return (
-    <section className="mt-8 print:hidden">
+    <section className="mt-8">
       <GroupLabel as="h2">{t("staffProfiles.heading")}</GroupLabel>
       <ul className="mt-4 grid gap-8 sm:grid-cols-2">
         {profiles.map((profile, index) => (

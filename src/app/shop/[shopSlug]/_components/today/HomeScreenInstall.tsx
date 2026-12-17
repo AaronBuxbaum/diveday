@@ -138,7 +138,7 @@ export function HomeScreenInstall({ copy }: { copy: HomeScreenInstallCopy }) {
     <aside
       data-home-screen-install
       aria-label={copy.install}
-      className={sectionCardClass({ className: "mt-10 print:hidden" })}
+      className={sectionCardClass({ className: "mt-10" })}
     >
       {/* The buttons drop under the sentence when the row cannot hold both, at any text size: the
           sentence keeps a 24-character floor, so a large device body never squeezes it into a column. */}

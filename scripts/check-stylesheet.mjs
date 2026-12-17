@@ -609,37 +609,14 @@ function paperFace(rawCss, { document }) {
 /** A `print:` variant: a screen dressing for a printer that never sees it. */
 export const PRINT_VARIANT = /(^|[\s"'`{])print:[a-z[&!-]/;
 
-/**
- * Files that still wear a `print:` variant, awaiting a follow-up that moves what they print onto a
- * sheet or drops the variant. A listed file that wears none is refused, so the list only shrinks.
- */
-export const PRINT_VARIANT_FOLLOW_UP = new Set([
-  "src/app/s/[shopSlug]/_components/PublicStaffProfiles.tsx",
-  "src/app/s/[shopSlug]/_components/ShopPick.tsx",
-  "src/app/s/[shopSlug]/_components/ShopWelcome.tsx",
-  "src/app/shop/[shopSlug]/_components/today/HomeScreenInstall.tsx",
-  "src/components/ArrivalMap.tsx",
-]);
-
-/** The `print:` problems across `files` (`[file, text]` pairs), outside `PRINT_VARIANT_FOLLOW_UP`. */
-export function printVariantProblems(files, followUp = PRINT_VARIANT_FOLLOW_UP) {
-  const problems = [];
-  const wearing = new Set();
-  for (const [file, text] of files) {
-    for (const hit of printVariants(file, text)) {
-      wearing.add(file);
-      if (followUp.has(file)) continue;
-      problems.push(
+/** The `print:` problems across `files` (`[file, text]` pairs). */
+export function printVariantProblems(files) {
+  return files.flatMap(([file, text]) =>
+    printVariants(file, text).map(
+      (hit) =>
         `${hit.file}:${hit.line}: [paper-face] a \`print:\` variant dresses a screen for a printer; a printed document is a PaperSheet, which wears one face: ${hit.text.slice(0, 140)}`,
-      );
-    }
-  }
-  for (const file of [...followUp].filter((listed) => !wearing.has(listed))) {
-    problems.push(
-      `${file}: [paper-face] wears no \`print:\` variant any more; delete it from PRINT_VARIANT_FOLLOW_UP in scripts/check-stylesheet.mjs`,
-    );
-  }
-  return problems;
+    ),
+  );
 }
 
 /** Every line of `text` that wears a `print:` variant, as `{ file, line, text }`. */

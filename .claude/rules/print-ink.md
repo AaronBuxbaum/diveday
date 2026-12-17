@@ -20,7 +20,7 @@ page's own sheet (the logbook, the doctor referral, the public trip, course and 
 ## A screen never prints
 
 No component wears a print face: no `print:` variant, no `@media print` rule for a screen
-(`scripts/check-stylesheet.mjs` fails on one, outside its shrinking `PRINT_VARIANT_FOLLOW_UP` list). A page that holds a sheet prints its sheets and nothing
+(`scripts/check-stylesheet.mjs` fails on one). A page that holds a sheet prints its sheets and nothing
 of its screen (`globals.css`); a page with none prints as the browser draws it, and offers no Print.
 A surface people print becomes a sheet. A screen whose raw print would be unsafe paper (the offline
 roll call, whose sheet is the dated boarding source) renders `ScreenNotPrinted`, so Ctrl+P gets one

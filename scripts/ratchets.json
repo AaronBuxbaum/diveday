@@ -421,8 +421,7 @@
       {
         "why": "A currency is typed as the shop currency list where it was free text, which costs an import and a wrapped type",
         "files": {
-          "src/app/(token)": "22033 -> 22034",
-          "src/app/s": "21650 -> 21656"
+          "src/app/(token)": "22033 -> 22034"
         }
       },
       {
@@ -433,7 +432,7 @@
       }
     ],
     "src/app/(token)": 22077,
-    "src/app/s": 21656
+    "src/app/s": 21654
   },
   "voice": {
     "//": "Voice tells — a machine-written mannerism, or a straight apostrophe or double quote where the house ’ and “ ” belong — still in a message bundle or a route's metadata block, per file. Written by `node scripts/check-voice.mjs --write`. This number may only go down — see scripts/check-voice.mjs.",

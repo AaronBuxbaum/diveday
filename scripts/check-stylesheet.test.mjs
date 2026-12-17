@@ -7,7 +7,6 @@ import {
   describeProblem,
   isElementRule,
   PRINT_BLOCK,
-  PRINT_VARIANT_FOLLOW_UP,
   printVariantProblems,
   STYLESHEET,
   stylesheetProblems,
@@ -348,7 +347,7 @@ describe("paper-face", () => {
     );
   });
 
-  it("refuses a print: variant outside the follow-up list, naming the line, and leaves one on it", () => {
+  it("refuses a print: variant, naming the line", () => {
     const files = [
       ["src/components/Card.tsx", 'const a = 1;\n<div className="mt-2 print:hidden" />'],
       ["src/components/Tip.tsx", "<div className={`print:block ${x}`} />"],
@@ -356,17 +355,10 @@ describe("paper-face", () => {
         "src/components/Clean.tsx",
         '<div className="hidden md:block" />\nconst word = "blueprint:x";',
       ],
-      ...[...PRINT_VARIANT_FOLLOW_UP].map((file) => [file, '<i className="x print:hidden" />']),
     ];
     const found = printVariantProblems(files);
     expect(found).toHaveLength(2);
     expect(found[0]).toMatch(/^src\/components\/Card\.tsx:2: \[paper-face\]/);
     expect(found[1]).toMatch(/^src\/components\/Tip\.tsx:1: \[paper-face\]/);
-  });
-
-  it("refuses a follow-up entry that wears no print: variant any more", () => {
-    expect(printVariantProblems([["src/A.tsx", "plain"]], new Set(["src/A.tsx"]))).toEqual([
-      expect.stringMatching(/^src\/A\.tsx: \[paper-face\] wears no/),
-    ]);
   });
 });
