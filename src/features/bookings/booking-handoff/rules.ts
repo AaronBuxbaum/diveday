@@ -4,26 +4,11 @@ import { MINUTE_MS, nowDate } from "@/lib/time/clock";
 import { isCompletedWaiverCurrent, type WaiverStateFields } from "@/lib/waivers/waivers";
 
 /**
- * The door remembers who opened it (ADR 20260906-before-you-ask, decision 3).
- *
- * A booking page reached from a diver's own link — the thread's next dive —
- * carries a short-lived handoff minted from that capability, and arrives with
- * the standing facts folded into one panel, each naming the day it was kept.
- * This module is the pure half: how long a handoff lives, which facts may be
- * folded and from what, and the never-list the fold is held to by test.
- *
- * What a fact is *not*: a card is never verified here (only a card the shop
- * already verified is named), a head count is never inferred, a medical answer
- * is never carried forward, and the emergency contact's phone is never shown —
- * the name is enough to say "we have one" and the thread is where it changes.
+ * The door remembers who opened it (ADR 20260906-before-you-ask, decision 3). The pure half: handoff lifetime, which facts fold, and the never-list held by test.
+ * A card is never verified here, a head count never inferred, a medical answer never carried, and the emergency contact's phone never shown.
  */
 export const HANDOFF_TTL_MS = 10 * MINUTE_MS;
-/**
- * The query key the booking page reads the handoff off. Its own word, not
- * `from`: that one is the marketing attribution tag on the same routes, and
- * this one is a bearer credential — it sits on the telemetry redaction list
- * (`src/lib/platform/capability-urls.ts`), which `from` could not.
- */
+/** Not `from` (the marketing tag): this is a bearer credential on the telemetry redaction list (`src/lib/platform/capability-urls.ts`). */
 const HANDOFF_QUERY_PARAM = "handoff";
 /** One cold-email link per diver per hour (H-20260906-diveday-fill-already-knows b), keyed on the delivery row. */
 export const HANDOFF_OFFER_COOLDOWN_MS = 60 * MINUTE_MS;
@@ -35,14 +20,7 @@ export type KnownDiverFact =
   | { kind: "sizes"; keptAt: Date }
   | { kind: "contact"; name: string };
 
-/**
- * Field names that never fold into a fact, whatever a reader hands in. Held
- * by `booking-handoff.test.ts`: the fold's output is walked and any of these
- * keys, at any depth, fails it. The lead's own `phone` is deliberately not
- * here — it is prefilled into the form's phone field, which is the door to
- * change it — but the emergency contact's is: the panel names the contact
- * and never the number.
- */
+/** Never folded, at any depth (`booking-handoff.test.ts`). The lead's own `phone` is absent on purpose: it prefills the form field. */
 export const NEVER_HANDED_OFF = [
   "answers",
   "medical",
@@ -82,13 +60,7 @@ export type KnownDiverSources = {
   now?: Date;
 };
 
-/**
- * The facts a known diver's booking page may fold, in the order the panel
- * reads them. Each is only ever a fact the shop already holds: the highest
- * card a staffer verified, the waiver that still stands under the current
- * release, whether the diver brings their own gear or which sizes were kept,
- * and that an emergency contact is on file. Anything absent renders nothing.
- */
+/** Only facts the shop already holds, in panel order; anything absent renders nothing. */
 export function foldKnownDiverFacts(sources: KnownDiverSources): KnownDiverFact[] {
   const now = sources.now ?? nowDate();
   const facts: KnownDiverFact[] = [];
@@ -129,7 +101,6 @@ export function foldKnownDiverFacts(sources: KnownDiverSources): KnownDiverFact[
   return facts;
 }
 
-/** The booking page's own path with the handoff on it. */
 export function handoffHref(path: string, token: string): string {
   return `${path}?${HANDOFF_QUERY_PARAM}=${encodeURIComponent(token)}`;
 }

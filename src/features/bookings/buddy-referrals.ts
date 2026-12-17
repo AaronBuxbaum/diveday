@@ -6,36 +6,11 @@ import { seatNotCancelled } from "@/db/trips/trips";
 import { bookingIdFromBuddyReferral } from "@/features/bookings/buddy-tokens";
 
 /**
- * **Which diver's link brought this seat** (ADR 20260908-one-hand, decision 6,
- * lever W: the buddy seat).
- *
- * The recap ends on "Bring a buddy next time" and the link carries a non-secret
- * id derived from the recapping diver's own booking. This module is the two
- * ends of that: resolve an id that arrived with a booking, and count the seats
- * that arrived with one.
- *
- * **Ignoring junk is the contract, not a fallback.** A mangled paste, another
- * shop's id, a hand-typed guess: the seat books exactly as an unreferred one
- * does and no row is written. Nothing about a booking ever depends on this.
+ * Resolve a buddy id that arrived with a booking, and count those seats (ADR 20260908-one-hand, decision 6, lever W).
+ * Ignoring junk is the contract: a bad id books an unreferred seat and writes no row.
  */
 
-/**
- * The booking a `?via=` names, if it names one of *this shop's* live seats.
- *
- * Three conditions and each is load-bearing. The id must verify
- * (`bookingIdFromBuddyReferral`), so a stranger cannot credit a booking they
- * guessed. It must be this shop's — one cookie covers the whole `/s/`
- * namespace, so a diver carrying shop A's link who books at shop B must not
- * hand shop B a number about shop A.
- *
- * And it must not be **this diver's own link**, which is the condition that
- * costs a line and buys the number its meaning (security review of this slice,
- * finding 6). Excluding the same *booking* was never enough: a diver reads
- * their own recap, taps their own "bring a buddy" link because it is the
- * fastest way back to the schedule, and books their next seat — and the shop is
- * told a friend arrived. The people are compared, so a returning regular books
- * an ordinary seat and the count keeps saying what it says.
- */
+/** The id must verify, be this shop's seat, and not be this diver's own link: people are compared, not bookings, so a regular tapping their own recap link is not a friend. */
 export async function resolveBuddyReferral(
   tx: DbExecutor,
   input: { shopId: string; referralId: string | null | undefined; bookingId: string },
@@ -46,15 +21,12 @@ export async function resolveBuddyReferral(
     .select({ id: bookings.id, personId: bookings.personId })
     .from(bookings)
     .innerJoin(trips, eq(trips.id, bookings.tripId))
-    // A shop that switched "Bring a buddy" off credits nobody: an old link
-    // still books a seat, it just counts for no one.
+    // Switched off: an old link still books, counting for no one.
     .innerJoin(shops, and(eq(shops.id, bookings.shopId), eq(shops.buddyLinksEnabled, true)))
     .where(and(eq(bookings.id, referredByBookingId), eq(bookings.shopId, input.shopId)))
     .limit(1);
   if (!row) return null;
-  // The same person, not merely the same seat — see the docblock. One extra
-  // read, on the new booking, because the caller hands over an id rather than
-  // a diver.
+  // The same person, not merely the same seat.
   const [self] = await tx
     .select({ personId: bookings.personId })
     .from(bookings)
@@ -64,13 +36,7 @@ export async function resolveBuddyReferral(
   return row.id;
 }
 
-/**
- * Record where a seat came from, when it came from a diver's own link.
- *
- * Best-effort by construction: the caller runs it after the seat is committed,
- * and a referral that cannot be resolved or written is a count the shop does
- * not get rather than a booking the diver does not get.
- */
+/** Best-effort, after the seat commits: a failure costs a count, never a booking. */
 export async function recordBuddyReferral(
   tx: DbExecutor,
   input: { shopId: string; bookingId: string; referredByBookingId: string },
@@ -82,16 +48,11 @@ export async function recordBuddyReferral(
       bookingId: input.bookingId,
       referredByBookingId: input.referredByBookingId,
     })
-    // One row per seat. A retried submit or a reactivated booking converges on
-    // the first link that brought it rather than raising.
+    // A retried or reactivated booking keeps the first link.
     .onConflictDoNothing({ target: bookingReferrals.bookingId });
 }
 
-/**
- * Seats this month that arrived on a diver's link — counted on the same basis
- * as every other figure on Reports: active bookings on this month's live
- * departures.
- */
+/** On Reports' basis: active bookings on this month's live departures. */
 export async function buddyReferredSeatsForWindow(
   db: DbExecutor,
   shopId: string,
@@ -115,12 +76,7 @@ export async function buddyReferredSeatsForWindow(
   return Number(row?.seats ?? 0);
 }
 
-/**
- * **How many friends this person brought to the shop**: distinct people,
- * other than them, holding a live seat that
- * arrived on a link from one of their bookings. People, not seats: a friend who
- * came back on the same link three times was brought once.
- */
+/** Distinct people, not seats: a friend back three times was brought once. */
 export async function friendsBroughtBy(
   db: DbExecutor,
   shopId: string,
@@ -138,9 +94,7 @@ export async function friendsBroughtBy(
     .where(
       and(
         eq(bookingReferrals.shopId, shopId),
-        // Every joined row this shop's too, not only the referral's: the
-        // write side scopes the referrer, and the read does not lean on it
-        // (security review r5-4, N4).
+        // Every joined row scoped to this shop, not only the referral.
         eq(referrer.shopId, shopId),
         eq(bookings.shopId, shopId),
         eq(trips.shopId, shopId),
@@ -154,13 +108,7 @@ export async function friendsBroughtBy(
 
 export type BuddyReferrer = { personId: string; fullName: string; friends: number };
 
-/**
- * **Who brought this month's buddy seats**: each referring diver, by name,
- * with the distinct friends they brought on this month's live departures, most
- * first. The referrer is the shop's own diver, so naming them to staff is safe
- * (unlike a partner link); an erased or removed person is left out. At most
- * `limit`, so a busy month stays a line.
- */
+/** The referrer is the shop's own diver, so naming them to staff is safe; erased or removed people are left out. */
 export async function buddyReferrersForWindow(
   db: DbExecutor,
   shopId: string,
@@ -168,8 +116,7 @@ export async function buddyReferrersForWindow(
   windowEnd: Date,
   limit = 3,
 ): Promise<BuddyReferrer[]> {
-  // Reduce eligible referrals before joining their referrer. DISTINCT preserves
-  // friend identity and keeps the history joins out of the outer name aggregate.
+  // DISTINCT keeps friend identity and the history joins out of the name aggregate.
   const eligibleFriends = db
     .selectDistinct({
       referredByBookingId: bookingReferrals.referredByBookingId,

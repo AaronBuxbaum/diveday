@@ -5,22 +5,10 @@ import { activityEvents, bookings, tripsWithDeleted } from "@/db/schema/index";
 import { notRehearsal } from "@/db/trips/trips";
 
 /**
- * **The seats the month lost** (glossary "Late cancel"): the
- * divers who did not come, and the divers who gave their seat up inside the
- * departure's own free-cancellation window.
- *
- * - A **no-show** is a released seat the desk marked "Not here" on a departure
- *   in the window. A diver the desk turned away is a safety call, not a
- *   no-show, and stays out (`turned_away_at`).
- * - A **late cancel** is a diver's own cancel from their trip link (the trail's
- *   `seat_self_*`, `seat_holder_*` and `party_seat_self_*` lines) written less
- *   than the departure's `cancellation_window_hours` before it left. A
- *   departure that states no window has no "late": the shop never promised
- *   one, so nothing is counted against the diver.
- *
- * Departures count by their own start, as every other Reports figure does;
- * rehearsals and deleted departures stay out. A figure the owner reads, never
- * a gate or a fee.
+ * The seats the month lost (glossary "Late cancel").
+ * - No-show: a released seat marked "Not here"; a turned-away diver (`turned_away_at`) is a safety call and stays out.
+ * - Late cancel: a diver's own cancel inside `cancellation_window_hours`; no window, no "late".
+ * Departures by their own start, rehearsals and deleted ones out. A figure, never a gate or fee.
  */
 export type SeatsGivenUp = { noShows: number; lateCancels: number };
 

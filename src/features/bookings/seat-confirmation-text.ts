@@ -22,41 +22,17 @@ import {
 } from "@/lib/messages/notifications";
 
 /**
- * What became of the seat-confirmation text.
- *
- * - `sent`: it left, on `channel` (the shop's WhatsApp, else SMS).
- * - `no_number`: nothing on file a text can reach.
- * - `held`: nothing was meant to leave (a rehearsal or a demo shop), or the
- *   seat's number was typed by a party's lead and proves no one.
- * - `not_sent`: it was tried and did not go: no SMS set up, the number sent
- *   STOP, a provider failure. Never retried (the SMS budget is $50 a month).
+ * - `held`: nothing was meant to leave (rehearsal, demo shop), or a lead-typed number proves no one.
+ * - `not_sent`: tried and failed. Never retried (the SMS budget is $50 a month).
  */
 export type SeatConfirmationText =
   | { status: "sent"; channel: CourtesyChannel }
   | { status: "no_number" | "held" | "not_sent" };
 
 /**
- * **A staff-seated diver with a phone gets their ready link by text** ("Try it
- * Saturday"). The seat confirmation used to be email only, so a diver
- * a shop seated with a phone and no address got nothing at all and boarded
- * unsigned unless the desk handed them a QR. Now the seat's own readiness
- * link (the waiver, the cert card and the sizes all live on it) goes to their
- * phone, by the courtesy rule (`sendCourtesyMessage`: the shop's WhatsApp when
- * connected, otherwise SMS, never to a number on the STOP list, in the
- * diver's locale). One text per seating, never retried.
- *
- * The link is the same live `readiness` capability the email carries
- * (`issueBookingCapability` hands back the live one), so a diver with both
- * gets one link twice, not two links.
- *
- * Every sent text also writes a `seat_text` delivery holding the provider's message id: the SMS
- * receipt handler marks it failed when the carrier later rejects the message, and the roster then
- * stops counting the seat as reachable by text (`textableSeats`).
- *
- * `tracked` is the phone-only case: with no email, this text *is* the
- * confirmation, and a sent one writes the booking's `booking_confirmation`
- * row the email would have written. Only a sent one: a failed row would put
- * a "Resend confirmation" on Today that has no email to resend to.
+ * A staff-seated diver with a phone gets their readiness link by text (`sendCourtesyMessage`), one per seating, never retried. It is the same live capability the email carries.
+ * Each sent text writes a `seat_text` delivery so a later carrier rejection stops counting the seat as textable (`textableSeats`).
+ * `tracked` (no email): a sent text writes the `booking_confirmation` row; a failed one would offer a resend with no email.
  */
 export async function textStaffSeatingConfirmation(
   db: DbExecutor,
@@ -93,9 +69,7 @@ export async function textStaffSeatingConfirmation(
 
   const [observed] = await read(db);
   if (!observed || !smsRecipient(observed.person.phone)) return { status: "no_number" };
-  // A rehearsal sends nothing to anyone (ADR 20261012-rehearsal-departures);
-  // a demo shop's sends are held the same way, and a minor's number a party's
-  // lead typed cannot prove a guardian.
+  // Rehearsals (ADR 20261012-rehearsal-departures) and demo shops send nothing; a lead-typed minor's number cannot prove a guardian.
   if (observed.isRehearsal || observed.isDemo || seatAddressIsLeadTyped(observed)) {
     return { status: "held" };
   }
@@ -143,8 +117,7 @@ export async function textStaffSeatingConfirmation(
         { signal: notificationProviderSignal() },
       );
       if (delivery.status !== "sent") return { status: "not_sent" };
-      // Every sent text keeps its provider message id, so a carrier failure that
-      // arrives later as an SMS receipt finds this seat.
+      // The provider message id lets a later SMS receipt find this seat.
       await recordNotificationDelivery(tx, { shopId, bookingId, kind: "seat_text", delivery });
       if (options.tracked) {
         await recordNotificationDelivery(tx, {
@@ -160,7 +133,6 @@ export async function textStaffSeatingConfirmation(
   return outcome ?? { status: "not_sent" };
 }
 
-/** The shop's own WhatsApp sender when it connected one, and platform SMS behind the STOP list. */
 async function textProviders(db: DbExecutor, shopId: string): Promise<CourtesyProviders> {
   const senders = await whatsAppProvidersForShops(db, [shopId]);
   return {

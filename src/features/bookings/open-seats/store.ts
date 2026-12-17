@@ -7,39 +7,14 @@ import { tripIdsNeverSentLastMinuteDeal } from "@/features/money/trip-promos";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { departuresWithEmptySeats, type OpenSeatsDebrief, openSeatsDebrief } from "./rules";
 
-/**
- * **Why a sailed departure's seats went unsold** — the db half of the
- * open-seats debrief (`src/features/bookings/open-seats/rules.ts` is the pure half and its rules).
- *
- * It lives on the departure's Details tab, not on the shop home's day spine:
- * a post-mortem about selling is a reading
- * for whoever plans the next run of that trip, and on Today it sat between the
- * desk and the work the evening still wants.
- */
+/** The db half of the open-seats debrief. On the Details tab, not Today: it is for whoever plans the trip's next run. */
 
-/**
- * How far back the evening looks for a departure to compare a short boat with.
- * A season, roughly — far enough that a weekly charter has
- * run a dozen times, near enough that the comparison is about this year's
- * market rather than last year's. One constant, deliberately: it is the
- * implementing session's call rather than the issue's, and it is meant to be
- * easy to move.
- */
+/** Roughly a season: a weekly charter has run a dozen times, and the market is this year's. */
 const COMPARABLE_HORIZON_MS = 90 * 24 * HOUR_MS;
 
 /**
- * **The comparable departure** — the most recent same-title trip that filled,
- * per departure asked about.
- *
- * One query, one `where`, one `having`: the capacity comparison rides inside
- * the same grouped read that produces the row, so the count and the row can
- * never disagree about which departures qualify. Splitting them is the classic
- * bug on exactly this kind of view.
- *
- * **It carries no crew, no rank and no rate**, and it must not grow any. D47's
- * boundary is that the evening states facts about seats, never a scoreboard
- * about people, and the surest way to keep it one is to have nothing here that
- * could become one.
+ * The most recent same-title trip that filled. The capacity test rides in the same grouped read, so count and row cannot disagree.
+ * No crew, rank or rate, and it must not grow any (D47).
  */
 export async function comparableDepartures(
   db: AppDb,
@@ -97,9 +72,7 @@ export async function comparableDepartures(
         ? {
             title: match.title,
             startsAt: match.startsAt,
-            // Both null reads as the same price, which is honest: two
-            // departures that both say "ask the shop" are priced alike as far
-            // as anything on the board is concerned.
+            // Both null ("ask the shop") reads as the same price.
             samePrice: match.priceCents === trip.priceCents,
           }
         : null,
@@ -108,11 +81,7 @@ export async function comparableDepartures(
   return answer;
 }
 
-/**
- * The debrief for one departure, or null when there is nothing true to say
- * (it filled, it has not sailed, or nothing is known). Shop-scoped like every
- * read here: a trip id from another shop answers null.
- */
+/** Null when there is nothing true to say; a trip id from another shop answers null. */
 export async function getTripOpenSeatsDebrief(
   db: AppDb,
   shopId: string,
@@ -133,13 +102,11 @@ export async function getTripOpenSeatsDebrief(
     .limit(1);
   if (!trip) return null;
   const [[seats], neverSentDeal, comparables] = await Promise.all([
-    // **D47's first clause** — when the last seat sold, beside how many did.
     db
       .select({ booked: sql<number>`count(*)::int`, lastBookingAt: max(bookings.createdAt) })
       .from(bookings)
       .where(and(eq(bookings.shopId, shopId), eq(bookings.tripId, trip.id), seatNotCancelled)),
-    // **D47's second** — the deal that never went out, answered by the module
-    // that owns last-minute deals rather than by a second query here.
+    // Answered by the module that owns last-minute deals.
     tripIdsNeverSentLastMinuteDeal(db, shopId, [trip.id]),
     comparableDepartures(db, shopId, [trip]),
   ]);
@@ -150,7 +117,6 @@ export async function getTripOpenSeatsDebrief(
       startsAt: trip.startsAt,
       timeZone,
       lastBookingAt: seats?.lastBookingAt ?? null,
-      // The reader answers "never sent", so a trip absent from it sent one.
       dealSent: !neverSentDeal.has(trip.id),
       comparable: comparables.get(trip.id) ?? null,
     },
@@ -158,14 +124,7 @@ export async function getTripOpenSeatsDebrief(
   );
 }
 
-/**
- * **A month's departures that left with empty seats**: one
- * grouped read over the live, scheduled departures that started in
- * `[startUtc, endUtc)`, `booked` being every non-cancelled booking exactly as
- * {@link getTripOpenSeatsDebrief} counts it, then the pure
- * `departuresWithEmptySeats` decides which sailed short. A rehearsal is not a
- * departure and a cancelled boat sailed nothing.
- */
+/** One grouped read over live, scheduled departures in `[startUtc, endUtc)`, booked counted as in {@link getTripOpenSeatsDebrief}; `departuresWithEmptySeats` decides. */
 export async function getMonthDeparturesWithEmptySeats(
   db: AppDb,
   shopId: string,

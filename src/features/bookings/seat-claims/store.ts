@@ -68,23 +68,9 @@ import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import { isCompletedWaiverCurrent, waiverClockInstant } from "@/lib/waivers/waivers";
 
-/**
- * Seat claims (docs ADR 20260804-seat-claim-links): one organizer books a
- * party, every other diver claims their own seat through a bearer
- * `/claim/[token]` link — own name, own contact, own waiver, own prep —
- * instead of the organizer relaying paperwork for people the shop has never
- * met. Claiming re-points the seat's existing booking row at the claimant's
- * person record; it never creates or frees a seat, so capacity, payment
- * state, and the party's atomicity are untouched. An unclaimed seat stays
- * exactly as the organizer typed it and boards exactly as today — claiming
- * is an upgrade, never a requirement.
- */
+/** Seat claims (ADR 20260804-seat-claim-links): each party member claims their own seat through a bearer `/claim/[token]` link. Claiming re-points the existing booking row; it never creates or frees a seat. An unclaimed seat boards as typed. */
 
-/**
- * Everything the `/claim/[token]` page needs to render the claim form.
- * `null` whenever the seat cannot be claimed through this token now;
- * `getClaimPageState` says why.
- */
+/** `null` whenever this token cannot claim now; `getClaimPageState` says why. */
 export type ClaimPageData = {
   shopId: string;
   shopName: string;
@@ -97,18 +83,10 @@ export type ClaimPageData = {
   tripTitle: string;
   startsAt: Date;
   endsAt: Date;
-  /** The name the organizer typed for this seat — the seat being claimed, never a sibling's. */
   seatName: string;
-  /**
-   * The booker said this seat is "Under 18" (`bookings.minor_declared_at`):
-   * the page says a parent or guardian signs the release with them (H-20261014-parent-signs-minor-release).
-   */
+  /** `bookings.minor_declared_at`: a parent or guardian signs with them (H-20261014-parent-signs-minor-release). */
   minorDeclared: boolean;
-  /**
-   * The booker could sign this seat's release from their own page now (the
-   * panel's `sign`), so the page may say so. False where that door refuses,
-   * such as a teen with an address of their own (dive-domain review F4).
-   */
+  /** False where the parent's door refuses, such as a teen with their own address. */
   parentCanSign: boolean;
 };
 
@@ -161,36 +139,16 @@ export async function getClaimPageData(
 }
 
 /**
- * **What a dead claim link may say** (ADR 20260827-first-light, decisions 3
- * and 4): the claim page says what happened.
- *
- * A claim link is a *booking* capability, so where the token still matches a
- * capability row this app issued for `claim`, the page names that shop and
- * hands over its published contact; a token that resolves to nothing names
- * nothing. Guessing is no cheaper: `staleClaimSeat` still requires a genuine
- * hash match, and lets expiry and revocation through, nothing else.
- *
- * It also says why the link is dead, from the seat and the trip alone: the
- * trip was canceled, the seat was canceled, the seat was claimed, the boat has
- * left, or none of those (an expired link, a seat checked in at the desk). The
- * holder was sent this link for this seat, so its fate is theirs to know; who
- * holds the seat now is not, and nothing about any person is read.
- *
- * Like `/ready`'s, this attribution lasts until the row is pruned, 90 days
- * past its `expires_at` (`booking_capabilities` in `src/features/records/retention/rules.ts`);
- * docs/engineering/capability-telemetry-runbook.md assesses an
- * exposed URL.
+ * What a dead claim link may say (ADR 20260827-first-light, decisions 3 and 4): a token matching a `claim` row names its shop and why the link is dead, from the seat and trip alone; nothing about who holds it. A token matching nothing names nothing.
+ * Lasts until the row is pruned (`booking_capabilities` in `retention/rules.ts`); see docs/engineering/capability-telemetry-runbook.md.
  */
 export type DeadClaimShop = Pick<Shop, "name" | "contactEmail" | "contactPhone" | "defaultLocale">;
 
 export type DeadClaimCause = "trip_cancelled" | "seat_cancelled" | "claimed" | "departed" | "ended";
 
 export type ClaimPageState =
-  /** A live token over a seat that can still change hands: render the form. */
   | { kind: "claimable"; data: ClaimPageData }
-  /** Dead, but ours: name the shop and say what happened to the seat. */
   | { kind: "dead"; shop: DeadClaimShop; cause: DeadClaimCause }
-  /** Nothing resolved at all: the bare door, naming no one. */
   | { kind: "unknown" };
 
 export async function getClaimPageState(
@@ -219,23 +177,10 @@ function deadClaimCause(
 }
 
 /**
- * The one claimability rule, shared by the page read and the claim write so
- * they can never drift: the seat is a live booking somebody else is holding
- * for a diver (`status = 'booked'`, not yet claimed, linked to its organizer's
- * lead booking — ADR 20260804-seat-claim-links) on a scheduled trip that
- * hasn't departed.
- *
- * Deliberately *not* checked: `conditions_hold`
- * — a hold pauses new seat sales while existing bookings remain valid
- * (glossary), and a claim moves paperwork onto an existing seat rather than
- * selling one, the same reasoning `restoreBooking` records for undo.
+ * The one claimability rule, shared by page and write: a live `booked`, unclaimed seat linked to its lead (ADR 20260804-seat-claim-links) on a scheduled trip that has not departed.
+ * `conditions_hold` is not checked: a claim moves paperwork onto an existing seat, as `restoreBooking` reasons.
  */
-/**
- * A party seat the desk has already checked in is not claimed out from under
- * the person standing at the counter: a claim re-points the seat at the
- * claimant, and the sighting would move with it. Read from the
- * arrival trail, because the seat's own status says nothing about arrival.
- */
+/** A checked-in seat is not claimed from under the person at the counter. Read from the arrival trail; status says nothing about arrival. */
 async function seatSeenAtDesk(
   db: DbExecutor,
   booking: Pick<typeof bookings.$inferSelect, "id" | "shopId" | "tripId">,
@@ -263,7 +208,6 @@ function claimableNow(
 export type ClaimSeatInput = {
   token: string;
   fullName: string;
-  /** Required — the claimant's own contact is the whole point of claiming. */
   email: string;
   phone?: string;
   now?: Date;
@@ -278,35 +222,14 @@ export type ClaimSeatResult =
       personId: string;
       personName: string;
     }
-  /** `already_booked`: the typed address already holds a live seat on this trip. */
   | { ok: false; reason: "invalid" | "course_prerequisite" | "already_booked" }
   | { ok: false; reason: "trip_prerequisite"; refusal: TripAdmissionRefusal };
 
 /**
- * The claim transaction. Verifies the bearer token, locks the seat, resolves
- * the claimant to a person row (reused by email — "enter once, reuse
- * everywhere" — or created), re-runs the trip's own admission gate on the
- * *claimant's* evidence, then re-points the booking and closes every door the
- * placeholder identity had open:
- *
- * - Any not-superseded waiver record on this booking that belongs to a
- *   different person is superseded — without this, `listTripWaiverStatuses`'s
- *   booking-scoped join would let the claimant board on the placeholder's
- *   signature (and the organizer's still-live waiver link could sign "for"
- *   the claimant). Superseding keeps the signed history immutable while
- *   making it non-current, the same correction mechanism waivers already use.
- * - Every outstanding capability on the booking is revoked, whatever its
- *   purpose: all live claim links die (one-shot claiming — a second claim of
- *   the same seat fails at verify, first untouched), and any link minted
- *   while the seat was the placeholder's stops granting authority over the
- *   claimant's data.
- *
- * Identity semantics follow the public booking form exactly (H-20260724-one-person-per-email): an email
- * match under the name on file reuses that person row, and another name on
- * that address is another diver on a shared inbox, who gets
- * a record of their own holding no address — a claimant can never inherit
- * someone else's verified evidence by typing their email, and is never held
- * for the desk to confirm either.
+ * Verify the token, lock the seat, resolve the claimant, re-run admission on their evidence, re-point, and close every door the placeholder had:
+ * - Supersede any current waiver of another person on this booking, or the booking-scoped join would board the claimant on the placeholder's signature.
+ * - Revoke every capability on the booking: claims are one-shot, and older links must not reach the claimant's data.
+ * Identity follows the public booking form (H-20260724-one-person-per-email): another name on a known address gets its own record with no address, so typing an email never inherits verified evidence.
  */
 async function claimSeatRecord(tx: DbExecutor, input: ClaimSeatInput): Promise<ClaimSeatResult> {
   const now = input.now ?? nowDate();
@@ -317,9 +240,7 @@ async function claimSeatRecord(tx: DbExecutor, input: ClaimSeatInput): Promise<C
   });
   if (!capability) return { ok: false, reason: "invalid" };
 
-  // Same lock as every seat-granting write: serializes two concurrent claims
-  // of the same seat so the second re-reads `claimed_at` after the first
-  // commits and refuses, instead of both re-pointing.
+  // The seat-granting lock: a second concurrent claim re-reads `claimed_at` and refuses.
   const [booking] = await lockSeatRows(
     tx
       .select()
@@ -338,27 +259,17 @@ async function claimSeatRecord(tx: DbExecutor, input: ClaimSeatInput): Promise<C
 
   const email = input.email.trim().toLowerCase();
   const fullName = input.fullName.trim();
-  // Look up without creating: a refused claim must leave no orphan person
-  // behind, same as `createBookingRecord`'s pendingInsert ordering.
+  // Look up without creating: a refused claim leaves no orphan person.
   const [atAddress] = await tx
     .select()
     .from(people)
     .where(and(eq(people.shopId, capability.shopId), eq(people.email, email)))
     .limit(1);
-  // Another name on this address is somebody else on a shared inbox: they get
-  // their own record below, and nothing of this one's is read for them.
+  // Another name on this address gets its own record below; nothing of this one's is read.
   const existing =
     atAddress && personNamesMatch(atAddress.fullName, fullName) ? atAddress : undefined;
 
-  // On a course session the course's own card gate is the admission rule,
-  // and it fails closed exactly as it does at booking (`createBookingRecord`'s
-  // `course_prerequisite`): a claimant with no verified card at the course's
-  // stated level cannot take the seat — a party seat on a card-gated session
-  // only exists because *its current person* cleared that gate, and a claim
-  // must not be the door that dodges it. Minimum age is deliberately not
-  // checked here, matching the public booking actor: an age refusal keyed to
-  // an email the claimant merely typed is an oracle about someone else's
-  // record (H-20260724-minimum-age-gate-fail), and the readiness blocker still catches an under-age seat.
+  // On a course, the card gate fails closed as at booking (`course_prerequisite`). Minimum age is not checked: refusing on a typed email is an oracle (H-20260724-minimum-age-gate-fail); readiness still catches it.
   if (trip.courseId) {
     const [course] = await tx
       .select()
@@ -391,11 +302,7 @@ async function claimSeatRecord(tx: DbExecutor, input: ClaimSeatInput): Promise<C
     }
   }
 
-  // The trip's own cert/specialty/nitrox gate, re-run on the claimant's
-  // evidence — claiming never weakens a gate, and admission for the claimant
-  // is exactly what a fresh booking of this seat by this person would face.
-  // An unknown claimant is admitted (absence of
-  // evidence is never a refusal) and readiness still holds the boarding line.
+  // The trip's gate on the claimant's evidence; unknown is admitted and readiness holds the boarding line.
   const admission = await tripAdmissionFor(tx, {
     shopId: capability.shopId,
     trip,
@@ -411,12 +318,7 @@ async function claimSeatRecord(tx: DbExecutor, input: ClaimSeatInput): Promise<C
     };
   }
 
-  // One person, one seat: if the claimant already holds their own live seat
-  // on this trip, re-pointing this one would put them on the manifest twice
-  // (and violate bookings_trip_person_unique). The organizer's other seats
-  // stay untouched — this refusal is about the claimant, not the party.
-  // It runs after every gate, so a gate refusal does not depend on whether
-  // the typed email holds a seat here.
+  // One person, one seat (`bookings_trip_person_unique`). After every gate, so gate refusals do not reveal whether the email holds a seat.
   if (existing && existing.id !== booking.personId) {
     const [clash] = await tx
       .select({ id: bookings.id })
@@ -428,10 +330,7 @@ async function claimSeatRecord(tx: DbExecutor, input: ClaimSeatInput): Promise<C
     if (clash) return { ok: false, reason: "already_booked" };
   }
 
-  // Gates passed — now resolve for real. Under a racing insert for the same
-  // email, `findOrCreatePerson` converges on the winner and reports whether
-  // *our* name matches the row that actually landed; another name there gets
-  // its own record, the same as one already on file.
+  // Under a racing insert, `findOrCreatePerson` converges on the winner and says whether our name matches it.
   const found = existing
     ? { person: existing, nameMatches: true }
     : atAddress
@@ -454,7 +353,6 @@ async function claimSeatRecord(tx: DbExecutor, input: ClaimSeatInput): Promise<C
           origin: "public_booking",
         });
 
-  // The claimant's own number onto the record they matched, if it has none.
   if (existing && input.phone?.trim() && !person.phone) {
     await tx
       .update(peopleWithRemoved)
@@ -464,8 +362,7 @@ async function claimSeatRecord(tx: DbExecutor, input: ClaimSeatInput): Promise<C
       );
   }
 
-  // Supersede any current waiver record on this booking that isn't the
-  // claimant's — see the function comment for why this is load-bearing.
+  // Load-bearing: see the function comment.
   await supersedeLiveWaivers(
     tx,
     { shopId: capability.shopId, bookingIds: [booking.id], exceptPersonId: person.id },
@@ -480,14 +377,12 @@ async function claimSeatRecord(tx: DbExecutor, input: ClaimSeatInput): Promise<C
       claimedAt: now,
       identityUnconfirmedAt: null,
       identityBookedAs: null,
-      // A claimant on somebody else's inbox is mailed there; anyone else at
-      // their own record's address (`bookings.delivery_email`).
+      // On a shared inbox, mail goes there; otherwise to the record's address.
       deliveryEmail: found?.nameMatches === true ? null : email,
     })
     .where(eq(bookings.id, booking.id));
 
-  // A found item copies its owner from the seat; it follows the seat, and a
-  // Tell sent to the placeholder is not a Tell to the claimant.
+  // A found item follows the seat; a Tell to the placeholder is not one to the claimant.
   await tx
     .update(lostItems)
     .set({ personId: person.id, toldAt: null, toldChannel: null, updatedAt: now })
@@ -499,9 +394,7 @@ async function claimSeatRecord(tx: DbExecutor, input: ClaimSeatInput): Promise<C
       ),
     );
 
-  // Every purpose, not just `claim`: any capability minted over this booking
-  // before the claim was authority over the placeholder's seat, and must not
-  // survive as authority over the claimant's.
+  // Every purpose: any earlier capability was authority over the placeholder's seat.
   await revokeBookingCapabilities(tx, {
     shopId: capability.shopId,
     bookingId: booking.id,
@@ -518,11 +411,7 @@ async function claimSeatRecord(tx: DbExecutor, input: ClaimSeatInput): Promise<C
   };
 }
 
-/**
- * The claim itself and nothing after it: the re-point, in one transaction.
- * The caller owes `settleClaimedSeat` for a success, after its response
- * (`claimSeatAction`), so the claimant is not kept waiting on mail.
- */
+/** The re-point in one transaction; the caller owes `settleClaimedSeat` after its response. */
 export async function claimPartySeatRecord(
   db: AppDb,
   input: ClaimSeatInput,
@@ -530,24 +419,13 @@ export async function claimPartySeatRecord(
   return db
     .transaction((tx) => claimSeatRecord(tx, input))
     .catch((error: unknown): ClaimSeatResult => {
-      // Two truly concurrent claims by the same *new* email on two different
-      // seats of one trip both pass the serial clash check (neither person
-      // row exists yet), converge on one person via `findOrCreatePerson`, and
-      // the second re-point then trips `bookings_trip_person_unique`. The
-      // index is the backstop that keeps one diver off the manifest twice;
-      // surface it as the same refusal the serial path gives.
+      // Two concurrent new-email claims on two seats both pass the serial check; the unique index catches the second, reported as the serial refusal.
       if (isUniqueConstraintViolation(error)) return { ok: false, reason: "already_booked" };
       throw error;
     });
 }
 
-/**
- * What a committed claim owes, each best-effort so a mail-provider outage can
- * never cost anyone their claim: the claimant's confirmation goes out with
- * the seat's release as its Sign step (`confirmClaimedSeat`), the analytics
- * event fires and the trip's activity trail records who claimed (`seatDiver`
- * is the model).
- */
+/** Each step best-effort, so a mail outage never costs a claim. */
 export async function settleClaimedSeat(
   db: AppDb,
   outcome: Extract<ClaimSeatResult, { ok: true }>,
@@ -561,8 +439,6 @@ export async function settleClaimedSeat(
     });
   }
   try {
-    // The claimant's confirmation, to their own address, with the seat's
-    // release as its Sign step when one is owed.
     await confirmClaimedSeat(db, outcome.shopId, outcome.bookingId);
   } catch (error) {
     log("seat_claim.confirmation_failed", "error", {
@@ -585,113 +461,44 @@ export async function settleClaimedSeat(
   }
 }
 
-/** Claim a party seat and settle it at once; the action splits the two around its response. */
 export async function claimPartySeat(db: AppDb, input: ClaimSeatInput): Promise<ClaimSeatResult> {
   const outcome = await claimPartySeatRecord(db, input);
   if (outcome.ok) await settleClaimedSeat(db, outcome);
   return outcome;
 }
 
-/** One party seat as the organizer's claim panel shows it. */
 export type PartySeatClaim = {
   paymentStatus: string | null;
   seatPriceCents: number | null;
   groupHoldUntil: Date | null;
   groupHoldExpired: boolean;
   bookingId: string;
-  /** This authorized companion sails on a different departure from the lead. */
   differentDeparture: boolean;
-  /** Current capacity fact for the header summary; the panel also retains released rows. */
   seatHeld: boolean;
-  /** The name currently on the seat — the organizer's own typing until claimed, the claimant after. */
+  /** The organizer's typing until claimed, the claimant after. */
   seatName: string;
   claimed: boolean;
-  /**
-   * Their waiver is signed. **One booking-scoped fact, never readiness**: the
-   * organizer paid for this seat and is the person who will notice it is not
-   * ready, so "has this seat signed?" is theirs to know — but a card sitting
-   * with the shop for verification is the shop's move, not the party's, and
-   * nothing here says a word about it. The thread renders this only as the
-   * party's own aggregate line (`thread.partyAllSet`), never per seat.
-   */
+  /** One booking-scoped fact, never readiness: the organizer may know a seat signed, but a card awaiting the shop is not theirs. Rendered only as the party aggregate. */
   waiverSigned: boolean;
-  /**
-   * What the seat is (ADR 20261007-participant-types), so the lead's money
-   * line can price each unclaimed seat by its own fare.
-   */
+  /** ADR 20261007-participant-types: so each unclaimed seat is priced at its own fare. */
   participantType: ParticipantType;
-  /**
-   * **The lead may sign this seat's release as its parent** (H-20261014-parent-signs-minor-release, ADR
-   * 20261014-parent-signs-minor-release): an unclaimed seat the booker said
-   * is "Under 18", not held, still claimable, and owing a waiver. The panel
-   * offers "Sign {name}'s waiver" exactly then; `openMinorSeatWaiver`
-   * re-derives the same answer before it opens anything.
-   */
+  /** The lead may sign as parent (ADR 20261014-parent-signs-minor-release): unclaimed, declared "Under 18", not held, claimable, owing a waiver. `openMinorSeatWaiver` re-derives it. */
   signForMinor: boolean;
-  /**
-   * What the panel says on a minor seat with no "Sign" button (dive-domain
-   * review F4 and N7 of layer r4-1): `send_link` when a release is owed but
-   * the parent's door refuses (the seat has an address of its own), so the
-   * path left is the seat's link with a parent or guardian beside them;
-   * `physician` when the child's medical referred them, which only the shop
-   * can clear. Null otherwise.
-   */
+  /** `send_link` when a release is owed but the parent's door refuses; `physician` when the child's medical referred them. Null otherwise. */
   minorNote: "send_link" | "physician" | null;
-  /**
-   * The lead's own cancel would take this seat with it: unclaimed and still
-   * `booked` (`cancelUnclaimedPartySeats`). The confirm lists
-   * these, and the rest as staying.
-   */
+  /** Unclaimed and still `booked` (`cancelUnclaimedPartySeats`). */
   cancelsWithLead: boolean;
-  /**
-   * A fresh claim capability for an unclaimed seat, or null for a claimed one
-   * (nothing left to hand out) — and null when issuing failed, which the
-   * panel renders as the seat's name with no link rather than an error.
-   */
+  /** Null for a claimed seat, and when issuing failed: the panel shows the name with no link. */
   claim: IssuedCapability | null;
-  /**
-   * The lead may pay for this seat online: unclaimed, priced and
-   * not yet settled. A fact about the seat only; whether the page may charge
-   * at all (a connected shop, a lead the page trusts) is `canPayPartySeats`.
-   */
+  /** A seat fact only; whether the page may charge is `canPayPartySeats`. */
   payable: boolean;
 };
 
-/** The party lead's own booking, joined beside each of the party's seats. */
 const partyLead = alias(bookings, "party_lead");
 
 /**
- * The organizer's view of their party, minting a shareable claim link per
- * still-unclaimed seat. Authorization is the caller's *verified* capability
- * over the lead booking (`confirm` on the confirmation panel, `readiness` on
- * /ready) — this function only ever walks seats whose
- * `party_lead_booking_id` equals that lead within the same shop, so no other
- * booking is reachable however it is called. Each seat's link is its one live
- * `claim` row's, computed again on every render, so a reload
- * writes nothing and shows the same links.
- *
- * After departure the links stop being mintable on purpose (`claimableNow`
- * would refuse them anyway): the panel keeps showing who claimed, but a seat
- * nobody claimed before the boat left is the organizer's exactly as today.
- *
- * **Ordered seat time, then the seat's name, then the booking id** — the clause
- * `getTripRoster` states in full. This reader is the one on that
- * list where **production reaches the tie**, not only a test: every row here
- * belongs to *one party*, and `createBookingParty` writes the whole party in a
- * single transaction with `createBooking` stamping `nowDate()` per seat, at
- * millisecond resolution. Two seats typed into the same form landing in one
- * millisecond is ordinary, and the tie-break used to be `asc(bookings.id)` — a
- * `defaultRandom()` uuid. The organizer's panel renders this array in order
- * (`PartyClaimPanel`), so "Milo, then Pia" or "Pia, then Milo" was decided by
- * whichever uuid Postgres minted, and re-renders of the same party disagree
- * across databases. Under the frozen test clock the tie is not a maybe: every
- * seat of every party a spec books shares one instant.
- *
- * `people.full_name` carries `COLLATE "und-x-icu"`
- * (the baseline migration's collation block), so the name key orders
- * sensibly in any language without the query saying so. It is *not*
- * alphabetical in the sense an organizer would search — `full_name` is one
- * free-text box — which is why the panel's copy never calls it a sorted list.
+ * Authorization is the caller's verified capability over the lead booking; only seats with that `party_lead_booking_id` in this shop are reachable. Links are recomputed each render, so a reload writes nothing. After departure no links are minted.
+ * Ordered seat time, name, then booking id: a party's seats share one millisecond, so a uuid tiebreak alone flipped the panel's order. `full_name`'s ICU collation orders names, but not alphabetically as a user would search.
  */
 export async function issuePartySeatClaims(
   db: AppDb,
@@ -700,10 +507,7 @@ export async function issuePartySeatClaims(
   const now = input.now ?? nowDate();
   const rows = await db
     .select({
-      // Only what the panel reads: not the trip's other pricing, and not the
-      // waiver's token, draft or signed body. The person's email, birth date
-      // and removal stamps are read for the parent's door (`minorSeatDoor`,
-      // H-20261014-parent-signs-minor-release) and never leave the server: the panel gets its answer only.
+      // Only what the panel reads. Email, birth date and removal stamps feed `minorSeatDoor` and never leave the server.
       booking: {
         id: bookings.id,
         personId: bookings.personId,
@@ -730,15 +534,12 @@ export async function issuePartySeatClaims(
         status: tripsWithDeleted.status,
         startsAt: tripsWithDeleted.startsAt,
         endsAt: tripsWithDeleted.endsAt,
-        // What `seatListPriceCents` reads for `payable`, and nothing else of the pricing.
         priceCents: tripsWithDeleted.priceCents,
         snorkelerPriceCents: tripsWithDeleted.snorkelerPriceCents,
         riderPriceCents: tripsWithDeleted.riderPriceCents,
       },
       waiver: WAIVER_STATE_COLUMNS,
-      // The shop's current material terms, in the same statement
-      // (`getCurrentWaiverGeneration`'s read): no extra round trip on a page
-      // the render-cost ratchet counts.
+      // In the same statement: no extra round trip on a page the render-cost ratchet counts.
       generation: sql<number | null>`(${db
         .select({ materialGeneration: waiverTemplates.materialGeneration })
         .from(waiverTemplates)
@@ -757,17 +558,12 @@ export async function issuePartySeatClaims(
       bookingPayments,
       and(eq(bookingPayments.bookingId, bookings.id), eq(bookingPayments.shopId, input.shopId)),
     )
-    // The seat's current waiver and no other — a superseded record is a
-    // replaced one, and counting it would report a seat as signed on paperwork
-    // the shop has already withdrawn.
+    // The current waiver only: a superseded record is withdrawn paperwork.
     .leftJoin(
       waiverRecords,
       and(eq(waiverRecords.bookingId, bookings.id), isNull(waiverRecords.supersededAt)),
     )
-    // The lead's own departure, beside every seat rather than a second
-    // statement after them: a seat moved to another departure does not go with
-    // the lead's cancel (`cancelUnclaimedPartySeats` reaches the lead's own
-    // departure only).
+    // The lead's departure beside every seat: a moved seat does not go with the lead's cancel.
     .leftJoin(
       partyLead,
       and(eq(partyLead.id, bookings.partyLeadBookingId), eq(partyLead.shopId, input.shopId)),
@@ -780,8 +576,7 @@ export async function issuePartySeatClaims(
       ),
     )
     .orderBy(asc(bookings.createdAt), asc(peopleWithRemoved.fullName), asc(bookings.id));
-  // A seat counted aboard a boat past its time stays with the crew, as
-  // `cancelUnclaimedPartySeats` keeps it (H-20261015-aboard-diver-removal-at).
+  // A seat counted aboard past its time stays (H-20261015-aboard-diver-removal-at).
   const onLeadTrip = rows.filter((row) => row.booking.tripId === row.leadTripId);
   const onLead = onLeadTrip[0];
   const held = onLead
@@ -793,19 +588,13 @@ export async function issuePartySeatClaims(
         bookingIds: onLeadTrip.map((row) => row.booking.id),
       })
     : new Map<string, AboardHold>();
-  // Every unclaimed seat's link in a fixed number of statements, not one
-  // round trip per seat: a party of six costs the same as a party of one.
+  // A fixed number of statements, whatever the party size.
   const claimable = rows.filter((row) => claimableNow(row.booking, row.trip, now));
-  // The lead's signing context (H-20261014-parent-signs-minor-release) only when a seat was declared "Under
-  // 18", and beside the mint rather than before it: neither needs the other's
-  // answer, so the parent's door costs an adult party nothing and a minor's
-  // party no round trip of its own.
+  // The lead's signing context only for a declared minor, beside the mint.
   const [lead, claims] = await Promise.all([
     rows.some((row) => row.booking.minorDeclaredAt !== null)
       ? leadSigningContext(db, input.shopId, input.leadBookingId)
       : null,
-    // The rows above are this lead's party in this shop and not cancelled, read
-    // in this request, so the departure's end is already in hand.
     input.issueClaims === false
       ? new Map<string, IssuedCapability>()
       : mintBookingCapabilities(db, {
@@ -832,19 +621,14 @@ export async function issuePartySeatClaims(
       groupHoldExpired: row.booking.groupHoldExpiredAt !== null,
       differentDeparture: row.booking.tripId !== row.leadTripId,
       seatHeld: seatIsHeld(row.booking.status),
-      // A held seat goes by the name it was booked under: the matched
-      // record's name would tell whoever typed the email whose it is.
+      // A held seat keeps its booked name: the matched record's name would reveal whose email it is.
       seatName: seatName(row.person.fullName, row.booking),
       claimed: row.booking.claimedAt !== null,
-      // "Signed" is the sign-once question, not the record's status: a
-      // release aged past its year or signed against terms the shop has since
-      // changed is one the diver signs again (dive-domain-expert run 4, D3).
+      // The sign-once question: an aged or out-of-date release is signed again.
       waiverSigned: row.waiver
         ? isCompletedWaiverCurrent(
             row.waiver,
             row.generation === null ? null : Number(row.generation),
-            // The roster's instant for this seat: a release that
-            // runs out before the trip is one the diver signs again.
             waiverClockInstant({ now, startsAt: row.trip.startsAt, endsAt: row.trip.endsAt }),
           )
         : false,
@@ -870,22 +654,11 @@ export async function issuePartySeatClaims(
 }
 
 /**
- * The seat's half of "may the lead sign this release as its parent?":
- *
- * - unclaimed (a claimed seat is its claimant's, who signs from their own link)
- * - declared "Under 18" by the booker, not held on identity, and still
- *   claimable (before the boat leaves)
- * - **a person this booking made**: no email of their own, or only the lead's.
- *   A seat typed with somebody's real name and email lands on that person's
- *   record when the names match, and the lead must never sign a release for a
- *   diver the shop already knows (security review of H-20261014-parent-signs-minor-release). The email is only
- *   the cheap half: `seatPersonIsThisBookings` reads the record itself, because
- *   a walk-in has no address either and a staff merge can point the seat at one
- * - a record still standing: not removed or erased, the seat's and the lead's
- * - **a guardian is what the page will ask for**: `guardianSignatureRequired`
- *   on the shop's day, the rule `/waivers/[token]` and `completeWaiver` read.
- *   A date of birth on file saying adult would make the page ask for the
- *   diver's own signature, and the lead is never that.
+ * The seat's half of "may the lead sign as parent?":
+ * - unclaimed, declared "Under 18", not held, still claimable;
+ * - a person this booking made (`seatPersonIsThisBookings`): the lead never signs for a diver the shop already knows;
+ * - a standing record, the seat's and the lead's;
+ * - `guardianSignatureRequired` on the shop's day, as `/waivers/[token]` and `completeWaiver` read.
  */
 function minorSeatSignable(
   booking: Pick<
@@ -912,7 +685,6 @@ function minorSeatSignable(
   );
 }
 
-/** The lead's own email and the shop's zone: what `minorSeatSignable` measures against. */
 async function leadSigningContext(
   db: AppDb,
   shopId: string,
@@ -928,17 +700,7 @@ async function leadSigningContext(
   return row ? { leadEmail: row.email, timezone: row.timezone } : null;
 }
 
-/**
- * Whether the seat's person is one this booking made, read from the record:
- * stamped at creation with this booking (`people.created_by_booking_id`), no other booking under
- * any status, and no release filed
- * anywhere but this seat. A name-only seat always inserts a fresh person
- * stamped with its booking, so this holds for every seat the door is meant
- * for; a diver the shop knew before (a walk-in with no address, a record a
- * staff merge pointed the seat at) has history or another stamp, and the lead
- * never signs for them (security review F2 of H-20261014-parent-signs-minor-release). A merge keeps the
- * survivor's stamp, so an imported record with no history never matches.
- */
+/** Stamped by this booking (`people.created_by_booking_id`), no other booking, and no release elsewhere. A walk-in or merged-in record has history or another stamp, so the lead never signs for them. */
 async function seatPersonIsThisBookings(
   db: AppDb,
   shopId: string,
@@ -982,7 +744,6 @@ async function seatPersonIsThisBookings(
   return !otherRelease;
 }
 
-/** The release blockers a parent's signature answers; anything else is not theirs to fix. */
 const PARENT_SIGNABLE_BLOCKERS = new Set([
   "waiver_not_sent",
   "waiver_pending",
@@ -990,17 +751,11 @@ const PARENT_SIGNABLE_BLOCKERS = new Set([
 ]);
 
 /**
- * **What the lead's panel and the seat's claim page may say about a minor
- * seat's release**, one answer for both and for `openMinorSeatWaiver`:
- *
- * - `sign`: the parent's door (`minorSeatSignable`, `seatPersonIsThisBookings`)
- *   and a release still owed by readiness's own rule
- * - `physician`: the parent's door, but the child's medical referred them,
- *   which the parent's signature does not answer (it blocks, and must)
- * - `send_link`: a release is owed and the parent's door refuses, so the
- *   seat's own link, with a parent or guardian beside them, is the path
- * - null: nothing to say (not a minor seat, claimed, held, past claiming, or
- *   nothing owed)
+ * One answer for the lead's panel, the claim page and `openMinorSeatWaiver`:
+ * - `sign`: the parent's door is open and a release is owed;
+ * - `physician`: the child's medical referred them, which a parent cannot answer;
+ * - `send_link`: a release is owed but the door refuses;
+ * - null: nothing to say.
  */
 async function minorSeatDoor(
   db: AppDb,
@@ -1039,11 +794,7 @@ async function minorSeatDoor(
   return owed ? "send_link" : null;
 }
 
-/**
- * A seat in this lead's party, with the door the lead's panel would offer on
- * it (`minorSeatDoor`), every fact re-read rather than trusted from a form.
- * Null when the seat is not this lead's, in this shop, live and not cancelled.
- */
+/** Every fact re-read rather than trusted from a form; null unless this lead's live seat in this shop. */
 async function minorSeatForLead(
   db: AppDb,
   input: { shopId: string; leadBookingId: string; seatBookingId: string; now: Date },
@@ -1082,21 +833,8 @@ async function minorSeatForLead(
 }
 
 /**
- * **A parent signs a child's release from their own page** (H-20261014-parent-signs-minor-release, ADR
- * 20261014-parent-signs-minor-release). The lead's verified `readiness`
- * capability is the authority, as it is for the claim links this panel hands
- * out; the seat must be one this lead booked, in this shop, and one the panel
- * would offer (`minorSeatSignable` and a waiver still owed), all re-read here
- * rather than trusted from the form.
- *
- * Opens the seat's own booking-scoped release for signing in the lead's
- * thread: kept when it is live on the current terms, fresh
- * otherwise, and no waiver link is handed to anyone. The page that signs it,
- * `/ready/<lead token>/party/<seat>/waiver`, reaches the record only through
- * `partySeatWaiverKey`. It asks for the guardian's card beside the diver's
- * signature, because the seat is declared a minor, so the parent signs as the
- * guardian on their own device. Nothing about the seat changes hands: it
- * stays the lead's, and a later claim supersedes the release as any claim does.
+ * A parent signs a child's release from their own page (ADR 20261014-parent-signs-minor-release). The lead's verified `readiness` capability is the authority; the seat is re-checked here.
+ * Opens the seat's booking-scoped release in the lead's thread; no waiver link is handed out. The page asks for the guardian's card, and a later claim supersedes it.
  */
 export async function openMinorSeatWaiver(
   db: AppDb,
@@ -1108,7 +846,7 @@ export async function openMinorSeatWaiver(
   const opened = await openWaiverInThread(db, {
     shopId: input.shopId,
     bookingId: seat.row.booking.id,
-    // The holder and departure just read: a seat moved since refuses.
+    // A seat moved since refuses.
     expectedPersonId: seat.row.person.id,
     expectedTripId: seat.row.trip.id,
     now,
@@ -1116,17 +854,7 @@ export async function openMinorSeatWaiver(
   return opened.ok ? { ok: true, recordId: opened.recordId } : { ok: false };
 }
 
-/**
- * **The lead's key to a child's release, on the lead's own link**. For a caller that has verified
- * the lead's `readiness` capability
- * for `leadBookingId`: the seat's current release (`threadWaiverKey`), only
- * while the panel's door on that seat is open, re-read on every render and
- * every act. `sign` while a release is owed and the parent may sign it;
- * `physician` once the parent's signature sent it to a physician, which opens
- * only the receipt and the doctor's page, never a second signature. Null for
- * anything else: another lead's seat, an adult's, a claimed or held one, a
- * seat whose person staff removed, merged or erased, or one already signed.
- */
+/** For a verified lead: the seat's current release while the panel's door is open, re-read each render. `physician` opens only the receipt and the doctor's page, never a second signature. */
 export async function partySeatWaiverKey(
   db: AppDb,
   input: { shopId: string; leadBookingId: string; seatBookingId: string; now?: Date },
@@ -1141,20 +869,12 @@ export async function partySeatWaiverKey(
   return key ? { door: seat.door, key } : null;
 }
 
-/**
- * **The party seats still booked after the lead's own cancel** (batch 6 item
- * 10): what the lead's cancelled page names as staying. Read from the seats
- * themselves, never the URL, and only seats this lead booked in this shop on
- * the lead's own departure.
- * Ordered as `issuePartySeatClaims` orders them.
- */
+/** Named as staying on the lead's cancelled page; read from the seats, never the URL. Ordered as `issuePartySeatClaims`. */
 export async function partySeatsKeptAfterLeadCancel(
   db: AppDb,
   input: { shopId: string; leadBookingId: string },
 ): Promise<string[]> {
-  // The page says these keep their seats *on the lead's trip*, so a seat moved
-  // to another departure is not one of them (`cancelUnclaimedPartySeats` is
-  // scoped the same way).
+  // Scoped to the lead's trip, as `cancelUnclaimedPartySeats` is.
   const [lead] = await db
     .select({ tripId: bookings.tripId })
     .from(bookings)

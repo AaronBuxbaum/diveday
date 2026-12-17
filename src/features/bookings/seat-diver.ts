@@ -36,131 +36,55 @@ import { hasSailed } from "@/lib/trips/trips";
 import { textStaffSeatingConfirmation } from "./seat-confirmation-text";
 
 /**
- * Seating a diver has never been just the booking row. Every staff door that
- * puts someone on a boat owes the same four consequences: the transaction
- * (`createBooking`), the waiver the trip may require, the trip's activity
- * trail, and the analytics event. Five doors used to write those four things
- * out by hand — the trip roster's hand entry, its returning-diver picker, and the diver record's "book on an upcoming
- * trip" — and they had drifted: the picker skipped the activity log, and the
- * diver record skipped *both* the activity log and the waiver, so a diver
- * booked from their own record silently never got a waiver email and showed up
- * at the dock unsigned.
- *
- * `seatDiver` is the one consequence path. A door decides *who* and *which
- * trip*; the differences that are real (the counter collects no email, and
- * deliberately shows one blunt refusal instead of four course-specific ones)
- * are explicit parameters, not a second implementation.
+ * The one consequence path for a staff seating: the transaction (`createBooking`), the owed waiver, the activity trail and the analytics event. Hand-written copies drifted and left divers unsigned.
+ * A door decides who and which trip; real differences are parameters, not a second implementation.
  */
 
 type BookingRefusalReason = Exclude<BookingOutcome, { ok: true }>["reason"];
 
-/**
- * Why a seating did not happen. Codes, never sentences — each surface maps
- * these to its own words (docs ADR 20260731-domain-layer-copy-leaks).
- *
- * `unavailable` is the collapsed refusal a `coarse` caller gets in place of
- * the course-specific gates. It exists as its own code rather than reusing
- * `trip_unavailable` so a caller's notice map can still say something true:
- * the boat may be perfectly available and the *diver* is what does not fit.
- */
+/** Codes, never sentences (ADR 20260731-domain-layer-copy-leaks). `unavailable` is the `coarse` collapse, distinct from `trip_unavailable` because the boat may be available and the diver is what does not fit. */
 export type SeatDiverRefusal = BookingRefusalReason | "unavailable";
 
-/**
- * How the trip's activity trail describes the seating. Same event either way;
- * the crew reading the feed at the dock cares which door it came through.
- */
+/** The crew reading the feed cares which door it came through. */
 export type SeatDiverEntry = "roster" | "dock";
 
-/**
- * How much of a refusal a surface repeats back.
- *
- * `specific` keeps every gate distinct — the trip page is where somebody
- * investigates *why* a diver bounced. `coarse` collapses the course gates
- * (prerequisite, ratio, unstaffed, minimum age) into one honest "not
- * available" so the counter is not asked to distinguish four rare cases with
- * a queue waiting; the trip page still holds the specific reason. That
- * collapse is a deliberate product choice, so it is a parameter here rather
- * than a per-door reimplementation of the same switch.
- */
+/** `specific` keeps every gate distinct for the trip page; `coarse` collapses the course gates into one "not available" for the counter. */
 export type SeatDiverRefusalDetail = "specific" | "coarse";
 
-/** Who is being seated: a diver already on file, or a name typed at the desk. */
 export type SeatDiverPerson =
-  /**
-   * `fromNameMatch` mirrors `BookingPerson`'s field of the same name and is
-   * spread straight into `createBooking` below: it carries the name the
-   * staffer typed into the counter's "is this the same diver?" prompt, and
-   * that booking decides from the name whether the seat is
-   * identity-unconfirmed. A door seating a diver picked from
-   * a search list passes no `fromNameMatch`, and its seat lands released by
-   * decision (H-20260916-unconfirmed-identity-withhold-cost, `BookingPerson.fromNameMatch`).
-   */
+  /** The name typed into the counter's "same diver?" prompt; `createBooking` decides from it whether the seat is identity-unconfirmed. A search pick passes none and lands released (H-20260916-unconfirmed-identity-withhold-cost). */
   | { personId: string; fromNameMatch?: { typedName: string } }
   | { fullName: string; email?: string; phone?: string; freshPerson?: FreshPersonDetails };
 
 export type SeatDiverInput = {
   shopId: string;
   tripId: string;
-  /** Explicit date request answered by this seat, never inferred by identity. */
   dateRequestInterestId?: string;
-  /** The staff member doing it — attributed on the activity trail. */
   actorPersonId: string;
   diver: SeatDiverPerson;
   entry: SeatDiverEntry;
   refusals: SeatDiverRefusalDetail;
-  /**
-   * What the seat is for (ADR 20261007-participant-types). Staff may seat a
-   * snorkeler or a rider whether or not the public form sells that seat; the
-   * booking transaction still holds the boat, the divers-only limit and the
-   * no-non-divers-on-a-course rule.
-   */
+  /** ADR 20261007-participant-types: staff may seat any type; the booking transaction still holds capacity, the divers-only limit and no non-divers on a course. */
   participantType: ParticipantType;
 };
 
 /**
- * What became of the waiver-on-join attempt — reported at the granularity a
- * staffer acts on, because the door's success notice is the only place the
- * difference ever surfaces.
- *
- * - `not_needed` — no waiver was owed: the trip gates none, or the diver is
- *   already covered by a current signature (sign-once). `issueWaiverOnJoin`
- *   decides; this only reports.
- * - `sent` — a link was issued *and* the email actually left the building.
- * - `not_delivered` — a link exists but nothing was mailed: no address on file
- *   (a name-only add, the normal case at the desk), no provider configured, a rejected test recipient, a
- *   provider error. Staff must hand the link over themselves.
- * - `failed` — the link could not be issued at all.
- *
- * The distinction is the whole point of this type. It used to be a boolean
- * cast of `issueWaiverOnJoin`'s result, which made every one of those outcomes
- * read as "issued" — so the no-email add, the *normal* case, told
- * the staffer a waiver was on its way while the diver's readiness sat waiting
- * for a signature that nobody had been asked for.
- *
- * Never fatal: a diver keeps their seat no matter which of these it is.
+ * At the granularity a staffer acts on; the success notice is the only place the difference shows.
+ * - `not_needed`: nothing owed (`issueWaiverOnJoin` decides).
+ * - `sent`: issued and the email left.
+ * - `not_delivered`: a link exists but nothing was mailed (no address, the normal desk case); staff hand it over.
+ * - `failed`: no link could be issued.
+ * Never fatal: the diver keeps their seat.
  */
 export type SeatDiverWaiver = "not_needed" | "sent" | "not_delivered" | "failed";
 
 /**
- * Whether the diver was sent the booking confirmation, so the door can say
- * "Their confirmation is on its way."
- *
- * - `sent` — the departure has not sailed, and the confirmation (with the waiver
- *   riding in it when one was owed) went out by at least one channel
- *   (`SeatDiverResult.reached` says which).
- * - `not_sent` — it was owed and could not go: no address and no number a
- *   text can reach, no provider, a provider error. The door's ordinary notice
- *   stands.
- * - `not_needed` — a departure that has sailed, or a held seat, which is owed
- *   nothing until its identity is confirmed.
+ * - `sent`: not sailed, and the confirmation (carrying the owed waiver) went out on at least one channel (`reached`).
+ * - `not_sent`: owed and could not go.
+ * - `not_needed`: sailed, or a held seat owed nothing until confirmed.
  */
 type SeatDiverConfirmation = "sent" | "not_sent" | "not_needed";
 
-/**
- * A way the seat's confirmation and ready link reached the diver ("Try it
- * Saturday"): their email, and a text by SMS or the shop's own
- * WhatsApp. A door names them ("links went out by email and text to …").
- */
 export type SeatDiverChannel = "email" | "sms" | "whatsapp";
 
 export type SeatDiverResult =
@@ -171,63 +95,28 @@ export type SeatDiverResult =
       personName: string;
       waiver: SeatDiverWaiver;
       confirmation: SeatDiverConfirmation;
-      /**
-       * Every channel the confirmation reached the diver on, email first;
-       * empty when nothing went out. Non-empty exactly when `confirmation` is
-       * `sent`.
-       */
+      /** Email first; non-empty exactly when `confirmation` is `sent`. */
       reached: SeatDiverChannel[];
-      /** Whether all active seats in the date-request offer are linked. */
       dateRequestPartyComplete?: boolean;
-      /**
-       * The release link to hand over when `waiver` is `not_delivered` — the
-       * bearer path the crew can open on their own phone for the person in
-       * front of them to sign. Absent whenever nothing is owed or it went by
-       * email.
-       */
+      /** The bearer path to hand over when `waiver` is `not_delivered`. */
       waiverPath?: string;
-      /**
-       * The seat is held: `createBooking` attached it to an existing person on
-       * something short of proof and stamped `identityUnconfirmedAt`, so the
-       * boarding gate refuses it until a staffer confirms the identity
-       * (H-20260724-one-person-per-email).
-       *
-       * Carried out to the door for the same reason `waiver` is: this is the
-       * one fact a plain "Added" hides, and the staffer otherwise meets it as
-       * a check-in refusal later, with the diver at the counter.
-       */
+      /** Held (H-20260724-one-person-per-email): the boarding gate refuses it until a staffer confirms identity. Carried out so the staffer does not meet it as a check-in refusal later. */
       identityUnconfirmed: boolean;
     }
   | {
       ok: false;
       reason: SeatDiverRefusal;
       /**
-       * The `trip_prerequisite` refusal's structured detail — which requirement
-       * failed and what the diver holds — carried through rather than dropped.
-       *
-       * It used to stop here: `createBooking` returned it, `seatDiver` kept only
-       * the code, and every staff surface rendered one static sentence that
-       * could not tell "their Deep card isn't on file" (add the card) from
-       * "they are not an Advanced diver" (no card to add — that's a course).
-       * The second reading is the dangerous one: it points a staffer at the
-       * certifications form as the way past a safety gate, and a hand-entered
-       * card clears admission on the very next attempt (H-20260725-two-findings-dive-domain).
-       *
-       * Absent for every other refusal, and absent whenever a `coarse` surface
-       * collapsed this one — the counter's deliberately blunt vocabulary must
-       * not grow a specific reason through the back door.
+       * Which requirement failed and what the diver holds, so the page can tell "card not on file" from "not that level", where adding a card would wrongly clear a safety gate (H-20260725-two-findings-dive-domain).
+       * Absent when a `coarse` surface collapsed it.
        */
       refusal?: TripAdmissionRefusal;
     };
 
-/**
- * Which line the trail gets. The words are picked where the trail is rendered
- * — this only says which sentence; `recordSeatChange` reads the
- * name off the seat.
- */
+/** Only which sentence; `recordSeatChange` reads the name off the seat. */
 function activityCode(entry: SeatDiverEntry): SeatChangeCode {
   switch (entry) {
-    // A rider the crew added at the boat (`src/features/boarding/dock-rider.ts`).
+    // `src/features/boarding/dock-rider.ts`.
     case "dock":
       return "rider_added_at_dock";
     case "roster":
@@ -246,33 +135,14 @@ function collapse(reason: BookingRefusalReason, detail: SeatDiverRefusalDetail):
       : "unavailable";
 }
 
-/**
- * Read `issueWaiverOnJoin`'s real result rather than its truthiness.
- *
- * `null` is "nothing was owed". Everything else is an
- * `IssueAndDeliverWaiverResult`, and only `delivery: "sent"` means a diver
- * actually received something — `no_email`, `unconfigured`, `test_recipient`,
- * and `failed` all mean a link exists that only staff can hand over
- * (`WaiverDelivery`, src/db/waivers/waiver-issue.ts). `already_completed` reaches here
- * as a refusal but is not a problem: the diver's signature is already on file,
- * which is the same nothing-to-do as `null`.
- */
+/** Only `delivery: "sent"` reached the diver; every other delivery is a link only staff can hand over. `already_completed` is nothing to do, like `null`. */
 function waiverOutcome(result: IssueAndDeliverWaiverResult | null): SeatDiverWaiver {
   if (!result) return "not_needed";
   if (!result.ok) return result.reason === "already_completed" ? "not_needed" : "failed";
   return result.delivery === "sent" ? "sent" : "not_delivered";
 }
 
-/**
- * Put one diver on one trip, with every consequence a staff seating owes.
- *
- * The booking itself stays exactly one transaction (`createBooking`); the
- * consequences that follow are best-effort by design and run after it commits,
- * in the order a person would want them: the seat is real, then the waiver
- * goes out, then the trail records who did it. A waiver delivery failure is
- * caught and reported, never thrown — a diver keeps their seat even when the
- * mail provider is down.
- */
+/** The booking is one transaction; the consequences run after it commits, best-effort, and a waiver failure never costs the seat. */
 export async function seatDiver(db: AppDb, input: SeatDiverInput): Promise<SeatDiverResult> {
   const outcome = await createBooking(db, {
     actor: "staff",
@@ -285,9 +155,7 @@ export async function seatDiver(db: AppDb, input: SeatDiverInput): Promise<SeatD
   if (!outcome.ok) {
     await trackEvent({ name: "booking_blocked", source: "staff", reason: outcome.reason });
     const reason = collapse(outcome.reason, input.refusals);
-    // Only when the collapse left the specific code standing: a `coarse`
-    // surface asked for one blunt answer, and detail attached to
-    // `unavailable` would contradict the sentence it renders.
+    // Detail on `unavailable` would contradict the coarse sentence.
     return outcome.reason === "trip_prerequisite" && reason === "trip_prerequisite"
       ? { ok: false, reason, refusal: outcome.refusal }
       : { ok: false, reason };
@@ -297,48 +165,27 @@ export async function seatDiver(db: AppDb, input: SeatDiverInput): Promise<SeatD
   return seatConsequences(db, input, outcome);
 }
 
-/** What every party member carries, whoever they are. */
 type SeatPartyMemberFacts = {
-  /** The row's "Under 18" tick: a parent or guardian co-signs this seat's release. */
+  /** A parent or guardian co-signs this seat's release. */
   minor: boolean;
-  /** The row's "Coming as" (ADR 20261007-participant-types). */
   participantType: ParticipantType;
-  /**
-   * A date of birth the counter asked for beside "Under 18", `YYYY-MM-DD`,
-   * already checked by the caller. Written onto the person only where their
-   * record has none: the counter never overwrites a date on file.
-   */
+  /** Checked by the caller; written only where the record has none. */
   dateOfBirth?: string;
 };
 
-/**
- * One person on the new-diver form's party rows: a name
- * typed for somebody new, or the record the staffer picked for that row from
- * the on-file prompt, with the name they had typed for it (`typedName`, which the booking compares
- * the way the single add's prompt does).
- */
+/** A name typed for somebody new, or the record picked from the on-file prompt with its `typedName`. */
 export type SeatPartyMember = SeatPartyMemberFacts &
   ({ fullName: string; email?: string; phone?: string } | { personId: string; typedName: string });
 
 export type SeatPartyResult =
   | { ok: true; seats: Extract<SeatDiverResult, { ok: true }>[] }
   | (Extract<SeatDiverResult, { ok: false }> & {
-      /** Which member the party was refused on, so the form can point at that row. */
       failedIndex: number;
     });
 
 /**
- * **A family on the boat in one pass**. Every
- * member is booked in one all-or-nothing transaction (`createBookingParty`):
- * the counter never leaves two of four seated and the other two refused, and
- * capacity is checked for the whole party at once. Each seat past the first
- * leads back to the first, which is how a party is a party everywhere else.
- *
- * An "Under 18" tick is the seat's `minor_declared_at`, the same fact the
- * public party form writes, so the release asks a parent or guardian to sign
- * with them and boarding waits for both (`guardianSignatureRequired`). It
- * gates nothing at the counter. After the commit each seat is owed exactly
- * what one walk-in is (`seatConsequences`), and the manifest refreshes once.
+ * A family in one all-or-nothing transaction (`createBookingParty`), capacity checked for the whole party.
+ * "Under 18" writes `minor_declared_at`, so the release asks for a guardian (`guardianSignatureRequired`); it gates nothing at the counter. Each seat is then owed what one walk-in is.
  */
 export async function seatParty(
   db: AppDb,
@@ -371,10 +218,10 @@ export async function seatParty(
     source: "staff",
     partySize: outcome.bookings.length,
   });
-  // Before the release goes out, so the waiver reads the age the counter asked.
+  // Before the release goes out, so the waiver reads the age.
   for (const [index, booking] of outcome.bookings.entries()) {
     const dateOfBirth = input.members[index]?.dateOfBirth;
-    // A record the name match left in doubt may be someone else; nothing typed lands on it.
+    // A record the name match left in doubt may be someone else.
     if (!dateOfBirth || booking.identityUnconfirmed) continue;
     await db
       .update(peopleWithRemoved)
@@ -395,7 +242,6 @@ export async function seatParty(
   return { ok: true, seats };
 }
 
-/** What a booking that just committed hands its consequences: who sits where. */
 type SeatedBooking = {
   bookingId: string;
   personId: string;
@@ -404,13 +250,7 @@ type SeatedBooking = {
   dateRequestPartyComplete?: boolean;
 };
 
-/**
- * **Every consequence a staff seating owes, after the seat commits**: the
- * confirmation or the waiver, the course materials, the trail line (which the
- * catch-up strip reads too) and the manifest refresh. One path for one diver (`seatDiver`) and for each
- * member of a party (`seatParty`), so a family seated together is owed exactly
- * what four walk-ins were.
- */
+/** One path for one diver and each party member: confirmation or waiver, course materials, the trail line and the manifest refresh. */
 async function seatConsequences(
   db: AppDb,
   input: Omit<SeatDiverInput, "diver" | "refusals" | "participantType">,
@@ -423,24 +263,13 @@ async function seatConsequences(
   const reached: SeatDiverChannel[] = [];
   const takeWaiver = (issued: IssueAndDeliverWaiverResult | null) => {
     waiver = waiverOutcome(issued);
-    // A seat's own release has no token to hand over (its link is the
-    // holder's thread link): the counter QR is the way to sign it.
+    // A seat's own release has no token to hand over: the counter QR is the way.
     if (issued?.ok && issued.delivery !== "sent") {
       waiverPath = issued.path ?? (issued.token ? `/waivers/${issued.token}` : undefined);
     }
   };
 
-  // **A staff seating gets the confirmation an online booking gets** (fourth
-  // UX review): a phone booking (the 1:30 booked at 9 AM included), a
-  // seat from a date request, a regular put on next Saturday. The waiver
-  // rides in it as its first step, the way `bookSpot`'s does, so one seating
-  // is still one email; when the confirmation cannot go, the waiver goes on
-  // its own the old way. The counter confirms too: inside the arrivals window
-  // the door cannot tell a diver at the desk from a same-day phone booking, and
-  // a diver with no address is simply not mailed. A diver with a phone is
-  // also texted their ready link ("Try it Saturday"), so a phone-only
-  // seat is no longer owed a QR at the desk. A held seat is owed nothing until
-  // its identity is confirmed.
+  // A staff seating gets the confirmation an online booking gets, the waiver riding in it as its first step; when it cannot go, the waiver goes alone. A phone gets the ready link by text. A held seat is owed nothing until confirmed.
   const confirms =
     !outcome.identityUnconfirmed &&
     (await departureOwesConfirmation(db, input.shopId, input.tripId));
@@ -451,11 +280,8 @@ async function seatConsequences(
         signStep: step,
       });
       if (delivery?.status === "sent") reached.push("email");
-      // The step went out by email only if the mail carried it (`carriedSignStep`).
       const mailedStep = delivery?.status === "sent" && delivery.carriedSignStep === true;
-      // Apart from the mail, so a text that throws never reads as a failed
-      // mail, and the other way round. The text's link is the seat's readiness
-      // link, which carries the Sign step.
+      // Apart from the mail, so one's failure never reads as the other's.
       const text = await textStaffSeatingConfirmation(db, input.shopId, outcome.bookingId, {
         tracked: delivery === null,
       }).catch((error: unknown) => {
@@ -479,8 +305,7 @@ async function seatConsequences(
         if (carried) waiver = "sent";
         else takeWaiver(fallback);
       } else {
-        // No release opened: nothing was owed, or opening failed. The join-send
-        // tells the two apart and reports which.
+        // `issueWaiverOnJoin` tells "nothing owed" from "opening failed".
         takeWaiver(await issueWaiverOnJoin(db, input.shopId, outcome.bookingId));
       }
     } catch (error) {
@@ -488,16 +313,13 @@ async function seatConsequences(
         bookingId: outcome.bookingId,
         errorCode: error instanceof Error ? error.name : "unknown_error",
       });
-      // Only a throw before the confirmation was settled leaves it unsaid, and
-      // nothing has reached the diver then: the text's own failure is caught.
+      // Only a throw before settling leaves it unsaid, and then nothing reached the diver.
       if (confirmation === "not_needed") confirmation = "not_sent";
       if (waiver === "not_needed") waiver = "failed";
     }
   } else {
     try {
-      // Uses the resolved booking, so a returning diver picked by identity gets
-      // the same waiver-on-join a hand-entered walk-in does. Idempotent: a
-      // diver already holding a link or a signature is skipped, not re-sent.
+      // Idempotent: a diver holding a link or signature is skipped.
       takeWaiver(await issueWaiverOnJoin(db, input.shopId, outcome.bookingId));
     } catch (error) {
       log("booking.waiver_on_join_failed", "error", {
@@ -507,10 +329,7 @@ async function seatConsequences(
       waiver = "failed";
     }
 
-    // A course student seated for today still hears what to work through, the
-    // same confirmation a self-booked student gets, sent only when the course
-    // carries learning materials (ADR 20261008-course-learning-materials).
-    // Best-effort like the waiver: the seat stands whatever the mail does.
+    // Only when the course has learning materials (ADR 20261008-course-learning-materials). Best-effort.
     try {
       await sendCourseSeatConfirmation(db, input.shopId, outcome.bookingId);
     } catch (error) {
@@ -521,15 +340,7 @@ async function seatConsequences(
     }
   }
 
-  // Named off the seat rather than whatever was typed: the identity path
-  // submits no name at all, and a held seat reads as it was booked. After
-  // the seat commits, not inside it: `createBooking` is every
-  // door's insert, and this is the one consequence path for staff seating.
-  //
-  // The same line is "Lina Costa took a seat." on the manifest's catch-up
-  // strip: written here rather than at any of the four
-  // seating surfaces, so a call site cannot forget it and leave a captain
-  // reading a roster with a name on it nobody told them about.
+  // Named off the seat: the identity path submits no name, and a held seat reads as booked. Written here so no seating door can forget the captain's catch-up line.
   await recordSeatChange(db, {
     shopId: input.shopId,
     tripId: input.tripId,
@@ -538,12 +349,7 @@ async function seatConsequences(
     code: activityCode(input.entry),
   });
 
-  // A diver just appeared on the roster. This is the archetypal change that
-  // lands *while a captain is walking to the boat* — a diver seated at the
-  // counter — so it is exactly what the manifest's refresh triggers exist for
-  // (ADR 20260804-manifest-web-push). Best-effort and never thrown, like every
-  // other call to it, and deliberately after the booking and its side effects
-  // rather than inside them.
+  // A counter seating lands while a captain walks to the boat (ADR 20260804-manifest-web-push). Best-effort, after the booking.
   if (options.publish !== false) await publishManifestEvent(db, input.shopId, input.tripId);
 
   return {
@@ -560,10 +366,6 @@ async function seatConsequences(
   };
 }
 
-/**
- * Whether a staff seating on this departure is a booking to confirm: any
- * departure that has not sailed, whichever door seated it.
- */
 async function departureOwesConfirmation(
   db: AppDb,
   shopId: string,
@@ -584,21 +386,11 @@ export type MoveSeatResult =
   | Exclude<MoveBookingOutcome, { ok: true }>
   | (Extract<MoveBookingOutcome, { ok: true }> & {
       waiver: SeatDiverWaiver;
-      /** Whether the diver heard the new time: `skipped` when it did not change. */
       notice: "told" | "failed" | "skipped";
-      /** A correction may be owed independently of the time-change notice. */
       flySafe: FlySafeCorrectionOutcome | "failed";
     });
 
-/**
- * **Move a booked seat to another departure, with every consequence a seating
- * owes** (ADR 20261013-staff-move-a-seat). The move itself is one transaction
- * (`moveBooking`); after it commits, in the order a person would want: the new
- * departure's waiver if it asks for one the seat does not hold, the diver told
- * the new time, and both manifests refreshed. Both trails' lines are written
- * inside the move itself. Each consequence is
- * best-effort: the seat has moved whatever the mail does.
- */
+/** Move a booked seat (ADR 20261013-staff-move-a-seat): one transaction (`moveBooking`), then a waiver if owed, the new-time notice and both manifests refreshed. Best-effort after commit. */
 export async function moveSeat(
   db: AppDb,
   input: {
@@ -622,14 +414,7 @@ export type MovePartyResult =
   | { ok: false; bookingId: string; outcome: Extract<MoveBookingOutcome, { ok: false }> }
   | { ok: true; seats: (Extract<MoveSeatResult, { ok: true }> & { bookingId: string })[] };
 
-/**
- * **Move a whole party, with every consequence each person is owed**.
- * The move is one transaction (`moveParty`: all or nobody); after it commits,
- * each person gets exactly what a single moved seat gets, **once**: their own
- * waiver, their own new-time notice, their own fly-safe correction. Both
- * manifests are refreshed once, not once per seat. Each consequence is
- * best-effort, as for one seat: the party has moved whatever the mail does.
- */
+/** All or nobody (`moveParty`); then each person once what a single moved seat gets, and both manifests once. */
 export async function moveParty(
   db: AppDb,
   input: {
@@ -653,7 +438,6 @@ export async function moveParty(
   return { ok: true, seats };
 }
 
-/** What one moved seat is owed once it has moved, whoever moved it: waiver, new-time notice, fly-safe. */
 async function afterSeatMoved(
   db: AppDb,
   input: { shopId: string; bookingId: string },

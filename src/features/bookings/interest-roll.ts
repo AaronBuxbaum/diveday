@@ -10,31 +10,12 @@ import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
 import { hasSailed } from "@/lib/trips/trips";
 
 /**
- * **The wait list rolls forward**. A wait list is a
- * set of interests the shop works (ADR 20260813-wait-list-is-a-lead-list); when the
- * departure they waited for fills and sails, or a second departure is put up
- * for them, the interests should not stay behind on a day that is gone or full.
- *
- * Both helpers **copy** departure interests the diver asked for rather than move
- * them: the original row is the record of what the diver asked for
- * (`parent_interest_id` points back at it), and the unique (trip, person) index
- * makes a second run a no-op. A copy keeps the time the diver first asked, so
- * the list reads in the order people actually waited. Nobody already holding a
- * seat on the target is added. Nothing here ranks anyone: every interest travels.
- * A cold invitation (`asked_by = 'shop'`) was the shop's outreach for that
- * date, and stays there.
- *
- * **A date request attached to a departure is not a wait list**. The builder's child of a `date`
- * interest was a contact the
- * shop chose to work by hand on the date it built; on main a `trip_invitations`
- * row never rolled and was never auto-invited. It neither travels nor is
- * invited by the roll: nothing checked that the asker fits the next date, and
- * the roll's mail would tell them a date they never chose filled.
+ * The wait list rolls forward (ADR 20260813-wait-list-is-a-lead-list). Interests are copied, not moved: the original is the record (`parent_interest_id`), the unique (trip, person) index makes reruns no-ops, and a copy keeps the first-asked time. Seated people are skipped; nothing ranks anyone.
+ * Cold invitations (`asked_by = 'shop'`) stay. A date request's child is not a wait list: it neither travels nor is invited, since nothing checked the asker fits the next date.
  */
 
 const requestParent = alias(interests, "request_parent");
 
-/** The departure row is not the child of a diver's date request. */
 function notADateRequest(db: AppDb) {
   return notExists(
     db
@@ -46,7 +27,6 @@ function notADateRequest(db: AppDb) {
   );
 }
 
-/** Copy one departure's waiting interests onto another of this shop's. Returns the new interests. */
 async function copyInterests(
   db: AppDb,
   input: { shopId: string; fromTripId: string; toTripId: string; uninvitedOnly: boolean },
@@ -109,11 +89,7 @@ async function copyInterests(
   return inserted.map((row) => row.id);
 }
 
-/**
- * A departure of this shop that still takes a seat, short of the clock and
- * beside the `trips` view: scheduled, not a rehearsal, and not on a conditions
- * hold, which refuses every new seat (`tripTakesSeatFrom` in `./bookings.ts`).
- */
+/** Scheduled, not a rehearsal, not on a conditions hold (`tripTakesSeatFrom` in `./bookings.ts`). */
 function takesSeats(shopId: string) {
   return and(
     eq(tripsWithDeleted.shopId, shopId),
@@ -123,7 +99,6 @@ function takesSeats(shopId: string) {
   );
 }
 
-/** One of this shop's departures that takes a seat and has not left. */
 async function openDeparture(db: AppDb, shopId: string, tripId: string, now: Date) {
   const [trip] = await db
     .select()
@@ -135,7 +110,6 @@ async function openDeparture(db: AppDb, shopId: string, tripId: string, now: Dat
   return trip && !hasSailed(trip.startsAt, now) ? trip : null;
 }
 
-/** A person on this departure with a seat that is not cancelled. */
 function seatedOn(tripId: string) {
   return and(
     eq(bookings.tripId, tripId),
@@ -148,12 +122,7 @@ export type CarryInterestsOutcome =
   | { ok: true; carried: number }
   | { ok: false; reason: "not_found" | "target_unavailable" };
 
-/**
- * **"Carry the wait list" from the demand banner.** A full departure whose
- * interests are still waiting hands every one of them to another departure the
- * shop has put up, where the wait list's one-tap invite reaches them. Staff
- * choose the departure, and nobody is messaged until staff invite.
- */
+/** "Carry the wait list" from the demand banner: staff choose the departure, and nobody is messaged until staff invite. */
 export async function carryInterests(
   db: AppDb,
   input: { shopId: string; fromTripId: string; toTripId: string; now?: Date },
@@ -177,19 +146,9 @@ export async function carryInterests(
 
 export type SeriesInterestRoll = { rolled: number; invited: number };
 
-/** How far back the nightly roll looks for a sailed date, so a missed night still rolls. */
 const ROLL_LOOKBACK_MS = 3 * 24 * 60 * 60 * 1000;
 
-/**
- * **A series date sails with interests nobody invited: they roll to the next date
- * of the run.** Run nightly beside the series roll. Each uninvited interest joins
- * the wait list of the next date that takes a seat (a date on a conditions
- * hold is passed over). While that date has seats nobody has been invited to,
- * the existing wait-list invite goes out to its queue in the order people
- * asked (`deliverSeatOffer`, which stamps the interest and honors a
- * courtesy-email opt-out). An interest staff already invited was worked by a
- * person, and stays where they left it.
- */
+/** A series date sails with uninvited interests: they roll to the run's next date that takes a seat. While it has uninvited seats, the wait-list invite goes out in asking order (`deliverSeatOffer`). An interest staff already invited stays. */
 export async function rollSailedSeriesInterests(
   db: AppDb,
   now: Date = nowDate(),
@@ -256,16 +215,9 @@ export async function rollSailedSeriesInterests(
     });
     outcome.rolled += interestIds.length;
     if (interestIds.length === 0) continue;
-    // **The roll is bookkeeping; the invite is the wait list's send.** With the
-    // wait list off (the Features page) the interests still move to the next
-    // date, so the list is where it belongs once the switch is back on, and no
-    // seat offer goes out.
+    // With the wait list off, interests still move but no offer goes out.
     if (!row.waitlistOn) continue;
-    // Invited only while the next date has a seat to give, and from that
-    // date's whole queue in the order people asked: a rolled interest keeps the
-    // time they first asked, so it takes its place in the line, never the
-    // front of it. An interest rolled onto a full date waits there like anyone
-    // else, for staff or the next roll.
+    // A rolled interest keeps its first-asked time, so it takes its place in the line, never the front.
     let open = await invitableSeats(db, next);
     if (open <= 0) continue;
     const queue = await db
@@ -283,10 +235,7 @@ export async function rollSailedSeriesInterests(
         ),
       )
       .orderBy(...unshownOrder(asc(interests.askedAt), asc(interests.id)));
-    // A party is invited only when the whole party fits: two divers are never
-    // split across dates. A party too big for
-    // what is free waits, and a smaller interest behind it may still fit, since a
-    // wait list is a set of interests, not a queue (ADR 20260813).
+    // Only a whole party is invited; a smaller interest behind may still fit (ADR 20260813).
     for (const interest of queue) {
       if (open <= 0) break;
       const party = interest.partySize ?? 1;
@@ -297,12 +246,9 @@ export async function rollSailedSeriesInterests(
         tripId: next.id,
         interestId: interest.id,
         now,
-        // Its own sentence: the date they asked for filled, this one has room
         sailedStartsAt: row.startsAt,
       });
-      // Stamped either way (the offer is recorded; a diver who opted out is
-      // still offered by hand), and it holds the party's seats until it is
-      // taken or goes stale.
+      // Stamped either way, holding the party's seats until taken or stale.
       outcome.invited += 1;
       open -= party;
     }
