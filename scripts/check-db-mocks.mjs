@@ -4,7 +4,7 @@ import process from "node:process";
 import { filesUnder } from "./files-under.mjs";
 import { bankCounts, ratchetFlags, readCounts } from "./ratchet.mjs";
 
-// A test under `src/db` runs on a real database and never mocks a module of `@/db`, by alias or by a relative path: the count of such mocks may only fall. A test anywhere under `src` takes `getDb` from `@/test/harness`; a hand-written mock of `@/db/client` stays only in the files listed, and only falls.
+// A test under `src/db` runs on a real database and never mocks a module of `@/db`, by alias or by a relative path: the count of such mocks may only fall. A test anywhere under `src` takes `getDb` from `@/test/harness`; a hand-written mock of `@/db/client` (by alias, by a relative path, or as `vi.mock(import(…))`, in a test or in a helper it imports) stays only in the files listed, and only falls. The reader over-counts on purpose: a mention in a comment counts too.
 
 const ROOT = process.cwd();
 const GUARD = "db-mocks";
@@ -15,7 +15,9 @@ const HARNESS = "src/test/harness.ts";
 const CLIENT_FIX =
   'Import from `@/test/harness`: its getDb resolves to the file\'s `fileScopedShopContext()` database (docs/engineering/testing.md, "The test harness").';
 const TEST_FILE = /\.test\.(?:ts|tsx)$/;
-const MOCK = /\bvi\.(?:mock|doMock)\(\s*["'`]([^"'`]+)["'`]/g;
+const SOURCE_FILE = /\.(?:[cm]?[jt]sx?)$/;
+const MOCK = /\bvi\.(?:mock|doMock)\(\s*(?:import\(\s*)?["'`]([^"'`]+)["'`]/g;
+const CLIENT = "src/db/client";
 const FIX =
   "Seed the row on the test database (`fileScopedShopContext` in src/test/db.ts) or fake the provider at the edge (src/test/fakes.ts); a mock of @/db hides the query the test exists to run.";
 
@@ -31,9 +33,23 @@ export function dbMockCount(source, file = `${DB_ROOT}/test.test.ts`) {
   return count;
 }
 
-export function clientMockCount(source) {
+export function scannedForClientMocks(file) {
+  return SOURCE_FILE.test(file) && file !== HARNESS;
+}
+
+function clientTarget(specifier, file) {
+  const target = specifier.startsWith(".")
+    ? path.posix.join(path.posix.dirname(file), specifier)
+    : specifier.replace(/^@\//, `${SRC_ROOT}/`);
+  return target.replace(/\.(?:[cm]?[jt]sx?)$/, "").replace(/\/index$/, "");
+}
+
+export function clientMockCount(source, file = `${SRC_ROOT}/test.test.ts`) {
   let count = 0;
-  for (const [, specifier] of source.matchAll(MOCK)) if (specifier === "@/db/client") count += 1;
+  for (const [, specifier] of source.matchAll(MOCK)) {
+    const target = clientTarget(specifier, file);
+    if (target === CLIENT || target.endsWith("/db/client")) count += 1;
+  }
   return count;
 }
 
@@ -78,10 +94,14 @@ async function testFilesUnder(root) {
 
 async function countClientMocks() {
   const counts = {};
-  for (const file of await testFilesUnder(SRC_ROOT)) {
+  const files = await filesUnder(
+    SRC_ROOT,
+    (directory) => readdir(path.join(ROOT, directory), { withFileTypes: true }),
+    (relative) => scannedForClientMocks(relative.split(path.sep).join("/")),
+  );
+  for (const file of files) {
     const posix = file.split(path.sep).join("/");
-    if (posix === HARNESS) continue;
-    const count = clientMockCount(await readFile(path.join(ROOT, file), "utf8"));
+    const count = clientMockCount(await readFile(path.join(ROOT, file), "utf8"), posix);
     if (count > 0) counts[posix] = count;
   }
   return counts;
@@ -112,7 +132,7 @@ async function main() {
       counts: clientCounts,
       allowed: client.counts,
       exists: client.exists,
-      note: "Hand-written mocks of @/db/client per test file under src; the harness owns the fake. Written by `node scripts/check-db-mocks.mjs --write`. Each number may only go down — see scripts/check-db-mocks.mjs.",
+      note: "Hand-written mocks of @/db/client per file under src (tests and their helpers); the harness owns the fake. Written by `node scripts/check-db-mocks.mjs --write`. Each number may only go down — see scripts/check-db-mocks.mjs.",
       refusal: CLIENT_FIX,
       absorb,
       summary: (files, sum) => `${sum} mocks of @/db/client in ${files} files`,
