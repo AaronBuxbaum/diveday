@@ -9,84 +9,38 @@ import {
 } from "@/lib/time/zoned";
 
 /**
- * The seed's clock.
- *
- * Every date the demo data lands on is computed here, from `nowMs()`/`nowDate()`
- * (`src/lib/time/clock.ts`) and never from a direct wall-clock read. That is what
- * lets the e2e fleet freeze one instant and get a pixel-identical demo shop on
- * every run: the
- * boat that sails "today", the cert that lapsed last month, and the row order on
- * a roster all move together with `DIVEDAY_CLOCK`, or all stay put without it.
- *
- * `nextCreatedAt`'s counter is module state on purpose — one counter for the
- * whole seed, so the strictly-increasing stamps it hands out are unique across
- * every scenario module, not just within one.
+ * The seed's clock: every demo date comes from `nowMs()`/`nowDate()` (`src/lib/time/clock.ts`), so a frozen
+ * `DIVEDAY_CLOCK` gives a pixel-identical demo. `nextCreatedAt`'s counter is module state so stamps are unique
+ * across every scenario.
  */
 
 export const DEMO_SHOP_TIMEZONE = "America/New_York";
 
-/**
- * n days from now at the given hour/minute **in the demo shop's own timezone**.
- *
- * This used to set UTC hours, which is not what any caller meant: the shop is
- * in America/New_York, so `at(1, 7)` — written to mean an early boat — sailed
- * at 3:00 AM on every screen that renders it, and the "Sunset Two-Tank" left at
- * noon. Anchoring to the shop's wall clock makes the hour a caller writes the
- * hour a diver reads.
- *
- * The day is the shop's calendar day `daysFromNow` out, resolved before the
- * hour is applied, so a departure lands on the day its caller counted to even
- * when the hour sits either side of UTC midnight.
- */
+/** n days from now at hour:minute in the demo shop's timezone; the shop's day is resolved before the hour is applied. */
 export function at(daysFromNow: number, hour: number, minute = 0): Date {
   const day = utcToWallTime(new Date(nowMs() + daysFromNow * DAY_MS), DEMO_SHOP_TIMEZONE);
   return wallTimeToUtc({ ...day, hour, minute }, DEMO_SHOP_TIMEZONE);
 }
 
-/**
- * n days from now as a date-only "YYYY-MM-DD" (demo cert expiries, CR-009).
- * Uses the UTC calendar date, not the demo shop's own timezone — fine for the
- * multi-week-out/lapsed values seeded today, but do not use this for a
- * boundary-adjacent value (e.g. "expires today") without switching to
- * `calendarDateInTimezone` first.
- */
+/** n days from now as UTC "YYYY-MM-DD" (CR-009); not for boundary-adjacent values such as "expires today". */
 export function dateAt(daysFromNow: number): string {
   return calendarDateInTimezone(new Date(nowMs() + daysFromNow * DAY_MS), "UTC");
 }
 
-/**
- * A birth date chosen so the diver turns exactly `age` on the day `inDays` from
- * the seeded clock — exact calendar arithmetic, not `dateAt`'s day-count
- * approximation, because a birthday callout is precisely the boundary-adjacent
- * case that helper warns against. Anchored to the shop's own timezone so the
- * rendered age and "turns N in 2 days" stay pixel-stable across visual runs.
- */
+/** A birth date turning exactly `age` `inDays` from the clock, by calendar arithmetic in the shop's zone. */
 export function birthDateTurning(age: number, inDays: number): string {
   const wall = utcToWallTime(new Date(nowMs() + inDays * DAY_MS), DEMO_SHOP_TIMEZONE);
   return `${String(wall.year - age).padStart(4, "0")}-${String(wall.month).padStart(2, "0")}-${String(wall.day).padStart(2, "0")}`;
 }
 
-/**
- * Distinct, clock-anchored `createdAt` stamps for seed rows whose render
- * order depends on insertion order (a trip roster, a diver's card history).
- * Left to the column's `defaultNow()`, every row in the same multi-row
- * INSERT ties on one transaction-start instant — real wall-clock time, not
- * `DIVEDAY_CLOCK` — and Postgres does not promise a stable order for ties,
- * so which diver renders first drifts between runs. Handing out strictly
- * increasing instants removes the tie.
- */
+/** Strictly increasing clock-anchored `createdAt` stamps: `defaultNow()` ties within one INSERT, and Postgres orders ties unstably. */
 let seedClockTick = 0;
 export function nextCreatedAt(): Date {
   seedClockTick += 1;
   return new Date(nowMs() + seedClockTick);
 }
 
-/**
- * Anchored to the clock rather than the calendar so one seeded trip always
- * sails *today*, whatever time the demo is opened. Today's departure board is
- * the first thing staff see, and a demo that never has a boat out cannot show
- * it. Always in the future, so it never falls out of the upcoming schedule.
- */
+/** Clock-anchored so one seeded trip always sails today, always in the future. */
 export function hoursFromNow(hours: number, from = nowDate()): Date {
   const d = new Date(from.getTime() + hours * 60 * 60 * 1000);
   // Round up to the next half hour: dive boats leave at 7:30, not 7:49, and a
@@ -104,40 +58,18 @@ const DEMO_DESK_DAY = {
   closes: { hour: 17, minute: 0 },
 } as const;
 
-/**
- * The first-light boat's local wall times (`DEMO_COMPLETED_TRIP_TITLE`,
- * `more-trips.ts`), named once so the crew's shift (`demoTodayShifts`)
- * and the boat cannot drift apart.
- */
+/** The first-light boat's local times, shared with the crew's shift so the two cannot drift. */
 export const DEMO_DAWN_BOAT = {
   sails: { hour: 5, minute: 30 },
   docks: { hour: 8, minute: 30 },
 } as const;
 
-/**
- * When the readiness departure sails once the day boats are done: tomorrow,
- * after the shop's 7:00 morning boat (`more-trips.ts`) is back at 10:30
- * with the same crew aboard.
- */
+/** Tomorrow's readiness sailing, after the 7:00 boat is back at 10:30 with the same crew. */
 const DEMO_NEXT_MORNING_SAILING = { hour: 11, minute: 30 } as const;
 
 /**
- * **Start of the demo's readiness departure**: the boat the Today queue, the
- * arrivals desk and the manifest specs are built around, with one diver still
- * to clear.
- *
- * Five hours out, rounded to a half-hour slot, and never before the dawn boat
- * is back (`DEMO_DAY_FIRST_SAILING_HOUR`): the same captain and divemaster
- * crew both, and a demo seeded in the small hours put them on two boats at
- * once.
- *
- * **Never after the day boats**. Seeded in
- * the shop's evening, this used to clamp to the last slot before midnight, so
- * the public page led with "Next boat with space · 11:30 PM today" over an
- * "11:30 PM – 3:00 AM" night dive. A shop's next boat after dark is tomorrow
- * morning's, so that is where it sails; the boat at sea that evening is
- * `demoAtSeaDeparture`'s, and the dawn boat keeps today's board from ever
- * being empty.
+ * Start of the demo's readiness departure: five hours out on a half-hour slot, never before the dawn boat is back
+ * (shared crew), and never after the day boats: past them it sails tomorrow morning.
  */
 export function demoTodayDepartureStart(
   now = nowDate(),
@@ -160,11 +92,7 @@ export function demoTodayDepartureStart(
   return wallTimeToUtc({ ...tomorrow, ...DEMO_NEXT_MORNING_SAILING }, timeZone);
 }
 
-/**
- * The latest local wall time a day boat leaves, in minutes after midnight.
- * Past it, the readiness departure sails tomorrow morning
- * instead (`demoTodayDepartureStart`).
- */
+/** Latest local day-boat departure, in minutes after midnight. */
 const DEMO_DAY_LAST_SAILING_MINUTE = 20 * 60;
 
 /** Whether a departure starting at `startsAt` leaves after the day boats do, in shop time. */
@@ -176,13 +104,7 @@ export function sailsAfterDayBoats(startsAt: Date, timeZone: string = DEMO_SHOP_
 /** How long today's seeded departure runs, dock to dock (`trips.ts`). */
 export const DEMO_TODAY_DEPARTURE_MS = 3.5 * 60 * 60 * 1000;
 
-/**
- * **The one shift every member of the demo cast works today**, on the boat's
- * own local day: an hour before today's departure sails until an hour after it
- * is back, and never past the shop's midnight. It used to be a flat twelve
- * hours from an hour before sailing, so an evening boat put every shift at
- * "5:30 PM – 5:30 AM".
- */
+/** The cast's shift today: an hour before the departure to an hour after it is back, never past the shop's midnight. */
 export function demoTodayShift(
   now = nowDate(),
   timeZone: string = DEMO_SHOP_TIMEZONE,
@@ -198,24 +120,9 @@ export function demoTodayShift(
 }
 
 /**
- * **Every shift one member of the demo cast works today.** The crew (`crew`:
- * the captain, the divemaster and the assistant, who crew both the dawn boat
- * and the readiness departure) work the shift around that departure
- * (`demoTodayShift`), and from an hour before the dawn boat sails to an hour
- * after it docks, 4:30 to 9:30; the shared shift never starts before 8:00, so
- * without this the staffing week flagged the demo's own crew on a boat they
- * were not rostered for (dive-domain review of the demo layer).
- *
- * Everyone else works the same shift around the readiness departure when it
- * sails today, and the desk's own day when it sails tomorrow: a demo seeded in
- * the evening put the owner and both instructors, who crew nothing, on a
- * "10:30 PM – 12:00 AM" shift beside the crew.
- *
- * The boat at sea's crew (`atSea`) also work from an hour before she sailed
- * to an hour after she is due back (`demoAtSeaDeparture`).
- *
- * Where two shifts touch or overlap they are one, because nobody clocks out
- * at 8:00 to clock back in at 8:00.
+ * Every shift one cast member works today. Crew also work the dawn boat (4:30 to 9:30) and the at-sea boat's
+ * crew theirs; everyone else works around the readiness departure, or the desk's day when it sails tomorrow.
+ * Touching or overlapping shifts merge.
  */
 export function demoTodayShifts(
   now = nowDate(),
@@ -291,13 +198,7 @@ const DUSK_ENTRY_WITHIN_SUNSET_MIN = 20;
 const DEMO_SHOP_LATITUDE = 25.09;
 const DEMO_SHOP_LONGITUDE = -80.44;
 
-/**
- * **Sunset at the demo shop's dock** on the shop-local day containing
- * `instant`, from NOAA's general solar position formulas (good to a couple
- * of minutes). The boat at sea is a day boat or the dusk boat by this, not by
- * a fixed clock: Key Largo's sunset moves from about 5:40 PM in December to
- * about 8:15 PM in June (dive-domain review of the demo reseed).
- */
+/** Sunset at the demo dock on the shop-local day of `instant` (NOAA formulas, within minutes); decides day vs dusk boat. */
 export function demoSunset(instant: Date, timeZone: string = DEMO_SHOP_TIMEZONE): Date {
   const day = utcToWallTime(instant, timeZone);
   const midnightUtc = Date.UTC(day.year, day.month - 1, day.day);
@@ -349,32 +250,9 @@ export type DemoFinishedDuskDeparture = Omit<DemoAtSeaDeparture, "afterDark"> & 
 };
 
 /**
- * **The boat at sea, halfway through her roll call**. Whatever hour the
- * demo is opened or reset, one boat is
- * underway with dive 1 counted and dive 2's count open. Every moment is
- * relative to `now`, the instant the demo is seeded, so nothing is written
- * ahead of the clock:
- *
- * - she sailed on a half-hour slot about two and three quarter hours ago,
- *   so the surface interval after dive 1 runs 40 to 70 minutes;
- * - dive 1 went in 25 minutes after the lines came off, came up at 70, and was
- *   counted at 75;
- * - dive 2 went in fifty minutes ago, and most of the boat has surfaced from
- *   it in the last few minutes;
- * - she is due back three and a half hours after sailing, at least a quarter
- *   of an hour from now.
- *
- * Whether she is a day boat or the dusk-and-night two-tank (`afterDark`) is
- * read off that day's sunset (`demoSunset`), never a fixed clock:
- *
- * - a day boat's last pair is up from dive 2 at least half an hour before
- *   sunset, so no second tank turns into an unplanned night dive;
- * - the dusk boat's dive 1 goes in within twenty minutes of sunset, so "at
- *   dusk" is dusk and dive 2 is in the dark.
- *
- * **Null outside booth hours** (8 AM–6 PM), before a 6:30 AM sailing, and when
- * the predicted boat would be in the evening gap. After booth hours, the demo
- * uses `demoFinishedDuskDeparture` for a completed roll call instead.
+ * The boat at sea, mid roll call: sailed ~2h45m ago on a half-hour slot, dive 1 counted, dive 2's count open, due
+ * back at least 15 minutes from now; nothing is written ahead of `now`. Day boat or dusk boat by that day's sunset.
+ * Null outside booth hours (8 AM to 6 PM), before a 6:30 AM sailing, or in the evening gap.
  */
 export function demoAtSeaDeparture(
   now = nowDate(),
@@ -416,14 +294,7 @@ export function demoAtSeaDeparture(
   };
 }
 
-/**
- * **The last dusk boat's finished roll call, outside the booth window.** During
- * booth hours Today shows the active boat instead. Before this day's dusk trip
- * has had time to finish, Today carries the prior day's completed trip; once
- * today's trip is back, it becomes the carryover. The dates and every mark stay
- * behind `now`, so the 5 AM board can show last night's close without inventing
- * an overnight dive.
- */
+/** The last dusk boat's finished roll call, for outside booth hours; every mark stays behind `now`. */
 export function demoFinishedDuskDeparture(
   now = nowDate(),
   timeZone: string = DEMO_SHOP_TIMEZONE,
@@ -470,15 +341,8 @@ const DESK_OPENS_HOUR = 8;
 const DESK_CLOSES_HOUR = 18;
 
 /**
- * **A signature a staffer recorded happened while the desk was open** (fifth
- * loop, section 6). `signedAtFor`'s day 0 is "a few minutes ago", which is a
- * fine time for a diver to sign at home and a false one for a release the
- * counter took on paper: a demo opened just after midnight printed "signed
- * Oct 13, 11:24 PM. Recorded by staff from an in-person signature." on the
- * departure log an insurer reads. The history back-fill's paper releases,
- * signed the evening before, had the same fault. An instant outside desk hours moves back to
- * the last hour the desk was open, keeping its minute and its tie-breaking
- * millisecond, so it stays in the past and stays unique.
+ * Moves a staff-recorded signature outside desk hours back to the last open hour, keeping minute and millisecond, so
+ * a paper release never reads as signed at midnight on the departure log an insurer reads.
  */
 export function withinDeskHours(instant: Date, timeZone: string = DEMO_SHOP_TIMEZONE): Date {
   const wall = utcToWallTime(instant, timeZone);

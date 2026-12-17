@@ -29,11 +29,7 @@ import { legWindow, windowsOverlap } from "./trips-clashes";
 import { crewBusyElsewhere } from "./trips-crew-clashes";
 import { listStaff } from "./trips-crew-reads";
 
-/**
- * One entry in a crew replacement. A bare id means "this person, leave their
- * per-trip role alone"; the object form sets it, and an explicit `null` clears
- * it back to unspecified.
- */
+/** A bare id leaves the per-trip role alone; the object form sets it, and `null` clears it. */
 export type TripCrewMemberInput = string | { personId: string; tripRole?: TripCrewRole | null };
 
 function crewInputPersonId(entry: TripCrewMemberInput): string {
@@ -41,20 +37,9 @@ function crewInputPersonId(entry: TripCrewMemberInput): string {
 }
 
 /**
- * Which of these people already have a **per-person crew roll-call result** on
- * this trip — somebody stood on the deck and said, by name, whether they were
- * aboard (ADR 20260803-per-person-crew-roll-call).
- *
- * That statement is safety history, and taking the person off the crew is what
- * makes it disappear: `listTripCrew` drops them, the assigned count falls, and
- * a checkpoint that was open *because a named crew member did not come back*
- * flips to complete with their event rows still sitting in the table, read by
- * nothing. One tap, and a stated "did not come back" is gone. Divers have
- * the analogous guard.
- *
- * `cleared` rows count. A clear is an undo of a *result*, not of the fact that
- * this person was part of the count — the audit trail is the thing being
- * protected, and it is append-only.
+ * Who already has a per-person crew roll-call result on this trip (ADR 20260803-per-person-crew-roll-call). Taking
+ * them off the crew would hide that safety history and could flip an open checkpoint to complete. `cleared` rows
+ * count: a clear undoes a result, not membership of the count.
  */
 async function crewWithRollCallHistory(
   tx: DbExecutor,
@@ -77,20 +62,9 @@ async function crewWithRollCallHistory(
 }
 
 /**
- * Replace a trip's crew. Only people with a staff role in the shop stick.
- * Proves the trip itself belongs to the shop in the same transaction as the
- * write — `trip_assignments` carries no `shop_id` of its own to lean on, so
- * without this a tripId for any shop plus a validated personId list would
- * silently rewrite another shop's crew (CR-007). Returns false, doing
- * nothing, for a tripId that isn't this shop's.
- *
- * The write is still delete-all-then-insert, which is why per-trip roles are
- * **read back inside the transaction and carried forward** for anyone who
- * stays on the crew (ADR 20260803-per-trip-crew-role). Without that, every
- * full crew edit — a surface that has nothing to do with roles — would
- * silently blank "Ana is captain of this sailing" and hand her back to the
- * supervision ratio as an in-water assistant. A caller only overwrites a role
- * by passing one.
+ * Replace a trip's crew; only shop staff stick. Proves the trip is this shop's in the same transaction, since
+ * `trip_assignments` has no `shop_id` (CR-007); false otherwise. Delete-all-then-insert, so per-trip roles are read
+ * back and carried forward for anyone who stays (ADR 20260803-per-trip-crew-role).
  */
 export async function setTripCrew(
   db: AppDb,
@@ -128,10 +102,7 @@ export async function setTripCrew(
       .limit(1)
       .for("update");
     if (!trip) return false;
-    // The per-trip roles already on this trip, read before anything else needs
-    // them: the course check below has to know which job each person would be
-    // doing, and the delete-all-then-insert write further down has to carry
-    // them forward for anyone who stays.
+    // Read first: the course check needs each person's job, and the rewrite carries the roles forward.
     const existing = await tx
       .select({
         personId: tripAssignments.personId,
@@ -170,12 +141,7 @@ export async function setTripCrew(
     }
     if (trip.courseId) {
       const assignedIds = new Set(valid);
-      // Who is doing what on *this* sailing, with the roles this very edit
-      // would leave in place — never the shop-wide list alone (`countInWaterCrew`,
-      // src/lib/crew-and-boats/crew-roles.ts, ADR 20260803-per-trip-crew-role). Reading
-      // `person_roles` here was the sixth copy of a rule that already has one
-      // home, and it let the session's only instructor be rostered onto the
-      // deck as its captain while this check happily read "1 instructor".
+      // Roles as this edit leaves them, via the one rule (`countInWaterCrew`, ADR 20260803-per-trip-crew-role), never `person_roles` alone.
       const proposedCrew = requested
         .filter((entry) => assignedIds.has(crewInputPersonId(entry)))
         .map((entry) => ({
@@ -192,14 +158,7 @@ export async function setTripCrew(
       // an assignment (H-20260825-staff-credentials-renewal-clock).
       const { instructorCount } = countInWaterCrew(proposedCrew);
       if (instructorCount === 0) return false;
-      // Deliberately no ratio check here. A crew change that leaves the session
-      // over its ratio is **recorded**, not refused: the manifest is a safety
-      // document and must say who is actually aboard. Refusing meant an
-      // instructor who called in sick stayed on the printed crew list — and at
-      // the 2:1 intro ratio that is the ordinary case, not an edge one. The
-      // resulting gap surfaces loudly as `over_ratio` (courseCrewGap, consumed
-      // by the trip page, the staffing coverage list, and Today), and new
-      // bookings are still refused at the tightened cap in `createBookingRecord`.
+      // No ratio check: the manifest must say who is aboard, so an over-ratio crew is recorded and surfaced as `over_ratio`; new bookings are still refused at the tightened cap.
     }
     const days = await tx
       .select({ startsAt: tripScheduleDays.startsAt, endsAt: tripScheduleDays.endsAt })
@@ -292,11 +251,7 @@ export async function setTripCrew(
     }
     return true;
   });
-  // Who is crewing is on the manifest, so a swap is a manifest change (ADR
-  // 20260804-manifest-web-push). Outside the transaction above, and only on a
-  // real change: this fans out to a push service, and a refused assignment
-  // (unknown staff, a scheduling conflict) changed nothing worth waking a
-  // phone for.
+  // The crew is on the manifest (ADR 20260804-manifest-web-push): push outside the transaction, and only on a real change.
   if (changed) {
     await publishManifestEvent(db, shopId, tripId);
     // Late news goes now, not on the hour (`flushUrgentCrewNotices`).
@@ -305,11 +260,7 @@ export async function setTripCrew(
   return changed;
 }
 
-/**
- * Who is making a crew change, so the crew hear about it and the staffer who
- * made it does not (ADR 20261009-crew-hear-about-their-boats). Every staff
- * surface passes its session's person; omitted, nobody is excluded.
- */
+/** Who is making the change, so the crew hear about it and that staffer does not (ADR 20261009-crew-hear-about-their-boats). */
 export type CrewChangeOptions = {
   actorPersonId?: string | null;
   now?: Date;
@@ -320,46 +271,20 @@ export type CrewChangeOptions = {
 export type TripCrewChange = {
   personId: string;
   operation: "assign" | "unassign";
-  /**
-   * The job this person is doing on this trip (ADR
-   * 20260803-per-trip-crew-role). Omit to leave an existing assignment's role
-   * untouched; pass `null` to clear it back to unspecified. Ignored on
-   * `unassign`, which removes the row and its role with it.
-   */
+  /** Per-trip job (ADR 20260803-per-trip-crew-role): omit to keep, `null` to clear; ignored on `unassign`. */
   tripRole?: TripCrewRole | null;
 };
 
 /**
- * Why a crew change was turned down, when the reason is one a staffer at a dock
- * can do something about.
- *
- * **`crew_clash` is the only refusal whose fix is not "try again"**. The person being assigned is
- * already rostered on another departure whose hours overlap this one, which is
- * the same physical impossibility `crewClashes` reports a departure already
- * standing in — and the panel that now explains that state in exact words told
- * the staffer who tried to *create* it that their connection was bad. The next
- * move at a dock is to tap again, or to go and widen the other departure's
- * hours until it sticks, which manufactures the very state the read exists to
- * report.
- *
- * Everything else is `refused` deliberately, and stays one word: the course
- * rules, the roll-call history guard, an unknown person, another shop's trip. A
- * refusal code per branch is a vocabulary to keep in step with a message
- * bundle, and none of those four has a sentence a staffer would act on
- * differently.
+ * Why a crew change was refused. `crew_clash` (already rostered on an overlapping departure) is the only one whose
+ * fix is not "try again"; everything else is `refused`, since no other reason changes what a staffer does.
  */
 type TripCrewRefusal = "crew_clash" | "refused";
 
 /** What one crew change did, and — when it did nothing — why. */
 export type TripCrewOutcome = { ok: true } | { ok: false; refusal: TripCrewRefusal };
 
-/**
- * Whether a course session's crew, as a change would leave it, still has an
- * instructor in the water: the one definition (`countInWaterCrew`,
- * src/lib/crew-and-boats/crew-roles.ts) with the per-trip roles the change leaves in place,
- * never `person_roles` alone. Ratio is deliberately not
- * asked: an over-ratio crew is recorded and surfaced as `over_ratio`.
- */
+/** Whether a course session's crew, as the change leaves it, still has an instructor in the water (`countInWaterCrew`); ratio is not asked. */
 async function courseCrewKeepsInstructor(
   tx: DbExecutor,
   proposedRoles: ReadonlyMap<string, TripCrewRole | null>,
@@ -473,10 +398,7 @@ export async function changeTripCrewOutcome(
       if (!(await courseCrewKeepsInstructor(tx, proposedRoles))) {
         return { ok: false, refusal: "refused" };
       }
-      // No ratio check — same reason as `setTripCrew` above: pulling a crew
-      // member who is not on the boat must always be recordable, even when it
-      // leaves the session over ratio. The `over_ratio` advisory is the nudge;
-      // the booking gate still holds the line on new seats.
+      // No ratio check, as in `setTripCrew`: removing someone not on the boat must always be recordable.
     }
 
     if (change.operation === "assign") {
@@ -556,12 +478,7 @@ export async function changeTripCrewOutcome(
         tripRole: change.tripRole ?? null,
         assignedByPersonId: options.actorPersonId ?? null,
       });
-      // Assign is idempotent, so an already-assigned person hits the conflict
-      // path — which is exactly where a *role change* on an existing
-      // assignment arrives. `onConflictDoNothing` alone would accept the call,
-      // return true, and silently keep the old role (ADR
-      // 20260803-per-trip-crew-role). Only a caller that actually named a role
-      // writes one; omitting it still means "leave it as it is".
+      // A role change on an existing assignment arrives via the conflict path; `onConflictDoNothing` would keep the old role. Only a named role is written.
       await (change.tripRole === undefined
         ? insert.onConflictDoNothing()
         : insert.onConflictDoUpdate({
@@ -608,12 +525,7 @@ export async function changeTripCrewOutcome(
   return outcome;
 }
 
-/**
- * A crew member taken off the departure can no longer be the promised helper:
- * an acknowledged request goes back to the desk. A handled request keeps who
- * helped, because that is the record; undoing it with the helper off the
- * crew sends the request back to the desk (`undoHelpRequestCompletion`).
- */
+/** A removed crew member is no longer the promised helper: an acknowledged request goes back to the desk; a handled one keeps its helper. */
 async function clearHelpRequestHelpers(
   tx: DbExecutor,
   shopId: string,
@@ -643,16 +555,7 @@ async function clearHelpRequestHelpers(
     );
 }
 
-/**
- * Apply one crew assignment change, as a plain did-it-change answer.
- *
- * The boolean view of {@link changeTripCrewOutcome} — every guard, every
- * refusal and the transaction itself are that function's, so the two can never
- * drift. Callers with nothing to say about *why* a change was turned down keep
- * using this; the trip's Crew panel takes the outcome, because "you cannot put
- * this person on two boats at once" and "that didn't reach the server" are
- * different sentences and only one of them is worth tapping again over.
- */
+/** The boolean view of {@link changeTripCrewOutcome}, which owns every guard; the Crew panel takes the outcome for its wording. */
 export async function changeTripCrew(
   db: AppDb,
   shopId: string,
@@ -673,13 +576,7 @@ type CrewMoveRefusal =
 
 export type CrewMoveOutcome = { ok: true } | { ok: false; refusal: CrewMoveRefusal };
 
-/**
- * **Move one crew member from one departure to another in one step**: off the first and onto the
- * second, keeping their job aboard,
- * or neither.
- *
- * Why, at length: `docs/engineering/code-notes/db-trips-trips-crew.md`, "moveTripCrewMember".
- */
+/** Move a crew member between departures in one step, keeping their job, or neither (`docs/engineering/code-notes/db-trips-trips-crew.md`). */
 export async function moveTripCrewMember(
   db: AppDb,
   shopId: string,
@@ -818,13 +715,7 @@ export async function moveTripCrewMember(
 /** A departure a crew member here could be moved to, as the crew panel lists it. */
 export type CrewMoveTarget = { id: string; title: string; startsAt: Date };
 
-/**
- * **Where a crew member here could go instead**: this shop's
- * other live, scheduled departures in the same window (`from`..`to`, the shop
- * day the caller worked out in the shop's zone) that have not left yet.
- * `moveTripCrewMember` is still the gate: a clash or a roll-call history is
- * refused there, so this list only saves a staffer scrolling the week.
- */
+/** This shop's other live, unsailed departures in the window (shop-local day); `moveTripCrewMember` remains the gate. */
 export async function listCrewMoveTargets(
   db: DbExecutor,
   shopId: string,

@@ -48,44 +48,17 @@ import {
   type TripDiveSiteSummary,
 } from "@/lib/trips/trip-dives";
 
-/**
- * Reading the board: the schedule lists, their aggregates, and the calendar
- * feeds — everything that answers "what is coming up" rather than "what is this
- * one departure".
- *
- * The paged reads are the ones to reach for. `pagedUpcomingTripsWithCounts`
- * keysets the board, because a busy shop's board grows without bound.
- */
+/** Reading the board: schedule lists, aggregates and calendar feeds; prefer the keyset-paged reads. */
 
-/**
- * How many departures this shop has ever put on the board, cancelled or not.
- * One number with one caller in mind: the shop home's "you're bookable"
- * moment, which needs to know whether the trip that just landed is the
- * shop's first — the count right after a first creation equals exactly the
- * number just created (1, or the series size), and any earlier trip, even a
- * cancelled one, means the shop has had this moment already.
- */
+/** Every departure the shop ever listed, cancelled included, so the shop home knows a first trip. */
 export async function countShopTrips(db: DbExecutor, shopId: string): Promise<number> {
   const [row] = await db.select({ total: count() }).from(trips).where(eq(trips.shopId, shopId));
   return row?.total ?? 0;
 }
 
 /**
- * **The course and dive-site columns a board row carries**: every column except the wide ones no
- * schedule, picker
- * or board renders. The board's query groups and sorts every upcoming trip
- * before its `LIMIT`, so each wide column here was dragged through that work
- * for every departure in scope.
- *
- * - Course: `sourceTemplateSnapshot` (a full copy of the template), and the
- *   course page's long-form content — `overview`, `galleryPhotos`,
- *   `includes`, `excludes`, `scheduleDays`, `faqs`, `learningMaterials`.
- *   The course page reads those through its own reader.
- * - Dive site: `templateUpdateUndo`, the template-update undo payload only
- *   the site editor reads.
- *
- * The narrowing is in the type too: a board consumer that starts needing one
- * of these fails to compile rather than reading `undefined`.
+ * The course and dive-site columns a board row carries: every column except the wide ones (template snapshot,
+ * course long-form content, site undo payload) that no board renders and that the pre-`LIMIT` sort would drag.
  */
 const {
   sourceTemplateSnapshot: _sourceTemplateSnapshot,
@@ -124,18 +97,9 @@ export type TripWithBookedCount = typeof tripsWithDeleted.$inferSelect & {
   boatCapacity: number | null;
   /** Crew assignments on this trip, each reserving one boat occupant place. */
   assignedCrewCount: number;
-  /**
-   * The seats this departure may actually sell (H-20261009-certificate-caps-seats): `capacity`
-   * capped at the boat's passenger certificate and total-occupant capacity
-   * after assigned crew places (`sellableSeats`). Every seats-left read is
-   * measured against this; `capacity` stays the passenger-place count the
-   * details form edits.
-   */
+  /** Seats this departure may sell (H-20261009-certificate-caps-seats): `capacity` capped by the boat (`sellableSeats`). */
   sellableCapacity: number;
-  /**
-   * The divers among `booked` (ADR 20261007-participant-types): what the
-   * divemaster ratio supervises. Capacity and headcount stay on `booked`.
-   */
+  /** Divers among `booked` (ADR 20261007-participant-types): what the ratio supervises. */
   bookedDivers: number;
   course: BoardCourse | null;
   diveSite: BoardDiveSite | null;
@@ -171,16 +135,8 @@ export async function shopDayTripsWithCounts(
 }
 
 /**
- * Trip ids relevant to the offline-manifest auto-save window (see ADR
- * 20260726-shopwide-offline-manifest-priming): every scheduled trip that
- * hasn't ended yet and starts at or before `until`. Deliberately not
- * `startsAt >= now` like upcomingTripsWithCounts — a trip already underway
- * (departed, not yet ended) still needs its after-dive-checkpoint copy
- * auto-saved, which is exactly the scenario this feature exists to cover; a
- * lower-only bound would keep excluding it until someone opened its live
- * manifest by hand. Bounded by `until` in the query itself (not filtered
- * after fetching every future trip) since this is polled every five minutes
- * from every open staff tab.
+ * Trips for offline-manifest auto-save (ADR 20260726-shopwide-offline-manifest-priming): scheduled, not ended,
+ * starting by `until`. Includes a trip underway; bounded in SQL because every staff tab polls it.
  */
 export async function listTripIdsInOfflineManifestWindow(
   db: AppDb,
@@ -210,20 +166,7 @@ export type ShopDayDeparture = {
   startsAt: Date;
 };
 
-/**
- * Every departure inside the shop's **own** calendar day containing `now`,
- * in clock order.
- *
- * The day is bracketed by `shopDayBounds`, so a shop in Key West gets the day
- * a captain there would name, not the UTC one a server happens to be in: at
- * 05:00 in Florida the UTC date has already rolled over, and a naive
- * instant-based window would print tomorrow's board on this morning's paper.
- *
- * Cancelled departures are excluded for the reason `todaysTrips` excludes them
- * in `src/features/day/today/closeout-reader.ts` — a boat that will not sail has nothing to hand a
- * captain — and the `trips` view keeps a deleted departure off the sheet the same
- * way it keeps it off every other read of `trips`.
- */
+/** Departures in the shop's own day (`shopDayBounds`), in clock order; cancelled and deleted departures excluded. */
 export async function listShopDayDepartures(
   db: DbExecutor,
   shopId: string,
@@ -265,13 +208,7 @@ export async function listShopDayDepartures(
   return rows.filter((row) => !seen.has(row.id) && seen.add(row.id));
 }
 
-/**
- * The departure's boat's certificate passenger limit, as a scalar subquery on
- * the trip row: null with no boat or no certificate recorded. Scoped to the
- * trip's own shop, and a deleted boat's certificate still binds — the same
- * answer `boatCertifiedPassengers` gives one trip at a time. A subquery rather
- * than a join, so no grouped read has to add the boat to its `group by`.
- */
+/** The boat's certificate passenger limit as a scalar subquery, shop-scoped; a deleted boat's certificate still binds. */
 export const tripBoatCertifiedPassengers = (trip: TripRows) =>
   sql<
     number | null
@@ -295,12 +232,7 @@ export const tripAssignedCrewCount = (trip: TripRows) =>
     Number,
   );
 
-/**
- * `sellableSeats` spelled in SQL, for the one place the number has to be
- * compared inside the query: `hasSpace`'s `having`, which a page of results
- * cannot filter after the fact. Every row read returns the number through
- * `sellableSeats` itself; `certificate-ceiling.test.ts` pins the two together.
- */
+/** `sellableSeats` in SQL, for `hasSpace`'s `having`; `certificate-ceiling.test.ts` pins the two together. */
 export function tripSellableSeatsSql(trip: TripRows) {
   return sql<number>`greatest(0, least(
     ${trip.capacity},
@@ -329,50 +261,25 @@ export function withSellableCapacity<T extends { capacity: number }>(
   };
 }
 
-/**
- * **A booking that still holds a seat**, as a SQL predicate.
- *
- * Why, at length: `docs/engineering/code-notes/db-trips-trips-queries.md`, "seatHeld".
- */
+/** A booking that holds a seat (`docs/engineering/code-notes/db-trips-trips-queries.md`). */
 export const seatHeld = eq(bookings.status, "booked");
 
 /**
- * **A booking that is not cancelled**, as a SQL predicate: the
- * other of the two meanings a reader of `bookings.status` has, and the one that
- * is *not* {@link seatHeld}. It keeps a `no_show`, which has released its seat
- * but is still on the roster, the manifest, the gear register and the buddy
- * builder: a diver marked absent stays where the crew can see them. Use
- * `seatHeld` for a count of seats, this for "everyone who was ever on the
- * boat's list". `scripts/check-live-reads.mjs` refuses the spelled-out
- * `ne(bookings.status, "cancelled")` so a reader names which one it means.
+ * A booking not cancelled: keeps a `no_show` on the roster and manifest. `seatHeld` counts seats; this is everyone
+ * on the list. `scripts/check-live-reads.mjs` refuses the spelled-out form.
  */
 export const seatNotCancelled = ne(bookings.status, "cancelled");
 
-/**
- * A released seat (`no_show`) whose diver the desk has since seen at the dock,
- * with that observation still waiting for this departure's seat:
- * pending, or in conflict only because the boat or the session has no room
- * (`SEAT_WAITING_CONFLICTS`, src/lib/boarding/boarding-observations.ts). Occupancy
- * only: such a seat is not on the expected list until the observation is
- * applied.
- */
+/** A `no_show` seen at the dock, its observation still waiting for this seat (`SEAT_WAITING_CONFLICTS`); occupancy only. */
 const seatAwaitedAtDock = and(
   eq(bookings.status, "no_show"),
   sql`exists (select 1 from ${boardingObservations} where ${boardingObservations.bookingId} = ${bookings.id} and ${boardingObservations.tripId} = ${bookings.tripId} and ${boardingObservations.shopId} = ${bookings.shopId} and (${boardingObservations.state} = 'pending' or (${boardingObservations.state} = 'conflict' and ${inArray(boardingObservations.conflictCode, [...SEAT_WAITING_CONFLICTS])})))`,
 );
 
-/**
- * The join that makes `booked` a count of the seats somebody is holding rather
- * than of every row. Exported so every reader counts seats with the same
- * predicate the schedule does, rather than a second spelling of it.
- */
+/** The join that counts held seats, shared so every reader uses the schedule's predicate. */
 export const liveBookingJoin = (trip: TripRows) => and(eq(bookings.tripId, trip.id), seatHeld);
 
-/**
- * The divers among the seats a `liveBookingJoin` counts. `count(bookings.id)`
- * rather than `count(*)`, so a departure with no seats counts zero through the
- * left join. A function so each select gets its own expression.
- */
+/** Divers among held seats; `count(bookings.id)` so the left join counts zero. */
 export const bookedDiversCount = () =>
   sql<number>`count(${bookings.id}) filter (where ${bookings.participantType} = 'diver')`.mapWith(
     Number,
@@ -384,22 +291,13 @@ export const bookedSnorkelersCount = () =>
     Number,
   );
 
-/**
- * **Every seat held on a departure, and the divers among them** — the two
- * numbers the two limits are measured against (ADR 20261007-participant-types).
- *
- * Why, at length: `docs/engineering/code-notes/db-trips-trips-queries.md`, "heldSeatCounts".
- */
+/** Held seats and the divers among them (ADR 20261007-participant-types; `docs/engineering/code-notes/db-trips-trips-queries.md`). */
 export async function heldSeatCounts(
   tx: DbExecutor,
   shopId: string,
   tripId: string,
   options: {
-    /**
-     * False: only the seats actually held, without the dock sightings still
-     * waiting. The allocation measures a sighting against these alone, so
-     * waiting sightings never hold places from one another.
-     */
+    /** False: held seats only, so waiting sightings never hold places from one another. */
     awaited?: boolean;
     /** A seat measured for itself, which must not count against its own place. */
     exceptBookingId?: string;
@@ -425,14 +323,9 @@ export async function heldSeatCounts(
 }
 
 /**
- * **The passenger capacity a seat-granting gate measures against** (H-20261009-certificate-caps-seats):
- * the departure's passenger places, capped at the boat's passenger certificate
- * and total-occupant capacity after assigning one place per crew member
- * (`sellableSeats`). A grant calls this inside the transaction holding the
- * trip-row lock, beside `heldSeatCounts`, and hands it to `seatRefusal` in
- * place of `trip.capacity`. Crew writers take that same trip lock, and the
- * boat read is shared-locked after it, so either writer sees the other commit.
- * A deleted boat still binds: the hull is the same hull.
+ * The capacity a seat-granting gate measures against (H-20261009-certificate-caps-seats). Called inside the trip-row
+ * lock beside `heldSeatCounts`; crew writers take that lock and the boat read is share-locked, so each sees the
+ * other's commit. A deleted boat still binds.
  */
 export async function sellableCapacity(
   tx: DbExecutor,
@@ -470,15 +363,8 @@ export async function sellableCapacity(
 }
 
 /**
- * **The first day a hull is in the yard that these legs hold it**, or null when the yard misses
- * them all.
- * The one question every door that puts a departure on a boat asks before it
- * writes: a move, a copy, a reinstatement. Each leg holds the hull from the
- * shop-local day it starts through the day it ends (`hullHeldSpans`). Null
- * for no boat or a boat with no window; a day for another shop's boat
- * (`HULL_NOT_IN_SHOP`). Every caller is about to write, so the window is read
- * under the same share lock the roll takes: a window saved mid-move waits for
- * the move's commit (attacker review).
+ * The first yard day these legs would hold the hull, or null. Every door putting a departure on a boat asks before
+ * writing; reads under the roll's share lock so a window saved mid-move waits.
  */
 export async function firstYardDayOn(
   tx: DbExecutor,
@@ -492,11 +378,7 @@ export async function firstYardDayOn(
   return firstHeldDayInWindow(window, hullHeldSpans(legs, timeZone));
 }
 
-/**
- * A boat's yard window, read once for a caller that asks about many days;
- * null for no boat or no window. A boat id this shop does not own reads as
- * {@link HULL_NOT_IN_SHOP}, always in the yard, so no guard passes it.
- */
+/** A boat's yard window, or null; a boat not this shop's reads as {@link HULL_NOT_IN_SHOP}, always in the yard. */
 export async function boatServiceWindowOf(
   tx: DbExecutor,
   shopId: string,
@@ -513,11 +395,7 @@ export async function boatServiceWindowOf(
     .from(boats)
     .where(and(eq(boats.id, boatId), eq(boats.shopId, shopId)))
     .limit(1);
-  // **The nightly roll reads the window under a share lock**: it
-  // decides what to put on a hull from this row and then writes, so a window
-  // saved between the read and the insert would leave a departure in a yard
-  // week. A share lock makes the save wait for the roll's commit, and the next
-  // roll reads the new window. A read that only answers a question stays unlocked.
+  // The nightly roll reads under a share lock so a window save waits for its commit; read-only callers stay unlocked.
   const [boat] = options.lock ? await read.for("share") : await read;
   if (!boat) return HULL_NOT_IN_SHOP;
   return boatServiceWindow(boat);
@@ -539,17 +417,8 @@ export async function boatCertifiedPassengers(
 }
 
 /**
- * Where each of these departures actually goes, in one query.
- *
- * The list readers above join `dive_sites` on `tripPrimarySiteId`, the first
- * dive's chosen site: enough for the forecast point and the calendar feed's
- * location, never enough to *tell a diver where the boat goes*. A two-site day
- * named one site. This reads the dives themselves, so a card can say both how
- * many sites the trip visits and how many tanks are still open.
- *
- * Shop ownership is proven on the query, through the trip and again on each
- * site (the CR-007 house rule). A departure with no dive rows is absent from
- * the map; every write path mints one row per planned dive.
+ * Every dive site of these departures in one query (the list's `tripPrimarySiteId` names only the first). Shop
+ * ownership is proven on trip and site (CR-007); a departure with no dive rows is absent.
  */
 export async function tripDiveSiteSummaries(
   db: DbExecutor,
@@ -592,10 +461,7 @@ export async function tripDiveSiteSummaries(
   return summaries;
 }
 
-/**
- * Board-wide aggregates for the staff stat tiles, computed in the database so
- * they stay exact when the list itself is paged.
- */
+/** Board-wide stat-tile aggregates, computed in SQL so paging cannot skew them. */
 export async function upcomingScheduleStats(
   db: AppDb,
   shopId: string,
@@ -639,10 +505,7 @@ export async function upcomingScheduleStats(
   };
 }
 
-/**
- * First and last upcoming departure, to pick the calendar's default month and
- * bound its pager without loading a single trip row.
- */
+/** First and last upcoming departure, for the calendar's default month and pager bounds. */
 export async function upcomingScheduleRange(
   db: DbExecutor,
   shopId: string,
