@@ -1,11 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
+import { signInAtFakeGate } from "@/test/fake-session";
 import "@/test/harness";
 
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 vi.mock("@/lib/platform/log", () => ({ log: vi.fn() }));
 
-import { requireStaffSession } from "@/features/accounts/session";
 import { log } from "@/lib/platform/log";
 import { RATE_LIMITS } from "@/lib/platform/rate-limit";
 import { reportAgencyCheckPageAction, sendCertCheckTryReportAction } from "./agency-check-report";
@@ -23,9 +22,7 @@ function post(): FormData {
 }
 
 function signIn(personId: string, shopId: string) {
-  vi.mocked(requireStaffSession).mockResolvedValue({
-    user: { shopId, personId, roles: ["owner"] },
-  } as never);
+  signInAtFakeGate("owner", { personId, shop: { id: shopId } });
 }
 
 afterEach(() => {

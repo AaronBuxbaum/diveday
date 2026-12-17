@@ -1,13 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { requireStaffSession } from "@/features/accounts/session";
 import { issuePartyWaiver } from "@/features/waivers/party-waiver-queue";
+import { signInAtFakeGate } from "@/test/fake-session";
 import { issuePartyWaiverQrAction } from "./actions";
 import "@/test/harness";
 import { getDb } from "@/db/client";
 
-vi.mock("@/features/accounts/session", () => ({
-  requireStaffSession: vi.fn(),
-}));
 vi.mock("@/lib/messages/notifications/app-url", () => ({
   publicAppUrl: () => "https://diveday.test",
 }));
@@ -24,9 +22,7 @@ beforeEach(() => {
 
 describe("party waiver QR action", () => {
   it("gates each issue through shop staff and returns only an image", async () => {
-    vi.mocked(requireStaffSession).mockResolvedValue({
-      user: { shopId: "shop", shopSlug: "shop", personId: "staffer" },
-    } as never);
+    signInAtFakeGate("captain", { personId: "staffer", shop: { id: "shop", slug: "shop" } });
     vi.mocked(issuePartyWaiver).mockResolvedValue({
       token: "secret-credential",
       expiresAt: new Date(),

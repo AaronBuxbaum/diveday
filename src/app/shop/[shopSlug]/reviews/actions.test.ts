@@ -1,11 +1,11 @@
 import { revalidatePath } from "next/cache";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { requireStaffSession } from "@/features/accounts/session";
 import {
   setReviewPublished,
   setReviewStandout,
   setReviewsPublished,
 } from "@/features/after-the-dive/reviews/moderation";
+import { signInAtFakeGate } from "@/test/fake-session";
 import { publishReviewsAction, reviewRowAction } from "./actions";
 import "@/test/harness";
 import { getDb } from "@/db/client";
@@ -23,7 +23,6 @@ vi.mock("@/features/after-the-dive/reviews/moderation", () => ({
   setReviewStandout: vi.fn(),
   setReviewsPublished: vi.fn(),
 }));
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 
 const SHOP_ID = "3f4b1a2c-1111-4222-8333-444444444444";
 const REVIEW_A = "11111111-1111-4111-8111-111111111111";
@@ -46,9 +45,7 @@ function form(fields: Record<string, string>): FormData {
 
 beforeEach(() => {
   vi.mocked(getDb).mockResolvedValue({} as never);
-  vi.mocked(requireStaffSession).mockResolvedValue({
-    user: { shopId: SHOP_ID, shopSlug: "blue-mantis", personId: STAFF_ID },
-  } as unknown as Awaited<ReturnType<typeof requireStaffSession>>);
+  signInAtFakeGate("captain", { personId: STAFF_ID, shop: { id: SHOP_ID, slug: "blue-mantis" } });
 });
 
 afterEach(() => {

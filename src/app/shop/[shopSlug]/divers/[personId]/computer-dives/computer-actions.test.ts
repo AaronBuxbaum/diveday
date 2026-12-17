@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 vi.mock("@/db/shop-setup/shops", () => ({ shopByIdCached: vi.fn() }));
 vi.mock("@/features/after-the-dive/computer-dives", () => ({
   annotateComputerDive: vi.fn(),
@@ -20,8 +19,9 @@ import {
   exportComputerDiveSummaryCsv,
   previewComputerFiles,
 } from "@/features/after-the-dive/computer-dives";
+import { signInAtFakeGate, signOutAtFakeGate } from "@/test/fake-session";
+import { redirectedTo } from "@/test/harness";
 import { commitAction, exportCsvAction, previewAction } from "./computer-actions";
-import "@/test/harness";
 
 const personId = "11111111-1111-4111-8111-111111111111";
 const db = { handle: "session db" };
@@ -36,9 +36,10 @@ function form(options?: string | File) {
 }
 beforeEach(() => {
   vi.resetAllMocks();
-  vi.mocked(requireStaffSession).mockResolvedValue({
-    user: { shopId: scope.shopId, personId: scope.actorPersonId, shopSlug: "blue-mantis" },
-  } as never);
+  signInAtFakeGate("captain", {
+    personId: scope.actorPersonId,
+    shop: { id: scope.shopId, slug: "blue-mantis" },
+  });
   vi.mocked(getDb).mockResolvedValue(db as never);
   vi.mocked(shopByIdCached).mockResolvedValue({ computerDivesEnabled: true } as never);
 });
@@ -98,9 +99,9 @@ describe("computer-import action boundary", () => {
     );
   });
   it("never calls preview or export after the live session gate refuses", async () => {
-    vi.mocked(requireStaffSession).mockRejectedValue(new Error("not_authorized"));
-    await expect(previewAction(personId, form())).rejects.toThrow("not_authorized");
-    await expect(exportCsvAction(personId)).rejects.toThrow("not_authorized");
+    signOutAtFakeGate();
+    expect(await redirectedTo(() => previewAction(personId, form()))).toBe("/sign-in");
+    expect(await redirectedTo(() => exportCsvAction(personId))).toBe("/sign-in");
     expect(previewComputerFiles).not.toHaveBeenCalled();
     expect(exportComputerDiveSummaryCsv).not.toHaveBeenCalled();
   });

@@ -1,12 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
+import { signInAtFakeGate } from "@/test/fake-session";
 import "@/test/harness";
 
 vi.mock("next/headers", () => ({
   cookies: vi.fn(),
-}));
-vi.mock("@/features/accounts/session", () => ({
-  requireStaffSession: vi.fn(),
 }));
 vi.mock("@/db/accounts/authz", () => ({
   canPerson: vi.fn(),
@@ -31,7 +29,6 @@ import { cookies } from "next/headers";
 import { canPerson } from "@/db/accounts/authz";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { getShopById } from "@/db/shop-setup/shops";
-import { requireStaffSession } from "@/features/accounts/session";
 import { connectProviderFromEnvironment } from "@/lib/money/payments/connect";
 import { GET } from "./route";
 
@@ -44,9 +41,7 @@ function request(state: string) {
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(getDb).mockResolvedValue(FAKE_DB as never);
-  vi.mocked(requireStaffSession).mockResolvedValue({
-    user: { shopId: "shop_1", shopSlug: "reef", personId: "person_1" },
-  } as never);
+  signInAtFakeGate("captain", { personId: "person_1", shop: { id: "shop_1", slug: "reef" } });
   vi.mocked(cookies).mockResolvedValue({
     get: vi.fn(() => ({ value: "nonce_1" })),
     delete: vi.fn(),

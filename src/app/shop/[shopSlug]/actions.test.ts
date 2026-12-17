@@ -2,13 +2,13 @@ import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { dismissOrientation } from "@/db/accounts/user-accounts";
 import { getDb } from "@/db/client";
-import { requireStaffSession } from "@/features/accounts/session";
 import {
   assignHelpRequestHelper,
   completeHelpRequest,
   undoHelpRequestCompletion,
 } from "@/features/messages/help-requests/store";
-import { Redirected, redirectedTo } from "@/test/harness";
+import { signInAtFakeGate, signOutAtFakeGate } from "@/test/fake-session";
+import { redirectedTo } from "@/test/harness";
 import { unreachableDb } from "@/test/staff-session";
 import {
   deleteCrewRecapPhotoAction,
@@ -46,7 +46,6 @@ vi.mock("@/features/after-the-dive/recap/recap-send.store", () => ({
   setTripRecapShoutout: vi.fn(),
   unpauseTripRecapAutoSend: vi.fn(),
 }));
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -61,9 +60,10 @@ describe("helpRequestAction", () => {
     return data;
   };
   const signedIn = () =>
-    vi.mocked(requireStaffSession).mockResolvedValue({
-      user: { shopId: "shop-1", shopSlug: "blue-mantis", personId: "person-7" },
-    } as never);
+    signInAtFakeGate("captain", {
+      personId: "person-7",
+      shop: { id: "shop-1", slug: "blue-mantis" },
+    });
   const signedInRefused = () => {
     vi.mocked(getDb).mockResolvedValue(unreachableDb("a refused help request asks nothing"));
     signedIn();
@@ -214,9 +214,10 @@ describe("helpRequestAction", () => {
 
 describe("dismissOrientationAction", () => {
   it("dismisses it for the session's own person and lands back on the home", async () => {
-    vi.mocked(requireStaffSession).mockResolvedValue({
-      user: { shopId: "shop-1", shopSlug: "blue-mantis", personId: "person-7" },
-    } as never);
+    signInAtFakeGate("captain", {
+      personId: "person-7",
+      shop: { id: "shop-1", slug: "blue-mantis" },
+    });
 
     expect(await redirectedTo(dismissOrientationAction)).toBe("/shop/blue-mantis");
     expect(dismissOrientation).toHaveBeenCalledWith(
@@ -227,7 +228,7 @@ describe("dismissOrientationAction", () => {
   });
 
   it("writes nothing for a caller with no staff session", async () => {
-    vi.mocked(requireStaffSession).mockRejectedValue(new Redirected("/sign-in"));
+    signOutAtFakeGate();
 
     expect(await redirectedTo(dismissOrientationAction)).toBe("/sign-in");
     expect(dismissOrientation).not.toHaveBeenCalled();
@@ -244,9 +245,10 @@ describe("the evening acts, given a trip id that is not a uuid", () => {
   };
   const signedIn = () => {
     vi.mocked(getDb).mockResolvedValueOnce(unreachableDb("a crafted trip id asks nothing"));
-    vi.mocked(requireStaffSession).mockResolvedValue({
-      user: { shopId: "shop-1", shopSlug: "blue-mantis", personId: "person-7" },
-    } as never);
+    signInAtFakeGate("captain", {
+      personId: "person-7",
+      shop: { id: "shop-1", slug: "blue-mantis" },
+    });
   };
   const INVALID = "/shop/blue-mantis?notice=invalid";
   const HOME = "/shop/blue-mantis";

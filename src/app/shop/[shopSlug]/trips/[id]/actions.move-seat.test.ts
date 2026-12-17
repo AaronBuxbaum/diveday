@@ -1,14 +1,14 @@
 // @vitest-environment node
+
 import { describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { seatClashesAfterMove } from "@/db/people/person-clashes";
-import { requireShopSurface, requireStaffSession } from "@/features/accounts/session";
 import { carryInterests } from "@/features/bookings/interest-roll";
 import { moveParty, moveSeat } from "@/features/bookings/seat-diver";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { noLevel } from "@/test/admission-refusals";
+import { signInAtFakeGate } from "@/test/fake-session";
 import { redirectedTo } from "@/test/harness";
-import { staffSession } from "@/test/staff-session";
 import { requireRosterBooking } from "./roster-booking";
 import { carryWaitlistAction, moveSeatAction } from "./roster-seating-actions";
 
@@ -18,10 +18,6 @@ import { carryWaitlistAction, moveSeatAction } from "./roster-seating-actions";
  * heard, and a seat that is not on this departure is refused before anything moves.
  */
 
-vi.mock("@/features/accounts/session", () => ({
-  requireShopSurface: vi.fn(),
-  requireStaffSession: vi.fn(),
-}));
 vi.mock("@/features/bookings/seat-diver", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/bookings/seat-diver")>();
   return { ...actual, moveSeat: vi.fn(), moveParty: vi.fn() };
@@ -44,12 +40,7 @@ const back = shopPath(SHOP_SLUG, "trips", TRIP_ID);
 function signIn() {
   vi.mocked(getDb).mockResolvedValue({} as never);
   vi.mocked(requireRosterBooking).mockResolvedValue(undefined);
-  vi.mocked(requireShopSurface).mockResolvedValue({
-    session: staffSession({ shopId: SHOP_ID, shopSlug: SHOP_SLUG, personId: STAFF_ID }),
-  } as never);
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({ shopId: SHOP_ID, shopSlug: SHOP_SLUG, personId: STAFF_ID }),
-  );
+  signInAtFakeGate("captain", { personId: STAFF_ID, shop: { id: SHOP_ID, slug: SHOP_SLUG } });
 }
 
 function form() {

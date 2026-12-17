@@ -4,11 +4,11 @@ import { describe, expect, it, vi } from "vitest";
 import { getShopBookingTripId } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { getDb } from "@/db/client";
-import { requireStaffSession } from "@/features/accounts/session";
 import { checkInBooking } from "@/features/boarding/check-in/store";
 import { noticeUrl } from "@/lib/platform/staff-notices";
+import { signInAtFakeGate } from "@/test/fake-session";
 import { redirectedTo } from "@/test/harness";
-import { staffSession, unreachableDb } from "@/test/staff-session";
+import { unreachableDb } from "@/test/staff-session";
 import { counterQueuePath } from "./focus";
 
 /**
@@ -23,13 +23,6 @@ vi.mock("@/db/bookings/bookings", async (importOriginal) => {
 vi.mock("@/features/boarding/check-in/store", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/boarding/check-in/store")>();
   return { ...actual, checkInBooking: vi.fn() };
-});
-vi.mock("@/features/accounts/session", () => {
-  const requireStaffSession = vi.fn();
-  return {
-    requireStaffSession,
-    requireShopSurface: vi.fn(async () => ({ session: await requireStaffSession() })),
-  };
 });
 
 const { checkInAction, markNoShowAction, turnAwayAction, undoCheckInAction, undoNoShowAction } =
@@ -46,9 +39,7 @@ function signIn() {
   vi.mocked(getDb).mockResolvedValue(
     unreachableDb<AppDb>("a refused action must not reach the database"),
   );
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({ shopId: SHOP_ID, shopSlug: SHOP_SLUG, personId: STAFF_ID }),
-  );
+  signInAtFakeGate("captain", { personId: STAFF_ID, shop: { id: SHOP_ID, slug: SHOP_SLUG } });
 }
 
 function bookingForm(bookingId: string): FormData {

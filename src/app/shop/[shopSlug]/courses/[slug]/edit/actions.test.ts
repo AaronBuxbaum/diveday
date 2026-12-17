@@ -6,7 +6,6 @@ import { queueAndAttemptMediaDeletion } from "@/db/platform/media-deletions";
 import { readTranslations, recordTranslation } from "@/db/shop-setup/shop-text-translations";
 import { cancelUnusedCourseCodes, recordCourseCodes } from "@/db/training/course-codes";
 import { courseFormListRefusal, setCourseFormRequirements } from "@/db/training/course-forms";
-import { requireStaffSession } from "@/features/accounts/session";
 import {
   editCourse,
   editCourseContent,
@@ -15,6 +14,7 @@ import {
   setCourseVisibility,
 } from "@/features/training/courses/store";
 import { storeCourseImage } from "@/lib/platform/storage";
+import { signInAtFakeGate } from "@/test/fake-session";
 import { NotFound, Redirected, redirectedTo } from "@/test/harness";
 
 vi.mock("@/features/training/courses/store", () => ({
@@ -24,7 +24,6 @@ vi.mock("@/features/training/courses/store", () => ({
   editCourse: vi.fn(),
   editCourseContent: vi.fn(),
 }));
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 vi.mock("@/db/accounts/authz", () => ({
   canPerson: vi.fn(async (...asked) => asked[3] === "editCourseTemplates"),
 }));
@@ -64,9 +63,7 @@ async function pulledTo(mode: "preserve-shop-edits" | "replace-template-copy") {
 
 beforeEach(() => {
   vi.mocked(getDb).mockResolvedValue({} as never);
-  vi.mocked(requireStaffSession).mockResolvedValue({
-    user: { shopId: SHOP_ID, shopSlug: "blue-mantis", personId: "staff" },
-  } as never);
+  signInAtFakeGate("captain", { personId: "staff", shop: { id: SHOP_ID, slug: "blue-mantis" } });
   vi.mocked(getCourseBySlug).mockResolvedValue({
     id: COURSE_ID,
     slug: "open-water-diver",

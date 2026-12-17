@@ -1,13 +1,12 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { staffSession } from "@/test/staff-session";
+import { signInAtFakeGate } from "@/test/fake-session";
 import "@/test/harness";
 import { getDb } from "@/db/client";
 
 vi.mock("@/db/sites/dive-site-photos", () => ({
   diveSitePhotoUrlsHeldByShop: vi.fn(async () => new Set()),
 }));
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 vi.mock("@/db/accounts/authz", () => ({
   canPerson: vi.fn(async (...asked) => asked[3] === "importShopData"),
 }));
@@ -37,7 +36,6 @@ vi.mock("@/features/sites/dive-sites", async (original) => ({
 }));
 
 import { canPerson } from "@/db/accounts/authz";
-import { requireStaffSession } from "@/features/accounts/session";
 import { commitGearImport } from "@/features/gear/gear-import";
 import { previewDiveSiteImport } from "@/features/records/import";
 import { commitDiveSiteImport } from "@/features/sites/dive-sites";
@@ -57,9 +55,10 @@ beforeEach(() => {
   vi.mocked(getDb).mockResolvedValue({} as never);
   vi.clearAllMocks();
   vi.mocked(canPerson).mockImplementation(async (...asked) => asked[3] === "importShopData");
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({ shopId: "shop-from-session", personId: "staff-from-session", shopSlug: "reef" }),
-  );
+  signInAtFakeGate("captain", {
+    personId: "staff-from-session",
+    shop: { id: "shop-from-session", slug: "reef" },
+  });
 });
 describe("existing import raw-byte authority", () => {
   it("rechecks live permission for both preview and commit", async () => {

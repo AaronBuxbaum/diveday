@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
-import { requireStaffSession } from "@/features/accounts/session";
 import { matchPastedPeople, seatPastedList } from "@/features/bookings/paste-list/store";
-import { Redirected, redirectedTo } from "@/test/harness";
+import { signInAtFakeGate, signOutAtFakeGate } from "@/test/fake-session";
+import { redirectedTo } from "@/test/harness";
 import { pasteListAction } from "./paste-list-actions";
 
 /**
@@ -10,7 +10,6 @@ import { pasteListAction } from "./paste-list-actions";
  * confirm that reads the text again rather than trusting the browser's copy of the preview.
  */
 
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 vi.mock("@/features/bookings/paste-list/store", () => ({
   PASTE_NEW_PERSON: "new",
   matchPastedPeople: vi.fn(),
@@ -31,9 +30,7 @@ function form(fields: Record<string, string>, choices: string[] = []): FormData 
 
 beforeEach(() => {
   vi.mocked(getDb).mockResolvedValue({ db: "handle" } as never);
-  vi.mocked(requireStaffSession).mockResolvedValue({
-    user: { shopId: SHOP_ID, shopSlug: "reef-life", personId: "staff" },
-  } as never);
+  signInAtFakeGate("captain", { personId: "staff", shop: { id: SHOP_ID, slug: "reef-life" } });
   vi.mocked(matchPastedPeople).mockResolvedValue([
     { candidates: [], choice: "new" },
     { candidates: [], choice: "new" },
@@ -45,7 +42,7 @@ afterEach(() => vi.clearAllMocks());
 
 describe("pasteListAction", () => {
   it("asks for a staff session before reading anything", async () => {
-    vi.mocked(requireStaffSession).mockRejectedValue(new Redirected("/sign-in"));
+    signOutAtFakeGate();
     expect(
       await redirectedTo(() => pasteListAction(TRIP_ID, undefined, form({ list: LIST }))),
     ).toBe("/sign-in");

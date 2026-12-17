@@ -3,12 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { acknowledgeFlySafeFollowUp } from "@/db/safety/fly-safe-correction";
-import { requireStaffSession } from "@/features/accounts/session";
+import { signInAtFakeGate } from "@/test/fake-session";
 import { acknowledgeFlySafeAction } from "./fly-safe-follow-up-actions";
 import "@/test/harness";
 import { getDb } from "@/db/client";
 
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 vi.mock("@/db/safety/fly-safe-correction", () => ({ acknowledgeFlySafeFollowUp: vi.fn() }));
 
 const shopId = "11111111-1111-4111-8111-111111111111";
@@ -22,9 +21,7 @@ beforeEach(() => {
 
 describe("flying guidance acknowledgement", () => {
   it("records the signed-in actor", async () => {
-    vi.mocked(requireStaffSession).mockResolvedValue({
-      user: { shopId, personId: actorPersonId, shopSlug: "reef" },
-    } as never);
+    signInAtFakeGate("captain", { personId: actorPersonId, shop: { id: shopId, slug: "reef" } });
     await acknowledgeFlySafeAction({ tripId, bookingId, fingerprint: "a".repeat(64) });
     // Today and the follow-up's own trip, whose Wrapped up lists it.
     expect(revalidatePath).toHaveBeenCalledWith("/shop/reef");
@@ -35,6 +32,7 @@ describe("flying guidance acknowledgement", () => {
     );
   });
   it("rejects an invalid acknowledgement token", async () => {
+    signInAtFakeGate("captain", { personId: actorPersonId, shop: { id: shopId, slug: "reef" } });
     vi.mocked(acknowledgeFlySafeFollowUp).mockClear();
     await acknowledgeFlySafeAction({ tripId, bookingId, fingerprint: "invalid" });
     expect(acknowledgeFlySafeFollowUp).not.toHaveBeenCalled();

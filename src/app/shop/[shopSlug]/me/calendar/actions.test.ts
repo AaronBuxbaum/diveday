@@ -1,9 +1,9 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
-import { requireStaffSession } from "@/features/accounts/session";
 import { revokeCalendarFeeds } from "@/features/crew-and-boats/calendar-sync";
-import { staffSession, unreachableDb } from "@/test/staff-session";
+import { signInAtFakeGate } from "@/test/fake-session";
+import { unreachableDb } from "@/test/staff-session";
 import { calendarFeedAction } from "./actions";
 import "@/test/harness";
 
@@ -13,7 +13,6 @@ import "@/test/harness";
  * refusal before the database is touched — `getDb` throws below, so a lost guard fails loudly.
  */
 
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 vi.mock("@/features/crew-and-boats/calendar-sync", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/crew-and-boats/calendar-sync")>();
   return { ...actual, revokeCalendarFeeds: vi.fn(async () => undefined) };
@@ -33,13 +32,10 @@ describe("calendarFeedAction", () => {
     vi.mocked(getDb).mockResolvedValue(
       unreachableDb("a refused feed must not reach the database") as never,
     );
-    vi.mocked(requireStaffSession).mockResolvedValue(
-      staffSession({
-        shopId: "11111111-1111-4111-8111-111111111111",
-        shopSlug: "reef-life",
-        personId: "22222222-2222-4222-8222-222222222222",
-      }),
-    );
+    signInAtFakeGate("captain", {
+      personId: "22222222-2222-4222-8222-222222222222",
+      shop: { id: "11111111-1111-4111-8111-111111111111", slug: "reef-life" },
+    });
 
     expect(await calendarFeedAction({ status: "idle" }, data)).toEqual({ status: "denied" });
   });
@@ -47,13 +43,10 @@ describe("calendarFeedAction", () => {
   it("revokes from the panel's turn-off form, which carries no rotating flag", async () => {
     // The revoke form posts only intent and scope.
     vi.mocked(getDb).mockResolvedValue({} as never);
-    vi.mocked(requireStaffSession).mockResolvedValue(
-      staffSession({
-        shopId: "11111111-1111-4111-8111-111111111111",
-        shopSlug: "reef-life",
-        personId: "22222222-2222-4222-8222-222222222222",
-      }),
-    );
+    signInAtFakeGate("captain", {
+      personId: "22222222-2222-4222-8222-222222222222",
+      shop: { id: "11111111-1111-4111-8111-111111111111", slug: "reef-life" },
+    });
 
     const result = await calendarFeedAction(
       { status: "idle" },
