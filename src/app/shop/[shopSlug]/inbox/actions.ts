@@ -72,12 +72,8 @@ export const deleteInboxMessageAction = defineAction({
   run: async (ctx, _input) => {
     const { session, inbox, db } = await requireInboxActionContext();
 
-    // A posted id is caller-controlled, so it is narrowed before it reaches a
-    // `uuid` comparison — an unparseable one would otherwise be a 500 rather
-    // than a refusal (src/lib/platform/uuid.ts). It answers `gone` rather than a code of
-    // its own: a string that is not an id names no row, which is the same thing
-    // a wrong-tenant or already-deleted id means, and the staffer's next move is
-    // identical either way.
+    // A posted id is caller-controlled, so it is narrowed before it reaches a `uuid` comparison —
+    // an unparseable one would otherwise be a 500 rather than a refusal (src/lib/platform/uuid.ts).
     const parsed = parseForm(messageForm, ctx.form);
     const messageId = parsed.ok ? uuidParam(parsed.data.messageId) : null;
     if (!messageId) return land(inbox, "gone");
@@ -87,20 +83,7 @@ export const deleteInboxMessageAction = defineAction({
   },
 });
 
-/**
- * **Mark a message done, or put it back on the worklist** (the row's "⋯").
- *
- * Done is one state for "answered somewhere else" and "no longer relevant":
- * both mean nobody here owes this message anything, which is all the worklist
- * and Today's `unanswered_messages` ask. It is the same `answered_at` stamp a
- * sent reply writes, so a message answered from the diver's record and one
- * marked done here land in the same group. `done=false` clears it, for a
- * message marked done too early.
- *
- * Same gate and the same tenant binding as the delete above, for the same
- * reasons; any message of the shop qualifies, a diver's or a stranger's. The
- * moved row is its own confirmation, so success redirects with no notice.
- */
+/** **Mark a message done, or put it back on the worklist** (the row's "⋯"). */
 export const setInboxMessageDoneAction = defineAction({
   gate: "staff",
   run: async (ctx, _input) => {

@@ -53,12 +53,7 @@ const INTENT_KEYS: Record<Exclude<InboxIntent, "other">, StaffMessageKey> = {
   late: "assistsFront.inbox.intent.late",
 };
 
-/**
- * The first line of what a diver wrote, for a list that is scanned rather than
- * read. The whole message is on their record one tap away, and a row carrying
- * three paragraphs would bury the twelve rows under it. A stranger has no
- * record, so their row wraps the complete message instead.
- */
+/** The first line of what a diver wrote, for a list that is scanned rather than read. */
 const EXCERPT_LENGTH = 140;
 
 /** Whether a seat already carries the mark, by any door. */
@@ -75,15 +70,7 @@ function excerpt(body: string): string {
 }
 
 /**
- * A linked row opens the exact message on the diver record; an unmatched
- * sender has no record door. Delete is offered only for unmatched senders and
- * the server independently restricts its soft-delete to stranger messages.
- * Row acts stay in the expanded view. Intent labels are hints, never commands;
- * late-seat candidates are explicit and re-derived by the server; when several
- * seats match, each action names its departure. Moves open the roster's
- * canonical flow. The disclosure opens and scrolls to the linked message
- * anchor. Stranger bodies wrap in full; diver rows show an excerpt because the
- * full message is one tap away.
+ * A linked row opens the exact message on the diver record; an unmatched sender has no record door.
  */
 export function InboxRow({
   row,
@@ -113,11 +100,7 @@ export function InboxRow({
   seats?: readonly InboxSeat[];
   /** Puts the running-late mark on the chosen late-window seat; required whenever `seats` is passed. */
   lateAction?: (formData: FormData) => Promise<void>;
-  /**
-   * Drafts a response to this message for staff review. Passed
-   * only while the shop's assists are on, and with it the row shows what
-   * Claude read the message as and its translation.
-   */
+  /** Drafts a response to this message for staff review. */
   responseAction?: (messageId: string) => Promise<string | null>;
 }) {
   const { message, personName } = row;
@@ -141,14 +124,10 @@ export function InboxRow({
   const recordHref = message.personId
     ? `${shopPath(shopSlug, "divers", message.personId)}#${inboxMessageAnchor(message.id)}`
     : null;
-  // A diver's full message is one tap away, so the door row keeps a one-line
-  // excerpt. A stranger has no record to open; let their words wrap in full.
-  // The excerpt's 140-character cap bounds linked rows.
+  // A diver's full message is one tap away, so the door row keeps a one-line excerpt.
   const wordsCut = message.personId ? "truncate" : "wrap-anywhere";
-  // Each seat's own roster row, by the anchor that opens it (`RosterRow`),
-  // and the same row with its move open (`SeatFootActions`). With more than
-  // one seat, each move names its departure: the row cannot know which one the
-  // words are about (dive-domain review r4-4, F1).
+  // Each seat's own roster row, by the anchor that opens it (`RosterRow`), and the same row with
+  // its move open (`SeatFootActions`).
   const seatHref = (seat: InboxSeat) => shopPath(shopSlug, "trips", seat.tripId);
   // "today 1:30 PM" near the day, the weekday further out.
   const when = (seat: InboxSeat) => seatWhen(seat.startsAt, { now, locale, timezone, t });
@@ -170,10 +149,8 @@ export function InboxRow({
   type Fact = { key: string; node: ReactNode };
   const facts = (
     [
-      // The address is on the stranger's row only: for a diver on file the name
-      // above already says who this is, and their address is on their record.
-      // Muted words, not a second blue link beside the seat's (visual review
-      // A15); the open view carries "Reply by email" for an email address.
+      // The address is on the stranger's row only: for a diver on file the name above already says
+      // who this is, and their address is on their record.
       message.personId ? null : { key: "from", node: message.fromAddress },
       // A LATE reply already marked the seat; the seat's own fact says so.
       message.keywordIntent && !(message.keywordIntent === "late" && seats.some(marked))
@@ -199,9 +176,8 @@ export function InboxRow({
             </Link>
           ),
         },
-        // **What the roster's Move will refuse**: an Ask to move
-        // on a party lead's seat or a buddy-teamed one, said before the desk
-        // opens the roster and is refused there.
+        // **What the roster's Move will refuse**: an Ask to move on a party lead's seat or a
+        // buddy-teamed one, said before the desk opens the roster and is refused there.
         seat.moveRefusal
           ? {
               key: `refusal-${seat.bookingId}`,
@@ -265,9 +241,6 @@ export function InboxRow({
         </div>
       }
     >
-      {/* Beside the kind, date and menu, the name needs a wider row to leave
-          the message room. Below `md` it sits above the message, which then
-          takes the body's full width. */}
       <div className="flex min-w-0 flex-col gap-1 md:flex-row md:items-baseline md:gap-4">
         <p className="min-w-0 truncate font-semibold md:w-44 md:shrink-0">
           {recordHref ? (
@@ -279,18 +252,12 @@ export function InboxRow({
           )}
         </p>
         <div className="min-w-0 flex-1">
-          {/* A WhatsApp message has no subject and never will, so the row's
-              lead line is the diver's own first words rather than a slot
-              apologising for an empty one. */}
           {subject ? <p className="truncate font-medium">{subject}</p> : null}
-          {/* The diver's own words, and nothing added to them. An "Ask to
-              move" sent without a note has none; its facts say what it is. */}
           {message.body.trim() ? (
             <p className={subject ? `mt-0.5 ${wordsCut} text-sm text-muted` : wordsCut}>
               {recordHref ? excerpt(message.body) : message.body}
             </p>
           ) : null}
-          {/* Claude's translation, under their words and never instead of them. */}
           {translation && translatedFrom ? (
             <p className={`mt-0.5 ${wordsCut} text-sm text-muted`}>
               {t("assistsFront.inbox.translation", {
@@ -299,8 +266,6 @@ export function InboxRow({
               })}
             </p>
           ) : null}
-          {/* A stranger's address may have no natural break; wrap it inside
-              the column so the row keeps the full address. */}
           {facts.length > 0 ? (
             <p className="mt-0.5 wrap-anywhere text-sm text-muted">
               {facts.map((fact, index) => (
@@ -319,12 +284,7 @@ export function InboxRow({
 
 type When = { now: Date; locale: string; timezone: string; t: StaffTranslator };
 
-/**
- * When a message arrived: "Today, 7:00 AM" within a day of now, "Oct 22, 8:30
- * AM" further out. A running-late text is about a
- * boat leaving in hours, and "Oct 14" on Oct 14 made the desk do the
- * arithmetic. No zone: the list header names it once (visual review A15).
- */
+/** When a message arrived: "Today, 7:00 AM" within a day of now, "Oct 22, 8:30 AM" further out. */
 function receivedWhen(at: Date, { now, locale, timezone, t }: When): string {
   const day = formatNearDay(at, now, locale, timezone) ?? formatShortDate(at, locale, timezone);
   return t("inbox.nearStamp", { day, time: formatTime(at, locale, timezone) });
