@@ -26,19 +26,15 @@ export const metadata: Metadata = {
     "What DiveDay stores on a shop’s behalf, where it is processed, who else touches it, how long it is kept, and how a shop takes it back out.",
   alternates: { canonical: "/privacy" },
   openGraph: {
-    // `openGraphSite` rather than `sharedLinkCard`: this page has no
-    // link-preview image of its own and does not want the marketing card, so it
-    // spreads only the site-level fields. Next merges `metadata` shallowly, so
-    // a page-level `openGraph` block that omitted this would silently drop
-    // `og:site_name` and `og:type` (src/lib/public-site/site-metadata.ts).
+    // `openGraphSite` rather than `sharedLinkCard`: this page has no link-preview image of its own
+    // and does not want the marketing card, so it spreads only the site-level fields.
     ...openGraphSite,
     title: "How DiveDay handles data",
     description: "What we hold, where it lives, and how it leaves.",
     url: "/privacy",
   },
-  // `summary`, not `summary_large_image`: there is no image behind this card,
-  // and a large card with nothing to fill it renders as a blank slab
-  // (docs/product/marketing.md, Twitter-card policy).
+  // `summary`, not `summary_large_image`: there is no image behind this card, and a large card with
+  // nothing to fill it renders as a blank slab (docs/product/marketing.md, Twitter-card policy).
   twitter: {
     card: "summary",
     title: "How DiveDay handles data",
@@ -157,17 +153,8 @@ async function PrivacyBody({ locale }: { locale: DiverLocale }) {
             { term: p("processors.neonTerm"), body: p("processors.neonBody") },
             // Claude, for a shop with its suggestions on (ADR 20261018-claude-assists).
             { term: p("processors.anthropicTerm"), body: p("processors.anthropicBody") },
-            // The third parties a security review found live and none of them
-            // visible from `observability-client.tsx`, which is where the
-            // first draft's derivation stopped. Sentry mounts from
-            // `instrumentation.ts` and `instrumentation-client.ts`; the push
-            // vendors are the endpoint allowlist in
-            // `src/lib/messages/notifications/web-push.ts`. (Note: embedded maps use
-            // Esri imagery tiles, which process no
-            // personal data).
-            // A list that reads as exhaustive has to actually be exhaustive —
-            // the next third party added anywhere in the app belongs here in
-            // the same change.
+            // The third parties a security review found live and none of them visible from
+            // `observability-client.tsx`, which is where the first draft's derivation stopped.
             { term: p("processors.sentryTerm"), body: p("processors.sentryBody") },
             { term: p("processors.pushTerm"), body: p("processors.pushBody") },
           ]}
@@ -231,11 +218,6 @@ async function PrivacyBody({ locale }: { locale: DiverLocale }) {
       </LegalSection>
 
       <LegalSection heading={p("contact.heading")}>
-        {/* The one action on the page, so it is a real mailto rather than an
-            address a reader has to select and copy. `t.rich` because the link
-            has to wrap the address *inside* the sentence — the address itself
-            stays `SUPPORT_EMAIL` (src/lib/platform/platform-mail.ts) rather than being
-            typed into two locale bundles where it could drift. */}
         <p>
           {t.rich("marketing.privacy.contact.body", {
             address: SUPPORT_EMAIL,
