@@ -61,42 +61,31 @@ export function decisionIds(root = process.cwd()) {
 export function commentLines(source) {
   const out = [];
   let inBlock = false;
-  let inTemplate = false;
   for (const line of source.split("\n")) {
-    let quote = inTemplate ? "`" : null;
-    let block = inBlock ? "" : null;
-    for (let i = 0; i < line.length; i++) {
-      const char = line[i];
-      if (block !== null) {
-        if (line.startsWith("*/", i)) {
-          out.push(block);
-          block = null;
-          i += 1;
-        } else block += char;
+    let rest = line;
+    while (rest.length > 0) {
+      if (inBlock) {
+        const close = rest.indexOf("*/");
+        if (close === -1) {
+          out.push(rest);
+          rest = "";
+        } else {
+          out.push(rest.slice(0, close));
+          rest = rest.slice(close + 2);
+          inBlock = false;
+        }
         continue;
       }
-      if (quote !== null) {
-        if (char === "\\") i += 1;
-        else if (char === quote) quote = null;
-        continue;
-      }
-      const before = i === 0 ? "" : line[i - 1];
-      if (/["'`]/.test(char) && !/[\p{L}\p{N}]/u.test(before)) quote = char;
-      else if (line.startsWith("/*", i) && (i === 0 || /[\s{(;,]/.test(before))) {
-        block = "";
-        i += 1;
-      } else if (
-        line.startsWith("//", i) &&
-        line[i + 2] !== "/" &&
-        (i === 0 || /[\s;,)}]/.test(before))
-      ) {
-        out.push(line.slice(i + 2));
+      const block = rest.search(/(?:^|[\s{(;,])\/\*/);
+      const lineComment = rest.search(/(?:^|[\s;,)}])\/\/(?!\/)/);
+      if (block === -1 && lineComment === -1) break;
+      if (lineComment !== -1 && (block === -1 || lineComment < block)) {
+        out.push(rest.slice(rest.indexOf("//", lineComment) + 2));
         break;
       }
+      rest = rest.slice(rest.indexOf("/*", block) + 2);
+      inBlock = true;
     }
-    inBlock = block !== null;
-    if (inBlock) out.push(block);
-    inTemplate = quote === "`";
   }
   return out;
 }

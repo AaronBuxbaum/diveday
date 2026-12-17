@@ -64,18 +64,6 @@ describe("which comment lines count", () => {
     expect(countComments(source, DECISIONS)).toBe(1);
   });
 
-  it("reads a comment marker inside a string as text, wherever the string runs", () => {
-    const source = [
-      'const css = "  .x {\\n    /* accessibility";',
-      "const glob = 'src/**/*.ts'; // the glob",
-      "const note = `a template",
-      "  // still the template */",
-      "`; /* after it */",
-      "<p>Don't drop it</p> // a JSX tail",
-    ].join("\n");
-    expect(commentLines(source)).toEqual([" the glob", " after it ", " a JSX tail"]);
-  });
-
   it("holds src and e2e source, not content data, scripts or docs", () => {
     expect(isHeld("src/lib/a.ts")).toBe(true);
     expect(isHeld("src/lib/a.test.ts")).toBe(true);

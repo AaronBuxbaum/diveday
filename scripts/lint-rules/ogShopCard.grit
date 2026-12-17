@@ -1,7 +1,7 @@
 language js
 
 pattern card_handler() {
-  r"(?s)export\s+(?:default\b|(?:async\s+)?function\s+GET\b|const\s+GET\b).*"
+  r"(?s)export\s*(?:default\b|(?:async\s+)?function\s+GET\b|const\s+GET\b|\{[^}]*\b(?:default|GET)\b[^}]*\}).*"
 }
 
 or {
