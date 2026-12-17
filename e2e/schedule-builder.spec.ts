@@ -68,8 +68,7 @@ test.describe("schedule builder", () => {
     const staff = staffTranslator("en-US");
     const message = staff("schedule.notices.movedGearReleased", { count: 2 });
     await page.goto(`${BOARD}?week=2026-10-26&builder=moved&result=fabricated-result`);
-    // An invented token cannot authorize the warning; result params
-    // are still consumed while the selected week remains in place.
+    // An invented token cannot authorize the warning; result params are still consumed.
     await expect(page.getByText(message, { exact: true })).toHaveCount(0);
     await expect(page.getByText("Moved", { exact: true })).toBeVisible();
     await expect
@@ -85,21 +84,9 @@ test.describe("schedule builder", () => {
   });
 
   /**
-   * **The move panel says what moving a departure will cost, and changes
-   * nothing by saying it** (issue #1203, D43).
-   *
-   * The boundary is the feature: the panel reads, and the move that follows is
-   * not conditioned on what it read. `src/features/bookings/move-preflight/store.test.ts` proves that
-   * at the row level — the departure, its seats, its gear reservations and its
-   * whole delivery log are byte-identical across a preflight. What this covers
-   * is the flow a staff member actually runs: open Move, read the consequences,
-   * think better of it, and leave the board exactly as they found it.
-   *
-   * Counts are matched loosely on purpose. Which seeded divers hold a
-   * confirmation and how much kit is packed are the demo seed's business and
-   * move when it does; that this departure reports both, and that the
-   * arithmetic is right, is unit-tested. An e2e pinning "4" would fail on a
-   * seed change that broke nothing.
+   * **The move panel says what moving a departure will cost, and changes nothing by saying it**: open
+   * Move, read the consequences, leave the board as it was. Counts are matched loosely: the seed owns
+   * them, and the arithmetic is unit-tested (`move-preflight/store.test.ts`).
    */
   test("the move panel says what a move will cost, and does not move anything", async ({
     page,
@@ -112,29 +99,20 @@ test.describe("schedule builder", () => {
     await expect(row).toBeVisible();
     await chooseRowAction(page, "Move", title);
 
-    // The seeded confirmations named this departure's date, and its kit is
-    // reserved against these dates — so both lines are earned rather than
-    // decoration.
+    // The seeded confirmations and kit name this departure's dates, so both lines are earned.
     await expect(page.getByText("If you move it")).toBeVisible();
     await expect(page.getByText(/divers? (?:has|have) already been told this date/)).toBeVisible();
     await expect(page.getByText(/reserved units? travels? with it/)).toBeVisible();
 
-    // The seed boards one diver on this wreck trip (`src/db/seed/front-desk.ts`),
-    // which is the evidence `moveTrip` refuses on — so the panel says up front
-    // what the redirect would have said afterwards, in the notice bar's own
-    // words. The button stays live regardless: `moveTrip` is what decides, and
-    // a preview that disabled it would be the gate this feature is defined as
-    // not being.
-    // Scoped to the block itself: Next's route announcer is also `role="alert"`
-    // and matches page-wide.
+    // The seed boards one diver on this wreck trip, the evidence `moveTrip` refuses on, so the panel says
+    // so up front. The button stays live: `moveTrip` decides, and the preview is not a gate. Scoped to
+    // the block: Next's route announcer is also `role="alert"`.
     await expect(page.locator("[data-move-impact] [role='alert']")).toContainText(
       "already counted heads",
     );
     await expect(page.getByRole("button", { name: "Move it" })).toBeEnabled();
 
-    // Nothing was sent and nothing moved: no notice, and the departure is still
-    // the row it was, on the same day, ready to be moved by someone who means
-    // it. `?builder=moved` is the only thing that puts a status on this page.
+    // Nothing sent and nothing moved: only `?builder=moved` puts a status on this page.
     await expect(page.getByRole("status")).toHaveCount(0);
     await page.getByRole("button", { name: "Cancel" }).click();
     await expect(page.getByLabel("New date")).toHaveCount(0);
@@ -143,15 +121,9 @@ test.describe("schedule builder", () => {
   });
 
   /**
-   * **A read-only action writes no cookie, so the page does not refresh
-   * itself** (issue #2263). Every staff action used to re-set the session
-   * cookie cache, and Next answers any cookie written in an action with
-   * `x-action-revalidated`: the router drops its cache, refreshes the route
-   * and re-prefetches every visible link, after a read that changed nothing.
-   *
-   * The first opening may warm a cache that went cold since sign-in, which is
-   * the one write a read still owes (the edge proxy reads that cache), so the
-   * claim is made of the second: the same read again writes nothing at all.
+   * **A read-only action writes no cookie, so the page does not refresh itself**: Next answers a cookie
+   * written in an action with a full route refresh. The first opening may warm a cold session cache,
+   * so the claim is made of the second.
    */
   test("opening the move panel twice writes no cookie the second time", async ({ page }) => {
     const title = "Wreck Trip — Spiegel Grove";
@@ -175,19 +147,9 @@ test.describe("schedule builder", () => {
   });
 
   /**
-   * **The two lines in that preview that depend on where the boat is going**
-   * (issue #1310): whether the people on it are already on another boat at
-   * those hours, and whether any of them said they are away then.
-   *
-   * The round trip this exercises is the part no unit test reaches — the
-   * server action resolving the *shop's* timezone before a date and a time of
-   * day mean an instant, and the client keeping the newest of several answers.
-   *
-   * **The target is read off another departure's own Move panel** rather than
-   * written down here. A hard-coded date would be a bet on the seed's
-   * calendar, and — since the rule is an overlap of hours rather than a shared
-   * day — a bet on its clock as well. Landing this boat exactly where another
-   * one already sits is the one construction that is a clash by definition.
+   * **The preview lines that depend on where the boat is going**: who is already on another boat at
+   * those hours, and who said they are away. The target is read off another departure's Move panel:
+   * landing on a boat that already sits there is a clash by construction, with no bet on the seed.
    */
   test("says who is already out at the hours a departure would move to", async ({ page }) => {
     await page.goto(BOARD);
@@ -218,25 +180,17 @@ test.describe("schedule builder", () => {
     await page.getByLabel("New date").fill(landingDate);
     await page.getByLabel(/^New departure time/).fill(landingTime);
 
-    // The demo shop puts the same two or three people on nearly everything, so
-    // landing one boat on top of another is a clash by construction. Matched
-    // by shape rather than by name: which staff member it is belongs to the
-    // seed, and pinning one would fail on a roster change that broke nothing.
+    // Matched by shape, not name: which staff member clashes is the seed's business.
     await expect(page.getByText(/is already scheduled on .+ at that time\./).first()).toBeVisible();
 
-    // Still a preview and still not a gate: the move is offered, and nothing
-    // has happened to the board by asking.
+    // Still a preview, not a gate.
     await expect(page.getByRole("button", { name: "Move it" })).toBeEnabled();
     await expect(page.getByRole("status")).toHaveCount(0);
   });
 
   /**
-   * **Moving a booked departure tells its divers, after a hold you can take
-   * back** (ux review 2026-10-11, item 1). The move holds a reschedule notice
-   * for every booked seat; the board says how many it is telling, with Undo,
-   * and after Undo it says the divers still have the old time and offers to
-   * tell them. Undone before it drains, so nothing is sent from here; the send
-   * itself is `src/db/trips/trip-rescheduled.test.ts`.
+   * **Moving a booked departure tells its divers, after a hold you can take back.** Undone before the
+   * hold drains, so nothing is sent here; the send is `src/db/trips/trip-rescheduled.test.ts`.
    */
   test("moving a booked departure holds a notice to its divers, with Undo", async ({ page }) => {
     test.setTimeout(30_000);
@@ -252,23 +206,18 @@ test.describe("schedule builder", () => {
           .map((match) => match?.[1] ?? "")
           .filter(Boolean),
       );
-    // A departure with divers booked on it that has not sailed: the row's
-    // own seat count and the panel's own refusal line say which, so the seed's
-    // calendar is not written down here.
+    // A booked departure that has not sailed, found by the row's seat count and the panel's refusal line.
     let booked: string | null = null;
     for (const title of new Set(titles)) {
       const row = page.getByRole("listitem").filter({ hasText: title }).first();
       const text = (await row.textContent()) ?? "";
       if (!/(?:^|\D)[1-9]\d* of \d+/.test(text) || text.includes("Sailed")) continue;
-      // The panel's preview is a server action; its answer is what says
-      // whether this departure has sailed.
       const preview = page.waitForResponse((r) => "next-action" in r.request().headers());
       await chooseRowAction(page, "Move", title);
       await preview;
       await page.getByLabel("New date").waitFor();
-      // The preview's answer arriving is not the panel showing it: count the
-      // refusal line only once the panel has drawn its read, or a sailed
-      // departure reads as movable and "Move it" is refused (CI 2026-10-12).
+      // The preview's response is not the panel showing it: count the refusal line only once the panel has
+      // drawn its read, or a sailed departure reads as movable.
       await page.locator("[data-move-preflight]").waitFor({ state: "attached" });
       if ((await page.getByText("already counted heads").count()) === 0) {
         booked = title;
@@ -309,19 +258,11 @@ test.describe("schedule builder", () => {
   test("staff add, move, copy, and remove a departure without leaving the board", async ({
     page,
   }) => {
-    // Four whole mutations, each one a form post and a board re-render — and
-    // the board is the app's heaviest staff render (KPI tiles, a keyset page of
-    // departures, per-trip crew and day counts). Aggregate per-navigation cost
-    // across the sequence, not a hang; same reasoning as
-    // e2e/role-permissions.spec.ts.
+    // Four mutations, each a post and a re-render of the app's heaviest staff page.
     test.setTimeout(30_000);
-    // Unique title so every assertion targets this spec's own departure rather
-    // than a seeded one. (Isolation itself comes from the per-test demo reset.)
+    // A unique title, so every assertion targets this spec's own departure.
     const title = `Builder Trip ${e2eNow().getTime()}`;
-    // All three days sit inside the week the board opens on. That used to be
-    // about the stream's keyset page; since #1923 the board is one week, so a
-    // day past Sunday is a day this spec would have to page to — and it
-    // asserts both copies are on screen at once.
+    // All three days sit inside the week the board opens on, so both copies are on screen at once.
     const addDay = daysFromNow(3);
     const moveDay = daysFromNow(5);
     const copyDay = daysFromNow(4);
@@ -329,8 +270,7 @@ test.describe("schedule builder", () => {
     await page.goto(BOARD);
     await expect(page.getByRole("heading", { name: "Schedule", level: 1 })).toBeVisible();
 
-    // Add — the whole departure, from the board. The control is a link in the
-    // page header's action cluster (?add=1), not a button of its own band.
+    // The control is a link in the page header's action cluster (?add=1).
     await page.getByRole("link", { name: "Add a departure", exact: true }).click();
     await page.getByLabel("What is it").fill(title);
     await page.getByLabel("Date").fill(addDay);
@@ -338,17 +278,13 @@ test.describe("schedule builder", () => {
     await page.getByLabel("Returns").fill("13:00");
     await page.getByLabel("Passenger places").fill("8");
     await page.getByRole("button", { name: "Put it on the board" }).click();
-    // Named, so a staffer adding three departures in a row can read which one
-    // landed (ADR 20260806-one-trip-create-form).
+    // Named, so a staffer adding several in a row can read which one landed.
     await expect(page.getByRole("status")).toContainText(`“${title}” is on the board.`);
     const row = page.getByRole("listitem").filter({ hasText: title });
     await expect(row).toHaveCount(1);
     await expect(row.getByText("0 of 8")).toBeVisible();
-    // No price was typed, so the board still says so, as the row's own amber
-    // pill: every seeded departure carries a price (UX audit 2026-10-07, item
-    // 4), so `allUnpriced` is false and the flag stays per-row
-    // rather than collapsing into the group-level notice (design/principles.md
-    // #9). Adding the price box did not quietly retire the flag.
+    // No price was typed, so the row carries its own "No price set" pill: every seeded departure is
+    // priced, so the flag stays per-row.
     await expect(row.getByText("No price set")).toBeVisible();
 
     // Move — the departure slides to another day, keeping its length.
@@ -357,10 +293,7 @@ test.describe("schedule builder", () => {
     await page.getByLabel(/^New departure time/).fill("07:15");
     await page.getByRole("button", { name: "Move it" }).click();
     await expect(page.getByRole("status")).toContainText("Moved");
-    // 07:15 + the same four hours it was created with.
-    // The week's row leads with the hour it leaves; the full range is the
-    // departure's own page. The move is proven by the new time appearing on
-    // the row the title names.
+    // The row leads with the hour it leaves; the move shows as the new time on the titled row.
     await expect(
       page.getByRole("listitem").filter({ hasText: title }).getByText("7:15 AM"),
     ).toBeVisible();
@@ -372,13 +305,8 @@ test.describe("schedule builder", () => {
     await expect(page.getByRole("status")).toContainText("Copied");
     await expect(page.getByRole("listitem").filter({ hasText: title })).toHaveCount(2);
 
-    // Remove — a two-step confirm in a panel below the board, the same shape
-    // Move and Copy use; both copies come back off the board.
-    //
-    // The confirm is scoped to the page rather than to the row as of issue
-    // #1309: the panel renders once for the whole board, outside the grid, so
-    // a row that re-lays cannot take it with it. Only one panel is ever open,
-    // so there is nothing to disambiguate.
+    // Remove is a two-step confirm in a panel rendered once for the whole board, outside the grid, so
+    // it is scoped to the page.
     for (let remaining = 2; remaining > 0; remaining -= 1) {
       await chooseRowAction(page, "Remove", title);
       await page.getByRole("button", { name: "Yes, remove the trip" }).click();
@@ -390,9 +318,7 @@ test.describe("schedule builder", () => {
   });
 
   test("a departure priced on the board is never flagged unpriced", async ({ page }) => {
-    // The builder used to have no price box at all, so every departure minted
-    // here published to the public schedule unpriced and then got flagged for
-    // it (task 150). Price it in the same breath and there is nothing to flag.
+    // Priced in the same breath, there is nothing to flag.
     const title = `Priced Trip ${e2eNow().getTime()}`;
     await page.goto(BOARD);
     await page.getByRole("link", { name: "Add a departure", exact: true }).click();
@@ -401,16 +327,13 @@ test.describe("schedule builder", () => {
     await page.getByLabel("Passenger places").fill("6");
     await page.getByLabel(/Price per diver/).fill("129");
     await page.getByRole("button", { name: "Put it on the board" }).click();
-    // Named, so a staffer adding three departures in a row can read which one
-    // landed (ADR 20260806-one-trip-create-form).
+    // Named, so a staffer adding several in a row can read which one landed.
     await expect(page.getByRole("status")).toContainText(`“${title}” is on the board.`);
 
     const row = page.getByRole("listitem").filter({ hasText: title });
     await expect(row).toHaveCount(1);
     await expect(row.getByText("No price set")).toHaveCount(0);
-    // And the figure landed on the trip itself, not just off the badge: Edit
-    // trip's Price row states it at rest, and its form comes back pre-filled
-    // with what the board was told.
+    // The figure landed on the trip: Edit trip's Price row states it, and its form is pre-filled.
     await row.getByRole("link", { name: title }).click();
     const about = await openTripAbout(page);
     await expect(about).toContainText("$129");
@@ -434,15 +357,12 @@ test.describe("schedule builder", () => {
     await page.goto(BOARD);
     await expect(page.getByRole("heading", { name: "Schedule", level: 1 })).toBeVisible();
 
-    // Opening the top "Add a departure" panel (the header's ?add=1 link)
-    // moves focus straight into its first field, rather than leaving a
-    // keyboard user on the control that just revealed a form below it.
+    // Opening the add panel moves focus into its first field.
     const addToggle = page.getByRole("link", { name: "Add a departure", exact: true });
     await addToggle.click();
     await expect(page.getByLabel("What is it")).toBeFocused();
 
-    // Cancelling hands focus back to the header link that opened the panel,
-    // not to <body> — and clears ?add so the link works a second time.
+    // Cancelling hands focus back to the header link and clears ?add, so the link works again.
     await page.getByRole("button", { name: "Cancel" }).click();
     await expect(page.getByLabel("What is it")).not.toBeVisible();
     await expect(page).toHaveURL(new RegExp(`${BOARD}$`));
@@ -450,9 +370,7 @@ test.describe("schedule builder", () => {
     await expect(page.getByLabel("What is it")).toBeFocused();
     await page.getByRole("button", { name: "Cancel" }).click();
 
-    // Same contract for a row's Move panel — reached through the "⋯" action
-    // list, which itself focuses its first action on open and hands focus
-    // back to the trigger when the panel is cancelled.
+    // Same contract for a row's Move panel, through the "⋯" action list.
     const trigger = rowActions(page, "Two-Tank Reef — Molasses & French").first();
     await trigger.click();
     const moveItem = control(page, "Move", "Two-Tank Reef — Molasses & French");
@@ -473,11 +391,7 @@ test.describe("schedule builder", () => {
       .filter({ hasText: "Two-Tank Reef — Molasses & French" })
       .first();
     await expect(booked).toBeVisible();
-    // Page-scoped from the "⋯" onwards: the action strip and the confirm both
-    // render once for the whole board, outside the row that opened them
-    // (issue #1309). The stream drew its own list inside the `<li>`, which is
-    // what let this scope the verb to the row; that composition is gone
-    // (#1923), so this goes through the same helper every other row act does.
+    // Page-scoped from the "⋯" on: the action strip and confirm render once, outside the row.
     await chooseRowAction(page, "Remove", "Two-Tank Reef — Molasses & French");
     await page.getByRole("button", { name: "Yes, remove the trip" }).click();
 
@@ -489,63 +403,28 @@ test.describe("schedule builder", () => {
   });
 
   test("a pinned day header sits flush under the chrome bar, on both shells", async ({ page }) => {
-    // Sticky day headers so a reader scrolled into the middle of a long list
-    // still knows which day the rows under their thumb belong to. They pin
-    // directly under the one chrome bar both shells wear (ADR
-    // 20260827-clearwater-surface-language, decision 10), which they now read
-    // through `top-(--chrome-h)`: the staff bar has a fixed height, while the
-    // public bar publishes its measured natural border-box height. Before
-    // that token the board carried a
-    // hand-measured `top-[68px]` and only this test stood between it and the
-    // bar's next change, while the public schedule pinned at `top-0` and spent
-    // every scroll hidden underneath its own header — which is the failure
-    // this covers on the second shell.
-    //
-    // Flush, not merely "clear of it", because the offset drifts in both
-    // directions and both are real. Too small and the day hides behind the
-    // bar. Too large and it floats in a band of dead space — which is not
-    // hypothetical: the staff bar was 169px on a phone until the dock moved
-    // its links out, and a one-sided "clearance >= 0" check passed happily on
-    // a day header hanging 100px below it.
-    //
-    // The band below allows a pixel or two either way. `--chrome-h` is the
-    // bar's whole border-box, hairline included, so the header should land
-    // exactly flush — but a fractional device pixel or a sub-pixel layout
-    // rounding is not a regression, and a header tucking a pixel *under* the
-    // bar's bottom border is the safe side of the error to be on.
+    // Sticky day headers pin flush under the chrome bar through `top-(--chrome-h)`, on both shells. Flush,
+    // not merely clear: too small hides the day behind the bar, too large floats it in dead space. A
+    // pixel or two of slack covers sub-pixel rounding.
     const measure = async () =>
       await page.evaluate(async () => {
         const frame = async () =>
           await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
-        // Everything pinned at an offset of its own: the bar itself sits at 0,
-        // a day header clears it.
+        // Everything pinned at an offset of its own: the bar sits at 0, a day header clears it.
         const dayHeaders = () =>
           [...document.querySelectorAll<HTMLElement>("*")].filter((el) => {
             const style = getComputedStyle(el);
             return style.position === "sticky" && Number.parseFloat(style.top) > 0;
           });
 
-        // Scroll to a position *inside* a day rather than halfway down the
-        // page. A day header only holds its offset while its own day is on
-        // screen, so "halfway down" lands between two days as often as not.
-        //
-        // Which day matters, and picking the second one is a guess that fails:
-        // a day whose section is shorter than the scroll delta has already
-        // pushed its own header off the top before the next day's arrives, so
-        // nothing is pinned and the measurement reads a dead zone rather than a
-        // regression. That is what went red on the board at 768px, where the
-        // stream renders a short day. So measure every section first and scroll
-        // into the *tallest* one — the day with the most room to hold its
-        // header pinned. That makes the scroll position a fact about the page
-        // instead of a guess about it, at any width and on either shell.
+        // Scroll inside a day, the tallest: a day shorter than the scroll delta has already pushed its header
+        // off the top, which would read as a dead zone rather than a regression.
         window.scrollTo(0, 0);
         await frame();
         const headers = dayHeaders();
         const offset = headers[0] ? Number.parseFloat(getComputedStyle(headers[0]).top) : -1;
         const tops = headers.map((el) => el.getBoundingClientRect().top + window.scrollY);
         const documentEnd = document.documentElement.scrollHeight;
-        // Each day's section runs from its own header to the next one, and the
-        // last runs to the end of the document.
         const sections = tops.map((top, i) => ({
           top,
           height: (tops[i + 1] ?? documentEnd) - top,
@@ -556,15 +435,11 @@ test.describe("schedule builder", () => {
             .map((el) => el.getBoundingClientRect())
             .filter((rect) => Math.abs(rect.top - offset) < 1.5);
 
-        // Tallest section first, then the next — a section can still be too
-        // short to hold its header once the viewport is tall, and the last one
-        // can sit past the end of the scroll range. Exhausting every candidate
-        // without pinning anything is a real failure, not a dead zone, so this
-        // loop can only rescue a bad guess; it can never hide a regression.
+        // Tallest first, then the next. Exhausting every candidate without pinning anything is a real
+        // failure, so this loop can only rescue a bad guess, never hide a regression.
         for (const section of [...sections].sort((a, b) => b.height - a.height)) {
           if (section.height <= 0) continue;
-          // Far enough past the header to have lifted it off its natural
-          // position, but still well inside its own section.
+          // Past the header's natural position, but still inside its section.
           window.scrollTo(0, section.top + Math.min(150, section.height / 2));
           await frame();
           if (pinnedNow().length > 0) break;
@@ -580,19 +455,12 @@ test.describe("schedule builder", () => {
             .getPropertyValue("--chrome-h")
             .trim(),
           pinnedCount: pinned.length,
-          // How far the worst-placed pinned header clears the bar. Negative
-          // means it is hiding underneath it.
+          // How far the worst-placed pinned header clears the bar; negative is hiding underneath it.
           clearance: Math.min(...pinned.map((rect) => rect.top - barBottom)),
         };
       });
 
-    // The staff board and the shopfront — the two shells, and the two surfaces
-    // decision 10 names by hand.
-    // Both shells are asked at the same three widths since #1923. The board
-    // used to stop at 1279 because a sticky day header belonged to the day
-    // stream and the stream stopped at the `xl` floor; the week is the board
-    // at every width now and its day headers pin too, so there is no width at
-    // which this question has no answer.
+    // The staff board and the shopfront, at the same three widths.
     for (const [surface, url, ready, widths] of [
       ["the schedule board", BOARD, "Schedule", [390, 768, 1280]],
       [
@@ -603,32 +471,19 @@ test.describe("schedule builder", () => {
       ],
     ] as const) {
       await page.goto(url);
-      // The destination's own h1 — what makes the measurement below wait on
-      // the page rather than on the clock.
+      // The h1 makes the measurement below wait on the page rather than the clock.
       await expect(page.getByRole("heading", { name: ready, level: 1 })).toBeVisible();
-      // Phone, tablet, desktop — the widths at which the bar has historically
-      // changed shape, so a future re-wrap is caught wherever it happens.
+      // The widths at which the bar has changed shape before.
       for (const width of widths) {
         await page.setViewportSize({ width, height: 800 });
-        // Wait on the bar itself before measuring it. `measure()` reads
-        // `document.querySelector("header.sticky")` and falls back to `0` when
-        // it finds nothing, so a measurement taken in the same frame as the
-        // resize reports a **0px bar** rather than an absent one — which is
-        // what shard 3/4 failed on for the shopfront at 390px, with the board
-        // green at all three widths on the same run. This is the same trick
-        // the `h1` above uses: make the measurement wait on the page rather
-        // than on the clock.
-        //
-        // It cannot hide a regression. A bar that genuinely never renders
-        // still fails here, and says so in as many words instead of arriving
-        // as an arithmetic complaint about zero.
+        // Wait on the bar first: `measure()` falls back to 0 when it finds no bar, so a measurement in the
+        // resize's frame reports a 0px bar. A bar that never renders still fails here, by name.
         const bar = page.locator("header.sticky");
         await expect(bar).toBeVisible();
         if (surface === "the public schedule") {
           await expect(bar).toHaveAttribute("data-chrome-measured", "true");
-          // A resize can leave the prior width's measurement until the
-          // observer runs. Wait for the published token and the independently
-          // observed border box to agree at the same precision as below.
+          // A resize can leave the prior width's measurement until the observer runs: wait for the token and the
+          // observed border box to agree.
           await expect
             .poll(() =>
               bar.evaluate((element) => {
@@ -644,9 +499,7 @@ test.describe("schedule builder", () => {
         }
         const measured = await measure();
 
-        // Staff keeps its fixed 56px contract. Public chrome includes natural
-        // wrapping and the hairline, so check its observed height against the
-        // published pixel token instead of the old two-row 88px assumption.
+        // Staff keeps its fixed 56px; public chrome wraps naturally, so it is checked against the published token.
         if (surface === "the public schedule")
           expect(measured.chromeHeight).toMatch(/^\d+(?:\.\d+)?px$/);
         const barHeight =
@@ -663,8 +516,7 @@ test.describe("schedule builder", () => {
           measured.pinnedCount,
           `no day header pinned on ${surface} at ${width}px`,
         ).toBeGreaterThan(0);
-        // A couple of pixels of slack either way, and no more: the gap this is
-        // policing is measured in tens of pixels when it goes wrong.
+        // A couple of pixels of slack: the gap goes wrong by tens of pixels.
         expect(
           measured.clearance,
           `a pinned day header is behind the chrome bar on ${surface} at ${width}px (overlapping by ${-measured.clearance}px)`,
@@ -678,18 +530,8 @@ test.describe("schedule builder", () => {
   });
 
   test("the shopfront bar holds the shop's own name whole on a phone", async ({ page }) => {
-    // The shopfront's `<h1>` reads "Schedule": this bar is the only place the
-    // page says *whose* shop it is above the fold, which is the whole reason
-    // the header exists (`PublicShopChrome`'s doc comment). One fixed-height
-    // row means the name, two destinations and the language control share
-    // 358 points at 390px, and the name is the slot that gives — so when it
-    // gave, it gave silently: "Blue Mantis Div…", green, on the standard
-    // photographed phone.
-    //
-    // 390 and 430 are the two phones the shop name has to survive whole.
-    // Below them it may ellipse, and this deliberately does not assert that it
-    // does not — that is what `truncate` is for, and a shop can always pick a
-    // longer name than any width can hold.
+    // The shopfront's bar is the only place above the fold that says whose shop it is, and the name is
+    // the slot that gives in its one row. 390 and 430 must show it whole; below them it may ellipse.
     await page.goto(`/s/${SHOP}`);
     await expect(page.getByRole("heading", { name: "Schedule", level: 1 })).toBeVisible();
 
@@ -709,31 +551,18 @@ test.describe("schedule builder", () => {
   });
 
   /**
-   * **There is no width floor any more** (#1923, finishing slice 23f of ADR
-   * 20260919-one-idea).
-   *
-   * The board had two compositions and a breakpoint between them: the
-   * vertical day stream below `xl`, the week from `xl` up, never both and
-   * never neither. A day is a row on a phone and a row on a desk, so the week
-   * is now the board at every width and the stream is gone.
-   *
-   * This spec keeps setting its own viewports, and that is the point: what it
-   * pinned before was that exactly one composition rendered at each width;
-   * what it pins now is that the same one renders at all of them. A unit test
-   * cannot answer either — jsdom evaluates no media query.
+   * **There is no width floor**: the week is the board at every width (ADR 20260919-one-idea). A unit
+   * test cannot check this: jsdom evaluates no media query.
    */
   test("the board is the week at every width, with nothing underneath it", async ({ page }) => {
     await page.goto(BOARD);
     await expect(page.getByRole("heading", { name: "Schedule", level: 1 })).toBeVisible();
 
-    // Raw CSS locators, not `getByRole`: the fixture patches the role queries
-    // to visible-only matches, which would make "is it hidden" unanswerable.
+    // Raw CSS locators: the fixture makes role queries visible-only, which cannot answer "is it hidden".
     const grid = page.locator("[data-week-board]");
     const stream = page.locator("[data-day-stream]");
 
-    // The phone, the portrait tablet a shop keeps the board open on all day,
-    // the width that used to be one pixel under the floor, and the width that
-    // used to be the floor itself.
+    // Phone, portrait tablet, and either side of the old `xl` floor.
     for (const width of [390, 820, 1279, 1280]) {
       await page.setViewportSize({ width, height: 900 });
       await expect(grid, `the week is missing at ${width}px`).toBeVisible();
@@ -743,11 +572,7 @@ test.describe("schedule builder", () => {
     }
   });
 
-  /**
-   * **J5 — repricing the week.** Dana, at desktop, sees the departure with no
-   * price on the week and fixes it through the departure's own editor, which
-   * is the panel that already existed.
-   */
+  /** **Repricing the week**: a departure with no price on the week, fixed through its own editor. */
   test("an unpriced departure carries its warning on the week, and opens the existing editor", async ({
     page,
   }) => {
@@ -764,14 +589,11 @@ test.describe("schedule builder", () => {
     await page.getByRole("button", { name: "Put it on the board" }).click();
     await expect(page.getByRole("status")).toContainText(`“${title}” is on the board.`);
 
-    // `?week=` takes any date inside the week and normalises it to that
-    // week's Monday (src/lib/crew-and-boats/week-board.ts), so the departure's own day is a
-    // valid address for the week it sails in — no paging, no guessing.
+    // `?week=` normalises any date to its week's Monday, so the departure's day addresses its week.
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(`${BOARD}?week=${addDay}`);
     const week = page.getByRole("region", { name: "The week" });
-    // `exact`, because the cell also carries a "Set a price for {title}, …"
-    // link and a substring match on the title resolves to both.
+    // `exact`: the cell also carries a "Set a price for {title}, …" link.
     await expect(week.getByRole("link", { name: title, exact: true })).toBeVisible();
 
     await week.getByRole("link", { name: new RegExp(`^Set a price for ${title},`) }).click();
@@ -780,9 +602,7 @@ test.describe("schedule builder", () => {
     await openTripAboutRow(page, "Price");
     await page.getByLabel(/Price per diver/).fill("110");
     await page.getByRole("button", { name: "Save changes" }).click();
-    // The save redirects through `noticeUrl`, so its own notice is the signal
-    // that the write landed. Navigating straight from the click would race it
-    // and read the week back at the price from before the edit.
+    // Wait for the save's notice: navigating off the click would read the week back at the old price.
     await page.waitForURL(/[?&]notice=/);
 
     // Back on the week, the warning is gone and the figure is on the entry.
@@ -792,13 +612,7 @@ test.describe("schedule builder", () => {
     await expect(entry.getByText("No price set")).toHaveCount(0);
   });
 
-  /**
-   * **The mutations survive the floor.** Move and remove are the two that
-   * change what sails, and at desktop the only door to them is a week cell's
-   * "⋯" — the stream's is `display:none` and out of the accessibility tree.
-   * Covered here because the functional fleet drives 1279, so no other spec
-   * in this suite ever exercises the week grid's own panels.
-   */
+  /** **Move and remove from the week grid's own "⋯"**: the functional fleet drives 1279, and no other spec uses these panels. */
   test("staff move and remove a departure from the week, not only from the stream", async ({
     page,
   }) => {
@@ -822,9 +636,6 @@ test.describe("schedule builder", () => {
     const week = page.getByRole("region", { name: "The week" });
     await expect(week.getByRole("link", { name: title, exact: true })).toBeVisible();
 
-    // One composition, so one "⋯" per departure. These used to have to be
-    // visible-only queries to avoid the stream's hidden twins; that hazard
-    // went with the stream (#1923).
     await chooseRowAction(page, "Move", title);
     await page.getByLabel("New date").fill(moveDay);
     await page.getByLabel(/^New departure time/).fill("06:45");
@@ -841,10 +652,7 @@ test.describe("schedule builder", () => {
   });
 
   test("the board pages by week, and by nothing else", async ({ page }) => {
-    // The board had two pagers arguing about where it was: the stream's
-    // keyset cursor in `?after=` and the week's own `?week=`. The stream is
-    // gone (#1923) and so is its cursor — a URL naming one now reaches a
-    // board that simply pages by week, and the controls on screen say so.
+    // An old `?after=` cursor reaches a board that pages by week.
     await page.goto(`${BOARD}?week=2026-01-05`);
     const week = page.getByRole("region", { name: "The week" });
     await expect(week).toBeVisible();
@@ -852,8 +660,7 @@ test.describe("schedule builder", () => {
     await expect(page.getByRole("link", { name: "Show later departures" })).toHaveCount(0);
     await expect(page.locator('a[href*="after="]')).toHaveCount(0);
 
-    // What reaches past this week instead: the pager's own steps, which keep
-    // the reading and move the window.
+    // The pager's own steps move the window.
     const next = week.getByRole("link", { name: "Next week" });
     await expect(next).toHaveAttribute("href", /week=/);
     await next.click();
