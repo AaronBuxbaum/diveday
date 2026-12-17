@@ -1,13 +1,10 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/harness";
 import { fileScopedShopContext } from "@/test/db";
 
 const ctx = fileScopedShopContext();
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US") }));
 vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.8") }));
 vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
@@ -15,12 +12,9 @@ vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
   return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })) };
 });
 
-const { askAnytimeAction } = await import("./actions");
-const { getDb } = await import("@/db/client");
+import { askAnytimeAction } from "./actions";
 
-beforeEach(() => {
-  vi.mocked(getDb).mockResolvedValue(ctx.db);
-});
+beforeEach(() => {});
 
 function joinForm(fields: Record<string, string>): FormData {
   const form = new FormData();

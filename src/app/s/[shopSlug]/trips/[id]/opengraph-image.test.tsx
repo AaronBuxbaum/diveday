@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 
 vi.mock("next/og", () => ({
   ImageResponse: class ImageResponse {
@@ -10,13 +12,11 @@ vi.mock("next/og", () => ({
 }));
 
 const mocks = vi.hoisted(() => ({
-  getDb: vi.fn(),
   getShopBySlug: vi.fn(),
   getTripWithBooked: vi.fn(),
   allowSvgRasterization: vi.fn(),
 }));
 
-vi.mock("@/db/client", () => ({ getDb: mocks.getDb }));
 vi.mock("@/db/shop-setup/shops", () => ({ getShopBySlug: mocks.getShopBySlug }));
 vi.mock("@/db/trips/trips", () => ({ getTripWithBooked: mocks.getTripWithBooked }));
 vi.mock("@/features/public-site/og-rasterizer", () => ({
@@ -32,14 +32,14 @@ describe("trip Open Graph image", () => {
     });
 
     expect(response).toBeDefined();
-    expect(mocks.getDb).not.toHaveBeenCalled();
+    expect(getDb).not.toHaveBeenCalled();
     expect(mocks.getShopBySlug).not.toHaveBeenCalled();
     expect(mocks.getTripWithBooked).not.toHaveBeenCalled();
     expect(mocks.allowSvgRasterization).not.toHaveBeenCalled();
   });
 
   it("words the seats line in the shop's own language", async () => {
-    mocks.getDb.mockResolvedValue({});
+    vi.mocked(getDb).mockResolvedValue({} as never);
     mocks.getShopBySlug.mockResolvedValue({
       id: "shop-1",
       name: "Azul Buceo",
@@ -73,7 +73,7 @@ describe("trip Open Graph image", () => {
   // Each crawler fetch reads the shop and the trip with its booked list, then rasterizes; Next's
   // default would be `max-age=0`.
   it("lets the CDN hold the card as long as the seat counts it shows", async () => {
-    mocks.getDb.mockResolvedValue({});
+    vi.mocked(getDb).mockResolvedValue({} as never);
     mocks.getShopBySlug.mockResolvedValue({
       id: "shop-1",
       name: "Blue Mantis",

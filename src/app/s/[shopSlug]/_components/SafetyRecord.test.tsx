@@ -1,19 +1,19 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import "@/test/harness";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
 import { elementsOf } from "@/test/server-tree";
 import { SafetyRecordPanel, SafetyRecordSection } from "./SafetyRecord";
 import { ShopfrontCounts } from "./ShopfrontCounts";
 
 vi.mock("next/cache", () => ({ cacheLife: vi.fn() }));
-vi.mock("@/db/client", () => ({
-  getDb: vi.fn(async () => {
-    throw new Error("READ");
-  }),
-}));
 
 afterEach(cleanup);
+beforeEach(() => {
+  vi.mocked(getDb).mockRejectedValue(new Error("READ"));
+});
 
 const record = {
   startsOn: "2026-03-03",

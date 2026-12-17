@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { COURSE_TEMPLATES } from "@/content/course-templates";
 import type { Course, Shop } from "@/db/schema";
@@ -21,7 +23,6 @@ vi.mock("@/app/actions/inquiry", () => ({
     async () => ({ success: true }),
   ),
 }));
-vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
 vi.mock("@/features/training/courses/store", () => ({ getCourseBySlug: vi.fn() }));
 vi.mock("@/features/platform/shops-cached", () => ({ shopBySlugCached: vi.fn() }));
 vi.mock("@/db/trips/trips", () => ({ listUpcomingSessionsForCourse: vi.fn() }));
@@ -31,7 +32,6 @@ vi.mock("@/features/crew-and-boats/crew-away-diver", () => ({
 vi.mock("@/features/public-site/public-staff-profiles", () => ({
   assignedPublicStaffProfiles: vi.fn(async () => []),
 }));
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn(async () => null) }));
 vi.mock("@/features/accounts/session", () => ({
   isLiveShopStaff: vi.fn(async () => false),
 }));
@@ -42,14 +42,12 @@ vi.mock("@/i18n/request", () => ({
   }),
 }));
 
-const { submitInquiryAction } = await import("@/app/actions/inquiry");
-const { getCourseBySlug } = await import("@/features/training/courses/store");
-const { shopBySlugCached } = await import("@/features/platform/shops-cached");
-const { listUpcomingSessionsForCourse } = await import("@/db/trips/trips");
-const { assignedPublicStaffProfiles } = await import(
-  "@/features/public-site/public-staff-profiles"
-);
-const { default: CoursePage } = await import("./page");
+import { submitInquiryAction } from "@/app/actions/inquiry";
+import { listUpcomingSessionsForCourse } from "@/db/trips/trips";
+import { shopBySlugCached } from "@/features/platform/shops-cached";
+import { assignedPublicStaffProfiles } from "@/features/public-site/public-staff-profiles";
+import { getCourseBySlug } from "@/features/training/courses/store";
+import { default as CoursePage } from "./page";
 
 const course: Course = {
   id: "course-1",
@@ -386,4 +384,8 @@ describe("public course structured data", () => {
     );
     expect(container.querySelector('script[type="application/ld+json"]')).toBeNull();
   });
+});
+
+beforeEach(() => {
+  vi.mocked(getDb).mockResolvedValue({} as never);
 });

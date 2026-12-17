@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import "@/test/harness";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
 
 /** **A framed course reads in the shop's unit, never as a marker**. */
 
-vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
 const shopRow = {
   id: "shop-1",
   slug: "blue-mantis",
@@ -41,14 +42,13 @@ vi.mock("@/i18n/request", () => ({
   requestTranslator: vi.fn(async () => ({ locale: "en-US", t: diverTranslator("en-US") })),
 }));
 
-const { activeCourseAgencies, listActiveCourses } = await import(
-  "@/features/training/courses/store"
-);
-const { shopBySlugCached } = await import("@/features/platform/shops-cached");
-const { getShopReviewAggregate, listPublishedShopReviewsPage } = await import(
-  "@/features/after-the-dive/reviews/store"
-);
-const { default: EmbedWidgetPage } = await import("./page");
+import {
+  getShopReviewAggregate,
+  listPublishedShopReviewsPage,
+} from "@/features/after-the-dive/reviews/store";
+import { shopBySlugCached } from "@/features/platform/shops-cached";
+import { activeCourseAgencies, listActiveCourses } from "@/features/training/courses/store";
+import { default as EmbedWidgetPage } from "./page";
 
 afterEach(cleanup);
 
@@ -371,4 +371,8 @@ describe("the departure card", () => {
     expect(screen.queryByRole("link", { name: "Book" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Ask to be told" })).toBeNull();
   });
+});
+
+beforeEach(() => {
+  vi.mocked(getDb).mockResolvedValue({} as never);
 });

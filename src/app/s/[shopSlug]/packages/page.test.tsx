@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
 import { diverTranslator } from "@/i18n/messages";
+import { NotFound } from "@/test/harness";
 
 /**
  * **A shop with nothing on sale answers the URL**. `/s/<shop>/packages` used to be a 404 whenever
@@ -9,7 +11,6 @@ import { diverTranslator } from "@/i18n/messages";
  */
 
 vi.mock("next/server", () => ({ connection: vi.fn(async () => undefined) }));
-vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
 vi.mock("@/features/platform/shops-cached", () => ({
   shopBySlugCached: vi.fn(async (slug: string) =>
     slug === "blue-mantis"
@@ -44,9 +45,9 @@ vi.mock("@/i18n/request", () => ({
 
 vi.mock("./actions", () => ({ buyPackageAction: vi.fn() }));
 
-const { listPackagesOnSale, singleDivePriceOnSale } = await import("@/db/money/dive-packages");
-const { shopStripeAccountForRender } = await import("@/db/money/stripe-accounts");
-const { default: PublicPackagesPage } = await import("./page");
+import { listPackagesOnSale, singleDivePriceOnSale } from "@/db/money/dive-packages";
+import { shopStripeAccountForRender } from "@/db/money/stripe-accounts";
+import { default as PublicPackagesPage } from "./page";
 
 afterEach(cleanup);
 
@@ -63,13 +64,13 @@ describe("the public packages page with nothing on sale", () => {
   it("is still a 404 for a shop that does not exist", async () => {
     await expect(
       PublicPackagesPage({ params: Promise.resolve({ shopSlug: "nobody" }) }),
-    ).rejects.toThrow(/NEXT_HTTP_ERROR_FALLBACK;404/);
+    ).rejects.toThrow(NotFound);
   });
 
   it("is a 404 for a shop that switched dive packages off", async () => {
     await expect(
       PublicPackagesPage({ params: Promise.resolve({ shopSlug: "no-packages" }) }),
-    ).rejects.toThrow(/NEXT_HTTP_ERROR_FALLBACK;404/);
+    ).rejects.toThrow(NotFound);
   });
 });
 
@@ -215,4 +216,8 @@ describe("the public packages page when the shop cannot take a card online", () 
     render(await PublicPackagesPage({ params: Promise.resolve({ shopSlug: "blue-mantis" }) }));
     expect(screen.getByRole("button", { name: "Buy for $400" })).toBeInTheDocument();
   });
+});
+
+beforeEach(() => {
+  vi.mocked(getDb).mockResolvedValue({} as never);
 });

@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 
 vi.mock("next/og", () => ({
   ImageResponse: class ImageResponse {
@@ -10,12 +12,10 @@ vi.mock("next/og", () => ({
 }));
 
 const mocks = vi.hoisted(() => ({
-  getDb: vi.fn(),
   getShopBySlug: vi.fn(),
   allowSvgRasterization: vi.fn(),
 }));
 
-vi.mock("@/db/client", () => ({ getDb: mocks.getDb }));
 vi.mock("@/db/shop-setup/shops", () => ({ getShopBySlug: mocks.getShopBySlug }));
 vi.mock("@/features/public-site/og-rasterizer", () => ({
   allowSvgRasterization: mocks.allowSvgRasterization,
@@ -29,7 +29,7 @@ describe("shop Open Graph image", () => {
   // Under Next's default `max-age=0`, every crawler fetch would read the shop, fetch its logo and
   // rasterize.
   it("lets the CDN hold the shop's card for an hour", async () => {
-    mocks.getDb.mockResolvedValue({});
+    vi.mocked(getDb).mockResolvedValue({} as never);
     mocks.getShopBySlug.mockResolvedValue({ id: "shop-1", name: "Blue Mantis", logoUrl: null });
     const card = (await ScheduleOpenGraphImage({
       params: Promise.resolve({ shopSlug: "blue-mantis" }),
@@ -41,7 +41,7 @@ describe("shop Open Graph image", () => {
 
   it("holds the generic card for an unknown shop only as long as a trip card", async () => {
     // A slug nobody owns today may be a shop's tomorrow.
-    mocks.getDb.mockResolvedValue({});
+    vi.mocked(getDb).mockResolvedValue({} as never);
     mocks.getShopBySlug.mockResolvedValue(undefined);
     const card = (await ScheduleOpenGraphImage({
       params: Promise.resolve({ shopSlug: "nobody-yet" }),

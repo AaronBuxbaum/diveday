@@ -1,4 +1,5 @@
 import { and, eq, inArray } from "drizzle-orm";
+import "@/test/harness";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
@@ -33,21 +34,7 @@ import { fileScopedShopContext } from "@/test/db";
 
 const ctx = fileScopedShopContext();
 
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((path: string) => {
-    throw new Error(`REDIRECT:${path}`);
-  }),
-}));
 vi.mock("next/server", () => ({ after: vi.fn() }));
-vi.mock("next/headers", () => ({
-  cookies: vi.fn(async () => ({ get: () => undefined })),
-  headers: vi.fn(async () => new Headers()),
-}));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 vi.mock("@/lib/messages/notifications", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/messages/notifications")>();
   return { ...actual, publicAppUrl: vi.fn(() => "https://diveday.test") };
@@ -64,10 +51,9 @@ vi.mock("./_lib/pay-at-booking", async (importOriginal) => {
   return { payAtBookingFor: vi.fn(actual.payAtBookingFor) };
 });
 
-const { getDb } = await import("@/db/client");
-const { bookSpot } = await import("./actions");
-const { readTripPage } = await import("./_lib/page-reads");
-const { payAtBookingFor } = await import("./_lib/pay-at-booking");
+import { readTripPage } from "./_lib/page-reads";
+import { payAtBookingFor } from "./_lib/pay-at-booking";
+import { bookSpot } from "./actions";
 
 const ACCOUNT = "acct_gear_fit";
 const EMAIL = "dana@example.com";
@@ -77,7 +63,6 @@ const EMAIL = "dana@example.com";
  * paid departure and Dana already on file as a dry diver.
  */
 async function gearShop(db: AppDb, shopId: string) {
-  vi.mocked(getDb).mockResolvedValue(db);
   await db
     .update(shops)
     .set({

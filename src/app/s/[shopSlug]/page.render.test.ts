@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render } from "@testing-library/react";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 import { and, asc, eq, gt } from "drizzle-orm";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -8,7 +10,6 @@ import { diverTranslator } from "@/i18n/messages";
 import { publicCoursesPath } from "@/lib/public-site/public-routes";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { nextHeadersStub } from "@/test/next-headers";
 import { drawn, type Element, elementsOf, everyElement } from "@/test/server-tree";
 import { MonthSightingsSection } from "./_components/MonthSightingsShelf";
 import { ScheduleReviewsSection } from "./_components/ScheduleReviewsSection";
@@ -17,12 +18,6 @@ import { ShopPick } from "./_components/ShopPick";
 import { ShopWelcome } from "./_components/ShopWelcome";
 import { WeekLedger } from "./_components/WeekLedger";
 
-vi.mock("next/navigation", async (original) => ({
-  ...(await original<typeof import("next/navigation")>()),
-  notFound: vi.fn(() => {
-    throw new Error("NOT_FOUND");
-  }),
-}));
 vi.mock("next/server", async (original) => ({
   ...(await original<typeof import("next/server")>()),
   after: vi.fn(),
@@ -35,11 +30,6 @@ vi.mock("next/cache", async (original) => ({
 vi.mock("@/features/platform/render-connection", () => ({
   connectionForRoute: vi.fn(async () => undefined),
 }));
-vi.mock("@/db/client", async (original) => ({
-  ...(await original<typeof import("@/db/client")>()),
-  getDb: vi.fn(),
-}));
-vi.mock("next/headers", () => nextHeadersStub());
 vi.mock("@/features/sites/trip-sightings", async (original) => {
   const real = await original<typeof import("@/features/sites/trip-sightings")>();
   return { ...real, siteSightings: vi.fn(real.siteSightings) };
@@ -62,15 +52,16 @@ vi.mock("./_components/SafetyRecord", async (original) => {
 });
 
 const ctx = fileScopedShopContext();
-const { getDb } = await import("@/db/client");
-const scheduleReads = await import("./_components/schedule-reads");
-const { ShopfrontCounts } = await import("./_components/ShopfrontCounts");
-const { OurYearSection } = await import("./_components/OurYear");
-const { SafetyRecordSection } = await import("./_components/SafetyRecord");
-const { siteSightings } = await import("@/features/sites/trip-sightings");
-const { readTripPage } = await import("./trips/[id]/_lib/page-reads");
-const { default: SchedulePage } = await import("./page");
-const { default: EmbeddedSchedulePage } = await import("./embed/calendar/page");
+
+import { siteSightings } from "@/features/sites/trip-sightings";
+import { OurYearSection } from "./_components/OurYear";
+import { SafetyRecordSection } from "./_components/SafetyRecord";
+import { ShopfrontCounts } from "./_components/ShopfrontCounts";
+import * as scheduleReads from "./_components/schedule-reads";
+import { default as EmbeddedSchedulePage } from "./embed/calendar/page";
+import { default as SchedulePage } from "./page";
+import { readTripPage } from "./trips/[id]/_lib/page-reads";
+
 const t = diverTranslator("en-US");
 
 afterEach(() => {
@@ -85,7 +76,6 @@ async function switchOn(values: Partial<typeof shops.$inferInsert>) {
 }
 
 async function schedule(): Promise<Element[]> {
-  vi.mocked(getDb).mockResolvedValue(ctx.db);
   const page = await SchedulePage({
     params: Promise.resolve({ shopSlug: ctx.shop.slug }),
     searchParams: Promise.resolve({}),
@@ -124,8 +114,8 @@ describe("the public schedule's Our year panel", () => {
     vi.mocked(getDb).mockRejectedValue(new Error("an Our year switched off reads nothing"));
     const off = { ...ctx.shop, publicYearEnabled: false };
     expect(await OurYearSection({ shop: off, locale: "en-US", t })).toBeNull();
+    vi.mocked(getDb).mockReset();
 
-    vi.mocked(getDb).mockResolvedValue(ctx.db);
     for (const section of [ShopfrontCounts, OurYearSection, SafetyRecordSection]) {
       vi.mocked(section).mockClear();
     }
@@ -164,7 +154,6 @@ describe("the public pages with sightings switched off", () => {
   });
 
   it("reads no site sightings for a trip page", async () => {
-    vi.mocked(getDb).mockResolvedValue(ctx.db);
     const [trip] = await ctx.db
       .select({ id: trips.id })
       .from(trips)

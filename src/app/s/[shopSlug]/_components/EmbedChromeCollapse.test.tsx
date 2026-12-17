@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import { cleanup, render } from "@testing-library/react";
+import "@/test/harness";
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { diverTranslator } from "@/i18n/messages";
 import { fileScopedShopContext } from "@/test/db";
 import { findElements } from "@/test/jsx-inspect";
-import { nextHeadersStub } from "@/test/next-headers";
 import EmbeddedScheduleLoading from "../embed/calendar/loading";
 import EmbeddedTripLoading from "../embed/trip/[id]/loading";
 import { CHROME_PLACEHOLDER_ATTRIBUTE, EmbedChromeCollapse } from "./EmbedChromeCollapse";
@@ -16,24 +16,18 @@ afterEach(cleanup);
 const ctx = fileScopedShopContext();
 
 vi.mock("next/server", () => ({ connection: vi.fn(async () => undefined) }));
-vi.mock("next/headers", () => nextHeadersStub());
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn(async () => ctx.db) };
-});
 vi.mock("@/features/platform/shops-cached", () => ({
   shopBySlugCached: vi.fn((slug: string) => getShopBySlug(ctx.db, slug)),
 }));
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn() }));
 vi.mock("@/app/actions/demo", () => ({
   dismissDemoStartsAction: vi.fn(),
   switchDemoRoleAction: vi.fn(),
 }));
 vi.mock("@/app/actions/set-locale", () => ({ setLocaleAction: vi.fn() }));
 
-const { PublicShopChromePlaceholder } = await import("./PublicShopShell");
-const { default: EmbeddedSchedulePage } = await import("../embed/calendar/page");
-const { default: EmbeddedTripPage } = await import("../embed/trip/[id]/page");
+import { default as EmbeddedSchedulePage } from "../embed/calendar/page";
+import { default as EmbeddedTripPage } from "../embed/trip/[id]/page";
+import { PublicShopChromePlaceholder } from "./PublicShopShell";
 
 /**
  * The layout's chrome bar as it stands in the static shell, beside a framed segment's own render:

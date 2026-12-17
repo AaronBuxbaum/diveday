@@ -1,10 +1,11 @@
 // @vitest-environment node
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
 import { diverTranslator } from "@/i18n/messages";
+import { NotFound } from "@/test/harness";
 
 /** `?show=` names a departure on a shop's own website. */
 
-vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
 vi.mock("@/features/platform/shops-cached", () => ({
   shopBySlugCached: vi.fn(async () => ({
     id: "shop-1",
@@ -31,8 +32,8 @@ vi.mock("@/i18n/request", () => ({
 }));
 vi.mock("@/lib/messages/notifications", () => ({ publicAppUrl: () => "" }));
 
-const { getTripWithBooked } = await import("@/db/trips/trips");
-const { default: EmbedWidgetPage } = await import("./page");
+import { getTripWithBooked } from "@/db/trips/trips";
+import { default as EmbedWidgetPage } from "./page";
 
 describe("the departure widget's ?show=", () => {
   it("is a 404, not a database error, when it is not an id", async () => {
@@ -41,7 +42,11 @@ describe("the departure widget's ?show=", () => {
         params: Promise.resolve({ shopSlug: "blue-mantis", widget: "departure" }),
         searchParams: Promise.resolve({ show: "trip-1" }),
       }),
-    ).rejects.toMatchObject({ digest: expect.stringContaining("NEXT_HTTP_ERROR_FALLBACK;404") });
+    ).rejects.toBeInstanceOf(NotFound);
     expect(getTripWithBooked).not.toHaveBeenCalled();
   });
+});
+
+beforeEach(() => {
+  vi.mocked(getDb).mockResolvedValue({} as never);
 });

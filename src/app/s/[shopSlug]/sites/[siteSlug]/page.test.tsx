@@ -1,26 +1,21 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
+import "@/test/harness";
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { diveSites } from "@/db/schema";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { diverTranslator } from "@/i18n/messages";
 import { fileScopedShopContext } from "@/test/db";
-import { nextHeadersStub } from "@/test/next-headers";
 
 const ctx = fileScopedShopContext();
 
 vi.mock("next/server", () => ({ connection: vi.fn(async () => undefined) }));
-vi.mock("next/headers", () => nextHeadersStub());
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn(async () => ctx.db) };
-});
 vi.mock("@/features/platform/shops-cached", () => ({
   shopBySlugCached: vi.fn((slug: string) => getShopBySlug(ctx.db, slug)),
 }));
 
-const { default: DiveSitePage } = await import("./page");
+import { default as DiveSitePage } from "./page";
 
 afterEach(cleanup);
 

@@ -9,6 +9,7 @@ import { bookings, shops } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips-create";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { requestWith } from "@/test/harness";
 
 /**
  * ADR 20261125-diver-sign-in: a signed-in diver's trip credit settles the seat the booking form
@@ -16,26 +17,8 @@ import { fileScopedShopContext } from "@/test/db";
  * spends nothing, and the booking goes on as it always did.
  */
 const ctx = fileScopedShopContext();
-const jar = vi.hoisted(() => ({ session: undefined as string | undefined }));
 
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((path: string) => {
-    throw new Error(`REDIRECT:${path}`);
-  }),
-}));
 vi.mock("next/server", () => ({ after: vi.fn() }));
-vi.mock("next/headers", () => ({
-  cookies: vi.fn(async () => ({
-    get: (name: string) =>
-      name === "diveday_diver" && jar.session ? { value: jar.session } : undefined,
-  })),
-  headers: vi.fn(async () => new Headers()),
-}));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/features/platform/sentry-server", () => ({ sentry: { captureException: vi.fn() } }));
 vi.mock("@/i18n/request", () => ({
@@ -48,13 +31,11 @@ vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
   return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })) };
 });
 
-const { getDb } = await import("@/db/client");
-const { redirect } = await import("next/navigation");
-const { bookSpot } = await import("./actions");
-const { grantTripCredit, readTripCredit } = await import("@/features/money/trip-credit");
+import { redirect } from "next/navigation";
+import { grantTripCredit, readTripCredit } from "@/features/money/trip-credit";
+import { bookSpot } from "./actions";
 
 async function setting(db: AppDb) {
-  vi.mocked(getDb).mockResolvedValue(db);
   await db
     .update(shops)
     .set({ currency: "usd", taxEnabled: false, passThroughFee: null })
@@ -95,7 +76,8 @@ async function diverWithCredit(db: AppDb, name: string, cents: number, actorPers
   }
   const issued = await issueDiverSignIn(db, { shopId: ctx.shop.id, email: person.email ?? "" });
   const session = await startDiverSession(db, { token: issued?.token ?? "" });
-  return { person, sessionToken: session?.token };
+  if (!session) throw new Error("the diver's sign-in did not start a session");
+  return { person, sessionToken: session.token };
 }
 
 async function ownerId(db: AppDb) {
@@ -142,7 +124,7 @@ describe("trip credit on the booking form", () => {
     const { db } = ctx;
     const { tripId } = await setting(db);
     const ana = await diverWithCredit(db, "Ana Credit", 15_000, await ownerId(db));
-    jar.session = ana.sessionToken;
+    requestWith({ cookies: { diveday_diver: ana.sessionToken } });
     const data = form({ fullName: "Ana Credit", email: ana.person.email ?? "" }, randomUUID());
 
     expect(await post(tripId, data)).toMatch(/^REDIRECT:\/ready\//);
@@ -162,7 +144,7 @@ describe("trip credit on the booking form", () => {
     const actor = await ownerId(db);
     const stranger = await diverWithCredit(db, "Sam Stranger", 15_000, actor);
     const ben = await diverWithCredit(db, "Ben Booked", 0, actor);
-    jar.session = stranger.sessionToken;
+    requestWith({ cookies: { diveday_diver: stranger.sessionToken } });
 
     await post(
       tripId,
@@ -181,7 +163,7 @@ describe("trip credit on the booking form", () => {
     const { db } = ctx;
     const { tripId } = await setting(db);
     const ana = await diverWithCredit(db, "Ana Signed Out", 15_000, await ownerId(db));
-    jar.session = undefined;
+    requestWith({});
     await post(
       tripId,
       form({ fullName: "Ana Signed Out", email: ana.person.email ?? "" }, randomUUID()),

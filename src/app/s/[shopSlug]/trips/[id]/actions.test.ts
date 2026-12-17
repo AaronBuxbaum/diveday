@@ -1,4 +1,5 @@
 import { and, eq, inArray } from "drizzle-orm";
+import "@/test/harness";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getBookingReadiness } from "@/db/boarding/readiness";
 import { verifyBookingCapability } from "@/db/bookings/booking-capabilities";
@@ -21,23 +22,9 @@ const capabilityIssueHook = vi.hoisted(() => ({
 
 const ctx = fileScopedShopContext();
 
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((path: string) => {
-    throw new Error(`REDIRECT:${path}`);
-  }),
-}));
 vi.mock("next/server", () => ({ after: vi.fn() }));
 // `bookSpot` reads the partner-referral cookie; an empty jar is
 // the ordinary booking nobody referred.
-vi.mock("next/headers", () => ({
-  cookies: vi.fn(async () => ({ get: () => undefined })),
-  headers: vi.fn(async () => new Headers()),
-}));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 vi.mock("@/db/bookings/bookings", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/bookings/bookings")>();
   return { ...actual, createBookingParty: vi.fn(actual.createBookingParty) };
@@ -84,27 +71,23 @@ vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
   return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })) };
 });
 
-const { getDb } = await import("@/db/client");
-const { redirect } = await import("next/navigation");
-const { createBookingParty } = await import("@/db/bookings/bookings");
-const { checkRateLimit, RATE_LIMITS } = await import("@/lib/platform/rate-limit");
-const { bookSpot, joinWaitlist } = await import("./actions");
-const { cookies } = await import("next/headers");
-const { sentry } = await import("@/features/platform/sentry-server");
-const { consumeBookingHandoff } = await import("@/features/bookings/booking-handoff");
-const { recordLeadBookerLocale } = await import("./_lib/record-lead-booker-locale");
-const { after } = await import("next/server");
-const { sendJoinMail } = await import("./send-join-mail");
-const { issueReturningDiverReceiptForBooking } = await import(
-  "./_lib/issue-returning-diver-receipt"
-);
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { after } from "next/server";
+import { createBookingParty } from "@/db/bookings/bookings";
+import { consumeBookingHandoff } from "@/features/bookings/booking-handoff";
+import { sentry } from "@/features/platform/sentry-server";
+import { checkRateLimit, RATE_LIMITS } from "@/lib/platform/rate-limit";
+import { issueReturningDiverReceiptForBooking } from "./_lib/issue-returning-diver-receipt";
+import { recordLeadBookerLocale } from "./_lib/record-lead-booker-locale";
+import { bookSpot, joinWaitlist } from "./actions";
+import { sendJoinMail } from "./send-join-mail";
 
 /**
  * A free departure three days out on the suite's frozen clock: no per-diver
  * price means no Stripe lookup and no gear step, and D18's window is open.
  */
 async function freeDeparture(db: AppDb, shopId: string, capacity = 12) {
-  vi.mocked(getDb).mockResolvedValue(db);
   const now = nowDate();
   const trip = await createTrip(db, {
     shopId,
@@ -550,7 +533,6 @@ describe("the partner-link credit", () => {
 describe("unnamed companion seats", () => {
   it("holds blank companions as distinct unconfirmed guests without adopting supplied emails", async () => {
     const { db, shop } = ctx;
-    vi.mocked(getDb).mockResolvedValue(db);
     const tripId = await freeDeparture(db, shop.id);
     const form = submission([
       { email: "organizer4334@example.com" },

@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/harness";
 import { fileScopedShopContext } from "@/test/db";
 
 const ctx = fileScopedShopContext();
@@ -19,10 +20,6 @@ const hoisted = vi.hoisted(() => ({
 
 vi.mock("next/navigation", () => ({ redirect: hoisted.redirect }));
 vi.mock("@/db/money/orders", () => ({ createDiverPackageOrder: hoisted.createDiverPackageOrder }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US") }));
 vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.9") }));
 vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
@@ -30,12 +27,11 @@ vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
   return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })) };
 });
 
-const { buyPackageAction } = await import("./actions");
-const { checkRateLimit, rateLimitKey } = await import("@/lib/platform/rate-limit");
-const { createDivePackage } = await import("@/db/money/dive-packages");
-const { getDb } = await import("@/db/client");
-const { calendarDateInTimezone, shiftCalendarDate } = await import("@/lib/time/calendar-date");
-const { nowDate } = await import("@/lib/time/clock");
+import { createDivePackage } from "@/db/money/dive-packages";
+import { checkRateLimit, rateLimitKey } from "@/lib/platform/rate-limit";
+import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { buyPackageAction } from "./actions";
 
 beforeEach(() => {
   hoisted.createDiverPackageOrder.mockReset();
@@ -45,7 +41,6 @@ beforeEach(() => {
 
 async function shopWithPackage(validUntil: string | null = null) {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   const pkg = await createDivePackage(db, {
     shopId: shop.id,
     name: "Ten-dive card",

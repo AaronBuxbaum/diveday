@@ -1,18 +1,13 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import "@/test/harness";
 import type { AppDb } from "@/db/client";
 import { setShopSearchListing } from "@/db/shop-setup/shops";
 import { fileScopedShopContext } from "@/test/db";
 
 const fileCtx = fileScopedShopContext();
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-
-const { getDb } = await import("@/db/client");
-const { GET } = await import("./route");
+import { GET } from "./route";
 
 function request(slug: string) {
   return new Request(`http://localhost:3000/s/${slug}/availability.json`);
@@ -31,7 +26,6 @@ describe("GET /s/[shopSlug]/availability.json", () => {
     const ctx = fileCtx;
     db = ctx.db;
     shopId = ctx.shop.id;
-    vi.mocked(getDb).mockResolvedValue(db);
   });
 
   it("answers a listed shop with its open seats, cacheable and unindexed", async () => {

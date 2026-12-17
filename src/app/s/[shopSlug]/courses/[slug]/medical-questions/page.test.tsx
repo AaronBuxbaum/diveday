@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Course, Shop } from "@/db/schema";
 import { diverTranslator } from "@/i18n/messages";
@@ -21,16 +23,15 @@ vi.mock("next/navigation", () => ({
     throw new Error(`REDIRECT ${href}`);
   }),
 }));
-vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
 vi.mock("@/features/training/courses/store", () => ({ getCourseBySlug: vi.fn() }));
 vi.mock("@/features/platform/shops-cached", () => ({ shopBySlugCached: vi.fn() }));
 vi.mock("@/i18n/request", () => ({
   requestTranslator: async () => ({ locale: "en-US", t: diverTranslator("en-US") }),
 }));
 
-const { getCourseBySlug } = await import("@/features/training/courses/store");
-const { shopBySlugCached } = await import("@/features/platform/shops-cached");
-const { default: CourseMedicalQuestionsPage } = await import("./page");
+import { shopBySlugCached } from "@/features/platform/shops-cached";
+import { getCourseBySlug } from "@/features/training/courses/store";
+import { default as CourseMedicalQuestionsPage } from "./page";
 
 const t = diverTranslator("en-US");
 const shop = {
@@ -96,4 +97,8 @@ describe("the course's medical questions page", () => {
     vi.mocked(getCourseBySlug).mockResolvedValue(null as never);
     await expect(CourseMedicalQuestionsPage({ params })).rejects.toThrow("NOT_FOUND");
   });
+});
+
+beforeEach(() => {
+  vi.mocked(getDb).mockResolvedValue({} as never);
 });
