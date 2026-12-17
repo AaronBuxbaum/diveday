@@ -1,8 +1,6 @@
 import { escapeHtml } from "@/lib/platform/html";
 import { deriveBrandTheme, deriveDarkBrandTheme } from "@/lib/shop-setup/brand";
 
-// i18n-exempt-file: the terminal email renderer words its own text per recipient locale (ADR 20260731-notification-locale); values are escaped.
-
 /** The light `--primary`, duplicated: an email cannot reference globals.css (see `scripts/check-styles.mjs`). */
 const BRAND_PRIMARY_COLOR = "#0b6e8a";
 const BRAND_PAGE_COLOR = "#f4f6f4";

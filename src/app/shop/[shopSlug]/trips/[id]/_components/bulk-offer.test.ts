@@ -1,4 +1,3 @@
-// i18n-exempt-file: test fixture names are seeded data.
 import { describe, expect, it } from "vitest";
 import { BULK_OFFER_LIMIT, bulkOfferCandidates } from "./bulk-offer";
 import type { WhoWantsInGroup } from "./FillSeatsCard";

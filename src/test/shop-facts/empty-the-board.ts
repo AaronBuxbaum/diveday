@@ -50,8 +50,6 @@ export async function emptyTheBoard(
     const startsAt = new Date(now.getTime() + opensInDays * DAY_MS);
     const created = await createTrip(db, {
       shopId,
-      // i18n-exempt: a test fixture's departure title, never a rendered string
-      // the product owns — the same status the seed's own titles have.
       title: "Season Opener Two-Tank",
       startsAt,
       endsAt: new Date(startsAt.getTime() + 4 * HOUR_MS),

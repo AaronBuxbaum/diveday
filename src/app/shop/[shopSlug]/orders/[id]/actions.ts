@@ -16,7 +16,6 @@ import { afterOrderRefunded } from "./refund-activity";
  * Demo shops carry seeded orders whose Stripe invoice ids are fabricated (the demo never connects a
  * real Stripe account).
  */
-// i18n-exempt: scanner false positive — the copy scanner reads the `>` closing this generic as JSX and treats the rest of the signature as a text node; it is code, not copy.
 async function isDemoShop(db: AppDb, shopId: string): Promise<boolean> {
   const shop = await getShopById(db, shopId);
   return shop?.isDemo ?? false;

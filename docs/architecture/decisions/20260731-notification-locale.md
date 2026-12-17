@@ -40,12 +40,9 @@ deliberate, narrow exception to "`src/lib`/`src/db` return codes, `src/app`/`src
 words": these two are the *terminal* renderer for their content — there is no downstream React
 component that picks words for an email body or an SMS payload, so the translation has to happen
 here or nowhere. `src/lib/messages/notifications/night-before-brief.ts` (the brief text shared by both channels) follows
-the same rule for the same reason. `email.ts` and `night-before-brief.ts` carry an
-`// i18n-exempt-file` marker pointing at this ADR — `email.ts`'s `text`/`html` return fields are
-exactly the property-name shape `check-domain-strings.mjs` watches for, and would otherwise read as
-a violation of the rule its own exemption documents. `reminders.ts` needs no marker: its
-notification-building code has no `message`/`label`/`text`/`reason`/`summary`-named property for
-the scanner to match in the first place.
+the same rule for the same reason. None of them carries an exemption marker: their
+`text`/`html` fields hold words resolved through `diverTranslator`, not literals the copy scan
+reads.
 
 **`REMINDER_ACTION` becomes a code list, not a phrase map** — `reminderReadiness()` now returns
 `ReadinessBlockerCode[]`, resolved by a new `src/i18n/reminder-labels.ts` the same way every other

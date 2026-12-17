@@ -55,14 +55,12 @@ type NumberToken =
 /** Spaces a formatter may put inside a number, a price or a date. */
 const SP = "[ \\u00a0\\u202f]";
 const MERIDIEM = `${SP}?([ap])\\.?${SP}?m\\.?(?![\\p{L}])`;
-// i18n-exempt: currency markers the reader looks for, never shown
 const CURRENCY_WORD = "dollars?|d[oó]lares|pesos|euros?|usd|eur|mxn|gbp|cad|aud";
 const CURRENCY_MARK = `(?:\\p{Lu}{0,3}[$€£¥]\\p{Lu}{0,3}|(?:${CURRENCY_WORD})(?![\\p{L}]))`;
 const AMOUNT = `\\p{Nd}{1,3}(?:[,.${SP.slice(1, -1)}]\\p{Nd}{3})+(?:[.,]\\p{Nd}{1,2})?|\\p{Nd}+(?:[.,]\\p{Nd}{1,2})?`;
 
 /** Month names and short forms, English and Spanish, to their number. */
 const MONTHS: readonly (readonly [number, string])[] = [
-  // i18n-exempt: month names the reader looks for, never shown
   [1, "jan(?:uary)?|ene(?:ro)?"],
   [2, "feb(?:ruary|rero)?"],
   [3, "mar(?:ch|zo)?"],
@@ -180,7 +178,6 @@ const READERS: readonly {
     },
   },
   {
-    // i18n-exempt: ordinal endings the reader looks for, never shown
     pattern: /(?<![\p{Nd}])(\p{Nd}{1,2})(?:st|nd|rd|th|º|ª)(?![\p{L}])/giu,
     read: (match) => ({ kind: "day", days: [{ month: null, day: Number(match[1]) }] }),
   },
@@ -296,9 +293,7 @@ function wordPattern(words: readonly string[]): RegExp {
  * is refused like a digit.
  */
 const NUMBER_WORD = wordPattern([
-  // i18n-exempt: words the refusal looks for, never shown
   "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fifteen|twenty|thirty|forty|fifty|hundreds?|dozens?|couple|pair|single",
-  // i18n-exempt: words the refusal looks for, never shown
   "uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|doce|quince|veinte|treinta|cuarenta|cincuenta|cien|cientos|docenas?|par|pareja",
 ]);
 
@@ -317,7 +312,6 @@ function numberWordsIn(text: string): string[] {
 
 /** What each count word is worth, so English and Spanish can be compared. */
 const NUMBER_WORD_VALUES: Readonly<Record<string, number>> = {
-  // i18n-exempt: words the comparison reads, never shown
   one: 1,
   single: 1,
   uno: 1,
@@ -407,15 +401,12 @@ export function hasNumberWord(text: string, given = ""): boolean {
  * be a second, weaker statement of a gate.
  */
 const AUDIENCE_WORD = wordPattern([
-  // i18n-exempt: words the refusal looks for, never shown
   "certif\\p{L}*|open water|advanced|rescue|divemasters?|instructors?|beginners?|novices?|first[- ]tim\\p{L}*|newly|experience|experienced|suits?|suited|ideal for|perfect for|great for|for everyone|for anyone|levels?|prerequisites?|ages?|years old",
-  // i18n-exempt: words the refusal looks for, never shown
   "certific\\p{L}*|aguas abiertas|avanzad\\p{L}*|rescate|principiantes?|novat\\p{L}*|primera vez|experiencia|experimentad\\p{L}*|ideal para|perfect\\p{L}* para|para todos|para cualquiera|nivel\\p{L}*|requisitos?|edad\\p{L}*|años",
 ]);
 
 /** Words that soften a dive. Allowed only when the site's own difficulty is `beginner`. */
 const SOFT_WORD = wordPattern([
-  // i18n-exempt: words the refusal looks for, never shown
   "easy|easier|gentle|mellow|relaxed|relaxing|mild|calm|lazy|f[aá]cil|suaves?|tranquil\\p{L}*|relajad\\p{L}*|calmad\\p{L}*",
 ]);
 

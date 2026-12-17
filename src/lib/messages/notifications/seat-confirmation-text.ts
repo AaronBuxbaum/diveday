@@ -2,12 +2,6 @@ import { diverTranslator } from "@/i18n/messages";
 import { toDiverLocale } from "@/i18n/settings";
 import { formatShortDate } from "@/lib/time/format";
 
-// i18n-exempt-file: the terminal renderer for the seat-confirmation text, on
-// the same footing as `./waiver-text.ts`: nothing downstream picks words for a
-// sent text, so this resolves its own words in the recipient's locale (docs ADR
-// 20260731-notification-locale). `src/features/bookings/seat-confirmation-text.ts` decides who
-// is texted and hands over the facts.
-
 export type SeatConfirmationTextInput = {
   locale: string | null | undefined;
   shopName: string;

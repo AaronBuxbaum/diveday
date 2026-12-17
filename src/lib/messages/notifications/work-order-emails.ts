@@ -10,12 +10,6 @@ import type { NotificationEmail } from "./email";
 import { notificationGreeting } from "./greeting";
 import type { CustomerGearPiece } from "./kinds-desk";
 
-// i18n-exempt-file: the terminal renderer for the bench's two messages to a
-// customer, on the same footing as `./email.ts` — no React component picks
-// words for a sent message, so this resolves its own text through
-// `diverTranslator` in the recipient's locale. Every dynamic value is escaped
-// for the html body.
-
 /** How much of "what we did" a text carries; the email carries all of it. */
 const TEXT_WORK_PERFORMED_MAX = 240;
 

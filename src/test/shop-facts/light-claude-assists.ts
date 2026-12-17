@@ -66,7 +66,6 @@ async function seedWaitingReview(db: AppDb, shopId: string, now: Date): Promise<
     tripId: seat.tripId,
     personId: seat.personId,
     rating: 4,
-    // i18n-exempt: a diver's own words, seeded for the browser fleet
     comment: "Lovely reef and a patient crew. Text me on 305 555 0199 when the night dive runs.",
   });
 }

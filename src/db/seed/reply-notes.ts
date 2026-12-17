@@ -1,5 +1,3 @@
-// i18n-exempt-file: fictional shop-authored knowledge, not application UI copy.
-
 /** Information the shop writes itself, shared by setup and the inbox reset. */
 export const DEMO_SHOP_REPLY_NOTES = `Parking is behind the shop by the tank racks; please leave the tank-loading lane clear. The gate opens at 7:15.
 

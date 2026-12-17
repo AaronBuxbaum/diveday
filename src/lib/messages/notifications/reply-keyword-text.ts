@@ -1,12 +1,6 @@
 import { diverTranslator } from "@/i18n/messages";
 import { formatShortDate, formatTimeRangeTz } from "@/lib/time/format";
 
-// i18n-exempt-file: the terminal renderer for the answers to a reply keyword
-// (`C`, `M`, `LATE` and a confirmation code), on the same footing as
-// `./desk-notes.ts`: nothing downstream picks words for a sent answer, so this
-// resolves its own words in the diver's locale (ADR 20260731-notification-locale).
-// `src/features/messages/reply-keywords/store.ts` decides what happened and hands over a code.
-
 /** The departure an answer names. */
 type ReplyKeywordDeparture = { tripTitle: string; startsAt: Date; endsAt: Date };
 

@@ -103,7 +103,6 @@ export function Wordmark({
   const content = (
     <>
       <LogoMark className={inline ? "size-4 shrink-0 text-primary" : "size-6 text-primary"} />
-      {/* i18n-exempt: brand name */}
       <span>
         {inline ? (
           // i18n-exempt: brand name

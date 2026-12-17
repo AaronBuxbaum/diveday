@@ -45,9 +45,7 @@ export async function seedInbox(
       personId: lena.id,
       channel: "email",
       fromAddress: lena.email.toLowerCase(),
-      // i18n-exempt: fixture text — what a diver typed, stored verbatim
       subject: "Re: You're booked",
-      // i18n-exempt: fixture text — what a diver typed, stored verbatim
       body: "Do you rent 5mm suits in a women's medium? The water was colder than I expected last time.",
       receivedAt: hoursFromNow(-48),
       answeredAt,
@@ -62,7 +60,6 @@ export async function seedInbox(
     inboundMessageId: lenaMessage?.id ?? null,
     channel: "email",
     toAddress: lena.email.toLowerCase(),
-    // i18n-exempt: fixture text — what a staffer typed, stored verbatim
     body: "We have women's medium 3mm suits available. You're welcome to bring a thicker suit if you prefer.",
     locale: "en-US",
     sentByPersonId: repliedByPersonId,
@@ -77,12 +74,10 @@ export async function seedInbox(
       personId: priya.id,
       channel: "email",
       fromAddress: priya.email.toLowerCase(),
-      // i18n-exempt: fixture text — what a diver typed, stored verbatim
       // About the seat she holds, today's reef boat (fourth UX review, item
       // 32): the row names that boat, and its "⋯" offers the move. No hour:
       // the boat sails at whatever hour keeps it on today's board.
       subject: "Re: Your departure today",
-      // i18n-exempt: fixture text — what a diver typed, stored verbatim
       body: "Hi! My flight got pushed back and I won't make today's reef boat. Could I move to another day this week?\n\nPriya",
       receivedAt: hoursFromNow(-3),
       senderAuthenticated: true,
@@ -94,7 +89,6 @@ export async function seedInbox(
       channel: "whatsapp",
       fromAddress: diego.phone.replace(/\D/g, ""),
       subject: null,
-      // i18n-exempt: fixture text — what a diver typed, stored verbatim
       body: "Running about 15 min late, traffic on the causeway. Please don't leave without me 🙏",
       receivedAt: hoursFromNow(-1.5),
       senderAuthenticated: true,
@@ -105,9 +99,7 @@ export async function seedInbox(
       personId: null,
       channel: "email",
       fromAddress: demoEmail("marta.keller"),
-      // i18n-exempt: fixture text — what a stranger typed, stored verbatim
       subject: "Night dives next month?",
-      // i18n-exempt: fixture text — what a stranger typed, stored verbatim
       body: "Hello, do you run night dives next month? Two of us, both Advanced. Thanks, Marta",
       receivedAt: hoursFromNow(-26),
       senderAuthenticated: true,

@@ -39,7 +39,6 @@ function face(src: string) {
  */
 export function HomeHeroChat({ locale }: { locale: DiverLocale }) {
   const t = diverTranslator(locale);
-  // i18n-exempt: sample crew names shared with the demo shop
   const names = { sal: "Sal", keiko: "Keiko", marcus: "Marcus" };
   return (
     <MarketingHeroMotion>
@@ -66,7 +65,6 @@ export function HomeHeroChat({ locale }: { locale: DiverLocale }) {
               readyBefore: t("marketing.home.chat.card.ready", { ready: 8 }),
               readyAfter: t("marketing.home.chat.card.ready", { ready: 9 }),
               needsYou: t("marketing.home.chat.card.needsYou"),
-              // i18n-exempt: sample diver name shared with the booking walkthrough
               diver: "Tom Okafor",
               avatar: face("/demo-divers/tom-okafor.webp"),
               unsigned: t("marketing.home.chat.card.unsigned"),

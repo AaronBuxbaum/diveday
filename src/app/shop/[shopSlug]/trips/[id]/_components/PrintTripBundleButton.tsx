@@ -1,4 +1,3 @@
-// i18n-exempt-file: type-only action signature; the visible label arrives as a translated prop.
 "use client";
 
 import { useState } from "react";

@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// i18n-exempt-file: test fixture names are seeded data.
 import { cleanup, render, screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";

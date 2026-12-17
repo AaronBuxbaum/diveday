@@ -29,7 +29,6 @@ export function TemplatePreview({
 }: {
   template: GlobalDiveSiteTemplateRow;
   backHref: string;
-  // i18n-exempt: type annotation, not copy.
   importAction: (formData: FormData) => void | Promise<void>;
   t: StaffTranslator;
   /** The field guide is diver copy; the preview shows it as a diver will read it. */

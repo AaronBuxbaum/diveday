@@ -28,27 +28,21 @@ const ORIGINAL_PHOTO_STRIP = (["dock", "briefing", "student", "reef", "oxygen"] 
 );
 
 export const DEMO_SHOP_BRAND = {
-  // i18n-exempt: a shop types its own tagline and about line, like its packing list.
   tagline: "Small-boat reef and wreck diving out of Key Largo.",
-  // i18n-exempt: shop-authored, as above.
   description:
     "Two boats, fourteen divers at most, and a crew that knows every mooring on the reef. We sail twice a day to Molasses, French and Pickles, and to the Spiegel Grove and the Duane when the current allows.",
   logoUrl: "/demo-shop/blue-mantis-logo.png",
   brandColor: DEMO_SHOP_BRAND_COLOR,
   brandDisplayFont: "outfit",
   brandHeroImageUrl: demoIllustration("sunset-boat").url,
-  // i18n-exempt: a shop writes its own alt text, like its tagline.
   brandHeroImageAlt: demoIllustration("sunset-boat").alt,
   establishedYear: 1998,
   // **The owner's voice and the shop's word of the day**: the signed welcome under the
   // heading and one posted notice, so the demo shows the features that
   // put a person and a fact in front of a diver who has not booked. Shop-authored, one wording.
-  // i18n-exempt: the owner's own welcome, like the tagline above.
   welcomeText:
     "We opened in 1998 with one boat and a love of Molasses Reef. Fourteen divers at most, a briefing on every boat, and a captain who will call a dive off when the water says so. Come dive with us.",
-  // i18n-exempt: the owner signs in her own name.
   welcomeSigner: "Dana Reyes, owner",
-  // i18n-exempt: shop-authored notice line, true to the schedule the demo seeds.
   noticeText:
     "Wreck trips to the Spiegel Grove and the Duane go when the current allows, and we make the call the evening before.",
   // Fictional examples, labelled as such wherever a demo renders them.
@@ -96,7 +90,6 @@ export async function syncDemoShopWelcome(db: DbExecutor): Promise<void> {
   await seedStaffProfilesByEmail(db, shop.id);
 }
 
-// i18n-exempt: the fictional shop's own packing suggestion; one wording for a boat day and a course day.
 const LIGHT_LAYER = "A light layer for after your dive";
 
 /**
@@ -108,18 +101,14 @@ const LIGHT_LAYER = "A light layer for after your dive";
  * prices already say, since a draft may quote any number written here.
  */
 export const DEMO_SHOP_DESK = {
-  // i18n-exempt: a shop types its own notes for AI, like its packing list.
   replyNotes: DEMO_SHOP_REPLY_NOTES,
-  // i18n-exempt: the shop's own packing list, like its notes for AI.
   packingList: [
     "Swimsuit and towel",
     "Reef-safe sun protection",
     LIGHT_LAYER,
     "Refillable water bottle",
   ],
-  // i18n-exempt: a review link is a URL the shop pastes in.
   reviewUrl: "https://g.page/r/blue-mantis-divers/review",
-  // i18n-exempt: the shop's own rental terms, printed on its tickets.
   rentalTerms:
     "Gear is due back at the dock when the boat ties up. A late return is $15 per day. A lost or damaged unit is charged at replacement cost.",
 } satisfies Partial<typeof shops.$inferInsert>;
@@ -130,15 +119,10 @@ export const DEMO_SHOP_DESK = {
  * the demo once carried belongs in the boat-day reminder, not on a pool morning.
  */
 export async function syncDemoShopPackingCopy(db: DbExecutor): Promise<void> {
-  // i18n-exempt: exact previously seeded shop-authored words, not rendered copy.
   const timedMedicine = "Seasickness tablets, taken the night before";
-  // i18n-exempt: exact previously seeded shop-authored words, as above.
   const optionalSupplies = "Seasickness supplies, if you use them";
-  // i18n-exempt: exact previously seeded shop-authored words, as above.
   const rideBackLayer = "Light layer for the ride back";
-  // i18n-exempt: exact previously seeded shop-authored words, as above.
   const combinedCardAndLogbook = "Your certification card and logbook";
-  // i18n-exempt: exact previously seeded shop-authored words, as above.
   const timedReply = " Seasick divers should take medicine the night before.";
   await db
     .update(shops)

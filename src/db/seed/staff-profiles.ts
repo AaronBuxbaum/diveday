@@ -16,7 +16,6 @@ type CastKey = keyof typeof DEMO_STAFF_PORTRAIT_PATHS;
  * Words are first person and the crew's own. Languages are the profile's own line, apart from the
  * shop's spoken-languages record that `staffDefs` keeps unseeded.
  */
-// i18n-exempt: each profile is written by the person it describes, like a shop's tagline.
 const PROFILES = {
   dana: {
     firstName: "Dana",

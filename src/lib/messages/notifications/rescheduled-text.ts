@@ -1,11 +1,6 @@
 import { diverTranslator } from "@/i18n/messages";
 import { formatShortDate, formatTimeRangeTz } from "@/lib/time/format";
 
-// i18n-exempt-file: the terminal renderer for the "your departure moved" text,
-// on the same footing as `./desk-notes.ts`: nothing downstream picks words for a
-// sent text, so this resolves its own words in the recipient's locale.
-// `src/db/trips/trip-rescheduled.ts` decides who is told and hands over the facts.
-
 export type RescheduledTextInput = {
   locale: string;
   shopName: string;

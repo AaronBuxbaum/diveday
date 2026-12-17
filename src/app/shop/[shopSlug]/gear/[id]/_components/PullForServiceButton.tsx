@@ -1,4 +1,3 @@
-// i18n-exempt-file: type-only action signature; all visible copy arrives as translated props.
 "use client";
 
 import { useState } from "react";

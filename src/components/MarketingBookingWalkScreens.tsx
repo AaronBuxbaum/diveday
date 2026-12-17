@@ -127,7 +127,6 @@ export function CheckoutFallback({
               <p className="text-sm font-semibold">{t("fallback.checkout.cardHeading")}</p>
               <div className="mt-3 grid grid-cols-2 gap-3">
                 <WalkField label={t("fallback.checkout.cardNumber")} className="col-span-2">
-                  {/* i18n-exempt: the processor's test card, used only in marketing mockups */}
                   {blank ? null : <WalkTyped text="4242 4242 4242 4242" delay={300} />}
                 </WalkField>
                 <WalkField label={t("fallback.checkout.expiry")}>
@@ -181,25 +180,21 @@ export function RegisterFallback({
               <StatusMark variant="success" size="md" />
               {t("register.doneTitle")}
             </p>
-            {/* i18n-exempt: sample shop name used only in marketing mockups */}
             <p className="mt-2 text-sm text-muted">
               {t("register.doneBody", { shop: "Blue Mantis Divers" })}
             </p>
           </div>
         ) : (
           <>
-            {/* i18n-exempt: sample shop name used only in marketing mockups */}
             <h3 className={SUB_TITLE_CLASS}>
               {t("register.title", { shop: "Blue Mantis Divers" })}
             </h3>
             <p className="mt-1 text-sm text-muted">{t("register.intro")}</p>
             <div className="mt-3 grid grid-cols-2 gap-3">
               <WalkField label={t("register.nameLabel")} className="col-span-2">
-                {/* i18n-exempt: sample diver name used only in marketing mockups */}
                 <WalkTyped text="Priya Sharma" delay={300} />
               </WalkField>
               <WalkField label={`${t("register.emailLabel")} ${t("common.optional")}`}>
-                {/* i18n-exempt: sample address used only in marketing mockups */}
                 <WalkTyped text="priya@example.com" delay={1000} />
               </WalkField>
               <WalkField label={`${t("register.phoneLabel")} ${t("common.optional")}`} />
@@ -209,14 +204,12 @@ export function RegisterFallback({
               <WalkSelect
                 label={t("register.agencyLabel")}
                 placeholder={t("register.agencyNone")}
-                // i18n-exempt: agency name used only in marketing mockups
                 value="PADI"
                 at={2000}
               />
               <WalkSelect
                 label={t("register.levelLabel")}
                 placeholder={t("register.levelPlaceholder")}
-                // i18n-exempt: certification level used only in marketing mockups
                 value="Advanced Open Water"
                 at={2600}
               />
@@ -224,7 +217,6 @@ export function RegisterFallback({
                 label={`${t("register.identifierLabel")} ${t("common.optional")}`}
                 className="col-span-2"
               >
-                {/* i18n-exempt: sample card number used only in marketing mockups */}
                 <WalkTyped text="3481926" delay={3000} />
               </WalkField>
             </div>

@@ -40,7 +40,6 @@ export async function seedListedShops(db: DbExecutor): Promise<void> {
       {
         name: "Reef Line Divers",
         slug: LISTED_SHOP_SLUGS[0],
-        // i18n-exempt: a shop types its own tagline.
         tagline: "Two tanks on the outer reef, every morning.",
         timezone: DEMO_SHOP_TIMEZONE,
         unitsConfirmedAt: at(-30, 9),
@@ -55,7 +54,6 @@ export async function seedListedShops(db: DbExecutor): Promise<void> {
       {
         name: "Keys Current Charters",
         slug: LISTED_SHOP_SLUGS[1],
-        // i18n-exempt: a shop types its own tagline.
         tagline: "Wrecks and drift dives, small groups.",
         timezone: DEMO_SHOP_TIMEZONE,
         unitsConfirmedAt: at(-30, 9),
@@ -204,7 +202,6 @@ export async function seedListedShops(db: DbExecutor): Promise<void> {
     actualSiteId: frenchReef.id,
     enteredAt: at(-1, 9),
     exitedAt: at(-1, 9, 50),
-    // i18n-exempt: the crew's own words, as typed.
     observedConditions: { visibility: "60–70 ft", current: "Light, running north" },
   });
 }

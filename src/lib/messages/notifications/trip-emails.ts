@@ -17,8 +17,6 @@ import { emailButton, type NotificationEmail } from "./email";
 import { notificationGreeting } from "./greeting";
 import type { ShopCancellationPaymentStory } from "./kinds-trip";
 
-// i18n-exempt-file: the terminal email renderer words its own text per recipient locale (ADR 20260731-notification-locale); values are escaped.
-
 export type TripConditionsHoldEmailInput = {
   locale: DiverLocale;
   diverName: string;

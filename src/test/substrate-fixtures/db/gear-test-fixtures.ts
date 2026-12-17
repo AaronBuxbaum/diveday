@@ -1,4 +1,3 @@
-// i18n-exempt-file: test fixtures; the unit labels are seeded data a test reads back, never copy a person sees
 import { eq } from "drizzle-orm";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";

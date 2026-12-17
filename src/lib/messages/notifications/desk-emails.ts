@@ -5,13 +5,6 @@ import { formatDateTimeTz } from "@/lib/time/format";
 import { emailButton, type NotificationEmail } from "./email";
 import { notificationGreeting } from "./greeting";
 
-// i18n-exempt-file: the terminal renderer for the after-hours desk ping, the
-// Stripe-restricted notice to owners and the Ask-to-move alert, on the
-// same footing as `./email.ts` and `./crew-emails.ts` — no React component
-// picks words for a sent message, so this resolves its own text through
-// `diverTranslator` in the recipient's locale. Every dynamic value is escaped
-// for the html body.
-
 export type DeskAfterHoursEmailInput = {
   locale: DiverLocale;
   recipientName: string;

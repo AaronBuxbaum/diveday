@@ -4,8 +4,6 @@ import { escapeHtml } from "@/lib/platform/html";
 import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
 import type { NotificationEmail } from "./email";
 
-// i18n-exempt-file: terminal email renderer; fixed copy resolves through the recipient's bundle.
-
 /** Fixed platform copy only: an unverified address must never receive submitted text. */
 export function setupRequestReceiptEmail(input: { locale: DiverLocale }): NotificationEmail {
   const t = diverTranslator(input.locale);

@@ -8,11 +8,6 @@ import { nowDate } from "@/lib/time/clock";
 import { formatTime } from "@/lib/time/format";
 import type { NotificationEmail } from "./email";
 
-// i18n-exempt-file: the terminal renderer for a date request's acknowledgment
-//, on the same footing as `./desk-notes.ts`: it
-// resolves its own text through `diverTranslator` in the recipient's locale
-// and escapes every dynamic value for the html body.
-
 export type InterestReceivedAckInput = {
   locale: DiverLocale;
   shopName: string;

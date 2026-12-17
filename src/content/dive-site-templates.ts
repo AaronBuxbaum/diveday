@@ -1,5 +1,3 @@
-// i18n-exempt-file: shop-editable starter briefing content, not app UI copy — see the doc comment
-
 /**
  * DiveDay's published dive-site catalog: real places, written up as a briefing
  * a shop can import and then make its own.

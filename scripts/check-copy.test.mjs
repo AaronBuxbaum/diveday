@@ -1,6 +1,7 @@
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { EXEMPT_FILE, findCopy, looksLikeCopy } from "./check-copy.mjs";
+import { EXEMPT_FILE, findCopy, looksLikeCopy, SCANS } from "./check-copy.mjs";
 
 /**
  * This check is a **full gate** over `src/app` and `src/components`: any
@@ -362,5 +363,72 @@ describe("findCopy — exemptions", () => {
     // An escape hatch a plain string can trigger is a hole, not a hatch.
     expect(EXEMPT_FILE.test("<p>Write i18n-exempt-file: reason to skip</p>")).toBe(false);
     expect(EXEMPT_FILE.test("// i18n-exempt-file: generated template copy")).toBe(true);
+  });
+});
+
+describe("findCopy — code the >…< window opens on, with no exemption", () => {
+  it("reads an action prop's `=> void | Promise<void>` type as code, beside a sentence it still reports", () => {
+    const source = [
+      "type Props = {",
+      "  action: (formData: FormData) => void | Promise<void>;",
+      "  onAdd: (formData: FormData) => void | Promise<void>;",
+      "};",
+      "export function Form({ action }: Props) {",
+      "  return <form action={action}><button>Save changes</button></form>;",
+      "}",
+    ].join("\n");
+    expect(texts(source)).toEqual(["Save changes"]);
+  });
+
+  it("reads a multi-line parameter type as code", () => {
+    const source = [
+      "export async function resolve(",
+      "  db: Awaited<ReturnType<typeof getDb>>,",
+      "  shopId: string,",
+      ") {}",
+    ].join("\n");
+    expect(texts(source, false)).toEqual([]);
+  });
+
+  it("reads an arrow body as code, while text after a real tag is still a text node", () => {
+    const source = [
+      "{sizes.map((size) =>",
+      "  size.requires.some((name) => asked[name]) ? (",
+      "    <Field key={size.name} label={size.label}>Pick a size</Field>",
+      "  ) : null,",
+      ")}",
+    ].join("\n");
+    expect(texts(source)).toEqual(["Pick a size"]);
+    expect(texts("{items.map((item) => <li>Ready to dive?</li>)}")).toEqual(["Ready to dive?"]);
+  });
+});
+
+describe("SCANS — which files the walks read", () => {
+  const scanOf = (file) =>
+    SCANS.find(
+      (scan) =>
+        scan.roots.some((root) => file.startsWith(`${root}/`)) && scan.include(path.basename(file)),
+    );
+  const labelMap = 'export const ROWS = [{ label: "Wall dive on the north reef" }];';
+
+  it("leaves shop-editable starter content and test files unread", () => {
+    expect(scanOf("src/content/dive-sites/honduras-guanaja.ts")).toBeUndefined();
+    expect(scanOf("src/content/course-templates-es/part-a1.ts")).toBeUndefined();
+    expect(
+      scanOf("src/app/shop/[shopSlug]/trips/[id]/_components/BulkOffer.test.tsx"),
+    ).toBeUndefined();
+    expect(scanOf("src/test/shop-facts/empty-the-board.ts")).toBeUndefined();
+  });
+
+  it("still refuses the same words in the app, components and the domain", () => {
+    for (const file of [
+      "src/app/shop/[shopSlug]/trips/[id]/_components/BulkOffer.tsx",
+      "src/components/RowMenu.tsx",
+      "src/lib/sites/dive-site-labels.ts",
+    ]) {
+      const scan = scanOf(file);
+      expect(scan, file).toBeDefined();
+      expect(scan.find(labelMap, file), file).toHaveLength(1);
+    }
   });
 });

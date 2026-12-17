@@ -13,11 +13,6 @@ import type { NotificationEmail } from "./email";
 import { notificationGreeting } from "./greeting";
 import type { WeeklyDigestEmailSection } from "./kinds-messages";
 
-// i18n-exempt-file: the terminal renderer for the Monday email, on the same
-// footing as `./email.ts` — no React component picks words for a sent message,
-// so this resolves its own text through `diverTranslator` in the recipient's
-// locale. Every dynamic value is escaped for the html body.
-
 export type WeeklyDigestEmailInput = {
   locale: DiverLocale;
   recipientName: string;

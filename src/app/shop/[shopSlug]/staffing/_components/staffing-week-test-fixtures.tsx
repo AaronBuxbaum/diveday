@@ -1,4 +1,3 @@
-// i18n-exempt-file: test fixture; only the staffing week's tests import it, and its words are the bundle's English.
 import { render } from "@testing-library/react";
 import { vi } from "vitest";
 import { staffWeek, type WeekGap, type WeekPerson } from "@/features/crew-and-boats/staffing-week";

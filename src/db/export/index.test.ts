@@ -590,7 +590,6 @@ describe("full-shop export dataset", () => {
     await db.insert(internalNotes).values({
       shopId: shop.id,
       personId: diver.id,
-      // i18n-exempt: a staff note fixture, stored verbatim — not product copy
       body: "Esme prefers the 7mm hood; ask before the second tank.",
       createdByPersonId: owner.id,
     });
@@ -598,7 +597,6 @@ describe("full-shop export dataset", () => {
     await db.insert(internalNotes).values({
       shopId: shop.id,
       personId: owner.id,
-      // i18n-exempt: a staff note fixture, stored verbatim — not product copy
       body: "Split Erasable Esme from this group on the next boat.",
       createdByPersonId: owner.id,
     });

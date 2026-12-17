@@ -7,9 +7,6 @@ import type { CourseLearningMaterial } from "@/lib/training/courses";
 import type { MeetingPoint } from "@/lib/trips/meeting-point";
 import { type BriefConditions, type BriefUnits, forecastText } from "./night-before-brief";
 
-// i18n-exempt-file: the terminal renderer for the trip-reminder text, on the
-// same footing as `./desk-notes.ts`.
-
 /** The night-before brief's conditions line, in the diver's language; null when the crew wrote none. */
 export function reminderForecast(
   locale: DiverLocale,
