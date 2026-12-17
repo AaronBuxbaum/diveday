@@ -218,6 +218,7 @@
   "scripts/lint-rules/pagedOffset.test.mjs": 2122,
   "scripts/lint-rules/personDelete.test.mjs": 1408,
   "scripts/lint-rules/personInsert.test.mjs": 2161,
+  "scripts/lint-rules/personRowsFormatNothing.test.mjs": 1500,
   "scripts/lint-rules/removablePhoto.test.mjs": 2241,
   "scripts/lint-rules/removedRowsRead.test.mjs": 9712,
   "scripts/lint-rules/safetySurfaceHand.test.mjs": 3541,

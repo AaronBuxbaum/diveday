@@ -117,6 +117,7 @@ export const RULE_FILES = {
     "medicalAlertsHand",
     "seatsOnSale",
     "buttonClassOverride",
+    "personRowsFormatNothing",
     "chromeOffset",
     "staffDestination",
     "timezone",

@@ -853,6 +853,10 @@
       "plugins": ["./scripts/lint-rules/importFreeLeaf.grit"]
     },
     {
+      "includes": ["src/components/person/rows.tsx"],
+      "plugins": ["./scripts/lint-rules/personRowsFormatNothing.grit"]
+    },
+    {
       "includes": [
         "src/**/*.ts",
         "src/**/*.tsx",

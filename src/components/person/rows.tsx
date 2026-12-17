@@ -19,7 +19,7 @@ import type { CertificationCardRowState } from "@/lib/certifications/certificati
  * shape again. Three spellings of three facts a staffer reads dozens of times a
  * day.
  *
- * Four rules hold across all three, and each one is pinned in `rows.test.tsx`:
+ * Four rules hold across all three, and each one is pinned in `rows.test.tsx` or `personRowsFormatNothing`:
  *
  * - **A badge marks the exceptional state, never the expected one**
  *   (20260827-clearwater-surface-language, decision 3). A certified card

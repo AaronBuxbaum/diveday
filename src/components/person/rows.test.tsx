@@ -1,7 +1,4 @@
 // @vitest-environment jsdom
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { CERTIFICATION_ROW_STATE_BADGE } from "@/i18n/card-labels";
@@ -13,7 +10,6 @@ import { BookingStoryRow, CertificationCardRow, WaiverStateRow } from "./rows";
 afterEach(cleanup);
 
 const t = staffTranslator("en-US");
-const SOURCE = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "rows.tsx"), "utf8");
 
 /**
  * `Badge` is the app's only pill (ADR 20260827-clearwater-surface-language,
@@ -372,24 +368,8 @@ describe("BookingStoryRow", () => {
   });
 });
 
-/**
- * The two facts about this module that no rendering can state, and that a later
- * slice adopting these rows would break silently.
- */
-describe("the rows own no vocabulary and no formatter", () => {
-  it("constructs no Intl formatter — every value arrives pre-formatted", () => {
-    // A row that formatted a date would format it in the host zone, which is
-    // UTC on every server and CI box: a 7:00 departure rendering as 11:00.
-    // `date`, `meta` and a money `label` are the caller's, already locale- and
-    // timezone-aware (AGENTS.md's clock and timezone rules).
-    expect(SOURCE).not.toMatch(/new Intl\.|toLocale[A-Za-z]*String|nowDate\(|new Date\(/);
-  });
-
-  it("spells no readiness or certification-level word of its own", () => {
-    // Those words resolve through `src/i18n/readiness-labels.ts` and arrive as
-    // the caller's `title`; a second mapping here is how "Blocked" starts
-    // reading two ways on two screens.
-    expect(SOURCE).not.toMatch(/shared\.readiness\.|CERTIFICATION_LEVEL_KEYS|SPECIALTY_KEYS/);
+describe("the rows own no vocabulary", () => {
+  it("renders the readiness word its caller resolved", () => {
     render(
       <CertificationCardRow
         as="div"
