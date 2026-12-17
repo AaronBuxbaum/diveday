@@ -2,15 +2,14 @@
 import { act, screen } from "@testing-library/react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadOfflineManifest } from "@/features/boarding/offline";
 import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
+import { navigateTo } from "@/test/client-navigation";
 import { OfflineManifestView } from "./OfflineManifestView";
 
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/offline-manifest",
-  useSearchParams: () => new URLSearchParams({ trip: "trip-1" }),
-}));
+beforeEach(() => navigateTo("/offline-manifest", { trip: "trip-1" }));
+
 vi.mock("@/features/boarding/offline", async () => ({
   OfflineManifestError: (
     await vi.importActual<typeof import("@/features/boarding/offline")>(

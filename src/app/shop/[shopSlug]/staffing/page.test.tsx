@@ -2,6 +2,9 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { StaffingView } from "@/features/crew-and-boats/staffing/store";
+import { navigateTo } from "@/test/client-navigation";
+
+beforeEach(() => navigateTo("/shop/blue-mantis/staffing"));
 
 const OTHER_ID = "11111111-1111-4111-8111-111111111111";
 const VIEWER_ID = "22222222-2222-4222-8222-222222222222";
@@ -42,10 +45,6 @@ vi.mock("./_components/StaffingWeek", () => ({
   weekTailRowClass: "",
 }));
 vi.mock("./_components/CrewPageHeader", () => ({ CrewPageHeader: () => null }));
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/shop/blue-mantis/staffing",
-  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
-}));
 vi.mock("../schedule/_components/ScheduleViews", () => ({
   ScheduleViews: () => null,
   scheduleViewsCopy: () => ({}),

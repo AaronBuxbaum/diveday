@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { publicFindMyBookingPath } from "@/lib/public-site/public-routes";
+import { navigateTo } from "@/test/client-navigation";
 import { PublicShopHeader } from "./PublicShopChrome";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/s/private-reef" }));
+beforeEach(() => navigateTo("/s/private-reef"));
+
 vi.mock("@/components/LanguagePicker", () => ({ LanguagePicker: () => null }));
 afterEach(cleanup);
 const props = {

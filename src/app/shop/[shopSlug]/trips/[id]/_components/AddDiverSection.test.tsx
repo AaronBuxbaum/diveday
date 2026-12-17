@@ -1,14 +1,12 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BookableDiver, SimilarDiver } from "@/lib/people/diver-choice-types";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
+import { navigateTo } from "@/test/client-navigation";
 import { AddDiverSection } from "./AddDiverSection";
 
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/shop/blue-mantis/trips/trip-1/guests",
-  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
-}));
+beforeEach(() => navigateTo("/shop/blue-mantis/trips/trip-1/guests"));
 
 afterEach(cleanup);
 

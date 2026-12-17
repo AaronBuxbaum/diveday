@@ -1,13 +1,12 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadOfflineManifest } from "@/features/boarding/offline";
+import { navigateTo } from "@/test/client-navigation";
 import { OfflineManifestView } from "./OfflineManifestView";
 
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/offline-manifest",
-  useSearchParams: () => new URLSearchParams({ trip: "trip-1" }),
-}));
+beforeEach(() => navigateTo("/offline-manifest", { trip: "trip-1" }));
+
 vi.mock("@/features/boarding/offline", async () => ({
   OfflineManifestError: (
     await vi.importActual<typeof import("@/features/boarding/offline")>(

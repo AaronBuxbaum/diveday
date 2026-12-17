@@ -1,16 +1,16 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { keptTypedKey } from "@/components/kept-typed-scope";
+import { navigateTo } from "@/test/client-navigation";
 import { WorkOrderLineMenu, type WorkOrderLineMenuCopy } from "./WorkOrderLineMenu";
+
+beforeEach(() => navigateTo("/shop/blue-mantis/gear/work-orders/ticket"));
 
 const { updateLine } = vi.hoisted(() => ({ updateLine: vi.fn(async () => {}) }));
 vi.mock("../actions", () => ({
   updateWorkOrderLineAction: updateLine,
   deleteWorkOrderLineAction: vi.fn(),
-}));
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/shop/blue-mantis/gear/work-orders/ticket",
 }));
 afterEach(() => {
   cleanup();

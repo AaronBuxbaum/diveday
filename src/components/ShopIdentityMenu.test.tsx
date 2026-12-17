@@ -4,15 +4,15 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MENU_PANEL, MENU_TICK, MENU_TICK_GUTTER } from "@/components/ui/menu";
 import { SEGMENT_CORNER } from "@/components/ui/segmented";
+import { navigateTo } from "@/test/client-navigation";
 import { forgetThisDevice } from "./forget-device";
 import { ShopIdentityMenu, shopInitials } from "./ShopIdentityMenu";
 
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/shop/blue-mantis/trips/abc",
-}));
+beforeEach(() => navigateTo("/shop/blue-mantis/trips/abc"));
+
 vi.mock("./forget-device", () => ({ forgetThisDevice: vi.fn(async () => {}) }));
 
 afterEach(() => {
