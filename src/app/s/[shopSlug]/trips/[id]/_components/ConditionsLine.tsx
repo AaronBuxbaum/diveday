@@ -103,9 +103,8 @@ function ConditionsLineView({
 }: ConditionsLineProps) {
   const t = diverTranslator(locale);
   // Stored metric, displayed in the shop's own units (src/lib/sites/depth-units.ts,
-  // src/lib/sites/temperature-units.ts): a Florida shop set to feet was still being
-  // shown "24°C" and "12 m" on its own diver-facing trip page. The two units
-  // are independent settings — a shop can publish feet and Celsius.
+  // src/lib/sites/temperature-units.ts): a Florida shop set to feet was still being shown "24°C"
+  // and "12 m" on its own diver-facing trip page.
   const depthUnit = shop.depthUnit;
   const temperatureUnit = temperatureUnitFor(shop);
   const hasForecast = crewPrediction || Boolean(automatedForecast);
@@ -115,15 +114,6 @@ function ConditionsLineView({
       ? trip.waterTemperatureC
       : (automatedForecast?.waterTemperatureC ?? null);
   // Two different things share this line.
-  //
-  // The crew's own read is free text they typed ("choppy after lunch") and is
-  // shown exactly as written — never translated, never re-unitted.
-  //
-  // The automated outlook is a band rather than the model's raw numbers:
-  // significant wave height is a statistic about the highest third of waves and
-  // a bearing answers a question nobody on a booking page asked.
-  // `seaStateReading` (src/lib/sites/marine-forecast.ts) does the comparing and the
-  // words come from the bundle.
   const seaState = crewPrediction ? null : seaStateReading(automatedForecast?.surface ?? null);
   const windState = crewPrediction ? null : windReading(automatedForecast?.wind ?? null);
   const wind = windState ? windText(t, windState) : null;
@@ -148,15 +138,8 @@ function ConditionsLineView({
   if (parts.length === 0 && !(crewPrediction && trip.conditionsSummary)) return null;
 
   return (
-    // The ledger's room: its rule ends where the day's rows' rules end, and
-    // its words stay on the column.
-    //
-    // **No margin of its own** (pixel-craft class 4, K-162): the page's
-    // `space-y-10` stands it a section below what precedes it, and directly
-    // under the pitch's door it sits flush, so its rule is the door's close —
-    // 24px below, the door's label sat in an 80px band between two rules
-    // (pixel-craft class 6). The page decides which; the line is the same.
-    // On paper the sheet draws the rule, and the readings are one line of words.
+    // The ledger's room: its rule ends where the day's rows' rules end, and its words stay on the
+    // column.
     <section
       data-trip-conditions
       className={paper ? undefined : `border-t border-border pt-4 ${ledgerRowRoomClass}`}
@@ -164,23 +147,11 @@ function ConditionsLineView({
       {paper && parts.length > 0 ? (
         <p className="text-sm">{parts.join(" · ")}</p>
       ) : parts.length > 0 ? (
-        // **A wrap never strands a "·"** (pixel-craft class 8, K-483). Each
-        // reading carries the dot before it in one item, so the two wrap
-        // together, and the row stands 12px left of the column — the dot's
-        // 4px box and its 8px gap — inside a line that clips there: the dot
-        // that starts a line (the first reading's, and any a wrap moves to
-        // the front) is cut, and every other sits between two readings. As
-        // its own item a dot could end a line: "18 m visibility ·" over
-        // "Glassy" at 390. Clipped on the inline axis only (`overflow-x-clip`),
-        // and nothing overflows the other way, so nothing scrolls.
+        // **A wrap never strands a "·"**.
         <p className="overflow-x-clip text-sm text-muted">
           <span className="-ms-3 flex flex-wrap items-baseline gap-x-2">
             {parts.map((part) => (
               <span key={part} className="inline-flex items-baseline gap-x-2">
-                {/* The separator is a sibling of the part, never a child of
-                    it: a reading nested beside a dot is one string to anything
-                    reading the DOM, which is how "Light chop" becomes
-                    "·Light chop". */}
                 <span aria-hidden="true" className="w-1 text-center">
                   ·
                 </span>
@@ -198,10 +169,9 @@ function ConditionsLineView({
           {t("trip.forecastCrewNote")}{" "}
           {trip.conditionsUpdatedAt
             ? t("trip.forecastUpdated", {
-                // `formatDateTimeTz`, not a bare `toLocaleString`: that one's
-                // default field set carries **seconds**, so this line read
-                // "Updated 8/22/2026, 10:33:06 AM EDT" to a diver deciding what
-                // to pack.
+                // `formatDateTimeTz`, not a bare `toLocaleString`: that one's default field set
+                // carries **seconds**, so this line read "Updated 8/22/2026, 10:33:06 AM EDT" to a
+                // diver deciding what to pack.
                 when: formatDateTimeTz(trip.conditionsUpdatedAt, locale, shop.timezone),
               })
             : t("trip.forecastUpdateUnavailable")}

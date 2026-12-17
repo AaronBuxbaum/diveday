@@ -64,11 +64,7 @@ export type BookSpotSectionContext = {
    * nothing is charged.
    */
   payAtBooking: boolean | "test-mode";
-  /**
-   * Whether a code could apply to this booking at all (`tripMayTakeACode`).
-   * The code box shows only then: an empty box on every paid booking sends a
-   * diver hunting for a discount the shop never made.
-   */
+  /** Whether a code could apply to this booking at all (`tripMayTakeACode`). */
   offerCodeField?: boolean;
   perDiverPriceCents: number | null;
   /** The shop's currency — this is a list price, so it follows the shop, not a payment row. */
@@ -88,15 +84,11 @@ export type BookSpotSectionContext = {
    * the page says so rather than quoting a total it cannot compute.
    */
   taxEnabled?: boolean;
-  /**
-   * How the shop takes money at the desk, said
-   * under "Due at the shop". Null says nothing.
-   */
+  /** How the shop takes money at the desk, said under "Due at the shop". */
   deskPayment?: DeskPayment | null;
   /**
-   * A course session's two priced halves, per diver (`courseCharges`), resolved
-   * by the page so the arithmetic stays server-side. Null on an ordinary
-   * charter, and each hides its own line in `MoneyBlock`.
+   * A course session's two priced halves, per diver (`courseCharges`), resolved by the page so the
+   * arithmetic stays server-side.
    */
   courseFeeCents?: number | null;
   eLearningFeeCents?: number | null;
@@ -110,9 +102,8 @@ export type BookSpotSectionContext = {
   /** The shop's zone. A date rendered without one reads in the host's (UTC). */
   timeZone: string;
   /**
-   * The one sentence of fine print under the button (`TripTerms`) — the free
-   * cancellation window, server-rendered by the page. Null when the shop
-   * states none. Every *figure* moved into `MoneyBlock`.
+   * The one sentence of fine print under the button (`TripTerms`) — the free cancellation window,
+   * server-rendered by the page.
    */
   terms?: React.ReactNode;
   /**
@@ -143,11 +134,7 @@ export type BookSpotSectionContext = {
    * file. Fire-and-forget — the form never hears back.
    */
   offerHandoff?: (email: string) => void;
-  /**
-   * Who this trip is for, already worded ("This trip is for divers with
-   * …"), or null. The form's first line: one sentence, no box, read with the
-   * party-size control it governs rather than above the card.
-   */
+  /** Who this trip is for, already worded ("This trip is for divers with …"), or null. */
   requirement?: string | null;
 };
 
@@ -204,17 +191,15 @@ export function BookSpotSection({ context }: { context: BookSpotSectionContext }
   const tRoot = useTranslations();
   const money = (cents: number) => formatMoneyScanned(cents, currency, locale);
   const [state, formAction] = useActionState(bookSpot.bind(null, tripRef), INITIAL_BOOKING_STATE);
-  // `BookingPartyFields` owns the party-count control, so it reports changes
-  // back up rather than this section duplicating that state — `MoneyBlock`
-  // multiplies the fare by it.
+  // `BookingPartyFields` owns the party-count control, so it reports changes back up rather than
+  // this section duplicating that state — `MoneyBlock` multiplies the fare by it.
   const initialSize = initialBookingPartySize(context.requestedPartySize ?? 1, remaining);
   const [partySize, setPartySize] = useState(initialSize);
   const [holdChoice, setHoldChoice] = useState(false);
   const [creditChoice, setCreditChoice] = useState(true);
   const groupHold = Boolean(payAtBooking && partySize > 1 && holdChoice);
-  // What each person in the party is coming as, reported up by
-  // `BookingPartyFields` the same way the size is. Only read when the
-  // departure sells more than diver seats.
+  // What each person in the party is coming as, reported up by `BookingPartyFields` the same way
+  // the size is.
   const [partyTypes, setPartyTypes] = useState<ParticipantType[]>(() =>
     Array.from({ length: initialSize }, () => "diver"),
   );
@@ -260,9 +245,8 @@ export function BookSpotSection({ context }: { context: BookSpotSectionContext }
   }, []);
   const showGearFields = !groupHold && payAtBooking && hasAnyRentalPricing(rentalPricing);
   const passThroughTotalCents = (passThroughFee?.amountCents ?? 0) * partySize;
-  // Shrinking the party leaves a stale subtotal behind for the dropped slot
-  // (BookingGearFields unmounts, but its last report stays in state) — sum
-  // only the indexes still in play.
+  // Shrinking the party leaves a stale subtotal behind for the dropped slot (BookingGearFields
+  // unmounts, but its last report stays in state) — sum only the indexes still in play.
   const activeGearIndexes = new Set(
     Array.from({ length: partySize }, (_, index) => index)
       .filter((index) => rentsGear(typeOf(index)))
@@ -284,29 +268,21 @@ export function BookSpotSection({ context }: { context: BookSpotSectionContext }
       ? tRoot("fallback.full")
       : tRoot("fallback.spotsLeft", { count: capacityLabelValue.remaining });
   return (
-    // The page's one neutral raised card: the booking form is what this page
-    // exists for. Every supporting section sits flatter than this, sunken into
-    // the page. The two weather warnings stand on the bed as tone panels, but
-    // never beside this card: a conditions hold replaces it, and conditions
-    // changed is shown only to a diver already booked.
+    // The page's one neutral raised card: the booking form is what this page exists for.
     <SectionCard
       id={withAnchor ? "book" : undefined}
       // `padding="lg"` is `p-5 sm:p-6` — the exact spelling this card already
       // carried by hand, so the one raised card on the page keeps its geometry
       // and only its heading steps to the shared size.
       padding="lg"
-      // No top margin, here or on any state that stands in this slot: the
-      // page's `space-y-10` sets the distance above (pixel-craft class 4,
-      // K-162), where each state used to carry a top margin of its own.
+      // No top margin, here or on any state that stands in this slot: the page's `space-y-10` sets
+      // the distance above, where each state used to carry a top margin of its own.
       className="scroll-mt-4"
       title={t(trip.course ? "courseHeading" : "heading")}
       actions={
         <span className="text-sm font-medium text-primary tabular-nums">{capacityText}</span>
       }
     >
-      {/* No `description` any more. It quoted the per-diver price under the
-          heading — the second of the five places this card said the money, on a
-          page whose hero had already said it at figure scale. */}
       <form
         action={formAction}
         className="flex flex-col gap-4"
@@ -377,7 +353,6 @@ export function BookSpotSection({ context }: { context: BookSpotSectionContext }
             {t("rememberUnavailable")}
           </p>
         ) : null}
-        {/* A rider stays aboard and rents nothing, so no gear step. */}
         {showGearFields
           ? Array.from({ length: partySize }, (_, index) => index)
               .filter((index) => rentsGear(typeOf(index)))
@@ -397,9 +372,6 @@ export function BookSpotSection({ context }: { context: BookSpotSectionContext }
                 />
               ))
           : null}
-        {/* This anonymous booking form does not collect certification. After
-            booking, the scoped `/ready/<token>` link lets its bearer submit
-            pending evidence for that booking. */}
         {/* Browser-required acknowledgement only: it is not persisted, does not
             verify age, and does not add a server-side age refusal (H-20260724-minimum-age-gate-fail). */}
         {trip.course?.minimumAge ? (
@@ -413,8 +385,6 @@ export function BookSpotSection({ context }: { context: BookSpotSectionContext }
             {t("ageAttestation", { age: trip.course.minimumAge })}
           </label>
         ) : null}
-        {/* After booking, each diver's `/ready/<token>` link can be used to
-            provide dive intent. */}
         {creditOffered && tripCredit ? (
           <TripCreditChoice
             attemptId={tripCredit.attemptId}
@@ -448,9 +418,6 @@ export function BookSpotSection({ context }: { context: BookSpotSectionContext }
             </Field>
           </FieldGrid>
         ) : null}
-        {/* The money, said once, immediately above the button that commits to
-            it. Five `text-sm` siblings scattered through this form did this job
-            before — see `MoneyBlock`. */}
         {payAtBooking && partySize > 1 ? (
           <div className="border-t border-border pt-4">
             <ChoiceRow
@@ -464,7 +431,6 @@ export function BookSpotSection({ context }: { context: BookSpotSectionContext }
             {groupHold ? <p className="mt-1 text-base text-muted">{t("holdGroupNote")}</p> : null}
           </div>
         ) : null}
-        {/* On credit, the note above already states the fare and what covers it. */}
         {perDiverPriceCents === null || groupHold || usesCredit ? null : (
           <MoneyBlock
             summary={

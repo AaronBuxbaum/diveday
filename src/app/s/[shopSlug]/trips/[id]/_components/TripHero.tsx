@@ -16,11 +16,9 @@ import { TripHeader } from "./TripHeader";
 type HeaderProps = Parameters<typeof TripHeader>[0];
 
 /**
- * **The departure's hero**: its header, the two conveniences inside it, the
- * day's cover photo, and the only two notes that stand above the reading — the
- * conditions hold and the head count the departure needs. The left column's
- * first cell from `lg`. Everything here is decided by the page; this only
- * lays it out (`page.composition.test.ts` reads it by name).
+ * **The departure's hero**: its header, the two conveniences inside it, the day's cover photo, and
+ * the only two notes that stand above the reading — the conditions hold and the head count the
+ * departure needs.
  */
 export function TripHero({
   shop,
@@ -56,8 +54,6 @@ export function TripHero({
     : null;
   return (
     <div>
-      {/* No standalone "← All trips" link: the header's own eyebrow is the
-              way up outside the frame (finding 8 — see TripHeader). */}
       <TripHeader
         shop={shop}
         trip={trip}
@@ -67,13 +63,7 @@ export function TripHero({
         showMeetingPoint={false}
         runLine={runLine}
       />
-      {/* The hero's two conveniences, inside the hero rather than as a row of
-              buttons under it. */}
       {isEmbed ? null : <TripActions calendarUrl={publicTripCalendarPath(shopSlug, tripId)} />}
-      {/* The place, before the words about it: the day's first site
-              photo (`dayCoverPhoto`). Decorative, as the site page's own
-              cover is — the title and "The day" name the place. Not inside
-              an embed, where the frame is a list-first window. */}
       {coverPhoto && !isEmbed ? (
         <StoredPhoto
           src={coverPhoto}
@@ -83,15 +73,6 @@ export function TripHero({
           priority
         />
       ) : null}
-      {/* The one warning panel this page ever wears — the same radius,
-              border and tone as the conditions-changed panel below, on purpose.
-              Two amber boxes with different radii and border weights read as two
-              different systems warning about one weather call. Each is a card in
-              a tone on its neighbour's inset. A hold replaces the booking form
-              with plain type, so this banner never stands beside the form's
-              card: the box beside it is the minimum-seats note directly under
-              it, 16px in, so it takes the default tone panel (`TONE_PANEL_CLASS`),
-              level with that note on a phone. */}
       {trip.conditionsHold ? (
         <div role="status" className={`mt-5 ${TONE_PANEL_CLASS} border-warning/40 bg-warning/10`}>
           <h2 className="font-semibold">{t("trip.conditionsHoldHeading")}</h2>

@@ -36,19 +36,7 @@ import { RentalSizeFields } from "./RentalSizeFields";
 import type { RentalFit } from "./types";
 
 /**
- * Plain-language definitions for the items this checklist is most likely to
- * stump a newcomer with. They used to sit under the list as permanent
- * paragraphs; now they hang off the item they explain as an `InfoHint`, so the
- * checklist reads as a checklist and the explanation is one hover (or tap, or
- * tab-stop) away for whoever wants it.
- *
- * The drysuit is here for a different reason from the two acronyms: it is the
- * one tick that silently answers a second question. The packing list gives a
- * drysuit renter no boots line at all, because a rental drysuit usually has
- * its boots vulcanised on (`src/lib/trips/dive-prep.ts`'s `rentedItems`), and a
- * diver who packs their own boots against a suit that already has them, or
- * turns up expecting to be handed a pair, finds out at the dock. Saying it on
- * the tick is the only place a diver ever reads it.
+ * Plain-language definitions for the items this checklist is most likely to stump a newcomer with.
  */
 const SUIT_CHOICE_KEYS: Record<SuitChoice, DiverMessageKey> = {
   own_wetsuit: "rental.suitChoices.own_wetsuit",
@@ -65,19 +53,7 @@ const SUIT_CHOICE_KIND: Record<SuitChoice, RentableItemKind | null> = {
   rents_drysuit: "drysuit",
 };
 
-/**
- * The diver's rental-fit capture — the action of `/ready`'s "Gear and setup"
- * checklist row. The submit target is passed in as `action` so the surface
- * binds its own token-scoped server action. `rentalItems` is the shop's
- * catalog: a diver is only offered gear the shop actually rents, and a size
- * field only appears for an item on offer. `pricing` is the shop's price list;
- * when a shop prices nothing the form keeps the "ask the shop" behaviour.
- *
- * **It renders no heading and no card of its own.** The checklist row it is the
- * action of already names it and carries the shell — a `<SectionCard>` here
- * would put a second title ("Rental fit") under the row's own "Gear and setup"
- * and a surface inside a surface.
- */
+/** The diver's rental-fit capture — the action of `/ready`'s "Gear and setup" checklist row. */
 export function RentalFitForm({
   action,
   rentalFit,
@@ -96,10 +72,9 @@ export function RentalFitForm({
   rentalFit: RentalFit;
   rentalItems: string[];
   /**
-   * The course this departure teaches, or null on an ordinary charter — read
-   * for whether it may run on enriched air (`nitroxAvailableOn`), the same gate
-   * the booking page's gear fields use, and which rental kinds its fee
-   * includes, whose sizes are asked with no price.
+   * The course this departure teaches, or null on an ordinary charter — read for whether it may run
+   * on enriched air (`nitroxAvailableOn`), the same gate the booking page's gear fields use, and
+   * which rental kinds its fee includes, whose sizes are asked with no price.
    */
   course: {
     nitroxCompatible: boolean;
@@ -109,24 +84,10 @@ export function RentalFitForm({
   pricing: RentalPricing;
   wantsNitrox: boolean;
   nitroxCardVerified: boolean;
-  /**
-   * A live nitrox card exists for this diver, sighted or not. Decides only what
-   * this form says about the request — never whether a tank gets enriched air,
-   * which stays `authorizesNitroxFill`.
-   */
+  /** A live nitrox card exists for this diver, sighted or not. */
   nitroxCardOnFile?: boolean;
   /**
-   * The page is offering a nitrox card disclosure in the certification
-   * checklist above this row. That, and only that, is what hides the request
-   * box below — so a departure gating on nothing, which renders no
-   * certification row and therefore no card disclosure, keeps its box rather
-   * than leaving a diver who wants enriched air nowhere to say so.
-   *
-   * **A decision, not a rule to re-derive.** The rule behind it is
-   * `nitroxCardWanted` (src/lib/gear/rentals.ts), evaluated once by the page; this
-   * component deliberately keeps no copy of it, so what is hidden here and what
-   * is offered there cannot drift into disagreeing about whether a card is
-   * wanted.
+   * The page is offering a nitrox card disclosure in the certification checklist above this row.
    */
   nitroxCardEntryOffered?: boolean;
   plannedDives: number;
@@ -164,9 +125,8 @@ export function RentalFitForm({
     () =>
       new Set(
         ticked
-          // On a course with gear in its fee, a student with no fit on file
-          // starts from what the fee includes: nothing they would pay for is
-          // assumed.
+          // On a course with gear in its fee, a student with no fit on file starts from what the
+          // fee includes: nothing they would pay for is assumed.
           .filter(
             (item) =>
               rentalFit?.[item.field] ?? (includesGear ? fee.has(item.kind) : item.defaultRented),
@@ -180,12 +140,7 @@ export function RentalFitForm({
   const rentedKinds = new Set<RentableItemKind>(tickedKinds);
   if (suitRented.rentsWetsuit) rentedKinds.add("wetsuit");
   if (suitRented.rentsDrysuit) rentedKinds.add("drysuit");
-  // Trimmed to match `optionsWithStored`, which compares a trimmed value
-  // against the grid. Untrimmed here, a stored `" MT "` would be offered as
-  // clean `MT` and then bind to a value matching no option — the blank box over
-  // a size on file that this whole helper exists to stop. Unreachable today
-  // (every writer trims), which is exactly why the two halves must agree rather
-  // than one of them being half-defensive.
+  // Trimmed to match `optionsWithStored`, which compares a trimmed value against the grid.
   const [bcdSize, setBcdSize] = useState((rentalFit?.bcdSize ?? "").trim());
   const [wetsuitSize, setWetsuitSize] = useState((rentalFit?.wetsuitSize ?? "").trim());
   const [drysuitSize, setDrysuitSize] = useState((rentalFit?.drysuitSize ?? "").trim());
@@ -199,24 +154,12 @@ export function RentalFitForm({
 
   const [nitroxRequested, setNitroxRequested] = useState(wantsNitrox);
   /**
-   * Asking for enriched air starts with the card, not with this box — and until
-   * that card exists there is no box at all. This used to render
-   * disabled under a line pointing at the certification checklist above; a
-   * control a diver cannot use is a question they then have to work out the
-   * answer to, so the section simply is not here until the card that makes it
-   * real is.
-   *
-   * `!wantsNitrox` is the half that matters. An absent checkbox submits
-   * nothing, and `saveFitFromReady` writes the absence as `wantsNitrox: false`
-   * — so hiding this from a diver who already *has* a live request (they asked
-   * on the booking form, which gates nothing) would erase it the next time they
-   * saved for any other reason. The gate stops a new request going in without a
-   * card; it never traps or quietly drops one already on the trip.
+   * Asking for enriched air starts with the card, not with this box — and until that card exists
+   * there is no box at all.
    */
   const nitroxHidden = nitroxCardEntryOffered && !wantsNitrox;
-  // Follow the controls, rather than the saved profile, so the estimate is
-  // useful before a diver commits their changes. A shop that doesn't fill
-  // nitrox never contributes it to the estimate, whatever a stale request flag says.
+  // Follow the controls, rather than the saved profile, so the estimate is useful before a diver
+  // commits their changes.
   const quote = quoteRentalFit(pricing, {
     rentedKinds: chargedRentalKinds([...rentedKinds], included),
     offeredKinds: priced.map((item) => item.kind),
@@ -224,16 +167,11 @@ export function RentalFitForm({
     plannedDives,
   });
   return (
-    // No card and no elevation, and it is not a preference: a rental fit
-    // reserves nothing (docs/product/glossary.md — DiveDay tracks no equipment
-    // inventory, so a fit is never evidence and never replaces the dock-side
-    // check), while the checklist rows above it carry things that actually gate
-    // a diver. Raised, this panel read as their peer, which put a green "sizes
-    // recorded" light at the same volume as a medical referral one row up.
+    // No card and no elevation, and it is not a preference: a rental fit reserves nothing
+    // (docs/product/glossary.md — DiveDay tracks no equipment inventory, so a fit is never evidence
+    // and never replaces the dock-side check), while the checklist rows above it carry things that
+    // actually gate a diver.
     <div className="text-start">
-      {/* The gear status. Lit once the sizes are in; until then it is the
-          live region alone, read to a screen reader and drawn as nothing:
-          a banner over the form would say what the form itself asks. */}
       <GearStatus rented={rentedKinds.size} confirmed={isConfirmed} />
 
       {saved ? (
@@ -311,19 +249,15 @@ export function RentalFitForm({
         </ChoiceFieldset>
         {ticked.length > 0 ? (
           <ChoiceFieldset legend={t("rental.whatToPlan")}>
-            {/* `gap-x-4`: `FieldGrid`'s gutter, so this grid's columns stand
-                on the size fields' edges below it (K-475: an 8px gutter here
-                put them 4px off either side). The rows keep their 8px. */}
             <div className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
               {ticked.map(({ kind, name }) => {
                 const priceCents = fee.has(kind) ? undefined : pricing.perItemCents[kind];
                 const hintKey = RENTABLE_ITEM_HINT_KEYS[kind];
                 const itemLabel = t(RENTABLE_ITEM_LABEL_KEYS[kind]);
                 return (
-                  // The hint sits *outside* the `<label>` — the pill's
-                  // `aside`: a label's text is the checkbox's accessible
-                  // name, and clicking a control nested inside one toggles the
-                  // box underneath it.
+                  // The hint sits *outside* the `<label>` — the pill's `aside`: a label's text is
+                  // the checkbox's accessible name, and clicking a control nested inside one
+                  // toggles the box underneath it.
                   <ChoicePill
                     key={name}
                     type="checkbox"
@@ -361,8 +295,6 @@ export function RentalFitForm({
             {showPricing || includesGear ? null : (
               <p className="mt-2 text-sm text-muted">{t("rental.askWhatsIncluded")}</p>
             )}
-            {/* A course with gear in its fee prices each piece it leaves out
-                beside the piece, and adds no total: the fee is the headline. */}
             {showPricing && !includesGear && quote.subtotalCents > 0 ? (
               // One line: the set price the
               // diver pays, said as the set price, with no struck-through
@@ -386,12 +318,6 @@ export function RentalFitForm({
           </ChoiceFieldset>
         ) : null}
 
-        {/* No "what is nitrox?" hint here any more: this section is only
-            reachable by a diver who has already filed a nitrox card, and the
-            explanation now sits where a diver first meets the word — the "Add
-            your nitrox card" disclosure in the certification row.
-            The booking page, where nitrox genuinely can be a first encounter,
-            keeps its own (BookingGearFields.tsx). */}
         {nitroxOffered && !nitroxHidden ? (
           <ChoiceFieldset legend={t("rental.nitroxLegend")}>
             <ChoicePill
@@ -406,10 +332,6 @@ export function RentalFitForm({
                   })
                 : t("rental.nitroxReserveNoPrice")}
             </ChoicePill>
-            {/* Speaks only when there is something true to say: what the crew
-                will do about a card they actually have. A request carried in
-                from the booking form with no card behind it says nothing at
-                all, rather than claiming a card exists. */}
             {nitroxRequested && (nitroxCardVerified || nitroxCardOnFile) ? (
               <p className="mt-2 text-sm text-muted">
                 {t(nitroxCardVerified ? "rental.nitroxVerifiedNote" : "rental.nitroxCardOnFile")}
@@ -438,11 +360,6 @@ export function RentalFitForm({
             else setFinSize(value);
           }}
         />
-        {/* "Anything else the crew should know?" is its own question
-            on `/ready`, with
-            its own save. A free-text note is not a rental fit — it outlives the
-            sizes, and burying it under them meant a diver had to open the gear
-            form to say "titanium hip, I run heavy". */}
         <div>
           <SubmitButton
             pendingLabel={t("rental.savingFit")}

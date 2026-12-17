@@ -64,11 +64,7 @@ export const bookingForm = z
   })
   .catchall(formValue());
 
-/**
- * The banner code for a booking `createBookingParty` refused. Anything not
- * named here is `unavailable`, which is deliberate for the refusals that
- * describe the person behind a typed email (see `ErrorCode`).
- */
+/** The banner code for a booking `createBookingParty` refused. */
 export function bookingRefusalCode(reason: string): ErrorCode {
   const codes: Record<string, ErrorCode> = {
     trip_full: "full",
@@ -136,9 +132,8 @@ export async function creditBuddyReferral(
 }
 
 /**
- * The hosted payment page for these fresh bookings, or a null url when
- * pay-at-booking can't run — with `promoUsedUp` when the reason is a capped
- * code that has nothing left.
+ * The hosted payment page for these fresh bookings, or a null url when pay-at-booking can't run —
+ * with `promoUsedUp` when the reason is a capped code that has nothing left.
  */
 export async function startCheckoutUrl(
   dbi: Awaited<ReturnType<typeof getDb>>,

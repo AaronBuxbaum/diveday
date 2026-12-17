@@ -52,14 +52,8 @@ function optionsWithStored(grid: readonly string[], stored: string | null | unde
 }
 
 /**
- * Whether an option is the stored off-grid value rather than a grid code, so
- * the select can say what it is.
- *
- * Rendered bare, the stored string sits above clean size codes looking like a
- * mistake to tidy up — and the diver's plausible move is to "correct" it to the
- * letter they believe they are, which writes away the shop's own encoding of a
- * boot the fleet does not stock separately. Closing the *accidental* overwrite
- * without saying anything leaves the innocent one wide open.
+ * Whether an option is the stored off-grid value rather than a grid code, so the select can say
+ * what it is.
  */
 const isStoredOffGrid = (grid: readonly string[], option: string) => !grid.includes(option);
 
@@ -72,10 +66,8 @@ export type RentalSizeValues = {
 };
 
 /**
- * The size fields of the rental fit: the three sized selects, then the free-text
- * hood, glove, fin and weight boxes, each only when the shop rents that kit. The
- * four controlled values live in {@link RentalFitForm}, which needs them to say
- * whether the fit is confirmed; this component only draws and reports changes.
+ * The size fields of the rental fit: the three sized selects, then the free-text hood, glove, fin
+ * and weight boxes, each only when the shop rents that kit.
  */
 export function RentalSizeFields({
   offers,
@@ -102,20 +94,14 @@ export function RentalSizeFields({
   const setWetsuitSize = (value: string) => onSize("wetsuit", value);
   const setDrysuitSize = (value: string) => onSize("drysuit", value);
   const setFinSize = (value: string) => onSize("fin", value);
-  // From the prop, deliberately, not from the live state: derived from state
-  // the off-grid option would vanish the instant the diver picked a grid size,
-  // and they could not undo an accidental change without reloading the page.
-  // From the prop it stays in the list, unselected, and is revertible.
+  // From the prop, deliberately, not from the live state: derived from state the off-grid option
+  // would vanish the instant the diver picked a grid size, and they could not undo an accidental
+  // change without reloading the page.
   const bcdOptions = optionsWithStored(SIZES, rentalFit?.bcdSize);
   const wetsuitOptions = optionsWithStored(SIZES, rentalFit?.wetsuitSize);
   const drysuitOptions = optionsWithStored(DRYSUIT_SIZES, rentalFit?.drysuitSize);
   return (
     <>
-      {/* `weights` rides in this grid rather than in a full-width row of its
-            own below: at two columns the three size fields leave a hole beside
-            the third, and "Usual weight setup" is the same shape of answer as
-            the fields it now sits with. On a phone the grid is one column and
-            the order is unchanged. */}
       {sizesOffered ? (
         <FieldGrid columns={2}>
           {offers.has("bcd") ? (

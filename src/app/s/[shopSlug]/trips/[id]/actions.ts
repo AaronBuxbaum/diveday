@@ -398,10 +398,7 @@ export const bookSpot = defineTokenAnswer({
   },
 });
 
-/**
- * Join a full departure's wait list. A refusal answers in place so what the diver typed stays;
- * only a join redirects.
- */
+/** Join a full departure's wait list. */
 export const joinWaitlist = defineTokenAnswer({
   door: tripDoor,
   takes: "state",

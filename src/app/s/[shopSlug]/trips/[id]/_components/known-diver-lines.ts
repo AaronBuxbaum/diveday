@@ -37,9 +37,8 @@ export function knownDiverFactLines(
 }
 
 /**
- * The booking form's known-diver panel, built from the handoff's read: who it
- * is, their facts said in their language, and the gear they took last time.
- * Null when the handoff named nobody.
+ * The booking form's known-diver panel, built from the handoff's read: who it is, their facts said
+ * in their language, and the gear they took last time.
  */
 export function knownDiverPanelFor(
   knownDiver: KnownDiver | null,

@@ -11,11 +11,8 @@ import { publicTripPath } from "@/lib/public-site/public-routes";
 import { formatDayParts, formatTime } from "@/lib/time/format";
 
 /**
- * **One quiet row after a refresher**: the next easygoing
- * departure after the session, with its day, time and seats left, linking to
- * its own page. Nothing renders for a session that is not a refresher or when
- * no departure qualifies. A suggestion; the booking form and readiness are
- * untouched by it.
+ * **One quiet row after a refresher**: the next easygoing departure after the session, with its
+ * day, time and seats left, linking to its own page.
  */
 export async function FirstBoatAfterwards({
   shop,

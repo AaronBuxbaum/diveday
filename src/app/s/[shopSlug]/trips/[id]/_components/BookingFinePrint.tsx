@@ -4,10 +4,9 @@ import { TripTerms } from "./TripTerms";
 import type { Shop, Trip } from "./types";
 
 /**
- * The fine print under the booking button: the cancellation window
- * (`TripTerms`) and, on the canonical demo only, that it is one shop every
- * visitor shares, so what is typed into its form is there for the next visitor
- * to read. A visitor's own minted demo is theirs alone and says nothing.
+ * The fine print under the booking button: the cancellation window (`TripTerms`) and, on the
+ * canonical demo only, that it is one shop every visitor shares, so what is typed into its form is
+ * there for the next visitor to read.
  */
 export function BookingFinePrint({
   shop,

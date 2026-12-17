@@ -56,10 +56,7 @@ export function answerAlreadyHeld(
         errorCode: error instanceof Error ? error.name : "unknown_error",
       });
     }
-    // A lead who is the holder has just been told their own seat stands. The
-    // lead's note never says why the party did not book (security review): the
-    // lead's address is whatever was typed, so the words are the same for a
-    // member who holds a seat and a party that clashed with itself.
+    // A lead who is the holder has just been told their own seat stands.
     if (failedIndex > 0 && lead?.email) {
       await tellPartyNotBooked(db, {
         shopId,

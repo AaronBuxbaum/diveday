@@ -59,10 +59,8 @@ export async function readSignedInBooker(
 }
 
 /**
- * Spends the signed-in diver's trip credit on the seat this submit booked, the
- * session cookie as the proof of who they are. True only when the ledger took
- * the debit (or a resubmit replayed it); false sends the diver on to pay.
- * Only a plain seat: one diver, no code, no group hold, no gear.
+ * Spends the signed-in diver's trip credit on the seat this submit booked, the session cookie as
+ * the proof of who they are.
  */
 export async function spendSignedInCredit(
   db: AppDb,

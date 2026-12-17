@@ -19,14 +19,7 @@ export function TripActions({
 }: {
   calendarUrl: string;
   wallet?: { href: string; label: string };
-  /**
-   * What "share with a buddy" actually hands over. Defaults to the page's own
-   * URL, which is right on the public trip page and **wrong** on `/ready`,
-   * whose URL *is* a bearer capability: sharing it into a group chat would hand
-   * a buddy the power to cancel the booking and move its refund
-   * (docs/engineering/capability-telemetry-runbook.md). `/ready` passes the
-   * public trip page instead — the thing a diver means to share anyway.
-   */
+  /** What "share with a buddy" actually hands over. */
   shareUrl?: string;
 }) {
   const t = useTranslations("trip");
@@ -90,11 +83,6 @@ export function TripActions({
       <span aria-hidden="true" className="text-muted">
         ·
       </span>
-      {/* No "Get directions" here. A door to a maps app, sitting in the
-          plan-and-share row before a diver has booked anything, was a third
-          button competing with the one that matters on this page. The
-          shop's own address and
-          map live on the thread, where a diver who has a seat reads them. */}
       <button type="button" onClick={shareTrip} className={QUIET_LINK_CLASS}>
         {label}
       </button>

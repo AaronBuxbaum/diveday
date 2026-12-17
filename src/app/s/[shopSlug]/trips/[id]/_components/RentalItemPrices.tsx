@@ -6,12 +6,10 @@ import type { ShopCurrency } from "@/lib/money/money";
 import { formatMoneyCents } from "@/lib/time/format";
 
 /**
- * `src/lib/gear/rentals.ts` returns item codes, never rendered words (see the
- * domain-strings-common notes on a domain function rendered on both a staff
- * and a diver page) — `settings/page-body.tsx`/`RentalFit.tsx` resolve the same
- * codes against the staff bundle (`src/i18n/rental-labels.ts`). This is the
- * diver-facing counterpart, kept local rather than shared with that staff
- * resolver so a diver's client bundle never pulls in the staff bundle.
+ * `src/lib/gear/rentals.ts` returns item codes, never rendered words (see the domain-strings-common
+ * notes on a domain function rendered on both a staff and a diver page) —
+ * `settings/page-body.tsx`/`RentalFit.tsx` resolve the same codes against the staff bundle
+ * (`src/i18n/rental-labels.ts`).
  */
 export const RENTABLE_ITEM_LABEL_KEYS: Record<RentableItemKind, DiverMessageKey> = {
   bcd: "rental.itemLabels.bcd",
@@ -36,9 +34,8 @@ export const RENTABLE_ITEM_HINT_KEYS: Partial<Record<RentableItemKind, DiverMess
 };
 
 /**
- * The widest price among the items on offer, by length: the width every
- * item's price keeps (`ItemPrice`). One currency formats each price the same
- * way, so in tabular figures the longest string is the widest one.
+ * The widest price among the items on offer, by length: the width every item's price keeps
+ * (`ItemPrice`).
  */
 export function widestItemPrice(
   offered: readonly { kind: RentableItemKind }[],
@@ -56,17 +53,7 @@ export function widestItemPrice(
   return widest;
 }
 
-/**
- * An item's price at the end of its pill, as wide as the widest price in the
- * list.
- *
- * The info marker sits before the price, so the price's width decides where
- * the marker stands. Tabular figures make prices of one length one width:
- * "$15.00" against "$35.00" in proportional ones walked it 2px down the
- * column (K-476). A shorter price also holds an invisible copy of the widest
- * one in the same grid cell and ends on the cell's edge, so "$8.00" against
- * "$35.00" does not walk it a whole figure either (K-476 review).
- */
+/** An item's price at the end of its pill, as wide as the widest price in the list. */
 export function ItemPrice({ price, widest }: { price: string; widest: string }) {
   return (
     <span className="grid text-end text-muted tabular-nums">

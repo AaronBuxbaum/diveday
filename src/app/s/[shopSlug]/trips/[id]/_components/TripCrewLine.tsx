@@ -41,9 +41,6 @@ export function TripCrewLine({
   const t = diverTranslator(locale);
   return (
     <section className={className || undefined}>
-      {/* The door's own label, as its sibling sections open (pixel-craft
-          class 12, K-381): a 14px semibold heading here read as a sub-heading
-          of the last dive site above it. */}
       <GroupLabel as="h2">{t("trip.crewHeading")}</GroupLabel>
       <ul className="mt-2 flex flex-col gap-1 text-sm text-muted">
         {byPlace(crew, (member) => {
@@ -70,8 +67,6 @@ export function TripCrewLine({
                 <>
                   <span className="font-medium text-foreground">{member.firstName}</span>
                   {member.tripRole ? ` · ${t(`trip.crewRole.${member.tripRole}`)}` : ""}
-                  {/* The languages are the reason a diver reads this line at all,
-                  so they are stated even when the roster left the job blank. */}
                   {languages.length > 0
                     ? ` · ${cachedListFormat(locale, { style: "long", type: "conjunction" }).format(languages)}`
                     : ""}

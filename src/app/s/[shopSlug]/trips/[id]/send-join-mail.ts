@@ -31,13 +31,7 @@ function emailUrl(path: string): string | undefined {
   return origin ? new URL(path, `${origin}/`).toString() : undefined;
 }
 
-/**
- * Send the just-booked party's confirmation and any releases safely. The
- * lead's own release rides in the confirmation as the thread's Sign step, on
- * the readiness link it carries; every other seat's goes to
- * the address the lead typed for that member as that seat's own thread link,
- * except a seat declared Under 18, whose address is sent nothing.
- */
+/** Send the just-booked party's confirmation and any releases safely. */
 export async function sendJoinMail(
   db: AppDb,
   input: {
@@ -162,10 +156,8 @@ export async function sendJoinMail(
             });
           return;
         }
-        // The lead's own seat, when its confirmation could not carry the Sign
-        // step, gets its thread link at the lead's own address. Every other
-        // seat gets its own thread link at the address the lead typed, unless
-        // it was declared Under 18.
+        // The lead's own seat, when its confirmation could not carry the Sign step, gets its thread
+        // link at the lead's own address.
         await issueWaiverOnJoin(db, shop.id, bookingId, {
           expectedPersonId: personId,
           expectedTripId: trip?.id,

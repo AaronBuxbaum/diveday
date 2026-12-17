@@ -58,11 +58,7 @@ export function validateBookingParty(
   };
 }
 
-/**
- * The optional age beside "Under 18": a whole number 0 to 17, else nothing. A
- * blank, a word or "40" is not an error; it books as if the box were empty,
- * because the age informs the crew and nothing here may refuse an honest diver.
- */
+/** The optional age beside "Under 18": a whole number 0 to 17, else nothing. */
 function declaredAgeOf(value: FormDataEntryValue | null | undefined): { declaredAge?: number } {
   const text = String(value ?? "").trim();
   if (!/^\d{1,2}$/.test(text)) return {};

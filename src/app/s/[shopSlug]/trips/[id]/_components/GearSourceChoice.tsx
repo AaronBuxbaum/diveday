@@ -13,10 +13,7 @@ import {
 
 /**
  * **The first question of the gear step: is the diver bringing their own gear?** The default stays
- * "I need everything", which is right for a diver who needs
- * gear. The other two answers are one tap for a diver who owns it, so finishing the row never
- * means unticking seven things. A course with gear in its fee is not asked: its ticks already
- * start from the fee.
+ * "I need everything", which is right for a diver who needs gear.
  */
 export type GearSource = "own" | "some" | "everything";
 
@@ -56,10 +53,7 @@ export function GearSourceChoice({
   );
 }
 
-/**
- * Which answer the ticks and the suit amount to, and what each answer sets. "Some of it" sets
- * nothing: it is where the diver lands by editing a single piece.
- */
+/** Which answer the ticks and the suit amount to, and what each answer sets. */
 export function useGearSource({
   ticked,
   fee,

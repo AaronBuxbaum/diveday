@@ -3,18 +3,7 @@ import { LedgerRow } from "@/components/ui/ledger";
 import type { PartOfDay, WorthALookReason } from "@/features/bookings/worth-a-look";
 import { type DiverMessageKey, diverTranslator } from "@/i18n/messages";
 
-/**
- * The reason a departure is offered, as a sentence in the reader's own
- * language. `src/features/bookings/worth-a-look.ts` returns codes; this is where they become
- * words.
- *
- * Every key is spelled out rather than built with a template literal, so the
- * message-key type checking stays static.
- *
- * `same_time_of_day` is the one reason with three spellings, because the fact
- * it states is which part of the day — "also a morning boat" and "also an
- * afternoon boat" are different sentences, and one of them is always wrong.
- */
+/** The reason a departure is offered, as a sentence in the reader's own language. */
 const REASON_KEY: Record<Exclude<WorthALookReason, "same_time_of_day">, DiverMessageKey> = {
   same_course: "booking.worthALook.sameCourse",
   same_site: "booking.worthALook.sameSite",

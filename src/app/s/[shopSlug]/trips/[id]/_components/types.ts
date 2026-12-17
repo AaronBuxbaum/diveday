@@ -27,18 +27,9 @@ export type DiveBriefing = TripDive & {
 };
 
 /**
- * Every refusal this page's booking/waitlist/rental-fit/payment actions can
- * report back, as a stable code — never rendered text (the code is what
- * crosses the `?error=` query param and the `bookSpot` action-state boundary,
- * both of which are attacker-observable). `ERROR_MESSAGE_KEYS` below is the
- * one place a code becomes a diver-facing sentence; every caller resolves
- * through it rather than growing its own copy.
- *
- * No `course-prerequisite` or `course-min-age` code on purpose. Both would
- * tell an anonymous submitter something about the person on file for an
- * email they merely typed — whether they hold a card, or whether they're a
- * child under N. `bookSpot` collapses both to the generic `unavailable`, and
- * adding codes for them here would be an invitation to wire them back up.
+ * Every refusal this page's booking/waitlist/rental-fit/payment actions can report back, as a
+ * stable code — never rendered text (the code is what crosses the `?error=` query param and the
+ * `bookSpot` action-state boundary, both of which are attacker-observable).
  */
 export type ErrorCode =
   | "invalid"

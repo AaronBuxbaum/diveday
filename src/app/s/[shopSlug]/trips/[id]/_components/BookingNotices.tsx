@@ -4,11 +4,8 @@ import { useTranslations } from "next-intl";
 import { ShopNotice } from "@/components/ui/outcome";
 
 /**
- * Why the booking was refused, rendered inside the form beside the button that
- * was pressed — never above the form, where a party of three's worth of fields
- * puts it off screen. The staff-side equivalent is `FormStatus`
- * (src/components/ui/form.tsx); this one keeps the diver-facing `ShopNotice`
- * box, which is the weight a refused *purchase* deserves.
+ * Why the booking was refused, rendered inside the form beside the button that was pressed — never
+ * above the form, where a party of three's worth of fields puts it off screen.
  */
 export function ErrorNotice({ message }: { message?: string }) {
   if (!message) return null;

@@ -92,7 +92,6 @@ export function BookingSubmit({
       >
         {label}
       </SubmitButton>
-      {/* Explain the external Stripe checkout before submission. */}
       {checkout ? (
         <p className="mt-2 text-xs text-muted">
           {t(payAtBooking === "test-mode" ? "stripeTestModeHint" : "stripeHint")}
@@ -101,9 +100,7 @@ export function BookingSubmit({
       {!payAtBooking && !usesCredit ? (
         <p className="mt-2 text-sm text-muted">{t("payLater")}</p>
       ) : null}
-      {/* The cancellation window stays directly beside the booking action. */}
       {terms}
-      {/* Keep a booking refusal beside the action that produced it. */}
       {children}
     </div>
   );

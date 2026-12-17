@@ -2,9 +2,8 @@ import { TONE_PANEL_LG_CLASS } from "@/components/ui/card";
 import { diverTranslator } from "@/i18n/messages";
 
 /**
- * What a booked diver is told when the shop has changed the conditions since
- * they were last briefed. Only a booked diver sees it, and a booking renders
- * the booked moment on the `lg` rung below, so this panel is its `lg` twin.
+ * What a booked diver is told when the shop has changed the conditions since they were last
+ * briefed.
  */
 export function ConditionsChangedNotice({ locale }: { locale: string }) {
   const t = diverTranslator(locale);

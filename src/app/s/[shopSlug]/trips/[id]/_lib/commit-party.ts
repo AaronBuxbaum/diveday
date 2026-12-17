@@ -1,15 +1,7 @@
 import type { BookingRequest } from "@/db/bookings/bookings";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
 
-/**
- * The rows the public form commits for a party, one per seat.
- *
- * The form asks nothing about anybody's diving, so no row carries a declaration or a dive
- * purpose: `/ready/<token>` asks the diver whose seat it is, after the sale. A member who chose
- * "use the main contact's email" has none, and never borrows the lead's. Only the lead's phone
- * is collected. The partner referral rides on every seat, the lead's included: one person
- * booking four through a hotel's link is four divers that hotel sent.
- */
+/** The rows the public form commits for a party, one per seat. */
 export function commitParty({
   shopId,
   tripId,

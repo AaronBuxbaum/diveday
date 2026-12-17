@@ -18,9 +18,8 @@ export async function publicTripMetadata({
   params: Promise<{ shopSlug: string; id: string }>;
 }): Promise<Metadata> {
   const { shopSlug, id } = await params;
-  // Metadata runs its own read, so it needs its own guard — and it must not
-  // throw either: a junk id here would 500 the page before the body's
-  // notFound() could render it.
+  // Metadata runs its own read, so it needs its own guard — and it must not throw either: a junk id
+  // here would 500 the page before the body's notFound() could render it.
   if (!uuidParam(id)) return { title: "Trip — DiveDay" };
   const shop = await shopBySlugCached(shopSlug);
   if (!shop) return { title: "Trip — DiveDay" };

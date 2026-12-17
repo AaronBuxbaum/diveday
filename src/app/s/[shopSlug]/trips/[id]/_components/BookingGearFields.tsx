@@ -74,11 +74,10 @@ export function BookingGearFields({
   showDiverLabel: boolean;
   rentalItems: string[];
   /**
-   * The course this departure teaches, or null on an ordinary charter — read
-   * for whether it may run on enriched air (`nitroxAvailableOn`), so a course
-   * that runs on air has no nitrox box however much nitrox the shop fills, and
-   * whether its fee includes any rental kinds, which takes the rental off this
-   * step (`checkoutRentableItems`).
+   * The course this departure teaches, or null on an ordinary charter — read for whether it may run
+   * on enriched air (`nitroxAvailableOn`), so a course that runs on air has no nitrox box however
+   * much nitrox the shop fills, and whether its fee includes any rental kinds, which takes the
+   * rental off this step (`checkoutRentableItems`).
    */
   course: { nitroxCompatible: boolean; includedRentalKinds: readonly RentableItemKind[] } | null;
   pricing: RentalPricing;
@@ -93,9 +92,8 @@ export function BookingGearFields({
    */
   participantType?: ParticipantType;
   /**
-   * The known diver's last trip's gear, for their own slot only: the step
-   * starts open with those boxes ticked, limited to what this departure
-   * offers. Null starts it closed and empty, as on every cold visit.
+   * The known diver's last trip's gear, for their own slot only: the step starts open with those
+   * boxes ticked, limited to what this departure offers.
    */
   asLastTime?: LastGear | null;
 }) {
@@ -172,9 +170,8 @@ export function BookingGearFields({
           checked={wantsGear}
           onChange={(event) => {
             setWantsGear(event.target.checked);
-            // Turning the question back off clears the picks outright, so a
-            // subtotal from a moment ago can never survive as a charge the
-            // diver can no longer see.
+            // Turning the question back off clears the picks outright, so a subtotal from a moment
+            // ago can never survive as a charge the diver can no longer see.
             if (!event.target.checked) {
               setRentedKinds(new Set());
               setNitroxRequested(false);

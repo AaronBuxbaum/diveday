@@ -9,9 +9,8 @@ import { publicSchedulePath } from "@/lib/public-site/public-routes";
 export function TripSailedNotice({ shopSlug, embed }: { shopSlug: string; embed?: boolean }) {
   const t = useTranslations("booking");
   return (
-    // Type only, no card: a sailed trip has nothing to sell and nothing to do here, so a state
-    // with no action gets no frame (design/principles.md, principle 10). The one link is the
-    // whole surface.
+    // Type only, no card: a sailed trip has nothing to sell and nothing to do here, so a state with
+    // no action gets no frame (design/principles.md, principle 10).
     <section>
       <h2 className={`${SECTION_TITLE_CLASS} text-muted`}>{t("sailedHeading")}</h2>
       <p className="mt-1 text-muted">
@@ -28,9 +27,8 @@ export function TripSailedNotice({ shopSlug, embed }: { shopSlug: string; embed?
 }
 
 /**
- * A cancelled trip's own soft landing, not the bare 404 of a typo'd URL, for a
- * diver who followed a saved or shared link. `contactEmail` is optional: a shop
- * that hasn't set one just gets the schedule link.
+ * A cancelled trip's own soft landing, not the bare 404 of a typo'd URL, for a diver who followed a
+ * saved or shared link.
  */
 export function CancelledTripNotice({
   shopSlug,
@@ -67,10 +65,8 @@ export function CancelledTripNotice({
 export function ConditionsHoldSection() {
   const t = useTranslations("booking");
   return (
-    // Quiet type, not a second warning box: the conditions-hold banner under
-    // the masthead already carries the warning tone, and `holdBody` points
-    // back up at it. Two amber cards saying adjacent things was the page
-    // warning the diver twice about one fact (design/principles.md #9).
+    // Quiet type, not a second warning box: the conditions-hold banner under the masthead already
+    // carries the warning tone, and `holdBody` points back up at it.
     <section>
       <h2 className={SECTION_TITLE_CLASS}>{t("holdHeading")}</h2>
       <p className="mt-1 text-muted">{t("holdBody")}</p>

@@ -57,10 +57,7 @@ export function TripHeader({
 }: {
   shop: Shop;
   trip: Trip;
-  /**
-   * Exact meeting details are a booked-diver benefit. Public booking pages
-   * still answer when and how much without publishing the arrival destination.
-   */
+  /** Exact meeting details are a booked-diver benefit. */
   showMeetingPoint?: boolean;
   /**
    * Every day this departure meets on, in order. One entry is an
@@ -83,9 +80,8 @@ export function TripHeader({
    */
   embed: boolean;
   /**
-   * A repeating departure's run, already worded: "Runs every Saturday · next
-   * Sat, Oct 24", so a regular sees the habit under
-   * the date. Null for a one-off, or a run with no later date.
+   * A repeating departure's run, already worded: "Runs every Saturday · next Sat, Oct 24", so a
+   * regular sees the habit under the date.
    */
   runLine?: string | null;
 }) {
@@ -118,24 +114,8 @@ export function TripHeader({
         : {})}
       meta={
         <>
-          {/* The one line on the one page where a diver decides to buy a
-              seat, so it names the clock it is on: `formatTimeRangeTz` rather
-              than the bare `formatTimeRange` the schedule list uses (review
-              finding I18N-L2). A booker two timezones away reading "7:30 AM –
-              11:00 AM" here has nothing else to tell them whose morning that
-              is, and the confirmation they get afterwards has said "EDT" all
-              along — which made this the one step of the flow that could
-              disagree with the two around it. Foreground weight on purpose:
-              "when" is one of the two facts this page exists to answer, and
-              it spent its whole life in the muted ink reserved for asides. */}
           {multiDay ? (
-            // A multi-day departure leads with its whole span, then names
-            // every day. The days are listed rather than summarised as a
-            // range because they are what a student has to clear a calendar
-            // for, and because each carries its own hours — the staff editor
-            // repeats one wall-clock window across the days, but a day edited
-            // afterwards keeps its own, and this must show that rather than
-            // imply day one's times run the week.
+            // A multi-day departure leads with its whole span, then names every day.
             <>
               <p className="text-lg font-medium">
                 {t("trip.meetingDaysSummary", {
