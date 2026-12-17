@@ -16,12 +16,7 @@ export type JoinState = {
   values?: { fullName: string; email: string };
 };
 
-/**
- * A diver adds themselves through the shared link. They are emailed their own
- * link either way, and go straight to their answers unless that address
- * already has answers saved: those open only from the diver's own inbox.
- * The throttle answers in place, keeping what they typed.
- */
+/** A diver adds themselves through the shared link. */
 export const joinGroupAction = defineTokenAnswer({
   door: linkDoor,
   takes: "state",

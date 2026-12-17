@@ -17,10 +17,7 @@ export const metadata: Metadata = {
 
 export const instant = true;
 
-/**
- * **The shared diver link** (glossary, "Group list"): the trip, and two
- * boxes. It names the leader and the trip and nobody else on it.
- */
+/** **The shared diver link** (glossary, "Group list"): the trip, and two boxes. */
 export default async function JoinPage({ params }: { params: Promise<{ token: string }> }) {
   await connection();
   const { token } = await params;
