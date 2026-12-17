@@ -22,11 +22,7 @@ export type BookkeeperFormCopy = {
 /** The standing line under the field: who set it, when, and whether it is live. */
 export type BookkeeperStatus = { tone: "muted" | "warning"; text: string };
 
-/**
- * **"Bookkeeper's email"**: one address, saved in
- * place; empty turns the month-end email off. The answer to a save sits under
- * the field, where the eye already is.
- */
+/** **"Bookkeeper's email"**: one address, saved in place; empty turns the month-end email off. */
 export function BookkeeperForm({
   action,
   current,

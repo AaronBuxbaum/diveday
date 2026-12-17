@@ -18,10 +18,7 @@ function medicalValue(medianHours: number | null, t: StaffTranslator): string {
   return t("stats.medical.hours", { hours: Math.max(1, Math.round(medianHours)) });
 }
 
-/**
- * The four headline figures, in reading order. A figure with nothing behind it reads an em dash
- * and no detail, never "0%".
- */
+/** The four headline figures, in reading order. */
 export function statFigures(stats: OwnerStats, t: StaffTranslator): MonthFigure[] {
   const { repeat, waivers, departures, medical } = stats;
   return [

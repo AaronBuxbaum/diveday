@@ -46,22 +46,15 @@ export type DepartureRow = {
   /** "3 crew" — never a cost; DiveDay does not know wages. */
   crew: string;
   /**
-   * What the departure took, net of tax ("$855"): the
-   * month figure's own basis, so the rows add up to it. Absent when the page
-   * has no money for the row.
+   * What the departure took, net of tax ("$855"): the month figure's own basis, so the rows add up
+   * to it.
    */
   net?: string;
   /** Null for a departure nobody booked: no waivers to collect, so nothing to say. */
   waivers: DepartureWaivers | null;
 };
 
-/**
- * The facts' columns from `lg`, each sized for its longest real fact set
- * whole. Spanish is the longest of each: "10 de 12 plazas" (~100px),
- * "3 tripulantes" (~87px with two digits) and "12 exenciones por recoger"
- * (~200px at the critical-text floor). Exported for the Reports skeleton, whose
- * blocks stand in them.
- */
+/** The facts' columns from `lg`, each sized for its longest real fact set whole. */
 export const SEATS_COLUMN = "lg:w-32";
 export const CREW_COLUMN = "lg:w-24";
 export const WAIVERS_COLUMN = "lg:w-56";
@@ -78,12 +71,7 @@ export function DepartureLedger({
   label: string;
   /** Names the section for a screen reader through the group label itself. */
   labelId: string;
-  /**
-   * How many departures the month holds, already worded and pluralised. It
-   * belongs to the group header rather than to the pager: the pager renders
-   * nothing at all on a single-page month, and a shared fact said once is said
-   * where the group owns it.
-   */
+  /** How many departures the month holds, already worded and pluralised. */
   count: string;
   rows: DepartureRow[];
   /** The month's `Pager`, rendered by the page that owns the URL grammar. */
@@ -141,12 +129,7 @@ export function DepartureLedger({
   );
 }
 
-/**
- * The ledger's rows from a page of the month's trips. Every fact carries its
- * own noun: a ledger row has no column header above it to borrow one from,
- * which is also what lets the phone keep all three facts instead of hiding
- * two behind a breakpoint.
- */
+/** The ledger's rows from a page of the month's trips. */
 export function departureLedgerRows({
   trips,
   crewCounts,
@@ -182,9 +165,7 @@ export function departureLedgerRows({
     seats: t("reports.row.seats", { booked: trip.activeBookings, capacity: trip.capacity }),
     crew: t("reports.row.crew", { count: crewCounts.get(trip.tripId) ?? 0 }),
     ...(netByTrip && money ? { net: money(netByTrip.get(trip.tripId) ?? 0) } : {}),
-    // A departure nobody booked has no waivers to collect, so it says nothing
-    // about them. Otherwise the row says the one thing a staffer acts on: how
-    // many are still out, or that none are.
+    // A departure nobody booked has no waivers to collect, so it says nothing about them.
     waivers:
       trip.activeBookings > 0
         ? trip.waiverComplete >= trip.activeBookings

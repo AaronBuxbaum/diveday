@@ -62,7 +62,6 @@ export function MonthDetailLines({
         </p>
       ) : null}
 
-      {/* Returning divers and package dives owed. */}
       {detail.divers.returning > 0 ? (
         <p className="mt-1 text-sm text-muted sm:text-end tabular-nums">
           {t("reports.returningDivers", {
@@ -83,12 +82,7 @@ export function MonthDetailLines({
   );
 }
 
-/**
- * **Who brought the month's buddy seats**:
- * "Priya Sharma brought 2 friends". The referring diver is the shop's own, so
- * unlike a partner slug the name is safe to show, and each name is the door to
- * their record, where the owner thanks them. Nothing in a month with none.
- */
+/** **Who brought the month's buddy seats**: "Priya Sharma brought 2 friends". */
 export function BuddyReferrerLines({
   detail,
   t,

@@ -118,11 +118,7 @@ export async function ReportsPageBody({
   const currency = toShopCurrency(shop.currency);
   const todayWall = utcToWallTime(now, tz);
   const thisMonth: MonthRef = { year: todayWall.year, month: todayWall.month };
-  // The first observed month is the comparison floor. Navigation includes its whole year,
-  // but empty months before the first observation must not become a baseline.
-  // An imported payment/refund is a
-  // genuine financial fact even without a DiveDay departure, so its earliest
-  // eligible source day also moves this floor.
+  // The first observed month is the comparison floor.
   const { earliestTripStart, earliestImportedFinancialDate } = await getReportsFloor(
     db,
     shop.id,
@@ -145,10 +141,7 @@ export async function ReportsPageBody({
   const lastDayOfMonth = new Date(Date.UTC(current.year, current.month, 0)).getUTCDate();
   const revenueOrdersHref = `/shop/${shopSlug}/orders?from=${isoDate(current.year, current.month, 1)}&to=${isoDate(current.year, current.month, lastDayOfMonth)}&range=custom`;
 
-  // Which prior month backs each headline card's comparison. Same month last year first, the
-  // only comparison that informs a business this seasonal, falling back to the previous month
-  // only when the shop could not have data that far back: `floorMonth` is the picker's own
-  // floor, so a month a shop genuinely sat out is a real baseline, not a missing one.
+  // Which prior month backs each headline card's comparison.
   const yearAgoMonth = addMonths(current, -12);
   const previousMonth = addMonths(current, -1);
   const baselineMonth: MonthRef | null =
@@ -163,12 +156,8 @@ export async function ReportsPageBody({
       : "previousMonth"
     : null;
 
-  // Totals see every trip in the month (a page-limited fill rate would quietly go wrong); the
-  // table below gets its own bounded slice, and the baseline month the same shape of query.
-  //
-  // **By this date last year**: while this month is under
-  // way, its year-ago baseline is read only to the same wall-clock moment, so
-  // a half month is never set against a whole one.
+  // Totals see every trip in the month (a page-limited fill rate would quietly go wrong); the table
+  // below gets its own bounded slice, and the baseline month the same shape of query.
   const underWay = monthStart < now && now < monthEnd;
   const toDate = underWay && baselineKind === "yearAgo";
   const baselineWindow = baselineMonth
@@ -224,10 +213,8 @@ export async function ReportsPageBody({
   const isFuture =
     current.year > thisMonth.year ||
     (current.year === thisMonth.year && current.month > thisMonth.month);
-  // Paging forward past the current month is allowed but rarely useful — cap the
-  // "next" arrow at the current month so the default view is the far edge. The
-  // back arrow stops at January of the first observed year, keeping every
-  // month link from the year view reachable without inventing earlier history.
+  // Paging forward past the current month is allowed but rarely useful — cap the "next" arrow at
+  // the current month so the default view is the far edge.
   const prevMonthKey =
     compareMonths(current, navigationFloor) > 0 ? monthKey(addMonths(current, -1)) : null;
   const nextMonthKey = isThisMonth ? null : monthKey(next);

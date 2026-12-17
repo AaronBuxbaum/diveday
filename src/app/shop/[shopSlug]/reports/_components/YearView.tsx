@@ -95,8 +95,7 @@ export async function YearView({
   const isThisYear = yearNumber === thisYear;
   const season = shopSeasonOf(yearNumber, seasonStart);
   const lastSeason = shopSeasonOf(yearNumber - 1, seasonStart);
-  // Last year "by this date" while this year runs; a past year against the
-  // whole year before it.
+  // Last year "by this date" while this year runs; a past year against the whole year before it.
   const lastYearNow = isThisYear ? sameMomentYearBefore(now, tz) : now;
   const window = (of: ShopSeason, until?: Date) => {
     const { from, to } = shopDaysBounds(of.startsOn, of.endsOn, tz);

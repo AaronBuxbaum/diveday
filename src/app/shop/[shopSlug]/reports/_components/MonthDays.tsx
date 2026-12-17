@@ -26,13 +26,9 @@ export async function readMonthDays(
 }
 
 /**
- * **The month as a strip of days, above its figures**: the
- * year's strip at the month's zoom, one row of 28 to 31 squares on the same
- * fills, read through the same `getShopYear` and `summarizeShopYear` over the
- * month's window. Only the strip: the figures and the ledger below it keep
- * their own shape.
- *
- * Empty months still show their whole calendar; blank context changes no figures.
+ * **The month as a strip of days, above its figures**: the year's strip at the month's zoom, one
+ * row of 28 to 31 squares on the same fills, read through the same `getShopYear` and
+ * `summarizeShopYear` over the month's window.
  */
 export function MonthDays({
   summary,

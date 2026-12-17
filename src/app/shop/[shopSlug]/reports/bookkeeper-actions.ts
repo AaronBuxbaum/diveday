@@ -114,13 +114,7 @@ async function reportChange(
   });
 }
 
-/**
- * Mints a confirm link for the address and sends it there, and nowhere else.
- * Rate-limited per shop, and per recipient in the front desk confirmation's
- * own bucket, as the shore contact's link is: a save-and-resend loop must not
- * be a branded-mail relay. A refused or failed send leaves the address saved
- * and unconfirmed, which sends nothing; saving it again tries again.
- */
+/** Mints a confirm link for the address and sends it there, and nowhere else. */
 async function sendBookkeeperConfirmation(
   db: AppDb,
   shop: SurfaceShop,
