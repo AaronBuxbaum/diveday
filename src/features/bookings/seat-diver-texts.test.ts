@@ -89,8 +89,7 @@ function deliverableEmailEnv() {
   return sesSend;
 }
 
-// One seeded database for the file and a rolled-back transaction per test
-// (src/test/db.ts, `fileScopedShopContext`). A demo shop sends nothing.
+// A demo shop sends nothing.
 const ctx = fileScopedShopContext({ realShop: true });
 
 afterEach(() => {
@@ -100,14 +99,7 @@ afterEach(() => {
   sms.fail = null;
 });
 
-/**
- * **The ready link goes by text too** ("Try it Saturday"). A diver a
- * shop seats with a phone gets their readiness link (the waiver, the cert card
- * and the sizes are all on it) by text, beside the email when they have one;
- * a phone-only diver is no longer `not_sent`. Failure paths: no SMS set up, a
- * provider refusal or throw, a number that sent STOP, a rehearsal. Each keeps
- * the seat and says honestly that nothing reached the diver.
- */
+/** Every failure path keeps the seat and says nothing reached the diver. */
 describe("seatDiver texts the ready link (Try it Saturday, item 3)", () => {
   const PHONE = "+1 305 555 0142";
   const READY_LINK = /https:\/\/diveday\.example\/ready\/[A-Za-z0-9._-]+/;
@@ -170,13 +162,7 @@ describe("seatDiver texts the ready link (Try it Saturday, item 3)", () => {
     expect(await waiverChannels(db, result.bookingId)).toEqual(["sms"]);
   });
 
-  /**
-   * One segment is out of reach: the ready link alone is ~100 characters and
-   * the STOP line 24, which leaves ~35 for the shop's name and the day. So the
-   * text stays GSM-7 (a single "’" or no-break space would make it UCS-2, 67
-   * characters a segment, four segments) and inside two concatenated
-   * segments (2 × 153).
-   */
+  /** One "’" or no-break space makes a text UCS-2, at 67 characters a segment. */
   it("keeps the text GSM-7 and inside two SMS segments", async () => {
     const { db, shop, open, actorPersonId } = await context();
     deliverableEmailEnv();

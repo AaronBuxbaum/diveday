@@ -10,8 +10,6 @@ import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { getTripOverview } from "./trip-overview";
 
-// One seeded database for the file and a rolled-back transaction per test
-// (src/test/db.ts, `fileScopedShopContext`).
 const fileCtx = fileScopedShopContext();
 
 async function context() {
@@ -44,11 +42,7 @@ describe("getTripOverview", () => {
     ).toBeNull();
   });
 
-  /**
-   * The join: `countInWaterCrew` and `courseCrewGap` are each
-   * well unit-tested, and the four statements that build their arguments by
-   * joining `listStaff` against `getTripCrewAssignments` had no test at all.
-   */
+  /** The join of `listStaff` against `getTripCrewAssignments` that feeds `countInWaterCrew` and `courseCrewGap`. */
   describe("the crew join that feeds the ratio gates", () => {
     it("pairs each assigned person with the role they hold on this trip", async () => {
       const ctx = await context();
@@ -80,11 +74,7 @@ describe("getTripOverview", () => {
       expect(crew.inWaterCrew.instructorCount).toBe(1);
     });
 
-    /**
-     * DOM-M3: a divemaster rostered as this trip's captain is not in the water,
-     * so they must not buy two students' worth of capacity. The trip role wins
-     * over the shop role, and that is decided by the join under test.
-     */
+    /** A divemaster rostered as captain is not in the water: the trip role wins over the shop role. */
     it("does not count a divemaster rostered as this trip's captain", async () => {
       const ctx = await context();
       await setTripCrew(ctx.db, ctx.shop.id, ctx.tripId, [
@@ -110,9 +100,7 @@ describe("getTripOverview", () => {
   });
 
   describe("the divemaster ratio counts divers only (ADR 20261007-participant-types)", () => {
-    // Regression: with a snorkeler and a rider aboard the
-    // crew panel read "11 divers with 2 supervisors". The ratio is a
-    // scuba-guiding ratio; the boat's headcount still counts everyone.
+    // The ratio is a scuba-guiding ratio; the boat's headcount still counts everyone.
     it("leaves a snorkeler and a rider out of the ratio, and in the headcount", async () => {
       const ctx = await context();
       await setTripCrew(ctx.db, ctx.shop.id, ctx.tripId, []);
@@ -139,8 +127,6 @@ describe("getTripOverview", () => {
       expect(after.crew.ratioGap.divers).toBe(before.trip.bookedDivers);
     });
 
-    // Regression: a rider has nothing to rent, so a rider
-    // with no fit on file is not one more person missing rental sizes.
     it("never counts a rider as a rental-size gap", async () => {
       const ctx = await context();
       await ctx.db
@@ -173,11 +159,7 @@ describe("getTripOverview", () => {
       expect(overview.pulse.boarded).toBeGreaterThanOrEqual(0);
     });
 
-    /**
-     * A departure an hour past its return has nothing left to watch, and the
-     * pulse's four reads are skipped entirely rather than rendered at zero.
-     * The hour of grace is the point: boats run late.
-     */
+    /** The pulse's reads are skipped, not rendered at zero; the hour of grace is because boats run late. */
     it("goes quiet an hour after the boat is back, and not before", async () => {
       const ctx = await context();
       const overview = await overviewFor(ctx);
@@ -217,11 +199,7 @@ describe("getTripOverview", () => {
     expect(overview.scheduleDays.length).toBeGreaterThan(0);
   });
 
-  /**
-   * The staff side of crew languages: a quiet, non-gating note when a
-   * booked diver's stated language isn't covered by the assigned crew's
-   * recorded languages.
-   */
+  /** A non-gating note when a booked diver's language isn't covered by the assigned crew. */
   describe("crew.languageBriefings", () => {
     it("reports none when no booked diver has signaled a language preference", async () => {
       const ctx = await context();
@@ -325,9 +303,7 @@ describe("getTripOverview", () => {
         .set({ locale: "es-ES" })
         .where(eq(peopleWithRemoved.id, outcome.personId));
 
-      // Recorded, but explicitly taken off this trip's crew — the seeded
-      // fixture assigns crew to it by default, so this clears that first
-      // rather than trusting nobody else on it happens to cover "es".
+      // The seeded fixture assigns crew by default, so this clears it first.
       const divemasterId = ctx.byRole("divemaster");
       await setStaffLanguages(ctx.db, {
         shopId: ctx.shop.id,
