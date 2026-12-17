@@ -61,31 +61,12 @@ import {
 } from "./waivers";
 import { openPersonRelease } from "./waivers-requests";
 
-/**
- * The one place that issues a waiver link *and* delivers it. Both the trip
- * roster and the Today/Blockers one-tap sends call this so a waiver is never
- * issued by a different rule in two places (the transaction lives in
- * `openWaiverInThread` and `openPersonRelease`; this wraps them with delivery and the context a notice
- * needs). It is self-contained — given a shop and a booking it fetches the
- * diver, trip, and shop names itself — so a caller never threads snapshots
- * through hidden form fields.
- */
+/** The one place that issues a waiver link and delivers it (transactions in `openWaiverInThread`, `openPersonRelease`). */
 
-/**
- * Which way the shop asked DiveDay to hand the link over.
- *
- * `link` is not a degraded email: it is the staffer saying "give me the URL and
- * I will pass it on myself" — the counter conversation where the diver is
- * standing there with their phone out. So it attempts no delivery at all rather
- * than mailing a copy nobody asked for on its way to the clipboard.
- */
+/** How the shop asked for the link; `link` attempts no delivery (the staffer hands it over). */
 export type WaiverSendChannel = "email" | "sms" | "link";
 
-/**
- * How the diver actually got (or did not get) their link. Anything that is not
- * `sent` means staff must hand over the fallback link themselves, so the UI
- * shows it rather than silently claiming an email is on its way.
- */
+/** How the diver got (or did not get) the link; anything but `sent` shows staff the fallback. */
 type WaiverDelivery =
   | "sent"
   | "no_email"
@@ -98,31 +79,14 @@ type WaiverDelivery =
   | "failed"
   /** The `link` channel: issued on purpose with nothing sent, so staff can pass it on. */
   | "link_only"
-  /**
-   * The `link` channel on a seat: refused. A seat's release is its holder's
-   * thread link, which only ever goes to the contact on file.
-   */
+  /** `link` on a seat is refused: a seat's release is its holder's thread link, sent only to the contact on file. */
   | "thread_only"
-  /**
-   * A minor's seat whose address the party's lead typed:
-   * nothing was sent, because a guardian is something that address cannot
-   * prove. A parent signs with them at the counter, or the lead signs it.
-   */
+  /** A minor's seat whose address the lead typed: nothing sent, as that address cannot prove a guardian. */
   | "guardian_needed"
-  /**
-   * Copy link on a minor's release with no seat, before the desk said a
-   * parent or legal guardian is at the counter to co-sign:
-   * nothing was minted. Asked again with `guardianPresent`.
-   */
+  /** Copy link on a minor's seatless release before the desk confirmed a guardian: nothing minted. */
   | "guardian_check";
 
-/**
- * The shop's own text senders, resolved once per send.
- *
- * Injectable so a test can drive both halves without AWS or Meta credentials,
- * and so the one rule that prefers a shop's own WhatsApp over platform SMS
- * (`sendCourtesyMessage`) stays in the one place that owns it.
- */
+/** The shop's text senders, injectable for tests; WhatsApp-over-SMS stays in `sendCourtesyMessage`. */
 async function waiverTextProviders(db: DbExecutor, shopId: string): Promise<CourtesyProviders> {
   const senders = await whatsAppProvidersForShops(db, [shopId]);
   return {
@@ -136,11 +100,7 @@ function shopCanText(providers: CourtesyProviders): boolean {
   return Boolean(providers.whatsapp) || providers.sms.configured !== false;
 }
 
-/**
- * **Whether a text can reach this number**: a number on file,
- * a shop that can send a text, and a number not on the STOP list, which holds
- * on WhatsApp too (`sendCourtesyMessage`).
- */
+/** A number on file, a shop that can text, and not on the STOP list (WhatsApp too). */
 async function canTextNumber(
   db: DbExecutor,
   shopId: string,
@@ -154,10 +114,7 @@ async function canTextNumber(
   return !((await providers.sms.isStopListed?.(to)) ?? false);
 }
 
-/**
- * The seats a text can reach, by the same rule as `canTextNumber`, in one
- * read of the STOP list: the roster offers the counter to the rest.
- */
+/** Seats a text can reach, by `canTextNumber`'s rule, in one STOP-list read. */
 export async function textableSeats(
   db: DbExecutor,
   shopId: string,
@@ -185,10 +142,7 @@ export async function textableSeats(
   );
 }
 
-/**
- * The seats whose latest ready-link text the carrier reported failed (an SMS receipt).
- * A later good text clears it, so only each seat's newest `seat_text` counts.
- */
+/** Seats whose newest `seat_text` the carrier reported failed. */
 async function seatsWhoseTextFailed(
   db: DbExecutor,
   shopId: string,
@@ -215,11 +169,7 @@ async function seatsWhoseTextFailed(
   return new Set([...latest].filter(([, status]) => status === "failed").map(([id]) => id));
 }
 
-/**
- * Text one diver their waiver link over the shop's own WhatsApp when it has
- * connected one, and platform SMS otherwise — one message either way, never
- * both (`src/lib/messages/notifications/courtesy.ts`).
- */
+/** Text the link over the shop's WhatsApp if connected, else SMS; never both. */
 async function textWaiverLink(
   db: DbExecutor,
   input: {
@@ -254,15 +204,7 @@ async function textWaiverLink(
   return { delivery: delivery.status === "not_configured" ? "unconfigured" : "failed" };
 }
 
-/**
- * What a `link`/`text` send should write to the record's delivery columns.
- *
- * A copied link is recorded `sent`: those columns answer "does the diver have a
- * live link", and a staffer taking the URL to hand over *is* that handover. The
- * alternative — leaving them null — makes `getDiverWaiverRequestStatus` report a
- * failed delivery, so the card would show "Failed to deliver" about a send
- * nobody attempted or wanted.
- */
+/** A copied link records `sent`: the columns answer "does the diver have a live link", and null would read as failed. */
 function recordedDeliveryStatus(delivery: WaiverDelivery): "sent" | "failed" | "not_configured" {
   if (delivery === "sent" || delivery === "link_only") return "sent";
   if (delivery === "unconfigured") return "not_configured";
@@ -277,30 +219,14 @@ export type IssueAndDeliverWaiverResult =
       ok: true;
       bookingId: string;
       diverName: string;
-      /**
-       * The bearer link (token path) to hand over when delivery was not `sent`.
-       * Null for a seat's release: its link is the holder's thread link and
-       * never comes back to staff.
-       */
+      /** The link to hand over when not `sent`; null for a seat, whose thread link never comes back to staff. */
       token: string | null;
-      /**
-       * The link's path when it is not `/waivers/<token>`: the release was
-       * already signed and the course's forms were not, so what went out (or
-       * is to be handed over) is the student's forms page on their readiness
-       * link (ADR 20261008-course-forms). Absent for every release link.
-       */
+      /** The student's forms page path when the release is signed and the course forms are not (ADR 20261008-course-forms). */
       path?: string;
       delivery: WaiverDelivery;
-      /**
-       * A seat's record holds a number a text can reach, so a staffer may try
-       * one where email did not land. False for a minor whose
-       * address the lead typed: a text would carry nothing either.
-       */
+      /** A text can reach this seat; false for a minor whose address the lead typed. */
       textable?: boolean;
-      /**
-       * Where a seat no text can reach signs instead: the
-       * counter queue of its departure, under its party's lead seat.
-       */
+      /** Where an untextable seat signs: its departure's counter queue, under its party lead. */
       counter?: SeatCounter;
     }
   | {
@@ -314,12 +240,7 @@ export type IssueAndDeliverWaiverResult =
 export type PersonWaiverResult =
   | (Omit<Extract<IssueAndDeliverWaiverResult, { ok: true }>, "bookingId" | "token"> & {
       bookingId: null;
-      /**
-       * The counter link Copy link asked for (`waiver_link`: to the end of the
-       * shop's day, on any phone), and only that: a release with no seat covers
-       * every seat the diver holds once signed, so the week-long release link
-       * an email or a text carries never comes back to staff, sent or not.
-       */
+      /** Copy link's counter link only; the week-long release link never comes back to staff. */
       token: string | null;
     })
   | (Omit<Extract<IssueAndDeliverWaiverResult, { ok: false }>, "bookingId"> & { bookingId: null });
@@ -332,25 +253,11 @@ export type WaiverDeliveryOptions = {
   textProviders?: CourtesyProviders;
   /** Provider seam for booking-bound confirmation and waiver emails. */
   provider?: NotificationProvider;
-  /**
-   * The instant to issue against, threaded down to the release it opens.
-   *
-   * It matters now that a live link is reused rather than replaced: whether the
-   * diver already holds a signable link is a question about a moment, and a
-   * caller that has one (`emailFreshWaiverLink` decides "is this URL stale?"
-   * against its own `now`) must not have the issuing half silently answer it
-   * against a different one. Defaults to the clock, which is every other caller.
-   */
+  /** The instant to issue against, so a caller's "is this URL stale?" and the issue agree. Defaults to the clock. */
   now?: Date;
-  /**
-   * The staffer asking. Copy link on a release with no seat refuses without
-   * one: the URL can sign as the diver, so who took it goes on their trail.
-   */
+  /** The staffer asking; Copy link on a seatless release refuses without one, since the URL signs as the diver. */
   actorPersonId?: string | null;
-  /**
-   * Copy link on a release with no seat: the desk confirmed a parent or legal
-   * guardian is at the counter to co-sign a minor's release.
-   */
+  /** The desk confirmed a guardian is at the counter to co-sign a minor's seatless release. */
   guardianPresent?: boolean;
   /** Identity read before a booking-bound send; stale assignments are refused. */
   expectedPersonId?: string;
@@ -358,13 +265,8 @@ export type WaiverDeliveryOptions = {
 };
 
 /**
- * **The release is signed; the course's forms are not** (ADR
- * 20261008-course-forms). Get this enrollment's forms-only link and hand
- * it over on the asked-for channel, by the same rules as the
- * release's own link: best-effort, and anything not `sent` comes back for the
- * staffer to pass on. Null when no form is owed, the seat is held for staff to
- * confirm who it is, or the booking cannot carry a link — the caller then
- * reports the release as already signed, which is the whole truth.
+ * Release signed, course forms not (ADR 20261008-course-forms): hand over the forms-only link on the asked
+ * channel. Null when none is owed, the seat is held, or no link can be carried.
  */
 async function deliverCourseFormsLink(
   db: DbExecutor,
@@ -381,10 +283,7 @@ async function deliverCourseFormsLink(
   const shopId = ctx.shop.id;
   const forms = await getCourseFormsForBooking(db, shopId, bookingId);
   if (!forms || forms.outstanding.length === 0 || forms.enrollment.identityHeld) return null;
-  // A minor's address the party's lead typed cannot prove a guardian, and the
-  // forms page takes a guardian co-signature: no mailed or texted link there
-  // (same rule as the release's own link). A copied link stays,
-  // the desk hands it to whoever is at the counter.
+  // A lead-typed minor's address cannot prove a guardian: no mailed or texted forms link; a copied one stays.
   if (
     !ctx.trip.isRehearsal &&
     (options.channel ?? "email") !== "link" &&
@@ -399,9 +298,7 @@ async function deliverCourseFormsLink(
       textable: false,
     };
   }
-  // A forms-only link, and the live one when the diver already holds it:
-  // never the readiness link, which would also open the diver's whole trip
-  // prep to whoever the URL is handed to (security review).
+  // A forms-only link, never the readiness link, which would open the whole trip prep (security review).
   const issued = await issueBookingCapability(db, {
     shopId,
     bookingId,
@@ -480,22 +377,9 @@ function emailDelivery(
 }
 
 /**
- * **Hand a seat's release to its holder as their thread link** (ADR
- * 20261105-waiver-folds-into-the-thread). The link is
- * `/ready/<token>/waiver` on the seat's delivered readiness capability: the
- * one the booking confirmation carried, so a second send is the same URL.
- *
- * That capability also pays, cancels and moves the seat, so it goes only to
- * the address or number on file, and is minted only once there is one to
- * send to. It never comes back to the caller: there is no Copy link for a
- * seat (`thread_only`), and a send that did not land hands staff nothing to
- * pass on (security review of layer 1, "Copy link"). Null when the
- * capability is refused (the holder was erased or the seat moved under it).
- *
- * **A minor's seat whose address its party's lead typed gets nothing**
- * (`seatAddressIsLeadTyped`): a guardian is something that
- * address cannot prove, so the lead signs it on their own link or the desk
- * does. An adult party member gets the thread link like any holder.
+ * Send a seat's release as the holder's thread link `/ready/<token>/waiver` (ADR 20261105-waiver-folds-into-the-thread).
+ * That capability pays and cancels, so it goes only to the contact on file and never back to the caller.
+ * A minor's seat whose address the lead typed gets nothing (`seatAddressIsLeadTyped`). Null when refused.
  */
 async function deliverThreadLink(
   tx: DbExecutor,
@@ -518,9 +402,7 @@ async function deliverThreadLink(
 ): Promise<WaiverDelivery | null> {
   const { ctx, options } = input;
   const shopId = ctx.shop.id;
-  // A rehearsal sends nothing (ADR 20261012-rehearsal-departures), and a
-  // seat's link is never one a staffer copies: the counter tablet or paper
-  // is how a diver standing there signs.
+  // A rehearsal sends nothing (ADR 20261012-rehearsal-departures); a seat's link is never copied.
   const channel = ctx.trip.isRehearsal ? "link" : (options.channel ?? "email");
   if (channel === "link") return "thread_only";
   if (seatAddressIsLeadTyped(ctx.seat)) return "guardian_needed";
@@ -589,14 +471,7 @@ async function deliverThreadLink(
   );
 }
 
-/**
- * Hand a seat's release over: opened for the holder's thread
- * (`openWaiverInThread`) and sent as their thread link on the asked-for
- * channel (`deliverThreadLink`); the course's forms link when the release is
- * already signed. Delivery is best-effort: a missing address or number,
- * missing app origin, or a failed/disabled provider all resolve to a
- * non-`sent` delivery, and no seat's link comes back to hand over.
- */
+/** Hand a seat's release over (`openWaiverInThread`, `deliverThreadLink`), or its forms link once signed; best-effort. */
 export async function issueAndDeliverWaiver(
   db: DbExecutor,
   shopId: string,
@@ -668,9 +543,7 @@ export async function issueAndDeliverWaiver(
 
       const expectedPersonId = options.expectedPersonId ?? observed.person.id;
       const expectedTripId = options.expectedTripId ?? observed.trip.id;
-      // The seat's release is opened for its holder's thread:
-      // a live record is kept, so a waiver link a staffer sent earlier and the
-      // draft typed into it survive this send.
+      // A live record is kept, so an earlier link and its draft survive this send.
       const opened = await openWaiverInThread(tx, {
         shopId,
         bookingId,
@@ -679,9 +552,7 @@ export async function issueAndDeliverWaiver(
         now: options.now,
       });
       if (!opened.ok && opened.reason === "already_completed") {
-        // The release is signed. A course may still ask for its own forms, and the
-        // shop's one "send the waiver" act covers them too — so it hands over the
-        // student's forms page instead of reporting nothing to send.
+        // Signed: hand over the course's forms instead of reporting nothing.
         const forms = await deliverCourseFormsLink(tx, ctx, bookingId, options, observed.trip.id);
         if (forms) return forms;
       }
@@ -729,23 +600,9 @@ export async function issueAndDeliverWaiver(
 }
 
 /**
- * The same, for a diver directly, with no booking or schedule required: one
- * release, kept open across sends, so two sends from their record hand over
- * the same release and its draft rather than two.
- *
- * Which link opens it depends on who it is for. Signed, a
- * release with no seat covers every seat the diver holds, so:
- *
- * - **Copy link** (`link`) mints a counter link (`waiver_link`): to the end of
- *   the shop's day, on any phone. That is the URL staff get.
- * - **Email and text** mint a release link (`release_link`): a week, to the
- *   contact on file only. Its token never comes back, sent or not; a staffer
- *   who needs a URL to hand over asks for Copy link.
- *
- * A send never closes a link already out (ux-over-hardening): a resend adds a
- * link beside the one the diver may be half-way through, and a send that
- * reaches nobody withdraws only the link it minted. Whichever link signs, the
- * others then open nothing.
+ * The same for a diver with no booking: one release kept open across sends. Copy link mints a counter link
+ * (`waiver_link`, to the end of the shop's day); email and text mint a week-long `release_link` that never comes
+ * back. A send never closes a link already out (ux-over-hardening); one reaching nobody withdraws only itself.
  */
 export async function issueAndDeliverPersonWaiver(
   db: AppDb,
@@ -808,9 +665,7 @@ export async function issueAndDeliverPersonWaiver(
           options.now ?? nowDate(),
         ),
       );
-      // Copy link asks the desk what a seat's counter QR asks
-      // before anything is minted: nobody else at the counter can say whether
-      // the person typing a guardian's name is one.
+      // Copy link asks the desk about a guardian before anything is minted.
       if (channel === "link" && minor && options.guardianPresent !== true) {
         return {
           ok: true as const,
@@ -849,9 +704,7 @@ export async function issueAndDeliverPersonWaiver(
       let providerMessageId: string | undefined;
       let minted: { id: string } | null = null;
       if (channel === "link") {
-        // The URL staff asked for is a counter link, whether or not this
-        // deployment knows its own origin, and who took it is on the diver's
-        // trail in the same transaction: no trail line, no link.
+        // Who took the counter link goes on the diver's trail in the same transaction: no trail line, no link.
         const link = await mint("waiver_link");
         const recorded = await recordDiverActivity(tx, {
           shopId,
@@ -920,9 +773,7 @@ export async function issueAndDeliverPersonWaiver(
         providerMessageId = result.status === "sent" ? result.providerMessageId : undefined;
         delivery = emailDelivery(result);
       }
-      // The link this send minted reached nobody, so it is withdrawn: nobody
-      // holds it, and a live one would turn the diver's own rescue away
-      // (`current_link_live`). Every link already out is left as it was.
+      // A minted link that reached nobody is withdrawn, or it would block the diver's own rescue.
       if (minted && delivery !== "sent") {
         await tx
           .update(capabilities)
@@ -953,18 +804,8 @@ export async function issueAndDeliverPersonWaiver(
 class CopyLinkNotRecorded extends Error {}
 
 /**
- * Send a waiver the moment a diver joins a dive — but only when one is actually
- * needed. "Needed" is exactly the readiness engine's `waiver_not_sent` blocker
- * (or `waiver_lapsed`, its twin for a diver whose signature ran out):
- * the trip requires a waiver, the diver has no current signature carried forward
- * (sign-once), and none has been issued yet. Reusing that decision keeps the
- * join-send from ever emailing a redundant link to a diver who already signed,
- * or issuing on a trip that gates no waiver. Returns null when nothing was sent.
- *
- * Idempotent by construction: a second call finds a `waiver_pending` blocker
- * (not `waiver_not_sent`) and skips, so a retried join never stacks links.
- * A minor's seat whose address the lead typed is sent nothing
- * (`deliverThreadLink`).
+ * Send a waiver on join only when readiness says `waiver_not_sent` or `waiver_lapsed`. Idempotent: a retry
+ * sees `waiver_pending`. A lead-typed minor's seat gets nothing (`deliverThreadLink`). Null when nothing sent.
  */
 export async function issueWaiverOnJoin(
   db: AppDb,
@@ -976,13 +817,7 @@ export async function issueWaiverOnJoin(
   return issueAndDeliverWaiver(db, shopId, bookingId, identity);
 }
 
-/**
- * The seat's release, opened for the booking confirmation to carry as the
- * thread's Sign step. It names the record and the seat it was
- * opened on, and no link: the confirmation builds the Sign step from the
- * readiness link it already carries (`readinessWaiverLinkPath`), so the diver
- * holds one credential for the trip, paperwork included.
- */
+/** The seat's release for the confirmation's Sign step; no link, since the confirmation's readiness link carries it. */
 export type JoinSignStep = {
   waiverRecordId: string;
   personId: string;
@@ -990,13 +825,8 @@ export type JoinSignStep = {
 };
 
 /**
- * **One booking, one email, one link**. The booker's release, opened by the same rule as
- * `issueWaiverOnJoin` and sent with nothing: the booking confirmation carries
- * it as its first step, on the confirmation's own readiness link, and
- * `settleJoinWaiverDelivery` then records how it went. Null when no waiver is
- * owed (a signature still covers the trip, the trip asks for none, the seat is
- * held) or there is no origin to build a link on; the caller then falls back
- * to `issueWaiverOnJoin`, which says why on the record.
+ * One booking, one email, one link: open the booker's release for the confirmation to carry. Null when none is
+ * owed or no origin; the caller falls back to `issueWaiverOnJoin`.
  */
 export async function openJoinSignStep(
   db: DbExecutor,
@@ -1056,15 +886,7 @@ async function openSignStep(
   return { waiverRecordId: outcome.recordId, personId: input.personId, tripId: input.tripId };
 }
 
-/**
- * After the confirmation that carried `step` was attempted: when it went out,
- * the Sign step went with it, and the record says it was emailed; when it did
- * not, the waiver goes on its own as a waiver link, on the same record (ADR
- * 20260820-waiver-links-are-reused-not-reissued) rather than a second one.
- * Either way the diver is never left holding nothing. Returns that fallback's
- * result, so a staff door can say whether the link reached anyone; null when
- * the confirmation carried it.
- */
+/** After the confirmation: record the emailed step, or send the waiver alone on the same record (ADR 20260820-waiver-links-are-reused-not-reissued). */
 export async function settleJoinWaiverDelivery(
   db: DbExecutor,
   input: {
@@ -1072,18 +894,9 @@ export async function settleJoinWaiverDelivery(
     bookingId: string;
     step: JoinSignStep;
     confirmationSent: boolean;
-    /**
-     * Which way the confirmation that carried the step went: its email, or
-     * the text with the seat's readiness link (the Sign step is on it). Email
-     * when both went.
-     */
+    /** The confirmation's channel; email when both went. */
     channel?: "email" | "sms";
-    /**
-     * The provider's id for the confirmation that carried the link. Stored on
-     * the waiver's delivery so a bounce on the confirmation flips the waiver
-     * to bounced too, which `applyProviderEmailEvent` does for
-     * every delivery row sharing the id.
-     */
+    /** The confirmation's provider id, so its bounce flips the waiver too (`applyProviderEmailEvent`). */
     confirmationProviderMessageId?: string;
     now?: Date;
   },
@@ -1131,15 +944,7 @@ export async function settleJoinWaiverDelivery(
   return null;
 }
 
-/**
- * The Sign step a re-sent confirmation carries: the seat's live
- * release, kept by `openWaiverInThread` rather than replaced, while a waiver
- * is still owed or out. The mail builds it on its own readiness link, so a waiver link a staffer
- * already sent keeps working beside it.
- * Null when none is owed (signed, or the trip asks for none), the seat is
- * held, or there is no origin to build a link on; the resend then goes out as
- * before.
- */
+/** The Sign step a re-sent confirmation carries, or null when none is owed, the seat is held, or no origin. */
 async function signStepForResend(
   db: AppDb,
   shopId: string,
@@ -1168,14 +973,7 @@ async function signStepForResend(
   return openSignStep(db, { shopId, bookingId, personId: seat.personId, tripId: seat.tripId });
 }
 
-/**
- * **Re-send a booking's confirmation with its waiver step**:
- * staff's "resend" used to drop the waiver. The seat's live release rides in
- * the mail as its first step, on the mail's own readiness link,
- * and once the mail has left, the waiver's delivery is recorded against the
- * confirmation's message id so a bounce reaches both. Returns what
- * `retryBookingConfirmation` returns.
- */
+/** Re-send a confirmation with its waiver step; the waiver's delivery shares the message id so bounces reach both. */
 export async function resendConfirmationWithWaiver(
   db: AppDb,
   shopId: string,
@@ -1212,13 +1010,7 @@ export async function resendConfirmationWithWaiver(
   return delivery;
 }
 
-/**
- * **A claimed seat's one email**: the claimant's booking
- * confirmation, carrying the seat's release as its Sign step on the mail's own
- * readiness link whenever one is owed or still out. When the mail cannot carry
- * the step, the release goes on its own as the thread link
- * (`settleJoinWaiverDelivery`); when none is owed, nothing goes.
- */
+/** A claimed seat's one email: the confirmation with its Sign step, or the thread link alone when it cannot carry it. */
 export async function confirmClaimedSeat(
   db: AppDb,
   shopId: string,
@@ -1252,11 +1044,7 @@ export async function confirmClaimedSeat(
   }
 }
 
-/**
- * What a diver's own rescue attempt from a dead waiver link amounted to. A code,
- * never a sentence — the page picks the words (docs ADR
- * 20260731-domain-layer-copy-leaks).
- */
+/** A dead-link rescue's outcome, as a code (ADR 20260731-domain-layer-copy-leaks). */
 export type WaiverLinkRescue =
   | "sent"
   | "no_email"
@@ -1266,28 +1054,9 @@ export type WaiverLinkRescue =
   | "failed";
 
 /**
- * A diver's self-serve rescue for a release link that no longer opens its
- * release (expired, or closed by a contact change): issue a fresh
- * one and mail it to the address on the person's record.
- *
- * The security shape matters more than the mechanics. A waiver URL *is* its
- * capability, so a stale one that leaked (a forwarded email, a shared screen)
- * must never be tradeable for fresh access. Two rules keep that true: the
- * fresh link goes only to the address on file, never to the caller, and is
- * never displayed or confirmed back on the page; and the return value is a
- * bare outcome code carrying no address, no token and no record detail. What a
- * bearer of a dead link can do here is *trigger a delivery to its owner*,
- * which is exactly the affordance staff already had and no more.
- *
- * `hasLivePersonWaiverRequest` is the guard: when the person already holds a
- * live release link (a counter link does not count), this reports
- * `current_link_live` and sends nothing, since the diver already has a link
- * that works. `staleWaiverRecordForToken` keeps
- * resolving the original token after a send, so a second tap on a link whose
- * replacement has since aged out replaces it again rather than failing.
- *
- * Only a release link with no seat reaches here. A counter
- * link's way on is a fresh code from the staff.
+ * A diver's rescue for a dead seatless release link: a fresh one mailed to the address on file, never to the
+ * caller, and a bare outcome code back. A dead URL can only trigger a delivery to its owner. A live release link
+ * (`hasLivePersonWaiverRequest`) answers `current_link_live` and sends nothing.
  */
 export async function emailFreshWaiverLink(
   db: AppDb,
@@ -1325,11 +1094,7 @@ type WaiverBatchFallbackLink = {
   reason: WaiverDelivery;
 };
 
-/**
- * What a batch of waiver sends did, in the shape the surfaces already render:
- * who got theirs, whose link the staffer must hand over and why, who already
- * had a signed one, and who errored.
- */
+/** A batch's outcome: sent, to hand over and why, already signed, errored. */
 export type WaiverBatchOutcome = {
   channel: WaiverSendChannel;
   sent: string[];
@@ -1338,12 +1103,7 @@ export type WaiverBatchOutcome = {
   errors: string[];
 };
 
-/**
- * Issue and deliver a waiver to each booking (and optionally one person with
- * no booking), on one channel. The loop `sendWaiversAction` used to carry,
- * lifted here so a held send (ADR 20260906-before-you-ask, decision 2) and an
- * immediate one run the very same code.
- */
+/** Issue and deliver to each booking (and optionally one person), so held and immediate sends share code (ADR 20260906-before-you-ask). */
 export async function deliverWaiverBatch(
   db: AppDb,
   shopId: string,
@@ -1406,14 +1166,7 @@ export async function deliverWaiverBatch(
   return outcome;
 }
 
-/**
- * What sending the releases a held seat was owed came to, once the desk knows
- * who it is (confirm, or split with every seat it moved). A code the notice
- * picks words for: `sent` when every owed release went out, `ready` when one
- * has a link and nowhere it was sent (the row hands it over on this device or
- * on paper), `failed` when one could not be issued, `not_needed` when no seat
- * owed one. The worst outcome speaks for the lot.
- */
+/** Releases owed by a confirmed held seat: `sent`, `ready` (hand over), `failed`, `not_needed`; the worst speaks for all. */
 export type IdentityReleaseOutcome = "sent" | "ready" | "failed" | "not_needed";
 
 export async function sendReleasesOnceIdentityKnown(

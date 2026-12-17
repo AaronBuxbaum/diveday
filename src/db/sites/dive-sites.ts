@@ -75,18 +75,9 @@ export type DiveSiteInput = {
   forecastLongitude?: number | null;
   /** The NOAA station this site's tide is read against; null/undefined says nothing about the tide. */
   tideStationId?: string | null;
-  /**
-   * Whether the shop has said it meant that station, distance and all. Never written as given:
-   * `confirmedStationWrite` below lands it as
-   * true only for the pairing the row already holds.
-   */
+  /** Never written as given: `confirmedStationWrite` lands true only for the pairing the row already holds. */
   tideStationConfirmed?: boolean;
-  /**
-   * When the site dives best. Omitting it writes `"any"` rather than leaving
-   * the stored value standing -- this module overwrites every field it is
-   * given, the way `locationName` does, and the comment used to promise a
-   * partial update the two writers never performed.
-   */
+  /** When the site dives best; omitting it writes `"any"`, since every field given is overwritten. */
   tidePreference?: TidePreference;
   satelliteImageUrl?: string;
   routeImageUrl?: string;
@@ -98,7 +89,6 @@ export type DiveSiteInput = {
   /** Whether snorkelers get anything out of the site; null/undefined is "not said". */
   snorkelSuitable?: boolean | null;
 
-  /** The shop's own words about depth; the two numbers below carry the range. */
   depthRange?: string;
   /** The shallow end in metres; needs `maxDepthMeters`, never above it (src/lib/sites/dive-site-depth.ts). */
   depthMinMeters?: number | null;
@@ -114,13 +104,7 @@ export type DiveSiteInput = {
   fitNote?: string;
   fieldGuideTipsHeading?: string;
   landmarks?: DiveSiteLandmark[] | string[];
-  /**
-   * The species this site's field guide shows, in order — replaced wholesale on
-   * every save, since it is a list the staffer edits as one thing and a diff
-   * would only be a slower way to reach the same rows. Undefined leaves the
-   * existing guide alone, which is what a caller that does not manage creatures
-   * (the CSV import, a copy) means.
-   */
+  /** Replaced wholesale on every save; undefined leaves the existing guide alone. */
   creatures?: readonly MarineLifeSlug[];
   /** The site's inherent cert gate; composed into every trip that visits it. */
   minimumCertificationLevel?: CertificationLevel | null;
@@ -132,16 +116,7 @@ export type DiveSiteInput = {
   routeNote?: string;
   /** The zoom those waypoints were drawn at, and must be rendered at. */
   routeZoom?: number;
-  /**
-   * **The shop's own note about running this site**, with the
-   * staffer writing it. Undefined leaves whatever is on the row alone, which is
-   * what a caller that does not manage the note means (the CSV import, a
-   * template pull, a copy).
-   *
-   * The stamp moves only when the words change — re-saving a briefing must not
-   * refresh a note nobody re-thought, or the ninety-day window would reset
-   * every time somebody corrected a depth.
-   */
+  /** The shop's note about running this site; undefined leaves the row alone. The stamp moves only when the words change. */
   planningNote?: { words: string; byPersonId: string };
 };
 
@@ -153,7 +128,6 @@ export async function listDiveSites(db: AppDb, shopId: string) {
     .orderBy(asc(diveSites.name));
 }
 
-/** How many live sites a shop has, without loading their briefings. */
 export async function countDiveSites(db: AppDb, shopId: string) {
   const [row] = await db
     .select({ total: count() })
@@ -171,19 +145,7 @@ export async function listDiveSiteNames(db: AppDb, shopId: string) {
     .orderBy(asc(diveSites.name));
 }
 
-/**
- * The sites that answer "how long is a dive here?" for themselves, name and
- * minutes, alphabetically.
- *
- * `expected_bottom_time_minutes` overrides `shops.bottom_time_minutes` wherever
- * the dock-day rhythm is laid over a departure, and until this reader existed
- * the number could not be seen from anywhere except the one box that wrote it —
- * least of all from Settings, whose preview of the shop's own rhythm is exactly
- * the thing an override contradicts.
- *
- * A shop that has overridden nothing gets an empty list, and the surface renders
- * nothing extra.
- */
+/** Sites that override `shops.bottom_time_minutes`, alphabetically; empty when none do. */
 export async function listSiteBottomTimeOverrides(db: AppDb, shopId: string) {
   const rows = await db
     .select({
@@ -203,25 +165,7 @@ export async function listSiteBottomTimeOverrides(db: AppDb, shopId: string) {
   return rows.flatMap((row) => (row.minutes == null ? [] : [{ ...row, minutes: row.minutes }]));
 }
 
-/**
- * Where this shop dives, as one coordinate — the anchor the settings address
- * search ranks its suggestions around.
- *
- * A shop's storefront is near the water it takes people to, so its own dive
- * sites are the best position this app already holds; nothing else in the
- * schema carries a lat/lng for a shop. The forecast coordinate is staff-chosen
- * and already trusted to fetch that site's marine forecast, so it is a real
- * point rather than an inference.
- *
- * Returns null when the shop has no site with both coordinates — a brand-new
- * shop, or one that has only named its sites. The caller falls back to an
- * unbiased search (`WORLD_BOUNDING_BOX` in `src/lib/shop-setup/address-lookup.ts`) rather
- * than inventing a centre.
- *
- * Ordered by name, so the same shop gets the same anchor on every keystroke:
- * a bias that wobbles between sites would reshuffle a list the staffer is
- * mid-way through reading.
- */
+/** The shop's anchor for address-search bias: its first site by name with both coordinates, or null. */
 export async function shopSearchAnchor(
   db: AppDb,
   shopId: string,
@@ -257,10 +201,7 @@ export type DiveSiteListFilter = {
   area?: { south: number; west: number; north: number; east: number };
 };
 
-/**
- * The conditions a search and its chips put on the shop's own sites, shared by
- * the list and the map so a chip that narrows the rows narrows the pins too.
- */
+/** The search and chip conditions, shared by list and map so the pins match the rows. */
 function siteFilterConditions(filter: DiveSiteListFilter) {
   const like = filter.query?.trim() ? containsPattern(filter.query.trim()) : undefined;
   return [
@@ -288,20 +229,7 @@ function siteFilterConditions(filter: DiveSiteListFilter) {
   ];
 }
 
-/**
- * One screenful of the library, searchable. A shop that has been running for
- * years holds far more sites than fit on a page, and the library rendered every
- * one of them as a card with no way to find anything except scrolling.
- *
- * The library page reads through here. Editors needing briefing fields keep
- * `listDiveSites`; name-only pickers use `listDiveSiteNames`. Both unpaged
- * readers return every live site because a site select cannot page.
- *
- * The name half of the search rides `dive_sites_name_trgm_idx` (the GIN
- * trigram index the command palette added); the location half is a scan
- * within one shop's rows, which is the right trade at a library's scale —
- * a second trigram index would cost every write to buy nothing measurable.
- */
+/** One page of the library. The name search rides `dive_sites_name_trgm_idx`; location is a per-shop scan. */
 export async function listDiveSitesPage(
   db: AppDb,
   shopId: string,
@@ -313,12 +241,7 @@ export async function listDiveSitesPage(
     isNull(diveSites.deletedAt),
     ...siteFilterConditions(filter),
   );
-  // Through the shared `offsetPage` rather than its own arithmetic: this used
-  // to clamp `?page=0`/`-3`/`abc` itself but had no answer for a page *past*
-  // the end, so a bookmarked `?page=9` on a library that shrank to four pages
-  // rendered an empty table under "Page 9 of 4". Landing on the last real page
-  // is the rule for every paged staff list (ADR 20260803-one-pagination-model),
-  // and it belongs in one place.
+  // Shared `offsetPage` lands a past-the-end page on the last one (ADR 20260803-one-pagination-model).
   return offsetPage({
     page: page.page,
     pageSize: page.pageSize ?? DIVE_SITE_PAGE_SIZE,
@@ -331,36 +254,16 @@ export async function listDiveSitesPage(
         .select()
         .from(diveSites)
         .where(where)
-        // **Group-major, then name** — the library renders as one grouped
-        // ledger (ADR 20260827-the-shops-shelves), and grouping composes with
-        // the Pager rather than replacing it: sorting by the group first is
-        // what stops a group's rows interleaving across a page boundary, so a
-        // heading re-rendered on page 2 is the continuation of the same group
-        // rather than a second appearance of it.
-        //
-        // `difficulty_level` is a Postgres enum, which sorts by *declaration*
-        // order — the same `DIVE_SITE_DIFFICULTIES` order the grouping in
-        // `groupSiteLibrary` reads, so the two cannot drift — and an `asc`
-        // sort puts NULL last, which is exactly where the unrated group
-        // belongs. Easiest first, unrated at the tail, without a CASE.
-        //
-        // `dive_sites_shop_name_unique` already makes the name a total order
-        // within a shop, so no row can land on two pages or on none; `id` is the
-        // belt-and-braces tiebreak that keeps that true if the index is ever
-        // relaxed (e.g. to let an archived site free its name).
+        // Group-major then name, so a group never interleaves across pages (ADR 20260827-the-shops-shelves).
+        // `difficulty_level` is an enum: it sorts by declaration order, NULL (unrated) last.
+        // `dive_sites_shop_name_unique` makes name a total order; `id` is the tiebreak.
         .orderBy(asc(diveSites.difficultyLevel), asc(diveSites.name), asc(diveSites.id))
         .limit(limit)
         .offset(offset),
   });
 }
 
-/**
- * Small, shop-scoped map records for every live site with coordinates. This
- * ignores the library's page and the map's own area, but follows its search
- * and chips: the pins are the sites the list could show, not a second reading.
- * Long free-text copy is capped so a large library does not ship every full
- * briefing just to draw pins.
- */
+/** Map records for every live site with coordinates: follows search and chips, not page or area; long copy is capped. */
 export async function listDiveSiteMapRows(
   db: AppDb,
   shopId: string,
@@ -400,19 +303,8 @@ export type SiteLibraryGroup = {
 };
 
 /**
- * One page of the library, filed under the collection's own shared fact:
- * how demanding the site is (ADR 20260827-the-shops-shelves, the library
- * pattern — "grouped rows by the collection's own shared fact").
- *
- * Grouping by `difficulty_level` and never by `siteFit`: the fit sniff yields a
- * *tone* (demanding / welcoming / unknown) read off free text a shop wrote for
- * another purpose, so it cannot honestly place a site in a level the shop did
- * not choose. A site with no chosen level lands in `unrated`, last — an honest
- * "nobody has said", not a guess.
- *
- * A pure re-file of rows the query already ordered, so it needs no database and
- * `SiteLibraryLedger.test.tsx` can pin the order of the groups directly. Empty
- * groups never render: a shop with no advanced sites has no Advanced heading.
+ * One page grouped by difficulty (ADR 20260827-the-shops-shelves), never by `siteFit`, a tone read
+ * from free text. Unrated last; empty groups never render.
  */
 export function groupSiteLibrary(
   rows: readonly (typeof diveSites.$inferSelect)[],
@@ -424,26 +316,14 @@ export function groupSiteLibrary(
     if (bucket) bucket.push(row);
     else buckets.set(label, [row]);
   }
-  // Canonical order rather than encounter order: the query already sorts
-  // group-major, and re-deriving the order here means a caller that hands rows
-  // over in any other order still gets easiest-first rather than whatever the
-  // rows happened to arrive in.
+  // Canonical order, so rows handed over in any order still come out easiest-first.
   return SITE_LIBRARY_GROUPS.flatMap((label) => {
     const sites = buckets.get(label);
     return sites && sites.length > 0 ? [{ label, sites }] : [];
   });
 }
 
-/**
- * How many sites the shop holds, over the whole library rather than the page
- * being shown — the library page asks it exactly one question, "is there
- * anything here at all?", and a search that narrows the table to nothing must
- * not answer it "no".
- *
- * It used to return three counters, for an overview strip of tiles above the
- * list; the tiles are gone and so are the two aggregates only
- * they read.
- */
+/** Sites over the whole library, not the page: a search that empties the table must not answer "nothing here". */
 export async function diveSiteLibrarySize(db: AppDb, shopId: string) {
   const [row] = await db
     .select({ total: count() })
@@ -452,14 +332,7 @@ export async function diveSiteLibrarySize(db: AppDb, shopId: string) {
   return row?.total ?? 0;
 }
 
-/**
- * The site a public `/s/<shop>/sites/<segment>` URL names, or null (N-48).
- *
- * Scoped to the shop and to live rows, like {@link getDiveSite} beside it: a
- * deleted site keeps its slug so nothing rewrites history, but its page is
- * gone, and a segment that belongs to another shop's site is not this shop's
- * to render.
- */
+/** The site a public `/s/<shop>/sites/<segment>` URL names, scoped to the shop and live rows (N-48), or null. */
 export async function getDiveSiteBySlug(db: AppDb, shopId: string, slug: string) {
   const [site] = await db
     .select()
@@ -478,42 +351,23 @@ export async function getDiveSite(db: AppDb, shopId: string, siteId: string) {
   return site ?? null;
 }
 
-/**
- * What a site write answers with when the shop already holds that name.
- *
- * A code, never a sentence, like everything else `src/db` returns — the two
- * site forms map it to their own message key.
- */
+/** A code, never a sentence; the site forms word it. */
 export const SITE_NAME_TAKEN = "name_taken";
 
 /** A site write's outcome, or the one collision the database decides. */
 export type DiveSiteWrite<T> = T | typeof SITE_NAME_TAKEN;
 
 /**
- * Run one site write, converting `dive_sites_shop_name_unique` into an answer.
- *
- * The (shop_id, name) index is the one rule a form parse cannot check: it takes
- * the whole shop's library to know, and a concurrent save could take the name
- * in the gap between a read and the write anyway. So the database is the
- * arbiter, and this turns its refusal into a value the caller can word.
- *
- * Matched by **index name** rather than by SQLSTATE alone: a site write also
- * touches `dive_site_creatures`, and a 23505 from anywhere else is a bug that
- * must keep travelling rather than be reported to a staffer as a name clash.
- *
- * Unhandled, this is a 500: a production save of "Christ of
- * the Abyss" threw out of the server action and took twenty fields of typing
- * with it. Note the index does not exclude archived sites, so the name can be
- * held by a row the staffer cannot see — which is why the wording names them.
+ * Turns a `dive_sites_shop_name_unique` violation into an answer: a concurrent save can take the name between
+ * read and write. Matched by index name, not SQLSTATE, since a 23505 from `dive_site_creatures` is a bug.
+ * The index includes archived sites.
  */
 export async function refusingNameClash<T>(
   db: DbExecutor,
   write: (db: DbExecutor) => Promise<T>,
 ): Promise<DiveSiteWrite<T>> {
   try {
-    // In its own savepoint (a transaction when `db` is not one), so a clash
-    // rolls back only this write and a caller's transaction stays usable: a
-    // bare 23505 there aborts it.
+    // Own savepoint, so a clash rolls back only this write; a bare 23505 would abort the caller's transaction.
     return await db.transaction((savepoint) => write(savepoint));
   } catch (error) {
     if (violatesUniqueIndex(error, "dive_sites_shop_name_unique")) return SITE_NAME_TAKEN;
@@ -521,15 +375,7 @@ export async function refusingNameClash<T>(
   }
 }
 
-/**
- * The site's public URL segment, unique among this shop's live sites.
- *
- * Read-then-mint rather than a retry on the index: two sites racing for one
- * segment needs two *different* names that fold to the same slug, which the
- * `(shop_id, name)` unique index above already makes vanishingly rare — and
- * unlike a name clash there is nothing for a staffer to do about it, so it is
- * resolved here rather than reported (`src/lib/sites/dive-site-slug.ts`).
- */
+/** The site's public segment, unique among live sites; read-then-mint, since a clash needs two names folding to one slug. */
 async function availableSiteSlug(db: DbExecutor, shopId: string, name: string): Promise<string> {
   const rows = await db
     .select({ slug: diveSites.slug })
@@ -541,12 +387,7 @@ async function availableSiteSlug(db: DbExecutor, shopId: string, name: string): 
   );
 }
 
-/**
- * **What `tide_station_confirmed` is allowed to become, given the id this
- * write carries** — ADR 20260907-noaa-tide-predictions' amendment.
- *
- * Why, at length: `docs/engineering/code-notes/db-sites-dive-sites.md`, "confirmedStationWrite".
- */
+/** What `tide_station_confirmed` may become for this write's id (ADR 20260907-noaa-tide-predictions; `docs/engineering/code-notes/db-sites-dive-sites.md`). */
 function confirmedStationWrite(input: DiveSiteInput) {
   const stationId = input.tideStationId || null;
   if (!stationId || !input.tideStationConfirmed) return false;
@@ -564,11 +405,7 @@ export async function createDiveSite(db: DbExecutor, input: DiveSiteInput) {
       forecastLatitude: input.forecastLatitude ?? null,
       forecastLongitude: input.forecastLongitude ?? null,
       tideStationId: input.tideStationId || null,
-      // No stored id to compare against on an insert — the pairing and the
-      // answer to it are written in the same statement, so they cannot
-      // disagree. A tick with no station is dropped rather than stored: it
-      // would suppress nothing and read in the export as an answer to a
-      // question nobody asked.
+      // Insert: pairing and answer land together; a tick with no station is dropped.
       tideStationConfirmed: Boolean((input.tideStationId || null) && input.tideStationConfirmed),
       tidePreference: input.tidePreference ?? "any",
       satelliteImageUrl: input.satelliteImageUrl || null,
@@ -594,9 +431,7 @@ export async function createDiveSite(db: DbExecutor, input: DiveSiteInput) {
       routeLabel: input.routeLabel || null,
       routeNote: input.routeNote || null,
       routeZoom: input.routeZoom ?? DEFAULT_ROUTE_ZOOM,
-      // Spelled out rather than carried by the spread above: the input holds
-      // the note and its author as one object, and the row holds three columns
-      // that have to move together.
+      // The input holds note and author as one object; the row has three columns.
       planningNote: input.planningNote?.words.trim() || null,
       planningNoteAt: input.planningNote?.words.trim() ? nowDate() : null,
       planningNoteByPersonId: input.planningNote?.words.trim()
@@ -610,16 +445,7 @@ export async function createDiveSite(db: DbExecutor, input: DiveSiteInput) {
   return site;
 }
 
-/**
- * The three planning-note columns a save should write, or nothing at all.
- *
- * Three answers: the caller does not manage the note (undefined — leave the
- * row alone), the note is cleared (all three null), or the words changed (all
- * three written, stamped now and attributed to whoever typed them). A note
- * that came back exactly as stored is the fourth case and it deliberately
- * writes nothing, which is what keeps the ninety-day window measuring the note
- * rather than the last time anybody pressed Save.
- */
+/** The planning-note columns to write: none (unmanaged or unchanged), all null (cleared), or all three stamped now. */
 async function planningNoteWrite(
   db: DbExecutor,
   shopId: string,
@@ -649,18 +475,13 @@ export async function editDiveSite(
   options: { expectedVersion?: number | null } = {},
 ) {
   const expected = options.expectedVersion;
-  // **The stamp moves only when the words do**. Read first,
-  // compare, and leave all three columns untouched when the note came back
-  // byte-identical — otherwise every correction to a depth would reset the
-  // ninety days a planning note is shown for.
+  // The stamp moves only when the words do, or a depth fix would reset the note's ninety days.
   const planningNote = await planningNoteWrite(db, shopId, siteId, input.planningNote);
   const [site] = await db
     .update(diveSites)
     .set({
       ...planningNote,
-      // Every writer that rewrites this row's prose bumps it, not only this
-      // one — a template pull that leaves the number alone hands the editor's
-      // next save the same silent revert this exists to refuse.
+      // Every writer of this prose bumps it, or the editor's next save silently reverts.
       rowVersion: sql`${diveSites.rowVersion} + 1`,
       name: input.name,
       description: input.description || null,
@@ -668,10 +489,7 @@ export async function editDiveSite(
       forecastLatitude: input.forecastLatitude ?? null,
       forecastLongitude: input.forecastLongitude ?? null,
       tideStationId: input.tideStationId || null,
-      // **Cleared by the same statement that moves the id**.
-      // `confirmedStationWrite` compares the incoming id against the one the
-      // row still holds, so an acknowledgement can never follow a station a
-      // staffer has just retyped.
+      // Cleared in the statement that moves the id, so a confirmation never follows a retyped station.
       tideStationConfirmed: confirmedStationWrite(input),
       tidePreference: input.tidePreference ?? "any",
       satelliteImageUrl: input.satelliteImageUrl || null,
@@ -682,9 +500,7 @@ export async function editDiveSite(
       difficultyLevel: input.difficultyLevel ?? null,
       snorkelSuitable: input.snorkelSuitable ?? null,
       depthRange: input.depthRange || null,
-      // `?? null` rather than `|| null`: 0 is not a real site depth, but the
-      // distinction still matters — an omitted field clears the column, which
-      // is how a shop takes a depth back off a site.
+      // An omitted depth clears the column.
       maxDepthMeters: input.maxDepthMeters ?? null,
       depthMinMeters: input.depthMinMeters ?? null,
       expectedBottomTimeMinutes: input.expectedBottomTimeMinutes ?? null,
@@ -700,8 +516,6 @@ export async function editDiveSite(
       minimumCertificationLevel: input.minimumCertificationLevel ?? null,
       requiredSpecialties: input.requiredSpecialties ?? [],
       requiresNitrox: input.requiresNitrox ?? false,
-      // Same `??`/`||` split as the fields above: an omitted route clears the
-      // line off the site, which is how a shop takes one back down.
       routePoints: input.routePoints ?? [],
       routeLabel: input.routeLabel || null,
       routeNote: input.routeNote || null,
@@ -715,14 +529,8 @@ export async function editDiveSite(
         eq(diveSites.id, siteId),
         eq(diveSites.shopId, shopId),
         isNull(diveSites.deletedAt),
-        // **The row's edit generation, as the writer's page last saw it.** The
-        // check and the write are one statement, so nothing can slip between
-        // them.
-        //
-        // A null *input* means allow, which is about the page and not the row:
-        // a page the previous release rendered, still open in a tab across a
-        // deploy, sends no hidden field at all. That window recurs on every
-        // deploy, so this stays.
+        // Optimistic lock on the row's edit generation, checked in the same statement.
+        // A null input allows: a page rendered by the previous release sends no field.
         expected === null || expected === undefined
           ? undefined
           : eq(diveSites.rowVersion, expected),
@@ -730,34 +538,18 @@ export async function editDiveSite(
     )
     .returning();
   if (!site) return null;
-  // Only when the caller manages the guide. An undefined list means "leave it
-  // alone", which is what the CSV import and any other partial writer means —
-  // an empty array is the staffer clearing the guide, and those are different
-  // things.
+  // Undefined leaves the guide alone (CSV import); an empty array clears it.
   if (input.creatures) await replaceDiveSiteCreatures(db, shopId, siteId, input.creatures);
   return site;
 }
 
-/**
- * `createDiveSite` for the form a staffer types into: a name the shop already
- * holds comes back as `SITE_NAME_TAKEN` to be worded, rather than thrown.
- *
- * The bare writers above stay as they are, because their two internal callers —
- * "Copy and tailor" and the template import — each pick a free name for
- * themselves (`availableSiteName`) and have nothing to say to a staffer if that
- * ever loses a race.
- */
+/** `createDiveSite` for the staff form: a taken name comes back as `SITE_NAME_TAKEN`. */
 export async function createDiveSiteForForm(db: DbExecutor, input: DiveSiteInput) {
   const allowed = await formFieldGuide(db, input.shopId, input);
   return refusingNameClash(db, (savepoint) => createDiveSite(savepoint, allowed));
 }
 
-/**
- * **The field guide is a Features switch.** Off, the form draws no field-guide
- * section, so a save writes neither its species nor its tips heading: the
- * guide is kept as it was, whatever a post carries, and comes back when the
- * switch does. The site itself saves as usual.
- */
+/** The field guide is a Features switch: off, a save writes neither species nor tips heading, and the guide is kept. */
 async function formFieldGuide(
   db: DbExecutor,
   shopId: string,
@@ -768,7 +560,6 @@ async function formFieldGuide(
   return rest;
 }
 
-/** Whether the shop keeps a field guide (the Features page). */
 async function fieldGuideOn(db: DbExecutor, shopId: string): Promise<boolean> {
   const [shop] = await db
     .select({ on: shops.fieldGuideEnabled })
@@ -778,17 +569,7 @@ async function fieldGuideOn(db: DbExecutor, shopId: string): Promise<boolean> {
   return shop?.on === true;
 }
 
-/**
- * What a site write answers with when someone else saved the briefing first.
- *
- * A briefing posts its *whole* page, so two staffers with it open do not
- * overwrite one field between them: the second save reverts every section to
- * whatever the row held when that tab opened. It used to do that silently, and
- * the first writer's afternoon was gone with no record it had existed.
- *
- * **Refused, never merged.** Resolution is a merge UI and this does not need
- * one: the form keeps every value the staffer typed and offers a reload.
- */
+/** Another save moved the briefing on first: refused, never merged; the form keeps the staffer's values and offers a reload. */
 export const SITE_EDIT_CONFLICT = "conflict";
 
 /** `editDiveSite` for the form a staffer types into. See `createDiveSiteForForm`. */
@@ -804,10 +585,7 @@ export async function editDiveSiteForForm(
     editDiveSite(savepoint, shopId, siteId, allowed, options),
   );
   if (written !== null) return written;
-  // The write matched nothing. Either the site is gone (or another shop's), or
-  // the generation moved on — and those want different answers, so ask which.
-  // Scoped by `shopId` like every other read here: another shop's id reports as
-  // missing, so this cannot be used to learn that a row exists.
+  // Matched nothing: gone, or the generation moved. Scoped by `shopId`, so another shop's id reads as missing.
   const [current] = await db
     .select({ id: diveSites.id })
     .from(diveSites)
@@ -838,9 +616,7 @@ export async function deleteDiveSite(db: AppDb, shopId: string, siteId: string) 
 export async function copyDiveSite(db: AppDb, shopId: string, siteId: string, name: string) {
   const source = await getDiveSite(db, shopId, siteId);
   if (!source) return null;
-  // The field guide travels with the copy. A "copy and tailor" that produced a
-  // site with the same reef and no species on it was handing the staffer half
-  // the briefing back to retype.
+  // The field guide travels with the copy.
   const sourceCreatures = await listDiveSiteCreatures(db, shopId, siteId);
   return createDiveSite(db, {
     creatures: sourceCreatures
@@ -852,15 +628,10 @@ export async function copyDiveSite(db: AppDb, shopId: string, siteId: string, na
     locationName: source.locationName ?? undefined,
     forecastLatitude: source.forecastLatitude,
     forecastLongitude: source.forecastLongitude,
-    // Carried for the same reason the forecast point above it is: a copy that
-    // silently drops them leaves the new row with no station and `"any"`, and
-    // the shop has no way to see that the tide line stopped rendering.
+    // Carried so the copy keeps its tide line.
     tideStationId: source.tideStationId,
     tidePreference: source.tidePreference,
-    // The acknowledgement travels because the *pairing* does: a copy carries
-    // this row's coordinates and this row's station verbatim, so the question
-    // the shop already answered is the same question, and dropping the answer
-    // would put the prompt back on a site nothing about has changed.
+    // The acknowledgement travels with the pairing it answered.
     tideStationConfirmed: source.tideStationConfirmed,
     satelliteImageUrl: source.satelliteImageUrl ?? undefined,
     routeImageUrl: source.routeImageUrl ?? undefined,
@@ -895,27 +666,12 @@ export async function listDiveSiteCreatures(db: DbExecutor, shopId: string, site
       .select()
       .from(diveSiteCreatures)
       .where(and(eq(diveSiteCreatures.shopId, shopId), eq(diveSiteCreatures.diveSiteId, siteId)))
-      // The order the shop put them in. Unordered, this query returned whatever
-      // the planner produced, so a briefing could reshuffle its own field guide
-      // between two renders of the same page; `id` is the tiebreak that keeps the
-      // order total for rows written in one batch at the same position.
+      // Saved order; `id` keeps it total within one batch.
       .orderBy(asc(diveSiteCreatures.position), asc(diveSiteCreatures.id))
   );
 }
 
-/**
- * Replace one site's whole field guide with the species the staffer just chose.
- *
- * Delete-then-insert rather than a per-row diff: the editor hands back the list
- * as one value (order included), so matching rows up would be a slower route to
- * the same end state. Creature rows carry nothing anyone can reference — no
- * booking, no readiness, no audit trail hangs off one — so replacing them loses
- * nothing, which is exactly why they are safe to treat this way and the site
- * row itself is not.
- *
- * A row is a slug and a position. The words are DiveDay's and are resolved per
- * reader at render (ADR 20260813-marine-life-is-diveday-copy).
- */
+/** Replace a site's field guide: delete-then-insert, safe because nothing references creature rows (ADR 20260813-marine-life-is-diveday-copy). */
 export async function replaceDiveSiteCreatures(
   db: DbExecutor,
   shopId: string,
@@ -937,24 +693,14 @@ export async function replaceDiveSiteCreatures(
 }
 
 /**
- * Each site's stored field guide, for several sites at once.
- *
- * Rows come back in their saved order, grouped by site. A site with no guide is
- * simply absent from the map rather than present and empty — "this site has
- * nothing to show" and "this site was never asked about" are the same answer to
- * every caller, and both render nothing.
- *
- * **Every site is absent while the shop's field guide is off** (the Features
- * page), so each reader of this — the public trip and site pages' briefings,
- * the recap and the manifest's species shortlist — shows none. The rows stay.
+ * Each site's field guide, in saved order; a site with none is absent.
+ * Every site is absent while the shop's field guide is off; the rows stay.
  */
 export async function listSiteFieldGuides(db: AppDb, shopId: string, siteIds: string[]) {
   const unique = [...new Set(siteIds)];
   const bySite = new Map<string, (typeof diveSiteCreatures.$inferSelect)[]>();
   if (unique.length === 0) return bySite;
-  // The switch rides in the same statement as the rows: a join on the shop
-  // with its field guide on, not a read of the shop before it — this sits on
-  // the public trip page's one wave, where a second round trip is a phase.
+  // The switch rides in the same statement: this sits on the public trip page's one wave.
   const rows = await db
     .select(getTableColumns(diveSiteCreatures))
     .from(diveSiteCreatures)
@@ -970,11 +716,7 @@ export async function listSiteFieldGuides(db: AppDb, shopId: string, siteIds: st
   return bySite;
 }
 
-/**
- * The field guide for several sites at once, grouped by site: what the public
- * briefing reads for every dive on a day, in one query rather than one per
- * dive, on the page a diver hits straight from a marketing link.
- */
+/** The public briefing's field guide for every dive of a day, in one query. */
 export async function listDiveSiteBriefingExtras(
   db: AppDb,
   shopId: string,
@@ -1004,18 +746,8 @@ export type GlobalDiveSiteTemplatePage = {
 };
 
 /**
- * The DiveDay-published site catalog a shop imports from, one page at a time.
- *
- * This is a catalog we intend to keep adding to — the whole point of it is that
- * a shop anywhere can find its own reef in it — so the surface has to page from
- * the start rather than the day someone notices it renders a thousand cards
- * (AGENTS.md: bound the page, not the capture; ADR
- * 20260803-one-pagination-model). Ordered by slug, which is unique, so the sort
- * needs no tiebreak of its own.
- *
- * The count joins the current-version row exactly as the page does: a template
- * whose `currentVersion` has no matching version row is invisible to both, so
- * neither can promise a card the other cannot render.
+ * The DiveDay catalog, one page at a time (ADR 20260803-one-pagination-model), ordered by unique slug. The count
+ * joins the current-version row as the page does, so neither promises a card the other cannot render.
  */
 export async function listGlobalDiveSiteTemplates(
   db: AppDb,
@@ -1024,11 +756,7 @@ export async function listGlobalDiveSiteTemplates(
     limit?: number;
     /** The search, chips and map area the catalog narrows by, as the library's do. */
     filter?: DiveSiteListFilter;
-    /**
-     * The reading shop: the nearest templates first when it has a location,
-     * and every measure in its own depth unit, as the
-     * import will land it.
-     */
+    /** The reading shop: nearest templates first, measures in its depth unit. */
     shop?: { latitude: number | null; longitude: number | null; depthUnit: DepthUnit };
   } = {},
 ): Promise<GlobalDiveSiteTemplatePage> {
@@ -1050,10 +778,7 @@ export async function listGlobalDiveSiteTemplates(
       const [counted] = await db
         .select({
           total: sql<number>`count(*) filter (where ${matching})`.mapWith(Number),
-          // Published briefings are immutable: changing a briefing publishes
-          // a new version. Hash only their small identities, not every JSON
-          // briefing. The pager already needs this complete-catalog scan, so
-          // the map's revision adds no statement or database round trip.
+          // Versions are immutable, so the map revision hashes identities from the scan the pager already runs.
           mapRevision: sql<string>`md5(coalesce(string_agg(
             ${globalDiveSites.id}::text || ':' || ${globalDiveSites.slug} || ':' ||
             ${globalDiveSites.currentVersion}::text || ':' || ${globalDiveSiteVersions.id}::text,
@@ -1095,11 +820,7 @@ export async function listGlobalDiveSiteTemplates(
   };
 }
 
-/**
- * The library's search and chips, read off a published briefing, so the catalog
- * answers the same words the shop's own sites do. Always a condition, never
- * `undefined`: it also sits inside a `count(*) filter`.
- */
+/** The library's search and chips over a published briefing; always a condition, since it sits in a `count(*) filter`. */
 function globalTemplateMatch(filter: DiveSiteListFilter) {
   const briefing = globalDiveSiteVersions.briefing;
   const like = filter.query?.trim() ? containsPattern(filter.query.trim()) : undefined;
@@ -1167,19 +888,7 @@ export async function listGlobalDiveSiteMapRows(
     .orderBy(asc(globalDiveSites.slug));
 }
 
-/**
- * How many published templates the catalog holds — the number the library's
- * tail door carries ("Browse the DiveDay catalog / 34 published sites", ADR
- * 20260827-the-shops-shelves).
- *
- * It shares `listGlobalDiveSiteTemplates`' current-version join exactly,
- * rather than reading `globalDiveSites` alone: a template whose
- * `currentVersion` has no matching version row is invisible to the catalog, and
- * a door promising 35 sites onto a catalog that can render 34 is the same
- * broken promise a pager makes when its count outruns its rows (ADR
- * 20260803-one-pagination-model). Never a fetched page's `total` either — that
- * would make the door's number depend on which page was last asked for.
- */
+/** Published templates the catalog can render: the list's current-version join, so the door's count matches (ADR 20260803-one-pagination-model). */
 export async function countGlobalDiveSiteTemplates(db: AppDb): Promise<number> {
   const [counted] = await db
     .select({ total: count() })
@@ -1194,17 +903,7 @@ export async function countGlobalDiveSiteTemplates(db: AppDb): Promise<number> {
   return counted?.total ?? 0;
 }
 
-/**
- * One published template by slug, at its current version — what the catalog's
- * preview reads.
- *
- * By slug rather than id, because the slug is what a preview URL carries: it is
- * stable, human-readable in a shared link, and the same identifier
- * `src/content/dive-site-templates.ts` publishes under. Null for a slug that names
- * nothing, which the caller renders as the catalog rather than a 404 — a stale
- * link to a withdrawn template should land a staffer on the list, not on an
- * error.
- */
+/** One published template by slug at its current version, or null (the caller shows the catalog). */
 export async function getGlobalDiveSiteTemplate(
   db: AppDb,
   slug: string,
@@ -1238,19 +937,7 @@ function templateInUnit(
   };
 }
 
-/**
- * Current published version for the given templates, as a lookup.
- *
- * The library's "a newer version of this site is published" badge needs one
- * number per *imported* site on the page it is rendering, which is a lookup,
- * not a list — so it asks for exactly those ids rather than reading the whole
- * catalog and indexing it client-side. That distinction is what lets the
- * catalog itself page (`listGlobalDiveSiteTemplates`) without the library
- * silently losing badges for anything past page 1.
- *
- * An empty `templateIds` short-circuits: `inArray(col, [])` is a query that can
- * only ever return nothing, and there is no reason to make the database say so.
- */
+/** Current published version for the given templates; empty ids short-circuit. */
 export async function currentGlobalDiveSiteVersions(
   db: AppDb,
   templateIds: string[],
@@ -1272,19 +959,8 @@ export type DiveSiteTemplateUpdate = {
 };
 
 /**
- * The current published revision for one shop-owned site, with a field-level
- * diff against the version that site started from. Historical catalog rows are
- * immutable, so they provide the baseline without adding another snapshot
- * column to the shop's briefing.
- *
- * A missing version row refuses the whole preview rather than merging against
- * a guess: every writer of `sourceTemplateVersion`
- * (`importGlobalDiveSiteTemplate`, `pullDiveSiteTemplateUpdates`,
- * `undoDiveSiteTemplateUpdate`) takes it from a `globalDiveSiteVersions` row it
- * just read, `seedDiveSiteCatalog` inserts every version 1..N up front, and
- * nothing deletes one — so a baseline the shop's version number points at is
- * always there, and a merge preview built without one would be inventing which
- * fields the shop had edited.
+ * The current revision for one shop site, diffed against its starting version. A missing baseline refuses the
+ * preview: every writer of `sourceTemplateVersion` reads an existing version row, and none is deleted.
  */
 export async function getDiveSiteTemplateUpdate(
   db: AppDb,
@@ -1403,10 +1079,7 @@ export async function pullDiveSiteTemplateUpdates(
     const baseline = diveSiteTemplateSnapshot(briefingInUnit(baselineRow.briefing, unit));
     const latestSnapshot = diveSiteTemplateSnapshot(briefingInUnit(latest.briefing, unit));
     const diff = diveSiteTemplateDiff(currentSnapshot, baseline, latestSnapshot);
-    // **The field guide's own fields pass through `formFieldGuide`'s rule**
-    //: with the guide off, a template pull writes
-    // neither its species nor its tips heading, so the guide comes back as the
-    // shop left it when the switch does.
+    // With the field guide off, a pull writes neither species nor tips heading.
     const guideOn = await fieldGuideOn(tx, shopId);
     const pulled = mergedDiveSiteTemplateSnapshot(currentSnapshot, baseline, latestSnapshot, mode);
     const merged = guideOn
@@ -1419,10 +1092,7 @@ export async function pullDiveSiteTemplateUpdates(
     const [updated] = await tx
       .update(diveSites)
       .set({
-        // Bumps the editor's generation like any other writer of this prose:
-        // a template pull that left the number alone would hand the next save
-        // from an editor opened before it the silent revert `rowVersion`
-        // exists to refuse.
+        // Bumps the edit generation, as every writer of this prose must.
         rowVersion: sql`${diveSites.rowVersion} + 1`,
         description: merged.description,
         locationName: merged.locationName,
@@ -1476,10 +1146,7 @@ export async function undoDiveSiteTemplateUpdate(db: AppDb, shopId: string, site
     const [restored] = await tx
       .update(diveSites)
       .set({
-        // Bumps the editor's generation like any other writer of this prose:
-        // a template pull that left the number alone would hand the next save
-        // from an editor opened before it the silent revert `rowVersion`
-        // exists to refuse.
+        // Bumps the edit generation, as every writer of this prose must.
         rowVersion: sql`${diveSites.rowVersion} + 1`,
         description: undo.snapshot.description,
         locationName: undo.snapshot.locationName,
@@ -1523,11 +1190,7 @@ export type UpcomingSiteTrip = {
   diveMode: DiveMode;
 };
 
-/**
- * Upcoming departures that dive this site — the reverse lookup from a site to
- * the trips that use it, joined through `trip_dives` (a trip can visit more
- * than one site across its dives, so a trip has no single site).
- */
+/** Upcoming departures diving this site, through `trip_dives` (a trip can visit several sites). */
 export async function listUpcomingTripsForSite(
   db: AppDb,
   shopId: string,
@@ -1629,20 +1292,7 @@ export async function listUpcomingDeparturesForSite(
   }));
 }
 
-/**
- * Every public dive-site page the sitemap may name — the shop's slug and the
- * site's, for a listed, non-demo shop.
- *
- * The same opt-out `listActiveCoursesForSitemap` honours (ADR
- * 20260813-search-listing-is-a-choice): a shop that asked not to be listed
- * keeps its pages — a shared link still works — but they leave the sitemap.
- *
- * There is no "published" flag to filter on and none is invented here: a row
- * in a shop's library is a real place that shop takes divers, which is what
- * the page is about. A site nobody has written a word about still carries its
- * name, its depth and the departures going there, which is more than the shop
- * publishes about it anywhere else.
- */
+/** Public dive-site pages the sitemap may name, for listed non-demo shops (ADR 20260813-search-listing-is-a-choice). */
 export async function listDiveSitesForSitemap(
   db: AppDb,
   now: Date = nowDate(),
@@ -1688,20 +1338,8 @@ async function shopDepthUnit(db: DbExecutor, shopId: string): Promise<DepthUnit>
 }
 
 /**
- * **A depth-unit switch carries the catalog's words with it**.
- * A briefing is converted to the shop's unit once, at import, so a shop that
- * flips its unit afterwards would read "12 m" under a feet header on every site
- * it copied from the catalog.
- *
- * A site follows only when its prose is still exactly what the import wrote:
- * every prose field and every landmark note equals the catalog version it was
- * copied from, read in the unit the shop is leaving. Then the same version is
- * read in the new unit, so the round trip is the catalog's own pair of
- * renderings and never a conversion of a conversion. A site with any local edit
- * is the shop's own words, whose measures it may have typed itself, and is left
- * as it is, whole; so is a hand-written site, or one whose source version is
- * gone, when it names a measure. Their names come back so staff know which to
- * check by hand.
+ * A depth-unit switch reconverts catalog prose: a site follows only when its prose still equals its source version
+ * in the old unit. Edited or hand-written sites are left whole and named.
  */
 export async function convertImportedSiteProseToUnit(
   db: DbExecutor,
@@ -1798,13 +1436,9 @@ export async function importGlobalDiveSiteTemplate(db: AppDb, shopId: string, te
   // Every measure in the shop's own unit: the copy is
   // the shop's words from here on, and a feet shop's words say feet.
   const briefing = briefingInUnit(row.version.briefing, await shopDepthUnit(db, shopId));
-  // `creatureSlugs` names catalog rows rather than repeating their words, so it
-  // is not a site column — it is resolved here into the shop's own field-guide
-  // rows, which the shop then edits like anything else it typed.
+  // `creatureSlugs` become the shop's own field-guide rows.
   const { creatureSlugs, difficultyLevel, ...columns } = briefing;
-  // Resolved once: the slug is minted from the *deconflicted* name, so an
-  // imported "Molasses Reef 2" is `molasses-reef-2` rather than colliding with
-  // the site the shop already holds under that URL.
+  // Slug minted from the deconflicted name, so "Molasses Reef 2" gets its own segment.
   const name = await availableSiteName(db, shopId, briefing.name);
   const [site] = await db
     .insert(diveSites)
@@ -1821,30 +1455,15 @@ export async function importGlobalDiveSiteTemplate(db: AppDb, shopId: string, te
     })
     .returning();
   if (!site) return null;
-  // A slug the catalog no longer carries is dropped rather than imported as a
-  // blank card: an older published version can outlive a species entry, and a
-  // shop should get one species fewer, not one nameless tile.
+  // A slug the catalog no longer carries is dropped, not imported blank.
   const creatures = (creatureSlugs ?? []).filter(isMarineLifeSlug);
   if (creatures.length > 0) await replaceDiveSiteCreatures(db, shopId, site.id, creatures);
   return site;
 }
 
 /**
- * `name`, or the first free `name 2`, `name 3`, … for this shop.
- *
- * `dive_sites_shop_name_unique` is a hard (shop_id, name) constraint, and an
- * import is the one write that cannot choose its own name — it takes the
- * template's. A shop that already holds a site by that name is the *normal*
- * case, not an edge one: importing a template is exactly how most shops got
- * their copy, and the catalog offers the same card again afterwards (the seeded
- * demo shop ships in precisely that state). Without this the insert raised an
- * unhandled 23505 and the import crashed the page into its error boundary —
- * found the moment e2e/dive-sites.spec.ts first pressed the button.
- *
- * Disambiguating rather than refusing keeps the promise the catalog page makes:
- * importing makes an *independent* briefing and never overwrites the shop's own
- * edits. Same shape as the "Copy and tailor" action's `{name} copy 2` loop.
- * Archived sites count — the unique index does not exclude them.
+ * `name`, or the first free `name 2`, `name 3`, … for this shop: an import cannot choose its own name, and
+ * `dive_sites_shop_name_unique` includes archived sites.
  */
 async function availableSiteName(db: AppDb, shopId: string, name: string): Promise<string> {
   const taken = new Set(

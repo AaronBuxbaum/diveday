@@ -74,18 +74,8 @@ import {
 import { nowDate } from "@/lib/time/clock";
 
 /**
- * **Incident reports** (ADR 20261012-incident-reports): one per incident, on a
- * departure, started by its crew or an owner or manager, edited as a draft,
- * filed once, and amended only by dated addenda.
- *
- * Every function here checks the caller's **live** roles itself rather than
- * trusting the page or action above it: these rows are personal and medical
- * data, and "the route forgot to check" is not a control. A report someone may
- * not read answers exactly as a missing one does, so an id from another shop
- * or another staffer's report tells the caller nothing.
- *
- * Nothing here is read by readiness, roll call, booking or the close-out. A
- * report is a record, never a gate.
+ * Incident reports (ADR 20261012-incident-reports): drafted, filed once, amended by dated addenda. Every function
+ * re-checks live roles (personal and medical data); an unreadable report answers as a missing one. Never a gate.
  */
 
 /** A report nobody has discarded: every live read carries this (ADR 20260820-every-delete-is-soft). */
@@ -160,23 +150,8 @@ const DRAFT_ANSWER_COLUMNS = [
 ] as const;
 
 /**
- * Start a draft on a departure, or reopen the **untouched** one this person
- * just started.
- *
- * **A double tap is not a second report**:
- * a second tap of "Report an incident" (a slow phone at the dock) used to
- * insert a second empty draft into the list the owner and the insurer read.
- * Now it answers with the writer's own unfiled draft on that departure, but
- * only while that draft says nothing at all: no answer and nobody named.
- * A draft about something else is a different
- * incident, and "one report per incident" (ADR 20261012-incident-reports,
- * amended by 20261016-incident-drafts) means the writer gets a new one.
- * Somebody else's draft is never handed over, so reuse widens nobody's view.
- *
- * Race-safe by a transaction-scoped advisory lock on (departure, writer):
- * two taps arriving together queue, and the second reads the draft the first
- * committed (`incident-reports.postgres.test.ts`). A hash collision only
- * serializes two unrelated starts for a moment.
+ * Start a draft, or reopen this writer's untouched one on the departure (ADR 20261016-incident-drafts), so a double
+ * tap is not a second report. Race-safe by an advisory lock on (departure, writer) (`incident-reports.postgres.test.ts`).
  */
 export async function startIncidentReport(
   db: AppDb,
@@ -262,31 +237,9 @@ export type MissingDiverStart =
   | { ok: false; reason: "already_filed"; filedByName: string };
 
 /**
- * **"Start a missing diver report"** from a manifest row marked not back
- * aboard: a diver's seat, or a crew member
- * of the departure. One report per missing person:
- *
- * - A **Missing diver report on this departure that already names them as
- *   affected, started during this disappearance**, draft or filed, is the
- *   report, whoever started it.
- *   Its writer, an owner or a manager gets it back, a filed one to add a
- *   note to. Anyone else (a second crew member tapping for the same diver)
- *   is told who started or filed it, and is given neither its contents nor a
- *   second report. "This disappearance" is the standing run of marks: a
- *   report started before the diver was last marked back aboard is about an
- *   earlier one, and a new report is started.
- * - Otherwise a **new** draft, of kind Missing diver, timed at the earliest
- *   standing mark ({@link standingNotBackAboardSince}), naming them as
- *   affected. Never the writer's other draft: a missing diver folded into an
- *   injury report reads to an insurer as no missing-diver report at all.
- *
- * Race-safe by an advisory lock on (departure, missing person), so two crew
- * tapping together make one report. No new state or mode: the result is an
- * ordinary draft, filed the ordinary way.
- *
- * Refused as `not_missing` when they have no standing after-dive "not back
- * aboard" mark on this departure (marked back aboard meanwhile, or not on
- * this departure at all), so a stale tap writes nothing.
+ * Start a missing diver report from a not-back-aboard row: one per disappearance. An existing one goes back to
+ * its writer, an owner or a manager; anyone else is only told who has it. Otherwise a new Missing diver draft timed
+ * at {@link standingNotBackAboardSince}. Advisory lock on (departure, person). `not_missing` for a stale tap.
  */
 export async function startMissingDiverReport(
   db: AppDb,
@@ -313,12 +266,7 @@ type MissingReportRow = {
   subjectRowId: string;
 };
 
-/**
- * `startMissingDiverReport`'s and `raiseMissingDiverAlert`'s shared half:
- * the gate, the standing mark, the lock, and the one report for this
- * disappearance, started as a draft when there is none. Whoever's it is: the
- * caller decides what this viewer is told about it.
- */
+/** Shared half of `startMissingDiverReport` and `raiseMissingDiverAlert`: gate, mark, lock, the one report. */
 async function openMissingReport(
   tx: DbExecutor,
   input: { shopId: string; tripId: string; subject: MissingSubject; actorPersonId: string },
@@ -359,14 +307,9 @@ async function openMissingReport(
         eq(incidentReports.tripId, input.tripId),
         eq(incidentReports.kind, "missing_diver"),
         isNull(incidentReports.deletedAt),
-        // A report marked found is an earlier disappearance's: Found is
-        // refused while the roll call stands not back aboard, so a mark that
-        // stands now came after it, or reached the server after it, and is a
-        // diver missing again. Never the found report.
+        // A found report is an earlier disappearance's.
         isNull(incidentReports.missingFoundAt),
-        // This disappearance's, not an earlier one's the diver came back
-        // from. A tablet's clock may run ahead of the server's by the
-        // offline skew, so the mark can postdate the report it opened.
+        // This disappearance's, allowing for tablet clock skew.
         gte(incidentReports.createdAt, new Date(since.getTime() - OFFLINE_EVENT_SKEW_MS)),
         eq(incidentReportPeople.involvement, "affected"),
         subject.kind === "diver"
@@ -407,11 +350,7 @@ async function openMissingReport(
   };
 }
 
-/**
- * An existing report for this disappearance: its writer, an owner or a
- * manager gets it back; anyone else is told who started or filed it, and is
- * given neither its contents nor a second report.
- */
+/** An existing report: back to writer, owner or manager; anyone else is named who has it. */
 async function reuseOrName(
   tx: DbExecutor,
   input: { shopId: string; tripId: string; actorPersonId: string },
@@ -426,38 +365,14 @@ async function reuseOrName(
 }
 
 export type MissingDiverRaise =
-  /**
-   * The owners were asked for; `reportId` is the report this viewer may open,
-   * when they may. `told` says whether every owner's email went, so the
-   * screen never says "alerted" over a send that reached nobody.
-   */
+  /** `told`: every owner's email went, so the screen never says "alerted" over a failed send. */
   | { ok: true; reportId: string | null; alreadyRaised: boolean; told: boolean }
   | { ok: false; reason: IncidentWriteRefusal | "not_missing" };
 
 /**
- * **"Missing diver, alert owners now"**: one tap on a roll-call row marked not back aboard tells
- * the
- * owners at once, apart from the report, which waits behind about nine
- * fields. The tap also starts the one report for this disappearance, the
- * diver and the time of the mark filled in, exactly as "Start a missing diver
- * report" does, and stamps it raised; the alert then goes by the filed
- * report's path (`sendMissingDiverAlerts`, H-20261016-missing-diver-report-alerts), once per report.
- *
- * - **A double tap is one alert.** The advisory lock on (departure, missing
- *   person) serializes two taps; the second finds the report raised. A report
- *   already filed was alerted by its filing.
- * - **A tap on a report not yet told sends again**: when
- *   no send reached every owner (`missing_alert_sent_at` still null), the
- *   tap is the retry; the send's lease stops two at once. `told` answers
- *   whether the owners have it now.
- * - **Somebody else's report is still raised.** A second crew member's tap
- *   alerts the owners on the first one's report; it is not handed over
- *   (`reportId` null), only named.
- * - **Missing again after Found is a new report and a new alert**: a found
- *   report never answers for a mark that stands now (`openMissingReport`).
- * - Same people as the report button (`mayStartIncidentReport`), same
- *   `not_missing` refusal for a stale tap, and no alert for a rehearsal, a
- *   cancelled departure or a demo shop (the sender's own filter).
+ * Missing diver, alert owners now: starts the one report, stamps it raised, and alerts via `sendMissingDiverAlerts`
+ * (H-20261016-missing-diver-report-alerts) once per report; a tap on an untold report retries. Missing again after
+ * Found is a new report. No alert for a rehearsal, cancelled departure or demo shop.
  */
 export async function raiseMissingDiverAlert(
   db: AppDb,
@@ -549,20 +464,8 @@ export type MissingDiverFound =
   | { ok: false; reason: IncidentWriteRefusal | "not_alerted" | "still_missing" };
 
 /**
- * **The diver was found**: the
- * addendum that sends one quiet all-clear to the owners the alert told. On a
- * missing-diver report whose alert was raised or filed.
- *
- * - **Never over the roll call**: refused as
- *   `still_missing` unless the roll call has every person the report names as
- *   affected back (`backAboard`): a `cleared` undo is not back aboard. "Mark back aboard" first; one
- *   wrong tap cannot silence a live disappearance.
- * - **Any of the departure's crew**, as well as the report's own readers:
- *   the people at the rail are the ones who see the diver surface.
- * - Recorded once; a second tap stamps nothing and sends only an all-clear
- *   that failed before (at most one success per owner). It stops
- *   any alert not yet sent. The all-clear is email only, no push, at most
- *   once (`sendMissingDiverAllClear`).
+ * The diver was found: an addendum and one email all-clear. Refused `still_missing` unless roll call has every
+ * affected person back aboard. Any crew may mark it; recorded once.
  */
 export async function markMissingDiverFound(
   db: AppDb,
@@ -626,11 +529,7 @@ export async function markMissingDiverFound(
   return found;
 }
 
-/**
- * **Found from the roll-call row**: the same Found, for
- * the open alerted report naming this diver or crew member as affected on
- * this departure. `not_alerted` when there is none.
- */
+/** Found from the roll-call row; `not_alerted` when no alerted report names them. */
 export async function markMissingSubjectFound(
   db: AppDb,
   input: {
@@ -656,11 +555,7 @@ export type OpenMissingAlert = {
   personId: string | null;
 };
 
-/**
- * The people on this departure an alert was raised or filed for and who are
- * not marked found yet: the manifest offers Found on their rows. Newest
- * report first per person.
- */
+/** People with an alerted report not yet found, newest first, for the manifest's Found. */
 export async function openMissingAlerts(
   db: DbExecutor,
   shopId: string,
@@ -688,10 +583,7 @@ export async function openMissingAlerts(
     .orderBy(...unshownOrder(desc(incidentReports.createdAt), asc(incidentReports.id)));
 }
 
-/**
- * Whether this person may start a report on this departure: the manifest
- * shows "Start a missing diver report" only to them. The write re-checks.
- */
+/** Whether this person may start a report here; the write re-checks. */
 export async function mayStartTripIncidentReport(
   db: DbExecutor,
   shopId: string,
@@ -704,11 +596,7 @@ export async function mayStartTripIncidentReport(
 /** Which report a write is for: the shop, the departure it hangs off, and who is writing. */
 type WriteTarget = { shopId: string; reportId: string; tripId: string; actorPersonId: string };
 
-/**
- * The report, locked for the write that follows, and whether this actor may
- * write it. Reads the departure without the `trips` view: a report outlives a
- * deleted departure, and so does the right to add an addendum to it.
- */
+/** The report locked for writing, read without the `trips` view (it outlives a deleted departure). */
 async function lockForWrite(
   db: DbExecutor,
   { shopId, reportId, tripId, actorPersonId }: WriteTarget,
@@ -773,9 +661,7 @@ export async function recordIncidentDraft(
       .update(incidentReports)
       .set({
         ...fields,
-        // The owners were told a diver is missing: the report
-        // stays one, and a false alarm is answered by "Found", never by a
-        // changed kind. The database holds this too.
+        // Once owners were alerted the kind stays missing diver; the database holds this too.
         kind: report.missingAlertRaisedAt !== null ? "missing_diver" : fields.kind,
         // Minutes only ever stand beside a "yes"; the database holds this too.
         oxygenMinutes: fields.oxygenGiven === true ? fields.oxygenMinutes : null,
@@ -792,10 +678,7 @@ export async function recordIncidentDraft(
   });
 }
 
-/**
- * File a draft. Refused with the codes of what it still needs; once filed it
- * is never updated again, and the departure's trail says who filed it.
- */
+/** File a draft, refused with what it still needs; never updated after. */
 export async function fileIncidentReport(
   db: AppDb,
   input: WriteTarget & { provider?: NotificationProvider },
@@ -836,9 +719,7 @@ export async function fileIncidentReport(
     missingDiver = report.kind === "missing_diver";
     return { ok: true } as const;
   });
-  // A report of a missing diver tells the owners at once (H-20261016-missing-diver-report-alerts). After the
-  // commit, and never able to undo it: a failed send is given back and the
-  // hourly pass tries again.
+  // After commit: a failed send is retried hourly (H-20261016-missing-diver-report-alerts).
   if (filed.ok && missingDiver) {
     try {
       await sendMissingDiverAlerts(db, { reportId: input.reportId, provider: input.provider });
@@ -879,19 +760,8 @@ export async function addIncidentAddendum(
 }
 
 /**
- * **Discard a draft that should never have been started** (a wrong departure,
- * a slip of the thumb). An owner only. It is the one way a report leaves the
- * product's screens, so what it refuses is the point:
- *
- * - **a filed report**, by any path: the code refuses it here and the
- *   database refuses it too (`incident_reports_only_a_draft_is_discarded`);
- * - **a held report**, until the hold is released;
- * - **anyone but an owner**, including the draft's own author and a manager.
- *
- * The delete is soft (`deleted_at`): the row, its people and its text stay in
- * the table until the seven-year prune takes them, and no screen reads it. The
- * departure's activity trail says who discarded one, with none of its words.
- * Somebody who could not read the report is told it does not exist.
+ * Discard a draft: owners only, never filed (`incident_reports_only_a_draft_is_discarded`) or held. Soft delete,
+ * kept until the seven-year prune; the trail names who.
  */
 export async function discardIncidentDraft(
   db: AppDb,
@@ -927,12 +797,7 @@ export async function discardIncidentDraft(
   });
 }
 
-/**
- * **Put a legal hold on a report, or release it.** An owner only. The
- * seven-year prune skips a held report (`PRUNE_ARMS.incident_reports`); a held
- * report cannot be discarded. Setting a hold that is set, or releasing one that
- * is not, changes nothing and writes no trail line.
- */
+/** Set or release a legal hold, owners only; the prune skips held reports (`PRUNE_ARMS.incident_reports`). */
 export async function setIncidentLegalHold(
   db: AppDb,
   input: WriteTarget & { held: boolean },
@@ -967,10 +832,7 @@ export type IncidentSubject =
   | { kind: "staff"; personId: string }
   | { kind: "outsider"; name: string };
 
-/**
- * Name somebody in a draft: a diver by their seat on **this** departure, a
- * staffer of this shop, or anybody else by name. Each subject once.
- */
+/** Name somebody in a draft: a seat on this departure, a staffer, or a name. Each once. */
 export async function addIncidentPerson(
   db: AppDb,
   input: WriteTarget & { subject: IncidentSubject; involvement: IncidentInvolvement },
@@ -1094,30 +956,17 @@ export type IncidentReportView = {
   legalHold: boolean;
   /** Whether this viewer may discard the draft or set or release the hold: owners. */
   mayDecide: boolean;
-  /**
-   * For a report of a missing diver whose alert was filed (H-20261016-missing-diver-report-alerts) or raised
-   * from the roll call: when every owner's email was sent, or
-   * `null` while they are not all told yet; and when the diver was marked
-   * found, and by whom.
-   */
+  /** When every owner was emailed (null until then), and when and by whom the diver was found. */
   ownersAlert: {
     sentAt: Date | null;
     foundAt: Date | null;
     foundByName: string | null;
-    /**
-     * The all-clear after Found: sent to every owner, claimed but not reaching
-     * every owner, or never sent (a demo shop, no public origin). Null before
-     * Found.
-     */
+    /** The all-clear after Found: sent, partial, or none (demo, no origin). Null before Found. */
     allClear: { state: "sent"; sentAt: Date } | { state: "partial" | "none" } | null;
   } | null;
 };
 
-/**
- * One report, for a viewer who may read it, or `null` — for a report that is
- * not this shop's, does not exist, or is somebody else's and the viewer is not
- * an owner or manager. The three are deliberately indistinguishable.
- */
+/** One readable report, or null for foreign, missing or unreadable alike. */
 export async function getIncidentReport(
   db: DbExecutor,
   shopId: string,
@@ -1321,10 +1170,7 @@ function toLine(row: {
   };
 }
 
-/**
- * A departure's reports as this viewer may see them — every one for an owner
- * or manager, their own for anyone else — and whether they may start one.
- */
+/** A departure's reports this viewer may see, and whether they may start one. */
 export async function listTripIncidentReports(
   db: DbExecutor,
   shopId: string,
@@ -1362,15 +1208,7 @@ export type UnfiledIncidentDraft = {
   createdByName: string;
 };
 
-/**
- * **Every unfiled draft in the shop, oldest first**, for the owner's and
- * managers' one line on Today: an injury
- * started on the boat and left as a private draft while the insurer's notice
- * window runs. Owners and managers only, re-read live here: they may already
- * read every report, so the line widens nobody's view. Anyone else, or no
- * viewer at all, gets nothing. A report outlives a deleted departure, and so
- * does an unfiled one's line.
- */
+/** Every unfiled draft, oldest first, for owners and managers on Today (insurer windows run). */
 export async function listUnfiledIncidentDrafts(
   db: DbExecutor,
   shopId: string,
@@ -1429,14 +1267,7 @@ export type DepartureLogIncidentReport = {
   deletedByName: string | null;
 };
 
-/**
- * **A departure's reports, for its log**,
- * oldest first: kind, severity, when filed and by whom, how many addenda, and
- * who started an unfiled draft. Never what happened, nor who was involved.
- * Only for a reader who may already read every report (owners and managers),
- * re-read live here; anyone else gets null, so the log widens nobody's
- * view. Reads the departure without the `trips` view: a report outlives it.
- */
+/** A departure's reports for its log, metadata only, owners and managers only. */
 export async function listDepartureLogIncidentReports(
   db: DbExecutor,
   shopId: string,
@@ -1479,11 +1310,7 @@ export async function listDepartureLogIncidentReports(
     .orderBy(asc(incidentReports.createdAt), asc(creators.fullName), asc(incidentReports.id));
 }
 
-/**
- * Every report in the shop whose incident falls in `[from, to)` — or, for a
- * draft that does not yet say when, that was started then. Owners and managers
- * only; the caller's gate is re-read here.
- */
+/** Reports in `[from, to)` (drafts by start time), owners and managers only. */
 export async function listShopIncidentReports(
   db: DbExecutor,
   shopId: string,
@@ -1513,10 +1340,7 @@ export async function listShopIncidentReports(
   return rows.map(toLine);
 }
 
-/**
- * A seat's name in SQL, as `seatName` gives it: a held seat by
- * the name it was booked as, any other by the person on it. Reads `bookings`.
- */
+/** A seat's name in SQL: a held seat's booked name. */
 function heldSeatName(fullName: AnyColumn) {
   return sql<string>`case when ${bookings.identityUnconfirmedAt} is not null then coalesce(nullif(btrim(${bookings.identityBookedAs}), ''), ${fullName}) else ${fullName} end`;
 }
@@ -1553,11 +1377,7 @@ async function listIncidentCrewChoices(
     .orderBy(asc(peopleWithRemoved.fullName), asc(peopleWithRemoved.id));
 }
 
-/**
- * The shop's active staff who are not on this departure's crew, for naming a
- * staffer ashore — the person who took the call, or drove to the clinic.
- * Only staff with an active account; the write re-checks it.
- */
+/** Active staff not on this crew, for naming someone ashore. */
 async function listIncidentShopStaffChoices(
   db: DbExecutor,
   shopId: string,
@@ -1581,12 +1401,7 @@ async function listIncidentShopStaffChoices(
   return rows.filter((row) => !onCrew.has(row.personId));
 }
 
-/**
- * **One incident report's page**: the report as this reader may see it, and —
- * only while it is a draft they may write — the pickers its form offers (the
- * shop's sites, the seats, crew and staff of its departure). `null` when the
- * report is not this shop's, not readable by this person, or not on `tripId`.
- */
+/** One report's page and, for a writable draft, its pickers; null when unreadable or not on `tripId`. */
 export async function getIncidentReportPage(
   db: AppDb,
   shopId: string,

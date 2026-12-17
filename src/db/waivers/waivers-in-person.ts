@@ -1,7 +1,4 @@
-/**
- * Waivers: a release signed at the counter, attested by a staff member.
- * Imported through the `./waivers` barrel.
- */
+/** Waivers: a release signed at the counter, attested by staff. Import via `./waivers`. */
 import { and, eq, isNull } from "drizzle-orm";
 import { requireActiveStaffId } from "@/db/accounts/authz";
 import { publishManifestEventsForPerson } from "@/db/boarding/manifest-events";
@@ -63,78 +60,20 @@ export type InPersonWaiverOutcome =
         | "invalid_signature"
         /** The diver is a minor on the signing day and no guardian was named on the paper. */
         | "guardian_required"
-        /**
-         * A guardian was named and cannot be one: an unusable signature, or a
-         * relationship outside the allowed set. The relationship arm is
-         * genuinely unreachable from the form, whose `<select>` offers only the
-         * two codes. The signature arm is *nearly* so — the input carries
-         * `minLength={2}`, which the browser measures on the raw value while
-         * `inPersonAttestationProvider.capture` trims first, so `"J "` reaches
-         * here. Retyping fixes that, which is why a generic refusal is still
-         * the honest answer for both, unlike the one below.
-         */
+        /** An unusable guardian signature or relationship; retyping fixes it. */
         | "guardian_invalid"
-        /**
-         * A guardian was named and it is the diver's own name.
-         *
-         * Its own reason rather than `guardian_invalid`'s company,
-         * because it is the one cause here an *honest* submission produces: a
-         * father and son who share a legal name. The staffer
-         * typing it in can act on that, and cannot act on "invalid" — and
-         * telling them the names match would be wrong for either of the two
-         * above, which is why splitting beats re-wording.
-         */
+        /** The guardian has the diver's own name: the one cause an honest submission produces (a namesake family). */
         | "guardian_name_matches_diver"
         /**
-         * **The seat is held over who the diver is** (H-20260724-one-person-per-email), so nobody may
-         * attest a release onto it yet.
-         *
-         * A staff-attested paper record is the strongest evidence in the
-         * product — it says a named staffer watched this person sign, and it
-         * carries the medical tick — and it lands on the *matched* person's
-         * history, which is precisely the record the flag says the shop is not
-         * sure about. Recorded there, it cannot be taken back by clearing a
-         * flag later.
-         *
-         * Refused at the writer rather than left to the surfaces.
-         * The counter only hid its
-         * control because `identity` outranks `waiver` in `KIND_SEVERITY`
-         * (`src/features/day/today/today.ts`) and `blockerFixFor` offers one fix at a time —
-         * re-rank that table for an unrelated reason and the control comes back
-         * — and the roster's `PaperWaiverControl` never consulted the flag at
-         * all, so that door was open. The fix for a diver standing there with
-         * paper in hand is one tap away on both surfaces: confirm the identity,
-         * then record the release.
+         * The seat is held over who the diver is (H-20260724-one-person-per-email): an attested release would land on the
+         * matched person irrevocably. Refused here, not left to surfaces; confirm identity first.
          */
         | "identity_unconfirmed";
     };
 
 /**
- * The `people.id` of the staff member whose name goes on a paper release, or
- * `null` when whoever is claiming to attest it is not this shop's live staff
- * right now.
- *
- * This used to be a hand-rolled `person_roles` join here — `people.id` /
- * `people.shopId` / `person_roles.role` and nothing else. That catches what it
- * was written for (a diver, or somebody demoted out of every staff role) and
- * misses the two cases `loadActiveStaffRoles` exists for: a **deleted** person,
- * because `deleteDiver` sets `people.deleted_at` and leaves every role row
- * where it is, and a **disabled** account, because `setStaffAccountStatus`
- * revokes sign-in and leaves `person_roles` entirely intact — a suspended
- * employee keeps every role row they had. Both wrote a real, immutable
- * `waiver_records` row stamped `recorded_by_person_id`.
- *
- * That row is a signed medical and liability release, and the stamp is the
- * shop's answer to "who watched this diver sign?". A release attributed to
- * somebody the shop had already removed is a document that may have to stand up
- * outside the company, so the gate belongs in the writer rather than only in
- * the two server actions above it.
- *
- * `src/db/accounts/authz.ts` is the one place the rule lives; `loadActiveStaffRoles`
- * takes a `DbExecutor`, so it composes inside this transaction unchanged and
- * "who counts as live staff" widens once for the role gates and this writer
- * together. The exported function below remains a thin wrapper for callers of
- * the original attestor API.
+ * The staffer whose name goes on a paper release, or null unless live staff of this shop now (deleted and disabled
+ * excluded via `loadActiveStaffRoles` in `src/db/accounts/authz.ts`). The stamp may have to stand up in court.
  */
 export async function activeStaffAttestorId(
   tx: DbExecutor,
@@ -153,10 +92,7 @@ type WaiverSigner = {
   fullName: string;
   /** For the guardian rule (`src/lib/people/guardian.ts`); null when the shop never asked. */
   dateOfBirth: string | null;
-  /**
-   * The seat's booker said "Under 18". With no seat, any of the person's
-   * seats still ahead that says so, as the diver record reads.
-   */
+  /** The booker said "Under 18"; with no seat, any upcoming seat of the person that says so. */
   minorDeclared: boolean;
   /** The seat's trip and kind, so a lapse is read where the roster reads it; null with no seat. */
   seat?: { startsAt: Date; endsAt: Date; heldToMedical: boolean };
@@ -188,10 +124,7 @@ async function bookingSigner(
     .limit(1);
   if (!booking) return { ok: false, reason: "booking_not_found" };
   if (booking.tripStatus !== "scheduled") return { ok: false, reason: "booking_unavailable" };
-  // A seat still held over whose seat it is cannot take an attestation about
-  // the person in it — see `identity_unconfirmed` on `InPersonWaiverOutcome`.
-  // `personSigner` below has no such check and needs none: there is no seat, so
-  // there is no guess, and the release lands on the diver the caller named.
+  // A held seat takes no attestation; `personSigner` names its diver directly, so needs no check.
   if (booking.identityUnconfirmedAt) return { ok: false, reason: "identity_unconfirmed" };
   return {
     ok: true,
@@ -213,15 +146,7 @@ async function bookingSigner(
   };
 }
 
-/**
- * The diver themselves, with no seat in sight.
- *
- * Deliberately does *not* require a `diver` role row: a shop hands a release to
- * whoever is about to get in the water, and the record is evidence of that act
- * rather than a claim about how the person is filed. It does require a live
- * record of this shop's — removed or erased people cannot be attested for, the
- * same rule `activeStaffAttestorId` applies to the staffer signing it off.
- */
+/** The diver with no seat: a live record of this shop, no `diver` role required. */
 async function personSigner(
   tx: DbExecutor,
   shopId: string,
@@ -246,15 +171,7 @@ async function personSigner(
   };
 }
 
-/**
- * The record that makes filing another one pointless, or null when there is
- * none — the idempotency check, and the one place the two subjects differ.
- *
- * A booking asks "does this seat already have an answer?", because that is the
- * question the roster and the counter are looking at. A person asks "does this
- * diver still hold one?" — a lapsed signature is exactly what a shop standing
- * there with a fresh sheet of paper is replacing, so it must not read as done.
- */
+/** The idempotency check: a seat's existing answer, or a person's still-standing record (a lapsed one is being replaced). */
 async function standingWaiverRecord(
   tx: DbExecutor,
   input: {
@@ -265,12 +182,7 @@ async function standingWaiverRecord(
     /** For the guardian rule: a minor's solo record is not "already done" (ADR 20260907-guardian-co-signature). */
     signer: GuardianSigner;
     now: Date;
-    /**
-     * The seat's trip, when a seat is the subject: its release is measured at
-     * the trip-scoped instant the roster uses (`waiverClockInstant`), so a release that runs out
-     * before the trip is replaced here
-     * instead of reported as "already signed".
-     */
+    /** The seat's trip, so a release lapsing before it is replaced (`waiverClockInstant`). */
     seat?: { startsAt: Date; endsAt: Date; heldToMedical: boolean };
   },
 ) {
@@ -311,46 +223,15 @@ async function standingWaiverRecord(
 }
 
 /**
- * Who a paper release is being recorded for.
- *
- * A signature is a fact about a **person and a shop** — one current record
- * clears every booking the diver holds here (`effectiveWaiverForBooking`) — so
- * a seat is context, not a requirement. Both shapes write the same record;
- * `bookingId` only says where the shop was standing when they filed it.
- *
- * - `{ bookingId }` — the roster and the check-in queue, where the staffer is
- *   already looking at one departure. The seat is stamped on the record, and
- *   the booking's own live pending link is retired.
- * - `{ personId }` — the diver's record, where the conversation is about the
- *   diver: they phoned ahead, or handed the release over months before they
- *   book anything. `bookingId` stays null, exactly as it does for an imported
- *   record (ADR 20260811-person-scoped-paper-waivers).
+ * Who a paper release is for: `{ bookingId }` (roster, check-in; stamps the seat, retires its pending link) or
+ * `{ personId }` (the diver record; ADR 20260811-person-scoped-paper-waivers). One record clears every booking.
  */
 export type InPersonWaiverSubject = { bookingId: string } | { personId: string };
 
 /**
- * A staff member records that a diver signed the release on paper — a copy on
- * the boat or handed over on shore — for a diver the app never sees sign. The
- * result is the same immutable completed record a diver self-service completion
- * produces (ADR 20260718), snapshotting the current template, but marked
- * `in_person_attested` and stamped with the accountable staff member. Because
- * the record is person-scoped it carries forward like any other signature.
- *
- * The medical block is load-bearing and cannot be conjured from thin air: this
- * path records a clean release only, so the caller must pass an explicit
- * `medicalAttested` — staff affirming they reviewed the paper medical form and
- * no answer needs physician sign-off. Without it the record is refused, and a
- * flagged medical must go through the diver-facing link, which captures the
- * questionnaire and routes to review. The actor must be this shop's live staff
- * either way; a booking subject must additionally be a live seat on a scheduled
- * trip, the same guard `issueWaiverRequest` applies.
- *
- * Idempotent, and the two subjects mean subtly different things by it. A
- * booking already signed or in medical review keeps its existing record rather
- * than stacking a second one. A *person* is only "already done" if what they
- * hold still stands — a current clean signature or an unresolved medical hold —
- * because a lapsed release is precisely what the shop is standing there with a
- * fresh sheet of paper to replace.
+ * Staff record a paper release (ADR 20260718) as an immutable `in_person_attested` record. Clean releases only:
+ * `medicalAttested` is required, flagged medical goes through the link. Live staff only; a booking subject must be a
+ * live seat on a scheduled trip. Idempotent per subject (a person's lapsed release is replaced).
  */
 export async function recordInPersonWaiver(
   db: AppDb,
@@ -359,30 +240,13 @@ export async function recordInPersonWaiver(
     subject: InPersonWaiverSubject;
     recordedByPersonId: string;
     medicalAttested: boolean;
-    /**
-     * Who countersigned the paper for a minor (ADR
-     * 20260907-guardian-co-signature): the staffer attests to the guardian's
-     * signature the way they attest to the diver's, so the evidence is the
-     * same `in_person_attested` shape. Required when the diver is a minor on
-     * the signing day; ignored for an adult.
-     */
+    /** The minor's guardian countersignature, attested like the diver's (ADR 20260907-guardian-co-signature). */
     guardian?: {
       name: string;
       relationship: string;
       /**
-       * The staffer's explicit assertion that the co-signer and the diver
-       * genuinely share a name and that they watched both of them sign. Honoured only when the
-       * names do actually match — see the
-       * refusal below — and never reachable from the online path, whose
-       * `GuardianInput` has no such field.
-       *
-       * A request built by hand can set this without ever seeing the
-       * checkbox, and that is contained rather than prevented: the caller is
-       * already live staff of this shop attesting that a release was signed
-       * on paper at all, the flag changes nothing unless the two names match,
-       * and both the assertion and the staffer who made it are written onto
-       * the record (`guardian_signature_method`, `recorded_by_person_id`)
-       * inside the integrity seal.
+       * The staffer's word that co-signer and diver share a name and both signed; honoured only when the names match,
+       * recorded with the staffer inside the seal. The online path has no such field.
        */
       namesakeAttested?: boolean;
     };
@@ -430,23 +294,8 @@ export async function recordInPersonWaiver(
       if (!guardian || !isGuardianRelationship(input.guardian.relationship)) {
         return { ok: false, reason: "guardian_invalid" };
       }
-      // Separated from the two above on purpose. Those mean the request did not
-      // come from the form; this one is what the form produces for a family who
-      // share a legal name, and it is the last door before somebody gives up or
-      // writes something untrue on a liability release.
-      //
-      // **The refusal is still the default**. It stops a minor signing as
-      // their own guardian, which is
-      // the whole point of a second signer. What moves is that the *paper*
-      // path now has one way past it: the staffer ticks a confirmation saying
-      // the two really do share a name on their IDs and that they watched both
-      // of them sign, and the co-signature is re-captured under
-      // `namesakeAttestationProvider` so the assertion is on the record rather
-      // than lost into an ordinary attestation. Without that tick the family
-      // meets the same refusal they met before.
-      //
-      // The online path does not move and must not: there the shop has no
-      // evidence a second person exists at all. See `guardianEvidence` above.
+      // Refused by default (a minor signing as their own guardian). The paper path alone passes with the namesake
+      // tick, re-captured under `namesakeAttestationProvider`; never online (see `guardianEvidence`).
       if (personNamesMatch(guardian.signerName, signer.fullName)) {
         if (input.guardian.namesakeAttested !== true) {
           return { ok: false, reason: "guardian_name_matches_diver" };
@@ -485,14 +334,7 @@ export async function recordInPersonWaiver(
     });
     if (!evidence) return { ok: false, reason: "invalid_signature" };
 
-    // Retire this booking's live pending link so its bearer token can never
-    // complete a second record after the shop has recorded the paper copy, and
-    // the lapsed release the paper replaces (one that runs out before the
-    // trip is replaced like one that has run out), so a seat holds
-    // one live record, as `issueWaiverRequest` leaves it. Person-scoped records
-    // leave other bookings' links alone: those are a different seat's
-    // paperwork, and a diver part-way through signing one online should not
-    // find it dead.
+    // Retire this booking's pending link and any lapsed release; other bookings' links are left alone.
     if (signer.bookingId) {
       await supersedeLiveWaivers(tx, { shopId: input.shopId, bookingIds: [signer.bookingId] }, now);
     }

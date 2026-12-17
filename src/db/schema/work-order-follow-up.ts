@@ -15,44 +15,26 @@ import { gearServiceKind } from "./gear";
 import { orders } from "./payments";
 import { customerGearItems, workOrderEvents, workOrders } from "./work-orders";
 
-/**
- * What the bench says to the customer, and the money it raises
- * (ADR 20261008-work-order-follow-up, the second half of
- * 20261008-gear-work-orders).
- *
- * Three tables, all new and none widening the bench's own: a ticket is still
- * not money, and a customer's piece still carries only its due dates. What
- * these add is the record of each message the shop sent about a customer's
- * gear, the link from a ticket to the order that billed it, and a piece's
- * reminder switch.
- */
-
-/** Which message a notice row records. */
 export const customerGearNoticeKind = pgEnum("customer_gear_notice_kind", [
-  /** "Your gear is ready", sent when a customer's ticket moves to ready. */
   "ready_for_pickup",
-  /** "Your regulator is due for service", sent about a month before a due date. */
+  /** About a month before a due date. */
   "service_due",
 ]);
 
 /**
- * How that message went. `sending` is the claim a sender writes *before* it
- * calls a provider, so a second pass or a double-clicked button finds the row
- * and sends nothing; a crash between claim and send leaves `sending`, which
- * reads on the ticket as "not sent" and can be resent by hand.
+ * `sending` is claimed before the provider call, so a double click sends nothing; a crash leaves it
+ * reading "not sent".
  */
 export const customerGearNoticeStatus = pgEnum("customer_gear_notice_status", [
   "sending",
   "sent",
   "failed",
   "not_configured",
-  /** No email and no textable phone on the diver's record. */
   "no_contact",
-  /** The diver turned off optional email and left no phone to text instead. */
+  /** Optional email off and no phone to text. */
   "opted_out",
 ]);
 
-/** Which channel carried a sent notice. */
 export const customerGearNoticeChannel = pgEnum("customer_gear_notice_channel", [
   "email",
   "sms",
@@ -60,19 +42,9 @@ export const customerGearNoticeChannel = pgEnum("customer_gear_notice_channel", 
 ]);
 
 /**
- * One message to a customer about their gear: a ready-for-pickup notice on a
- * ticket, or a service-due reminder on a piece.
- *
- * **Once is held by the database, not by a read-then-send.** A ready notice
- * sent on its own carries the `work_order_events` row of the move to ready, and
- * that column is unique: one move to ready, one message, however many times
- * the action runs. A staffer's resend carries no event and is not limited. A
- * reminder carries its piece, which clock and the due date, and that triple is
- * unique: one reminder per due date, and a new date is a new reminder.
- *
- * Never the message itself: the words were composed at send time from the
- * bundle and live in the recipient's inbox. Nothing here is personal beyond
- * whose gear it was.
+ * One message to a customer about their gear. **Once is held by the database**: an automatic ready
+ * notice carries its unique move-to-ready event; a reminder's (piece, clock, due date) is unique.
+ * Never the message itself.
  */
 export const customerGearNotices = pgTable(
   "customer_gear_notices",
@@ -82,28 +54,21 @@ export const customerGearNotices = pgTable(
       .notNull()
       .references(() => shops.id),
     kind: customerGearNoticeKind("kind").notNull(),
-    /** The customer it went to. */
     personId: uuid("person_id").notNull(),
-    /** On a ready notice: the ticket. */
     workOrderId: uuid("work_order_id"),
-    /** On an automatic ready notice: the move to ready it announced. Null on a resend. */
+    /** Null on a resend. */
     workOrderEventId: uuid("work_order_event_id"),
-    /** On a reminder: the piece. */
     customerGearItemId: uuid("customer_gear_item_id"),
-    /** On a reminder: which of the piece's clocks came due. */
     dueClock: gearServiceKind("due_clock"),
-    /** On a reminder: the due date it was about. */
     dueOn: date("due_on"),
     status: customerGearNoticeStatus("status").notNull().default("sending"),
     channel: customerGearNoticeChannel("channel"),
-    /** The staffer who pressed Resend; null on a notice the app sent on its own. */
+    /** Null when the app sent it. */
     sentByPersonId: uuid("sent_by_person_id"),
     createdAt: appNowTimestamp("created_at").notNull(),
     updatedAt: appNowTimestamp("updated_at").notNull(),
     /**
-     * The order these were written in, which `created_at` cannot answer for
-     * two sends inside one instant (a Resend pressed straight after the
-     * automatic message) — the same call `work_order_events.seq` makes.
+     * Write order: a Resend can share an instant with the automatic send.
      */
     seq: bigserial("seq", { mode: "number" }).notNull(),
   },
@@ -127,10 +92,7 @@ export const customerGearNotices = pgTable(
 );
 
 /**
- * The order that billed a ticket (billing goes through Stripe orders, never a
- * parallel path). A row per bill, because a
- * voided bill can be followed by a second one; the newest row is the ticket's
- * bill, and `order_id` is unique so one order never bills two tickets.
+ * The order that billed a ticket; the newest row is its bill, and one order bills one ticket.
  */
 export const workOrderBills = pgTable(
   "work_order_bills",
@@ -143,7 +105,7 @@ export const workOrderBills = pgTable(
     orderId: uuid("order_id").notNull(),
     createdByPersonId: uuid("created_by_person_id"),
     createdAt: appNowTimestamp("created_at").notNull(),
-    /** Insertion order: which bill is the ticket's latest, even inside one second. */
+    /** Which bill is latest, even inside one second. */
     seq: bigserial("seq", { mode: "number" }).notNull(),
   },
   (table) => [
@@ -157,10 +119,7 @@ export const workOrderBills = pgTable(
 );
 
 /**
- * A piece's service reminders switch. No row means on (reminders send
- * automatically, with an opt-out per piece);
- * `reminders_off_at` set means the customer asked not to hear about this one.
- * Turning them back on clears the stamp rather than deleting the row.
+ * No row means reminders on; `reminders_off_at` is the customer's opt-out for this piece.
  */
 export const customerGearReminderSettings = pgTable(
   "customer_gear_reminder_settings",

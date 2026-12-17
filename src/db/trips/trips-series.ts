@@ -95,13 +95,7 @@ import {
   seatNotCancelled,
 } from "./trips-queries";
 
-/**
- * Recurring series: a `trip_series` row plus one fully-formed, independent trip
- * per occurrence (ADR 20260719-recurring-trip-series, amended by
- * 20260810-open-ended-recurring-trips).
- *
- * Why, at length: `docs/engineering/code-notes/db-trips-trips-series.md`, "InstanceTemplate".
- */
+/** Recurring series (ADR 20260719-recurring-trip-series, 20260810-open-ended-recurring-trips); `docs/engineering/code-notes/db-trips-trips-series.md`. */
 
 /** Where a materialization pass reads its per-occurrence shape from. */
 type InstanceTemplate = {
@@ -125,19 +119,8 @@ function timeOfDayOnDate(instant: Date, date: CalendarDate, timeZone: string): W
 }
 
 /**
- * The template's meeting days re-placed on a new occurrence date.
- *
- * Each day keeps its own wall-clock start and end and its own offset from day
- * one, so a two-day course still meets on consecutive mornings and a night
- * charter that docks after midnight still ends on the following date. The
- * offsets are measured against the template's *actual* first day rather than
- * its cadence slot: an instance staff dragged to another day is still a
- * perfectly good shape to copy, and its move must not drag the cadence along
- * with it.
- *
- * Everything is rebuilt from wall-clock parts rather than by adding a
- * millisecond delta, so an occurrence on the far side of a daylight-saving
- * change departs at the hour the shop published, not an hour off it.
+ * The template's meeting days re-placed on a new date: offsets from its actual first day, rebuilt from
+ * wall-clock parts so a daylight-saving change keeps the published hour.
  */
 function daysOnOccurrence(
   templateDays: ReadonlyArray<{ startsAt: Date; endsAt: Date }>,
@@ -214,14 +197,7 @@ async function loadTemplate(
   };
 }
 
-/**
- * The cadence dates of a series that are already spoken for, between `from`
- * and `through`: every date an instance was ever materialized on, and every
- * date staff skipped. The roll fills the rest, and the desk's yard line names the rest the hull's
- * window kept off. Bounded to the dates the
- * caller asks about: a run years old would otherwise read every
- * instance it ever had to answer for the next 120 days.
- */
+/** Cadence dates already spoken for between `from` and `through`: ever materialized, or skipped. Bounded to the asked range. */
 async function spokenForDates(
   tx: DbExecutor,
   series: Pick<typeof tripSeries.$inferSelect, "id" | "shopId">,
@@ -246,11 +222,7 @@ async function spokenForDates(
       tx
         .select({ date: tripSeriesSkips.occurrenceDate })
         .from(tripSeriesSkips)
-        // Shop-scoped as well as series-scoped. A series id is globally unique,
-        // so this is belt and braces today — but the house rule is that the query
-        // carries the shop condition rather than trusting that every writer got
-        // the pairing right, and a skip that silently applied across tenants
-        // would take a departure off a board nobody could explain.
+        // Shop-scoped as well as series-scoped: the query carries the tenant condition.
         .where(
           and(
             eq(tripSeriesSkips.seriesId, series.id),
@@ -275,12 +247,7 @@ function occurrenceMeetsYard(
   return firstHeldDayInWindow(yard, hullHeldSpans(days, timeZone)) !== null;
 }
 
-/**
- * **The trip page's yard line**: the hull the run's
- * template sails on, the last day of its yard window, the cadence dates the
- * nightly roll leaves off for it, and the weeks already on the board inside
- * the window, which will sail into the yard unless the desk moves them.
- */
+/** The trip page's yard line: the template's hull, its yard window's last day, dates the roll leaves off, and weeks that sail into it. */
 export type SeriesYardLine = {
   boat: string;
   from: CalendarDate;
@@ -290,14 +257,8 @@ export type SeriesYardLine = {
 };
 
 /**
- * **The yard line, read from the board as it stands**: nothing is
- * stored, so a week the window has since
- * released is not named, and the next roll puts it back. Every read is bounded
- * to the roll's horizon. Null for a series with no instance to template from,
- * no boat, another shop's boat, no window, or nothing in the window. A run
- * whose course is archived names no week left off, since its roll fails
- * before the yard is asked, but still names the weeks on the board that sail
- * into the yard.
+ * The yard line read from the board as it stands; nothing is stored. Bounded to the roll's horizon. Null with no
+ * template, no boat (or another shop's), no window, or nothing in it.
  */
 async function seriesYardLine(
   db: DbExecutor,
@@ -357,10 +318,7 @@ async function seriesYardLine(
   return { boat: boat.name, from: yard.from, until: yard.until, leftOff, onBoard };
 }
 
-/**
- * The run's departures still to sail on that hull, inside the horizon, that
- * hold it on a day of its window: each by the shop-local day it leaves.
- */
+/** The run's departures inside the horizon that hold the hull on a day of its window, by shop-local day. */
 async function weeksOnBoardInYard(
   db: DbExecutor,
   series: Pick<typeof tripSeries.$inferSelect, "id" | "shopId">,
@@ -409,21 +367,9 @@ async function weeksOnBoardInYard(
 }
 
 /**
- * Fill a series' window: create an instance for every cadence date between
- * `from` and `through` that does not already have one.
- *
- * Idempotent on purpose — this is called on creation, from the trip page, and
- * nightly by `/api/cron/trip-series`, and all three must be able to run over
- * the same window without doubling a departure. A date is "spoken for" when an
- * instance carries it (whatever that instance's status, and wherever staff have
- * since moved it) or when a skip row records that staff deleted it.
- *
- * Templates from the furthest-out instance, so a shop that improves next
- * month's charter sees the improvement on the dates that follow it. Returns the
- * created instances and the cadence dates left off because the hull is in the
- * yard, or null when the series has nothing to template from or its course has
- * since been archived — guessing the cert gate on a safety surface is never
- * acceptable.
+ * Create an instance for every cadence date in the window not already spoken for (materialized or skipped);
+ * idempotent, since creation, the trip page and the nightly cron all run it. Templates from the furthest-out
+ * instance. Null with no template or an archived course: never guess the cert gate.
  */
 async function materializeWindow(
   tx: AppTransaction,
@@ -453,10 +399,7 @@ async function materializeWindow(
     template.trip.courseId ?? undefined,
   );
   if (!ok) return null;
-  // **Every rolled departure starts inside the certificate** (H-20261009-certificate-caps-seats). The
-  // template is whatever row the series last pointed at — it can be cancelled
-  // or past and never re-saved since the hull's certificate was recorded — so
-  // its capacity is lowered to the boat's limit here rather than copied blind.
+  // Every rolled departure starts inside the certificate (H-20261009-certificate-caps-seats): the template may predate it.
   const seats = seatsWithinCertificate(
     { capacity: template.trip.capacity, diverCapacity: template.trip.diverCapacity },
     await boatCertifiedPassengers(tx, series.shopId, template.trip.boatId),
@@ -466,19 +409,13 @@ async function materializeWindow(
   // The run's own standing crew, never the furthest-out date's: a date the
   // roll had to leave short must not become every later date's crew.
   const standingCrew = await getSeriesStandingCrew(tx, series.shopId, series.id);
-  // **A hull in the yard sails nothing, the nightly roll included**. A week
-  // whose meeting days touch the boat's
-  // window is left off, not closed: no skip row is written, so if the window
-  // moves the next roll puts the week back. Each date left off is returned
-  //, because the nightly roll writes with nobody watching.
+  // A hull in the yard sails nothing: weeks touching the window are left off, not skipped, and returned.
   const inTheYard: CalendarDate[] = [];
   const yard = await boatServiceWindowOf(tx, series.shopId, template.trip.boatId, {
     lock: true,
   });
 
-  // Built in memory, written as one batch:
-  // a daily run over the horizon is 121 departures, and one insert chain each
-  // kept the staffer on the schedule builder for hundreds of statements.
+  // One batch insert: a daily run over the horizon is 121 departures.
   const planned: { days: TripScheduleDayInput[]; params: TripInstanceParams }[] = [];
   for (const occurrenceDate of proposed) {
     if (spokenFor.has(occurrenceDate)) continue;
@@ -515,19 +452,12 @@ async function materializeWindow(
         diverCapacity: seats.diverCapacity,
         cancellationWindowHours: template.trip.cancellationWindowHours,
         isPrivate: template.trip.isPrivate,
-        // The case this matters most for: a standing weekly self-guided charter
-        // would otherwise raise `uncrewed_departure` on every instance the
-        // nightly horizon roll materializes, forever.
+        // Else every self-guided instance would raise `uncrewed_departure`.
         selfGuided: template.trip.selfGuided,
         // A standing staged-deco charter keeps its silence about flying on
         // every instance (H-20260916-may-diveday-assert-about).
         exceedsNoDecoLimits: template.trip.exceedsNoDecoLimits,
         diveMode: template.trip.diveMode,
-        // Every Saturday carries the same trip tag, so every instance inherits
-        // it exactly as it inherits the hull and the legs. Dropping it here
-        // meant a shop that tagged a repeating departure lost the tag on every
-        // occurrence the nightly roll materialized, and the public tag rail
-        // under-reported the shop's own board.
         lensId: template.trip.lensId,
         boatId: template.trip.boatId,
         // Every Saturday asks what the template asks, chosen or default.
@@ -541,9 +471,7 @@ async function materializeWindow(
     tx,
     planned.map(({ params }) => params),
   );
-  // A run with a standing crew sails with it on the new date too, each
-  // person asked again of this date's hours (`seatStandingCrew`). One date at
-  // a time: each asks who is already busy on that date's hours.
+  // A standing crew sails each new date, asked again of its hours (`seatStandingCrew`), one date at a time.
   if (standingCrew.length > 0) {
     for (const [index, instance] of created.entries()) {
       const days = planned[index]?.days;
@@ -583,21 +511,11 @@ export type NewTripSeries = Omit<NewTrip, "startsAt" | "endsAt" | "scheduleDays"
   endsOn: CalendarDate | null;
   /** The shop's own zone; every occurrence date is resolved through it. */
   timeZone: string;
-  /**
-   * One occurrence's wall-clock shape, as if it fell on `anchorDate` — the
-   * departure staff filled in. Every generated date is this shape re-placed on
-   * its own day, so a multi-day departure keeps its meeting days and a series
-   * that spans a daylight-saving change keeps its published hours.
-   */
+  /** One occurrence's wall-clock shape on `anchorDate`; every generated date re-places it. */
   template: { startsAt: Date; endsAt: Date; scheduleDays?: TripScheduleDayInput[] };
 };
 
-/**
- * {@link createTripSeries}'s refusal: its hull is in the yard on a week it
- * would put on the board. It names the first such shop-local day, so the
- * desk can end the run before it: the week that
- * refuses may be months past the one being added.
- */
+/** {@link createTripSeries}'s refusal: its hull is in the yard; names the first such shop-local day. */
 export type SeriesBoatOutOfService = { refusal: "boat_out_of_service"; firstDay: CalendarDate };
 
 /** Whether a {@link createTripSeriesOrRefusal} result is the hull-in-the-yard refusal. */
@@ -610,20 +528,9 @@ export function isSeriesBoatOutOfService(result: unknown): result is SeriesBoatO
 }
 
 /**
- * Materialize a recurring series: one `trip_series` row plus one fully-formed,
- * independent trip for every cadence date inside the horizon, all in a single
- * transaction. Every instance starts identical; staff edit, move, cancel, or
- * delete any single date afterward without touching its siblings.
- *
- * The horizon is a materialization window, not the length of the series — a
- * series with `endsOn: null` keeps rolling forward for as long as the shop runs
- * it (20260810-open-ended-recurring-trips). Returns null on the same validation
- * failures as `createTrip`, plus an unusable cadence or a window that yields no
- * dates at all. Refuses the whole series (null here, {@link
- * SeriesBoatOutOfService} from {@link createTripSeriesOrRefusal}) when its
- * hull is in the yard on any meeting day of any week it would put on the board:
- * skipping those weeks in silence would leave the shop believing
- * the run is whole.
+ * One `trip_series` row plus an independent trip per cadence date in the horizon, in one transaction
+ * (20260810-open-ended-recurring-trips). Null on `createTrip`'s failures or no dates; refuses the whole
+ * series when its hull is in the yard on any week it would add, rather than leave a silent gap.
  */
 export async function createTripSeries(db: AppDb, input: NewTripSeries) {
   const result = await createTripSeriesOrRefusal(db, input);
@@ -644,9 +551,7 @@ export async function createTripSeriesOrRefusal(db: AppDb, input: NewTripSeries)
     if (!plannedDives) return null;
     const drafts = normalizedDiveDrafts(plannedDives, input.dives);
     if (!(await validateDiveSites(tx, input.shopId, drafts))) return null;
-    // Another shop's hull is refused as a bad form, before the yard is asked:
-    // read as always in the yard, it would name a yard day its papers do not
-    // hold (attacker review).
+    // Another shop's hull is refused as a bad form before the yard is asked.
     if (!(await validateBoat(tx, input.shopId, input.boatId))) return null;
 
     const [series] = await tx
@@ -664,11 +569,7 @@ export async function createTripSeriesOrRefusal(db: AppDb, input: NewTripSeries)
       .returning();
     if (!series) throw new Error("createTripSeries: insert returned no row");
 
-    // The seed instance carries the shape every later date is re-placed from,
-    // so it is written directly rather than through the window: there is
-    // nothing to template off yet. It sits on the first cadence date on or
-    // after the anchor — which is the anchor itself in the ordinary case, and
-    // the following Monday when a shop starts a Mon+Thu run on a Saturday.
+    // The seed instance is written directly, on the first cadence date on or after the anchor.
     const [seedDate] =
       seriesOccurrenceDates({
         anchorDate: input.anchorDate,
@@ -733,9 +634,6 @@ export async function createTripSeriesOrRefusal(db: AppDb, input: NewTripSeries)
       cancellationWindowHours: input.cancellationWindowHours,
       isPrivate: input.isPrivate,
       diveMode: input.diveMode,
-      // `NewTripSeries` already carries it and the board already passes it;
-      // this was the one call site that dropped it, so the very first
-      // occurrence of a series disagreed with what the shop had just typed.
       lensId: input.lensId ?? null,
       boatId: input.boatId,
       drafts,
@@ -743,10 +641,7 @@ export async function createTripSeriesOrRefusal(db: AppDb, input: NewTripSeries)
     });
     await tx.update(tripSeries).set({ occurrenceCount: 1 }).where(eq(tripSeries.id, series.id));
 
-    // Measured from the series' own first date rather than from today, so a
-    // shop that schedules next season's run gets that season on the board
-    // rather than one lonely date and a promise. The nightly roll takes over
-    // from there, measuring from today.
+    // Measured from the series' first date, not today, so next season's run lands whole.
     const rest = await materializeWindow(tx, {
       series: { ...series, occurrenceCount: 1 },
       timeZone: input.timeZone,
@@ -761,29 +656,13 @@ export async function createTripSeriesOrRefusal(db: AppDb, input: NewTripSeries)
 
 export type SeriesRollResult = {
   created: number;
-  /**
-   * Shop-local cadence dates inside the horizon left off because the hull is
-   * in the yard on one of their meeting days. Not closed: the
-   * next roll after the window moves puts them on.
-   */
+  /** Dates left off because the hull is in the yard; not closed, so a later roll can add them. */
   inTheYard: CalendarDate[];
 };
 
 /**
- * Roll one series' horizon forward: put every cadence date between today and
- * `SERIES_HORIZON_DAYS` out on the board that is not already there.
- *
- * This is the whole of "a series has no limit". Nothing schedules a series
- * *itself*; the board simply always holds the next four months of it, and this
- * call is what keeps that true — from the nightly cron, from the trip page's
- * own control, and from creation. Running it twice changes nothing the second
- * time.
- *
- * The window starts at today rather than at the series' anchor, so a date in
- * the past that staff deleted before this ledger existed is never resurrected,
- * and a series whose end date has passed generates nothing at all. Returns null
- * when the series is unknown to the shop, has no instance left to template
- * from, or its course was archived.
+ * Roll one series' horizon forward to `SERIES_HORIZON_DAYS` from today; idempotent. Starts at today, so past
+ * deleted dates never return. Null when unknown, with no template, or with an archived course.
  */
 export async function rollSeriesForward(
   db: AppDb,
@@ -798,22 +677,9 @@ export async function rollSeriesForward(
       .innerJoin(shops, eq(shops.id, tripSeries.shopId))
       .where(and(eq(tripSeries.id, seriesId), eq(tripSeries.shopId, shopId)))
       .limit(1)
-      // The series row is the lock every roll of this series queues behind, and
-      // it is load-bearing rather than defensive. `materializeWindow` decides
-      // what to create by *reading* the instance set and then inserting, so
-      // under READ COMMITTED two overlapping passes both read the same empty
-      // slots and both fill them — a whole horizon of duplicate departures, on
-      // the public schedule, each separately bookable. That is not a
-      // hypothetical pairing: the nightly cron fires at 03:15 UTC while staff
-      // can be pressing "Start repeating" or saving a cadence, and both land
-      // here. `FOR UPDATE` on this one row serializes them; the second pass
-      // then reads the first's rows and finds every slot spoken for, which is
-      // exactly the no-op its idempotency already promises.
-      //
-      // The lock is taken on the *series*, not the trips, because the trips
-      // whose absence is being read do not exist yet — there is no row to lock.
-      // `createTripSeries` needs no such line: it inserted this row inside its
-      // own transaction, so it already holds the lock.
+      // Load-bearing lock: `materializeWindow` reads then inserts, so two overlapping passes under READ COMMITTED
+      // (nightly cron and a staff save) would both fill the same slots with duplicate bookable departures.
+      // The series row is locked because the missing trips have no row; `createTripSeries` already holds it.
       .for("update");
     if (!row) return null;
     const today = calendarDateInTimezone(now, row.timeZone);
@@ -839,36 +705,16 @@ export type SeriesSweepResult = {
   yardDatesLeftOff: number;
 };
 
-/**
- * How many runs one nightly pass will roll.
- *
- * A bound, and a deliberately generous one: a roll that finds nothing to do is
- * two small queries, and only the few series crossing the horizon on any given
- * night write anything at all. What the cap actually buys is that no single
- * shop's schedule can push another shop's off the end of a 60-second function
- * — see `SERIES_SWEEP_ORDER` for why "off the end" would otherwise be
- * permanent rather than a one-night delay.
- */
+/** How many runs one nightly pass rolls: generous, so no shop's schedule pushes another's off the 60-second end. */
 const SERIES_SWEEP_LIMIT = 500;
 
-/**
- * Roll every still-running series in every shop forward — the nightly pass
- * behind `/api/cron/trip-series`.
- *
- * Why, at length: `docs/engineering/code-notes/db-trips-trips-series.md`, "rollAllSeriesForward".
- */
+/** The nightly pass behind `/api/cron/trip-series`; `docs/engineering/code-notes/db-trips-trips-series.md`. */
 export async function rollAllSeriesForward(
   db: AppDb,
   now: Date = nowDate(),
 ): Promise<SeriesSweepResult> {
   const cutoff = calendarDateInTimezone(shiftDaysUtc(now, -1), "UTC");
-  // A run whose cadence cannot generate is not a candidate. The only way to
-  // hold one is the deploy window this feature's migration describes: the
-  // release *before* the cadence columns existed inserts a `trip_series` row
-  // naming neither, so it lands on their inert defaults. Left in the sweep it
-  // would fail every night forever — a permanently red monitor for a row that
-  // was never going to generate a date — and staff can repair it from the trip
-  // page's cadence editor whenever they notice.
+  // A cadence that cannot generate (a pre-migration row) is left out, or it would fail every night.
   const runnable = and(
     gt(tripSeries.weekdayMask, 0),
     ne(tripSeries.anchorDate, ""),
@@ -878,10 +724,7 @@ export async function rollAllSeriesForward(
     .select({ id: tripSeries.id, shopId: tripSeries.shopId })
     .from(tripSeries)
     .where(runnable)
-    // `nulls first` written into the ordering itself: Drizzle's `asc()` appends
-    // its own keyword, which would put the null clause in front of it and make
-    // the SQL unparseable. A never-rolled run has to sort first — it is the one
-    // most in need of a pass.
+    // `nulls first` in raw SQL: Drizzle's `asc()` appends its own keyword. Never-rolled runs go first.
     .orderBy(...unshownOrder(sql`${tripSeries.lastRolledAt} asc nulls first`, asc(tripSeries.id)))
     .limit(SERIES_SWEEP_LIMIT + 1);
 
@@ -891,9 +734,7 @@ export async function rollAllSeriesForward(
     seriesExtended: 0,
     tripsCreated: 0,
     failures: 0,
-    // One extra row read is enough to know the queue was longer than the pass.
-    // Not the true remainder, and it does not need to be: the number that
-    // matters is "did anything wait?", and the next pass takes it first.
+    // One extra row says whether anything waited; the next pass takes it first.
     deferred: candidates.length > SERIES_SWEEP_LIMIT ? candidates.length - SERIES_SWEEP_LIMIT : 0,
     yardDatesLeftOff: 0,
   };
@@ -923,12 +764,7 @@ function shiftDaysUtc(instant: Date, days: number): Date {
   return new Date(instant.getTime() + days * 86_400_000);
 }
 
-/**
- * Close a cadence slot for good: the date staff deleted must not come back on
- * the next roll. Called inside `deleteTrip`'s own transaction, so a departure
- * is never removed without the ledger entry that keeps it removed. Silently
- * does nothing for a one-off trip or a pre-ledger instance with no slot.
- */
+/** Close a cadence slot for good, inside `deleteTrip`'s transaction; no-op without a slot. */
 export async function recordSeriesSkip(
   tx: AppTransaction,
   trip: { shopId: string; seriesId: string | null; seriesOccurrenceDate: string | null },
@@ -944,12 +780,7 @@ export async function recordSeriesSkip(
     .onConflictDoNothing();
 }
 
-/**
- * The series a trip belongs to plus how many of its instances are still on the
- * schedule — provenance for the trip page's "part of a series" note. Null when
- * the trip is a one-off. `futureScheduledCount` is the subset series-wide edit,
- * cancel, and horizon-roll operate on: still-scheduled dates yet to depart.
- */
+/** A trip's series and how many future still-scheduled instances it has; null for a one-off. */
 export async function getTripSeriesSummary(
   db: AppDb,
   shopId: string,
@@ -1024,14 +855,8 @@ export type RunningPublicSeries = {
 };
 
 /**
- * **What keeps running past the board's last month**. The public schedule's month rail ends where
- * the horizon ends, and
- * a shop whose boat runs every Saturday with no end looks, from October, like
- * one that stops in February. These are the runs that let the last month say
- * otherwise: open-ended (`ends_on` null), with a cadence that can generate,
- * and with at least one public, scheduled, live date still ahead — a private
- * charter's run or one whose dates are all cancelled is not the stranger's to
- * plan around. At most `limit`, soonest-running first.
+ * Open-ended runs with a generating cadence and a public scheduled live date ahead, so the schedule's last
+ * month can say they keep running. At most `limit`, soonest first.
  */
 export async function listRunningPublicSeries(
   db: AppDb,
@@ -1039,10 +864,7 @@ export async function listRunningPublicSeries(
   now: Date = nowDate(),
   limit = 3,
 ): Promise<RunningPublicSeries[]> {
-  // One row per run, not every future date of every run (code review
-  // 2026-10-13b): three daily runs used to ship about 360 rows to
-  // print three lines. `DISTINCT ON` keeps each run's furthest date, whose
-  // title the line names; the window keeps its soonest, which orders the runs.
+  // One row per run: `DISTINCT ON` keeps each run's furthest date; the window keeps its soonest.
   const rows = await db
     .selectDistinctOn([trips.seriesId], {
       seriesId: tripSeries.id,
@@ -1088,12 +910,7 @@ export async function listRunningPublicSeries(
     .map(([, entry]) => entry);
 }
 
-/**
- * The runs whose template the roll can copy: each run's furthest-out date's
- * course, if it has one, is still active. The roll refuses to guess a cert
- * gate (`materializeWindow`), so a run whose course was archived adds no date,
- * however long it says it runs.
- */
+/** Runs whose furthest-out date's course is still active, so the roll can copy them. */
 async function seriesTemplatesThatCanRoll(
   db: AppDb,
   shopId: string,
@@ -1137,12 +954,7 @@ export async function getLatestSeriesInstance(db: AppDb, shopId: string, seriesI
   return row ?? null;
 }
 
-/**
- * An upcoming date that is on the board but no longer on the cadence — what a
- * shop is shown after narrowing a run. `booked` counts the divers who would be
- * turned around if it were cancelled, which is the whole reason this is offered
- * rather than done.
- */
+/** An upcoming date no longer on the cadence; `booked` is why cancelling is offered, not done. */
 export type OffCadenceSeriesTrip = {
   id: string;
   title: string;
@@ -1152,22 +964,9 @@ export type OffCadenceSeriesTrip = {
 };
 
 /**
- * The still-scheduled, not-yet-departed instances whose cadence slot the series
- * no longer fires on.
- *
- * Only ever non-empty after staff *narrow* a run — dropping a weekday, widening
- * the interval, pulling the end date in. Those instances are ordinary trips with
- * ordinary rosters, so narrowing the cadence must not touch them; this is what
- * lets the surface offer them as an explicit second step instead
- * (`cancelOffCadenceSeriesTrips`).
- *
- * Judged on `series_occurrence_date`, not `starts_at`: an instance staff dragged
- * to another day still fills the slot it was generated for, and reading the moved
- * date would report a perfectly good departure as orphaned. An instance with no
- * slot at all (created before the ledger existed) is left out — there is nothing
- * to judge it against, and guessing would offer to cancel a real departure.
- * So is one the crew have taken out before its time (`departureMayBeAtSea`,
- * H-20261015-aboard-diver-removal-at): a bulk call-off never cancels a boat on the water.
+ * Still-scheduled future instances whose slot the cadence no longer fires on, after staff narrow a run.
+ * Judged on `series_occurrence_date`, not `starts_at`; slotless instances and ones possibly at sea
+ * (`departureMayBeAtSea`, H-20261015-aboard-diver-removal-at) are left out.
  */
 export async function listOffCadenceSeriesTrips(
   db: AppDb,
@@ -1243,20 +1042,11 @@ export type SeriesCallOffInput = {
   /** Injectable for tests; default to the configured provider and Stripe seam. */
   provider?: NotificationProvider;
   checkout?: CheckoutProvider;
-  /**
-   * Whether the refunds the call triggers go back now or wait for a refund
-   * holder (H-20261013-call-off-queues-refunds). Absent means now, which is every system caller.
-   */
+  /** Refunds now or held for a refund holder (H-20261013-call-off-queues-refunds); absent means now. */
   refunds?: BlowoutRefundMode;
 };
 
-/**
- * Send these dates through the blow-out cascade as a run that stopped: each is
- * cancelled, its booked divers are told once (cause `run_ended`), card captures
- * go back by themselves or wait for a refund holder, and staff get a cascade
- * record per date. Both series cancels end here, so they treat a paid diver the
- * same way.
- */
+/** Send these dates through the blow-out cascade as a run that stopped (cause `run_ended`). */
 async function callOffSeriesDates(
   db: AppDb,
   input: SeriesCallOffInput,
@@ -1285,22 +1075,8 @@ async function callOffSeriesDates(
 }
 
 /**
- * Take the off-cadence upcoming dates off the public schedule — the second,
- * explicit half of narrowing a run.
- *
- * **Each date goes through the blow-out cascade**, exactly as "Cancel every
- * upcoming date" does (`callOffSeriesDates`): it is still reinstatable from its
- * own trip page and every booking's history survives, but its booked divers are
- * told once and their card payments go back (full refunds, H-20261013-cancelling-a-run-refunds).
- * Before that this only flipped the status, and a paid diver on a dropped
- * weekday heard nothing and kept being charged.
- *
- * Re-derives the list from the series here rather than trusting ids from the
- * form: a date can be booked, moved, or cancelled between the page render and
- * the tap, and cancelling a departure that has *since* come back onto the
- * cadence would be the exact silent bulk cancellation this two-step exists to
- * prevent. The cascade then re-checks each date under its own row lock, so a
- * date no longer scheduled or already underway is skipped, never cancelled.
+ * Cancel the off-cadence dates through the blow-out cascade (H-20261013-cancelling-a-run-refunds).
+ * Re-derives the list rather than trusting form ids; the cascade re-checks each date under its row lock.
  */
 export async function cancelOffCadenceSeriesTrips(
   db: AppDb,
@@ -1325,12 +1101,7 @@ export type SeriesCadenceUpdate = {
   offCadence: number;
 };
 
-/**
- * Change a running series' cadence: which weekdays, how many weeks apart, and
- * when (or whether) it ends.
- *
- * Why, at length: `docs/engineering/code-notes/db-trips-trips-series.md`, "editSeriesCadence".
- */
+/** Change a series' weekdays, interval and end; `docs/engineering/code-notes/db-trips-trips-series.md`. */
 export async function editSeriesCadence(
   db: AppDb,
   shopId: string,
@@ -1364,16 +1135,8 @@ export async function editSeriesCadence(
 }
 
 /**
- * Stop a series repeating, or start it again — the two halves of one switch.
- *
- * Stopping sets `ends_on` to today in the shop's own zone: every date already
- * on the board stays exactly as it is (they are ordinary trips with divers on
- * them), and no new one is ever generated. Starting again clears `ends_on` and
- * refills the horizon in the same call, which is also how a shop takes a
- * finite, pre-existing series and lets it simply keep going.
- *
- * Returns null when the series is unknown to the shop; `created` is how many
- * dates the restart put on the board.
+ * Stop a series (`ends_on` = today in the shop's zone; existing dates stay) or restart it (clears `ends_on` and
+ * refills the horizon). Null when unknown; `created` counts restarted dates.
  */
 export async function setSeriesRepeat(
   db: AppDb,
@@ -1397,12 +1160,7 @@ export async function setSeriesRepeat(
   return (await rollSeriesForward(db, shopId, seriesId, now)) ?? { created: 0, inTheYard: [] };
 }
 
-/**
- * Cancel every still-scheduled, not-yet-departed instance of a series in one
- * action — the series-wide counterpart to calling a single date off.
- *
- * Why, at length: `docs/engineering/code-notes/db-trips-trips-series.md`, "cancelFutureSeriesTrips".
- */
+/** Cancel every future still-scheduled instance; `docs/engineering/code-notes/db-trips-trips-series.md`. */
 export async function cancelFutureSeriesTrips(
   db: AppDb,
   input: SeriesCallOffInput,
@@ -1430,22 +1188,9 @@ export async function cancelFutureSeriesTrips(
 export type SeriesCrewApplyResult = { updated: number; skipped: number };
 
 /**
- * **Give a run a standing crew** (ADR 20260810-open-ended-recurring-trips):
- * this date's crew, with the job each does on it, onto
- * every upcoming still-scheduled date of the series, and on every date the
- * horizon roll adds from now on (`trip_series_crew`, the run's own record of it).
- *
- * Each date goes through `setTripCrew`, the crew editor's own write door, so
- * nothing is assumed from the source date: a date where somebody on this crew
- * is already crewing another departure in those hours, where a course session
- * would be left without an instructor, or whose crew cannot be changed
- * because a named crew member has roll-call history on it, keeps its own crew
- * and is counted as skipped. Ratios stay what they are everywhere else: an
- * over-ratio crew is recorded and surfaced per date, never refused. Every crew
- * member who comes on or off a date is told in their crew digest.
- *
- * `standing: false` turns the standing crew off and changes no date's crew.
- * Returns null when the source trip is not part of this series in this shop.
+ * Give a run a standing crew (ADR 20260810-open-ended-recurring-trips) on every future date and every date the
+ * roll adds. Each date goes through `setTripCrew`; a conflicting date keeps its crew and counts as skipped.
+ * `standing: false` turns it off without changing any date. Null when the trip is not in this series.
  */
 export async function setSeriesStandingCrew(
   db: AppDb,
@@ -1541,10 +1286,7 @@ export async function setSeriesStandingCrew(
   return { updated, skipped };
 }
 
-/**
- * A run's standing crew (`trip_series_crew`): who sails with every date the
- * horizon roll adds, and the job each does. Empty for a run without one.
- */
+/** A run's standing crew (`trip_series_crew`); empty without one. */
 export async function getSeriesStandingCrew(
   db: AppDb | AppTransaction,
   shopId: string,
@@ -1568,16 +1310,8 @@ function crewKey(crew: readonly { personId: string; tripRole: TripCrewRole | nul
 export type SeriesDetailApplyResult = { updated: number; skipped: number };
 
 /**
- * Push one date's editable details out across the rest of a series — the
- * "edited as one, applied to the run" half of the ADR. Copies the source trip's
- * title, description, capacity, dive count, pricing, cancellation window, and
- * dive plan onto every future still-scheduled sibling; the per-instance date,
- * time, conditions, crew, roster, and status are deliberately left alone. A
- * sibling sailing on a boat whose certificate is below the new capacity takes
- * every detail with its seats lowered to the certificate (H-20261009-certificate-caps-seats). A
- * sibling holding more seats than that number is skipped rather than stranding
- * a booking; the count is reported so staff can follow up. Returns null when
- * the source trip is not part of this series in this shop.
+ * Copy one date's details onto every future still-scheduled sibling; date, crew, roster and status stay.
+ * Seats stop at each hull's certificate (H-20261009-certificate-caps-seats); a sibling holding more is skipped.
  */
 export async function applyDetailsToFutureSeries(
   db: AppDb,
@@ -1617,10 +1351,7 @@ export async function applyDetailsToFutureSeries(
       gte(tripsWithDeleted.startsAt, now),
       ne(tripsWithDeleted.id, sourceTripId),
     );
-    // Take non-locking candidate ids first, then the revision fences in sorted
-    // order. The order matters: a reschedule retry takes its shared fence
-    // before the trip row, so this writer must never hold a sibling row while
-    // waiting for that fence.
+    // Candidate ids first, then revision fences in sorted order: a reschedule takes its fence before the trip row.
     const candidateIds = await tx
       .select({ id: tripsWithDeleted.id })
       .from(tripsWithDeleted)
@@ -1629,11 +1360,7 @@ export async function applyDetailsToFutureSeries(
     const candidateTripIds = candidateIds.map((candidate) => candidate.id);
     await lockTripRevisionNotificationFences(tx, shopId, candidateTripIds);
 
-    // **Hold every sibling before counting its seats**: the seat check below
-    // and the write after it must see the same
-    // bookings, so the dates are locked the way every seat writer locks a trip
-    // (`for no key update`). This fresh predicate rechecks
-    // eligibility after any wait on a fence and row lock.
+    // Lock every sibling (`for no key update`) before counting seats, rechecking eligibility after any wait.
     await tx
       .select({ id: tripsWithDeleted.id })
       .from(tripsWithDeleted)
@@ -1671,9 +1398,7 @@ export async function applyDetailsToFutureSeries(
       .groupBy(tripsWithDeleted.id, boats.id)
       .orderBy(asc(tripsWithDeleted.id));
 
-    // Same operational-history invariant editTrip enforces for a single
-    // trip (CR-006) — a bulk apply must not silently orphan a sibling's
-    // roll-call checkpoints either.
+    // A bulk apply must not orphan a sibling's roll-call checkpoints (CR-006), as `editTrip`.
     const siblingIds = siblings.map((sibling) => sibling.id);
     // Divers and crew alike, as the single edit reads them (`recordedRollCallRows`).
     const siblingCheckpoints = await recordedRollCallRows(tx, shopId, siblingIds);
@@ -1702,12 +1427,7 @@ export async function applyDetailsToFutureSeries(
           ).map((row) => [row.tripId, row.lastDive ?? 0] as const),
     );
 
-    // What each sibling's dive plan looks like *before* this apply, so the
-    // calendar revision moves only for the ones whose sites actually change
-    //. A sibling that already ran these sites is not a revision
-    // to anybody's calendar, and bumping it would re-alert every diver on it
-    // for an edit they cannot see. One `inArray` read beside the checkpoints,
-    // never a query per sibling.
+    // Prior dive plans, so the calendar revision moves only for siblings whose sites change.
     const siblingDives =
       siblingIds.length > 0
         ? await tx
@@ -1730,9 +1450,7 @@ export async function applyDetailsToFutureSeries(
     let updated = 0;
     let skipped = 0;
     for (const sibling of siblings) {
-      // A later date can sail on another hull (H-20261009-certificate-caps-seats): it takes every detail,
-      // but its seats stop at that hull's certificate, and its divers-only
-      // limit comes down with them.
+      // Seats stop at each hull's certificate (H-20261009-certificate-caps-seats), divers-only limit too.
       const seats = seatsWithinCertificate(
         { capacity: source.capacity, diverCapacity: sibling.diverCapacity },
         sibling.certifiedPassengers,

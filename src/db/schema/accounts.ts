@@ -16,12 +16,7 @@ import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
 import { userAccounts } from "./user-accounts";
 
-/**
- * Sign-in machinery around `user_accounts`: tokens, sessions, step-ups,
- * security state, and the auth-provider tables.
- */
-
-/** Pending password proof, never an authenticated session. Machinery, hard deleted. */
+/** Pending password proof, never a session; hard deleted. */
 export const accountSignInChallenges = pgTable(
   "account_sign_in_challenges",
   {
@@ -46,28 +41,10 @@ export const accountSignInChallenges = pgTable(
 );
 
 /**
- * A signed-in session — better-auth's `session` model, mapped here by name
- * for consistency with the other `account_*` tables rather than better-auth's default
- * `session`. Unlike the JWT next-auth used (ADR-0006), this row is the
- * session, and revoking sign-in means deleting or expiring this row rather
- * than waiting out a JWT's lifetime.
- *
- * **`token` holds the SHA-256 of what the cookie carries, never the token
- * itself**. better-auth's adapter is wrapped
- * (`withHashedSessionTokens`, src/lib/accounts/session-token-hash.ts) so it hashes the
- * token on every write and lookup and only ever sees the raw value; a copy of
- * this table hands its reader nothing a browser could present. The column
- * keeps better-auth's field name because better-auth addresses it by that
- * name.
- *
- * `personId`/`shopId`/`shopSlug`/`roles` are a snapshot taken once, at
- * sign-in, by the credentials plugin (src/db/accounts/auth.ts) — exactly what
- * next-auth's `jwt()` callback used to snapshot onto the token. A role change
- * takes effect on next sign-in, not instantly; ADR-0006 already accepted this
- * and this migration does not change it. `roles` only ever backs the edge
- * proxy's coarse UI redirect — every privileged mutation re-reads live roles
- * from `person_roles` via `loadActiveStaffRoles` (src/db/accounts/authz.ts), which
- * never trusts this snapshot.
+ * A signed-in session (better-auth's `session`). **`token` is the SHA-256 of the cookie's value**
+ * (`withHashedSessionTokens`), so a table copy holds nothing a browser can present. The person,
+ * shop and roles are a sign-in snapshot; `roles` backs only the proxy's coarse redirect, and every
+ * privileged mutation re-reads live roles (`loadActiveStaffRoles`).
  */
 export const accountSessions = pgTable(
   "account_sessions",
@@ -86,18 +63,17 @@ export const accountSessions = pgTable(
       .references(() => shops.id),
     shopSlug: text("shop_slug").notNull(),
     roles: jsonb("roles").notNull().$type<string[]>(),
-    /** `people.full_name` at sign-in — the "Hi, {name}" greeting and invite emails read this off the session rather than a fresh join. */
+    /** `people.full_name` at sign-in. */
     name: text("name").notNull(),
-    /** Last server-recorded staff input; passive session reads never extend this. */
+    /** Passive reads never extend it. */
     lastHumanActivityAt: appNowTimestamp("last_human_activity_at").notNull(),
     createdAt: appNowTimestamp("created_at").notNull(),
     updatedAt: appNowTimestamp("updated_at").notNull(),
   },
   (table) => [
     index("account_sessions_user_account_idx").on(table.userAccountId),
-    // Merge and erasure scans find a person's sessions by person.
     index("account_sessions_person_idx").on(table.personId),
-    // The retention prune deletes by `expires_at` (src/features/records/retention/store.ts).
+    // The retention prune deletes by `expires_at`.
     index("account_sessions_expires_idx").on(table.expiresAt),
     sameShopKey(table.shopId, table.personId, peopleWithRemoved),
     uniqueIndex("account_sessions_shop_id_id_unique").on(table.shopId, table.id),
@@ -113,11 +89,8 @@ export const accountSecurity = pgTable("account_security", {
   totpEnabledAt: timestamp("totp_enabled_at", { withTimezone: true }),
   recoveryCodeHashes: jsonb("recovery_code_hashes").$type<string[]>().notNull().default([]),
   /**
-   * `secretKeyFingerprint` of the key that sealed `totpSecretSealed` and of the
-   * key that hashed `recoveryCodeHashes`. Recovery codes cannot be re-hashed
-   * without their plaintext, so the two can differ after a rotation; these are
-   * what tell an operator which accounts still need SECRET_ENCRYPTION_KEY_PREVIOUS
-   * (docs/engineering/infrastructure-runbook.md). Null: issued before the column.
+   * The key fingerprints for the TOTP seal and the recovery hashes, which can differ after a
+   * rotation (docs/engineering/infrastructure-runbook.md). Null: issued before the column.
    */
   totpSecretKeyId: text("totp_secret_key_id"),
   recoveryCodesKeyId: text("recovery_codes_key_id"),
@@ -133,7 +106,7 @@ export const securityStepUpPurpose = pgEnum("security_step_up_purpose", [
   "security",
 ]);
 
-/** Short-lived, session-bound grants produced by a second-factor challenge. */
+/** Session-bound grants from a second-factor challenge. */
 export const accountStepUps = pgTable(
   "account_step_ups",
   {
@@ -164,13 +137,8 @@ export const accountStepUps = pgTable(
 );
 
 /**
- * better-auth's `account` model — one row per login provider linked to a
- * user. Required adapter scaffolding, functionally unused here: sign-in goes
- * through a custom credentials plugin that verifies against
- * `user_accounts.hashed_password` directly (src/db/certifications/credentials.ts) and never
- * writes a provider row, and no OAuth provider is configured. Named away from
- * "account" since that word already means a shop's connected Stripe/WhatsApp
- * account elsewhere in this schema.
+ * better-auth's `account` model: required scaffolding, unused, as sign-in verifies
+ * `user_accounts.hashed_password` directly.
  */
 export const authProviderAccounts = pgTable("auth_provider_accounts", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -180,15 +148,8 @@ export const authProviderAccounts = pgTable("auth_provider_accounts", {
   providerId: text("provider_id").notNull(),
   accountId: text("account_id").notNull(),
   /**
-   * The seven columns better-auth's `account` model writes when an OAuth
-   * provider or its own credentials flow is configured. Nothing here writes
-   * them today and nothing reads them, but they are not optional: 1.7.3's
-   * adapter compares this table against the model on the first request and
-   * refuses to serve any request while a column it writes is missing.
-   * `password` in particular is better-auth's own place for a
-   * credentials hash and stays empty — ours lives on
-   * `user_accounts.hashed_password`, which is the column
-   * `verifyCredentials` reads.
+   * Columns better-auth writes for OAuth: unused, but its adapter refuses to serve while one is
+   * missing. Our hash lives on `user_accounts.hashed_password`.
    */
   accessToken: text("access_token"),
   refreshToken: text("refresh_token"),
@@ -202,10 +163,7 @@ export const authProviderAccounts = pgTable("auth_provider_accounts", {
 });
 
 /**
- * better-auth's `verification` model — required adapter scaffolding,
- * functionally unused here: email verification, password reset, and staff
- * invites all run through the existing, unrelated account-token capabilities (`src/db/accounts/account-tokens.ts`)
- * (src/db/accounts/account-tokens.ts), not better-auth's own flows.
+ * better-auth's `verification` model: required scaffolding, unused (`account-tokens.ts` runs those flows).
  */
 export const authVerifications = pgTable("auth_verifications", {
   id: uuid("id").primaryKey().defaultRandom(),

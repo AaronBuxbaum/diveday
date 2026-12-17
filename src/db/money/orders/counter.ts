@@ -63,11 +63,7 @@ const COUNTER_COLLECTIONS: ReadonlySet<string> = new Set<CounterCollection>([
   "other",
 ]);
 
-/**
- * How an open invoice can be settled outside Stripe: the counter's two ways,
- * and a resort guest's **room charge**, which the
- * hotel collects and settles with the shop monthly.
- */
+/** Settlement outside Stripe: cash, the card machine, or a resort guest's room charge (the hotel settles monthly). */
 export type OpenOrderCollection = "cash" | "card_machine" | "room_charge";
 
 const OPEN_ORDER_COLLECTIONS: ReadonlySet<string> = new Set<OpenOrderCollection>([
@@ -83,11 +79,7 @@ export const ROOM_HOTEL_MAX = 80;
 /** The room a charge went to: a number, and the hotel when the shop serves several. */
 export type RoomCharge = { number: string; hotel: string | null };
 
-/**
- * Counter receipts cover rentals, merchandise, other services and separately
- * identified pass-through charges. Package credits and booking fares use
- * their own stricter writers rather than this any-staff receipt doorway.
- */
+/** Counter receipt kinds; package credits and fares have their own stricter writers. */
 const COUNTER_LINE_KINDS: ReadonlySet<string> = new Set([
   "rental",
   "merchandise",
@@ -96,23 +88,9 @@ const COUNTER_LINE_KINDS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Record money a shop has already taken at the counter, in cash or on its own
- * card machine, as a paid order (ADR 20261009-counter-payments).
- *
- * Nothing is sent anywhere: no Stripe call, no email. The row is written
- * `paid` with `amount_paid_cents = total_cents`, the sum of the lines, so it
- * reads as Paid on the Orders ledger and counts in Reports exactly like a
- * settled invoice. The lines are what was collected, tax included; `tax_cents`
- * holds the tax the staffer typed, 0 when nobody said, and DiveDay computes none.
- *
- * **Any active staff member may record one.** Taking cash for a rental is day
- * work, like renting the gear out (H-20260724-initial-gear-policy-sizing); billing a diver by invoice stays
- * owner/manager (H-20260724-staff-role-reach, `createOrder`). Every refusal is `invalid`: a caller
- * that is not staff here, a payer from another shop, or lines that would not
- * pass `createOrder`'s bounds.
- *
- * Emits `order.paid` under the same idempotency key a settled invoice uses, so
- * an accounting integration books it once, like any other paid order.
+ * Record counter money as a paid order (ADR 20261009-counter-payments): no Stripe, no email. Lines are tax-inclusive
+ * and `tax_cents` is what the staffer typed. Any active staff may record one (H-20260724-initial-gear-policy-sizing);
+ * every refusal is `invalid`. Emits `order.paid` under a settled invoice's key.
  */
 export async function recordCounterOrder(
   db: AppDb,
@@ -311,57 +289,23 @@ export type RecordPaymentOnOrderOutcome =
   | {
       ok: false;
       /**
-       * - `invalid` — no such open invoice here, a method that is not counter
-       *   money, or a caller who is not staff.
-       * - `stripe_refused` — Stripe would not mark the invoice paid, most often
-       *   because the diver paid it online meanwhile; Refresh shows which.
-       * - `stripe_unknown` — Stripe did not answer (timed out, threw, 5xx), so
-       *   it may have marked the invoice. The claim stands: Stripe's echo
-       *   finishes it if the mark landed, and it goes stale if it did not. The
-       *   staffer checks the order rather than tapping again.
-       * - `claim_held` — another tap's claim on this invoice is still waiting
-       *   on Stripe.
-       * - `not_configured` — no Stripe key to tell Stripe with.
+       * `invalid`; `stripe_refused` (often paid online meanwhile); `stripe_unknown` (the claim stands: the echo finishes
+       * it or it goes stale, so check rather than tap again); `claim_held`; `not_configured`.
        */
       reason: "invalid" | "stripe_refused" | "stripe_unknown" | "claim_held" | "not_configured";
     };
 
 /**
- * **Record payment: cash / card machine** on an open order (ADR 20261009-counter-payments). Felix
- * walks in
- * and pays the $340 balance the shop invoiced him; the order is still a
- * Stripe invoice, and nothing could record that the money came over the
- * counter.
+ * Record cash or card-machine payment on an open Stripe invoice (ADR 20261009-counter-payments).
  *
- * **Claim, then Stripe, then the row** (the shape `claimOrderRefund` gives a
- * refund). Under the row's lock, an open invoice is *claimed*: its
- * `collection` becomes the counter method while it stays `open`, and that
- * commits before Stripe is called. Then the invoice is marked paid out of
- * band, so Stripe stops asking the diver for it. Then, under the lock again,
- * the claim is finished: `amount_paid_cents` is the total and `paid_at` is
- * now. If Stripe refuses (most often because the diver paid online a moment
- * earlier) the claim is given back and nothing is recorded. If Stripe does not
- * answer, the claim is left standing: it may have marked the invoice, and
- * giving the row back to Stripe collection would let the echo book the cash
- * as a Stripe payment. The echo finishes it, or it goes stale.
+ * Claim, then Stripe, then the row (as `claimOrderRefund`): the claim commits first, the invoice is marked paid out
+ * of band, and the claim is finished under the lock. A refusal gives the claim back; no answer leaves it standing.
+ * The claim lets Stripe's early `invoice.paid` echo finish the counter settlement (`applyInvoicePaid`) rather than
+ * book a Stripe payment; a diver's online payment meanwhile waits for redelivery. A claim older than
+ * `PAYMENT_CLAIM_STALE_AFTER_MS` may be retaken; one idempotency key per order replays the mark.
  *
- * The claim is what makes Stripe's own echo safe. The `invoice.paid` the mark
- * sends back can arrive before the mark's HTTP call returns; it finds the row
- * claimed and finishes the counter settlement itself rather than booking the
- * cash as a Stripe payment (`applyInvoicePaid`), and this call then reads the
- * row it finished. A diver's own online payment arriving during the claim
- * waits instead (Stripe delivers it again), because Stripe is about to refuse
- * the mark. The claim is `counter_claimed_at`; one older than `PAYMENT_CLAIM_STALE_AFTER_MS`
- * belonged to a call that died and may be taken again. The mark carries one
- * idempotency key per order, so a retake replays the first call.
- *
- * The Stripe ids stay, so diver erasure still files the Stripe customer's
- * deletion request; every Stripe operation refuses the order from here on
- * (`stripeInvoiceOf`), as it does any counter order. The booking the order was
- * raised for is marked paid, as a settled invoice marks it, with the method as
- * the seat's provider so the roster says it was paid at the counter. **Any
- * active staff member may record one**, like any counter money (H-20260724-initial-gear-policy-sizing); the
- * caller asks for the money step-up and writes the activity line.
+ * Stripe ids stay (erasure still files the customer deletion); `stripeInvoiceOf` refuses the order from here on.
+ * Any active staff (H-20260724-initial-gear-policy-sizing); the caller asks for the money step-up.
  */
 export async function recordPaymentOnOpenOrder(
   db: AppDb,
@@ -372,10 +316,7 @@ export async function recordPaymentOnOpenOrder(
     collection: OpenOrderCollection;
     /** Required for, and only for, a room charge. */
     room?: RoomCharge | null;
-    /**
-     * When the money changed hands, if not now: a held counter tap's own
-     * time, so the payment lands on the day it was taken.
-     */
+    /** A held counter tap's own time, so the payment lands on its day. */
     paidAt?: Date;
   },
   invoicing: InvoicingProvider = invoicingProviderFromEnvironment(),
@@ -471,30 +412,13 @@ export async function recordPaymentOnOpenOrder(
 
 export type RecordDemoPaymentOutcome =
   | { ok: true; order: Order }
-  /**
-   * - `not_demo` — the shop is not a demo shop; a real shop's invoice goes
-   *   through {@link recordPaymentOnOpenOrder}, which tells Stripe.
-   * - `invalid` — not cash or the card machine, a caller who is not staff, or
-   *   no open, unpaid invoice of this shop's by that id.
-   */
+  /** `not_demo` (a real shop goes through {@link recordPaymentOnOpenOrder}); `invalid`. */
   | { ok: false; reason: "not_demo" | "invalid" };
 
 /**
- * **Record payment on a demo order**: cash
- * or the card machine, on an open invoice of a demo shop, settled here and
- * nowhere else. A demo invoice's Stripe ids are made up, so
- * {@link recordPaymentOnOpenOrder}'s mark-paid-out-of-band call has nothing to
- * mark; counter money never needed Stripe to begin with.
- *
- * **Stripe is out of reach by construction**: this function takes no
- * invoicing provider and calls none. **A real shop is out of reach by the
- * shop row**: `shops.is_demo` is read, under a lock, in the transaction that
- * writes, with the order matched on both its id and that shop, so neither a
- * flag flipped mid-call nor an order id from another shop gets through. Room
- * charges stay on the Stripe path's side (the brief named only the counter's
- * two methods). Settled exactly as a real counter payment settles, through
- * `settleCounterClaim`: paid in full, the seat marked paid, `order.paid`
- * queued. The caller asks for the money step-up and writes the activity line.
+ * Record counter money on a demo shop's open invoice, settled here alone: its Stripe ids are made up, and this takes
+ * no provider. `shops.is_demo` is read under a lock in the writing transaction, with the order matched on id and shop.
+ * Settled by `settleCounterClaim`.
  */
 export async function recordDemoPaymentOnOpenOrder(
   db: AppDb,
@@ -545,11 +469,7 @@ export async function recordDemoPaymentOnOpenOrder(
   });
 }
 
-/**
- * True for an `open` order claimed for counter money (`recordPaymentOnOpenOrder`)
- * whose claim is older than the refund claim's horizon: the call that made it
- * died between the claim and Stripe's answer.
- */
+/** An `open` order whose counter claim outlived the refund claim's horizon: its call died. */
 export function isStaleCounterClaim(
   order: Pick<Order, "status" | "counterClaimedAt">,
   now: Date,
@@ -561,12 +481,7 @@ export function isStaleCounterClaim(
   );
 }
 
-/**
- * Give a counter claim back to Stripe collection: Stripe refused the mark, or
- * the claim went stale. Only that claim (its method and its stamp), and only
- * while it is still open; a row that moved on, or was claimed again, is left
- * as it is.
- */
+/** Give a refused or stale counter claim back to Stripe, only while it is still that open claim. */
 export async function releaseCounterClaim(db: DbExecutor, claimed: Order): Promise<void> {
   if (claimed.counterClaimedAt === null) return;
   await db
@@ -588,11 +503,7 @@ export async function releaseCounterClaim(db: DbExecutor, claimed: Order): Promi
     );
 }
 
-/**
- * A counter claim Stripe's echo finished on its own clock, stamped with when
- * the money was actually taken (a held tap's time). Only that row, only while
- * it is the counter settlement the echo wrote.
- */
+/** Restamp an echo-finished counter claim with the held tap's time, only while it is that settlement. */
 async function restampCounterPaidAt(
   tx: AppTransaction,
   current: Order,
@@ -606,12 +517,7 @@ async function restampCounterPaidAt(
   return updated ?? current;
 }
 
-/**
- * Finish a counter claim on a locked, `open` row: paid in full, now, by the
- * claimed method, with the seat and package entitlements following and
- * `order.paid` queued. One path for both finishers: `recordPaymentOnOpenOrder`
- * and Stripe's out-of-band echo (`applyInvoicePaid`).
- */
+/** Finish a counter claim on a locked open row; shared by `recordPaymentOnOpenOrder` and Stripe's echo. */
 export async function settleCounterClaim(
   tx: AppTransaction,
   current: Order,
@@ -665,12 +571,7 @@ export async function settleCounterClaim(
   return updated;
 }
 
-/**
- * A paid counter order that never reached Stripe: the only kind
- * `voidCounterOrder` takes back, and the only kind the order page offers Void
- * on. A counter-settled invoice keeps its Stripe ids, and Stripe cannot un-pay
- * it (ADR 20261009-counter-payments).
- */
+/** A paid counter order that never reached Stripe: the only kind that can be voided (ADR 20261009-counter-payments). */
 export function isVoidableCounterOrder(
   order: Pick<Order, "collection" | "status" | "stripeInvoiceId">,
 ): boolean {
@@ -686,22 +587,9 @@ export type VoidCounterOrderOutcome =
   | { ok: false; reason: "not_authorized" | "not_found" | "not_voidable" };
 
 /**
- * Take back a counter order recorded by mistake (ADR 20261009-counter-payments).
- *
- * Local only, since nothing reached Stripe. Owner/manager, like every other
- * correction to the shop's money (H-20260724-staff-role-reach), even though recording one is any
- * staff member's: a void takes revenue off the books. It sets `void`, stamps
- * `voided_at`, and zeroes `amount_paid_cents`, so Reports, which sums that
- * column, drops it. Only a `paid` counter order qualifies; a Stripe invoice is
- * voided through Stripe (`voidOrder`) and refunded through Stripe
- * (`refundOrder`).
- *
- * **Not an invoice settled at the counter** (`recordPaymentOnOpenOrder`): that
- * one did reach Stripe, which holds the invoice paid out of band and has no
- * way to un-pay it. Voiding it here would leave the books disagreeing with
- * Stripe and the diver's hosted invoice reading paid, with no Stripe path
- * left to collect through. `isVoidableCounterOrder` is the rule the page reads
- * too, so the button is never offered on one.
+ * Void a counter order recorded by mistake (ADR 20261009-counter-payments), locally; owner/manager
+ * (H-20260724-staff-role-reach). Zeroes `amount_paid_cents` so Reports drops it. Never an invoice settled at the
+ * counter: Stripe cannot un-pay it ({@link isVoidableCounterOrder}).
  */
 export async function voidCounterOrder(
   db: AppDb,
@@ -713,12 +601,7 @@ export async function voidCounterOrder(
   return voidPaidCounterOrder(db, input.shopId, input.orderId);
 }
 
-/**
- * The void itself, with no role check: `voidCounterOrder` after its
- * owner/manager gate, and the bench's undo of a counter order a second tap
- * recorded a moment ago and lost the race to link (`recordWorkOrderCounterPayment`),
- * which is the system correcting itself rather than anyone's decision.
- */
+/** The void with no role check, for `voidCounterOrder` and the bench's undo of a lost-race counter tap. */
 export async function voidPaidCounterOrder(
   db: AppDb,
   shopId: string,
@@ -757,11 +640,7 @@ export async function voidPaidCounterOrder(
   });
 }
 
-/**
- * Tell the accounting integrations an order is void, in the
- * transaction that voided it. One key per order, so a replayed void queues
- * nothing more; an adapter that never booked the sale does nothing with it.
- */
+/** Tell the integrations an order is void, in the voiding transaction; one key per order. */
 export async function enqueueVoidedOrderEvent(tx: DbExecutor, order: Order): Promise<void> {
   await enqueueOrderIntegrationEvent(tx, {
     shopId: order.shopId,

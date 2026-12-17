@@ -44,42 +44,11 @@ import { boatCertifiedPassengers, firstYardDayOn } from "./trips-queries";
 import { recordSeriesSkip } from "./trips-series";
 
 /**
- * The staff schedule builder's mutations: slide a departure to another day,
- * copy one forward, take an untouched one back off the board.
- *
- * These three share one refusal vocabulary and one invariant: a trip anybody
- * has begun counting heads against has **sailed**, and its date is no longer a
- * schedule edit to make. `countRollCallEvidence` is the whole question — the
- * divers' roll call and the crew roll call — and both guards ask all of it.
- *
- * Driven by `src/app/shop/[shopSlug]/schedule/board/actions.ts`.
+ * The schedule builder's mutations (move, copy, remove), driven by `src/app/shop/[shopSlug]/schedule/board/actions.ts`.
+ * A trip with any roll-call evidence (`countRollCallEvidence`, divers and crew) has sailed and is not editable here.
  */
 
-/**
- * Wall-clock delta between an existing start and a new one, computed in the
- * shop's own timezone rather than as a raw millisecond difference — the
- * DST-safe way to move a multi-day trip. `moveTrip`/`duplicateTrip` use this
- * so `endsAt` and every schedule day shift by the same *wall-clock* delta as
- * the start: a whole-day shift alone (the common multi-day-course case)
- * keeps each day's own published hour intact even when the span crosses a
- * DST transition, and a shift that also changes the start's clock time (the
- * common single-day case, e.g. "move to Thursday at 7am instead of 9am")
- * carries that same time change through to `endsAt` so the trip's duration
- * is preserved instead of leaving `endsAt` stuck at its old wall-clock hour
- * (see docs/product/archive/specialist-optimization-audit-20260731.md
- * §7).
- */
-/**
- * The shift `moveTrip` applies: every instant of a departure moved by the same
- * **wall-clock** delta, so a multi-day block keeps its published times across
- * a DST boundary instead of drifting by the offset change.
- *
- * Exported for the schedule builder's move preview (`crewMoveConflicts`,
- * src/db/trips/trips-crew.ts), for the same reason `countRollCallEvidence` is: a
- * preview that computed where the boat lands by its own arithmetic would drift
- * from where it actually lands, and the drift would show as a warning about a
- * clash that never happens — or silence about one that does.
- */
+/** Shift every instant by the same wall-clock delta in the shop's zone (DST-safe); exported so the move preview cannot drift. */
 export function tripShiftPlan(existingStartsAt: Date, newStartsAt: Date, timeZone: string) {
   const deltaMs = wallTimeDeltaMs(
     utcToWallTime(existingStartsAt, timeZone),
@@ -88,11 +57,7 @@ export function tripShiftPlan(existingStartsAt: Date, newStartsAt: Date, timeZon
   return (date: Date) => shiftInstantByWallTimeDelta(date, deltaMs, timeZone);
 }
 
-/**
- * The legs a departure holds its hull on once shifted: each named day, or the
- * departure's own span when it has none. What a move and a copy
- * ask the yard window about, through `hullHeldSpans`.
- */
+/** The legs a shifted departure holds its hull on, for `hullHeldSpans`. */
 function movedLegs(
   days: readonly { startsAt: Date; endsAt: Date }[],
   trip: { startsAt: Date; endsAt: Date },
@@ -111,13 +76,7 @@ export type MoveTripOutcome =
       trip: Trip;
       /** Where the departure sat before the move: what its divers were told. */
       previousStartsAt: Date;
-      /**
-       * Gear reservations the move could not carry onto the new dates, because
-       * the unit is already spoken for there. Released rather than left
-       * pointing at days the departure no longer occupies — and counted here
-       * because the board has to say so: a silently released reservation is a
-       * unit somebody thinks is packed (`rewindowTripGearReservations`).
-       */
+      /** Reservations released because the unit is taken on the new dates; counted so the board says so. */
       gearReleased: number;
     }
   | { ok: false; reason: "not_found" | "not_scheduled" | "already_sailed" | "invalid" }
@@ -125,20 +84,8 @@ export type MoveTripOutcome =
   | { ok: false; reason: "boat_out_of_service"; on: CalendarDate };
 
 /**
- * Every kind of head-count evidence a trip can carry — the divers' roll call
- * and the crew roll call. A trip with any of it has **sailed**, and the two
- * guards that turn on that fact (`moveTrip`, `deleteTrip`) have to ask the
- * whole question.
- *
- * Exported so the schedule builder's move preview asks the *same* question the
- * guard does (`src/features/bookings/move-preflight/store.ts`). A preview with its own
- * copy of this rule would drift, and the drift would show up as a panel
- * promising a move the mutation then refuses.
- *
- * Deliberately stricter than the rehearsal sweep's `rehearsalsWithEvidence`
- * (`src/db/demo/rehearsals.ts`), which treats a dockside `not_boarded` as
- * clerical: a person is refused on any row, and only the automatic sweep
- * clears a clerical-only rehearsal. Both policies are stated there.
+ * All head-count evidence (diver and crew roll call); any of it means sailed. Shared with the move preview
+ * (`src/features/bookings/move-preflight/store.ts`); stricter than `rehearsalsWithEvidence` (`src/db/demo/rehearsals.ts`).
  */
 export async function countRollCallEvidence(
   tx: DbExecutor,
@@ -164,30 +111,9 @@ export async function countRollCallEvidence(
 }
 
 /**
- * Slides a whole departure to a new instant, keeping its shape.
- *
- * The caller sets a new *start*; the end and every schedule day shift by
- * that same wall-clock delta in the shop's own timezone, so a two-tank
- * morning stays three and a half hours long even when the move also changes
- * the start's clock time, and a three-day course stays three days with its
- * second and third mornings at their own published wall-clock hour even
- * when the move crosses a DST transition (a fixed millisecond shift would
- * drift day 2/3 by the DST offset change; see `tripShiftPlan`). Editing the
- * individual windows is still the trip page's job — this is the schedule
- * builder's "drag it to Thursday", nothing more.
- *
- * Refuses a trip that has any roll-call history: the crew has begun counting
- * heads against that departure, and moving the date under a manifest already in
- * progress is not a schedule edit, it is a falsified record. Refuses a cancelled
- * trip for the same reason a cancelled trip is not on the board.
- *
- * **The crew hear it**: everyone on the departure but the staffer who
- * moved it gets a `time_moved` crew notice with the time it left before, sent
- * at once when either time is within a day and otherwise on the hour.
- * `beforeMove` is a narrow composition point for related database writes that
- * must commit with the schedule change. It runs inside the same transaction,
- * after the refusal checks, and only for an actual move. Keep external effects
- * out of it; notices and manifest publication still run after commit.
+ * Slide a departure to a new start; end and schedule days shift by the same wall-clock delta (`tripShiftPlan`).
+ * Refuses roll-call history or a cancelled trip. The crew get a `time_moved` notice. `beforeMove` runs related DB
+ * writes inside the transaction after the refusals; keep external effects out of it.
  */
 export async function moveTrip(
   db: AppDb,
@@ -300,10 +226,7 @@ export async function moveTrip(
       });
     }
 
-    // The gear goes with the departure. A reservation's window is derived from
-    // the trip's dates at assign time and never re-read, so without this the
-    // boat leaves on Thursday with kit the register still believes is out on
-    // Tuesday — free to be double-assigned, and overdue on the wrong day.
+    // Gear windows are fixed at assign time, so they move with the departure.
     const gear = await rewindowTripGearReservations(tx, {
       shopId,
       tripId,
@@ -342,26 +265,8 @@ export type DeleteTripOutcome =
   | { ok: false; reason: "not_found" | "has_roster" | "already_sailed" };
 
 /**
- * Takes a departure off the board — the schedule builder's "remove".
- *
- * Deliberately *not* how a trip with divers on it goes away. A trip anyone has
- * booked, joined a wait list for, or counted heads against gets cancelled
- * (`setTripStatus`), which keeps the roster, the refund story, and the record
- * that the day existed. This is for a departure that was put on the board by
- * mistake and that nobody has touched — there, leaving a cancelled ghost behind
- * is clutter, not history.
- *
- * **Soft, like every other delete** (ADR 20260820-every-delete-is-soft). It
- * stamps `trips.deleted_at` and leaves the row and all five child tables where
- * they are; the children are unreachable the moment the parent stops matching
- * the `trips` view, which is what makes putting the departure back a single
- * column write instead of a rebuild of its dive plan and crew.
- *
- * The guard is checked under a row lock, so a booking landing mid-delete loses
- * the race rather than being silently hidden with its trip. The two refusals
- * are unchanged and are **not** softened by the row surviving: a departure with
- * a roster is a different question — those divers need telling — and a sailed
- * one is history rather than clutter.
+ * Take an untouched departure off the board: soft (ADR 20260820-every-delete-is-soft), checked under a row lock.
+ * A trip with a roster, wait list or roll call is cancelled instead (`setTripStatus`).
  */
 export async function deleteTrip(
   db: AppDb,
@@ -421,12 +326,7 @@ export async function deleteTrip(
       return { ok: false, reason: "already_sailed" };
     }
 
-    // A removed date must stay removed: a series instance leaves behind a skip
-    // so the next horizon roll does not helpfully put it back (see
-    // `trip_series_skips`). Written before the stamp, in the same transaction,
-    // so the two can never disagree. Still required with the row surviving —
-    // the roll reads the cadence, not the board, and would materialize a second
-    // instance for a date whose first one is merely hidden.
+    // A removed series date leaves a skip, in the same transaction, or the next roll puts it back.
     await recordSeriesSkip(tx, existing);
 
     await tx
@@ -446,21 +346,9 @@ export async function deleteTrip(
 }
 
 /**
- * Puts a copy of an existing departure on the board at a new instant — "same
- * trip, next Thursday", the move a shop makes twenty times a season.
- *
- * Copies what defines the dive: title, description, course, capacity, planned
- * dives and their sites, prices, and the cancellation window, with every
- * schedule day shifted by the same wall-clock delta as the start (in the
- * shop's own timezone, DST-safe — see `tripShiftPlan`) so a multi-day course
- * keeps its shape and its published wall-clock hours. Copies nothing about
- * the *day*: no roster, no wait list, no crew, no conditions, no series
- * membership. A duplicate is a fresh departure that looks like the old one,
- * never a second view of it.
- *
- * Refuses a copy whose hull is in the yard on any day it would meet: null here, and {@link
- * DUPLICATE_BOAT_OUT_OF_SERVICE} from
- * {@link duplicateTripOrRefusal}, which the builder calls to say why.
+ * Copy a departure to a new start with the dive's definition, shifted DST-safe (`tripShiftPlan`); nothing about the
+ * day (roster, wait list, crew, conditions, series). Refused when the hull is in the yard: null here,
+ * {@link DUPLICATE_BOAT_OUT_OF_SERVICE} from {@link duplicateTripOrRefusal}.
  */
 export async function duplicateTrip(
   db: DbExecutor,
@@ -495,10 +383,7 @@ export async function duplicateTripOrRefusal(
       .limit(1);
     if (!shop) return null;
     const shift = tripShiftPlan(source.startsAt, startsAt, shop.timezone);
-    // Sequential, not `Promise.all`: a transaction is one checked-out client,
-    // so concurrent queries on `tx` cannot overlap anyway -- pg queues them and
-    // warns that it will stop accepting them in pg@9. The parallelism was
-    // never real; only the deprecation warning was.
+    // Sequential: a transaction is one client.
     const dives = await tx
       .select()
       .from(tripDives)
@@ -511,10 +396,7 @@ export async function duplicateTripOrRefusal(
       .orderBy(asc(tripScheduleDays.dayNumber));
     const { ok, course } = await resolveCourse(tx, shopId, source.courseId ?? undefined);
     if (!ok) return null;
-    // Re-checked rather than trusted, even though it is being copied from a
-    // row this shop already owns: a bad id written before `validateBoat`
-    // existed would otherwise propagate on every copy, which is how one
-    // cross-tenant row becomes a season of them.
+    // Re-checked: an id written before `validateBoat` must not propagate across tenants.
     const boatId = (await validateBoat(tx, shopId, source.boatId)) ? source.boatId : null;
     if (await firstYardDayOn(tx, shopId, boatId, movedLegs(days, source, shift), shop.timezone)) {
       return DUPLICATE_BOAT_OUT_OF_SERVICE;
@@ -561,12 +443,7 @@ export async function duplicateTripOrRefusal(
       // Copied too: a copy of a decompression charter is one (H-20260916-may-diveday-assert-about).
       exceedsNoDecoLimits: source.exceedsNoDecoLimits,
       diveMode: source.diveMode,
-      // Copied outright, and deliberately *not* re-checked through
-      // `getTripLens` the way `boatId` is below. A boat id is re-validated
-      // because rows predate `validateBoat`; `lens_id` has only ever been
-      // written behind a tenant check, and a soft-deleted lens must keep
-      // travelling — `deleteTripLens` says in as many words that a past day
-      // still says which kind of day it was.
+      // Copied outright: `lens_id` was always tenant-checked, and a soft-deleted lens keeps its past days.
       lensId: source.lensId,
       // Re-checked above (`validateBoat`).
       boatId,
@@ -600,11 +477,7 @@ function weekWindow(weekStart: CalendarDate, timeZone: string): { from: Date; to
   return { from: midnight(weekStart), to: midnight(shiftWeek(weekStart, 1)) };
 }
 
-/**
- * The departures a year-ago week ran that a copy would put back up: live,
- * scheduled, not a rehearsal, and starting inside that week (a course that
- * began the Sunday before belongs to the week before, as the copy would).
- */
+/** A year-ago week's live, scheduled, non-rehearsal departures that a copy would restore. */
 export async function departuresWeekBefore(
   db: DbExecutor,
   shopId: string,
@@ -632,15 +505,8 @@ export type CopyWeekOutcome =
   | { ok: false; reason: "week_not_empty" | "nothing_to_copy" };
 
 /**
- * **"Last year this week: 6 departures. Copy them here"** (fifth loop, item
- * 30). Puts last year's week back on an empty one, each departure 52 weeks on
- * at its own wall-clock time, through `duplicateTrip` so every copy is
- * re-checked as one the builder made (the hull's certificate, the course).
- * Crew is never copied: who is free a year on is a new question.
- *
- * Refuses a week that already has a live departure starting in it, so a
- * second tap, or a staffer who added a boat meanwhile, can never double the
- * week. A departure whose copy would already have left is skipped.
+ * "Last year this week": copy each departure 52 weeks on via `duplicateTrip`, never the crew. Refuses a week that
+ * already has a live departure; skips copies that would already have left.
  */
 export async function copyWeekFromYearBefore(
   db: AppDb,

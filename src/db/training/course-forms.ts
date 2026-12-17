@@ -74,14 +74,8 @@ import {
 import { resolveTrainingMarks, teachesSessionAsRostered } from "./training-mark-resolve";
 
 /**
- * **Course forms**, the stateful half (ADR 20261008-course-forms). The rule
- * for "which forms does this enrollment still owe" is `src/lib/training/course-forms.ts`;
- * this module reads the rows that rule weighs and writes the four tables.
- *
- * Every read and write is scoped by the caller's `shopId`, and every id that
- * arrives from a form (a form, a course, a version) is re-proven against that
- * shop before it is written beside anything else — a form id copied from
- * another shop resolves to nothing.
+ * Course forms, the stateful half (ADR 20261008-course-forms); the owing rule is `src/lib/training/course-forms.ts`.
+ * Every id from a form is re-proven against the caller's shop before it is written.
  */
 
 /** A live form with its current words, for the editor and the course's picker. */
@@ -96,12 +90,7 @@ export type CourseFormSummary = {
   medicalScreening: boolean;
 };
 
-/**
- * Every live form of a shop with its current version, oldest first; forms
- * created in the same instant by title, then by id. The seed stamps every
- * form with one time, and an id is random, so without the title the list
- * reordered on every reseed.
- */
+/** Live forms with current versions, oldest first, then title, then id (the seed stamps one time). */
 export async function listCourseForms(
   db: DbExecutor,
   shopId: string,
@@ -188,12 +177,7 @@ export type SaveCourseFormOutcome =
   | { ok: true; versioned: boolean; marked: boolean }
   | { ok: false; reason: "not_found" };
 
-/**
- * New words for a form: a new version, inserted, never an update — every
- * record already signed keeps the words it was signed against, and every
- * student enrolled from here on signs these. The same words again write
- * nothing, because a new version asks every student to sign again.
- */
+/** New words make a new version, never an update; identical words write nothing (a version re-asks every student). */
 export async function recordCourseFormVersion(
   db: AppDb,
   input: {
@@ -275,11 +259,7 @@ export async function recordCourseFormVersion(
   });
 }
 
-/**
- * Delete a form (soft, ADR 20260820-every-delete-is-soft). Every course that
- * listed it stops asking for it in the same transaction; signed records keep
- * their snapshot and stay on file.
- */
+/** Soft delete (ADR 20260820-every-delete-is-soft); courses stop asking for it, signed records stay. */
 export async function deleteCourseForm(
   db: AppDb,
   input: { shopId: string; formId: string; now?: Date },
@@ -338,10 +318,6 @@ export async function listCourseFormRequirements(
   return rows.map((row) => row.formId);
 }
 
-/**
- * The age bound on each of a course's live form requirements that has one,
- * by form id, for the course editor's box.
- */
 export async function listCourseFormAgeBounds(
   db: DbExecutor,
   shopId: string,
@@ -372,14 +348,7 @@ export async function listCourseFormAgeBounds(
 export const COURSE_FORM_MAX_AGE_MIN = 1;
 export const COURSE_FORM_MAX_AGE_MAX = 120;
 
-/**
- * **Whether a forms list would be refused for what it names**, before anything
- * is written: a bound out of range, an id that is not one of this shop's live
- * forms, or a bound on a medical-screening form, which every student answers.
- * `setCourseFormRequirements` asks it inside its transaction; the course
- * editor asks it first, so a refused list refuses the editor's whole save
- * while the course is still as it was.
- */
+/** Whether a forms list would be refused (bad bound, foreign id, bound on medical screening), asked before any write. */
 export async function courseFormListRefusal(
   db: DbExecutor,
   shopId: string,
@@ -413,23 +382,9 @@ export async function courseFormListRefusal(
 }
 
 /**
- * Set the forms a course requires, in the order given. Ids that are not one
- * of this shop's live forms are refused as a whole rather than dropped — a
- * list the shop did not mean is worse than no change. A form taken off the
- * list is soft-deleted from it; one still on it keeps its row and takes its
- * new position.
- *
- * `maxAgeYears`, when given, is the whole answer for every listed form: a
- * form it names is asked only of students at or under that age, and one it leaves out asks
- * everyone. Absent, each kept row keeps
- * its bound and a new one has none. A bound out of range is refused whole,
- * and so is one on a medical-screening form, which every student answers.
- *
- * **Asking fewer students is taking a form off**:
- * dropping a form, putting a bound on a form everyone was asked, or lowering
- * a bound. A writer without `mayNarrow` (an owner's or manager's call,
- * `canPersonManageWaiverTemplates`) is refused all three; adding a form,
- * raising a bound or clearing one asks more students, and stays open.
+ * Set a course's forms in order; a foreign id refuses the whole list. `maxAgeYears` is the whole answer for every
+ * listed form. Asking fewer students (drop, new bound, lower bound) needs `mayNarrow`
+ * (`canPersonManageWaiverTemplates`); asking more stays open.
  */
 export async function setCourseFormRequirements(
   db: AppDb,
@@ -516,31 +471,9 @@ export async function setCourseFormRequirements(
 }
 
 /**
- * **The agency's standard forms, set up for a course made from a template**
- * (ADR 20261008-course-forms). `titles` is the template's `standardForms`.
- *
- * Each title the shop has no live form for becomes a new form with that title
- * and an empty body — DiveDay ships the agency's titles, never its words
- * (H-20261007-request-supported-c-card) — and each listed form the course does not already ask for is added
- * to the end of its list. A form the shop already has, matched by title, is
- * reused as it stands, text and all. Nothing is ever removed or reordered.
- *
- * **A sync never undoes the shop's no.** A form this course once asked for
- * and the shop took off its list (a soft-deleted requirement) stays off. And
- * `offeredBefore` — the titles the course's previous template version named
- * (`sourceTemplateSnapshot.standardForms`) — are skipped outright: the shop
- * already had each of those, so one missing now is one the shop removed or
- * deleted. Only a form new in this template version is set up.
- *
- * An empty form is asked of nobody (`courseFormAwaitingText`), so attaching
- * one changes no student's readiness until the shop pastes its text in.
- *
- * Callers run it in the transaction that created or synced the course. The
- * shop row is locked first, so two courses synced at once cannot both create
- * the same title. `for no key update`, not `for update`: the caller has just
- * inserted a course naming this shop, which holds a `KEY SHARE` on the row, so
- * two concurrent syncs upgrading to `update` would deadlock on one row (the
- * story is in `self-declared-cards.ts`).
+ * Set up a template's standard forms for a course (ADR 20261008-course-forms): titles only, never the agency's words
+ * (H-20261007-request-supported-c-card). Reuses forms by title; never removes, reorders, or re-adds one the shop
+ * took off (`offeredBefore`). Empty forms ask nobody. Locks the shop `for no key update` (see self-declared-cards.ts).
  */
 export async function attachStandardCourseForms(
   db: DbExecutor,
@@ -549,10 +482,7 @@ export async function attachStandardCourseForms(
     courseId: string;
     titles: readonly string[];
     offeredBefore?: readonly string[];
-    /**
-     * The age bound the template puts on a form, by its title:
-     * set on the requirement this attaches, never on one the shop already has.
-     */
+    /** The template's age bound by title, set only on requirements this attaches. */
     maxAgeByTitle?: ReadonlyMap<string, number>;
   },
 ): Promise<{ created: number; attached: number }> {
@@ -619,10 +549,7 @@ export async function attachStandardCourseForms(
   let position = current.reduce((max, row) => Math.max(max, row.position + 1), 0);
   let created = 0;
   let attached = 0;
-  // `listCourseForms` reads oldest first, and every row a transaction writes
-  // shares its `now()`, so each new form is stamped a millisecond after the
-  // shop's newest: the forms list in the order the course names them, not by
-  // random id.
+  // One `now()` per transaction, so each new form is stamped a millisecond later to keep the course's order.
   const [newest] = await db
     .select({ createdAt: courseForms.createdAt })
     .from(courseForms)
@@ -678,11 +605,7 @@ export async function attachStandardCourseForms(
   return { created, attached };
 }
 
-/**
- * The forms a course asks for that are still waiting for the shop's text, by
- * course, in the course's order. The prompt to paste the agency's wording in
- * reads this; nothing that decides readiness does.
- */
+/** Forms awaiting the shop's text, by course; read by the paste prompt, never by readiness. */
 export async function courseFormsAwaitingTextByCourse(
   db: DbExecutor,
   shopId: string,
@@ -730,18 +653,8 @@ export async function courseFormsAwaitingTextByCourse(
 }
 
 /**
- * The forms each trip's course requires, keyed by trip. A trip with no course,
- * or a course that asks for none, is absent. A form still waiting for the
- * shop's text is asked of nobody, so it is absent too — which is what keeps it
- * from being signed, sent, owed or blocking.
- *
- * **A session that has started keeps the forms it started with** (ADR
- * 20261008-course-forms). Once `startsAt` has passed, a form added to the
- * course afterwards is not asked of that session, and a signature on the
- * version that was current when it started still counts (`alsoAccepted`) —
- * an edit made on day two of a three-day course asks the next session to
- * sign, never the students already in the water. A session that has not
- * started asks for the current list at the current version.
+ * The forms each trip's course requires, by trip; forms awaiting text are absent. A session that has started keeps
+ * its forms and version (`alsoAccepted`), so an edit never re-asks students in the water (ADR 20261008-course-forms).
  */
 export async function requiredCourseFormsForTrips(
   db: DbExecutor,
@@ -859,13 +772,7 @@ export async function courseFormSignaturesForBookings(
     );
 }
 
-/**
- * **Who may open a booking's forms page**: a `course_forms` link, which opens
- * that page and nothing else, or the diver's own `readiness` link, which
- * already opens everything about the booking. `formsOnly` says which, so the
- * page never offers a way back to a prep page the link cannot open. Null for
- * anything else — unknown, expired, revoked, another purpose.
- */
+/** Who may open a forms page: a `course_forms` link (`formsOnly`) or the diver's `readiness` link; null otherwise. */
 export async function verifyCourseFormsLink(
   db: DbExecutor,
   token: string,
@@ -900,12 +807,7 @@ type Enrollment = {
   context: CourseFormContext;
 };
 
-/**
- * The session's instructors, by name, for a form's `{instructorNames}`: the
- * crew rostered as this trip's instructor, or — where the roster names no
- * role — the rostered crew who hold the shop's instructor role. Alphabetical,
- * joined for reading; empty when nobody is rostered yet.
- */
+/** The session's instructors for `{instructorNames}`: rostered as instructor, else crew with the instructor role. */
 async function sessionInstructorNames(
   db: DbExecutor,
   shopId: string,
@@ -1013,11 +915,7 @@ async function toEnrollment(
   };
 }
 
-/**
- * Whether any link to this seat that opens its forms (`readiness`,
- * `course_forms`) was revoked at or after `since`. A null `since` (no mark
- * time to measure from) counts as taken back: fail closed.
- */
+/** Whether a forms-opening link to this seat was revoked at or after `since`; null `since` fails closed. */
 async function linksTakenBackSince(
   db: DbExecutor,
   shopId: string,
@@ -1041,15 +939,8 @@ async function linksTakenBackSince(
 }
 
 /**
- * **The enrollment a booking's forms belong to.** A course seat is its own. A
- * seat on an ordinary departure that staff marked as a training dive resolves to the course seat
- * its mark names, through the one resolver
- * every reader shares (`resolveTrainingMarks`): the forms asked, the
- * signatures read and the record written are all the enrollment's, so signing
- * once covers both seats and a record never lands on the charter. A mark that
- * no longer stands resolves to nothing, so nobody signs against it; boarding
- * says `training_mark_invalid` instead. A hold on either seat holds the
- * signing.
+ * The enrollment a booking's forms belong to: its own course seat, or via a training mark (`resolveTrainingMarks`)
+ * the marked course seat. A mark that no longer stands resolves to nothing; a hold on either seat holds signing.
  */
 async function enrollmentFor(
   db: DbExecutor,
@@ -1079,9 +970,7 @@ async function enrollmentFor(
   if (!state?.valid) return null;
   const target = await enrollmentRow(db, shopId, state.enrollmentBookingId);
   if (!target || target.courseId === null || target.personId !== row.personId) return null;
-  // Links the shop took back from the course seat since the mark (a repoint,
-  // a claim, a cancel) are not reopened through the charter's (security
-  // review U2). The course seat's own route stays the shop's to reissue.
+  // Links taken back from the course seat since the mark do not reopen through the charter (security review U2).
   if (await linksTakenBackSince(db, shopId, target.bookingId, row.trainingMarkedAt)) return null;
   const enrollment = await toEnrollment(db, shopId, target);
   return {
@@ -1093,11 +982,7 @@ async function enrollmentFor(
   };
 }
 
-/**
- * A form as the student reads it: the words, with this enrollment's
- * placeholders filled, and what is missing — `guardian_missing` when the
- * student already signed and only a parent's signature is owed.
- */
+/** A form as the student reads it; `guardian_missing` when only a parent's signature is owed. */
 type CourseFormToSign = RequiredCourseForm & { body: string; gap: CourseFormGap };
 
 export type CourseFormsForBooking = {
@@ -1108,11 +993,7 @@ export type CourseFormsForBooking = {
   outstanding: CourseFormToSign[];
 };
 
-/**
- * What a student owes on one enrollment, for the signing page and the staff
- * surfaces that offer a paper record. Null when the booking is not a live
- * seat of this shop.
- */
+/** What a student owes on one enrollment; null when not a live seat of this shop. */
 export async function getCourseFormsForBooking(
   db: DbExecutor,
   shopId: string,
@@ -1195,13 +1076,7 @@ function requiredVersion(
   return required.find((form) => form.versionId === formVersionId) ?? null;
 }
 
-/**
- * Whether this form, signed now, needs a guardian beside the student: the
- * student is a minor today, or the student already signed it as a minor and
- * only the guardian's half is owed — a date of birth that reached the shop
- * after the signature, or a student who has since turned eighteen. Either
- * way the guardian is asked for; never the student's signature twice.
- */
+/** Whether a guardian is owed beside the student: a minor today, or signed as a minor without one. */
 async function guardianOwedFor(
   db: DbExecutor,
   shopId: string,
@@ -1230,17 +1105,8 @@ async function guardianOwedFor(
 }
 
 /**
- * **A student signs one form on their own link.** The caller has already
- * proven the bearer owns `bookingId` (a verified `readiness` or `course_forms`
- * capability).
- *
- * The typed name must be the student's own, as the release's is
- * (`completeWaiver`); a minor's form takes a guardian's signature beside it
- * under the release's own rules, including the refusal of a co-signer typed
- * under the student's own name. A version that is no longer current is
- * refused rather than signed, so nobody puts their name to words the course
- * no longer asks for. Idempotent per enrollment and version — except that a
- * signature a minor gave alone takes the guardian's half once, when it comes.
+ * A student signs one form on a proven link. The name must be the student's (`completeWaiver`'s rules, guardian
+ * included); a stale version is refused. Idempotent per enrollment and version, but for a late guardian's half.
  */
 type SignCourseFormInput = {
   shopId: string;
@@ -1364,9 +1230,7 @@ async function signCourseFormInTransaction(
         agreed: input.guardian.agreed,
         signedAt: now,
       });
-      // The online path has no namesake exception (ADR
-      // 20260907-guardian-co-signature): a co-signer typed under the
-      // student's own name is one signature wearing two hats.
+      // No namesake exception online (ADR 20260907-guardian-co-signature).
       if (
         !co ||
         !isGuardianRelationship(input.guardian.relationship) ||
@@ -1399,11 +1263,7 @@ async function signCourseFormInTransaction(
   return outcome;
 }
 
-/**
- * Snapshot the relevant departures, lock them in moveBooking's sorted order,
- * then lock and revalidate both seats. A concurrent move or mark change makes
- * this attempt fail closed. Hold capabilities through the signature commit.
- */
+/** Lock departures in `moveBooking`'s sorted order, then both seats, revalidated; capabilities held through commit. */
 export async function lockCourseFormSeatRows(
   tx: DbExecutor,
   shopId: string,
@@ -1595,11 +1455,7 @@ async function lockCourseFormInputs(
   return Boolean(form);
 }
 
-/**
- * A new record clears a blocker on every seat this enrollment's forms are
- * asked on — the course seat and any charter its training mark names — so each of the student's
- * manifests re-reads. After the commit.
- */
+/** After commit: a new record clears a blocker on the course seat and any marked charter. */
 async function publishSigned(
   db: AppDb,
   shopId: string,
@@ -1706,14 +1562,8 @@ async function insertRecord(
     // never one an erasure or a merge rewrote in between.
     .for("update");
   if (!standing) throw new Error("course form record conflict without a standing row");
-  // **The guardian's half, once.** A minor who signed before the shop knew
-  // their date of birth signed alone; the record stands, and the guardian who
-  // signs now completes it. Written only into a record with no guardian, so
-  // a signature already on file is never overwritten.
-  //
-  // The seal moves with it only when it verified the moment before, so
-  // completing a record can never launder an edit made to it earlier: a
-  // record that read `invalid` keeps reading `invalid`.
+  // The guardian's half, once, into a record with none. The seal moves only if it verified just before,
+  // so an earlier edit is never laundered.
   if (input.guardian && standing.guardianSignedAt === null) {
     const sealHeld = verifyCourseFormIntegrity(standing) === "valid";
     const [completed] = await tx
@@ -1749,19 +1599,8 @@ export type PaperCourseFormOutcome =
     };
 
 /**
- * **A staffer records a form the student signed on paper**, the same shape as
- * a paper release (`recordInPersonWaiver`): the record snapshots the form's
- * current words, is marked `in_person_attested`, and names the staffer who
- * recorded it. A minor's paper form names the guardian who co-signed it, and
- * the release's namesake rule applies unchanged — a co-signer whose name
- * reads as the student's is refused unless the staffer ticks that they watched
- * two people sign.
- *
- * The staffer confirms they hold the signed copy, and may give the date
- * written on it; the student's age is measured on that day. Refused, as the
- * student's own link refuses, on a seat held for staff to confirm who it is
- * and once the session is over — a paper copy is evidence for the session it
- * was signed for.
+ * A staffer records a paper form (as `recordInPersonWaiver`): `in_person_attested`, the staffer named, the namesake
+ * rule unless they watched two people sign. Age is measured on the written date; refused on a held seat or past session.
  */
 export async function recordPaperCourseForm(
   db: AppDb,
@@ -1787,10 +1626,7 @@ export async function recordPaperCourseForm(
     // A held seat is not yet known to be this student's: a paper copy
     // recorded against it could be somebody else's signature.
     if (!enrollment || enrollment.identityHeld) return { ok: false, reason: "unavailable" };
-    // From a charter seat's row (a training mark), the staffer
-    // attests a course's form for a session that is not this departure's: the
-    // shop's forms manager, or the instructor someone else rostered on it
-    // (security review U4), as for clearing a mark with forms owed.
+    // From a charter seat's row: the forms manager or the session's instructor only (security review U4).
     if (
       enrollment.viaBookingId !== null &&
       !canManageWaiverTemplates(roles) &&
@@ -1875,14 +1711,7 @@ export async function recordPaperCourseForm(
 /** How many students, on how many sessions, a change to forms reaches. */
 export type CourseFormImpact = { students: number; sessions: number };
 
-/**
- * **Who a new version of each form asks to sign again**, by form id — what the
- * form's editor says beside its Save, as the release's editor does before a
- * material change. A student who signed the current version on a session that
- * has not started: a session already under way keeps the version it started
- * with (`requiredCourseFormsForTrips`), and a student who has not signed yet
- * was going to sign anyway. A form that reaches nobody is absent.
- */
+/** Who a new version re-asks, by form id: current signers on sessions not yet started. */
 export async function courseFormResignImpact(
   db: DbExecutor,
   shopId: string,
@@ -1936,12 +1765,7 @@ export async function courseFormResignImpact(
   return result;
 }
 
-/**
- * **Who a form added to this course asks to sign**: every live seat on a
- * session of it that has not started. A session under way keeps the forms it
- * started with, so it is not counted. The course's form picker says this
- * beside its Save.
- */
+/** Who a form added to the course asks: live seats on sessions not yet started. */
 export async function courseUpcomingEnrollment(
   db: DbExecutor,
   shopId: string,
@@ -1970,15 +1794,8 @@ export async function courseUpcomingEnrollment(
 }
 
 /**
- * **Refiles a diver's signed course forms under the record a merge keeps**,
- * keeping every honest seal honest. `person_id` is inside the
- * seal, so a bare repoint would make every valid record read as tampered.
- * Each record's seal is checked before the move, under a row lock: one that
- * verified is re-sealed at its own version over the new owner; an unsealed
- * record moves unsealed and one already failing moves still failing, so a
- * merge never launders an earlier edit. The move itself is the merge's own
- * record (`people.merged_into_person_id` and the `diver_merged` event), not a
- * field inside this seal.
+ * Refile signed course forms under the merge's survivor. `person_id` is sealed, so each verified record is re-sealed
+ * under a row lock; unsealed or failing ones move as they are, so a merge never launders an edit.
  */
 export async function refileCourseFormRecords(
   tx: DbExecutor,

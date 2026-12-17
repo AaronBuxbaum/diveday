@@ -75,13 +75,8 @@ import {
 import { getTripMaxDepthMeters, getTripRequirements } from "./requirements";
 
 /**
- * The exact same result drives staff rosters today and diver/manifest views
- * later. The single-trip form of `listTripsReadiness`: it delegates the whole
- * evidence pipeline to the batched implementation and adds only the depth
- * advisory (H-20260724-certification-levels-agency-rules), which the roster and manifest read but the multi-trip
- * surfaces don't. One pipeline, not two — a readiness input added to a
- * separate single-trip copy and not the batch (or vice versa) would let Today
- * and the trip roster disagree about who is blocked.
+ * The single-trip form of `listTripsReadiness`, adding only the depth advisory
+ * (H-20260724-certification-levels-agency-rules); one pipeline, so Today and the roster cannot disagree.
  */
 export async function listTripReadiness(
   db: DbExecutor,
@@ -90,10 +85,7 @@ export async function listTripReadiness(
   now: Date = nowDate(),
   options: ReadinessAsOf = {},
 ) {
-  // `queryAll`, not `Promise.all`: this reader runs both on the pool (every
-  // roster and manifest render) and inside `checkInBooking`'s transaction,
-  // where a `Promise.all` is concurrent queries on one pinned client. See its
-  // comment in `src/db/client.ts`.
+  // `queryAll`, not `Promise.all`: this also runs inside `checkInBooking`'s transaction on one client (`src/db/client.ts`).
   const [rows, shopRow, tripMaxDepthMeters, tripRow] = await queryAll(db, [
     () => listTripsReadiness(db, shopId, [tripId], now, options),
     () =>
@@ -126,12 +118,7 @@ export async function listTripReadiness(
       row.person.dateOfBirth,
       tripDate,
     );
-    // An uncertified diver falls to the entry-level ceiling rather than to
-    // silence — on a trip with no `minimum_certification_level` (a DSD session,
-    // an all-levels charter) nothing else says a word about them. But when a
-    // certification blocker *is* already raised, the numeric no-card line
-    // would repeat it. Keep age and supervision verification visible even
-    // then: those questions are not answered by a missing-card blocker.
+    // An uncertified diver falls to the entry-level ceiling, but not when a certification blocker already says it; age and supervision checks stay visible.
     const certificationBlocked =
       depthLimit.basis === "no_card" &&
       row.readiness.blockers.some((blocker) => BLOCKER_CATEGORY[blocker.code] === "certification");
@@ -151,14 +138,7 @@ export async function listTripReadiness(
     const depthAdvisory = depthFinding(depth);
     return {
       ...row,
-      /**
-       * What this seat's readiness does not say: findings at strictness zero
-       * (`src/lib/boarding/findings.ts`). Today, whether the deepest site on this trip
-       * goes past what this diver's card (and junior age band) is trained for
-       * (H-20260724-certification-levels-agency-rules, a **warning, not a
-       * block**). A sibling list of `readiness`, never inside it, so nothing
-       * here can flip a `ready` diver to `blocked`.
-       */
+      /** Findings at strictness zero (`src/lib/boarding/findings.ts`), e.g. the depth warning; beside `readiness`, so they never flip a diver to blocked. */
       advisories: depthAdvisory ? [depthAdvisory] : ([] as BookingAdvisory[]),
     };
   });
@@ -175,13 +155,7 @@ export async function getBookingReadiness(db: DbExecutor, shopId: string, bookin
   return readiness.find((row) => row.booking.id === bookingId)?.readiness ?? null;
 }
 
-/**
- * `getBookingReadiness` for several seats at once, in one pass of the batched
- * pipeline (`listTripsReadiness`) instead of one whole-roster read per seat
- * (a diver record on a long package). The same `readiness` each
- * seat's roster row carries, so a page reading this cannot disagree with the
- * boat. A seat that is not this shop's, or not on a live roster, is absent.
- */
+/** `getBookingReadiness` for several seats in one batched pass; a seat not this shop's or not on a live roster is absent. */
 export async function getBookingsReadiness(
   db: DbExecutor,
   shopId: string,
@@ -205,15 +179,8 @@ export type BookingReadinessDetail = {
   person: { fullName: string };
   requirement: Awaited<ReturnType<typeof getTripRequirements>>;
   /**
-   * The gate the trip's *itinerary* adds — every site it visits folded into
-   * one (`combineSiteRequirements`), or null when no site demands anything.
-   *
-   * Carried beside `requirement` rather than pre-merged into it because the two
-   * answer different questions: `requirement` is what the shop set on this
-   * departure, and callers that state the rule to a diver want the stricter of
-   * the pair (`unionRequirements`). The readiness engine already composes
-   * both; without this, a surface naming the required level off `requirement`
-   * alone would understate a gate the site imposes and the engine enforces.
+   * The itinerary's combined site gate (`combineSiteRequirements`), or null. Kept beside `requirement` (what the shop
+   * set) so a surface stating the rule takes the stricter pair (`unionRequirements`), as the engine does.
    */
   siteRequirement: SiteCertRequirement | null;
   /** This seat's kind is stated free on the departure, so it owes no payment. */
@@ -224,11 +191,7 @@ export type BookingReadinessDetail = {
   cancelled: boolean;
 };
 
-/**
- * Everything the no-login diver readiness page needs, keyed only by a booking
- * id (the signed link is the capability, so there is no shop scope to pass).
- * Fails closed to null when the booking, trip, or shop is missing.
- */
+/** The no-login readiness page's data by booking id alone (the signed link is the capability); null when anything is missing. */
 export async function getBookingReadinessDetail(
   db: DbExecutor,
   bookingId: string,
@@ -277,11 +240,7 @@ export async function getBookingReadinessDetail(
   };
 }
 
-/**
- * The seats on these rows that carry a training mark, as the
- * resolver reads them. A seat whose departure `courseByTrip` lacks is read as
- * a course seat, which the rule refuses: never a mark that stands.
- */
+/** Seats with a training mark; a seat whose departure `courseByTrip` lacks reads as a course seat, which the rule refuses. */
 function markedSeatsOf(
   rows: readonly { booking: typeof bookings.$inferSelect; person: { id: string } }[],
   courseByTrip: ReadonlyMap<string, { courseId: string | null; startsAt: Date }>,
@@ -305,12 +264,7 @@ function markedSeatsOf(
   return seats;
 }
 
-/**
- * Whose forms a seat is asked, and whose records satisfy them: a training
- * mark that stands is its enrollment's (`signatureSatisfies` is keyed on that
- * booking), anything else is the seat's own. A mark that does not stand asks
- * nothing here; it raises `training_mark_invalid` instead.
- */
+/** Whose forms a seat is asked: a standing mark's enrollment's, else the seat's own; a non-standing mark raises `training_mark_invalid`. */
 function formsBookingOf(
   bookingId: string,
   tripId: string,
@@ -324,19 +278,9 @@ function formsBookingOf(
 type SeatReleaseInput = Parameters<typeof releaseLapseForBooking>[0];
 
 /**
- * **The release a seat stands on, and whether it lapsed**, for
- * {@link listTripsReadiness}.
- *
- * **The release's clocks run at the departure**: while the trip
- * has not started, at its end; once under way, at now. The night-before
- * roster, Today and the reminder then agree with the dock, a night dive's
- * release that lapses mid-dive blocks before it sails, and a liveaboard guest
- * on day two reads at now. Cards, payment and age keep their own instants.
- *
- * A rider is held to the release and never to its medical (H-20261009-rider-snorkeler-medical), so a hold
- * does not outrank their signatures and a held record is a signed one — read
- * only while it is itself current, never the hold's own standing. `asOf` is
- * the departure log's alone.
+ * The release a seat stands on, and whether it lapsed. Its clocks run at the departure's end before sailing, at now
+ * once under way; cards, payment and age keep their own instants. A rider is held to the release, never its medical
+ * (H-20261009-rider-snorkeler-medical). `asOf` is the departure log's alone.
  */
 function seatRelease(input: {
   booking: { participantType: ParticipantType };
@@ -375,24 +319,13 @@ function seatGuardianMissing(
   return effectiveWaiver !== null && guardianSignatureMissing(effectiveWaiver, signer);
 }
 
-/**
- * **Reading a roster as it stood, for the departure log only**.
- * Live readers pass nothing and see every record however fresh. The log reads
- * each seat's release as it stood when that diver boarded (`recordsAsOf`, by
- * booking id) and the release terms in force when the boat left (`termsAsOf`).
- */
+/** For the departure log only: each release as it stood at boarding (`recordsAsOf`) under the terms in force at sailing (`termsAsOf`). */
 export type ReadinessAsOf = {
   recordsAsOf?: (bookingId: string) => Date | undefined;
   termsAsOf?: Date;
 };
 
-/**
- * **A marked seat's course, and how far it lowers on this departure**
- * (`trainingDiveReach`). A seat-level mark cannot
- * name one of several planned dives: there it lowers only the default, and
- * nothing where the departure is neither one dive at one site nor a charter
- * of several.
- */
+/** A marked seat's course and how far it lowers (`trainingDiveReach`); a seat-level mark lowers only the default. */
 function seatTrainingDive(
   plannedDives: number | null | undefined,
   siteCount: number,
@@ -414,16 +347,8 @@ function byPerson<T extends { personId: string }>(rows: readonly T[]): Map<strin
 }
 
 /**
- * The guardian rule's "Under 18" for a seat: its own booker's, or — on a seat
- * whose training mark stands — the course seat's too, so the charter and the
- * enrollment never disagree about whether a parent signs (fail closed).
- *
- * **Or any other seat of theirs still ahead.** "Under 18" is said about a
- * person. A child ticked on Saturday's seat and added to Sunday's by the desk,
- * or booked again with the box missed, signed alone on Sunday's link and
- * boarded, while Saturday's roster held the same release for a guardian. The
- * person-scoped readers already took any standing seat's word (Option A); a second seat now does
- * too. A date of birth on file still decides.
+ * The guardian rule's "Under 18": the seat's own booker's, a standing mark's course seat's, or any other seat of
+ * theirs still ahead, since it is said about a person (fail closed). A date of birth on file still decides.
  */
 function minorDeclaredOf(
   booking: { minorDeclaredAt: Date | null },
@@ -525,20 +450,7 @@ export async function listTripsReadiness(
   const bookingIds = waiverRows.map((row) => row.booking.id);
   const personIds = waiverRows.map((row) => row.person.id);
   const courseTripIds = courseRows.filter((c) => c.courseId !== null).map((c) => c.id);
-  // **One wave after the roster**: the
-  // payments, the course forms and the evidence each take only ids the first
-  // read returned, so none waits on another. They used to run as three steps,
-  // and every surface sharing this pass — the badge, Today, the roster,
-  // `/ready` — paid each one.
-  //
-  // The forms each course session asks its students to sign, and every
-  // signature on these seats (ADR 20261008-course-forms), chained so the
-  // signatures read is still skipped while no session here asks for a form,
-  // and both are skipped when no trip here is a course session: a fun-dive
-  // render pays nothing for forms (`staff-render-cost.test.ts`).
-  //
-  // `queryAll`, not `Promise.all`: inside `checkInBooking`'s transaction these
-  // run one after another on its one client (`./query-helpers`).
+  // One wave after the roster; course forms and signatures chain so a fun-dive render pays nothing for them (ADR 20261008-course-forms, `staff-render-cost.test.ts`). `queryAll`, so a transaction runs them in turn.
   const evidence = () =>
     queryAll(db, [
       // One read of the ledger, every kind, sorted by
@@ -673,11 +585,7 @@ export async function listTripsReadiness(
 
     return {
       ...row,
-      /**
-       * The course forms this seat still owes, whatever
-       * `COURSE_FORMS_BLOCK_BOARDING` says — the rosters show them either way,
-       * as a blocker while the switch blocks and as a warning when it does not.
-       */
+      /** Course forms owed whatever `COURSE_FORMS_BLOCK_BOARDING` says: a blocker or a warning. */
       owedCourseForms: courseForms
         ? outstandingCourseForms({
             ...courseForms,
@@ -690,12 +598,7 @@ export async function listTripsReadiness(
         : [],
       bookingWaiver: row.waiver,
       waiver: effectiveWaiver,
-      /**
-       * Where the seat's waiver stands, in the one word list, for the roster:
-       * `lapsed` and `guardian_missing` as the diver record says
-       * them, and the desk's next step on a retired refusal. A word only; the
-       * blockers above are the gate.
-       */
+      /** The seat's waiver standing as a roster word; the blockers above are the gate. */
       seatWaiver: seatWaiverStanding({
         effective: effectiveWaiver,
         own: row.waiver,
@@ -708,10 +611,7 @@ export async function listTripsReadiness(
         ownLapsed,
         sealFailed: row.personSealFailed,
       }),
-      // Carried on the row because the manifest needs it and only this function
-      // holds both halves — the governing record and the diver's whole signed
-      // history. Deriving it a second time downstream from one of the two would
-      // be a second answer to a safety question.
+      // Only this function holds both the governing record and the signed history; deriving it twice would give a safety question two answers.
       overriddenReferralAt: referral?.at ?? null,
       // The referral itself, so the roster and the manifest can link the
       // warning to it (amending H-20261007-after-physician-says-no).

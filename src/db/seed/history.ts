@@ -36,24 +36,7 @@ import { paperRelease, signingNames } from "./paper-release";
 import { RECENT_SAILINGS } from "./recent-sailings";
 import { reviewedBy } from "./review";
 
-/**
- * **What the demo shop's tax line is made of.**
- *
- * Monroe County, Florida — 6% state sales tax plus the county's 1.5%
- * discretionary surtax — because that is where the demo shop is (see the
- * address in `index.ts`). The number matters less than its existence: the
- * monthly report has carried a "Tax collected" tile since Stripe Tax landed,
- * and over a shop whose entire seeded history was taxless it read $0.00 in
- * every month, which is indistinguishable from a reporting bug.
- *
- * **This is history, not the shop's current setting.** `shops.tax_enabled`
- * stays off on the demo: it governs what Stripe is asked to do on the *next*
- * charge, and turning it on would make the staff invoice form demand a customer
- * billing address on the one shop every other spec drives (see the note at the
- * top of `e2e/tax.spec.ts` about why that flag is never touched on a shared
- * fixture). What a report reads is the tax already collected on past payments,
- * which is this.
- */
+/** Monroe County sales tax (6% + 1.5%) on seeded history, so "Tax collected" is real; `shops.tax_enabled` stays off (`e2e/tax.spec.ts`). */
 const DEMO_SALES_TAX_RATE = 0.075;
 
 /** What was collected on top of a net figure, to the cent. */
@@ -92,21 +75,10 @@ function bareRating(index: number): number {
   return index % 6 === 5 ? 4 : 5;
 }
 
-/**
- * How recent a sailed departure's boarded deposit seat must be for its balance
- * to still be owed in the demo: the Owed line then reads a couple of seats
- * from the last week, not a year of them.
- */
+/** Only last week's boarded deposit seats still owe, so Owed reads a few seats. */
 const HISTORY_BALANCE_CHASE_DAYS = 7;
 
-/**
- * What the back-fill's booking `k` paid. **Anyone who boarded paid**, the way
- * a shop takes the balance at the dock, except a deposit seat on the last
- * week's boats, whose balance is still being chased. A year of boarded seats
- * left owing read on the Orders page's Owed line as "$10,636 on 97 seats that
- * sailed unpaid", a shop in trouble rather than a shop at work. A no-show keeps
- * its plan: a deposit the shop kept, nothing paid, or paid in full.
- */
+/** What booking `k` paid: boarders paid at the dock, but last week's deposit seats; no-shows keep their plan. */
 function historyPayment(
   k: number,
   seat: { cancelled: boolean; noShow: boolean; daysAgo: number },
@@ -119,11 +91,7 @@ function historyPayment(
     : "paid";
 }
 
-/**
- * The divers who appear only in the shop's past: new faces, all certified,
- * disjoint from the upcoming roster (see `seedHistory`). Other scenarios that
- * need a regular from the shop's history read them by these names.
- */
+/** History-only divers, disjoint from the upcoming roster; other scenarios read regulars by these names. */
 export const HISTORY_DIVER_NAMES: readonly string[] = [
   "Grace Halloran",
   "Bjorn Aasen",
@@ -178,10 +146,7 @@ export const HISTORY_DIVER_NAMES: readonly string[] = [
   "Dashiell Moon",
 ];
 
-/**
- * A seat counted aboard at one checkpoint. A dock count carries what the live
- * recorder writes with it, `ready` (the gate refuses a blocked diver there).
- */
+/** A seat counted aboard at one checkpoint; dock counts carry `ready`. */
 function countedAboardAt(checkpoint: string) {
   return {
     status: "boarded" as const,
@@ -191,17 +156,8 @@ function countedAboardAt(checkpoint: string) {
 }
 
 /**
- * The months behind today. Owner reporting ("how's your month") is hollow over a
- * shop that opened yesterday, so this back-fills a realistic trailing quarter:
- * past regulars plus a cohort of divers who only ever appear in history, booked
- * onto trips that already sailed in this month, last month, and the one before —
- * with the payments, signed waivers, and paid invoices those trips left behind.
- *
- * Everything is derived deterministically from a booking counter (never a live
- * clock or randomness) so the frozen-clock e2e fleet renders identical history
- * on every run, and so the report totals are stable enough for a visual-
- * regression baseline. It touches only the past: today's board, its roster, and its exactly
- * asserted readiness counts are untouched.
+ * A trailing quarter of sailed trips with payments, waivers and invoices, derived from a counter (never clock or
+ * randomness) so the frozen-clock e2e fleet renders identical history. Today's board is untouched.
  */
 export async function seedHistory(
   db: DbExecutor,
@@ -211,13 +167,7 @@ export async function seedHistory(
   const template = await getCurrentWaiverTemplate(db, shopId);
   if (!template) throw new Error("seed: waiver template missing before history back-fill");
 
-  // A cohort that lives ONLY in the past — new faces, all certified, so the
-  // roster shows the churn a real shop has. Deliberately disjoint from the
-  // upcoming roster: a waiver is signed once and then satisfies the gate on
-  // every one of that diver's bookings (20260721-waiver-sign-once), so booking
-  // a current customer onto a sailed trip and signing their waiver would clear
-  // today's boat's waiver gate and change the exactly-asserted readiness counts.
-  // History-only divers keep the past fully isolated from today's board.
+  // History-only divers: a signed waiver carries forward (20260721-waiver-sign-once) and would clear today's gate.
   const historicalDivers = HISTORY_DIVER_NAMES;
   const histPeople = await db
     .insert(peopleWithRemoved)
@@ -286,12 +236,7 @@ export async function seedHistory(
         status,
         price: plan.priceCents,
         payment,
-        // Anyone who *boarded* has a signed release, because the app will not
-        // board anyone who doesn't: readiness gates `boarded` at departure
-        // (`recordRollCall`). The missing-waiver variety the demo wants stays
-        // on the divers who never got on the boat — a no-show with an unsigned
-        // release is a true and common story, and it is the story the manifest
-        // should tell beside their "Not boarded".
+        // Boarders hold a signed release (readiness gates `boarded`); missing waivers stay on no-shows.
         waiver: status === "dived" ? true : !cancelled && k % 9 !== 0,
         order: payment === "paid" || payment === "deposit_paid",
         createdAt: new Date(trip.startsAt.getTime() - (seat + 1) * 60 * 1000),
@@ -321,16 +266,7 @@ export async function seedHistory(
 
   const depositCents = (price: number) => Math.round((price * 0.3) / 100) * 100;
 
-  /**
-   * **The invoices this back-fill raises, decided before anything is written.**
-   *
-   * It used to be worked out inline inside the `orders` insert further down,
-   * which was fine while an invoice was a thing only that insert knew about.
-   * It is not any more: the booking payment has to name the invoice it mirrors
-   * (`providerRef`), and both rows have to agree on the tax, so the two need
-   * one answer rather than two guesses. Keyed by plan index — the same index
-   * `bookingRows` is aligned on.
-   */
+  /** The back-fill's invoices, decided up front so payment `providerRef` and tax agree; keyed by plan index. */
   const invoices = new Map<
     number,
     { stripeInvoiceId: string; netCents: number; taxCents: number; kind: "deposit" | "trip_fee" }
@@ -370,22 +306,11 @@ export async function seedHistory(
         shopId,
         bookingId: booking.id,
         status: plan.payment,
-        // The **collected** total, tax included — a payment row mirrors what
-        // the invoice actually took, which is the listed price plus whatever
-        // Stripe Tax added on top of it (`tax_behavior: "exclusive"`, see
-        // src/lib/money/payments/invoicing.ts).
+        // The collected total, tax on top (`tax_behavior: "exclusive"`, src/lib/money/payments/invoicing.ts).
         amountCents: net + (invoice?.taxCents ?? 0),
         currency: "usd" as const,
         provider: "stripe",
-        // **What makes the tax reportable at all.** `monthlyReport` reads an
-        // invoice's tax through `invoiceBookingAmounts`, which joins the order
-        // to its booking payment on `providerRef = orders.stripe_invoice_id`;
-        // and it deliberately drops the order from `invoiceRevenue` whenever
-        // the booking has *any* payment row. So a seeded payment with a null
-        // ref put every one of these invoices in neither bucket — which is why
-        // a demo shop with three hundred paid invoices reported no tax
-        // collected no matter what the orders carried. Production writes this
-        // ref; the seed now does too.
+        // `providerRef` links payment to invoice, which `monthlyReport` needs to report tax.
         providerRef: invoice?.stripeInvoiceId ?? null,
         updatedAt: plan.createdAt,
         createdAt: plan.createdAt,
@@ -417,15 +342,8 @@ export async function seedHistory(
     .filter((row): row is NonNullable<typeof row> => row !== null);
   if (waiverRows.length > 0) await db.insert(waiverRecords).values(waiverRows);
 
-  // Every one of these boats sailed and tied up again, so each carries a
-  // finished head count: departure plus one after-dive count per planned dive.
-  // Without it the returned-trip alarm (`roll_call_unfinished` in today.ts)
-  // fires forever on the most recent history trip — correct behaviour read
-  // against fabricated data, which is not what a demo should teach.
-  //
-  // A no-show gets one explicit `not_boarded` at departure and nothing after.
-  // Carry-forward propagates that absence on its own, and it may never be
-  // handed a fabricated `boarded` — "off the boat stays off the boat".
+  // A finished head count per sailed boat, or `roll_call_unfinished` fires forever. A no-show gets one
+  // `not_boarded`, never a fabricated `boarded`.
   const rollCallRows = plans.flatMap((plan, i): SeedRollCallEvidenceInput[] => {
     const booking = bookingRows[i];
     if (!booking || plan.status === "cancelled") return [];
@@ -491,11 +409,7 @@ export async function seedHistory(
           createdByPersonId,
           status: "paid" as const,
           currency: "usd" as const,
-          // Tax sits **on top of** the listed price and inside the total, which
-          // is what `tax_behavior: "exclusive"` means at Stripe and what every
-          // figure in `monthlyReport` assumes: net revenue is the collected
-          // total minus this column, so carving the tax out of the price
-          // instead would quietly report the shop earning less.
+          // Tax on top of the listed price (`tax_behavior: "exclusive"`), as `monthlyReport` assumes.
           totalCents: row.invoice.netCents + row.invoice.taxCents,
           amountPaidCents: row.invoice.netCents + row.invoice.taxCents,
           taxCents: row.invoice.taxCents,
@@ -519,10 +433,7 @@ export async function seedHistory(
           kind: source?.kind ?? ("trip_fee" as const),
           description: source?.title ?? "Charter",
           quantity: 1,
-          // The line is what was **sold**, before tax. It used to read
-          // `order.totalCents`, which was the same number until the total grew
-          // a tax component — after which the charter itself would have been
-          // priced at the tax-inclusive figure on the invoice a diver reads.
+          // The line is what was sold, before tax.
           unitAmountCents: source?.invoice.netCents ?? order.totalCents,
         };
       }),
@@ -567,11 +478,7 @@ export async function seedHistory(
   if (reviewRows.length > 0) await db.insert(tripReviews).values(reviewRows);
 }
 
-/**
- * The sailed departures, and the dives under them. The site lives on the
- * dives: one row per planned dive, each at the title's site (a two-tank day at
- * one reef dives it twice).
- */
+/** Sailed departures and their dives, one per planned dive at the title's site. */
 async function seedSailedTrips(
   db: DbExecutor,
   shopId: string,
@@ -612,30 +519,13 @@ async function seedSailedTrips(
   return histTrips;
 }
 
-/**
- * The gates and the crew every history boat sailed with.
- *
- * **Every boat that sailed had somebody driving it** (fourth review, item
- * 13). The back-fill sailed with nobody on the crew, so Reports listed this
- * month's boats as "0 crew" while Safety judged "0 of 0" crew sailings: an
- * insurer's first question, "who was the captain?", answered by the demo with
- * nothing. The shop's captain and divemaster, the pair the upcoming charters
- * carry, one boat a day so nobody is on two at once. Direct inserts, as the db
- * rules ask of seeded crew: no crew notices.
- */
+/** Gates and crew for every history boat: captain and divemaster, one boat a day, inserted directly (no crew notices). */
 async function equipHistoryBoats(
   db: DbExecutor,
   shopId: string,
   histTrips: readonly { id: string }[],
 ): Promise<void> {
-  // A boat that sailed had requirements. Without this row every history booking
-  // reads `requirements_not_configured` — blocked — while the roll call below
-  // says "Boarded", so a demo history manifest showed a green boarding pill
-  // beside a red "Requirements not configured" on the same line. That is the
-  // exact pairing the boarding gate exists to prevent (`recordRollCall` refuses
-  // to create it, src/db/boarding/manifests/), so the demo was teaching the opposite of
-  // the product. Plain reef-trip gates: a signed release and an Open Water card,
-  // both of which every diver in the history cohort holds.
+  // Requirements, or history manifests show "Boarded" beside "Requirements not configured". Reef gates every diver meets.
   await db.insert(tripRequirements).values(
     histTrips.map((trip) => ({
       tripId: trip.id,
@@ -672,15 +562,7 @@ async function equipHistoryBoats(
     );
 }
 
-/**
- * **Where a sailed departure went, on what, and what kind of day it was**
- *. The back-fill sailed with no hull, no
- * site and no kind, so Reports' "By boat" summed to a fraction of the month,
- * "By kind of trip" put most of it under Other, and a night dive's money sat
- * beside "After dark $0". Read off the title, the way the shop named the day:
- * a wreck charter takes the big boat, everything else the small one; the
- * first site the title names is where the boat moored.
- */
+/** A sailed departure's site, hull and kind, read off its title. */
 export function sailedTripShape(title: string): { site: string; kind: string; hull: string } {
   const [kindWords = "", places = ""] = title.split(" — ");
   const firstPlace = places.split(" & ")[0] ?? "";
@@ -716,11 +598,7 @@ async function sailedTripPlaces(
 > {
   const [hulls, sites, lenses] = [
     await db.select({ id: boats.id, name: boats.name }).from(boats).where(eq(boats.shopId, shopId)),
-    // Every site, gated or not: the back-fill seats a mixed Open Water and
-    // Advanced cohort, so it sails only the shallow sites (no title names the
-    // Duane, the Bibb or the Spiegel Grove), and a deep wreck added to a title
-    // shows its refusal on the record (`history.test.ts`) rather than
-    // hiding behind a blank site.
+    // Shallow sites only; a deep wreck in a title shows its refusal (`history.test.ts`).
     await db
       .select({ id: diveSites.id, name: diveSites.name })
       .from(diveSites)
@@ -742,14 +620,7 @@ async function sailedTripPlaces(
   };
 }
 
-/**
- * **How far ahead a sailed seat was sold** (glossary "Booking lead time").
- * Every back-fill seat was booked minutes
- * before its boat left, so Reports said "half the seats sold on the day" of
- * every weekday alike. A weekend boat sells weeks out, a Friday boat the week
- * before, and a midweek boat to the people who decide the day before; the
- * seat's place on the roster picks its day from its weekday's spread.
- */
+/** How far ahead a sailed seat was sold (glossary "Booking lead time"), by weekday spread. */
 function daysBookedAhead(startsAt: Date, seat: number): number {
   const weekday = utcToWallTime(startsAt, DEMO_SHOP_TIMEZONE);
   const isoWeekday =
@@ -767,10 +638,7 @@ const WEEKEND_DAYS_AHEAD = [28, 21, 18, 14, 12, 10, 9, 7, 6, 5, 4, 3] as const;
 const FRIDAY_DAYS_AHEAD = [12, 9, 7, 6, 5, 4, 3, 2, 2, 1, 1, 0] as const;
 const MIDWEEK_DAYS_AHEAD = [6, 4, 3, 2, 1, 1, 1, 0, 0, 0, 0, 0] as const;
 
-/**
- * Tip history for the export and recap: settled, still at checkout, and
- * expired. Fake Stripe references; no provider is contacted, no seat paid.
- */
+/** Tip history: settled, at checkout, expired; fake Stripe refs. */
 function demoTipRows(
   shopId: string,
   plans: readonly { status: string; createdAt: Date }[],
@@ -827,12 +695,7 @@ async function insertHistoryCards(
   );
 }
 
-/**
- * The rail's head counts, and the desk's arrivals before them: everyone who
- * dived came through the desk first, and the arrival trail is the only record
- * of a check-in. A `dived` plan's seat is `booked`. Arrivals are
- * aligned on plan index, as `bookingRows` is.
- */
+/** Desk arrivals then rail head counts, aligned on plan index. */
 async function writeHistoryTrails(
   db: DbExecutor,
   input: {

@@ -34,35 +34,14 @@ export type ExecutedDiveInput = {
   maxDepthMeters?: number | null;
   observedConditions?: Record<string, unknown> | null;
   notRecorded?: string[];
-  /**
-   * One species the crew saw, as a `MARINE_LIFE_CATALOG` slug.
-   *
-   * Absent or null clears it — like every other field here, this upsert
-   * replaces the row rather than patching it, so the form always sends the
-   * whole record and "unset" is a real answer a crew can give. A slug the
-   * catalog does not carry is dropped rather than refused; see the note beside
-   * the check for why an ornament may not cost the dive record.
-   */
+  /** One species seen, a `MARINE_LIFE_CATALOG` slug; null clears it (the upsert replaces the row). Unknown slugs are dropped. */
   observedSpeciesSlug?: string | null;
   observedSpeciesEntries?: { slug: string | null; name: string | null }[];
-  /**
-   * Leave the stored species exactly as it is, whatever `observedSpeciesSlug`
-   * says: the form drew no species picker (sightings were off when it loaded,
-   * so it posted no `speciesShown` marker), and a save of the dive must not
-   * erase what was logged before (ADR 20261005-optional-shop-features). A new
-   * row starts with none.
-   */
+  /** Keep the stored species: the form drew no picker (ADR 20261005-optional-shop-features). A new row starts with none. */
   keepObservedSpecies?: boolean;
-  /**
-   * Why the actual site is not the planned one. Absent or null
-   * clears it, like every other field on this replacing upsert.
-   */
+  /** Why the actual site is not the planned one; null clears it. */
   planChangeReason?: PlanChangeReason | null;
-  /**
-   * A short staff-only note beside that reason. Blank trims to null; a note
-   * with no reason is refused rather than stored, which is what keeps this
-   * from becoming the second staff chat D27's boundary rules out.
-   */
+  /** A short staff-only note beside the reason; a note without a reason is refused (D27). */
   planChangeNote?: string | null;
   recordedByPersonId: string;
 };
@@ -93,56 +72,11 @@ export async function listExecutedDives(db: DbExecutor, shopId: string, tripId: 
 }
 
 /**
- * Which of these people already had a **dive day** at this shop in the local
- * days before a departure — the "multiple days of diving" half of DAN's
- * 18-hour preflight clause (the reading of it is in `src/lib/safety/fly-safe.ts`).
- *
- * A `Set` rather than a boolean because the recap run answers a whole boat at
- * once, and this must stay a **fixed number of queries per departure**, never
- * one per booking: one read in the ordinary case, and at most two more (one
- * per roll-call trail) when a status word written at a desk contests a day.
- *
- * **Local calendar days, not a span of hours.** DAN's clause is about days,
- * and counting hours got all three of these wrong: two 8 AM departures on
- * consecutive days are exactly 24 hours apart, so a schedule that slips
- * fifteen minutes for the tide decides the answer; the same two are 25
- * absolute hours apart across a fall-back boundary, so every two-day diver at
- * a US shop would quietly drop to the shorter advice on one Sunday in
- * November; and a Monday-morning to Tuesday-afternoon pair is 30 hours and
- * unambiguously multiple days of diving. Asked as calendar days in the shop's
- * own zone, all three answer correctly and the question is DAN's own.
- *
- * **A booking on a departure that ran is the evidence, not a dive log row.**
- * Crews do not reliably log: `flySafeFrom` exists in its current shape
- * precisely because it has to answer from `planned_dives` when nothing was
- * recorded. Requiring a row here would have made today's boat speak from the
- * plan and yesterday's fall silent — which at a busy dock is the *normal*
- * case, and it fails toward the shorter advice. So the rule is the one
- * `src/features/after-the-dive/recap/store.ts` already uses for the prior-visit count: a live booking,
- * on a live departure the shop still says ran.
- *
- * **The boat's roll call outranks a status word written later at a desk**.
- * `bookings.status = "cancelled"` and `trips.status =
- * "cancelled"` can both be written after the boat came back, by doors that
- * check neither the clock nor the roll call: a refund, a chargeback, a
- * re-papered charter, or "Remove from trip" used to tidy yesterday's boat once
- * the no-show tap has expired. Neither says anything about the water. A
- * standing roll-call result meaning the person sailed
- * (`standingResultMeansSailed`, src/lib/boarding/roll-call.ts) is a crew member's
- * statement at the rail, and both roll-call writers refuse a cancelled seat or
- * a cancelled departure, so such a result is always older than the
- * cancellation and was true when it was made. Being wrong this way costs a
- * diver six extra hours ashore; being wrong the other way hands a two-day
- * diver the single-day figure, which is the failure this reader exists to
- * prevent.
- *
- * The dive-day rule itself is shared (`src/db/trips/dive-days.ts`):
- * this reader calls its two halves apart so the roll call can outrank the
- * desk's, and that escape is the only way it may disagree with the others.
- * It deliberately makes the opposite trade from the counter's identity prompt
- * in `src/features/people/divers/store.ts`, which would rather ask a human than assume. That
- * reader decides whether to *interrupt* someone; this one decides how long a
- * diver waits before flying.
+ * Which people had a dive day at this shop in the local days before a departure: DAN's multi-day preflight clause
+ * (`src/lib/safety/fly-safe.ts`). Calendar days in the shop's zone, never hours. A booking on a departure that ran is
+ * the evidence, not a log row, and a standing roll-call result that they sailed outranks a later desk cancellation
+ * (`standingResultMeansSailed`): erring that way costs hours ashore, the other hands a two-day diver single-day
+ * advice. Fixed queries per departure. Shared rule: `src/db/trips/dive-days.ts`.
  */
 export async function peopleWhoDivedBefore(
   db: DbExecutor,
@@ -154,15 +88,7 @@ export async function peopleWhoDivedBefore(
   return (await diveDaysBefore(db, shopId, personIds, departureStartsAt, timeZone)).dived;
 }
 
-/**
- * {@link peopleWhoDivedBefore}, plus who among them sailed on a departure in
- * the window that the shop marked past no-decompression limits
- * (`trips.exceeds_no_deco_limits`, H-20260916-may-diveday-assert-about). DAN gives no preflight figure for
- * such a dive, so a morning decompression boat silences the afternoon boat's
- * figure too (`flySafeFrom`'s `decompressionRecently`). Same evidence rule, seat by seat: a flagged
- * seat counts when
- * the desk or the roll call says that seat sailed.
- */
+/** Plus who sailed on a departure marked past no-decompression limits (H-20260916-may-diveday-assert-about), seat by seat. */
 export async function diveDaysBefore(
   db: DbExecutor,
   shopId: string,
@@ -170,22 +96,14 @@ export async function diveDaysBefore(
   departureStartsAt: Date,
   timeZone: string,
 ): Promise<{ dived: Set<string>; decompression: Set<string> }> {
-  // Nobody to ask about: skip the round trip. Drizzle answers an empty
-  // `inArray` with no rows rather than an error, so this is speed, not
-  // correctness — the recap run reaches this for every departure whose roster
-  // is entirely cancelled.
+  // No people: skip the round trip.
   if (personIds.length === 0) return { dived: new Set(), decompression: new Set() };
 
   const firstDay = shiftCalendarDate(
     calendarDateInTimezone(departureStartsAt, timeZone),
     -FLY_SAFE_MULTI_DAY_LOOKBACK_DAYS,
   );
-  // The SQL bound is a deliberate *superset*, and the calendar comparison
-  // below is the answer. Two days of slack rather than one because a zone's
-  // offset reaches ±14 hours and a local day can straddle two UTC ones, so one
-  // day of margin is on the edge in the extreme zones rather than clear of it.
-  // Doing it this way keeps the zone arithmetic in `calendar-date.ts`, where
-  // it is tested, rather than reconstructing a local midnight inside a query.
+  // A superset in SQL with two days of slack (offsets reach ±14h); the calendar comparison in `calendar-date.ts` decides.
   const slack = (FLY_SAFE_MULTI_DAY_LOOKBACK_DAYS + 2) * 24 * HOUR_MS;
   const rows = await db
     .select({
@@ -208,13 +126,7 @@ export async function diveDaysBefore(
         eq(bookings.shopId, shopId),
         eq(tripsWithDeleted.shopId, shopId),
         inArray(bookings.personId, [...personIds]),
-        // The half of the one dive-day rule nothing outranks
-        // (`src/db/trips/dive-days.ts`): a `no_show` is never a dive
-        // day, the roll call included, and a deleted departure is not a day.
-        // `cancelled` is the opposite case and is *not* filtered here. A
-        // cancellation is a re-papering of the sale — it can land days later,
-        // on a seat somebody really did board — and says nothing about the
-        // dock, so the roll call is asked about it below.
+        // `no_show` and deleted departures are never dive days; `cancelled` is asked of the roll call below.
         seatCanBeDiveDay(tripsWithDeleted),
         gte(tripsWithDeleted.startsAt, new Date(departureStartsAt.getTime() - slack)),
         lt(tripsWithDeleted.startsAt, new Date(departureStartsAt.getTime() + slack)),
@@ -227,12 +139,7 @@ export async function diveDaysBefore(
   // call about, keyed by booking.
   const contested = new Map<string, ContestedSeat>();
   for (const row of rows) {
-    // Any departure that already sailed, from the first day of the window
-    // onward. Strictly earlier than this one, because this departure's own
-    // dives are the caller's to count and counting them here would make every
-    // second tank of a day look like a second day — but a *morning* boat
-    // counts for the afternoon one, because `flySafeFrom` sees only its own
-    // departure's dives and would otherwise read a two-boat day as a single.
+    // Strictly earlier departures: this one's dives are the caller's, but a morning boat counts for the afternoon.
     if (row.startsAt.getTime() >= departureStartsAt.getTime()) continue;
     if (calendarDateInTimezone(row.startsAt, timeZone) < firstDay) continue;
     if (row.deskCounts) {
@@ -266,24 +173,9 @@ export async function diveDaysBefore(
 type ContestedSeat = { personId: string; tripId: string; exceedsNoDecoLimits: boolean };
 
 /**
- * Which people a standing roll-call result puts at sea on their contested
- * seat's departure. Both halves of the head count, as `onTheWaterByRollCall`
- * (src/db/boarding/manifests/) reads them: the diver trail answers for the seat, the
- * crew trail for a staffer who holds a seat on a departure they also crew.
- *
- * One query per trail however many seats are contested, each reaching the
- * `(shop_id, trip_id)` prefix of its trail's index: tens of rows on a real
- * boat. Per checkpoint the newest event wins and a `cleared` newest drops out,
- * the supersession every roll-call reader applies, and the standing result is
- * read through `standingResultMeansSailed`, so a dock `not_boarded` is not a
- * dive day and an after-dive `not_boarded` (did not come back) is.
- *
- * The crew trail is not narrowed to the departure's current crew list: taking
- * somebody off it after the boat came back is one more desk word written later,
- * and a recorded boarding is still the better evidence.
- *
- * Answers with the contested seats' booking ids, so a caller can tell which
- * departure put the person at sea.
+ * Who a standing roll-call result puts at sea on a contested seat's departure, from both trails as
+ * `onTheWaterByRollCall` reads them; one query per trail, newest event per checkpoint, `cleared` drops out.
+ * The crew trail is not narrowed to the current crew list. Answers with booking ids.
  */
 async function sailedByRollCall(
   db: DbExecutor,
@@ -339,12 +231,7 @@ async function sailedByRollCall(
   return sailed;
 }
 
-/**
- * The subjects whose standing result at some checkpoint means they sailed.
- * `rows` arrive newest first; the first row per subject and checkpoint is the
- * standing one, and a `cleared` there drops that checkpoint out rather than
- * falling back to an older result.
- */
+/** Subjects whose standing result (first row per subject and checkpoint) means they sailed; `cleared` drops it. */
 function standingSailedSubjects<
   Row extends { checkpoint: string; status: "boarded" | "not_boarded" | "cleared" },
 >(rows: readonly Row[], subjectOf: (row: Row) => string): Set<string> {
@@ -360,17 +247,7 @@ function standingSailedSubjects<
   return sailed;
 }
 
-/**
- * Why a dive log entry was refused.
- *
- * This used to be a bare `null` for all five conditions, and the surface above
- * it swallowed that too — so a divemaster who typed 14:35 in and 14:05 out (a
- * transposition, at the rail, one-handed) got no message, an empty form, and
- * every reason to believe it had saved. What is written here is what
- * `buildIncidentExport` later reads into a sealed document for an investigator
- * or a treating physician, and a dive that silently failed to save is a hole in
- * that document nobody knows is there.
- */
+/** Why a dive log entry was refused, worded for the crew: a silent failure is a hole in the incident export. */
 export type ExecutedDiveRefusal =
   | "unknown_trip"
   | "dive_number_out_of_range"
@@ -444,13 +321,7 @@ export async function upsertExecutedDive(
     ) {
       return { ok: false, reason: "depth_out_of_range" };
     }
-    // **The note is refused, not dropped** — unlike the species slug below,
-    // which degrades to null rather than costing the dive record. The reason is
-    // the difference between a decoration and a claim: a note explaining why
-    // the boat moved, saved with no reason above it, is exactly the free-text
-    // staff chat the handoff boundary rules out, and silently discarding what
-    // a divemaster typed is worse. The database check
-    // says the same thing; this says it in words the crew can act on.
+    // The note is refused, not dropped: a note with no reason is the staff chat D27 rules out; the check agrees.
     const planChangeNote = input.planChangeNote?.trim() || null;
     const planChangeReasonCode = input.planChangeReason ?? null;
     if (planChangeNote && !planChangeReasonCode) {
@@ -459,37 +330,8 @@ export async function upsertExecutedDive(
     if (planChangeNote && planChangeNote.length > PLAN_CHANGE_NOTE_MAX) {
       return { ok: false, reason: "plan_change_note_too_long" };
     }
-    // **The catalog, not the site's field guide** — a correction to the first
-    // version of this, which had it backwards.
-    //
-    // A site's guide is a *briefing selection*: at most eight faces
-    // (`MAX_SITE_CREATURES`) a shop picks because that reef shows them
-    // reliably, chosen to tell a diver what to expect. Molasses Reef's is
-    // stoplight parrotfish, French angelfish, blue tang, southern stingray,
-    // elkhorn coral, yellowtail snapper. The catalog also carries the spotted
-    // eagle ray, the whale shark, the nurse shark, the goliath grouper — and
-    // none of those are on anybody's eight, because no shop promises a whale
-    // shark in a briefing.
-    //
-    // So constraining a *sighting* to the guide admitted the mundane and
-    // refused the memorable: a divemaster could record "we saw blue tang" and
-    // not "we saw an eagle ray". Nobody climbs the ladder talking about the
-    // blue tang. The whole reason a sighting is worth writing down is that it
-    // was not the usual, and the person who was in the water is a far better
-    // witness than a marketing list of eight.
-    //
-    // D30's boundary is about *derivation* — never infer a sighting from a
-    // site's usual life — and a catalog-wide domain satisfies it completely,
-    // because the sighting still only exists when a crew member wrote it down.
-    // A species DiveDay does not carry at all is still refused, and that ask
-    // has its own home in `marine_life_requests`.
-    //
-    // **An unusable slug does not cost the dive record.** This is checked
-    // *after* the row is assembled and degrades to null rather than returning,
-    // because entry time, exit time and max depth are what `buildIncidentExport`
-    // seals for an investigator or a treating physician. A decorative field
-    // must never be able to open a hole in that document — which is what an
-    // early return did, on a form a divemaster fills in at the rail.
+    // The catalog, not the site's field guide: a sighting worth recording is often not on the briefing's eight (D30 is
+    // about derivation). An unusable slug degrades to null, never costing the times and depth the incident export seals.
     const observedSpeciesSlug =
       input.observedSpeciesSlug && isMarineLifeSlug(input.observedSpeciesSlug)
         ? input.observedSpeciesSlug
@@ -529,13 +371,8 @@ export async function upsertExecutedDive(
       recordedByPersonId: recorder.id,
       updatedAt: nowDate(),
     };
-    // One statement, not select-then-insert. Two divemasters writing the same
-    // dive number at the rail is a real sequence, and the select this replaced
-    // was not a lock: the loser hit `executed_dives_trip_number_live_unique`
-    // and escaped as a 500 on the manifest. `on conflict` targets that partial
-    // index directly, so the second write lands on the first one's row instead
-    // of racing it -- and needs no savepoint, which catching the violation
-    // inside this transaction would have (see `rewindowTripGearReservations`).
+    // One `on conflict` statement on `executed_dives_trip_number_live_unique`, so two divemasters writing one dive
+    // number land on one row instead of a 500, with no savepoint.
     const [row] = await tx
       .insert(executedDives)
       .values(values)
@@ -549,12 +386,7 @@ export async function upsertExecutedDive(
     // missing one is not a refusal anyone can act on, so it stays the
     // unknown-trip answer rather than inventing a sixth reason.
     if (!row) return { ok: false, reason: "unknown_trip" };
-    // The crew who were not on this dive read "The dive plan changed." on the
-    // manifest's catch-up strip. Written inside this transaction
-    // so a handoff line can never go missing from a save that succeeded, and
-    // written on any save carrying a reason: a second save of the same dive
-    // groups into the same one sentence, and the person who saved it never sees
-    // their own act.
+    // "The dive plan changed." on the catch-up strip, in this transaction, on any save carrying a reason.
     if (planChangeReasonCode) {
       await recordDeskLine(tx, {
         shopId: input.shopId,
