@@ -1,4 +1,5 @@
 import { createHmac } from "node:crypto";
+import "@/test/harness";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
@@ -14,10 +15,6 @@ import { fileScopedShopContext } from "@/test/db";
 // (src/test/db.ts, `fileScopedShopContext`).
 const ctx = fileScopedShopContext();
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 vi.mock("@/features/money/shop-subscriptions", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/money/shop-subscriptions")>();
   return { ...actual, applyBillingEffect: vi.fn(actual.applyBillingEffect) };
@@ -35,16 +32,17 @@ vi.mock("@/features/platform/sentry-dsn", () => ({
 }));
 vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
 
-const { getDb } = await import("@/db/client");
-const webhookEvents = await import("@/features/platform/webhook-events");
-const subscriptions = await import("@/features/money/shop-subscriptions");
+import * as subscriptions from "@/features/money/shop-subscriptions";
+import * as webhookEvents from "@/features/platform/webhook-events";
+
 const actualApply = (
   await vi.importActual<typeof import("@/features/money/shop-subscriptions")>(
     "../../../../features/money/shop-subscriptions",
   )
 ).applyBillingEffect;
-const { POST } = await import("./route");
-const Sentry = await import("@sentry/nextjs");
+
+import * as Sentry from "@sentry/nextjs";
+import { POST } from "./route";
 
 const WEBHOOK_SECRET = "whsec_billing_test";
 const CONNECT_SECRET = "whsec_connect_test";
@@ -101,7 +99,6 @@ beforeEach(async () => {
   db = context.db;
   shopId = context.shop.id;
   await ensureShopBillingCustomer(db, shopId, "cus_a");
-  vi.mocked(getDb).mockResolvedValue(db);
   vi.mocked(subscriptions.applyBillingEffect).mockReset().mockImplementation(actualApply);
   vi.stubEnv("BILLING_STRIPE_SECRET_KEY", "sk_test_billing");
   vi.stubEnv("BILLING_STRIPE_WEBHOOK_SECRET", WEBHOOK_SECRET);

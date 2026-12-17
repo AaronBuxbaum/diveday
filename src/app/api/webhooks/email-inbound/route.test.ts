@@ -1,9 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 vi.mock("@/db/messages/inbound-messages", () => ({
   recordInboundMessage: vi.fn(),
   shopIdForInboundEmailToken: vi.fn(),
@@ -34,14 +32,11 @@ vi.mock("@/features/messages/sns-webhook/rules", async (importOriginal) => {
   return { ...actual, verifySnsMessage: vi.fn(), confirmSnsSubscription: vi.fn() };
 });
 
-const { getDb } = await import("@/db/client");
-const { recordInboundMessage, shopIdForInboundEmailToken } = await import(
-  "@/db/messages/inbound-messages"
-);
-const { handleInboundReplyKeyword } = await import("@/features/messages/reply-keywords/store");
-const { pingDeskAfterHoursSafely } = await import("@/features/messages/desk-pings");
-const { triageInboundMessagesSafely } = await import("@/features/ai/inbox-assists");
-const { after } = await import("next/server");
+import { after } from "next/server";
+import { recordInboundMessage, shopIdForInboundEmailToken } from "@/db/messages/inbound-messages";
+import { triageInboundMessagesSafely } from "@/features/ai/inbox-assists";
+import { pingDeskAfterHoursSafely } from "@/features/messages/desk-pings";
+import { handleInboundReplyKeyword } from "@/features/messages/reply-keywords/store";
 
 /** Run whatever the route handed to `after()`, as Next does once it has answered. */
 async function runDeferred() {
@@ -49,10 +44,13 @@ async function runDeferred() {
     await (typeof task === "function" ? task() : task);
   }
 }
-const { inboundMailStoreFromEnvironment } = await import("@/features/messages/inbound-mail-store");
-const sns = await import("@/features/messages/sns-webhook/rules");
+
+import { inboundMailStoreFromEnvironment } from "@/features/messages/inbound-mail-store";
+import * as sns from "@/features/messages/sns-webhook/rules";
+
 const { verifySnsMessage, confirmSnsSubscription } = sns;
-const { POST } = await import("./route");
+
+import { POST } from "./route";
 
 const FAKE_DB = { fake: "db" };
 const TOPIC = "arn:aws:sns:us-east-1:123456789012:diveday-ses-inbound-mail";

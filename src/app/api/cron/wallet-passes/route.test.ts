@@ -1,16 +1,16 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 
 const mocks = vi.hoisted(() => ({
   db: {},
-  getDb: vi.fn(),
   platforms: vi.fn(),
   push: vi.fn(),
   checkIn: vi.fn(),
   capture: vi.fn(),
   flush: vi.fn(),
 }));
-vi.mock("@/db/client", () => ({ getDb: mocks.getDb }));
 vi.mock("@/features/boarding/wallet-pass", () => ({
   configuredWalletPlatforms: mocks.platforms,
   pushChangedWalletPasses: mocks.push,
@@ -26,7 +26,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.stubEnv("CRON_SECRET", "wallet-test-cron");
   mocks.platforms.mockReturnValue(["apple"]);
-  mocks.getDb.mockResolvedValue(mocks.db);
+  vi.mocked(getDb).mockResolvedValue(mocks.db as never);
   mocks.checkIn.mockResolvedValue("test-check-in");
   mocks.push.mockResolvedValue({ examined: 2, pushed: 1, failed: 0 });
 });
@@ -39,7 +39,7 @@ const request = (token = "wallet-test-cron") =>
 describe("the native Wallet pass", () => {
   it("requires the cron credential before any read or Sentry check-in", async () => {
     expect((await GET(request("wrong"))).status).toBe(401);
-    expect(mocks.getDb).not.toHaveBeenCalled();
+    expect(getDb).not.toHaveBeenCalled();
     expect(mocks.checkIn).not.toHaveBeenCalled();
     expect(mocks.platforms).not.toHaveBeenCalled();
     vi.stubEnv("CRON_SECRET", "");
@@ -49,7 +49,7 @@ describe("the native Wallet pass", () => {
     mocks.platforms.mockReturnValue([]);
     const response = await GET(request());
     expect(await response.json()).toEqual({ examined: 0, pushed: 0, failed: 0 });
-    expect(mocks.getDb).not.toHaveBeenCalled();
+    expect(getDb).not.toHaveBeenCalled();
     expect(mocks.checkIn).not.toHaveBeenCalled();
   });
   it("runs the bounded scan and completes its monitor", async () => {
@@ -84,7 +84,7 @@ describe("the native Wallet pass", () => {
   });
   it("closes its monitor and returns a code without exposing a bootstrap error", async () => {
     const failure = new Error("private provider detail");
-    mocks.getDb.mockRejectedValueOnce(failure);
+    vi.mocked(getDb).mockRejectedValueOnce(failure);
     const response = await GET(request());
     expect(response.status).toBe(503);
     expect(await response.json()).toEqual({ error: "wallet_unavailable" });

@@ -1,4 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 import net from "node:net";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -10,10 +12,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * monitor schedule is the one Vercel runs.
  */
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 // The routes report only where a DSN is configured; the suite runs without one.
 vi.mock("@/features/platform/sentry-dsn", () => ({
   SENTRY_DSN: "https://key@sentry.invalid/1",
@@ -29,10 +27,9 @@ vi.mock("@/features/boarding/wallet-pass", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/boarding/wallet-pass")>();
   return { ...actual, configuredWalletPlatforms: vi.fn() };
 });
-const { configuredWalletPlatforms } = await import("@/features/boarding/wallet-pass");
 
-const { getDb } = await import("@/db/client");
-const Sentry = await import("@sentry/nextjs");
+import * as Sentry from "@sentry/nextjs";
+import { configuredWalletPlatforms } from "@/features/boarding/wallet-pass";
 
 const SECRET = "every-cron-route-secret";
 const ROOT = path.join(process.cwd(), "src/app/api/cron");

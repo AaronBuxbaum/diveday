@@ -1,9 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 vi.mock("@/features/records/backup-export", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/records/backup-export")>();
   return { ...actual, listShopsDueForBackup: vi.fn(), runShopBackup: vi.fn() };
@@ -18,10 +16,9 @@ vi.mock("@sentry/nextjs", () => ({
   captureMessage: vi.fn(),
 }));
 
-const { getDb } = await import("@/db/client");
-const { listShopsDueForBackup, runShopBackup } = await import("@/features/records/backup-export");
-const Sentry = await import("@sentry/nextjs");
-const { GET } = await import("./route");
+import * as Sentry from "@sentry/nextjs";
+import { listShopsDueForBackup, runShopBackup } from "@/features/records/backup-export";
+import { GET } from "./route";
 
 const FAKE_DB = { fake: "db" };
 const secret = "cron-test-secret";

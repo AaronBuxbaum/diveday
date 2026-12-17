@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import "@/test/harness";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { integrationOauthStates, personRoles, shops } from "@/db/schema";
 import {
@@ -14,14 +15,11 @@ import {
   staffSession,
 } from "@/test/staff-session";
 
-vi.mock("@/db/client", async (original) => ({
-  ...(await original<typeof import("@/db/client")>()),
-  getDb: vi.fn(),
-}));
 vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
-const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("@/features/accounts/session");
-const { GET } = await import("./route");
+
+import { requireStaffSession } from "@/features/accounts/session";
+import { GET } from "./route";
+
 const ctx = fileScopedShopContext({ realShop: true });
 const callback = (query: string) =>
   new Request(`https://dive.day/api/integrations/square/callback?${query}`);
@@ -30,7 +28,6 @@ beforeEach(() => {
   vi.stubEnv("SQUARE_CLIENT_ID", "test-client");
   vi.stubEnv("SQUARE_CLIENT_SECRET", "test-secret");
   vi.stubEnv("SQUARE_ENVIRONMENT", "sandbox");
-  vi.mocked(getDb).mockResolvedValue(ctx.db);
   fetchImpl.mockReset().mockImplementation(async () =>
     Response.json({
       access_token: "test-access",

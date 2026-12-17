@@ -1,9 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 vi.mock("@/features/records/retention/store", () => ({ pruneExpiredRecords: vi.fn() }));
 // The routes report only where a DSN is configured; the suite runs without one.
 vi.mock("@/features/platform/sentry-dsn", () => ({
@@ -15,10 +13,9 @@ vi.mock("@sentry/nextjs", () => ({
   captureMessage: vi.fn(),
 }));
 
-const { getDb } = await import("@/db/client");
-const { pruneExpiredRecords } = await import("@/features/records/retention/store");
-const Sentry = await import("@sentry/nextjs");
-const { GET } = await import("./route");
+import * as Sentry from "@sentry/nextjs";
+import { pruneExpiredRecords } from "@/features/records/retention/store";
+import { GET } from "./route";
 
 const FAKE_DB = { fake: "db" };
 const secret = "cron-test-secret";

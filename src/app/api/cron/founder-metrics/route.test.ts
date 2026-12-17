@@ -1,11 +1,9 @@
 import { readFileSync } from "node:fs";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
 vi.mock("@/features/reports/founder-metrics", () => ({
   claimFounderDigest: vi.fn(),
   departureRollCallEvents: vi.fn(),
@@ -40,13 +38,12 @@ vi.mock("@sentry/nextjs", () => ({
   captureMessage: vi.fn(),
 }));
 
-const { getDb } = await import("@/db/client");
-const metrics = await import("@/features/reports/founder-metrics");
-const funnel = await import("@/features/reports/funnel");
-const { nowDate } = await import("@/lib/time/clock");
-const { notify } = await import("@/lib/messages/notifications");
-const Sentry = await import("@sentry/nextjs");
-const { GET } = await import("./route");
+import * as Sentry from "@sentry/nextjs";
+import * as metrics from "@/features/reports/founder-metrics";
+import * as funnel from "@/features/reports/funnel";
+import { notify } from "@/lib/messages/notifications";
+import { nowDate } from "@/lib/time/clock";
+import { GET } from "./route";
 
 const secret = "cron-test-secret";
 const MONDAY = new Date("2026-10-12T11:00:00.000Z");
