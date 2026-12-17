@@ -240,11 +240,7 @@ export const deleteAwayAction = defineAction({
   },
 });
 
-/**
- * A crew member asks to work one departure. **Always for themselves** — the
- * person is the session's own, never a form field, so there is nothing here for
- * a client to name somebody else with.
- */
+/** A crew member asks to work one departure. */
 export const requestCrewAction = defineAction({
   gate: "staff",
   bound: z.string(),
@@ -266,16 +262,7 @@ export const requestCrewAction = defineAction({
   },
 });
 
-/**
- * The owner answers. An approval stamps the decision and then runs the
- * **ordinary** assignment mutation, so the agency training ratio, the course
- * rules and the roll-call guard all still apply — a request is a request, never
- * a second way onto a boat (the ADR's decision 3).
- *
- * An approval whose assignment is then refused is reported as such rather than
- * as a success: the decision is recorded either way, and a shop that thinks it
- * has crewed a departure it has not is the failure worth being loud about.
- */
+/** The owner answers. */
 export const decideCrewRequestAction = defineAction({
   gate: "staff",
   bound: z.string(),
@@ -327,14 +314,10 @@ export const decideCrewRequestAction = defineAction({
       await flushUrgentCrewNotices(db, { shopId: session.user.shopId, tripIds: [outcome.tripId] });
       return land(path, reasonNotice("request-approved-not-assigned"), { extra: at });
     }
-    // **An approval that changed nothing says so**. A real
-    // assignment can move a session's capacity by not one seat (an intro session,
-    // or an entry-level one past its per-instructor ceiling), and the
-    // plain "Approved, and they're on the crew" was the last thing the queue said
-    // about it — at 06:40 on a Saturday nobody re-reads the chip afterwards. Why
-    // the boat is asked here rather than the requester's roles inferred from is
-    // `tripRatioGapNeedsInstructor`'s own doc (src/db/crew-and-boats/crew-requests.ts); this
-    // call site only turns its answer into the notice.
+    // **An approval that changed nothing says so**. A real assignment can move a session's capacity
+    // by not one seat (an intro session, or an entry-level one past its per-instructor ceiling),
+    // and the plain "Approved, and they're on the crew" was the last thing the queue said about it
+    // — at 06:40 on a Saturday nobody re-reads the chip afterwards.
     const stillNeedsInstructor = await tripRatioGapNeedsInstructor(
       db,
       session.user.shopId,

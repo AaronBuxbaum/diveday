@@ -18,7 +18,6 @@ export function StaffingWeekHeader({
         </th>
         {days.map((day) => (
           <th key={day.date} scope="col" className={`${grid.dayHead} text-start font-normal`}>
-            {/* The page's h1 is directly above this weekday heading. */}
             <h2 className="flex flex-wrap items-baseline gap-x-1.5">
               <span className="sr-only">{day.label}</span>
               <span aria-hidden="true" className="flex flex-wrap items-baseline gap-x-1.5">

@@ -33,8 +33,7 @@ function Dots({ day }: { day: StripDay }) {
 
 /**
  * **The week as a calendar on a phone or tablet**: seven day cells in one row, a dot per kind of
- * thing in each, and the chosen day opened below. Each cell is a link, so the day lives in the
- * URL like the week does and the page stays a Server Component.
+ * thing in each, and the chosen day opened below.
  */
 export function StaffingWeekStrip({
   days,

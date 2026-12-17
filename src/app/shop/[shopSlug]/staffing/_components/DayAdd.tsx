@@ -26,9 +26,8 @@ export type DayAddWords = {
 };
 
 /**
- * **The one way to add**, on the day it is for: a small "Add" that opens a shift form or a
- * days-off form under that day. The day is already chosen, so the form asks only what is left.
- * A manager also picks whose it is; everyone else adds to their own week.
+ * **The one way to add**, on the day it is for: a small "Add" that opens a shift form or a days-off
+ * form under that day.
  */
 export function DayAdd({
   date,

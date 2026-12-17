@@ -48,9 +48,7 @@ const notices: Record<string, { tone: "success" | "danger" | "warning"; key: Sta
   invalid: { tone: "danger", key: "staffing.notice.invalid" },
   "not-authorized": { tone: "danger", key: "staffing.notice.notAuthorized" },
 
-  // The crew's own acts and the owner's answer. The refusal
-  // codes are the domain layer's own, in its casing — `noticeUrl` normalises
-  // them to the kebab spelling this map holds.
+  // The crew's own acts and the owner's answer.
   "away-saved": { tone: "success", key: "staffing.notice.awaySaved" },
   "away-deleted": { tone: "success", key: "staffing.notice.awayDeleted" },
   "away-requested": { tone: "success", key: "staffing.notice.awayRequested" },
@@ -64,9 +62,7 @@ const notices: Record<string, { tone: "success" | "danger" | "warning"; key: Sta
     tone: "warning",
     key: "staffing.notice.requestApprovedNotAssigned",
   },
-  // Approved, assigned, and the session is *still* over an intro ratio. Warning, not success:
-  // the plain success line read as a gap closed
-  // to the one person who could close it, and the boat has not changed.
+  // Approved, assigned, and the session is *still* over an intro ratio.
   "request-approved-ratio-open": {
     tone: "warning",
     key: "staffing.notice.requestApprovedRatioOpen",
@@ -133,18 +129,13 @@ export async function StaffingPageBody({
   const selectedValue = selectedPerson === session.user.personId ? "me" : (selectedPerson ?? "all");
   const selectionQuery = `&person=${encodeURIComponent(selectedValue)}`;
   const staffingPath = shopPath(shopSlug, "staffing");
-  // **Every act carries the week it was performed in.** The page grew a week
-  // dimension and the actions did not, so building next week's roster — the
-  // ordinary Sunday-evening job — meant being thrown back to this week after
-  // every save, with the shift just added nowhere on screen and the add form's
-  // date reset under it. Bound rather than a hidden field in six forms: the
-  // week is the page's own reading of the URL, not something a submitter gets
-  // to choose, and one binding cannot drift from another.
+  // **Every act carries the week it was performed in.** The page grew a week dimension and the
+  // actions did not, so building next week's roster — the ordinary Sunday-evening job — meant being
+  // thrown back to this week after every save, with the shift just added nowhere on screen and the
+  // add form's date reset under it.
   const createShift = createShiftAction.bind(null, weekStart);
   const deleteShift = deleteShiftAction.bind(null, weekStart);
-  // Crew requests and availability, plus the manager's
-  // answer. Each carries the week so a save keeps the reader on
-  // the roster they were editing.
+  // Crew requests and availability, plus the manager's answer.
   const requestCrew = requestCrewAction.bind(null, weekStart);
   const decideRequest = decideCrewRequestAction.bind(null, weekStart);
   const saveAway = saveAwayAction.bind(null, weekStart);
@@ -155,7 +146,6 @@ export async function StaffingPageBody({
       {/* `week` is a reading of the page and stays in the URL; the rest is
           one-shot chrome. */}
       <FlashParams params={["notice"]} />
-      {/* Schedule's Crew view (ADR 20261001-logbook) carries the week across. */}
       <CrewPageHeader
         printHref={`${shopPath(shopSlug, "staffing", "print")}?${WEEK_PARAM}=${weekStart}${selectionQuery}`}
         t={t}
@@ -176,12 +166,6 @@ export async function StaffingPageBody({
         </div>
       ) : null}
 
-      {/* Nobody on the roster used to render as an empty grid — a heading, a
-          date range, and then nothing at all, which reads as a page that
-          failed to load. Who can fix it decides what it says: a manager gets
-          the door to Team, everyone else gets the honest "ask an owner". The
-          week and both doors stay off the page until there is a team, because
-          a shift needs somebody to give it to. */}
       {view.staff.length === 0 ? (
         <EmptyState
           titleAs="h2"

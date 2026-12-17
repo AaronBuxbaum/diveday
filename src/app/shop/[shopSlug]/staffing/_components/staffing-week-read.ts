@@ -15,14 +15,8 @@ import { parseWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 type ShopSurface = Awaited<ReturnType<typeof requireShopSurface>>;
 
 /**
- * **The crew week, read once for both of its faces**: the Crew screen
- * (`staffing/page.tsx`) and the rota sheet printed from it
- * (`staffing/print/page.tsx`). A sheet reads what its page reads,
- * so the paper on the noticeboard cannot drift from the week a manager just
- * reviewed.
- *
- * Returns `null` only when the week's own boundaries cannot be read as
- * shop-local midnights, which the caller answers with this week.
+ * **The crew week, read once for both of its faces**: the Crew screen (`staffing/page.tsx`) and the
+ * rota sheet printed from it (`staffing/print/page.tsx`).
  */
 export async function readStaffingWeek({
   db,
@@ -37,14 +31,9 @@ export async function readStaffingWeek({
   t: StaffTranslator;
   person?: string;
 }) {
-  // Through the clock, not `new Date()`, and through the *shop's* zone, not
-  // the host's: this one value decides which week the page opens on, which
-  // column is Today, and which days are already behind. A raw wall-clock read
-  // here left the one staff surface that ignored DIVEDAY_CLOCK — the seeded
-  // shifts sit at the frozen instant while the window opened on the real
-  // today, which is both an unstable visual baseline and an e2e fixture that
-  // drifts out from under itself. In production `nowDate()` is the native
-  // call, unchanged.
+  // Through the clock, not `new Date()`, and through the *shop's* zone, not the host's: this one
+  // value decides which week the page opens on, which column is Today, and which days are already
+  // behind.
   const now = nowDate();
   const today = calendarDateInTimezone(now, shop.timezone);
   // The same `?week=` grammar the schedule board pages by, over the same dates
@@ -53,9 +42,7 @@ export async function readStaffingWeek({
   // the week the shop is in rather than refusing the page.
   const weekStart = resolveWeekStart(weekParam, today);
   const weekEnd = shiftCalendarDate(weekStart, 6);
-  // The week's boundaries are **shop-local midnights**, turned into instants
-  // here. On a UTC server the naive reading starts the week four or five hours
-  // early and drags the previous Sunday evening's shifts into it.
+  // The week's boundaries are **shop-local midnights**, turned into instants here.
   const fromWall = parseWallTime(weekStart, "00:00");
   const toWall = parseWallTime(shiftCalendarDate(weekStart, 7), "00:00");
   if (!fromWall || !toWall) return null;
