@@ -3,9 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { seatNewDiverAction, seatPartyAction } from "@/app/actions/seat-diver";
 import { addToWaitlistAction } from "@/app/shop/[shopSlug]/trips/[id]/roster-seating-actions";
 import { getDb } from "@/db/client";
-import { requireStaffSession } from "@/features/accounts/session";
 import { createDiver, findSimilarDivers } from "@/features/people/divers/store";
 import { discardFormDraft } from "@/features/platform/form-drafts";
+import { signInAtFakeGate } from "@/test/fake-session";
 import { Redirected } from "@/test/harness";
 import { createDiverFormAction } from "./add-diver-actions";
 
@@ -30,7 +30,6 @@ vi.mock("@/features/people/divers/store", () => ({
   findSimilarDivers: vi.fn(),
 }));
 vi.mock("@/features/platform/form-drafts", () => ({ discardFormDraft: vi.fn() }));
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 
 const SHOP_ID = "22222222-2222-4222-8222-222222222222";
 const TRIP_ID = "33333333-3333-4333-8333-333333333333";
@@ -57,9 +56,7 @@ async function landing(fields: Record<string, string>): Promise<string | null> {
 
 beforeEach(() => {
   vi.mocked(getDb).mockResolvedValue({ db: "handle" } as never);
-  vi.mocked(requireStaffSession).mockResolvedValue({
-    user: { shopId: SHOP_ID, shopSlug: "blue-mantis", personId: "staff" },
-  } as never);
+  signInAtFakeGate("captain", { personId: "staff", shop: { id: SHOP_ID, slug: "blue-mantis" } });
   vi.mocked(findSimilarDivers).mockResolvedValue([]);
   vi.mocked(createDiver).mockResolvedValue({ id: DIVER_ID } as never);
 });

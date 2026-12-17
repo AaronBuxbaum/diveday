@@ -125,6 +125,18 @@ A hand-written `vi.mock("@/db/client", …)` is refused outside the files still 
 `next/cache`, `next/headers`, `@/features/accounts/session` or `@/db/accounts/auth` outside the files
 listed under `harness-module-mocks` ([db-mocks](../agents/repo-checks/db-mocks.md)).
 
+**The fake staff gate, for a file with no database.** A test of an action or page whose stores are
+all faked has no seeded staff to sign in. It imports `@/test/fake-session` instead, which replaces
+`@/features/accounts/session` for that file: `signInAtFakeGate(role, { personId, shop })` signs in
+a made-up staff member of a made-up shop, `signOutAtFakeGate()` signs out, and every test starts
+signed out. Only *who* is signed in is made up. A non-staff role is sent to `/sign-in`, another
+shop's slug is a `NotFound`, `auth()` returns the made-up session, and a surface's permission gate
+still runs the live check, so a test that needs one answered fakes `canPerson` itself or signs in
+for real. The surface's connection is `getDb()`, so set a handle on it. Where the file has a
+database and seeded staff, use `signInAs` instead: the fake gate refuses to run once the real
+sign-in has been used in the same file. `src/test/setup.ts` loads it before the file's imports, and
+`src/test/projects.ts` keeps its files isolated, the same way as the harness.
+
 ## Property tests
 
 A property is one sentence that must always hold, checked against hundreds of generated inputs

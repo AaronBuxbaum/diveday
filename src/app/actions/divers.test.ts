@@ -1,9 +1,10 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
+import { signInAtFakeGate } from "@/test/fake-session";
 import "@/test/harness";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
-import { redirectedTo, staffSession } from "@/test/staff-session";
+import { redirectedTo } from "@/test/staff-session";
 
 /**
  * **"Add diver" from an empty search creates nobody.** The search box is the
@@ -23,10 +24,8 @@ vi.mock("@/features/people/divers/store", () => ({
   createDiver: vi.fn(),
   findLiveDiverIdByEmail: vi.fn(),
 }));
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 
 import { canPerson } from "@/db/accounts/authz";
-import { requireStaffSession } from "@/features/accounts/session";
 import { createDiver, findLiveDiverIdByEmail } from "@/features/people/divers/store";
 import { createDiverFromSearchAction } from "./divers";
 
@@ -35,13 +34,10 @@ describe("createDiverFromSearchAction", () => {
     ["no query", null],
     ["a blank one", "   "],
   ])("refuses %s back on the roster", async (_label, query) => {
-    vi.mocked(requireStaffSession).mockResolvedValue(
-      staffSession({
-        shopId: "11111111-1111-4111-8111-111111111111",
-        shopSlug: "reef-life",
-        personId: "22222222-2222-4222-8222-222222222222",
-      }),
-    );
+    signInAtFakeGate("captain", {
+      personId: "22222222-2222-4222-8222-222222222222",
+      shop: { id: "11111111-1111-4111-8111-111111111111", slug: "reef-life" },
+    });
     const data = new FormData();
     if (query !== null) data.set("query", query);
     const roster = shopPath("reef-life", "divers");
@@ -53,13 +49,10 @@ describe("createDiverFromSearchAction", () => {
   });
 
   it("takes the staffer to the diver who already owns a searched email", async () => {
-    vi.mocked(requireStaffSession).mockResolvedValue(
-      staffSession({
-        shopId: "11111111-1111-4111-8111-111111111111",
-        shopSlug: "reef-life",
-        personId: "22222222-2222-4222-8222-222222222222",
-      }),
-    );
+    signInAtFakeGate("captain", {
+      personId: "22222222-2222-4222-8222-222222222222",
+      shop: { id: "11111111-1111-4111-8111-111111111111", slug: "reef-life" },
+    });
     vi.mocked(createDiver).mockResolvedValue(null);
     vi.mocked(findLiveDiverIdByEmail).mockResolvedValue("33333333-3333-4333-8333-333333333333");
     const data = new FormData();
@@ -76,13 +69,10 @@ describe("createDiverFromSearchAction", () => {
   });
 
   it("sends a staffer the live gate refuses back to the roster, creating nobody", async () => {
-    vi.mocked(requireStaffSession).mockResolvedValue(
-      staffSession({
-        shopId: "11111111-1111-4111-8111-111111111111",
-        shopSlug: "reef-life",
-        personId: "22222222-2222-4222-8222-222222222222",
-      }),
-    );
+    signInAtFakeGate("captain", {
+      personId: "22222222-2222-4222-8222-222222222222",
+      shop: { id: "11111111-1111-4111-8111-111111111111", slug: "reef-life" },
+    });
     vi.mocked(createDiver).mockClear();
     vi.mocked(canPerson).mockImplementationOnce(async (...asked) => asked[3] !== "addDiver");
     const data = new FormData();

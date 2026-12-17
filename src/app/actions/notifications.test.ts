@@ -1,12 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
+import { signInAtFakeGate } from "@/test/fake-session";
 import "@/test/harness";
 
-vi.mock("@/features/accounts/session", () => ({
-  requireStaffSession: vi.fn(async () => ({
-    user: { shopId: "shop-1", shopSlug: "blue-mantis", personId: "person-1", roles: ["owner"] },
-  })),
-}));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/db/messages/notifications", () => ({ retryBookingConfirmation: vi.fn() }));
 vi.mock("@/db/messages/notification-deliveries", () => ({
@@ -101,5 +97,6 @@ describe("resendConfirmationAction", () => {
 });
 
 beforeEach(() => {
+  signInAtFakeGate("owner", { personId: "person-1", shop: { id: "shop-1", slug: "blue-mantis" } });
   vi.mocked(getDb).mockResolvedValue({} as never);
 });

@@ -1,15 +1,14 @@
 import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
-import { requireStaffSession } from "@/features/accounts/session";
 import { recordDiveParticipation } from "@/features/after-the-dive/dive-participation";
-import { Redirected, redirectedTo } from "@/test/harness";
+import { signInAtFakeGate, signOutAtFakeGate } from "@/test/fake-session";
+import { redirectedTo } from "@/test/harness";
 import { recordDiveParticipationAction } from "./dive-participation-action";
 
 vi.mock("@/features/after-the-dive/dive-participation", () => ({
   recordDiveParticipation: vi.fn(),
 }));
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 
 const SHOP_ID = "00000000-0000-4000-8000-000000000001";
 const PERSON_ID = "00000000-0000-4000-8000-0000000000c1";
@@ -34,10 +33,10 @@ describe("recordDiveParticipationAction", () => {
   beforeEach(() => {
     vi.mocked(recordDiveParticipation).mockReset();
     vi.mocked(revalidatePath).mockClear();
-    vi.mocked(requireStaffSession).mockReset();
-    vi.mocked(requireStaffSession).mockResolvedValue({
-      user: { shopId: SHOP_ID, personId: PERSON_ID, shopSlug: "blue-mantis" },
-    } as never);
+    signInAtFakeGate("captain", {
+      personId: PERSON_ID,
+      shop: { id: SHOP_ID, slug: "blue-mantis" },
+    });
   });
 
   it("writes the note for the dive the checkpoint follows, as the session's staffer and shop", async () => {
@@ -60,7 +59,7 @@ describe("recordDiveParticipationAction", () => {
   });
 
   it("turns away a caller who is not this shop's staff before any write", async () => {
-    vi.mocked(requireStaffSession).mockRejectedValue(new Redirected("/sign-in"));
+    signOutAtFakeGate();
     expect(
       await redirectedTo(() => recordDiveParticipationAction(ctx, note(SEAT, "sat_out"))),
     ).toBe("/sign-in");

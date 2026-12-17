@@ -3,6 +3,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { signInAtFakeGate } from "@/test/fake-session";
 import { redirectedTo } from "@/test/harness";
 import { saveBuddyCreditAction } from "./money-actions";
 
@@ -10,7 +11,6 @@ const mocks = vi.hoisted(() => ({
   getShopById: vi.fn(),
   setShopPassThroughFee: vi.fn(),
   setShopBuddyCredit: vi.fn(),
-  requireStaffSession: vi.fn(),
   managePaymentSettings: vi.fn(async () => true),
 }));
 
@@ -18,9 +18,6 @@ vi.mock("@/db/shop-setup/shops", () => ({
   getShopById: mocks.getShopById,
   setShopPassThroughFee: mocks.setShopPassThroughFee,
   setShopBuddyCredit: mocks.setShopBuddyCredit,
-}));
-vi.mock("@/features/accounts/session", () => ({
-  requireStaffSession: mocks.requireStaffSession,
 }));
 vi.mock("@/db/accounts/authz", () => ({
   canPerson: vi.fn(async (_db: unknown, _shopId: string, _personId: string, permission: string) =>
@@ -46,12 +43,9 @@ beforeEach(() => {
   vi.mocked(getDb).mockResolvedValue({ db: true } as never);
   vi.clearAllMocks();
   mocks.getShopById.mockResolvedValue(shop);
-  mocks.requireStaffSession.mockResolvedValue({
-    user: {
-      shopId: shop.id,
-      shopSlug: shop.slug,
-      personId: "22222222-2222-4222-8222-222222222222",
-    },
+  signInAtFakeGate("captain", {
+    personId: "22222222-2222-4222-8222-222222222222",
+    shop: { id: shop.id, slug: shop.slug },
   });
 });
 

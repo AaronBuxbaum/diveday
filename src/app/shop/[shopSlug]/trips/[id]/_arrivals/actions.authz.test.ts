@@ -1,9 +1,10 @@
 // @vitest-environment node
+
 import { describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
-import { requireStaffSession } from "@/features/accounts/session";
-import { Redirected, redirectedTo } from "@/test/harness";
-import { staffSession, unreachableDb } from "@/test/staff-session";
+import { signInAtFakeGate, signOutAtFakeGate } from "@/test/fake-session";
+import { redirectedTo } from "@/test/harness";
+import { unreachableDb } from "@/test/staff-session";
 import {
   checkInAction,
   markNoShowAction,
@@ -19,8 +20,6 @@ import {
  * `src/features/platform/server-action.ts`), which reads the session before anything else, and the
  * write is scoped by the session's shop.
  */
-
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 
 const SHOP_SLUG = "reef-life";
 const FOCUS_TRIP_ID = "33333333-3333-4333-8333-333333333333";
@@ -43,9 +42,7 @@ describe("who may run each action at the counter", () => {
     const actions = await import("./actions");
     expect(Object.keys(actions).sort()).toEqual([...STAFF].sort());
     vi.mocked(getDb).mockResolvedValue(unreachableDb("the staff gate asks the database nothing"));
-    vi.mocked(requireStaffSession).mockResolvedValue(
-      staffSession({ shopId: "shop-1", shopSlug: SHOP_SLUG, personId: "person-1" }),
-    );
+    signInAtFakeGate("captain", { personId: "person-1", shop: { id: "shop-1", slug: SHOP_SLUG } });
     for (const [name, action] of Object.entries(actions)) {
       const to = await redirectedTo(() =>
         (action as (tripId: string, form: FormData) => Promise<unknown>)(
@@ -90,7 +87,7 @@ describe("a refused session at the counter", () => {
     vi.mocked(getDb).mockImplementation(() => {
       throw new Error("a gated action must not reach the database");
     });
-    vi.mocked(requireStaffSession).mockRejectedValue(new Redirected("/sign-in"));
+    signOutAtFakeGate();
     const invoke = INVOKE[name];
     if (!invoke) throw new Error(`no invoker for ${name}`);
 
@@ -106,13 +103,10 @@ describe("a refused session at the counter", () => {
     vi.mocked(getDb).mockImplementation(() => {
       throw new Error("reached the database");
     });
-    vi.mocked(requireStaffSession).mockResolvedValue(
-      staffSession({
-        shopId: "11111111-1111-4111-8111-111111111111",
-        shopSlug: SHOP_SLUG,
-        personId: "22222222-2222-4222-8222-222222222222",
-      }),
-    );
+    signInAtFakeGate("captain", {
+      personId: "22222222-2222-4222-8222-222222222222",
+      shop: { id: "11111111-1111-4111-8111-111111111111", slug: SHOP_SLUG },
+    });
     const invoke = INVOKE[name];
     if (!invoke) throw new Error(`no invoker for ${name}`);
 

@@ -1,11 +1,11 @@
 // @vitest-environment node
+
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { askForDeparture, askForDepartureAsKnownDiver } from "@/db/bookings/interests";
 import { getDb } from "@/db/client";
-import { requireShopSurface, requireStaffSession } from "@/features/accounts/session";
 import { noticeUrl } from "@/lib/platform/staff-notices";
+import { signInAtFakeGate } from "@/test/fake-session";
 import { redirectedTo } from "@/test/harness";
-import { staffSession } from "@/test/staff-session";
 import { addKnownDiverToWaitlistAction, addToWaitlistAction } from "./roster-seating-actions";
 
 /**
@@ -13,10 +13,6 @@ import { addKnownDiverToWaitlistAction, addToWaitlistAction } from "./roster-sea
  * `?add=1&request=` only for a real uuid; a junk id is dropped.
  */
 
-vi.mock("@/features/accounts/session", () => ({
-  requireShopSurface: vi.fn(),
-  requireStaffSession: vi.fn(),
-}));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/db/bookings/interests", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/bookings/interests")>();
@@ -35,20 +31,10 @@ const TRIP = `/shop/${SHOP_SLUG}/trips/${TRIP_ID}`;
 
 beforeEach(() => {
   vi.mocked(getDb).mockResolvedValue({} as never);
-  vi.mocked(requireShopSurface).mockResolvedValue({
-    session: staffSession({
-      shopId: "11111111-1111-4111-8111-111111111111",
-      shopSlug: SHOP_SLUG,
-      personId: "22222222-2222-4222-8222-222222222222",
-    }),
-  } as never);
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({
-      shopId: "11111111-1111-4111-8111-111111111111",
-      shopSlug: SHOP_SLUG,
-      personId: "22222222-2222-4222-8222-222222222222",
-    }),
-  );
+  signInAtFakeGate("captain", {
+    personId: "22222222-2222-4222-8222-222222222222",
+    shop: { id: "11111111-1111-4111-8111-111111111111", slug: SHOP_SLUG },
+  });
   vi.mocked(askForDeparture).mockResolvedValue({ ok: true } as never);
   vi.mocked(askForDepartureAsKnownDiver).mockResolvedValue({ ok: true } as never);
 });

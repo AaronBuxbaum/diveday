@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
+import { signInAtFakeGate } from "@/test/fake-session";
 import "@/test/harness";
 import { PARTY_MAX, partyMemberField } from "@/lib/bookings/seat-party-form";
 
@@ -17,9 +18,7 @@ vi.mock("@/features/platform/navigation", () => ({
     throw new Error(`REDIRECT:${to}`);
   }),
 }));
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 
-import { requireStaffSession } from "@/features/accounts/session";
 import { seatParty } from "@/features/bookings/seat-diver";
 import { findSimilarDivers } from "@/features/people/divers/store";
 import { discardFormDraft } from "@/features/platform/form-drafts";
@@ -55,9 +54,7 @@ async function landing(data: FormData): Promise<string> {
 }
 
 beforeEach(() => {
-  vi.mocked(requireStaffSession).mockResolvedValue({
-    user: { shopId: SHOP_ID, shopSlug: "blue-mantis", personId: "staff" },
-  } as never);
+  signInAtFakeGate("captain", { personId: "staff", shop: { id: SHOP_ID, slug: "blue-mantis" } });
   vi.mocked(seatParty).mockResolvedValue({
     ok: true,
     seats: [{ bookingId: LEAD_BOOKING, reached: [] }],

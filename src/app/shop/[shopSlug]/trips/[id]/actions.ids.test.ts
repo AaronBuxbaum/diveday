@@ -5,10 +5,10 @@ import { cancelBooking, getShopBookingTripId } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { getDb } from "@/db/client";
 import { recordInPersonWaiver } from "@/db/waivers/waivers";
-import { requireStaffSession } from "@/features/accounts/session";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { signInAtFakeGate } from "@/test/fake-session";
 import { redirectedTo } from "@/test/harness";
-import { staffSession, unreachableDb } from "@/test/staff-session";
+import { unreachableDb } from "@/test/staff-session";
 import { certifyDiverFromRosterAction, saveCourseNextStepAction } from "./course-actions";
 import { confirmDiverIdentityAction, splitDiverIdentityAction } from "./roster-identity-actions";
 import {
@@ -27,10 +27,6 @@ import { markRosterWaiverInPersonAction } from "./roster-waiver-actions";
  * of them lands in an `eq(<uuid column>, …)` clause a few frames later.
  */
 
-vi.mock("@/features/accounts/session", () => ({
-  requireShopSurface: vi.fn(),
-  requireStaffSession: vi.fn(),
-}));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/db/bookings/bookings", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/bookings/bookings")>();
@@ -53,9 +49,7 @@ function signIn() {
   vi.mocked(getDb).mockResolvedValue(
     unreachableDb<AppDb>("a refused action must not reach the database"),
   );
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({ shopId: SHOP_ID, shopSlug: SHOP_SLUG, personId: STAFF_ID }),
-  );
+  signInAtFakeGate("captain", { personId: STAFF_ID, shop: { id: SHOP_ID, slug: SHOP_SLUG } });
 }
 
 const tripLanding = (tripId: string) => shopPath(SHOP_SLUG, "trips", tripId);

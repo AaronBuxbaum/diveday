@@ -1,5 +1,4 @@
 import { and, eq, isNull } from "drizzle-orm";
-import "@/test/harness";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
@@ -9,6 +8,7 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { diverTranslator } from "@/i18n/messages";
 import { medicalQuestionField, questionnaireForJurisdiction } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
+import { requestWith } from "@/test/harness";
 
 const ctx = fileScopedShopContext();
 
@@ -38,10 +38,7 @@ vi.mock("@/i18n/request", async (importOriginal) => {
   };
 });
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
-const cookieSet = vi.fn();
-vi.mock("next/headers", () => ({
-  cookies: vi.fn(async () => ({ get: () => undefined, set: cookieSet, delete: () => undefined })),
-}));
+let cookieJar: ReturnType<typeof requestWith>;
 
 import { default as PartySeatDoctorPage } from "./party/[seatId]/waiver/doctor/page";
 import { default as PartySeatWaiverPage } from "./party/[seatId]/waiver/page";
@@ -139,7 +136,7 @@ async function renderPage(token: string, seatId: string) {
 }
 
 beforeEach(() => {
-  cookieSet.mockClear();
+  cookieJar = requestWith({});
 });
 
 describe("a parent signs a child's release on their own link", () => {
@@ -149,7 +146,7 @@ describe("a parent signs a child's release on their own link", () => {
     expect(await redirectedTo(() => signMinorWaiverAction(token, seatForm(mia.bookingId)))).toBe(
       path,
     );
-    expect(cookieSet).not.toHaveBeenCalled();
+    expect(cookieJar.options).toEqual({});
     const html = await renderPage(token, mia.bookingId);
     expect(html).toContain(t("waiver.signButton"));
     expect(html).not.toContain("/waivers/");

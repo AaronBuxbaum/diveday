@@ -8,8 +8,6 @@ import { elementsOf } from "@/test/server-tree";
 import { SafetyRecordPanel, SafetyRecordSection } from "./SafetyRecord";
 import { ShopfrontCounts } from "./ShopfrontCounts";
 
-vi.mock("next/cache", () => ({ cacheLife: vi.fn() }));
-
 afterEach(cleanup);
 beforeEach(() => {
   vi.mocked(getDb).mockRejectedValue(new Error("READ"));

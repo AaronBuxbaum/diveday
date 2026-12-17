@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import { signInAtFakeGate } from "@/test/fake-session";
+import { redirectedTo } from "@/test/harness";
 
 /**
  * **Reading a day is every role's; putting a boat on it is not**. Date requests is open to every
@@ -21,13 +24,11 @@ vi.mock("@/db/bookings/interest-dates", () => ({
 }));
 vi.mock("./actions", () => ({ setRequestOutcomeAction: vi.fn(), replyToRequestAction: vi.fn() }));
 vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US") }));
-vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
 
 const { canPerson } = await import("@/db/accounts/authz");
 const { countWaitingDateInterests, listOpenDateInterests, listClosedDateInterests } = await import(
   "@/db/bookings/interest-dates"
 );
-const { requireShopSurface } = await import("@/features/accounts/session");
 const { default: RequestsPage } = await import("../(inbox-section)/requests/page");
 
 const SHOP_ID = "22222222-2222-4222-8222-222222222222";
@@ -63,9 +64,9 @@ async function renderPage(searchParams: Record<string, string> = {}) {
 }
 
 beforeEach(() => {
-  vi.mocked(requireShopSurface).mockResolvedValue({
-    session: { user: { shopId: SHOP_ID, personId: "staff", roles: ["captain"] } },
-    db: {},
+  vi.mocked(getDb).mockResolvedValue({} as never);
+  signInAtFakeGate("captain", {
+    personId: "staff",
     shop: {
       id: SHOP_ID,
       slug: "blue-mantis",
@@ -76,7 +77,7 @@ beforeEach(() => {
       diversPerDivemaster: 6,
       name: "Blue Mantis Divers",
     },
-  } as never);
+  });
   vi.mocked(listOpenDateInterests).mockResolvedValue({
     rows: [REQUEST],
     total: 1,
@@ -249,9 +250,8 @@ describe("the reply form", () => {
  */
 describe("with date requests switched off", () => {
   function switchedOff() {
-    vi.mocked(requireShopSurface).mockResolvedValue({
-      session: { user: { shopId: SHOP_ID, personId: "staff", roles: ["captain"] } },
-      db: {},
+    signInAtFakeGate("captain", {
+      personId: "staff",
       shop: {
         id: SHOP_ID,
         slug: "blue-mantis",
@@ -262,13 +262,13 @@ describe("with date requests switched off", () => {
         diversPerDivemaster: 6,
         name: "Blue Mantis Divers",
       },
-    } as never);
+    });
   }
 
   it("redirects to the inbox when nothing waits", async () => {
     switchedOff();
     vi.mocked(countWaitingDateInterests).mockResolvedValue(0);
-    await expect(renderPage()).rejects.toThrow(/NEXT_REDIRECT/);
+    expect(await redirectedTo(renderPage)).toBe("/shop/blue-mantis/inbox");
   });
 
   it("still opens while a course inquiry waits", async () => {

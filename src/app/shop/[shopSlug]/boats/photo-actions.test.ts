@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
+import { signInAtFakeGate } from "@/test/fake-session";
 import { redirectedTo } from "@/test/harness";
 
 const mocks = vi.hoisted(() => ({
@@ -8,11 +9,6 @@ const mocks = vi.hoisted(() => ({
   upload: vi.fn(),
   queue: vi.fn(),
   block: vi.fn(),
-}));
-vi.mock("@/features/accounts/session", () => ({
-  requireStaffSession: async () => ({
-    user: { shopSlug: "blue-mantis", shopId: "our-shop", personId: "staff" },
-  }),
 }));
 vi.mock("../register-block", () => ({ registerBlock: mocks.block }));
 vi.mock("@/db/accounts/authz", () => ({ canPerson: vi.fn() }));
@@ -40,6 +36,7 @@ function form() {
   return data;
 }
 beforeEach(() => {
+  signInAtFakeGate("captain", { personId: "staff", shop: { id: "our-shop", slug: "blue-mantis" } });
   vi.clearAllMocks();
   vi.mocked(getDb).mockResolvedValue({} as never);
   mocks.block.mockResolvedValue(undefined);

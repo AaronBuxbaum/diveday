@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { requireStaffSession } from "@/features/accounts/session";
 import { noteSnag } from "@/features/crew-and-boats/boat-snags";
-import { staffSession } from "@/test/staff-session";
+import { signInAtFakeGate } from "@/test/fake-session";
 import { noteSnagAction } from "./actions";
 import "@/test/harness";
 import { getDb } from "@/db/client";
@@ -10,9 +9,6 @@ vi.mock("@/features/crew-and-boats/boat-snags", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/crew-and-boats/boat-snags")>();
   return { ...actual, noteSnag: vi.fn(async () => ({ ok: true }) as const) };
 });
-vi.mock("@/features/accounts/session", async () =>
-  (await import("@/test/staff-session")).sessionMockOverStaffSession(),
-);
 
 const SHOP = { id: "00000000-0000-4000-8000-000000000001", slug: "blue-mantis" };
 const ctx = { shopSlug: SHOP.slug, tripId: "00000000-0000-4000-8000-0000000000aa" };
@@ -35,13 +31,12 @@ beforeEach(() => {
 });
 
 describe("noteSnagAction", () => {
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({
-      shopId: SHOP.id,
-      shopSlug: SHOP.slug,
+  beforeEach(() => {
+    signInAtFakeGate("captain", {
       personId: "00000000-0000-4000-8000-0000000000c1",
-    }),
-  );
+      shop: { id: SHOP.id, slug: SHOP.slug },
+    });
+  });
 
   for (const [what, fields] of [
     ["an empty line", { checklistItemId: "", note: "VHF crackles on 16" }],

@@ -1,27 +1,18 @@
 // @vitest-environment node
 
+import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
+import { requireStaffSession } from "@/features/accounts/session";
+import { signInAtFakeGate, signOutAtFakeGate } from "@/test/fake-session";
 import "@/test/harness";
 import { z } from "zod";
 import { redirectedTo } from "@/test/staff-session";
 
 const mocks = vi.hoisted(() => ({
-  requireStaffSession: vi.fn(),
-  revalidatePath: vi.fn(),
   shopByIdCached: vi.fn(async () => ({ id: "shop-1", timezone: "Pacific/Guam" }) as unknown),
 }));
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-  notFound: vi.fn(() => {
-    throw new Error("NOT_FOUND");
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: mocks.requireStaffSession }));
 vi.mock("@/db/shop-setup/shops", () => ({ shopByIdCached: mocks.shopByIdCached }));
 
 const { actionContext, declarationOf, defineAction, defineAnswer, land, reasonNotice } =
@@ -45,7 +36,10 @@ function form(fields: Record<string, string>) {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.requireStaffSession.mockResolvedValue({ user: { ...SHOP, roles: ["owner"] } });
+  signInAtFakeGate("owner", {
+    personId: SHOP.personId,
+    shop: { id: SHOP.shopId, slug: SHOP.shopSlug },
+  });
 });
 
 describe("defineAction", () => {
@@ -58,7 +52,7 @@ describe("defineAction", () => {
     expect(await redirectedTo(() => action(form({})))).toBe(
       "https://checkout.example/session?id=1",
     );
-    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+    expect(revalidatePath).not.toHaveBeenCalled();
   });
 
   it("lands where run says, with the notice and extras, revalidating the pathname", async () => {
@@ -71,7 +65,7 @@ describe("defineAction", () => {
     const to = await redirectedTo(() => action(form({ n: "units" })));
 
     expect(to).toBe("/shop/reef%20life/settings?notice=units-saved&saved=units#units");
-    expect(mocks.revalidatePath).toHaveBeenCalledWith("/shop/reef%20life/settings");
+    expect(revalidatePath).toHaveBeenCalledWith("/shop/reef%20life/settings");
     expect(run).toHaveBeenCalledWith(
       expect.objectContaining({ shopId: "shop-1", personId: "person-1", db: { db: "pool" } }),
       { n: "units" },
@@ -120,7 +114,7 @@ describe("defineAction", () => {
     expect(await redirectedTo(() => action(form({})))).toBe(
       "/shop/reef%20life/settings?notice=not-authorized",
     );
-    expect(mocks.revalidatePath).toHaveBeenCalledWith("/shop/reef%20life/settings");
+    expect(revalidatePath).toHaveBeenCalledWith("/shop/reef%20life/settings");
   });
 
   it("lands a quiet gate on its page with no notice", async () => {
@@ -131,7 +125,7 @@ describe("defineAction", () => {
   });
 
   it("refuses a staffer the session gate refuses before any gate or read", async () => {
-    mocks.requireStaffSession.mockRejectedValueOnce(new Error("REDIRECT:/sign-in"));
+    signOutAtFakeGate();
     const run = vi.fn(async () => land("/x", "saved"));
     const action = defineAction({ gate: [GATE_OPEN], run });
 
@@ -197,8 +191,8 @@ describe("defineAction", () => {
 
     await redirectedTo(() => action());
 
-    expect(mocks.revalidatePath).toHaveBeenCalledWith("/s/reef-life");
-    expect(mocks.revalidatePath).toHaveBeenCalledWith("/shop/reef%20life/settings");
+    expect(revalidatePath).toHaveBeenCalledWith("/s/reef-life");
+    expect(revalidatePath).toHaveBeenCalledWith("/shop/reef%20life/settings");
   });
 
   it("refuses mid-run on the gate it asks, exactly as a declared gate does", async () => {
@@ -321,7 +315,7 @@ describe("a bound value", () => {
 
     await expect(action({ tripId: "nope" })).rejects.toThrow("NOT_FOUND");
     expect(allow).not.toHaveBeenCalled();
-    expect(mocks.requireStaffSession).toHaveBeenCalledTimes(1);
+    expect(requireStaffSession).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -341,7 +335,7 @@ describe("defineAnswer", () => {
     });
 
     expect(await action(null, form({ n: "7" }))).toEqual({ ok: true, n: "7" });
-    expect(mocks.revalidatePath).toHaveBeenCalledWith("/shop/reef%20life/trips", "layout");
+    expect(revalidatePath).toHaveBeenCalledWith("/shop/reef%20life/trips", "layout");
     expect(await action(null, form({}))).toEqual({ ok: false });
   });
 
@@ -382,7 +376,7 @@ describe("defineAnswer", () => {
     });
 
     await expect(action()).rejects.toThrow("NOT_FOUND");
-    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+    expect(revalidatePath).not.toHaveBeenCalled();
   });
 
   it("refuses through the gates exactly as a landing action does", async () => {

@@ -1,7 +1,6 @@
 import { and, eq, ne } from "drizzle-orm";
-import "@/test/harness";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import { bookingCapabilities, bookings, tripsWithDeleted, waiverRecords } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
@@ -17,6 +16,7 @@ import { diverTranslator } from "@/i18n/messages";
 import { nowDate } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
+import { requestWith } from "@/test/harness";
 import {
   claimedDevice,
   clearAnswers,
@@ -29,15 +29,7 @@ import {
 
 const ctx = fileScopedShopContext();
 const context = waiverContextFor(ctx);
-const cookieJar = new Map<string, string>();
-vi.mock("next/headers", () => ({
-  cookies: vi.fn(async () => ({
-    get: (name: string) => {
-      const value = cookieJar.get(name);
-      return value === undefined ? undefined : { name, value };
-    },
-  })),
-}));
+let cookieJar: ReturnType<typeof requestWith>;
 vi.mock("@/features/platform/render-connection", () => ({
   connectionForRoute: vi.fn(async () => undefined),
 }));
@@ -60,8 +52,10 @@ async function renderOnDevice(db: Parameters<typeof openOnDevice>[0], token: str
   if (device) cookieJar.set("diveday_counter_device", device);
   return { door, html: await renderToken(token, search) };
 }
+beforeEach(() => {
+  cookieJar = requestWith({});
+});
 afterEach(() => {
-  cookieJar.clear();
   vi.clearAllMocks();
 });
 /** A signed release with no seat: the one kind of waiver link `/waivers/<token>` still opens. */
@@ -320,7 +314,7 @@ describe("the actual completed waiver branch", () => {
     const { html } = await renderOnDevice(db, link.token, { error: "invalid" });
     expect(html).toMatch(/value="yes"[^>]*checked=""|checked=""[^>]*value="yes"/);
     expect(html).toContain("Stent placed in June");
-    cookieJar.clear();
+    cookieJar = requestWith({});
     // Another phone on the same code opens the form, without those answers.
     const elsewhere = await renderToken(link.token);
     expect(elsewhere).toContain(t("waiver.signButton"));

@@ -1,9 +1,8 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { shopByIdCached } from "@/db/shop-setup/shops";
-import { requireStaffSession } from "@/features/accounts/session";
 import { commitContactImport } from "@/features/records/import/store";
-import { staffSession } from "@/test/staff-session";
+import { signInAtFakeGate } from "@/test/fake-session";
 import { importContactsAction } from "./actions";
 import "@/test/harness";
 import { getDb } from "@/db/client";
@@ -21,7 +20,6 @@ vi.mock("@/features/records/import/store", async (importOriginal) => {
     commitContactImport: vi.fn(),
   };
 });
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 vi.mock("@/db/accounts/authz", () => ({
   canPerson: vi.fn(async (...asked) => asked[3] === "importShopData"),
 }));
@@ -32,13 +30,10 @@ const SHOP_SLUG = "reef-life";
 beforeEach(() => {
   vi.mocked(getDb).mockResolvedValue({} as never);
   vi.clearAllMocks();
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({
-      shopId: "11111111-1111-4111-8111-111111111111",
-      shopSlug: SHOP_SLUG,
-      personId: "22222222-2222-4222-8222-222222222222",
-    }),
-  );
+  signInAtFakeGate("captain", {
+    personId: "22222222-2222-4222-8222-222222222222",
+    shop: { id: "11111111-1111-4111-8111-111111111111", slug: SHOP_SLUG },
+  });
 });
 
 describe("the contacts importer", () => {

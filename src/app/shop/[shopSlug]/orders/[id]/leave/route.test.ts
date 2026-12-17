@@ -5,6 +5,7 @@ import { dispatchIntegrationsAfterResponse } from "@/features/shop-setup/integra
 import { POST } from "./route";
 import "@/test/harness";
 import { getDb } from "@/db/client";
+import { signInAtFakeGate } from "@/test/fake-session";
 
 vi.mock("@/db/shop-setup/shops", () => ({
   getShopById: vi.fn(async () => ({ id: "shop-1", slug: "blue-mantis" })),
@@ -14,9 +15,6 @@ vi.mock("@/features/shop-setup/integrations", () => ({
   dispatchIntegrationsAfterResponse: vi.fn(),
 }));
 vi.mock("@/features/accounts/step-up", () => ({ hasRequiredStepUp: vi.fn() }));
-vi.mock("@/features/accounts/session", () => ({
-  requireStaffSession: vi.fn(async () => ({ user: { shopId: "shop-1", personId: "p-1" } })),
-}));
 
 const HELD = "00000000-0000-4000-8000-000000000002";
 const ORDER = "00000000-0000-4000-8000-000000000001";
@@ -42,6 +40,7 @@ function post(init: { origin?: string; heldId?: string; slug?: string } = {}) {
  * behind the release action's own gate.
  */
 beforeEach(() => {
+  signInAtFakeGate("captain", { personId: "p-1", shop: { id: "shop-1" } });
   vi.mocked(getDb).mockResolvedValue({} as never);
 });
 

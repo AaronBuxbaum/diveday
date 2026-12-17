@@ -1,11 +1,11 @@
 // @vitest-environment node
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { confirmBookingIdentity, splitBookingIdentity } from "@/db/bookings/bookings";
 import { getDb } from "@/db/client";
 import { applyPaidRentalKindsToFit } from "@/db/gear/rental-fit";
-import { requireShopSurface, requireStaffSession } from "@/features/accounts/session";
+import { signInAtFakeGate } from "@/test/fake-session";
 import { redirectedTo } from "@/test/harness";
-import { staffSession } from "@/test/staff-session";
 import { confirmDiverIdentityAction, splitDiverIdentityAction } from "./roster-identity-actions";
 
 /**
@@ -13,10 +13,6 @@ import { confirmDiverIdentityAction, splitDiverIdentityAction } from "./roster-i
  * paid rental pieces on the booking, never on the matched person's fit.
  */
 
-vi.mock("@/features/accounts/session", () => ({
-  requireShopSurface: vi.fn(),
-  requireStaffSession: vi.fn(),
-}));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/db/bookings/bookings", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/bookings/bookings")>();
@@ -45,12 +41,7 @@ const TRIP_ID = "33333333-3333-4333-8333-333333333333";
 const BOOKING_ID = "44444444-4444-4444-8444-444444444444";
 
 function signIn() {
-  vi.mocked(requireShopSurface).mockResolvedValue({
-    session: staffSession({ shopId: SHOP_ID, shopSlug: SHOP_SLUG, personId: STAFF_ID }),
-  } as never);
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({ shopId: SHOP_ID, shopSlug: SHOP_SLUG, personId: STAFF_ID }),
-  );
+  signInAtFakeGate("captain", { personId: STAFF_ID, shop: { id: SHOP_ID, slug: SHOP_SLUG } });
 }
 
 function form(fields: Record<string, string>): FormData {
