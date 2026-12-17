@@ -107,6 +107,7 @@ export const RULE_FILES = {
     "tripActionGates",
     "medicalAlertsHand",
     "seatsOnSale",
+    "buttonClassOverride",
     "staffDestination",
     "timezone",
     "tokenNotFound",

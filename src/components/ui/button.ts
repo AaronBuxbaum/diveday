@@ -33,7 +33,7 @@
  * it — the only fix is not to have two.
  *
  * The resolution: `secondary` now *is* `text-foreground` (see the variant), and
- * `button.test.ts` fails the build if any `text-<color>` reappears in a
+ * lint rule `buttonClassOverride` fails if any `text-<color>` reappears in a
  * `className` handed to `buttonClass`. If a button needs a label colour no
  * variant offers, add a variant — the same answer `flush` gave for padding.
  * Never Tailwind's `!` suffix: that papers over one instance of a rule this file
@@ -91,7 +91,7 @@ const flushLinkBase =
  * builder's weekday chips and "Every day", the public trip's floating Book —
  * all drew 12px corners and rounded-square focus rings (pixel probe). `rounded` is the control rung
  * every button takes; `pill` is
- * the one other shape the app draws. `button.test.ts` refuses a radius at a
+ * the one other shape the app draws. `buttonClassOverride` refuses a radius at a
  * call site.
  */
 const SHAPES = { rounded: "rounded-lg", pill: "rounded-full" } as const;

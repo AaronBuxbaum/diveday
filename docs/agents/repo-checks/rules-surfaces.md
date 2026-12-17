@@ -136,7 +136,7 @@ button labels drift off-center, and sibling routes one tap apart end up at two d
 radii. Never pass a `text-<colour>` through `className` to `buttonClass()` — Tailwind emits colour
 utilities **alphabetically by token name**, so the override silently loses to the variant's own
 colour; that read as an instruction and did nothing at 31 call sites until 2026-08-15, and
-`button.test.ts` now fails on it. If you find yourself cancelling a variant's own styles, the
+Biome rule `buttonClassOverride` now refuses it. If you find yourself cancelling a variant's own styles, the
 variant is wrong. `SectionCard` has **deliberately no `radius` prop** — one that let each call site
 keep its current corner would preserve the drift behind an abstraction. Pages space their sections
 with `space-y-10` rather than per-section `mt-*`. See

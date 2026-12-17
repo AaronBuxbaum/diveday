@@ -1469,7 +1469,6 @@
         "src/components/ui/badge.test.tsx": 466,
         "src/components/ui/button-flush-link.test.ts": 52,
         "src/components/ui/button-flush.test.ts": 55,
-        "src/components/ui/button.call-sites.test.ts": 1428,
         "src/components/ui/button.test.ts": 1279,
         "src/components/ui/card.test.tsx": 336,
         "src/components/ui/choice-grid.test.ts": 50,
@@ -3650,7 +3649,8 @@
         "scripts/lint-rules/bookingLinkDoor.test.mjs": 2000,
         "scripts/lint-rules/cronGate.test.mjs": 2000,
         "scripts/lint-rules/medicalAlertsHand.test.mjs": 2000,
-        "scripts/lint-rules/seatsOnSale.test.mjs": 2000
+        "scripts/lint-rules/seatsOnSale.test.mjs": 2000,
+        "scripts/lint-rules/buttonClassOverride.test.mjs": 2000
       },
       "validation": {
         "heldOutRun": "49172660443",

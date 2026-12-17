@@ -925,6 +925,10 @@
       "plugins": ["./scripts/lint-rules/forgivingNeverList.grit"]
     },
     {
+      "includes": ["src/**/*.ts", "src/**/*.tsx", "!**/*.test.ts", "!**/*.test.tsx"],
+      "plugins": ["./scripts/lint-rules/buttonClassOverride.grit"]
+    },
+    {
       "includes": [
         "src/app/(token)/**",
         "!src/app/(token)/**/*.test.ts",

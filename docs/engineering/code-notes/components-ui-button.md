@@ -55,8 +55,8 @@ its fill under the pointer. The weekday chips beside it are labels round a
 hidden checkbox, never `:disabled` themselves, so the guard also asks
 whether the input a label stands in for is (see `DISABLED`). Not
 `enabled:`: an `<a>` styled here is never `:enabled`, and a link would
-lose its hover altogether. `button.test.ts` refuses a bare `hover:`, here
-and at a call site.
+lose its hover altogether. Biome rule `buttonClassOverride` refuses a bare
+`hover:` at a call site.
 
 **A quiet hover is a wash of the ink, not a surface.** `secondary` and
 `ghost` hovered to `bg-surface-sunken`, which is also the ground of every
@@ -128,7 +128,7 @@ column.
 it stay inside a phone's 16px gutter. It is the room `ledger.tsx` gives a
 row's fill, and for the same reason.
 
-`flush` is the one sideways outdent: `button.test.ts` refuses a negative inline
+`flush` is the one sideways outdent: `buttonClassOverride` refuses a negative inline
 margin written into a `buttonClass` call, where `-ml-3`, `-mr-4` and `-ms-2`
 each cancelled one side of one size by hand, and on the element wrapping a
 quiet button, where a `-mx-3` row did the same for the whole row. Two things

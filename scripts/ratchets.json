@@ -383,7 +383,6 @@
     "src/components/StaffDestinationIcon.test.tsx": 1,
     "src/components/StarRatingInput.test.tsx": 1,
     "src/components/thread/ThreadShell.test.tsx": 4,
-    "src/components/ui/button.call-sites.test.ts": 12,
     "src/components/ui/button.test.ts": 1,
     "src/components/ui/FilterChips.test.tsx": 1,
     "src/components/ui/form-source.test.ts": 5,
