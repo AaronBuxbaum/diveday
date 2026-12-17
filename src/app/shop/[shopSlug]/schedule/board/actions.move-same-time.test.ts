@@ -5,12 +5,7 @@ import { activityEvents, bookings, trips } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { utcToWallTime } from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";
-import {
-  redirectedTo,
-  SEEDED_OWNER_EMAIL,
-  seededStaffPersonId,
-  staffSession,
-} from "@/test/staff-session";
+import { redirectedTo, SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
 
@@ -19,39 +14,18 @@ const ctx = fileScopedShopContext();
  * the panel saved untouched) changes nothing, so it writes no "moved" line.
  */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/client")>();
-  return { ...actual, getDb: vi.fn() };
-});
-// The real gate, behind a mocked `auth()`: `requireShopSurface` re-reads the
-// staffer's live roles from the seeded database, as it does in production.
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn() }));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
-const { getDb } = await import("@/db/client");
-const { auth } = await import("@/db/accounts/auth");
-const { moveDepartureAction } = await import("./actions");
+import { signInAsPerson } from "@/test/harness";
+import { moveDepartureAction } from "./actions";
 
 async function context() {
   const { db, shop } = ctx;
-  vi.mocked(getDb).mockResolvedValue(db);
   return {
     db,
     shop,
     owner: await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL),
   };
-}
-
-function signIn(shop: { id: string; slug: string }, personId: string) {
-  vi.mocked(auth).mockResolvedValue(
-    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId }) as never,
-  );
 }
 
 /** A live future departure nobody has booked: free to move or delete. */
@@ -100,7 +74,7 @@ describe("moving a departure to the time it already holds", () => {
       data.set("startTime", `${pad(target.hour)}:${pad(target.minute)}`);
       return data;
     };
-    signIn(shop, owner);
+    await signInAsPerson(owner);
 
     expect(await redirectedTo(() => moveDepartureAction(form()))).toContain("builder=moved");
     expect(await redirectedTo(() => moveDepartureAction(form()))).toContain("builder=moved");
