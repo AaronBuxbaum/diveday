@@ -29,12 +29,6 @@ export default function TripsLoading() {
           <Bone shape="pill" className="hidden h-11 w-36 sm:block" />
           <Bone shape="pill" className="hidden h-11 w-32 sm:block" />
         </div>
-        {/* Two day groups: the calendar date block, then borderless rows with
-            one meta line each. The block and the rows are drawn from the
-            ledger's own column classes — the numeral's two tabular digits,
-            the weekday column, the row's box and its time rail — so the
-            hairline, the time and the title start where the loaded ones do.
-            An empty numeral block is exactly its `2ch` minimum. */}
         {[0, 1].map((day) => (
           <div key={day} className={day === 0 ? "" : "mt-8"}>
             <div className="flex items-center gap-3 pt-2 pb-3">

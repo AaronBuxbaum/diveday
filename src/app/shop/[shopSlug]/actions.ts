@@ -173,13 +173,7 @@ export const helpRequestAction = defineAnswer({
   },
 });
 
-/**
- * Save one departure's post-trip recap note, from its own station. Every staff
- * role may write one: whoever came back with the boat is who remembers the
- * dive. `?noted=<tripId>` is what
- * re-opens that station's editor with its confirmation after the redirect — a
- * page-level banner would answer a question asked six stations down.
- */
+/** Save one departure's post-trip recap note, from its own station. */
 export const saveRecapNoteAction = defineAction({
   gate: "staff",
   bound: z.string(),
@@ -303,10 +297,7 @@ export const deleteCrewRecapPhotoAction = defineAction({
   },
 });
 
-/**
- * A staff send for one returned departure. Staff can send the recap whenever
- * they want once the departure has ended.
- */
+/** A staff send for one returned departure. */
 export const sendRecapAction = defineAction({
   gate: "staff",
   bound: z.string(),
@@ -379,19 +370,14 @@ export const keepRentalFitAction = defineAction({
       confirmedByPersonId: staff.user.personId,
     });
     if (result !== "saved") return land(home, reasonNotice(result));
-    // No notice on the way back. The row leaving the leftovers group is the
-    // answer, and a banner reading "Fit saved." over three of those rows told a
-    // staffer who tapped two in a row nothing about which one landed.
+    // No notice on the way back.
     return land(home);
   },
 });
 
 /**
- * "Working it anyway" on Today's `crew_away` row: the staffer
- * says an away crew member is working this departure all the same. Any live
- * staffer may, as any may change the crew; the db re-proves the person is on
- * this live departure's crew in the session's shop. No notice: the row
- * leaving Today is the answer.
+ * "Working it anyway" on Today's `crew_away` row: the staffer says an away crew member is working
+ * this departure all the same.
  */
 export const acknowledgeCrewAwayAction = defineAction({
   gate: "staff",

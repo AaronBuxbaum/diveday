@@ -68,10 +68,6 @@ export default function PublicShopLayout({
           {children}
         </ErrorBoundaryIntlProvider>
       </PublicShopMainContent>
-      {/* No placeholder: the footer is the last thing on the page, so arriving
-          late moves nothing that is already on screen. Reserving space for it
-          would only mean an empty bar to look at, and an embed — which drops
-          the footer entirely — would have to un-reserve it. */}
       <Suspense fallback={null}>
         <PublicShopFooterSection params={params} />
       </Suspense>
@@ -80,12 +76,7 @@ export default function PublicShopLayout({
 }
 
 /**
- * **What a diver-facing render cost**, logged after the response as one
- * `render.db_queries` line. Armed here, once,
- * for every page under `/s/[shopSlug]/**`, with the broad `/s/**` label as a
- * fallback: a page that arms its own route name keeps it. In its own boundary
- * and behind `connection()` because the layout is synchronous on purpose (see
- * above) and the count only means anything for a render that served a request.
+ * **What a diver-facing render cost**, logged after the response as one `render.db_queries` line.
  */
 async function PublicRenderCost() {
   await connectionForRoute("/s/**", { fallback: true });

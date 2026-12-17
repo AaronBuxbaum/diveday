@@ -50,8 +50,6 @@ export async function ShopPageBody({
         shopSlug={shopSlug}
         searchParams={Promise.resolve(searchParams)}
       />
-      {/* The queue join is the one real wait on this page; a content-shaped
-          fallback keeps a cold nav from reading as a blank hang (principle 1). */}
       <Suspense fallback={<TodaySkeleton />}>
         <TodayBody
           session={session}

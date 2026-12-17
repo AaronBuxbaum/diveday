@@ -49,10 +49,8 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: "/apple-icon.png", sizes: "180x180", type: "image/png" },
       { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
       { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
-      // Drawn to be cropped: the mark sits inside Android's safe zone and the
-      // brand colour bleeds to the edge, so the launcher can cut a circle, a
-      // squircle or a teardrop out of it. Without a maskable entry Android
-      // letterboxes the square mark inside a white circle and shrinks it.
+      // Drawn to be cropped: the mark sits inside Android's safe zone and the brand colour bleeds
+      // to the edge, so the launcher can cut a circle, a squircle or a teardrop out of it.
       {
         src: "/icon-maskable-512.png",
         sizes: "512x512",

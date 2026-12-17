@@ -56,10 +56,7 @@ export const instant = true;
 
 export { scheduleMetadata as generateMetadata } from "./_components/schedule-metadata";
 
-/**
- * The public, embeddable dive schedule and root of a shop's diver namespace.
- * The staff operations board lives at `/shop/[shopSlug]/schedule/board`.
- */
+/** The public, embeddable dive schedule and root of a shop's diver namespace. */
 export default async function SchedulePage({
   params,
   searchParams,
@@ -283,12 +280,6 @@ export default async function SchedulePage({
         ) : null}
       </header>
 
-      {/* **The board itself, and nothing where there is no board** (N-45).
-          A shop with nothing public on the books renders no calendar,
-          timezone line or dashed box: the off-season card
-          above has already said what there is to say, and a section heading
-          over nothing is the page apologising. The frame keeps its own
-          terminal state (see the empty state inside). */}
       {hasUpcoming ? (
         <div id="schedule" className="mt-6">
           <div className="mb-2">

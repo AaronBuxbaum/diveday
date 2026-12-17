@@ -44,9 +44,8 @@ export const askAnytimeAction = defineTokenAnswer({
   door: publicDoor(z.string()),
   takes: "state",
   run: async (shopSlug, _input, { form: formData }): Promise<LastMinuteListFormState> => {
-    // Resolved here, not passed back as a code: this state reaches
-    // LastMinuteListForm.tsx straight off `useActionState`, with no Server
-    // Component render in between to translate it first.
+    // Resolved here, not passed back as a code: this state reaches LastMinuteListForm.tsx straight
+    // off `useActionState`, with no Server Component render in between to translate it first.
     const t = diverTranslator(await requestLocale());
     const ip = await clientIp();
     if (
@@ -83,11 +82,9 @@ export const askAnytimeAction = defineTokenAnswer({
       phone: parsed.data.phone,
       availableFrom: parsed.data.availableFrom,
       availableUntil: parsed.data.availableUntil,
-      // Recorded against the resolved person as a self-declared pending card, and
-      // shown to staff before a blast goes out — never used to filter one
-      // (src/db/certifications/self-declared-cards.ts). Bounded per *subject* address rather
-      // than per IP, which is the only key a rotating set of submitters cannot
-      // clear; an exhausted budget drops the claim and lets the sign-up through.
+      // Recorded against the resolved person as a self-declared pending card, and shown to staff
+      // before a blast goes out — never used to filter one
+      // (src/db/certifications/self-declared-cards.ts).
       declaration: await declarationWithinPersonBudget(
         declaration.success ? toDiveDeclaration(declaration.data) : undefined,
         { shopId: shop.id, email: parsed.data.email },

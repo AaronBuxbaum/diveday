@@ -76,11 +76,8 @@ export default function NotFound() {
 }
 
 /**
- * The header is read rather than the pathname: `REQUEST_PATH_HEADER` beside it
- * would yield a slug too, but only one the URL *claimed*. Handing a diver a
- * button to a schedule that is itself a 404 is a worse landing than DiveDay's
- * own, so the frame goes up for a shop `src/proxy.ts` looked up and found
- * rather than for whatever slug the dead URL happened to carry.
+ * The header is read rather than the pathname: `REQUEST_PATH_HEADER` beside it would yield a slug
+ * too, but only one the URL *claimed*.
  */
 async function RequestScopedNotFound() {
   const requestHeaders = await headers();
@@ -130,8 +127,7 @@ type Locale = DiverLocale;
  */
 function DiveDayNotFound({ locale, isShell }: { locale: Locale; isShell?: boolean }) {
   const t = diverTranslator(locale);
-  // Inside the marketing shell, nav and footer, like every DiveDay page. The shell render takes
-  // the static fallbacks; the streamed one reads the session for the nav's door.
+  // Inside the marketing shell, nav and footer, like every DiveDay page.
   return (
     <div className="flex flex-1 flex-col" data-suspense-placeholder={isShell ? "" : undefined}>
       {isShell ? <MarketingNavFallback /> : <MarketingNav locale={locale} />}
@@ -153,15 +149,8 @@ function DiveDayNotFound({ locale, isShell }: { locale: Locale; isShell?: boolea
 }
 
 /**
- * The staff refusal: the same heading as DiveDay's, in the staff bundle, one
- * door to Today, and the ⌘K search under it, so a dead link is a door rather
- * than a dead end. No sentence under the
- * heading: "check the address" is advice for someone who typed a URL, and a
- * staffer arrives here by a link.
- *
- * The search is the bar's own palette with the reader's own gates: this page
- * renders under the root layout, where the staff shell (and its bar) never
- * runs. `staffHomeSlug` has already proved a staff session for this shop.
+ * The staff refusal: the same heading as DiveDay's, in the staff bundle, one door to Today, and the
+ * ⌘K search under it, so a dead link is a door rather than a dead end.
  */
 async function StaffNotFound({ shopSlug, locale }: { shopSlug: string; locale: Locale }) {
   const t = staffTranslator(locale);
@@ -234,9 +223,6 @@ function ShopFramedNotFound({ shopSlug, locale }: { shopSlug: string; locale: Lo
       <PublicShopMainContent>
         <main className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center px-6 py-16 text-center">
           <h1 className={`${SHELL_TITLE_CLASS} text-balance`}>{t("notFound.shop.heading")}</h1>
-          {/* No sentence under the heading, for the reason the segment file
-              gives: the root 404's "check the address" is advice for someone
-              who typed a URL, and almost nobody arrives here that way. */}
           <Link href={publicSchedulePath(shopSlug)} className={buttonClass({ className: "mt-6" })}>
             {t("notFound.shop.action")}
           </Link>

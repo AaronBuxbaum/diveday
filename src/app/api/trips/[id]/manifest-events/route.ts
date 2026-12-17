@@ -224,9 +224,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
         try {
           controller.close();
         } catch {
-          // Already closed (by the client disconnecting first, or by this
-          // same stop() running twice — abort, cancel and the retirement
-          // timer can all fire) — fine.
+          // Already closed (by the client disconnecting first, or by this same stop() running twice
+          // — abort, cancel and the retirement timer can all fire) — fine.
         }
       };
       // The client can disconnect while auth()/getDb()/the trip lookup above
@@ -239,18 +238,13 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
         return;
       }
       request.signal.addEventListener("abort", stop);
-      // First bytes, sent immediately rather than waiting up to a heartbeat:
-      // it flushes the response through any buffering proxy so the client's
-      // `EventSource` reaches its open state now, and it carries the reconnect
-      // delay the retirement above depends on.
+      // First bytes, sent immediately rather than waiting up to a heartbeat: it flushes the
+      // response through any buffering proxy so the client's `EventSource` reaches its open state
+      // now, and it carries the reconnect delay the retirement above depends on.
       send(`retry: ${RETRY_MS}\n\n`);
     },
-    // A consumer can cancel the stream directly (reader.cancel(), or a
-    // downstream adapter) without request.signal itself ever aborting —
-    // start()'s abort listener alone misses that. Without this hook the
-    // subscription and heartbeat stay alive indefinitely, and the next
-    // notification/heartbeat throws enqueuing onto an already-cancelled
-    // controller.
+    // A consumer can cancel the stream directly (reader.cancel(), or a downstream adapter) without
+    // request.signal itself ever aborting — start()'s abort listener alone misses that.
     cancel() {
       stop();
     },

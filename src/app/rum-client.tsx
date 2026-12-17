@@ -41,13 +41,9 @@ type RumConfig = {
 };
 
 /**
- * All five values are `NEXT_PUBLIC_` because the browser is the only thing that
- * uses them, and none is a secret: the identity pool grants exactly
- * `rum:PutRumEvents` on one app monitor and nothing else (infra-stack.ts §13).
- * Unset — every local run, the e2e fleet, a fork — returns null and no SDK is
- * ever fetched. Trimmed exactly as `src/proxy.ts` trims them for the
- * Content-Security-Policy, so the hosts the SDK calls and the hosts the policy
- * admits are computed from the same strings.
+ * All five values are `NEXT_PUBLIC_` because the browser is the only thing that uses them, and none
+ * is a secret: the identity pool grants exactly `rum:PutRumEvents` on one app monitor and nothing
+ * else (infra-stack.ts §13).
  */
 /** A tenth of sessions; the stack's app monitor declares the same (infra-stack.ts S13). */
 const DEFAULT_SAMPLE_RATE = 0.1;
@@ -72,10 +68,9 @@ export function rumConfig(): RumConfig | null {
 }
 
 /**
- * Crawlers, headless browsers and audit tools are not divers: their sessions
- * would skew the geography and device numbers RUM exists to show, and
- * Googlebot cannot reach Cognito at all, so every visit would only fail. They
- * never start the SDK, so no identity call and no data leaves for them.
+ * Crawlers, headless browsers and audit tools are not divers: their sessions would skew the
+ * geography and device numbers RUM exists to show, and Googlebot cannot reach Cognito at all, so
+ * every visit would only fail.
  */
 const AUTOMATED_UA =
   /bot|crawl|spider|slurp|headless|lighthouse|pagespeed|chrome-lighthouse|gtmetrix|pingdom|facebookexternalhit|preview|monitor|uptime|curl|wget|python-requests|phantomjs/i;
@@ -87,10 +82,8 @@ export function looksAutomated(nav: Pick<Navigator, "userAgent" | "webdriver">):
 const SAMPLED_KEY = "diveday:rum-sampled";
 
 /**
- * One draw per browser session, made before the SDK is fetched so the nine
- * sessions in ten that record nothing never download it. The draw lives in
- * sessionStorage; where storage is unavailable each page load draws again,
- * which keeps the rate and costs nothing.
+ * One draw per browser session, made before the SDK is fetched so the nine sessions in ten that
+ * record nothing never download it.
  */
 export function sessionSampled(rate: number, random: () => number = Math.random): boolean {
   try {
@@ -134,18 +127,11 @@ export function CloudWatchRum() {
           allowCookies: false,
           enableXRay: false,
           disableAutoPageView: true,
-          // No `endpoint` here, deliberately: the region argument above is
-          // what picks the data plane. aws-rum-web@3.2.0 passed its whole
-          // default config down as the caller's own, and that default carries
-          // a hardcoded `us-west-2` endpoint — so the library's
-          // "substitute the region unless the caller named an endpoint" branch
-          // saw an endpoint it had supplied itself and never ran
-          // (aws-observability/aws-rum-web#881). Every request outside
-          // us-west-2 was signed for its real region and posted to us-west-2,
-          // and the data plane refused it: "Credential should be scoped to a
-          // valid region." 3.2.1 merges only `signing` and `telemetries`, so
-          // the branch fires and this line is no longer needed;
-          // `rum-client.test.tsx` pins that the endpoint follows the region.
+          // No `endpoint` here, deliberately: the region argument above is what picks the data
+          // plane. aws-rum-web@3.2.0 passed its whole default config down as the caller's own, and
+          // that default carries a hardcoded `us-west-2` endpoint — so the library's "substitute
+          // the region unless the caller named an endpoint" branch saw an endpoint it had supplied
+          // itself and never ran.
         });
         // The effect below already ran, against a client that did not exist
         // yet, so the entry page view is recorded here or not at all.
