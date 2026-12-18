@@ -3,7 +3,7 @@ import { appendOfflineRollCall, OfflineManifestError } from "@/features/boarding
 import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 import { offlineRecorders } from "./recorders";
-import { savedCopy } from "./section-fixtures";
+import { savedCopy } from "./section-fixtures.test-support";
 
 vi.mock("@/features/boarding/offline", async (original) => ({
   ...(await original<typeof import("@/features/boarding/offline")>()),

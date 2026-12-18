@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 import { withSavedEnvelope } from "@/test/saved-roll-call-evidence";
 import type { OfflineTripControls } from "./controls";
-import { controls, savedCopy } from "./section-fixtures";
+import { controls, savedCopy } from "./section-fixtures.test-support";
 import { OfflineTripScreen } from "./TripScreen";
 import { type OfflineTripView, offlineTripView } from "./trip-view";
 

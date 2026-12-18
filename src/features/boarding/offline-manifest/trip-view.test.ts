@@ -5,9 +5,9 @@ import {
 } from "@/lib/boarding/offline-manifests";
 import { identifySavedRollCall } from "@/test/identified-offline-roll-call";
 import { withSavedEnvelope } from "@/test/saved-roll-call-evidence";
-import { diver, savedCopy, view } from "./section-fixtures";
+import { diver, savedCopy, view } from "./section-fixtures.test-support";
 import { offlineTripView } from "./trip-view";
-import { richEnvelope } from "./view-fixtures";
+import { richEnvelope } from "./view-fixtures.test-support";
 
 describe("offlineTripView", () => {
   it("counts nobody called as awaiting, and the checkpoint as open", () => {

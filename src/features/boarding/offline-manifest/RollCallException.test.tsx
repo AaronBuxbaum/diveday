@@ -13,7 +13,7 @@ import { navigateTo } from "@/test/client-navigation";
 import { identifySavedRollCall } from "@/test/identified-offline-roll-call";
 import { withSavedMark } from "@/test/saved-roll-call-evidence";
 import { OfflineManifestView } from "./OfflineManifestView";
-import { FROZEN_MS, identityResponse, richEnvelope, setOnline } from "./view-fixtures";
+import { FROZEN_MS, identityResponse, richEnvelope, setOnline } from "./view-fixtures.test-support";
 
 function renderedTapFields(
   saved: OfflineManifestEnvelope,

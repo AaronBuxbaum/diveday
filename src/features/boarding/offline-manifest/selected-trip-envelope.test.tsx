@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
 import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
-import { savedCopy } from "./section-fixtures";
+import { savedCopy } from "./section-fixtures.test-support";
 import { useSelectedTripEnvelopeHandler } from "./selected-trip-envelope";
 
 const t = offlineManifestTranslator("en-US");

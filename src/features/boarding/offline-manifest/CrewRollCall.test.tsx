@@ -12,8 +12,8 @@ import { navigateTo } from "@/test/client-navigation";
 import { withSavedMark } from "@/test/saved-roll-call-evidence";
 import { OfflineCrewRollCall } from "./CrewRollCall";
 import { OfflineManifestView } from "./OfflineManifestView";
-import { controls as sectionControls, view as sectionView } from "./section-fixtures";
-import { FROZEN_MS, identityResponse, richEnvelope, setOnline } from "./view-fixtures";
+import { controls as sectionControls, view as sectionView } from "./section-fixtures.test-support";
+import { FROZEN_MS, identityResponse, richEnvelope, setOnline } from "./view-fixtures.test-support";
 
 vi.mock("@/features/boarding/offline", async () => ({
   offlineStoragePersistence: vi.fn().mockResolvedValue(undefined),

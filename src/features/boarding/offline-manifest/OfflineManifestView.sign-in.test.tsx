@@ -6,7 +6,7 @@ import { listOfflineManifests, syncOfflineManifest } from "@/features/boarding/o
 import { nowDate } from "@/lib/time/clock";
 import { navigateTo } from "@/test/client-navigation";
 import { OfflineManifestView } from "./OfflineManifestView";
-import { envelope, setOnline } from "./view-fixtures";
+import { envelope, setOnline } from "./view-fixtures.test-support";
 
 beforeEach(() => navigateTo("/offline-manifest"));
 

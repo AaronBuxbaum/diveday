@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { OfflineCounter } from "./Counter";
 import type { OfflineTripControls } from "./controls";
 import { OfflineDiverRow } from "./DiverRollCall";
-import { controls, savedCopy, view } from "./section-fixtures";
+import { controls, savedCopy, view } from "./section-fixtures.test-support";
 import { type OfflineTripView, offlineTripView } from "./trip-view";
 
 afterEach(cleanup);

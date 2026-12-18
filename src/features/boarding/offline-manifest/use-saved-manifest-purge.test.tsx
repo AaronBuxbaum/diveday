@@ -17,7 +17,7 @@ import { pendingOfflineEventCount } from "@/lib/boarding/offline-manifests";
 import { navigateTo } from "@/test/client-navigation";
 import { OfflineManifestList } from "./ManifestList";
 import { useSavedManifest } from "./use-saved-manifest";
-import { envelope, setOnline } from "./view-fixtures";
+import { envelope, setOnline } from "./view-fixtures.test-support";
 
 const identity = vi.hoisted(() => ({
   resolver: null as ((slug: string | null) => void) | null,

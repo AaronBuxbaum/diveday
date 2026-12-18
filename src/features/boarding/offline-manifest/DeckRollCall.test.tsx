@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { OfflineDeckRollCall } from "./DeckRollCall";
-import { controls, view } from "./section-fixtures";
+import { controls, view } from "./section-fixtures.test-support";
 
 afterEach(cleanup);
 

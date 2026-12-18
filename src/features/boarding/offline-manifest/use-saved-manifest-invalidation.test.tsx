@@ -12,7 +12,7 @@ import type { OfflineManifestTranslator } from "@/i18n/offline-manifest-messages
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 import { navigateTo } from "@/test/client-navigation";
 import { useSavedManifest } from "./use-saved-manifest";
-import { envelope, setOnline } from "./view-fixtures";
+import { envelope, setOnline } from "./view-fixtures.test-support";
 
 beforeEach(() => navigateTo("/offline-manifest"));
 const tenant = vi.hoisted(() => ({

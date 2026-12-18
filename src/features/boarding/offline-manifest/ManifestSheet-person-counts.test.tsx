@@ -3,7 +3,7 @@ import { cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { nowDate } from "@/lib/time/clock";
 import { OfflineManifestSheet } from "./ManifestSheet";
-import { controls, savedCopy } from "./section-fixtures";
+import { controls, savedCopy } from "./section-fixtures.test-support";
 import { offlineTripView } from "./trip-view";
 
 vi.mock("@/features/boarding/offline", () => ({

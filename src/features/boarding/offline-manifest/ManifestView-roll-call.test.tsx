@@ -22,7 +22,7 @@ import {
   identityResponse,
   richEnvelope,
   setOnline,
-} from "./view-fixtures";
+} from "./view-fixtures.test-support";
 
 vi.mock("@/features/boarding/offline", async () => ({
   offlineStoragePersistence: vi.fn().mockResolvedValue(undefined),

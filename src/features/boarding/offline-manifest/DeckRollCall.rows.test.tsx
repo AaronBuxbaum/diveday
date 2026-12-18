@@ -13,7 +13,7 @@ import type {
 import { withSavedEnvelope } from "@/test/saved-roll-call-evidence";
 import type { CopyCaveat, OfflineRecordReceipt, OfflineTripControls } from "./controls";
 import { OfflineDeckRollCall } from "./DeckRollCall";
-import { controls, savedCopy, view } from "./section-fixtures";
+import { controls, savedCopy, view } from "./section-fixtures.test-support";
 import { type OfflineTripView, offlineTripView } from "./trip-view";
 
 afterEach(cleanup);

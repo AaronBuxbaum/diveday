@@ -8,7 +8,7 @@ import type {
   OfflineRollCallResult,
 } from "@/lib/boarding/offline-manifests";
 import { OfflineCrewRollCall } from "./CrewRollCall";
-import { controls, savedCopy } from "./section-fixtures";
+import { controls, savedCopy } from "./section-fixtures.test-support";
 import { type OfflineTripView, offlineTripView } from "./trip-view";
 
 /**

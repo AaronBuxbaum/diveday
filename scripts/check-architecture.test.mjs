@@ -362,6 +362,24 @@ describe("a test reset stays in tests", () => {
   });
 });
 
+describe("test support stays in tests", () => {
+  it("refuses a product import of src/test and lets test code have it", async () => {
+    const root = await fixture({
+      "src/test/fakes.ts": "export const fake = 1;\n",
+      "src/features/area/concept/view.ts": 'import { fake } from "@/test/fakes";\n',
+      "src/lib/reader.ts": 'import type { Fake } from "../test/fakes";\n',
+      "src/lib/reader.test.ts": 'import { fake } from "@/test/fakes";\n',
+      "src/lib/reader.test-support.ts": 'import { fake } from "@/test/fakes";\n',
+      "src/test/harness.ts": 'import { fake } from "./fakes";\n',
+      "src/app/api/test/shop/route.ts": 'import { fake } from "@/test/fakes";\n',
+    });
+    expect(flat(await collectViolations(root)).filter((v) => v.includes("test support"))).toEqual([
+      "src/features/area/concept/view.ts: imports @/test/fakes — test support is for test code only; name the importer *.test-support.ts or move it under src/test/",
+      "src/lib/reader.ts: imports ../test/fakes — test support is for test code only; name the importer *.test-support.ts or move it under src/test/",
+    ]);
+  });
+});
+
 describe("a staff page reads through one reader", () => {
   it("refuses a staff page that value-imports a second db module", async () => {
     const root = await fixture({

@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, expect, it, vi } from "vitest";
 import type { OfflineRollCallEvent } from "@/lib/boarding/offline-manifests";
 import { ReviewObservation } from "./ReviewObservation";
-import { controls, savedCopy } from "./section-fixtures";
+import { controls, savedCopy } from "./section-fixtures.test-support";
 
 const store = vi.hoisted(() => ({
   prepareOfflineRollCallConfirmation: vi.fn(),

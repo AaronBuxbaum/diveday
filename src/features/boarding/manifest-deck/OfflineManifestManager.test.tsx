@@ -9,7 +9,7 @@ import {
   saveOfflineManifest,
   syncOfflineManifest,
 } from "@/features/boarding/offline";
-import { identityResponse } from "@/features/boarding/offline-manifest/view-fixtures";
+import { identityResponse } from "@/features/boarding/offline-manifest/view-fixtures.test-support";
 import type {
   OfflineManifestEnvelope,
   OfflineManifestPayload,

@@ -4,7 +4,7 @@ import { Profiler } from "react";
 import { afterEach, expect, it } from "vitest";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 import { OfflineCheckpointNav } from "./CheckpointNav";
-import { controls, savedCopy } from "./section-fixtures";
+import { controls, savedCopy } from "./section-fixtures.test-support";
 import { offlineTripView } from "./trip-view";
 
 afterEach(cleanup);

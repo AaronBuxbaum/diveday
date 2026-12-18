@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { OfflineTripControls } from "./controls";
 import { OfflineDeckDelivery, OfflineDeckReference, OfflineDeckSafety } from "./DeckNotices";
-import { controls, diver, view } from "./section-fixtures";
+import { controls, diver, view } from "./section-fixtures.test-support";
 import type { OfflineTripView } from "./trip-view";
 
 /**

@@ -7,7 +7,7 @@ import type {
 } from "@/lib/boarding/offline-manifests";
 import type { OfflineTripControls } from "./controls";
 import { ReviewObservation } from "./ReviewObservation";
-import { controls, savedCopy } from "./section-fixtures";
+import { controls, savedCopy } from "./section-fixtures.test-support";
 
 const store = vi.hoisted(() => ({
   prepareOfflineRollCallConfirmation: vi.fn(),

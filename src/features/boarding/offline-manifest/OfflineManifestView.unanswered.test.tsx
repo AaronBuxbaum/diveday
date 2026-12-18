@@ -12,7 +12,7 @@ import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
 import { navigateTo } from "@/test/client-navigation";
 import { OfflineManifestView } from "./OfflineManifestView";
 import { LIVE_RETRY_MS } from "./use-live-return";
-import { envelope, identityResponse, richEnvelope, setOnline } from "./view-fixtures";
+import { envelope, identityResponse, richEnvelope, setOnline } from "./view-fixtures.test-support";
 
 beforeEach(() => navigateTo("/offline-manifest"));
 vi.mock("@/features/boarding/offline", async () => ({

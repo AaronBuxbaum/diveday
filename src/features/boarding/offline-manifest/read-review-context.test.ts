@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { OfflineRollCallEvent } from "@/lib/boarding/offline-manifests";
 import { readReviewContext } from "./read-review-context";
-import { payload } from "./view-fixtures";
+import { payload } from "./view-fixtures.test-support";
 
 const tenant = { shopSlug: "blue-mantis", round: 3 };
 
