@@ -224,6 +224,14 @@
   },
   "effects": {
     "//": "Effect and timer calls per file under src/app and src/features. Written by `node scripts/check-effects.mjs --write`. Each number may only go down; see scripts/check-effects.mjs.",
+    "//absorbed": [
+      {
+        "why": "PasskeySettings stays on its effect: reading browserSupportsPasskeys through useHydrated changed hydration timing and broke the two-factor setup e2e (security-settings, auth)",
+        "files": {
+          "src/app/shop/[shopSlug]/me/security/_components/PasskeySettings.tsx": "0 -> 1"
+        }
+      }
+    ],
     "src/app/_components/HomeWalkthrough.tsx": 10,
     "src/app/_components/RetryReturningDiverMemory.tsx": 2,
     "src/app/_components/useWalkPress.ts": 1,
@@ -271,6 +279,7 @@
     "src/app/shop/[shopSlug]/gear/rentals/_components/CounterRentalCart.tsx": 3,
     "src/app/shop/[shopSlug]/gear/work-orders/_components/WorkOrderAddLine.tsx": 1,
     "src/app/shop/[shopSlug]/gear/work-orders/_components/WorkOrderLineMenu.tsx": 3,
+    "src/app/shop/[shopSlug]/me/security/_components/PasskeySettings.tsx": 1,
     "src/app/shop/[shopSlug]/orders/_components/ClearCreatedInvoice.tsx": 1,
     "src/app/shop/[shopSlug]/orders/_components/CustomerPicker.tsx": 5,
     "src/app/shop/[shopSlug]/orders/_components/OrderEditor.tsx": 4,
