@@ -2,7 +2,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import { OfflineArrivalRefusals } from "./ArrivalRefusals";
-import { controls, view } from "./section-fixtures";
+import { controls, view } from "./section-fixtures.test-support";
 import { offlineTripView } from "./trip-view";
 
 afterEach(cleanup);

@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import { withSavedEnvelope, withSavedMark } from "@/test/saved-roll-call-evidence";
-import { controls, savedCopy } from "./section-fixtures";
+import { controls, savedCopy } from "./section-fixtures.test-support";
 import { OfflineTripScreen } from "./TripScreen";
 import { offlineTripView } from "./trip-view";
 

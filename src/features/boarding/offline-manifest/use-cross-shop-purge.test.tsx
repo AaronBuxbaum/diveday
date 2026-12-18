@@ -8,7 +8,7 @@ import {
 } from "@/features/boarding/offline";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 import { useCrossShopPurge } from "./use-cross-shop-purge";
-import { envelope } from "./view-fixtures";
+import { envelope } from "./view-fixtures.test-support";
 
 vi.mock("@/features/boarding/offline", () => ({
   listOfflineManifests: vi.fn(),

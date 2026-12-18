@@ -2,7 +2,7 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { offlineManifestManagerCopy } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/manifest-copy";
-import { savedCopy } from "@/features/boarding/offline-manifest/section-fixtures";
+import { savedCopy } from "@/features/boarding/offline-manifest/section-fixtures.test-support";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { nowDate } from "@/lib/time/clock";
 import { DeckFlow } from "./DeckFlow";

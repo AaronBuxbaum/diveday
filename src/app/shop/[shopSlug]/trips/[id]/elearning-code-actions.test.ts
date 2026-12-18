@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { courseElearningCodes, tripsWithDeleted } from "@/db/schema";
 import { courseCodesByBooking, recordCourseCodes } from "@/db/training/course-codes";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
@@ -12,12 +12,6 @@ const ctx = fileScopedShopContext();
  * **Handing a student an eLearning code from the roster, and taking it back** (ADR
  * 20261120-course-elearning-codes).
  */
-
-vi.mock("next/navigation", () => ({
-  redirect: (url: string) => {
-    throw new Error(`REDIRECT ${url}`);
-  },
-}));
 
 import { signInAsPerson } from "@/test/harness";
 import { setElearningCodeAction } from "./elearning-code-actions";

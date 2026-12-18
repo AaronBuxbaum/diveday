@@ -6,7 +6,7 @@ import { checkpointGapLine } from "@/components/checkpoint-gap-words";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 import { withSavedEnvelope, withSavedMark } from "@/test/saved-roll-call-evidence";
 import { OfflineDeckRollCall } from "./DeckRollCall";
-import { controls, savedCopy } from "./section-fixtures";
+import { controls, savedCopy } from "./section-fixtures.test-support";
 import { offlineTripView } from "./trip-view";
 
 afterEach(cleanup);

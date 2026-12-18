@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { StatusMark } from "@/components/ui/StatusMark";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 import { OfflineCounter } from "./Counter";
-import { controls, savedCopy } from "./section-fixtures";
+import { controls, savedCopy } from "./section-fixtures.test-support";
 import { offlineTripView } from "./trip-view";
 
 /**

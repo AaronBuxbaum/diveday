@@ -4,7 +4,7 @@ import process from "node:process";
 import { filesUnder } from "./files-under.mjs";
 import { bankCounts, ratchetFlags, readCounts } from "./ratchet.mjs";
 
-// A test under `src/db` runs on a real database and never mocks a module of `@/db`, by alias or by a relative path: the count of such mocks may only fall. A test anywhere under `src` takes `getDb` from `@/test/harness`; a hand-written mock of `@/db/client` (by alias, by a relative path, or as `vi.mock(import(…))`, in a test or in a helper it imports) stays only in the files listed, and only falls. The same holds, on a second list, for a hand-written mock of the other modules the harness and its client-hook companion `src/test/client-navigation.ts` fake: `next/navigation`, `next/cache`, `next/headers`, `@/features/accounts/session` and `@/db/accounts/auth`. The reader over-counts on purpose: a mention in a comment counts too. The harness loads before a test file's own mocks apply, so at its top level it imports only the runner and its request state; the database, the session and the seed load inside the helpers that need them. The opt-in fake gate, `src/test/fake-session.ts`, owns its own mock of the session module and holds to the same rule.
+// A test under `src/db` runs on a real database and never mocks a module of `@/db`, by alias or by a relative path: the count of such mocks may only fall. A test anywhere under `src` takes `getDb` from `@/test/harness`; a hand-written mock of `@/db/client` (by alias, by a relative path, or as `vi.mock(import(…))`, in a test or in a helper it imports) stays only in the files listed, and only falls. The same holds, on a second list, for a hand-written mock of the other modules the harness and its client-hook companion `src/test/client-navigation.ts` fake: `next/navigation`, `next/cache`, `next/headers`, `@/features/accounts/session` and `@/db/accounts/auth`. The reader over-counts on purpose: a mention in a comment counts too. The harness loads before a test file's own mocks apply, so at its top level it imports only the runner and its request state; the database, the session and the seed load inside the helpers that need them. The opt-in fake gate, `src/test/fake-session.ts`, owns its own mock of the session module, and the opt-in fake sign-in API, `src/test/fake-sign-in.ts`, its own mock of the auth module; both hold to the same rule.
 
 const ROOT = process.cwd();
 const GUARD = "db-mocks";
@@ -26,12 +26,14 @@ const HARNESS_MODULES = [
 ];
 const FAKE_SESSION = "src/test/fake-session.ts";
 const CLIENT_NAVIGATION = "src/test/client-navigation.ts";
+const FAKE_SIGN_IN = "src/test/fake-sign-in.ts";
 const EAGER_IMPORTS_ALLOWED = {
   [HARNESS]: new Set(["vitest", "./harness-state", "./next-headers"]),
   [FAKE_SESSION]: new Set(["vitest", "./harness-state"]),
   [CLIENT_NAVIGATION]: new Set(["vitest"]),
+  [FAKE_SIGN_IN]: new Set(["vitest", "./harness-state"]),
 };
-const HARNESS_MODULE_FAKERS = new Set([HARNESS, FAKE_SESSION, CLIENT_NAVIGATION]);
+const HARNESS_MODULE_FAKERS = new Set([HARNESS, FAKE_SESSION, CLIENT_NAVIGATION, FAKE_SIGN_IN]);
 const EAGER_LOADS = [
   /^import\s+(?!type\s)(?:[^"'`;]*?\sfrom\s+)?["'`]([^"'`]+)["'`]/gm,
   /^export\s+(?!type\s)[^;]*?\bfrom\s+["'`]([^"'`]+)["'`]/gm,

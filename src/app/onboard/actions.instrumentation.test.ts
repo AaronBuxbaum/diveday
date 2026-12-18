@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
+import "@/test/fake-sign-in";
 import "@/test/harness";
 import { ALERT_EMAIL } from "@/lib/platform/platform-mail";
 import { fileScopedShopContext, type seededTestDb } from "@/test/db";
@@ -17,11 +18,6 @@ vi.mock("next/server", () => ({
   after: vi.fn((task: () => unknown) => {
     hoisted.afterTasks.push(Promise.resolve().then(task));
   }),
-}));
-vi.mock("@/db/accounts/auth", () => ({
-  getAuth: vi.fn(async () => ({
-    api: { signInDiveDayCredentials: vi.fn(async () => ({})) },
-  })),
 }));
 vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
 vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {

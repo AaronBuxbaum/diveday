@@ -95,6 +95,10 @@ import { isDataModule, surfaceReaders } from "./surface-readers.mjs";
  *    `__resetForTests`, and only test code (tests, `*.test-support.*`, `src/test/`) may
  *    import it: a production caller that forgot a cache would forget it for every user.
  *
+ * 11. **Test support stays in tests.** Only test code (tests, `*.test-support.*`, `src/test/`
+ *    and the e2e fixture routes) may import from `src/test/`: a product file that reaches a
+ *    fake or a fixture ships it.
+ *
  * 8. **Substrate leaves own a concept** (issue #2753, ADR 20261121-feature-areas).
  *    A production file with no other production substrate importer belongs in a feature
  *    area, unless its exact path explains a retained primitive in substrate-primitives.json.
@@ -110,6 +114,7 @@ const VAGUE_WRITER = /export\s+(?:async\s+)?function\s+((?:update|save)[A-Z]\w*)
 const FEATURES_DIR = "src/features";
 const TEST_RESET_IMPORT =
   /import\s*(?:type\s*)?\{[^}]*\b__resetForTests\b[^}]*\}\s*from\s*["']([^"']+)["']/g;
+const TEST_SUPPORT = /\.test-support\.[cm]?[jt]sx?$/;
 const sourceExtensions = new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"]);
 
 /**
@@ -575,13 +580,28 @@ export async function collectViolations(root = ROOT) {
 
   // 10. A test reset stays in tests.
   for (const file of await walk(root, "src")) {
-    if (isTestFile(file) || /\.test-support\.[cm]?[jt]sx?$/.test(file)) continue;
+    if (isTestFile(file) || TEST_SUPPORT.test(file)) continue;
     const contents = await readFile(path.join(root, file), "utf8");
     for (const match of contents.matchAll(TEST_RESET_IMPORT)) {
       record(
         file,
         `${file.replaceAll(path.sep, "/")}: imports __resetForTests from ${match[1]} — a test reset is for test code only`,
       );
+    }
+  }
+
+  // 11. Test support stays in tests.
+  for (const file of await walk(root, "src")) {
+    if (isTestFile(file) || TEST_SUPPORT.test(file)) continue;
+    const contents = await readFile(path.join(root, file), "utf8");
+    for (const { specifier } of importsOf(contents)) {
+      const target = resolveSpecifier(file, specifier);
+      if (target && (isWithin(target, "src/test") || TEST_SUPPORT.test(`${target}.ts`))) {
+        record(
+          file,
+          `${file.replaceAll(path.sep, "/")}: imports ${specifier} — test support is for test code only; if only tests use the importer, move it under src/test/`,
+        );
+      }
     }
   }
 

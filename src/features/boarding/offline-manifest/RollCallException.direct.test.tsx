@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RollCallRowState } from "@/lib/boarding/manifests";
 import type { OfflineRollCallResult } from "@/lib/boarding/offline-manifests";
 import { OfflineRollCallException } from "./RollCallException";
-import { controls } from "./section-fixtures";
+import { controls } from "./section-fixtures.test-support";
 
 afterEach(cleanup);
 

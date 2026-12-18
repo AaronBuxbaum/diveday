@@ -6,7 +6,7 @@ import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
 import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
 import { withSavedEnvelope } from "@/test/saved-roll-call-evidence";
 import { OfflineDeckSafety } from "./DeckNotices";
-import { controls, diver, savedCopy } from "./section-fixtures";
+import { controls, diver, savedCopy } from "./section-fixtures.test-support";
 import { offlineTripView } from "./trip-view";
 
 afterEach(cleanup);

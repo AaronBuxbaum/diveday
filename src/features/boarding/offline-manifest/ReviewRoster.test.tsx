@@ -3,7 +3,7 @@ import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { OfflineRollCallEvent } from "@/lib/boarding/offline-manifests";
 import { ReviewRoster } from "./ReviewRoster";
-import { controls, savedCopy } from "./section-fixtures";
+import { controls, savedCopy } from "./section-fixtures.test-support";
 
 const t = controls().t;
 

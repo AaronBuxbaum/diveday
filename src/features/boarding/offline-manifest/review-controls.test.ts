@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { offlineReviewControls } from "./review-controls";
 import type { SelectedTripStorageState } from "./use-selected-trip-storage";
-import { envelope } from "./view-fixtures";
+import { envelope } from "./view-fixtures.test-support";
 
 function controls(opts: { resolved?: string | null; round?: number | null } = {}) {
   const verified = { current: "blue-mantis" as string | null };

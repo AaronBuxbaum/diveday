@@ -5,7 +5,7 @@ import type { RollCallCausalContext } from "@/lib/boarding/roll-call-causality";
 import { OfflineCausalConflicts } from "./CausalConflicts";
 import type { OfflineTripControls } from "./controls";
 import { OfflineDeckRollCall } from "./DeckRollCall";
-import { controls, savedCopy } from "./section-fixtures";
+import { controls, savedCopy } from "./section-fixtures.test-support";
 import { offlineTripView } from "./trip-view";
 
 afterEach(cleanup);

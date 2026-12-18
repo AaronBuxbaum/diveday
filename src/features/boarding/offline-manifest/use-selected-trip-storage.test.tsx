@@ -19,7 +19,7 @@ import type {
 import { withRefreshedSyncFrame } from "@/test/offline-sync-frame";
 import { useSelectedTripEnvelopeHandler } from "./selected-trip-envelope";
 import { type SelectedTripStorageState, useSelectedTripStorage } from "./use-selected-trip-storage";
-import { richPayload } from "./view-fixtures";
+import { richPayload } from "./view-fixtures.test-support";
 
 const tripId = "11111111-1111-1111-1111-111111111111";
 const bookingId = "diver-priya";

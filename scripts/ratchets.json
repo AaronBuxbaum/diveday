@@ -21,13 +21,13 @@
     "//": "Counted comment lines under each folder of src and under e2e. Written by `node scripts/check-comment-total.mjs --write`. Each number may only go down; see scripts/check-comment-total.mjs.",
     "e2e": 10764,
     "src": 426,
-    "src/app": 30844,
+    "src/app": 30837,
     "src/components": 8437,
     "src/db": 29169,
     "src/features": 21640,
     "src/i18n": 2634,
     "src/lib": 21316,
-    "src/test": 2934,
+    "src/test": 2923,
     "src/worker": 565
   },
   "context-budget": {
@@ -198,10 +198,7 @@
   },
   "db-client-mocks": {
     "//": "Hand-written mocks of @/db/client per file under src (tests and their helpers); the harness owns the fake. Written by `node scripts/check-db-mocks.mjs --write`. Each number may only go down — see scripts/check-db-mocks.mjs.",
-    "src/app/shop/[shopSlug]/_components/RescheduleNotice.test.tsx": 1,
-    "src/app/shop/[shopSlug]/_components/today/FlySafeFollowUps.test.tsx": 1,
     "src/app/shop/[shopSlug]/divers/[personId]/erasure-race.postgres.test.ts": 1,
-    "src/app/shop/[shopSlug]/trips/[id]/_components/RehearsalBanner.test.tsx": 1,
     "src/db/accounts/auth-prerender.test.ts": 1
   },
   "db-mocks": {
@@ -317,32 +314,14 @@
   "harness-module-mocks": {
     "//": "Hand-written mocks of next/navigation, next/cache, next/headers, @/features/accounts/session and @/db/accounts/auth per file under src (tests and their helpers); the harness owns those fakes. Written by `node scripts/check-db-mocks.mjs --write`. Each number may only go down — see scripts/check-db-mocks.mjs.",
     "src/app/_components/MarketingNav.test.tsx": 1,
-    "src/app/(token)/invite/[token]/actions.test.ts": 1,
-    "src/app/actions/demo.instrumentation.test.ts": 2,
-    "src/app/actions/demo.preview.test.ts": 2,
-    "src/app/actions/demo.test.ts": 3,
-    "src/app/email-sign-in/actions.test.ts": 1,
-    "src/app/onboard/actions.instrumentation.test.ts": 1,
-    "src/app/onboard/actions.test.ts": 1,
-    "src/app/s/[shopSlug]/packages/actions.test.ts": 1,
     "src/app/shop/[shopSlug]/_components/declare-staff-page.test.ts": 1,
-    "src/app/shop/[shopSlug]/boats/photo-upload.integration.test.ts": 1,
-    "src/app/shop/[shopSlug]/dive-sites/[id]/actions.test.ts": 1,
-    "src/app/shop/[shopSlug]/dive-sites/create-site-actions.test.ts": 1,
     "src/app/shop/[shopSlug]/divers/[personId]/erasure-race.postgres.test.ts": 3,
-    "src/app/shop/[shopSlug]/inbox/actions.authz.test.ts": 1,
-    "src/app/shop/[shopSlug]/reports/card/route.test.tsx": 1,
     "src/app/shop/[shopSlug]/settings/settings-gates.test.ts": 1,
-    "src/app/shop/[shopSlug]/staffing/page.test.tsx": 1,
     "src/app/shop/[shopSlug]/trips/[id]/_components/MedicalAlertsPacketSheet.render.test.ts": 1,
-    "src/app/shop/[shopSlug]/trips/[id]/elearning-code-actions.test.ts": 1,
-    "src/app/sign-in/actions.test.ts": 1,
     "src/components/MarketingNavView.test.tsx": 1,
     "src/db/accounts/auth-prerender.test.ts": 2,
     "src/db/messages/notifications/send-actor.test.ts": 2,
-    "src/features/accounts/session.test.ts": 1,
-    "src/features/day/staff-home.test.ts": 1,
-    "src/test/next-headers.ts": 1
+    "src/features/day/staff-home.test.ts": 1
   },
   "source-reading-tests": {
     "//": "Tests under src that read a product source file as text, with how many reads each. Written by `node scripts/check-source-reading-tests.mjs --write`. A file may only leave the list or read less — see scripts/check-source-reading-tests.mjs.",

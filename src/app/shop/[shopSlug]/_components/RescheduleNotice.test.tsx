@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
 import { staffTranslator } from "@/i18n/staff-messages";
+import "@/test/harness";
 import { nowMs } from "@/lib/time/clock";
 import { RescheduleNotice } from "./RescheduleNotice";
 
@@ -13,7 +15,6 @@ const edge = vi.hoisted(() => ({
 }));
 // Server-rendered notice data and actions are the component's external edges;
 // query authorization and action gates retain their real database tests.
-vi.mock("@/db/client", () => ({ getDb: async () => ({}) }));
 vi.mock("@/db/messages/held-sends", () => ({ pendingHeldSend: edge.row }));
 vi.mock("@/db/trips/trip-rescheduled", () => ({ heldRescheduleIsPlaceOnly: async () => false }));
 vi.mock("@/app/actions/held-sends", () => ({
@@ -39,6 +40,7 @@ const notTold = props.t("shared.rescheduleHold.notTold");
 const tellThem = props.t("shared.rescheduleHold.tellThem");
 
 beforeEach(() => {
+  vi.mocked(getDb).mockResolvedValue({} as never);
   vi.useFakeTimers();
   edge.row.mockResolvedValue(row);
   edge.undo.mockResolvedValue(true);

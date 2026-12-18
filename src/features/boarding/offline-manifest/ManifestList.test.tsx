@@ -3,7 +3,7 @@ import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
 import { OfflineManifestList } from "./ManifestList";
-import { savedCopy } from "./section-fixtures";
+import { savedCopy } from "./section-fixtures.test-support";
 
 // The version banner asks the store for the worker's build on mount; jsdom has
 // no worker, so "nothing to warn about" is the answer.

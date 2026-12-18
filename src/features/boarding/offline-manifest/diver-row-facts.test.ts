@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { offlineDiverFactLines, offlineDiverRowFacts } from "./diver-row-facts";
-import { controls, type Diver, savedCopy } from "./section-fixtures";
+import { controls, type Diver, savedCopy } from "./section-fixtures.test-support";
 import { offlineTripView } from "./trip-view";
 
 /** The first seat's row facts after `change` is applied to it. */

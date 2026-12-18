@@ -2,7 +2,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import { MissingRollCallRefusals } from "./MissingRollCallRefusals";
-import { controls, view } from "./section-fixtures";
+import { controls, view } from "./section-fixtures.test-support";
 
 afterEach(cleanup);
 

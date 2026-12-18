@@ -10,7 +10,7 @@ import {
 } from "@/features/boarding/offline";
 import { navigateTo } from "@/test/client-navigation";
 import { OfflineManifestView } from "./OfflineManifestView";
-import { envelope, FROZEN_MS, identityResponse, setOnline } from "./view-fixtures";
+import { envelope, FROZEN_MS, identityResponse, setOnline } from "./view-fixtures.test-support";
 
 vi.mock("@/features/boarding/offline", async () => ({
   offlineStoragePersistence: vi.fn().mockResolvedValue(undefined),

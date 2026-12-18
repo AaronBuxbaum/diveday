@@ -3,7 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
-import { controls, savedCopy, view } from "./section-fixtures";
+import { controls, savedCopy, view } from "./section-fixtures.test-support";
 import { OfflineTripHeader } from "./TripHeader";
 import { offlineTripView } from "./trip-view";
 

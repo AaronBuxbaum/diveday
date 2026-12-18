@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import "@/test/harness";
 import { fileScopedShopContext } from "@/test/db";
+import { redirectedTo } from "@/test/harness";
 
 const ctx = fileScopedShopContext();
 
@@ -13,12 +13,8 @@ const ctx = fileScopedShopContext();
 
 const hoisted = vi.hoisted(() => ({
   createDiverPackageOrder: vi.fn(),
-  redirect: vi.fn((url: string) => {
-    throw new Error(`NEXT_REDIRECT ${url}`);
-  }),
 }));
 
-vi.mock("next/navigation", () => ({ redirect: hoisted.redirect }));
 vi.mock("@/db/money/orders", () => ({ createDiverPackageOrder: hoisted.createDiverPackageOrder }));
 vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US") }));
 vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.9") }));
@@ -27,6 +23,7 @@ vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
   return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })) };
 });
 
+import { redirect } from "next/navigation";
 import { createDivePackage } from "@/db/money/dive-packages";
 import { checkRateLimit, rateLimitKey } from "@/lib/platform/rate-limit";
 import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
@@ -35,7 +32,6 @@ import { buyPackageAction } from "./actions";
 
 beforeEach(() => {
   hoisted.createDiverPackageOrder.mockReset();
-  hoisted.redirect.mockClear();
   vi.mocked(checkRateLimit).mockResolvedValue({ allowed: true, retryAfterMs: 0 });
 });
 
@@ -66,20 +62,22 @@ describe("buyPackageAction", () => {
       ok: true,
       order: { hostedInvoiceUrl: "https://invoice.stripe.com/i/acct_1/in_1" },
     });
-    await expect(
-      buyPackageAction(
-        shop.slug,
-        {},
-        purchaseForm({
-          packageId: pkg.id,
-          name: "Ola Online",
-          email: "Ola@Example.com",
-          // Posted, and ignored: the price is the package row's.
-          priceCents: "1",
-          shopId: "00000000-0000-4000-8000-000000000000",
-        }),
+    expect(
+      await redirectedTo(() =>
+        buyPackageAction(
+          shop.slug,
+          {},
+          purchaseForm({
+            packageId: pkg.id,
+            name: "Ola Online",
+            email: "Ola@Example.com",
+            // Posted, and ignored: the price is the package row's.
+            priceCents: "1",
+            shopId: "00000000-0000-4000-8000-000000000000",
+          }),
+        ),
       ),
-    ).rejects.toThrow("NEXT_REDIRECT https://invoice.stripe.com/i/acct_1/in_1");
+    ).toBe("https://invoice.stripe.com/i/acct_1/in_1");
     expect(hoisted.createDiverPackageOrder).toHaveBeenCalledTimes(1);
     const [, input] = hoisted.createDiverPackageOrder.mock.calls[0] ?? [];
     expect(input).toEqual({
@@ -154,7 +152,7 @@ describe("buyPackageAction", () => {
     expect(state.error).toBe(
       "The payment page didn’t open. Nothing was charged. Try again in a moment.",
     );
-    expect(hoisted.redirect).not.toHaveBeenCalled();
+    expect(redirect).not.toHaveBeenCalled();
   });
 
   it("names the shop when it cannot take the payment online", async () => {
@@ -183,21 +181,23 @@ describe("buyPackageAction", () => {
         order: { hostedInvoiceUrl: "https://invoice.stripe.com/i/acct_1/in_2" },
       });
       const sendOn = shiftCalendarDate(today(), 10);
-      await expect(
-        buyPackageAction(
-          shop.slug,
-          {},
-          purchaseForm({
-            packageId: pkg.id,
-            name: "Gil Giver",
-            email: "gil@example.com",
-            gift: "yes",
-            recipientName: "Rita Recipient",
-            recipientEmail: "Rita@Example.com",
-            sendOn,
-          }),
+      expect(
+        await redirectedTo(() =>
+          buyPackageAction(
+            shop.slug,
+            {},
+            purchaseForm({
+              packageId: pkg.id,
+              name: "Gil Giver",
+              email: "gil@example.com",
+              gift: "yes",
+              recipientName: "Rita Recipient",
+              recipientEmail: "Rita@Example.com",
+              sendOn,
+            }),
+          ),
         ),
-      ).rejects.toThrow("NEXT_REDIRECT");
+      ).toBe("https://invoice.stripe.com/i/acct_1/in_2");
       const [, input] = hoisted.createDiverPackageOrder.mock.calls[0] ?? [];
       expect(input).toMatchObject({
         fullName: "Gil Giver",

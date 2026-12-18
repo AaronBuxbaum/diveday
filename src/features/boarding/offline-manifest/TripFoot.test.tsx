@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { controls, view } from "./section-fixtures";
+import { controls, view } from "./section-fixtures.test-support";
 import { OfflineTripFoot } from "./TripFoot";
 
 afterEach(cleanup);

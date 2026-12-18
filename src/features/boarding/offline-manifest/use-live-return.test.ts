@@ -2,7 +2,7 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LIVE_ATTEMPT_TIMEOUT_MS, LIVE_RETRY_MS, useLiveAnswering } from "./use-live-return";
-import { setOnline } from "./view-fixtures";
+import { setOnline } from "./view-fixtures.test-support";
 
 const LIVE = "/shop/blue-mantis/trips/trip-1/manifest?checkpoint=after_dive_1";
 const WORKER_NAVIGATION_DEADLINE_MS = 4_000;

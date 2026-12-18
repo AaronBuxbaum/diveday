@@ -4,7 +4,7 @@ import {
   loadOfflineManifest,
   OfflineManifestError,
 } from "@/features/boarding/offline";
-import { savedCopy } from "@/features/boarding/offline-manifest/section-fixtures";
+import { savedCopy } from "@/features/boarding/offline-manifest/section-fixtures.test-support";
 import type {
   OfflineManifestEnvelope,
   OfflineRollCallEvent,

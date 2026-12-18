@@ -7,7 +7,7 @@ import {
   syncOfflineManifest,
 } from "@/features/boarding/offline";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
-import { savedCopy } from "./section-fixtures";
+import { savedCopy } from "./section-fixtures.test-support";
 import {
   foreignPendingTrip,
   hasForeignPendingManifestChanges,

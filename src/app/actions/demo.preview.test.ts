@@ -1,7 +1,6 @@
 import { eq } from "drizzle-orm";
-import { getDb } from "@/db/client";
-import "@/test/harness";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
 import { demoRoleEmail } from "@/db/people/people";
 import {
   boardingObservations,
@@ -18,7 +17,8 @@ import { DEMO_BYPASS_PASSWORD } from "@/lib/demo/demo-bypass";
 import { ALERT_EMAIL } from "@/lib/platform/platform-mail";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { nextHeadersStub } from "@/test/next-headers";
+import { authApi } from "@/test/fake-sign-in";
+import { requestWith } from "@/test/harness";
 
 /** Any real brand colour; the canonical demo's own, so no hex is typed here. */
 const BLUE = DEMO_SHOP_BRAND.brandColor as string;
@@ -32,19 +32,7 @@ const ctx = fileScopedShopContext();
  * never the first.
  */
 
-const hoisted = vi.hoisted(() => ({
-  signInDiveDayCredentials: vi.fn(async () => ({})),
-  cookies: {} as Record<string, string>,
-}));
-
 vi.mock("next/server", () => ({ after: vi.fn() }));
-vi.mock("next/headers", () => nextHeadersStub({ cookies: hoisted.cookies }));
-vi.mock("@/db/accounts/auth", () => ({
-  auth: vi.fn(),
-  getAuth: vi.fn(async () => ({
-    api: { signInDiveDayCredentials: hoisted.signInDiveDayCredentials },
-  })),
-}));
 vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
 vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
@@ -89,12 +77,10 @@ async function enter(id: unknown): Promise<string> {
 }
 
 beforeEach(() => {
-  for (const name of Object.keys(hoisted.cookies)) delete hoisted.cookies[name];
   vi.mocked(getDb).mockReset();
   vi.mocked(checkRateLimit).mockResolvedValue({ allowed: true } as never);
   vi.mocked(sendNotification).mockReset();
   vi.mocked(sendNotification).mockResolvedValue({ status: "sent", providerMessageId: "m1" });
-  hoisted.signInDiveDayCredentials.mockReset().mockResolvedValue({});
 });
 
 describe("enterPreviewAction", () => {
@@ -121,7 +107,7 @@ describe("enterPreviewAction", () => {
       .returning();
     expect(await enter(preview.id)).toBe("/sign-in?error=demo");
     expect((await findPreview(ctx.db, preview.id))?.openCount).toBe(0);
-    expect(hoisted.signInDiveDayCredentials).not.toHaveBeenCalled();
+    expect(authApi.signInDiveDayCredentials).not.toHaveBeenCalled();
     expect(
       await ctx.db
         .select()
@@ -153,7 +139,7 @@ describe("enterPreviewAction", () => {
 
     expect(landing).toBe(`/shop/${preview.shopSlug}`);
     const [shop] = await ctx.db.select().from(shops).where(eq(shops.slug, preview.shopSlug));
-    expect(hoisted.signInDiveDayCredentials).toHaveBeenCalledWith(
+    expect(authApi.signInDiveDayCredentials).toHaveBeenCalledWith(
       expect.objectContaining({
         body: {
           email: await demoRoleEmail(ctx.db, shop.id, "owner"),
@@ -168,7 +154,7 @@ describe("enterPreviewAction", () => {
 
   it("enters without counting for a browser the founder marked as his own", async () => {
     const preview = await issuePreview(ctx.db, PROSPECT, NOW);
-    hoisted.cookies[QUIET_DEMO_COOKIE] = quietDemoToken() ?? "";
+    requestWith({ cookies: { [QUIET_DEMO_COOKIE]: quietDemoToken() ?? "" } });
 
     expect(await enter(preview.id)).toBe(`/shop/${preview.shopSlug}`);
     expect((await findPreview(ctx.db, preview.id))?.openCount).toBe(0);
@@ -178,7 +164,7 @@ describe("enterPreviewAction", () => {
     const preview = await issuePreview(ctx.db, PROSPECT, new Date(NOW.getTime() - 8 * 86_400_000));
 
     expect(await enter(preview.id)).toBe(`/preview/${preview.id}`);
-    expect(hoisted.signInDiveDayCredentials).not.toHaveBeenCalled();
+    expect(authApi.signInDiveDayCredentials).not.toHaveBeenCalled();
     expect((await findPreview(ctx.db, preview.id))?.openCount).toBe(0);
   });
 
@@ -187,7 +173,7 @@ describe("enterPreviewAction", () => {
     await ctx.db.update(shops).set({ isDemo: false }).where(eq(shops.slug, preview.shopSlug));
 
     expect(await enter(preview.id)).toBe(`/preview/${preview.id}`);
-    expect(hoisted.signInDiveDayCredentials).not.toHaveBeenCalled();
+    expect(authApi.signInDiveDayCredentials).not.toHaveBeenCalled();
   });
 
   it("refuses when a later demo has drawn the preview's slug", async () => {
@@ -199,7 +185,7 @@ describe("enterPreviewAction", () => {
       .where(eq(demoPreviews.id, preview.id));
 
     expect(await enter(preview.id)).toBe(`/preview/${preview.id}`);
-    expect(hoisted.signInDiveDayCredentials).not.toHaveBeenCalled();
+    expect(authApi.signInDiveDayCredentials).not.toHaveBeenCalled();
   });
 
   it("goes home for a token that is not an id, and back to the page for one nobody issued", async () => {
@@ -207,7 +193,7 @@ describe("enterPreviewAction", () => {
     expect(await enter(undefined)).toBe("/");
     const unknown = "3f2504e0-4f89-41d3-9a0c-0305e82c3301";
     expect(await enter(unknown)).toBe(`/preview/${unknown}`);
-    expect(hoisted.signInDiveDayCredentials).not.toHaveBeenCalled();
+    expect(authApi.signInDiveDayCredentials).not.toHaveBeenCalled();
   });
 
   it("looks nothing up for a throttled caller", async () => {
@@ -256,7 +242,7 @@ it("reports demo unavailable when every eviction candidate has a sighting", asyn
     booking,
   ]);
   expect(await ctx.db.select().from(shops).where(eq(shops.id, shop.id))).toEqual([shop]);
-  expect(hoisted.signInDiveDayCredentials).not.toHaveBeenCalled();
+  expect(authApi.signInDiveDayCredentials).not.toHaveBeenCalled();
 });
 
 describe("announcePreviewActivity", () => {

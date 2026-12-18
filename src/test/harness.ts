@@ -13,18 +13,10 @@ vi.mock("@/db/client", async (importOriginal) => ({
 }));
 
 vi.mock("next/navigation", async (importOriginal) => {
-  const { NotFound, Redirected } = await import("./harness-state");
+  const { serverNavigation } = await import("./harness-state");
   return {
     ...(await importOriginal<typeof import("next/navigation")>()),
-    redirect: vi.fn((to: string): never => {
-      throw new Redirected(to);
-    }),
-    permanentRedirect: vi.fn((to: string): never => {
-      throw new Redirected(to);
-    }),
-    notFound: vi.fn((): never => {
-      throw new NotFound();
-    }),
+    ...serverNavigation(),
   };
 });
 

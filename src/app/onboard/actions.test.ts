@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
+import { authApi } from "@/test/fake-sign-in";
 import "@/test/harness";
 
 /**
@@ -18,15 +19,6 @@ import "@/test/harness";
  * handle is taken at all, which is what `getDb` never being called asserts.
  */
 
-// Neither the sign-in call nor its result matters to this file — the refusal
-// lands long before either, and stubbing avoids standing up the real
-// better-auth instance (which wants a resolved database handle).
-const hoisted = vi.hoisted(() => ({ signInDiveDayCredentials: vi.fn() }));
-vi.mock("@/db/accounts/auth", () => ({
-  getAuth: vi.fn(async () => ({
-    api: { signInDiveDayCredentials: hoisted.signInDiveDayCredentials },
-  })),
-}));
 vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
 // Everything the action defers — the funnel event, the founder alert, the welcome and verification
 // mail — rides `after()`.
@@ -192,7 +184,6 @@ describe("onboardAction when the first departure cannot be written", () => {
     const db = await unseededTestDb();
     vi.mocked(getDb).mockResolvedValue(db);
     vi.mocked(createFirstDay).mockRejectedValue(new Error("the boat register said no"));
-    hoisted.signInDiveDayCredentials.mockResolvedValue({});
     const request = await recordSetupRequest(db, {
       shopName: "Reef Runners",
       region: "Key Largo",
@@ -230,6 +221,6 @@ describe("onboardAction when the first departure cannot be written", () => {
       .where(eq(userAccounts.email, "owner@first-day-fails.example"));
     expect(account?.personId).toBe(owner?.id);
     // And they are signed in, which is the last thing the action does.
-    expect(hoisted.signInDiveDayCredentials).toHaveBeenCalled();
+    expect(authApi.signInDiveDayCredentials).toHaveBeenCalled();
   });
 });

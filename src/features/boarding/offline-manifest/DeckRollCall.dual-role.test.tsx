@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, expect, it, vi } from "vitest";
 import { withSavedEnvelope } from "@/test/saved-roll-call-evidence";
 import { OfflineDeckRollCall } from "./DeckRollCall";
-import { controls, diver, savedCopy } from "./section-fixtures";
+import { controls, diver, savedCopy } from "./section-fixtures.test-support";
 import { offlineTripView } from "./trip-view";
 
 afterEach(cleanup);

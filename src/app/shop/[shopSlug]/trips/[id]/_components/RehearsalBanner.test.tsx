@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 
 /**
  * The rehearsal banner (ADR 20261012-rehearsal-departures): it says when the departure will be
  * deleted, and a rehearsal that carries real evidence says instead that it stays.
  */
 
-vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
 vi.mock("@/features/platform/shops-cached", () => ({
   shopBySlugCached: vi.fn(async () => ({ id: "shop-1", defaultLocale: "en-US" })),
 }));
@@ -22,6 +23,9 @@ const { RehearsalBanner } = await import("./RehearsalBanner");
 
 const TRIP = "11111111-1111-4111-8111-111111111111";
 
+beforeEach(() => {
+  vi.mocked(getDb).mockResolvedValue({} as never);
+});
 afterEach(cleanup);
 
 async function renderBanner() {

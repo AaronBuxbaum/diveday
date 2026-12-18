@@ -266,6 +266,26 @@ describe("harnessEagerImports", () => {
   });
 });
 
+describe("the fake sign-in API", () => {
+  it("is held to the runner and the request state alone", () => {
+    const file = "src/test/fake-sign-in.ts";
+    expect(
+      harnessEagerImports(
+        'import { beforeEach, vi } from "vitest";\nimport { request } from "./harness-state";',
+        file,
+      ),
+    ).toEqual([]);
+    const [refusal] = harnessEagerImports('import { getAuth } from "@/db/accounts/auth";', file);
+    expect(refusal).toContain(`${file}: imports @/db/accounts/auth at its top level`);
+  });
+
+  it("owns its mock of the auth module, and its test file is still read", () => {
+    expect(scannedForHarnessModuleMocks("src/test/fake-sign-in.ts")).toBe(false);
+    expect(scannedForHarnessModuleMocks("src/test/fake-sign-in.test.ts")).toBe(true);
+    expect(scannedForHarnessModuleMocks("src/test/fake-sign-ins.ts")).toBe(true);
+  });
+});
+
 describe("scannedForHarnessModuleMocks", () => {
   it("lets the harness and the fake gate own their mocks, and reads every other source file", () => {
     expect(scannedForHarnessModuleMocks("src/test/harness.ts")).toBe(false);

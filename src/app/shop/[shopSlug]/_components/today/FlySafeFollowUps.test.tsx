@@ -2,7 +2,6 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
-vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
 vi.mock("@/db/safety/fly-safe-correction", () => ({
   listShopFlySafeFollowUps: vi.fn(async () => [
     {
@@ -24,7 +23,6 @@ vi.mock("@/db/safety/fly-safe-correction", () => ({
   ]),
 }));
 vi.mock("./fly-safe-follow-up-actions", () => ({ acknowledgeFlySafeAction: vi.fn() }));
-const { getDb } = await import("@/db/client");
 const { staffTranslator } = await import("@/i18n/staff-messages");
 const { FlySafeFollowUps } = await import("./FlySafeFollowUps");
 afterEach(cleanup);
@@ -32,7 +30,7 @@ afterEach(cleanup);
 it("names each follow-up's departure, with a link to it", async () => {
   render(
     await FlySafeFollowUps({
-      db: await getDb(),
+      db: {} as never,
       shop: { id: "shop" },
       shopSlug: "reef",
       now: new Date("2026-07-21T12:00:00Z"),

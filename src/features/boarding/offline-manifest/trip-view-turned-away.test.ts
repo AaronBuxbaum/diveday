@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MINUTE_MS, nowMs } from "@/lib/time/clock";
 import { withSavedEnvelope } from "@/test/saved-roll-call-evidence";
-import { diver, savedCopy } from "./section-fixtures";
+import { diver, savedCopy } from "./section-fixtures.test-support";
 import { offlineTripView } from "./trip-view";
 
 /**

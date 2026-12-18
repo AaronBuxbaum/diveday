@@ -12,7 +12,7 @@ import {
 import type { OfflineTripControls } from "./controls";
 import { type OfflineTripView, offlineTripView } from "./trip-view";
 
-/** One saved copy for a test that renders one section alone; whole-screen tests use `view-fixtures.ts`. */
+/** One saved copy for a test that renders one section alone; whole-screen tests use `view-fixtures.test-support.ts`. */
 
 export type Diver = OfflineManifestPayload["manifests"][number]["divers"][number];
 

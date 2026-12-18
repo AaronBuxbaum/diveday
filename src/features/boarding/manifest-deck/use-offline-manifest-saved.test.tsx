@@ -6,7 +6,7 @@ import {
   type OfflineManifestChangeSource,
   subscribeOfflineManifestChanges,
 } from "@/features/boarding/offline";
-import { savedCopy } from "@/features/boarding/offline-manifest/section-fixtures";
+import { savedCopy } from "@/features/boarding/offline-manifest/section-fixtures.test-support";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 import { useOfflineManifestSaved } from "./use-offline-manifest-saved";
 
