@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useEffect, useId, useRef, useState, useTransition } from "react";
+import { useActionState, useId, useRef, useState, useTransition } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field, FieldGrid } from "@/components/ui/form";
+import { useDebouncedCall } from "@/components/use-debounced-call";
 import {
   isLookupWorthy,
   MAX_ADDRESS_QUERY_LENGTH,
@@ -175,18 +176,10 @@ export function AddressSearch({
     });
   }
 
-  const debounce = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // Leaving the page with a keystroke still settling must not spend a billed lookup.
-  useEffect(
-    () => () => {
-      if (debounce.current) clearTimeout(debounce.current);
-    },
-    [],
-  );
+  const lookup = useDebouncedCall(DEBOUNCE_MS);
   function onQueryChange(value: string) {
     setQuery(value);
-    if (debounce.current) clearTimeout(debounce.current);
-    debounce.current = setTimeout(() => runLookup(value), DEBOUNCE_MS);
+    lookup.call(() => runLookup(value));
   }
 
   /** A pick is the save. */
@@ -198,7 +191,7 @@ export function AddressSearch({
     setActive(-1);
     // Cancel a debounce still in flight: a lookup landing after the save would
     // reopen the list under an address that is already stored.
-    if (debounce.current) clearTimeout(debounce.current);
+    lookup.cancel();
     requestSeq.current += 1;
     lastSent.current = null;
     setSavingKind(kind);

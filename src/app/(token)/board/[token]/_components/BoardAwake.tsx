@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useInterval } from "@/components/use-interval";
 
 /** How often the wall reads the day again. */
 const REFRESH_MS = 5 * 60_000;
@@ -52,13 +53,12 @@ export function BoardAwake({
     };
     hold();
     document.addEventListener("visibilitychange", hold);
-    const timer = window.setInterval(() => router.refresh(), REFRESH_MS);
     return () => {
-      window.clearInterval(timer);
       document.removeEventListener("visibilitychange", hold);
       void lock?.release().catch(() => undefined);
     };
-  }, [router]);
+  }, []);
+  useInterval(() => router.refresh(), REFRESH_MS);
   return behind ? (
     // diveday:allow-type-ramp: a lobby screen read from across the room
     <p className="bg-warning-tint px-4 py-3 text-center text-xl font-bold text-warning sm:text-2xl">

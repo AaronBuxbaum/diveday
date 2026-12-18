@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RecapSendControl } from "./RecapSendControl";
 
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 
 const copy = {
@@ -111,5 +112,26 @@ describe("RecapSendControl", () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /pause/i })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Send recap now" })).toBeEnabled();
+  });
+
+  it("recounts the time left every thirty seconds", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-08-16T12:00:40.000Z"));
+    render(
+      <RecapSendControl
+        sendAction={vi.fn()}
+        togglePauseAction={vi.fn()}
+        tripId="trip-123"
+        autoSendAt="2026-08-16T16:00:00.000Z"
+        paused={false}
+        nowMs={Date.now()}
+        copy={copy}
+      />,
+    );
+    expect(screen.getByText("4h 00m")).toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(29_999));
+    expect(screen.getByText("4h 00m")).toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(1));
+    expect(screen.getByText("3h 59m")).toBeInTheDocument();
   });
 });

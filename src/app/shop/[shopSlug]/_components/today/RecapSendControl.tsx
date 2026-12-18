@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
+import { useInterval } from "@/components/use-interval";
 import { MINUTE_MS } from "@/lib/time/clock";
 
 function remainingLabel(remainingMs: number, lessThanMinute: string): string {
@@ -56,10 +57,7 @@ export function RecapSendControl({
   const [currentMs, setCurrentMs] = useState(nowMs);
   const remainingMs = dueAtMs !== null ? dueAtMs - currentMs : null;
 
-  useEffect(() => {
-    const interval = window.setInterval(() => setCurrentMs(Date.now()), 30_000);
-    return () => window.clearInterval(interval);
-  }, []);
+  useInterval(() => setCurrentMs(Date.now()), 30_000);
 
   let statusText: string;
   let isFailed = false;
