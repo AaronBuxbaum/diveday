@@ -4,13 +4,14 @@ import { diverTranslator } from "@/i18n/messages";
 import { readinessBlockerText } from "@/i18n/readiness-labels";
 import { checklistDetailText } from "@/i18n/readiness-summary-labels";
 import { DEFAULT_DIVER_LOCALE, DIVER_LOCALES } from "@/i18n/settings";
-import { staffTranslator } from "@/i18n/staff-messages";
+import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
 import {
-  blockerActionLabelText,
   blockerItemText,
+  blockerLabelCopy,
   blockerRowText,
   waiverBatchLabelText,
 } from "@/i18n/today-labels";
+import { resolveCopy } from "@/lib/platform/copy";
 import { nowDate } from "@/lib/time/clock";
 import { blockerDestination, isWaiverCode } from "./blockers";
 import { aboardBlockerKind, type ReadinessBlockerParams } from "./readiness";
@@ -21,6 +22,10 @@ import {
 } from "./readiness-blocker-codes";
 import { buildDiverChecklist } from "./readiness-summary";
 import { turnAwayReasons } from "./turn-away";
+
+function blockerActionLabelText(t: StaffTranslator, code: ReadinessBlockerCode): string {
+  return resolveCopy(t, blockerLabelCopy({ how: "send", code }));
+}
 
 const MATRIX: Record<ReadinessBlockerCode, ReadinessBlockerRow> = {
   requirements_not_configured: {
