@@ -264,6 +264,7 @@
   "src/lib/waivers/paper-waiver-form.ts": 100,
   "src/lib/money/payments/erasure-failure.ts": 100,
   "src/lib/boarding/pre-departure-check.ts": 100,
+  "src/lib/boarding/readiness-blocker-codes.ts": 100,
   "src/lib/boarding/readiness-summary.ts": 96.22,
   "src/lib/boarding/readiness/blockers.ts": 100,
   "src/lib/boarding/readiness/calculate.ts": 100,
