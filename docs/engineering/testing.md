@@ -137,9 +137,13 @@ database and seeded staff, use `signInAs` instead: the fake gate refuses to run 
 sign-in has been used in the same file. `src/test/setup.ts` loads it before the file's imports, and
 `src/test/projects.ts` keeps its files isolated, the same way as the harness.
 
+**The fake sign-in API.** A test of an action that signs someone in through better-auth imports `authApi` from `@/test/fake-sign-in`: `getAuth()` returns `{ api: authApi }`, whose `signInDiveDayCredentials`, `signInDiveDayMagicLink`, `completeDiveDaySignIn`, `cancelDiveDaySignIn` and `signOut` are recording `vi.fn`s that succeed by default (`{ pending: false, shopSlug: null }`, `{ status: "signed_in" }`, `{ cancelled: true }`); `signOut` also clears the harness's session. A test states a refusal or a second-factor step with `mockResolvedValueOnce` or `mockRejectedValueOnce(new APIError(…))`. Every test starts back on the defaults. It is loaded and kept isolated the same way as the fake gate.
+
+Test support lives in `src/test/` or in a `*.test-support.ts` file beside what it serves; `check:architecture` refuses a product file that imports from `src/test/`.
+
 ### The client navigation hooks
 
-A component test that needs `useRouter`, `usePathname` or `useSearchParams` imports `@/test/client-navigation`: `navigateTo(pathname, search?)` sets what the two read hooks return, and `router` is the one `useRouter()` returns, with recording `push`, `replace`, `refresh`, `back`, `forward` and `prefetch` and a settable `bfcacheId`. Before each test the place is `/` with no query, nothing is recorded and `bfcacheId` is `_b_0_`; `useSearchParams()` keeps its object until the next `navigateTo`, as Next's does. `src/test/setup.ts` loads it the way it loads the harness, so it opens no database; in a file that imports both, `redirect` and `notFound` stay the harness's.
+A component test that needs `useRouter`, `usePathname` or `useSearchParams` imports `@/test/client-navigation`: `navigateTo(pathname, search?)` sets what the two read hooks return, and `router` is the one `useRouter()` returns, with recording `push`, `replace`, `refresh`, `back`, `forward` and `prefetch` and a settable `bfcacheId`. Before each test the place is `/` with no query, nothing is recorded and `bfcacheId` is `_b_0_`; `useSearchParams()` keeps its object until the next `navigateTo`, as Next's does. `src/test/setup.ts` loads it the way it loads the harness, so it opens no database; in a file that imports both, `redirect`, `permanentRedirect` and `notFound` stay the harness's (both modules build them from `serverNavigation()` in `src/test/harness-state.ts`).
 
 ```ts
 import { navigateTo, router } from "@/test/client-navigation";
