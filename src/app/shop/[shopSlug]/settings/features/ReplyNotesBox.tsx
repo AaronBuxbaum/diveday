@@ -1,7 +1,8 @@
 "use client";
 
-import { type ComponentPropsWithoutRef, useEffect, useState } from "react";
+import type { ComponentPropsWithoutRef } from "react";
 import { textareaClassFor } from "@/components/ui/form";
+import { useHydrated } from "@/components/use-hydrated";
 import { REPLY_NOTES_MAX_LENGTH } from "@/lib/ai/assists/inbox";
 
 /**
@@ -11,8 +12,7 @@ import { REPLY_NOTES_MAX_LENGTH } from "@/lib/ai/assists/inbox";
  * suite waits on before typing.
  */
 export function ReplyNotesBox(props: ComponentPropsWithoutRef<"textarea">) {
-  const [hydrated, setHydrated] = useState(false);
-  useEffect(() => setHydrated(true), []);
+  const hydrated = useHydrated();
   return (
     <textarea
       rows={4}

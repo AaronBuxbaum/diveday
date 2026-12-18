@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Dialog } from "@/components/ui/layer";
+import { useHydrated } from "@/components/use-hydrated";
 
 /** The one add door and sheet, composed at whichever register location is active. */
 export function AddUnitControl({
@@ -17,9 +18,8 @@ export function AddUnitControl({
   /** Server-rendered form slot. */
   children: React.ReactNode;
 }) {
-  const [hydrated, setHydrated] = useState(false);
+  const hydrated = useHydrated();
   const [open, setOpen] = useState(initialOpen);
-  useEffect(() => setHydrated(true), []);
 
   return (
     <>

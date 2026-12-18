@@ -1,8 +1,9 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";
 import { controlClass, Field } from "@/components/ui/form";
+import { useHydrated } from "@/components/use-hydrated";
 import type { GearItemKind } from "@/lib/gear/gear";
 import type { CartWords, PickerUnit } from "./CounterRentalCart";
 
@@ -24,8 +25,7 @@ export function CounterRentalPicker({
   const searchInput = useRef<HTMLInputElement>(null);
   const [kind, setKind] = useState<GearItemKind | undefined>(groups[0]?.kind);
   const [query, setQuery] = useState("");
-  const [hydrated, setHydrated] = useState(false);
-  useEffect(() => setHydrated(true), []);
+  const hydrated = useHydrated();
   const shown = groups.find((group) => group.kind === kind) ?? groups[0];
   const terms = lookupText(query).trim().split(/\s+/).filter(Boolean);
   const matching =
