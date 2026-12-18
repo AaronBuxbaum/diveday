@@ -1,7 +1,7 @@
 "use client";
 
 import { unstable_rethrow } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import {
   beginPasskeySignInAction,
   beginPasskeyStepUpAction,
@@ -10,6 +10,7 @@ import {
 } from "@/app/actions/passkeys";
 import { buttonClass } from "@/components/ui/button";
 import { FormStatus } from "@/components/ui/form";
+import { useHydrated } from "@/components/use-hydrated";
 import { browserSupportsPasskeys } from "@/features/accounts/passkeys";
 
 export function PasskeyAuthentication({
@@ -23,12 +24,9 @@ export function PasskeyAuthentication({
   errorLabel: string;
   stepUp?: { purpose: string; returnTo: string };
 }) {
-  const [supported, setSupported] = useState(false);
+  const supported = useHydrated() && browserSupportsPasskeys(window);
   const [failed, setFailed] = useState(false);
   const [pending, startTransition] = useTransition();
-  useEffect(() => {
-    setSupported(browserSupportsPasskeys(window));
-  }, []);
   if (!supported) return null;
   return (
     <div>

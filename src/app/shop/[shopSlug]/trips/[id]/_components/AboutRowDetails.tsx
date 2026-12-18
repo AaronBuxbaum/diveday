@@ -1,6 +1,7 @@
 "use client";
 
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
+import { useOpenFloor } from "@/components/use-open-floor";
 
 /**
  * **An About row opens on the server's say-so and never closes on it.**
@@ -44,12 +45,8 @@ export function AboutRowDetails({
   className?: string;
   children: ReactNode;
 }) {
-  const [isOpen, setIsOpen] = useState(open);
+  const [isOpen, setIsOpen] = useOpenFloor(open);
   const ref = useRef<HTMLDetailsElement>(null);
-
-  useEffect(() => {
-    if (open) setIsOpen(true);
-  }, [open]);
 
   useEffect(() => {
     const openOnHash = () => {
@@ -63,7 +60,7 @@ export function AboutRowDetails({
     openOnHash();
     window.addEventListener("hashchange", openOnHash);
     return () => window.removeEventListener("hashchange", openOnHash);
-  }, []);
+  }, [setIsOpen]);
 
   return (
     <details
