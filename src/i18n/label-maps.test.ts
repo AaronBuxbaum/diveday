@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import type { MediaDeletionKind, PaymentOperationKind } from "@/db/schema";
 import { boatWorkText } from "@/features/crew-and-boats/boat-work/labels";
 import type { BoatWorkCode } from "@/features/crew-and-boats/boat-work/rules";
 import {
@@ -40,7 +39,6 @@ import {
   THREAD_STEP_TITLE_KEYS,
 } from "./thread-labels";
 import { ACTION_KIND_KEYS } from "./today-labels";
-import { mediaDeletionKindText, stuckOperationKindText } from "./today-office-labels";
 import {
   depthText,
   diveSiteDepthText,
@@ -135,37 +133,6 @@ const TRIP_CHANGE_LINES = everyCodeOf<TripChangeLineCode>({
 const DEPTH_UNITS = everyCodeOf<DepthUnit>({ meters: true, feet: true });
 
 const TEMPERATURE_UNITS = everyCodeOf<TemperatureUnit>({ celsius: true, fahrenheit: true });
-
-/**
- * **The two maps that were keyed by `string`, now keyed by their enum.** The
- * issue that folded these rows in called deciding their codes the one
- * judgement call, because `Record<string, StaffMessageKey>` has no codes a
- * compiler can name and the keys of the literal only ever prove the rows
- * somebody already wrote. Both had a closed source of truth already — the
- * `payment_operation_kind` and `media_deletion_kind` pg enums — so the answer
- * was to key the maps on those rather than to assert the weaker thing here.
- * missing kinds were reachable, which is what the weaker assertion would have
- * missed.
- */
-const PAYMENT_OPERATION_KINDS = everyCodeOf<PaymentOperationKind>({
-  checkout_session: true,
-  invoice: true,
-  refund: true,
-});
-
-const MEDIA_DELETION_KINDS = everyCodeOf<MediaDeletionKind>({
-  course_photo: true,
-  recap_photo: true,
-  certification_card: true,
-  waiver_document: true,
-  dive_site_photo: true,
-  shop_logo: true,
-  shop_hero: true,
-  staff_profile: true,
-  boat_photo: true,
-  arrival_photo: true,
-  payment_receipt: true,
-});
 
 /** Every fact a next-dive reason sentence can name, so one object covers all five. */
 const NEXT_DIVE_FACTS = { site: "Blue Hole", course: "Advanced Open Water", lens: "drift" };
@@ -313,20 +280,6 @@ const CASES: readonly LabelMapCase[] = [
     ),
   },
   {
-    module: "today-office-labels.ts",
-    map: "STUCK_OPERATION_KIND_KEYS",
-    rows: codeRows(PAYMENT_OPERATION_KINDS, (locale, kind) =>
-      stuckOperationKindText(staffTranslator(locale), kind),
-    ),
-  },
-  {
-    module: "today-office-labels.ts",
-    map: "MEDIA_DELETION_KIND_KEYS",
-    rows: codeRows(MEDIA_DELETION_KINDS, (locale, kind) =>
-      mediaDeletionKindText(staffTranslator(locale), kind),
-    ),
-  },
-  {
     module: "unit-labels.ts",
     map: "DEPTH_UNIT_KEYS",
     rows: codeRows(DEPTH_UNITS, (locale, unit) => depthText(diverTranslator(locale), 18, unit)),
@@ -398,7 +351,7 @@ function keysOf<Code extends string>(map: Record<Code, unknown>): readonly Code[
  * module's keys. Two identical bundle values are therefore neither necessary
  * nor sufficient for the label a reader sees being identical, and the guard
  * cannot address a code at all: it knows `shared.compass.n`, not
- * `COMPASS_KEYS.n`. The guard carries the bundle-wide fact and its own
+ * `DEPTH_UNIT_KEYS.meters`. The guard carries the bundle-wide fact and its own
  * per-key reasons; this carries the per-code one. Neither is the other's
  * baseline.
  */

@@ -271,22 +271,22 @@
   },
   "opsAlert": {
     "operationKind": {
-      "checkoutSession": "Checkout",
+      "checkout_session": "Checkout",
       "invoice": "Invoice",
       "refund": "Refund"
     },
     "mediaKind": {
-      "coursePhoto": "Course photo",
-      "recapPhoto": "Recap photo",
-      "arrivalPhoto": "Arrival photo",
-      "certificationCard": "Certification evidence",
-      "waiverDocument": "Waiver document",
-      "diveSitePhoto": "Dive-site photo",
-      "shopLogo": "Shop logo",
-      "shopHero": "Shop cover photo",
-      "boatPhoto": "Boat photo",
-      "paymentReceipt": "Imported receipt",
-      "staffProfile": "Staff profile picture"
+      "course_photo": "Course photo",
+      "recap_photo": "Recap photo",
+      "arrival_photo": "Arrival photo",
+      "certification_card": "Certification evidence",
+      "waiver_document": "Waiver document",
+      "dive_site_photo": "Dive-site photo",
+      "shop_logo": "Shop logo",
+      "shop_hero": "Shop cover photo",
+      "boat_photo": "Boat photo",
+      "payment_receipt": "Imported receipt",
+      "staff_profile": "Staff profile picture"
     },
     "stuckDetail": "{kind} started {when} and never finished. Check Stripe.",
     "mediaDeletionDetail": "Removed from the app, but the file is still stored.",

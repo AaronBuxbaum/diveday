@@ -271,22 +271,22 @@
   },
   "opsAlert": {
     "operationKind": {
-      "checkoutSession": "Pago",
+      "checkout_session": "Pago",
       "invoice": "Factura",
       "refund": "Reembolso"
     },
     "mediaKind": {
-      "coursePhoto": "Foto del curso",
-      "recapPhoto": "Foto del resumen",
-      "arrivalPhoto": "Foto de llegada",
-      "certificationCard": "Evidencia de certificación",
-      "waiverDocument": "Documento de exención",
-      "diveSitePhoto": "Foto del sitio de buceo",
-      "shopLogo": "Logotipo del centro",
-      "shopHero": "Foto de portada del centro",
-      "boatPhoto": "Foto de la embarcación",
-      "paymentReceipt": "Recibo importado",
-      "staffProfile": "Foto del perfil del equipo"
+      "course_photo": "Foto del curso",
+      "recap_photo": "Foto del resumen",
+      "arrival_photo": "Foto de llegada",
+      "certification_card": "Evidencia de certificación",
+      "waiver_document": "Documento de exención",
+      "dive_site_photo": "Foto del sitio de buceo",
+      "shop_logo": "Logotipo del centro",
+      "shop_hero": "Foto de portada del centro",
+      "boat_photo": "Foto de la embarcación",
+      "payment_receipt": "Recibo importado",
+      "staff_profile": "Foto del perfil del equipo"
     },
     "stuckDetail": "{kind} empezó el {when} y nunca terminó. Revísalo en Stripe.",
     "mediaDeletionDetail": "Eliminada de la aplicación, pero el archivo sigue guardado.",

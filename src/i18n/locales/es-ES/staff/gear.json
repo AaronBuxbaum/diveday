@@ -20,8 +20,8 @@
     "other": "Otro"
   },
   "status": {
-    "inService": "En servicio",
-    "needsService": "Necesita mantenimiento"
+    "in_service": "En servicio",
+    "needs_service": "Necesita mantenimiento"
   },
   "serviceKinds": {
     "service": "Servicio",
@@ -41,10 +41,10 @@
   "phase": {
     "reserved": "Reservado",
     "out": "Fuera",
-    "dueBackToday": "Vuelve hoy",
+    "due_back_today": "Vuelve hoy",
     "overdue": "Atrasado",
     "returned": "Devuelto",
-    "neverPickedUp": "Nunca recogido"
+    "never_picked_up": "Nunca recogido"
   },
   "returns": {
     "holder": "Con {name}",

@@ -361,7 +361,7 @@ for (const scheme of ["light", "dark"] as const) {
         await page.getByRole("heading", { level: 2, name: /^Overdue/ }).waitFor();
         await page.getByRole("navigation", { name: staffCopy("shared.pager.label") }).waitFor();
         await expect(
-          page.getByText(staffCopy("gear.phase.neverPickedUp"), { exact: true }),
+          page.getByText(staffCopy("gear.phase.never_picked_up"), { exact: true }),
         ).toHaveCount(1);
         for (const label of ["BCD #3", "BCD #4"]) {
           await expect(

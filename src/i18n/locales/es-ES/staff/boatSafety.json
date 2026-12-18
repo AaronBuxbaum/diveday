@@ -9,7 +9,7 @@
     "aboard": "{persons, plural, one {# persona a bordo} other {# personas a bordo}} con la tripulación; el certificado permite {limit} en total."
   },
   "missing": {
-    "o2Kit": "No hay oxígeno de emergencia a bordo",
+    "o2_kit": "No hay oxígeno de emergencia a bordo",
     "aed": "No hay DEA a bordo"
   },
   "paper": {

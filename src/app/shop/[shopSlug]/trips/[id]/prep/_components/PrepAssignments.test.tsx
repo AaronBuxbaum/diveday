@@ -298,7 +298,7 @@ describe("an assigned unit that needs care", () => {
       }),
     );
     expect(
-      screen.getByText(`${t("gear.status.needsService")} · Inflator sticks`),
+      screen.getByText(`${t("gear.status.needs_service")} · Inflator sticks`),
     ).toBeInTheDocument();
     expect(screen.getByText(/1 unit needs service/)).toBeInTheDocument();
   });
@@ -312,7 +312,7 @@ describe("an assigned unit that needs care", () => {
         serviceNote: null,
       }),
     );
-    expect(screen.getByText(t("gear.status.needsService"))).toBeInTheDocument();
+    expect(screen.getByText(t("gear.status.needs_service"))).toBeInTheDocument();
   });
 
   it("says nothing more about a unit that needs nothing", () => {
