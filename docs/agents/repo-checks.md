@@ -86,6 +86,7 @@ One file per guard in [repo-checks/](repo-checks/); a failing guard in `pnpm che
 - [action-pins](repo-checks/action-pins.md)
 - [action-race](repo-checks/action-race.md)
 - [quarantine and long literals (both in e2e-hygiene)](repo-checks/e2e-hygiene.md)
+- [critical-journeys](repo-checks/critical-journeys.md)
 - [pre-hydration-click](repo-checks/pre-hydration-click.md)
 - [loading-skeleton](repo-checks/loading-skeletons.md)
 - [design-canvas](repo-checks/design-canvases.md)

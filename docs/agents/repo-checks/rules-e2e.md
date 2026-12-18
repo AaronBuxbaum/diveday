@@ -53,5 +53,5 @@ For `e2e/`; the rules themselves are in `.claude/rules/e2e.md`.
   20260729-reg-suit-visual-regression) — nothing to regenerate locally. "Approving" an intentional
   change means saying in the PR *why* the pixels moved and merging. Baselines are rendered on CI's
   Linux runners; on macOS nearly everything reads as changed — triage from the CI report.
-- **The critical journeys** are testing.md's list; every other flow and surface takes what its
-  six-step list gives it.
+- **The critical journeys keep their test** (`pnpm check:critical-journeys`); every other flow
+  and surface takes what testing.md's six-step list gives it.
