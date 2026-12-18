@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { TodayActionKind } from "@/lib/day/today-kinds";
-import {
-  AFTER_DIVE_GAP_REASONS,
-  ROLL_CALL_GAP_KINDS,
-  type RollCallGapReason,
-} from "./roll-call-gaps";
+import { ROLL_CALL_GAPS, type RollCallGapReason } from "./roll-call-gaps";
 
 const MATRIX: Record<
   RollCallGapReason,
@@ -22,14 +18,10 @@ const REASONS = Object.keys(MATRIX) as RollCallGapReason[];
 
 describe("what every roll-call gap means", () => {
   it("has a row for every reason and a reason for every row", () => {
-    expect(Object.keys(ROLL_CALL_GAP_KINDS).sort()).toEqual([...REASONS].sort());
+    expect(Object.keys(ROLL_CALL_GAPS).sort()).toEqual([...REASONS].sort());
   });
 
-  it.each(REASONS)("%s becomes its own Today row", (reason) => {
-    expect(ROLL_CALL_GAP_KINDS[reason]).toBe(MATRIX[reason].todayKind);
-  });
-
-  it.each(REASONS)("%s says whether a person may still be in the water", (reason) => {
-    expect(AFTER_DIVE_GAP_REASONS.has(reason)).toBe(MATRIX[reason].personMayBeInWater);
+  it("holds exactly the matrix, cell for cell", () => {
+    expect(ROLL_CALL_GAPS).toEqual(MATRIX);
   });
 });

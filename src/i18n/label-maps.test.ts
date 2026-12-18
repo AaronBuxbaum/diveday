@@ -8,7 +8,7 @@ import {
   STAFF_RE_ENTRY_KEYS,
   staffDiveIntentLine,
 } from "@/features/trips/dive-intent/labels";
-import { ROLL_CALL_GAP_KINDS } from "@/lib/boarding/roll-call-gaps";
+import { ROLL_CALL_GAPS } from "@/lib/boarding/roll-call-gaps";
 import {
   type ReviewModerationLineCode,
   SHOP_ACTIVITY_KINDS,
@@ -233,7 +233,7 @@ const CASES: readonly LabelMapCase[] = [
     map: "GAP_DETAIL_KEYS",
     // Private, and every one of its six sentences interpolates both a count
     // and a dive number — the case a bundle comparison cannot see at all.
-    rows: codeRows(keysOf(ROLL_CALL_GAP_KINDS), (locale, gapReason) =>
+    rows: codeRows(keysOf(ROLL_CALL_GAPS), (locale, gapReason) =>
       closeoutDepartureDetailText(
         staffTranslator(locale),
         { status: "unreconciled", gapReason, uncounted: 2, diveNumber: 1 },

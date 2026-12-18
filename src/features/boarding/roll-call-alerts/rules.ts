@@ -1,5 +1,5 @@
 import type { RollCallGapReason } from "@/lib/boarding/roll-call-gaps";
-import { AFTER_DIVE_GAP_REASONS } from "@/lib/boarding/roll-call-gaps";
+import { ROLL_CALL_GAPS } from "@/lib/boarding/roll-call-gaps";
 import { HOUR_MS, MINUTE_MS } from "@/lib/time/clock";
 
 /**
@@ -27,7 +27,7 @@ export function staleRollCallAlertDue(input: {
 
 /** The gap reasons that mean somebody may still be in the water — the only ones that alert. */
 export function isStaleRollCallReason(reason: RollCallGapReason): boolean {
-  return AFTER_DIVE_GAP_REASONS.has(reason);
+  return ROLL_CALL_GAPS[reason].personMayBeInWater;
 }
 
 export function isMissingReason(reason: RollCallGapReason): boolean {
