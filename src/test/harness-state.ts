@@ -1,3 +1,4 @@
+import { vi } from "vitest";
 import type { DiveDaySession } from "@/db/accounts/auth";
 import { cookieJar } from "./next-headers";
 
@@ -25,4 +26,18 @@ export function resetRequest(): void {
   request.headers = new Headers();
   request.cookies = cookieJar();
   request.session = null;
+}
+
+export function serverNavigation() {
+  return {
+    redirect: vi.fn((to: string): never => {
+      throw new Redirected(to);
+    }),
+    permanentRedirect: vi.fn((to: string): never => {
+      throw new Redirected(to);
+    }),
+    notFound: vi.fn((): never => {
+      throw new NotFound();
+    }),
+  };
 }

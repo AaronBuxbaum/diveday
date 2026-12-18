@@ -20,7 +20,7 @@ vi.mock("next/navigation", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next/navigation")>();
   const { testFileImportsHarness } = await import("./harness-opt-in");
   const server = testFileImportsHarness(expect.getState().testPath)
-    ? await harnessServerNavigation()
+    ? (await import("./harness-state")).serverNavigation()
     : {};
   let shown = at.search;
   let readonly = new actual.ReadonlyURLSearchParams(shown);
@@ -38,21 +38,6 @@ vi.mock("next/navigation", async (importOriginal) => {
     useRouter: () => at.router,
   };
 });
-
-async function harnessServerNavigation() {
-  const { NotFound, Redirected } = await import("./harness-state");
-  return {
-    redirect: vi.fn((to: string): never => {
-      throw new Redirected(to);
-    }),
-    permanentRedirect: vi.fn((to: string): never => {
-      throw new Redirected(to);
-    }),
-    notFound: vi.fn((): never => {
-      throw new NotFound();
-    }),
-  };
-}
 
 export const router = at.router;
 
