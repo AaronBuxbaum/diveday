@@ -34,7 +34,6 @@ import { GEAR_LABEL_MAP_CASES } from "./label-maps-gear-test-fixtures";
 import { PLACE_LABEL_MAP_CASES, PLACE_SAME_IN_BOTH } from "./label-maps-place-test-fixtures";
 import { diverTranslator } from "./messages";
 import {
-  DIVER_CERT_LEVEL_KEYS,
   NEXT_DIVE_REASON_KEYS,
   RECAP_PULSE_CATEGORY_KEYS,
   STAFF_PULSE_CATEGORY_KEYS,
@@ -297,13 +296,6 @@ const CASES: readonly LabelMapCase[] = [
   },
   {
     module: "next-dive-labels.ts",
-    map: "DIVER_CERT_LEVEL_KEYS",
-    rows: codeRows(keysOf(DIVER_CERT_LEVEL_KEYS), (locale, level) =>
-      diverTranslator(locale)(DIVER_CERT_LEVEL_KEYS[level]),
-    ),
-  },
-  {
-    module: "next-dive-labels.ts",
     map: "RECAP_PULSE_CATEGORY_KEYS",
     rows: codeRows(keysOf(RECAP_PULSE_CATEGORY_KEYS), (locale, category) =>
       diverTranslator(locale)(RECAP_PULSE_CATEGORY_KEYS[category]),
@@ -486,14 +478,6 @@ const SAME_IN_BOTH_LOCALES = new Map<string, string>([
   ["KIND_SOURCES.gopro", "brand name"],
   ["PIECE_KEYS.gopro", "brand name"],
   ["KIND_SOURCES.dpv", "initialism, used untranslated"],
-  ["RENTAL_ITEM_LABEL_KEYS.gopro", "brand name"],
-  ["RENTAL_ITEM_KEYS.gopro", "brand name"],
-  // The diver bundle's copy of the same ladder the staff bundle allowlists
-  // above, `rescue` excepted the same way.
-  ["DIVER_CERT_LEVEL_KEYS.open_water", "course name, used untranslated"],
-  ["DIVER_CERT_LEVEL_KEYS.advanced_open_water", "course name, used untranslated"],
-  ["DIVER_CERT_LEVEL_KEYS.divemaster", "course name, used untranslated"],
-  ["DIVER_CERT_LEVEL_KEYS.instructor", "course name, used untranslated"],
   // The two staff rungs whose Spanish is the English. "Instructor" is the
   // Spanish word, and `es-ES/README.md` settled "Divemaster" untranslated the
   // way the certification ladder above is. The rung added beside them, on the

@@ -23,7 +23,7 @@ import {
 } from "@/features/people/next-dive";
 import { nextCourseForDiver } from "@/features/training/course-ladder";
 import type { DiverTranslator } from "@/i18n/messages";
-import { DIVER_CERT_LEVEL_KEYS, NEXT_DIVE_REASON_KEYS } from "@/i18n/next-dive-labels";
+import { NEXT_DIVE_REASON_KEYS } from "@/i18n/next-dive-labels";
 import { DIVER_CERTIFICATION_LEVEL_KEYS } from "@/i18n/readiness-labels";
 import { depthText, temperatureText } from "@/i18n/unit-labels";
 import { type ProfileSample, profileStats, thinProfile } from "@/lib/after-the-dive/dive-profile";
@@ -501,7 +501,9 @@ function wordNextDive(
       lens: pick.reasonLens ?? "",
     }),
     levelCovers: pick.levelCovered
-      ? t("recap.nextDiveLevelCovers", { level: t(DIVER_CERT_LEVEL_KEYS[pick.levelCovered]) })
+      ? t("recap.nextDiveLevelCovers", {
+          level: t(DIVER_CERTIFICATION_LEVEL_KEYS[pick.levelCovered]),
+        })
       : null,
   };
 }

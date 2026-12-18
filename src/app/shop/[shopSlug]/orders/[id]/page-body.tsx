@@ -14,10 +14,10 @@ import {
   isStaleCounterClaim,
   pendingCounterPayment,
 } from "@/features/money/order-detail-page";
-import { ORDER_STATUS_TONES } from "@/i18n/order-labels";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { currencySymbol, minorToMajor } from "@/lib/money/money";
+import { ORDER_STATUS_TABLE } from "@/lib/money/order-status";
 import { STAFF_DESTINATION_LABEL_KEYS } from "@/lib/platform/staff-destinations";
 import { noticeFromParam, noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { nowDate, nowMs } from "@/lib/time/clock";
@@ -38,7 +38,7 @@ import { OrderReceiptLines } from "./_components/OrderReceiptLines";
 import { RecordedPurchaseRefund } from "./_components/RecordedPurchaseRefund";
 import { SquareReceiptCard } from "./_components/SquareReceiptCard";
 import { refundAction } from "./actions";
-import { NOTICES, STATUS_KEYS, undoTooLateText } from "./order-detail-keys";
+import { NOTICES, undoTooLateText } from "./order-detail-keys";
 
 export async function OrderDetailPageBody({
   surface: { session, db, shop },
@@ -135,9 +135,9 @@ export async function OrderDetailPageBody({
       <OrderDisputes header={header} timezone={timezone} locale={locale} t={t} />
       <SectionCard padding="lg">
         <div className="flex items-center justify-between gap-3">
-          <Badge tone={ORDER_STATUS_TONES[order.order.status] ?? "neutral"}>
-            {STATUS_KEYS[order.order.status]
-              ? t(STATUS_KEYS[order.order.status])
+          <Badge tone={ORDER_STATUS_TABLE[order.order.status]?.tone ?? "neutral"}>
+            {ORDER_STATUS_TABLE[order.order.status]?.detailLabelKey
+              ? t(ORDER_STATUS_TABLE[order.order.status].detailLabelKey)
               : order.order.status}
           </Badge>
           <span className={FIGURE_INLINE_CLASS}>

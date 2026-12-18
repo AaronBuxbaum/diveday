@@ -11,9 +11,9 @@ import {
   ORDER_DEFAULT_RANGE_DAYS,
   ORDER_STATUSES,
 } from "@/features/money/orders-index";
-import { ORDER_STATUS_KEYS } from "@/i18n/order-labels";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { ORDER_STATUS_TABLE } from "@/lib/money/order-status";
 import { noticeFromParam } from "@/lib/platform/staff-notices";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
@@ -222,7 +222,9 @@ export async function OrdersIndexPageBody({
             statusAll: t("orders.index.filters.statusAll"),
             statuses: ORDER_STATUSES.map((value) => ({
               value,
-              label: ORDER_STATUS_KEYS[value] ? t(ORDER_STATUS_KEYS[value]) : value,
+              label: ORDER_STATUS_TABLE[value]?.labelKey
+                ? t(ORDER_STATUS_TABLE[value].labelKey)
+                : value,
             })),
             rangeLabel: t("orders.index.filters.rangeLabel"),
             rangeRecent: t("orders.index.filters.rangeRecent", { days: ORDER_DEFAULT_RANGE_DAYS }),

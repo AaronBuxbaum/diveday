@@ -1,33 +1,5 @@
-import type { OrderCollection, OrderStatus } from "@/db/schema";
+import type { OrderCollection } from "@/db/schema";
 import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
-
-/**
- * Shared status-label map. The database enum key requires a label for every
- * order status.
- */
-export const ORDER_STATUS_KEYS: Record<OrderStatus, StaffMessageKey> = {
-  open: "divers.shared.orderStatus.open",
-  paid: "divers.shared.orderStatus.paid",
-  void: "divers.shared.orderStatus.void",
-  uncollectible: "divers.shared.orderStatus.uncollectible",
-  partly_refunded: "divers.shared.orderStatus.partlyRefunded",
-  refunded: "divers.shared.orderStatus.refunded",
-};
-
-/**
- * Status tone: open is primary, paid success, void neutral, uncollectible
- * danger, and both refund states warning. Void is not a loss; refunds need
- * reconciliation attention. Callers decide whether to show a badge; this
- * total map still provides paid's tone where it is shown.
- */
-export const ORDER_STATUS_TONES = {
-  open: "primary",
-  paid: "success",
-  void: "neutral",
-  uncollectible: "danger",
-  partly_refunded: "warning",
-  refunded: "warning",
-} as const satisfies Record<OrderStatus, string>;
 
 type CounterCollection = Exclude<OrderCollection, "stripe_invoice">;
 

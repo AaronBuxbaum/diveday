@@ -13,8 +13,11 @@ import { type DiverProfile, readDiverProfile } from "@/features/accounts/diver-p
 import { currentDiver } from "@/features/accounts/diver-sign-in";
 import { shopBySlugCached } from "@/features/platform/shops-cached";
 import type { DiverTranslator } from "@/i18n/messages";
-import { DIVER_CERT_LEVEL_KEYS } from "@/i18n/next-dive-labels";
-import { DIVER_CERTIFICATION_AGENCY_KEYS, DIVER_SPECIALTY_KEYS } from "@/i18n/readiness-labels";
+import {
+  DIVER_CERTIFICATION_AGENCY_KEYS,
+  DIVER_CERTIFICATION_LEVEL_KEYS,
+  DIVER_SPECIALTY_KEYS,
+} from "@/i18n/readiness-labels";
 import { requestTranslator } from "@/i18n/request";
 import { toShopCurrency } from "@/lib/money/money";
 import {
@@ -227,7 +230,7 @@ function creditLine(t: DiverTranslator, kind: string, date: string) {
 }
 
 function cardName(t: DiverTranslator, card: DiverProfile["cards"][number]) {
-  if (card.kind === "level" && card.level) return t(DIVER_CERT_LEVEL_KEYS[card.level]);
+  if (card.kind === "level" && card.level) return t(DIVER_CERTIFICATION_LEVEL_KEYS[card.level]);
   if (card.kind === "specialty" && card.specialty) return t(DIVER_SPECIALTY_KEYS[card.specialty]);
   return t("profile.nitroxCard");
 }

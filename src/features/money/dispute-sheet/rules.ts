@@ -1,3 +1,4 @@
+import type { OrderStatus } from "@/db/schema";
 import {
   compareAuditMarkOrder,
   compareMarkOrder,
@@ -55,7 +56,7 @@ function isDisputeActivityCode(value: string): value is DisputeActivityCode {
 
 type DisputeOrderInput = {
   description: string;
-  status: string;
+  status: OrderStatus;
   currency: string;
   totalCents: number;
   taxCents: number;
@@ -133,7 +134,7 @@ export type DisputeSheet = {
   trip: { title: string; startsAt: Date };
   order: {
     description: string;
-    status: string;
+    status: OrderStatus;
     currency: string;
     totalCents: number;
     taxCents: number;

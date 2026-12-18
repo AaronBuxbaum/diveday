@@ -1,3 +1,4 @@
+import { RENTABLE_ITEM_TABLE } from "@/lib/gear/rentable-item-table";
 import {
   type RentableItemKind,
   type ShopCatalogKind,
@@ -6,46 +7,20 @@ import {
 import type { DrysuitCardCheck } from "@/lib/safety/drysuit-card";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 import type { RentalFitLine, RentalItemKind, StatedSizeKind } from "@/lib/trips/dive-prep";
-import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
-
-/**
- * `src/lib/trips/dive-prep.ts` and `src/lib/gear/rentals.ts` return item *codes*, never
- * rendered words (see the domain-strings-common notes on a domain function
- * rendered on both a staff and a diver page). This is the staff-side lookup
- * for every one of those codes; `RentalFitForm.tsx` (the one diver-facing
- * caller of `src/lib/gear/rentals.ts`'s catalog) keeps its own map against
- * diver.json instead of importing this one, so the two bundles never tangle.
- *
- * Keyed by `RentalItemKind` (dive-prep.ts's packing-list alphabet, which
- * includes `boots`) since that's a superset of `RentableItemKind` (rentals.ts's
- * shop catalog) — every staff surface can index either kind space against the
- * same words.
- */
-const RENTAL_ITEM_LABEL_KEYS: Record<RentalItemKind, StaffMessageKey> = {
-  bcd: "shared.rentalFit.itemLabels.bcd",
-  regulator: "shared.rentalFit.itemLabels.regulator",
-  wetsuit: "shared.rentalFit.itemLabels.wetsuit",
-  boots: "shared.rentalFit.itemLabels.boots",
-  mask: "shared.rentalFit.itemLabels.mask",
-  fins: "shared.rentalFit.itemLabels.fins",
-  weights: "shared.rentalFit.itemLabels.weights",
-  dive_computer: "shared.rentalFit.itemLabels.diveComputer",
-  gopro: "shared.rentalFit.itemLabels.gopro",
-  drysuit: "shared.rentalFit.itemLabels.drysuit",
-  hood: "shared.rentalFit.itemLabels.hood",
-  gloves: "shared.rentalFit.itemLabels.gloves",
-  torch: "shared.rentalFit.itemLabels.torch",
-  smb: "shared.rentalFit.itemLabels.smb",
-};
+import type { StaffTranslator } from "./staff-messages";
 
 /** A dive-prep packing-list item's word, e.g. for `PrepLine.kind` or a `RentalFitLine`'s items. */
 export function rentalItemLabel(t: StaffTranslator, kind: RentalItemKind): string {
-  return t(RENTAL_ITEM_LABEL_KEYS[kind]);
+  return t(
+    kind === "boots"
+      ? "shared.rentalFit.itemLabels.boots"
+      : RENTABLE_ITEM_TABLE[kind].staffLabelKey,
+  );
 }
 
 /** A shop catalog gear item's word (rentals.ts's `RentableItemKind`) — never includes `boots`. */
 export function rentableItemLabel(t: StaffTranslator, kind: RentableItemKind): string {
-  return t(RENTAL_ITEM_LABEL_KEYS[kind]);
+  return t(RENTABLE_ITEM_TABLE[kind].staffLabelKey);
 }
 
 /** A shop catalog entry's word, including the synthetic `nitrox` fills row. */
