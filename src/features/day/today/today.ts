@@ -10,7 +10,6 @@ import {
   emailResendActionText,
   nameListText,
   openTripActionText,
-  type WaiverBatchCode,
   waiverBatchLabelText,
 } from "@/i18n/today-labels";
 import {
@@ -19,13 +18,9 @@ import {
   owedRefundGroupSubjectText,
 } from "@/i18n/today-office-labels";
 import type { Role } from "@/lib/accounts/authz";
-import {
-  BLOCKER_ACTIONS,
-  blockerDestination,
-  isWaiverCode,
-  primaryBlocker,
-} from "@/lib/boarding/blockers";
+import { blockerDestination, isWaiverCode, primaryBlocker } from "@/lib/boarding/blockers";
 import type { ReadinessBlocker } from "@/lib/boarding/readiness";
+import { READINESS_BLOCKERS, type WaiverBatchCode } from "@/lib/boarding/readiness-blocker-codes";
 import type { RollCallGapReason } from "@/lib/boarding/roll-call-gaps";
 import type { AgencyCheckableCard } from "@/lib/certifications/agency-check-queue";
 import { KIND_AUDIENCE, KIND_SEVERITY, type TodayActionKind } from "@/lib/day/today-kinds";
@@ -177,7 +172,7 @@ const ABOARD_HEADLINE_RANK: Partial<Record<TodayActionKind, number>> = {
 
 function aboardPrimaryBlocker(blockers: readonly ReadinessBlocker[]): ReadinessBlocker | null {
   const rank = (blocker: ReadinessBlocker) =>
-    ABOARD_HEADLINE_RANK[BLOCKER_ACTIONS[blocker.code].kind] ?? Number.MAX_SAFE_INTEGER;
+    ABOARD_HEADLINE_RANK[READINESS_BLOCKERS[blocker.code].todayKind] ?? Number.MAX_SAFE_INTEGER;
   let best: ReadinessBlocker | null = null;
   for (const blocker of blockers) if (!best || rank(blocker) < rank(best)) best = blocker;
   return best;
@@ -194,7 +189,7 @@ function headlineFor(diver: {
   if (!blocker) return null;
   return {
     blocker,
-    aboard: Boolean(diver.aboard) && BLOCKER_ACTIONS[blocker.code].kind !== "payment",
+    aboard: Boolean(diver.aboard) && READINESS_BLOCKERS[blocker.code].todayKind !== "payment",
   };
 }
 
@@ -204,7 +199,8 @@ export function isBlockedAboard(blockers: readonly ReadinessBlocker[]): boolean 
 }
 
 function worstFirst(blockers: readonly ReadinessBlocker[]): ReadinessBlocker[] {
-  const rank = (blocker: ReadinessBlocker) => KIND_SEVERITY[BLOCKER_ACTIONS[blocker.code].kind];
+  const rank = (blocker: ReadinessBlocker) =>
+    KIND_SEVERITY[READINESS_BLOCKERS[blocker.code].todayKind];
   return [...blockers].sort((a, b) => rank(a) - rank(b));
 }
 

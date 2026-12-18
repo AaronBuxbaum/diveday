@@ -59,6 +59,6 @@ describe("blockerFixFor", () => {
  * The invariant that silently broke: the counter's blocked rows and the day
  * spine's diver rows sit one tap apart and must send a staffer to the same
  * place for the same diver. They used to compute that independently from six
- * identical lines each. Walking `BLOCKER_ACTIONS` rather than a hand-written
+ * identical lines each. Walking `READINESS_BLOCKERS` rather than a hand-written
  * list means a blocker code added tomorrow is covered the day it exists.
  */

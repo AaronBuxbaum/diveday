@@ -1,6 +1,6 @@
 import type { BlockerLabelRef } from "@/lib/boarding/blockers";
 import type { ReadinessBlocker, ReadinessBlockerCode } from "@/lib/boarding/readiness";
-import { READINESS_BLOCKERS } from "@/lib/boarding/readiness-blocker-codes";
+import { READINESS_BLOCKERS, type WaiverBatchCode } from "@/lib/boarding/readiness-blocker-codes";
 import type { RollCallGapReason } from "@/lib/boarding/roll-call-gaps";
 import type { TodayActionKind } from "@/lib/day/today-kinds";
 import { type Copy, resolveCopy } from "@/lib/platform/copy";
@@ -102,20 +102,9 @@ export function blockerRowText(t: StaffTranslator, blocker: ReadinessBlocker, co
   });
 }
 
-/** The one-tap fix for a boat's waivers at once, by the code they share ("Send waivers"). */
-const WAIVER_BATCH_LABEL_KEYS = {
-  waiver_not_sent: "today.blockerGroup.sendWaivers",
-  waiver_lapsed: "today.blockerGroup.sendWaivers",
-  waiver_runs_out: "today.blockerGroup.sendWaivers",
-  waiver_pending: "today.blockerGroup.nudgeWaivers",
-  guardian_signature_missing: "today.blockerGroup.reissueWaivers",
-} as const satisfies Partial<Record<ReadinessBlockerCode, StaffMessageKey>>;
-
-export type WaiverBatchCode = keyof typeof WAIVER_BATCH_LABEL_KEYS;
-
 /** The batch waiver button's word for a code a one-tap send resolves. */
 export function waiverBatchLabelText(t: StaffTranslator, code: WaiverBatchCode): string {
-  return t(WAIVER_BATCH_LABEL_KEYS[code]);
+  return t(READINESS_BLOCKERS[code].batchKey);
 }
 
 /** One blocker as an item of a diver's row: "waiver", "certification". */

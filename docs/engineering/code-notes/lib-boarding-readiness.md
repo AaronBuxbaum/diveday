@@ -187,3 +187,16 @@ what they are:
   whoever has the URL. `waiver_seal_failed` never says the record changed, for the same reason.
   `guardian_signature_missing` names its reason to the holder of the link, the same accepted
   narrowing as `under_minimum_age`: whoever holds a minor's readiness page is the family.
+- **todayKind** and **fixTarget** are where a blocked row's one fix points: cards on the person
+  record, waiver, payment and requirements on the roster. `under_minimum_age` points at the diver
+  (a corrected birth date or a family conversation), as do `medical_review` (physician clearance
+  is recorded on the diver's own record) and `medical_not_cleared` (a refusal's work, tell, move
+  or refund, is about the person). `waiver_seal_failed` is investigated on the diver's record: a
+  one-tap send is no fix while a signed release stands. Course forms point at the roster, where a
+  paper copy is recorded and the link is sent, and so does `training_mark_invalid`, fixed or
+  cleared on the departure's own roster. `specialty_import_unconfirmed` is one tap from clearing
+  (ADR 20260725-import-specialty-cards).
+- **batchKey** is set exactly for the codes a one-tap send resolves, and is the word that sends a
+  boat's waivers at once. It includes a minor's solo signature and a lapsed release: neither
+  stands, so the tap mints a fresh link (ADR 20260907-guardian-co-signature). `WaiverBatchCode` is the codes whose cell
+  is not null.

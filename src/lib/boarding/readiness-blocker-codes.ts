@@ -1,5 +1,6 @@
 import type { DiverMessageKey } from "@/i18n/messages";
 import type { StaffMessageKey } from "@/i18n/staff-messages";
+import type { TodayActionKind } from "@/lib/day/today-kinds";
 import type { TurnAwayReason } from "./turn-away";
 
 export type ReadinessBlockerCode =
@@ -58,6 +59,9 @@ export type ReadinessBlockerRow = {
   rowKey: StaffMessageKey;
   itemKey: StaffMessageKey;
   checklistKey: DiverMessageKey;
+  todayKind: TodayActionKind;
+  fixTarget: "trip" | "diver";
+  batchKey: StaffMessageKey | null;
 };
 
 export const READINESS_BLOCKERS = {
@@ -71,6 +75,9 @@ export const READINESS_BLOCKERS = {
     rowKey: "today.blockerRow.requirementsNotConfigured",
     itemKey: "today.diverItem.requirements",
     checklistKey: "ready.checklistDetail.setupGeneric",
+    todayKind: "requirements",
+    fixTarget: "trip",
+    batchKey: null,
   },
   identity_unconfirmed: {
     category: "setup",
@@ -82,6 +89,9 @@ export const READINESS_BLOCKERS = {
     rowKey: "today.blockerRow.identityUnconfirmed",
     itemKey: "today.diverItem.identity",
     checklistKey: "ready.checklistDetail.identityUnconfirmed",
+    todayKind: "identity",
+    fixTarget: "trip",
+    batchKey: null,
   },
   waiver_not_sent: {
     category: "waiver",
@@ -93,6 +103,9 @@ export const READINESS_BLOCKERS = {
     rowKey: "today.blockerRow.waiverNotSent",
     itemKey: "today.diverItem.waiver",
     checklistKey: "ready.checklistDetail.waiverNotSent",
+    todayKind: "waiver",
+    fixTarget: "trip",
+    batchKey: "today.blockerGroup.sendWaivers",
   },
   waiver_lapsed: {
     category: "waiver",
@@ -104,6 +117,9 @@ export const READINESS_BLOCKERS = {
     rowKey: "today.blockerRow.waiverLapsed",
     itemKey: "today.diverItem.waiver",
     checklistKey: "ready.checklistDetail.waiverLapsed",
+    todayKind: "waiver",
+    fixTarget: "trip",
+    batchKey: "today.blockerGroup.sendWaivers",
   },
   waiver_runs_out: {
     category: "waiver",
@@ -115,6 +131,9 @@ export const READINESS_BLOCKERS = {
     rowKey: "today.blockerRow.waiverRunsOut",
     itemKey: "today.diverItem.waiver",
     checklistKey: "ready.checklistDetail.waiverRunsOut",
+    todayKind: "waiver",
+    fixTarget: "trip",
+    batchKey: "today.blockerGroup.sendWaivers",
   },
   waiver_pending: {
     category: "waiver",
@@ -126,6 +145,9 @@ export const READINESS_BLOCKERS = {
     rowKey: "today.blockerRow.waiverPending",
     itemKey: "today.diverItem.waiver",
     checklistKey: "ready.checklistDetail.waiverPending",
+    todayKind: "waiver",
+    fixTarget: "trip",
+    batchKey: "today.blockerGroup.nudgeWaivers",
   },
   medical_review: {
     category: "waiver",
@@ -137,6 +159,9 @@ export const READINESS_BLOCKERS = {
     rowKey: "today.blockerRow.medicalReview",
     itemKey: "today.diverItem.medicalReview",
     checklistKey: "ready.checklistDetail.medicalReview",
+    todayKind: "medical_review",
+    fixTarget: "diver",
+    batchKey: null,
   },
   medical_not_cleared: {
     category: "waiver",
@@ -148,6 +173,9 @@ export const READINESS_BLOCKERS = {
     rowKey: "today.blockerRow.medicalNotCleared",
     itemKey: "today.diverItem.medicalNotCleared",
     checklistKey: "ready.checklistDetail.medicalReview",
+    todayKind: "medical_not_cleared",
+    fixTarget: "diver",
+    batchKey: null,
   },
   waiver_seal_failed: {
     category: "waiver",
@@ -159,6 +187,9 @@ export const READINESS_BLOCKERS = {
     rowKey: "today.blockerRow.waiverSealFailed",
     itemKey: "today.diverItem.waiver",
     checklistKey: "ready.checklistDetail.waiverSealCheck",
+    todayKind: "waiver",
+    fixTarget: "diver",
+    batchKey: null,
   },
   guardian_signature_missing: {
     category: "waiver",
@@ -170,6 +201,9 @@ export const READINESS_BLOCKERS = {
     rowKey: "today.blockerRow.guardianSignatureMissing",
     itemKey: "today.diverItem.guardianSignature",
     checklistKey: "ready.checklistDetail.guardianSignatureMissing",
+    todayKind: "waiver",
+    fixTarget: "trip",
+    batchKey: "today.blockerGroup.reissueWaivers",
   },
   course_form_unsigned: {
     category: "waiver",
@@ -181,6 +215,9 @@ export const READINESS_BLOCKERS = {
     rowKey: "today.blockerRow.courseFormUnsigned",
     itemKey: "today.diverItem.courseForm",
     checklistKey: "ready.checklistDetail.courseFormUnsigned",
+    todayKind: "waiver",
+    fixTarget: "trip",
+    batchKey: null,
   },
   course_form_guardian_missing: {
     category: "waiver",
@@ -192,6 +229,9 @@ export const READINESS_BLOCKERS = {
     rowKey: "today.blockerRow.courseFormUnsigned",
     itemKey: "today.diverItem.courseForm",
     checklistKey: "ready.checklistDetail.courseFormGuardianMissing",
+    todayKind: "waiver",
+    fixTarget: "trip",
+    batchKey: null,
   },
   training_mark_invalid: {
     category: "setup",
@@ -203,6 +243,9 @@ export const READINESS_BLOCKERS = {
     rowKey: "today.blockerRow.trainingMarkInvalid",
     itemKey: "today.diverItem.trainingMark",
     checklistKey: "ready.checklistDetail.trainingMarkInvalid",
+    todayKind: "waiver",
+    fixTarget: "trip",
+    batchKey: null,
   },
   certification_missing: {
     category: "certification",
@@ -214,6 +257,9 @@ export const READINESS_BLOCKERS = {
     rowKey: "today.blockerRow.certificationMissing",
     itemKey: "today.diverItem.certificationMissing",
     checklistKey: "ready.checklistDetail.certificationMissing",
+    todayKind: "certification",
+    fixTarget: "diver",
+    batchKey: null,
   },
   certification_pending: {
     category: "certification",
@@ -225,6 +271,9 @@ export const READINESS_BLOCKERS = {
     rowKey: "today.blockerRow.certificationPending",
     itemKey: "today.diverItem.certificationUnverified",
     checklistKey: "ready.checklistDetail.certificationPending",
+    todayKind: "certification",
+    fixTarget: "diver",
+    batchKey: null,
   },
   certification_self_declared: {
     category: "certification",
@@ -236,6 +285,9 @@ export const READINESS_BLOCKERS = {
     rowKey: "today.blockerRow.certificationSelfDeclared",
     itemKey: "today.diverItem.certificationUnverified",
     checklistKey: "ready.checklistDetail.certificationSelfDeclared",
+    todayKind: "certification",
+    fixTarget: "diver",
+    batchKey: null,
   },
   certification_insufficient: {
     category: "certification",
@@ -247,6 +299,9 @@ export const READINESS_BLOCKERS = {
     rowKey: "today.blockerRow.certificationInsufficient",
     itemKey: "today.diverItem.certificationInsufficient",
     checklistKey: "ready.checklistDetail.certificationInsufficient",
+    todayKind: "certification",
+    fixTarget: "diver",
+    batchKey: null,
   },
   certification_in_training: {
     category: "certification",
@@ -258,6 +313,9 @@ export const READINESS_BLOCKERS = {
     rowKey: "today.blockerRow.certificationInTraining",
     itemKey: "today.diverItem.certificationInTraining",
     checklistKey: "ready.checklistDetail.certificationInTraining",
+    todayKind: "certification",
+    fixTarget: "diver",
+    batchKey: null,
   },
   certification_not_yet: {
     category: "certification",
@@ -269,6 +327,9 @@ export const READINESS_BLOCKERS = {
     rowKey: "today.blockerRow.certificationNotYet",
     itemKey: "today.diverItem.certificationNotYet",
     checklistKey: "ready.checklistDetail.certificationNotYet",
+    todayKind: "certification",
+    fixTarget: "diver",
+    batchKey: null,
   },
   specialty_missing: {
     category: "certification",
@@ -280,6 +341,9 @@ export const READINESS_BLOCKERS = {
     rowKey: "today.blockerRow.specialtyMissing",
     itemKey: "today.diverItem.specialty",
     checklistKey: "ready.checklistDetail.specialtyMissing",
+    todayKind: "certification",
+    fixTarget: "diver",
+    batchKey: null,
   },
   specialty_pending: {
     category: "certification",
@@ -291,6 +355,9 @@ export const READINESS_BLOCKERS = {
     rowKey: "today.blockerRow.specialtyPending",
     itemKey: "today.diverItem.specialty",
     checklistKey: "ready.checklistDetail.specialtyPending",
+    todayKind: "certification",
+    fixTarget: "diver",
+    batchKey: null,
   },
   specialty_import_unconfirmed: {
     category: "certification",
@@ -302,6 +369,9 @@ export const READINESS_BLOCKERS = {
     rowKey: "today.blockerRow.specialtyImportUnconfirmed",
     itemKey: "today.diverItem.specialty",
     checklistKey: "ready.checklistDetail.specialtyImportUnconfirmed",
+    todayKind: "certification",
+    fixTarget: "diver",
+    batchKey: null,
   },
   nitrox_missing: {
     category: "certification",
@@ -313,6 +383,9 @@ export const READINESS_BLOCKERS = {
     rowKey: "today.blockerRow.nitroxMissing",
     itemKey: "today.diverItem.nitrox",
     checklistKey: "ready.checklistDetail.nitroxMissing",
+    todayKind: "certification",
+    fixTarget: "diver",
+    batchKey: null,
   },
   nitrox_pending: {
     category: "certification",
@@ -324,6 +397,9 @@ export const READINESS_BLOCKERS = {
     rowKey: "today.blockerRow.nitroxPending",
     itemKey: "today.diverItem.nitrox",
     checklistKey: "ready.checklistDetail.nitroxPending",
+    todayKind: "certification",
+    fixTarget: "diver",
+    batchKey: null,
   },
   nitrox_self_declared: {
     category: "certification",
@@ -335,6 +411,9 @@ export const READINESS_BLOCKERS = {
     rowKey: "today.blockerRow.nitroxSelfDeclared",
     itemKey: "today.diverItem.nitrox",
     checklistKey: "ready.checklistDetail.nitroxSelfDeclared",
+    todayKind: "certification",
+    fixTarget: "diver",
+    batchKey: null,
   },
   under_minimum_age: {
     category: "setup",
@@ -346,6 +425,9 @@ export const READINESS_BLOCKERS = {
     rowKey: "today.blockerRow.underMinimumAge",
     itemKey: "today.diverItem.underMinimumAge",
     checklistKey: "ready.checklistDetail.underMinimumAge",
+    todayKind: "certification",
+    fixTarget: "diver",
+    batchKey: null,
   },
   payment_due: {
     category: "payment",
@@ -357,6 +439,9 @@ export const READINESS_BLOCKERS = {
     rowKey: "today.blockerRow.paymentDue",
     itemKey: "today.diverItem.payment",
     checklistKey: "ready.checklistDetail.paymentDue",
+    todayKind: "payment",
+    fixTarget: "trip",
+    batchKey: null,
   },
   payment_refunded: {
     category: "payment",
@@ -368,6 +453,9 @@ export const READINESS_BLOCKERS = {
     rowKey: "today.blockerRow.paymentRefunded",
     itemKey: "today.diverItem.payment",
     checklistKey: "ready.checklistDetail.paymentDue",
+    todayKind: "payment",
+    fixTarget: "trip",
+    batchKey: null,
   },
   readiness_unavailable: {
     category: "setup",
@@ -379,9 +467,18 @@ export const READINESS_BLOCKERS = {
     rowKey: "today.blockerRow.readinessUnavailable",
     itemKey: "today.diverItem.readiness",
     checklistKey: "ready.checklistDetail.readinessUnavailable",
+    todayKind: "readiness_unavailable",
+    fixTarget: "trip",
+    batchKey: null,
   },
 } as const satisfies Record<ReadinessBlockerCode, ReadinessBlockerRow>;
 
 export function isReadinessBlockerCode(code: string): code is ReadinessBlockerCode {
   return Object.hasOwn(READINESS_BLOCKERS, code);
 }
+
+export type WaiverBatchCode = {
+  [Code in ReadinessBlockerCode]: (typeof READINESS_BLOCKERS)[Code]["batchKey"] extends null
+    ? never
+    : Code;
+}[ReadinessBlockerCode];

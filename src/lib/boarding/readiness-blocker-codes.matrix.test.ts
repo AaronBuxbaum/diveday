@@ -4,7 +4,6 @@ import { diverTranslator } from "@/i18n/messages";
 import { readinessBlockerText } from "@/i18n/readiness-labels";
 import { checklistDetailText } from "@/i18n/readiness-summary-labels";
 import { DEFAULT_DIVER_LOCALE, DIVER_LOCALES } from "@/i18n/settings";
-import type { StaffMessageKey } from "@/i18n/staff-messages";
 import { staffTranslator } from "@/i18n/staff-messages";
 import {
   blockerActionLabelText,
@@ -12,7 +11,6 @@ import {
   blockerRowText,
   waiverBatchLabelText,
 } from "@/i18n/today-labels";
-import type { TodayActionKind } from "@/lib/day/today-kinds";
 import { nowDate } from "@/lib/time/clock";
 import { blockerDestination, isWaiverCode } from "./blockers";
 import { aboardBlockerKind, type ReadinessBlockerParams } from "./readiness";
@@ -24,13 +22,7 @@ import {
 import { buildDiverChecklist } from "./readiness-summary";
 import { turnAwayReasons } from "./turn-away";
 
-type FixCells = {
-  todayKind: TodayActionKind;
-  fixTarget: "trip" | "diver";
-  batchKey: StaffMessageKey | null;
-};
-
-const MATRIX: Record<ReadinessBlockerCode, ReadinessBlockerRow & FixCells> = {
+const MATRIX: Record<ReadinessBlockerCode, ReadinessBlockerRow> = {
   requirements_not_configured: {
     category: "setup",
     aboard: "unknown",
@@ -505,9 +497,8 @@ describe("what every readiness blocker means, everywhere it is read", () => {
     expect(Object.keys(READINESS_BLOCKERS).sort()).toEqual([...CODES].sort());
   });
 
-  it.each(CODES)("%s holds exactly its matrix row, cell for cell", (code) => {
-    const { todayKind, fixTarget, batchKey, ...row } = MATRIX[code];
-    expect(READINESS_BLOCKERS[code]).toEqual(row);
+  it("holds exactly the matrix, cell for cell", () => {
+    expect(READINESS_BLOCKERS).toEqual(MATRIX);
   });
 
   it.each(CODES)("%s points its one fix at its own surface", (code) => {
@@ -576,6 +567,7 @@ describe("what every readiness blocker means, everywhere it is read", () => {
         detailCode: code,
         actionable: [],
       }),
+      ...(isWaiverCode(code) ? [waiverBatchLabelText(staff, code)] : []),
     ];
   }
 
