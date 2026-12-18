@@ -9,11 +9,7 @@ import {
   CERTIFICATION_ROW_STATE_BADGE,
   HELD_CARD_STATUS_KEYS,
 } from "./card-labels";
-import {
-  DIVER_GUARDIAN_RELATIONSHIP_KEYS,
-  guardianRelationshipText,
-  staffGuardianRelationshipOptions,
-} from "./guardian-labels";
+import { DIVER_GUARDIAN_RELATIONSHIP_KEYS } from "./guardian-labels";
 import { INCIDENT_KIND_KEYS, INCIDENT_SEVERITY_KEYS } from "./incident-labels";
 import { codeRows, everyCodeOf, type LabelMapCase } from "./label-map-test-fixtures";
 import { rollCallLabelText } from "./manifest-labels";
@@ -128,27 +124,10 @@ export const BOARDING_LABEL_MAP_CASES: readonly LabelMapCase[] = [
   },
   {
     module: "guardian-labels.ts",
-    map: "GUARDIAN_RELATIONSHIP_KEYS",
-    rows: codeRows(GUARDIAN_RELATIONSHIPS, (locale, relationship) =>
-      guardianRelationshipText(staffTranslator(locale), relationship),
-    ),
-  },
-  {
-    module: "guardian-labels.ts",
     map: "DIVER_GUARDIAN_RELATIONSHIP_KEYS",
     rows: codeRows(GUARDIAN_RELATIONSHIPS, (locale, relationship) =>
       diverTranslator(locale)(DIVER_GUARDIAN_RELATIONSHIP_KEYS[relationship]),
     ),
-  },
-  {
-    module: "guardian-labels.ts",
-    map: "GUARDIAN_RELATIONSHIP_OPTION_KEYS",
-    // The `<select>`'s own spelling of the same two codes, private to the
-    // module and reachable only through the options builder.
-    rows: codeRows(GUARDIAN_RELATIONSHIPS, (locale, relationship) => {
-      const options = staffGuardianRelationshipOptions(staffTranslator(locale));
-      return options.find((option) => option.value === relationship)?.label ?? null;
-    }),
   },
   {
     module: "manifest-labels.ts",

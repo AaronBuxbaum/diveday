@@ -25,11 +25,11 @@
   },
   "serviceKinds": {
     "service": "Servicio",
-    "hydroTest": "Prueba hidrostática",
-    "visualInspection": "Inspección visual",
-    "o2Clean": "Limpieza de O2",
-    "aedPads": "Parches",
-    "aedBattery": "Batería",
+    "hydro_test": "Prueba hidrostática",
+    "visual_inspection": "Inspección visual",
+    "o2_clean": "Limpieza de O2",
+    "aed_pads": "Parches",
+    "aed_battery": "Batería",
     "expiry": "Fecha de vencimiento",
     "note": "Nota de estado"
   },

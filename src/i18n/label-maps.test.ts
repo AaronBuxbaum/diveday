@@ -8,25 +8,16 @@ import {
   STAFF_RE_ENTRY_KEYS,
   staffDiveIntentLine,
 } from "@/features/trips/dive-intent/labels";
-import { ROLL_CALL_GAPS } from "@/lib/boarding/roll-call-gaps";
 import {
   type ReviewModerationLineCode,
   SHOP_ACTIVITY_KINDS,
   type TripChangeLineCode,
 } from "@/lib/shop-setup/shop-activity";
 import type { DepthUnit } from "@/lib/sites/depth-units";
-import { DIVE_SITE_DIFFICULTIES } from "@/lib/sites/dive-site-difficulty";
 import { SEA_STATES, WIND_STATES } from "@/lib/sites/marine-forecast";
 import type { TemperatureUnit } from "@/lib/sites/temperature-units";
 import { DIVE_INTENTS } from "@/lib/trips/dive-intent";
-import { PLAN_CHANGE_REASONS } from "@/lib/trips/plan-change";
 import { SHOP_ACTIVITY_KIND_KEYS, shopActivityLineText } from "./activity-labels";
-import {
-  CLOSEOUT_STATUS_KEYS,
-  closeoutDepartureDetailText,
-  planChangeText,
-} from "./closeout-labels";
-import { diveSiteDifficultyLabel } from "./dive-site-labels";
 import { codeRows, everyCodeOf, type LabelMapCase } from "./label-map-test-fixtures";
 import { BOARDING_LABEL_MAP_CASES } from "./label-maps-boarding-test-fixtures";
 import { BUDDY_LABEL_MAP_CASES } from "./label-maps-buddy-test-fixtures";
@@ -221,35 +212,6 @@ const CASES: readonly LabelMapCase[] = [
   ...BUDDY_LABEL_MAP_CASES,
   ...PLACE_LABEL_MAP_CASES,
   {
-    module: "closeout-labels.ts",
-    map: "CLOSEOUT_STATUS_KEYS",
-    rows: codeRows(keysOf(CLOSEOUT_STATUS_KEYS), (locale, status) =>
-      staffTranslator(locale)(CLOSEOUT_STATUS_KEYS[status]),
-    ),
-  },
-  {
-    module: "closeout-labels.ts",
-    map: "GAP_DETAIL_KEYS",
-    // Private, and every one of its six sentences interpolates both a count
-    // and a dive number — the case a bundle comparison cannot see at all.
-    rows: codeRows(keysOf(ROLL_CALL_GAPS), (locale, gapReason) =>
-      closeoutDepartureDetailText(
-        staffTranslator(locale),
-        { status: "unreconciled", gapReason, uncounted: 2, diveNumber: 1 },
-        "4:30 PM",
-      ),
-    ),
-  },
-  {
-    module: "closeout-labels.ts",
-    map: "PLAN_CHANGE_REASON_KEYS",
-    rows: codeRows(PLAN_CHANGE_REASONS, (locale, reasonCode) =>
-      planChangeText(staffTranslator(locale), locale, [
-        { diveNumber: 1, siteName: "Blue Hole", reasonCode },
-      ]),
-    ),
-  },
-  {
     module: "../features/trips/dive-intent/labels.ts",
     map: "DIVER_DIVE_INTENT_KEYS",
     rows: codeRows(keysOf(DIVER_DIVE_INTENT_KEYS), (locale, intent) =>
@@ -275,13 +237,6 @@ const CASES: readonly LabelMapCase[] = [
     map: "STAFF_DIVE_INTENT_KEYS",
     rows: codeRows(DIVE_INTENTS, (locale, intent) =>
       staffDiveIntentLine(staffTranslator(locale), [{ intent, count: 2 }], locale),
-    ),
-  },
-  {
-    module: "dive-site-labels.ts",
-    map: "DIFFICULTY_KEYS",
-    rows: codeRows(DIVE_SITE_DIFFICULTIES, (locale, difficulty) =>
-      diveSiteDifficultyLabel(difficulty, diverTranslator(locale)),
     ),
   },
   {

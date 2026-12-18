@@ -25,11 +25,11 @@
   },
   "serviceKinds": {
     "service": "Service",
-    "hydroTest": "Hydro test",
-    "visualInspection": "Visual inspection",
-    "o2Clean": "O2 clean",
-    "aedPads": "Pads",
-    "aedBattery": "Battery",
+    "hydro_test": "Hydro test",
+    "visual_inspection": "Visual inspection",
+    "o2_clean": "O2 clean",
+    "aed_pads": "Pads",
+    "aed_battery": "Battery",
     "expiry": "Expiry date",
     "note": "Condition note"
   },

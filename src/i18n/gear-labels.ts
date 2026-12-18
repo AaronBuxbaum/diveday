@@ -76,20 +76,9 @@ export function gearStatusLabels(t: StaffTranslator): Record<GearItemStatus, str
   ) as Record<GearItemStatus, string>;
 }
 
-const SERVICE_KIND_KEYS: Record<GearServiceKind, StaffMessageKey> = {
-  service: "gear.serviceKinds.service",
-  hydro_test: "gear.serviceKinds.hydroTest",
-  visual_inspection: "gear.serviceKinds.visualInspection",
-  o2_clean: "gear.serviceKinds.o2Clean",
-  aed_pads: "gear.serviceKinds.aedPads",
-  aed_battery: "gear.serviceKinds.aedBattery",
-  expiry: "gear.serviceKinds.expiry",
-  note: "gear.serviceKinds.note",
-};
-
 /** A care clock's word — "Annual service", "Hydro test", "Visual inspection". */
 export function gearServiceKindLabel(t: StaffTranslator, kind: GearServiceKind): string {
-  return t(SERVICE_KIND_KEYS[kind]);
+  return t(`gear.serviceKinds.${kind}`);
 }
 
 /**

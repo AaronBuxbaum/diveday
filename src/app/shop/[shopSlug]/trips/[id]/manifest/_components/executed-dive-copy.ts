@@ -89,7 +89,7 @@ export function executedDiveLabels(t: StaffTranslator, depthUnit: DepthUnit): Ex
       current: t("manifest.planChange.reason.current"),
       weather: t("manifest.planChange.reason.weather"),
       visibility: t("manifest.planChange.reason.visibility"),
-      crew_call: t("manifest.planChange.reason.crewCall"),
+      crew_call: t("manifest.planChange.reason.crew_call"),
     },
     planChangeNote: t("manifest.planChange.noteLabel"),
     planChangeNoteHint: t("manifest.planChange.noteHint"),

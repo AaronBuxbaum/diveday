@@ -41,11 +41,11 @@
   "guardian": {
     "relationship": {
       "parent": "madre o padre",
-      "legalGuardian": "tutor legal"
+      "legal_guardian": "tutor legal"
     },
     "relationshipOption": {
       "parent": "Madre o padre",
-      "legalGuardian": "Tutor legal"
+      "legal_guardian": "Tutor legal"
     },
     "coSignedBy": "Firmada también por {name} ({relationship})"
   },

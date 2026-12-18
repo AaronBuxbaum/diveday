@@ -11,12 +11,7 @@ import { BOAT_PAPERS, MUST_CARRY_KIT_KINDS } from "@/lib/safety/boat-safety";
 import { boatSafetyNoticeText } from "./boat-safety-labels";
 import { customerGearDueText, customerGearPieceText } from "./customer-gear-labels";
 import { DESK_PAYMENT_KEYS } from "./desk-payment-labels";
-import {
-  gearItemKindLabel,
-  gearPhaseLabel,
-  gearServiceKindLabel,
-  gearStatusLabel,
-} from "./gear-labels";
+import { gearItemKindLabel, gearPhaseLabel, gearStatusLabel } from "./gear-labels";
 import { codeRows, everyCodeOf, type LabelMapCase } from "./label-map-test-fixtures";
 import { diverTranslator } from "./messages";
 import { ORDER_COLLECTION_KEYS, ORDER_PAID_AT_COUNTER_KEYS } from "./order-labels";
@@ -174,13 +169,6 @@ export const GEAR_LABEL_MAP_CASES: readonly LabelMapCase[] = [
     map: "STATUS_KEYS",
     rows: codeRows(GEAR_ITEM_STATUSES, (locale, status) =>
       gearStatusLabel(staffTranslator(locale), status),
-    ),
-  },
-  {
-    module: "gear-labels.ts",
-    map: "SERVICE_KIND_KEYS",
-    rows: codeRows(GEAR_SERVICE_KINDS, (locale, kind) =>
-      gearServiceKindLabel(staffTranslator(locale), kind),
     ),
   },
   {

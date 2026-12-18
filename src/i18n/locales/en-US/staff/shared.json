@@ -41,11 +41,11 @@
   "guardian": {
     "relationship": {
       "parent": "parent",
-      "legalGuardian": "legal guardian"
+      "legal_guardian": "legal guardian"
     },
     "relationshipOption": {
       "parent": "Parent",
-      "legalGuardian": "Legal guardian"
+      "legal_guardian": "Legal guardian"
     },
     "coSignedBy": "Co-signed by {name} ({relationship})"
   },
