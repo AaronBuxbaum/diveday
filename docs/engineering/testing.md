@@ -291,12 +291,9 @@ erasure) merges with tests for the failure paths, not only the happy path.
 ## Critical journeys
 
 The walks a shop cannot lose, each with the browser test that proves it. This list is the e2e
-floor, not "every important flow" (testing review decision 2, 2026-10-14):
-`pnpm check:critical-journeys` (in `check:repo`) fails when a row's spec is gone or its test is
-renamed, deleted or statically disabled. Comments and quoted examples cannot satisfy a row; skipped
-suites, skip hooks, callback skips, expected failures and quarantine tags are rejected. This source
-check cannot prove fixture-driven runtime outcomes; the browser run supplies that evidence.
-Renaming a journey's test renames its row in the same change.
+floor, not "every important flow" (testing review decision 2, 2026-10-14). No script reads the
+table; a row's spec or test that is gone is caught in review. Renaming a journey's test renames
+its row in the same change.
 
 | Journey | Spec | Test |
 | --- | --- | --- |
