@@ -87,6 +87,7 @@
   "scripts/check-pr-body.test.mjs": 186,
   "scripts/check-referee-edits.test.mjs": 224,
   "scripts/check-route-coverage.test.mjs": 195,
+  "scripts/check-scroll-preservation.test.mjs": 47,
   "scripts/check-search-expressions.test.mjs": 60,
   "scripts/check-stylesheet.test.mjs": 1500,
   "scripts/check-focus-rings.test.mjs": 150,
