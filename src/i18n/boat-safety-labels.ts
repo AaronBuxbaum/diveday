@@ -4,7 +4,6 @@ import {
   type BoatSafetyNotice,
   type BoatSafetySection,
   boatSafetyNoticeTone,
-  type MustCarryKitKind,
 } from "@/lib/safety/boat-safety";
 import { formatCalendarDate } from "@/lib/time/calendar-date";
 import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
@@ -66,11 +65,6 @@ const PAPER_KEYS: Record<
   },
 };
 
-const MISSING_KEYS: Record<MustCarryKitKind, StaffMessageKey> = {
-  o2_kit: "boatSafety.missing.o2Kit",
-  aed: "boatSafety.missing.aed",
-};
-
 /** The section's heading: the hull, and what the lines are about. */
 export function boatSafetyHeadingText(t: StaffTranslator, boatName: string): string {
   return t("boatSafety.heading", { boatName });
@@ -99,7 +93,7 @@ export function boatSafetyNoticeText(
         { persons: notice.persons, limit: notice.limit },
       );
     case "kit_missing":
-      return t(MISSING_KEYS[notice.kind]);
+      return t(`boatSafety.missing.${notice.kind}`);
     case "paper": {
       const keys = PAPER_KEYS[notice.paper];
       if (!notice.expired) return t(keys.due, { days: notice.days });

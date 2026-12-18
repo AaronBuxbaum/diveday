@@ -17,7 +17,6 @@ import {
   courseListViewParam,
   getCoursesPage,
 } from "@/features/training/courses-page";
-import { CERTIFICATION_LEVEL_KEYS } from "@/i18n/readiness-labels";
 import { requestLocale } from "@/i18n/request";
 import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
 import { toShopCurrency } from "@/lib/money/money";
@@ -137,7 +136,7 @@ export async function CoursesPageBody({
       nextLine(course),
       course.minimumCertificationLevel
         ? st("courses.list.orHigher", {
-            level: st(CERTIFICATION_LEVEL_KEYS[course.minimumCertificationLevel]),
+            level: st(`shared.readiness.certificationLevels.${course.minimumCertificationLevel}`),
           })
         : st("courses.list.openToUncertified"),
       course.durationText?.trim() || null,

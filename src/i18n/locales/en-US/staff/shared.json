@@ -41,11 +41,11 @@
   "guardian": {
     "relationship": {
       "parent": "parent",
-      "legalGuardian": "legal guardian"
+      "legal_guardian": "legal guardian"
     },
     "relationshipOption": {
       "parent": "Parent",
-      "legalGuardian": "Legal guardian"
+      "legal_guardian": "Legal guardian"
     },
     "coSignedBy": "Co-signed by {name} ({relationship})"
   },
@@ -208,8 +208,8 @@
   },
   "readiness": {
     "certificationLevels": {
-      "openWater": "Open Water",
-      "advancedOpenWater": "Advanced Open Water",
+      "open_water": "Open Water",
+      "advanced_open_water": "Advanced Open Water",
       "rescue": "Rescue Diver",
       "divemaster": "Divemaster",
       "instructor": "Instructor"
@@ -640,10 +640,10 @@
   },
   "diveRecency": {
     "lastDived": "Last dived {when} — unverified",
-    "thisSeason": "this season",
-    "withinAYear": "within the last year",
-    "oneToFiveYears": "one to five years ago",
-    "overFiveYears": "over five years ago",
+    "this_season": "this season",
+    "within_a_year": "within the last year",
+    "one_to_five_years": "one to five years ago",
+    "over_five_years": "over five years ago",
     "never": "never"
   },
   "welcomeCue": {
@@ -662,16 +662,16 @@
   },
   "diveIntent": {
     "onTheList": "On the list today: {list}",
-    "easingBack": "{count} getting comfortable again",
-    "smallLife": "{count} looking for small life",
-    "aWreck": "{count} hoping for a wreck",
+    "easing_back": "{count} getting comfortable again",
+    "small_life": "{count} looking for small life",
+    "a_wreck": "{count} hoping for a wreck",
     "skills": "{count} practicing skills",
-    "goodDay": "{count} out for a good day"
+    "good_day": "{count} out for a good day"
   },
   "reEntry": {
-    "deckWord": "Asked for a word with the divemaster.",
-    "easyFirstDive": "Asked for an easy first dive.",
-    "refresherCourse": "Asked about the refresher course."
+    "deck_word": "Asked for a word with the divemaster.",
+    "easy_first_dive": "Asked for an easy first dive.",
+    "refresher_course": "Asked about the refresher course."
   },
   "forgiving": {
     "typedAs": "typed as “{raw}”"
@@ -733,11 +733,11 @@
     "repointing": "Moving…"
   },
   "boatWork": {
-    "missingSize": "{count} missing a size",
+    "missing_sizes": "{count} missing a size",
     "kitUnasked": "{count} not asked about kit",
-    "ungatedNitrox": "{count, plural, one {# diver wants nitrox and gets air} other {# divers want nitrox and get air}} unless a card is verified before the boat leaves.",
-    "missingContact": "{count, plural, one {# person has} other {# people have}} no emergency contact.",
-    "openOrders": "{count, plural, one {# order} other {# orders}} awaiting payment"
+    "ungated_nitrox": "{count, plural, one {# diver wants nitrox and gets air} other {# divers want nitrox and get air}} unless a card is verified before the boat leaves.",
+    "missing_contact": "{count, plural, one {# person has} other {# people have}} no emergency contact.",
+    "open_orders": "{count, plural, one {# order} other {# orders}} awaiting payment"
   },
   "payouts": {
     "paid": "Paid out {amount} on {date}, covering {from} to {to}",

@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { sectionCardClass } from "@/components/ui/card";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
-import { INCIDENT_KIND_KEYS, INCIDENT_SEVERITY_KEYS } from "@/i18n/incident-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { IncidentLogReport } from "@/lib/safety/incident-export-document";
 import { formatDateTimeTz } from "@/lib/time/format";
@@ -88,8 +87,8 @@ export function IncidentReportsSection({
 function reportTitle(report: IncidentLogReport, t: StaffTranslator): string {
   return (
     [
-      report.kind ? t(INCIDENT_KIND_KEYS[report.kind]) : null,
-      report.severity ? t(INCIDENT_SEVERITY_KEYS[report.severity]) : null,
+      report.kind ? t(`incidents.kind.${report.kind}`) : null,
+      report.severity ? t(`incidents.severity.${report.severity}`) : null,
     ]
       .filter(Boolean)
       .join(" — ") || t("incidentExport.reportUnsorted")

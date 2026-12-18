@@ -41,11 +41,11 @@
   "guardian": {
     "relationship": {
       "parent": "madre o padre",
-      "legalGuardian": "tutor legal"
+      "legal_guardian": "tutor legal"
     },
     "relationshipOption": {
       "parent": "Madre o padre",
-      "legalGuardian": "Tutor legal"
+      "legal_guardian": "Tutor legal"
     },
     "coSignedBy": "Firmada también por {name} ({relationship})"
   },
@@ -208,8 +208,8 @@
   },
   "readiness": {
     "certificationLevels": {
-      "openWater": "Open Water",
-      "advancedOpenWater": "Advanced Open Water",
+      "open_water": "Open Water",
+      "advanced_open_water": "Advanced Open Water",
       "rescue": "Buceador de Rescate",
       "divemaster": "Divemaster",
       "instructor": "Instructor"
@@ -640,10 +640,10 @@
   },
   "diveRecency": {
     "lastDived": "Última inmersión {when} — sin verificar",
-    "thisSeason": "esta temporada",
-    "withinAYear": "en el último año",
-    "oneToFiveYears": "hace entre uno y cinco años",
-    "overFiveYears": "hace más de cinco años",
+    "this_season": "esta temporada",
+    "within_a_year": "en el último año",
+    "one_to_five_years": "hace entre uno y cinco años",
+    "over_five_years": "hace más de cinco años",
     "never": "nunca"
   },
   "welcomeCue": {
@@ -662,16 +662,16 @@
   },
   "diveIntent": {
     "onTheList": "En la lista de hoy: {list}",
-    "easingBack": "{count} volviendo a tomar confianza",
-    "smallLife": "{count} buscando vida pequeña",
-    "aWreck": "{count} con ganas de un naufragio",
+    "easing_back": "{count} volviendo a tomar confianza",
+    "small_life": "{count} buscando vida pequeña",
+    "a_wreck": "{count} con ganas de un naufragio",
     "skills": "{count} practicando destrezas",
-    "goodDay": "{count} por un buen día"
+    "good_day": "{count} por un buen día"
   },
   "reEntry": {
-    "deckWord": "Pidió hablar con el divemaster.",
-    "easyFirstDive": "Pidió una primera inmersión tranquila.",
-    "refresherCourse": "Preguntó por el curso de repaso."
+    "deck_word": "Pidió hablar con el divemaster.",
+    "easy_first_dive": "Pidió una primera inmersión tranquila.",
+    "refresher_course": "Preguntó por el curso de repaso."
   },
   "forgiving": {
     "typedAs": "escrito como “{raw}”"
@@ -733,11 +733,11 @@
     "repointing": "Moviendo…"
   },
   "boatWork": {
-    "missingSize": "{count} sin talla",
+    "missing_sizes": "{count} sin talla",
     "kitUnasked": "{count} sin preguntar por su equipo",
-    "ungatedNitrox": "{count, plural, one {# buceador quiere nitrox y recibe aire} other {# buceadores quieren nitrox y reciben aire}} a menos que se verifique una certificación antes de que salga el barco.",
-    "missingContact": "{count, plural, one {# persona no tiene} other {# personas no tienen}} contacto de emergencia.",
-    "openOrders": "{count, plural, one {# pedido pendiente de pago} other {# pedidos pendientes de pago}}"
+    "ungated_nitrox": "{count, plural, one {# buceador quiere nitrox y recibe aire} other {# buceadores quieren nitrox y reciben aire}} a menos que se verifique una certificación antes de que salga el barco.",
+    "missing_contact": "{count, plural, one {# persona no tiene} other {# personas no tienen}} contacto de emergencia.",
+    "open_orders": "{count, plural, one {# pedido pendiente de pago} other {# pedidos pendientes de pago}}"
   },
   "payouts": {
     "paid": "Pago de {amount} a tu banco el {date}, por lo cobrado del {from} al {to}",

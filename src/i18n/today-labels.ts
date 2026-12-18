@@ -2,70 +2,12 @@ import type { BlockerLabelRef } from "@/lib/boarding/blockers";
 import type { ReadinessBlocker, ReadinessBlockerCode } from "@/lib/boarding/readiness";
 import { READINESS_BLOCKERS, type WaiverBatchCode } from "@/lib/boarding/readiness-blocker-codes";
 import type { RollCallGapReason } from "@/lib/boarding/roll-call-gaps";
-import type { TodayActionKind } from "@/lib/day/today-kinds";
 import { type Copy, resolveCopy } from "@/lib/platform/copy";
 import { formatDateTimeTz } from "@/lib/time/format";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 import { awayDatesText } from "./away-labels";
-import { pointingLabelCopy, SPECIALTY_KEYS } from "./readiness-labels";
-import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
-
-/** Every `TodayActionKind` chip, to its label key. Tone stays in `src/features/day/today/action-kind-meta.ts` (not copy). */
-export const ACTION_KIND_KEYS: Record<TodayActionKind, StaffMessageKey> = {
-  roll_call_missing_diver: "today.actionKind.rollCallMissingDiver",
-  roll_call_missing_crew: "today.actionKind.rollCallMissingCrew",
-  roll_call_unfinished: "today.actionKind.rollCallUnfinished",
-  roll_call_crew_unfinished: "today.actionKind.rollCallCrewUnfinished",
-  roll_call_departure_open: "today.actionKind.rollCallDepartureOpen",
-  roll_call_not_started: "today.actionKind.rollCallNotStarted",
-  medical_review: "today.actionKind.medicalReview",
-  medical_not_cleared: "today.actionKind.medicalNotCleared",
-  readiness_unavailable: "today.actionKind.readinessUnavailable",
-  identity: "today.actionKind.identity",
-  certification: "today.actionKind.certification",
-  requirements: "today.actionKind.requirements",
-  waiver: "today.actionKind.waiver",
-  instructor_missing: "today.actionKind.instructorMissing",
-  uncrewed_course: "today.actionKind.uncrewedCourse",
-  uncrewed_departure: "today.actionKind.uncrewedDeparture",
-  boat_clash: "today.actionKind.boatClash",
-  crew_clash: "today.actionKind.crewClash",
-  crew_clash_sailed: "today.actionKind.crewClashSailed",
-  crew_away: "today.actionKind.crewAway",
-  nitrox_gate: "today.actionKind.nitroxGate",
-  high_wind_alert: "today.actionKind.highWindAlert",
-  dive_prep: "today.actionKind.divePrep",
-  help_request: "today.actionKind.helpRequest",
-  payment: "today.actionKind.payment",
-  email_delivery: "today.actionKind.emailDelivery",
-  blocked_aboard: "today.actionKind.blockedAboard",
-  seat_wanted: "today.actionKind.seatWanted",
-  emergency_contact: "today.actionKind.emergencyContact",
-  crew_below_target: "today.actionKind.crewBelowTarget",
-  stuck_payment_operation: "today.actionKind.stuckPaymentOperation",
-  failed_photo_deletion: "today.actionKind.failedPhotoDeletion",
-  owed_refund: "today.actionKind.owedRefund",
-  payment_dispute: "today.actionKind.paymentDispute",
-  payments_restricted: "today.actionKind.paymentsRestricted",
-  reviews_pending: "today.actionKind.reviewsPending",
-  unanswered_messages: "today.actionKind.unansweredMessages",
-  gear_overdue: "today.actionKind.gearOverdue",
-  gear_due_back: "today.actionKind.gearDueBack",
-  gear_service_due: "today.actionKind.gearServiceDue",
-  boat_safety_kit: "today.actionKind.boatSafetyKit",
-  boat_papers_due: "today.actionKind.boatPapersDue",
-  boat_papers_lapsed: "today.actionKind.boatPapersLapsed",
-  boat_safety_expired: "today.actionKind.boatSafetyExpired",
-  boat_snag: "today.actionKind.boatSnag",
-  incident_report_unfiled: "today.actionKind.incidentReportUnfiled",
-  work_order_late: "today.actionKind.workOrderLate",
-  work_order_uncollected: "today.actionKind.workOrderUncollected",
-  staff_credential_due: "today.actionKind.staffCredentialDue",
-  units_unconfirmed: "today.actionKind.unitsUnconfirmed",
-  emergency_card_blank: "today.actionKind.emergencyCardBlank",
-  lost_items_waiting: "today.actionKind.lostItemsWaiting",
-  rental_fit_confirm: "today.actionKind.rentalFit",
-};
+import { pointingLabelCopy } from "./readiness-labels";
+import type { StaffTranslator } from "./staff-messages";
 
 /**
  * A blocked row's action-button word, the verb when one tap sends in place
@@ -98,7 +40,7 @@ export function blockerRowText(t: StaffTranslator, blocker: ReadinessBlocker, co
   const specialty = blocker.params?.specialty;
   return t(READINESS_BLOCKERS[blocker.code].rowKey, {
     count,
-    specialty: specialty ? t(SPECIALTY_KEYS[specialty]) : "",
+    specialty: specialty ? t(`shared.readiness.specialties.${specialty}`) : "",
   });
 }
 
@@ -111,7 +53,7 @@ export function waiverBatchLabelText(t: StaffTranslator, code: WaiverBatchCode):
 export function blockerItemText(t: StaffTranslator, blocker: ReadinessBlocker): string {
   const specialty = blocker.params?.specialty;
   return t(READINESS_BLOCKERS[blocker.code].itemKey, {
-    specialty: specialty ? t(SPECIALTY_KEYS[specialty]) : "",
+    specialty: specialty ? t(`shared.readiness.specialties.${specialty}`) : "",
   });
 }
 
@@ -348,7 +290,7 @@ export function crewClashSailedDetailText(
  * alone invites rostering whoever is free, and a divemaster cannot run a
  * training dive or sign anybody off; "no instructor" alone reads, beside an
  * empty boat, as though a divemaster is already aboard. The chip
- * (`actionKind.uncrewedCourse`) is 21 characters, shorter than the
+ * (`actionKind.uncrewed_course`) is 21 characters, shorter than the
  * "Course needs instructor" that already fits the staffing week's 135px
  * column.
  */

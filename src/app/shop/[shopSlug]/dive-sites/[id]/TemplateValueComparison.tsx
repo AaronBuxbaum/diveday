@@ -1,11 +1,13 @@
 import type { ReactNode } from "react";
 import { StoredPhoto } from "@/components/StoredPhoto";
 import { byPlace } from "@/components/ui/by-place";
+import type { DiveSpecialty } from "@/db/schema";
 import { diveSiteDifficultyLabel } from "@/i18n/dive-site-labels";
 import { marineLifeCard } from "@/i18n/marine-life-labels";
 import type { DiverTranslator } from "@/i18n/messages";
-import { CERTIFICATION_LEVEL_KEYS, SPECIALTY_KEYS } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
+import { isCertificationLevel } from "@/lib/certifications/certification-levels";
+import { isDiveSpecialty } from "@/lib/certifications/certification-options";
 import { type DepthUnit, depthInUnit } from "@/lib/sites/depth-units";
 import type { DiveSiteTemplateDiff } from "@/lib/sites/dive-site-template-sync";
 import { isMarineLifeSlug, type MarineLifeSlug } from "@/lib/sites/marine-life-catalog";
@@ -71,17 +73,17 @@ export function TemplateValueComparison({
       return cachedListFormat(locale).format(
         content
           .filter(
-            (specialty): specialty is keyof typeof SPECIALTY_KEYS =>
-              typeof specialty === "string" && Object.hasOwn(SPECIALTY_KEYS, specialty),
+            (specialty): specialty is DiveSpecialty =>
+              typeof specialty === "string" && isDiveSpecialty(specialty),
           )
-          .map((specialty) => t(SPECIALTY_KEYS[specialty])),
+          .map((specialty) => t(`shared.readiness.specialties.${specialty}`)),
       );
     if (
       field === "minimumCertificationLevel" &&
       typeof content === "string" &&
-      Object.hasOwn(CERTIFICATION_LEVEL_KEYS, content)
+      isCertificationLevel(content)
     )
-      return t(CERTIFICATION_LEVEL_KEYS[content as keyof typeof CERTIFICATION_LEVEL_KEYS]);
+      return t(`shared.readiness.certificationLevels.${content}`);
     if (
       field === "difficultyLevel" &&
       (content === "beginner" || content === "intermediate" || content === "advanced")

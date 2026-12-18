@@ -48,7 +48,7 @@ describe("careLine", () => {
         serviceNote: "  Inflator sticks ",
         serviceState: { state: "no_clock" },
       }),
-    ).toBe(`${t("gear.status.needsService")} · Inflator sticks`);
+    ).toBe(`${t("gear.status.needs_service")} · Inflator sticks`);
   });
 
   it("says nothing about a unit that needs nothing", () => {

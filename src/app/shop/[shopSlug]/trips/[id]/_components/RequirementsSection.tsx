@@ -3,7 +3,6 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { INSET_NOTE_CLASS } from "@/components/ui/card";
 import { ChoiceRow, FormStatus } from "@/components/ui/form";
-import { CERTIFICATION_LEVEL_KEYS, SPECIALTY_KEYS } from "@/i18n/readiness-labels";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { FormNotice } from "@/lib/platform/staff-notices";
 import { cachedListFormat } from "@/lib/time/intl-cache";
@@ -49,11 +48,15 @@ export function RequirementsSection({
   const siteRequirementParts = [
     siteRequirement?.minimumCertificationLevel
       ? t("trips.requirements.certOrHigher", {
-          level: t(CERTIFICATION_LEVEL_KEYS[siteRequirement.minimumCertificationLevel]),
+          level: t(
+            `shared.readiness.certificationLevels.${siteRequirement.minimumCertificationLevel}`,
+          ),
         })
       : null,
     ...(siteRequirement?.requiredSpecialties.map((specialty) =>
-      t("trips.requirements.specialtyRequired", { specialty: t(SPECIALTY_KEYS[specialty]) }),
+      t("trips.requirements.specialtyRequired", {
+        specialty: t(`shared.readiness.specialties.${specialty}`),
+      }),
     ) ?? []),
     siteRequirement?.requiresNitrox ? t("trips.requirements.nitroxCardRequired") : null,
   ].filter((part): part is string => Boolean(part));

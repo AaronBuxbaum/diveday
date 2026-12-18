@@ -10,7 +10,6 @@ import { GroupLabel } from "@/components/ui/group-label";
 import { StatusMarkColumn } from "@/components/ui/StatusMark";
 import type { IssuedCard } from "@/features/certifications/agency-processing";
 import { REFERRAL_PAPERS } from "@/features/training/referral-student";
-import { STAFF_RE_ENTRY_KEYS } from "@/features/trips/dive-intent";
 import { READINESS_BLOCKERS } from "@/lib/boarding/readiness";
 import { isDiver } from "@/lib/bookings/participant-types";
 import { shopPath } from "@/lib/platform/staff-notices";
@@ -372,7 +371,7 @@ export function rowOutstanding(
         </ul>
       ) : null}
       {!folio && arrival && booking.reEntryAsk ? (
-        <p className={`mt-3 ${INSET_NOTE_CLASS}`}>{t(STAFF_RE_ENTRY_KEYS[booking.reEntryAsk])}</p>
+        <p className={`mt-3 ${INSET_NOTE_CLASS}`}>{t(`shared.reEntry.${booking.reEntryAsk}`)}</p>
       ) : null}
       {blockerTexts.length > 0 ? (
         <>

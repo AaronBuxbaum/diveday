@@ -103,7 +103,7 @@ describe("the schedule on paper", () => {
         "Wreck days",
         t("schedule.filters.funDive"),
         t("schedule.filters.hasSpace"),
-        `${t("schedule.filters.canDive")} ${t("course.certificationLevels.openWater")}`,
+        `${t("schedule.filters.canDive")} ${t("course.certificationLevels.open_water")}`,
         t("schedule.filters.hideAboveLevel"),
       ].join(" · "),
     );

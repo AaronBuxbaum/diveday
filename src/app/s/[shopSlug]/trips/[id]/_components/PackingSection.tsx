@@ -1,7 +1,6 @@
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import type { DiverMessageKey } from "@/i18n/messages";
 import { diverTranslator } from "@/i18n/messages";
-import { PERSONAL_GEAR_KEYS } from "@/i18n/packing-labels";
 import { RENTABLE_ITEM_TABLE } from "@/lib/gear/rentable-item-table";
 import { offeredRentableItems } from "@/lib/gear/rentals";
 import {
@@ -255,7 +254,7 @@ export function PackingLists({
             <h3 className="font-semibold">{t("trip.packBring")}</h3>
             <ul className="mt-2 list-disc space-y-1 ps-5 text-sm text-muted">
               {packing.bringPersonal.map((code) => (
-                <li key={code}>{t(PERSONAL_GEAR_KEYS[code])}</li>
+                <li key={code}>{t(`trip.personalGear.${code}`)}</li>
               ))}
               {packing.bring.map((item) => (
                 <li key={item}>{item}</li>
@@ -286,7 +285,7 @@ export function PackingLists({
               <li key={kind}>{t(RENTABLE_ITEM_TABLE[kind].packingKey)}</li>
             ))}
             {packing.providedPersonal.map((kind) => (
-              <li key={kind}>{t(PERSONAL_GEAR_KEYS[kind])}</li>
+              <li key={kind}>{t(`trip.personalGear.${kind}`)}</li>
             ))}
           </ul>
         </div>

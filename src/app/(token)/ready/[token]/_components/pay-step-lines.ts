@@ -63,7 +63,7 @@ export function payStepLines(
         })
     : receipt && receipt.amountCents !== null
       ? money(receipt.amountCents, receipt.currency)
-      : t("ready.checklistDetail.paymentDone");
+      : t("ready.checklistDetail.payment_done");
   return {
     paidLine:
       packageDives.usedHere > 0

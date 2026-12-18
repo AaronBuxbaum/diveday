@@ -9,10 +9,6 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field, FieldGrid, FormStatus } from "@/components/ui/form";
 import { LEAD_TITLE_CLASS } from "@/components/ui/typography";
-import {
-  DIVER_CERTIFICATION_AGENCY_KEYS,
-  DIVER_CERTIFICATION_LEVEL_KEYS,
-} from "@/i18n/readiness-labels";
 import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/gear/rentals";
 import {
   SELF_DECLARED_AGENCIES,
@@ -134,7 +130,7 @@ export function RegisterForm({
               <option value="">{t("register.agencyNone")}</option>
               {SELF_DECLARED_AGENCIES.map((agency) => (
                 <option key={agency} value={agency}>
-                  {t(DIVER_CERTIFICATION_AGENCY_KEYS[agency])}
+                  {t(`common.certification.agencies.${agency}`)}
                 </option>
               ))}
             </select>
@@ -154,7 +150,7 @@ export function RegisterForm({
               <option value="">{t("register.levelPlaceholder")}</option>
               {SELF_DECLARED_LEVELS.map((level) => (
                 <option key={level} value={level}>
-                  {t(DIVER_CERTIFICATION_LEVEL_KEYS[level])}
+                  {t(`course.certificationLevels.${level}`)}
                 </option>
               ))}
             </select>

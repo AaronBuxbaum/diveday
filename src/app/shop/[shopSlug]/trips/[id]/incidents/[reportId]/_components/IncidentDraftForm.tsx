@@ -10,7 +10,6 @@ import {
   FormStatus,
   textareaClassFor,
 } from "@/components/ui/form";
-import { INCIDENT_KIND_KEYS, INCIDENT_SEVERITY_KEYS } from "@/i18n/incident-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { FormNotice } from "@/lib/platform/staff-notices";
 import {
@@ -136,7 +135,7 @@ export function IncidentDraftForm({
               <option value="" />
               {INCIDENT_KINDS.map((kind) => (
                 <option key={kind} value={kind}>
-                  {t(INCIDENT_KIND_KEYS[kind])}
+                  {t(`incidents.kind.${kind}`)}
                 </option>
               ))}
             </select>
@@ -146,7 +145,7 @@ export function IncidentDraftForm({
               <option value="" />
               {INCIDENT_SEVERITIES.map((severity) => (
                 <option key={severity} value={severity}>
-                  {t(INCIDENT_SEVERITY_KEYS[severity])}
+                  {t(`incidents.severity.${severity}`)}
                 </option>
               ))}
             </select>

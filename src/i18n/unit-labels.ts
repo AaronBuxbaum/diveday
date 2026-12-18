@@ -8,29 +8,6 @@ import type { CourseDepthFormat } from "@/lib/training/courses";
 import type { DiverMessageKey, DiverTranslator } from "./messages";
 
 /**
- * Diver-facing measurements: the domain stores metres and Celsius and returns
- * numbers plus a unit code, and these two helpers are where a number becomes
- * "18 m" / "60 ft" / "24°C" / "75°F" in the reader's own language (AGENTS.md —
- * the domain returns codes, the UI picks the words).
- *
- * Both the value and the unit come out of one ICU template per unit, because
- * the spacing is not universal: "24°C" in English is "24 °C" in Spanish, and
- * gluing a translated abbreviation onto a number in JSX would pin that
- * decision to English forever. The staff bundle has its own
- * `shared.depth.*` labels for the same reason (src/i18n/depth-labels.ts) —
- * one code, two bundles, never shared strings.
- */
-const DEPTH_UNIT_KEYS: Record<DepthUnit, DiverMessageKey> = {
-  meters: "common.units.meters",
-  feet: "common.units.feet",
-};
-
-const TEMPERATURE_UNIT_KEYS: Record<TemperatureUnit, DiverMessageKey> = {
-  celsius: "common.units.celsius",
-  fahrenheit: "common.units.fahrenheit",
-};
-
-/**
  * The shop's figure with the reader's after it, "60 ft (18 m)", when the
  * reader thinks in the other unit (`ReaderUnits`).
  * One ICU template, so a locale may set the pair its own way.
@@ -52,7 +29,7 @@ function siteDepthInOneUnit(
 ): string | null {
   const inUnit = siteDepthInUnit(depth, unit);
   if (!inUnit) return null;
-  if (inUnit.min === null) return t(DEPTH_UNIT_KEYS[unit], { value: inUnit.max });
+  if (inUnit.min === null) return t(`common.units.${unit}`, { value: inUnit.max });
   return t(DEPTH_RANGE_KEYS[unit], { min: inUnit.min, max: inUnit.max });
 }
 
@@ -93,10 +70,10 @@ export function depthText(
   unit: DepthUnit,
   reader: DepthUnit | null = null,
 ): string {
-  const own = t(DEPTH_UNIT_KEYS[unit], { value: depthInUnit(meters, unit) });
+  const own = t(`common.units.${unit}`, { value: depthInUnit(meters, unit) });
   const theirs =
     reader && reader !== unit
-      ? t(DEPTH_UNIT_KEYS[reader], { value: depthInUnit(meters, reader) })
+      ? t(`common.units.${reader}`, { value: depthInUnit(meters, reader) })
       : null;
   return withReaderUnit(t, own, theirs);
 }
@@ -120,7 +97,7 @@ export function depthRangeText(
   if (unit === reader) return written;
   const convert = (value: string) => depthInUnit(depthToMeters(Number(value), unit), reader);
   const value = match[2] ? `${convert(match[1])}–${convert(match[2])}` : `${convert(match[1])}`;
-  return withReaderUnit(t, written, t(DEPTH_UNIT_KEYS[reader], { value }));
+  return withReaderUnit(t, written, t(`common.units.${reader}`, { value }));
 }
 
 /**
@@ -153,31 +130,13 @@ export function temperatureText(
   unit: TemperatureUnit,
   reader: TemperatureUnit | null = null,
 ): string {
-  const own = t(TEMPERATURE_UNIT_KEYS[unit], { value: temperatureInUnit(celsius, unit) });
+  const own = t(`common.units.${unit}`, { value: temperatureInUnit(celsius, unit) });
   const theirs =
     reader && reader !== unit
-      ? t(TEMPERATURE_UNIT_KEYS[reader], { value: temperatureInUnit(celsius, reader) })
+      ? t(`common.units.${reader}`, { value: temperatureInUnit(celsius, reader) })
       : null;
   return withReaderUnit(t, own, theirs);
 }
-
-const SEA_STATE_KEYS: Record<SeaState, DiverMessageKey> = {
-  glassy: "trip.seaState.glassy",
-  calm: "trip.seaState.calm",
-  light_chop: "trip.seaState.light_chop",
-  choppy: "trip.seaState.choppy",
-  rough: "trip.seaState.rough",
-  very_rough: "trip.seaState.very_rough",
-};
-
-const SEA_STATE_DETAIL_KEYS: Record<SeaState, DiverMessageKey> = {
-  glassy: "trip.seaStateDetail.glassy",
-  calm: "trip.seaStateDetail.calm",
-  light_chop: "trip.seaStateDetail.light_chop",
-  choppy: "trip.seaStateDetail.choppy",
-  rough: "trip.seaStateDetail.rough",
-  very_rough: "trip.seaStateDetail.very_rough",
-};
 
 /**
  * The automated marine forecast's sea state, read out rather than measured out.
@@ -201,25 +160,9 @@ export function seaStateText(
   t: DiverTranslator,
   state: SeaState,
 ): { label: string; detail: string } {
-  return { label: t(SEA_STATE_KEYS[state]), detail: t(SEA_STATE_DETAIL_KEYS[state]) };
+  return { label: t(`trip.seaState.${state}`), detail: t(`trip.seaStateDetail.${state}`) };
 }
 
-const WIND_STATE_KEYS: Record<WindState, DiverMessageKey> = {
-  calm_wind: "trip.windState.calm_wind",
-  light_breeze: "trip.windState.light_breeze",
-  breezy: "trip.windState.breezy",
-  windy: "trip.windState.windy",
-  gale_warning: "trip.windState.gale_warning",
-};
-
-const WIND_STATE_DETAIL_KEYS: Record<WindState, DiverMessageKey> = {
-  calm_wind: "trip.windStateDetail.calm_wind",
-  light_breeze: "trip.windStateDetail.light_breeze",
-  breezy: "trip.windStateDetail.breezy",
-  windy: "trip.windStateDetail.windy",
-  gale_warning: "trip.windStateDetail.gale_warning",
-};
-
 export function windText(t: DiverTranslator, state: WindState): { label: string; detail: string } {
-  return { label: t(WIND_STATE_KEYS[state]), detail: t(WIND_STATE_DETAIL_KEYS[state]) };
+  return { label: t(`trip.windState.${state}`), detail: t(`trip.windStateDetail.${state}`) };
 }

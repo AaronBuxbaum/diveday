@@ -13,7 +13,6 @@ import {
 import { shopBySlugCached } from "@/features/platform/shops-cached";
 import { defineTokenAnswer, publicDoor } from "@/features/platform/token-action";
 import { diverTranslator } from "@/i18n/messages";
-import { DIVER_CERTIFICATION_LEVEL_KEYS } from "@/i18n/readiness-labels";
 import { SELF_DECLARED_AGENCIES, SELF_DECLARED_LEVELS } from "@/lib/people/self-registration";
 import { checkRateLimitFailClosed, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { clientIp } from "@/lib/platform/request-ip";
@@ -56,7 +55,7 @@ export const readCardPhotoAtShopAction = defineTokenAnswer({
     const options = {
       agencies: SELF_DECLARED_AGENCIES,
       cards: SELF_DECLARED_LEVELS.map(
-        (level) => [level, words(DIVER_CERTIFICATION_LEVEL_KEYS[level])] as const,
+        (level) => [level, words(`course.certificationLevels.${level}`)] as const,
       ),
     };
     const value = await scanCard((model) =>

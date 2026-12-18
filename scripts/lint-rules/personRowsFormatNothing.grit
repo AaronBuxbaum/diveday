@@ -9,13 +9,7 @@ or {
   or {
     JsStringLiteralExpression(),
     JsTemplateChunkElement()
-  } as $text where { $text <: r"(?s).*shared\.readiness\..*" },
-  or {
-    JsReferenceIdentifier(),
-    JsIdentifierBinding(),
-    JsName(),
-    JsLiteralExportName()
-  } as $name where { $name <: r"CERTIFICATION_LEVEL_KEYS|SPECIALTY_KEYS" }
+  } as $text where { $text <: r"(?s).*shared\.readiness\..*" }
 } as $found where {
   register_diagnostic(span=$found, message="personRowsFormatNothing: the person rows render values their caller already formatted and words their caller already resolved. Format a date, time or number with the caller's locale and zone, and resolve a readiness or certification-level word through src/i18n/readiness-labels.ts, then pass the text in.", severity="error")
 }

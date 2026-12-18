@@ -1,32 +1,5 @@
 import { ALL_ROLES, isRole, type Role } from "@/lib/accounts/authz";
-import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
-
-/**
- * **A person's roles, in the words the Team page gave them** — one map, because
- * there were three.
- *
- * The staffing roster, the departure log and the Team page each carried their
- * own copy of this record, and the boat manifest carried none at all: it
- * rendered `member.roles.join(", ")` straight out of `effectiveCrewRoles`, so
- * the roll-call sheet that goes ashore said "divemaster" rather than
- * "Divemaster", in English, to a Spanish reader. That was survivable while
- * every code happened to be one lowercase word. `assistant_instructor` is the
- * first that reads as a database value, and it arrives on exactly the surface
- * where a new hire most often has no per-trip job set.
- *
- * Exhaustive over `Role` by type, so a rung added to the union without its word
- * is a compile error rather than an underscore on a safety document.
- */
-export const STAFF_ROLE_LABEL_KEYS: Record<Role, StaffMessageKey> = {
-  owner: "settings.team.roleLabels.owner",
-  manager: "settings.team.roleLabels.manager",
-  instructor: "settings.team.roleLabels.instructor",
-  assistant_instructor: "settings.team.roleLabels.assistant_instructor",
-  divemaster: "settings.team.roleLabels.divemaster",
-  captain: "settings.team.roleLabels.captain",
-  crew: "settings.team.roleLabels.crew",
-  diver: "settings.team.roleLabels.diver",
-};
+import type { StaffTranslator } from "./staff-messages";
 
 /**
  * The word for one role code, for the callers that hold *strings* rather than
@@ -38,7 +11,7 @@ export const STAFF_ROLE_LABEL_KEYS: Record<Role, StaffMessageKey> = {
  * worse than one whose role reads oddly.
  */
 export function staffRoleLabel(t: StaffTranslator, role: string): string {
-  return isRole(role) ? t(STAFF_ROLE_LABEL_KEYS[role]) : role;
+  return isRole(role) ? t(`settings.team.roleLabels.${role}`) : role;
 }
 
 /**
@@ -48,7 +21,7 @@ export function staffRoleLabel(t: StaffTranslator, role: string): string {
  */
 export function staffRoleLabelRecord(t: StaffTranslator): Record<Role, string> {
   const labels = {} as Record<Role, string>;
-  for (const role of ALL_ROLES) labels[role] = t(STAFF_ROLE_LABEL_KEYS[role]);
+  for (const role of ALL_ROLES) labels[role] = t(`settings.team.roleLabels.${role}`);
   return labels;
 }
 

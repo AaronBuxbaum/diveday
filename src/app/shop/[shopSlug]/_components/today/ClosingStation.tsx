@@ -5,11 +5,7 @@ import { LedgerGroup, ledgerRowRoomClass } from "@/components/ui/ledger";
 import { SettledCheck } from "@/components/ui/SettledCheck";
 import { FIGURE_CLASS, ITEM_TITLE_CLASS } from "@/components/ui/typography";
 import { CLOSEOUT_STATUS_TONES, type StationClose } from "@/features/day/today";
-import {
-  CLOSEOUT_STATUS_KEYS,
-  closeoutDepartureDetailText,
-  planChangeText,
-} from "@/i18n/closeout-labels";
+import { closeoutDepartureDetailText, planChangeText } from "@/i18n/closeout-labels";
 import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
 import { openRollCallActionText } from "@/i18n/today-labels";
 import { formatRelativeDay, formatTime } from "@/lib/time/format";
@@ -115,7 +111,7 @@ export function ClosingStation({
       <p className="mt-1.5 text-sm">
         <SettledCheck
           settled={close.status === "all_home"}
-          label={t(CLOSEOUT_STATUS_KEYS[close.status])}
+          label={t(`closeout.departures.status.${close.status}`)}
           labelClassName="font-medium"
           className="device-text-station-status"
         >

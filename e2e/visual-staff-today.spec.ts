@@ -332,7 +332,7 @@ for (const scheme of ["light", "dark"] as const) {
         // This row is what the capture exists for.
         await page
           .getByRole("listitem")
-          .filter({ hasText: staffCopy("today.actionKind.blockedAboard") })
+          .filter({ hasText: staffCopy("today.actionKind.blocked_aboard") })
           .filter({ hasText: staffCopy("today.blockerRow.waiverLapsed", { count: 1 }) })
           .first()
           .waitFor();
@@ -725,7 +725,7 @@ for (const scheme of ["light", "dark"] as const) {
           has: page.locator(`a[href="/shop/blue-mantis/trips/${id}"]`),
         });
         await expect(
-          station.getByText(staffCopy("closeout.departures.status.stillOut"), { exact: true }),
+          station.getByText(staffCopy("closeout.departures.status.still_out"), { exact: true }),
         ).toBeVisible();
         await capture(page, "today-counted-boat-still-out", scheme);
       });

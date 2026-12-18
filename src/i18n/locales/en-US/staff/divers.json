@@ -38,7 +38,6 @@
     },
     "cardStatus": {
       "pending": "pending",
-      "verified": "certified",
       "confirmToClear": "certified · confirm to clear"
     }
   },

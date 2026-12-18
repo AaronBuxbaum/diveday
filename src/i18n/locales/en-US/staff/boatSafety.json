@@ -9,7 +9,7 @@
     "aboard": "{persons, plural, one {# person} other {# people}} aboard, crew included; the certificate allows {limit} in all."
   },
   "missing": {
-    "o2Kit": "No emergency oxygen aboard",
+    "o2_kit": "No emergency oxygen aboard",
     "aed": "No AED aboard"
   },
   "paper": {

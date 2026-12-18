@@ -346,7 +346,7 @@
       "current": "Current",
       "weather": "Weather",
       "visibility": "Visibility",
-      "crewCall": "The crew’s call"
+      "crew_call": "The crew’s call"
     },
     "noteLabel": "Note for the shop",
     "noteHint": "Divers never see this."

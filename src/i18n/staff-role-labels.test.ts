@@ -2,12 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ALL_ROLES, isRole } from "@/lib/accounts/authz";
 import { DIVER_LOCALES } from "./settings";
 import { staffTranslator } from "./staff-messages";
-import {
-  STAFF_ROLE_LABEL_KEYS,
-  staffJobWithRatings,
-  staffRoleLabel,
-  staffRoleLabels,
-} from "./staff-role-labels";
+import { staffJobWithRatings, staffRoleLabel, staffRoleLabels } from "./staff-role-labels";
 
 /**
  * The boat manifest rendered `member.roles.join(", ")` straight out of
@@ -20,7 +15,7 @@ describe("staff role labels", () => {
     it(`gives every role a word that is not its code (${locale})`, () => {
       const t = staffTranslator(locale);
       for (const role of ALL_ROLES) {
-        const label = t(STAFF_ROLE_LABEL_KEYS[role]);
+        const label = t(`settings.team.roleLabels.${role}`);
         expect([role, label]).not.toEqual([role, role]);
         // The thing the manifest would have printed: no underscores, and a
         // capital at the front, because this is a name rather than an enum.
@@ -42,8 +37,8 @@ describe("staff role labels", () => {
   it("keeps a person's roles in the order they were given", () => {
     const t = staffTranslator("en-US");
     expect(staffRoleLabels(t, ["captain", "assistant_instructor"])).toEqual([
-      t(STAFF_ROLE_LABEL_KEYS.captain),
-      t(STAFF_ROLE_LABEL_KEYS.assistant_instructor),
+      t("settings.team.roleLabels.captain"),
+      t("settings.team.roleLabels.assistant_instructor"),
     ]);
   });
 });

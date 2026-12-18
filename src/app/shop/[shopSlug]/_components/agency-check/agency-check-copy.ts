@@ -5,7 +5,6 @@ import {
   agencyVerificationPage,
 } from "@/features/certifications/agency-verification";
 import { fill } from "@/i18n/fill";
-import { SPECIALTY_KEYS } from "@/i18n/readiness-labels";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
 import {
   AGENCY_CHECKS,
@@ -169,11 +168,11 @@ function agencyCheckCopy(
   const identity = isCheckableAgency(agency) ? AGENCY_CHECKS[agency].needs : "birth_date";
   const kindNames: Record<AgencyListedKind, string> = {
     nitrox: t("shared.certificationSummary.nitrox"),
-    deep: t(SPECIALTY_KEYS.deep),
-    wreck: t(SPECIALTY_KEYS.wreck),
-    night: t(SPECIALTY_KEYS.night),
-    drysuit: t(SPECIALTY_KEYS.drysuit),
-    cavern: t(SPECIALTY_KEYS.cavern),
+    deep: t("shared.readiness.specialties.deep"),
+    wreck: t("shared.readiness.specialties.wreck"),
+    night: t("shared.readiness.specialties.night"),
+    drysuit: t("shared.readiness.specialties.drysuit"),
+    cavern: t("shared.readiness.specialties.cavern"),
   };
   const checkKind = {} as Record<AgencyListedKind, string>;
   for (const kind of Object.keys(kindNames) as AgencyListedKind[]) {

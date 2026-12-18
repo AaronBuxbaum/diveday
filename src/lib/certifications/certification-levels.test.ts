@@ -2,11 +2,19 @@ import { describe, expect, it } from "vitest";
 import { REQUIRABLE_CERTIFICATION_LEVELS as VIA_READINESS } from "@/lib/boarding/readiness";
 import {
   CERTIFICATION_LEVELS,
+  isCertificationLevel,
   REQUIRABLE_CERTIFICATION_LEVELS,
   type RequirableCertificationLevel,
 } from "./certification-levels";
 
 describe("the certification ladder leaf", () => {
+  it("names a rung only by its exact code", () => {
+    for (const level of CERTIFICATION_LEVELS) expect(isCertificationLevel(level)).toBe(true);
+    expect(isCertificationLevel("openWater")).toBe(false);
+    expect(isCertificationLevel("none_declared")).toBe(false);
+    expect(isCertificationLevel("toString")).toBe(false);
+  });
+
   it("is the same list `readiness.ts` hands its callers", () => {
     // The re-export is what keeps every existing caller unchanged, so a
     // divergence here would be a second, silently different ladder.

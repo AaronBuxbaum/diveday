@@ -5,8 +5,7 @@ import type {
   OpenCount,
 } from "@/lib/day/closeout-kinds";
 import { cachedListFormat } from "@/lib/time/intl-cache";
-import type { PlanChangeReason } from "@/lib/trips/plan-change";
-import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
+import type { StaffTranslator } from "./staff-messages";
 
 /**
  * The day's closing words, keyed by the codes `src/features/day/today/closeout.ts` produces —
@@ -19,25 +18,6 @@ import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
  * is a state of the shop home, whose h1 is the standing time-aware greeting at
  * every hour and whose summary sentence is the spine's own.
  */
-
-/** The state word beside a settled station's mark. Tone stays in `src/features/day/today/closeout.ts`. */
-export const CLOSEOUT_STATUS_KEYS: Record<CloseoutDepartureStatus, StaffMessageKey> = {
-  all_home: "closeout.departures.status.allHome",
-  unreconciled: "closeout.departures.status.unreconciled",
-  still_out: "closeout.departures.status.stillOut",
-  count_open: "closeout.departures.status.countOpen",
-  not_departed: "closeout.departures.status.notDeparted",
-};
-
-/** Each gap reason's own sentence — deliberately never a shared one (DOM-H3). */
-const GAP_DETAIL_KEYS: Record<RollCallGapReason, StaffMessageKey> = {
-  missing_diver: "closeout.departures.detail.missingDiver",
-  missing_crew: "closeout.departures.detail.missingCrew",
-  after_dive_uncounted: "closeout.departures.detail.afterDiveUncounted",
-  crew_uncounted: "closeout.departures.detail.crewUncounted",
-  departure_uncounted: "closeout.departures.detail.departureUncounted",
-  no_roll_call: "closeout.departures.detail.noRollCall",
-};
 
 /**
  * The sentence under a departure's status chip. `time` is the formatted
@@ -67,7 +47,7 @@ export function closeoutDepartureDetailText(
   time: string,
 ): string {
   if (departure.gapReason) {
-    return t(GAP_DETAIL_KEYS[departure.gapReason], {
+    return t(`closeout.departures.detail.${departure.gapReason}`, {
       count: departure.uncounted,
       dive: departure.diveNumber,
     });
@@ -98,20 +78,6 @@ export function closeoutDepartureDetailText(
 }
 
 /**
- * The word for why the boat did not dive the plan.
- *
- * Deliberately 16d's own keys rather than a second set: the reason a diver's
- * dive log gives and the reason the evening gives are the same fact, and two
- * spellings of it would drift the first time somebody softened one.
- */
-const PLAN_CHANGE_REASON_KEYS: Record<PlanChangeReason, StaffMessageKey> = {
-  current: "manifest.planChange.reason.current",
-  weather: "manifest.planChange.reason.weather",
-  visibility: "manifest.planChange.reason.visibility",
-  crew_call: "manifest.planChange.reason.crewCall",
-};
-
-/**
  * **The plan-change clause** — one per dive that moved,
  * joined the same way the open-seats clauses are.
  *
@@ -131,7 +97,7 @@ export function planChangeText(
       ? t("shopHome.spine.close.planChange.movedWithReason", {
           dive: change.diveNumber,
           site: change.siteName,
-          reason: t(PLAN_CHANGE_REASON_KEYS[change.reasonCode]).toLocaleLowerCase(locale),
+          reason: t(`manifest.planChange.reason.${change.reasonCode}`).toLocaleLowerCase(locale),
         })
       : t("shopHome.spine.close.planChange.moved", {
           dive: change.diveNumber,

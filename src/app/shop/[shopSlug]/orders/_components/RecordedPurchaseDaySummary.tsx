@@ -1,8 +1,7 @@
 import { buttonClass } from "@/components/ui/button";
 import { DateField, Field } from "@/components/ui/form";
 import type { RecordedPurchaseDay } from "@/features/money/recorded-purchases";
-import { ORDER_COLLECTION_KEYS } from "@/i18n/order-labels";
-import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
+import type { StaffTranslator } from "@/i18n/staff-messages";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { formatCalendarDate } from "@/lib/time/calendar-date";
 import { formatMoneyCents, formatTimeZoneGeneric } from "@/lib/time/format";
@@ -57,16 +56,16 @@ export function RecordedPurchaseDaySummary({
       {data.receipts.length ? (
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {data.receipts.map((group) => {
-            const key = ORDER_COLLECTION_KEYS[group.method as keyof typeof ORDER_COLLECTION_KEYS] as
-              | StaffMessageKey
-              | undefined;
             return (
               <section
                 key={`${group.currency}:${group.method}`}
                 className="rounded-lg bg-surface-sunken p-3"
               >
                 <h3 className="text-base font-semibold">
-                  {key ? t(key) : t("orders.purchaseDay.unknown")} · {group.currency.toUpperCase()}
+                  {group.method === "stripe_invoice"
+                    ? t("orders.purchaseDay.unknown")
+                    : t(`orders.collection.${group.method}`)}{" "}
+                  · {group.currency.toUpperCase()}
                 </h3>
                 <dl className="mt-2 space-y-1 text-sm">
                   <div className="flex justify-between gap-3">

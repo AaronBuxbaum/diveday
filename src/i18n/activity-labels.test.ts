@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ACTIVITY_CODES, activityParams, isActivityCode } from "@/lib/records/activity";
-import { activityLine, SHOP_ACTIVITY_KIND_KEYS, shopActivityLineText } from "./activity-labels";
+import { SHOP_ACTIVITY_KINDS } from "@/lib/shop-setup/shop-activity";
+import { activityLine, shopActivityLineText } from "./activity-labels";
 import { staffTranslator } from "./staff-messages";
 
 /**
@@ -209,8 +210,8 @@ describe("shop activity log lines", () => {
 
   it.each(["en-US", "es-ES"])("words every kind in %s", (locale) => {
     const t = staffTranslator(locale);
-    for (const key of Object.values(SHOP_ACTIVITY_KIND_KEYS)) {
-      expect(t(key)).not.toContain("activity.log");
+    for (const kind of SHOP_ACTIVITY_KINDS) {
+      expect(t(`activity.log.kind.${kind}`)).not.toContain("activity.log");
     }
   });
 });

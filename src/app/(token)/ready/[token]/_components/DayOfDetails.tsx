@@ -9,9 +9,7 @@ import {
   textareaClassFor,
 } from "@/components/ui/form";
 import type { ReadyPageData } from "@/features/boarding/ready";
-import { DIVER_DIVE_INTENT_KEYS, DIVER_RE_ENTRY_KEYS } from "@/features/trips/dive-intent";
 import type { DiverTranslator } from "@/i18n/messages";
-import { DIVER_DIVE_RECENCY_KEYS } from "@/i18n/readiness-labels";
 import { isDiver } from "@/lib/bookings/participant-types";
 import { DIVE_RECENCY_BANDS } from "@/lib/certifications/dive-recency";
 import { reEntryOffersFor } from "@/lib/training/re-entry";
@@ -121,7 +119,7 @@ export function DayOfDetails({
                   <option value="">{t("ready.lastDivedChoose")}</option>
                   {DIVE_RECENCY_BANDS.map((band) => (
                     <option key={band} value={band}>
-                      {t(DIVER_DIVE_RECENCY_KEYS[band])}
+                      {t(`ready.diveRecency.${band}`)}
                     </option>
                   ))}
                 </select>
@@ -139,7 +137,7 @@ export function DayOfDetails({
                   <option value="">{t("ready.intentChoose")}</option>
                   {DIVE_INTENTS.map((intent) => (
                     <option key={intent} value={intent}>
-                      {t(DIVER_DIVE_INTENT_KEYS[intent])}
+                      {t(`booking.intent.${intent}`)}
                     </option>
                   ))}
                 </select>
@@ -168,7 +166,7 @@ export function DayOfDetails({
                       defaultChecked={data.reEntryAsk === ask}
                       className="text-sm"
                     >
-                      {t(DIVER_RE_ENTRY_KEYS[ask])}
+                      {t(`booking.reEntry.${ask}`)}
                     </ChoiceRow>
                   ))}
                 </ChoiceFieldset>

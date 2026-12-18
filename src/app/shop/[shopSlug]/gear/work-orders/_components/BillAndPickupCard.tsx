@@ -9,7 +9,7 @@ import type { NoticeTone } from "@/components/ui/tone";
 import type { DbExecutor } from "@/db/client";
 import type { CustomerGearNotice, WorkOrder } from "@/db/schema";
 import { billAndPickupFacts } from "@/features/gear/work-order-follow-up";
-import { ORDER_COLLECTION_KEYS, paidAtCounterLine } from "@/i18n/order-labels";
+import { paidAtCounterLine } from "@/i18n/order-labels";
 import { ownerOrManagerWords, type StaffWords, sayWords } from "@/i18n/shared-sentences";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
 import { workOrderBillAllowsAnother } from "@/lib/gear/work-order-follow-up";
@@ -265,7 +265,7 @@ function CounterPaymentControls({ workOrderId, t }: { workOrderId: string; t: St
             pendingLabel={t("words.busy.recording")}
             className={buttonClass({ variant: "secondary", size: "sm" })}
           >
-            {t(ORDER_COLLECTION_KEYS[collection])}
+            {t(`orders.collection.${collection}`)}
           </SubmitButton>
         </form>
       ))}

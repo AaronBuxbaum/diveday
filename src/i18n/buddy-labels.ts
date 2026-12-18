@@ -50,22 +50,7 @@ export function buddyAlertText(
   return t(BUDDY_ALERT_NAMED_KEYS[alert], { name: chipName(name) });
 }
 
-/**
- * Shown beside party names so a skipped party is not mistaken for a failed action.
- */
-const PARTY_LEFT_KEYS: Record<PartyLeftReason, StaffMessageKey> = {
-  intro_course: "manifest.buddyPartyLeftReason.intro_course",
-  training_course: "manifest.buddyPartyLeftReason.training_course",
-  too_large: "manifest.buddyPartyLeftReason.too_large",
-  young_child: "manifest.buddyPartyLeftReason.young_child",
-  minor_age_conflict: "manifest.buddyPartyLeftReason.minor_age_conflict",
-  minor_age_unknown: "manifest.buddyPartyLeftReason.minor_age_unknown",
-  mixed_ages_unconfirmed: "manifest.buddyPartyLeftReason.mixed_ages_unconfirmed",
-  junior_without_adult: "manifest.buddyPartyLeftReason.junior_without_adult",
-  junior_requirements_unconfirmed: "manifest.buddyPartyLeftReason.junior_requirements_unconfirmed",
-};
-
 /** The reason a party was left, in the staff bundle's language. */
 export function partyLeftReasonText(t: StaffTranslator, reason: PartyLeftReason): string {
-  return t(PARTY_LEFT_KEYS[reason]);
+  return t(`manifest.buddyPartyLeftReason.${reason}`);
 }

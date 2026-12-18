@@ -92,9 +92,7 @@ describe("messageKeyMaps on the maps that keep the scan honest", () => {
   it("finds a private map and the nested-generic one", async () => {
     const read = async (file) =>
       withoutComments(await readFile(path.join(ROOT, "src/i18n", file), "utf8"));
-    expect(messageKeyMaps(await read("readiness-summary-labels.ts"))).toContain(
-      "CHECKLIST_DETAIL_KEYS",
-    );
+    expect(messageKeyMaps(await read("activity-labels.ts"))).toContain("REVIEW_LINE_KEYS");
     expect(messageKeyMaps(await read("thread-labels.ts"))).toContain("THREAD_STEP_STATE_KEYS");
   });
 });

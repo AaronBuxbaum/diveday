@@ -13,11 +13,6 @@ import { type DiverProfile, readDiverProfile } from "@/features/accounts/diver-p
 import { currentDiver } from "@/features/accounts/diver-sign-in";
 import { shopBySlugCached } from "@/features/platform/shops-cached";
 import type { DiverTranslator } from "@/i18n/messages";
-import {
-  DIVER_CERTIFICATION_AGENCY_KEYS,
-  DIVER_CERTIFICATION_LEVEL_KEYS,
-  DIVER_SPECIALTY_KEYS,
-} from "@/i18n/readiness-labels";
 import { requestTranslator } from "@/i18n/request";
 import { toShopCurrency } from "@/lib/money/money";
 import {
@@ -127,7 +122,7 @@ export default async function DiverProfilePage({
             {profile.cards.map((card) => (
               <li key={card.id} className="flex justify-between gap-4 py-2">
                 <span>
-                  {cardName(t, card)} · {t(DIVER_CERTIFICATION_AGENCY_KEYS[card.agency])}
+                  {cardName(t, card)} · {t(`common.certification.agencies.${card.agency}`)}
                 </span>
                 <span className="text-sm text-muted">
                   {t(card.verified ? "profile.cardVerified" : "profile.cardPending")}
@@ -230,7 +225,7 @@ function creditLine(t: DiverTranslator, kind: string, date: string) {
 }
 
 function cardName(t: DiverTranslator, card: DiverProfile["cards"][number]) {
-  if (card.kind === "level" && card.level) return t(DIVER_CERTIFICATION_LEVEL_KEYS[card.level]);
-  if (card.kind === "specialty" && card.specialty) return t(DIVER_SPECIALTY_KEYS[card.specialty]);
+  if (card.kind === "level" && card.level) return t(`course.certificationLevels.${card.level}`);
+  if (card.kind === "specialty" && card.specialty) return t(`trip.specialties.${card.specialty}`);
   return t("profile.nitroxCard");
 }

@@ -13,7 +13,6 @@ import {
 } from "@/features/sites/dive-sites";
 import { diveSiteDifficultyLabel } from "@/i18n/dive-site-labels";
 import type { DiverTranslator } from "@/i18n/messages";
-import { SPECIALTY_KEYS } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { FiltersPopover } from "./FiltersPopover";
 
@@ -44,7 +43,7 @@ export function SiteToolbar({
       ? t("diveSites.list.groups.unrated")
       : diveSiteDifficultyLabel(difficulty, diverT);
   const needLabel = (need: (typeof SITE_NEED_FILTERS)[number]) =>
-    need === "nitrox" ? t("diveSites.list.nitroxBadge") : t(SPECIALTY_KEYS[need]);
+    need === "nitrox" ? t("diveSites.list.nitroxBadge") : t(`shared.readiness.specialties.${need}`);
   const activeCount = (filters.difficulty ? 1 : 0) + (filters.need ? 1 : 0);
   const pills = [
     filters.difficulty

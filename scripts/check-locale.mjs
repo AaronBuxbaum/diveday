@@ -134,13 +134,13 @@ export const DELIBERATELY_IDENTICAL = new Map([
   ["diver.json common.certification.agencies.iantd", "agency acronym"],
   // The ladder a Spanish-speaking shop names in English, in the diver bundle
   // and again in the staff one (the two never share a string, by design).
-  ["diver.json course.certificationLevels.openWater", "course name, used untranslated"],
-  ["diver.json course.certificationLevels.advancedOpenWater", "course name, used untranslated"],
+  ["diver.json course.certificationLevels.open_water", "course name, used untranslated"],
+  ["diver.json course.certificationLevels.advanced_open_water", "course name, used untranslated"],
   ["diver.json course.certificationLevels.divemaster", "course name, used untranslated"],
   ["diver.json course.certificationLevels.instructor", "course name, used untranslated"],
-  ["staff/shared.json readiness.certificationLevels.openWater", "course name, used untranslated"],
+  ["staff/shared.json readiness.certificationLevels.open_water", "course name, used untranslated"],
   [
-    "staff/shared.json readiness.certificationLevels.advancedOpenWater",
+    "staff/shared.json readiness.certificationLevels.advanced_open_water",
     "course name, used untranslated",
   ],
   ["staff/shared.json readiness.certificationLevels.divemaster", "course name, used untranslated"],
@@ -204,7 +204,7 @@ export const DELIBERATELY_IDENTICAL = new Map([
   ["staff/settings.json embed.platforms.wordpress.name", "brand"],
   ["staff/settings.json main.whatsapp.heading", "brand"],
   ["staff/shared.json rentalFit.itemLabels.gopro", "brand"],
-  ["staff/today.json actionKind.stuckPaymentOperation", "brand"],
+  ["staff/today.json actionKind.stuck_payment_operation", "brand"],
   ["staff/whatsapp.json title", "brand"],
   ["staff/shared.json compass.e", "compass point, the same abbreviation in Spanish"],
   ["staff/shared.json compass.n", "compass point, the same abbreviation in Spanish"],
@@ -350,7 +350,7 @@ export const DELIBERATELY_IDENTICAL = new Map([
     "the gas, and the word Spanish diving uses for it",
   ],
   ["staff/shared.json tripAdmission.nitrox", "the gas, and the word Spanish diving uses for it"],
-  ["staff/today.json actionKind.nitroxGate", "the gas, and the word Spanish diving uses for it"],
+  ["staff/today.json actionKind.nitrox_gate", "the gas, and the word Spanish diving uses for it"],
   ["staff/tripPrep.json nitrox", "the gas, and the word Spanish diving uses for it"],
   ["staff/trips.json requirements.nitrox", "the gas, and the word Spanish diving uses for it"],
   [
