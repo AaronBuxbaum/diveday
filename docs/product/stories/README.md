@@ -53,6 +53,21 @@ A story with no proof says why, on its own line under the heading, in one of two
 - `**Judged:** how a person checks it` — the story is about judgement (is this jargon explained?),
   which a test cannot hold. Name the check, such as the weekly persona walk.
 
+## The check
+
+`pnpm check:stories` (part of `pnpm check:repo`) fails on:
+
+- a story no test claims that has neither a `Gap` issue nor a `Judged` line;
+- a `// story:` marker naming an id that is not a story, or sitting above something that is not a
+  `test(`, `it(` or `describe(`;
+- a story claimed only by a skipped test;
+- a `Gap` line on a story that now has proof (delete it), or one with no issue number;
+- two stories with the same id.
+
+`pnpm stories` prints the coverage report: every story, the tests that claim it, and its status
+(proven, gap #N, judged). The report is derived on demand and not committed, because a generated
+table in a shared doc becomes the file every branch conflicts on.
+
 ## Adding a story
 
 1. Write it under the persona who needs it. Prefer the persona's own words in
