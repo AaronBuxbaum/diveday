@@ -1,7 +1,6 @@
 import { arrivalCardFacts, arrivalCardShopOf } from "@/components/arrival-card-facts";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import { diverTranslator } from "@/i18n/messages";
-import { PERSONAL_GEAR_KEYS } from "@/i18n/packing-labels";
 import { RENTABLE_ITEM_TABLE } from "@/lib/gear/rentable-item-table";
 import { CORE_RENTAL_KINDS, offeredRentableItems, quoteRentalFit } from "@/lib/gear/rentals";
 import { packingConfidence, rentalPriceLabel } from "@/lib/sites/diver-planning";
@@ -55,13 +54,13 @@ export function TripBookingFacts({
       : null;
   const where = arrivalCardFacts(arrivalCardShopOf(shop), trip);
   const bring = [
-    ...packing.bringPersonal.map((code) => t(PERSONAL_GEAR_KEYS[code])),
+    ...packing.bringPersonal.map((code) => t(`trip.personalGear.${code}`)),
     ...packing.bring,
   ];
   const provided = [
     ...packing.provided.map((code) => t(PROVIDED_ITEM_KEYS[code])),
     ...packing.providedKinds.map((kind) => t(RENTABLE_ITEM_TABLE[kind].packingKey)),
-    ...packing.providedPersonal.map((code) => t(PERSONAL_GEAR_KEYS[code])),
+    ...packing.providedPersonal.map((code) => t(`trip.personalGear.${code}`)),
   ];
   return (
     <section className="mt-10 lg:mt-0" aria-labelledby="trip-booking-facts">

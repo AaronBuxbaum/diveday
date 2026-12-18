@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HELD_CARD_STATUS_KEYS, heldCardStatusTone } from "@/i18n/card-labels";
+import { heldCardStatusTone } from "@/i18n/card-labels";
 import {
   certificationCardRowState,
   heldCardDisplayStatus,
@@ -52,7 +52,6 @@ describe("heldCardDisplayStatus", () => {
     const byHand = { status: "verified" as const, importedAt: null, reviewedAt: null };
 
     expect(heldCardDisplayStatus(unconfirmed)).toBe("confirm_to_clear");
-    expect(HELD_CARD_STATUS_KEYS.confirm_to_clear).toBe("divers.shared.cardStatus.confirmToClear");
     expect(heldCardStatusTone("confirm_to_clear")).toBe("warning");
 
     // Both of these genuinely clear, so both keep the plain certified badge.

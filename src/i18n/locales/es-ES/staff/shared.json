@@ -669,9 +669,9 @@
     "good_day": "{count} por un buen día"
   },
   "reEntry": {
-    "deckWord": "Pidió hablar con el divemaster.",
-    "easyFirstDive": "Pidió una primera inmersión tranquila.",
-    "refresherCourse": "Preguntó por el curso de repaso."
+    "deck_word": "Pidió hablar con el divemaster.",
+    "easy_first_dive": "Pidió una primera inmersión tranquila.",
+    "refresher_course": "Preguntó por el curso de repaso."
   },
   "forgiving": {
     "typedAs": "escrito como “{raw}”"

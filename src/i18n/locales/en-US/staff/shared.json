@@ -669,9 +669,9 @@
     "good_day": "{count} out for a good day"
   },
   "reEntry": {
-    "deckWord": "Asked for a word with the divemaster.",
-    "easyFirstDive": "Asked for an easy first dive.",
-    "refresherCourse": "Asked about the refresher course."
+    "deck_word": "Asked for a word with the divemaster.",
+    "easy_first_dive": "Asked for an easy first dive.",
+    "refresher_course": "Asked about the refresher course."
   },
   "forgiving": {
     "typedAs": "typed as “{raw}”"

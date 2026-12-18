@@ -1,12 +1,10 @@
 import type { BuddyAlert } from "@/lib/boarding/manifest-types";
 import type { PartyLeftReason } from "@/lib/boarding/party-teams";
-import type { PersonalGearCode } from "@/lib/sites/diver-planning";
 import { COURSE_PERSONAL_GEAR } from "@/lib/training/course-personal-gear";
 import type { RecurrenceCadence } from "@/lib/trips/recurrence";
 import { buddyAlertText, partyLeftReasonText } from "./buddy-labels";
 import { codeRows, everyCodeOf, type LabelMapCase } from "./label-map-test-fixtures";
-import { diverTranslator } from "./messages";
-import { COURSE_PERSONAL_GEAR_STAFF_KEYS, PERSONAL_GEAR_KEYS } from "./packing-labels";
+import { COURSE_PERSONAL_GEAR_STAFF_KEYS } from "./packing-labels";
 import { recurrenceSummaryText } from "./series-sentences";
 import { staffTranslator } from "./staff-messages";
 
@@ -26,13 +24,6 @@ const PARTY_LEFT_REASONS = everyCodeOf<PartyLeftReason>({
   junior_without_adult: true,
   junior_requirements_unconfirmed: true,
   too_large: true,
-});
-
-const PERSONAL_GEAR_CODES = everyCodeOf<PersonalGearCode>({
-  mask: true,
-  fins: true,
-  snorkel: true,
-  boots: true,
 });
 
 /** A run's three cadences (`src/lib/trips/recurrence.ts`). */
@@ -76,13 +67,6 @@ export const BUDDY_LABEL_MAP_CASES: readonly LabelMapCase[] = [
     map: "PARTY_LEFT_KEYS",
     rows: codeRows(PARTY_LEFT_REASONS, (locale, reason) =>
       partyLeftReasonText(staffTranslator(locale), reason),
-    ),
-  },
-  {
-    module: "packing-labels.ts",
-    map: "PERSONAL_GEAR_KEYS",
-    rows: codeRows(PERSONAL_GEAR_CODES, (locale, code) =>
-      diverTranslator(locale)(PERSONAL_GEAR_KEYS[code]),
     ),
   },
   {

@@ -2,7 +2,6 @@ import Link from "next/link";
 import { buttonClass } from "@/components/ui/button";
 import { INSET_NOTE_CLASS } from "@/components/ui/card";
 import { InlineConfirm } from "@/components/ui/InlineConfirm";
-import { STAFF_RE_ENTRY_KEYS } from "@/features/trips/dive-intent";
 import { diveRecencyText } from "@/i18n/readiness-labels";
 import { isDiver } from "@/lib/bookings/participant-types";
 import { diveRecencyIsNotable } from "@/lib/certifications/dive-recency";
@@ -70,7 +69,7 @@ export function rowNotices(seat: RowNoticesInput) {
   const reEntryNote = (
     <>
       {booking.reEntryAsk && !arrival ? (
-        <p className={`mt-3 ${INSET_NOTE_CLASS}`}>{t(STAFF_RE_ENTRY_KEYS[booking.reEntryAsk])}</p>
+        <p className={`mt-3 ${INSET_NOTE_CLASS}`}>{t(`shared.reEntry.${booking.reEntryAsk}`)}</p>
       ) : null}
     </>
   );

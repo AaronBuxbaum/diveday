@@ -6,7 +6,7 @@ import { tapTargetLinkClass } from "@/components/ui/button";
 import { FactLine } from "@/components/ui/FactLine";
 import type { ShopActivityLine } from "@/db/day/shop-activity";
 import { getShopActivityPage } from "@/features/shop-setup/shop-activity-page";
-import { SHOP_ACTIVITY_KIND_KEYS, shopActivityLineText } from "@/i18n/activity-labels";
+import { shopActivityLineText } from "@/i18n/activity-labels";
 import { requestLocale } from "@/i18n/request";
 import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
 import { shopPath } from "@/lib/platform/staff-notices";
@@ -140,7 +140,7 @@ export async function ShopActivityPageBody({
             people={staff.map((person) => ({ value: person.id, label: person.name }))}
             kinds={SHOP_ACTIVITY_KINDS.map((value) => ({
               value,
-              label: t(SHOP_ACTIVITY_KIND_KEYS[value]),
+              label: t(`activity.log.kind.${value}`),
             }))}
             clearHref={filtered ? basePath : undefined}
             copy={{

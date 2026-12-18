@@ -1,16 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { boatWorkText } from "@/features/crew-and-boats/boat-work/labels";
 import type { BoatWorkCode } from "@/features/crew-and-boats/boat-work/rules";
-import { STAFF_RE_ENTRY_KEYS } from "@/features/trips/dive-intent/labels";
-import {
-  type ReviewModerationLineCode,
-  SHOP_ACTIVITY_KINDS,
-  type TripChangeLineCode,
-} from "@/lib/shop-setup/shop-activity";
+import type { ReviewModerationLineCode, TripChangeLineCode } from "@/lib/shop-setup/shop-activity";
 import type { DepthUnit } from "@/lib/sites/depth-units";
 import { SEA_STATES, WIND_STATES } from "@/lib/sites/marine-forecast";
-import type { TemperatureUnit } from "@/lib/sites/temperature-units";
-import { SHOP_ACTIVITY_KIND_KEYS, shopActivityLineText } from "./activity-labels";
+import { shopActivityLineText } from "./activity-labels";
 import { codeRows, everyCodeOf, type LabelMapCase } from "./label-map-test-fixtures";
 import { BOARDING_LABEL_MAP_CASES } from "./label-maps-boarding-test-fixtures";
 import { BUDDY_LABEL_MAP_CASES } from "./label-maps-buddy-test-fixtures";
@@ -28,18 +22,11 @@ import { STAFF_ROLE_LABEL_KEYS, staffRoleLabel } from "./staff-role-labels";
 import {
   CERTIFICATION_NEXT_KEYS,
   SIGN_NEXT_KEYS,
-  THREAD_STEP_NEXT_KEYS,
   THREAD_STEP_STATE_KEYS,
   THREAD_STEP_TITLE_KEYS,
 } from "./thread-labels";
 import { ACTION_KIND_KEYS } from "./today-labels";
-import {
-  depthText,
-  diveSiteDepthText,
-  seaStateText,
-  temperatureText,
-  windText,
-} from "./unit-labels";
+import { diveSiteDepthText, seaStateText, windText } from "./unit-labels";
 
 /**
  * **Every code-to-message-key map in this directory, rendered**.
@@ -126,8 +113,6 @@ const TRIP_CHANGE_LINES = everyCodeOf<TripChangeLineCode>({
 
 const DEPTH_UNITS = everyCodeOf<DepthUnit>({ meters: true, feet: true });
 
-const TEMPERATURE_UNITS = everyCodeOf<TemperatureUnit>({ celsius: true, fahrenheit: true });
-
 /** Every fact a next-dive reason sentence can name, so one object covers all five. */
 const NEXT_DIVE_FACTS = { site: "Blue Hole", course: "Advanced Open Water", lens: "drift" };
 
@@ -157,13 +142,6 @@ const CASES: readonly LabelMapCase[] = [
     ),
   },
   {
-    module: "activity-labels.ts",
-    map: "SHOP_ACTIVITY_KIND_KEYS",
-    rows: codeRows(SHOP_ACTIVITY_KINDS, (locale, kind) =>
-      staffTranslator(locale)(SHOP_ACTIVITY_KIND_KEYS[kind]),
-    ),
-  },
-  {
     module: "../features/crew-and-boats/boat-work/labels.ts",
     map: "BOAT_WORK_KEYS",
     rows: codeRows(BOAT_WORK_CODES, (locale, code) =>
@@ -172,13 +150,6 @@ const CASES: readonly LabelMapCase[] = [
   },
   ...BUDDY_LABEL_MAP_CASES,
   ...PLACE_LABEL_MAP_CASES,
-  {
-    module: "../features/trips/dive-intent/labels.ts",
-    map: "STAFF_RE_ENTRY_KEYS",
-    rows: codeRows(keysOf(STAFF_RE_ENTRY_KEYS), (locale, ask) =>
-      staffTranslator(locale)(STAFF_RE_ENTRY_KEYS[ask]),
-    ),
-  },
   {
     module: "next-dive-labels.ts",
     map: "NEXT_DIVE_REASON_KEYS",
@@ -219,13 +190,6 @@ const CASES: readonly LabelMapCase[] = [
   },
   {
     module: "thread-labels.ts",
-    map: "THREAD_STEP_NEXT_KEYS",
-    rows: codeRows(keysOf(THREAD_STEP_NEXT_KEYS), (locale, step) =>
-      diverTranslator(locale)(THREAD_STEP_NEXT_KEYS[step]),
-    ),
-  },
-  {
-    module: "thread-labels.ts",
     map: "CERTIFICATION_NEXT_KEYS",
     rows: codeRows(keysOf(CERTIFICATION_NEXT_KEYS), (locale, code) =>
       diverTranslator(locale)(CERTIFICATION_NEXT_KEYS[code]),
@@ -254,21 +218,9 @@ const CASES: readonly LabelMapCase[] = [
   },
   {
     module: "unit-labels.ts",
-    map: "DEPTH_UNIT_KEYS",
-    rows: codeRows(DEPTH_UNITS, (locale, unit) => depthText(diverTranslator(locale), 18, unit)),
-  },
-  {
-    module: "unit-labels.ts",
     map: "DEPTH_RANGE_KEYS",
     rows: codeRows(DEPTH_UNITS, (locale, unit) =>
       diveSiteDepthText(diverTranslator(locale), { depthMinMeters: 6, maxDepthMeters: 18 }, unit),
-    ),
-  },
-  {
-    module: "unit-labels.ts",
-    map: "TEMPERATURE_UNIT_KEYS",
-    rows: codeRows(TEMPERATURE_UNITS, (locale, unit) =>
-      temperatureText(diverTranslator(locale), 24, unit),
     ),
   },
   {
@@ -324,7 +276,7 @@ function keysOf<Code extends string>(map: Record<Code, unknown>): readonly Code[
  * module's keys. Two identical bundle values are therefore neither necessary
  * nor sufficient for the label a reader sees being identical, and the guard
  * cannot address a code at all: it knows `shared.compass.n`, not
- * `DEPTH_UNIT_KEYS.meters`. The guard carries the bundle-wide fact and its own
+ * `STAFF_ROLE_LABEL_KEYS.instructor`. The guard carries the bundle-wide fact and its own
  * per-key reasons; this carries the per-code one. Neither is the other's
  * baseline.
  */
@@ -374,8 +326,6 @@ const SAME_IN_BOTH_LOCALES = new Map<string, string>([
   ["ACTION_KIND_KEYS.stuck_payment_operation", "the processor’s brand name"],
   // The abbreviation is the whole message — "{value} m" carries no word to
   // translate. The spelled-out forms (`course.depthUnits.*`) do, and differ.
-  ["DEPTH_UNIT_KEYS.meters", "the unit’s abbreviation, and the template is nothing else"],
-  ["DEPTH_UNIT_KEYS.feet", "the unit’s abbreviation, and the template is nothing else"],
   ["DEPTH_RANGE_KEYS.meters", "two numbers and the unit’s abbreviation, nothing else"],
   ["DEPTH_RANGE_KEYS.feet", "two numbers and the unit’s abbreviation, nothing else"],
 ]);

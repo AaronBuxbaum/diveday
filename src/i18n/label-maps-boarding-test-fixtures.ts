@@ -2,14 +2,10 @@ import type { RollCallLabel } from "@/lib/boarding/manifests";
 import { REMINDER_ACTION_CODES } from "@/lib/boarding/readiness-summary";
 import type { CertificationCardRowState } from "@/lib/certifications/certification-cards";
 import { GUARDIAN_RELATIONSHIPS } from "@/lib/people/guardian";
-import { INCIDENT_KINDS, INCIDENT_SEVERITIES } from "@/lib/safety/incident-reports";
-import {
-  CARD_STATUS_KEYS,
-  CERTIFICATION_ROW_STATE_BADGE,
-  HELD_CARD_STATUS_KEYS,
-} from "./card-labels";
+import { INCIDENT_KINDS } from "@/lib/safety/incident-reports";
+import { CERTIFICATION_ROW_STATE_BADGE } from "./card-labels";
 import { DIVER_GUARDIAN_RELATIONSHIP_KEYS } from "./guardian-labels";
-import { INCIDENT_KIND_KEYS, INCIDENT_SEVERITY_KEYS } from "./incident-labels";
+import { INCIDENT_KIND_KEYS } from "./incident-labels";
 import { codeRows, everyCodeOf, type LabelMapCase } from "./label-map-test-fixtures";
 import { rollCallLabelText } from "./manifest-labels";
 import { diverTranslator } from "./messages";
@@ -50,20 +46,6 @@ const ROLL_CALL_LABELS = everyCodeOf<RollCallLabel>({
 export const BOARDING_LABEL_MAP_CASES: readonly LabelMapCase[] = [
   {
     module: "card-labels.ts",
-    map: "CARD_STATUS_KEYS",
-    rows: codeRows(keysOf(CARD_STATUS_KEYS), (locale, status) =>
-      staffTranslator(locale)(CARD_STATUS_KEYS[status]),
-    ),
-  },
-  {
-    module: "card-labels.ts",
-    map: "HELD_CARD_STATUS_KEYS",
-    rows: codeRows(keysOf(HELD_CARD_STATUS_KEYS), (locale, status) =>
-      staffTranslator(locale)(HELD_CARD_STATUS_KEYS[status]),
-    ),
-  },
-  {
-    module: "card-labels.ts",
     map: "CERTIFICATION_ROW_STATE_BADGE",
     // `verified` is the design's silence — a green pill down every row of the
     // file is noise pretending to be information — so it is pinned as null
@@ -83,13 +65,6 @@ export const BOARDING_LABEL_MAP_CASES: readonly LabelMapCase[] = [
     // `injury` reads "Injury or illness", and `fatality` is its own kind.
     rows: codeRows(INCIDENT_KINDS, (locale, kind) =>
       staffTranslator(locale)(INCIDENT_KIND_KEYS[kind]),
-    ),
-  },
-  {
-    module: "incident-labels.ts",
-    map: "INCIDENT_SEVERITY_KEYS",
-    rows: codeRows(INCIDENT_SEVERITIES, (locale, severity) =>
-      staffTranslator(locale)(INCIDENT_SEVERITY_KEYS[severity]),
     ),
   },
   {

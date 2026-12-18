@@ -5,7 +5,6 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { SummaryCaret } from "@/components/ui/disclosure";
 import { menuRowClass } from "@/components/ui/menu";
-import { STAFF_RE_ENTRY_KEYS } from "@/features/trips/dive-intent";
 import { guardianCoSignedText } from "@/i18n/guardian-labels";
 import { CERTIFICATION_LEVEL_KEYS } from "@/i18n/readiness-labels";
 import { rentalFitLineText } from "@/i18n/rental-labels";
@@ -141,7 +140,7 @@ function factsOnFile(seat: Seat, context: RosterRowContext) {
     facts.push({
       key: "asked",
       label: t("trips.fixList.facts.asked"),
-      value: t(STAFF_RE_ENTRY_KEYS[booking.reEntryAsk]),
+      value: t(`shared.reEntry.${booking.reEntryAsk}`),
     });
   }
   if (seat.depthShared && seat.depthText) {

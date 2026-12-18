@@ -1,4 +1,4 @@
-import type { IncidentKind, IncidentSeverity } from "@/lib/safety/incident-reports";
+import type { IncidentKind } from "@/lib/safety/incident-reports";
 import type { StaffMessageKey } from "./staff-messages";
 
 /**
@@ -13,10 +13,4 @@ export const INCIDENT_KIND_KEYS: Record<IncidentKind, StaffMessageKey> = {
   missing_diver: "incidents.kind.missing_diver",
   fatality: "incidents.kind.fatality",
   other: "incidents.kind.other",
-};
-
-export const INCIDENT_SEVERITY_KEYS: Record<IncidentSeverity, StaffMessageKey> = {
-  minor: "incidents.severity.minor",
-  moderate: "incidents.severity.moderate",
-  serious: "incidents.severity.serious",
 };

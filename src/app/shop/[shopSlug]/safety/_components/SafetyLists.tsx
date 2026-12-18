@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { SectionCard } from "@/components/ui/card";
 import type { IncidentReportLine } from "@/db/safety/incident-reports";
 import type { SafetyMonth } from "@/features/safety/safety-report";
-import { INCIDENT_KIND_KEYS, INCIDENT_SEVERITY_KEYS } from "@/i18n/incident-labels";
+import { INCIDENT_KIND_KEYS } from "@/i18n/incident-labels";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { formatDateTimeTz, formatEvidenceDateTimeTz, formatShortDate } from "@/lib/time/format";
@@ -126,7 +126,7 @@ export function SafetyLists({
               ) : null}
               {report.severity ? (
                 <Badge size="sm" tone={SEVERITY_TONE[report.severity]}>
-                  {t(INCIDENT_SEVERITY_KEYS[report.severity])}
+                  {t(`incidents.severity.${report.severity}`)}
                 </Badge>
               ) : null}
               <span className="text-sm text-muted">

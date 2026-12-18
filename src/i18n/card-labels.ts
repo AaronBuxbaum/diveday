@@ -5,26 +5,9 @@ import type {
 } from "@/lib/certifications/certification-cards";
 import type { StaffMessageKey } from "./staff-messages";
 
-/**
- * Certification-card status keys and tones. Domain codes map to staff copy
- * here; component types are not imported across the i18n architecture boundary.
- */
-/**
- * Staff-facing "certified" labels the stored `verified` status, which readiness reads.
- */
-export const CARD_STATUS_KEYS: Record<CardDisplayStatus, StaffMessageKey> = {
-  pending: "divers.shared.cardStatus.pending",
-  verified: "divers.shared.cardStatus.verified",
-};
-
 function cardStatusTone(status: CardDisplayStatus): "success" | "warning" {
   return status === "verified" ? "success" : "warning";
 }
-
-export const HELD_CARD_STATUS_KEYS: Record<HeldCardDisplayStatus, StaffMessageKey> = {
-  ...CARD_STATUS_KEYS,
-  confirm_to_clear: "divers.shared.cardStatus.confirmToClear",
-};
 
 /**
  * Held summaries use warning for `confirm_to_clear`; the row badge below uses

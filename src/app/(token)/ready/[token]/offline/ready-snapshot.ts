@@ -6,7 +6,6 @@ import {
   htmlDocument,
 } from "@/features/boarding/arrival-card-document";
 import { type DiverTranslator, diverTranslator } from "@/i18n/messages";
-import { PERSONAL_GEAR_KEYS } from "@/i18n/packing-labels";
 import { checklistDetailKey } from "@/i18n/readiness-summary-labels";
 import { tripChangeEntries } from "@/i18n/trip-change-entries";
 import type { ChecklistDetailCode } from "@/lib/boarding/readiness-summary";
@@ -112,7 +111,7 @@ export function buildReadySnapshot(facts: ReadySnapshotFacts): ReadySnapshot {
       `${text} (${t(source === "crew" ? "trip.changedByCrew" : "trip.changedByShop", { when: formatDateTimeTz(occurredAt, locale, shop.timezone) })})`,
   );
   const packing = [
-    ...facts.packing.personal.map((code) => t(PERSONAL_GEAR_KEYS[code])),
+    ...facts.packing.personal.map((code) => t(`trip.personalGear.${code}`)),
     ...facts.packing.bring,
   ];
   const flySafe = facts.flySafe

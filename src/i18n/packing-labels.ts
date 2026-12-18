@@ -1,6 +1,5 @@
 import { RENTABLE_ITEM_TABLE } from "@/lib/gear/rentable-item-table";
 import { type RentableItemKind, SCUBA_UNIT_KINDS, SCUBA_UNIT_PRESET } from "@/lib/gear/rentals";
-import type { PersonalGearCode } from "@/lib/sites/diver-planning";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 import type { CoursePersonalGear } from "@/lib/training/course-personal-gear";
 import type { DiverMessageKey } from "./messages";
@@ -9,13 +8,6 @@ import type { StaffMessageKey } from "./staff-messages";
 export const COURSE_PERSONAL_GEAR_STAFF_KEYS: Record<CoursePersonalGear, StaffMessageKey> = {
   snorkel: "courses.edit.personalGearSnorkel",
   boots: "courses.edit.personalGearBoots",
-};
-
-export const PERSONAL_GEAR_KEYS: Record<PersonalGearCode, DiverMessageKey> = {
-  mask: "trip.personalGear.mask",
-  fins: "trip.personalGear.fins",
-  snorkel: "trip.personalGear.snorkel",
-  boots: "trip.personalGear.boots",
 };
 
 /**
@@ -52,7 +44,7 @@ export function includedGearList(
     ...included
       .filter((kind) => !(wholeUnit && SCUBA_UNIT_KINDS.has(kind)))
       .map((kind) => t(RENTABLE_ITEM_TABLE[kind].packingKey)),
-    ...personal.map((kind) => t(PERSONAL_GEAR_KEYS[kind])),
+    ...personal.map((kind) => t(`trip.personalGear.${kind}`)),
   ];
   return cachedListFormat(locale, { type: "conjunction" }).format(words);
 }

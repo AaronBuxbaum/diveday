@@ -24,8 +24,8 @@
     "src/app": 30802,
     "src/components": 8437,
     "src/db": 29169,
-    "src/features": 21629,
-    "src/i18n": 2441,
+    "src/features": 21628,
+    "src/i18n": 2418,
     "src/lib": 21286,
     "src/test": 2923,
     "src/worker": 565
@@ -377,8 +377,8 @@
   },
   "surface-size": {
     "//": "Non-test source lines under each diver surface. Written by `node scripts/check-page-length.mjs --write`. Each number may only go down unless `--absorb` records why — see scripts/check-page-length.mjs.",
-    "src/app/(token)": 21323,
-    "src/app/s": 19399
+    "src/app/(token)": 21322,
+    "src/app/s": 19397
   },
   "voice": {
     "//": "Voice tells — a machine-written mannerism, or a straight apostrophe or double quote where the house ’ and “ ” belong — still in a message bundle or a route's metadata block, per file. Written by `node scripts/check-voice.mjs --write`. This number may only go down — see scripts/check-voice.mjs.",

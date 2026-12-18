@@ -1,14 +1,6 @@
-import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
+import type { StaffTranslator } from "@/i18n/staff-messages";
 import { cachedListFormat } from "@/lib/time/intl-cache";
-import type { ReEntryAsk } from "@/lib/training/re-entry";
 import type { DiveIntentCount } from "@/lib/trips/dive-intent";
-
-/** The same three as a line beside a name on a roster row. Never a warning tone. */
-export const STAFF_RE_ENTRY_KEYS: Record<ReEntryAsk, StaffMessageKey> = {
-  deck_word: "shared.reEntry.deckWord",
-  easy_first_dive: "shared.reEntry.easyFirstDive",
-  refresher_course: "shared.reEntry.refresherCourse",
-};
 
 /**
  * **The sentence the divemaster reads before a boat leaves** (D23/#1183, folded
