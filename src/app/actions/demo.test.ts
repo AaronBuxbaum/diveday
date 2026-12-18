@@ -1,10 +1,10 @@
 import { and, eq } from "drizzle-orm";
-import "@/test/harness";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { DEMO_BYPASS_PASSWORD } from "@/lib/demo/demo-bypass";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
-import { nextHeadersStub } from "@/test/next-headers";
+import { authApi } from "@/test/fake-sign-in";
+import { requestWith, signInAs, signOut } from "@/test/harness";
 
 const ctx = fileScopedShopContext();
 
@@ -12,37 +12,6 @@ const ctx = fileScopedShopContext();
  * **`switchDemoRoleAction` takes a role string from an unauthenticated caller**, so the string
  * never reaches `eq(personRoles.role, …)` unchecked.
  */
-
-const hoisted = vi.hoisted(() => ({
-  signInDiveDayCredentials: vi.fn(async () => ({})),
-  signOut: vi.fn(async () => ({})),
-  requireStaffSession: vi.fn(async () => ({
-    user: { shopId: "", shopSlug: "blue-mantis" },
-  })),
-}));
-
-vi.mock("next/headers", () =>
-  nextHeadersStub({
-    headers: {
-      origin: "https://www.example.com",
-      "sec-fetch-site": "same-origin",
-      "x-forwarded-for": "203.0.113.9",
-    },
-  }),
-);
-vi.mock("@/db/accounts/auth", () => ({
-  auth: vi.fn(),
-  getAuth: vi.fn(async () => ({
-    api: {
-      signInDiveDayCredentials: hoisted.signInDiveDayCredentials,
-      signOut: hoisted.signOut,
-    },
-  })),
-}));
-vi.mock("@/features/accounts/session", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/features/accounts/session")>();
-  return { ...actual, requireStaffSession: hoisted.requireStaffSession };
-});
 
 import { cookies } from "next/headers";
 import { auth } from "@/db/accounts/auth";
@@ -71,23 +40,19 @@ async function landing(role: string, start?: string): Promise<string> {
 
 let shopId = "";
 
-/** The caller's session, as `auth()` hands it back: signed in at `atShopId`. */
-function signedInAt(atShopId: string) {
-  vi.mocked(auth).mockResolvedValue({ user: { shopId: atShopId } } as never);
-}
-
 beforeEach(async () => {
   const { shop } = ctx;
   shopId = shop.id;
-  hoisted.requireStaffSession.mockReset().mockResolvedValue({
-    user: { shopId, shopSlug: "blue-mantis" },
+  requestWith({
+    headers: {
+      origin: "https://www.example.com",
+      "sec-fetch-site": "same-origin",
+      "x-forwarded-for": "203.0.113.9",
+    },
   });
-  hoisted.signInDiveDayCredentials.mockReset().mockResolvedValue({});
-  hoisted.signOut.mockReset().mockResolvedValue({});
   // The staff switches below are made by somebody already in blue-mantis, as
   // the banner's own taps are; the tests about strangers say otherwise.
-  signedInAt(shopId);
-  (await cookies()).delete(DEMO_SEAT_COOKIE);
+  await signInAs("owner");
 });
 
 describe("switchDemoRoleAction", () => {
@@ -99,7 +64,7 @@ describe("switchDemoRoleAction", () => {
     ["constructor", "a prototype-walking value"],
   ])("refuses %s (%s) back to the shop rather than 500ing", async (role) => {
     expect(await landing(role)).toBe("/shop/blue-mantis");
-    expect(hoisted.signInDiveDayCredentials).not.toHaveBeenCalled();
+    expect(authApi.signInDiveDayCredentials).not.toHaveBeenCalled();
   });
 
   it("opens a departure roster even when the visitor is already the owner", async () => {
@@ -116,7 +81,7 @@ describe("switchDemoRoleAction", () => {
       .from(tripAssignments)
       .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
       .where(and(eq(tripAssignments.tripId, id), eq(peopleWithRemoved.shopId, shopId)));
-    const signIn = hoisted.signInDiveDayCredentials.mock.calls[0] as unknown as [
+    const signIn = authApi.signInDiveDayCredentials.mock.calls[0] as unknown as [
       { body: { email: string } },
     ];
     expect(assigned.map(({ email }) => email)).toContain(signIn[0].body.email);
@@ -138,14 +103,14 @@ describe("switchDemoRoleAction", () => {
   );
 
   it("does not let a start bypass the demo seat gate", async () => {
-    vi.mocked(auth).mockResolvedValue(null as never);
+    signOut();
     expect(await landing("captain", "captain")).toBe("/");
-    expect(hoisted.signInDiveDayCredentials).not.toHaveBeenCalled();
+    expect(authApi.signInDiveDayCredentials).not.toHaveBeenCalled();
   });
 
   it("still switches to a role the shop actually staffs", async () => {
     await expect(landing("instructor")).resolves.toBe("/shop/blue-mantis");
-    expect(hoisted.signInDiveDayCredentials).toHaveBeenCalledWith(
+    expect(authApi.signInDiveDayCredentials).toHaveBeenCalledWith(
       expect.objectContaining({
         body: expect.objectContaining({ password: DEMO_BYPASS_PASSWORD }),
       }),
@@ -154,7 +119,7 @@ describe("switchDemoRoleAction", () => {
 
   it("signs in without the browser's origin, so a host other than APP_HOST still works", async () => {
     await landing("instructor");
-    const [call] = hoisted.signInDiveDayCredentials.mock.calls as unknown as [
+    const [call] = authApi.signInDiveDayCredentials.mock.calls as unknown as [
       [{ headers: Headers }],
     ];
     const { headers } = call[0];
@@ -167,7 +132,7 @@ describe("switchDemoRoleAction", () => {
     // The banner reads any redirect as a switch that worked; a refusal that
     // redirected showed the visitor nothing.
     const { APIError } = await import("better-auth/api");
-    hoisted.signInDiveDayCredentials.mockRejectedValueOnce(new APIError("UNAUTHORIZED"));
+    authApi.signInDiveDayCredentials.mockRejectedValueOnce(new APIError("UNAUTHORIZED"));
     await expect(switchDemoRoleAction("instructor", "blue-mantis")).rejects.toThrow(
       "The demo sign-in refused the role switch.",
     );
@@ -176,32 +141,34 @@ describe("switchDemoRoleAction", () => {
   it("refuses a staff switch from somebody signed in at another shop", async () => {
     // A slug is all the action is given, and every demo shop's slug is three
     // dictionary words: a session elsewhere must not become this shop's owner.
-    signedInAt("00000000-0000-4000-8000-000000000000");
+    await signInAs("owner", {
+      claims: { shop: { id: "00000000-0000-4000-8000-000000000000", slug: "elsewhere" } },
+    });
     expect(await landing("owner")).toBe("/");
-    expect(hoisted.signInDiveDayCredentials).not.toHaveBeenCalled();
+    expect(authApi.signInDiveDayCredentials).not.toHaveBeenCalled();
   });
 
   it("refuses a staff switch from a stranger with no session and no seat", async () => {
-    vi.mocked(auth).mockResolvedValue(null as never);
+    signOut();
     expect(await landing("owner")).toBe("/");
-    expect(hoisted.signInDiveDayCredentials).not.toHaveBeenCalled();
+    expect(authApi.signInDiveDayCredentials).not.toHaveBeenCalled();
   });
 
   it("refuses a seat signed for a different shop", async () => {
-    vi.mocked(auth).mockResolvedValue(null as never);
+    signOut();
     (await cookies()).set(DEMO_SEAT_COOKIE, signDemoSeat("00000000-0000-4000-8000-000000000000"));
     expect(await landing("owner")).toBe("/");
-    expect(hoisted.signInDiveDayCredentials).not.toHaveBeenCalled();
+    expect(authApi.signInDiveDayCredentials).not.toHaveBeenCalled();
   });
 
   it("lets the visitor previewing as a diver switch back to staff", async () => {
     // The diver preview signs the session out, so the seat it leaves behind is
     // the only thing that says this browser was in this shop a moment ago.
     expect(await landing("diver")).toBe("/s/blue-mantis");
-    expect(hoisted.signOut).toHaveBeenCalled();
-    vi.mocked(auth).mockResolvedValue(null as never);
+    expect(authApi.signOut).toHaveBeenCalled();
+    expect(await auth()).toBeNull();
     expect(await landing("owner")).toBe("/shop/blue-mantis");
-    expect(hoisted.signInDiveDayCredentials).toHaveBeenCalled();
+    expect(authApi.signInDiveDayCredentials).toHaveBeenCalled();
   });
 });
 

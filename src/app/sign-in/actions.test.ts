@@ -1,28 +1,10 @@
 import { APIError } from "better-auth/api";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import { authApi } from "@/test/fake-sign-in";
 import { redirectedTo } from "@/test/harness";
+import { authenticate, cancelSignIn, confirmSignIn } from "./actions";
 
 /** The sign-in form's one action. */
-
-const hoisted = vi.hoisted(() => ({
-  completeDiveDaySignIn: vi.fn(async (_input: unknown) => ({
-    status: "signed_in",
-    shopSlug: "blue-mantis",
-  })),
-  cancelDiveDaySignIn: vi.fn(async (_input: unknown) => ({ cancelled: true })),
-  signInDiveDayCredentials: vi.fn(async (_input: unknown) => ({
-    pending: false,
-    shopSlug: "blue-mantis" as string | null,
-  })),
-}));
-
-vi.mock("@/db/accounts/auth", () => ({
-  getAuth: vi.fn(async () => ({
-    api: hoisted,
-  })),
-}));
-
-const { authenticate, confirmSignIn, cancelSignIn } = await import("./actions");
 
 function form(fields: Record<string, string>): FormData {
   const data = new FormData();
@@ -35,13 +17,8 @@ async function landing(data: FormData): Promise<string> {
 }
 
 beforeEach(() => {
-  hoisted.completeDiveDaySignIn
-    .mockReset()
-    .mockResolvedValue({ status: "signed_in", shopSlug: "blue-mantis" });
-  hoisted.cancelDiveDaySignIn.mockClear();
-  hoisted.signInDiveDayCredentials
-    .mockReset()
-    .mockResolvedValue({ pending: false, shopSlug: "blue-mantis" });
+  authApi.completeDiveDaySignIn.mockResolvedValue({ status: "signed_in", shopSlug: "blue-mantis" });
+  authApi.signInDiveDayCredentials.mockResolvedValue({ pending: false, shopSlug: "blue-mantis" });
 });
 
 describe("authenticate", () => {
@@ -49,7 +26,7 @@ describe("authenticate", () => {
     expect(
       await landing(form({ email: "owner@example.com", password: "pw", totpCode: " 123456 " })),
     ).toBe("/shop/blue-mantis");
-    expect(hoisted.signInDiveDayCredentials).toHaveBeenCalledWith(
+    expect(authApi.signInDiveDayCredentials).toHaveBeenCalledWith(
       expect.objectContaining({
         body: { email: "owner@example.com", password: "pw" },
       }),
@@ -57,7 +34,7 @@ describe("authenticate", () => {
   });
 
   it("falls back to /shop when the session names no shop", async () => {
-    hoisted.signInDiveDayCredentials.mockResolvedValueOnce({ pending: false, shopSlug: null });
+    authApi.signInDiveDayCredentials.mockResolvedValueOnce({ pending: false, shopSlug: null });
     expect(await landing(form({ email: "owner@example.com", password: "pw" }))).toBe("/shop");
   });
 
@@ -86,7 +63,7 @@ describe("authenticate", () => {
         form({ email: "owner@example.com", password: "pw", callbackUrl: "/offline-manifest" }),
       ),
     ).toBe("/offline-manifest");
-    hoisted.signInDiveDayCredentials.mockResolvedValueOnce({ pending: true, shopSlug: null });
+    authApi.signInDiveDayCredentials.mockResolvedValueOnce({ pending: true, shopSlug: null });
     expect(
       await landing(
         form({ email: "o@example.com", password: "pw", callbackUrl: "/offline-manifest" }),
@@ -95,7 +72,7 @@ describe("authenticate", () => {
   });
 
   it("keeps the target through the code step", async () => {
-    hoisted.signInDiveDayCredentials.mockResolvedValueOnce({ pending: true, shopSlug: null });
+    authApi.signInDiveDayCredentials.mockResolvedValueOnce({ pending: true, shopSlug: null });
     expect(
       await landing(
         form({ email: "o@example.com", password: "pw", callbackUrl: "/shop/blue-mantis/trips" }),
@@ -134,7 +111,7 @@ describe("authenticate", () => {
 
   it("never sends a second factor with a password", async () => {
     await landing(form({ email: "owner@example.com", password: "pw", totpCode: "  " }));
-    expect(hoisted.signInDiveDayCredentials).toHaveBeenCalledWith(
+    expect(authApi.signInDiveDayCredentials).toHaveBeenCalledWith(
       expect.objectContaining({
         body: { email: "owner@example.com", password: "pw" },
       }),
@@ -142,14 +119,14 @@ describe("authenticate", () => {
   });
 
   it("answers a wrong password with the one generic error", async () => {
-    hoisted.signInDiveDayCredentials.mockRejectedValueOnce(new APIError("UNAUTHORIZED"));
+    authApi.signInDiveDayCredentials.mockRejectedValueOnce(new APIError("UNAUTHORIZED"));
     expect(await landing(form({ email: "owner@example.com", password: "nope" }))).toBe(
       "/sign-in?error=1",
     );
   });
 
   it("keeps the page a staffer was bounced from through a mistyped password", async () => {
-    hoisted.signInDiveDayCredentials.mockRejectedValueOnce(new APIError("UNAUTHORIZED"));
+    authApi.signInDiveDayCredentials.mockRejectedValueOnce(new APIError("UNAUTHORIZED"));
     expect(
       await landing(
         form({
@@ -162,7 +139,7 @@ describe("authenticate", () => {
   });
 
   it("sends pending credentials to the code step without a dashboard redirect", async () => {
-    hoisted.signInDiveDayCredentials.mockResolvedValueOnce({ pending: true, shopSlug: null });
+    authApi.signInDiveDayCredentials.mockResolvedValueOnce({ pending: true, shopSlug: null });
     expect(await landing(form({ email: "owner@example.com", password: "pw" }))).toBe(
       "/sign-in?error=two-factor",
     );
@@ -173,7 +150,7 @@ describe("authenticate", () => {
     ["restart", "restart"],
     ["rate_limited", "rate-limit"],
   ])("routes the code result %s beside the correct form", async (status, error) => {
-    hoisted.completeDiveDaySignIn.mockResolvedValueOnce({ status, shopSlug: "" });
+    authApi.completeDiveDaySignIn.mockResolvedValueOnce({ status, shopSlug: "" });
     expect(
       await redirectedTo(() =>
         confirmSignIn(
@@ -181,25 +158,25 @@ describe("authenticate", () => {
         ),
       ),
     ).toBe(`/sign-in?error=${error}`);
-    expect(hoisted.completeDiveDaySignIn).toHaveBeenLastCalledWith(
+    expect(authApi.completeDiveDaySignIn).toHaveBeenLastCalledWith(
       expect.objectContaining({ body: { totpCode: "123456" } }),
     );
   });
 
   it("Back cancels the pending sign-in before redirecting", async () => {
     expect(await redirectedTo(() => cancelSignIn())).toBe("/sign-in");
-    expect(hoisted.cancelDiveDaySignIn).toHaveBeenCalled();
+    expect(authApi.cancelDiveDaySignIn).toHaveBeenCalled();
   });
 
   it("refuses a form that is not three strings the same way, without trying", async () => {
     const data = new FormData();
     data.set("email", new File(["x"], "x.txt"));
     expect(await landing(data)).toBe("/sign-in?error=1");
-    expect(hoisted.signInDiveDayCredentials).not.toHaveBeenCalled();
+    expect(authApi.signInDiveDayCredentials).not.toHaveBeenCalled();
   });
 
   it("lets an error that is not a refusal through", async () => {
-    hoisted.signInDiveDayCredentials.mockRejectedValueOnce(new Error("database down"));
+    authApi.signInDiveDayCredentials.mockRejectedValueOnce(new Error("database down"));
     await expect(authenticate(form({ email: "a@b.c", password: "pw" }))).rejects.toThrow(
       "database down",
     );

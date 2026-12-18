@@ -83,8 +83,25 @@ export function importsFakeSession(source: string): boolean {
   return FAKE_SESSION_IMPORT.test(source);
 }
 
+const CLIENT_NAVIGATION_IMPORT = /\b(?:from|import)\s+["']@\/test\/client-navigation["']/;
+
+export function importsClientNavigation(source: string): boolean {
+  return CLIENT_NAVIGATION_IMPORT.test(source);
+}
+
+const FAKE_SIGN_IN_IMPORT = /\b(?:from|import)\s+["']@\/test\/fake-sign-in["']/;
+
+export function importsFakeSignIn(source: string): boolean {
+  return FAKE_SIGN_IN_IMPORT.test(source);
+}
+
 function ownsModuleFakes(source: string): boolean {
-  return importsHarness(source) || importsFakeSession(source);
+  return (
+    importsHarness(source) ||
+    importsFakeSession(source) ||
+    importsClientNavigation(source) ||
+    importsFakeSignIn(source)
+  );
 }
 
 /** Anything that makes a file's module registry its own business. */

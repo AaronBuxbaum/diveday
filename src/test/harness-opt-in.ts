@@ -1,5 +1,10 @@
 import { readFileSync } from "node:fs";
-import { importsFakeSession, importsHarness } from "./projects";
+import {
+  importsClientNavigation,
+  importsFakeSession,
+  importsFakeSignIn,
+  importsHarness,
+} from "./projects";
 
 function testFileSource(testPath: string | undefined): string {
   if (!testPath) return "";
@@ -16,4 +21,12 @@ export function testFileImportsHarness(testPath: string | undefined): boolean {
 
 export function testFileImportsFakeSession(testPath: string | undefined): boolean {
   return importsFakeSession(testFileSource(testPath));
+}
+
+export function testFileImportsClientNavigation(testPath: string | undefined): boolean {
+  return importsClientNavigation(testFileSource(testPath));
+}
+
+export function testFileImportsFakeSignIn(testPath: string | undefined): boolean {
+  return importsFakeSignIn(testFileSource(testPath));
 }

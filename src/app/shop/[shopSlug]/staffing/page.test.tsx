@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
 import type { StaffingView } from "@/features/crew-and-boats/staffing/store";
 import { navigateTo } from "@/test/client-navigation";
+import { signInAtFakeGate } from "@/test/fake-session";
+import "@/test/harness";
 
 beforeEach(() => navigateTo("/shop/blue-mantis/staffing"));
 
@@ -29,7 +32,6 @@ vi.mock("@/db/crew-and-boats/crew-requests", () => ({
   readStaffingWeekAway: awayRead,
 }));
 vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US") }));
-vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
 vi.mock("./actions", () => ({
   createShiftAction: vi.fn(),
   decideAwayAction: vi.fn(),
@@ -50,7 +52,6 @@ vi.mock("../schedule/_components/ScheduleViews", () => ({
   scheduleViewsCopy: () => ({}),
 }));
 
-const { requireShopSurface } = await import("@/features/accounts/session");
 const { default: StaffingPage } = await import("./page");
 
 const roster = [
@@ -90,9 +91,9 @@ async function renderPage(person?: string, view?: string) {
 }
 
 beforeEach(() => {
-  vi.mocked(requireShopSurface).mockResolvedValue({
-    session: { user: { shopId: "shop-id", personId: VIEWER_ID, roles: ["owner"] } },
-    db: {},
+  vi.mocked(getDb).mockResolvedValue({} as never);
+  signInAtFakeGate("owner", {
+    personId: VIEWER_ID,
     shop: {
       id: "shop-id",
       slug: "blue-mantis",
@@ -102,7 +103,7 @@ beforeEach(() => {
       diversPerDivemaster: 6,
       name: "Blue Mantis Divers",
     },
-  } as never);
+  });
   getStaffingViewMock();
   awayRead.mockResolvedValue({ blocks: [], canManageStaffAccounts: true });
   duplicateStaffRead.mockResolvedValue([

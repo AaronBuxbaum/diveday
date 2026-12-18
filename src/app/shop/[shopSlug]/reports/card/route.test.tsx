@@ -13,28 +13,19 @@ vi.mock("@/features/reports/reporting/store", () => ({}));
 vi.mock("@/features/reports/reporting/year", () => ({
   getShopYear: mocks.getShopYear,
 }));
-vi.mock("@/features/accounts/session", () => ({
-  requireShopSurface: vi.fn(async () => ({
-    db: {},
-    shop: {
-      id: "shop",
-      timezone: "UTC",
-      seasonStartMonth: 1,
-      seasonStartDay: 1,
-      name: "Blue Mantis",
-      defaultLocale: "en-US",
-      brandColor: null,
-    },
-  })),
-}));
 vi.mock("@/i18n/request", () => ({ requestLocale: async () => "en-US" }));
 vi.mock("@/features/public-site/og-rasterizer", () => ({
   allowSvgRasterization: async () => {},
 }));
 
+import { fileScopedShopContext } from "@/test/db";
+import { redirectedTo, signInAs } from "@/test/harness";
 import { GET } from "./route";
 
-beforeEach(() => {
+const ctx = fileScopedShopContext();
+
+beforeEach(async () => {
+  await signInAs("owner");
   mocks.getShopYear.mockReset();
   mocks.render.mockReset();
   mocks.getShopYear.mockResolvedValue({
@@ -61,7 +52,7 @@ describe("report card", () => {
     expect(response.status).toBe(200);
     expect(mocks.getShopYear).toHaveBeenCalledWith(
       expect.anything(),
-      "shop",
+      ctx.shop.id,
       expect.objectContaining({
         startsOn: "2025-02-01",
         endsOn: "2025-02-28",
@@ -75,6 +66,18 @@ describe("report card", () => {
       params: Promise.resolve({ shopSlug: "blue-mantis" }),
     });
     expect(response.status).toBe(400);
+    expect(mocks.getShopYear).not.toHaveBeenCalled();
+  });
+
+  it("turns a captain away to the reports notice without reading the year", async () => {
+    await signInAs("captain");
+    expect(
+      await redirectedTo(() =>
+        GET(new Request("http://localhost/card?month=2025-02"), {
+          params: Promise.resolve({ shopSlug: ctx.shop.slug }),
+        }),
+      ),
+    ).toBe(`/shop/${ctx.shop.slug}?notice=reports-not-authorized`);
     expect(mocks.getShopYear).not.toHaveBeenCalled();
   });
 });
