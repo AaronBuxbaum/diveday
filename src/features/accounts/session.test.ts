@@ -1,10 +1,10 @@
 import { eq } from "drizzle-orm";
-import { getDb } from "@/db/client";
-import "@/test/harness";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
 import { peopleWithRemoved, personRoles, shops, userAccounts } from "@/db/schema/index";
 import type { Role } from "@/lib/accounts/authz";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
+import { NotFound, Redirected } from "@/test/harness";
 import {
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
@@ -16,18 +16,6 @@ import {
  * The failure that matters in `requireShopSurface` is returning at all after deciding against
  * the caller, so every refusal path is asserted to unwind. `notFound()` and `redirect()` throw, as Next's do.
  */
-
-class NotFoundError extends Error {}
-class RedirectError extends Error {}
-
-vi.mock("next/navigation", () => ({
-  notFound: vi.fn(() => {
-    throw new NotFoundError("NEXT_NOT_FOUND");
-  }),
-  redirect: vi.fn((to: string) => {
-    throw new RedirectError(to);
-  }),
-}));
 
 import { headers } from "next/headers";
 import { auth } from "@/db/accounts/auth";
@@ -72,12 +60,17 @@ async function refusal(run: () => Promise<unknown>): Promise<Error> {
   );
 }
 
+function destination(error: Error): string {
+  expect(error).toBeInstanceOf(Redirected);
+  return (error as Redirected).to;
+}
+
 describe("requireStaffSession", () => {
   it("sends a signed-out visitor to sign in", async () => {
     authMock.mockResolvedValue(null);
     const error = await refusal(() => requireStaffSession());
-    expect(error).toBeInstanceOf(RedirectError);
-    expect(error.message).toBe("/sign-in");
+    expect(error).toBeInstanceOf(Redirected);
+    expect(destination(error)).toBe("/sign-in");
   });
 
   it("breaks the warm-cookie redirect loop when the live session has ended", async () => {
@@ -86,14 +79,14 @@ describe("requireStaffSession", () => {
       new Headers({ cookie: "better-auth.session_token=old" }),
     );
     const error = await refusal(() => requireStaffSession());
-    expect(error.message).toBe("/sign-in?session=ended");
+    expect(destination(error)).toBe("/sign-in?session=ended");
   });
 
   it("sends a signed-in non-staff visitor to sign in", async () => {
     signIn({ personId: "whoever", roles: ["diver"] });
     const error = await refusal(() => requireStaffSession());
-    expect(error).toBeInstanceOf(RedirectError);
-    expect(error.message).toBe("/sign-in");
+    expect(error).toBeInstanceOf(Redirected);
+    expect(destination(error)).toBe("/sign-in");
   });
 
   it("passes a real, active staff member through", async () => {
@@ -114,9 +107,9 @@ describe("requireStaffSession", () => {
       .where(eq(userAccounts.personId, captain));
 
     const error = await refusal(() => requireStaffSession());
-    expect(error).toBeInstanceOf(RedirectError);
+    expect(error).toBeInstanceOf(Redirected);
     // `authGateResponse` reads this param, or a warm cookie cache would loop the request back to `/shop/<slug>`.
-    expect(error.message).toBe("/sign-in?session=ended");
+    expect(destination(error)).toBe("/sign-in?session=ended");
   });
 
   it("ends a session for a person removed from the shop entirely, not only a disabled one", async () => {
@@ -125,7 +118,7 @@ describe("requireStaffSession", () => {
     await context.db.delete(personRoles).where(eq(personRoles.personId, captain));
 
     const error = await refusal(() => requireStaffSession());
-    expect(error.message).toBe("/sign-in?session=ended");
+    expect(destination(error)).toBe("/sign-in?session=ended");
   });
 });
 
@@ -145,8 +138,8 @@ describe("requireShopSurface", () => {
   it("sends a signed-out visitor to sign in before it reads anything", async () => {
     authMock.mockResolvedValue(null);
     const error = await refusal(() => requireShopSurface(context.shop.slug));
-    expect(error).toBeInstanceOf(RedirectError);
-    expect(error.message).toBe("/sign-in");
+    expect(error).toBeInstanceOf(Redirected);
+    expect(destination(error)).toBe("/sign-in");
     // The gate runs first: no shop row is fetched for a visitor with no session.
     expect(getDb).not.toHaveBeenCalled();
   });
@@ -156,14 +149,14 @@ describe("requireShopSurface", () => {
     const owner = await seededStaffPersonId(context.db, context.shop.id, SEEDED_OWNER_EMAIL);
     signIn({ personId: owner });
     const error = await refusal(() => requireShopSurface("some-other-shop"));
-    expect(error).toBeInstanceOf(NotFoundError);
+    expect(error).toBeInstanceOf(NotFound);
   });
 
   it("404s when the session points at a shop row that is gone", async () => {
     const owner = await seededStaffPersonId(context.db, context.shop.id, SEEDED_OWNER_EMAIL);
     signIn({ personId: owner, shopId: "00000000-0000-4000-8000-000000000000" });
     const error = await refusal(() => requireShopSurface(context.shop.slug));
-    expect(error).toBeInstanceOf(NotFoundError);
+    expect(error).toBeInstanceOf(NotFound);
   });
 
   it("passes a live gate the staff member's real roles satisfy", async () => {
@@ -186,8 +179,8 @@ describe("requireShopSurface", () => {
         refusal: { notice: "settings-not-authorized" },
       }),
     );
-    expect(error).toBeInstanceOf(RedirectError);
-    expect(error.message).toBe(`/shop/${context.shop.slug}?notice=settings-not-authorized`);
+    expect(error).toBeInstanceOf(Redirected);
+    expect(destination(error)).toBe(`/shop/${context.shop.slug}?notice=settings-not-authorized`);
   });
 
   it("sends a refusal to the landing it was given when Today is the wrong door", async () => {
@@ -199,7 +192,7 @@ describe("requireShopSurface", () => {
         refusal: { notice: "not-authorized", landing: ["gear"] },
       }),
     );
-    expect(error.message).toBe(`/shop/${context.shop.slug}/gear?notice=not-authorized`);
+    expect(destination(error)).toBe(`/shop/${context.shop.slug}/gear?notice=not-authorized`);
   });
 
   /** The refusal target goes straight into `redirect()`, so it is built from the resolved `shop.slug`. */
@@ -212,7 +205,9 @@ describe("requireShopSurface", () => {
         refusal: { notice: "not-authorized", landing: ["../../admin"] },
       }),
     );
-    expect(error.message).toBe(`/shop/${context.shop.slug}/..%2F..%2Fadmin?notice=not-authorized`);
+    expect(destination(error)).toBe(
+      `/shop/${context.shop.slug}/..%2F..%2Fadmin?notice=not-authorized`,
+    );
   });
 
   /** The tenant assert runs before the gate, or another shop's permission question is asked about this staffer. */
@@ -226,7 +221,7 @@ describe("requireShopSurface", () => {
         refusal: { notice: "settings-not-authorized" },
       }),
     );
-    expect(error).toBeInstanceOf(NotFoundError);
+    expect(error).toBeInstanceOf(NotFound);
     expect(allow).not.toHaveBeenCalled();
   });
 

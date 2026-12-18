@@ -1,5 +1,5 @@
 import { and, eq, isNull } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { diveSites, shops } from "@/db/schema";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { depthInUnit } from "@/lib/sites/depth-units";
@@ -13,16 +13,7 @@ import {
 
 const ctx = fileScopedShopContext();
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-  notFound: vi.fn(() => {
-    throw new Error("NOT_FOUND");
-  }),
-}));
-
-import { signInAsPerson } from "@/test/harness";
+import { NotFound, signInAsPerson } from "@/test/harness";
 import {
   deleteDiveSiteAction,
   pullDiveSiteTemplateAction,
@@ -47,10 +38,10 @@ describe("a malformed site id", () => {
   it("is not found at every door, before any read", async () => {
     await signedIn();
     const form = new FormData();
-    await expect(deleteDiveSiteAction("abc")).rejects.toThrow("NOT_FOUND");
-    await expect(undoDiveSiteTemplateAction("abc")).rejects.toThrow("NOT_FOUND");
-    await expect(pullDiveSiteTemplateAction("abc", form)).rejects.toThrow("NOT_FOUND");
-    await expect(saveDiveSiteAction("abc", {}, form)).rejects.toThrow("NOT_FOUND");
+    await expect(deleteDiveSiteAction("abc")).rejects.toBeInstanceOf(NotFound);
+    await expect(undoDiveSiteTemplateAction("abc")).rejects.toBeInstanceOf(NotFound);
+    await expect(pullDiveSiteTemplateAction("abc", form)).rejects.toBeInstanceOf(NotFound);
+    await expect(saveDiveSiteAction("abc", {}, form)).rejects.toBeInstanceOf(NotFound);
   });
 });
 

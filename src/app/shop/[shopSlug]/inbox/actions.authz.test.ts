@@ -1,12 +1,12 @@
 import { and, eq, isNotNull, isNull, ne } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { countUnansweredMessages } from "@/db/messages/inbound-messages";
 import { bookings, inboundMessages, shops } from "@/db/schema";
 import { messageSeats } from "@/features/boarding/running-late";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { signInAsPerson } from "@/test/harness";
+import { NotFound, signInAsPerson } from "@/test/harness";
 import {
   redirectedTo,
   SEEDED_CAPTAIN_EMAIL,
@@ -35,14 +35,6 @@ const ctx = fileScopedShopContext();
  * accident.
  */
 
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-  notFound: vi.fn(() => {
-    throw new Error("NOT_FOUND");
-  }),
-}));
 const { deleteInboxMessageAction, markInboxSenderLateAction, setInboxMessageDoneAction } =
   await import("./actions");
 
@@ -119,7 +111,7 @@ describe("deleting a message from a sender nobody on the roster holds", () => {
     const otherShop = { id: "00000000-0000-4000-8000-000000000000", slug: "other-shop" };
     await signInAsPerson(owner, { claims: { shop: otherShop } });
 
-    await expect(deleteInboxMessageAction(form(message))).rejects.toThrow("NOT_FOUND");
+    await expect(deleteInboxMessageAction(form(message))).rejects.toBeInstanceOf(NotFound);
 
     expect(await deletedAt(db, message)).toBeNull();
     expect(await countUnansweredMessages(db, shop.id)).toBeGreaterThan(0);
@@ -212,8 +204,8 @@ describe("marking a message done, and taking it back", () => {
       claims: { shop: { id: "00000000-0000-4000-8000-000000000000", slug: "other-shop" } },
     });
 
-    await expect(setInboxMessageDoneAction(await doneForm(message, true))).rejects.toThrow(
-      "NOT_FOUND",
+    await expect(setInboxMessageDoneAction(await doneForm(message, true))).rejects.toBeInstanceOf(
+      NotFound,
     );
     expect(await countUnansweredMessages(db, shop.id)).toBe(before);
   });
@@ -335,9 +327,9 @@ describe("marking a message's sender running late", () => {
       claims: { shop: { id: "00000000-0000-4000-8000-000000000000", slug: "other-shop" } },
     });
 
-    await expect(markInboxSenderLateAction(lateForm(late.id, seat.bookingId))).rejects.toThrow(
-      "NOT_FOUND",
-    );
+    await expect(
+      markInboxSenderLateAction(lateForm(late.id, seat.bookingId)),
+    ).rejects.toBeInstanceOf(NotFound);
     expect(await marks(db, shop.id, late.personId)).toEqual([]);
   });
 

@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { diveSites, shops } from "@/db/schema";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { fileScopedShopContext } from "@/test/db";
@@ -8,15 +8,6 @@ import { redirectedTo, SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/st
 const ctx = fileScopedShopContext();
 
 /** The new-site form's action. */
-
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-  notFound: vi.fn(() => {
-    throw new Error("NOT_FOUND");
-  }),
-}));
 
 import { signInAsPerson } from "@/test/harness";
 import { createDiveSiteAction } from "./create-site-actions";

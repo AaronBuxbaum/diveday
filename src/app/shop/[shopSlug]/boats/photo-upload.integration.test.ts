@@ -9,16 +9,6 @@ const fakeStorage = vi.hoisted(() => ({
   uploads: [] as Array<{ contentType: string; bytes: number }>,
 }));
 
-vi.mock("next/navigation", () => ({
-  redirect: (url: string) => {
-    throw new Error(url);
-  },
-}));
-vi.mock("@/features/platform/navigation", () => ({
-  revalidateAndRedirect: (_page: string, url: string) => {
-    throw new Error(url);
-  },
-}));
 vi.mock("../register-block", () => ({ registerBlock: vi.fn() }));
 vi.mock("@/lib/platform/storage", async (original) => {
   const actual = await original<typeof import("@/lib/platform/storage")>();
