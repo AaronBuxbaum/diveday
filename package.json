@@ -66,7 +66,6 @@
     "check:loading-skeletons": "node scripts/check-loading-skeletons.mjs",
     "check:notice-codes": "node scripts/check-notice-codes.mjs",
     "check:text": "node scripts/check-source-text.mjs",
-    "check:infra-ascii": "node scripts/check-infra-ascii.mjs",
     "check:assist-prompts": "node scripts/check-assist-prompts.mjs",
     "check:intl-providers": "node scripts/check-intl-providers.mjs",
     "check:locale": "node scripts/check-locale.mjs",

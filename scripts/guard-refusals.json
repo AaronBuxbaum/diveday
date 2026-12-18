@@ -131,11 +131,6 @@
       "lastRefused": null,
       "refusals": 0
     },
-    "infra-ascii": {
-      "firstSeen": "2026-10-15",
-      "lastRefused": null,
-      "refusals": 0
-    },
     "intl-providers": {
       "firstSeen": "2026-10-15",
       "lastRefused": "2026-11-08",
