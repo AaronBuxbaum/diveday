@@ -1,3 +1,4 @@
+import { RENTABLE_ITEM_TABLE } from "@/lib/gear/rentable-item-table";
 import { type RentableItemKind, SCUBA_UNIT_KINDS, SCUBA_UNIT_PRESET } from "@/lib/gear/rentals";
 import type { PersonalGearCode } from "@/lib/sites/diver-planning";
 import { cachedListFormat } from "@/lib/time/intl-cache";
@@ -15,23 +16,6 @@ export const PERSONAL_GEAR_KEYS: Record<PersonalGearCode, DiverMessageKey> = {
   fins: "trip.personalGear.fins",
   snorkel: "trip.personalGear.snorkel",
   boots: "trip.personalGear.boots",
-};
-
-/** A rental kind's word on the packing list and wherever a course's included gear is named. */
-export const RENTAL_ITEM_KEYS: Record<RentableItemKind, DiverMessageKey> = {
-  bcd: "trip.rentalItems.bcd",
-  regulator: "trip.rentalItems.regulator",
-  wetsuit: "trip.rentalItems.wetsuit",
-  mask: "trip.rentalItems.mask",
-  fins: "trip.rentalItems.fins",
-  weights: "trip.rentalItems.weights",
-  dive_computer: "trip.rentalItems.diveComputer",
-  gopro: "trip.rentalItems.gopro",
-  drysuit: "trip.rentalItems.drysuit",
-  hood: "trip.rentalItems.hood",
-  gloves: "trip.rentalItems.gloves",
-  torch: "trip.rentalItems.torch",
-  smb: "trip.rentalItems.smb",
 };
 
 /**
@@ -67,7 +51,7 @@ export function includedGearList(
     ...(wholeUnit ? [t("trip.providedItems.scubaUnit")] : []),
     ...included
       .filter((kind) => !(wholeUnit && SCUBA_UNIT_KINDS.has(kind)))
-      .map((kind) => t(RENTAL_ITEM_KEYS[kind])),
+      .map((kind) => t(RENTABLE_ITEM_TABLE[kind].packingKey)),
     ...personal.map((kind) => t(PERSONAL_GEAR_KEYS[kind])),
   ];
   return cachedListFormat(locale, { type: "conjunction" }).format(words);

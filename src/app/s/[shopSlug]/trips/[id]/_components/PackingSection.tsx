@@ -1,7 +1,8 @@
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import type { DiverMessageKey } from "@/i18n/messages";
 import { diverTranslator } from "@/i18n/messages";
-import { PERSONAL_GEAR_KEYS, RENTAL_ITEM_KEYS } from "@/i18n/packing-labels";
+import { PERSONAL_GEAR_KEYS } from "@/i18n/packing-labels";
+import { RENTABLE_ITEM_TABLE } from "@/lib/gear/rentable-item-table";
 import { offeredRentableItems } from "@/lib/gear/rentals";
 import {
   type DiveMode,
@@ -20,7 +21,7 @@ import type { RentalFit, Shop, Trip } from "./types";
 
 /**
  * `packingConfidence` returns codes, not prose (src/lib/sites/diver-planning.ts) — these maps (and
- * `RENTAL_ITEM_KEYS`, src/i18n/packing-labels.ts) are where each one becomes a word in the diver
+ * `RENTABLE_ITEM_TABLE`, src/lib/gear/rentable-item-table.ts) are where each one becomes a word in the diver
  * bundle.
  */
 export const PROVIDED_ITEM_KEYS: Record<ProvidedItemCode, DiverMessageKey> = {
@@ -267,7 +268,9 @@ export function PackingLists({
           <h3 className="font-semibold">{t("trip.packRenting")}</h3>
           <ul className="mt-2 list-disc space-y-1 ps-5 text-sm text-muted">
             {packing.rented.length ? (
-              packing.rented.map((kind) => <li key={kind}>{t(RENTAL_ITEM_KEYS[kind])}</li>)
+              packing.rented.map((kind) => (
+                <li key={kind}>{t(RENTABLE_ITEM_TABLE[kind].packingKey)}</li>
+              ))
             ) : (
               <li>{t("trip.packNothingRequested")}</li>
             )}
@@ -280,7 +283,7 @@ export function PackingLists({
               <li key={code}>{t(PROVIDED_ITEM_KEYS[code])}</li>
             ))}
             {packing.providedKinds.map((kind) => (
-              <li key={kind}>{t(RENTAL_ITEM_KEYS[kind])}</li>
+              <li key={kind}>{t(RENTABLE_ITEM_TABLE[kind].packingKey)}</li>
             ))}
             {packing.providedPersonal.map((kind) => (
               <li key={kind}>{t(PERSONAL_GEAR_KEYS[kind])}</li>

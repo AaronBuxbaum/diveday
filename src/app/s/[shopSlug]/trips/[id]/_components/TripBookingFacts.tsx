@@ -1,7 +1,8 @@
 import { arrivalCardFacts, arrivalCardShopOf } from "@/components/arrival-card-facts";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import { diverTranslator } from "@/i18n/messages";
-import { PERSONAL_GEAR_KEYS, RENTAL_ITEM_KEYS } from "@/i18n/packing-labels";
+import { PERSONAL_GEAR_KEYS } from "@/i18n/packing-labels";
+import { RENTABLE_ITEM_TABLE } from "@/lib/gear/rentable-item-table";
 import { CORE_RENTAL_KINDS, offeredRentableItems, quoteRentalFit } from "@/lib/gear/rentals";
 import { packingConfidence, rentalPriceLabel } from "@/lib/sites/diver-planning";
 import { openMapsUrl } from "@/lib/sites/maps";
@@ -59,7 +60,7 @@ export function TripBookingFacts({
   ];
   const provided = [
     ...packing.provided.map((code) => t(PROVIDED_ITEM_KEYS[code])),
-    ...packing.providedKinds.map((kind) => t(RENTAL_ITEM_KEYS[kind])),
+    ...packing.providedKinds.map((kind) => t(RENTABLE_ITEM_TABLE[kind].packingKey)),
     ...packing.providedPersonal.map((code) => t(PERSONAL_GEAR_KEYS[code])),
   ];
   return (

@@ -25,10 +25,11 @@ import {
 import { requestLocale } from "@/i18n/request";
 import { CERTIFICATION_LEVELS } from "@/lib/certifications/certification-levels";
 import { CERTIFICATION_AGENCIES } from "@/lib/certifications/certification-options";
+import { RENTABLE_ITEM_TABLE } from "@/lib/gear/rentable-item-table";
 import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/gear/rentals";
 import { calendarDateInTimezone, formatCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
-import { GAP_KEYS, GEAR_KEYS } from "../../_group/group-words";
+import { GAP_KEYS } from "../../_group/group-words";
 import { saveAnswersAction } from "./actions";
 
 export const metadata: Metadata = {
@@ -212,7 +213,9 @@ export default async function AnswersPage({
                 bodyClassName="grid grid-cols-2 gap-2"
               >
                 {GROUP_RENTABLE_KINDS.map((kind) => {
-                  const key = GEAR_KEYS[kind];
+                  const key = RENTABLE_ITEM_TABLE[kind].groupKit
+                    ? RENTABLE_ITEM_TABLE[kind].labelKey
+                    : undefined;
                   return key ? (
                     <ChoicePill
                       key={kind}

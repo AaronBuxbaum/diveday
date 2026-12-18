@@ -5,11 +5,10 @@ import {
   type GearReservationPhase,
   type GearServiceKind,
 } from "@/lib/gear/gear";
-import { type RentableItemKind, SUIT_CHOICES } from "@/lib/gear/rentals";
+import { SUIT_CHOICES } from "@/lib/gear/rentals";
 import { WORK_ORDER_OUTCOMES, WORK_ORDER_STATUSES } from "@/lib/gear/work-orders";
 import { DESK_PAYMENTS } from "@/lib/money/desk-payment";
 import { BOAT_PAPERS, MUST_CARRY_KIT_KINDS } from "@/lib/safety/boat-safety";
-import type { RentalItemKind } from "@/lib/trips/dive-prep";
 import { boatSafetyNoticeText } from "./boat-safety-labels";
 import { customerGearDueText, customerGearPieceText } from "./customer-gear-labels";
 import { DESK_PAYMENT_KEYS } from "./desk-payment-labels";
@@ -22,8 +21,6 @@ import {
 import { codeRows, everyCodeOf, type LabelMapCase } from "./label-map-test-fixtures";
 import { diverTranslator } from "./messages";
 import { ORDER_COLLECTION_KEYS, ORDER_PAID_AT_COUNTER_KEYS } from "./order-labels";
-import { RENTAL_ITEM_KEYS } from "./packing-labels";
-import { rentalItemLabel } from "./rental-labels";
 import { staffTranslator } from "./staff-messages";
 import { suitChoiceLabel } from "./suit-choice-labels";
 import {
@@ -94,23 +91,6 @@ const GEAR_RESERVATION_PHASES = everyCodeOf<GearReservationPhase>({
   returned: true,
 });
 
-const RENTAL_ITEM_KINDS = everyCodeOf<RentalItemKind>({
-  bcd: true,
-  regulator: true,
-  wetsuit: true,
-  boots: true,
-  mask: true,
-  fins: true,
-  weights: true,
-  dive_computer: true,
-  gopro: true,
-  drysuit: true,
-  hood: true,
-  gloves: true,
-  torch: true,
-  smb: true,
-});
-
 export const GEAR_LABEL_MAP_CASES: readonly LabelMapCase[] = [
   {
     module: "boat-safety-labels.ts",
@@ -156,13 +136,7 @@ export const GEAR_LABEL_MAP_CASES: readonly LabelMapCase[] = [
       boatSafetyNoticeText(staffTranslator(locale), locale, { code: "kit_missing", kind }),
     ),
   },
-  {
-    module: "packing-labels.ts",
-    map: "RENTAL_ITEM_KEYS",
-    rows: codeRows(Object.keys(RENTAL_ITEM_KEYS) as RentableItemKind[], (locale, kind) =>
-      diverTranslator(locale)(RENTAL_ITEM_KEYS[kind]),
-    ),
-  },
+
   {
     module: "customer-gear-labels.ts",
     map: "PIECE_KEYS",
@@ -232,15 +206,7 @@ export const GEAR_LABEL_MAP_CASES: readonly LabelMapCase[] = [
       staffTranslator(locale)(ORDER_PAID_AT_COUNTER_KEYS[collection], { date: "Fri, Oct 9" }),
     ),
   },
-  {
-    module: "rental-labels.ts",
-    map: "RENTAL_ITEM_LABEL_KEYS",
-    // Keyed by dive-prep's packing alphabet, which is the superset — the
-    // register and the shop catalog both index this one map.
-    rows: codeRows(RENTAL_ITEM_KINDS, (locale, kind) =>
-      rentalItemLabel(staffTranslator(locale), kind),
-    ),
-  },
+
   {
     module: "suit-choice-labels.ts",
     map: "SUIT_CHOICE_KEYS",

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { ChoicePill, ChoiceRow } from "@/components/ui/form";
 import { InfoHint } from "@/components/ui/InfoHint";
 import { isDiver, type ParticipantType, rentsKind } from "@/lib/bookings/participant-types";
+import { RENTABLE_ITEM_TABLE } from "@/lib/gear/rentable-item-table";
 import {
   checkoutRentableItems,
   hasAnyRentalPricing,
@@ -19,7 +20,6 @@ import { formatMoneyCents } from "@/lib/time/format";
 import {
   ItemPrice,
   RENTABLE_ITEM_HINT_KEYS,
-  RENTABLE_ITEM_LABEL_KEYS,
   RentalQuoteAmount,
   widestItemPrice,
 } from "./RentalItemPrices";
@@ -164,7 +164,7 @@ export function BookingGearFields({
                 {offered.map(({ kind, name }) => {
                   const priceCents = pricing.perItemCents[kind];
                   const hintKey = RENTABLE_ITEM_HINT_KEYS[kind];
-                  const itemLabel = t(RENTABLE_ITEM_LABEL_KEYS[kind]);
+                  const itemLabel = t(RENTABLE_ITEM_TABLE[kind].labelKey);
                   return (
                     // The hint stays outside the `<label>`, in the pill's
                     // `aside` — see the same shape in `RentalFitForm` for why.

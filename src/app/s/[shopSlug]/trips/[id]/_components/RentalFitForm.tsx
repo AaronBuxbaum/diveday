@@ -7,6 +7,7 @@ import { buttonClass } from "@/components/ui/button";
 import { ChoiceFieldset, ChoicePill } from "@/components/ui/form";
 import { InfoHint } from "@/components/ui/InfoHint";
 import type { DiverMessageKey } from "@/i18n/messages";
+import { RENTABLE_ITEM_TABLE } from "@/lib/gear/rentable-item-table";
 import {
   chargedRentalKinds,
   defaultSuitChoice,
@@ -26,12 +27,7 @@ import { formatMoneyCents } from "@/lib/time/format";
 import type { CoursePersonalGear } from "@/lib/training/course-personal-gear";
 import { GearSourceChoice, useGearSource } from "./GearSourceChoice";
 import { CourseGearLine, GearStatus } from "./RentalFitParts";
-import {
-  ItemPrice,
-  RENTABLE_ITEM_HINT_KEYS,
-  RENTABLE_ITEM_LABEL_KEYS,
-  widestItemPrice,
-} from "./RentalItemPrices";
+import { ItemPrice, RENTABLE_ITEM_HINT_KEYS, widestItemPrice } from "./RentalItemPrices";
 import { RentalSizeFields } from "./RentalSizeFields";
 import type { RentalFit } from "./types";
 
@@ -220,7 +216,7 @@ export function RentalFitForm({
                             // Named for the piece, not the answer: "What is
                             // Drysuit?" is the question the hint answers.
                             label={t("rental.jargonHintLabel", {
-                              item: t(RENTABLE_ITEM_LABEL_KEYS[kind ?? "drysuit"]),
+                              item: t(RENTABLE_ITEM_TABLE[kind ?? "drysuit"].labelKey),
                             })}
                             detail={t(hintKey)}
                           />
@@ -247,7 +243,7 @@ export function RentalFitForm({
               {ticked.map(({ kind, name }) => {
                 const priceCents = fee.has(kind) ? undefined : pricing.perItemCents[kind];
                 const hintKey = RENTABLE_ITEM_HINT_KEYS[kind];
-                const itemLabel = t(RENTABLE_ITEM_LABEL_KEYS[kind]);
+                const itemLabel = t(RENTABLE_ITEM_TABLE[kind].labelKey);
                 return (
                   // The hint sits *outside* the `<label>` — the pill's `aside`: a label's text is
                   // the checkbox's accessible name, and clicking a control nested inside one
