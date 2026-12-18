@@ -59,8 +59,7 @@ export async function DepartureLogPage({
 
   const dateTime = (isoString: string) =>
     formatEvidenceDateTimeTz(new Date(isoString), locale, doc.meta.timezone);
-  const checkpointText = (checkpoint: string) =>
-    rollCallCheckpointText(t, checkpoint as RollCallCheckpoint);
+  const checkpointText = (checkpoint: RollCallCheckpoint) => rollCallCheckpointText(t, checkpoint);
   // A checkpoint column takes a share of the sheet (`roll-call-columns.ts`), so fixed layout stops
   // splitting a roll-call table into equal columns: "Awaiting roll call" would have as much room
   // as a buddy team.

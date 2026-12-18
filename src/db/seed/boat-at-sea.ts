@@ -36,6 +36,7 @@ import {
 import { withDemoCrewEvidence } from "@/db/seed/crew-evidence";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
+import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { depthToMeters } from "@/lib/sites/depth-units";
 import { nowDate } from "@/lib/time/clock";
 import { shopDayBounds } from "@/lib/time/zoned";
@@ -545,7 +546,7 @@ async function writeTheRecord(
     });
   }
   const diverRows = divers.flatMap((diver, seat) => {
-    const mark = (checkpoint: string, occurredAt: Date) => ({
+    const mark = (checkpoint: RollCallCheckpoint, occurredAt: Date) => ({
       shopId,
       tripId: trip.id,
       bookingId: diver.bookingId,
@@ -578,22 +579,23 @@ async function writeTheRecord(
     await withDemoCrewEvidence(
       db,
       shopId,
-      crew.flatMap((member, index) =>
-        [
+      crew.flatMap((member, index) => {
+        const counts: { checkpoint: RollCallCheckpoint; occurredAt: Date }[] = [
           { checkpoint: "departure", occurredAt: plan.startsAt },
           { checkpoint: "after_dive_1", occurredAt: plan.diveOne.countedAt },
           ...(member.personId === lastGuideId && !("finishedAt" in plan)
             ? []
             : [
                 {
-                  checkpoint: "after_dive_2",
+                  checkpoint: "after_dive_2" as const,
                   occurredAt:
                     "finishedAt" in plan && member.personId === lastGuideId
                       ? new Date(plan.finishedAt.getTime() - 15_000)
                       : firstGuideBack,
                 },
               ]),
-        ].map(({ checkpoint, occurredAt }) => ({
+        ];
+        return counts.map(({ checkpoint, occurredAt }) => ({
           shopId,
           tripId: trip.id,
           subjectKind: "crew" as const,
@@ -603,8 +605,8 @@ async function writeTheRecord(
           checkpoint,
           source: "live" as const,
           occurredAt: new Date(occurredAt.getTime() + (divers.length + index) * 1_000),
-        })),
-      ),
+        }));
+      }),
     ),
     { observesPrevious: false },
   );

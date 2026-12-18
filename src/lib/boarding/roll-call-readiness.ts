@@ -1,4 +1,5 @@
 import type { ReadinessBlocker, ReadinessResult } from "./readiness";
+import type { RollCallCheckpoint } from "./roll-call";
 
 /**
  * **What readiness said when a diver was counted aboard** (ADR
@@ -18,4 +19,4 @@ export function readinessSnapshotOf(readiness: ReadinessResult): ReadinessSnapsh
 }
 
 /** A seat counted aboard while blocked: where, and what stood in the way. */
-export type CountedAboardBlocked = { checkpoint: string; blockers: ReadinessBlocker[] };
+export type CountedAboardBlocked = { checkpoint: RollCallCheckpoint; blockers: ReadinessBlocker[] };

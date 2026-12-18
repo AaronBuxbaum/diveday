@@ -75,7 +75,7 @@ export type RecordRollCallOutcome =
  */
 export async function standingDiverRollCall(
   tx: Parameters<Parameters<AppDb["transaction"]>[0]>[0],
-  keys: { shopId: string; tripId: string; bookingId: string; checkpoint: string },
+  keys: { shopId: string; tripId: string; bookingId: string; checkpoint: RollCallCheckpoint },
 ): Promise<Pick<RollCallRecord, "state"> | undefined> {
   const [newest] = await tx
     .select({ status: seatMarks.status })
@@ -96,7 +96,7 @@ export async function standingDiverRollCall(
 /** The crew half of {@link standingDiverRollCall}. */
 export async function standingCrewRollCall(
   tx: Parameters<Parameters<AppDb["transaction"]>[0]>[0],
-  keys: { shopId: string; tripId: string; personId: string; checkpoint: string },
+  keys: { shopId: string; tripId: string; personId: string; checkpoint: RollCallCheckpoint },
 ): Promise<Pick<RollCallRecord, "state"> | undefined> {
   const [newest] = await tx
     .select({ status: crewMarks.status })

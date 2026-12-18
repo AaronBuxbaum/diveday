@@ -7,6 +7,7 @@ import {
 } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listStaff } from "@/db/trips/trips";
+import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { rollCallCheckpoints } from "@/lib/boarding/roll-call";
 import { nowMs } from "@/lib/time/clock";
 import { markArrived } from "@/test/arrivals";
@@ -62,7 +63,7 @@ describe("an open after-dive count at sea (issue #2925)", () => {
       .returning();
     // Both seen at the desk: checked in is the arrival trail.
     for (const seat of seats) await markArrived(db, seat.id);
-    const mark = (bookingId: string, checkpoint: string, occurredAt: Date) => ({
+    const mark = (bookingId: string, checkpoint: RollCallCheckpoint, occurredAt: Date) => ({
       shopId: shop.id,
       tripId: trip.id,
       bookingId,

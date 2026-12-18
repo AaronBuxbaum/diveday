@@ -1,6 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { rollCallEventsBothSubjects } from "@/db/schema";
+import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { canonicalRollCallEvidenceId } from "@/lib/boarding/roll-call-causality";
 import { markKindIs } from "./roll-call-subject";
 
@@ -10,7 +11,7 @@ export async function offlineFrontierMatches(
   input: {
     shopId: string;
     tripId: string;
-    checkpoint: string;
+    checkpoint: RollCallCheckpoint;
     meetingDay: number;
     subject: { bookingId: string } | { personId: string };
     snapshotId: string;

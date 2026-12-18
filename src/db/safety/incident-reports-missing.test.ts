@@ -9,6 +9,7 @@ import {
   tripScheduleDays,
 } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
+import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { DAY_MS, HOUR_MS, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
@@ -36,7 +37,7 @@ describe("a missing diver report from the manifest", () => {
   async function mark(
     db: AppDb,
     f: Awaited<ReturnType<typeof fixture>>,
-    checkpoint: string,
+    checkpoint: RollCallCheckpoint,
     status: "boarded" | "not_boarded" | "cleared",
     occurredAt: Date,
     source: "live" | "offline" = "live",
@@ -526,7 +527,7 @@ describe("a missing diver report from the manifest", () => {
         status: "boarded" | "not_boarded" | "cleared",
         occurredAt: Date,
         retractsEventId?: string,
-        checkpoint = "after_dive_1",
+        checkpoint: RollCallCheckpoint = "after_dive_1",
       ) => {
         const [row] = await seedRollCallEvidence(db, {
           shopId: shop.id,
@@ -641,7 +642,7 @@ describe("a missing diver report from the manifest", () => {
           meetingDay: number,
           status: "boarded" | "not_boarded",
           at: Date,
-          checkpoint: string,
+          checkpoint: RollCallCheckpoint,
         ) => {
           await seedRollCallEvidence(db, {
             shopId: ctx.shop.id,
@@ -668,7 +669,7 @@ describe("a missing diver report from the manifest", () => {
       });
 
       it("lets day two's dock count, or a count after dive 2, settle the carried miss", async () => {
-        for (const checkpoint of ["departure", "after_dive_2"]) {
+        for (const checkpoint of ["departure", "after_dive_2"] as const) {
           const { db, say, input } = await course();
           await say(0, "not_boarded", dayOneMarkedAt, undefined, "after_dive_2");
           await say(1, "boarded", new Date(now - HOUR_MS), undefined, checkpoint);

@@ -2,6 +2,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { crewSubject } from "@/db/boarding/roll-call-subject";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
+import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications/index";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
@@ -94,7 +95,7 @@ async function departure(endedAgo: number, opts: { rehearsal?: boolean; title?: 
     .values({ bookedAs: "diver", shopId: shop.id, tripId: trip.id, personId: person.id })
     .returning();
   if (!booking) throw new Error("booking insert failed");
-  const mark = async (checkpoint: string, status: "boarded" | "not_boarded") =>
+  const mark = async (checkpoint: RollCallCheckpoint, status: "boarded" | "not_boarded") =>
     seedRollCallEvidence(db, {
       shopId: shop.id,
       tripId: trip.id,

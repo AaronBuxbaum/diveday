@@ -8,6 +8,7 @@ import {
   getRecapPageData,
   readDockEvidence,
 } from "@/features/after-the-dive/recap/store";
+import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail, fakeSms } from "@/test/fakes";
 import { sendDueRecaps } from "@/test/words-wiring";
@@ -47,7 +48,11 @@ async function counted() {
   const [cy, una] = party.bookings.map((b) => b.bookingId);
   if (!cy || !una) throw new Error("party bookings missing");
   let minute = 0;
-  const record = (bookingId: string, status: "boarded" | "not_boarded", checkpoint = "departure") =>
+  const record = (
+    bookingId: string,
+    status: "boarded" | "not_boarded",
+    checkpoint: RollCallCheckpoint = "departure",
+  ) =>
     seedRollCallEvidence(db, {
       shopId: shop.id,
       tripId: reef.id,

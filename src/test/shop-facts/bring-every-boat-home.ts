@@ -22,7 +22,7 @@ import { bringDemoBoatsAtSeaHome } from "@/db/seed/boat-at-sea";
 import { type SeedRollCallEvidenceInput, seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listStaff, seatNotCancelled } from "@/db/trips/trips";
 import { recordTripStage } from "@/features/trips/trip-stages";
-import { rollCallCheckpoints } from "@/lib/boarding/roll-call";
+import { type RollCallCheckpoint, rollCallCheckpoints } from "@/lib/boarding/roll-call";
 import { tripReservationWindow } from "@/lib/gear/gear";
 import { SIZED_RENTAL_FIT_COLUMN, sizedRentalKindOfGearKind } from "@/lib/gear/rentals";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
@@ -365,13 +365,13 @@ async function closeHeadCounts(
     const results = (
       subject: string,
       standing: (checkpoint: string) => LatestState,
-    ): { checkpoint: string; occurredAt: Date }[] | null | CloseOutcome => {
+    ): { checkpoint: RollCallCheckpoint; occurredAt: Date }[] | null | CloseOutcome => {
       // A recorded no-show is an answer, not an open count — but only while it
       // is their *whole* answer. `inAfterDivePopulation`, in one line.
       const afterDive = checkpoints.slice(1);
       const joinedLater = afterDive.some((checkpoint) => standing(checkpoint) !== undefined);
       if (standing("departure") === "not_boarded" && !joinedLater) return null;
-      const writes: { checkpoint: string; occurredAt: Date }[] = [];
+      const writes: { checkpoint: RollCallCheckpoint; occurredAt: Date }[] = [];
       for (const [index, checkpoint] of checkpoints.entries()) {
         const current = standing(checkpoint);
         // Already boarded here: nothing to close.

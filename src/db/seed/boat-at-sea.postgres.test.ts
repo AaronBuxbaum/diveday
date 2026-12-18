@@ -13,6 +13,7 @@ import {
   userAccounts,
 } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
+import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { AT_SEA_DAY_TITLE, bringDemoBoatsAtSeaHome } from "./boat-at-sea";
@@ -69,7 +70,7 @@ describePostgres("the demo boat at sea under a doubled pass", () => {
       { shopId: shop.id, tripId: trip.id, personId: captain.id, tripRole: "captain" },
       { shopId: shop.id, tripId: trip.id, personId: guide.id },
     ]);
-    const mark = (personId: string, checkpoint: string, hoursAgo: number) => ({
+    const mark = (personId: string, checkpoint: RollCallCheckpoint, hoursAgo: number) => ({
       shopId: shop.id,
       tripId: trip.id,
       ...crewSubject(personId),

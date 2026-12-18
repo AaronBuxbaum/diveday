@@ -1,6 +1,5 @@
 import { rollCallCheckpointText, rollCallLabelText } from "@/i18n/manifest-labels";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
-import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
 import { hasRollCallEntries } from "@/lib/safety/incident-export";
 import type {
   IncidentExportDocument,
@@ -53,9 +52,7 @@ export function TimelineEntryText({
   return (
     <span className="flex basis-full flex-wrap items-baseline gap-x-3 gap-y-1">
       {entry.checkpoint === null ? null : (
-        <span className="text-muted">
-          {rollCallCheckpointText(t, entry.checkpoint as RollCallCheckpoint)}
-        </span>
+        <span className="text-muted">{rollCallCheckpointText(t, entry.checkpoint)}</span>
       )}
       <span className="font-semibold">{actText(entry, t)}</span>
       {entry.kind === "roster_change" && entry.action === "erased" ? null : (
@@ -116,7 +113,7 @@ export function TimelineGroups({
           <li key={group.order} className="px-5 py-3 text-sm">
             <p className="break-after-avoid font-semibold">
               {t("incidentExport.timelineGroupHeading", {
-                checkpoint: rollCallCheckpointText(t, group.checkpoint as RollCallCheckpoint),
+                checkpoint: rollCallCheckpointText(t, group.checkpoint),
                 time: group.stamp,
                 name: group.recordedByName,
               })}

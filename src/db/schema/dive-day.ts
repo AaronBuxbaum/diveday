@@ -19,7 +19,11 @@ import {
 import { DIVE_PARTICIPATIONS } from "@/lib/after-the-dive/dive-participation";
 import { SNAG_NOTE_MAX } from "@/lib/boarding/pre-departure-check";
 import type { ReadinessBlocker } from "@/lib/boarding/readiness";
-import { ROLL_CALL_EVENT_STATUSES, ROLL_CALL_SUBJECT_KINDS } from "@/lib/boarding/roll-call";
+import {
+  ROLL_CALL_EVENT_STATUSES,
+  ROLL_CALL_SUBJECT_KINDS,
+  type RollCallCheckpoint,
+} from "@/lib/boarding/roll-call";
 import type { CrewCredentialSnapshot } from "@/lib/crew-and-boats/crew-credential-snapshot";
 import type { IncidentCertificationEvidence } from "@/lib/safety/incident-export-document";
 import type { RecoveryOutcome } from "@/lib/trips/disruption-recovery";
@@ -94,7 +98,7 @@ export const rollCallEventsBothSubjects = pgTable(
     evidenceOrderingUnknown: boolean("evidence_ordering_unknown").notNull().default(false),
 
     /** `departure` or `after_dive_N`; validated against the trip's planned dive count. */
-    checkpoint: text("checkpoint").notNull().default("departure"),
+    checkpoint: text("checkpoint").$type<RollCallCheckpoint>().notNull().default("departure"),
     source: rollCallSource("source").notNull().default("live"),
     /**
      * Idempotency key; seat and crew share one namespace, and the sync still checks the stored row's
@@ -316,7 +320,7 @@ export const rollCallDeckCounts = pgTable(
       .references(() => shops.id),
     tripId: uuid("trip_id").notNull(),
     /** Validated against the trip's planned dives. */
-    checkpoint: text("checkpoint").notNull(),
+    checkpoint: text("checkpoint").$type<RollCallCheckpoint>().notNull(),
     counted: integer("counted").notNull(),
     recordedByPersonId: uuid("recorded_by_person_id").notNull(),
     recordedAt: appNowTimestamp("recorded_at").notNull(),

@@ -5,6 +5,7 @@ import { shops, tripAssignments, tripStageEvents, tripsWithDeleted } from "@/db/
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { cancelDeparture } from "./aboard-at-sea";
@@ -50,7 +51,7 @@ describe("cancelDeparture refuses a boat that may be on the water", () => {
     shopId: string,
     tripId: string,
     status: "boarded" | "not_boarded" | "cleared",
-    checkpoint = "departure",
+    checkpoint: RollCallCheckpoint = "departure",
     nth = 0,
   ) {
     const entry = (await getTripRoster(db, shopId, tripId))[nth];
@@ -91,7 +92,7 @@ describe("cancelDeparture refuses a boat that may be on the water", () => {
     tripId: string,
     personId: string,
     status: "boarded" | "not_boarded",
-    checkpoint = "departure",
+    checkpoint: RollCallCheckpoint = "departure",
   ) {
     await seedRollCallEvidence(db, {
       shopId,

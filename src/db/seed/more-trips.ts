@@ -28,7 +28,7 @@ import {
 import { withDemoCrewEvidence } from "@/db/seed/crew-evidence";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { seatHeld } from "@/db/trips/trips-queries";
-import { rollCallCheckpoints } from "@/lib/boarding/roll-call";
+import { type RollCallCheckpoint, rollCallCheckpoints } from "@/lib/boarding/roll-call";
 import { seedArrivals } from "./arrivals";
 import { seedDepartureBoatSafetySnapshot } from "./boat-safety-snapshot";
 import { at, nextCreatedAt } from "./clock";
@@ -635,7 +635,7 @@ async function seedCompletedRollCall(
   const mark = (
     bookingId: string,
     status: "boarded" | "not_boarded",
-    checkpoint: string,
+    checkpoint: RollCallCheckpoint,
     index: number,
   ) => ({
     shopId,

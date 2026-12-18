@@ -3,6 +3,7 @@ import {
   offlineRollCallWitnessEnabled,
   verifyRollCallWitness,
 } from "@/lib/boarding/offline-roll-call-witness";
+import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { offlineFrontierMatches } from "./offline-roll-call-frontier";
 import {
   manifestRollCallReads,
@@ -14,7 +15,7 @@ type CrewContext = {
   shopId: string;
   tripId: string;
   personId: string;
-  checkpoint: string;
+  checkpoint: RollCallCheckpoint;
   meetingGeneration: number;
   incarnation: string;
 };

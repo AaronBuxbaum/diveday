@@ -5,6 +5,7 @@ import { listTripsReadiness } from "@/db/boarding/readiness";
 import { bookings as bookingsTable, tripsWithDeleted as tripsTable } from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import type { ReadinessResult } from "@/lib/boarding/readiness";
+import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { HOUR, returnedTrip } from "@/test/substrate-fixtures/db/roll-call-test-fixtures";
@@ -21,7 +22,7 @@ const ctx = fileScopedShopContext();
  */
 
 /** A string, so a test can write a checkpoint spelled as an import or a hand edit might. */
-type Checkpoint = "departure" | "after_dive_1" | "after_dive_2" | "after_dive_3" | (string & {});
+type Checkpoint = RollCallCheckpoint;
 
 async function boat(divers: number, plannedDives = 2) {
   const { db, shop } = ctx;

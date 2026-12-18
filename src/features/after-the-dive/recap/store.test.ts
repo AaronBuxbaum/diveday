@@ -18,6 +18,7 @@ import { reseedShopMoneyInCurrency } from "@/db/shop-setup/shops.test-support";
 import { createTrip, getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { recordCourseNextStep } from "@/features/training/course-next-step";
+import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { nowDate } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
@@ -575,7 +576,7 @@ describe("a diver who never left the dock", () => {
     const record = (
       bookingId: string,
       status: "boarded" | "not_boarded" | "cleared",
-      checkpoint = "departure",
+      checkpoint: RollCallCheckpoint = "departure",
       observesPrevious = false,
     ) =>
       seedRollCallEvidence(
