@@ -25,7 +25,7 @@
     "src/components": 8437,
     "src/db": 29169,
     "src/features": 21623,
-    "src/i18n": 2380,
+    "src/i18n": 2376,
     "src/lib": 21286,
     "src/test": 2923,
     "src/worker": 565
@@ -229,7 +229,6 @@
     "src/app/_components/RetryReturningDiverMemory.tsx": 2,
     "src/app/_components/useWalkPress.ts": 1,
     "src/app/(token)/board/[token]/_components/BoardAwake.tsx": 4,
-    "src/app/(token)/ready/[token]/_components/BuddyShareButton.tsx": 1,
     "src/app/(token)/ready/[token]/_components/ForgetReadyCopy.tsx": 1,
     "src/app/(token)/ready/[token]/_components/MoveAskTarget.tsx": 1,
     "src/app/(token)/ready/[token]/_components/ReadyOfflineCopy.tsx": 1,
@@ -248,7 +247,6 @@
     "src/app/s/[shopSlug]/packages/_components/PackagePurchaseForm.tsx": 1,
     "src/app/s/[shopSlug]/register/RegisterForm.tsx": 1,
     "src/app/s/[shopSlug]/trips/[id]/_components/BookingGearFields.tsx": 1,
-    "src/app/s/[shopSlug]/trips/[id]/_components/TripActions.tsx": 1,
     "src/app/s/[shopSlug]/trips/[id]/_components/WaitlistConfirmation.tsx": 1,
     "src/app/s/[shopSlug]/trips/[id]/_lib/issue-returning-diver-receipt.ts": 1,
     "src/app/sentry-client.ts": 2,
@@ -299,8 +297,6 @@
     "src/app/shop/[shopSlug]/settings/AddressSearch.tsx": 2,
     "src/app/shop/[shopSlug]/settings/CounterQrCard.tsx": 1,
     "src/app/shop/[shopSlug]/settings/embed/EmbedGenerator.tsx": 2,
-    "src/app/shop/[shopSlug]/settings/embed/SnippetField.tsx": 2,
-    "src/app/shop/[shopSlug]/settings/export/DownloadAcknowledgmentLink.tsx": 2,
     "src/app/shop/[shopSlug]/settings/features/ReplyNotesBox.tsx": 1,
     "src/app/shop/[shopSlug]/settings/team/_components/StaffRolesDisclosure.tsx": 4,
     "src/app/shop/[shopSlug]/settings/waivers/_components/ShopQuestionsEditor.tsx": 2,
@@ -312,7 +308,7 @@
     "src/app/shop/[shopSlug]/trips/[id]/_components/BoatCapacityField.tsx": 1,
     "src/app/shop/[shopSlug]/trips/[id]/_components/BulkOffer.tsx": 1,
     "src/app/shop/[shopSlug]/trips/[id]/_components/ConservationForm.tsx": 1,
-    "src/app/shop/[shopSlug]/trips/[id]/_components/CopyLinkButton.tsx": 3,
+    "src/app/shop/[shopSlug]/trips/[id]/_components/CopyLinkButton.tsx": 1,
     "src/app/shop/[shopSlug]/trips/[id]/_components/CourseFormsQr.tsx": 1,
     "src/app/shop/[shopSlug]/trips/[id]/_components/CourseTeachingNoteForm.tsx": 2,
     "src/app/shop/[shopSlug]/trips/[id]/_components/guest-actions.tsx": 3,
@@ -518,8 +514,8 @@
   },
   "surface-size": {
     "//": "Non-test source lines under each diver surface. Written by `node scripts/check-page-length.mjs --write`. Each number may only go down unless `--absorb` records why — see scripts/check-page-length.mjs.",
-    "src/app/(token)": 21307,
-    "src/app/s": 19382
+    "src/app/(token)": 21306,
+    "src/app/s": 19381
   },
   "voice": {
     "//": "Voice tells — a machine-written mannerism, or a straight apostrophe or double quote where the house ’ and “ ” belong — still in a message bundle or a route's metadata block, per file. Written by `node scripts/check-voice.mjs --write`. This number may only go down — see scripts/check-voice.mjs.",

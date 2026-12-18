@@ -42,9 +42,9 @@ describe("what a change may do", () => {
   });
 
   it("refuses a new file with a call, even one that carries a split", () => {
-    expect(compareEffects({ "src/app/a/panel.tsx": 2 }, { "src/app/a/page.tsx": 3 }).join("\n")).toMatch(
-      /src\/app\/a\/panel\.tsx: 2 effect or timer calls in a file with none banked/,
-    );
+    expect(
+      compareEffects({ "src/app/a/panel.tsx": 2 }, { "src/app/a/page.tsx": 3 }).join("\n"),
+    ).toMatch(/src\/app\/a\/panel\.tsx: 2 effect or timer calls in a file with none banked/);
   });
 
   it("lets a file fall or hold", () => {
