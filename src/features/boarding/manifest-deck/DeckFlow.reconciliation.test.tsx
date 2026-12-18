@@ -8,7 +8,10 @@ import { LiveRollCallConflicts } from "@/app/shop/[shopSlug]/trips/[id]/manifest
 import { tripManifest } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/manifest-page-test-fixtures";
 import { OfflineCausalConflicts } from "@/features/boarding/offline-manifest/CausalConflicts";
 import { OfflineDeckRollCall } from "@/features/boarding/offline-manifest/DeckRollCall";
-import { controls, savedCopy } from "@/features/boarding/offline-manifest/section-fixtures.test-support";
+import {
+  controls,
+  savedCopy,
+} from "@/features/boarding/offline-manifest/section-fixtures.test-support";
 import { offlineTripView } from "@/features/boarding/offline-manifest/trip-view";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { RollCallCausalContext } from "@/lib/boarding/roll-call-causality";
