@@ -4,9 +4,17 @@ import { diverTranslator } from "@/i18n/messages";
 import { readinessBlockerText } from "@/i18n/readiness-labels";
 import { checklistDetailText } from "@/i18n/readiness-summary-labels";
 import { DEFAULT_DIVER_LOCALE, DIVER_LOCALES } from "@/i18n/settings";
+import type { StaffMessageKey } from "@/i18n/staff-messages";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { blockerActionLabelText, blockerItemText, blockerRowText } from "@/i18n/today-labels";
+import {
+  blockerActionLabelText,
+  blockerItemText,
+  blockerRowText,
+  waiverBatchLabelText,
+} from "@/i18n/today-labels";
+import type { TodayActionKind } from "@/lib/day/today-kinds";
 import { nowDate } from "@/lib/time/clock";
+import { blockerDestination, isWaiverCode } from "./blockers";
 import { aboardBlockerKind, type ReadinessBlockerParams } from "./readiness";
 import {
   READINESS_BLOCKERS,
@@ -16,7 +24,13 @@ import {
 import { buildDiverChecklist } from "./readiness-summary";
 import { turnAwayReasons } from "./turn-away";
 
-const MATRIX: Record<ReadinessBlockerCode, ReadinessBlockerRow> = {
+type FixCells = {
+  todayKind: TodayActionKind;
+  fixTarget: "trip" | "diver";
+  batchKey: StaffMessageKey | null;
+};
+
+const MATRIX: Record<ReadinessBlockerCode, ReadinessBlockerRow & FixCells> = {
   requirements_not_configured: {
     category: "setup",
     aboard: "unknown",
@@ -27,6 +41,9 @@ const MATRIX: Record<ReadinessBlockerCode, ReadinessBlockerRow> = {
     rowKey: "today.blockerRow.requirementsNotConfigured",
     itemKey: "today.diverItem.requirements",
     checklistKey: "ready.checklistDetail.setupGeneric",
+    todayKind: "requirements",
+    fixTarget: "trip",
+    batchKey: null,
   },
   identity_unconfirmed: {
     category: "setup",
@@ -38,6 +55,9 @@ const MATRIX: Record<ReadinessBlockerCode, ReadinessBlockerRow> = {
     rowKey: "today.blockerRow.identityUnconfirmed",
     itemKey: "today.diverItem.identity",
     checklistKey: "ready.checklistDetail.identityUnconfirmed",
+    todayKind: "identity",
+    fixTarget: "trip",
+    batchKey: null,
   },
   waiver_not_sent: {
     category: "waiver",
@@ -49,6 +69,9 @@ const MATRIX: Record<ReadinessBlockerCode, ReadinessBlockerRow> = {
     rowKey: "today.blockerRow.waiverNotSent",
     itemKey: "today.diverItem.waiver",
     checklistKey: "ready.checklistDetail.waiverNotSent",
+    todayKind: "waiver",
+    fixTarget: "trip",
+    batchKey: "today.blockerGroup.sendWaivers",
   },
   waiver_lapsed: {
     category: "waiver",
@@ -60,6 +83,9 @@ const MATRIX: Record<ReadinessBlockerCode, ReadinessBlockerRow> = {
     rowKey: "today.blockerRow.waiverLapsed",
     itemKey: "today.diverItem.waiver",
     checklistKey: "ready.checklistDetail.waiverLapsed",
+    todayKind: "waiver",
+    fixTarget: "trip",
+    batchKey: "today.blockerGroup.sendWaivers",
   },
   waiver_runs_out: {
     category: "waiver",
@@ -71,6 +97,9 @@ const MATRIX: Record<ReadinessBlockerCode, ReadinessBlockerRow> = {
     rowKey: "today.blockerRow.waiverRunsOut",
     itemKey: "today.diverItem.waiver",
     checklistKey: "ready.checklistDetail.waiverRunsOut",
+    todayKind: "waiver",
+    fixTarget: "trip",
+    batchKey: "today.blockerGroup.sendWaivers",
   },
   waiver_pending: {
     category: "waiver",
@@ -82,6 +111,9 @@ const MATRIX: Record<ReadinessBlockerCode, ReadinessBlockerRow> = {
     rowKey: "today.blockerRow.waiverPending",
     itemKey: "today.diverItem.waiver",
     checklistKey: "ready.checklistDetail.waiverPending",
+    todayKind: "waiver",
+    fixTarget: "trip",
+    batchKey: "today.blockerGroup.nudgeWaivers",
   },
   medical_review: {
     category: "waiver",
@@ -93,6 +125,9 @@ const MATRIX: Record<ReadinessBlockerCode, ReadinessBlockerRow> = {
     rowKey: "today.blockerRow.medicalReview",
     itemKey: "today.diverItem.medicalReview",
     checklistKey: "ready.checklistDetail.medicalReview",
+    todayKind: "medical_review",
+    fixTarget: "diver",
+    batchKey: null,
   },
   medical_not_cleared: {
     category: "waiver",
@@ -104,6 +139,9 @@ const MATRIX: Record<ReadinessBlockerCode, ReadinessBlockerRow> = {
     rowKey: "today.blockerRow.medicalNotCleared",
     itemKey: "today.diverItem.medicalNotCleared",
     checklistKey: "ready.checklistDetail.medicalReview",
+    todayKind: "medical_not_cleared",
+    fixTarget: "diver",
+    batchKey: null,
   },
   waiver_seal_failed: {
     category: "waiver",
@@ -115,6 +153,9 @@ const MATRIX: Record<ReadinessBlockerCode, ReadinessBlockerRow> = {
     rowKey: "today.blockerRow.waiverSealFailed",
     itemKey: "today.diverItem.waiver",
     checklistKey: "ready.checklistDetail.waiverSealCheck",
+    todayKind: "waiver",
+    fixTarget: "diver",
+    batchKey: null,
   },
   guardian_signature_missing: {
     category: "waiver",
@@ -126,6 +167,9 @@ const MATRIX: Record<ReadinessBlockerCode, ReadinessBlockerRow> = {
     rowKey: "today.blockerRow.guardianSignatureMissing",
     itemKey: "today.diverItem.guardianSignature",
     checklistKey: "ready.checklistDetail.guardianSignatureMissing",
+    todayKind: "waiver",
+    fixTarget: "trip",
+    batchKey: "today.blockerGroup.reissueWaivers",
   },
   course_form_unsigned: {
     category: "waiver",
@@ -137,6 +181,9 @@ const MATRIX: Record<ReadinessBlockerCode, ReadinessBlockerRow> = {
     rowKey: "today.blockerRow.courseFormUnsigned",
     itemKey: "today.diverItem.courseForm",
     checklistKey: "ready.checklistDetail.courseFormUnsigned",
+    todayKind: "waiver",
+    fixTarget: "trip",
+    batchKey: null,
   },
   course_form_guardian_missing: {
     category: "waiver",
@@ -148,6 +195,9 @@ const MATRIX: Record<ReadinessBlockerCode, ReadinessBlockerRow> = {
     rowKey: "today.blockerRow.courseFormUnsigned",
     itemKey: "today.diverItem.courseForm",
     checklistKey: "ready.checklistDetail.courseFormGuardianMissing",
+    todayKind: "waiver",
+    fixTarget: "trip",
+    batchKey: null,
   },
   training_mark_invalid: {
     category: "setup",
@@ -159,6 +209,9 @@ const MATRIX: Record<ReadinessBlockerCode, ReadinessBlockerRow> = {
     rowKey: "today.blockerRow.trainingMarkInvalid",
     itemKey: "today.diverItem.trainingMark",
     checklistKey: "ready.checklistDetail.trainingMarkInvalid",
+    todayKind: "waiver",
+    fixTarget: "trip",
+    batchKey: null,
   },
   certification_missing: {
     category: "certification",
@@ -170,6 +223,9 @@ const MATRIX: Record<ReadinessBlockerCode, ReadinessBlockerRow> = {
     rowKey: "today.blockerRow.certificationMissing",
     itemKey: "today.diverItem.certificationMissing",
     checklistKey: "ready.checklistDetail.certificationMissing",
+    todayKind: "certification",
+    fixTarget: "diver",
+    batchKey: null,
   },
   certification_pending: {
     category: "certification",
@@ -181,6 +237,9 @@ const MATRIX: Record<ReadinessBlockerCode, ReadinessBlockerRow> = {
     rowKey: "today.blockerRow.certificationPending",
     itemKey: "today.diverItem.certificationUnverified",
     checklistKey: "ready.checklistDetail.certificationPending",
+    todayKind: "certification",
+    fixTarget: "diver",
+    batchKey: null,
   },
   certification_self_declared: {
     category: "certification",
@@ -192,6 +251,9 @@ const MATRIX: Record<ReadinessBlockerCode, ReadinessBlockerRow> = {
     rowKey: "today.blockerRow.certificationSelfDeclared",
     itemKey: "today.diverItem.certificationUnverified",
     checklistKey: "ready.checklistDetail.certificationSelfDeclared",
+    todayKind: "certification",
+    fixTarget: "diver",
+    batchKey: null,
   },
   certification_insufficient: {
     category: "certification",
@@ -203,6 +265,9 @@ const MATRIX: Record<ReadinessBlockerCode, ReadinessBlockerRow> = {
     rowKey: "today.blockerRow.certificationInsufficient",
     itemKey: "today.diverItem.certificationInsufficient",
     checklistKey: "ready.checklistDetail.certificationInsufficient",
+    todayKind: "certification",
+    fixTarget: "diver",
+    batchKey: null,
   },
   certification_in_training: {
     category: "certification",
@@ -214,6 +279,9 @@ const MATRIX: Record<ReadinessBlockerCode, ReadinessBlockerRow> = {
     rowKey: "today.blockerRow.certificationInTraining",
     itemKey: "today.diverItem.certificationInTraining",
     checklistKey: "ready.checklistDetail.certificationInTraining",
+    todayKind: "certification",
+    fixTarget: "diver",
+    batchKey: null,
   },
   certification_not_yet: {
     category: "certification",
@@ -225,6 +293,9 @@ const MATRIX: Record<ReadinessBlockerCode, ReadinessBlockerRow> = {
     rowKey: "today.blockerRow.certificationNotYet",
     itemKey: "today.diverItem.certificationNotYet",
     checklistKey: "ready.checklistDetail.certificationNotYet",
+    todayKind: "certification",
+    fixTarget: "diver",
+    batchKey: null,
   },
   specialty_missing: {
     category: "certification",
@@ -236,6 +307,9 @@ const MATRIX: Record<ReadinessBlockerCode, ReadinessBlockerRow> = {
     rowKey: "today.blockerRow.specialtyMissing",
     itemKey: "today.diverItem.specialty",
     checklistKey: "ready.checklistDetail.specialtyMissing",
+    todayKind: "certification",
+    fixTarget: "diver",
+    batchKey: null,
   },
   specialty_pending: {
     category: "certification",
@@ -247,6 +321,9 @@ const MATRIX: Record<ReadinessBlockerCode, ReadinessBlockerRow> = {
     rowKey: "today.blockerRow.specialtyPending",
     itemKey: "today.diverItem.specialty",
     checklistKey: "ready.checklistDetail.specialtyPending",
+    todayKind: "certification",
+    fixTarget: "diver",
+    batchKey: null,
   },
   specialty_import_unconfirmed: {
     category: "certification",
@@ -258,6 +335,9 @@ const MATRIX: Record<ReadinessBlockerCode, ReadinessBlockerRow> = {
     rowKey: "today.blockerRow.specialtyImportUnconfirmed",
     itemKey: "today.diverItem.specialty",
     checklistKey: "ready.checklistDetail.specialtyImportUnconfirmed",
+    todayKind: "certification",
+    fixTarget: "diver",
+    batchKey: null,
   },
   nitrox_missing: {
     category: "certification",
@@ -269,6 +349,9 @@ const MATRIX: Record<ReadinessBlockerCode, ReadinessBlockerRow> = {
     rowKey: "today.blockerRow.nitroxMissing",
     itemKey: "today.diverItem.nitrox",
     checklistKey: "ready.checklistDetail.nitroxMissing",
+    todayKind: "certification",
+    fixTarget: "diver",
+    batchKey: null,
   },
   nitrox_pending: {
     category: "certification",
@@ -280,6 +363,9 @@ const MATRIX: Record<ReadinessBlockerCode, ReadinessBlockerRow> = {
     rowKey: "today.blockerRow.nitroxPending",
     itemKey: "today.diverItem.nitrox",
     checklistKey: "ready.checklistDetail.nitroxPending",
+    todayKind: "certification",
+    fixTarget: "diver",
+    batchKey: null,
   },
   nitrox_self_declared: {
     category: "certification",
@@ -291,6 +377,9 @@ const MATRIX: Record<ReadinessBlockerCode, ReadinessBlockerRow> = {
     rowKey: "today.blockerRow.nitroxSelfDeclared",
     itemKey: "today.diverItem.nitrox",
     checklistKey: "ready.checklistDetail.nitroxSelfDeclared",
+    todayKind: "certification",
+    fixTarget: "diver",
+    batchKey: null,
   },
   under_minimum_age: {
     category: "setup",
@@ -302,6 +391,9 @@ const MATRIX: Record<ReadinessBlockerCode, ReadinessBlockerRow> = {
     rowKey: "today.blockerRow.underMinimumAge",
     itemKey: "today.diverItem.underMinimumAge",
     checklistKey: "ready.checklistDetail.underMinimumAge",
+    todayKind: "certification",
+    fixTarget: "diver",
+    batchKey: null,
   },
   payment_due: {
     category: "payment",
@@ -313,6 +405,9 @@ const MATRIX: Record<ReadinessBlockerCode, ReadinessBlockerRow> = {
     rowKey: "today.blockerRow.paymentDue",
     itemKey: "today.diverItem.payment",
     checklistKey: "ready.checklistDetail.paymentDue",
+    todayKind: "payment",
+    fixTarget: "trip",
+    batchKey: null,
   },
   payment_refunded: {
     category: "payment",
@@ -324,6 +419,9 @@ const MATRIX: Record<ReadinessBlockerCode, ReadinessBlockerRow> = {
     rowKey: "today.blockerRow.paymentRefunded",
     itemKey: "today.diverItem.payment",
     checklistKey: "ready.checklistDetail.paymentDue",
+    todayKind: "payment",
+    fixTarget: "trip",
+    batchKey: null,
   },
   readiness_unavailable: {
     category: "setup",
@@ -335,6 +433,9 @@ const MATRIX: Record<ReadinessBlockerCode, ReadinessBlockerRow> = {
     rowKey: "today.blockerRow.readinessUnavailable",
     itemKey: "today.diverItem.readiness",
     checklistKey: "ready.checklistDetail.readinessUnavailable",
+    todayKind: "readiness_unavailable",
+    fixTarget: "trip",
+    batchKey: null,
   },
 };
 
@@ -368,6 +469,14 @@ function staffValues(locale: string) {
   };
 }
 
+const CONTEXT = {
+  shopSlug: "shop",
+  tripId: "trip",
+  personId: "person",
+  bookingId: "booking",
+  fullName: "Ana Diver",
+};
+
 const REQUIREMENT: TripRequirement = {
   shopId: "shop",
   tripId: "trip",
@@ -396,8 +505,21 @@ describe("what every readiness blocker means, everywhere it is read", () => {
     expect(Object.keys(READINESS_BLOCKERS).sort()).toEqual([...CODES].sort());
   });
 
-  it("holds exactly the matrix, cell for cell", () => {
-    expect(READINESS_BLOCKERS).toEqual(MATRIX);
+  it.each(CODES)("%s holds exactly its matrix row, cell for cell", (code) => {
+    const { todayKind, fixTarget, batchKey, ...row } = MATRIX[code];
+    expect(READINESS_BLOCKERS[code]).toEqual(row);
+  });
+
+  it.each(CODES)("%s points its one fix at its own surface", (code) => {
+    const destination = blockerDestination([blocker(code)], CONTEXT);
+    expect({ kind: destination?.kind, target: destination?.target }).toEqual({
+      kind: MATRIX[code].todayKind,
+      target: MATRIX[code].fixTarget,
+    });
+  });
+
+  it.each(CODES)("%s sends a waiver in place exactly when it has a batch word", (code) => {
+    expect(isWaiverCode(code)).toBe(MATRIX[code].batchKey !== null);
   });
 
   it.each(CODES)("%s asks the crew aboard for its kind", (code) => {
@@ -425,6 +547,9 @@ describe("what every readiness blocker means, everywhere it is read", () => {
       expect(blockerActionLabelText(staff, code), code).toBe(staff(row.fixKey, values));
       expect(blockerRowText(staff, blocker(code)), code).toBe(staff(row.rowKey, values));
       expect(blockerItemText(staff, blocker(code)), code).toBe(staff(row.itemKey, values));
+      if (isWaiverCode(code) && row.batchKey !== null) {
+        expect(waiverBatchLabelText(staff, code), code).toBe(staff(row.batchKey));
+      }
       expect(
         checklistDetailText(diver, {
           category: row.category,
