@@ -6,6 +6,7 @@ import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import { rollCallLabelText } from "@/i18n/manifest-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { staffJobWithRatings } from "@/i18n/staff-role-labels";
+import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import type {
   IncidentExportDocument,
   IncidentRollCallResult,
@@ -28,7 +29,7 @@ export function CrewAtDeparture({
   doc: Pick<IncidentExportDocument, "crew" | "meta">;
   t: StaffTranslator;
   dateTime: (isoString: string) => string;
-  checkpointText: (checkpoint: string) => string;
+  checkpointText: (checkpoint: RollCallCheckpoint) => string;
   checkpointClass: string;
   children?: ReactNode;
   crewPhotos?: readonly (string | null)[];
@@ -59,7 +60,7 @@ type CrewTableProps = {
   doc: Pick<IncidentExportDocument, "crew" | "meta">;
   t: StaffTranslator;
   dateTime: (value: string) => string;
-  checkpointText: (value: string) => string;
+  checkpointText: (value: RollCallCheckpoint) => string;
   checkpointClass: string;
   crewPhotos: readonly (string | null)[];
 };

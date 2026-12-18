@@ -9,6 +9,7 @@ import {
 } from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listStaff } from "@/db/trips/trips";
+import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications/index";
 import { fileScopedShopContext } from "@/test/db";
 import { sendStaleRollCallAlerts } from "./store";
@@ -64,7 +65,7 @@ async function course(days = [DAY_ONE, DAY_TWO], divers = 1) {
   const [staff] = await listStaff(db, shop.id);
   if (!staff) throw new Error("fixture staff missing");
   const marks: ((
-    checkpoint: string,
+    checkpoint: RollCallCheckpoint,
     status: "boarded" | "not_boarded",
     occurredAt: Date,
   ) => Promise<unknown>)[] = [];

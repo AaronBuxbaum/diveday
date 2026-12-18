@@ -1,7 +1,6 @@
 import type { DbExecutor } from "@/db/client";
 import {
   bookings,
-  type DiveSpecialty,
   type diveSites,
   peopleWithRemoved,
   personRoles,
@@ -133,7 +132,7 @@ export async function seedCounterBlockers(
     shopId,
     requiresWaiver: true,
     minimumCertificationLevel: "advanced_open_water" as const,
-    requiredSpecialties: ["deep"] as DiveSpecialty[],
+    requiredSpecialties: ["deep"],
     requiresNitrox: true,
     requiresPayment: true,
   });

@@ -1,5 +1,5 @@
 import type { DbExecutor } from "@/db/client";
-import { type DiveSpecialty, diveSiteCreatures, diveSites } from "@/db/schema";
+import { diveSiteCreatures, diveSites } from "@/db/schema";
 import { isMarineLifeSlug, marineLifeImage } from "@/lib/sites/marine-life-catalog";
 import { publishedTemplateId } from "./dive-site-catalog";
 import { commonsImage } from "./images";
@@ -101,7 +101,7 @@ const KEYS_SITES: SeededSite[] = [
     // AOW + Deep. (Wreck specialty is for penetration, not the whole site.)
     // Every trip that visits inherits at least this (readiness composes it).
     minimumCertificationLevel: "advanced_open_water" as const,
-    requiredSpecialties: ["deep"] as DiveSpecialty[],
+    requiredSpecialties: ["deep"],
     forecastLatitude: 25.0666,
     forecastLongitude: -80.3108,
     description:
@@ -274,7 +274,7 @@ const KEYS_SITES: SeededSite[] = [
     locationName: "Key Largo, Florida",
     // A second deep advanced wreck, gated the same way Spiegel Grove is.
     minimumCertificationLevel: "advanced_open_water" as const,
-    requiredSpecialties: ["deep"] as DiveSpecialty[],
+    requiredSpecialties: ["deep"],
     forecastLatitude: 24.9898,
     forecastLongitude: -80.3815,
     description:

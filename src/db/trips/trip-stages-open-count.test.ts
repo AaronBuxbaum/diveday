@@ -4,6 +4,7 @@ import { tripAssignments, trips } from "@/db/schema";
 import { resetDemoSchedule } from "@/db/seed";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { latestTripStage, readDepartureStage, recordTripStage } from "@/features/trips/trip-stages";
+import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
@@ -31,7 +32,11 @@ async function boat() {
     bookingIds: made.bookingIds,
   });
   let minute = 0;
-  const say = async (bookingId: string, checkpoint: string, status: "boarded" | "not_boarded") => {
+  const say = async (
+    bookingId: string,
+    checkpoint: RollCallCheckpoint,
+    status: "boarded" | "not_boarded",
+  ) => {
     minute += 1;
     await seedRollCallEvidence(db, {
       shopId: shop.id,
@@ -53,7 +58,7 @@ async function boat() {
       stage: await latestTripStage(db, shop.id, made.trip.id),
       cancelled: false,
     });
-  const crew = async (checkpoint: string, status: "boarded" | "not_boarded") => {
+  const crew = async (checkpoint: RollCallCheckpoint, status: "boarded" | "not_boarded") => {
     minute += 1;
     await seedRollCallEvidence(db, {
       shopId: shop.id,
@@ -103,7 +108,7 @@ describe("readDepartureStage: an after-dive count still open", () => {
 
   it("finishes once everyone who went out is counted back at every dive", async () => {
     const { bookingIds, say, reading } = await boat();
-    for (const checkpoint of ["after_dive_1", "after_dive_2"]) {
+    for (const checkpoint of ["after_dive_1", "after_dive_2"] as const) {
       for (const id of bookingIds) await say(id, checkpoint, "boarded");
     }
     expect((await reading()).finished).toBe(true);
@@ -256,7 +261,7 @@ describe("recordTripStage: Home with the after-dive count open", () => {
     await crewOn(made);
     await made.crew("departure", "boarded");
     await made.crew("after_dive_1", "boarded");
-    for (const checkpoint of ["after_dive_1", "after_dive_2"]) {
+    for (const checkpoint of ["after_dive_1", "after_dive_2"] as const) {
       for (const id of made.bookingIds) await made.say(id, checkpoint, "boarded");
     }
     expect((await sayHome(made)).latest).toMatchObject({ notCounted: 1 });
@@ -272,7 +277,7 @@ describe("recordTripStage: Home with the after-dive count open", () => {
     await crewOn(made);
     await made.crew("departure", "boarded");
     await made.crew("after_dive_1", "not_boarded");
-    for (const checkpoint of ["after_dive_1", "after_dive_2"]) {
+    for (const checkpoint of ["after_dive_1", "after_dive_2"] as const) {
       for (const id of made.bookingIds) await made.say(id, checkpoint, "boarded");
     }
     expect((await sayHome(made)).latest).toMatchObject({ notCounted: null });
@@ -294,7 +299,7 @@ describe("recordTripStage: Home with the after-dive count open", () => {
 
   it("records no count when everyone is counted back", async () => {
     const made = await boat();
-    for (const checkpoint of ["after_dive_1", "after_dive_2"]) {
+    for (const checkpoint of ["after_dive_1", "after_dive_2"] as const) {
       for (const id of made.bookingIds) await made.say(id, checkpoint, "boarded");
     }
     expect((await sayHome(made)).latest).toMatchObject({ stage: "home", notCounted: null });
@@ -335,7 +340,7 @@ describe("readDepartureStage: crew counted back at a later dive", () => {
       .insert(tripAssignments)
       .values({ shopId: shop.id, tripId: trip.id, personId: staffId });
     let minute = 30;
-    const crew = async (checkpoint: string, status: "boarded" | "not_boarded") => {
+    const crew = async (checkpoint: RollCallCheckpoint, status: "boarded" | "not_boarded") => {
       minute += 1;
       await seedRollCallEvidence(db, {
         shopId: shop.id,
@@ -352,7 +357,7 @@ describe("readDepartureStage: crew counted back at a later dive", () => {
     await crew("departure", "boarded");
     await crew("after_dive_1", "not_boarded");
     await crew("after_dive_2", "boarded");
-    for (const checkpoint of ["after_dive_1", "after_dive_2"]) {
+    for (const checkpoint of ["after_dive_1", "after_dive_2"] as const) {
       for (const id of bookingIds) await say(id, checkpoint, "boarded");
     }
     expect((await reading()).finished).toBe(true);

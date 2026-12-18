@@ -4,6 +4,7 @@ import { crewSubject } from "@/db/boarding/roll-call-subject";
 import { tripAssignments } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { recordDiveNotMade, undoDiveNotMade } from "@/db/trips/dive-not-made";
+import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -244,7 +245,11 @@ describe("a dive recorded not made", () => {
     const { db, shop } = ctx;
     const { bookingIds, say, notMade, gaps, trip, staffId } = await notMadeBoat();
     for (const id of bookingIds) await say(id, "after_dive_1", "boarded");
-    const crewMark = (checkpoint: string, status: "boarded" | "not_boarded", minute: number) =>
+    const crewMark = (
+      checkpoint: RollCallCheckpoint,
+      status: "boarded" | "not_boarded",
+      minute: number,
+    ) =>
       seedRollCallEvidence(db, {
         shopId: shop.id,
         tripId: trip.id,

@@ -11,6 +11,7 @@ import {
 } from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listStaff } from "@/db/trips/trips";
+import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { fileScopedShopContext } from "@/test/db";
 import { listRollCallGaps, oneRowPerHalf } from "./roll-call-gaps";
 
@@ -314,7 +315,7 @@ describe("roll call on a course that meets on two Saturdays", () => {
       .insert(tripAssignments)
       .values({ shopId: shop.id, tripId: c.trip.id, personId: staff.person.id });
     const crew = async (
-      checkpoint: string,
+      checkpoint: RollCallCheckpoint,
       status: "boarded" | "not_boarded",
       iso: string,
       captured: { meetingDay: number; observesPrevious: boolean },

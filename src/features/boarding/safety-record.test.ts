@@ -2,6 +2,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { bookings, rollCallEventsBothSubjects, tripsWithDeleted } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
+import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { HOUR_MS } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
@@ -47,10 +48,11 @@ async function countEveryone(
 ) {
   const recorder = await recorderId(f);
   for (const bookingId of f.byTrip.get(trip.id) ?? []) {
-    for (const checkpoint of [
+    const checkpoints: RollCallCheckpoint[] = [
       "departure",
-      ...Array.from({ length: trip.dives }, (_, i) => `after_dive_${i + 1}`),
-    ]) {
+      ...Array.from({ length: trip.dives }, (_, i) => `after_dive_${i + 1}` as const),
+    ];
+    for (const checkpoint of checkpoints) {
       await seedRollCallEvidence(f.db, {
         shopId: f.shop.id,
         tripId: trip.id,

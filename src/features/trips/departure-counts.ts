@@ -16,7 +16,7 @@ import { rosterRowIsBlocked } from "@/features/boarding/roster-filters";
 import { seatSailed } from "@/features/bookings/seat-sailed";
 import { seatIsHeld } from "@/lib/boarding/no-show";
 import type { ReadinessResult } from "@/lib/boarding/readiness";
-import { type RollCallCheckpoint, rollCallCheckpointOrdinal } from "@/lib/boarding/roll-call";
+import { rollCallCheckpointOrdinal } from "@/lib/boarding/roll-call";
 import { nowDate } from "@/lib/time/clock";
 
 /**
@@ -170,7 +170,7 @@ export async function departureCounts(
       !recount.has(recountKey(row.event, row.day))
     )
       continue;
-    const ordinal = rollCallCheckpointOrdinal(row.event.checkpoint as RollCallCheckpoint);
+    const ordinal = rollCallCheckpointOrdinal(row.event.checkpoint);
     const byCheckpoint = recountByTrip.get(row.event.tripId) ?? new Map<number, Set<string>>();
     const people = byCheckpoint.get(ordinal) ?? new Set<string>();
     people.add(row.event.bookingId);
@@ -188,7 +188,7 @@ export async function departureCounts(
     if (row.day !== row.currentDay) continue;
     const event = row.event;
     if (!event.bookingId) continue;
-    const ordinal = rollCallCheckpointOrdinal(event.checkpoint as RollCallCheckpoint);
+    const ordinal = rollCallCheckpointOrdinal(event.checkpoint);
     const key = `${event.tripId}\u0000${event.bookingId}\u0000${ordinal}`;
     if (seen.has(key)) continue;
     seen.add(key);

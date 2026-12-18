@@ -7,7 +7,6 @@ import {
   bookingPaymentEvents,
   bookings,
   cards,
-  type DiveSpecialty,
   diveSites,
   includingRemoved,
   orderLineItems,
@@ -24,7 +23,7 @@ import {
 } from "@/db/schema";
 import { type SeedRollCallEvidenceInput, seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
-import { rollCallCheckpoints } from "@/lib/boarding/manifests";
+import { type RollCallCheckpoint, rollCallCheckpoints } from "@/lib/boarding/manifests";
 import { demoEmail } from "@/lib/messages/simulator-email";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { utcToWallTime } from "@/lib/time/zoned";
@@ -147,7 +146,7 @@ export const HISTORY_DIVER_NAMES: readonly string[] = [
 ];
 
 /** A seat counted aboard at one checkpoint; dock counts carry `ready`. */
-function countedAboardAt(checkpoint: string) {
+function countedAboardAt(checkpoint: RollCallCheckpoint) {
   return {
     status: "boarded" as const,
     checkpoint,
@@ -532,7 +531,7 @@ async function equipHistoryBoats(
       shopId,
       requiresWaiver: true,
       minimumCertificationLevel: "open_water" as const,
-      requiredSpecialties: [] as DiveSpecialty[],
+      requiredSpecialties: [],
       requiresNitrox: false,
       requiresPayment: false,
     })),

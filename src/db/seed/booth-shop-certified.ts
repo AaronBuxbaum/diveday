@@ -7,7 +7,6 @@ import {
   bookings,
   cards,
   courses,
-  type DiveSpecialty,
   diveSites,
   executedDives,
   tripAssignments,
@@ -201,7 +200,7 @@ export async function seedShopCertified(
     shopId,
     requiresWaiver: true,
     minimumCertificationLevel: course.minimumCertificationLevel ?? "open_water",
-    requiredSpecialties: [] as DiveSpecialty[],
+    requiredSpecialties: [],
     requiresNitrox: false,
     requiresPayment: false,
   });

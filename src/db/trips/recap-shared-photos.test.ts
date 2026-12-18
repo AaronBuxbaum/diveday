@@ -9,6 +9,7 @@ import {
   unshareRecapPhoto,
 } from "@/features/after-the-dive/recap/recap-photos.store";
 import { getRecapPageData, getRecapPageState } from "@/features/after-the-dive/recap/store";
+import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { listStaff } from "./trips";
@@ -47,7 +48,11 @@ describe("a photo shared with the boat (H-20261014-share-photo-with-boat)", () =
     });
     if (!photo.ok) throw new Error("photo not added");
     let minute = 0;
-    const record = (bookingId: string, status: "boarded" | "not_boarded", checkpoint: string) =>
+    const record = (
+      bookingId: string,
+      status: "boarded" | "not_boarded",
+      checkpoint: RollCallCheckpoint,
+    ) =>
       seedRollCallEvidence(
         db,
         {

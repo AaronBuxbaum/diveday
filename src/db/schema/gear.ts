@@ -13,7 +13,12 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import { GEAR_ITEM_KINDS, GEAR_ITEM_STATUSES, GEAR_SERVICE_KINDS } from "@/lib/gear/gear";
+import {
+  GEAR_ITEM_KINDS,
+  GEAR_ITEM_STATUSES,
+  GEAR_SERVICE_KINDS,
+  WETSUIT_THICKNESS_MM,
+} from "@/lib/gear/gear";
 import { boats } from "./boats";
 import { bookings } from "./bookings";
 import { appNowTimestamp, sameShopKey } from "./columns";
@@ -242,10 +247,9 @@ export const gearItems = pgTable(
       .on(table.aboardBoatId)
       .where(sql`${table.aboardBoatId} is not null and ${table.deletedAt} is null`),
     index("gear_items_label_trgm_idx").using("gin", sql`${table.label} gin_trgm_ops`),
-    // Must match `WETSUIT_THICKNESS_MM` (src/lib/gear/gear.ts), which the forms read.
     check(
       "gear_items_thickness_mm_range",
-      sql`${table.thicknessMm} is null or ${table.thicknessMm} between 1 and 10`,
+      sql`${table.thicknessMm} is null or ${table.thicknessMm} between ${sql.raw(String(WETSUIT_THICKNESS_MM.min))} and ${sql.raw(String(WETSUIT_THICKNESS_MM.max))}`,
     ),
     index("gear_items_serial_trgm_idx").using("gin", sql`${table.serialNumber} gin_trgm_ops`),
     index("gear_items_brand_model_trgm_idx").using("gin", sql`${table.brandModel} gin_trgm_ops`),

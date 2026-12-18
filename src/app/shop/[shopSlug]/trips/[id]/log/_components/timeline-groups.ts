@@ -1,3 +1,4 @@
+import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import type { IncidentTimelineEntry } from "@/lib/safety/incident-export-document";
 
 /** A diver's or crew member's roll-call mark, the only kind a checkpoint group holds. */
@@ -16,7 +17,7 @@ export type TimelineGroup =
   | {
       kind: "checkpoint";
       order: number;
-      checkpoint: string;
+      checkpoint: RollCallCheckpoint;
       /** The first mark's stamp: when this run of marks began. */
       stamp: string;
       /** The recorder who made most of the run's marks; the earliest wins a tie. */

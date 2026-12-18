@@ -35,7 +35,7 @@ async function activeStaffRolesFor(db: DbExecutor, personId: string): Promise<Ro
     .select({ role: personRoles.role })
     .from(personRoles)
     .where(eq(personRoles.personId, personId));
-  return roleRows.map((row) => row.role as Role);
+  return roleRows.map((row) => row.role);
 }
 
 /**

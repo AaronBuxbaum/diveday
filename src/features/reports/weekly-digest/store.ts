@@ -72,7 +72,7 @@ export async function staffLogins(
   for (const row of rows) {
     const existing = byPerson.get(row.personId);
     if (existing) {
-      existing.roles.push(row.role as Role);
+      existing.roles.push(row.role);
       continue;
     }
     byPerson.set(row.personId, {
@@ -81,7 +81,7 @@ export async function staffLogins(
       email: row.email,
       locale: row.locale,
       choice: row.choice,
-      roles: [row.role as Role],
+      roles: [row.role],
     });
   }
   return [...byPerson.values()].filter((person) => isStaff(person.roles));

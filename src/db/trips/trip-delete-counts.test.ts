@@ -6,6 +6,7 @@ import { bookings, tripAssignments, tripsWithDeleted } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { countDeparturesByBoat, createBoat } from "@/features/crew-and-boats/boats/store";
 import { countDeparturesByTripLens, createTripLens } from "@/features/trips/trip-lenses";
+import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { getTripRoster, listStaff } from "./trips";
@@ -59,7 +60,7 @@ describe("boat and trip-tag deletion counts", () => {
       tripId: string,
       bookingId: string,
       status: "boarded" | "not_boarded" | "cleared",
-      checkpoint: string,
+      checkpoint: RollCallCheckpoint,
       minute: number,
     ) {
       await seedRollCallEvidence(db, {

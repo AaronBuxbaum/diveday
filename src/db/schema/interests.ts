@@ -14,6 +14,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { INTEREST_REPLY_MAX } from "@/lib/bookings/interest-reply-limit";
 import { bookings } from "./bookings";
 import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
@@ -306,10 +307,9 @@ export const interestReplies = pgTable(
       columns: [table.shopId, table.interestId],
       foreignColumns: [interests.shopId, interests.id],
     }).onDelete("cascade"),
-    // Must match `INTEREST_REPLY_MAX` (src/features/bookings/interest-reply.ts).
     check(
       "interest_replies_body_bounded",
-      sql`${table.body} is null or (length(btrim(${table.body})) > 0 and length(${table.body}) <= 1000)`,
+      sql`${table.body} is null or (length(btrim(${table.body})) > 0 and length(${table.body}) <= ${sql.raw(String(INTEREST_REPLY_MAX))})`,
     ),
     index("interest_replies_shop_interest_idx").on(table.shopId, table.interestId, table.sentAt),
     index("interest_replies_sent_by_person_idx").on(table.sentByPersonId),

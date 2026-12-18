@@ -1,5 +1,6 @@
 import { and, desc, eq, gte, inArray, lt, ne } from "drizzle-orm";
 import { getDb } from "@/db/client";
+import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import "@/test/harness";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getTripManifest } from "@/db/boarding/manifests";
@@ -77,7 +78,12 @@ async function shopRollCallCount(
 async function onlyResult(
   db: Awaited<ReturnType<typeof seededShopContext>>["db"],
   bookingId: string,
-  row: { trip: string; staffId: string; checkpoint: string; status: "boarded" | "not_boarded" },
+  row: {
+    trip: string;
+    staffId: string;
+    checkpoint: RollCallCheckpoint;
+    status: "boarded" | "not_boarded";
+  },
 ) {
   const [existing] = await db
     .select({ shopId: rollCallEventsBothSubjects.shopId })

@@ -199,7 +199,7 @@ export type IncidentTimelineEntry =
   | {
       kind: "diver" | "crew";
       occurredAt: string;
-      checkpoint: string;
+      checkpoint: RollCallCheckpoint;
       subjectName: string;
       /** The stored event verbatim — `cleared` (a recorded correction) included. */
       action: "boarded" | "not_boarded" | "cleared";

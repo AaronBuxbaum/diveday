@@ -774,7 +774,7 @@ describe("refreshCanonicalDemoSchedule", () => {
         tripId: row.tripId,
         bookingId: row.bookingId,
         recordedByPersonId: row.recordedByPersonId,
-        checkpoint: "after_dive_2",
+        checkpoint: "after_dive_2" as const,
         status,
         source: "live" as const,
         occurredAt: new Date(last.occurredAt.getTime() + 1_000),

@@ -19,7 +19,6 @@ import {
   bookingPaymentEvents,
   bookings,
   cards,
-  type DiveSpecialty,
   disruptionRecoveryEvents,
   divePackageEntitlements,
   divePackages,
@@ -406,7 +405,7 @@ async function seedWeatherCall(
     shopId,
     requiresWaiver: true,
     minimumCertificationLevel: "open_water",
-    requiredSpecialties: [] as DiveSpecialty[],
+    requiredSpecialties: [],
     requiresNitrox: false,
     requiresPayment: false,
   });

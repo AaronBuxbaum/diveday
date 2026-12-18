@@ -61,7 +61,7 @@ describe.each(["seat", "crew"] as const)(
         input: {
           shopId: shop.id,
           tripId: reef.tripId,
-          checkpoint: "departure",
+          checkpoint: "departure" as const,
           meetingDay: 0,
           subject: kind === "seat" ? { bookingId: reef.bookingId } : { personId: reef.staffId },
           snapshotId,

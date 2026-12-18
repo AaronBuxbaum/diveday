@@ -17,6 +17,7 @@ import {
 } from "@/db/safety/incident-reports";
 import { activityEvents, incidentReports, tripAssignments, tripScheduleDays } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
+import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { fileScopedShopContext } from "@/test/db";
 import {
   complete,
@@ -345,7 +346,7 @@ describe("Found (issue #2694, in-memory PGlite)", () => {
     const say = async (
       status: "boarded" | "not_boarded" | "cleared",
       at: number,
-      checkpoint = "after_dive_1",
+      checkpoint: RollCallCheckpoint = "after_dive_1",
       meetingDay = 0,
       retractsEventId?: string,
     ) => {

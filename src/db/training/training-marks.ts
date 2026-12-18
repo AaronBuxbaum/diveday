@@ -151,7 +151,7 @@ export async function markTrainingDive(
       const problem = trainingMarkProblem(
         {
           personId: seat.personId,
-          participantType: seat.participantType as ParticipantType,
+          participantType: seat.participantType,
           onCourseSession: seat.courseId !== null,
           departureStartsAt: seat.startsAt,
         },
@@ -285,7 +285,7 @@ export async function clearTrainingDive(
             enrollmentBookingId: seat.enrollmentBookingId,
             seat: {
               personId: seat.personId,
-              participantType: seat.participantType as ParticipantType,
+              participantType: seat.participantType,
               onCourseSession: seat.courseId !== null,
               departureStartsAt: seat.startsAt,
             },

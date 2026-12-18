@@ -7,6 +7,7 @@ import { interestReplies, interests, shops } from "@/db/schema/index";
 import { reseedShopMoneyInCurrency } from "@/db/shop-setup/shops.test-support";
 import { createDiver } from "@/features/people/divers/store";
 import { anonymizeDiver } from "@/features/records/anonymize";
+import { INTEREST_REPLY_MAX } from "@/lib/bookings/interest-reply-limit";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeCourtesy, fakeEmail, fakeSms } from "@/test/fakes";
 import { SEEDED_CAPTAIN_EMAIL, seededStaffPersonId } from "@/test/staff-session";
@@ -16,7 +17,7 @@ import {
   ownerId,
 } from "@/test/substrate-fixtures/db/interest-dates-fixtures";
 import { sendInterestReply } from "./interest-replies";
-import { INTEREST_REPLY_DAILY_CAP, INTEREST_REPLY_MAX } from "./interest-reply";
+import { INTEREST_REPLY_DAILY_CAP } from "./interest-reply";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`). A real shop, so mail is not held

@@ -11,7 +11,7 @@ import {
   shops,
   userAccounts,
 } from "@/db/schema";
-import { isStaff, type Role } from "@/lib/accounts/authz";
+import { isStaff } from "@/lib/accounts/authz";
 import {
   createPendingHandle,
   hashPendingHandle,
@@ -109,7 +109,7 @@ export async function startCredentialSignIn<T>(
         .select({ role: personRoles.role })
         .from(personRoles)
         .where(eq(personRoles.personId, locked.person.id))
-    ).map((r) => r.role as Role);
+    ).map((r) => r.role);
     if (
       !shop ||
       !isStaff(roles) ||
@@ -179,7 +179,7 @@ export async function completePendingSignIn<T>(
         .select({ role: personRoles.role })
         .from(personRoles)
         .where(eq(personRoles.personId, locked.person.id))
-    ).map((r) => r.role as Role);
+    ).map((r) => r.role);
     if (!shop || !isStaff(roles)) return refuse();
     await tx
       .update(accountSignInChallenges)

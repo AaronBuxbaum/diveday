@@ -331,7 +331,7 @@ describe("an after-dive count with a diver still down", () => {
       { ...seat, status: "boarded", checkpoint: "departure", occurredAt: at },
       { ...seat, status: "not_boarded", checkpoint: "after_dive_1", occurredAt: at },
       ...assigned.flatMap(({ personId }) =>
-        ["departure", "after_dive_1"].map((checkpoint) => ({
+        (["departure", "after_dive_1"] as const).map((checkpoint) => ({
           shopId: shop.id,
           tripId,
           ...crewSubject(personId),
@@ -398,7 +398,7 @@ describe("the order of roll-call marks (one helper, src/db/boarding/roll-call-or
       tripId,
       ...crewSubject(staffId),
       recordedByPersonId: staffId,
-      checkpoint: "after_dive_1",
+      checkpoint: "after_dive_1" as const,
       occurredAt: at,
       createdAt: at,
     };

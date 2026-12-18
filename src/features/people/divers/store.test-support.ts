@@ -1,4 +1,5 @@
 /** The saved row, or a failure naming the refusal. */
+import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import type { editDiver } from "./store";
 
 export function saved(result: Awaited<ReturnType<typeof editDiver>>) {
@@ -14,7 +15,7 @@ export function standingSeatEvidence(shopId: string, recordedByPersonId: string)
     bookingId: string,
     tripId: string,
     status: "boarded" | "not_boarded" | "cleared",
-    checkpoint: string,
+    checkpoint: RollCallCheckpoint,
     at: number,
   ) => ({
     shopId,

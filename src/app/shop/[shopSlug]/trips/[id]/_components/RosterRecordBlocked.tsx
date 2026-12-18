@@ -2,7 +2,6 @@ import { StatusMarkColumn } from "@/components/ui/StatusMark";
 import { rollCallCheckpointText } from "@/i18n/manifest-labels";
 import { readinessBlockerText } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import type { CountedAboardBlocked } from "@/lib/boarding/roll-call-readiness";
 
 /**
@@ -24,7 +23,7 @@ export function RosterRecordBlocked({
         <StatusMarkColumn variant="danger" />
         <span className="min-w-0">
           {t("trips.roster.recordCountedBlocked", {
-            checkpoint: rollCallCheckpointText(t, blocked.checkpoint as RollCallCheckpoint),
+            checkpoint: rollCallCheckpointText(t, blocked.checkpoint),
             reasons: blocked.blockers.map((blocker) => readinessBlockerText(t, blocker)).join(" "),
           })}
         </span>

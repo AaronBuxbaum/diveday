@@ -138,7 +138,7 @@ export async function listShopStaff(db: DbExecutor, shopId: string): Promise<Sta
   for (const row of rows) {
     const existing = byPerson.get(row.personId);
     if (existing) {
-      existing.roles.push(row.role as Role);
+      existing.roles.push(row.role);
       continue;
     }
     byPerson.set(row.personId, {
@@ -146,7 +146,7 @@ export async function listShopStaff(db: DbExecutor, shopId: string): Promise<Sta
       fullName: row.fullName,
       staffPhotoPath: row.staffPhotoPath,
       email: row.email ?? "",
-      roles: [row.role as Role],
+      roles: [row.role],
       userAccountId: row.userAccountId,
       accountStatus: row.accountStatus,
       emergencyContactName: row.emergencyContactName,
@@ -483,7 +483,7 @@ export async function getStaffRoles(
         inArray(personRoles.role, [...STAFF_ROLES]),
       ),
     );
-  return rows.map((row) => row.role as Role);
+  return rows.map((row) => row.role);
 }
 
 /**
