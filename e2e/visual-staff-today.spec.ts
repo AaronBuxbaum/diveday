@@ -332,7 +332,7 @@ for (const scheme of ["light", "dark"] as const) {
         // This row is what the capture exists for.
         await page
           .getByRole("listitem")
-          .filter({ hasText: staffCopy("today.actionKind.blockedAboard") })
+          .filter({ hasText: staffCopy("today.actionKind.blocked_aboard") })
           .filter({ hasText: staffCopy("today.blockerRow.waiverLapsed", { count: 1 }) })
           .first()
           .waitFor();

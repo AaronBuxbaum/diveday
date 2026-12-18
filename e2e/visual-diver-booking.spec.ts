@@ -168,7 +168,7 @@ for (const scheme of ["light", "dark"] as const) {
             .getByRole("listitem")
             .filter({ hasText: name })
             .filter({
-              has: page.getByText(staffCopy("today.actionKind.helpRequest"), { exact: true }),
+              has: page.getByText(staffCopy("today.actionKind.help_request"), { exact: true }),
             });
           await row
             .getByRole("button", { name: staffCopy("today.helpRequest.arrangeHelp") })

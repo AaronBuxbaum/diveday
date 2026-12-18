@@ -128,7 +128,7 @@ test.describe("the dive arrival arc", () => {
     const helpRow = page
       .getByRole("listitem")
       .filter({ hasText: "Arrival Diver" })
-      .filter({ has: page.getByText(staff("today.actionKind.helpRequest"), { exact: true }) });
+      .filter({ has: page.getByText(staff("today.actionKind.help_request"), { exact: true }) });
     await expect(helpRow).toHaveCount(1);
     await expect(helpRow.getByText("Asked for help: carry gear")).toBeVisible();
     await helpRow.getByRole("button", { name: "Arrange help" }).click();

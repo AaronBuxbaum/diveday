@@ -1,6 +1,6 @@
 import type { TodayActionKind } from "@/lib/day/today-kinds";
 
-/** Tone only: the word comes from `ACTION_KIND_KEYS` through `t()`, so colour never carries meaning alone. */
+/** Tone only: the word comes from `today.actionKind.*` through `t()`, so colour never carries meaning alone. */
 export const ACTION_KIND_META = {
   roll_call_missing_diver: { tone: "danger" },
   roll_call_missing_crew: { tone: "danger" },

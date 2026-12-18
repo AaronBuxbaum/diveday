@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { boatWorkText } from "@/features/crew-and-boats/boat-work/labels";
-import type { BoatWorkCode } from "@/features/crew-and-boats/boat-work/rules";
 import type { ReviewModerationLineCode, TripChangeLineCode } from "@/lib/shop-setup/shop-activity";
 import type { DepthUnit } from "@/lib/sites/depth-units";
-import { SEA_STATES, WIND_STATES } from "@/lib/sites/marine-forecast";
 import { shopActivityLineText } from "./activity-labels";
 import { codeRows, everyCodeOf, type LabelMapCase } from "./label-map-test-fixtures";
 import { BOARDING_LABEL_MAP_CASES } from "./label-maps-boarding-test-fixtures";
@@ -24,8 +21,7 @@ import {
   THREAD_STEP_STATE_KEYS,
   THREAD_STEP_TITLE_KEYS,
 } from "./thread-labels";
-import { ACTION_KIND_KEYS } from "./today-labels";
-import { diveSiteDepthText, seaStateText, windText } from "./unit-labels";
+import { diveSiteDepthText } from "./unit-labels";
 
 /**
  * **Every code-to-message-key map in this directory, rendered**.
@@ -92,13 +88,6 @@ import { diveSiteDepthText, seaStateText, windText } from "./unit-labels";
  * the counted sentences below are rendered at one representative count.
  */
 
-const BOAT_WORK_CODES = everyCodeOf<BoatWorkCode>({
-  missing_sizes: true,
-  ungated_nitrox: true,
-  missing_contact: true,
-  open_orders: true,
-});
-
 const REVIEW_MODERATION_LINES = everyCodeOf<ReviewModerationLineCode>({
   published: true,
   hidden: true,
@@ -138,13 +127,6 @@ const CASES: readonly LabelMapCase[] = [
         params: null,
         actorName: "Dana",
       }),
-    ),
-  },
-  {
-    module: "../features/crew-and-boats/boat-work/labels.ts",
-    map: "BOAT_WORK_KEYS",
-    rows: codeRows(BOAT_WORK_CODES, (locale, code) =>
-      boatWorkText(staffTranslator(locale), { code, count: 2, tone: "work" }),
     ),
   },
   ...BUDDY_LABEL_MAP_CASES,
@@ -202,39 +184,11 @@ const CASES: readonly LabelMapCase[] = [
     ),
   },
   {
-    module: "today-labels.ts",
-    map: "ACTION_KIND_KEYS",
-    rows: codeRows(keysOf(ACTION_KIND_KEYS), (locale, kind) =>
-      staffTranslator(locale)(ACTION_KIND_KEYS[kind]),
-    ),
-  },
-  {
     module: "unit-labels.ts",
     map: "DEPTH_RANGE_KEYS",
     rows: codeRows(DEPTH_UNITS, (locale, unit) =>
       diveSiteDepthText(diverTranslator(locale), { depthMinMeters: 6, maxDepthMeters: 18 }, unit),
     ),
-  },
-  {
-    module: "unit-labels.ts",
-    map: "SEA_STATE_KEYS",
-    rows: codeRows(
-      SEA_STATES,
-      (locale, state) => seaStateText(diverTranslator(locale), state).label,
-    ),
-  },
-  {
-    module: "unit-labels.ts",
-    map: "SEA_STATE_DETAIL_KEYS",
-    rows: codeRows(
-      SEA_STATES,
-      (locale, state) => seaStateText(diverTranslator(locale), state).detail,
-    ),
-  },
-  {
-    module: "unit-labels.ts",
-    map: "WIND_STATE_DETAIL_KEYS",
-    rows: codeRows(WIND_STATES, (locale, state) => windText(diverTranslator(locale), state).detail),
   },
   ...BOARDING_LABEL_MAP_CASES,
   ...GEAR_LABEL_MAP_CASES,
@@ -287,8 +241,6 @@ const SAME_IN_BOTH_LOCALES = new Map<string, string>([
   // crew says out loud.
   ["STAFF_PULSE_CATEGORY_KEYS.briefing", "loanword the Spanish diving world uses"],
   // A gas and a processor.
-  ["ACTION_KIND_KEYS.nitrox_gate", "gas name, used untranslated"],
-  ["ACTION_KIND_KEYS.stuck_payment_operation", "the processor’s brand name"],
   // The abbreviation is the whole message — "{value} m" carries no word to
   // translate. The spelled-out forms (`course.depthUnits.*`) do, and differ.
   ["DEPTH_RANGE_KEYS.meters", "two numbers and the unit’s abbreviation, nothing else"],

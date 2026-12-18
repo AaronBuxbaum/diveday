@@ -204,7 +204,7 @@ export const DELIBERATELY_IDENTICAL = new Map([
   ["staff/settings.json embed.platforms.wordpress.name", "brand"],
   ["staff/settings.json main.whatsapp.heading", "brand"],
   ["staff/shared.json rentalFit.itemLabels.gopro", "brand"],
-  ["staff/today.json actionKind.stuckPaymentOperation", "brand"],
+  ["staff/today.json actionKind.stuck_payment_operation", "brand"],
   ["staff/whatsapp.json title", "brand"],
   ["staff/shared.json compass.e", "compass point, the same abbreviation in Spanish"],
   ["staff/shared.json compass.n", "compass point, the same abbreviation in Spanish"],
@@ -350,7 +350,7 @@ export const DELIBERATELY_IDENTICAL = new Map([
     "the gas, and the word Spanish diving uses for it",
   ],
   ["staff/shared.json tripAdmission.nitrox", "the gas, and the word Spanish diving uses for it"],
-  ["staff/today.json actionKind.nitroxGate", "the gas, and the word Spanish diving uses for it"],
+  ["staff/today.json actionKind.nitrox_gate", "the gas, and the word Spanish diving uses for it"],
   ["staff/tripPrep.json nitrox", "the gas, and the word Spanish diving uses for it"],
   ["staff/trips.json requirements.nitrox", "the gas, and the word Spanish diving uses for it"],
   [

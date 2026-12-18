@@ -733,11 +733,11 @@
     "repointing": "Moviendo…"
   },
   "boatWork": {
-    "missingSize": "{count} sin talla",
+    "missing_sizes": "{count} sin talla",
     "kitUnasked": "{count} sin preguntar por su equipo",
-    "ungatedNitrox": "{count, plural, one {# buceador quiere nitrox y recibe aire} other {# buceadores quieren nitrox y reciben aire}} a menos que se verifique una certificación antes de que salga el barco.",
-    "missingContact": "{count, plural, one {# persona no tiene} other {# personas no tienen}} contacto de emergencia.",
-    "openOrders": "{count, plural, one {# pedido pendiente de pago} other {# pedidos pendientes de pago}}"
+    "ungated_nitrox": "{count, plural, one {# buceador quiere nitrox y recibe aire} other {# buceadores quieren nitrox y reciben aire}} a menos que se verifique una certificación antes de que salga el barco.",
+    "missing_contact": "{count, plural, one {# persona no tiene} other {# personas no tienen}} contacto de emergencia.",
+    "open_orders": "{count, plural, one {# pedido pendiente de pago} other {# pedidos pendientes de pago}}"
   },
   "payouts": {
     "paid": "Pago de {amount} a tu banco el {date}, por lo cobrado del {from} al {to}",

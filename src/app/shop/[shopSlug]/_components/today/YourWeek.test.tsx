@@ -42,7 +42,7 @@ describe("YourWeekList", () => {
     expect(screen.getByRole("heading", { level: 2, name: "Your week" })).toBeInTheDocument();
     expect(screen.getByText("Reef Runner · Morning reef")).toBeInTheDocument();
     expect(screen.getByText(/8:30\sAM · Captain/)).toBeInTheDocument();
-    expect(screen.getByText(t("today.actionKind.uncrewedDeparture"))).toBeInTheDocument();
+    expect(screen.getByText(t("today.actionKind.uncrewed_departure"))).toBeInTheDocument();
     expect(screen.getByText(/On the crew/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open Morning reef" })).toHaveAttribute(
       "href",
