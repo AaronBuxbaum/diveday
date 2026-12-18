@@ -101,7 +101,6 @@
   "scripts/stylesheet.test.mjs": 95,
   "scripts/check-source-reading-tests.test.mjs": 53,
   "scripts/check-source-text.test.mjs": 343,
-  "scripts/check-stories.test.mjs": 128,
   "scripts/check-styles.exit-curves.test.mjs": 49,
   "scripts/check-styles.logical-properties.test.mjs": 95,
   "scripts/check-styles.tinted-ink.test.mjs": 2030,

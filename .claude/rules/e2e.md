@@ -70,5 +70,5 @@ red run. [What a machine holds](../../docs/agents/repo-checks/held-by-a-machine.
   A capture whose test you rename or delete reads as deleted, not as a lost capture; one whose test
   still runs but no longer shoots it fails the compare (the ADR's 2026-11-06 amendment).
 - **A test that proves a user story says so**: `// story: ID` on the line above it
-  ([stories](../../docs/product/stories/README.md), `pnpm check:stories`); a changed behavior edits
-  its story in the same PR.
+  ([stories](../../docs/product/stories/README.md)); a changed behavior edits its story in the
+  same PR.

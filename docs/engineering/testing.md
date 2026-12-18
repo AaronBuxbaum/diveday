@@ -319,9 +319,8 @@ its row in the same change.
 
 [product/stories/](../product/stories/README.md) writes down what each persona can do, one id per
 story with a plain "Done when" list. A test claims a story with `// story: ID` on the line above
-it, in `e2e/` or `src/`; `pnpm check:stories` (in `check:repo`) fails on a story nothing proves and
-nothing owns, and on a marker naming a story that does not exist. `pnpm stories` prints the
-coverage report. A behavior change edits its story in the same PR.
+it, in `e2e/` or `src/`; no script reads the markers or the stories. A behavior change edits its
+story in the same PR.
 
 ## What runs when
 

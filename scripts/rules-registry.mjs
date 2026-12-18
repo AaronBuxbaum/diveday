@@ -38,7 +38,6 @@ export const GUARDS = [
   ["context-budget", "check-context-budget.mjs"],
   ["e2e-fixtures", "check-e2e-fixtures.mjs"],
   ["e2e-hygiene", "check-e2e-hygiene.mjs"],
-  ["stories", "check-stories.mjs"],
   ["route-coverage", "check-route-coverage.mjs"],
   ["loading-skeletons", "check-loading-skeletons.mjs"],
   ["uuid-segments", "check-uuid-segments.mjs"],
@@ -220,7 +219,6 @@ export const RULE_FILES = {
     "visualFilter",
     "e2e-fixtures",
     "e2e-hygiene",
-    "stories",
     "route-coverage",
   ],
   infra: [
