@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { type FormEvent, useRef } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, DateField } from "@/components/ui/form";
 import { QueryForm } from "@/components/ui/QueryForm";
 import { SearchField } from "@/components/ui/search-field";
+import { useDebouncedCall } from "@/components/use-debounced-call";
+import { useHydrated } from "@/components/use-hydrated";
 
 /**
  * **The ledger's toolbar** — ADR 20260827-clearwater-surface-language,
@@ -85,32 +87,22 @@ export function OrdersToolbar({
   copy: OrdersToolbarCopy;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
-  const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [hydrated, setHydrated] = useState(false);
-
-  const clearSearchTimer = useCallback(() => {
-    if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
-    searchTimerRef.current = null;
-  }, []);
-
-  useEffect(() => {
-    setHydrated(true);
-    return clearSearchTimer;
-  }, [clearSearchTimer]);
+  const search = useDebouncedCall(SEARCH_DEBOUNCE_MS);
+  const hydrated = useHydrated();
 
   const submit = () => formRef.current?.requestSubmit();
 
   function applySearchOnInput(event: FormEvent<HTMLInputElement>) {
-    clearSearchTimer();
+    search.cancel();
     const value = event.currentTarget.value.trim();
     if (value === q) return;
-    searchTimerRef.current = setTimeout(submit, SEARCH_DEBOUNCE_MS);
+    search.call(submit);
   }
 
   return (
     <QueryForm
       ref={formRef}
-      onSubmitCapture={clearSearchTimer}
+      onSubmitCapture={search.cancel}
       className="mt-6 flex flex-wrap items-center gap-3"
     >
       {personId ? <input type="hidden" name="personId" value={personId} /> : null}

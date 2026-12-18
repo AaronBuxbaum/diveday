@@ -1,8 +1,9 @@
 "use client";
 
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useRef } from "react";
 import { DateField, Field, FieldGrid } from "@/components/ui/form";
 import { QueryForm } from "@/components/ui/QueryForm";
+import { useDebouncedCall } from "@/components/use-debounced-call";
 import { ADD_PARAM } from "@/lib/platform/add-panel";
 import { RENT_OUT_PANEL } from "../rental-form";
 
@@ -30,13 +31,12 @@ export function RentalWindowFields({
 }) {
   const formRef = useRef<HTMLFormElement>(null);
   const untilRef = useRef<HTMLInputElement>(null);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  const submitSoon = useDebouncedCall(SETTLE_MS);
 
   const settle = (input: HTMLInputElement) => {
-    clearTimeout(timer.current);
+    submitSoon.cancel();
     if (!input.value || !input.validity.valid) return;
-    timer.current = setTimeout(() => formRef.current?.requestSubmit(), SETTLE_MS);
+    submitSoon.call(() => formRef.current?.requestSubmit());
   };
 
   return (

@@ -1,8 +1,9 @@
 "use client";
 
-import { type ReactNode, useEffect, useState, useTransition } from "react";
+import { type ReactNode, useState, useTransition } from "react";
 import { ErrorToast } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
+import { useHydrated } from "@/components/use-hydrated";
 import type { ConfirmProposalsResult } from "../proposal-actions";
 
 export interface ProposedUnitCopy {
@@ -25,8 +26,7 @@ export function ProposedUnit({
 }) {
   const [changing, setChanging] = useState(false);
   // Keep client-only controls inert until hydration completes.
-  const [hydrated, setHydrated] = useState(false);
-  useEffect(() => setHydrated(true), []);
+  const hydrated = useHydrated();
 
   if (changing) return <>{children}</>;
 
@@ -81,8 +81,7 @@ export function ConfirmProposals({
 }) {
   const [message, setMessage] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
-  const [hydrated, setHydrated] = useState(false);
-  useEffect(() => setHydrated(true), []);
+  const hydrated = useHydrated();
   return (
     <div
       className={`flex min-w-0 max-w-full flex-wrap items-center gap-x-3 gap-y-1 ${className}`}

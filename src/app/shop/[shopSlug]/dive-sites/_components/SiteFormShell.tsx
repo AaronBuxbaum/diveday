@@ -1,8 +1,9 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useActionState, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useActionState, useEffect, useLayoutEffect, useRef } from "react";
 import { FormStatus, StickyFormActions } from "@/components/ui/form";
+import { useHydrated } from "@/components/use-hydrated";
 import type { DiveSiteFormError, SubmittedFormValues } from "@/features/sites/dive-sites";
 import { SITE_FORM_REFUSAL_SECTION } from "./site-form-sections";
 
@@ -164,8 +165,7 @@ export function SiteFormShell({
   // Set once React owns the form. A field edited while the server-rendered markup is still being
   // hydrated can lose the edit's selection half-way (a cleared note saved as itself minus its first
   // letter), so the e2e suite waits on this before it types, never on a timer.
-  const [hydrated, setHydrated] = useState(false);
-  useEffect(() => setHydrated(true), []);
+  const hydrated = useHydrated();
 
   return (
     <form

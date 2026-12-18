@@ -1,10 +1,10 @@
 "use client";
 
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, useId, useRef, useState } from "react";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import { ChoiceRow, controlClass, Field, FieldGrid } from "@/components/ui/form";
 import { QueryForm } from "@/components/ui/QueryForm";
-
+import { useHydrated } from "@/components/use-hydrated";
 import { SchedulePartySize } from "./SchedulePartySize";
 
 export type ScheduleFiltersCopy = {
@@ -62,10 +62,7 @@ export function ScheduleFilters({
 }) {
   const panelId = useId();
   const formRef = useRef<HTMLFormElement>(null);
-  const [hydrated, setHydrated] = useState(false);
-  useEffect(() => {
-    setHydrated(true);
-  }, []);
+  const hydrated = useHydrated();
   // Seeded from the URL, then owned by the reader.
   const [open, setOpen] = useState(
     Boolean(

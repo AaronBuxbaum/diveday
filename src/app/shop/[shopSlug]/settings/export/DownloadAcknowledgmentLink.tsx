@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import { type ButtonVariant, buttonClass } from "@/components/ui/button";
+import { useDismissAfter } from "@/components/use-dismiss-after";
 
 /** A download link that briefly confirms the click, since browsers give no in-page signal. */
 export function DownloadAcknowledgmentLink({
@@ -15,9 +15,7 @@ export function DownloadAcknowledgmentLink({
   acknowledgedLabel: string;
   variant?: ButtonVariant;
 }) {
-  const [acknowledged, setAcknowledged] = useState(false);
-  const timer = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const [acknowledged, , acknowledge] = useDismissAfter(false, 2500);
 
   return (
     <a
@@ -26,9 +24,7 @@ export function DownloadAcknowledgmentLink({
       className={buttonClass({ variant })}
       aria-live="polite"
       onClick={() => {
-        setAcknowledged(true);
-        window.clearTimeout(timer.current);
-        timer.current = window.setTimeout(() => setAcknowledged(false), 2500);
+        acknowledge(true);
       }}
     >
       {acknowledged ? acknowledgedLabel : idleLabel}

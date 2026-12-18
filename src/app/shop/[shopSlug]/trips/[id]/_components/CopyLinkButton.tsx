@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { copyToClipboard } from "@/components/Copyable";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass } from "@/components/ui/form";
+import { useDismissAfter } from "@/components/use-dismiss-after";
 
 /**
  * Copies an absolute URL built from a relative `path` — resolved against `window.location.origin`
@@ -28,25 +29,21 @@ export function CopyLinkButton({
   /** `secondary` where the copy is a row's one button (Filling's booking link). */
   variant?: "ghost" | "secondary";
 }) {
-  const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
+  const [status, setStatus, flash] = useDismissAfter<"idle" | "copied" | "failed">("idle", 4000);
   const [url, setUrl] = useState(path);
   const field = useRef<HTMLInputElement>(null);
-  const reset = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => {
     if (status !== "failed") return;
     field.current?.focus();
     field.current?.select();
   }, [status]);
-  useEffect(() => () => clearTimeout(reset.current), []);
 
   async function copy() {
     const absolute = new URL(path, window.location.origin).toString();
     setUrl(absolute);
     if (await copyToClipboard(absolute)) {
-      setStatus("copied");
-      clearTimeout(reset.current);
-      reset.current = setTimeout(() => setStatus("idle"), 4000);
+      flash("copied");
     } else {
       setStatus("failed");
     }

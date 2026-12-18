@@ -1,10 +1,11 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useActionState, useEffect, useId, useState } from "react";
+import { useActionState, useId, useState } from "react";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { ChoicePill, controlClass, DateField, Field, FormStatus } from "@/components/ui/form";
+import { useHydrated } from "@/components/use-hydrated";
 import { buyPackageAction, type PackagePurchaseState } from "../actions";
 
 /** One package as the page offers it, every figure already in the diver's words. */
@@ -58,8 +59,7 @@ export function PackagePurchaseForm({
     setPostedGift(state.gift);
     setGiving(state.gift === "yes");
   }
-  const [hydrated, setHydrated] = useState(false);
-  useEffect(() => setHydrated(true), []);
+  const hydrated = useHydrated();
   const selected = offers.find((offer) => offer.id === selectedId) ?? offers[0];
   if (!selected) return null;
 

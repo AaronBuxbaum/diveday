@@ -1,9 +1,8 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
+import { router } from "@/test/client-navigation";
 import { BoardAwake, STALE_AFTER_MS } from "./BoardAwake";
-import "@/test/client-navigation";
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -33,5 +32,16 @@ describe("the board's stale line", () => {
       vi.advanceTimersByTime(30_000);
     });
     expect(screen.getByText("Not updated since 07:44")).toBeTruthy();
+  });
+
+  it("refreshes the board every five minutes and stops when it leaves", () => {
+    const { unmount } = render(<BoardAwake renderedAt={1} stale="Not updated" />);
+    act(() => vi.advanceTimersByTime(5 * 60_000 - 1));
+    expect(router.refresh).not.toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(1));
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+    unmount();
+    act(() => vi.advanceTimersByTime(10 * 60_000));
+    expect(router.refresh).toHaveBeenCalledTimes(1);
   });
 });

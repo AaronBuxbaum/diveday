@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState } from "react";
 import { AssistPhotoButton } from "@/components/assists/AssistPhotoButton";
 import { SMS_CONSENT_ONCE_FILLED, SmsConsentNote } from "@/components/SmsConsentNote";
 
@@ -9,6 +9,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field, FieldGrid, FormStatus } from "@/components/ui/form";
 import { LEAD_TITLE_CLASS } from "@/components/ui/typography";
+import { useHydrated } from "@/components/use-hydrated";
 import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/gear/rentals";
 import {
   SELF_DECLARED_AGENCIES,
@@ -16,7 +17,6 @@ import {
   SELF_REGISTRATION_DONE,
   type SelfRegistrationFormState,
 } from "@/lib/people/self-registration";
-
 import styles from "./RegisterForm.module.css";
 
 /**
@@ -45,8 +45,7 @@ export function RegisterForm({
   const [agency, setAgency] = useState("");
   const [level, setLevel] = useState("");
   const [identifier, setIdentifier] = useState("");
-  const [hydrated, setHydrated] = useState(false);
-  useEffect(() => setHydrated(true), []);
+  const hydrated = useHydrated();
 
   if (state.status === SELF_REGISTRATION_DONE) {
     return (

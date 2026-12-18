@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
 import { copyToClipboard } from "@/components/Copyable";
 import { buttonClass } from "@/components/ui/button";
+import { useDismissAfter } from "@/components/use-dismiss-after";
 
 /**
  * A constant rather than `useId`: React 19 mints ids containing `«»`, which
@@ -51,7 +51,7 @@ export function BuddyShareButton({
   copied: string;
   copyFailed: string;
 }) {
-  const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
+  const [status, , flash] = useDismissAfter<"idle" | "copied" | "failed">("idle", 4000);
 
   async function share() {
     if (navigator.share) {
@@ -64,8 +64,7 @@ export function BuddyShareButton({
       return;
     }
     const ok = await copyToClipboard(url);
-    setStatus(ok ? "copied" : "failed");
-    setTimeout(() => setStatus("idle"), 4000);
+    flash(ok ? "copied" : "failed");
   }
 
   const label = status === "copied" ? copiedLabel : status === "failed" ? copyFailed : action;

@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { useDirtySections } from "@/components/editor/EditorRail";
+import { useHydrated } from "@/components/use-hydrated";
 import { type FormControlSnapshot, snapshotFormControls } from "./form-control-snapshot";
 
 /** One control's state as the writer left it, addressed by name and position. */
@@ -152,8 +153,7 @@ export function UnsavedChangesGuard({
   // The e2e suite waits on this before it types: the dirty flag is React's `onInputCapture`, so a
   // keystroke that lands before hydration is a native event nobody is listening to — the box holds
   // the text and the bar never says so.
-  const [hydrated, setHydrated] = useState(false);
-  useEffect(() => setHydrated(true), []);
+  const hydrated = useHydrated();
   const wrapper = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
