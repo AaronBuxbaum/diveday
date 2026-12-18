@@ -4,13 +4,7 @@ import { courses, shops } from "@/db/schema/index";
 import { nextSessionStartByCourse } from "@/db/trips/trips";
 import { canonicalAgency } from "@/lib/training/courses";
 import { fileScopedShopContext, unseededTestDb } from "@/test/db";
-import {
-  courseIdsEverOnBoard,
-  hasActiveCourses,
-  listActiveCourses,
-  pagedCourses,
-  setCourseVisibility,
-} from "./store";
+import { hasActiveCourses, listActiveCourses, pagedCourses, setCourseVisibility } from "./store";
 import { createCourse, listCourses } from "./store.test-support";
 
 const ctx = fileScopedShopContext();
@@ -109,19 +103,6 @@ describe("pagedCourses search and views", () => {
     await setCourseVisibility(db, shop.id, course.id, false);
     const hidden = await pagedCourses(db, shop.id, { view: "hidden", limit: 1000 });
     expect(hidden.courses.map((row) => row.id)).toContain(course.id);
-  });
-});
-
-describe("courseIdsEverOnBoard", () => {
-  it("names the courses with a session ahead or one that ran, and no others", async () => {
-    const { db, shop } = ctx;
-    const all = await pagedCourses(db, shop.id, { limit: 1000 });
-    const ids = all.courses.map((course) => course.id);
-    const onBoard = await courseIdsEverOnBoard(db, shop.id, ids);
-    const next = await nextSessionStartByCourse(db, shop.id, ids, "shop");
-    for (const id of next.keys()) expect(onBoard.has(id)).toBe(true);
-    expect(onBoard.size).toBeLessThan(ids.length);
-    expect(await courseIdsEverOnBoard(db, shop.id, [])).toEqual(new Set());
   });
 });
 

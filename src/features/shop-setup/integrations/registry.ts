@@ -55,11 +55,3 @@ export const INTEGRATION_PROVIDER_REGISTRY = {
     eventTypes: ["order.created", "order.paid", "order.refunded", "order.voided"],
   },
 } as const satisfies Record<IntegrationProvider, IntegrationProviderDefinition>;
-
-const INTEGRATION_PROVIDER_IDS = Object.keys(
-  INTEGRATION_PROVIDER_REGISTRY,
-) as IntegrationProvider[];
-
-export function listIntegrationProviders() {
-  return INTEGRATION_PROVIDER_IDS.map((id) => INTEGRATION_PROVIDER_REGISTRY[id]);
-}

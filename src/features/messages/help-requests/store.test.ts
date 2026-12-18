@@ -26,8 +26,7 @@ import {
   assignHelpRequestHelper,
   completeHelpRequest,
   getHelpRequestForBooking,
-  listHandledHelpRequests,
-  listTodayHelpRequests,
+  listTodayHelpWork,
   recordHelpRequest,
   undoHelpRequestCompletion,
 } from "./store";
@@ -125,7 +124,7 @@ describe("day-of help requests", () => {
     if (!saved.ok || !saved.request) throw new Error("expected request to save");
     expect(saved.request.status).toBe("requested");
 
-    expect(await listTodayHelpRequests(db, shop.id, [trip.id], now)).toMatchObject([
+    expect((await listTodayHelpWork(db, shop.id, [trip.id], now)).open).toMatchObject([
       {
         id: saved.request.id,
         bookingId: seat.booking.id,
@@ -158,7 +157,7 @@ describe("day-of help requests", () => {
     if (!acknowledged.ok) throw new Error("expected acknowledgment to save");
     expect(acknowledged.request.acknowledgedAt).toEqual(now);
     expect(acknowledged.request.helperPersonId).toBe(helper.person.id);
-    const assignedRows = await listTodayHelpRequests(db, shop.id, [trip.id], now);
+    const assignedRows = (await listTodayHelpWork(db, shop.id, [trip.id], now)).open;
     expect(assignedRows).toHaveLength(1);
     expect(assignedRows[0]).toMatchObject({
       id: saved.request.id,
@@ -188,7 +187,7 @@ describe("day-of help requests", () => {
     expect(handled.request.status).toBe("handled");
     expect(handled.request.handledAt).toEqual(now);
     expect(handled.request.helperPersonId).toBe(helper.person.id);
-    expect(await listTodayHelpRequests(db, shop.id, [trip.id], now)).toEqual([]);
+    expect((await listTodayHelpWork(db, shop.id, [trip.id], now)).open).toEqual([]);
     expect((await getHelpRequestForBooking(db, shop.id, seat.booking.id, now))?.status).toBe(
       "handled",
     );
@@ -266,7 +265,7 @@ describe("day-of help requests", () => {
       ok: true,
       request: { status: "handled", helperPersonId: crew.person.id, handledAt: now },
     });
-    expect(await listTodayHelpRequests(db, shop.id, [trip.id], now)).toEqual([]);
+    expect((await listTodayHelpWork(db, shop.id, [trip.id], now)).open).toEqual([]);
 
     const undone = await undoHelpRequestCompletion(db, {
       shopId: shop.id,
@@ -280,7 +279,7 @@ describe("day-of help requests", () => {
       ok: true,
       request: { status: "acknowledged", helperPersonId: crew.person.id, handledAt: null },
     });
-    expect(await listTodayHelpRequests(db, shop.id, [trip.id], now)).toHaveLength(1);
+    expect((await listTodayHelpWork(db, shop.id, [trip.id], now)).open).toHaveLength(1);
     expect(
       await undoHelpRequestCompletion(db, {
         shopId: shop.id,
@@ -563,7 +562,7 @@ describe("day-of help requests", () => {
         helperPersonId: null,
         acknowledgedAt: null,
       });
-      expect(await listTodayHelpRequests(db, shopId, [setup.trip.id], setup.now)).toMatchObject([
+      expect((await listTodayHelpWork(db, shopId, [setup.trip.id], setup.now)).open).toMatchObject([
         { id: setup.assigned.id, status: "requested", helperPersonName: null },
       ]);
       expect(
@@ -633,9 +632,9 @@ describe("day-of help requests", () => {
       const { db, shop } = ctx;
       const setup = await assignedRequest(db, shop.id);
       await db.delete(personRoles).where(eq(personRoles.personId, setup.helper.id));
-      expect(await listTodayHelpRequests(db, shop.id, [setup.trip.id], setup.now)).toMatchObject([
-        { id: setup.assigned.id, helperPersonName: null },
-      ]);
+      expect((await listTodayHelpWork(db, shop.id, [setup.trip.id], setup.now)).open).toMatchObject(
+        [{ id: setup.assigned.id, helperPersonName: null }],
+      );
       expect(
         (await getHelpRequestForBooking(db, shop.id, setup.seat.booking.id, setup.now))
           ?.helperPersonName,
@@ -729,7 +728,7 @@ describe("day-of help requests", () => {
         acknowledgedAt: null,
         handledAt: null,
       });
-      expect(await listTodayHelpRequests(db, shopId, [setup.trip.id], setup.now)).toMatchObject([
+      expect((await listTodayHelpWork(db, shopId, [setup.trip.id], setup.now)).open).toMatchObject([
         { id: setup.handled.id, status: "requested", helperPersonName: null },
       ]);
     }
@@ -807,7 +806,7 @@ describe("handled help requests on a departure", () => {
   it("lists a handled request with the helper who is recorded, and drops it once reopened", async () => {
     const { db, shop } = ctx;
     const setup = await handledRequest(db, shop.id);
-    const listed = await listHandledHelpRequests(db, shop.id, [setup.trip.id], setup.now);
+    const listed = (await listTodayHelpWork(db, shop.id, [setup.trip.id], setup.now)).handled;
     expect(listed).toEqual([
       expect.objectContaining({
         id: setup.handled.id,
@@ -819,7 +818,7 @@ describe("handled help requests on a departure", () => {
       }),
     ]);
     // The Today list never carries it.
-    expect(await listTodayHelpRequests(db, shop.id, [setup.trip.id], setup.now)).toEqual([]);
+    expect((await listTodayHelpWork(db, shop.id, [setup.trip.id], setup.now)).open).toEqual([]);
 
     const reopened = await undoHelpRequestCompletion(db, {
       shopId: shop.id,
@@ -830,22 +829,24 @@ describe("handled help requests on a departure", () => {
       now: setup.now,
     });
     expect(reopened).toMatchObject({ ok: true, request: { status: "acknowledged" } });
-    expect(await listHandledHelpRequests(db, shop.id, [setup.trip.id], setup.now)).toEqual([]);
+    expect((await listTodayHelpWork(db, shop.id, [setup.trip.id], setup.now)).handled).toEqual([]);
   });
 
   it("lists nothing for a finished departure, another shop's trip or no trips", async () => {
     const { db, shop } = ctx;
     const setup = await handledRequest(db, shop.id);
-    expect(await listHandledHelpRequests(db, shop.id, [], setup.now)).toEqual([]);
+    expect((await listTodayHelpWork(db, shop.id, [], setup.now)).handled).toEqual([]);
     const after = new Date(setup.trip.endsAt.getTime() + 1);
-    expect(await listHandledHelpRequests(db, shop.id, [setup.trip.id], after)).toEqual([]);
+    expect((await listTodayHelpWork(db, shop.id, [setup.trip.id], after)).handled).toEqual([]);
     expect(
-      await listHandledHelpRequests(
-        db,
-        "00000000-0000-4000-8000-000000000000",
-        [setup.trip.id],
-        setup.now,
-      ),
+      (
+        await listTodayHelpWork(
+          db,
+          "00000000-0000-4000-8000-000000000000",
+          [setup.trip.id],
+          setup.now,
+        )
+      ).handled,
     ).toEqual([]);
   });
 
