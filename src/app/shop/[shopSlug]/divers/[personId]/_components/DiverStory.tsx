@@ -3,11 +3,12 @@ import { type BookingStoryMoney, BookingStoryRow } from "@/components/person/row
 import { buttonClass } from "@/components/ui/button";
 import { GroupLabel } from "@/components/ui/group-label";
 import { LedgerGroup } from "@/components/ui/ledger";
-import type { OrderStatus, PaymentStatus } from "@/db/schema";
+import type { OrderStatus } from "@/db/schema";
 import { canRaiseInvoiceFor } from "@/features/money/invoice-door";
 import { bookingIsAhead } from "@/features/people/diver-status";
 import { ORDER_STATUS_KEYS } from "@/i18n/order-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
+import { PAYMENT_STATUS_TABLE } from "@/lib/money/payment-status";
 import { SHOP_HISTORY_PREVIEW_COUNT } from "@/lib/people/prior-visits";
 import { formatCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
@@ -32,17 +33,6 @@ const ORDER_MONEY_STATE: Record<OrderStatus, BookingStoryMoney["state"]> = {
   // the row is what carries the difference from "Paid".
   void: "paid",
   uncollectible: "refunded",
-  partly_refunded: "refunded",
-  refunded: "refunded",
-};
-
-/** The same question of a booking that never had an order raised against it. */
-const PAYMENT_MONEY_STATE: Record<PaymentStatus, BookingStoryMoney["state"]> = {
-  unpaid: "open",
-  deposit_paid: "open",
-  paid: "paid",
-  // Written off deliberately: nothing is outstanding, and the word says so.
-  waived: "paid",
   partly_refunded: "refunded",
   refunded: "refunded",
 };
@@ -73,7 +63,10 @@ function seatMoney(
     };
   }
   const status = money.payment?.payment.status;
-  return { state: status ? (PAYMENT_MONEY_STATE[status] ?? "open") : "open", label: word };
+  return {
+    state: status ? (PAYMENT_STATUS_TABLE[status]?.storyState ?? "open") : "open",
+    label: word,
+  };
 }
 
 type StoryEntry = {

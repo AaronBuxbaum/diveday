@@ -1,5 +1,5 @@
 import type { BadgeTone } from "@/components/ui/badge";
-import type { CertificationAgency, PaymentStatus } from "@/db/schema";
+import type { CertificationAgency } from "@/db/schema";
 import type { getShopById } from "@/db/shop-setup/shops";
 import type { pagedUpcomingTripsWithCounts } from "@/db/trips/trips";
 import {
@@ -12,6 +12,7 @@ import {
 } from "@/features/people/diver-profile";
 import { ORDER_STATUS_KEYS, ORDER_STATUS_TONES } from "@/i18n/order-labels";
 import type { StaffMessageKey } from "@/i18n/staff-messages";
+import { PAYMENT_STATUS_TABLE } from "@/lib/money/payment-status";
 
 export type { CardAwaitingKind, DiverProfile };
 export { bookingMoney, cardAwaitingAnchor, cardsNeedingLookCount, unpaidBookingCount };
@@ -38,32 +39,6 @@ export const AGENCY_KEYS: Record<CertificationAgency, StaffMessageKey> = {
   other: "divers.shared.agencies.other",
 };
 
-export const PAYMENT_STATUS_KEYS: Record<PaymentStatus, StaffMessageKey> = {
-  unpaid: "divers.shared.paymentStatus.unpaid",
-  deposit_paid: "divers.shared.paymentStatus.depositPaid",
-  paid: "divers.shared.paymentStatus.paid",
-  waived: "divers.shared.paymentStatus.waived",
-  partly_refunded: "divers.shared.paymentStatus.partlyRefunded",
-  refunded: "divers.shared.paymentStatus.refunded",
-};
-
-/**
- * The booking-payment half of the same question `ORDER_STATUS_TONES` answers
- * (`src/i18n/order-labels.ts`) — a booking with no order still shows a money word on its row, and
- * it has to agree with the order vocabulary rather than quietly meaning something else in the same
- * colour.
- */
-export const PAYMENT_STATUS_TONES: Record<PaymentStatus, BadgeTone> = {
-  unpaid: "warning",
-  deposit_paid: "primary",
-  paid: "success",
-  waived: "neutral",
-  // Warning, like `refunded` and like the order half of the same question: money went back out, and
-  // how much is left does not change what a staffer reconciling the day needs to notice.
-  partly_refunded: "warning",
-  refunded: "warning",
-};
-
 /**
  * The one status word a booking's money wears: the order's if an order exists
  * (it is the billing record of record), otherwise the booking's own payment
@@ -73,7 +48,7 @@ export function bookingMoneyStatusKey(
   money: ReturnType<typeof bookingMoney>,
 ): StaffMessageKey | null {
   if (money.order) return ORDER_STATUS_KEYS[money.order.order.status] ?? null;
-  if (money.payment) return PAYMENT_STATUS_KEYS[money.payment.payment.status] ?? null;
+  if (money.payment) return PAYMENT_STATUS_TABLE[money.payment.payment.status]?.labelKey ?? null;
   return null;
 }
 
@@ -83,6 +58,6 @@ export function bookingMoneyStatusKey(
  */
 export function bookingMoneyStatusTone(money: ReturnType<typeof bookingMoney>): BadgeTone {
   if (money.order) return ORDER_STATUS_TONES[money.order.order.status] ?? "neutral";
-  if (money.payment) return PAYMENT_STATUS_TONES[money.payment.payment.status] ?? "neutral";
+  if (money.payment) return PAYMENT_STATUS_TABLE[money.payment.payment.status]?.tone ?? "neutral";
   return "neutral";
 }

@@ -2,9 +2,9 @@ import Link from "next/link";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { RowLink, Table, TBody, Td, THead, Th, Tr } from "@/components/ui/table";
-import type { PaymentStatus } from "@/db/schema";
 import type { BlowoutDiverState } from "@/db/trips/blowouts";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
+import { PAYMENT_STATUS_TABLE } from "@/lib/money/payment-status";
 import { displayStoredPhoneWhole } from "@/lib/people/forgiving-fields";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { formatDateTimeTz } from "@/lib/time/format";
@@ -12,15 +12,6 @@ import { formatDateTimeTz } from "@/lib/time/format";
 import { RecoveryFollowUp } from "./RecoveryFollowUp";
 
 const TITLE_DATE_JOIN = " — ";
-const PAYMENT_KEY: Record<PaymentStatus, StaffMessageKey> = {
-  unpaid: "divers.shared.paymentStatus.unpaid",
-  deposit_paid: "divers.shared.paymentStatus.depositPaid",
-  paid: "divers.shared.paymentStatus.paid",
-  waived: "divers.shared.paymentStatus.waived",
-  partly_refunded: "divers.shared.paymentStatus.partlyRefunded",
-  refunded: "divers.shared.paymentStatus.refunded",
-};
-
 const MESSAGE_BADGE: Record<
   BlowoutDiverState["messageStatus"],
   { tone: BadgeTone; key: StaffMessageKey }
@@ -120,7 +111,7 @@ export function RecoveryGroups({
                         </div>
                         <p className="relative z-10 mt-2 text-base text-muted sm:hidden">
                           {diver.paymentStatus
-                            ? t(PAYMENT_KEY[diver.paymentStatus])
+                            ? t(PAYMENT_STATUS_TABLE[diver.paymentStatus].labelKey)
                             : t("blowout.record.noPayment")}
                         </p>
                         <div className="relative z-10 mt-1 md:hidden">
@@ -174,7 +165,7 @@ export function RecoveryGroups({
                       </Td>
                       <Td muted hideBelow="sm" align="baseline">
                         {diver.paymentStatus
-                          ? t(PAYMENT_KEY[diver.paymentStatus])
+                          ? t(PAYMENT_STATUS_TABLE[diver.paymentStatus].labelKey)
                           : t("blowout.record.noPayment")}
                       </Td>
                       <Td muted hideBelow="md" align="baseline">

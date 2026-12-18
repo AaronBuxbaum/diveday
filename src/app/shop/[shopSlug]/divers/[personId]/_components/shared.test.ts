@@ -2,13 +2,12 @@ import { describe, expect, it } from "vitest";
 import type { BadgeTone } from "@/components/ui/badge";
 import { orderStatus, paymentStatus } from "@/db/schema";
 import { ORDER_STATUS_KEYS, ORDER_STATUS_TONES } from "@/i18n/order-labels";
+import { PAYMENT_STATUS_TABLE } from "@/lib/money/payment-status";
 import {
   bookingMoney,
   bookingMoneyStatusTone,
   cardsNeedingLookCount,
   type DiverProfile,
-  PAYMENT_STATUS_KEYS,
-  PAYMENT_STATUS_TONES,
   unpaidBookingCount,
 } from "./shared";
 
@@ -26,8 +25,8 @@ describe("money status vocabulary", () => {
 
   it("gives every stored booking-payment status both a word and a tone", () => {
     for (const status of paymentStatus.enumValues) {
-      expect(PAYMENT_STATUS_KEYS[status], status).toBeTruthy();
-      expect(PAYMENT_STATUS_TONES[status], status).toBeTruthy();
+      expect(PAYMENT_STATUS_TABLE[status].labelKey, status).toBeTruthy();
+      expect(PAYMENT_STATUS_TABLE[status].tone, status).toBeTruthy();
     }
   });
 
@@ -36,7 +35,7 @@ describe("money status vocabulary", () => {
    */
   it("colors a refund the same whichever record carries it", () => {
     expect(ORDER_STATUS_TONES.refunded).toBe("warning");
-    expect(PAYMENT_STATUS_TONES.refunded).toBe(ORDER_STATUS_TONES.refunded);
+    expect(PAYMENT_STATUS_TABLE.refunded.tone).toBe(ORDER_STATUS_TONES.refunded);
   });
 
   it("keeps a written-off invoice distinguishable from a voided one", () => {
