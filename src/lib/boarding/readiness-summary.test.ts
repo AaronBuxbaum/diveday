@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { TripRequirement } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
-import type { ReadinessResult } from "./readiness";
+import type { ReadinessBlockerCode, ReadinessResult } from "./readiness";
 import { buildDiverChecklist, reminderReadiness } from "./readiness-summary";
 
 function requirement(overrides: Partial<TripRequirement> = {}): TripRequirement {
@@ -188,6 +188,19 @@ describe("buildDiverChecklist", () => {
     );
     const cert = items.find((item) => item.category === "certification");
     expect(cert?.state).toBe("action");
+  });
+
+  it("keeps the first blocker of a category unless a diver action beats a shop-waiting one", () => {
+    const worst = (codes: ReadinessBlockerCode[]) =>
+      buildDiverChecklist(
+        requirement(),
+        { status: "blocked", blockers: codes.map((code) => ({ code })) },
+        { participantType: "diver" },
+      ).find((item) => item.category === "waiver")?.code;
+    expect(worst(["medical_review", "waiver_pending"])).toBe("waiver_pending");
+    expect(worst(["waiver_pending", "medical_review"])).toBe("waiver_pending");
+    expect(worst(["waiver_lapsed", "waiver_pending"])).toBe("waiver_lapsed");
+    expect(worst(["waiver_not_sent", "medical_review"])).toBe("waiver_not_sent");
   });
 
   it("surfaces a dive-site-composed cert blocker even when the trip's own cert fields are blank", () => {
