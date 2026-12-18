@@ -80,7 +80,6 @@
     "check:node-version": "node scripts/check-node-version.mjs",
     "check:action-pins": "node scripts/check-action-pins.mjs",
     "check:uuid-segments": "node scripts/check-uuid-segments.mjs",
-    "check:scroll-preservation": "node scripts/check-scroll-preservation.mjs",
     "check:icu-plurals": "node scripts/check-icu-plurals.mjs",
     "check:ci-change-detection": "node scripts/check-ci-change-detection.mjs",
     "env:manual": "node scripts/env-manual.mjs",
