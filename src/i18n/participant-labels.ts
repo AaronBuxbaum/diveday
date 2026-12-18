@@ -15,23 +15,6 @@ export {
   staffSoulsOnBoardLine,
 } from "./staff-participant-labels";
 
-/** The same three words in the diver bundle. */
-export const DIVER_PARTICIPANT_TYPE_KEYS: Record<ParticipantType, DiverMessageKey> = {
-  diver: "participants.type.diver",
-  snorkeler: "participants.type.snorkeler",
-  rider: "participants.type.rider",
-};
-
-/**
- * The booking form's "Joining as" options, each carrying its price
- * (`{price}`, already formatted, or the word for free).
- */
-export const DIVER_PARTICIPANT_CHOICE_KEYS: Record<ParticipantType, DiverMessageKey> = {
-  diver: "participants.choice.diver",
-  snorkeler: "participants.choice.snorkeler",
-  rider: "participants.choice.rider",
-};
-
 /** The same options when the departure states no price for that seat. */
 export const DIVER_PARTICIPANT_CHOICE_UNPRICED_KEYS: Record<ParticipantType, DiverMessageKey> = {
   diver: "participants.choiceUnpriced.diver",
@@ -51,7 +34,7 @@ export function describeCheckoutLine(
 ): string {
   const { isDeposit, tripTitle, participantType } = parts;
   if (participantType && participantType !== "diver") {
-    const type = t(DIVER_PARTICIPANT_TYPE_KEYS[participantType]);
+    const type = t(`participants.type.${participantType}`);
     return isDeposit
       ? t("checkoutLine.seatDeposit", { tripTitle, type })
       : t("checkoutLine.seatFull", { tripTitle, type });

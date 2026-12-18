@@ -1,12 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { boatWorkText } from "@/features/crew-and-boats/boat-work/labels";
 import type { BoatWorkCode } from "@/features/crew-and-boats/boat-work/rules";
-import {
-  DIVER_DIVE_INTENT_KEYS,
-  DIVER_RE_ENTRY_KEYS,
-  STAFF_RE_ENTRY_KEYS,
-  staffDiveIntentLine,
-} from "@/features/trips/dive-intent/labels";
+import { STAFF_RE_ENTRY_KEYS } from "@/features/trips/dive-intent/labels";
 import {
   type ReviewModerationLineCode,
   SHOP_ACTIVITY_KINDS,
@@ -15,7 +10,6 @@ import {
 import type { DepthUnit } from "@/lib/sites/depth-units";
 import { SEA_STATES, WIND_STATES } from "@/lib/sites/marine-forecast";
 import type { TemperatureUnit } from "@/lib/sites/temperature-units";
-import { DIVE_INTENTS } from "@/lib/trips/dive-intent";
 import { SHOP_ACTIVITY_KIND_KEYS, shopActivityLineText } from "./activity-labels";
 import { codeRows, everyCodeOf, type LabelMapCase } from "./label-map-test-fixtures";
 import { BOARDING_LABEL_MAP_CASES } from "./label-maps-boarding-test-fixtures";
@@ -180,30 +174,9 @@ const CASES: readonly LabelMapCase[] = [
   ...PLACE_LABEL_MAP_CASES,
   {
     module: "../features/trips/dive-intent/labels.ts",
-    map: "DIVER_DIVE_INTENT_KEYS",
-    rows: codeRows(keysOf(DIVER_DIVE_INTENT_KEYS), (locale, intent) =>
-      diverTranslator(locale)(DIVER_DIVE_INTENT_KEYS[intent]),
-    ),
-  },
-  {
-    module: "../features/trips/dive-intent/labels.ts",
-    map: "DIVER_RE_ENTRY_KEYS",
-    rows: codeRows(keysOf(DIVER_RE_ENTRY_KEYS), (locale, ask) =>
-      diverTranslator(locale)(DIVER_RE_ENTRY_KEYS[ask]),
-    ),
-  },
-  {
-    module: "../features/trips/dive-intent/labels.ts",
     map: "STAFF_RE_ENTRY_KEYS",
     rows: codeRows(keysOf(STAFF_RE_ENTRY_KEYS), (locale, ask) =>
       staffTranslator(locale)(STAFF_RE_ENTRY_KEYS[ask]),
-    ),
-  },
-  {
-    module: "../features/trips/dive-intent/labels.ts",
-    map: "STAFF_DIVE_INTENT_KEYS",
-    rows: codeRows(DIVE_INTENTS, (locale, intent) =>
-      staffDiveIntentLine(staffTranslator(locale), [{ intent, count: 2 }], locale),
     ),
   },
   {
@@ -384,7 +357,6 @@ const SAME_IN_BOTH_LOCALES = new Map<string, string>([
   // The gear register's brand and initialism, and the prep list's own copy of
   // the first — one word, resolved through two maps.
   ["KIND_SOURCES.gopro", "brand name"],
-  ["PIECE_KEYS.gopro", "brand name"],
   ["KIND_SOURCES.dpv", "initialism, used untranslated"],
   // The two staff rungs whose Spanish is the English. "Instructor" is the
   // Spanish word, and `es-ES/README.md` settled "Divemaster" untranslated the

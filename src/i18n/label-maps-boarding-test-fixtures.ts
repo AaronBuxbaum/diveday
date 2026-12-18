@@ -15,9 +15,7 @@ import { codeRows, everyCodeOf, type LabelMapCase } from "./label-map-test-fixtu
 import { rollCallLabelText } from "./manifest-labels";
 import { diverTranslator } from "./messages";
 import {
-  DIVER_PARTICIPANT_CHOICE_KEYS,
   DIVER_PARTICIPANT_CHOICE_UNPRICED_KEYS,
-  DIVER_PARTICIPANT_TYPE_KEYS,
   STAFF_JOINED_DIVING_KEYS,
   STAFF_LEFT_DIVING_KEYS,
   STAFF_PARTICIPANT_TYPE_KEYS,
@@ -162,20 +160,6 @@ export const BOARDING_LABEL_MAP_CASES: readonly LabelMapCase[] = [
     map: "STAFF_PASSENGER_COUNT_KEYS",
     rows: codeRows(keysOf(STAFF_PASSENGER_COUNT_KEYS), (locale, type) =>
       staffTranslator(locale)(STAFF_PASSENGER_COUNT_KEYS[type], { count: 2 }),
-    ),
-  },
-  {
-    module: "participant-labels.ts",
-    map: "DIVER_PARTICIPANT_TYPE_KEYS",
-    rows: codeRows(keysOf(DIVER_PARTICIPANT_TYPE_KEYS), (locale, type) =>
-      diverTranslator(locale)(DIVER_PARTICIPANT_TYPE_KEYS[type]),
-    ),
-  },
-  {
-    module: "participant-labels.ts",
-    map: "DIVER_PARTICIPANT_CHOICE_KEYS",
-    rows: codeRows(keysOf(DIVER_PARTICIPANT_CHOICE_KEYS), (locale, type) =>
-      diverTranslator(locale)(DIVER_PARTICIPANT_CHOICE_KEYS[type], { price: "$45" }),
     ),
   },
   {

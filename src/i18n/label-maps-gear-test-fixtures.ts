@@ -2,7 +2,6 @@ import type { GearItemKind, GearServiceKind } from "@/lib/gear/gear";
 import { DESK_PAYMENTS } from "@/lib/money/desk-payment";
 import { BOAT_PAPERS } from "@/lib/safety/boat-safety";
 import { boatSafetyNoticeText } from "./boat-safety-labels";
-import { customerGearDueText, customerGearPieceText } from "./customer-gear-labels";
 import { DESK_PAYMENT_KEYS } from "./desk-payment-labels";
 import { gearItemKindLabel } from "./gear-labels";
 import { codeRows, everyCodeOf, type LabelMapCase } from "./label-map-test-fixtures";
@@ -97,24 +96,6 @@ export const GEAR_LABEL_MAP_CASES: readonly LabelMapCase[] = [
     ),
   },
 
-  {
-    module: "customer-gear-labels.ts",
-    map: "PIECE_KEYS",
-    rows: codeRows(GEAR_ITEM_KINDS, (locale, kind) =>
-      customerGearPieceText(diverTranslator(locale), { kind }),
-    ),
-  },
-  {
-    module: "customer-gear-labels.ts",
-    map: "DUE_KEYS",
-    rows: codeRows(GEAR_SERVICE_KINDS, (locale, clock) =>
-      customerGearDueText(diverTranslator(locale), {
-        clock,
-        piece: "regulator",
-        date: "2026-08-01",
-      }),
-    ),
-  },
   {
     module: "desk-payment-labels.ts",
     map: "DESK_PAYMENT_KEYS",

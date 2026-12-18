@@ -662,11 +662,11 @@
   },
   "diveIntent": {
     "onTheList": "On the list today: {list}",
-    "easingBack": "{count} getting comfortable again",
-    "smallLife": "{count} looking for small life",
-    "aWreck": "{count} hoping for a wreck",
+    "easing_back": "{count} getting comfortable again",
+    "small_life": "{count} looking for small life",
+    "a_wreck": "{count} hoping for a wreck",
     "skills": "{count} practicing skills",
-    "goodDay": "{count} out for a good day"
+    "good_day": "{count} out for a good day"
   },
   "reEntry": {
     "deckWord": "Asked for a word with the divemaster.",
