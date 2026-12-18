@@ -1,54 +1,11 @@
 import { describe, expect, it } from "vitest";
-import type { BadgeTone } from "@/components/ui/badge";
-import { orderStatus, paymentStatus } from "@/db/schema";
-import { ORDER_STATUS_KEYS, ORDER_STATUS_TONES } from "@/i18n/order-labels";
 import {
   bookingMoney,
   bookingMoneyStatusTone,
   cardsNeedingLookCount,
   type DiverProfile,
-  PAYMENT_STATUS_KEYS,
-  PAYMENT_STATUS_TONES,
   unpaidBookingCount,
 } from "./shared";
-
-/** The status vocabulary money wears, and the one place it is proved whole. */
-describe("money status vocabulary", () => {
-  /** Assignable to `BadgeTone` or this does not compile — the point of the test. */
-  const orderTones: Record<string, BadgeTone> = ORDER_STATUS_TONES;
-
-  it("gives every stored order status both a word and a tone", () => {
-    for (const status of orderStatus.enumValues) {
-      expect(ORDER_STATUS_KEYS[status], status).toBeTruthy();
-      expect(orderTones[status], status).toBeTruthy();
-    }
-  });
-
-  it("gives every stored booking-payment status both a word and a tone", () => {
-    for (const status of paymentStatus.enumValues) {
-      expect(PAYMENT_STATUS_KEYS[status], status).toBeTruthy();
-      expect(PAYMENT_STATUS_TONES[status], status).toBeTruthy();
-    }
-  });
-
-  /**
-   * `refunded` wears one tone on the Orders index, the order detail page and the diver record.
-   */
-  it("colors a refund the same whichever record carries it", () => {
-    expect(ORDER_STATUS_TONES.refunded).toBe("warning");
-    expect(PAYMENT_STATUS_TONES.refunded).toBe(ORDER_STATUS_TONES.refunded);
-  });
-
-  it("keeps a written-off invoice distinguishable from a voided one", () => {
-    expect(ORDER_STATUS_TONES.uncollectible).toBe("danger");
-    expect(ORDER_STATUS_TONES.void).toBe("neutral");
-  });
-
-  it("still knows paid is a success, though the index chooses not to show it", () => {
-    // The index's `status === "paid" ? null: <Badge…>` is a caller's call.
-    expect(ORDER_STATUS_TONES.paid).toBe("success");
-  });
-});
 
 /**
  * A booking's row reads its word and its colour off the same record, in the

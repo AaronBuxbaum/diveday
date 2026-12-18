@@ -11,7 +11,7 @@ import { StatusMarkColumn } from "@/components/ui/StatusMark";
 import type { IssuedCard } from "@/features/certifications/agency-processing";
 import { REFERRAL_PAPERS } from "@/features/training/referral-student";
 import { STAFF_RE_ENTRY_KEYS } from "@/features/trips/dive-intent";
-import { BLOCKER_CATEGORY } from "@/lib/boarding/readiness";
+import { READINESS_BLOCKERS } from "@/lib/boarding/readiness";
 import { isDiver } from "@/lib/bookings/participant-types";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { formatDateTimeTz, formatShortDate } from "@/lib/time/format";
@@ -320,7 +320,7 @@ export function rowOutstanding(
       </div>
     ) : null;
   const certificationRemedy = blockerTexts.some(
-    ({ blocker }) => BLOCKER_CATEGORY[blocker.code] === "certification",
+    ({ blocker }) => READINESS_BLOCKERS[blocker.code].category === "certification",
   ) ? (
     <Link
       href={`/shop/${shopSlug}/divers/${person.id}#cards`}

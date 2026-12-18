@@ -65,7 +65,7 @@ export const THREAD_STEP_NEXT_KEYS: Record<
 };
 
 /**
- * The certification step's sentence, for **every** code `BLOCKER_CATEGORY`
+ * The certification step's sentence, for **every** code `READINESS_BLOCKERS` category
  * files under "certification" — the shop-side waits included, so a diver
  * whose card is already in is never asked to add it again (the test walks
  * the category, so a new code without a sentence fails it). Only an item with
@@ -105,7 +105,7 @@ export const CERTIFICATION_NEXT_KEYS: Record<CertificationNextCode, DiverMessage
 };
 
 /**
- * The sign step's sentence, for every code `BLOCKER_CATEGORY` files under
+ * The sign step's sentence, for every code `READINESS_BLOCKERS` category files under
  * "waiver": the release, the medical hold that rides on it, and the course
  * forms that share the step (ADR 20261008-course-forms).
  */

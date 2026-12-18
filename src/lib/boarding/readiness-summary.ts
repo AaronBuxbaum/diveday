@@ -2,8 +2,8 @@ import type { TripRequirement } from "@/db/schema";
 import { isDiver, type ParticipantType } from "@/lib/bookings/participant-types";
 import { NO_REQUIREMENT, requirementDemandsNothing } from "@/lib/waivers/requirement";
 import {
-  BLOCKER_CATEGORY,
   type BlockerCategory,
+  READINESS_BLOCKERS,
   type ReadinessBlocker,
   type ReadinessBlockerCode,
   type ReadinessResult,
@@ -37,49 +37,6 @@ export type DiverChecklistItem = {
   actionable: readonly ReadinessBlocker[];
 };
 
-/** Whether a blocker is the diver's ("action") or the shop's ("waiting"), so the page never nags about staff work. */
-const BLOCKER_STATE: Record<ReadinessBlockerCode, "action" | "waiting"> = {
-  requirements_not_configured: "waiting",
-  readiness_unavailable: "waiting",
-  // Often a family sharing one inbox; the shop clears it.
-  identity_unconfirmed: "waiting",
-  // Names the real reason: a known, accepted narrowing of the child-email oracle (H-20260724-minimum-age-gate-fail).
-  // Shown only when no identity mismatch is present, since `identity_unconfirmed` is pushed first.
-  under_minimum_age: "waiting",
-  // Rare leftover (a link that never issued); never claim an email is coming.
-  waiver_not_sent: "waiting",
-  // No email claim: the release is signed in place on the readiness page.
-  waiver_pending: "action",
-  waiver_lapsed: "action",
-  waiver_runs_out: "action",
-  medical_review: "waiting",
-  medical_not_cleared: "waiting",
-  waiver_seal_failed: "waiting",
-  // The parent holding this page signs the fresh release (ADR 20260907-guardian-co-signature).
-  guardian_signature_missing: "action",
-  // The student signs it on this very page (ADR 20261008-course-forms).
-  course_form_unsigned: "action",
-  course_form_guardian_missing: "action",
-  // The shop fixes its own mark; the diver has nothing to do.
-  training_mark_invalid: "waiting",
-  certification_missing: "action",
-  certification_pending: "waiting",
-  // A sighting is still owed at check-in; entering a number online is optional.
-  certification_self_declared: "waiting",
-  certification_insufficient: "action",
-  certification_in_training: "waiting",
-  certification_not_yet: "waiting",
-  specialty_missing: "action",
-  specialty_pending: "waiting",
-  // Card on file from the migration; only a staff confirm is left.
-  specialty_import_unconfirmed: "waiting",
-  nitrox_missing: "action",
-  nitrox_pending: "waiting",
-  nitrox_self_declared: "action",
-  payment_due: "action",
-  payment_refunded: "action",
-};
-
 /** The strongest blocker in a category wins the item's state and copy. */
 function worstBlocker(blockers: readonly ReadinessBlocker[]): ReadinessBlocker | null {
   let best: ReadinessBlocker | null = null;
@@ -88,7 +45,10 @@ function worstBlocker(blockers: readonly ReadinessBlocker[]): ReadinessBlocker |
       best = blocker;
       continue;
     }
-    if (BLOCKER_STATE[blocker.code] === "action" && BLOCKER_STATE[best.code] === "waiting") {
+    if (
+      READINESS_BLOCKERS[blocker.code].checklistState === "action" &&
+      READINESS_BLOCKERS[best.code].checklistState === "waiting"
+    ) {
       best = blocker;
     }
   }
@@ -115,7 +75,7 @@ export function buildDiverChecklist(
   const { participantType, statedFree = false, trainingNoCardAsked = false } = seat;
   const byCategory = new Map<ChecklistCategory, ReadinessBlocker[]>();
   for (const blocker of readiness.blockers) {
-    const category = BLOCKER_CATEGORY[blocker.code];
+    const category = READINESS_BLOCKERS[blocker.code].category;
     const list = byCategory.get(category) ?? [];
     list.push(blocker);
     byCategory.set(category, list);
@@ -168,8 +128,10 @@ export function buildDiverChecklist(
       });
       continue;
     }
-    const state = BLOCKER_STATE[blocker.code];
-    const actionable = blockers.filter((b) => BLOCKER_STATE[b.code] === "action");
+    const state = READINESS_BLOCKERS[blocker.code].checklistState;
+    const actionable = blockers.filter(
+      (b) => READINESS_BLOCKERS[b.code].checklistState === "action",
+    );
     const detailCode: ChecklistDetailCode =
       category === "certification" && actionable.length > 1
         ? "certification_multiple_needed"

@@ -1,6 +1,7 @@
 import type { LedgerRow } from "@/db/money/orders";
-import { ORDER_COLLECTION_KEYS, ORDER_STATUS_KEYS, ORDER_STATUS_TONES } from "@/i18n/order-labels";
+import { ORDER_COLLECTION_KEYS } from "@/i18n/order-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
+import { ORDER_STATUS_TABLE } from "@/lib/money/order-status";
 import { formatMoneyCents } from "@/lib/time/format";
 import type { OrderLedgerRow } from "./OrdersLedger";
 
@@ -24,7 +25,10 @@ export function orderLedgerRow(
       status:
         seat.status === "paid"
           ? null
-          : { word: t(ORDER_STATUS_KEYS[seat.status]), tone: ORDER_STATUS_TONES[seat.status] },
+          : {
+              word: t(ORDER_STATUS_TABLE[seat.status].labelKey),
+              tone: ORDER_STATUS_TABLE[seat.status].tone,
+            },
       method: t("orders.index.ledger.paidAtBooking"),
       amount: seatAmount,
     };
@@ -47,10 +51,10 @@ export function orderLedgerRow(
       row.order.status === "paid"
         ? null
         : {
-            word: ORDER_STATUS_KEYS[row.order.status]
-              ? t(ORDER_STATUS_KEYS[row.order.status])
+            word: ORDER_STATUS_TABLE[row.order.status]?.labelKey
+              ? t(ORDER_STATUS_TABLE[row.order.status].labelKey)
               : row.order.status,
-            tone: ORDER_STATUS_TONES[row.order.status] ?? "neutral",
+            tone: ORDER_STATUS_TABLE[row.order.status]?.tone ?? "neutral",
           },
     // Name the counter collection method; omit the ordinary Stripe invoice
     // case (ADR 20261009-counter-payments).

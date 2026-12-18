@@ -215,7 +215,7 @@ export type BookingStoryMoney = {
 
 /**
  * Settled money is quiet. A "Paid" pill down every row of a diver's history is
- * a badge marking the expected state — the reading `ORDER_STATUS_TONES` already
+ * a badge marking the expected state — the reading `ORDER_STATUS_TABLE` already
  * gives for the Orders index, where `paid` deliberately renders no badge at
  * all. An open balance and a refund are the two a staffer is scanning for, and
  * they keep the order vocabulary's own tones so one seat cannot read as two

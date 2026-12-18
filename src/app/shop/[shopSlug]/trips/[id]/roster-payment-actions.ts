@@ -18,35 +18,11 @@ import {
   readExternalRefundAmount,
   readPaymentMarkForm,
 } from "@/lib/money/payment-marks";
+import { PAYMENT_STATUS_TABLE } from "@/lib/money/payment-status";
 import { paymentTransitionAllowed } from "@/lib/money/payment-transition";
 import { noticeUrl } from "@/lib/platform/staff-notices";
 import { requireRosterBooking } from "./roster-booking";
 import { refundGate, tripBound, tripPage } from "./trip-config";
-
-/**
- * Whether a payment status *records* money or *decides about* it — a free seat
- * and a refund-without-a-refund are the write-off that `can(…, "refund")` gates
- * everywhere else.
- *
- * An exhaustive `Record`, not a `Set`: a sixth status added to the column would
- * silently fall outside a set and be treated as ordinary counter work, which is
- * the one direction this classification must never fail. Here it is a compile
- * error instead.
- */
-const PAYMENT_STATUS_CLASS: Record<PaymentStatus, "record" | "write_off"> = {
-  unpaid: "record",
-  deposit_paid: "record",
-  paid: "record",
-  waived: "write_off",
-  // Money went back out, so changing away from it is a decision about money
-  // even though some is still held.
-  partly_refunded: "write_off",
-  refunded: "write_off",
-};
-
-function paymentStatusClass(status: PaymentStatus): "record" | "write_off" {
-  return PAYMENT_STATUS_CLASS[status];
-}
 
 const markPaymentForm = z.object({
   bookingId: text(),
@@ -182,9 +158,9 @@ export const markPaymentAction = defineAction({
     const decidesAboutMoney =
       reducesManualMoney ||
       clearsCapturedMark ||
-      paymentStatusClass(submitted) === "write_off" ||
+      PAYMENT_STATUS_TABLE[submitted].handMark === "write_off" ||
       (current?.status !== undefined &&
-        paymentStatusClass(current.status) === "write_off" &&
+        PAYMENT_STATUS_TABLE[current.status].handMark === "write_off" &&
         !receiptAfterRefund);
     // What the seat owes before this mark: Paid on less is the rest written off.
     const balanceOwedCents = owedBeforeHandMark(

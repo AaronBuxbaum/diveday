@@ -1,5 +1,5 @@
 {
-  "src/app/s/[shopSlug]/register/RegisterForm.tsx": "33676d3fd05f1fb7",
+  "src/app/s/[shopSlug]/register/RegisterForm.tsx": "bff187dc3f4c4338",
   "src/app/s/[shopSlug]/trips/[id]/_components/BookingSubmit.tsx": "d4fd244135820c9f",
   "src/app/s/[shopSlug]/trips/[id]/_components/BookSpotSection.tsx": "16be4fe6c7eba0b4",
   "src/app/shop/[shopSlug]/_components/today/DaySpine.tsx": "2aa23ab230070640",

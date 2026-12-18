@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { TripManifest } from "@/lib/boarding/manifest-types";
 import {
-  BLOCKER_CATEGORY,
+  READINESS_BLOCKERS,
   type ReadinessBlocker,
   type ReadinessBlockerCode,
 } from "@/lib/boarding/readiness";
@@ -241,10 +241,10 @@ describe("withholding a held seat's particulars (issue #1690)", () => {
   });
 
   it("names the seat's own blockers exactly as the roster's rule does", () => {
-    // `held-seat.ts` cannot import `BLOCKER_CATEGORY` (the service worker
+    // `held-seat.ts` cannot import `READINESS_BLOCKERS` (the service worker
     // carries it), so its list is spelled out. This keeps the two in step: a
     // new payment code that the roster keeps on a held seat must be kept here.
-    const codes = Object.keys(BLOCKER_CATEGORY) as ReadinessBlockerCode[];
+    const codes = Object.keys(READINESS_BLOCKERS) as ReadinessBlockerCode[];
     const keptByRoster = heldSeatBlockers([
       { code: "identity_unconfirmed" },
       ...codes.map((code) => ({ code }) as ReadinessBlocker),

@@ -4,7 +4,7 @@ import { plannedSitesByTrip } from "@/features/trips/trip-planned-sites";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { highWindAlertDetailText, openTripActionText } from "@/i18n/today-labels";
 import type { Role } from "@/lib/accounts/authz";
-import { BLOCKER_CATEGORY } from "@/lib/boarding/readiness";
+import { READINESS_BLOCKERS } from "@/lib/boarding/readiness";
 import {
   type AutomatedMarineForecast,
   fetchAutomatedMarineForecast,
@@ -77,7 +77,9 @@ export function owingSeatIds(
       .filter(
         (row) =>
           row.readiness.status === "blocked" &&
-          row.readiness.blockers.some((blocker) => BLOCKER_CATEGORY[blocker.code] === "payment"),
+          row.readiness.blockers.some(
+            (blocker) => READINESS_BLOCKERS[blocker.code].category === "payment",
+          ),
       )
       .map((row) => row.booking.id),
   );

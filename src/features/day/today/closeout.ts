@@ -5,7 +5,7 @@ import {
   crewRollCallCounts,
 } from "@/lib/boarding/manifests";
 import { rollCallCheckpoints } from "@/lib/boarding/roll-call";
-import { AFTER_DIVE_GAP_REASONS, type RollCallGapReason } from "@/lib/boarding/roll-call-gaps";
+import { ROLL_CALL_GAPS, type RollCallGapReason } from "@/lib/boarding/roll-call-gaps";
 import type {
   CloseoutDepartureStatus,
   CloseoutPlanChange,
@@ -215,7 +215,7 @@ function departureStatus(
       };
     }
     return {
-      status: AFTER_DIVE_GAP_REASONS.has(gap.reason) ? "unreconciled" : "count_open",
+      status: ROLL_CALL_GAPS[gap.reason].personMayBeInWater ? "unreconciled" : "count_open",
       gapReason: gap.reason,
       diveNumber: gap.diveNumber,
       uncounted: gap.uncounted,
@@ -462,7 +462,7 @@ export function assembleEveningClose(
     .map((departure) => {
       const settled = departure.status === "all_home" || hasReturned(departure.endsAt, now);
       const missing =
-        departure.gapReason !== null && AFTER_DIVE_GAP_REASONS.has(departure.gapReason)
+        departure.gapReason !== null && ROLL_CALL_GAPS[departure.gapReason].personMayBeInWater
           ? departure.uncounted
           : 0;
       // The trip plan's last checkpoint, never a hand-built `after_dive_N` (`rollCallCheckpoints`).

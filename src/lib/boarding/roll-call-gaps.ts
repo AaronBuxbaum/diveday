@@ -45,25 +45,18 @@ export type RollCallGapReason =
   | "departure_uncounted"
   | "no_roll_call";
 
-/** Which queue row each gap becomes. One place, so tone and severity can't drift. */
-export const ROLL_CALL_GAP_KINDS: Record<RollCallGapReason, TodayActionKind> = {
-  missing_diver: "roll_call_missing_diver",
-  missing_crew: "roll_call_missing_crew",
-  after_dive_uncounted: "roll_call_unfinished",
-  crew_uncounted: "roll_call_crew_unfinished",
-  departure_uncounted: "roll_call_departure_open",
-  no_roll_call: "roll_call_not_started",
-};
-
 /**
- * The gap reasons that mean a person may still be in the water (glossary
- * kinds 1–4), as opposed to the dock-count reasons, which are paperwork. The
- * split decides which departures read as `unreconciled` — the loudest state a
- * station can settle into — and which read as `count_open`.
+ * Each gap's Today row, and whether it means a person may still be in the water (glossary kinds
+ * 1–4): that decides `unreconciled` over `count_open`, and which gaps alert.
  */
-export const AFTER_DIVE_GAP_REASONS: ReadonlySet<RollCallGapReason> = new Set([
-  "missing_diver",
-  "missing_crew",
-  "after_dive_uncounted",
-  "crew_uncounted",
-]);
+export const ROLL_CALL_GAPS = {
+  missing_diver: { todayKind: "roll_call_missing_diver", personMayBeInWater: true },
+  missing_crew: { todayKind: "roll_call_missing_crew", personMayBeInWater: true },
+  after_dive_uncounted: { todayKind: "roll_call_unfinished", personMayBeInWater: true },
+  crew_uncounted: { todayKind: "roll_call_crew_unfinished", personMayBeInWater: true },
+  departure_uncounted: { todayKind: "roll_call_departure_open", personMayBeInWater: false },
+  no_roll_call: { todayKind: "roll_call_not_started", personMayBeInWater: false },
+} as const satisfies Record<
+  RollCallGapReason,
+  { todayKind: TodayActionKind; personMayBeInWater: boolean }
+>;

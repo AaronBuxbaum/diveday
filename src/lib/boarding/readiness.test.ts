@@ -6,9 +6,9 @@ import { unionRequirements } from "@/lib/waivers/requirement";
 import type { ReadinessBlockerCode } from "./readiness";
 import {
   aboardBlockerKind,
-  BLOCKER_CATEGORY,
   calculateReadiness,
   combineSiteRequirements,
+  READINESS_BLOCKERS,
 } from "./readiness";
 import {
   certification,
@@ -654,18 +654,18 @@ describe("combineSiteRequirements", () => {
 /**
  * **What a blocker aboard a boat is asking of the crew.**
  *
- * `BLOCKER_CATEGORY` answers "which requirement family", which is right for a
+ * `READINESS_BLOCKERS` category answers "which requirement family", which is right for a
  * checklist and wrong at the rail: once a diver is on the boat the gate is
  * behind them and the only question is what happens before *they* get in the
  * water. The card said "the fix is in the list below" to all of it.
  */
 describe("aboardBlockerKind", () => {
   it("calls a medical hold a medical hold, though its family is waiver", () => {
-    // The distinction the whole thing turns on: `BLOCKER_CATEGORY` files
+    // The distinction the whole thing turns on: `READINESS_BLOCKERS` category files
     // `medical_review` under `waiver` — correctly, that is where the answer was
     // collected — but a waiver nobody signed and a flagged medical answer are
     // opposite situations on a boat.
-    expect(BLOCKER_CATEGORY.medical_review).toBe("waiver");
+    expect(READINESS_BLOCKERS.medical_review.category).toBe("waiver");
     expect(aboardBlockerKind([{ code: "medical_review" }])).toBe("medical");
   });
 
@@ -724,7 +724,7 @@ describe("aboardBlockerKind", () => {
     // The map is exhaustive by type, but a code added with the wrong kind would
     // still compile. This pins that nothing lands in `payment` by accident —
     // the bucket that means "does not change what happens in the water".
-    const paymentCodes = (Object.keys(BLOCKER_CATEGORY) as ReadinessBlockerCode[]).filter(
+    const paymentCodes = (Object.keys(READINESS_BLOCKERS) as ReadinessBlockerCode[]).filter(
       (code) => aboardBlockerKind([{ code }]) === "payment",
     );
     expect(paymentCodes.sort()).toEqual(["payment_due", "payment_refunded"]);

@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 import type { TripRequirement, WaiverRecord } from "@/db/schema";
 import { readinessBlockerText } from "@/i18n/readiness-labels";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { aboardBlockerKind, BLOCKER_CATEGORY, calculateReadiness } from "@/lib/boarding/readiness";
+import {
+  aboardBlockerKind,
+  calculateReadiness,
+  READINESS_BLOCKERS,
+} from "@/lib/boarding/readiness";
 import { buildDiverChecklist } from "@/lib/boarding/readiness-summary";
 import type { GuardianSigner } from "@/lib/people/guardian";
 import {
@@ -446,7 +450,7 @@ describe("calculateReadiness — course forms", () => {
   });
 
   it("files the blocker with the release, as nothing-on-file at the rail", () => {
-    expect(BLOCKER_CATEGORY.course_form_unsigned).toBe("waiver");
+    expect(READINESS_BLOCKERS.course_form_unsigned.category).toBe("waiver");
     expect(aboardBlockerKind([{ code: "course_form_unsigned" }])).toBe("unknown");
   });
 

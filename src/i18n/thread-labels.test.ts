@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BLOCKER_CATEGORY, type ReadinessBlockerCode } from "@/lib/boarding/readiness";
+import { READINESS_BLOCKERS, type ReadinessBlockerCode } from "@/lib/boarding/readiness";
 import type { ChecklistDetailCode, DiverChecklistItem } from "@/lib/boarding/readiness-summary";
 import { THREAD_STEP_ORDER, type ThreadStepId } from "@/lib/boarding/thread-steps";
 import { diverTranslator } from "./messages";
@@ -119,8 +119,8 @@ describe("threadNextKey", () => {
   });
 
   const codesIn = (category: string) =>
-    (Object.keys(BLOCKER_CATEGORY) as ReadinessBlockerCode[])
-      .filter((code) => BLOCKER_CATEGORY[code] === category)
+    (Object.keys(READINESS_BLOCKERS) as ReadinessBlockerCode[])
+      .filter((code) => READINESS_BLOCKERS[code].category === category)
       .sort();
 
   it("has a sentence for every code the sign and certification steps can carry", () => {

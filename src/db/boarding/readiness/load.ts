@@ -31,10 +31,10 @@ import {
 import { type BookingAdvisory, depthFinding } from "@/lib/boarding/findings";
 import type { ReadinessResult, SiteCertRequirement } from "@/lib/boarding/readiness";
 import {
-  BLOCKER_CATEGORY,
   calculateReadiness,
   combineSiteRequirements,
   noCertificationStands,
+  READINESS_BLOCKERS,
   unavailableReadiness,
 } from "@/lib/boarding/readiness";
 import {
@@ -121,7 +121,9 @@ export async function listTripReadiness(
     // An uncertified diver falls to the entry-level ceiling, but not when a certification blocker already says it; age and supervision checks stay visible.
     const certificationBlocked =
       depthLimit.basis === "no_card" &&
-      row.readiness.blockers.some((blocker) => BLOCKER_CATEGORY[blocker.code] === "certification");
+      row.readiness.blockers.some(
+        (blocker) => READINESS_BLOCKERS[blocker.code].category === "certification",
+      );
 
     // A snorkeler or a rider is not going to the site's depth, so a ceiling
     // has nothing to say about them — silence, not "within".

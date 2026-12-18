@@ -1,7 +1,7 @@
 import { countsAsJob } from "@/features/day/today-job";
 import type { HandledHelpRequest } from "@/features/messages/help-requests";
 import type { CrewIncompleteReason } from "@/lib/boarding/manifest-types";
-import { ROLL_CALL_GAP_KINDS } from "@/lib/boarding/roll-call-gaps";
+import { ROLL_CALL_GAPS } from "@/lib/boarding/roll-call-gaps";
 import type { TodayActionKind } from "@/lib/day/today-kinds";
 import { KIND_SEVERITY } from "@/lib/day/today-kinds";
 import type { WelcomeCue } from "@/lib/day/welcome-cue";
@@ -127,10 +127,10 @@ export type SpineWork = {
  * Dock-count kinds are paperwork and stay out, or thirty days of them would bury these.
  */
 const AFTER_DIVE_ROLL_CALL_KINDS: ReadonlySet<TodayActionKind> = new Set([
-  ROLL_CALL_GAP_KINDS.missing_diver,
-  ROLL_CALL_GAP_KINDS.missing_crew,
-  ROLL_CALL_GAP_KINDS.after_dive_uncounted,
-  ROLL_CALL_GAP_KINDS.crew_uncounted,
+  ROLL_CALL_GAPS.missing_diver.todayKind,
+  ROLL_CALL_GAPS.missing_crew.todayKind,
+  ROLL_CALL_GAPS.after_dive_uncounted.todayKind,
+  ROLL_CALL_GAPS.crew_uncounted.todayKind,
 ]);
 
 function stationFor(departure: SpineDeparture, rows: readonly TodayAction[]): DayStation {

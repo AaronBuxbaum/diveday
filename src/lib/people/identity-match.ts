@@ -1,5 +1,5 @@
 import type { StaffMessageKey } from "@/i18n/staff-messages";
-import { BLOCKER_CATEGORY, type ReadinessBlocker } from "@/lib/boarding/readiness";
+import { READINESS_BLOCKERS, type ReadinessBlocker } from "@/lib/boarding/readiness";
 
 /**
  * **What a held seat says about itself**.
@@ -24,7 +24,7 @@ export function heldSeatBlockers<T extends ReadinessBlocker>(blockers: readonly 
       blocker.code === "identity_unconfirmed" ||
       blocker.code === "readiness_unavailable" ||
       blocker.code === "requirements_not_configured" ||
-      BLOCKER_CATEGORY[blocker.code] === "payment",
+      READINESS_BLOCKERS[blocker.code].category === "payment",
   );
 }
 

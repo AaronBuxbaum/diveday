@@ -4,8 +4,8 @@ import {
   DIVER_CERTIFICATION_AGENCY_KEYS,
   DIVER_CERTIFICATION_LEVEL_KEYS,
 } from "@/i18n/readiness-labels";
+import { RENTABLE_ITEM_TABLE } from "@/lib/gear/rentable-item-table";
 import { formatCalendarMonth } from "@/lib/time/calendar-date";
-import { GEAR_KEYS } from "../../_group/group-words";
 
 type BoatDiver = BoatList["divers"][number];
 
@@ -26,10 +26,9 @@ export function boatListCells(diver: BoatDiver, t: DiverTranslator, locale: stri
       : diver.rents.length === 0
         ? t("groupList.boat.ownGear")
         : diver.rents
-            .flatMap((kind) => {
-              const key = GEAR_KEYS[kind];
-              return key ? [t(key)] : [];
-            })
+            .flatMap((kind) =>
+              RENTABLE_ITEM_TABLE[kind]?.groupKit ? [t(RENTABLE_ITEM_TABLE[kind].labelKey)] : [],
+            )
             .join(", ");
   const sizes = [
     diver.bcdSize ? t("groupList.boat.size.bcd", { size: diver.bcdSize }) : null,

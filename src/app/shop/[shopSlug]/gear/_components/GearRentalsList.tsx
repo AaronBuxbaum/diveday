@@ -14,21 +14,18 @@ import type {
 } from "@/features/gear/gear-rentals";
 import { rentalPhaseLapsed } from "@/features/gear/gear-rentals";
 import { gearItemKindLabel, gearPhaseLabel } from "@/i18n/gear-labels";
-import { ORDER_STATUS_KEYS, ORDER_STATUS_TONES } from "@/i18n/order-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { waiverRowStateText, waiverRowStateTone } from "@/i18n/waiver-labels";
 import {
   type CounterRentalWaiverStanding,
   counterRentalWaiverFlag,
 } from "@/lib/gear/counter-rentals";
+import { ORDER_STATUS_TABLE } from "@/lib/money/order-status";
+import { PAYMENT_STATUS_TABLE } from "@/lib/money/payment-status";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { formatCalendarDate } from "@/lib/time/calendar-date";
 import { formatCalendarDateRange } from "@/lib/time/format";
 import type { ShopWaiverStanding } from "@/lib/waivers/waivers";
-import {
-  PAYMENT_STATUS_KEYS,
-  PAYMENT_STATUS_TONES,
-} from "../../divers/[personId]/_components/shared";
 
 /**
  * **The register's Rentals view** — every open rental, trip and counter alike,
@@ -44,7 +41,7 @@ import {
  * The state words are the register's own (`gearPhaseLabel`), and the lapsed
  * two carry the register's warning ink and drawn mark, so a unit reads the
  * same here as on its register row. The money word is the diver record's
- * (`ORDER_STATUS_KEYS`, `PAYMENT_STATUS_KEYS`), read in the same order: the
+ * (`ORDER_STATUS_TABLE`, `PAYMENT_STATUS_TABLE`), read in the same order: the
  * booking's order, else its payment row, else nothing at all — nothing is owed
  * until something is raised.
  *
@@ -234,8 +231,14 @@ function PhaseWord({ phase, t }: { phase: OpenRentalPhase; t: StaffTranslator })
 function MoneyWord({ money, t }: { money: GearRentalMoney; t: StaffTranslator }) {
   const { key, tone } =
     money.source === "order"
-      ? { key: ORDER_STATUS_KEYS[money.status], tone: ORDER_STATUS_TONES[money.status] }
-      : { key: PAYMENT_STATUS_KEYS[money.status], tone: PAYMENT_STATUS_TONES[money.status] };
+      ? {
+          key: ORDER_STATUS_TABLE[money.status].labelKey,
+          tone: ORDER_STATUS_TABLE[money.status].tone,
+        }
+      : {
+          key: PAYMENT_STATUS_TABLE[money.status].labelKey,
+          tone: PAYMENT_STATUS_TABLE[money.status].tone,
+        };
   return (
     <Badge tone={tone} size="sm">
       {t(key)}

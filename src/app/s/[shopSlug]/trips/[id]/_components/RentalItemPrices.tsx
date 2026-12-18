@@ -5,28 +5,6 @@ import type { RentableItemKind, RentalPricing } from "@/lib/gear/rentals";
 import type { ShopCurrency } from "@/lib/money/money";
 import { formatMoneyCents } from "@/lib/time/format";
 
-/**
- * `src/lib/gear/rentals.ts` returns item codes, never rendered words (see the domain-strings-common
- * notes on a domain function rendered on both a staff and a diver page) —
- * `settings/page-body.tsx`/`RentalFit.tsx` resolve the same codes against the staff bundle
- * (`src/i18n/rental-labels.ts`).
- */
-export const RENTABLE_ITEM_LABEL_KEYS: Record<RentableItemKind, DiverMessageKey> = {
-  bcd: "rental.itemLabels.bcd",
-  regulator: "rental.itemLabels.regulator",
-  wetsuit: "rental.itemLabels.wetsuit",
-  mask: "rental.itemLabels.mask",
-  fins: "rental.itemLabels.fins",
-  weights: "rental.itemLabels.weights",
-  dive_computer: "rental.itemLabels.diveComputer",
-  gopro: "rental.itemLabels.gopro",
-  drysuit: "rental.itemLabels.drysuit",
-  hood: "rental.itemLabels.hood",
-  gloves: "rental.itemLabels.gloves",
-  torch: "rental.itemLabels.torch",
-  smb: "rental.itemLabels.smb",
-};
-
 export const RENTABLE_ITEM_HINT_KEYS: Partial<Record<RentableItemKind, DiverMessageKey>> = {
   bcd: "rental.jargonHints.bcd",
   regulator: "rental.jargonHints.regulator",

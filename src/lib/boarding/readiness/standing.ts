@@ -4,13 +4,14 @@ import type {
   NitroxCertification,
   SpecialtyCertification,
 } from "@/db/schema";
+import type { ReadinessBlockerCode } from "@/lib/boarding/readiness-blocker-codes";
 import {
   type CertificationLevel,
   certificationRank,
 } from "@/lib/certifications/certification-levels";
 import { nowDate } from "@/lib/time/clock";
 import type { Requirement } from "@/lib/waivers/requirement";
-import type { CertificationInTraining, ReadinessBlocker, ReadinessBlockerCode } from "./blockers";
+import type { CertificationInTraining, ReadinessBlocker } from "./blockers";
 import {
   hasVerifiedCertificationAtLeast,
   isUnsightedSelfDeclaration,

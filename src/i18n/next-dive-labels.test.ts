@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import { NEXT_DIVE_REASONS } from "@/lib/people/next-dive";
 import { diverTranslator } from "./messages";
 import {
-  DIVER_CERT_LEVEL_KEYS,
   NEXT_DIVE_REASON_KEYS,
   RECAP_PULSE_CATEGORY_KEYS,
   STAFF_PULSE_CATEGORY_KEYS,
 } from "./next-dive-labels";
+import { DIVER_CERTIFICATION_LEVEL_KEYS } from "./readiness-labels";
 import { staffTranslator } from "./staff-messages";
 
 /**
@@ -70,24 +70,10 @@ describe("NEXT_DIVE_REASON_KEYS", () => {
   });
 });
 
-describe("DIVER_CERT_LEVEL_KEYS", () => {
-  it("names every rung of the ladder in the diver's own bundle", () => {
-    for (const [level, key] of Object.entries(DIVER_CERT_LEVEL_KEYS)) {
-      for (const t of [en, es]) {
-        const label = t(key);
-        expect(label.trim()).not.toBe("");
-        expect(label).not.toBe(key);
-        // "open_water" reaching a card would be the code, not a word.
-        expect(label).not.toBe(level);
-      }
-    }
-  });
-
+describe("DIVER_CERTIFICATION_LEVEL_KEYS", () => {
   it("keeps the diver's words out of the staff bundle's reach", () => {
-    // The staff ladder is a deliberate second copy (readiness-labels.ts); the
-    // guard here is only that these keys resolve in the *diver* bundle.
-    expect(en(DIVER_CERT_LEVEL_KEYS.rescue)).toBe("Rescue Diver");
-    expect(es(DIVER_CERT_LEVEL_KEYS.rescue)).toBe("Buceador de Rescate");
+    expect(en(DIVER_CERTIFICATION_LEVEL_KEYS.rescue)).toBe("Rescue Diver");
+    expect(es(DIVER_CERTIFICATION_LEVEL_KEYS.rescue)).toBe("Buceador de Rescate");
   });
 });
 

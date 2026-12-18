@@ -1,9 +1,11 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { getBookingReadiness } from "@/db/boarding/readiness";
 import { createBooking, setBookingParticipantType } from "@/db/bookings/bookings";
-import { bookings, cards, tripRequirements, tripsWithDeleted } from "@/db/schema";
+import { activityEvents, bookings, cards, tripRequirements, tripsWithDeleted } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { READINESS_BLOCKERS } from "@/lib/boarding/readiness";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 
@@ -81,5 +83,66 @@ describe("setBookingParticipantType asks the trip's card of a new diver", () => 
     );
     await unconfirmIdentity();
     expect(await toDiver()).toMatchObject({ ok: true });
+  });
+});
+
+describe("setBookingParticipantType clears only the card a non-diver stops being asked for", () => {
+  it("records the certification blockers as cleared and leaves the waiver and payment", async () => {
+    const { db, shop } = ctx;
+    const trip = (await upcomingTripsWithCounts(db, shop.id, new Date(0))).find((row) =>
+      row.title.startsWith("Two-Tank Reef — Benwood"),
+    );
+    const [staff] = await listStaff(db, shop.id);
+    if (!trip || !staff) throw new Error("demo Benwood trip or staff missing");
+    await db
+      .update(tripsWithDeleted)
+      .set({ capacity: 12, snorkelerPriceCents: 3_000 })
+      .where(eq(tripsWithDeleted.id, trip.id));
+    const diver = await createBooking(db, {
+      actor: "staff",
+      shopId: shop.id,
+      tripId: trip.id,
+      participantType: "diver",
+      fullName: "Tove Marsh",
+      email: "tove-marsh-cleared@example.com",
+    });
+    if (!diver.ok) throw new Error(`diver not seated: ${diver.reason}`);
+    await db
+      .update(tripRequirements)
+      .set({
+        minimumCertificationLevel: "advanced_open_water",
+        requiredSpecialties: [],
+        requiresNitrox: false,
+        requiresWaiver: true,
+        requiresPayment: true,
+      })
+      .where(and(eq(tripRequirements.tripId, trip.id), eq(tripRequirements.shopId, shop.id)));
+    const blockers = (await getBookingReadiness(db, shop.id, diver.bookingId))?.blockers ?? [];
+    const certification = blockers
+      .filter((blocker) => READINESS_BLOCKERS[blocker.code].category === "certification")
+      .map((blocker) => blocker.code);
+    expect(certification.length).toBeGreaterThan(0);
+    expect(
+      blockers.some((blocker) => READINESS_BLOCKERS[blocker.code].category !== "certification"),
+    ).toBe(true);
+
+    const changed = await setBookingParticipantType(db, {
+      shopId: shop.id,
+      tripId: trip.id,
+      bookingId: diver.bookingId,
+      to: "snorkeler",
+      actorPersonId: staff.person.id,
+    });
+    expect(changed).toMatchObject({ ok: true });
+    const [line] = await db
+      .select({ params: activityEvents.params })
+      .from(activityEvents)
+      .where(
+        and(
+          eq(activityEvents.bookingId, diver.bookingId),
+          eq(activityEvents.code, "participant_type_changed"),
+        ),
+      );
+    expect(line?.params).toMatchObject({ certCheck: "cleared", cleared: certification.join(",") });
   });
 });

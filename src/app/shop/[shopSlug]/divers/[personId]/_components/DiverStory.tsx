@@ -3,11 +3,11 @@ import { type BookingStoryMoney, BookingStoryRow } from "@/components/person/row
 import { buttonClass } from "@/components/ui/button";
 import { GroupLabel } from "@/components/ui/group-label";
 import { LedgerGroup } from "@/components/ui/ledger";
-import type { OrderStatus, PaymentStatus } from "@/db/schema";
 import { canRaiseInvoiceFor } from "@/features/money/invoice-door";
 import { bookingIsAhead } from "@/features/people/diver-status";
-import { ORDER_STATUS_KEYS } from "@/i18n/order-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
+import { ORDER_STATUS_TABLE } from "@/lib/money/order-status";
+import { PAYMENT_STATUS_TABLE } from "@/lib/money/payment-status";
 import { SHOP_HISTORY_PREVIEW_COUNT } from "@/lib/people/prior-visits";
 import { formatCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
@@ -23,29 +23,6 @@ import { bookingMoney, bookingMoneyStatusKey, type DiverProfile, type Shop } fro
  * person-level order with no booking behind it is a shop payment that belongs to the person, not
  * to a seat.
  */
-
-/** How the row is weighted, from the order that raised it. See `BookingStoryRow`. */
-const ORDER_MONEY_STATE: Record<OrderStatus, BookingStoryMoney["state"]> = {
-  open: "open",
-  paid: "paid",
-  // Nothing is owed on a voided invoice, so it is quiet — the word "Void" on
-  // the row is what carries the difference from "Paid".
-  void: "paid",
-  uncollectible: "refunded",
-  partly_refunded: "refunded",
-  refunded: "refunded",
-};
-
-/** The same question of a booking that never had an order raised against it. */
-const PAYMENT_MONEY_STATE: Record<PaymentStatus, BookingStoryMoney["state"]> = {
-  unpaid: "open",
-  deposit_paid: "open",
-  paid: "paid",
-  // Written off deliberately: nothing is outstanding, and the word says so.
-  waived: "paid",
-  partly_refunded: "refunded",
-  refunded: "refunded",
-};
 
 /**
  * What one seat's money stands at, in words and in weight — or nothing at all when nobody has
@@ -68,12 +45,15 @@ function seatMoney(
   if (money.order) {
     const { order } = money.order;
     return {
-      state: ORDER_MONEY_STATE[order.status] ?? "open",
+      state: ORDER_STATUS_TABLE[order.status]?.storyState ?? "open",
       label: `${word} · ${formatMoneyCents(order.totalCents, order.currency, locale)}`,
     };
   }
   const status = money.payment?.payment.status;
-  return { state: status ? (PAYMENT_MONEY_STATE[status] ?? "open") : "open", label: word };
+  return {
+    state: status ? (PAYMENT_STATUS_TABLE[status]?.storyState ?? "open") : "open",
+    label: word,
+  };
 }
 
 type StoryEntry = {
@@ -234,8 +214,8 @@ export function DiverStory({
           }
           title={order.description || t("divers.payments.shopPaymentFallback")}
           money={{
-            state: ORDER_MONEY_STATE[order.status] ?? "open",
-            label: `${t(ORDER_STATUS_KEYS[order.status] ?? "shared.orderStatus.open")} · ${formatMoneyCents(
+            state: ORDER_STATUS_TABLE[order.status]?.storyState ?? "open",
+            label: `${t(ORDER_STATUS_TABLE[order.status]?.labelKey ?? "shared.orderStatus.open")} · ${formatMoneyCents(
               order.totalCents,
               order.currency,
               locale,

@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { blockerLabelCopy } from "@/i18n/today-labels";
-import { BLOCKER_ACTIONS, blockerFixFor } from "@/lib/boarding/blockers";
+import { blockerFixFor } from "@/lib/boarding/blockers";
 import type {
   ReadinessBlocker,
   ReadinessBlockerCode,
   ReadinessBlockerParams,
 } from "@/lib/boarding/readiness";
+import { READINESS_BLOCKERS } from "@/lib/boarding/readiness-blocker-codes";
 import { resolveCopy } from "@/lib/platform/copy";
 import { nowDate } from "@/lib/time/clock";
 import { diverBlockerAction } from "./index";
@@ -24,7 +25,7 @@ const ctx = {
 };
 
 describe("blockerFixFor and diverBlockerAction agree on every blocker code", () => {
-  const codes = Object.keys(BLOCKER_ACTIONS) as ReadinessBlockerCode[];
+  const codes = Object.keys(READINESS_BLOCKERS) as ReadinessBlockerCode[];
 
   /**
    * The codes whose sentence interpolates a value. Only Today renders that

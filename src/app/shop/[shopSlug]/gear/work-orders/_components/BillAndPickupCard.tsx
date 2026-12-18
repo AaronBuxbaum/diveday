@@ -9,15 +9,11 @@ import type { NoticeTone } from "@/components/ui/tone";
 import type { DbExecutor } from "@/db/client";
 import type { CustomerGearNotice, WorkOrder } from "@/db/schema";
 import { billAndPickupFacts } from "@/features/gear/work-order-follow-up";
-import {
-  ORDER_COLLECTION_KEYS,
-  ORDER_STATUS_KEYS,
-  ORDER_STATUS_TONES,
-  paidAtCounterLine,
-} from "@/i18n/order-labels";
+import { ORDER_COLLECTION_KEYS, paidAtCounterLine } from "@/i18n/order-labels";
 import { ownerOrManagerWords, type StaffWords, sayWords } from "@/i18n/shared-sentences";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
 import { workOrderBillAllowsAnother } from "@/lib/gear/work-order-follow-up";
+import { ORDER_STATUS_TABLE } from "@/lib/money/order-status";
 import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
 import { formatMoneyCents, formatShortDate } from "@/lib/time/format";
 import {
@@ -189,8 +185,8 @@ export async function BillAndPickupCard({
               </p>
               {bill ? (
                 <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
-                  <Badge tone={ORDER_STATUS_TONES[bill.status]}>
-                    {t(ORDER_STATUS_KEYS[bill.status])}
+                  <Badge tone={ORDER_STATUS_TABLE[bill.status].tone}>
+                    {t(ORDER_STATUS_TABLE[bill.status].labelKey)}
                   </Badge>
                   <span>
                     {bill.collection === "stripe_invoice"

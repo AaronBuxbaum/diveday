@@ -8,8 +8,7 @@ import {
   STAFF_RE_ENTRY_KEYS,
   staffDiveIntentLine,
 } from "@/features/trips/dive-intent/labels";
-import { BLOCKER_CATEGORY } from "@/lib/boarding/readiness";
-import { ROLL_CALL_GAP_KINDS } from "@/lib/boarding/roll-call-gaps";
+import { ROLL_CALL_GAPS } from "@/lib/boarding/roll-call-gaps";
 import {
   type ReviewModerationLineCode,
   SHOP_ACTIVITY_KINDS,
@@ -35,7 +34,6 @@ import { GEAR_LABEL_MAP_CASES } from "./label-maps-gear-test-fixtures";
 import { PLACE_LABEL_MAP_CASES, PLACE_SAME_IN_BOTH } from "./label-maps-place-test-fixtures";
 import { diverTranslator } from "./messages";
 import {
-  DIVER_CERT_LEVEL_KEYS,
   NEXT_DIVE_REASON_KEYS,
   RECAP_PULSE_CATEGORY_KEYS,
   STAFF_PULSE_CATEGORY_KEYS,
@@ -50,12 +48,7 @@ import {
   THREAD_STEP_STATE_KEYS,
   THREAD_STEP_TITLE_KEYS,
 } from "./thread-labels";
-import {
-  ACTION_KIND_KEYS,
-  blockerActionLabelText,
-  blockerItemText,
-  blockerRowText,
-} from "./today-labels";
+import { ACTION_KIND_KEYS } from "./today-labels";
 import { mediaDeletionKindText, stuckOperationKindText } from "./today-office-labels";
 import {
   depthText,
@@ -239,7 +232,7 @@ const CASES: readonly LabelMapCase[] = [
     map: "GAP_DETAIL_KEYS",
     // Private, and every one of its six sentences interpolates both a count
     // and a dive number — the case a bundle comparison cannot see at all.
-    rows: codeRows(keysOf(ROLL_CALL_GAP_KINDS), (locale, gapReason) =>
+    rows: codeRows(keysOf(ROLL_CALL_GAPS), (locale, gapReason) =>
       closeoutDepartureDetailText(
         staffTranslator(locale),
         { status: "unreconciled", gapReason, uncounted: 2, diveNumber: 1 },
@@ -303,13 +296,6 @@ const CASES: readonly LabelMapCase[] = [
   },
   {
     module: "next-dive-labels.ts",
-    map: "DIVER_CERT_LEVEL_KEYS",
-    rows: codeRows(keysOf(DIVER_CERT_LEVEL_KEYS), (locale, level) =>
-      diverTranslator(locale)(DIVER_CERT_LEVEL_KEYS[level]),
-    ),
-  },
-  {
-    module: "next-dive-labels.ts",
     map: "RECAP_PULSE_CATEGORY_KEYS",
     rows: codeRows(keysOf(RECAP_PULSE_CATEGORY_KEYS), (locale, category) =>
       diverTranslator(locale)(RECAP_PULSE_CATEGORY_KEYS[category]),
@@ -369,30 +355,6 @@ const CASES: readonly LabelMapCase[] = [
     map: "ACTION_KIND_KEYS",
     rows: codeRows(keysOf(ACTION_KIND_KEYS), (locale, kind) =>
       staffTranslator(locale)(ACTION_KIND_KEYS[kind]),
-    ),
-  },
-  {
-    module: "today-labels.ts",
-    map: "BLOCKER_ACTION_LABEL_KEYS",
-    // The singular verb on a row that fixes one diver in place.
-    rows: codeRows(keysOf(BLOCKER_CATEGORY), (locale, code) =>
-      blockerActionLabelText(staffTranslator(locale), code),
-    ),
-  },
-  {
-    module: "today-labels.ts",
-    map: "BLOCKER_ROW_KEYS",
-    // A Today row's few words per blocker, for one diver.
-    rows: codeRows(keysOf(BLOCKER_CATEGORY), (locale, code) =>
-      blockerRowText(staffTranslator(locale), { code, params: { specialty: "deep" } }),
-    ),
-  },
-  {
-    module: "today-labels.ts",
-    map: "BLOCKER_ITEM_KEYS",
-    // A blocker's short name among the items of one diver's row.
-    rows: codeRows(keysOf(BLOCKER_CATEGORY), (locale, code) =>
-      blockerItemText(staffTranslator(locale), { code, params: { specialty: "deep" } }),
     ),
   },
   {
@@ -516,14 +478,6 @@ const SAME_IN_BOTH_LOCALES = new Map<string, string>([
   ["KIND_SOURCES.gopro", "brand name"],
   ["PIECE_KEYS.gopro", "brand name"],
   ["KIND_SOURCES.dpv", "initialism, used untranslated"],
-  ["RENTAL_ITEM_LABEL_KEYS.gopro", "brand name"],
-  ["RENTAL_ITEM_KEYS.gopro", "brand name"],
-  // The diver bundle's copy of the same ladder the staff bundle allowlists
-  // above, `rescue` excepted the same way.
-  ["DIVER_CERT_LEVEL_KEYS.open_water", "course name, used untranslated"],
-  ["DIVER_CERT_LEVEL_KEYS.advanced_open_water", "course name, used untranslated"],
-  ["DIVER_CERT_LEVEL_KEYS.divemaster", "course name, used untranslated"],
-  ["DIVER_CERT_LEVEL_KEYS.instructor", "course name, used untranslated"],
   // The two staff rungs whose Spanish is the English. "Instructor" is the
   // Spanish word, and `es-ES/README.md` settled "Divemaster" untranslated the
   // way the certification ladder above is. The rung added beside them, on the

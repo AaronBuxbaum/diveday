@@ -9,6 +9,13 @@
  * message bundles, never here: this file states facts about ordering and gates,
  * `src/app` chooses words.
  */
+
+export {
+  type AboardBlockerKind,
+  type BlockerCategory,
+  READINESS_BLOCKERS,
+  type ReadinessBlockerCode,
+} from "@/lib/boarding/readiness-blocker-codes";
 export type {
   CertificationLevel,
   RequirableCertificationLevel,
@@ -19,13 +26,9 @@ export {
   REQUIRABLE_CERTIFICATION_LEVELS,
 } from "@/lib/certifications/certification-levels";
 export {
-  type AboardBlockerKind,
   aboardBlockerKind,
-  BLOCKER_CATEGORY,
-  type BlockerCategory,
   type CertificationInTraining,
   type ReadinessBlocker,
-  type ReadinessBlockerCode,
   type ReadinessBlockerParams,
   type ReadinessResult,
   type ReadinessStatus,

@@ -9,7 +9,7 @@ import {
   seatDiver,
 } from "@/features/bookings/seat-diver";
 import { latestTripStage } from "@/features/trips/trip-stages";
-import { BLOCKER_CATEGORY } from "@/lib/boarding/readiness";
+import { READINESS_BLOCKERS } from "@/lib/boarding/readiness";
 import { isPlausibleDateOfBirth } from "@/lib/people/age";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
 
@@ -100,7 +100,7 @@ export async function addDockRider(db: AppDb, input: DockRiderInput): Promise<Do
   const readiness = await getBookingReadiness(db, input.shopId, seated.bookingId);
   const owes = new Set<DockRiderOwes>();
   for (const blocker of readiness?.blockers ?? []) {
-    const category = BLOCKER_CATEGORY[blocker.code];
+    const category = READINESS_BLOCKERS[blocker.code].category;
     owes.add(category === "waiver" ? "release" : category === "payment" ? "payment" : "other");
   }
 

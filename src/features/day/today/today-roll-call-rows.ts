@@ -10,7 +10,7 @@ import {
   rollCallAlertedText,
   rollCallGapDetailText,
 } from "@/i18n/today-labels";
-import { ROLL_CALL_GAP_KINDS } from "@/lib/boarding/roll-call-gaps";
+import { ROLL_CALL_GAPS } from "@/lib/boarding/roll-call-gaps";
 import { formatDateTimeTz } from "@/lib/time/format";
 import { departureClockOrder } from "./day-spine";
 import { blockedDiverActions, crewClashPhase, rollCallGapUrgency, type TodayAction } from "./today";
@@ -56,7 +56,7 @@ export function pushRollCallRows(actions: TodayAction[], ctx: TodayRowsContext):
     const day = (gap.dayNumber ?? 1) > 1 ? `:day${gap.dayNumber}` : "";
     actions.push({
       id: `roll-call:${gap.tripId}:${gap.reason}:${checkpoint}${day}`,
-      kind: ROLL_CALL_GAP_KINDS[gap.reason],
+      kind: ROLL_CALL_GAPS[gap.reason].todayKind,
       urgency: rollCallGapUrgency(gap.reason, gap.stale),
       subject: gap.title,
       // Timezone spelled out: a bare time would read as this morning for a boat back last night.

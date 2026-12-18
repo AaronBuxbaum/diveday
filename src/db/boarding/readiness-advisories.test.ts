@@ -1,8 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { bookings, cards, diveSites, shops } from "@/db/schema";
+import { bookings, cards, diveSites, peopleWithRemoved, shops } from "@/db/schema";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { READINESS_BLOCKERS } from "@/lib/boarding/readiness";
 import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext } from "@/test/db";
 import {
@@ -99,4 +100,28 @@ it("adds no depth line under a diver already blocked for having no verified card
   const row = await read(30);
   expect(row.readiness.status).toBe("blocked");
   expect(row.advisories.map((advisory) => advisory.code)).not.toContain("depth_exceeds_ceiling");
+});
+
+it("adds no depth line under a no-card diver whose card blocker sits beside a waiver or payment", async () => {
+  const { db, shop, reef, seat, read } = await fixture({ card: false });
+  await db
+    .update(peopleWithRemoved)
+    .set({ dateOfBirth: "1985-04-02" })
+    .where(eq(peopleWithRemoved.id, seat.person.id));
+  await upsertTripRequirements(db, {
+    shopId: shop.id,
+    tripId: reef.id,
+    requiresWaiver: true,
+    minimumCertificationLevel: "open_water",
+    requiredSpecialties: [],
+    requiresNitrox: false,
+    requiresPayment: true,
+  });
+  const row = await read(30);
+  const categories = row.readiness.blockers.map(
+    (blocker) => READINESS_BLOCKERS[blocker.code].category,
+  );
+  expect(categories).toContain("certification");
+  expect(categories.some((category) => category !== "certification")).toBe(true);
+  expect(row.advisories).toEqual([]);
 });
