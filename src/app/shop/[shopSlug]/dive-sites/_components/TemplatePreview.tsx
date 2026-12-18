@@ -12,7 +12,6 @@ import { staffDiveSiteDepthText } from "@/i18n/depth-labels";
 import { diveSiteDifficultyLabel } from "@/i18n/dive-site-labels";
 import { marineLifeCard } from "@/i18n/marine-life-labels";
 import type { DiverTranslator } from "@/i18n/messages";
-import { SPECIALTY_KEYS } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { DepthUnit } from "@/lib/sites/depth-units";
 import { isMarineLifeSlug } from "@/lib/sites/marine-life-catalog";
@@ -106,7 +105,7 @@ export function TemplatePreview({
             ) : null}
             {(briefing.requiredSpecialties ?? []).map((specialty) => (
               <Badge key={specialty} tone="neutral" size="sm">
-                {t(SPECIALTY_KEYS[specialty])}
+                {t(`shared.readiness.specialties.${specialty}`)}
               </Badge>
             ))}
             {briefing.requiresNitrox ? (

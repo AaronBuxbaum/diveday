@@ -1,7 +1,7 @@
 import { byPlace } from "@/components/ui/by-place";
-import { SPECIALTY_KEYS } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { isCertificationLevel } from "@/lib/certifications/certification-levels";
+import { isDiveSpecialty } from "@/lib/certifications/certification-options";
 import type { IncidentCertificationEvidence } from "@/lib/safety/incident-export-document";
 
 /**
@@ -29,9 +29,7 @@ export function CertificationLine({
   dateTime: (isoString: string) => string;
 }) {
   const level = card.level && isCertificationLevel(card.level) ? card.level : undefined;
-  const specialtyKey = card.specialty
-    ? SPECIALTY_KEYS[card.specialty as keyof typeof SPECIALTY_KEYS]
-    : undefined;
+  const specialty = card.specialty && isDiveSpecialty(card.specialty) ? card.specialty : undefined;
   // A self-declared card has no number the shop holds, and "absence is stated,
   // never blank" is rule 2 of this document (src/lib/safety/incident-export.ts) — a
   // bare gap where a card number belongs reads as a missing page to an
@@ -54,10 +52,10 @@ export function CertificationLine({
           level: t(`shared.readiness.certificationLevels.${level}`),
           identifier,
         })
-      : card.kind === "specialty" && specialtyKey
+      : card.kind === "specialty" && specialty
         ? t("incidentExport.certSpecialtyLine", {
             agency: agencyText(card.agency),
-            specialty: t(specialtyKey),
+            specialty: t(`shared.readiness.specialties.${specialty}`),
             identifier,
           })
         : t("incidentExport.certNitroxLine", {

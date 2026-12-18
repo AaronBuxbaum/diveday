@@ -6,7 +6,7 @@ import { type Copy, resolveCopy } from "@/lib/platform/copy";
 import { formatDateTimeTz } from "@/lib/time/format";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 import { awayDatesText } from "./away-labels";
-import { pointingLabelCopy, SPECIALTY_KEYS } from "./readiness-labels";
+import { pointingLabelCopy } from "./readiness-labels";
 import type { StaffTranslator } from "./staff-messages";
 
 /**
@@ -40,7 +40,7 @@ export function blockerRowText(t: StaffTranslator, blocker: ReadinessBlocker, co
   const specialty = blocker.params?.specialty;
   return t(READINESS_BLOCKERS[blocker.code].rowKey, {
     count,
-    specialty: specialty ? t(SPECIALTY_KEYS[specialty]) : "",
+    specialty: specialty ? t(`shared.readiness.specialties.${specialty}`) : "",
   });
 }
 
@@ -53,7 +53,7 @@ export function waiverBatchLabelText(t: StaffTranslator, code: WaiverBatchCode):
 export function blockerItemText(t: StaffTranslator, blocker: ReadinessBlocker): string {
   const specialty = blocker.params?.specialty;
   return t(READINESS_BLOCKERS[blocker.code].itemKey, {
-    specialty: specialty ? t(SPECIALTY_KEYS[specialty]) : "",
+    specialty: specialty ? t(`shared.readiness.specialties.${specialty}`) : "",
   });
 }
 

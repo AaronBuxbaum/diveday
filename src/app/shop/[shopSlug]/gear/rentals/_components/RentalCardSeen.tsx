@@ -1,7 +1,6 @@
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field, FieldActions, FieldGrid } from "@/components/ui/form";
-import { SPECIALTY_KEYS } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import {
   CERTIFICATION_LEVELS,
@@ -79,7 +78,9 @@ export function RentalCardSeen({
                     {t(`shared.readiness.certificationLevels.${value}`)}
                   </option>
                 ))}
-                <option value="specialty:drysuit">{t(SPECIALTY_KEYS.drysuit)}</option>
+                <option value="specialty:drysuit">
+                  {t("shared.readiness.specialties.drysuit")}
+                </option>
               </select>
             </Field>
             <Field label={t("divers.certifications.agency")}>

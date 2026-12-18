@@ -18,9 +18,9 @@ import {
   rentalNoteFields,
 } from "@/features/gear/rental-note";
 import { defineAnswer } from "@/features/platform/server-action";
-import { SPECIALTY_KEYS } from "@/i18n/readiness-labels";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { CERTIFICATION_LEVELS } from "@/lib/certifications/certification-levels";
+import { DIVE_SPECIALTIES } from "@/lib/certifications/certification-options";
 import { uuidParam } from "@/lib/platform/uuid";
 import { diverBound } from "./action-helpers";
 
@@ -37,8 +37,8 @@ function deskCardOptions(locale: string) {
       (value) =>
         [`level:${value}`, label(`shared.readiness.certificationLevels.${value}`)] as const,
     ),
-    ...Object.entries(SPECIALTY_KEYS).map(
-      ([value, key]) => [`specialty:${value}`, label(key)] as const,
+    ...DIVE_SPECIALTIES.map(
+      (value) => [`specialty:${value}`, label(`shared.readiness.specialties.${value}`)] as const,
     ),
     ["nitrox", label("divers.specialty.nitroxOption")] as const,
   ];

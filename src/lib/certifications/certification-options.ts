@@ -23,6 +23,12 @@ export const CERTIFICATION_AGENCIES = [
   "other",
 ] as const;
 
+export const DIVE_SPECIALTIES = ["deep", "wreck", "night", "drysuit", "cavern"] as const;
+
+export function isDiveSpecialty(value: string): value is (typeof DIVE_SPECIALTIES)[number] {
+  return DIVE_SPECIALTIES.some((specialty) => specialty === value);
+}
+
 /**
  * "I am not certified", the answer that is not a certification level: a value
  * the select accepts, never a rung on the five-rung ladder `certificationRank`

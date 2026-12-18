@@ -2,20 +2,6 @@ import type { DiverMessageKey, DiverTranslator } from "@/i18n/messages";
 import type { CuratedTimeZone, CuratedTimezoneGroupKey } from "@/lib/time/timezones";
 
 /**
- * The words for the timezone picker's structure. `src/lib/time/timezones.ts` hands
- * back zone ids and group keys — data with no language in it — and this is
- * where those become headings and labels, the same division every other
- * domain-layer code in this file goes through.
- */
-export const TIMEZONE_GROUP_KEYS: Record<CuratedTimezoneGroupKey | "allZones", DiverMessageKey> = {
-  americas: "account.onboard.timezoneGroup.americas",
-  caribbean: "account.onboard.timezoneGroup.caribbean",
-  europeRedSea: "account.onboard.timezoneGroup.europeRedSea",
-  asiaPacific: "account.onboard.timezoneGroup.asiaPacific",
-  allZones: "account.onboard.timezoneGroup.allZones",
-};
-
-/**
  * A curated zone's label — how a shop owner names the place rather than how
  * IANA does ("Cancún / Cozumel", not "America/Cancun"). Only the pinned
  * shortcuts get one; every other zone in the full list reads as its own id,
@@ -51,9 +37,13 @@ export const CURATED_TIMEZONE_KEYS: Record<CuratedTimeZone, DiverMessageKey> = {
 /** Both maps resolved in one reader's language, as `TimezoneOptions` takes them. */
 export function timezonePickerLabels(t: DiverTranslator) {
   return {
-    groupLabels: Object.fromEntries(
-      Object.entries(TIMEZONE_GROUP_KEYS).map(([group, key]) => [group, t(key)]),
-    ) as Record<CuratedTimezoneGroupKey | "allZones", string>,
+    groupLabels: {
+      americas: t("account.onboard.timezoneGroup.americas"),
+      caribbean: t("account.onboard.timezoneGroup.caribbean"),
+      europeRedSea: t("account.onboard.timezoneGroup.europeRedSea"),
+      asiaPacific: t("account.onboard.timezoneGroup.asiaPacific"),
+      allZones: t("account.onboard.timezoneGroup.allZones"),
+    } satisfies Record<CuratedTimezoneGroupKey | "allZones", string>,
     zoneLabels: Object.fromEntries(
       Object.entries(CURATED_TIMEZONE_KEYS).map(([zone, key]) => [zone, t(key)]),
     ) as Record<CuratedTimeZone, string>,

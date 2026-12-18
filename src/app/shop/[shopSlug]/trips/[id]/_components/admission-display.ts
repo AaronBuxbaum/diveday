@@ -1,4 +1,3 @@
-import { SPECIALTY_KEYS } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { CertificationLevel } from "@/lib/certifications/certification-levels";
 import { type Requirement, unionRequirements } from "@/lib/waivers/requirement";
@@ -37,7 +36,9 @@ export function admissionDisplay(
           })
         : null,
       ...effective.requiredSpecialties.map((specialty) =>
-        t("trips.clock.filling.specialty", { specialty: t(SPECIALTY_KEYS[specialty]) }),
+        t("trips.clock.filling.specialty", {
+          specialty: t(`shared.readiness.specialties.${specialty}`),
+        }),
       ),
       effective.requiresNitrox ? t("trips.clock.filling.nitrox") : null,
     ]

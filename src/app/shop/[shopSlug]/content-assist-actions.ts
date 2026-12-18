@@ -15,7 +15,6 @@ import { BENCH_NOTE_FEATURE, benchNote, benchNoteCall } from "@/features/gear/be
 import { text as textField } from "@/features/platform/form-parse";
 import { type ActionGates, defineAnswer } from "@/features/platform/server-action";
 import { SITE_BRIEF_FEATURE, siteBrief, siteBriefCall } from "@/features/sites/site-brief";
-import { SPECIALTY_KEYS } from "@/i18n/readiness-labels";
 import { staffTranslator } from "@/i18n/staff-messages";
 import {
   isTranslatable,
@@ -27,6 +26,7 @@ import {
   translationSourceId,
 } from "@/lib/ai/assists/shop-translate";
 import { isCertificationLevel } from "@/lib/certifications/certification-levels";
+import { isDiveSpecialty } from "@/lib/certifications/certification-options";
 import { uuidParam } from "@/lib/platform/uuid";
 import { parseRequirement, type Requirement } from "@/lib/waivers/requirement";
 
@@ -86,8 +86,9 @@ function requirementWords(locale: string, requirement: Requirement): Record<stri
   return defined({
     minCert: level ? t(`shared.readiness.certificationLevels.${level}`) : undefined,
     specialties:
-      requirement.requiredSpecialties.map((specialty) => t(SPECIALTY_KEYS[specialty])).join(", ") ||
-      undefined,
+      requirement.requiredSpecialties
+        .map((specialty) => t(`shared.readiness.specialties.${specialty}`))
+        .join(", ") || undefined,
     nitrox: requirement.requiresNitrox ? t("deskAssists.requirement.nitrox") : undefined,
   });
 }
@@ -99,7 +100,7 @@ function formRequirement(form: Record<string, string>): Requirement {
   return parseRequirement({
     minimumCertificationLevel: level && isCertificationLevel(level) ? level : null,
     requiredSpecialties: specialties.filter((value): value is DiveSpecialty =>
-      Object.hasOwn(SPECIALTY_KEYS, value),
+      isDiveSpecialty(value),
     ),
     requiresNitrox: Boolean(form.requiresNitrox),
   });

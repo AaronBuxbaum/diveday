@@ -4,7 +4,6 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { InsetGroup } from "@/components/ui/ledger";
 import type { DiverStatusRow } from "@/features/people/diver-status";
-import { SPECIALTY_KEYS } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { isUnsightedSelfDeclaration, needsCardSighting } from "@/lib/boarding/readiness";
 import {
@@ -259,7 +258,7 @@ function cardsOnFile(
       ),
     ),
     ...diver.specialtyCertifications.map((card) =>
-      named("specialty", t(SPECIALTY_KEYS[card.specialty]), card),
+      named("specialty", t(`shared.readiness.specialties.${card.specialty}`), card),
     ),
     ...diver.nitroxCertifications.map((card) =>
       named("nitrox", t("shared.certificationSummary.nitrox"), card),
@@ -544,7 +543,7 @@ export function CertificationsGroup({
         imported={isImportedCard(card) ? { source: card.importedFromLabel } : undefined}
         title={
           <>
-            {t(AGENCY_KEYS[card.agency])} · {t(SPECIALTY_KEYS[card.specialty])}
+            {t(AGENCY_KEYS[card.agency])} · {t(`shared.readiness.specialties.${card.specialty}`)}
           </>
         }
         detail={

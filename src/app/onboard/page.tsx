@@ -16,7 +16,7 @@ import { requestPricingOffer } from "@/features/money/pricing-offer";
 import { MAX_FIRST_DAY_NAME, parseFirstDayFields } from "@/features/shop-setup/first-day";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
-import { CURATED_TIMEZONE_KEYS, TIMEZONE_GROUP_KEYS } from "@/i18n/timezone-picker-labels";
+import { CURATED_TIMEZONE_KEYS } from "@/i18n/timezone-picker-labels";
 import { APP_ORIGIN, publicAppUrl } from "@/lib/messages/notifications";
 import { setUpHref } from "@/lib/reports/funnel";
 import { suggestShopSlug } from "@/lib/shop-setup/onboarding";
@@ -176,11 +176,11 @@ export default async function OnboardPage({
                   <TimezoneOptions
                     selected={timezone || DEFAULT_TIMEZONE}
                     groupLabels={{
-                      americas: t(TIMEZONE_GROUP_KEYS.americas),
-                      caribbean: t(TIMEZONE_GROUP_KEYS.caribbean),
-                      europeRedSea: t(TIMEZONE_GROUP_KEYS.europeRedSea),
-                      asiaPacific: t(TIMEZONE_GROUP_KEYS.asiaPacific),
-                      allZones: t(TIMEZONE_GROUP_KEYS.allZones),
+                      americas: t("account.onboard.timezoneGroup.americas"),
+                      caribbean: t("account.onboard.timezoneGroup.caribbean"),
+                      europeRedSea: t("account.onboard.timezoneGroup.europeRedSea"),
+                      asiaPacific: t("account.onboard.timezoneGroup.asiaPacific"),
+                      allZones: t("account.onboard.timezoneGroup.allZones"),
                     }}
                     zoneLabels={
                       Object.fromEntries(

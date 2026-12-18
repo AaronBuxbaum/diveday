@@ -3,7 +3,6 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { INSET_NOTE_CLASS } from "@/components/ui/card";
 import { ChoiceRow, FormStatus } from "@/components/ui/form";
-import { SPECIALTY_KEYS } from "@/i18n/readiness-labels";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { FormNotice } from "@/lib/platform/staff-notices";
 import { cachedListFormat } from "@/lib/time/intl-cache";
@@ -55,7 +54,9 @@ export function RequirementsSection({
         })
       : null,
     ...(siteRequirement?.requiredSpecialties.map((specialty) =>
-      t("trips.requirements.specialtyRequired", { specialty: t(SPECIALTY_KEYS[specialty]) }),
+      t("trips.requirements.specialtyRequired", {
+        specialty: t(`shared.readiness.specialties.${specialty}`),
+      }),
     ) ?? []),
     siteRequirement?.requiresNitrox ? t("trips.requirements.nitroxCardRequired") : null,
   ].filter((part): part is string => Boolean(part));

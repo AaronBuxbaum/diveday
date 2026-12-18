@@ -1,6 +1,6 @@
 import { CompactDisclosureRow } from "@/components/ui/disclosure";
 import type { DiverStatusRow } from "@/features/people/diver-status";
-import { readinessBlockerText, SPECIALTY_KEYS } from "@/i18n/readiness-labels";
+import { readinessBlockerText } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { ReadinessBlocker } from "@/lib/boarding/readiness";
 
@@ -71,7 +71,7 @@ function needText(t: StaffTranslator, blocker: ReadinessBlocker): string {
     case "specialty_missing":
       return params?.specialty
         ? t("divers.certifications.tripNeeds.specialty", {
-            specialty: t(SPECIALTY_KEYS[params.specialty]),
+            specialty: t(`shared.readiness.specialties.${params.specialty}`),
           })
         : readinessBlockerText(t, blocker);
     case "nitrox_missing":

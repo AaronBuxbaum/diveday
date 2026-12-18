@@ -4,9 +4,9 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import { controlClass, Field, FieldActions, FieldGrid } from "@/components/ui/form";
-import { SPECIALTY_KEYS } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { CERTIFICATION_LEVELS } from "@/lib/certifications/certification-levels";
+import { DIVE_SPECIALTIES } from "@/lib/certifications/certification-options";
 import { addCardAction } from "../card-actions";
 import { readCardPhotoAction } from "../card-assist-actions";
 import { DiverFormStatus, type DiverNotice } from "./NoticeBanner";
@@ -79,9 +79,9 @@ export function AddCertificationForm({
                   ))}
                 </optgroup>
                 <optgroup label={t("divers.certifications.cardKindSpecialty")}>
-                  {Object.entries(SPECIALTY_KEYS).map(([value, key]) => (
+                  {DIVE_SPECIALTIES.map((value) => (
                     <option key={value} value={`specialty:${value}`}>
-                      {t(key)}
+                      {t(`shared.readiness.specialties.${value}`)}
                     </option>
                   ))}
                   <option value="nitrox">{t("divers.specialty.nitroxOption")}</option>

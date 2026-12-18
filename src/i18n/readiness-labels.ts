@@ -215,14 +215,6 @@ export function certificationSummaryBelowRequirementText(
   });
 }
 
-export const SPECIALTY_KEYS: Record<DiveSpecialty, StaffMessageKey> = {
-  deep: "shared.readiness.specialties.deep",
-  wreck: "shared.readiness.specialties.wreck",
-  night: "shared.readiness.specialties.night",
-  drysuit: "shared.readiness.specialties.drysuit",
-  cavern: "shared.readiness.specialties.cavern",
-};
-
 /**
  * The staff-facing phrase for one diver's currency, or null when they were
  * never asked — a caller renders nothing at all in that case rather than a
@@ -357,7 +349,7 @@ export function readinessBlockerText(t: StaffTranslator, blocker: ReadinessBlock
     return t(key, { level: t(`shared.readiness.certificationLevels.${params.requiredLevel}`) });
   }
   if (params?.specialty) {
-    return t(key, { specialty: t(SPECIALTY_KEYS[params.specialty]) });
+    return t(key, { specialty: t(`shared.readiness.specialties.${params.specialty}`) });
   }
   if (params?.age !== undefined && params.minimumAge !== undefined) {
     return t(key, { age: params.age, minimumAge: params.minimumAge });
@@ -416,7 +408,7 @@ export function tripAdmissionRefusalText(
         }),
       );
     } else if (code === "specialty_missing" && params?.specialty) {
-      cards.push(t(SPECIALTY_KEYS[params.specialty]));
+      cards.push(t(`shared.readiness.specialties.${params.specialty}`));
     } else if (code === "nitrox_missing") {
       cards.push(t("shared.tripAdmission.nitrox"));
     }
