@@ -75,7 +75,7 @@ export async function startGroupList(db: DbExecutor, input: GroupListInput) {
     subjectId: list.id,
     token: groupJoinToken(list.id),
   });
-  const locale = list.locale as DiverLocale;
+  const locale = list.locale;
   return {
     list,
     sendLeaderMail: () =>
@@ -188,7 +188,7 @@ export async function nudgeDivers(db: DbExecutor, token: string) {
       subjectId: diver.id,
     });
     mails.push({
-      ...mailBase(list, list.locale as DiverLocale),
+      ...mailBase(list, list.locale),
       event: "nudge" as const,
       to: diver.email,
       diverId: diver.id,
@@ -217,7 +217,7 @@ export async function sendListToBoat(db: DbExecutor, token: string, boatEmail: s
   await recordBoatSend(db, { id: list.id, boatEmail, now });
   const divers = await readGroupDivers(db, list.id);
   const mail = {
-    ...mailBase(list, list.locale as DiverLocale),
+    ...mailBase(list, list.locale),
     event: "boat_list" as const,
     to: boatEmail.trim().toLowerCase(),
     place: list.place,

@@ -10,6 +10,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { DiverLocale } from "@/i18n/settings";
 import type { RentableItemKind } from "@/lib/gear/rentals";
 import { appNowTimestamp } from "./columns";
 import { certificationAgency, certificationLevel } from "./core";
@@ -35,7 +36,7 @@ export const groupLists = pgTable(
     /** Lower-cased. Where the leader's link goes, and nowhere else. */
     leaderEmail: text("leader_email").notNull(),
     /** The leader's language, for every email this group sends. */
-    locale: text("locale").notNull(),
+    locale: text("locale").$type<DiverLocale>().notNull(),
     tripDate: date("trip_date", { mode: "string" }).notNull(),
     /** The zone the trip date is a day in. */
     timeZone: text("time_zone").notNull(),

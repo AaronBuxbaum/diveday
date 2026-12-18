@@ -9,7 +9,6 @@ import type { WorkOrder } from "@/db/schema";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { workOrderStatusLabel, workOrderStatusTone } from "@/i18n/work-order-labels";
 import {
-  type WorkOrderOutcome,
   type WorkOrderStatus,
   type WorkOrderSubject,
   workOrderMoves,
@@ -47,7 +46,7 @@ export function WorkOrderStatusCard({
 
   const { forward, others } = workOrderMoves(workOrder.status, subject);
   if (!forward && others.length === 0) return null;
-  const outcome = workOrder.outcome as WorkOrderOutcome | null;
+  const outcome = workOrder.outcome;
   const label = (status: WorkOrderStatus) => workOrderStatusLabel(t, status, subject, outcome);
 
   return (
