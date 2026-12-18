@@ -181,7 +181,7 @@ export async function seedCertGates(
             // the site's rule for the dive and is deliberately *not* an
             // enrolment gate on top of it.
             minimumCertificationLevel: advancedCourse.minimumCertificationLevel,
-            requiredSpecialties: [] as DiveSpecialty[],
+            requiredSpecialties: [],
             requiresNitrox: false,
             // One Open Water student, seated on a session whose itinerary
             // demands Advanced Open Water and Deep. That seat is the carve-out,
@@ -206,7 +206,7 @@ export async function seedCertGates(
       // A level and nothing else: French Reef carries no gate of its own, so a
       // refusal here can only ever be about the rung the diver stands on.
       minimumCertificationLevel: "advanced_open_water" as const,
-      requiredSpecialties: [] as DiveSpecialty[],
+      requiredSpecialties: [],
       requiresNitrox: false,
       roster: [33, 40, 46],
     },
@@ -222,7 +222,7 @@ export async function seedCertGates(
       // charters: this is the one sailing where a missing Deep card is the only
       // thing that can refuse a seat.
       minimumCertificationLevel: "open_water" as const,
-      requiredSpecialties: [] as DiveSpecialty[],
+      requiredSpecialties: [],
       requiresNitrox: false,
       roster: [18, 19, 20],
     },
@@ -238,7 +238,7 @@ export async function seedCertGates(
       // Open Water, no specialty — so the only card that can be missing is the
       // enriched-air one.
       minimumCertificationLevel: "open_water" as const,
-      requiredSpecialties: [] as DiveSpecialty[],
+      requiredSpecialties: [],
       requiresNitrox: true,
       roster: [18, 19],
     },

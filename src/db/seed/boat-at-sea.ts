@@ -12,7 +12,6 @@ import {
   buddyTeamMembers,
   cards,
   crewMarks,
-  type DiveSpecialty,
   diveSites,
   executedDives,
   includingDeleted,
@@ -205,7 +204,7 @@ async function seedBoatAtSeaWithinTransaction(db: DbExecutor, shopId: string): P
     shopId,
     requiresWaiver: true,
     minimumCertificationLevel: "open_water" as const,
-    requiredSpecialties: [] as DiveSpecialty[],
+    requiredSpecialties: [],
     requiresNitrox: false,
     requiresPayment: false,
   });
