@@ -13,7 +13,6 @@ import { type DiverProfile, readDiverProfile } from "@/features/accounts/diver-p
 import { currentDiver } from "@/features/accounts/diver-sign-in";
 import { shopBySlugCached } from "@/features/platform/shops-cached";
 import type { DiverTranslator } from "@/i18n/messages";
-import { DIVER_CERTIFICATION_AGENCY_KEYS } from "@/i18n/readiness-labels";
 import { requestTranslator } from "@/i18n/request";
 import { toShopCurrency } from "@/lib/money/money";
 import {
@@ -123,7 +122,7 @@ export default async function DiverProfilePage({
             {profile.cards.map((card) => (
               <li key={card.id} className="flex justify-between gap-4 py-2">
                 <span>
-                  {cardName(t, card)} · {t(DIVER_CERTIFICATION_AGENCY_KEYS[card.agency])}
+                  {cardName(t, card)} · {t(`common.certification.agencies.${card.agency}`)}
                 </span>
                 <span className="text-sm text-muted">
                   {t(card.verified ? "profile.cardVerified" : "profile.cardPending")}

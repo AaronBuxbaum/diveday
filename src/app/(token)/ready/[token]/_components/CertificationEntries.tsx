@@ -7,7 +7,6 @@ import { controlClass, Field, FieldGrid } from "@/components/ui/form";
 import { InlineConfirm } from "@/components/ui/InlineConfirm";
 import { certificationAgency, certificationLevel, type DiveSpecialty } from "@/db/schema";
 import type { DiverTranslator } from "@/i18n/messages";
-import { DIVER_CERTIFICATION_AGENCY_KEYS } from "@/i18n/readiness-labels";
 import type { ReadinessBlockerCode } from "@/lib/boarding/readiness";
 import type { DiverChecklistItem } from "@/lib/boarding/readiness-summary";
 import {
@@ -299,7 +298,7 @@ function CertificationIdentityFields({ t }: { t: DiverTranslator }) {
           </option>
           {certificationAgency.enumValues.map((agency) => (
             <option key={agency} value={agency}>
-              {t(DIVER_CERTIFICATION_AGENCY_KEYS[agency])}
+              {t(`common.certification.agencies.${agency}`)}
             </option>
           ))}
         </select>
@@ -427,7 +426,7 @@ function SpecialtyEntry({
               </option>
               {certificationAgency.enumValues.map((agency) => (
                 <option key={agency} value={agency}>
-                  {t(DIVER_CERTIFICATION_AGENCY_KEYS[agency])}
+                  {t(`common.certification.agencies.${agency}`)}
                 </option>
               ))}
             </select>
@@ -501,7 +500,7 @@ function NitroxEntry({
               </option>
               {certificationAgency.enumValues.map((agency) => (
                 <option key={agency} value={agency}>
-                  {t(DIVER_CERTIFICATION_AGENCY_KEYS[agency])}
+                  {t(`common.certification.agencies.${agency}`)}
                 </option>
               ))}
             </select>

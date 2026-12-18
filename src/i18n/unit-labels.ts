@@ -181,14 +181,6 @@ export function seaStateText(
   return { label: t(SEA_STATE_KEYS[state]), detail: t(SEA_STATE_DETAIL_KEYS[state]) };
 }
 
-const WIND_STATE_KEYS: Record<WindState, DiverMessageKey> = {
-  calm_wind: "trip.windState.calm_wind",
-  light_breeze: "trip.windState.light_breeze",
-  breezy: "trip.windState.breezy",
-  windy: "trip.windState.windy",
-  gale_warning: "trip.windState.gale_warning",
-};
-
 const WIND_STATE_DETAIL_KEYS: Record<WindState, DiverMessageKey> = {
   calm_wind: "trip.windStateDetail.calm_wind",
   light_breeze: "trip.windStateDetail.light_breeze",
@@ -198,5 +190,5 @@ const WIND_STATE_DETAIL_KEYS: Record<WindState, DiverMessageKey> = {
 };
 
 export function windText(t: DiverTranslator, state: WindState): { label: string; detail: string } {
-  return { label: t(WIND_STATE_KEYS[state]), detail: t(WIND_STATE_DETAIL_KEYS[state]) };
+  return { label: t(`trip.windState.${state}`), detail: t(WIND_STATE_DETAIL_KEYS[state]) };
 }

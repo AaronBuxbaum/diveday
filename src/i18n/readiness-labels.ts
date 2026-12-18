@@ -1,4 +1,4 @@
-import type { CertificationAgency, DiveSpecialty } from "@/db/schema";
+import type { DiveSpecialty } from "@/db/schema";
 import type { ReadinessBlocker, ReadinessStatus } from "@/lib/boarding/readiness";
 import { READINESS_BLOCKERS } from "@/lib/boarding/readiness-blocker-codes";
 import type { TripAdmissionRefusal } from "@/lib/bookings/trip-admission";
@@ -16,7 +16,7 @@ import type { DiveRecencyBand } from "@/lib/certifications/dive-recency";
 import { firstNameOf } from "@/lib/people/person-name";
 import type { Copy } from "@/lib/platform/copy";
 import { cachedListFormat } from "@/lib/time/intl-cache";
-import type { DiverMessageKey, DiverTranslator } from "./messages";
+import type { DiverTranslator } from "./messages";
 import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
 
 /** The one word a readiness status goes by, in the staff bundle's language. */
@@ -434,32 +434,6 @@ export function tripAdmissionRefusalText(
   // sentence is the honest fallback rather than an empty banner.
   return sentences.length > 0 ? sentences.join(" ") : t("shared.tripAdmission.generic");
 }
-
-/**
- * Training agencies, diver-facing.
- *
- * Every entry but `other` is a brand name that reads the same in every
- * language, and they still go through the bundle rather than being spelled in
- * a component: `other` is real copy that has to translate, and a half-bundled
- * map is how the one translatable member gets forgotten. Same
- * key-set-per-audience split as the certification levels above — this one is
- * only ever looked up with a `DiverTranslator`.
- */
-export const DIVER_CERTIFICATION_AGENCY_KEYS: Record<CertificationAgency, DiverMessageKey> = {
-  padi: "common.certification.agencies.padi",
-  ssi: "common.certification.agencies.ssi",
-  naui: "common.certification.agencies.naui",
-  sdi: "common.certification.agencies.sdi",
-  tdi: "common.certification.agencies.tdi",
-  cmas: "common.certification.agencies.cmas",
-  raid: "common.certification.agencies.raid",
-  gue: "common.certification.agencies.gue",
-  bsac: "common.certification.agencies.bsac",
-  nss_cds: "common.certification.agencies.nss_cds",
-  nacd: "common.certification.agencies.nacd",
-  iantd: "common.certification.agencies.iantd",
-  other: "common.certification.agencies.other",
-};
 
 /**
  * A label for a row whose fix lives on another screen: it points, it does not

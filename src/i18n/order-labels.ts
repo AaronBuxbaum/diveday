@@ -1,31 +1,7 @@
 import type { OrderCollection } from "@/db/schema";
-import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
+import type { StaffTranslator } from "./staff-messages";
 
 type CounterCollection = Exclude<OrderCollection, "stripe_invoice">;
-
-/**
- * Counter-collection labels (ADR 20261009-counter-payments). Stripe invoices
- * are excluded and have no collection label.
- */
-export const ORDER_COLLECTION_KEYS: Record<CounterCollection, StaffMessageKey> = {
-  local_invoice: "orders.collection.local_invoice",
-  cash: "orders.collection.cash",
-  card_machine: "orders.collection.card_machine",
-  bank_transfer: "orders.collection.bank_transfer",
-  other: "orders.collection.other",
-  room_charge: "orders.collection.room_charge",
-};
-
-/** Room charges use `paidAtCounterLine`, which includes the room. */
-export const ORDER_PAID_AT_COUNTER_KEYS: Record<
-  Exclude<CounterCollection, "room_charge" | "local_invoice">,
-  StaffMessageKey
-> = {
-  cash: "orders.detail.paidAtCounter.cash",
-  card_machine: "orders.detail.paidAtCounter.card_machine",
-  bank_transfer: "orders.detail.paidAtCounter.bank_transfer",
-  other: "orders.detail.paidAtCounter.other",
-};
 
 /**
  * Formats the recorded collection method and date. Room charges also include
@@ -51,5 +27,5 @@ export function paidAtCounterLine(
         })
       : t("orders.detail.paidAtCounter.room_charge", { room, date: input.date });
   }
-  return t(ORDER_PAID_AT_COUNTER_KEYS[input.collection], { date: input.date });
+  return t(`orders.detail.paidAtCounter.${input.collection}`, { date: input.date });
 }

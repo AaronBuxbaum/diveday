@@ -1,7 +1,7 @@
 import { and, eq, gte, isNotNull, lt, sql } from "drizzle-orm";
 import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
-import { activityEvents, orders } from "@/db/schema";
+import { activityEvents, type OrderCollection, orders } from "@/db/schema";
 import { retentionCutoff } from "@/features/records/retention";
 import { isStaff } from "@/lib/accounts/authz";
 import { calendarDateInTimezone, isValidCalendarDate } from "@/lib/time/calendar-date";
@@ -67,7 +67,7 @@ export async function recordedPurchaseDay(
     string,
     {
       currency: string;
-      method: string;
+      method: OrderCollection;
       count: number;
       grossCents: number | null;
       taxCents: number | null;

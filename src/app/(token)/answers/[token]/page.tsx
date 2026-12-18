@@ -18,7 +18,6 @@ import { GROUP_RENTABLE_KINDS } from "@/features/groups/diver-status";
 import { GROUP_TEXT_MAX } from "@/features/groups/group-forms";
 import { readDiverAnswers } from "@/features/groups/group-list";
 import { diverTranslator } from "@/i18n/messages";
-import { DIVER_CERTIFICATION_AGENCY_KEYS } from "@/i18n/readiness-labels";
 import { requestLocale } from "@/i18n/request";
 import { CERTIFICATION_LEVELS } from "@/lib/certifications/certification-levels";
 import { CERTIFICATION_AGENCIES } from "@/lib/certifications/certification-options";
@@ -116,7 +115,7 @@ export default async function AnswersPage({
                   <option value="">{t("groupList.answers.choose")}</option>
                   {CERTIFICATION_AGENCIES.map((agency) => (
                     <option key={agency} value={agency}>
-                      {t(DIVER_CERTIFICATION_AGENCY_KEYS[agency])}
+                      {t(`common.certification.agencies.${agency}`)}
                     </option>
                   ))}
                 </select>

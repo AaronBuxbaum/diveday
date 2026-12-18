@@ -18,7 +18,6 @@ import {
 } from "./next-dive-labels";
 import { DEFAULT_DIVER_LOCALE, DIVER_LOCALES } from "./settings";
 import { staffTranslator } from "./staff-messages";
-import { STAFF_ROLE_LABEL_KEYS, staffRoleLabel } from "./staff-role-labels";
 import {
   CERTIFICATION_NEXT_KEYS,
   SIGN_NEXT_KEYS,
@@ -175,13 +174,6 @@ const CASES: readonly LabelMapCase[] = [
     ),
   },
   {
-    module: "staff-role-labels.ts",
-    map: "STAFF_ROLE_LABEL_KEYS",
-    rows: codeRows(keysOf(STAFF_ROLE_LABEL_KEYS), (locale, role) =>
-      staffRoleLabel(staffTranslator(locale), role),
-    ),
-  },
-  {
     module: "thread-labels.ts",
     map: "THREAD_STEP_TITLE_KEYS",
     rows: codeRows(keysOf(THREAD_STEP_TITLE_KEYS), (locale, step) =>
@@ -241,11 +233,6 @@ const CASES: readonly LabelMapCase[] = [
   },
   {
     module: "unit-labels.ts",
-    map: "WIND_STATE_KEYS",
-    rows: codeRows(WIND_STATES, (locale, state) => windText(diverTranslator(locale), state).label),
-  },
-  {
-    module: "unit-labels.ts",
     map: "WIND_STATE_DETAIL_KEYS",
     rows: codeRows(WIND_STATES, (locale, state) => windText(diverTranslator(locale), state).detail),
   },
@@ -276,7 +263,7 @@ function keysOf<Code extends string>(map: Record<Code, unknown>): readonly Code[
  * module's keys. Two identical bundle values are therefore neither necessary
  * nor sufficient for the label a reader sees being identical, and the guard
  * cannot address a code at all: it knows `shared.compass.n`, not
- * `STAFF_ROLE_LABEL_KEYS.instructor`. The guard carries the bundle-wide fact and its own
+ * `STAFF_PULSE_CATEGORY_KEYS.briefing`. The guard carries the bundle-wide fact and its own
  * per-key reasons; this carries the per-code one. Neither is the other's
  * baseline.
  */
@@ -285,18 +272,6 @@ const SAME_IN_BOTH_LOCALES = new Map<string, string>([
   // `rescue` is the exception and is translated ("Buceador de Rescate").
   // Training-agency acronyms: brand names, and `other` is the one real word in
   // the map — which is the whole reason the map is bundled at all.
-  ["DIVER_CERTIFICATION_AGENCY_KEYS.padi", "agency acronym"],
-  ["DIVER_CERTIFICATION_AGENCY_KEYS.ssi", "agency acronym"],
-  ["DIVER_CERTIFICATION_AGENCY_KEYS.naui", "agency acronym"],
-  ["DIVER_CERTIFICATION_AGENCY_KEYS.sdi", "agency acronym"],
-  ["DIVER_CERTIFICATION_AGENCY_KEYS.tdi", "agency acronym"],
-  ["DIVER_CERTIFICATION_AGENCY_KEYS.cmas", "agency acronym"],
-  ["DIVER_CERTIFICATION_AGENCY_KEYS.raid", "agency acronym"],
-  ["DIVER_CERTIFICATION_AGENCY_KEYS.gue", "agency acronym"],
-  ["DIVER_CERTIFICATION_AGENCY_KEYS.bsac", "agency acronym"],
-  ["DIVER_CERTIFICATION_AGENCY_KEYS.nss_cds", "agency acronym"],
-  ["DIVER_CERTIFICATION_AGENCY_KEYS.nacd", "agency acronym"],
-  ["DIVER_CERTIFICATION_AGENCY_KEYS.iantd", "agency acronym"],
   ...PLACE_SAME_IN_BOTH,
   // The gear register's brand and initialism, and the prep list's own copy of
   // the first — one word, resolved through two maps.
@@ -307,8 +282,6 @@ const SAME_IN_BOTH_LOCALES = new Map<string, string>([
   // way the certification ladder above is. The rung added beside them, on the
   // other hand, is genuinely translated — "Asistente de instructor" — so it is
   // deliberately absent here and asserted as different.
-  ["STAFF_ROLE_LABEL_KEYS.instructor", "the same word in both languages"],
-  ["STAFF_ROLE_LABEL_KEYS.divemaster", "rating name, used untranslated"],
   // The diver's own chip for the same category *is* translated ("La sesión
   // informativa"); the staff panel's one-word version keeps the loanword a
   // crew says out loud.

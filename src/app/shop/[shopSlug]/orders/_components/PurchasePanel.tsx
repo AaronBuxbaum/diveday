@@ -2,7 +2,6 @@ import { randomUUID } from "node:crypto";
 import { AddPanel } from "@/components/AddPanel";
 import type { ShopSurface } from "@/features/accounts/session";
 import { getPurchaseForm } from "@/features/money/recorded-purchases";
-import { ORDER_COLLECTION_KEYS } from "@/i18n/order-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { currencyFractionDigits } from "@/lib/money/money";
 import type { OrdersSearch } from "../_lib/orders-search";
@@ -97,7 +96,7 @@ async function PurchasePanelBody({
         invalid: t("orders.purchase.invalid"),
         methods: (["cash", "card_machine", "bank_transfer", "other"] as const).map((value) => ({
           value,
-          label: t(ORDER_COLLECTION_KEYS[value]),
+          label: t(`orders.collection.${value}`),
         })),
         kinds: (["merchandise", "rental", "other", "pass_through_fee"] as const).map((value) => ({
           value,

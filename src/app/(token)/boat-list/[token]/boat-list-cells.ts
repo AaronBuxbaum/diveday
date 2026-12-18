@@ -1,6 +1,5 @@
 import type { BoatList } from "@/features/groups/group-list";
 import type { DiverTranslator } from "@/i18n/messages";
-import { DIVER_CERTIFICATION_AGENCY_KEYS } from "@/i18n/readiness-labels";
 import { RENTABLE_ITEM_TABLE } from "@/lib/gear/rentable-item-table";
 import { formatCalendarMonth } from "@/lib/time/calendar-date";
 
@@ -13,7 +12,7 @@ type BoatDiver = BoatList["divers"][number];
 export function boatListCells(diver: BoatDiver, t: DiverTranslator, locale: string) {
   const none = "—";
   const card = [
-    diver.cardAgency ? t(DIVER_CERTIFICATION_AGENCY_KEYS[diver.cardAgency]) : null,
+    diver.cardAgency ? t(`common.certification.agencies.${diver.cardAgency}`) : null,
     diver.cardLevel ? t(`course.certificationLevels.${diver.cardLevel}`) : null,
     diver.cardNumber ? `#${diver.cardNumber}` : null,
   ].filter(Boolean);

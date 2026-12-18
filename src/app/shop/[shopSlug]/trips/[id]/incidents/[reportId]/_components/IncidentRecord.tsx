@@ -3,7 +3,6 @@ import { buttonClass } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";
 import { Field, FormStatus, textareaClassFor } from "@/components/ui/form";
 import type { IncidentReportView } from "@/db/safety/incident-reports";
-import { INCIDENT_KIND_KEYS } from "@/i18n/incident-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { FormNotice } from "@/lib/platform/staff-notices";
 import { INCIDENT_TEXT_MAX, type IncidentFilingGap } from "@/lib/safety/incident-reports";
@@ -56,7 +55,7 @@ export function IncidentRecord({
         <Row label={t("incidents.read.where")}>{where || notWritten}</Row>
         <Row label={t("incidents.form.whatHappened")}>{fields.whatHappened ?? notWritten}</Row>
         <Row label={t("incidents.form.kind")}>
-          {fields.kind ? t(INCIDENT_KIND_KEYS[fields.kind]) : notWritten}
+          {fields.kind ? t(`incidents.kind.${fields.kind}`) : notWritten}
         </Row>
         <Row label={t("incidents.form.severity")}>
           {fields.severity ? t(`incidents.severity.${fields.severity}`) : notWritten}

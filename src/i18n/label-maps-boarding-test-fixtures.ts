@@ -2,15 +2,13 @@ import type { RollCallLabel } from "@/lib/boarding/manifests";
 import { REMINDER_ACTION_CODES } from "@/lib/boarding/readiness-summary";
 import type { CertificationCardRowState } from "@/lib/certifications/certification-cards";
 import { GUARDIAN_RELATIONSHIPS } from "@/lib/people/guardian";
-import { INCIDENT_KINDS } from "@/lib/safety/incident-reports";
 import { CERTIFICATION_ROW_STATE_BADGE } from "./card-labels";
 import { DIVER_GUARDIAN_RELATIONSHIP_KEYS } from "./guardian-labels";
-import { INCIDENT_KIND_KEYS } from "./incident-labels";
 import { codeRows, everyCodeOf, type LabelMapCase } from "./label-map-test-fixtures";
 import { rollCallLabelText } from "./manifest-labels";
 import { diverTranslator } from "./messages";
 import { STAFF_PASSENGER_COUNT_KEYS } from "./participant-labels";
-import { DIVER_CERTIFICATION_AGENCY_KEYS, SPECIALTY_KEYS } from "./readiness-labels";
+import { SPECIALTY_KEYS } from "./readiness-labels";
 import { reminderActionText } from "./reminder-labels";
 import { staffTranslator } from "./staff-messages";
 import { type WaiverRowState, waiverRowStateText } from "./waiver-labels";
@@ -55,14 +53,6 @@ export const BOARDING_LABEL_MAP_CASES: readonly LabelMapCase[] = [
     ),
   },
   {
-    module: "incident-labels.ts",
-    map: "INCIDENT_KIND_KEYS",
-    // `injury` reads "Injury or illness", and `fatality` is its own kind.
-    rows: codeRows(INCIDENT_KINDS, (locale, kind) =>
-      staffTranslator(locale)(INCIDENT_KIND_KEYS[kind]),
-    ),
-  },
-  {
     module: "guardian-labels.ts",
     map: "DIVER_GUARDIAN_RELATIONSHIP_KEYS",
     rows: codeRows(GUARDIAN_RELATIONSHIPS, (locale, relationship) =>
@@ -88,13 +78,6 @@ export const BOARDING_LABEL_MAP_CASES: readonly LabelMapCase[] = [
     map: "SPECIALTY_KEYS",
     rows: codeRows(keysOf(SPECIALTY_KEYS), (locale, specialty) =>
       staffTranslator(locale)(SPECIALTY_KEYS[specialty]),
-    ),
-  },
-  {
-    module: "readiness-labels.ts",
-    map: "DIVER_CERTIFICATION_AGENCY_KEYS",
-    rows: codeRows(keysOf(DIVER_CERTIFICATION_AGENCY_KEYS), (locale, agency) =>
-      diverTranslator(locale)(DIVER_CERTIFICATION_AGENCY_KEYS[agency]),
     ),
   },
   {

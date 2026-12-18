@@ -1,17 +1,9 @@
 import type { GearItemKind, GearServiceKind } from "@/lib/gear/gear";
-import { DESK_PAYMENTS } from "@/lib/money/desk-payment";
 import { BOAT_PAPERS } from "@/lib/safety/boat-safety";
 import { boatSafetyNoticeText } from "./boat-safety-labels";
-import { DESK_PAYMENT_KEYS } from "./desk-payment-labels";
 import { gearItemKindLabel } from "./gear-labels";
 import { codeRows, everyCodeOf, type LabelMapCase } from "./label-map-test-fixtures";
-import { diverTranslator } from "./messages";
-import { ORDER_COLLECTION_KEYS, ORDER_PAID_AT_COUNTER_KEYS } from "./order-labels";
 import { staffTranslator } from "./staff-messages";
-
-function keysOf<Code extends string>(map: Record<Code, unknown>): readonly Code[] {
-  return Object.keys(map) as Code[];
-}
 
 /**
  * The register's kinds. `GEAR_KIND_ORDER` is a display order typed
@@ -97,33 +89,12 @@ export const GEAR_LABEL_MAP_CASES: readonly LabelMapCase[] = [
   },
 
   {
-    module: "desk-payment-labels.ts",
-    map: "DESK_PAYMENT_KEYS",
-    rows: codeRows(DESK_PAYMENTS, (locale, code) =>
-      diverTranslator(locale)(DESK_PAYMENT_KEYS[code]),
-    ),
-  },
-  {
     module: "gear-labels.ts",
     map: "KIND_SOURCES",
     // The one map in the directory whose value is a key *or* a redirection
     // into `rental-labels.ts`, so the resolver is the only honest door.
     rows: codeRows(GEAR_ITEM_KINDS, (locale, kind) =>
       gearItemKindLabel(staffTranslator(locale), kind),
-    ),
-  },
-  {
-    module: "order-labels.ts",
-    map: "ORDER_COLLECTION_KEYS",
-    rows: codeRows(keysOf(ORDER_COLLECTION_KEYS), (locale, collection) =>
-      staffTranslator(locale)(ORDER_COLLECTION_KEYS[collection]),
-    ),
-  },
-  {
-    module: "order-labels.ts",
-    map: "ORDER_PAID_AT_COUNTER_KEYS",
-    rows: codeRows(keysOf(ORDER_PAID_AT_COUNTER_KEYS), (locale, collection) =>
-      staffTranslator(locale)(ORDER_PAID_AT_COUNTER_KEYS[collection], { date: "Fri, Oct 9" }),
     ),
   },
 ];
