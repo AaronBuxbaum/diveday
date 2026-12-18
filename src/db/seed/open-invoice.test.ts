@@ -4,7 +4,7 @@ import { listTripReadiness } from "@/db/boarding/readiness";
 import { countOpenTripOrders } from "@/db/money/orders";
 import { orders } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
-import { BLOCKER_CATEGORY } from "@/lib/boarding/readiness";
+import { READINESS_BLOCKERS } from "@/lib/boarding/readiness";
 import { seededShopContext } from "@/test/db";
 import { OPEN_INVOICE_DESCRIPTION } from "./open-invoice";
 
@@ -62,11 +62,13 @@ describe("seeded open invoice", () => {
     // e2e/check-in.spec.ts and e2e/today.spec.ts assert exactly are untouched.
     const readiness = await listTripReadiness(db, shop.id, trip.id);
     expect(readiness.length).toBeGreaterThan(0);
-    // Read through BLOCKER_CATEGORY rather than matching on the code's spelling:
+    // Read through the READINESS_BLOCKERS category rather than matching on the code's spelling:
     // a blocker is a typed `{ code }`, and a substring test would quietly stop
     // catching anything the day a payment code is renamed.
     const heldByPayment = readiness.filter((row) =>
-      row.readiness.blockers.some((blocker) => BLOCKER_CATEGORY[blocker.code] === "payment"),
+      row.readiness.blockers.some(
+        (blocker) => READINESS_BLOCKERS[blocker.code].category === "payment",
+      ),
     );
     expect(heldByPayment).toHaveLength(0);
   });

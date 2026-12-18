@@ -31,7 +31,7 @@ import type { TripManifest } from "@/lib/boarding/manifest-types";
  * `readiness.ts` drags `node:crypto` in and fails the worker build (see the
  * header of `roll-call.ts`). So the seat's own blocker codes are spelled here,
  * and `held-seat.test.ts` holds them equal to `heldSeatBlockers` in
- * `identity-match.ts`, which reads the same answer off `BLOCKER_CATEGORY`.
+ * `identity-match.ts`, which reads the same answer off the `READINESS_BLOCKERS` category.
  */
 
 /**

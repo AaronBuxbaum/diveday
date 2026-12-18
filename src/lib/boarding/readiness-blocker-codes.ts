@@ -1,29 +1,57 @@
-import { describe, expect, it } from "vitest";
-import type { TripRequirement } from "@/db/schema";
 import type { DiverMessageKey } from "@/i18n/messages";
-import { diverTranslator } from "@/i18n/messages";
-import { readinessBlockerText } from "@/i18n/readiness-labels";
-import { checklistDetailText } from "@/i18n/readiness-summary-labels";
-import { DIVER_LOCALES } from "@/i18n/settings";
 import type { StaffMessageKey } from "@/i18n/staff-messages";
-import { staffTranslator } from "@/i18n/staff-messages";
-import { blockerActionLabelText, blockerItemText, blockerRowText } from "@/i18n/today-labels";
-import { nowDate } from "@/lib/time/clock";
-import { buildDiverChecklist } from "../readiness-summary";
-import { type TurnAwayReason, turnAwayReasons } from "../turn-away";
-import {
-  type AboardBlockerKind,
-  aboardBlockerKind,
-  BLOCKER_CATEGORY,
-  type BlockerCategory,
-  type ReadinessBlockerCode,
-  type ReadinessBlockerParams,
-} from "./blockers";
+import type { TurnAwayReason } from "./turn-away";
 
-type Row = {
+export type ReadinessBlockerCode =
+  | "requirements_not_configured"
+  | "identity_unconfirmed"
+  | "waiver_not_sent"
+  /** A signed release lapsed (year, evaluation, or terms changed) with no fresh link out; the diver signs again. */
+  | "waiver_lapsed"
+  /** Valid today but runs out before the trip ends (`waiverClockInstant`); blocks like `waiver_lapsed`. */
+  | "waiver_runs_out"
+  | "waiver_pending"
+  | "medical_review"
+  | "medical_not_cleared"
+  /** The nightly seal check failed: a changed medical answer still looks signed. Staff investigate; nobody aboard clears it. */
+  | "waiver_seal_failed"
+  /** A minor signed alone; a parent or guardian has not (ADR 20260907-guardian-co-signature). */
+  | "guardian_signature_missing"
+  /** One per unsigned course form (ADR 20261008-course-forms), while the switch blocks, and always for medical screening. */
+  | "course_form_unsigned"
+  /** Signed as a minor with no guardian beside them; the fix is the guardian's signature. */
+  | "course_form_guardian_missing"
+  /** A training mark that no longer stands; raised until staff clear it, never read as "no mark". */
+  | "training_mark_invalid"
+  | "certification_missing"
+  | "certification_pending"
+  | "certification_self_declared"
+  | "certification_insufficient"
+  /** Booked on a course that certifies the level first; boards on the issued card, never the enrollment. */
+  | "certification_in_training"
+  /** The diver said they hold no card yet: a blocker, not a refusal (`decideTripAdmission` stays open). */
+  | "certification_not_yet"
+  | "specialty_missing"
+  | "specialty_pending"
+  | "specialty_import_unconfirmed"
+  | "nitrox_missing"
+  | "nitrox_pending"
+  | "nitrox_self_declared"
+  | "under_minimum_age"
+  | "payment_due"
+  | "payment_refunded"
+  | "readiness_unavailable";
+
+/** The requirement family a blocker belongs to, shared by every readiness view. */
+export type BlockerCategory = "waiver" | "certification" | "payment" | "setup";
+
+/** What a blocker aboard asks of the crew. Why: `docs/engineering/code-notes/lib-boarding-readiness.md`, "AboardBlockerKind". */
+export type AboardBlockerKind = "medical" | "unknown" | "certification" | "payment";
+
+export type ReadinessBlockerRow = {
   category: BlockerCategory;
   aboard: AboardBlockerKind;
-  diverState: "action" | "waiting";
+  checklistState: "action" | "waiting";
   turnAway: TurnAwayReason | null;
   sentenceKey: StaffMessageKey;
   fixKey: StaffMessageKey;
@@ -32,11 +60,11 @@ type Row = {
   checklistKey: DiverMessageKey;
 };
 
-const MATRIX: Record<ReadinessBlockerCode, Row> = {
+export const READINESS_BLOCKERS = {
   requirements_not_configured: {
     category: "setup",
     aboard: "unknown",
-    diverState: "waiting",
+    checklistState: "waiting",
     turnAway: null,
     sentenceKey: "shared.readiness.blockers.requirementsNotConfigured",
     fixKey: "today.blockerAction.setRequirements",
@@ -47,7 +75,7 @@ const MATRIX: Record<ReadinessBlockerCode, Row> = {
   identity_unconfirmed: {
     category: "setup",
     aboard: "unknown",
-    diverState: "waiting",
+    checklistState: "waiting",
     turnAway: "identity",
     sentenceKey: "shared.readiness.blockers.identityUnconfirmed",
     fixKey: "today.blockerAction.confirmIdentity",
@@ -58,7 +86,7 @@ const MATRIX: Record<ReadinessBlockerCode, Row> = {
   waiver_not_sent: {
     category: "waiver",
     aboard: "unknown",
-    diverState: "waiting",
+    checklistState: "waiting",
     turnAway: "waiver",
     sentenceKey: "shared.readiness.blockers.waiverNotSent",
     fixKey: "today.blockerAction.sendWaiver",
@@ -69,7 +97,7 @@ const MATRIX: Record<ReadinessBlockerCode, Row> = {
   waiver_lapsed: {
     category: "waiver",
     aboard: "unknown",
-    diverState: "action",
+    checklistState: "action",
     turnAway: "waiver",
     sentenceKey: "shared.readiness.blockers.waiverLapsed",
     fixKey: "today.blockerAction.sendWaiver",
@@ -80,7 +108,7 @@ const MATRIX: Record<ReadinessBlockerCode, Row> = {
   waiver_runs_out: {
     category: "waiver",
     aboard: "unknown",
-    diverState: "action",
+    checklistState: "action",
     turnAway: "waiver",
     sentenceKey: "shared.readiness.blockers.waiverRunsOut",
     fixKey: "today.blockerAction.sendWaiver",
@@ -91,7 +119,7 @@ const MATRIX: Record<ReadinessBlockerCode, Row> = {
   waiver_pending: {
     category: "waiver",
     aboard: "unknown",
-    diverState: "action",
+    checklistState: "action",
     turnAway: "waiver",
     sentenceKey: "shared.readiness.blockers.waiverPending",
     fixKey: "today.blockerAction.nudgeWaiver",
@@ -102,7 +130,7 @@ const MATRIX: Record<ReadinessBlockerCode, Row> = {
   medical_review: {
     category: "waiver",
     aboard: "medical",
-    diverState: "waiting",
+    checklistState: "waiting",
     turnAway: "medical",
     sentenceKey: "shared.readiness.blockers.medicalReview",
     fixKey: "today.blockerAction.reviewMedical",
@@ -113,7 +141,7 @@ const MATRIX: Record<ReadinessBlockerCode, Row> = {
   medical_not_cleared: {
     category: "waiver",
     aboard: "medical",
-    diverState: "waiting",
+    checklistState: "waiting",
     turnAway: "medical",
     sentenceKey: "shared.readiness.blockers.medicalNotCleared",
     fixKey: "today.blockerAction.contactDiver",
@@ -124,7 +152,7 @@ const MATRIX: Record<ReadinessBlockerCode, Row> = {
   waiver_seal_failed: {
     category: "waiver",
     aboard: "unknown",
-    diverState: "waiting",
+    checklistState: "waiting",
     turnAway: "waiver",
     sentenceKey: "shared.readiness.blockers.waiverSealFailed",
     fixKey: "today.blockerAction.checkWaiver",
@@ -135,7 +163,7 @@ const MATRIX: Record<ReadinessBlockerCode, Row> = {
   guardian_signature_missing: {
     category: "waiver",
     aboard: "unknown",
-    diverState: "action",
+    checklistState: "action",
     turnAway: "waiver",
     sentenceKey: "shared.readiness.blockers.guardianSignatureMissing",
     fixKey: "today.blockerAction.reissueWaiver",
@@ -146,7 +174,7 @@ const MATRIX: Record<ReadinessBlockerCode, Row> = {
   course_form_unsigned: {
     category: "waiver",
     aboard: "unknown",
-    diverState: "action",
+    checklistState: "action",
     turnAway: "waiver",
     sentenceKey: "shared.readiness.blockers.courseFormUnsigned",
     fixKey: "today.blockerAction.getCourseFormsSigned",
@@ -157,7 +185,7 @@ const MATRIX: Record<ReadinessBlockerCode, Row> = {
   course_form_guardian_missing: {
     category: "waiver",
     aboard: "unknown",
-    diverState: "action",
+    checklistState: "action",
     turnAway: "waiver",
     sentenceKey: "shared.readiness.blockers.courseFormGuardianMissing",
     fixKey: "today.blockerAction.getCourseFormsSigned",
@@ -168,7 +196,7 @@ const MATRIX: Record<ReadinessBlockerCode, Row> = {
   training_mark_invalid: {
     category: "setup",
     aboard: "unknown",
-    diverState: "waiting",
+    checklistState: "waiting",
     turnAway: null,
     sentenceKey: "shared.readiness.blockers.trainingMarkInvalid",
     fixKey: "today.blockerAction.clearTrainingMark",
@@ -179,7 +207,7 @@ const MATRIX: Record<ReadinessBlockerCode, Row> = {
   certification_missing: {
     category: "certification",
     aboard: "certification",
-    diverState: "action",
+    checklistState: "action",
     turnAway: "card",
     sentenceKey: "shared.readiness.blockers.certificationMissing",
     fixKey: "today.blockerAction.addCard",
@@ -190,7 +218,7 @@ const MATRIX: Record<ReadinessBlockerCode, Row> = {
   certification_pending: {
     category: "certification",
     aboard: "certification",
-    diverState: "waiting",
+    checklistState: "waiting",
     turnAway: "card",
     sentenceKey: "shared.readiness.blockers.certificationPending",
     fixKey: "today.blockerAction.verifyCard",
@@ -201,7 +229,7 @@ const MATRIX: Record<ReadinessBlockerCode, Row> = {
   certification_self_declared: {
     category: "certification",
     aboard: "certification",
-    diverState: "waiting",
+    checklistState: "waiting",
     turnAway: "card",
     sentenceKey: "shared.readiness.blockers.certificationSelfDeclared",
     fixKey: "today.blockerAction.askForCard",
@@ -212,7 +240,7 @@ const MATRIX: Record<ReadinessBlockerCode, Row> = {
   certification_insufficient: {
     category: "certification",
     aboard: "certification",
-    diverState: "action",
+    checklistState: "action",
     turnAway: "card",
     sentenceKey: "shared.readiness.blockers.certificationInsufficient",
     fixKey: "today.blockerAction.reviewCard",
@@ -223,7 +251,7 @@ const MATRIX: Record<ReadinessBlockerCode, Row> = {
   certification_in_training: {
     category: "certification",
     aboard: "certification",
-    diverState: "waiting",
+    checklistState: "waiting",
     turnAway: "card",
     sentenceKey: "shared.readiness.blockers.certificationInTraining",
     fixKey: "today.blockerAction.checkCourseResult",
@@ -234,7 +262,7 @@ const MATRIX: Record<ReadinessBlockerCode, Row> = {
   certification_not_yet: {
     category: "certification",
     aboard: "certification",
-    diverState: "waiting",
+    checklistState: "waiting",
     turnAway: "card",
     sentenceKey: "shared.readiness.blockers.certificationNotYet",
     fixKey: "today.blockerAction.contactDiver",
@@ -245,7 +273,7 @@ const MATRIX: Record<ReadinessBlockerCode, Row> = {
   specialty_missing: {
     category: "certification",
     aboard: "certification",
-    diverState: "action",
+    checklistState: "action",
     turnAway: "card",
     sentenceKey: "shared.readiness.blockers.specialtyMissing",
     fixKey: "today.blockerAction.addSpecialty",
@@ -256,7 +284,7 @@ const MATRIX: Record<ReadinessBlockerCode, Row> = {
   specialty_pending: {
     category: "certification",
     aboard: "certification",
-    diverState: "waiting",
+    checklistState: "waiting",
     turnAway: "card",
     sentenceKey: "shared.readiness.blockers.specialtyPending",
     fixKey: "today.blockerAction.verifySpecialty",
@@ -267,7 +295,7 @@ const MATRIX: Record<ReadinessBlockerCode, Row> = {
   specialty_import_unconfirmed: {
     category: "certification",
     aboard: "certification",
-    diverState: "waiting",
+    checklistState: "waiting",
     turnAway: "card",
     sentenceKey: "shared.readiness.blockers.specialtyImportUnconfirmed",
     fixKey: "today.blockerAction.confirmSpecialty",
@@ -278,7 +306,7 @@ const MATRIX: Record<ReadinessBlockerCode, Row> = {
   nitrox_missing: {
     category: "certification",
     aboard: "certification",
-    diverState: "action",
+    checklistState: "action",
     turnAway: "card",
     sentenceKey: "shared.readiness.blockers.nitroxMissing",
     fixKey: "today.blockerAction.addNitroxCard",
@@ -289,7 +317,7 @@ const MATRIX: Record<ReadinessBlockerCode, Row> = {
   nitrox_pending: {
     category: "certification",
     aboard: "certification",
-    diverState: "waiting",
+    checklistState: "waiting",
     turnAway: "card",
     sentenceKey: "shared.readiness.blockers.nitroxPending",
     fixKey: "today.blockerAction.verifyNitroxCard",
@@ -300,7 +328,7 @@ const MATRIX: Record<ReadinessBlockerCode, Row> = {
   nitrox_self_declared: {
     category: "certification",
     aboard: "certification",
-    diverState: "action",
+    checklistState: "action",
     turnAway: "card",
     sentenceKey: "shared.readiness.blockers.nitroxSelfDeclared",
     fixKey: "today.blockerAction.askForNitroxCard",
@@ -311,7 +339,7 @@ const MATRIX: Record<ReadinessBlockerCode, Row> = {
   under_minimum_age: {
     category: "setup",
     aboard: "certification",
-    diverState: "waiting",
+    checklistState: "waiting",
     turnAway: "age",
     sentenceKey: "shared.readiness.blockers.underMinimumAge",
     fixKey: "today.blockerAction.checkDateOfBirth",
@@ -322,7 +350,7 @@ const MATRIX: Record<ReadinessBlockerCode, Row> = {
   payment_due: {
     category: "payment",
     aboard: "payment",
-    diverState: "action",
+    checklistState: "action",
     turnAway: "payment",
     sentenceKey: "shared.readiness.blockers.paymentDue",
     fixKey: "today.blockerAction.takePayment",
@@ -333,7 +361,7 @@ const MATRIX: Record<ReadinessBlockerCode, Row> = {
   payment_refunded: {
     category: "payment",
     aboard: "payment",
-    diverState: "action",
+    checklistState: "action",
     turnAway: "payment",
     sentenceKey: "shared.readiness.blockers.paymentRefunded",
     fixKey: "today.blockerAction.takePayment",
@@ -344,7 +372,7 @@ const MATRIX: Record<ReadinessBlockerCode, Row> = {
   readiness_unavailable: {
     category: "setup",
     aboard: "unknown",
-    diverState: "waiting",
+    checklistState: "waiting",
     turnAway: null,
     sentenceKey: "shared.readiness.blockers.readinessUnavailable",
     fixKey: "today.blockerAction.checkReadiness",
@@ -352,104 +380,8 @@ const MATRIX: Record<ReadinessBlockerCode, Row> = {
     itemKey: "today.diverItem.readiness",
     checklistKey: "ready.checklistDetail.readinessUnavailable",
   },
-};
+} as const satisfies Record<ReadinessBlockerCode, ReadinessBlockerRow>;
 
-const CODES = Object.keys(MATRIX) as ReadinessBlockerCode[];
-
-const PARAMS: Partial<Record<ReadinessBlockerCode, ReadinessBlockerParams>> = {
-  course_form_unsigned: { formTitle: "Dive form" },
-  course_form_guardian_missing: { formTitle: "Dive form" },
-  certification_insufficient: { requiredLevel: "advanced_open_water" },
-  certification_in_training: { requiredLevel: "advanced_open_water" },
-  certification_not_yet: { requiredLevel: "advanced_open_water" },
-  specialty_missing: { specialty: "wreck" },
-  specialty_pending: { specialty: "wreck" },
-  specialty_import_unconfirmed: { specialty: "wreck" },
-  under_minimum_age: { age: 14, minimumAge: 15 },
-};
-
-function blocker(code: ReadinessBlockerCode) {
-  return { code, params: PARAMS[code] };
+export function isReadinessBlockerCode(code: string): code is ReadinessBlockerCode {
+  return Object.hasOwn(READINESS_BLOCKERS, code);
 }
-
-function staffValues(locale: string) {
-  const t = staffTranslator(locale);
-  return {
-    count: 1,
-    form: "Dive form",
-    level: t("shared.readiness.certificationLevels.advancedOpenWater"),
-    specialty: t("shared.readiness.specialties.wreck"),
-    age: 14,
-    minimumAge: 15,
-  };
-}
-
-const REQUIREMENT: TripRequirement = {
-  shopId: "shop",
-  tripId: "trip",
-  requiresWaiver: true,
-  minimumCertificationLevel: "open_water",
-  minimumCertificationIsDefault: false,
-  requiredSpecialties: [],
-  requiresNitrox: false,
-  requiresPayment: true,
-  createdAt: nowDate(),
-  updatedAt: nowDate(),
-};
-
-function diverState(code: ReadinessBlockerCode) {
-  const items = buildDiverChecklist(
-    REQUIREMENT,
-    { status: "blocked", blockers: [blocker(code)] },
-    { participantType: "diver" },
-  );
-  const item = items.find((candidate) => candidate.state !== "done");
-  return item?.state;
-}
-
-describe("what every readiness blocker means, everywhere it is read", () => {
-  it("has a row for every code and a code for every row", () => {
-    expect(Object.keys(BLOCKER_CATEGORY).sort()).toEqual([...CODES].sort());
-  });
-
-  it.each(CODES)("%s files under its category", (code) => {
-    expect(BLOCKER_CATEGORY[code]).toBe(MATRIX[code].category);
-  });
-
-  it.each(CODES)("%s asks the crew aboard for its kind", (code) => {
-    expect(aboardBlockerKind([blocker(code)])).toBe(MATRIX[code].aboard);
-  });
-
-  it.each(CODES)("%s is the diver's to do or the shop's", (code) => {
-    expect(diverState(code)).toBe(MATRIX[code].diverState);
-  });
-
-  it.each(CODES)("%s allows its turn-away reason", (code) => {
-    const reason = MATRIX[code].turnAway;
-    expect(turnAwayReasons({ status: "blocked", blockers: [blocker(code)] })).toEqual(
-      reason === null ? [] : [reason],
-    );
-  });
-
-  it.each(DIVER_LOCALES)("words every code with its own keys in %s", (locale) => {
-    const staff = staffTranslator(locale);
-    const diver = diverTranslator(locale);
-    const values = staffValues(locale);
-    for (const code of CODES) {
-      const row = MATRIX[code];
-      expect(readinessBlockerText(staff, blocker(code)), code).toBe(staff(row.sentenceKey, values));
-      expect(blockerActionLabelText(staff, code), code).toBe(staff(row.fixKey, values));
-      expect(blockerRowText(staff, blocker(code)), code).toBe(staff(row.rowKey, values));
-      expect(blockerItemText(staff, blocker(code)), code).toBe(staff(row.itemKey, values));
-      expect(
-        checklistDetailText(diver, {
-          category: row.category,
-          state: row.diverState,
-          detailCode: code,
-          actionable: [],
-        }),
-        code,
-      ).toBe(diver(row.checklistKey));
-    }
-  });
-});

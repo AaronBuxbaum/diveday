@@ -13,7 +13,7 @@ import {
 } from "@/db/schema";
 import { setTripStatus } from "@/db/trips/trips";
 import { diverTranslator } from "@/i18n/messages";
-import { BLOCKER_CATEGORY, type ReadinessBlockerCode } from "@/lib/boarding/readiness";
+import { READINESS_BLOCKERS, type ReadinessBlockerCode } from "@/lib/boarding/readiness";
 import type { DiverChecklistItem } from "@/lib/boarding/readiness-summary";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -540,8 +540,8 @@ describe("the sign step's actions", () => {
       ]);
     }
 
-    const signCodes = (Object.keys(BLOCKER_CATEGORY) as ReadinessBlockerCode[]).filter(
-      (code) => BLOCKER_CATEGORY[code] === "waiver",
+    const signCodes = (Object.keys(READINESS_BLOCKERS) as ReadinessBlockerCode[]).filter(
+      (code) => READINESS_BLOCKERS[code].category === "waiver",
     );
     const offered: ReadinessBlockerCode[] = [];
     for (const code of signCodes) {

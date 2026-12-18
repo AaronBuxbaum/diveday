@@ -36,7 +36,7 @@ import { tripIdsNeverSentLastMinuteDeal, tripIdsSuitedToADeal } from "@/features
 import { mondayReadFor } from "@/features/reports/monday-read";
 import { getMonthlyReport } from "@/features/reports/reporting";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { BLOCKER_CATEGORY } from "@/lib/boarding/readiness";
+import { READINESS_BLOCKERS } from "@/lib/boarding/readiness";
 import type { TodayActionKind } from "@/lib/day/today-kinds";
 import {
   type Notification,
@@ -328,7 +328,11 @@ export async function readWeeklyDigestFacts(
   const owingTrips = new Set<string>();
   for (const trip of thisWeekTrips) {
     for (const row of evidence.readinessByTrip.get(trip.id) ?? []) {
-      if (row.readiness.blockers.some((blocker) => BLOCKER_CATEGORY[blocker.code] === "waiver")) {
+      if (
+        row.readiness.blockers.some(
+          (blocker) => READINESS_BLOCKERS[blocker.code].category === "waiver",
+        )
+      ) {
         owingDivers.add(row.person.id);
         owingTrips.add(trip.id);
       }

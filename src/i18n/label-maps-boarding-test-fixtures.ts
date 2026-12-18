@@ -1,10 +1,6 @@
 import type { RollCallLabel } from "@/lib/boarding/manifests";
-import {
-  BLOCKER_CATEGORY,
-  type ReadinessBlockerCode,
-  type ReadinessBlockerParams,
-} from "@/lib/boarding/readiness";
-import { REMINDER_ACTION_CODES } from "@/lib/boarding/readiness-summary";
+import { READINESS_BLOCKERS, type ReadinessBlockerCode } from "@/lib/boarding/readiness";
+import { type ChecklistDetailCode, REMINDER_ACTION_CODES } from "@/lib/boarding/readiness-summary";
 import type { CertificationCardRowState } from "@/lib/certifications/certification-cards";
 import { GUARDIAN_RELATIONSHIPS } from "@/lib/people/guardian";
 import { INCIDENT_KINDS, INCIDENT_SEVERITIES } from "@/lib/safety/incident-reports";
@@ -41,12 +37,11 @@ import {
   DIVER_DIVE_RECENCY_KEYS,
   DIVER_SPECIALTY_KEYS,
   READINESS_STATUS_KEYS,
-  readinessBlockerText,
   readinessStatusText,
   SPECIALTY_KEYS,
   STAFF_DIVE_RECENCY_KEYS,
 } from "./readiness-labels";
-import { CHECKLIST_DETAIL_KEYS } from "./readiness-summary-labels";
+import { checklistDetailKey } from "./readiness-summary-labels";
 import { reminderActionText } from "./reminder-labels";
 import { staffTranslator } from "./staff-messages";
 import { type WaiverRowState, waiverRowStateText } from "./waiver-labels";
@@ -74,21 +69,17 @@ const ROLL_CALL_LABELS = everyCodeOf<RollCallLabel>({
   not_back_aboard: true,
 });
 
-/**
- * The params the readiness engine attaches to the five blockers whose sentence
- * interpolates. A code that grows a placeholder and no params throws here
- * rather than printing a brace on a roster row — which is assertion 1 above,
- * and the reason this table plumbs the real resolver instead of the map.
- */
-const BLOCKER_PARAMS: Partial<Record<ReadinessBlockerCode, ReadinessBlockerParams>> = {
-  certification_insufficient: { requiredLevel: "advanced_open_water" },
-  certification_in_training: { requiredLevel: "advanced_open_water" },
-  certification_not_yet: { requiredLevel: "advanced_open_water" },
-  specialty_missing: { specialty: "wreck" },
-  specialty_pending: { specialty: "wreck" },
-  specialty_import_unconfirmed: { specialty: "wreck" },
-  under_minimum_age: { age: 14, minimumAge: 15 },
-};
+const CHECKLIST_DETAIL_CODES: readonly ChecklistDetailCode[] = [
+  ...keysOf(READINESS_BLOCKERS),
+  ...everyCodeOf<Exclude<ChecklistDetailCode, ReadinessBlockerCode>>({
+    waiver_done: true,
+    certification_done: true,
+    certification_training_dive: true,
+    payment_done: true,
+    certification_multiple_needed: true,
+    setup_generic: true,
+  }),
+];
 
 export const BOARDING_LABEL_MAP_CASES: readonly LabelMapCase[] = [
   {
@@ -266,15 +257,6 @@ export const BOARDING_LABEL_MAP_CASES: readonly LabelMapCase[] = [
   },
   {
     module: "readiness-labels.ts",
-    map: "READINESS_BLOCKER_KEYS",
-    // Private, twenty-two codes, and the one map in the directory whose
-    // resolver translates a *second* code into the placeholder it fills.
-    rows: codeRows(keysOf(BLOCKER_CATEGORY), (locale, code) =>
-      readinessBlockerText(staffTranslator(locale), { code, params: BLOCKER_PARAMS[code] }),
-    ),
-  },
-  {
-    module: "readiness-labels.ts",
     map: "DIVER_CERTIFICATION_AGENCY_KEYS",
     rows: codeRows(keysOf(DIVER_CERTIFICATION_AGENCY_KEYS), (locale, agency) =>
       diverTranslator(locale)(DIVER_CERTIFICATION_AGENCY_KEYS[agency]),
@@ -283,8 +265,8 @@ export const BOARDING_LABEL_MAP_CASES: readonly LabelMapCase[] = [
   {
     module: "readiness-summary-labels.ts",
     map: "CHECKLIST_DETAIL_KEYS",
-    rows: codeRows(keysOf(CHECKLIST_DETAIL_KEYS), (locale, detail) =>
-      diverTranslator(locale)(CHECKLIST_DETAIL_KEYS[detail]),
+    rows: codeRows(CHECKLIST_DETAIL_CODES, (locale, detail) =>
+      diverTranslator(locale)(checklistDetailKey(detail)),
     ),
   },
   {

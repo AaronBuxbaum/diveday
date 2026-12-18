@@ -7,7 +7,7 @@ import {
 } from "@/features/boarding/arrival-card-document";
 import { type DiverTranslator, diverTranslator } from "@/i18n/messages";
 import { PERSONAL_GEAR_KEYS } from "@/i18n/packing-labels";
-import { CHECKLIST_DETAIL_KEYS } from "@/i18n/readiness-summary-labels";
+import { checklistDetailKey } from "@/i18n/readiness-summary-labels";
 import { tripChangeEntries } from "@/i18n/trip-change-entries";
 import type { ChecklistDetailCode } from "@/lib/boarding/readiness-summary";
 import { type ReadySnapshot, readyCopyKeepUntil } from "@/lib/boarding/ready-offline";
@@ -106,7 +106,7 @@ export function buildReadySnapshot(facts: ReadySnapshotFacts): ReadySnapshot {
   const t = diverTranslator(locale);
   const savedAt = formatDateTimeTz(new Date(facts.generatedAt), locale, shop.timezone);
   const point = arrivalCardFacts({ ...shop, slug: "" }, { ...trip, id: "", arrivalPhotoUrl: null });
-  const openItems = facts.openItems.map((code) => t(CHECKLIST_DETAIL_KEYS[code]));
+  const openItems = facts.openItems.map((code) => t(checklistDetailKey(code)));
   const changes = tripChangeEntries(facts.changes, locale).map(
     ({ text, occurredAt, source }) =>
       `${text} (${t(source === "crew" ? "trip.changedByCrew" : "trip.changedByShop", { when: formatDateTimeTz(occurredAt, locale, shop.timezone) })})`,

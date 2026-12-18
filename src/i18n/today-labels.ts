@@ -1,5 +1,6 @@
 import type { BlockerLabelRef } from "@/lib/boarding/blockers";
 import type { ReadinessBlocker, ReadinessBlockerCode } from "@/lib/boarding/readiness";
+import { READINESS_BLOCKERS } from "@/lib/boarding/readiness-blocker-codes";
 import type { RollCallGapReason } from "@/lib/boarding/roll-call-gaps";
 import type { TodayActionKind } from "@/lib/day/today-kinds";
 import { type Copy, resolveCopy } from "@/lib/platform/copy";
@@ -66,58 +67,13 @@ export const ACTION_KIND_KEYS: Record<TodayActionKind, StaffMessageKey> = {
   rental_fit_confirm: "today.actionKind.rentalFit",
 };
 
-/** A blocked row's one-tap fix, singular ("Send waiver"). */
-const BLOCKER_ACTION_LABEL_KEYS: Record<ReadinessBlockerCode, StaffMessageKey> = {
-  requirements_not_configured: "today.blockerAction.setRequirements",
-  identity_unconfirmed: "today.blockerAction.confirmIdentity",
-  under_minimum_age: "today.blockerAction.checkDateOfBirth",
-  waiver_not_sent: "today.blockerAction.sendWaiver",
-  waiver_lapsed: "today.blockerAction.sendWaiver",
-  waiver_runs_out: "today.blockerAction.sendWaiver",
-  waiver_pending: "today.blockerAction.nudgeWaiver",
-  medical_review: "today.blockerAction.reviewMedical",
-  // Not "review": there is nothing left to review. What the refusal creates
-  // is a conversation about a seat this diver can no longer take, and the
-  // label stops there rather than choosing refund or rebook for the shop.
-  medical_not_cleared: "today.blockerAction.contactDiver",
-  waiver_seal_failed: "today.blockerAction.checkWaiver",
-  // The same tap as an expired link: a fresh link goes out, and this time it
-  // asks the guardian to sign too (ADR 20260907-guardian-co-signature).
-  guardian_signature_missing: "today.blockerAction.reissueWaiver",
-  course_form_unsigned: "today.blockerAction.getCourseFormsSigned",
-  course_form_guardian_missing: "today.blockerAction.getCourseFormsSigned",
-  training_mark_invalid: "today.blockerAction.clearTrainingMark",
-  certification_missing: "today.blockerAction.addCard",
-  // Nothing to add or verify: the diver said there is no card. The fix is a
-  // conversation before boarding.
-  certification_not_yet: "today.blockerAction.contactDiver",
-  certification_pending: "today.blockerAction.verifyCard",
-  // Never "Verify card": there is no number to look up with an agency, only a
-  // level the diver typed. The work is getting the card in front of somebody.
-  certification_self_declared: "today.blockerAction.askForCard",
-  certification_insufficient: "today.blockerAction.reviewCard",
-  // There is no card to review yet: the diver is on a course
-  // that ends before this trip, and what is left is its result, the
-  // instructor's tap on the course roster or a word with the diver.
-  certification_in_training: "today.blockerAction.checkCourseResult",
-  specialty_missing: "today.blockerAction.addSpecialty",
-  specialty_pending: "today.blockerAction.verifySpecialty",
-  specialty_import_unconfirmed: "today.blockerAction.confirmSpecialty",
-  nitrox_missing: "today.blockerAction.addNitroxCard",
-  nitrox_pending: "today.blockerAction.verifyNitroxCard",
-  nitrox_self_declared: "today.blockerAction.askForNitroxCard",
-  payment_due: "today.blockerAction.takePayment",
-  payment_refunded: "today.blockerAction.takePayment",
-  readiness_unavailable: "today.blockerAction.checkReadiness",
-};
-
 /**
  * A blocked row's action-button word, the verb when one tap sends in place
  * ("Send waiver"), as a `Copy` the renderer resolves. Used by the Today queue
  * (`src/features/day/today/today.ts`) through `blockerDestination`, the one blocker→fix rule.
  */
 function blockerActionLabelCopy(code: ReadinessBlockerCode): Copy {
-  return { key: BLOCKER_ACTION_LABEL_KEYS[code] };
+  return { key: READINESS_BLOCKERS[code].fixKey };
 }
 
 export function blockerActionLabelText(t: StaffTranslator, code: ReadinessBlockerCode): string {
@@ -131,39 +87,6 @@ export function blockerLabelCopy(ref: BlockerLabelRef): Copy {
     : pointingLabelCopy(ref.target, ref.fullName);
 }
 
-/** A Today row's short blocker sentence, keyed by code (`today.blockerRow.*`). */
-const BLOCKER_ROW_KEYS: Record<ReadinessBlockerCode, StaffMessageKey> = {
-  requirements_not_configured: "today.blockerRow.requirementsNotConfigured",
-  identity_unconfirmed: "today.blockerRow.identityUnconfirmed",
-  waiver_not_sent: "today.blockerRow.waiverNotSent",
-  waiver_lapsed: "today.blockerRow.waiverLapsed",
-  waiver_runs_out: "today.blockerRow.waiverRunsOut",
-  waiver_pending: "today.blockerRow.waiverPending",
-  medical_review: "today.blockerRow.medicalReview",
-  medical_not_cleared: "today.blockerRow.medicalNotCleared",
-  waiver_seal_failed: "today.blockerRow.waiverSealFailed",
-  guardian_signature_missing: "today.blockerRow.guardianSignatureMissing",
-  course_form_unsigned: "today.blockerRow.courseFormUnsigned",
-  course_form_guardian_missing: "today.blockerRow.courseFormUnsigned",
-  training_mark_invalid: "today.blockerRow.trainingMarkInvalid",
-  certification_missing: "today.blockerRow.certificationMissing",
-  certification_not_yet: "today.blockerRow.certificationNotYet",
-  certification_pending: "today.blockerRow.certificationPending",
-  certification_self_declared: "today.blockerRow.certificationSelfDeclared",
-  certification_insufficient: "today.blockerRow.certificationInsufficient",
-  certification_in_training: "today.blockerRow.certificationInTraining",
-  specialty_missing: "today.blockerRow.specialtyMissing",
-  specialty_pending: "today.blockerRow.specialtyPending",
-  specialty_import_unconfirmed: "today.blockerRow.specialtyImportUnconfirmed",
-  nitrox_missing: "today.blockerRow.nitroxMissing",
-  nitrox_pending: "today.blockerRow.nitroxPending",
-  nitrox_self_declared: "today.blockerRow.nitroxSelfDeclared",
-  under_minimum_age: "today.blockerRow.underMinimumAge",
-  payment_due: "today.blockerRow.paymentDue",
-  payment_refunded: "today.blockerRow.paymentRefunded",
-  readiness_unavailable: "today.blockerRow.readinessUnavailable",
-};
-
 /**
  * **A Today row says what is wrong in a few words, and the record says the
  * rest.** "Not certified for this trip" — never the levels or the count of
@@ -173,7 +96,7 @@ const BLOCKER_ROW_KEYS: Record<ReadinessBlockerCode, StaffMessageKey> = {
  */
 export function blockerRowText(t: StaffTranslator, blocker: ReadinessBlocker, count = 1): string {
   const specialty = blocker.params?.specialty;
-  return t(BLOCKER_ROW_KEYS[blocker.code], {
+  return t(READINESS_BLOCKERS[blocker.code].rowKey, {
     count,
     specialty: specialty ? t(SPECIALTY_KEYS[specialty]) : "",
   });
@@ -195,43 +118,10 @@ export function waiverBatchLabelText(t: StaffTranslator, code: WaiverBatchCode):
   return t(WAIVER_BATCH_LABEL_KEYS[code]);
 }
 
-/** A gap's short name in a diver's row, keyed by blocker code (`today.diverItem.*`). */
-const BLOCKER_ITEM_KEYS: Record<ReadinessBlockerCode, StaffMessageKey> = {
-  requirements_not_configured: "today.diverItem.requirements",
-  identity_unconfirmed: "today.diverItem.identity",
-  under_minimum_age: "today.diverItem.underMinimumAge",
-  waiver_not_sent: "today.diverItem.waiver",
-  waiver_lapsed: "today.diverItem.waiver",
-  waiver_runs_out: "today.diverItem.waiver",
-  waiver_pending: "today.diverItem.waiver",
-  waiver_seal_failed: "today.diverItem.waiver",
-  guardian_signature_missing: "today.diverItem.guardianSignature",
-  course_form_unsigned: "today.diverItem.courseForm",
-  course_form_guardian_missing: "today.diverItem.courseForm",
-  training_mark_invalid: "today.diverItem.trainingMark",
-  medical_review: "today.diverItem.medicalReview",
-  medical_not_cleared: "today.diverItem.medicalNotCleared",
-  certification_missing: "today.diverItem.certificationMissing",
-  certification_pending: "today.diverItem.certificationUnverified",
-  certification_self_declared: "today.diverItem.certificationUnverified",
-  certification_insufficient: "today.diverItem.certificationInsufficient",
-  certification_not_yet: "today.diverItem.certificationNotYet",
-  certification_in_training: "today.diverItem.certificationInTraining",
-  specialty_missing: "today.diverItem.specialty",
-  specialty_pending: "today.diverItem.specialty",
-  specialty_import_unconfirmed: "today.diverItem.specialty",
-  nitrox_missing: "today.diverItem.nitrox",
-  nitrox_pending: "today.diverItem.nitrox",
-  nitrox_self_declared: "today.diverItem.nitrox",
-  payment_due: "today.diverItem.payment",
-  payment_refunded: "today.diverItem.payment",
-  readiness_unavailable: "today.diverItem.readiness",
-};
-
 /** One blocker as an item of a diver's row: "waiver", "certification". */
 export function blockerItemText(t: StaffTranslator, blocker: ReadinessBlocker): string {
   const specialty = blocker.params?.specialty;
-  return t(BLOCKER_ITEM_KEYS[blocker.code], {
+  return t(READINESS_BLOCKERS[blocker.code].itemKey, {
     specialty: specialty ? t(SPECIALTY_KEYS[specialty]) : "",
   });
 }

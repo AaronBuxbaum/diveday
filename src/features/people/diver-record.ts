@@ -28,7 +28,7 @@ import {
 import { getDiverProfile } from "@/features/people/divers";
 import { lastKnownDive } from "@/features/people/last-dive";
 import { listGuardianEmails } from "@/features/records/guardian-erasure";
-import { BLOCKER_CATEGORY, type ReadinessResult } from "@/lib/boarding/readiness";
+import { READINESS_BLOCKERS, type ReadinessResult } from "@/lib/boarding/readiness";
 import { customerGearDueDates } from "@/lib/gear/work-order-follow-up";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
@@ -187,7 +187,9 @@ function certificationDeparture(
   }[],
 ) {
   const withCardProblem = measured.filter(({ readiness }) =>
-    readiness?.blockers.some((blocker) => BLOCKER_CATEGORY[blocker.code] === "certification"),
+    readiness?.blockers.some(
+      (blocker) => READINESS_BLOCKERS[blocker.code].category === "certification",
+    ),
   );
   return (
     withCardProblem.find(

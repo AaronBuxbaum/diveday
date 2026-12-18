@@ -23,7 +23,7 @@ import {
 import { dropTrainingMarkWithin } from "@/db/training/training-marks";
 import { rollCallDayIndex } from "@/db/trips/trip-meeting-windows";
 import { heldSeatCounts } from "@/db/trips/trips-queries";
-import { BLOCKER_CATEGORY } from "@/lib/boarding/readiness";
+import { READINESS_BLOCKERS } from "@/lib/boarding/readiness";
 import { participantTypeRefusal } from "@/lib/bookings/booking-gates";
 import {
   holdsRegisterKind,
@@ -310,7 +310,7 @@ async function changeParticipantType(
       // payment are everyone's, and keep blocking whatever the type.
       const readiness = await getBookingReadiness(tx, shopId, booking.id);
       cleared = (readiness?.blockers ?? [])
-        .filter((blocker) => BLOCKER_CATEGORY[blocker.code] === "certification")
+        .filter((blocker) => READINESS_BLOCKERS[blocker.code].category === "certification")
         .map((blocker) => blocker.code);
       if (cleared.length > 0) certCheck = "cleared";
     }

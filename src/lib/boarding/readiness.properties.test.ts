@@ -33,9 +33,9 @@ import {
   property,
 } from "@/test/property";
 import {
-  BLOCKER_CATEGORY,
   calculateReadiness,
   certificationRank,
+  READINESS_BLOCKERS,
   type ReadinessInput,
 } from "./readiness";
 
@@ -184,7 +184,7 @@ describe("calculateReadiness fails closed", () => {
   property("every blocker is a typed code", [arbInput], (input) => {
     const result = calculateReadiness(input);
     for (const blocker of result.blockers) {
-      expect(Object.hasOwn(BLOCKER_CATEGORY, blocker.code), blocker.code).toBe(true);
+      expect(Object.hasOwn(READINESS_BLOCKERS, blocker.code), blocker.code).toBe(true);
     }
     expect(result.status === "ready").toBe(result.blockers.length === 0);
   });

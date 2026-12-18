@@ -1,4 +1,4 @@
-import { BLOCKER_CATEGORY, type ReadinessBlockerCode } from "@/lib/boarding/readiness";
+import { READINESS_BLOCKERS, type ReadinessBlockerCode } from "@/lib/boarding/readiness";
 
 /**
  * **The fix list** (ADR 20261117-trip-page-clock): what stands between a
@@ -38,7 +38,7 @@ export type AdvisoryReason = (typeof ADVISORY_REASONS)[number];
 export type FixReason = ReadinessBlockerCode | AdvisoryReason;
 
 /** Every readiness blocker code, read off the one registry that lists them all. */
-export const BLOCKER_REASONS = Object.keys(BLOCKER_CATEGORY) as ReadinessBlockerCode[];
+export const BLOCKER_REASONS = Object.keys(READINESS_BLOCKERS) as ReadinessBlockerCode[];
 
 /** The one remedy a reason calls for, as a door the page already has. */
 export type FixRemedy =
@@ -86,7 +86,7 @@ export function quietOnFilling(reasons: readonly FixReason[]): boolean {
 }
 
 export function isBlockerReason(reason: FixReason): reason is ReadinessBlockerCode {
-  return reason in BLOCKER_CATEGORY;
+  return reason in READINESS_BLOCKERS;
 }
 
 /**
@@ -131,7 +131,7 @@ export function remedyFor(reason: FixReason): FixRemedy {
     case "recency":
       return "open";
   }
-  switch (BLOCKER_CATEGORY[reason]) {
+  switch (READINESS_BLOCKERS[reason].category) {
     case "waiver":
       return "send_waiver";
     case "certification":

@@ -1,6 +1,7 @@
 import { heldSeatBlockers } from "@/lib/people/identity-match";
 import { arrivalsWindow } from "@/lib/trips/departure-clock";
-import type { ReadinessBlocker, ReadinessBlockerCode, ReadinessResult } from "./readiness";
+import type { ReadinessBlocker, ReadinessResult } from "./readiness";
+import { READINESS_BLOCKERS } from "./readiness-blocker-codes";
 
 /**
  * "Turned away" at the desk (H-20261015-who-may-turn-someone): seen, could not board, and why. The
@@ -24,43 +25,6 @@ export function isTurnAwayReason(value: string): value is TurnAwayReason {
 }
 
 /**
- * Which reason each blocker allows; total, so a new code fails to compile. `null` says nothing about
- * the diver (setup, failed lookup). `medical` is its own word; the answers stay on the release.
- */
-const REASON_FOR_BLOCKER: Record<ReadinessBlockerCode, TurnAwayReason | null> = {
-  requirements_not_configured: null,
-  readiness_unavailable: null,
-  identity_unconfirmed: "identity",
-  waiver_not_sent: "waiver",
-  waiver_lapsed: "waiver",
-  waiver_runs_out: "waiver",
-  waiver_pending: "waiver",
-  guardian_signature_missing: "waiver",
-  course_form_unsigned: "waiver",
-  course_form_guardian_missing: "waiver",
-  // The desk's own record is wrong; it says nothing about the diver.
-  training_mark_invalid: null,
-  medical_review: "medical",
-  medical_not_cleared: "medical",
-  waiver_seal_failed: "waiver",
-  certification_missing: "card",
-  certification_pending: "card",
-  certification_self_declared: "card",
-  certification_insufficient: "card",
-  certification_in_training: "card",
-  certification_not_yet: "card",
-  specialty_missing: "card",
-  specialty_pending: "card",
-  specialty_import_unconfirmed: "card",
-  nitrox_missing: "card",
-  nitrox_pending: "card",
-  nitrox_self_declared: "card",
-  under_minimum_age: "age",
-  payment_due: "payment",
-  payment_refunded: "payment",
-};
-
-/**
  * The reasons this row's blockers allow, in order, deduplicated. While `identity_unconfirmed` stands,
  * filtered through `heldSeatBlockers` so a stranger's medical hold never becomes this seat's reason.
  */
@@ -71,7 +35,7 @@ export function turnAwayReasons(readiness: {
   if (readiness.status === "ready") return [];
   const allowed = new Set(
     heldSeatBlockers(readiness.blockers)
-      .map((blocker) => REASON_FOR_BLOCKER[blocker.code])
+      .map((blocker) => READINESS_BLOCKERS[blocker.code].turnAway)
       .filter(Boolean),
   );
   return TURN_AWAY_REASONS.filter((reason) => allowed.has(reason));

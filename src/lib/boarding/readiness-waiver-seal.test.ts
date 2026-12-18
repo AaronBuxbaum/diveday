@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Certification, TripRequirement, WaiverRecord } from "@/db/schema";
-import { aboardBlockerKind, BLOCKER_CATEGORY } from "./readiness/blockers";
+import { aboardBlockerKind } from "./readiness/blockers";
 import { calculateReadiness } from "./readiness/calculate";
+import { READINESS_BLOCKERS } from "./readiness-blocker-codes";
 
 /**
  * **A release whose seal failed is not a release the boat can lean on**.
@@ -103,7 +104,7 @@ describe("a signed release whose seal failed", () => {
   });
 
   it("reads as a waiver problem, and an unknown one for who is aboard", () => {
-    expect(BLOCKER_CATEGORY.waiver_seal_failed).toBe("waiver");
+    expect(READINESS_BLOCKERS.waiver_seal_failed.category).toBe("waiver");
     expect(aboardBlockerKind([{ code: "waiver_seal_failed" }])).toBe(
       aboardBlockerKind([{ code: "waiver_not_sent" }]),
     );

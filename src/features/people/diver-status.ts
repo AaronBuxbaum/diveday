@@ -7,7 +7,7 @@ import {
 } from "@/features/people/diver-profile";
 import type { StaffMessageKey } from "@/i18n/staff-messages";
 import {
-  BLOCKER_CATEGORY,
+  READINESS_BLOCKERS,
   type ReadinessBlocker,
   type ReadinessBlockerCode,
   type ReadinessResult,
@@ -293,7 +293,9 @@ function blockersIn(
   category: "waiver" | "certification" | "payment",
 ): ReadinessBlocker[] {
   if (readiness?.status !== "blocked") return [];
-  return readiness.blockers.filter((blocker) => BLOCKER_CATEGORY[blocker.code] === category);
+  return readiness.blockers.filter(
+    (blocker) => READINESS_BLOCKERS[blocker.code].category === category,
+  );
 }
 
 /** One blocker by code, on the measured departure. */

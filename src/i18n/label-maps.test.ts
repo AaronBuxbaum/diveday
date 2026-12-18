@@ -8,7 +8,6 @@ import {
   STAFF_RE_ENTRY_KEYS,
   staffDiveIntentLine,
 } from "@/features/trips/dive-intent/labels";
-import { BLOCKER_CATEGORY } from "@/lib/boarding/readiness";
 import { ROLL_CALL_GAP_KINDS } from "@/lib/boarding/roll-call-gaps";
 import {
   type ReviewModerationLineCode,
@@ -50,12 +49,7 @@ import {
   THREAD_STEP_STATE_KEYS,
   THREAD_STEP_TITLE_KEYS,
 } from "./thread-labels";
-import {
-  ACTION_KIND_KEYS,
-  blockerActionLabelText,
-  blockerItemText,
-  blockerRowText,
-} from "./today-labels";
+import { ACTION_KIND_KEYS } from "./today-labels";
 import { mediaDeletionKindText, stuckOperationKindText } from "./today-office-labels";
 import {
   depthText,
@@ -369,30 +363,6 @@ const CASES: readonly LabelMapCase[] = [
     map: "ACTION_KIND_KEYS",
     rows: codeRows(keysOf(ACTION_KIND_KEYS), (locale, kind) =>
       staffTranslator(locale)(ACTION_KIND_KEYS[kind]),
-    ),
-  },
-  {
-    module: "today-labels.ts",
-    map: "BLOCKER_ACTION_LABEL_KEYS",
-    // The singular verb on a row that fixes one diver in place.
-    rows: codeRows(keysOf(BLOCKER_CATEGORY), (locale, code) =>
-      blockerActionLabelText(staffTranslator(locale), code),
-    ),
-  },
-  {
-    module: "today-labels.ts",
-    map: "BLOCKER_ROW_KEYS",
-    // A Today row's few words per blocker, for one diver.
-    rows: codeRows(keysOf(BLOCKER_CATEGORY), (locale, code) =>
-      blockerRowText(staffTranslator(locale), { code, params: { specialty: "deep" } }),
-    ),
-  },
-  {
-    module: "today-labels.ts",
-    map: "BLOCKER_ITEM_KEYS",
-    // A blocker's short name among the items of one diver's row.
-    rows: codeRows(keysOf(BLOCKER_CATEGORY), (locale, code) =>
-      blockerItemText(staffTranslator(locale), { code, params: { specialty: "deep" } }),
     ),
   },
   {

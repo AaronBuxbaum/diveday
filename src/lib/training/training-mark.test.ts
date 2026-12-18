@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { TripRequirement, WaiverRecord } from "@/db/schema";
-import { aboardBlockerKind, BLOCKER_CATEGORY, calculateReadiness } from "@/lib/boarding/readiness";
+import {
+  aboardBlockerKind,
+  calculateReadiness,
+  READINESS_BLOCKERS,
+} from "@/lib/boarding/readiness";
 import { COURSE_FORMS_BLOCK_BOARDING, type RequiredCourseForm } from "./course-forms";
 import {
   courseInstructorsAboard,
@@ -164,7 +168,7 @@ describe("calculateReadiness — a seat carrying a training mark", () => {
   });
 
   it("files training_mark_invalid as the desk's setup, and as unknown at the rail", () => {
-    expect(BLOCKER_CATEGORY.training_mark_invalid).toBe("setup");
+    expect(READINESS_BLOCKERS.training_mark_invalid.category).toBe("setup");
     expect(aboardBlockerKind([{ code: "training_mark_invalid" }])).toBe("unknown");
   });
 });

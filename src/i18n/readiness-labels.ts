@@ -1,9 +1,6 @@
 import type { CertificationAgency, DiveSpecialty } from "@/db/schema";
-import type {
-  ReadinessBlocker,
-  ReadinessBlockerCode,
-  ReadinessStatus,
-} from "@/lib/boarding/readiness";
+import type { ReadinessBlocker, ReadinessStatus } from "@/lib/boarding/readiness";
+import { READINESS_BLOCKERS } from "@/lib/boarding/readiness-blocker-codes";
 import type { TripAdmissionRefusal } from "@/lib/bookings/trip-admission";
 // **The leaf, not `@/lib/boarding/readiness`.** This is the only *value* this module
 // takes from that side of the app, and taking it from the barrel held the
@@ -419,39 +416,6 @@ export function tripRequirementMarkers(
   ].filter((part): part is string => Boolean(part));
 }
 
-/** Every `ReadinessBlockerCode` the engine can raise, to its staff-facing sentence. */
-const READINESS_BLOCKER_KEYS: Record<ReadinessBlockerCode, StaffMessageKey> = {
-  requirements_not_configured: "shared.readiness.blockers.requirementsNotConfigured",
-  identity_unconfirmed: "shared.readiness.blockers.identityUnconfirmed",
-  waiver_not_sent: "shared.readiness.blockers.waiverNotSent",
-  waiver_lapsed: "shared.readiness.blockers.waiverLapsed",
-  waiver_runs_out: "shared.readiness.blockers.waiverRunsOut",
-  waiver_pending: "shared.readiness.blockers.waiverPending",
-  medical_review: "shared.readiness.blockers.medicalReview",
-  medical_not_cleared: "shared.readiness.blockers.medicalNotCleared",
-  waiver_seal_failed: "shared.readiness.blockers.waiverSealFailed",
-  guardian_signature_missing: "shared.readiness.blockers.guardianSignatureMissing",
-  course_form_unsigned: "shared.readiness.blockers.courseFormUnsigned",
-  course_form_guardian_missing: "shared.readiness.blockers.courseFormGuardianMissing",
-  training_mark_invalid: "shared.readiness.blockers.trainingMarkInvalid",
-  certification_missing: "shared.readiness.blockers.certificationMissing",
-  certification_pending: "shared.readiness.blockers.certificationPending",
-  certification_self_declared: "shared.readiness.blockers.certificationSelfDeclared",
-  certification_insufficient: "shared.readiness.blockers.certificationInsufficient",
-  certification_not_yet: "shared.readiness.blockers.certificationNotYet",
-  certification_in_training: "shared.readiness.blockers.certificationInTraining",
-  specialty_missing: "shared.readiness.blockers.specialtyMissing",
-  specialty_pending: "shared.readiness.blockers.specialtyPending",
-  specialty_import_unconfirmed: "shared.readiness.blockers.specialtyImportUnconfirmed",
-  nitrox_missing: "shared.readiness.blockers.nitroxMissing",
-  nitrox_pending: "shared.readiness.blockers.nitroxPending",
-  nitrox_self_declared: "shared.readiness.blockers.nitroxSelfDeclared",
-  under_minimum_age: "shared.readiness.blockers.underMinimumAge",
-  payment_due: "shared.readiness.blockers.paymentDue",
-  payment_refunded: "shared.readiness.blockers.paymentRefunded",
-  readiness_unavailable: "shared.readiness.blockers.readinessUnavailable",
-};
-
 /**
  * The one sentence a `ReadinessBlocker` renders as, in the staff bundle's
  * language. Resolves `params.requiredLevel`/`params.specialty` through their
@@ -459,7 +423,7 @@ const READINESS_BLOCKER_KEYS: Record<ReadinessBlockerCode, StaffMessageKey> = {
  * with an already-translated word — never a raw domain code.
  */
 export function readinessBlockerText(t: StaffTranslator, blocker: ReadinessBlocker): string {
-  const key = READINESS_BLOCKER_KEYS[blocker.code];
+  const key = READINESS_BLOCKERS[blocker.code].sentenceKey;
   const params = blocker.params;
   // The form's own title, as the shop wrote it: "which form" is the whole fix.
   if (blocker.code === "course_form_unsigned" || blocker.code === "course_form_guardian_missing") {

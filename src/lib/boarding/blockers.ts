@@ -25,7 +25,7 @@ export function isWaiverCode(code: ReadinessBlockerCode): code is WaiverBatchCod
 
 /**
  * Each blocker's fixing surface: cards on the person record, waiver/payment/requirements on the
- * roster. Words in `src/i18n/today-labels.ts` (`BLOCKER_ACTION_LABEL_KEYS`).
+ * roster. Words: the `fixKey` column of `READINESS_BLOCKERS`.
  */
 export const BLOCKER_ACTIONS: Record<
   ReadinessBlockerCode,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { WaiverRecord } from "@/db/schema";
-import { BLOCKER_CATEGORY, calculateReadiness } from "./readiness";
+import { calculateReadiness, READINESS_BLOCKERS } from "./readiness";
 import {
   certification,
   deepRequirement,
@@ -44,7 +44,7 @@ describe("calculateReadiness — the guardian co-signature", () => {
     });
     expect(result.status).toBe("blocked");
     expect(result.blockers.map((blocker) => blocker.code)).toEqual(["guardian_signature_missing"]);
-    expect(BLOCKER_CATEGORY.guardian_signature_missing).toBe("waiver");
+    expect(READINESS_BLOCKERS.guardian_signature_missing.category).toBe("waiver");
   });
 
   it("clears the same diver once a guardian has co-signed", () => {

@@ -28,7 +28,7 @@ boarding clearance on a safety surface.
 
 **What a blocker aboard a boat is asking of the crew.**
 
-`BLOCKER_CATEGORY` answers "which requirement family", which is the right
+`READINESS_BLOCKERS` category answers "which requirement family", which is the right
 question for a checklist and the wrong one at the rail. Once a diver is on
 the boat the gate is behind them, and the only question left is what happens
 before *this diver* gets in the water — and those answers do not line up
@@ -140,3 +140,50 @@ reversible and says what it did.
 
 Structural rather than over a row type, like the two predicates above, so all
 three certification tables go through one definition.
+
+## READINESS_BLOCKERS
+
+`src/lib/boarding/readiness-blocker-codes.ts` holds one row per `ReadinessBlockerCode`, and every
+fact about a code is a column of that row. `src/lib/boarding/readiness-blocker-codes.matrix.test.ts`
+pins every cell and reads each column back through the function that uses it. Why some cells are
+what they are:
+
+- **category** is the requirement family. `medical_not_cleared` shares the family of the hold it
+  settles (`waiver`). A minor's signature alone is not a signed release, so
+  `guardian_signature_missing` is `waiver`. `under_minimum_age` is `setup` so it collapses to the
+  generic line, and the public panel never discloses a minor's email.
+- **aboard** is what the crew is asked (see "AboardBlockerKind" above). `medical_not_cleared` is
+  the one thing nobody aboard may waive. A lapsed release is no current medical declaration
+  either, and a failed seal leaves no reliable medical declaration that anybody aboard can
+  restore: both are `unknown`. `under_minimum_age` is an agency hard stop about the diver
+  (`certification`); its `setup` category only keeps age off the public panel.
+- **checklistState** says whether a line is the diver's (`action`) or the shop's (`waiting`), so
+  the readiness page never nags about staff work. `identity_unconfirmed` is often a family sharing
+  one inbox, and the shop clears it. `under_minimum_age` names the real reason, a known, accepted
+  narrowing of the child-email oracle (H-20260724-minimum-age-gate-fail), shown only when no identity mismatch is present
+  because `identity_unconfirmed` is pushed first. `waiver_not_sent` is a rare leftover (a link
+  that never issued), so it never claims an email is coming; `waiver_pending` makes no email claim
+  either, because the release is signed in place on the readiness page. The parent holding the
+  page signs the fresh release for `guardian_signature_missing` (ADR 20260907-guardian-co-signature), and the student
+  signs a course form on the same page (ADR 20261008-course-forms). A training mark is the shop's to fix.
+  `certification_self_declared` still owes a sighting at check-in, and entering a number online is
+  optional. `specialty_import_unconfirmed` has the card on file from the migration; only a staff
+  confirm is left. The cells of the `setup` codes are never read: `buildDiverChecklist` collapses
+  a setup blocker to one waiting line.
+- **turnAway** is the reason a blocker allows the desk to record, `null` when it says nothing
+  about the diver (setup, a failed lookup, or `training_mark_invalid`, where the desk's own record
+  is wrong). `medical` is its own word; the answers stay on the release.
+- **fixKey** is the one-tap fix's verb. `medical_not_cleared` says "contact the diver", not
+  "review": nothing is left to review, and the label stops at the conversation about a seat the
+  diver can no longer take rather than choosing refund or rebook for the shop.
+  `guardian_signature_missing` is the same tap as an expired link: a fresh link goes out, asking
+  the guardian to sign too. `certification_not_yet` has nothing to add or verify, only a
+  conversation before boarding. `certification_self_declared` never says "Verify card": there is
+  no number to look up with an agency, only a level the diver typed. `certification_in_training`
+  has no card to review yet; what is left is the course's result.
+- **checklistKey** is the diver's own sentence. `medical_not_cleared` deliberately reads the same
+  as the hold above it: the readiness page is reached by a bearer token anyone holding the link
+  can open, and restating a physician's negative finding there would publish a medical outcome to
+  whoever has the URL. `waiver_seal_failed` never says the record changed, for the same reason.
+  `guardian_signature_missing` names its reason to the holder of the link, the same accepted
+  narrowing as `under_minimum_age`: whoever holds a minor's readiness page is the family.

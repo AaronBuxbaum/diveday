@@ -4,7 +4,7 @@ import { AutoOpenDetails } from "@/components/AutoOpenDetails";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import { StatusMark } from "@/components/ui/StatusMark";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { BLOCKER_CATEGORY } from "@/lib/boarding/readiness";
+import { READINESS_BLOCKERS } from "@/lib/boarding/readiness";
 import type { CountedAboardBlocked } from "@/lib/boarding/roll-call-readiness";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import { OpenedGuest } from "./OpenedGuest";
@@ -130,7 +130,11 @@ export function RosterRow({
       // Delivery changes the reason text, but must retain the send result's state.
       return { ...line, key: "waiver-remedy", actions: s6.waiverRemedy };
     }
-    if (!certificationPlaced && blocker && BLOCKER_CATEGORY[blocker.code] === "certification") {
+    if (
+      !certificationPlaced &&
+      blocker &&
+      READINESS_BLOCKERS[blocker.code].category === "certification"
+    ) {
       certificationPlaced = true;
       return { ...line, actions: s6.certificationRemedy };
     }
@@ -177,7 +181,8 @@ export function RosterRow({
     (line) =>
       line.key === "payment" ||
       s6.blockerTexts.some(
-        (item) => item.text === line.key && BLOCKER_CATEGORY[item.blocker.code] === "payment",
+        (item) =>
+          item.text === line.key && READINESS_BLOCKERS[item.blocker.code].category === "payment",
       ),
   );
   if (folio) {

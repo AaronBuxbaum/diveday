@@ -17,14 +17,14 @@ import {
   findingsStatus,
 } from "./findings";
 import {
-  BLOCKER_CATEGORY,
   calculateReadiness,
+  READINESS_BLOCKERS,
   type ReadinessBlockerCode,
   type ReadinessInput,
   type ReadinessResult,
 } from "./readiness";
 
-const BLOCKER_CODES = Object.keys(BLOCKER_CATEGORY) as ReadinessBlockerCode[];
+const BLOCKER_CODES = Object.keys(READINESS_BLOCKERS) as ReadinessBlockerCode[];
 
 /** One of every advisory code, with the params its type requires. */
 function everyAdvisory(): Advisory[] {
