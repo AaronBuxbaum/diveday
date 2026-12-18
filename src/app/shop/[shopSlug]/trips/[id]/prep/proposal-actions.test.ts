@@ -12,7 +12,6 @@ import { getTripPrep } from "@/features/trips/trip-prep/store";
 import { gearKindIsLifeSupport, tripReservationWindow } from "@/lib/gear/gear";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
-import { staffSession } from "@/test/staff-session";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).
@@ -29,11 +28,9 @@ vi.mock("@/db/gear/gear", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/gear/gear")>();
   return { ...actual, reserveGearUnit: vi.fn(actual.reserveGearUnit) };
 });
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 
 import { revalidatePath } from "next/cache";
 import { reserveGearUnit } from "@/db/gear/gear";
-import { requireStaffSession } from "@/features/accounts/session";
 import { assignGearUnit } from "./actions";
 import { confirmProposedGearUnits } from "./proposal-actions";
 
@@ -41,20 +38,13 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-import "@/test/harness";
+import { redirectedTo, signInAs, signOut } from "@/test/harness";
 
 const PREP_PATH = (shopSlug: string, tripId: string) => `/shop/${shopSlug}/trips/${tripId}/prep`;
 
 async function context() {
   const { db, shop } = ctx;
-  vi.mocked(requireStaffSession).mockResolvedValue(
-    staffSession({
-      shopId: shop.id,
-      shopSlug: shop.slug,
-      personId: "00000000-0000-4000-8000-000000000001",
-      roles: ["owner"],
-    }) as never,
-  );
+  await signInAs("owner");
   const prep = await reefPrep(db, shop);
   const picks = [...prep.proposals.entries()].map(([key, unit]) => ({
     bookingId: key.slice(0, key.lastIndexOf(":")),
@@ -230,10 +220,10 @@ describe("confirmProposedGearUnits", () => {
 
   it("lets nobody but staff in", async () => {
     const { db, tripId, picks } = await context();
-    vi.mocked(requireStaffSession).mockRejectedValueOnce(new Error("not_authorized"));
-    await expect(confirmProposedGearUnits({ tripId, picks: picks.map(only) })).rejects.toThrow(
-      "not_authorized",
-    );
+    signOut();
+    expect(
+      await redirectedTo(() => confirmProposedGearUnits({ tripId, picks: picks.map(only) })),
+    ).toBe("/sign-in");
     for (const pick of picks) expect(await reservationsFor(db, pick.gearItemId)).toEqual([]);
   });
 

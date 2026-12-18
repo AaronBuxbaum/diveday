@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { tapTargetLinkClass } from "@/components/ui/button";
+import { navigateTo } from "@/test/client-navigation";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/s/blue-mantis" }));
+beforeEach(() => navigateTo("/s/blue-mantis"));
 
 const { PublicStaffPreviewBar } = await import("./PublicStaffPreviewBar");
 

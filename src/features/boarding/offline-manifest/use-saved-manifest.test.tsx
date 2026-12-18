@@ -16,10 +16,11 @@ import type {
   OfflineManifestEnvelope,
   OfflineRollCallEvent,
 } from "@/lib/boarding/offline-manifests";
+import { navigateTo } from "@/test/client-navigation";
 import { useSavedManifest } from "./use-saved-manifest";
 import { envelope, setOnline } from "./view-fixtures";
 
-const search = vi.hoisted(() => ({ params: new URLSearchParams() }));
+beforeEach(() => navigateTo("/offline-manifest"));
 const tenant = vi.hoisted(() => ({
   slug: "blue-mantis" as string | null,
   setVerified: (_slug: string | null) => {},
@@ -28,7 +29,6 @@ const purgeState = vi.hoisted(() => ({
   latest: null as null | { tenantChangeRevision: number; onTenantVerified: (slug: string) => void },
 }));
 
-vi.mock("next/navigation", () => ({ useSearchParams: () => search.params }));
 vi.mock("@/features/boarding/offline", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/boarding/offline")>();
   return {
@@ -130,7 +130,7 @@ function withDiscardedNotes(tripId: string, suffix: string): OfflineManifestEnve
 }
 
 function at(query: string) {
-  search.params = new URLSearchParams(query);
+  navigateTo("/offline-manifest", query);
   return renderHook(() => useSavedManifest(t));
 }
 
@@ -238,7 +238,7 @@ describe("useSavedManifest on a trip", () => {
     const { result, rerender } = at("trip=trip-1");
     await waitFor(() => expect(result.current.storeReadFailed).toBe(true));
     load.mockResolvedValue(envelope("trip-2", "Night Dive"));
-    search.params = new URLSearchParams("trip=trip-2");
+    navigateTo("/offline-manifest", "trip=trip-2");
     rerender();
     await waitFor(() =>
       expect(result.current.envelope?.snapshot.manifests[0]?.trip.id).toBe("trip-2"),

@@ -10,10 +10,11 @@ import {
 } from "@/features/boarding/offline";
 import type { OfflineManifestTranslator } from "@/i18n/offline-manifest-messages";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
+import { navigateTo } from "@/test/client-navigation";
 import { useSavedManifest } from "./use-saved-manifest";
 import { envelope, setOnline } from "./view-fixtures";
 
-const search = vi.hoisted(() => ({ params: new URLSearchParams() }));
+beforeEach(() => navigateTo("/offline-manifest"));
 const tenant = vi.hoisted(() => ({
   slug: "blue-mantis" as string | null,
   setVerified: (_slug: string | null) => {},
@@ -26,7 +27,6 @@ const purgeState = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("next/navigation", () => ({ useSearchParams: () => search.params }));
 vi.mock("@/features/boarding/offline", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/boarding/offline")>();
   return {
@@ -91,7 +91,7 @@ class TestBroadcastChannel {
 }
 
 function at(query: string) {
-  search.params = new URLSearchParams(query);
+  navigateTo("/offline-manifest", query);
   return renderHook(() => useSavedManifest(t));
 }
 

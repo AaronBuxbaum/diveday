@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
+
 import { cleanup, render, screen } from "@testing-library/react";
 import { isValidElement, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { canPerson } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
-import { requireShopSurface, requireStaffSession } from "@/features/accounts/session";
 import { getCourseBySlug, getCourseTemplateUpdate } from "@/features/training/courses/store";
+import { signInAtFakeGate } from "@/test/fake-session";
 import { redirectedTo } from "@/test/harness";
 import { setCourseVisibilityAction } from "./actions";
 import EditCoursePage from "./page";
@@ -65,10 +66,6 @@ vi.mock("@/db/accounts/authz", () => ({
   canPerson: vi.fn(),
 }));
 vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US") }));
-vi.mock("@/features/accounts/session", () => ({
-  requireShopSurface: vi.fn(),
-  requireStaffSession: vi.fn(),
-}));
 vi.mock("@/lib/platform/image-limits", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/platform/image-limits")>()),
   MAX_IMAGE_MB: 5,
@@ -148,9 +145,8 @@ async function renderPage() {
 
 beforeEach(() => {
   vi.mocked(getDb).mockResolvedValue({} as never);
-  vi.mocked(requireShopSurface).mockResolvedValue({
-    session: { user: { shopId: SHOP_ID, shopSlug: "blue-mantis", personId: "staff" } },
-    db: {},
+  signInAtFakeGate("captain", {
+    personId: "staff",
     shop: {
       coursesEnabled: true,
       id: SHOP_ID,
@@ -159,10 +155,7 @@ beforeEach(() => {
       currency: "usd",
       rentalItems: ["bcd"],
     },
-  } as never);
-  vi.mocked(requireStaffSession).mockResolvedValue({
-    user: { shopId: SHOP_ID, shopSlug: "blue-mantis", personId: "staff" },
-  } as never);
+  });
   vi.mocked(getCourseBySlug).mockResolvedValue(COURSE as never);
   vi.mocked(getCourseTemplateUpdate).mockResolvedValue(null as never);
 });

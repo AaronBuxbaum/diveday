@@ -20,6 +20,7 @@ import {
   SOLD_AS_DIVER,
 } from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 import { OfflineManifestManager, type OfflineManifestManagerCopy } from "./OfflineManifestManager";
+import "@/test/client-navigation";
 
 const copy: OfflineManifestManagerCopy = {
   checkingDevice: "Checking this device…",
@@ -76,8 +77,6 @@ const copy: OfflineManifestManagerCopy = {
 // render, spuriously re-running effects that depend on it (like the mount
 // effect below, which lists `reconcile` — and transitively `router` — as a
 // dependency).
-const mockRouter = { refresh: vi.fn() };
-vi.mock("next/navigation", () => ({ useRouter: () => mockRouter }));
 vi.mock("@/features/boarding/offline", () => ({
   beginOfflineTenantVerificationRound: vi.fn().mockResolvedValue(1),
   loadOfflineManifest: vi.fn(),

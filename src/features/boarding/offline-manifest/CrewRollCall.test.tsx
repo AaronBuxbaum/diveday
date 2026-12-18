@@ -8,17 +8,13 @@ import {
   syncOfflineManifest,
 } from "@/features/boarding/offline";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { navigateTo } from "@/test/client-navigation";
 import { withSavedMark } from "@/test/saved-roll-call-evidence";
 import { OfflineCrewRollCall } from "./CrewRollCall";
 import { OfflineManifestView } from "./OfflineManifestView";
 import { controls as sectionControls, view as sectionView } from "./section-fixtures";
 import { FROZEN_MS, identityResponse, richEnvelope, setOnline } from "./view-fixtures";
 
-let searchParams = new URLSearchParams();
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/offline-manifest",
-  useSearchParams: () => searchParams,
-}));
 vi.mock("@/features/boarding/offline", async () => ({
   offlineStoragePersistence: vi.fn().mockResolvedValue(undefined),
   // The real class, not a stand-in: the view branches on
@@ -51,7 +47,7 @@ vi.mock("@/features/boarding/offline", async () => ({
 }));
 
 beforeEach(() => {
-  searchParams = new URLSearchParams();
+  navigateTo("/offline-manifest");
   setOnline(true);
   // reconcileList learns "the currently authenticated shop" from this same
   // endpoint before syncing any pending event — default to matching the
@@ -115,7 +111,7 @@ describe("OfflineManifestView — crew are part of the head count offline too", 
   });
 
   it("does not read complete when every diver has a result but the crew were never called", async () => {
-    searchParams = new URLSearchParams({ trip: "trip-1", checkpoint: "after_dive_1" });
+    navigateTo("/offline-manifest", { trip: "trip-1", checkpoint: "after_dive_1" });
     // No `crewCalled` — a snapshot saved before anyone called the crew.
     const saved = richEnvelope("trip-1", { withCarriedNotBoarded: true });
     vi.mocked(loadOfflineManifest).mockResolvedValue(saved);
@@ -162,7 +158,7 @@ describe("OfflineManifestView — crew are part of the head count offline too", 
   });
 
   it("reads complete once the saved snapshot has a result for every assigned crew member", async () => {
-    searchParams = new URLSearchParams({ trip: "trip-1", checkpoint: "after_dive_1" });
+    navigateTo("/offline-manifest", { trip: "trip-1", checkpoint: "after_dive_1" });
     const saved = richEnvelope("trip-1", { withCarriedNotBoarded: true, crewCalled: true });
     // The carried exemption has an original dock statement, not only an implied display.
     const dockMarcus = saved.snapshot.manifests[0].divers.find(
@@ -216,7 +212,7 @@ describe("OfflineManifestView — crew are part of the head count offline too", 
    * fail-closed rather than ahead of the live page.
    */
   it("stays open, and says who, when a named crew member has no saved result", async () => {
-    searchParams = new URLSearchParams({ trip: "trip-1", checkpoint: "after_dive_1" });
+    navigateTo("/offline-manifest", { trip: "trip-1", checkpoint: "after_dive_1" });
     const saved = richEnvelope("trip-1", {
       withCarriedNotBoarded: true,
       crewCalled: true,
@@ -271,7 +267,7 @@ describe("OfflineManifestView — crew are part of the head count offline too", 
  */
 describe("OfflineManifestView — the crew panel tells apart 'still to call' from 'missing'", () => {
   it("does not apologize on a current copy: an uncalled crew member is work, and untoned", async () => {
-    searchParams = new URLSearchParams({ trip: "trip-1", checkpoint: "after_dive_1" });
+    navigateTo("/offline-manifest", { trip: "trip-1", checkpoint: "after_dive_1" });
     const saved = richEnvelope("trip-1", {
       withCarriedNotBoarded: true,
       crewCalled: true,
@@ -294,7 +290,7 @@ describe("OfflineManifestView — the crew panel tells apart 'still to call' fro
   });
 
   it("does alarm, in danger tone, when a named crew member is not back aboard", async () => {
-    searchParams = new URLSearchParams({ trip: "trip-1", checkpoint: "after_dive_1" });
+    navigateTo("/offline-manifest", { trip: "trip-1", checkpoint: "after_dive_1" });
     const saved = richEnvelope("trip-1", {
       withCarriedNotBoarded: true,
       crewCalled: true,
@@ -316,7 +312,7 @@ describe("OfflineManifestView — the crew panel tells apart 'still to call' fro
     // The list key was `fullName-roles`, so a namesake pair collided — which is
     // exactly what `ManifestCrewMember.id` prevents on the live manifest. The
     // dock copy carries no person ids by design, so its key is the position.
-    searchParams = new URLSearchParams({ trip: "trip-1", checkpoint: "after_dive_1" });
+    navigateTo("/offline-manifest", { trip: "trip-1", checkpoint: "after_dive_1" });
     const saved = richEnvelope("trip-1", { crewCalled: true, crewNamesake: true });
     vi.mocked(loadOfflineManifest).mockResolvedValue(saved);
     vi.mocked(syncOfflineManifest).mockResolvedValue(null);

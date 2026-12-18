@@ -1,10 +1,15 @@
 // @vitest-environment jsdom
 import { prerender } from "react-dom/static";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
 import { requireShopSurface } from "@/features/accounts/session";
+import { signInAtFakeGate } from "@/test/fake-session";
 import { settingsPaneClass } from "./_components/settings-pane";
 import SettingsLayout from "./layout";
 import "@/test/harness";
+import { navigateTo } from "@/test/client-navigation";
+
+beforeEach(() => navigateTo("/shop/blue-mantis/settings"));
 
 /**
  * **The shared left edge is a claim about the DOM, so it is checked in one.** `settingsPaneClass`
@@ -12,10 +17,6 @@ import "@/test/harness";
  * Tailwind compiles to `:not(:first-child)>.…`: the `<main>` drops its auto margins only when its
  * parent is not the first element in the frame.
  */
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/shop/blue-mantis/settings",
-}));
-vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
 const passes = vi.hoisted(() => ({ manageShopSettings: false }));
 vi.mock("@/db/accounts/authz", () => ({
   canPerson: vi.fn(
@@ -30,17 +31,15 @@ vi.mock("@/db/money/stripe-accounts", () => ({
 
 type Surface = Awaited<ReturnType<typeof requireShopSurface>>;
 
-const SURFACE = {
-  session: { user: { shopId: "shop-1", personId: "person-1", roles: ["owner"] } },
-  db: {},
-  shop: { slug: "blue-mantis", hasBoatDiving: true, defaultLocale: "en-US" },
-} as unknown as Surface;
-
 // What `lg:[:not(:first-child)>&]:mx-0` compiles to, asked of the <main>.
 const BESIDE_THE_RAIL = ":not(:first-child) > main";
 
 beforeEach(() => {
-  vi.mocked(requireShopSurface).mockResolvedValue(SURFACE);
+  vi.mocked(getDb).mockResolvedValue({} as never);
+  signInAtFakeGate("owner", {
+    personId: "person-1",
+    shop: { id: "shop-1", slug: "blue-mantis", hasBoatDiving: true, defaultLocale: "en-US" },
+  });
 });
 
 /**

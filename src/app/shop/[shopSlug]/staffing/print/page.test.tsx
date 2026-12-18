@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { requireShopSurface } from "@/features/accounts/session";
+import { getDb } from "@/db/client";
 import type { StaffingView } from "@/features/crew-and-boats/staffing/store";
+import { signInAtFakeGate } from "@/test/fake-session";
 import { redirectedTo } from "@/test/harness";
 import StaffingPrintPage from "./page";
 
@@ -19,14 +20,12 @@ vi.mock("@/features/crew-and-boats/staffing/store", () => ({
   })),
 }));
 vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US") }));
-vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
 
 const PERSON_ID = "22222222-2222-4222-8222-222222222222";
 
-function shop(overrides: Record<string, unknown> = {}) {
-  return {
-    session: { user: { shopId: "shop-id", personId: PERSON_ID, roles: ["owner"] } },
-    db: {},
+function signIn(overrides: Record<string, unknown> = {}) {
+  signInAtFakeGate("owner", {
+    personId: PERSON_ID,
     shop: {
       id: "shop-id",
       slug: "blue-mantis",
@@ -39,11 +38,12 @@ function shop(overrides: Record<string, unknown> = {}) {
       brandDisplayFont: null,
       ...overrides,
     },
-  } as never;
+  });
 }
 
 beforeEach(() => {
-  vi.mocked(requireShopSurface).mockResolvedValue(shop());
+  vi.mocked(getDb).mockResolvedValue({} as never);
+  signIn();
   staffingView.mockResolvedValue({
     from: new Date("2026-10-26T04:00:00Z"),
     to: new Date("2026-11-02T05:00:00Z"),
@@ -126,7 +126,7 @@ describe("the crew rota page", () => {
   });
 
   it("is the Crew view's to print: a shop that keeps no crew schedule has none", async () => {
-    vi.mocked(requireShopSurface).mockResolvedValue(shop({ crewScheduleEnabled: false }));
+    signIn({ crewScheduleEnabled: false });
     expect(await redirectedTo(renderRota)).toBe("/shop/blue-mantis/schedule/board");
   });
 });

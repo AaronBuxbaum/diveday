@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { canPerson } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { recordTranslation } from "@/db/shop-setup/shop-text-translations";
-import { requireStaffSession } from "@/features/accounts/session";
+import { signInAtFakeGate } from "@/test/fake-session";
 import { redirectedTo } from "@/test/harness";
 import { saveTranslationAction } from "./content-assist-actions";
 
@@ -12,7 +12,6 @@ import { saveTranslationAction } from "./content-assist-actions";
  * words a diver reads by posting the save directly.
  */
 
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 vi.mock("@/db/accounts/authz", () => ({ canPerson: vi.fn() }));
 vi.mock("@/db/shop-setup/shop-text-translations", () => ({
   recordTranslation: vi.fn(),
@@ -25,9 +24,10 @@ describe("saveTranslationAction on a course", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(getDb).mockResolvedValue({} as never);
-    vi.mocked(requireStaffSession).mockResolvedValue({
-      user: { shopId: "shop-1", shopSlug: "blue-mantis", personId: "person-7" },
-    } as never);
+    signInAtFakeGate("captain", {
+      personId: "person-7",
+      shop: { id: "shop-1", slug: "blue-mantis" },
+    });
     vi.mocked(canPerson).mockResolvedValue(false);
   });
 

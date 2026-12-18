@@ -1,24 +1,22 @@
 import { and, eq } from "drizzle-orm";
-import "@/test/harness";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { bookings, peopleWithRemoved, personRoles, tripsWithDeleted } from "@/db/schema";
-import { ALL_ROLES } from "@/lib/accounts/authz";
+import { ALL_ROLES, type Role } from "@/lib/accounts/authz";
 import { KIND_AUDIENCE } from "@/lib/day/today-kinds";
 import { SEND_HOLD_MS } from "@/lib/messages/held-sends";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { signInAsPerson } from "@/test/harness";
 import { heldRows } from "@/test/held-sends";
 
 const fileCtx = fileScopedShopContext();
 
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 import { revalidatePath } from "next/cache";
 import { holdRescheduleNotice } from "@/db/trips/trip-rescheduled";
 import { moveTrip } from "@/db/trips/trips";
-import { requireStaffSession } from "@/features/accounts/session";
 import { holdSendAction, releaseHeldSendAction, undoHeldSendAction } from "./held-sends";
 
 async function context() {
@@ -40,10 +38,8 @@ async function context() {
   return { db, shop, owner, captain, seat };
 }
 
-function signIn(shop: { id: string }, person: { personId: string; role: string }) {
-  vi.mocked(requireStaffSession).mockResolvedValue({
-    user: { shopId: shop.id, personId: person.personId, roles: [person.role] },
-  } as never);
+async function signIn(person: { personId: string; role: string }) {
+  await signInAsPerson(person.personId, { claims: { roles: [person.role as Role] } });
 }
 
 function dealForm(tripId: string, recipient: string): FormData {
@@ -59,7 +55,7 @@ function dealForm(tripId: string, recipient: string): FormData {
 describe("holdSendAction", () => {
   it("refuses a captain the last-minute deal blast", async () => {
     const { db, shop, captain, seat } = await context();
-    signIn(shop, captain);
+    await signIn(captain);
     await expect(holdSendAction(dealForm(seat.tripId, captain.personId))).rejects.toThrow(
       "not_authorized",
     );
@@ -68,7 +64,7 @@ describe("holdSendAction", () => {
 
   it("holds an owner's deal eight seconds, with ids only in the row", async () => {
     const { db, shop, owner, seat } = await context();
-    signIn(shop, owner);
+    await signIn(owner);
     const ticket = await holdSendAction(dealForm(seat.tripId, owner.personId));
     // Against the clock, which the suite freezes (`src/lib/time/clock.ts`).
     expect(ticket.runAt - nowMs()).toBe(SEND_HOLD_MS);
@@ -84,7 +80,7 @@ describe("holdSendAction", () => {
 
   it("holds a fixed-amount deal in minor units, typed in whole currency units", async () => {
     const { db, shop, owner, seat } = await context();
-    signIn(shop, owner);
+    await signIn(owner);
     const form = dealForm(seat.tripId, owner.personId);
     form.delete("discountPercent");
     form.set("discount", "20");
@@ -101,7 +97,7 @@ describe("holdSendAction", () => {
 
   it("refuses a discount's kind with a blank amount, and holds nothing", async () => {
     const { db, shop, owner, seat } = await context();
-    signIn(shop, owner);
+    await signIn(owner);
     const form = dealForm(seat.tripId, owner.personId);
     form.delete("discountPercent");
     form.set("discount", " ");
@@ -112,7 +108,7 @@ describe("holdSendAction", () => {
 
   it("holds a waiver send from the surface's own hidden inputs, and Undo takes it back", async () => {
     const { db, shop, captain, seat } = await context();
-    signIn(shop, captain);
+    await signIn(captain);
     const form = new FormData();
     form.set("holdKind", "waiver_send");
     form.set("surface", "roster");
@@ -135,7 +131,7 @@ describe("holdSendAction", () => {
   // ticket, and its release refreshes that ticket rather than the diver record.
   it("holds a counter rental's waiver send with its ticket, and refreshes that ticket", async () => {
     const { db, shop, captain } = await context();
-    signIn(shop, captain);
+    await signIn(captain);
     const [walkIn] = await db
       .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Counter Walk-In" })
@@ -167,7 +163,7 @@ describe("holdSendAction", () => {
   // answer that a parent or guardian is at the counter, and nothing else does.
   it("carries the desk's guardian answer on a Copy link, and only a yes", async () => {
     const { db, shop, captain } = await context();
-    signIn(shop, captain);
+    await signIn(captain);
     const [minor] = await db
       .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Counter Minor", dateOfBirth: "2012-03-04" })
@@ -194,8 +190,8 @@ describe("holdSendAction", () => {
   });
 
   it("refuses a form that names no send at all", async () => {
-    const { shop, owner } = await context();
-    signIn(shop, owner);
+    const { owner } = await context();
+    await signIn(owner);
     const form = new FormData();
     form.set("holdKind", "waiver_send");
     form.set("surface", "roster");
@@ -219,9 +215,7 @@ describe("holdSendAction wait-list invite", () => {
   // The gate reads the database, not the session's cached roles.
   it("refuses a stale session that claims manager for a person the database says is crew", async () => {
     const { db, shop, captain, seat } = await context();
-    vi.mocked(requireStaffSession).mockResolvedValue({
-      user: { shopId: shop.id, personId: captain.personId, roles: ["manager"] },
-    } as never);
+    await signInAsPerson(captain.personId, { claims: { roles: ["manager"] } });
     await expect(holdSendAction(waitlistForm(seat.tripId))).rejects.toThrow("not_authorized");
     expect(await heldRows(db, { shopId: shop.id })).toEqual([]);
   });
@@ -233,16 +227,16 @@ describe("holdSendAction wait-list invite", () => {
       // The live roles are the database's: an owner for the roles the audience
       // admits, a captain (not in it) for the rest.
       const person = allowed ? owner : captain;
-      vi.mocked(requireStaffSession).mockResolvedValue({
-        user: { shopId: shop.id, personId: person.personId, roles: [role] },
-      } as never);
+      await signInAsPerson(person.personId, { claims: { roles: [role] } });
       const attempt = holdSendAction(waitlistForm(seat.tripId));
       if (allowed) {
         await attempt.catch((error: unknown) => {
           expect((error as Error).message).not.toBe("not_authorized");
         });
       } else {
-        await expect(attempt).rejects.toThrow("not_authorized");
+        await expect(attempt).rejects.toThrow(
+          role === "diver" ? "REDIRECT:/sign-in" : "not_authorized",
+        );
         expect(await heldRows(db, { shopId: shop.id })).toEqual([]);
       }
     });
@@ -298,7 +292,7 @@ function tellThemForm(
 describe("Tell them", () => {
   it("refuses when nothing records a move, whatever previous time is posted", async () => {
     const { db, shop, owner, seat } = await context();
-    signIn(shop, owner);
+    await signIn(owner);
     await expect(
       holdSendAction(tellThemForm(seat.tripId, "2020-01-01T06:00:00.000Z")),
     ).rejects.toThrow("nothing_to_send");
@@ -307,7 +301,7 @@ describe("Tell them", () => {
 
   it("ignores a posted previous time and says the one the divers were told", async () => {
     const { db, shop, owner } = await context();
-    signIn(shop, owner);
+    await signIn(owner);
     const { tripId, toldStartsAt } = await movableTrip(db, shop.id);
     const moveHeld = await holdRescheduleNotice(db, {
       shopId: shop.id,
@@ -328,7 +322,7 @@ describe("Tell them", () => {
 describe("Tell them and the meeting point", () => {
   async function undoneMove(meetingPointMoved: boolean) {
     const ctx = await context();
-    signIn(ctx.shop, ctx.owner);
+    await signIn(ctx.owner);
     const { tripId, toldStartsAt } = await movableTrip(ctx.db, ctx.shop.id);
     const moveHeld = await holdRescheduleNotice(ctx.db, {
       shopId: ctx.shop.id,
@@ -374,7 +368,7 @@ describe("undo and early release", () => {
 
   it("answers a malformed id with nothing done rather than a throw", async () => {
     const { db, shop, owner, held } = await heldNotice();
-    signIn(shop, owner);
+    await signIn(owner);
     expect(await undoHeldSendAction("not-a-uuid")).toBe(false);
     expect(await releaseHeldSendAction("not-a-uuid")).toEqual({ status: "gone" });
     expect((await heldRows(db, { shopId: shop.id })).map((row) => row.id)).toEqual([held.id]);
@@ -382,23 +376,23 @@ describe("undo and early release", () => {
 
   it("refuses a captain's Undo of a manager's reschedule notice", async () => {
     const { db, shop, captain, held } = await heldNotice();
-    signIn(shop, captain);
+    await signIn(captain);
     await expect(undoHeldSendAction(held.id)).rejects.toThrow("not_authorized");
     expect((await heldRows(db, { shopId: shop.id })).map((row) => row.id)).toEqual([held.id]);
   });
 
   it("refuses a captain's early release of it", async () => {
     const { db, shop, captain, held } = await heldNotice();
-    signIn(shop, captain);
+    await signIn(captain);
     await expect(releaseHeldSendAction(held.id)).rejects.toThrow("not_authorized");
     expect((await heldRows(db, { shopId: shop.id })).map((row) => row.id)).toEqual([held.id]);
   });
 
   it("refuses a captain's Undo of an owner's deal blast", async () => {
     const { db, shop, owner, captain, seat } = await context();
-    signIn(shop, owner);
+    await signIn(owner);
     const ticket = await holdSendAction(dealForm(seat.tripId, owner.personId));
-    signIn(shop, captain);
+    await signIn(captain);
     await expect(undoHeldSendAction(ticket.id)).rejects.toThrow("not_authorized");
     expect(await heldRows(db, { shopId: shop.id })).toHaveLength(1);
   });

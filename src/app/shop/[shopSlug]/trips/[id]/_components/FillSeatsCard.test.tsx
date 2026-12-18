@@ -1,11 +1,10 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { FillSeatsCard } from "./FillSeatsCard";
 import type { WhoWantsInRow } from "./who-wants-in-rows";
-
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
+import "@/test/client-navigation";
 
 const t = staffTranslator("en-US");
 afterEach(cleanup);

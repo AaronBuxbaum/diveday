@@ -2,10 +2,8 @@
 import { act, cleanup, render } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/client-navigation";
 
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
-}));
 vi.mock("@/app/actions/held-sends", () => ({
   releaseHeldSendAction: vi.fn(),
   undoHeldSendAction: vi.fn(),

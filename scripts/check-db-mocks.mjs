@@ -4,7 +4,7 @@ import process from "node:process";
 import { filesUnder } from "./files-under.mjs";
 import { bankCounts, ratchetFlags, readCounts } from "./ratchet.mjs";
 
-// A test under `src/db` runs on a real database and never mocks a module of `@/db`, by alias or by a relative path: the count of such mocks may only fall. A test anywhere under `src` takes `getDb` from `@/test/harness`; a hand-written mock of `@/db/client` (by alias, by a relative path, or as `vi.mock(import(…))`, in a test or in a helper it imports) stays only in the files listed, and only falls. The same holds, on a second list, for a hand-written mock of the other modules the harness fakes: `next/navigation`, `next/cache`, `next/headers`, `@/features/accounts/session` and `@/db/accounts/auth`. The reader over-counts on purpose: a mention in a comment counts too. The harness loads before a test file's own mocks apply, so at its top level it imports only the runner and its request state; the database, the session and the seed load inside the helpers that need them.
+// A test under `src/db` runs on a real database and never mocks a module of `@/db`, by alias or by a relative path: the count of such mocks may only fall. A test anywhere under `src` takes `getDb` from `@/test/harness`; a hand-written mock of `@/db/client` (by alias, by a relative path, or as `vi.mock(import(…))`, in a test or in a helper it imports) stays only in the files listed, and only falls. The same holds, on a second list, for a hand-written mock of the other modules the harness and its client-hook companion `src/test/client-navigation.ts` fake: `next/navigation`, `next/cache`, `next/headers`, `@/features/accounts/session` and `@/db/accounts/auth`. The reader over-counts on purpose: a mention in a comment counts too. The harness loads before a test file's own mocks apply, so at its top level it imports only the runner and its request state; the database, the session and the seed load inside the helpers that need them. The opt-in fake gate, `src/test/fake-session.ts`, owns its own mock of the session module and holds to the same rule.
 
 const ROOT = process.cwd();
 const GUARD = "db-mocks";
@@ -16,7 +16,7 @@ const HARNESS = "src/test/harness.ts";
 const CLIENT_FIX =
   'Import from `@/test/harness`: its getDb resolves to the file\'s `fileScopedShopContext()` database (docs/engineering/testing.md, "The test harness").';
 const HARNESS_FIX =
-  'Import from `@/test/harness`: it fakes navigation, the cache, the request and the session, and `signInAs`, `requestWith` and `redirectedTo` set and read them (docs/engineering/testing.md, "The test harness").';
+  'Import from `@/test/harness`: it fakes navigation, the cache, the request and the session, and `signInAs`, `requestWith` and `redirectedTo` set and read them; for `useRouter`, `usePathname` and `useSearchParams` import from `@/test/client-navigation` (docs/engineering/testing.md, "The test harness").';
 const HARNESS_MODULES = [
   "next/navigation",
   "next/cache",
@@ -24,8 +24,20 @@ const HARNESS_MODULES = [
   "features/accounts/session",
   "db/accounts/auth",
 ];
-const HARNESS_EAGER_IMPORTS = new Set(["vitest", "./harness-state", "./next-headers"]);
-const VALUE_IMPORT = /^import\s+(?!type\s)(?:[^"'`;]*?\sfrom\s+)?["'`]([^"'`]+)["'`]/gm;
+const FAKE_SESSION = "src/test/fake-session.ts";
+const CLIENT_NAVIGATION = "src/test/client-navigation.ts";
+const EAGER_IMPORTS_ALLOWED = {
+  [HARNESS]: new Set(["vitest", "./harness-state", "./next-headers"]),
+  [FAKE_SESSION]: new Set(["vitest", "./harness-state"]),
+  [CLIENT_NAVIGATION]: new Set(["vitest"]),
+};
+const HARNESS_MODULE_FAKERS = new Set([HARNESS, FAKE_SESSION, CLIENT_NAVIGATION]);
+const EAGER_LOADS = [
+  /^import\s+(?!type\s)(?:[^"'`;]*?\sfrom\s+)?["'`]([^"'`]+)["'`]/gm,
+  /^export\s+(?!type\s)[^;]*?\bfrom\s+["'`]([^"'`]+)["'`]/gm,
+  /\brequire\(\s*["'`]([^"'`]+)["'`]/g,
+  /^(?![\s/*]).*?\bimport\(\s*["'`]([^"'`]+)["'`]/gm,
+];
 const TEST_FILE = /\.test\.(?:ts|tsx)$/;
 const SOURCE_FILE = /\.(?:[cm]?[jt]sx?)$/;
 const MOCK = /\bvi\.(?:mock|doMock)\(\s*(?:import\(\s*)?["'`]([^"'`]+)["'`]/g;
@@ -45,14 +57,21 @@ export function dbMockCount(source, file = `${DB_ROOT}/test.test.ts`) {
   return count;
 }
 
-export function harnessEagerImports(source) {
-  return [...source.matchAll(VALUE_IMPORT)]
-    .map(([, specifier]) => specifier)
-    .filter((specifier) => !HARNESS_EAGER_IMPORTS.has(specifier))
+export function harnessEagerImports(source, file = HARNESS) {
+  const allowed = EAGER_IMPORTS_ALLOWED[file] ?? new Set();
+  const loaded = new Set(
+    EAGER_LOADS.flatMap((form) => [...source.matchAll(form)].map(([, specifier]) => specifier)),
+  );
+  return [...loaded]
+    .filter((specifier) => !allowed.has(specifier))
     .map(
       (specifier) =>
-        `${HARNESS}: imports ${specifier} at its top level, which loads before a test file's own mocks apply and costs every harness file its load. Import it inside the helper that needs it (\`await import(…)\`), or as \`import type\`.`,
+        `${file}: imports ${specifier} at its top level (an import, a re-export, a require or an \`import()\` outside a function), which loads before a test file's own mocks apply and costs every file that opts in its load. Import it inside the helper that needs it (\`await import(…)\`), or as \`import type\`.`,
     );
+}
+
+export function scannedForHarnessModuleMocks(file) {
+  return SOURCE_FILE.test(file) && !HARNESS_MODULE_FAKERS.has(file);
 }
 
 export function scannedForClientMocks(file) {
@@ -143,7 +162,9 @@ async function countSourceMocks() {
     const source = await readFile(path.join(ROOT, file), "utf8");
     const clientCount = clientMockCount(source, posix);
     if (clientCount > 0) client[posix] = clientCount;
-    const harnessCount = harnessModuleMockCount(source, posix);
+    const harnessCount = scannedForHarnessModuleMocks(posix)
+      ? harnessModuleMockCount(source, posix)
+      : 0;
     if (harnessCount > 0) harness[posix] = harnessCount;
   }
   return { client, harness };
@@ -212,7 +233,13 @@ async function main() {
     ...compareDbMocks(total, baseline[DB_ROOT] ?? 0),
     ...compareClientMocks(clientCounts, client.counts),
     ...compareHarnessModuleMocks(harnessCounts, harness.counts),
-    ...harnessEagerImports(await readFile(path.join(ROOT, HARNESS), "utf8")),
+    ...(
+      await Promise.all(
+        Object.keys(EAGER_IMPORTS_ALLOWED).map(async (file) =>
+          harnessEagerImports(await readFile(path.join(ROOT, file), "utf8"), file),
+        ),
+      )
+    ).flat(),
   ];
   if (problems.length > 0) {
     console.error(`db-mocks:\n${problems.map((p) => `- ${p}`).join("\n")}`);

@@ -18,13 +18,10 @@ vi.mock("@/app/shop/[shopSlug]/actions", () => ({
   acknowledgeCrewAwayAction: vi.fn(),
   helpRequestAction: vi.fn(),
 }));
-vi.mock("next/navigation", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("next/navigation")>()),
-  useRouter: () => ({ refresh: vi.fn() }),
-}));
 
 import { CrewAwayWorkingControl } from "./CrewAwayWorkingControl";
 import { action, boat, hoursFromNow, renderSpine } from "./day-spine-test-fixtures";
+import "@/test/client-navigation";
 
 afterEach(cleanup);
 

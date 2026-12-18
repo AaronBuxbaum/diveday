@@ -1,19 +1,13 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { navigateTo, router } from "@/test/client-navigation";
 import { QueryForm } from "./QueryForm";
 
-const replace = vi.fn();
-const push = vi.fn();
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ replace, push }),
-  usePathname: () => "/shop/blue-mantis/orders",
-}));
+beforeEach(() => navigateTo("/shop/blue-mantis/orders"));
 
 afterEach(() => {
   cleanup();
-  replace.mockClear();
-  push.mockClear();
 });
 
 describe("a filter form that lives in the URL", () => {
@@ -36,7 +30,7 @@ describe("a filter form that lives in the URL", () => {
     fireEvent.submit(screen.getByRole("form", { name: "Filters" }));
     // `scroll: false` is the whole point: a native GET submit landed the
     // staffer back at the top of the page, above the row they were reading.
-    expect(replace).toHaveBeenCalledWith("/shop/blue-mantis/orders?status=paid", {
+    expect(router.replace).toHaveBeenCalledWith("/shop/blue-mantis/orders?status=paid", {
       scroll: false,
     });
   });
@@ -48,7 +42,7 @@ describe("a filter form that lives in the URL", () => {
       </QueryForm>,
     );
     fireEvent.submit(screen.getByRole("form", { name: "Filters" }));
-    expect(replace).toHaveBeenCalledWith("/shop/blue-mantis/orders", { scroll: false });
+    expect(router.replace).toHaveBeenCalledWith("/shop/blue-mantis/orders", { scroll: false });
   });
 
   it("replaces rather than pushes, so ten filter tweaks are one Back press", () => {
@@ -58,7 +52,7 @@ describe("a filter form that lives in the URL", () => {
       </QueryForm>,
     );
     fireEvent.submit(screen.getByRole("form", { name: "Filters" }));
-    expect(push).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   it("pushes when a caller wants the change to be its own history entry", () => {
@@ -68,7 +62,9 @@ describe("a filter form that lives in the URL", () => {
       </QueryForm>,
     );
     fireEvent.submit(screen.getByRole("form", { name: "Filters" }));
-    expect(push).toHaveBeenCalledWith("/shop/blue-mantis/orders?status=paid", { scroll: false });
+    expect(router.push).toHaveBeenCalledWith("/shop/blue-mantis/orders?status=paid", {
+      scroll: false,
+    });
   });
 
   it("carries state the form has no field for", () => {
@@ -78,8 +74,11 @@ describe("a filter form that lives in the URL", () => {
       </QueryForm>,
     );
     fireEvent.submit(screen.getByRole("form", { name: "Filters" }));
-    expect(replace).toHaveBeenCalledWith("/shop/blue-mantis/orders?view=departures&status=paid", {
-      scroll: false,
-    });
+    expect(router.replace).toHaveBeenCalledWith(
+      "/shop/blue-mantis/orders?view=departures&status=paid",
+      {
+        scroll: false,
+      },
+    );
   });
 });

@@ -1,12 +1,14 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { navigateTo } from "@/test/client-navigation";
 import { PublishRelease, type PublishReleaseCopy } from "./PublishRelease";
+
+beforeEach(() => navigateTo("/shop/blue-mantis/waivers"));
 
 // `InlineConfirm` keys its disarm-on-revisit effect off `usePathname()`; there
 // is no Next router in a unit environment. Same stand-in as its own test.
-vi.mock("next/navigation", () => ({ usePathname: () => "/shop/blue-mantis/waivers" }));
 
 afterEach(cleanup);
 

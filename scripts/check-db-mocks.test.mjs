@@ -8,6 +8,7 @@ import {
   harnessEagerImports,
   harnessModuleMockCount,
   scannedForClientMocks,
+  scannedForHarnessModuleMocks,
 } from "./check-db-mocks.mjs";
 
 describe("dbMockCount", () => {
@@ -108,6 +109,21 @@ describe("the db-client-mocks list covers helper files", () => {
   });
 });
 
+describe("the harness-module-mocks list leaves the shared fakes alone", () => {
+  it("reads every source file under src but the harness and the client navigation fake", () => {
+    expect(scannedForHarnessModuleMocks("src/test/client-navigation.ts")).toBe(false);
+    expect(scannedForHarnessModuleMocks("src/test/harness.ts")).toBe(false);
+    expect(scannedForHarnessModuleMocks("src/test/client-navigation.test.tsx")).toBe(true);
+    expect(scannedForHarnessModuleMocks("src/test/sneaky-fakes.ts")).toBe(true);
+    expect(scannedForHarnessModuleMocks("src/app/x/page.test.tsx")).toBe(true);
+  });
+
+  it("names the client navigation fake when it refuses a new mock", () => {
+    const [refusal] = compareHarnessModuleMocks({ "src/new.test.tsx": 1 }, {});
+    expect(refusal).toContain("@/test/client-navigation");
+  });
+});
+
 describe("compareClientMocks", () => {
   it("refuses a mock of @/db/client in a file outside the list and names the harness", () => {
     const [refusal] = compareClientMocks({ "src/new.test.ts": 1 }, { "src/old.test.ts": 1 });
@@ -185,7 +201,7 @@ describe("harnessEagerImports", () => {
   it("lets the harness import the runner and its request state, and any type", () => {
     expect(
       harnessEagerImports(
-        'import { beforeEach, vi } from "vitest";\nimport type { AppDb } from "@/db/client";\nimport type {\n  DiveDaySession,\n} from "@/db/accounts/auth";\nimport { request } from "./harness-state";\nimport { cookieJar } from "./next-headers";\nconst { getDb } = await import("@/db/client");',
+        'import { beforeEach, vi } from "vitest";\nimport type { AppDb } from "@/db/client";\nimport type {\n  DiveDaySession,\n} from "@/db/accounts/auth";\nimport { request } from "./harness-state";\nimport { cookieJar } from "./next-headers";\nexport { NotFound } from "./harness-state";\nexport type { AppDb } from "@/db/client";\nexport async function getDb() {\n  return (await import("@/db/client")).getDb();\n}\nvi.mock("@/db/client", async () => ({\n  ...(await import("./db")),\n}));',
       ),
     ).toEqual([]);
   });
@@ -197,5 +213,65 @@ describe("harnessEagerImports", () => {
     expect(refusals).toHaveLength(5);
     expect(refusals[1]).toContain("imports ./db at its top level");
     expect(refusals[4]).toContain("imports @/db/client at its top level");
+  });
+
+  it("refuses a re-export, whole or named, of anything it may not import", () => {
+    const refusals = harnessEagerImports(
+      'export * from "./db";\nexport { getDb } from "@/db/client";\nexport {\n  auth,\n} from "@/db/accounts/auth";',
+    );
+    expect(refusals).toHaveLength(3);
+    expect(refusals[0]).toContain("imports ./db at its top level");
+    expect(refusals[1]).toContain("imports @/db/client at its top level");
+    expect(refusals[2]).toContain("imports @/db/accounts/auth at its top level");
+  });
+
+  it("refuses a dynamic import that runs at the top level, awaited or not", () => {
+    const refusals = harnessEagerImports(
+      'const { getDb } = await import("@/db/client");\nawait import("./db");\nexport const seed = import(`@/db/seed/cast`);',
+    );
+    expect(refusals).toHaveLength(3);
+    expect(refusals[0]).toContain("imports @/db/client at its top level");
+    expect(refusals[1]).toContain("imports ./db at its top level");
+    expect(refusals[2]).toContain("imports @/db/seed/cast at its top level");
+  });
+
+  it("refuses a require, in the import-equals form or any other", () => {
+    const refusals = harnessEagerImports(
+      'import db = require("./db");\nconst client = require("@/db/client");',
+    );
+    expect(refusals).toHaveLength(2);
+    expect(refusals[0]).toContain("imports ./db at its top level");
+    expect(refusals[1]).toContain("imports @/db/client at its top level");
+  });
+
+  it("holds the fake gate to the runner and the request state alone", () => {
+    const file = "src/test/fake-session.ts";
+    expect(
+      harnessEagerImports(
+        'import { vi } from "vitest";\nimport type { Role } from "@/lib/accounts/authz";\nimport { request } from "./harness-state";',
+        file,
+      ),
+    ).toEqual([]);
+    const [refusal] = harnessEagerImports('import { cookieJar } from "./next-headers";', file);
+    expect(refusal).toContain(`${file}: imports ./next-headers at its top level`);
+  });
+
+  it("holds the client hooks fake to the runner alone", () => {
+    const file = "src/test/client-navigation.ts";
+    expect(harnessEagerImports('import { beforeEach, expect, vi } from "vitest";', file)).toEqual(
+      [],
+    );
+    const [refusal] = harnessEagerImports('import { request } from "./harness-state";', file);
+    expect(refusal).toContain(`${file}: imports ./harness-state at its top level`);
+  });
+});
+
+describe("scannedForHarnessModuleMocks", () => {
+  it("lets the harness and the fake gate own their mocks, and reads every other source file", () => {
+    expect(scannedForHarnessModuleMocks("src/test/harness.ts")).toBe(false);
+    expect(scannedForHarnessModuleMocks("src/test/fake-session.ts")).toBe(false);
+    expect(scannedForHarnessModuleMocks("src/test/fake-session.test.ts")).toBe(true);
+    expect(scannedForHarnessModuleMocks("src/test/fake-sessions.ts")).toBe(true);
+    expect(scannedForHarnessModuleMocks("src/app/x/page.test.tsx")).toBe(true);
   });
 });

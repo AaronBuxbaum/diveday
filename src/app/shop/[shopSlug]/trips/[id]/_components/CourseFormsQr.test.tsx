@@ -1,10 +1,8 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { router } from "@/test/client-navigation";
 import { CourseFormsQrButton, CourseFormsQrProvider } from "./CourseFormsQr";
-
-const refresh = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 
 const copy = {
   show: "Show QR code",
@@ -38,7 +36,7 @@ describe("course forms QR", () => {
     fireEvent.click(screen.getByRole("button", { name: "Show QR code for Ada" }));
     expect(screen.getByRole("dialog")).toHaveTextContent("Ada");
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
-    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(router.refresh).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole("button", { name: "Show QR code for Bea" }));
     await act(async () => {});
     await act(async () => {

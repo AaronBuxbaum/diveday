@@ -31,6 +31,15 @@ describe("classifyTestFile", () => {
     );
   });
 
+  it("keeps a file that fakes its modules through a test module in its own fork", () => {
+    const fixture = `import { seededShopContext } from "${FIXTURE}";`;
+    for (const module of ["harness", "fake-session"]) {
+      const opted = `import "${["@", "test", module].join("/")}";`;
+      expect(classifyTestFile("src/db/x.test.ts", `${fixture}\n${opted}`), module).toBe("db");
+      expect(classifyTestFile("src/lib/x.test.ts", opted), module).toBe("node");
+    }
+  });
+
   it("preserves the registered database project's isolation after relocation", () => {
     const source = `import { seededShopContext } from "${FIXTURE}";`;
     const moved = "src/features/bookings/availability/store.test.ts";

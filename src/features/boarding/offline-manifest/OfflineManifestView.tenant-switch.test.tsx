@@ -10,14 +10,10 @@ import {
   syncOfflineManifest,
 } from "@/features/boarding/offline";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
+import { navigateTo } from "@/test/client-navigation";
 import { OfflineManifestView } from "./OfflineManifestView";
 import { envelope, FROZEN_MS, identityResponse, richEnvelope, setOnline } from "./view-fixtures";
 
-let searchParams = new URLSearchParams("trip=trip-1");
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/offline-manifest",
-  useSearchParams: () => searchParams,
-}));
 vi.mock("@/features/boarding/offline", async () => ({
   offlineStoragePersistence: vi.fn().mockResolvedValue(undefined),
   OfflineManifestError: (
@@ -37,7 +33,7 @@ vi.mock("@/features/boarding/offline", async () => ({
 }));
 
 beforeEach(() => {
-  searchParams = new URLSearchParams("trip=trip-1");
+  navigateTo("/offline-manifest", "trip=trip-1");
   setOnline(true);
   vi.mocked(loadOfflineManifest).mockReset();
   vi.mocked(listOfflineManifests).mockReset();
@@ -82,7 +78,7 @@ function savedWithDiscardedNote(tripId: string) {
 }
 
 it("quarantines the root list as soon as one trip detects a shop switch", async () => {
-  searchParams = new URLSearchParams();
+  navigateTo("/offline-manifest");
   const first = richEnvelope("trip-1");
   const second = richEnvelope("trip-2");
   for (const saved of [first, second]) {
@@ -148,7 +144,7 @@ it("quarantines the root list as soon as one trip detects a shop switch", async 
 });
 
 it("shows a tenant-neutral recovery notice for a verified shop with foreign pending events", async () => {
-  searchParams = new URLSearchParams();
+  navigateTo("/offline-manifest");
   const foreign = richEnvelope("foreign-trip-31");
   foreign.events.push({
     clientEventId: "foreign-pending-event",
@@ -189,7 +185,7 @@ it("shows a tenant-neutral recovery notice for a verified shop with foreign pend
 });
 
 it("keeps the recovery notice and suppresses caught-up copy after current-shop sync", async () => {
-  searchParams = new URLSearchParams();
+  navigateTo("/offline-manifest");
   const foreign = envelope("foreign-trip-33", "Private A departure", {
     shopSlug: "blue-mantis",
     shopName: "Blue Mantis Divers",
@@ -242,7 +238,7 @@ it("keeps the recovery notice and suppresses caught-up copy after current-shop s
 });
 
 it("shows the tenant-neutral recovery notice on a selected trip after shop verification", async () => {
-  searchParams = new URLSearchParams({ trip: "trip-b-44" });
+  navigateTo("/offline-manifest", { trip: "trip-b-44" });
   const foreign = envelope("foreign-trip-44", "Private A departure", {
     shopSlug: "blue-mantis",
     shopName: "Blue Mantis Divers",
@@ -303,7 +299,7 @@ it("shows the tenant-neutral recovery notice on a selected trip after shop verif
 });
 
 it("shows tenant-neutral recovery guidance instead of a foreign trip's identifiers", async () => {
-  searchParams = new URLSearchParams({ trip: "foreign-trip-45a" });
+  navigateTo("/offline-manifest", { trip: "foreign-trip-45a" });
   const foreign = envelope("foreign-trip-45a", "Private A departure", {
     shopSlug: "blue-mantis",
     shopName: "Blue Mantis Divers",
@@ -347,7 +343,7 @@ it("shows tenant-neutral recovery guidance instead of a foreign trip's identifie
 });
 
 it("clears caught-up copy while reconnect waits for fresh tenant verification", async () => {
-  searchParams = new URLSearchParams({ trip: "trip-reconnect-51" });
+  navigateTo("/offline-manifest", { trip: "trip-reconnect-51" });
   const initial = richEnvelope("trip-reconnect-51");
   const firstSuccess = { ...initial, events: [] };
   const pendingMark = {
@@ -414,7 +410,7 @@ it("clears caught-up copy while reconnect waits for fresh tenant verification", 
 });
 
 it("withholds selected-trip caught-up copy until the tenant-scoped inventory settles", async () => {
-  searchParams = new URLSearchParams({ trip: "trip-b-45" });
+  navigateTo("/offline-manifest", { trip: "trip-b-45" });
   const foreign = envelope("foreign-trip-45", "Private A departure", {
     shopSlug: "blue-mantis",
     shopName: "Blue Mantis Divers",
@@ -477,7 +473,7 @@ it("withholds selected-trip caught-up copy until the tenant-scoped inventory set
 });
 
 it("keeps caught-up copy suppressed when the selected-trip inventory read fails", async () => {
-  searchParams = new URLSearchParams({ trip: "trip-b-46" });
+  navigateTo("/offline-manifest", { trip: "trip-b-46" });
   const selected = richEnvelope("trip-b-46");
   selected.snapshot.shop = {
     ...selected.snapshot.shop,
@@ -505,7 +501,7 @@ it("keeps caught-up copy suppressed when the selected-trip inventory read fails"
 });
 
 it("ignores an older inventory refresh that resolves after the newer tenant-scoped read", async () => {
-  searchParams = new URLSearchParams({ trip: "trip-b-47" });
+  navigateTo("/offline-manifest", { trip: "trip-b-47" });
   const foreign = envelope("foreign-trip-47", "Private A departure", {
     shopSlug: "blue-mantis",
     shopName: "Blue Mantis Divers",
@@ -570,7 +566,7 @@ it("ignores an older inventory refresh that resolves after the newer tenant-scop
 });
 
 it("keeps the sync disposition when a pre-sync inventory read resolves late", async () => {
-  searchParams = new URLSearchParams({ trip: "trip-loss-48" });
+  navigateTo("/offline-manifest", { trip: "trip-loss-48" });
   const savedBeforeSync = richEnvelope("trip-loss-48");
   const oldNote = {
     clientEventId: "loss-event-48",
@@ -630,7 +626,7 @@ it("keeps the sync disposition when a pre-sync inventory read resolves late", as
 });
 
 it("keeps the actionable note-loss notice beside retry feedback when identity lookup fails", async () => {
-  searchParams = new URLSearchParams({ trip: "trip-loss-identity-52" });
+  navigateTo("/offline-manifest", { trip: "trip-loss-identity-52" });
   const saved = savedWithDiscardedNote("trip-loss-identity-52");
   vi.mocked(loadOfflineManifest).mockResolvedValue(saved);
   vi.mocked(fetch).mockImplementation(async (input) => {
@@ -659,7 +655,7 @@ it("keeps the actionable note-loss notice beside retry feedback when identity lo
 });
 
 it("keeps the actionable note-loss notice beside retry feedback when sync fails", async () => {
-  searchParams = new URLSearchParams({ trip: "trip-loss-sync-53" });
+  navigateTo("/offline-manifest", { trip: "trip-loss-sync-53" });
   const saved = savedWithDiscardedNote("trip-loss-sync-53");
   vi.mocked(loadOfflineManifest).mockResolvedValue(saved);
   vi.mocked(syncOfflineManifest).mockRejectedValue(new Error("temporary sync failure"));
@@ -687,7 +683,7 @@ it("keeps the actionable note-loss notice beside retry feedback when sync fails"
 });
 
 it("keeps a newer sync failure authoritative over inventory captured before it", async () => {
-  searchParams = new URLSearchParams({ trip: "trip-retry-49" });
+  navigateTo("/offline-manifest", { trip: "trip-retry-49" });
   const saved = richEnvelope("trip-retry-49");
   saved.events.push({
     clientEventId: "retry-event-49",

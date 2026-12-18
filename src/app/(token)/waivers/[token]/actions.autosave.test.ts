@@ -1,5 +1,4 @@
 import { eq } from "drizzle-orm";
-import "@/test/harness";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { capabilities, waiverRecords } from "@/db/schema";
@@ -8,6 +7,7 @@ import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import { nowDate } from "@/lib/time/clock";
 import { medicalQuestionField, questionnaireForJurisdiction } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
+import { requestWith } from "@/test/harness";
 import {
   claimedDevice,
   draftsOf,
@@ -41,17 +41,7 @@ vi.mock("@/i18n/request", async (importOriginal) => {
     requestLocale: vi.fn(async () => "en-US"),
   };
 });
-const cookieJar = new Map<string, string>();
-vi.mock("next/headers", () => ({
-  cookies: vi.fn(async () => ({
-    get: (name: string) => {
-      const value = cookieJar.get(name);
-      return value === undefined ? undefined : { name, value };
-    },
-    set: (name: string, value: string) => cookieJar.set(name, value),
-    delete: ({ name }: { name: string }) => cookieJar.delete(name),
-  })),
-}));
+let cookieJar: ReturnType<typeof requestWith>;
 
 import { closedCounterCode } from "@/db/waivers/waivers";
 import { checkRateLimit, rateLimitKey } from "@/lib/platform/rate-limit";
@@ -87,7 +77,7 @@ function firstStep(shop: { jurisdiction: Parameters<typeof questionnaireForJuris
 }
 
 beforeEach(() => {
-  cookieJar.clear();
+  cookieJar = requestWith({});
   vi.mocked(checkRateLimit).mockClear();
   vi.mocked(checkRateLimit).mockResolvedValue({ allowed: true, retryAfterMs: 0 });
 });

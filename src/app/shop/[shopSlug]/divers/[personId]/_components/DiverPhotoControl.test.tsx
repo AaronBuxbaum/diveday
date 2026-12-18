@@ -4,11 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 import { DiverPhotoControl } from "./DiverPhotoControl";
 import { DiverRecordMenu } from "./DiverRecordMenu";
-
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ refresh: vi.fn() }),
-  usePathname: () => "/",
-}));
+import "@/test/client-navigation";
 
 const copy = {
   add: "Add a photo",

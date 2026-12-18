@@ -10,8 +10,7 @@ import {
 } from "@/lib/records/import";
 import { type ImportActionErrorCode, previewContactImportAction } from "./actions";
 import { ImportWizard } from "./ImportWizard";
-
-vi.mock("next/navigation", () => ({ useRouter: () => ({ bfcacheId: "_b_0_" }) }));
+import "@/test/client-navigation";
 
 // The wizard's own server action — never invoked in this test, and its
 // module pulls in the DB layer, so it's stubbed rather than imported for real.

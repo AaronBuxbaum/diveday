@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { navigateTo } from "@/test/client-navigation";
 import { MoreMenu } from "./MoreMenu";
 
-const route = vi.hoisted(() => ({ pathname: "/shop/blue-mantis" }));
-vi.mock("next/navigation", () => ({ usePathname: () => route.pathname }));
+beforeEach(() => navigateTo("/shop/blue-mantis"));
 
 afterEach(() => {
   cleanup();
@@ -42,7 +42,7 @@ function menu() {
 
 describe("MoreMenu", () => {
   it("closes the staff menu when the pathname changes", async () => {
-    route.pathname = "/shop/blue-mantis";
+    navigateTo("/shop/blue-mantis");
     const view = render(
       <MoreMenu label="More">
         <a href="/print">Print</a>
@@ -50,7 +50,7 @@ describe("MoreMenu", () => {
     );
     await userEvent.setup().click(screen.getByRole("button", { name: "More" }));
     expect(screen.getByRole("link", { name: "Print" })).toBeVisible();
-    route.pathname = "/shop/blue-mantis/divers";
+    navigateTo("/shop/blue-mantis/divers");
     view.rerender(
       <MoreMenu label="More">
         <a href="/print">Print</a>

@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db/client";
+import { MADE_UP_SHOP, signInAtFakeGate } from "@/test/fake-session";
 import { NotFound } from "@/test/harness";
 
-const { gate, getSite, getTemplate } = vi.hoisted(() => ({
-  gate: vi.fn(),
+const { getSite, getTemplate } = vi.hoisted(() => ({
   getSite: vi.fn(),
   getTemplate: vi.fn(),
 }));
-vi.mock("@/features/accounts/session", () => ({ requireShopSurface: gate }));
 vi.mock("@/i18n/request", () => ({ requestLocale: () => Promise.resolve("en-US") }));
 vi.mock("@/db/sites/dive-sites", () => ({
   getDiveSite: getSite,
@@ -17,7 +17,10 @@ import { catalogPageMetadata, librarySitePageMetadata } from "./dive-site-page-m
 
 beforeEach(() => {
   vi.resetAllMocks();
-  gate.mockResolvedValue({ db: "db", shop: { id: "shop-id", depthUnit: "meters" } });
+  vi.mocked(getDb).mockResolvedValue("db" as never);
+  signInAtFakeGate("captain", {
+    shop: { id: "shop-id", slug: "blue-mantis", depthUnit: "meters" },
+  });
 });
 
 describe("dive site page titles", () => {
@@ -27,7 +30,9 @@ describe("dive site page titles", () => {
       await catalogPageMetadata("blue-mantis", { view: "catalog", template: "molasses-reef" }),
     ).toEqual({ title: "Molasses Reef — DiveDay" });
     expect(getTemplate).toHaveBeenCalledWith("db", "molasses-reef", {
+      ...MADE_UP_SHOP,
       id: "shop-id",
+      slug: "blue-mantis",
       depthUnit: "meters",
     });
   });
@@ -44,14 +49,12 @@ describe("dive site page titles", () => {
     expect(getSite).toHaveBeenCalledWith("db", "shop-id", id);
   });
   it("does not read a template when authorization refuses", async () => {
-    gate.mockRejectedValue(new NotFound());
     await expect(
       catalogPageMetadata("other-shop", { view: "catalog", template: "molasses-reef" }),
     ).rejects.toBeInstanceOf(NotFound);
     expect(getTemplate).not.toHaveBeenCalled();
   });
   it("does not read a private site's name when the shop gate refuses", async () => {
-    gate.mockRejectedValue(new NotFound());
     await expect(
       librarySitePageMetadata("other-shop", "11111111-1111-4111-8111-111111111111"),
     ).rejects.toBeInstanceOf(NotFound);

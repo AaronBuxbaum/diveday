@@ -1,22 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
-import "@/test/harness";
+import { signInAtFakeGate } from "@/test/fake-session";
+import { requestWith } from "@/test/harness";
 
-vi.mock("next/headers", () => ({
-  headers: vi.fn(async () => new Headers({ origin: "https://diveday.test" })),
-  cookies: vi.fn(async () => ({ set: vi.fn(), delete: vi.fn() })),
-}));
-vi.mock("@/features/accounts/session", () => ({
-  requireStaffSession: vi.fn(async () => ({
-    user: {
-      shopId: "shop-1",
-      shopSlug: "blue-mantis",
-      personId: "person-1",
-      userAccountId: "account-1",
-      sessionId: "session-1",
-    },
-  })),
-}));
 vi.mock("@/lib/accounts/pending-sign-in", () => ({
   readPendingHandle: vi.fn(() => "handle"),
   signInOrigins: vi.fn(() => ["https://diveday.test"]),
@@ -49,6 +35,7 @@ const KEY_ID = "44444444-4444-4444-8444-444444444444";
 
 describe("a staff passkey action takes its shop from the session", () => {
   beforeEach(() => {
+    requestWith({ headers: { origin: "https://diveday.test" } });
     vi.mocked(verifyPasskeyStepUp).mockClear();
     vi.mocked(renameAccountPasskey).mockClear();
   });
@@ -80,5 +67,11 @@ describe("a staff passkey action takes its shop from the session", () => {
 });
 
 beforeEach(() => {
+  signInAtFakeGate("captain", {
+    personId: "person-1",
+    shop: { id: "shop-1", slug: "blue-mantis" },
+    userAccountId: "account-1",
+    sessionId: "session-1",
+  });
   vi.mocked(getDb).mockResolvedValue({ db: "handle" } as never);
 });

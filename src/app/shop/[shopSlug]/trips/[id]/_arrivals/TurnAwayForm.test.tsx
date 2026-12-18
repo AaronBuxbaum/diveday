@@ -3,10 +3,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TurnAwayForm } from "./TurnAwayForm";
-
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ refresh: vi.fn() }),
-}));
+import "@/test/client-navigation";
 
 afterEach(() => {
   cleanup();

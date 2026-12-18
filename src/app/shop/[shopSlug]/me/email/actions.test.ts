@@ -1,9 +1,9 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { requireStaffSession } from "@/features/accounts/session";
 import { setSeatSoldEmailChoice } from "@/features/bookings/seat-sold-alerts";
 import { setAfterHoursPingChoice } from "@/features/messages/desk-pings";
 import { setWeeklyDigestChoice } from "@/features/reports/weekly-digest/store";
+import { signInAtFakeGate } from "@/test/fake-session";
 import { setAfterHoursPingAction, setSeatSoldEmailAction, setWeeklyDigestAction } from "./actions";
 import "@/test/harness";
 import { getDb } from "@/db/client";
@@ -14,7 +14,6 @@ import { getDb } from "@/db/client";
  * non-boolean would read back as neither answer.
  */
 
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 vi.mock("@/features/reports/weekly-digest/store", () => ({
   setWeeklyDigestChoice: vi.fn(),
 }));
@@ -33,9 +32,7 @@ beforeEach(() => {
   vi.mocked(setWeeklyDigestChoice).mockReset();
   vi.mocked(setAfterHoursPingChoice).mockReset();
   vi.mocked(setSeatSoldEmailChoice).mockReset();
-  vi.mocked(requireStaffSession).mockResolvedValue({
-    user: { shopId: SHOP_ID, shopSlug: "reef-life", personId: PERSON_ID },
-  } as never);
+  signInAtFakeGate("captain", { personId: PERSON_ID, shop: { id: SHOP_ID, slug: "reef-life" } });
 });
 
 describe("setWeeklyDigestAction", () => {

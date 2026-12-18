@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { revokeAtFakeGate, signInAtFakeGate } from "@/test/fake-session";
 import "@/test/harness";
 
-vi.mock("@/features/accounts/session", () => ({ isLiveShopStaff: vi.fn() }));
 vi.mock("@/features/people/person-photo", () => ({ currentPrivatePersonPhoto: vi.fn() }));
 vi.mock("@/lib/platform/storage", () => ({
   mediaStorageConfigFromEnvironment: vi.fn(),
@@ -19,12 +19,13 @@ const assetId = "abcdefghijklmnopqrstuv.jpg";
 const personId = "00000000-0000-4000-8000-000000000001";
 const params = (asset = assetId) => ({ params: Promise.resolve({ personId, assetId: asset }) });
 const request = new Request("https://example.test/api/person-photos/example");
+const signIn = (role: "captain" | "diver" = "captain") =>
+  signInAtFakeGate(role, { personId: "staff", shop: { id: "shop" } });
 
 beforeEach(() => {
   vi.resetAllMocks();
-  vi.mocked(auth).mockResolvedValue({ user: { shopId: "shop", personId: "staff" } } as never);
+  signIn();
   vi.mocked(getDb).mockResolvedValue({} as never);
-  vi.mocked(isLiveShopStaff).mockResolvedValue(true);
   vi.mocked(currentPrivatePersonPhoto).mockResolvedValue(
     `https://media.example/private-person-photos/${assetId}`,
   );
@@ -58,8 +59,12 @@ describe("private person photo GET", () => {
   it("refuses signed-out, revoked, malformed, missing and replaced assets without reading storage", async () => {
     vi.mocked(auth).mockResolvedValueOnce(null);
     expect((await GET(request, params())).status).toBe(404);
-    vi.mocked(isLiveShopStaff).mockResolvedValueOnce(false);
+    signIn("diver");
     expect((await GET(request, params())).status).toBe(404);
+    signIn();
+    revokeAtFakeGate();
+    expect((await GET(request, params())).status).toBe(404);
+    signIn();
     expect((await GET(request, params("old.jpg"))).status).toBe(404);
     vi.mocked(currentPrivatePersonPhoto).mockResolvedValueOnce(null);
     const missing = await GET(request, params());

@@ -2,14 +2,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { PREP_SECTION_ID } from "@/lib/trips/element-id";
+import { signInAtFakeGate } from "@/test/fake-session";
 import { redirectedTo } from "@/test/harness";
 import { releaseGearUnitAction, returnTripGearSetAction } from "./actions";
 
 /** **A gear form that fails its checks lands back where it was, saying so**. */
-
-vi.mock("@/features/accounts/session", () => ({
-  requireStaffSession: vi.fn(async () => ({ user: { shopSlug: "reef", shopId: "shop" } })),
-}));
 
 const tripId = "33333333-3333-4333-8333-333333333333";
 const form = (fields: Record<string, string>) => {
@@ -21,6 +18,7 @@ const form = (fields: Record<string, string>) => {
 afterEach(() => vi.clearAllMocks());
 
 beforeEach(() => {
+  signInAtFakeGate("captain", { shop: { id: "shop", slug: "reef" } });
   vi.mocked(getDb).mockResolvedValue({} as never);
 });
 

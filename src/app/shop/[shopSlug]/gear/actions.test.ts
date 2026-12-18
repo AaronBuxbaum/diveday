@@ -2,6 +2,7 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
+import { signInAtFakeGate } from "@/test/fake-session";
 import { redirectedTo } from "@/test/harness";
 import {
   checkOutGearReservationAction,
@@ -11,7 +12,6 @@ import {
 } from "./actions";
 
 const mocks = vi.hoisted(() => ({
-  requireStaffSession: vi.fn(),
   returnGearReservation: vi.fn(),
   checkOutGearReservation: vi.fn(),
   releaseGearReservation: vi.fn(),
@@ -19,7 +19,6 @@ const mocks = vi.hoisted(() => ({
   restoreGearItem: vi.fn(),
 }));
 
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: mocks.requireStaffSession }));
 vi.mock("@/db/gear/gear", () => mocks);
 
 const RESERVATION = "0e6b6f0c-2f4f-4f4e-9d5c-1b1f3f1b1a01";
@@ -34,9 +33,7 @@ function form(fields: Record<string, string>) {
 beforeEach(() => {
   vi.mocked(getDb).mockResolvedValue({ db: "pool" } as never);
   vi.clearAllMocks();
-  mocks.requireStaffSession.mockResolvedValue({
-    user: { shopId: "shop-1", shopSlug: "reef", personId: "person-1", roles: ["captain"] },
-  });
+  signInAtFakeGate("captain", { personId: "person-1", shop: { id: "shop-1", slug: "reef" } });
 });
 
 describe("a reservation verb", () => {

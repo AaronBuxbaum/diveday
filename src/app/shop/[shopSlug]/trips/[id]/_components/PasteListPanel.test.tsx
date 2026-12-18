@@ -2,10 +2,7 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-
-const replace = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
-
+import { router } from "@/test/client-navigation";
 import type { PasteListState } from "../paste-list-actions";
 import { type PasteListCopy, PasteListPanel, withoutAddBand } from "./PasteListPanel";
 
@@ -152,7 +149,7 @@ describe("PasteListPanel", () => {
     window.history.replaceState(null, "", "/shop/blue-mantis/trips/t-1?phase=filling&add=1");
     await userEvent.click(screen.getByRole("button", { name: "Done" }));
     // Done closes the band by taking `add` off, which also draws the guest list again.
-    expect(replace).toHaveBeenCalledWith("/shop/blue-mantis/trips/t-1?phase=filling", {
+    expect(router.replace).toHaveBeenCalledWith("/shop/blue-mantis/trips/t-1?phase=filling", {
       scroll: false,
     });
     expect(screen.getByRole("button", { name: "Read the list" })).toBeTruthy();

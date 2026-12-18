@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { navigateTo } from "@/test/client-navigation";
 import {
   currentSettingsRailRowId,
   SECTION_IDS,
@@ -16,9 +17,6 @@ import { SettingsSelection } from "./SettingsSelection";
 
 /** The rail and pane of ADR 20260827-clearwater-surface-language, decision 6. */
 
-let pathname = "/shop/blue-mantis/settings";
-vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
-
 afterEach(cleanup);
 
 const BASE = "/shop/blue-mantis";
@@ -26,7 +24,7 @@ const BASE = "/shop/blue-mantis";
 // Reset between cases rather than at the foot of the one that moves it: a
 // failing assertion would otherwise leak its pathname into every test below.
 beforeEach(() => {
-  pathname = `${BASE}/settings`;
+  navigateTo(`${BASE}/settings`);
 });
 
 function railGroups(rows: readonly SettingsRailRow[] = SETTINGS_RAIL_ROWS) {
@@ -176,7 +174,7 @@ describe("the rail as it renders", () => {
     ["/me/calendar", "Settings sections"],
     ["/me/email", "Settings sections"],
   ])("selects the current rail row for %s without borrowing Timezone", (path, label) => {
-    pathname = `${BASE}${path}`;
+    navigateTo(`${BASE}${path}`);
     renderRail();
     const nav = screen.getByRole("navigation", { name: "Settings sections" });
     expect(screen.queryByRole("button", { name: "Settings sections" })).toBeNull();
@@ -188,7 +186,7 @@ describe("the rail as it renders", () => {
   });
 
   it("keeps the current section selected in the rail", () => {
-    pathname = `${BASE}/settings/import`;
+    navigateTo(`${BASE}/settings/import`);
     renderRail();
     expect(screen.getByRole("link", { name: "import" })).toHaveAttribute("aria-current", "true");
   });
@@ -232,14 +230,14 @@ describe("the rail as it renders", () => {
   });
 
   it("marks its scroll box settled once it has moved to the current row", () => {
-    pathname = `${BASE}/settings/embed`;
+    navigateTo(`${BASE}/settings/embed`);
     const { container } = renderRail();
     const box = container.querySelector("[data-settings-rail-scroller]");
     expect(box?.hasAttribute("data-rail-settled")).toBe(true);
   });
 
   it("marks the current row, and only that one", () => {
-    pathname = `${BASE}/settings/team`;
+    navigateTo(`${BASE}/settings/team`);
     renderRail();
     const selected = screen
       .getAllByRole("link")
@@ -271,7 +269,7 @@ describe("the rail as it renders", () => {
   });
 
   it("points a section link back at the hub from a sub-route", () => {
-    pathname = `${BASE}/settings/team`;
+    navigateTo(`${BASE}/settings/team`);
     renderRail();
     expect(screen.getByRole("link", { name: "stripe" }).getAttribute("href")).toBe(
       `${BASE}/settings#stripe`,
@@ -359,7 +357,7 @@ describe("the rail keeps the current row in view", () => {
   });
 
   it("brings the selected row into the visible viewport when the rail extends below it", () => {
-    pathname = `${BASE}/settings/team`;
+    navigateTo(`${BASE}/settings/team`);
     vi.stubGlobal("innerHeight", 720);
     stubBoxes({
       scroller: { top: 125, height: 664 },
@@ -372,7 +370,7 @@ describe("the rail keeps the current row in view", () => {
   });
 
   it("resettles when chrome shrinks the scroll box without resizing its content", () => {
-    pathname = `${BASE}/settings/team`;
+    navigateTo(`${BASE}/settings/team`);
     const callbacks: { callback: ResizeObserverCallback; elements: Set<Element> }[] = [];
     const disconnect = vi.fn();
     vi.stubGlobal(
@@ -436,7 +434,7 @@ describe("the rail keeps the current row in view", () => {
   });
 
   it("reveals the selected destination again after the viewport changes axis", () => {
-    pathname = `${BASE}/settings/team`;
+    navigateTo(`${BASE}/settings/team`);
     let phone = false;
     vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockImplementation(() =>
       phone ? 2000 : 264,
@@ -461,7 +459,7 @@ describe("the rail keeps the current row in view", () => {
   });
 
   it("scrolls its own box, never the page, to a current row below the fold", () => {
-    pathname = `${BASE}/settings/team`;
+    navigateTo(`${BASE}/settings/team`);
     const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
     // The box is 744px tall under the bar; the row sits 1,500px down its list.
     stubBoxes({
@@ -479,7 +477,7 @@ describe("the rail keeps the current row in view", () => {
 
   it("leaves the box where it is when a reader clicks a row already in view", () => {
     // A click inside the rail keeps the reader's place.
-    pathname = `${BASE}/settings/team`;
+    navigateTo(`${BASE}/settings/team`);
     const boxes: Boxes = {
       scroller: { top: 56, height: 744 },
       row: { top: 400, height: 44 },
@@ -491,7 +489,7 @@ describe("the rail keeps the current row in view", () => {
     scroller.scrollTop = 0;
 
     fireEvent.pointerDown(scroller);
-    pathname = `${BASE}/settings/import`;
+    navigateTo(`${BASE}/settings/import`);
     boxes.row = { top: 500, height: 44 };
     rerender(rail());
 
@@ -501,7 +499,7 @@ describe("the rail keeps the current row in view", () => {
   it("centres an untouched rail's row even when it is already in view", () => {
     // Where the box sits is the layout's answer alone, never what an earlier reveal left behind:
     // that history put the rail one row apart in two captures of the same page.
-    pathname = `${BASE}/settings/team`;
+    navigateTo(`${BASE}/settings/team`);
     stubBoxes({
       scroller: { top: 56, height: 744 },
       row: { top: 600, height: 44 },
@@ -516,7 +514,7 @@ describe("the rail keeps the current row in view", () => {
   it("centres an untouched phone bar's row even when it is already in view", () => {
     // The horizontal bar had its own early return for a row in sight, so where
     // it ended up was where the last width left it.
-    pathname = `${BASE}/settings/team`;
+    navigateTo(`${BASE}/settings/team`);
     vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockImplementation(() => 2000);
     vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(() => 390);
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
@@ -536,7 +534,7 @@ describe("the rail keeps the current row in view", () => {
   it("treats a current row in the faded foot as out of sight", () => {
     // "Calendar subscriptions" sat in the last 3rem of the box while rows
     // went on below, and the fade washed it out to nearly nothing.
-    pathname = `${BASE}/settings/team`;
+    navigateTo(`${BASE}/settings/team`);
     vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(2000);
     vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(744);
     stubBoxes({
@@ -551,7 +549,7 @@ describe("the rail keeps the current row in view", () => {
   });
 
   it("brings the row a reader went to out from under its group's stuck label", () => {
-    pathname = `${BASE}/settings/team`;
+    navigateTo(`${BASE}/settings/team`);
     const boxes: Boxes = {
       scroller: { top: 56, height: 744 },
       row: { top: 400, height: 44 },
@@ -563,7 +561,7 @@ describe("the rail keeps the current row in view", () => {
     scroller.scrollTop = 600;
 
     // ⌘K "Go to" Boats: its row is under the stuck label at the box's top.
-    pathname = `${BASE}/boats`;
+    navigateTo(`${BASE}/boats`);
     boxes.row = { top: 60, height: 44 };
     boxes.label = { top: 56, height: 24 };
     rerender(rail());
@@ -580,7 +578,7 @@ describe("the rail keeps the current row in view", () => {
       .filter((row) => row.target.kind === "route" && row.target.path.startsWith("/settings/"))
       .at(-1);
     if (deepest?.target.kind !== "route") throw new Error("no sub-route row");
-    pathname = `${BASE}${deepest.target.path}`;
+    navigateTo(`${BASE}${deepest.target.path}`);
     const BOX = { top: 56, height: 744 };
     const LABEL_H = 28;
     const FIRST_ROW = 60; // the first row's top in the box's content, under its label
@@ -638,7 +636,7 @@ describe("the rail keeps the current row in view", () => {
 
   it("does nothing while the rail is not drawn", () => {
     // Below `lg` the rail is `hidden`, and every box measures zero.
-    pathname = `${BASE}/settings/team`;
+    navigateTo(`${BASE}/settings/team`);
     stubBoxes({
       scroller: { top: 0, height: 0 },
       row: { top: 0, height: 0 },

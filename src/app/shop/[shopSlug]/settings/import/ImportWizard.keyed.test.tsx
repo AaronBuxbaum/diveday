@@ -3,11 +3,10 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { router } from "@/test/client-navigation";
 import { ImportWizard } from "./ImportWizard";
 import { importWizardCopy } from "./import-wizard-copy";
 
-const navigation = vi.hoisted(() => ({ bfcacheId: "_b_0_" }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ bfcacheId: navigation.bfcacheId }) }));
 vi.mock("./actions", () => ({
   importContactsAction: vi.fn(),
   previewContactImportAction: vi.fn(),
@@ -15,7 +14,6 @@ vi.mock("./actions", () => ({
 
 afterEach(() => {
   cleanup();
-  navigation.bfcacheId = "_b_0_";
 });
 
 const t = staffTranslator("en-US");
@@ -43,7 +41,7 @@ it("opens a fresh visit to Import with no file from the visit before", async () 
   );
   await waitFor(() => expect(screen.getByText(copy.stats.diversInFile)).toBeInTheDocument());
 
-  navigation.bfcacheId = "_b_7_";
+  router.bfcacheId = "_b_7_";
   rerender(wizard());
 
   expect(screen.queryByText(copy.stats.diversInFile)).not.toBeInTheDocument();

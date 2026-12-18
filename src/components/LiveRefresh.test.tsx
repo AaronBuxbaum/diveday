@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { router } from "@/test/client-navigation";
 import {
   isTyping,
   LIVE_REFRESH_IDLE_LIMIT_MS,
@@ -9,12 +10,8 @@ import {
   LiveRefresh,
 } from "./LiveRefresh";
 
-const refresh = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
-
 beforeEach(() => {
   vi.useFakeTimers();
-  refresh.mockClear();
 });
 afterEach(() => {
   cleanup();
@@ -25,11 +22,11 @@ afterEach(() => {
 describe("LiveRefresh", () => {
   it("re-reads the page every five minutes while it is visible", () => {
     render(<LiveRefresh />);
-    expect(refresh).not.toHaveBeenCalled();
+    expect(router.refresh).not.toHaveBeenCalled();
     act(() => vi.advanceTimersByTime(LIVE_REFRESH_INTERVAL_MS));
-    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(router.refresh).toHaveBeenCalledTimes(1);
     act(() => vi.advanceTimersByTime(LIVE_REFRESH_INTERVAL_MS));
-    expect(refresh).toHaveBeenCalledTimes(2);
+    expect(router.refresh).toHaveBeenCalledTimes(2);
   });
 
   it("re-reads when the window takes focus, but not twice in a breath", () => {
@@ -38,11 +35,11 @@ describe("LiveRefresh", () => {
     act(() => {
       window.dispatchEvent(new Event("focus"));
     });
-    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(router.refresh).toHaveBeenCalledTimes(1);
     act(() => {
       window.dispatchEvent(new Event("focus"));
     });
-    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(router.refresh).toHaveBeenCalledTimes(1);
   });
 
   it("does not refresh in the middle of someone typing", () => {
@@ -51,10 +48,10 @@ describe("LiveRefresh", () => {
     render(<LiveRefresh />);
     input.focus();
     act(() => vi.advanceTimersByTime(LIVE_REFRESH_INTERVAL_MS));
-    expect(refresh).not.toHaveBeenCalled();
+    expect(router.refresh).not.toHaveBeenCalled();
     input.blur();
     act(() => vi.advanceTimersByTime(LIVE_REFRESH_INTERVAL_MS));
-    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(router.refresh).toHaveBeenCalledTimes(1);
   });
 
   it("holds off for a few seconds after a tap, so a row does not move under a thumb", () => {
@@ -64,9 +61,9 @@ describe("LiveRefresh", () => {
       document.body.dispatchEvent(new Event("pointerdown", { bubbles: true }));
     });
     act(() => vi.advanceTimersByTime(1000));
-    expect(refresh).not.toHaveBeenCalled();
+    expect(router.refresh).not.toHaveBeenCalled();
     act(() => vi.advanceTimersByTime(LIVE_REFRESH_INTERVAL_MS));
-    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(router.refresh).toHaveBeenCalledTimes(1);
   });
 
   it("keeps the page current while a staff menu stays open", () => {
@@ -78,10 +75,10 @@ describe("LiveRefresh", () => {
     document.body.append(nav);
     render(<LiveRefresh />);
     act(() => vi.advanceTimersByTime(LIVE_REFRESH_INTERVAL_MS * 3));
-    expect(refresh).toHaveBeenCalledTimes(3);
+    expect(router.refresh).toHaveBeenCalledTimes(3);
     act(() => vi.advanceTimersByTime(LIVE_REFRESH_MIN_GAP_MS + 1));
     act(() => window.dispatchEvent(new Event("focus")));
-    expect(refresh).toHaveBeenCalledTimes(4);
+    expect(router.refresh).toHaveBeenCalledTimes(4);
     expect(more).toHaveAttribute("aria-expanded", "true");
   });
 
@@ -89,27 +86,27 @@ describe("LiveRefresh", () => {
     expect(LIVE_REFRESH_IDLE_LIMIT_MS).toBe(7 * 24 * 60 * 60 * 1000);
     render(<LiveRefresh />);
     act(() => vi.advanceTimersByTime(LIVE_REFRESH_IDLE_LIMIT_MS));
-    const before = refresh.mock.calls.length;
+    const before = router.refresh.mock.calls.length;
     // The refresh landing on the last moment is the first one skipped.
     expect(before).toBe(LIVE_REFRESH_IDLE_LIMIT_MS / LIVE_REFRESH_INTERVAL_MS - 1);
     act(() => vi.advanceTimersByTime(LIVE_REFRESH_INTERVAL_MS * 60));
-    expect(refresh).toHaveBeenCalledTimes(before);
+    expect(router.refresh).toHaveBeenCalledTimes(before);
     act(() => {
       window.dispatchEvent(new Event("focus"));
       document.dispatchEvent(new Event("visibilitychange"));
     });
-    expect(refresh).toHaveBeenCalledTimes(before);
+    expect(router.refresh).toHaveBeenCalledTimes(before);
   });
 
   it("starts again on a tap after the idle stop", () => {
     render(<LiveRefresh />);
     act(() => vi.advanceTimersByTime(LIVE_REFRESH_IDLE_LIMIT_MS + LIVE_REFRESH_INTERVAL_MS * 5));
-    const before = refresh.mock.calls.length;
+    const before = router.refresh.mock.calls.length;
     act(() => {
       document.body.dispatchEvent(new Event("pointerdown", { bubbles: true }));
     });
     act(() => vi.advanceTimersByTime(LIVE_REFRESH_INTERVAL_MS));
-    expect(refresh).toHaveBeenCalledTimes(before + 1);
+    expect(router.refresh).toHaveBeenCalledTimes(before + 1);
   });
 
   it("counts a key press as use, and keeps refreshing past twelve hours of typing", () => {
@@ -118,16 +115,16 @@ describe("LiveRefresh", () => {
     act(() => {
       document.body.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, key: "a" }));
     });
-    const before = refresh.mock.calls.length;
+    const before = router.refresh.mock.calls.length;
     act(() => vi.advanceTimersByTime(LIVE_REFRESH_INTERVAL_MS * 10));
-    expect(refresh).toHaveBeenCalledTimes(before + 10);
+    expect(router.refresh).toHaveBeenCalledTimes(before + 10);
   });
 
   it("costs nothing in a hidden tab", () => {
     const state = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
     render(<LiveRefresh />);
     act(() => vi.advanceTimersByTime(LIVE_REFRESH_INTERVAL_MS * 3));
-    expect(refresh).not.toHaveBeenCalled();
+    expect(router.refresh).not.toHaveBeenCalled();
     state.mockRestore();
   });
 });

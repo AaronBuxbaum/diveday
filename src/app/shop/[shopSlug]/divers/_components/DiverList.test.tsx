@@ -8,23 +8,14 @@ import type { DiverFilter, DiverSort } from "@/features/people/divers/roster";
 import { staffTranslator } from "@/i18n/staff-messages";
 
 // The list drives the URL as you type, so it reaches for the app router.
-const replace = vi.fn();
-const push = vi.fn();
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/shop/blue-mantis/divers",
-  useRouter: () => ({
-    replace: (...args: unknown[]) => replace(...args),
-    push: (...args: unknown[]) => push(...args),
-  }),
-}));
 
+import { navigateTo, router } from "@/test/client-navigation";
 import { DiverList, type RosterRow } from "./DiverList";
 
+beforeEach(() => navigateTo("/shop/blue-mantis/divers"));
+
 afterEach(cleanup);
-beforeEach(() => {
-  replace.mockClear();
-  push.mockClear();
-});
+beforeEach(() => {});
 
 const t = staffTranslator("en-US");
 
@@ -395,7 +386,7 @@ describe("DiverList ledger", () => {
     renderList({ rows: [rosterRow()], total: 1, query: "Mira" });
     const input = screen.getByRole("searchbox", { name: "Search divers" });
     fireEvent.keyDown(input, { key: "Enter" });
-    expect(push).toHaveBeenCalledWith("/shop/blue-mantis/divers/person-2");
+    expect(router.push).toHaveBeenCalledWith("/shop/blue-mantis/divers/person-2");
   });
 });
 
@@ -530,7 +521,7 @@ describe("DiverList removed view", () => {
       act(() => {
         vi.advanceTimersByTime(1000);
       });
-      expect(replace).not.toHaveBeenCalled();
+      expect(router.replace).not.toHaveBeenCalled();
     } finally {
       vi.useRealTimers();
     }
@@ -554,7 +545,7 @@ describe("DiverList removed view", () => {
       act(() => {
         vi.advanceTimersByTime(1000);
       });
-      expect(replace).not.toHaveBeenCalled();
+      expect(router.replace).not.toHaveBeenCalled();
     } finally {
       vi.useRealTimers();
     }
@@ -582,7 +573,7 @@ describe("DiverList removed view", () => {
       act(() => {
         vi.advanceTimersByTime(1000);
       });
-      expect(replace).not.toHaveBeenCalled();
+      expect(router.replace).not.toHaveBeenCalled();
     } finally {
       vi.useRealTimers();
     }
@@ -605,7 +596,7 @@ describe("DiverList removed view", () => {
       act(() => {
         vi.advanceTimersByTime(1000);
       });
-      expect(replace).not.toHaveBeenCalled();
+      expect(router.replace).not.toHaveBeenCalled();
     } finally {
       vi.useRealTimers();
     }
@@ -636,7 +627,7 @@ describe("DiverList removed view", () => {
       act(() => {
         vi.advanceTimersByTime(250);
       });
-      expect(replace).toHaveBeenCalledTimes(1);
+      expect(router.replace).toHaveBeenCalledTimes(1);
 
       // They clear the box before that render arrives — and then it lands,
       // as a prop change carrying the search they just abandoned.

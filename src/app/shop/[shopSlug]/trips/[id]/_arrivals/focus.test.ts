@@ -1,12 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
-import { requireStaffSession } from "@/features/accounts/session";
 import { hasSailed } from "@/lib/trips/trips";
+import { signInAtFakeGate } from "@/test/fake-session";
 import { redirectedTo } from "@/test/harness";
-import { staffSession, unreachableDb } from "@/test/staff-session";
+import { unreachableDb } from "@/test/staff-session";
 import { counterQueuePath } from "./focus";
-
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 
 const SHOP_SLUG = "blue mantis";
 const TRIP_ID = "33333333-3333-4333-8333-333333333333";
@@ -36,9 +34,7 @@ describe("the counter's redirects", () => {
   it("build every back-path through counterQueuePath", async () => {
     const actions = await import("./actions");
     vi.mocked(getDb).mockResolvedValue(unreachableDb("an empty form lands before any read"));
-    vi.mocked(requireStaffSession).mockResolvedValue(
-      staffSession({ shopId: "shop-1", shopSlug: SHOP_SLUG, personId: "person-1" }),
-    );
+    signInAtFakeGate("captain", { personId: "person-1", shop: { id: "shop-1", slug: SHOP_SLUG } });
     const landings = await Promise.all(
       Object.entries(actions).map(async ([name, action]) => [
         name,

@@ -3,10 +3,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { rendersFlush } from "@/test/button-flush";
+import { router } from "@/test/client-navigation";
 import { SeenGroup, type SeenGroupCopy } from "./SeenGroup";
-
-const refresh = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 
 /**
  * **The crew's Seen group** (slice 20r, the living reef). It rides the manifest
@@ -208,7 +206,7 @@ describe("SeenGroup", () => {
   });
 
   it("says a refused tap did not save, and asks for it again", async () => {
-    refresh.mockClear();
+    router.refresh.mockClear();
     render(
       <SeenGroup
         chips={chips}
@@ -220,11 +218,11 @@ describe("SeenGroup", () => {
     );
     await userEvent.click(screen.getByRole("button", { name: "Nurse shark" }));
     expect(await screen.findByText(copy.refusal)).toBeInTheDocument();
-    expect(refresh).not.toHaveBeenCalled();
+    expect(router.refresh).not.toHaveBeenCalled();
   });
 
   it("refreshes, and reads as no lost connection, when sightings were switched off", async () => {
-    refresh.mockClear();
+    router.refresh.mockClear();
     render(
       <SeenGroup
         chips={chips}
@@ -235,7 +233,7 @@ describe("SeenGroup", () => {
       />,
     );
     await userEvent.click(screen.getByRole("button", { name: "Nurse shark" }));
-    await vi.waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(1));
     expect(screen.queryByText(copy.refusal)).toBeNull();
   });
 });

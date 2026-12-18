@@ -1,5 +1,4 @@
 import { eq } from "drizzle-orm";
-import "@/test/harness";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { issueCapability } from "@/db/accounts/capabilities";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
@@ -15,6 +14,7 @@ import {
   questionnaireForJurisdiction,
 } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
+import { requestWith } from "@/test/harness";
 import {
   claimedDevice,
   draftsOf,
@@ -52,17 +52,7 @@ vi.mock("@/features/platform/render-connection", () => ({
   connectionForRoute: vi.fn(async () => undefined),
 }));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
-const cookieJar = new Map<string, string>();
-vi.mock("next/headers", () => ({
-  cookies: vi.fn(async () => ({
-    get: (name: string) => {
-      const value = cookieJar.get(name);
-      return value === undefined ? undefined : { name, value };
-    },
-    set: (name: string, value: string) => cookieJar.set(name, value),
-    delete: ({ name }: { name: string }) => cookieJar.delete(name),
-  })),
-}));
+let cookieJar: ReturnType<typeof requestWith>;
 
 import { issueWaiverRequest } from "@/db/waivers/waivers";
 import { checkRateLimit } from "@/lib/platform/rate-limit";
@@ -149,7 +139,7 @@ function signedForm(
 }
 
 beforeEach(() => {
-  cookieJar.clear();
+  cookieJar = requestWith({});
   vi.mocked(checkRateLimit).mockResolvedValue({ allowed: true, retryAfterMs: 0 });
 });
 

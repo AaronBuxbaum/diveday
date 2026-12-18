@@ -13,9 +13,6 @@ vi.mock("next/server", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next/server")>();
   return { ...actual, after: vi.fn((task: () => Promise<void>) => task()) };
 });
-vi.mock("next/headers", () => ({
-  headers: vi.fn(async () => new Headers({ host: "app.example.com" })),
-}));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
@@ -28,13 +25,14 @@ vi.mock("@/db/messages/notifications", async (importOriginal) => {
 
 import { sendNotification } from "@/db/messages/notifications";
 import { checkRateLimit } from "@/lib/platform/rate-limit";
-import { signInAsPerson } from "@/test/harness";
+import { requestWith, signInAsPerson } from "@/test/harness";
 import { inviteStaffAction } from "./actions";
 
 const ctx = fileScopedShopContext();
 
 beforeEach(async () => {
   vi.clearAllMocks();
+  requestWith({ headers: { host: "app.example.com" } });
   vi.mocked(checkRateLimit).mockResolvedValue({ allowed: true, retryAfterMs: 0 });
   const owner = await seededStaffPersonId(ctx.db, ctx.shop.id, SEEDED_OWNER_EMAIL);
   await signInAsPerson(owner);

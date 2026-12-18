@@ -3,7 +3,7 @@
 import { cleanup, render } from "@testing-library/react";
 import { and, eq } from "drizzle-orm";
 import { isValidElement, type ReactElement } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { createCertification } from "@/db/boarding/readiness";
 import { welcomeCueInputsByBooking } from "@/db/day/welcome-cues";
 import { bookings, cards, lostItems, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
@@ -15,6 +15,7 @@ import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext } from "@/test/db";
 import { buildArrivalDesk } from "./arrival-desk";
 import "@/test/harness";
+import "@/test/client-navigation";
 
 const ctx = fileScopedShopContext();
 // Unmount each test's rows: a row's links schedule React work that would
@@ -23,10 +24,6 @@ afterEach(cleanup);
 
 // A blocked row carries the "Turned away" door, whose form refreshes the
 // router after a send; rendered here outside an app router.
-vi.mock("next/navigation", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("next/navigation")>()),
-  useRouter: () => ({ refresh: vi.fn() }),
-}));
 
 /** A seat at the counter whose diver has never been on one of this shop's boats. */
 async function firstTimerAtTheCounter() {

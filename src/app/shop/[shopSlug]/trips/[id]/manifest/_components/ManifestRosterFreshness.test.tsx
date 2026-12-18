@@ -8,14 +8,9 @@ import {
   __resetForTests as resetManifestRereadForTests,
 } from "@/components/manifest-stale-generation";
 import { announceSessionInvalidation } from "@/components/session-invalidation";
+import { router } from "@/test/client-navigation";
 import { ManifestRosterFreshness } from "./ManifestRosterFreshness";
 import { manifestHistoryCookieName, readManifestHistoryCookie } from "./manifest-history-cookie";
-
-const router = { refresh: vi.fn() };
-vi.mock("next/navigation", () => ({
-  useRouter: () => router,
-  useSearchParams: () => new URLSearchParams(window.location.search),
-}));
 
 const copy = { unconfirmed: "Guest list not checked lately", confirmed: "Guest list checked" };
 
@@ -54,7 +49,6 @@ for (const failure of ["no-scope", "cookie-unavailable"] as const) {
 }
 
 beforeEach(() => {
-  router.refresh.mockClear();
   // biome-ignore lint/suspicious/noDocumentCookie: exercise the real cookie-backed challenge.
   document.cookie = `${manifestHistoryCookieName("trip-1")}=; Path=/; Max-Age=0`;
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 204 })));

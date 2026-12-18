@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
+import { signInAtFakeGate } from "@/test/fake-session";
 import "@/test/harness";
 import { levelShort, NO_NITROX, noSpecialty } from "@/test/admission-refusals";
 
@@ -15,9 +16,7 @@ vi.mock("@/features/platform/navigation", () => ({
     throw new Error(`REDIRECT:${to}`);
   }),
 }));
-vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 
-import { requireStaffSession } from "@/features/accounts/session";
 import { seatDiver } from "@/features/bookings/seat-diver";
 import { findSimilarDivers } from "@/features/people/divers/store";
 import { verifyTripAdmissionGate } from "@/lib/bookings/trip-admission-gate";
@@ -59,9 +58,7 @@ function lockWaitRefusal(): Error {
 }
 
 beforeEach(() => {
-  vi.mocked(requireStaffSession).mockResolvedValue({
-    user: { shopId: SHOP_ID, shopSlug: "blue-mantis", personId: "staff" },
-  } as never);
+  signInAtFakeGate("captain", { personId: "staff", shop: { id: SHOP_ID, slug: "blue-mantis" } });
 });
 
 afterEach(() => vi.clearAllMocks());
