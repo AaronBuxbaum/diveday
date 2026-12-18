@@ -596,10 +596,10 @@ export async function collectViolations(root = ROOT) {
     const contents = await readFile(path.join(root, file), "utf8");
     for (const { specifier } of importsOf(contents)) {
       const target = resolveSpecifier(file, specifier);
-      if (target && isWithin(target, "src/test")) {
+      if (target && (isWithin(target, "src/test") || TEST_SUPPORT.test(`${target}.ts`))) {
         record(
           file,
-          `${file.replaceAll(path.sep, "/")}: imports ${specifier} — test support is for test code only; name the importer *.test-support.ts or move it under src/test/`,
+          `${file.replaceAll(path.sep, "/")}: imports ${specifier} — test support is for test code only; if only tests use the importer, move it under src/test/`,
         );
       }
     }
