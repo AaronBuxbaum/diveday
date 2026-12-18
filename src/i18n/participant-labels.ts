@@ -1,10 +1,7 @@
 import type { ParticipantType } from "@/lib/bookings/participant-types";
-import type { DiverMessageKey, DiverTranslator } from "./messages";
+import type { DiverTranslator } from "./messages";
 
 export {
-  STAFF_JOINED_DIVING_KEYS,
-  STAFF_LEFT_DIVING_KEYS,
-  STAFF_PARTICIPANT_TYPE_KEYS,
   STAFF_PASSENGER_COUNT_KEYS,
   staffJoinedDivingLabel,
   staffLeftDivingLabel,
@@ -14,13 +11,6 @@ export {
   staffSeatTypeNote,
   staffSoulsOnBoardLine,
 } from "./staff-participant-labels";
-
-/** The same options when the departure states no price for that seat. */
-export const DIVER_PARTICIPANT_CHOICE_UNPRICED_KEYS: Record<ParticipantType, DiverMessageKey> = {
-  diver: "participants.choiceUnpriced.diver",
-  snorkeler: "participants.choiceUnpriced.snorkeler",
-  rider: "participants.choiceUnpriced.rider",
-};
 
 /**
  * The words on one trip line of a Stripe checkout: the trip's title, marked

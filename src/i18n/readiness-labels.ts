@@ -19,33 +19,9 @@ import { cachedListFormat } from "@/lib/time/intl-cache";
 import type { DiverMessageKey, DiverTranslator } from "./messages";
 import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
 
-/**
- * **Blocked / Ready — the shop's one readiness vocabulary.**
- *
- * The same `status` boolean used to render as four different things: "Needs
- * attention" on the roster and the check-in queue, "Blocked" on the manifest
- * and the departure board, "can't board yet" in the Not ready copy — and in
- * two different tones, warning at the counter but danger on the roster. A
- * staffer reading the counter queue and the manifest for the same diver saw two
- * words and two colours for one fact, and nothing on either screen said they
- * meant the same thing.
- *
- * So the word and the tone both resolve from here. "Blocked" wins because it is
- * what the manifest — the surface that decides whether a person boards — and
- * the nav badge already say. Danger wins for the same reason: a diver who
- * cannot board is not a warning on one screen and an emergency on another.
- *
- * "Not ready" survives only as the name of a *view* (the by-departure lens on
- * Today), never as a row's status.
- */
-export const READINESS_STATUS_KEYS: Record<ReadinessStatus, StaffMessageKey> = {
-  ready: "shared.readiness.status.ready",
-  blocked: "shared.readiness.status.blocked",
-};
-
 /** The one word a readiness status goes by, in the staff bundle's language. */
 export function readinessStatusText(t: StaffTranslator, status: ReadinessStatus): string {
-  return t(READINESS_STATUS_KEYS[status]);
+  return t(`shared.readiness.status.${status}`);
 }
 
 /**
@@ -276,41 +252,6 @@ export const SPECIALTY_KEYS: Record<DiveSpecialty, StaffMessageKey> = {
 };
 
 /**
- * **How recently a diver has been in the water**, in the diver's own reading
- * language, for the `/ready` question that collects it (ADR
- * 20260821-currency-is-what-catches-people).
- *
- * Bands rather than a date, so the words have to carry the imprecision honestly:
- * "Within the last year" and not "< 12 months", because a diver answering from
- * memory is estimating and the phrasing should say so.
- */
-export const DIVER_DIVE_RECENCY_KEYS: Record<DiveRecencyBand, DiverMessageKey> = {
-  this_season: "ready.diveRecency.thisSeason",
-  within_a_year: "ready.diveRecency.withinAYear",
-  one_to_five_years: "ready.diveRecency.oneToFiveYears",
-  over_five_years: "ready.diveRecency.overFiveYears",
-  never: "ready.diveRecency.never",
-};
-
-/**
- * The same five answers as a staffer reads them, on a roster row or a prep list
- * beside a name — shorter, because they sit in a line of other facts rather
- * than in a select the diver is choosing from.
- *
- * Always rendered as unverified, never as a fact the shop established.
- * Nothing verifies this and nothing ever will, so a surface that showed it
- * plainly would be claiming an authority it does not have — the same rule the
- * self-declared card mark exists for.
- */
-export const STAFF_DIVE_RECENCY_KEYS: Record<DiveRecencyBand, StaffMessageKey> = {
-  this_season: "shared.diveRecency.thisSeason",
-  within_a_year: "shared.diveRecency.withinAYear",
-  one_to_five_years: "shared.diveRecency.oneToFiveYears",
-  over_five_years: "shared.diveRecency.overFiveYears",
-  never: "shared.diveRecency.never",
-};
-
-/**
  * The staff-facing phrase for one diver's currency, or null when they were
  * never asked — a caller renders nothing at all in that case rather than a
  * "not said" line. Silence about currency is common, and a roster of
@@ -321,17 +262,8 @@ export function diveRecencyText(
   band: DiveRecencyBand | null | undefined,
 ): string | null {
   if (band == null) return null;
-  return t("shared.diveRecency.lastDived", { when: t(STAFF_DIVE_RECENCY_KEYS[band]) });
+  return t("shared.diveRecency.lastDived", { when: t(`shared.diveRecency.${band}`) });
 }
-
-/** The diver-facing half, on the same terms as `DIVER_CERTIFICATION_LEVEL_KEYS` above. */
-export const DIVER_SPECIALTY_KEYS: Record<DiveSpecialty, DiverMessageKey> = {
-  deep: "trip.specialties.deep",
-  wreck: "trip.specialties.wreck",
-  night: "trip.specialties.night",
-  drysuit: "trip.specialties.drysuit",
-  cavern: "trip.specialties.cavern",
-};
 
 /**
  * **What a trip asks of anybody**, as one diver-facing phrase — never what a
@@ -365,7 +297,7 @@ export function tripRequirementList(
         })
       : null,
     ...requirement.requiredSpecialties.map((specialty) =>
-      t("trip.requirementSpecialty", { specialty: t(DIVER_SPECIALTY_KEYS[specialty]) }),
+      t("trip.requirementSpecialty", { specialty: t(`trip.specialties.${specialty}`) }),
     ),
     requirement.requiresNitrox ? t("trip.requirementNitrox") : null,
   ].filter((part): part is string => Boolean(part));
@@ -411,7 +343,7 @@ export function tripRequirementMarkers(
           level: t(DIVER_CERTIFICATION_LEVEL_KEYS[requirement.minimumCertificationLevel]),
         })
       : null,
-    ...requirement.requiredSpecialties.map((specialty) => t(DIVER_SPECIALTY_KEYS[specialty])),
+    ...requirement.requiredSpecialties.map((specialty) => t(`trip.specialties.${specialty}`)),
     requirement.requiresNitrox ? t("trip.requirementMarkerNitrox") : null,
   ].filter((part): part is string => Boolean(part));
 }

@@ -2,7 +2,6 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { DateField, Field } from "@/components/ui/form";
 import { EARLIEST_LAST_DIVE, type LastKnownDive } from "@/features/people/last-dive";
-import { STAFF_DIVE_RECENCY_KEYS } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { type CalendarDate, formatCalendarDate } from "@/lib/time/calendar-date";
 import { saveLastDiveAction } from "../last-dive-actions";
@@ -111,7 +110,7 @@ export function LastDiveGroup({
                 {t("divers.lastDive.theySaid", {
                   date: formatCalendarDate(said.day, locale),
                   said: t("shared.diveRecency.lastDived", {
-                    when: t(STAFF_DIVE_RECENCY_KEYS[said.band]),
+                    when: t(`shared.diveRecency.${said.band}`),
                   }),
                 })}
               </p>

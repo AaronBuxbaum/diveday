@@ -13,7 +13,6 @@ import { BookingPartyFields } from "@/components/BookingPartyFields";
 import type { JuniorFacts } from "@/components/PartyMemberChoices";
 import { SectionCard } from "@/components/ui/card";
 import { ChoiceRow, choiceClass, controlClass, Field, FieldGrid } from "@/components/ui/form";
-import { DIVER_PARTICIPANT_CHOICE_UNPRICED_KEYS } from "@/i18n/participant-labels";
 import { type ParticipantType, rentsGear } from "@/lib/bookings/participant-types";
 import {
   getOrCreateReturningDiverDeviceToken,
@@ -191,7 +190,7 @@ export function BookSpotSection({ context }: { context: BookSpotSectionContext }
   const choiceLabel = (type: ParticipantType, cents: number | null) => {
     const price = priceWords(cents);
     return price === null
-      ? tRoot(DIVER_PARTICIPANT_CHOICE_UNPRICED_KEYS[type])
+      ? tRoot(`participants.choiceUnpriced.${type}`)
       : tRoot(`participants.choice.${type}`, { price });
   };
   const participantChoices = typesOffered

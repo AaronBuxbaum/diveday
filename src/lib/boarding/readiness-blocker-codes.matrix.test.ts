@@ -32,7 +32,7 @@ const MATRIX: Record<ReadinessBlockerCode, ReadinessBlockerRow> = {
     fixKey: "today.blockerAction.setRequirements",
     rowKey: "today.blockerRow.requirementsNotConfigured",
     itemKey: "today.diverItem.requirements",
-    checklistKey: "ready.checklistDetail.setupGeneric",
+    checklistKey: "ready.checklistDetail.setup_generic",
     todayKind: "requirements",
     fixTarget: "trip",
     batchKey: null,

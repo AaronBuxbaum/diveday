@@ -1,6 +1,5 @@
 import type { RollCallLabel } from "@/lib/boarding/manifests";
-import { READINESS_BLOCKERS, type ReadinessBlockerCode } from "@/lib/boarding/readiness";
-import { type ChecklistDetailCode, REMINDER_ACTION_CODES } from "@/lib/boarding/readiness-summary";
+import { REMINDER_ACTION_CODES } from "@/lib/boarding/readiness-summary";
 import type { CertificationCardRowState } from "@/lib/certifications/certification-cards";
 import { GUARDIAN_RELATIONSHIPS } from "@/lib/people/guardian";
 import { INCIDENT_KINDS, INCIDENT_SEVERITIES } from "@/lib/safety/incident-reports";
@@ -14,28 +13,13 @@ import { INCIDENT_KIND_KEYS, INCIDENT_SEVERITY_KEYS } from "./incident-labels";
 import { codeRows, everyCodeOf, type LabelMapCase } from "./label-map-test-fixtures";
 import { rollCallLabelText } from "./manifest-labels";
 import { diverTranslator } from "./messages";
-import {
-  DIVER_PARTICIPANT_CHOICE_UNPRICED_KEYS,
-  STAFF_JOINED_DIVING_KEYS,
-  STAFF_LEFT_DIVING_KEYS,
-  STAFF_PARTICIPANT_TYPE_KEYS,
-  STAFF_PASSENGER_COUNT_KEYS,
-  staffJoinedDivingLabel,
-  staffLeftDivingLabel,
-  staffParticipantTypeLabel,
-} from "./participant-labels";
+import { STAFF_PASSENGER_COUNT_KEYS } from "./participant-labels";
 import {
   CERTIFICATION_LEVEL_KEYS,
   DIVER_CERTIFICATION_AGENCY_KEYS,
   DIVER_CERTIFICATION_LEVEL_KEYS,
-  DIVER_DIVE_RECENCY_KEYS,
-  DIVER_SPECIALTY_KEYS,
-  READINESS_STATUS_KEYS,
-  readinessStatusText,
   SPECIALTY_KEYS,
-  STAFF_DIVE_RECENCY_KEYS,
 } from "./readiness-labels";
-import { checklistDetailKey } from "./readiness-summary-labels";
 import { reminderActionText } from "./reminder-labels";
 import { staffTranslator } from "./staff-messages";
 import { type WaiverRowState, waiverRowStateText } from "./waiver-labels";
@@ -62,18 +46,6 @@ const ROLL_CALL_LABELS = everyCodeOf<RollCallLabel>({
   not_boarded_carried: true,
   not_back_aboard: true,
 });
-
-const CHECKLIST_DETAIL_CODES: readonly ChecklistDetailCode[] = [
-  ...keysOf(READINESS_BLOCKERS),
-  ...everyCodeOf<Exclude<ChecklistDetailCode, ReadinessBlockerCode>>({
-    waiver_done: true,
-    certification_done: true,
-    certification_training_dive: true,
-    payment_done: true,
-    certification_multiple_needed: true,
-    setup_generic: true,
-  }),
-];
 
 export const BOARDING_LABEL_MAP_CASES: readonly LabelMapCase[] = [
   {
@@ -136,44 +108,9 @@ export const BOARDING_LABEL_MAP_CASES: readonly LabelMapCase[] = [
   },
   {
     module: "staff-participant-labels.ts",
-    map: "STAFF_PARTICIPANT_TYPE_KEYS",
-    rows: codeRows(keysOf(STAFF_PARTICIPANT_TYPE_KEYS), (locale, type) =>
-      staffParticipantTypeLabel(staffTranslator(locale), type),
-    ),
-  },
-  {
-    module: "staff-participant-labels.ts",
-    map: "STAFF_LEFT_DIVING_KEYS",
-    rows: codeRows(keysOf(STAFF_LEFT_DIVING_KEYS), (locale, type) =>
-      staffLeftDivingLabel(staffTranslator(locale), type),
-    ),
-  },
-  {
-    module: "staff-participant-labels.ts",
-    map: "STAFF_JOINED_DIVING_KEYS",
-    rows: codeRows(keysOf(STAFF_JOINED_DIVING_KEYS), (locale, type) =>
-      staffJoinedDivingLabel(staffTranslator(locale), type),
-    ),
-  },
-  {
-    module: "staff-participant-labels.ts",
     map: "STAFF_PASSENGER_COUNT_KEYS",
     rows: codeRows(keysOf(STAFF_PASSENGER_COUNT_KEYS), (locale, type) =>
       staffTranslator(locale)(STAFF_PASSENGER_COUNT_KEYS[type], { count: 2 }),
-    ),
-  },
-  {
-    module: "participant-labels.ts",
-    map: "DIVER_PARTICIPANT_CHOICE_UNPRICED_KEYS",
-    rows: codeRows(keysOf(DIVER_PARTICIPANT_CHOICE_UNPRICED_KEYS), (locale, type) =>
-      diverTranslator(locale)(DIVER_PARTICIPANT_CHOICE_UNPRICED_KEYS[type]),
-    ),
-  },
-  {
-    module: "readiness-labels.ts",
-    map: "READINESS_STATUS_KEYS",
-    rows: codeRows(keysOf(READINESS_STATUS_KEYS), (locale, status) =>
-      readinessStatusText(staffTranslator(locale), status),
     ),
   },
   {
@@ -199,37 +136,9 @@ export const BOARDING_LABEL_MAP_CASES: readonly LabelMapCase[] = [
   },
   {
     module: "readiness-labels.ts",
-    map: "DIVER_DIVE_RECENCY_KEYS",
-    rows: codeRows(keysOf(DIVER_DIVE_RECENCY_KEYS), (locale, band) =>
-      diverTranslator(locale)(DIVER_DIVE_RECENCY_KEYS[band]),
-    ),
-  },
-  {
-    module: "readiness-labels.ts",
-    map: "STAFF_DIVE_RECENCY_KEYS",
-    rows: codeRows(keysOf(STAFF_DIVE_RECENCY_KEYS), (locale, band) =>
-      staffTranslator(locale)(STAFF_DIVE_RECENCY_KEYS[band]),
-    ),
-  },
-  {
-    module: "readiness-labels.ts",
-    map: "DIVER_SPECIALTY_KEYS",
-    rows: codeRows(keysOf(DIVER_SPECIALTY_KEYS), (locale, specialty) =>
-      diverTranslator(locale)(DIVER_SPECIALTY_KEYS[specialty]),
-    ),
-  },
-  {
-    module: "readiness-labels.ts",
     map: "DIVER_CERTIFICATION_AGENCY_KEYS",
     rows: codeRows(keysOf(DIVER_CERTIFICATION_AGENCY_KEYS), (locale, agency) =>
       diverTranslator(locale)(DIVER_CERTIFICATION_AGENCY_KEYS[agency]),
-    ),
-  },
-  {
-    module: "readiness-summary-labels.ts",
-    map: "CHECKLIST_DETAIL_KEYS",
-    rows: codeRows(CHECKLIST_DETAIL_CODES, (locale, detail) =>
-      diverTranslator(locale)(checklistDetailKey(detail)),
     ),
   },
   {

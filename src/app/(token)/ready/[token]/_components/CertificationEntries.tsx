@@ -10,7 +10,6 @@ import type { DiverTranslator } from "@/i18n/messages";
 import {
   DIVER_CERTIFICATION_AGENCY_KEYS,
   DIVER_CERTIFICATION_LEVEL_KEYS,
-  DIVER_SPECIALTY_KEYS,
 } from "@/i18n/readiness-labels";
 import type { ReadinessBlockerCode } from "@/lib/boarding/readiness";
 import type { DiverChecklistItem } from "@/lib/boarding/readiness-summary";
@@ -418,7 +417,7 @@ function SpecialtyEntry({
   specialty: DiveSpecialty;
   t: DiverTranslator;
 }) {
-  const specialtyName = t(DIVER_SPECIALTY_KEYS[specialty]);
+  const specialtyName = t(`trip.specialties.${specialty}`);
   return (
     <CertificationDisclosure summary={t("ready.specialtyHeading", { specialty: specialtyName })}>
       <form action={saveSpecialtyFromReady.bind(null, token)} className="flex flex-col gap-3">

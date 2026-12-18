@@ -702,7 +702,7 @@ export async function waiverRequestLinkAfterSend(page: Page, row: Locator): Prom
 export async function expectSignedOnThread(page: Page): Promise<void> {
   await expect(page).toHaveURL(/\/ready\/[^/?]+(?:\?saved=waiver)?$/);
   await expect(
-    page.getByText(diverTranslator("en-US")("ready.checklistDetail.waiverDone")),
+    page.getByText(diverTranslator("en-US")("ready.checklistDetail.waiver_done")),
   ).toBeVisible();
 }
 

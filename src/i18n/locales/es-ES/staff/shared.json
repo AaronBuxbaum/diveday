@@ -640,10 +640,10 @@
   },
   "diveRecency": {
     "lastDived": "Última inmersión {when} — sin verificar",
-    "thisSeason": "esta temporada",
-    "withinAYear": "en el último año",
-    "oneToFiveYears": "hace entre uno y cinco años",
-    "overFiveYears": "hace más de cinco años",
+    "this_season": "esta temporada",
+    "within_a_year": "en el último año",
+    "one_to_five_years": "hace entre uno y cinco años",
+    "over_five_years": "hace más de cinco años",
     "never": "nunca"
   },
   "welcomeCue": {

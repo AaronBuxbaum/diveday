@@ -1,7 +1,7 @@
 import type { ReadyPageData } from "@/features/boarding/ready";
 import type { latestTripStage } from "@/features/trips/trip-stages";
 import type { DiverTranslator } from "@/i18n/messages";
-import { DIVER_CERTIFICATION_LEVEL_KEYS, DIVER_DIVE_RECENCY_KEYS } from "@/i18n/readiness-labels";
+import { DIVER_CERTIFICATION_LEVEL_KEYS } from "@/i18n/readiness-labels";
 import { checklistDetailText } from "@/i18n/readiness-summary-labels";
 import type { DiverLocale } from "@/i18n/settings";
 import { buildDiverChecklist } from "@/lib/boarding/readiness-summary";
@@ -213,7 +213,7 @@ export function readyStepLine(
     return step.state === "done" ? t("ready.gearOnFile") : null;
   }
   if (step.id === "dayof") {
-    return hasLastDived && lastDivedBand ? t(DIVER_DIVE_RECENCY_KEYS[lastDivedBand]) : null;
+    return hasLastDived && lastDivedBand ? t(`ready.diveRecency.${lastDivedBand}`) : null;
   }
   if (step.id === "pay" && step.state === "done") return paidLine;
   if (!step.item) return null;
