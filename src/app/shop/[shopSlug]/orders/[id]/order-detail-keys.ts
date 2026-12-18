@@ -1,23 +1,10 @@
 import type { NoticeTone } from "@/components/ui/tone";
 import type { RecordPaymentOnOrderOutcome } from "@/db/money/orders";
-import type { Order, OrderLineItemKind, OrderStatus } from "@/db/schema";
+import type { Order, OrderLineItemKind } from "@/db/schema";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
 import { formatMoneyCents } from "@/lib/time/format";
 
 /** The order detail page's words, by key: its status, its line kinds, its notices. */
-
-/**
- * Keyed by the enum rather than by `string`, so a status added to the column is a compile error
- * here instead of a page rendering the raw value.
- */
-export const STATUS_KEYS: Record<OrderStatus, StaffMessageKey> = {
-  open: "orders.detail.status.open",
-  paid: "orders.detail.status.paid",
-  void: "orders.detail.status.void",
-  uncollectible: "orders.detail.status.uncollectible",
-  partly_refunded: "orders.detail.status.partlyRefunded",
-  refunded: "orders.detail.status.refunded",
-};
 
 /** Keyed by the line-kind enum for the same reason: `e_learning_fee` once rendered raw. */
 export const KIND_KEYS: Record<OrderLineItemKind, StaffMessageKey> = {

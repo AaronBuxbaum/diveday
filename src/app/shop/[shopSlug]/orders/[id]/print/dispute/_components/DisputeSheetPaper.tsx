@@ -9,13 +9,14 @@ import type {
 import { activityLine } from "@/i18n/activity-labels";
 import { rollCallCheckpointText } from "@/i18n/manifest-labels";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
+import { ORDER_STATUS_TABLE } from "@/lib/money/order-status";
 import {
   formatDateTimeTz,
   formatDateWithYear,
   formatMoneyCents,
   formatTimeZoneName,
 } from "@/lib/time/format";
-import { lineKindKey, STATUS_KEYS } from "../../../order-detail-keys";
+import { lineKindKey } from "../../../order-detail-keys";
 
 const RESULT_KEYS: Record<DisputeRollCallResult, StaffMessageKey> = {
   conflicting: "manifest.conflicts.summary",
@@ -78,8 +79,8 @@ export function DisputeSheetPaper({
         <p className="mt-2 text-sm">
           {t("disputeSheet.orderStatus", {
             description: order.description || t("orders.detail.fallbackDescription"),
-            status: STATUS_KEYS[order.status as keyof typeof STATUS_KEYS]
-              ? t(STATUS_KEYS[order.status as keyof typeof STATUS_KEYS])
+            status: ORDER_STATUS_TABLE[order.status]?.detailLabelKey
+              ? t(ORDER_STATUS_TABLE[order.status].detailLabelKey)
               : order.status,
           })}
         </p>

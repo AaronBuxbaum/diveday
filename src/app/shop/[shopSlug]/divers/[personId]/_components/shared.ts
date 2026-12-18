@@ -10,8 +10,8 @@ import {
   type DiverProfile,
   unpaidBookingCount,
 } from "@/features/people/diver-profile";
-import { ORDER_STATUS_KEYS, ORDER_STATUS_TONES } from "@/i18n/order-labels";
 import type { StaffMessageKey } from "@/i18n/staff-messages";
+import { ORDER_STATUS_TABLE } from "@/lib/money/order-status";
 import { PAYMENT_STATUS_TABLE } from "@/lib/money/payment-status";
 
 export type { CardAwaitingKind, DiverProfile };
@@ -47,7 +47,7 @@ export const AGENCY_KEYS: Record<CertificationAgency, StaffMessageKey> = {
 export function bookingMoneyStatusKey(
   money: ReturnType<typeof bookingMoney>,
 ): StaffMessageKey | null {
-  if (money.order) return ORDER_STATUS_KEYS[money.order.order.status] ?? null;
+  if (money.order) return ORDER_STATUS_TABLE[money.order.order.status]?.labelKey ?? null;
   if (money.payment) return PAYMENT_STATUS_TABLE[money.payment.payment.status]?.labelKey ?? null;
   return null;
 }
@@ -57,7 +57,7 @@ export function bookingMoneyStatusKey(
  * can never be coloured by one record and labelled by the other.
  */
 export function bookingMoneyStatusTone(money: ReturnType<typeof bookingMoney>): BadgeTone {
-  if (money.order) return ORDER_STATUS_TONES[money.order.order.status] ?? "neutral";
+  if (money.order) return ORDER_STATUS_TABLE[money.order.order.status]?.tone ?? "neutral";
   if (money.payment) return PAYMENT_STATUS_TABLE[money.payment.payment.status]?.tone ?? "neutral";
   return "neutral";
 }

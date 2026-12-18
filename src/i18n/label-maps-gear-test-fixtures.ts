@@ -21,11 +21,7 @@ import {
 } from "./gear-labels";
 import { codeRows, everyCodeOf, type LabelMapCase } from "./label-map-test-fixtures";
 import { diverTranslator } from "./messages";
-import {
-  ORDER_COLLECTION_KEYS,
-  ORDER_PAID_AT_COUNTER_KEYS,
-  ORDER_STATUS_KEYS,
-} from "./order-labels";
+import { ORDER_COLLECTION_KEYS, ORDER_PAID_AT_COUNTER_KEYS } from "./order-labels";
 import { RENTAL_ITEM_KEYS } from "./packing-labels";
 import { rentalItemLabel } from "./rental-labels";
 import { staffTranslator } from "./staff-messages";
@@ -220,13 +216,6 @@ export const GEAR_LABEL_MAP_CASES: readonly LabelMapCase[] = [
     map: "PHASE_KEYS",
     rows: codeRows(GEAR_RESERVATION_PHASES, (locale, phase) =>
       gearPhaseLabel(staffTranslator(locale), phase),
-    ),
-  },
-  {
-    module: "order-labels.ts",
-    map: "ORDER_STATUS_KEYS",
-    rows: codeRows(keysOf(ORDER_STATUS_KEYS), (locale, status) =>
-      staffTranslator(locale)(ORDER_STATUS_KEYS[status]),
     ),
   },
   {

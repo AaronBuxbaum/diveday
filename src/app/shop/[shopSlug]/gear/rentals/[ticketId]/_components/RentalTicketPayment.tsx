@@ -1,8 +1,8 @@
 import { Badge } from "@/components/ui/badge";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import type { orderLineItems, orders } from "@/db/schema";
-import { ORDER_STATUS_KEYS, ORDER_STATUS_TONES } from "@/i18n/order-labels";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
+import { ORDER_STATUS_TABLE } from "@/lib/money/order-status";
 import { formatMoneyCents } from "@/lib/time/format";
 import { SheetCode } from "../../../../print/_components/SheetCode";
 
@@ -51,8 +51,8 @@ export function RentalTicketPayment({
         <h2 id="ticket-payment-heading" className={SECTION_TITLE_CLASS}>
           {t("counterRentals.ticket.payment.heading")}
         </h2>
-        <Badge tone={ORDER_STATUS_TONES[order.status]} size="sm">
-          {t(ORDER_STATUS_KEYS[order.status])}
+        <Badge tone={ORDER_STATUS_TABLE[order.status].tone} size="sm">
+          {t(ORDER_STATUS_TABLE[order.status].labelKey)}
         </Badge>
         <span className="text-sm text-muted">{t(COLLECTION_KEYS[order.collection])}</span>
       </div>
