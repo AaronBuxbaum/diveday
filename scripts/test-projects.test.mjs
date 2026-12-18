@@ -33,10 +33,12 @@ describe("classifyTestFile", () => {
 
   it("keeps a file that fakes its modules through a test module in its own fork", () => {
     const fixture = `import { seededShopContext } from "${FIXTURE}";`;
-    for (const module of ["harness", "fake-session"]) {
+    for (const module of ["harness", "fake-session", "client-navigation", "fake-sign-in"]) {
       const opted = `import "${["@", "test", module].join("/")}";`;
       expect(classifyTestFile("src/db/x.test.ts", `${fixture}\n${opted}`), module).toBe("db");
       expect(classifyTestFile("src/lib/x.test.ts", opted), module).toBe("node");
+      const named = `import { x } from "${["@", "test", module].join("/")}";`;
+      expect(classifyTestFile("src/lib/x.test.ts", named), module).toBe("node");
     }
   });
 
