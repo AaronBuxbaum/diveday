@@ -109,7 +109,7 @@ export async function verifyCredentials(
     .select({ role: personRoles.role })
     .from(personRoles)
     .where(eq(personRoles.personId, person.id));
-  const roles = roleRows.map((r) => r.role as Role);
+  const roles = roleRows.map((r) => r.role);
 
   // Staff-only surface for now; customer sign-in arrives with the milestone
   // that needs it (ADR-0006).

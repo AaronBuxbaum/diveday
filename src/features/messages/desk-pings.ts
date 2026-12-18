@@ -86,11 +86,11 @@ export async function staffLogins(db: DbExecutor, shopId: string): Promise<Staff
   for (const row of rows) {
     const existing = byPerson.get(row.personId);
     if (existing) {
-      existing.roles.push(row.role as Role);
+      existing.roles.push(row.role);
       continue;
     }
     const { role, ...rest } = row;
-    byPerson.set(row.personId, { ...rest, roles: [role as Role] });
+    byPerson.set(row.personId, { ...rest, roles: [role] });
   }
   return [...byPerson.values()].filter((person) => isStaff(person.roles));
 }
