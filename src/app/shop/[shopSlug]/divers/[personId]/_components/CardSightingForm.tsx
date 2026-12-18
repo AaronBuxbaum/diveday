@@ -3,9 +3,9 @@ import { buttonClass } from "@/components/ui/button";
 import { sectionCardClass } from "@/components/ui/card";
 import { FieldErrorFocus } from "@/components/ui/FieldErrorFocus";
 import { controlClass, Field, FieldGrid } from "@/components/ui/form";
-import { CERTIFICATION_LEVEL_KEYS } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
+import { CERTIFICATION_LEVELS } from "@/lib/certifications/certification-levels";
 import { AGENCY_KEYS } from "./shared";
 
 /** **The card in the staffer's hand, for a row that is so far only a diver's word.** */
@@ -72,9 +72,9 @@ export function CardSightingForm({
             description={t("divers.certifications.sightCardLevelHint")}
           >
             <select name="sightedLevel" defaultValue={claimedLevel} className={controlClass}>
-              {Object.entries(CERTIFICATION_LEVEL_KEYS).map(([value, key]) => (
+              {CERTIFICATION_LEVELS.map((value) => (
                 <option key={value} value={value}>
-                  {t(key)}
+                  {t(`shared.readiness.certificationLevels.${value}`)}
                 </option>
               ))}
             </select>

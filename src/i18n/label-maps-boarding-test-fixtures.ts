@@ -10,12 +10,7 @@ import { codeRows, everyCodeOf, type LabelMapCase } from "./label-map-test-fixtu
 import { rollCallLabelText } from "./manifest-labels";
 import { diverTranslator } from "./messages";
 import { STAFF_PASSENGER_COUNT_KEYS } from "./participant-labels";
-import {
-  CERTIFICATION_LEVEL_KEYS,
-  DIVER_CERTIFICATION_AGENCY_KEYS,
-  DIVER_CERTIFICATION_LEVEL_KEYS,
-  SPECIALTY_KEYS,
-} from "./readiness-labels";
+import { DIVER_CERTIFICATION_AGENCY_KEYS, SPECIALTY_KEYS } from "./readiness-labels";
 import { reminderActionText } from "./reminder-labels";
 import { staffTranslator } from "./staff-messages";
 import { type WaiverRowState, waiverRowStateText } from "./waiver-labels";
@@ -86,20 +81,6 @@ export const BOARDING_LABEL_MAP_CASES: readonly LabelMapCase[] = [
     map: "STAFF_PASSENGER_COUNT_KEYS",
     rows: codeRows(keysOf(STAFF_PASSENGER_COUNT_KEYS), (locale, type) =>
       staffTranslator(locale)(STAFF_PASSENGER_COUNT_KEYS[type], { count: 2 }),
-    ),
-  },
-  {
-    module: "readiness-labels.ts",
-    map: "CERTIFICATION_LEVEL_KEYS",
-    rows: codeRows(keysOf(CERTIFICATION_LEVEL_KEYS), (locale, level) =>
-      staffTranslator(locale)(CERTIFICATION_LEVEL_KEYS[level]),
-    ),
-  },
-  {
-    module: "readiness-labels.ts",
-    map: "DIVER_CERTIFICATION_LEVEL_KEYS",
-    rows: codeRows(keysOf(DIVER_CERTIFICATION_LEVEL_KEYS), (locale, level) =>
-      diverTranslator(locale)(DIVER_CERTIFICATION_LEVEL_KEYS[level]),
     ),
   },
   {

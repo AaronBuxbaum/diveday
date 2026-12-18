@@ -1,7 +1,7 @@
 import { byPlace } from "@/components/ui/by-place";
-import { CERTIFICATION_LEVEL_KEYS, SPECIALTY_KEYS } from "@/i18n/readiness-labels";
+import { SPECIALTY_KEYS } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { CertificationLevel } from "@/lib/boarding/readiness";
+import { isCertificationLevel } from "@/lib/certifications/certification-levels";
 import type { IncidentCertificationEvidence } from "@/lib/safety/incident-export-document";
 
 /**
@@ -28,9 +28,7 @@ export function CertificationLine({
   agencyText: (agency: string) => string;
   dateTime: (isoString: string) => string;
 }) {
-  const levelKey = card.level
-    ? CERTIFICATION_LEVEL_KEYS[card.level as CertificationLevel]
-    : undefined;
+  const level = card.level && isCertificationLevel(card.level) ? card.level : undefined;
   const specialtyKey = card.specialty
     ? SPECIALTY_KEYS[card.specialty as keyof typeof SPECIALTY_KEYS]
     : undefined;
@@ -50,10 +48,10 @@ export function CertificationLine({
   // printed as held.
   const identifier = card.identifier != null ? NUMBER_SLOT : t("incidentExport.certNoNumber");
   const translated =
-    card.kind === "level" && levelKey
+    card.kind === "level" && level
       ? t("incidentExport.certLevelLine", {
           agency: agencyText(card.agency),
-          level: t(levelKey),
+          level: t(`shared.readiness.certificationLevels.${level}`),
           identifier,
         })
       : card.kind === "specialty" && specialtyKey

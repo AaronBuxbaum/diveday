@@ -1,6 +1,5 @@
 import type { AfterStateProps } from "@/features/after-the-dive/recap-after-state";
 import { fieldGuideCards } from "@/i18n/marine-life-labels";
-import { DIVER_CERTIFICATION_LEVEL_KEYS } from "@/i18n/readiness-labels";
 import { depthText, temperatureText } from "@/i18n/unit-labels";
 import { AFTER_STATE_TEST_IDS } from "./after-state-test-ids";
 
@@ -71,7 +70,7 @@ export function RecordFacts({
       {course?.certification ? (
         <Fact label={t("recap.certifiedLabel")} testId={AFTER_STATE_TEST_IDS.certified}>
           <span className="font-semibold text-primary">
-            {t(DIVER_CERTIFICATION_LEVEL_KEYS[course.certification.level])}
+            {t(`course.certificationLevels.${course.certification.level}`)}
           </span>
         </Fact>
       ) : null}

@@ -2,9 +2,12 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field, FieldGrid, textareaClassFor } from "@/components/ui/form";
 import type { ReferralPaper } from "@/features/training/referral-student";
-import { CERTIFICATION_LEVEL_KEYS, SPECIALTY_KEYS } from "@/i18n/readiness-labels";
+import { SPECIALTY_KEYS } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { CertificationLevel } from "@/lib/certifications/certification-levels";
+import {
+  CERTIFICATION_LEVELS,
+  type CertificationLevel,
+} from "@/lib/certifications/certification-levels";
 import { ElearningCodeControl } from "./ElearningCodeControl";
 
 /** A referral student's line and its two papers, worded by the row. */
@@ -196,9 +199,9 @@ export function SeatCourseControls({
                   {t("trips.roster.certifyChoose")}
                 </option>
                 <optgroup label={t("trips.roster.certifyLevelGroup")}>
-                  {Object.entries(CERTIFICATION_LEVEL_KEYS).map(([value, key]) => (
+                  {CERTIFICATION_LEVELS.map((value) => (
                     <option key={value} value={value}>
-                      {t(key)}
+                      {t(`shared.readiness.certificationLevels.${value}`)}
                     </option>
                   ))}
                 </optgroup>

@@ -134,13 +134,13 @@ export const DELIBERATELY_IDENTICAL = new Map([
   ["diver.json common.certification.agencies.iantd", "agency acronym"],
   // The ladder a Spanish-speaking shop names in English, in the diver bundle
   // and again in the staff one (the two never share a string, by design).
-  ["diver.json course.certificationLevels.openWater", "course name, used untranslated"],
-  ["diver.json course.certificationLevels.advancedOpenWater", "course name, used untranslated"],
+  ["diver.json course.certificationLevels.open_water", "course name, used untranslated"],
+  ["diver.json course.certificationLevels.advanced_open_water", "course name, used untranslated"],
   ["diver.json course.certificationLevels.divemaster", "course name, used untranslated"],
   ["diver.json course.certificationLevels.instructor", "course name, used untranslated"],
-  ["staff/shared.json readiness.certificationLevels.openWater", "course name, used untranslated"],
+  ["staff/shared.json readiness.certificationLevels.open_water", "course name, used untranslated"],
   [
-    "staff/shared.json readiness.certificationLevels.advancedOpenWater",
+    "staff/shared.json readiness.certificationLevels.advanced_open_water",
     "course name, used untranslated",
   ],
   ["staff/shared.json readiness.certificationLevels.divemaster", "course name, used untranslated"],

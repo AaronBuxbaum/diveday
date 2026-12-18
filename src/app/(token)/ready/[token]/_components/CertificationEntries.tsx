@@ -7,10 +7,7 @@ import { controlClass, Field, FieldGrid } from "@/components/ui/form";
 import { InlineConfirm } from "@/components/ui/InlineConfirm";
 import { certificationAgency, certificationLevel, type DiveSpecialty } from "@/db/schema";
 import type { DiverTranslator } from "@/i18n/messages";
-import {
-  DIVER_CERTIFICATION_AGENCY_KEYS,
-  DIVER_CERTIFICATION_LEVEL_KEYS,
-} from "@/i18n/readiness-labels";
+import { DIVER_CERTIFICATION_AGENCY_KEYS } from "@/i18n/readiness-labels";
 import type { ReadinessBlockerCode } from "@/lib/boarding/readiness";
 import type { DiverChecklistItem } from "@/lib/boarding/readiness-summary";
 import {
@@ -189,8 +186,8 @@ export function CertificationEntries({
                     ? "ready.certSavedInsufficient"
                     : "ready.certVerifiedInsufficient",
                   {
-                    held: t(DIVER_CERTIFICATION_LEVEL_KEYS[blocker.params.heldLevel]),
-                    level: t(DIVER_CERTIFICATION_LEVEL_KEYS[blocker.params.requiredLevel]),
+                    held: t(`course.certificationLevels.${blocker.params.heldLevel}`),
+                    level: t(`course.certificationLevels.${blocker.params.requiredLevel}`),
                   },
                 )}
               </p>,
@@ -314,7 +311,7 @@ function CertificationIdentityFields({ t }: { t: DiverTranslator }) {
           </option>
           {certificationLevel.enumValues.map((level) => (
             <option key={level} value={level}>
-              {t(DIVER_CERTIFICATION_LEVEL_KEYS[level])}
+              {t(`course.certificationLevels.${level}`)}
             </option>
           ))}
         </select>

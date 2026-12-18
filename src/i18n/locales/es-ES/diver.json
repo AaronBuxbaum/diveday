@@ -677,8 +677,8 @@
     "groupSize": "Tamaño del grupo",
     "certificationOrHigher": "{level} o superior",
     "certificationLevels": {
-      "openWater": "Open Water",
-      "advancedOpenWater": "Advanced Open Water",
+      "open_water": "Open Water",
+      "advanced_open_water": "Advanced Open Water",
       "rescue": "Buceador de Rescate",
       "divemaster": "Divemaster",
       "instructor": "Instructor"

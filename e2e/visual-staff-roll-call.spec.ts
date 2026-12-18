@@ -563,7 +563,7 @@ for (const scheme of ["light", "dark"] as const) {
         const tripId = await seededTripId(page, "blue-mantis", AOW_COURSE);
         await page.goto(`/shop/blue-mantis/trips/${tripId}?phase=filling`);
         const courseAdmission = staffCopy("trips.clock.filling.courseCard", {
-          level: staffCopy("shared.readiness.certificationLevels.openWater"),
+          level: staffCopy("shared.readiness.certificationLevels.open_water"),
         });
         await expect(page.getByText(courseAdmission).first()).toBeVisible();
         await capture(page, "trip-filling-course-admission", scheme);

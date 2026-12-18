@@ -139,7 +139,7 @@ describe("the declared list", () => {
     // "Buceador de Rescate". The four rungs that stay English are named; this
     // is the entry whose absence is the point.
     const declared = [...DELIBERATELY_IDENTICAL.keys()].join("\n");
-    expect(declared).toContain("course.certificationLevels.openWater");
+    expect(declared).toContain("course.certificationLevels.open_water");
     expect(declared).not.toContain("certificationLevels.rescue");
   });
 });

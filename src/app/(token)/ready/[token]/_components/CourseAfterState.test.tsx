@@ -52,8 +52,8 @@ describe("CourseAfterState", () => {
     );
     const said = container.textContent ?? "";
     expect(said).toContain("recap.course.certified(Blue Mantis Divers,");
-    expect(said).toContain("course.certificationLevels.advancedOpenWater");
-    expect(said.split("course.certificationLevels.advancedOpenWater")).toHaveLength(2);
+    expect(said).toContain("course.certificationLevels.advanced_open_water");
+    expect(said.split("course.certificationLevels.advanced_open_water")).toHaveLength(2);
     expect(said).not.toContain("recap.course.notYetCertified");
   });
 

@@ -6,7 +6,7 @@ import { siteFitCutsAgainstGroup, siteLibraryRequirement } from "@/features/site
 import { staffDiveSiteDepthText } from "@/i18n/depth-labels";
 import { diveSiteDifficultyLabel } from "@/i18n/dive-site-labels";
 import type { DiverTranslator } from "@/i18n/messages";
-import { CERTIFICATION_LEVEL_KEYS, SPECIALTY_KEYS } from "@/i18n/readiness-labels";
+import { SPECIALTY_KEYS } from "@/i18n/readiness-labels";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
 import type { DepthUnit } from "@/lib/sites/depth-units";
 import type { SiteLibraryGroupLabel } from "@/lib/sites/dive-site-difficulty";
@@ -146,7 +146,7 @@ function SiteRow({
 
   const requirement = siteLibraryRequirement(site);
   const requirementWords = [
-    requirement.level ? t(CERTIFICATION_LEVEL_KEYS[requirement.level]) : null,
+    requirement.level ? t(`shared.readiness.certificationLevels.${requirement.level}`) : null,
     ...requirement.specialties.map((specialty) => t(SPECIALTY_KEYS[specialty])),
     requirement.nitrox ? t("diveSites.list.nitroxBadge") : null,
   ].filter((word): word is string => Boolean(word));

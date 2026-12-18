@@ -34,47 +34,19 @@ export function readinessStatusTone(status: ReadinessStatus): "success" | "dange
 }
 
 /**
- * `readiness.ts` returns a certification-level or specialty *code*; this maps
- * each one to where its word lives in the staff bundle. Kept beside the
- * blocker-code map below so a new `CertificationLevel`/`DiveSpecialty` value
- * is a type error here, not silent English on a badge somewhere.
- */
-export const CERTIFICATION_LEVEL_KEYS: Record<CertificationLevel, StaffMessageKey> = {
-  open_water: "shared.readiness.certificationLevels.openWater",
-  advanced_open_water: "shared.readiness.certificationLevels.advancedOpenWater",
-  rescue: "shared.readiness.certificationLevels.rescue",
-  divemaster: "shared.readiness.certificationLevels.divemaster",
-  instructor: "shared.readiness.certificationLevels.instructor",
-};
-
-/**
  * **The levels a requirement picker offers**, in the order the ladder runs.
  *
  * Built from `REQUIRABLE_CERTIFICATION_LEVELS` rather than by filtering
- * `CERTIFICATION_LEVEL_KEYS` at the two `<select>`s, so "what a shop may demand"
- * has one answer and it is the domain layer's (`src/lib/boarding/readiness/`). The map
- * above stays whole because a *held* Divemaster card still has to render.
+ * `CERTIFICATION_LEVELS` at the two `<select>`s, so "what a shop may demand"
+ * has one answer and it is the domain layer's (`src/lib/boarding/readiness/`). The bundle
+ * keeps every level because a *held* Divemaster card still has to render.
  */
 export const REQUIRABLE_CERTIFICATION_LEVEL_KEYS: readonly (readonly [
   RequirableCertificationLevel,
   StaffMessageKey,
 ])[] = REQUIRABLE_CERTIFICATION_LEVELS.map(
-  (level) => [level, CERTIFICATION_LEVEL_KEYS[level]] as const,
+  (level) => [level, `shared.readiness.certificationLevels.${level}`] as const,
 );
-
-/**
- * The one diver-facing consumer (the public course page, `course.*`
- * namespace) — kept separate from the staff-facing map above rather than
- * shared, per the "never let one src/lib function pick a single bundle"
- * rule: this key set is only ever looked up with a `DiverTranslator`.
- */
-export const DIVER_CERTIFICATION_LEVEL_KEYS: Record<CertificationLevel, DiverMessageKey> = {
-  open_water: "course.certificationLevels.openWater",
-  advanced_open_water: "course.certificationLevels.advancedOpenWater",
-  rescue: "course.certificationLevels.rescue",
-  divemaster: "course.certificationLevels.divemaster",
-  instructor: "course.certificationLevels.instructor",
-};
 
 /**
  * **What a list joiner can dive, in one staff-facing phrase** — for the
@@ -186,7 +158,7 @@ export function certificationSummaryText(
         : t("shared.certificationSummary.levelNotSaid"),
     );
   } else {
-    const level = t(CERTIFICATION_LEVEL_KEYS[summary.level]);
+    const level = t(`shared.readiness.certificationLevels.${summary.level}`);
     parts.push(
       levelUnchecked(summary)
         ? t("shared.certificationSummary.selfDeclared", { value: level })
@@ -293,7 +265,7 @@ export function tripRequirementList(
   const parts = [
     requirement.minimumCertificationLevel
       ? t("trip.requirementLevel", {
-          level: t(DIVER_CERTIFICATION_LEVEL_KEYS[requirement.minimumCertificationLevel]),
+          level: t(`course.certificationLevels.${requirement.minimumCertificationLevel}`),
         })
       : null,
     ...requirement.requiredSpecialties.map((specialty) =>
@@ -340,7 +312,7 @@ export function tripRequirementMarkers(
   return [
     requirement.minimumCertificationLevel
       ? t("trip.requirementLevel", {
-          level: t(DIVER_CERTIFICATION_LEVEL_KEYS[requirement.minimumCertificationLevel]),
+          level: t(`course.certificationLevels.${requirement.minimumCertificationLevel}`),
         })
       : null,
     ...requirement.requiredSpecialties.map((specialty) => t(`trip.specialties.${specialty}`)),
@@ -376,13 +348,13 @@ export function readinessBlockerText(t: StaffTranslator, blocker: ReadinessBlock
         ? "shared.readiness.blockers.certificationInsufficientUnverified"
         : "shared.readiness.blockers.certificationInsufficientHeld",
       {
-        level: t(CERTIFICATION_LEVEL_KEYS[params.requiredLevel]),
-        held: t(CERTIFICATION_LEVEL_KEYS[params.heldLevel]),
+        level: t(`shared.readiness.certificationLevels.${params.requiredLevel}`),
+        held: t(`shared.readiness.certificationLevels.${params.heldLevel}`),
       },
     );
   }
   if (params?.requiredLevel) {
-    return t(key, { level: t(CERTIFICATION_LEVEL_KEYS[params.requiredLevel]) });
+    return t(key, { level: t(`shared.readiness.certificationLevels.${params.requiredLevel}`) });
   }
   if (params?.specialty) {
     return t(key, { specialty: t(SPECIALTY_KEYS[params.specialty]) });
@@ -433,14 +405,14 @@ export function tripAdmissionRefusalText(
     if (code === "certification_insufficient" && params?.requiredLevel && params.heldLevel) {
       sentences.push(
         t("shared.tripAdmission.level", {
-          level: t(CERTIFICATION_LEVEL_KEYS[params.requiredLevel]),
-          held: t(CERTIFICATION_LEVEL_KEYS[params.heldLevel]),
+          level: t(`shared.readiness.certificationLevels.${params.requiredLevel}`),
+          held: t(`shared.readiness.certificationLevels.${params.heldLevel}`),
         }),
       );
     } else if (code === "certification_missing" && params?.requiredLevel) {
       sentences.push(
         t("shared.tripAdmission.levelNoCard", {
-          level: t(CERTIFICATION_LEVEL_KEYS[params.requiredLevel]),
+          level: t(`shared.readiness.certificationLevels.${params.requiredLevel}`),
         }),
       );
     } else if (code === "specialty_missing" && params?.specialty) {

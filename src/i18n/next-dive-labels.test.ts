@@ -6,7 +6,6 @@ import {
   RECAP_PULSE_CATEGORY_KEYS,
   STAFF_PULSE_CATEGORY_KEYS,
 } from "./next-dive-labels";
-import { DIVER_CERTIFICATION_LEVEL_KEYS } from "./readiness-labels";
 import { staffTranslator } from "./staff-messages";
 
 /**
@@ -70,10 +69,10 @@ describe("NEXT_DIVE_REASON_KEYS", () => {
   });
 });
 
-describe("DIVER_CERTIFICATION_LEVEL_KEYS", () => {
+describe("the diver's certification level words", () => {
   it("keeps the diver's words out of the staff bundle's reach", () => {
-    expect(en(DIVER_CERTIFICATION_LEVEL_KEYS.rescue)).toBe("Rescue Diver");
-    expect(es(DIVER_CERTIFICATION_LEVEL_KEYS.rescue)).toBe("Buceador de Rescate");
+    expect(en("course.certificationLevels.rescue")).toBe("Rescue Diver");
+    expect(es("course.certificationLevels.rescue")).toBe("Buceador de Rescate");
   });
 });
 

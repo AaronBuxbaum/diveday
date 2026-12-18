@@ -31,6 +31,10 @@ export const CERTIFICATION_LEVELS = [
 
 export type CertificationLevel = (typeof CERTIFICATION_LEVELS)[number];
 
+export function isCertificationLevel(value: string): value is CertificationLevel {
+  return CERTIFICATION_LEVELS.some((level) => level === value);
+}
+
 /**
  * **What a site or a trip may demand of a diver — the top of it is Rescue.**
  *

@@ -1,7 +1,6 @@
 import type { ReadyPageData } from "@/features/boarding/ready";
 import type { latestTripStage } from "@/features/trips/trip-stages";
 import type { DiverTranslator } from "@/i18n/messages";
-import { DIVER_CERTIFICATION_LEVEL_KEYS } from "@/i18n/readiness-labels";
 import { checklistDetailText } from "@/i18n/readiness-summary-labels";
 import type { DiverLocale } from "@/i18n/settings";
 import { buildDiverChecklist } from "@/lib/boarding/readiness-summary";
@@ -223,7 +222,7 @@ export function readyStepLine(
     // The detail and requirement are one paragraph. A settled fragment keeps
     // its period here because it separates the requirement sentence after it.
     return `${checklistDetailText(t, step.item)} ${t("ready.certMinimumLevel", {
-      level: t(DIVER_CERTIFICATION_LEVEL_KEYS[requiredLevel]),
+      level: t(`course.certificationLevels.${requiredLevel}`),
     })}`;
   }
   if (step.id === "pay" && step.state === "your_turn" && amountDueText) {

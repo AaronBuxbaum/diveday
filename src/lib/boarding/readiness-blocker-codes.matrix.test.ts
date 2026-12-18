@@ -454,7 +454,7 @@ function staffValues(locale: string) {
   return {
     count: 1,
     form: "Dive form",
-    level: t("shared.readiness.certificationLevels.advancedOpenWater"),
+    level: t("shared.readiness.certificationLevels.advanced_open_water"),
     specialty: t("shared.readiness.specialties.wreck"),
     age: 14,
     minimumAge: 15,

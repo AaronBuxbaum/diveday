@@ -1,4 +1,4 @@
-import { CERTIFICATION_LEVEL_KEYS, SPECIALTY_KEYS } from "@/i18n/readiness-labels";
+import { SPECIALTY_KEYS } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { CertificationLevel } from "@/lib/certifications/certification-levels";
 import { type Requirement, unionRequirements } from "@/lib/waivers/requirement";
@@ -19,7 +19,7 @@ export function admissionDisplay(
       [
         course.minimumCertificationLevel
           ? t("trips.clock.filling.courseCard", {
-              level: t(CERTIFICATION_LEVEL_KEYS[course.minimumCertificationLevel]),
+              level: t(`shared.readiness.certificationLevels.${course.minimumCertificationLevel}`),
             })
           : null,
         course.minimumAge ? t("trips.clock.filling.courseAge", { age: course.minimumAge }) : null,
@@ -33,7 +33,7 @@ export function admissionDisplay(
     [
       effective.minimumCertificationLevel
         ? t("trips.clock.filling.orHigher", {
-            level: t(CERTIFICATION_LEVEL_KEYS[effective.minimumCertificationLevel]),
+            level: t(`shared.readiness.certificationLevels.${effective.minimumCertificationLevel}`),
           })
         : null,
       ...effective.requiredSpecialties.map((specialty) =>

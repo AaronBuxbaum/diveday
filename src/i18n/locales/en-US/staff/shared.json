@@ -208,8 +208,8 @@
   },
   "readiness": {
     "certificationLevels": {
-      "openWater": "Open Water",
-      "advancedOpenWater": "Advanced Open Water",
+      "open_water": "Open Water",
+      "advanced_open_water": "Advanced Open Water",
       "rescue": "Rescue Diver",
       "divemaster": "Divemaster",
       "instructor": "Instructor"

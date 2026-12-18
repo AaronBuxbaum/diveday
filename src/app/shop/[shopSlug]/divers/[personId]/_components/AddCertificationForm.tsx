@@ -4,8 +4,9 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import { controlClass, Field, FieldActions, FieldGrid } from "@/components/ui/form";
-import { CERTIFICATION_LEVEL_KEYS, SPECIALTY_KEYS } from "@/i18n/readiness-labels";
+import { SPECIALTY_KEYS } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
+import { CERTIFICATION_LEVELS } from "@/lib/certifications/certification-levels";
 import { addCardAction } from "../card-actions";
 import { readCardPhotoAction } from "../card-assist-actions";
 import { DiverFormStatus, type DiverNotice } from "./NoticeBanner";
@@ -71,9 +72,9 @@ export function AddCertificationForm({
             <Field label={t("divers.certifications.cardLabel")}>
               <select name="card" className={controlClass} defaultValue="level:open_water">
                 <optgroup label={t("divers.certifications.cardKindLevel")}>
-                  {Object.entries(CERTIFICATION_LEVEL_KEYS).map(([value, key]) => (
+                  {CERTIFICATION_LEVELS.map((value) => (
                     <option key={value} value={`level:${value}`}>
-                      {t(key)}
+                      {t(`shared.readiness.certificationLevels.${value}`)}
                     </option>
                   ))}
                 </optgroup>

@@ -6,7 +6,6 @@ import { buttonClass } from "@/components/ui/button";
 import { SummaryCaret } from "@/components/ui/disclosure";
 import { menuRowClass } from "@/components/ui/menu";
 import { guardianCoSignedText } from "@/i18n/guardian-labels";
-import { CERTIFICATION_LEVEL_KEYS } from "@/i18n/readiness-labels";
 import { rentalFitLineText } from "@/i18n/rental-labels";
 import { isDiver } from "@/lib/bookings/participant-types";
 import { certificationRank } from "@/lib/certifications/certification-levels";
@@ -67,7 +66,7 @@ function factsOnFile(seat: Seat, context: RosterRowContext) {
             card.status === "verified"
               ? "trips.fixList.facts.cardChecked"
               : "trips.fixList.facts.cardUnchecked",
-            { level: t(CERTIFICATION_LEVEL_KEYS[card.level]) },
+            { level: t(`shared.readiness.certificationLevels.${card.level}`) },
           )
         : t("trips.fixList.facts.noCard"),
     });

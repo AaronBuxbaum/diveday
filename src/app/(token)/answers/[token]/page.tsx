@@ -18,10 +18,7 @@ import { GROUP_RENTABLE_KINDS } from "@/features/groups/diver-status";
 import { GROUP_TEXT_MAX } from "@/features/groups/group-forms";
 import { readDiverAnswers } from "@/features/groups/group-list";
 import { diverTranslator } from "@/i18n/messages";
-import {
-  DIVER_CERTIFICATION_AGENCY_KEYS,
-  DIVER_CERTIFICATION_LEVEL_KEYS,
-} from "@/i18n/readiness-labels";
+import { DIVER_CERTIFICATION_AGENCY_KEYS } from "@/i18n/readiness-labels";
 import { requestLocale } from "@/i18n/request";
 import { CERTIFICATION_LEVELS } from "@/lib/certifications/certification-levels";
 import { CERTIFICATION_AGENCIES } from "@/lib/certifications/certification-options";
@@ -133,7 +130,7 @@ export default async function AnswersPage({
                   <option value="">{t("groupList.answers.choose")}</option>
                   {CERTIFICATION_LEVELS.map((level) => (
                     <option key={level} value={level}>
-                      {t(DIVER_CERTIFICATION_LEVEL_KEYS[level])}
+                      {t(`course.certificationLevels.${level}`)}
                     </option>
                   ))}
                 </select>

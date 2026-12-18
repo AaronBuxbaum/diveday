@@ -283,14 +283,6 @@ function keysOf<Code extends string>(map: Record<Code, unknown>): readonly Code[
 const SAME_IN_BOTH_LOCALES = new Map<string, string>([
   // The agency course names, which Spanish-speaking shops use in English —
   // `rescue` is the exception and is translated ("Buceador de Rescate").
-  ["CERTIFICATION_LEVEL_KEYS.open_water", "course name, used untranslated"],
-  ["CERTIFICATION_LEVEL_KEYS.advanced_open_water", "course name, used untranslated"],
-  ["CERTIFICATION_LEVEL_KEYS.divemaster", "course name, used untranslated"],
-  ["CERTIFICATION_LEVEL_KEYS.instructor", "course name, used untranslated"],
-  ["DIVER_CERTIFICATION_LEVEL_KEYS.open_water", "course name, used untranslated"],
-  ["DIVER_CERTIFICATION_LEVEL_KEYS.advanced_open_water", "course name, used untranslated"],
-  ["DIVER_CERTIFICATION_LEVEL_KEYS.divemaster", "course name, used untranslated"],
-  ["DIVER_CERTIFICATION_LEVEL_KEYS.instructor", "course name, used untranslated"],
   // Training-agency acronyms: brand names, and `other` is the one real word in
   // the map — which is the whole reason the map is bundled at all.
   ["DIVER_CERTIFICATION_AGENCY_KEYS.padi", "agency acronym"],

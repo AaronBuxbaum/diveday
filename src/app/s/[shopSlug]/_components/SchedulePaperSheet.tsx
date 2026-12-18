@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { byPlace } from "@/components/ui/by-place";
 import type { DiverTranslator } from "@/i18n/messages";
-import { DIVER_CERTIFICATION_LEVEL_KEYS } from "@/i18n/readiness-labels";
 import { publicSchedulePath } from "@/lib/public-site/public-routes";
 import { formatDateWithYear, formatTimeRangeTz, formatWeekday } from "@/lib/time/format";
 import { PaperRule, type PaperShop, PublicPaperSheet } from "./PublicPaperSheet";
@@ -39,7 +38,7 @@ function scopeWords(view: ScheduleSheetView, t: DiverTranslator): string[] {
       : null,
     view.hasSpaceFilter ? t("schedule.filters.hasSpace") : null,
     canDiveFilter
-      ? `${t("schedule.filters.canDive")} ${t(DIVER_CERTIFICATION_LEVEL_KEYS[canDiveFilter])}`
+      ? `${t("schedule.filters.canDive")} ${t(`course.certificationLevels.${canDiveFilter}`)}`
       : null,
     view.hideAboveFilter ? t("schedule.filters.hideAboveLevel") : null,
   ].filter((word): word is string => Boolean(word));

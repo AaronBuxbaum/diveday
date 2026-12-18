@@ -341,7 +341,7 @@ describe("the certified line", () => {
     );
     const line = screen.getByTestId(AFTER_STATE_TEST_IDS.certified);
     expect(line.textContent).toContain("recap.certifiedLabel");
-    expect(line.textContent).toContain("course.certificationLevels.openWater");
+    expect(line.textContent).toContain("course.certificationLevels.open_water");
   });
 
   it("says nothing about a session that issued no card", () => {
