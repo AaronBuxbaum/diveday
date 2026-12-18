@@ -32,7 +32,7 @@ For `infra/`, `config/`, `.env.example` and the deploy scripts; the rules themse
   [docs/engineering/cloudwatch-observability-runbook.md](../../engineering/cloudwatch-observability-runbook.md).
 - **ASCII only** in everything a deploy carries out of the repo — all of `infra/`,
   `config/env-registry.mjs`, `scripts/render-env-example.mjs` and `.env.example`. An em dash and two
-  `≤`/`≥` came back from a real deploy as `?` (`scripts/check-infra-ascii.mjs`, ADR
+  `≤`/`≥` came back from a real deploy as `?` (`infra/lib/deployed-text-ascii.test.ts`, ADR
   20260812-diff-role-assumes-file-publishing-role).
 - **Node majors** are three constants in `scripts/check-node-version.mjs` (`NODE_MAJOR`,
   `NODE_FLOOR`, `LAMBDA_NODE_MAJOR`); change them there first and the guard names every declaration
