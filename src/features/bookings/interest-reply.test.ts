@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { INTEREST_REPLY_MAX } from "@/lib/bookings/interest-reply-limit";
 import { interestReplySubject, interestReplyText } from "@/lib/messages/notifications/index";
 import { messageFor } from "@/lib/messages/notifications/render";
 import {
   foldInterestReplyForText,
-  INTEREST_REPLY_MAX,
   interestReplyProblem,
   interestReplyRoute,
   normalizeInterestReply,

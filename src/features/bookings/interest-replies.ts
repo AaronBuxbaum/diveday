@@ -9,11 +9,11 @@ import { parseCharterQuote } from "@/features/bookings/charter-quote";
 import {
   foldInterestReplyForText,
   INTEREST_REPLY_DAILY_CAP,
-  INTEREST_REPLY_MAX,
   interestReplyProblem,
   interestReplyRoute,
   normalizeInterestReply,
 } from "@/features/bookings/interest-reply";
+import { INTEREST_REPLY_MAX } from "@/lib/bookings/interest-reply-limit";
 import {
   type CourtesyProvider,
   charterQuoteLine,

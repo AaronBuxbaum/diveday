@@ -1,11 +1,10 @@
+import { INTEREST_REPLY_MAX } from "@/lib/bookings/interest-reply-limit";
 import { toE164 } from "@/lib/people/phone";
 
 /** E.164 as SNS dials it: a `+`, no leading zero, seven to fifteen digits. */
 const DIALABLE = /^\+[1-9]\d{6,14}$/;
 
 /** Answering a date request from DiveDay. The rules live here so the form and the writer cannot disagree about whether and how a reply can go. */
-
-export const INTEREST_REPLY_MAX = 1_000;
 
 /** A reply closes the lead and Reopen opens it, so without a cap one lead could be texted without end. */
 export const INTEREST_REPLY_DAILY_CAP = 3;

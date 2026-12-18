@@ -4,7 +4,7 @@ import { buttonClass } from "@/components/ui/button";
 import { SummaryCaret } from "@/components/ui/disclosure";
 import type { ForgivingCopy } from "@/components/ui/ForgivingInput";
 import { Field, textareaClassFor } from "@/components/ui/form";
-import { INTEREST_REPLY_MAX } from "@/features/bookings/interest-reply";
+import { INTEREST_REPLY_MAX } from "@/lib/bookings/interest-reply-limit";
 
 export type RequestReplyCopy = {
   open: string;
