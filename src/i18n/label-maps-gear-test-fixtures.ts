@@ -5,7 +5,6 @@ import {
   type GearReservationPhase,
   type GearServiceKind,
 } from "@/lib/gear/gear";
-import { SUIT_CHOICES } from "@/lib/gear/rentals";
 import { WORK_ORDER_OUTCOMES, WORK_ORDER_STATUSES } from "@/lib/gear/work-orders";
 import { DESK_PAYMENTS } from "@/lib/money/desk-payment";
 import { BOAT_PAPERS, MUST_CARRY_KIT_KINDS } from "@/lib/safety/boat-safety";
@@ -22,7 +21,6 @@ import { codeRows, everyCodeOf, type LabelMapCase } from "./label-map-test-fixtu
 import { diverTranslator } from "./messages";
 import { ORDER_COLLECTION_KEYS, ORDER_PAID_AT_COUNTER_KEYS } from "./order-labels";
 import { staffTranslator } from "./staff-messages";
-import { suitChoiceLabel } from "./suit-choice-labels";
 import {
   workOrderLineKindLabel,
   workOrderOutcomeLabel,
@@ -207,13 +205,6 @@ export const GEAR_LABEL_MAP_CASES: readonly LabelMapCase[] = [
     ),
   },
 
-  {
-    module: "suit-choice-labels.ts",
-    map: "SUIT_CHOICE_KEYS",
-    rows: codeRows(SUIT_CHOICES, (locale, choice) =>
-      suitChoiceLabel(staffTranslator(locale), choice),
-    ),
-  },
   {
     module: "work-order-labels.ts",
     map: "STATUS_KEYS",

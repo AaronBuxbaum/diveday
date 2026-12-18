@@ -6,7 +6,6 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { ChoiceFieldset, ChoicePill } from "@/components/ui/form";
 import { InfoHint } from "@/components/ui/InfoHint";
-import type { DiverMessageKey } from "@/i18n/messages";
 import { RENTABLE_ITEM_TABLE } from "@/lib/gear/rentable-item-table";
 import {
   chargedRentalKinds,
@@ -22,6 +21,7 @@ import {
   type SuitChoice,
   suitFlags,
 } from "@/lib/gear/rentals";
+import { SUIT_CHOICE_TABLE } from "@/lib/gear/suit-choice-table";
 import type { ShopCurrency } from "@/lib/money/money";
 import { formatMoneyCents } from "@/lib/time/format";
 import type { CoursePersonalGear } from "@/lib/training/course-personal-gear";
@@ -30,21 +30,6 @@ import { CourseGearLine, GearStatus } from "./RentalFitParts";
 import { ItemPrice, RENTABLE_ITEM_HINT_KEYS, widestItemPrice } from "./RentalItemPrices";
 import { RentalSizeFields } from "./RentalSizeFields";
 import type { RentalFit } from "./types";
-
-const SUIT_CHOICE_KEYS: Record<SuitChoice, DiverMessageKey> = {
-  own_wetsuit: "rental.suitChoices.own_wetsuit",
-  rents_wetsuit: "rental.suitChoices.rents_wetsuit",
-  own_drysuit: "rental.suitChoices.own_drysuit",
-  rents_drysuit: "rental.suitChoices.rents_drysuit",
-};
-
-/** The catalog item a rented suit choice is priced and hinted as; none for the diver's own. */
-const SUIT_CHOICE_KIND: Record<SuitChoice, RentableItemKind | null> = {
-  own_wetsuit: null,
-  rents_wetsuit: "wetsuit",
-  own_drysuit: null,
-  rents_drysuit: "drysuit",
-};
 
 /** The diver's rental-fit capture — the action of `/ready`'s "Gear and setup" checklist row. */
 export function RentalFitForm({
@@ -192,11 +177,11 @@ export function RentalFitForm({
         <ChoiceFieldset legend={t("rental.suitLegend")}>
           <div className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
             {suitOptions.map((choice) => {
-              const kind = SUIT_CHOICE_KIND[choice];
+              const kind = SUIT_CHOICE_TABLE[choice].rentedKind;
               // A suit the course fee includes is the fee's: no price beside it.
               const priceCents = kind && !fee.has(kind) ? pricing.perItemCents[kind] : undefined;
               const hintKey = kind ? RENTABLE_ITEM_HINT_KEYS[kind] : undefined;
-              const label = t(SUIT_CHOICE_KEYS[choice]);
+              const label = t(SUIT_CHOICE_TABLE[choice].labelKey);
               return (
                 <ChoicePill
                   key={choice}
