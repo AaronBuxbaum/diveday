@@ -20,7 +20,6 @@ import {
   trustedCrewOfTrips,
 } from "@/db/training/training-mark-resolve";
 import { can } from "@/lib/accounts/authz";
-import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { groupCrewAssignments, inWaterCrewRole } from "@/lib/crew-and-boats/crew-roles";
 import { nowDate } from "@/lib/time/clock";
 import { trainingMarkProblem } from "@/lib/training/training-mark";
@@ -196,7 +195,7 @@ export async function setTrainingPlanAssignment(
         trainingMarkProblem(
           {
             personId: seat.personId,
-            participantType: seat.participantType as ParticipantType,
+            participantType: seat.participantType,
             onCourseSession: trip.courseId !== null,
             departureStartsAt: trip.startsAt,
           },

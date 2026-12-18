@@ -34,7 +34,6 @@ import {
 import { foldRollCallEvidence } from "@/lib/boarding/roll-call-causality";
 import { runningLateShown } from "@/lib/boarding/running-late";
 import { seatName } from "@/lib/bookings/held-seat";
-import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { welcomeCueFor } from "@/lib/day/welcome-cue";
 import { ageOnDate, birthdayCallout, isMinorOnDate } from "@/lib/people/age";
 import { diverPhotoDisplayPath } from "@/lib/people/person-photo";
@@ -182,7 +181,7 @@ export async function getTripManifests(
               enrollmentBookingId: booking.trainingEnrollmentBookingId,
               seat: {
                 personId: person.id,
-                participantType: booking.participantType as ParticipantType,
+                participantType: booking.participantType,
                 onCourseSession: trip.courseId !== null,
                 departureStartsAt: trip.startsAt,
               },

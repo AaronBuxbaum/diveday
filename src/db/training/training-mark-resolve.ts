@@ -27,7 +27,6 @@ import {
 } from "@/db/schema";
 import { rollCallCurrentDayIndex, rollCallDayIndex } from "@/db/trips/trip-meeting-windows";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
-import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { groupCrewAssignments } from "@/lib/crew-and-boats/crew-roles";
 import { trainingCourseRatioRule } from "@/lib/training/course-ratios";
 import {
@@ -119,7 +118,7 @@ export async function readTrainingEnrollments(
       personId: row.personId,
       status: row.status,
       identityHeld: row.identityUnconfirmedAt !== null,
-      participantType: row.participantType as ParticipantType,
+      participantType: row.participantType,
       courseId: row.courseId,
       departureCanceled: row.tripStatus === "cancelled",
       sessionEndsAt: row.endsAt,

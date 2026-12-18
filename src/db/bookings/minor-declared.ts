@@ -13,7 +13,7 @@ export type MinorDeclaredSeat = {
   bookingId: string;
   personId: string;
   status: string;
-  participantType: string;
+  participantType: ParticipantType;
   minorDeclaredAt: Date | null;
   trainingEnrollmentBookingId: string | null;
   trip: {
@@ -70,7 +70,7 @@ export async function enrollmentMinorDeclaredSeats(
   seats: readonly {
     bookingId: string;
     personId: string;
-    participantType: string;
+    participantType: ParticipantType;
     trainingEnrollmentBookingId: string | null;
     tripCourseId: string | null;
     tripStartsAt: Date;
@@ -89,7 +89,7 @@ export async function enrollmentMinorDeclaredSeats(
     const problem = trainingMarkProblem(
       {
         personId: seat.personId,
-        participantType: seat.participantType as ParticipantType,
+        participantType: seat.participantType,
         onCourseSession: seat.tripCourseId !== null,
         departureStartsAt: seat.tripStartsAt,
       },

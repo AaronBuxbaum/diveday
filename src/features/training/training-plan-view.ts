@@ -9,7 +9,6 @@ import {
 import { seatNotCancelled } from "@/db/trips/trips";
 import { trainingAllocationPlan } from "@/features/training/training-allocation-plan";
 import { readTrainingPlan } from "@/features/training/training-plans";
-import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { inWaterCrewRole } from "@/lib/crew-and-boats/crew-roles";
 import { courseInstructorIdsAboard, trainingMarkProblem } from "@/lib/training/training-mark";
 
@@ -83,7 +82,7 @@ export async function trainingPlanView(db: DbExecutor, shopId: string, tripId: s
       !trainingMarkProblem(
         {
           personId: r.personId,
-          participantType: r.participantType as ParticipantType,
+          participantType: r.participantType,
           onCourseSession: r.courseId !== null,
           departureStartsAt: r.startsAt,
         },
