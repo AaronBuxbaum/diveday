@@ -21,13 +21,13 @@
     "//": "Counted comment lines under each folder of src and under e2e. Written by `node scripts/check-comment-total.mjs --write`. Each number may only go down; see scripts/check-comment-total.mjs.",
     "e2e": 10764,
     "src": 426,
-    "src/app": 30844,
+    "src/app": 30837,
     "src/components": 8437,
     "src/db": 29169,
     "src/features": 21640,
     "src/i18n": 2634,
     "src/lib": 21316,
-    "src/test": 2934,
+    "src/test": 2923,
     "src/worker": 565
   },
   "context-budget": {
