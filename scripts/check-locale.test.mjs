@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
-
+import { PROPER_NAMES } from "../src/i18n/proper-names.ts";
 import {
   compareValues,
   DELIBERATELY_IDENTICAL,
   identicalValueFailures,
   locateKey,
   nothingToTranslate,
+  unusedNameFailures,
 } from "./check-locale.mjs";
 
 /**
@@ -75,8 +76,8 @@ describe("counting identical values", () => {
   it("leaves a declared key out of the count", () => {
     const { identical, stale } = compareValues(
       DIVER,
-      { "brand.name": "DiveDay" },
-      { "brand.name": "DiveDay" },
+      { "brand.name": "Dive Club" },
+      { "brand.name": "Dive Club" },
       declared,
     );
     expect(identical.size).toBe(0);
@@ -86,8 +87,8 @@ describe("counting identical values", () => {
   it("fails a declared key that is no longer identical, so the list cannot rot", () => {
     const { stale } = compareValues(
       DIVER,
-      { "brand.name": "DiveDay" },
-      { "brand.name": "BuceoDía" },
+      { "brand.name": "Dive Club" },
+      { "brand.name": "Club de Buceo" },
       declared,
     );
     expect(stale).toHaveLength(1);
@@ -98,11 +99,79 @@ describe("counting identical values", () => {
   it("addresses a staff declaration by its own file, not by the directory", () => {
     const { identical } = compareValues(
       STAFF,
-      { "shared.compass.n": "N", "gear.itemKinds.dpv": "DPV" },
-      { "shared.compass.n": "N", "gear.itemKinds.dpv": "DPV" },
+      { "shared.compass.n": "N", "gear.itemKinds.dpv": "Scooter" },
+      { "shared.compass.n": "N", "gear.itemKinds.dpv": "Scooter" },
       new Map([["staff/shared.json compass.n", "same letter on both compasses"]]),
     );
     expect([...identical.entries()]).toEqual([["staff/gear.json", ["itemKinds.dpv"]]]);
+  });
+});
+
+describe("a proper name", () => {
+  const none = new Map();
+  const names = new Set(["Garmin", "PADI"]);
+
+  it("passes in any bundle file when the whole value is the name", () => {
+    const { identical, usedNames } = compareValues(
+      STAFF,
+      { "computerDives.providers.garmin": "Garmin", "settings.brand": "PADI" },
+      { "computerDives.providers.garmin": "Garmin", "settings.brand": "PADI" },
+      none,
+      names,
+    );
+    expect(identical.size).toBe(0);
+    expect([...usedNames].sort()).toEqual(["Garmin", "PADI"]);
+  });
+
+  it("does not pass a value that merely contains the name", () => {
+    const { identical } = compareValues(
+      DIVER,
+      { a: "Garmin dive computer" },
+      { a: "Garmin dive computer" },
+      none,
+      names,
+    );
+    expect([...identical.entries()]).toEqual([["diver.json", ["a"]]]);
+  });
+
+  it("still fails an unlisted identical value", () => {
+    const { identical } = compareValues(DIVER, { a: "Reef" }, { a: "Reef" }, none, names);
+    expect([...identical.entries()]).toEqual([["diver.json", ["a"]]]);
+  });
+
+  it("does not exempt a translated value", () => {
+    const { identical, usedNames } = compareValues(
+      DIVER,
+      { a: "Garmin" },
+      { a: "Garmina" },
+      none,
+      names,
+    );
+    expect(identical.size).toBe(0);
+    expect(usedNames.size).toBe(0);
+  });
+
+  it("refuses a per-key entry the names already cover", () => {
+    const { stale } = compareValues(
+      DIVER,
+      { a: "Garmin" },
+      { a: "Garmin" },
+      new Map([["diver.json a", "brand"]]),
+      names,
+    );
+    expect(stale).toHaveLength(1);
+    expect(stale[0]).toContain("is a proper name now");
+  });
+
+  it("refuses a name no bundle value equals", () => {
+    const failures = unusedNameFailures(new Set(["Garmin"]), names);
+    expect(failures).toHaveLength(1);
+    expect(failures[0]).toContain('"PADI"');
+    expect(unusedNameFailures(new Set(["Garmin", "PADI"]), names)).toEqual([]);
+  });
+
+  it("lists every name trimmed, so a whole-value match can find it", () => {
+    for (const name of PROPER_NAMES) expect(name, name).toBe(name.trim());
   });
 });
 
@@ -112,6 +181,7 @@ describe("an identical value", () => {
     expect(failures).toHaveLength(1);
     expect(failures[0]).toContain("es-ES/staff/gear.json: 1 es-ES value identical");
     expect(failures[0]).toContain("DELIBERATELY_IDENTICAL");
+    expect(failures[0]).toContain("proper-names.ts");
   });
 
   it("is silent when every bundle file is translated or declared", () => {
@@ -135,12 +205,12 @@ describe("the declared list", () => {
     }
   });
 
-  it("leaves `rescue` out of the certification ladder, which has a Spanish form", () => {
-    // "Buceador de Rescate". The four rungs that stay English are named; this
-    // is the entry whose absence is the point.
-    const declared = [...DELIBERATELY_IDENTICAL.keys()].join("\n");
-    expect(declared).toContain("course.certificationLevels.open_water");
-    expect(declared).not.toContain("certificationLevels.rescue");
+  it("holds the certification ladder as names, with `rescue` out of it", () => {
+    expect(PROPER_NAMES.has("Open Water")).toBe(true);
+    expect(PROPER_NAMES.has("Rescue Diver")).toBe(false);
+    expect([...DELIBERATELY_IDENTICAL.keys()].join("\n")).not.toContain(
+      "certificationLevels.rescue",
+    );
   });
 });
 
