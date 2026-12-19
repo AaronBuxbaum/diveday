@@ -21,7 +21,7 @@ import type { CalendarDate } from "@/lib/time/calendar-date";
  *   snorkel seat too), or an imported visit that happened, so a rider regular
  *   who has no dive days still reads when they were last out.
  * - **Spent** is money collected and kept, in the shop's currency only: an
- *   order counts what was paid less what was refunded; a booking with no order
+ *   order counts what it still holds, already net of refunds; a booking with no order
  *   counts its payment row when it reads paid or deposit paid. A refunded or
  *   partly refunded booking-payment row counts nothing, because the row does
  *   not say how much stayed. Null unless the reader may see money
@@ -76,7 +76,7 @@ function spentWithShop(diver: DiverProfile, currency: string): DiverStanding["sp
   for (const { order } of diver.orders) {
     if (order.bookingId) ordered.add(order.bookingId);
     if (order.currency !== currency) continue;
-    cents += Math.max(0, order.amountPaidCents - order.refundedCents);
+    cents += order.amountPaidCents;
   }
   for (const { booking, payment } of diver.bookingPayments) {
     if (ordered.has(booking.id) || payment.currency !== currency) continue;

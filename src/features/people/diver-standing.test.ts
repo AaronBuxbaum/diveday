@@ -167,7 +167,28 @@ describe("diverStanding", () => {
       }),
       base,
     );
-    expect(standing.spent).toEqual({ cents: 15_000 + 4_000 + 5_000, currency: "usd" });
+    expect(standing.spent).toEqual({ cents: 20_000 + 4_000 + 5_000, currency: "usd" });
+  });
+
+  it("counts what a partly refunded order still holds, not that less the refund again", () => {
+    const standing = diverStanding(
+      diver({
+        orders: [
+          aProfileOrder({
+            order: {
+              bookingId: "a",
+              status: "partly_refunded",
+              currency: "usd",
+              totalCents: 25_000,
+              amountPaidCents: 20_000,
+              refundedCents: 5_000,
+            },
+          }),
+        ],
+      }),
+      base,
+    );
+    expect(standing.spent).toEqual({ cents: 20_000, currency: "usd" });
   });
 
   it("says no money to a reader who may not see it, and none at zero", () => {

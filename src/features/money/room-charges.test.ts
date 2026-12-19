@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { recordPaymentOnOpenOrder } from "@/db/money/orders";
+import { applyStripeRefundedTotalToOrder, recordPaymentOnOpenOrder } from "@/db/money/orders";
 import { orders, peopleWithRemoved } from "@/db/schema/index";
 import { REDACTED_TEXT } from "@/features/records/anonymization";
 import { anonymizeDiver } from "@/features/records/anonymize";
@@ -107,5 +107,58 @@ describe("room charges (fifth-loop ideas, item 57)", () => {
     expect(after).toMatchObject({ roomNumber: REDACTED_TEXT, roomHotel: "Reef Hotel" });
     const [cashAfter] = await db.select().from(orders).where(eq(orders.id, cash.id));
     expect(cashAfter?.roomNumber).toBeNull();
+  });
+
+  it("counts what the shop still holds of a partly refunded room charge, once", async () => {
+    const { db, shop } = ctx;
+    const staff = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
+    const [guest] = await db
+      .insert(peopleWithRemoved)
+      .values({ shopId: shop.id, fullName: "Refund Guest", email: "refund-guest@example.com" })
+      .returning();
+    const [order] = await db
+      .insert(orders)
+      .values({
+        shopId: shop.id,
+        personId: guest.id,
+        createdByPersonId: staff,
+        currency: "usd",
+        totalCents: 25_000,
+        stripeAccountId: "acct_room",
+        stripeCustomerId: "cus_room",
+        stripeInvoiceId: "in_room_refund",
+      })
+      .returning();
+    const charged = await recordPaymentOnOpenOrder(
+      db,
+      {
+        shopId: shop.id,
+        orderId: order.id,
+        actorPersonId: staff,
+        collection: "room_charge",
+        room: { number: "301", hotel: "Reef Hotel" },
+      },
+      invoicing,
+    );
+    expect(charged.ok).toBe(true);
+    const [paid] = await db.select().from(orders).where(eq(orders.id, order.id));
+    const refunded = await applyStripeRefundedTotalToOrder(db, paid, 5_000);
+    expect(refunded.status).toBe("refunded");
+    const [held] = await db.select().from(orders).where(eq(orders.id, order.id));
+    expect(held).toMatchObject({
+      status: "partly_refunded",
+      amountPaidCents: 20_000,
+      refundedCents: 5_000,
+    });
+
+    const now = nowDate();
+    expect(
+      await roomChargesByHotel(
+        db,
+        shop.id,
+        new Date(now.getTime() - DAY_MS),
+        new Date(now.getTime() + DAY_MS),
+      ),
+    ).toEqual([{ hotel: "Reef Hotel", currency: "usd", totalCents: 20_000, orders: 1 }]);
   });
 });
