@@ -2,6 +2,7 @@ import { createHmac } from "node:crypto";
 import "@/test/harness";
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
+import "@/test/fake-sentry";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { runAfterCallbacks } from "@/test/fake-next-server";
@@ -16,12 +17,6 @@ const ctx = fileScopedShopContext();
  * summary a paid payout earns runs after the response, so each test settles
  * what the route handed to `after()` the way Next does.
  */
-
-// The routes report only where a DSN is configured; the suite runs without one.
-vi.mock("@/features/platform/sentry-dsn", () => ({
-  SENTRY_DSN: "https://key@sentry.invalid/1",
-}));
-vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
 
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { stripePayouts } from "@/db/schema";

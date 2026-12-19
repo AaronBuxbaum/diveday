@@ -9,6 +9,7 @@ import {
   testFileImportsFakeNextServer,
   testFileImportsFakeRateLimit,
   testFileImportsFakeRequestIp,
+  testFileImportsFakeSentry,
   testFileImportsFakeSession,
   testFileImportsFakeSignIn,
   testFileImportsHarness,
@@ -67,6 +68,7 @@ if (testFileImportsFakeRequestIp(expect.getState().testPath)) await import("./fa
 if (testFileImportsFakeAnalytics(expect.getState().testPath)) await import("./fake-analytics");
 if (testFileImportsFakeI18nRequest(expect.getState().testPath)) await import("./fake-i18n-request");
 if (testFileImportsFakeNextServer(expect.getState().testPath)) await import("./fake-next-server");
+if (testFileImportsFakeSentry(expect.getState().testPath)) await import("./fake-sentry");
 
 // FormDraft remembers typed input for the life of a document; a test is a new document.
 beforeEach(() => {

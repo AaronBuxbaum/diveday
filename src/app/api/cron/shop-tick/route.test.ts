@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-sentry";
 import { getDb } from "@/db/client";
 import "@/test/harness";
 import { marineLifeNamesIn } from "@/i18n/marine-life-labels";
@@ -29,14 +30,6 @@ vi.mock("@/features/bookings/seat-sold-alerts", () => ({ sendSeatSoldAlerts: vi.
 vi.mock("@/db/boarding/boarding-observations", () => ({ settleOpenBoardingObservations: vi.fn() }));
 vi.mock("@/db/money/package-gifts", () => ({ sendDuePackageGifts: vi.fn() }));
 vi.mock("@/features/money/trip-credit", () => ({ grantBuddyCredits: vi.fn() }));
-// The routes report only where a DSN is configured; the suite runs without one.
-vi.mock("@/features/platform/sentry-dsn", () => ({
-  SENTRY_DSN: "https://key@sentry.invalid/1",
-}));
-vi.mock("@sentry/nextjs", () => ({
-  captureCheckIn: vi.fn(() => "check-in-id"),
-  captureException: vi.fn(),
-}));
 
 import * as Sentry from "@sentry/nextjs";
 import { settleOpenBoardingObservations } from "@/db/boarding/boarding-observations";

@@ -125,6 +125,12 @@ export function importsFakeNextServer(source: string): boolean {
   return FAKE_NEXT_SERVER_IMPORT.test(source);
 }
 
+const FAKE_SENTRY_IMPORT = /\b(?:from|import)\s+["']@\/test\/fake-sentry["']/;
+
+export function importsFakeSentry(source: string): boolean {
+  return FAKE_SENTRY_IMPORT.test(source);
+}
+
 function ownsModuleFakes(source: string): boolean {
   return (
     importsHarness(source) ||
@@ -135,7 +141,8 @@ function ownsModuleFakes(source: string): boolean {
     importsFakeRequestIp(source) ||
     importsFakeAnalytics(source) ||
     importsFakeI18nRequest(source) ||
-    importsFakeNextServer(source)
+    importsFakeNextServer(source) ||
+    importsFakeSentry(source)
   );
 }
 

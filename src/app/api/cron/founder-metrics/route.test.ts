@@ -3,6 +3,7 @@ import { getDb } from "@/db/client";
 import "@/test/harness";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-sentry";
 
 vi.mock("@/features/reports/founder-metrics", () => ({
   claimFounderDigest: vi.fn(),
@@ -28,15 +29,6 @@ vi.mock("@/lib/time/clock", async (importOriginal) => {
   return { ...actual, nowDate: vi.fn() };
 });
 vi.mock("@/lib/messages/notifications", () => ({ notify: vi.fn() }));
-// The routes report only where a DSN is configured; the suite runs without one.
-vi.mock("@/features/platform/sentry-dsn", () => ({
-  SENTRY_DSN: "https://key@sentry.invalid/1",
-}));
-vi.mock("@sentry/nextjs", () => ({
-  captureCheckIn: vi.fn(() => "check-in-id"),
-  captureException: vi.fn(),
-  captureMessage: vi.fn(),
-}));
 
 import * as Sentry from "@sentry/nextjs";
 import * as metrics from "@/features/reports/founder-metrics";
