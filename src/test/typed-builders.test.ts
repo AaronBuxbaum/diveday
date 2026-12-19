@@ -1,17 +1,35 @@
-import { getTableColumns } from "drizzle-orm";
+import { getTableColumns, getViewSelectedFields } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { bookings } from "@/db/schema/bookings";
-import { cards } from "@/db/schema/certifications";
+import { cards, priorVisits } from "@/db/schema/certifications";
 import { peopleWithRemoved, shops } from "@/db/schema/core";
 import { courses } from "@/db/schema/courses";
 import { diveSites } from "@/db/schema/dive-sites";
 import { rentalFitProfiles } from "@/db/schema/gear";
+import { bookingPayments, orders } from "@/db/schema/payments";
 import { executedDives, tripDives, tripRequirements, tripsWithDeleted } from "@/db/schema/trips";
 import { waiverRecords } from "@/db/schema/waivers";
-import { isCompletedWaiverCurrent, releaseLapseForBooking } from "@/lib/waivers/waivers";
+import {
+  isCompletedWaiverCurrent,
+  releaseLapseForBooking,
+  WAIVER_SIGNATURE_VALIDITY_MS,
+} from "@/lib/waivers/waivers";
 import { aCertification, aLevelCard, aNitroxCard, aSpecialtyCard } from "@/test/cards";
 import { aCreature, aDiveBriefing, aDiveSite, aTripDive } from "@/test/dive-briefing";
-import { aBookableDiver, aDiverProfile, aPerson, aRentalFit } from "@/test/diver-profile";
+import {
+  aBookingPayment,
+  anOrder,
+  aProfileBookingPayment,
+  aProfileOrder,
+} from "@/test/diver-money";
+import {
+  aBookableDiver,
+  aDiverProfile,
+  aPerson,
+  aPriorVisit,
+  aRentalFit,
+  aSignedWaiver,
+} from "@/test/diver-profile";
 import { anExecutedDive } from "@/test/executed-dive";
 import {
   aManifestCrewMember,
@@ -66,6 +84,17 @@ describe("the typed test builders", () => {
     expectComplete(aProfileBooking().booking, bookings);
     expectComplete(aProfileBooking().trip, tripsWithDeleted);
     expectComplete(aBookableDiver().person, peopleWithRemoved);
+    expectComplete(anOrder(), orders);
+    expectComplete(
+      aProfileOrder({ order: { bookingId: "booking-1" } }).trip ?? {},
+      tripsWithDeleted,
+    );
+    expectComplete(aPriorVisit(), priorVisits);
+    expectComplete(aProfileBookingPayment().booking, bookings);
+    expectComplete(aProfileBookingPayment().trip, tripsWithDeleted);
+    const paymentColumns = Object.keys(getViewSelectedFields(bookingPayments)).sort();
+    expect(Object.keys(aBookingPayment()).sort()).toEqual(paymentColumns);
+    expect(Object.values(aBookingPayment())).not.toContain(undefined);
   });
 
   it("give a diver record every key the reader returns, none undefined", () => {
@@ -292,5 +321,53 @@ describe("the typed test builders", () => {
     expect(copy.snapshot.shop.slug).toBe(anOfflineManifestEnvelope().snapshot.shop.slug);
     expect([copy.events, copy.checklistEvents, copy.arrivalEvents]).toEqual([[], [], []]);
     expect(aShop({ slug: "blue-mantis" }).slug).toBe("blue-mantis");
+  });
+
+  it("stamp an order the way the table's lifecycle checks ask, in every status", () => {
+    for (const status of [
+      "open",
+      "paid",
+      "void",
+      "uncollectible",
+      "partly_refunded",
+      "refunded",
+    ] as const) {
+      const order = anOrder({ status });
+      expect(order.voidedAt !== null).toBe(status === "void");
+      expect(order.paidAt !== null).toBe(["paid", "partly_refunded", "refunded"].includes(status));
+      expect(order.refundedAt !== null).toBe(["partly_refunded", "refunded"].includes(status));
+      if (status === "refunded")
+        expect([order.amountPaidCents, order.refundedCents > 0]).toEqual([0, true]);
+      if (status === "partly_refunded") {
+        expect(order.amountPaidCents > 0 && order.refundedCents > 0).toBe(true);
+      }
+      expect(order.amountPaidCents + order.refundedCents).toBeLessThanOrEqual(order.totalCents);
+      expect(order.tipCents).toBeLessThanOrEqual(order.amountPaidCents);
+      expect(
+        [order.stripeAccountId, order.stripeCustomerId, order.stripeInvoiceId].every(Boolean),
+      ).toBe(true);
+    }
+  });
+
+  it("tie a seat's payment row to its booking and trip, and an order's trip to a seat", () => {
+    const row = aProfileBookingPayment({ booking: { id: "b-7", tripId: "trip-7" } });
+    expect([row.payment.bookingId, row.trip.id]).toEqual(["b-7", "trip-7"]);
+    expect(row.payment.shopId).toBe(row.booking.shopId);
+    expect(aProfileBookingPayment({ payment: { status: "paid" } }).payment.method).toBe("cash");
+    expect(aBookingPayment().manualHeldCents).toBeLessThanOrEqual(
+      aBookingPayment().amountCents ?? 0,
+    );
+    expect(aProfileOrder().trip).toBeNull();
+    expect(aProfileOrder({ order: { bookingId: "b-7" }, trip: { id: "trip-7" } }).trip?.id).toBe(
+      "trip-7",
+    );
+  });
+
+  it("build a signed release that runs a year from its signature, its mark dated with it", () => {
+    const signedAt = new Date("2026-07-01T12:00:00Z");
+    const waiver = aSignedWaiver({ signedAt });
+    expect(waiver.expiresAt.getTime() - signedAt.getTime()).toBe(WAIVER_SIGNATURE_VALIDITY_MS);
+    expect(waiver.medical?.at).toEqual(signedAt);
+    expect(waiver.runsOutBeforeTrip).toBe(false);
   });
 });

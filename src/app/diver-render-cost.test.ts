@@ -36,7 +36,7 @@ async function timedSeededShop(options: { history?: boolean } = {}) {
   const db = drizzle({
     client: plain.$client as PGlite,
     logger: queryTimingLogger,
-  }) as unknown as AppDb;
+  });
   return { db, plain, shop };
 }
 

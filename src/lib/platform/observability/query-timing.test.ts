@@ -2,7 +2,6 @@ import type { PGlite } from "@electric-sql/pglite";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { AppDb } from "@/db/client";
 import { tripsWithDeleted } from "@/db/schema";
 import { getShopById } from "@/db/shop-setup/shops";
 import { setLogSink } from "@/lib/platform/log";
@@ -23,7 +22,7 @@ async function timedShopContext() {
   const timed = drizzle({
     client: withStatementTiming(db.$client as PGlite),
     logger: queryTimingLogger,
-  }) as unknown as AppDb;
+  });
   return { db: timed, shop };
 }
 

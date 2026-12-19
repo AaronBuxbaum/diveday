@@ -1,11 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import type { AppDb } from "@/db/client";
+import { unseededTestDb } from "@/test/db";
 import { mermaidChart, walkAndChart } from "./model-walk";
-
-type Fake = { transaction: (run: (tx: Fake) => Promise<void>) => Promise<void> };
-const fake: Fake = { transaction: (run) => run(fake) };
-const fakeDb = fake as unknown as AppDb;
 
 describe("the model walk's state chart", () => {
   it("draws the named states once, from the start, without refusals or self-loops", () => {
@@ -23,7 +20,7 @@ describe("the model walk's state chart", () => {
   it("charts a walk into its committed chart, collapsing raw states to named ones", async () => {
     const walk = await walkAndChart(
       {
-        db: fakeDb,
+        db: await unseededTestDb(),
         start: 0,
         startReal: null,
         steps: (state: number) => (state < 3 ? ["up"] : []),

@@ -516,9 +516,10 @@ describe("the waiver group", () => {
         email: "priya@dive.day",
         waiver: {
           state: "medical_not_cleared",
+          at: new Date("2026-07-14T15:00:00.000Z"),
           declinedAt: new Date("2026-07-21T15:00:00.000Z"),
-          evaluation: null,
-        } as unknown as DiverProfile["waiver"],
+          evaluation: { recordId: "w-refused", documentOnFile: false, fromDiver: false },
+        },
       }),
     );
 

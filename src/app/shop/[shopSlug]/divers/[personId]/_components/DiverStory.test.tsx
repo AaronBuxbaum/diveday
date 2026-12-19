@@ -1,7 +1,16 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import type { Booking, Trip } from "@/db/schema";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { aProfileOrder } from "@/test/diver-money";
+import {
+  aDiverProfile,
+  aPriorVisit,
+  aSignedWaiver,
+  type DiverProfileOverrides,
+} from "@/test/diver-profile";
+import { aProfileBooking } from "@/test/profile-booking";
 import { aShop } from "@/test/shop";
 import { DiverStory, type DiverStoryActs } from "./DiverStory";
 import type { DiverProfile } from "./shared";
@@ -19,40 +28,34 @@ function booking(
   title: string,
   startsAt: Date,
   overrides: {
-    bookingStatus?: string;
-    tripStatus?: string;
+    bookingStatus?: Booking["status"];
+    tripStatus?: Trip["status"];
     dock?: "boarded" | "not_boarded" | null;
-    diveMode?: "boat" | "shore" | "pool";
+    diveMode?: Trip["diveMode"];
   } = {},
 ) {
-  return {
-    booking: { id, status: overrides.bookingStatus ?? "confirmed" },
+  return aProfileBooking({
+    booking: { id, status: overrides.bookingStatus ?? "booked", tripId: `trip-${id}` },
     rollCall: { dock: overrides.dock ?? null, afterDive: null },
     trip: {
       id: `trip-${id}`,
       title,
       startsAt,
-      endsAt: startsAt,
       status: overrides.tripStatus ?? "scheduled",
       diveMode: overrides.diveMode ?? "boat",
     },
-    course: null,
-  };
+  });
 }
 
 const AHEAD = booking("b-ahead", "Saturday reef charter", AHEAD_AT);
 const BEHIND = booking("b-behind", "Last month’s wreck dive", BEHIND_AT);
 
-function diver(overrides: Partial<Record<string, unknown>> = {}): DiverProfile {
-  return {
+function diver(overrides: DiverProfileOverrides = {}): DiverProfile {
+  return aDiverProfile({
     person: { id: "person-1", fullName: "Grace Mensah", deletedAt: null },
-    waiver: { state: "signed" },
-    bookings: [],
-    orders: [],
-    bookingPayments: [],
-    priorVisits: [],
+    waiver: aSignedWaiver(),
     ...overrides,
-  } as unknown as DiverProfile;
+  });
 }
 
 /**
@@ -182,9 +185,7 @@ describe("what each row says about its trip", () => {
     renderStory(
       diver({
         bookings: [BEHIND],
-        priorVisits: [
-          { id: "v-1", visitedOn: "2025-01-04", title: "Imported reef", sourceLabel: null },
-        ],
+        priorVisits: [aPriorVisit({ id: "v-1", visitedOn: "2025-01-04", title: "Imported reef" })],
       }),
     );
     expect(document.body.textContent).not.toContain("first dive with us");
@@ -202,7 +203,7 @@ describe("money is a fact of the row", () => {
       diver({
         bookings: [AHEAD],
         orders: [
-          {
+          aProfileOrder({
             order: {
               id: "order-1",
               bookingId: "b-ahead",
@@ -211,7 +212,8 @@ describe("money is a fact of the row", () => {
               currency: "usd",
               createdAt: AHEAD_AT,
             },
-          },
+            trip: AHEAD.trip,
+          }),
         ],
       }),
     );
@@ -232,7 +234,7 @@ describe("money is a fact of the row", () => {
     renderStory(
       diver({
         orders: [
-          {
+          aProfileOrder({
             order: {
               id: "order-2",
               bookingId: null,
@@ -242,7 +244,7 @@ describe("money is a fact of the row", () => {
               currency: "usd",
               createdAt: BEHIND_AT,
             },
-          },
+          }),
         ],
       }),
     );
@@ -262,14 +264,14 @@ describe("what came across from the old system", () => {
     renderStory(
       diver({
         priorVisits: [
-          {
+          aPriorVisit({
             id: "v1",
             visitedOn: "2026-03-03",
             title: "Reef morning — two tanks",
             sourceLabel: "Old system",
             amountLabel: "$80",
             statusLabel: "completed",
-          },
+          }),
         ],
       }),
     );

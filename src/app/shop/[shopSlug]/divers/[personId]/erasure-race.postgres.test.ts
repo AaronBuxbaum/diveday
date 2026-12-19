@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { expect, it, vi } from "vitest";
 import "@/test/fake-analytics";
-import type { AppDb } from "@/db/client";
+import type { AppDb, AppTransaction } from "@/db/client";
 import { mergeDiverRecords } from "@/db/people/diver-merge";
 import { cards, peopleWithRemoved, personRoles, shops, userAccounts } from "@/db/schema";
 import { anonymizeDiver } from "@/features/records/anonymize";
@@ -49,7 +49,7 @@ function pauseBeforeLock(db: AppDb) {
   const wrapped = new Proxy(db, {
     get(target, property) {
       if (property === "transaction") {
-        return (callback: (tx: AppDb) => unknown) =>
+        return (callback: (tx: AppTransaction) => unknown) =>
           target.transaction(async (tx) => {
             let first = true;
             const paused = new Proxy(tx, {
@@ -66,7 +66,7 @@ function pauseBeforeLock(db: AppDb) {
                 return typeof value === "function" ? value.bind(inner) : value;
               },
             });
-            return callback(paused as unknown as AppDb);
+            return callback(paused);
           });
       }
       const value = Reflect.get(target, property, target);

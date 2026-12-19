@@ -76,7 +76,7 @@ async function timedSeededShop() {
   const db = drizzle({
     client: plain.$client as PGlite,
     logger: queryTimingLogger,
-  }) as unknown as AppDb;
+  });
   vi.mocked(getDb).mockResolvedValue(db);
   const [owner] = await plain
     .select({ personId: peopleWithRemoved.id })

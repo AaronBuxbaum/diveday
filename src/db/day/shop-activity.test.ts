@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import {
@@ -176,18 +176,19 @@ describe("recordShopActivity", () => {
     const { owner } = await bookedSeat(db, shop.id);
     // A refund has already moved money by the time its line is written; a
     // dropped connection must cost the line, not the staffer's success page.
-    const broken = {
-      select: () => {
-        throw new Error("connection reset");
-      },
-    } as unknown as AppDb;
-    expect(
-      await recordShopActivity(broken, {
-        shopId: shop.id,
-        actorPersonId: owner.id,
-        write: { code: "order_refunded", orderId: owner.id },
+    let written: boolean | undefined;
+    await expect(
+      db.transaction(async (refusing) => {
+        await expect(refusing.execute(sql`select 1 / 0`)).rejects.toThrow();
+        written = await recordShopActivity(refusing, {
+          shopId: shop.id,
+          actorPersonId: owner.id,
+          write: { code: "order_refunded", orderId: owner.id },
+        });
+        refusing.rollback();
       }),
-    ).toBe(false);
+    ).rejects.toThrow();
+    expect(written).toBe(false);
   });
 
   it("leaves the edit committed when the line inside its savepoint fails (#2396)", async () => {

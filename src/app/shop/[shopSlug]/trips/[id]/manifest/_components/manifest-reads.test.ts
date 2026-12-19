@@ -2,7 +2,6 @@ import type { PGlite } from "@electric-sql/pglite";
 import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { describe, expect, it } from "vitest";
-import type { AppDb } from "@/db/client";
 import {
   offlineManifestSnapshotRevisions,
   tripAssignments,
@@ -63,7 +62,7 @@ describe("readManifestPage (in-memory PGlite)", () => {
     const counted = drizzle({
       client: db.$client as PGlite,
       logger: queryTimingLogger,
-    }) as unknown as AppDb;
+    });
     const trips = await upcomingTripsWithCounts(db, shop.id, new Date(0));
     const reef = trips.find((trip) => trip.title.startsWith("Two-Tank Reef — Molasses"));
     if (!reef) throw new Error("demo reef trip missing");
@@ -97,7 +96,7 @@ describe("readManifestPage (in-memory PGlite)", () => {
     const recorded = drizzle({
       client: db.$client as PGlite,
       logger: { logQuery: (query: string) => sent.push(query) },
-    }) as unknown as AppDb;
+    });
     const trips = await upcomingTripsWithCounts(db, shop.id, new Date(0));
     const reef = trips.find((trip) => trip.title.startsWith("Two-Tank Reef — Molasses"));
     if (!reef) throw new Error("demo reef trip missing");
