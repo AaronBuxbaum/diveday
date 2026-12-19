@@ -205,9 +205,20 @@ describe("the declared list", () => {
     }
   });
 
-  it("holds the certification ladder as names, with `rescue` out of it", () => {
-    expect(PROPER_NAMES.has("Open Water")).toBe(true);
-    expect(PROPER_NAMES.has("Rescue Diver")).toBe(false);
+  it("holds the certification ladder per key, never as names, with `rescue` out of it", () => {
+    for (const word of [
+      "Open Water",
+      "Advanced Open Water",
+      "Divemaster",
+      "Opera",
+      "Safari",
+      "Windows",
+    ]) {
+      expect(PROPER_NAMES.has(word), word).toBe(false);
+    }
+    expect(DELIBERATELY_IDENTICAL.has("diver.json course.certificationLevels.open_water")).toBe(
+      true,
+    );
     expect([...DELIBERATELY_IDENTICAL.keys()].join("\n")).not.toContain(
       "certificationLevels.rescue",
     );

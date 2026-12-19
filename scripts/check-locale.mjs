@@ -85,6 +85,28 @@ const guardedRoots = ["src/app", "src/components"];
 export const DELIBERATELY_IDENTICAL = new Map([
   ["staff/computerDives.json beta", "beta is the shared product maturity label"],
   ["staff/inbox.json replySubject", "standard email reply subject prefix"],
+  ["staff/settings.json security.browser.opera", "browser or operating system brand name"],
+  ["staff/settings.json security.browser.safari", "browser or operating system brand name"],
+  ["staff/settings.json security.os.windows", "browser or operating system brand name"],
+  // The ladder a Spanish-speaking shop names in English, in the diver bundle
+  // and again in the staff one (the two never share a string, by design).
+  ["diver.json course.certificationLevels.open_water", "course name, used untranslated"],
+  ["diver.json course.certificationLevels.advanced_open_water", "course name, used untranslated"],
+  ["diver.json course.certificationLevels.divemaster", "course name, used untranslated"],
+  ["staff/shared.json readiness.certificationLevels.open_water", "course name, used untranslated"],
+  [
+    "staff/shared.json readiness.certificationLevels.advanced_open_water",
+    "course name, used untranslated",
+  ],
+  ["staff/shared.json readiness.certificationLevels.divemaster", "course name, used untranslated"],
+  ["diver.json demo.roles.divemaster.title", "industry rung, not translated in Spanish diving"],
+  ["diver.json recap.printSignature", "industry rung, not translated in Spanish diving"],
+  ["diver.json trip.crewRole.divemaster", "industry rung, not translated in Spanish diving"],
+  [
+    "staff/settings.json team.roleLabels.divemaster",
+    "industry rung, not translated in Spanish diving",
+  ],
+  ["staff/trips.json crew.roleDivemaster", "industry rung, not translated in Spanish diving"],
 
   ["staff/manifest.json emergency.mmsiLabel", "maritime radio acronym"],
   ["diver.json waterToday.compass.n", "compass point, the same letter in Spanish"],
