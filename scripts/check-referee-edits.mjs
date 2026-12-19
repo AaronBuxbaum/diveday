@@ -445,8 +445,7 @@ export function refereeReport({ changes, before, after, hunks, body }) {
     return null;
   });
   floorPatches("scripts/cross-shop-coverage.json", (was, now) => {
-    const raised =
-      before("scripts/cross-shop-coverage.json") === null ? [] : raisedAllowances(was, now);
+    const raised = raisedAllowances(was, now).filter((entry) => Object.hasOwn(was, entry.key));
     if (raised.length > 0) {
       loosens += 1;
       needsEyes.push({
