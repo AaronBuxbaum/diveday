@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import "@/test/fake-i18n-request";
 import "@/test/harness";
 
 import { fileScopedShopContext } from "@/test/db";
@@ -13,13 +14,6 @@ const ctx = fileScopedShopContext();
 
 // `requestTranslator` reads the reader's own locale cookie, which needs a request scope Next only
 // provides in a real render.
-vi.mock("@/i18n/request", async () => {
-  const { diverTranslator } = await import("@/i18n/messages");
-  return {
-    requestTranslator: async () => ({ t: diverTranslator("en-US"), locale: "en-US" }),
-    requestLocale: async () => "en-US",
-  };
-});
 
 import { eq } from "drizzle-orm";
 import { courses, shops, tripScheduleDays, tripsWithDeleted } from "@/db/schema";

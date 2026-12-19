@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-i18n-request";
 import { getDb } from "@/db/client";
 import { signInAtFakeGate } from "@/test/fake-session";
 import { redirectedTo } from "@/test/harness";
@@ -23,7 +24,6 @@ vi.mock("@/db/bookings/interest-dates", () => ({
   listDeparturesOnDates: vi.fn(async () => []),
 }));
 vi.mock("./actions", () => ({ setRequestOutcomeAction: vi.fn(), replyToRequestAction: vi.fn() }));
-vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US") }));
 
 const { canPerson } = await import("@/db/accounts/authz");
 const { countWaitingDateInterests, listOpenDateInterests, listClosedDateInterests } = await import(

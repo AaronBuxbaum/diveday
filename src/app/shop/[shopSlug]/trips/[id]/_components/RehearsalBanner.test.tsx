@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-i18n-request";
 import { getDb } from "@/db/client";
 import "@/test/harness";
 
@@ -16,7 +17,6 @@ vi.mock("@/db/demo/rehearsals", () => ({
   isRehearsalTrip: vi.fn(async () => true),
   rehearsalsWithEvidence: vi.fn(async () => new Set<string>()),
 }));
-vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US") }));
 
 const { isRehearsalTrip, rehearsalsWithEvidence } = await import("@/db/demo/rehearsals");
 const { RehearsalBanner } = await import("./RehearsalBanner");

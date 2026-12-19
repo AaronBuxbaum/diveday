@@ -113,6 +113,12 @@ export function importsFakeAnalytics(source: string): boolean {
   return FAKE_ANALYTICS_IMPORT.test(source);
 }
 
+const FAKE_I18N_REQUEST_IMPORT = /\b(?:from|import)\s+["']@\/test\/fake-i18n-request["']/;
+
+export function importsFakeI18nRequest(source: string): boolean {
+  return FAKE_I18N_REQUEST_IMPORT.test(source);
+}
+
 function ownsModuleFakes(source: string): boolean {
   return (
     importsHarness(source) ||
@@ -121,7 +127,8 @@ function ownsModuleFakes(source: string): boolean {
     importsFakeSignIn(source) ||
     importsFakeRateLimit(source) ||
     importsFakeRequestIp(source) ||
-    importsFakeAnalytics(source)
+    importsFakeAnalytics(source) ||
+    importsFakeI18nRequest(source)
   );
 }
 

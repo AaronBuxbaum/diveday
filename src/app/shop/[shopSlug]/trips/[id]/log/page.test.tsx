@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-i18n-request";
 import { getDb } from "@/db/client";
 import type { IncidentExportDocument } from "@/lib/safety/incident-export-document";
 import { signInAtFakeGate } from "@/test/fake-session";
@@ -19,7 +20,6 @@ vi.mock("@/features/safety/incident-export", () => ({
   },
 }));
 vi.mock("@/db/accounts/authz", () => ({ canPerson: mayExport }));
-vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US") }));
 // An async Server Component with its own read; the trail it prints is its own test's.
 vi.mock("./_components/CrewAwayWorkingLog", () => ({ CrewAwayWorkingLog: () => null }));
 

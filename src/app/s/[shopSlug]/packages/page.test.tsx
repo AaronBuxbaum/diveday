@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-i18n-request";
 import { getDb } from "@/db/client";
-import { diverTranslator } from "@/i18n/messages";
 import { NotFound } from "@/test/harness";
 
 /**
@@ -38,9 +38,6 @@ vi.mock("@/db/money/dive-packages", () => ({
 vi.mock("@/db/money/stripe-accounts", () => ({
   shopStripeAccountForRender: vi.fn(async () => ({ id: "acct" })),
   canAcceptPayments: vi.fn((account: unknown) => account !== null),
-}));
-vi.mock("@/i18n/request", () => ({
-  requestTranslator: vi.fn(async () => ({ locale: "en-US", t: diverTranslator("en-US") })),
 }));
 
 vi.mock("./actions", () => ({ buyPackageAction: vi.fn() }));

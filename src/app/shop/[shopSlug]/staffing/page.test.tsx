@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-i18n-request";
 import { getDb } from "@/db/client";
 import type { StaffingView } from "@/features/crew-and-boats/staffing/store";
 import { navigateTo } from "@/test/client-navigation";
@@ -31,7 +32,6 @@ vi.mock("@/db/crew-and-boats/crew-requests", () => ({
   listCrewAssignmentRequests: vi.fn(async () => []),
   readStaffingWeekAway: awayRead,
 }));
-vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US") }));
 vi.mock("./actions", () => ({
   createShiftAction: vi.fn(),
   decideAwayAction: vi.fn(),

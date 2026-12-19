@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-i18n-request";
 import { fileScopedShopContext } from "@/test/db";
 import { redirectedTo } from "@/test/harness";
 import "@/test/fake-rate-limit";
@@ -18,7 +19,6 @@ const hoisted = vi.hoisted(() => ({
 }));
 
 vi.mock("@/db/money/orders", () => ({ createDiverPackageOrder: hoisted.createDiverPackageOrder }));
-vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US") }));
 
 import { redirect } from "next/navigation";
 import { createDivePackage } from "@/db/money/dive-packages";

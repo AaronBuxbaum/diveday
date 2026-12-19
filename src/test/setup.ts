@@ -5,6 +5,7 @@ import { DB_TEST_TIMEOUT_MS, needsDatabaseTimeout } from "./db-timeout";
 import {
   testFileImportsClientNavigation,
   testFileImportsFakeAnalytics,
+  testFileImportsFakeI18nRequest,
   testFileImportsFakeRateLimit,
   testFileImportsFakeRequestIp,
   testFileImportsFakeSession,
@@ -63,6 +64,7 @@ if (testFileImportsFakeSignIn(expect.getState().testPath)) await import("./fake-
 if (testFileImportsFakeRateLimit(expect.getState().testPath)) await import("./fake-rate-limit");
 if (testFileImportsFakeRequestIp(expect.getState().testPath)) await import("./fake-request-ip");
 if (testFileImportsFakeAnalytics(expect.getState().testPath)) await import("./fake-analytics");
+if (testFileImportsFakeI18nRequest(expect.getState().testPath)) await import("./fake-i18n-request");
 
 // FormDraft remembers typed input for the life of a document; a test is a new document.
 beforeEach(() => {

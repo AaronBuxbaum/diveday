@@ -1,6 +1,7 @@
 import "@/test/fake-rate-limit";
 import "@/test/fake-request-ip";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-i18n-request";
 import { getDb } from "@/db/client";
 import "@/test/harness";
 import { diverTranslator } from "@/i18n/messages";
@@ -18,7 +19,6 @@ vi.mock("@/features/people/self-registration", () => ({
   registerDiverAtShop: vi.fn(async () => ({ personId: "person" })),
   deliverSelfRegistrationWaiver: vi.fn(),
 }));
-vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US") }));
 vi.mock("@/features/people/self-registration-delivery", () => ({
   selfRegistrationReleaseDelivery: vi.fn(async () => "send"),
 }));

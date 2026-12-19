@@ -1,6 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import "@/test/harness";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-i18n-request";
 import "@/test/fake-analytics";
 import { getBookingReadiness } from "@/db/boarding/readiness";
 import { verifyBookingCapability } from "@/db/bookings/booking-capabilities";
@@ -62,11 +63,8 @@ vi.mock("./_lib/issue-returning-diver-receipt", async (importOriginal) => {
     issueReturningDiverReceiptForBooking: vi.fn(actual.issueReturningDiverReceiptForBooking),
   };
 });
+
 // The locale is read off the request's cookies, which do not exist here.
-vi.mock("@/i18n/request", () => ({
-  requestLocale: vi.fn(async () => "en-US" as const),
-  requestFirstHandLocale: vi.fn(async () => "en-US" as const),
-}));
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";

@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
+import "@/test/fake-i18n-request";
 import "@/test/harness";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
@@ -19,10 +20,6 @@ vi.mock("next/server", async (importOriginal) => ({
   after: vi.fn((callback: () => unknown) => {
     pending.push(callback);
   }),
-}));
-vi.mock("@/i18n/request", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/i18n/request")>()),
-  requestFirstHandLocale: vi.fn(async () => "en-US"),
 }));
 // The real senders, handed a recording provider instead of SES.
 vi.mock("@/db/messages/notifications", async (importOriginal) => {

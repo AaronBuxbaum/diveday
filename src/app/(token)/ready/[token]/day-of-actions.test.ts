@@ -1,6 +1,7 @@
 import { and, eq, gt, ne } from "drizzle-orm";
 import "@/test/harness";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-i18n-request";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import { bookings, shops, tripsWithDeleted } from "@/db/schema";
 import { getTripCrewAssignments, listStaff } from "@/db/trips/trips";
@@ -24,11 +25,6 @@ import "@/test/fake-request-ip";
  */
 
 const fileCtx = fileScopedShopContext();
-
-vi.mock("@/i18n/request", () => ({
-  requestLocale: vi.fn(async () => "en-US"),
-  requestFirstHandLocale: vi.fn(async () => null),
-}));
 
 import { saveDayOfDetailsFromReady } from "./day-of-actions";
 

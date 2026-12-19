@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-i18n-request";
 import { getDb } from "@/db/client";
 import { MADE_UP_SHOP, signInAtFakeGate } from "@/test/fake-session";
 import { NotFound } from "@/test/harness";
@@ -7,7 +8,6 @@ const { getSite, getTemplate } = vi.hoisted(() => ({
   getSite: vi.fn(),
   getTemplate: vi.fn(),
 }));
-vi.mock("@/i18n/request", () => ({ requestLocale: () => Promise.resolve("en-US") }));
 vi.mock("@/db/sites/dive-sites", () => ({
   getDiveSite: getSite,
   getGlobalDiveSiteTemplate: getTemplate,

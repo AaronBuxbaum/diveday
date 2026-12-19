@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-i18n-request";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { capabilities, waiverRecords } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
@@ -29,14 +30,6 @@ const ctx = fileScopedShopContext();
 vi.mock("next/server", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next/server")>();
   return { ...actual, after: vi.fn() };
-});
-vi.mock("@/i18n/request", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/i18n/request")>();
-  return {
-    ...actual,
-    requestFirstHandLocale: vi.fn(async () => "en-US"),
-    requestLocale: vi.fn(async () => "en-US"),
-  };
 });
 let cookieJar: ReturnType<typeof requestWith>;
 

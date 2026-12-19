@@ -4,6 +4,7 @@ import { NextRequest } from "next/server";
 import { getDb } from "@/db/client";
 import "@/test/harness";
 import { beforeEach, expect, it, vi } from "vitest";
+import "@/test/fake-i18n-request";
 
 const state = vi.hoisted(() => ({
   pickup: null as string | null,
@@ -48,7 +49,6 @@ vi.mock("@/db/trips/trips", () => ({
     { startsAt: new Date("2026-11-03T14:00:00Z"), endsAt: new Date("2026-11-03T19:00:00Z") },
   ],
 }));
-vi.mock("@/i18n/request", () => ({ requestLocale: async () => "en-US" }));
 
 import { GET } from "./route";
 

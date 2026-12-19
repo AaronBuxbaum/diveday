@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-i18n-request";
 import { getDb } from "@/db/client";
 import { RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { checkRateLimit, refuseRateLimit } from "@/test/fake-rate-limit";
@@ -28,7 +29,6 @@ vi.mock("@/lib/boarding/readiness-summary", () => ({
     { state: "action", detailCode: "certification_missing" },
   ],
 }));
-vi.mock("@/i18n/request", () => ({ requestLocale: async () => "en-US" }));
 
 import { GET } from "./route";
 

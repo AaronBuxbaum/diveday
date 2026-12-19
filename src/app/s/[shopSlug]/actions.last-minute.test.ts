@@ -1,13 +1,12 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import "@/test/fake-i18n-request";
 import "@/test/harness";
 import { fileScopedShopContext } from "@/test/db";
 import "@/test/fake-rate-limit";
 import "@/test/fake-request-ip";
 
 const ctx = fileScopedShopContext();
-
-vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US") }));
 
 import { askAnytimeAction } from "./actions";
 
