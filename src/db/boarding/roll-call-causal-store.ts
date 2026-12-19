@@ -581,15 +581,7 @@ export async function refreshCausalRollCall(db: DbExecutor, subject: RollCallCau
   }
 }
 
-/** Evidence rendered with a checkpoint, including awaiting rows after an undo. */
-export async function manifestCausalContexts(db: DbExecutor, shopId: string, tripId: string) {
-  return (await manifestRollCallReads(db, shopId, tripId)).causal;
-}
-
-/**
- * Server-side manifest reads share one scoped event set. Raw rows stay local;
- * the context-only reader above retains its existing transport shape.
- */
+/** Server-side manifest reads share one scoped event set; raw rows stay local. */
 export async function manifestRollCallReads(db: DbExecutor, shopId: string, tripId: string) {
   const loaded = await db
     .select({ event: rollCallEventsBothSubjects, recorder: peopleWithRemoved.fullName })

@@ -212,25 +212,36 @@ export type RollCallCausalContext = {
   }[];
 };
 
-/** Queue dependencies precede their observers, independently of capture clocks. */
-export function causalReplayOrder<
-  T extends { clientEventId: string; observedEvidenceIds?: readonly string[] },
->(events: readonly T[]): T[] {
-  const pending = [...events];
-  const result: T[] = [];
-  while (pending.length > 0) {
-    const ids = new Set(pending.map((event) => clientRollCallEvidenceId(event.clientEventId)));
-    const index = pending.findIndex(
-      (event) =>
-        !(event.observedEvidenceIds ?? []).some(
-          (id) => id !== clientRollCallEvidenceId(event.clientEventId) && ids.has(id),
-        ),
+type QueuedRollCallEvent = {
+  clientEventId: string;
+  observedEvidenceIds?: readonly string[] | undefined;
+  retractsClientEventId?: string | undefined;
+};
+
+export function queuedRollCallDependencies(event: QueuedRollCallEvent): string[] {
+  return [
+    ...(event.observedEvidenceIds ?? []),
+    ...(event.retractsClientEventId ? [clientRollCallEvidenceId(event.retractsClientEventId)] : []),
+  ];
+}
+
+export function offlineRollCallReplayOrder<T extends QueuedRollCallEvent>(
+  events: readonly T[],
+): { ordered: T[]; unordered: T[] } {
+  const remaining = [...events];
+  const ordered: T[] = [];
+  while (remaining.length) {
+    const pendingIds = new Set(
+      remaining.map((event) => clientRollCallEvidenceId(event.clientEventId)),
     );
-    // Corrupt cyclic context cannot establish precedence; preserve every event.
-    const [next] = pending.splice(index < 0 ? 0 : index, 1);
-    if (next) result.push(next);
+    const index = remaining.findIndex(
+      (event) => !queuedRollCallDependencies(event).some((id) => pendingIds.has(id.toLowerCase())),
+    );
+    if (index < 0) break;
+    const [event] = remaining.splice(index, 1);
+    if (event) ordered.push(event);
   }
-  return result;
+  return { ordered, unordered: remaining };
 }
 
 /** A current checkpoint may name carried missing evidence, never another day's attendance. */

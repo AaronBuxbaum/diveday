@@ -15,14 +15,14 @@ import { nowMs } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { manifestContext } from "@/test/substrate-fixtures/db/manifests-test-fixtures";
 import { getTripManifest, recordCrewRollCall, recordRollCall } from "./manifests";
-import { manifestCausalContexts } from "./roll-call-causal-store";
+import { manifestRollCallReads } from "./roll-call-causal-store";
 
 vi.mock("@/lib/platform/log", () => ({ log: vi.fn() }));
 const MINUTE = 60_000;
 
 it("keeps shared server crew reads out of the causal context transport", async () => {
   const { db, shop, reef } = await manifestContext();
-  const frame = await manifestCausalContexts(db, shop.id, reef.id);
+  const frame = (await manifestRollCallReads(db, shop.id, reef.id)).causal;
   expect(Object.keys(frame).sort()).toEqual(["contexts", "meetingDay"]);
   expect(frame.contexts).toBeInstanceOf(Map);
 });
