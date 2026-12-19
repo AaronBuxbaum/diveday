@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Certification, TripRequirement, WaiverRecord } from "@/db/schema";
+import { aTripRequirement } from "@/test/trip-requirement";
 import {
   calculateReadiness,
   paymentGateIsUnclearable,
@@ -12,13 +13,13 @@ import {
  * a softer answer could be read as a clearance.
  */
 const now = new Date("2026-07-18T12:00:00.000Z");
-const requirement = {
+const requirement = aTripRequirement({
   requiresWaiver: true,
   requiresPayment: false,
   minimumCertificationLevel: "open_water",
   requiredSpecialties: [],
   requiresNitrox: false,
-} as unknown as TripRequirement;
+});
 const signed = { status: "completed", integrityValid: true } as WaiverRecord;
 
 function codes(input: Partial<ReadinessInput>): string[] {

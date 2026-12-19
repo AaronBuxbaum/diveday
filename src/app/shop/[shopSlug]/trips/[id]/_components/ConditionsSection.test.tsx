@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { INSET_NOTE_CLASS } from "@/components/ui/card";
 import type { AutomatedMarineForecast } from "@/lib/sites/marine-forecast";
+import { aTrip } from "@/test/trip";
 import {
   ConditionsOutlook,
   ConditionsOutlookOnceAnswered,
@@ -16,9 +17,8 @@ afterEach(cleanup);
 
 const noop = () => {};
 
-/** Only the conditions fields this section reads off the departure. */
 const tripRow = (crewPrediction: Partial<Trip> = {}) =>
-  ({
+  aTrip({
     id: "trip-1",
     conditionsHold: false,
     conditionsSummary: null,
@@ -27,7 +27,7 @@ const tripRow = (crewPrediction: Partial<Trip> = {}) =>
     visibilityMeters: null,
     surfaceConditions: null,
     ...crewPrediction,
-  }) as unknown as Trip;
+  });
 
 const forecast = (parts: Partial<AutomatedMarineForecast> = {}): AutomatedMarineForecast => ({
   waterTemperatureC: 27,

@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
-import type { TripRequirement, WaiverRecord } from "@/db/schema";
+import type { WaiverRecord } from "@/db/schema";
 import {
   aboardBlockerKind,
   calculateReadiness,
   READINESS_BLOCKERS,
 } from "@/lib/boarding/readiness";
+import { aTripRequirement } from "@/test/trip-requirement";
 import { COURSE_FORMS_BLOCK_BOARDING, type RequiredCourseForm } from "./course-forms";
 import {
   courseInstructorsAboard,
@@ -88,10 +89,10 @@ describe("trainingMarkProblem — whether a training mark stands", () => {
 });
 
 describe("calculateReadiness — a seat carrying a training mark", () => {
-  const requirement = {
+  const requirement = aTripRequirement({
     requiresWaiver: true,
     requiredSpecialties: [],
-  } as unknown as TripRequirement;
+  });
   const now = new Date("2026-10-18T12:00:00.000Z");
   const waiver = {
     status: "completed",
@@ -567,12 +568,12 @@ describe("trainingRoom — conservative instructor capacity across sessions (rev
     });
     const readinessFor = (id: string) =>
       calculateReadiness({
-        requirement: {
+        requirement: aTripRequirement({
           requiresWaiver: false,
           minimumCertificationLevel: null,
           requiredSpecialties: [],
           requiresNitrox: false,
-        } as unknown as TripRequirement,
+        }),
         siteRequirement: {
           minimumCertificationLevel: "open_water",
           requiredSpecialties: [],

@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { aTrip } from "@/test/trip";
 import { DetailsSection } from "./DetailsSection";
 import type { Trip } from "./types";
 
 afterEach(cleanup);
 
 /** Only the fields this form reads. */
-const trip = {
+const trip = aTrip({
   id: "trip-1",
   title: "Two-Tank Reef",
   description: null,
@@ -32,7 +33,7 @@ const trip = {
   courseId: null,
   isPrivate: false,
   selfGuided: false,
-} as unknown as Trip;
+});
 
 const wall = { year: 2026, month: 10, day: 3, hour: 8, minute: 0 };
 
@@ -119,22 +120,22 @@ describe("a departure that meets on several days", () => {
  */
 describe("a session of a priced course", () => {
   it("states the course's price without submitting a separate session price", () => {
-    const session = {
+    const session = aTrip({
       ...trip,
       courseId: "course-1",
       course: { title: "Open Water", priceCents: 54_900, eLearningPriceCents: 16_000 },
-    } as unknown as Trip;
+    });
     renderDetails(undefined, session);
     expect(screen.getByText(/^\$709(\.00)? per diver, the course’s price$/)).toBeTruthy();
     expect(document.querySelector('input[name="priceDollars"]')).toBeNull();
   });
 
   it("keeps the price box for a course with no price of its own", () => {
-    const session = {
+    const session = aTrip({
       ...trip,
       courseId: "course-1",
       course: { title: "Open Water", priceCents: null, eLearningPriceCents: null },
-    } as unknown as Trip;
+    });
     renderDetails(undefined, session);
     const price = document.querySelector<HTMLInputElement>('input[name="priceDollars"]');
     expect(price?.type).toBe("number");

@@ -19,6 +19,7 @@ import {
 } from "@/lib/waivers/waivers";
 import { certification, evidence, requirement, site } from "@/test/admission-evidence";
 import { levelShort, NO_NITROX, noSpecialty } from "@/test/admission-refusals";
+import { aTripRequirement } from "@/test/trip-requirement";
 import {
   decideTripAdmission,
   type SelfDeclaration,
@@ -767,11 +768,11 @@ describe("admission is monotone with respect to readiness", () => {
     const readiness = calculateReadiness({
       participantType: "diver",
       timezone: "UTC",
-      requirement: {
+      requirement: aTripRequirement({
         ...source,
         requiresWaiver: false,
         requiresPayment: false,
-      } as unknown as TripRequirement,
+      }),
       siteRequirement: null,
       waiver: null,
       certifications: [certification({ level: "instructor" })],

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { WaiverRecord } from "@/db/schema";
+import { aWaiverRecord } from "@/test/waiver-record";
 import {
   bookingRecordLapsed,
   releaseLapseForBooking,
@@ -20,7 +21,7 @@ const endsAt = new Date(startsAt.getTime() + 5 * 60 * 60 * 1000);
 const signedAt = new Date(now.getTime() - 350 * DAY);
 
 function release(overrides: Partial<WaiverRecord> = {}): WaiverRecord {
-  return {
+  return aWaiverRecord({
     id: "release-1",
     bookingId: "booking-1",
     personId: "person-1",
@@ -30,10 +31,9 @@ function release(overrides: Partial<WaiverRecord> = {}): WaiverRecord {
     signedAt,
     completedAt: signedAt,
     supersededAt: null,
-    expiresAt: signedAt,
     createdAt: signedAt,
     ...overrides,
-  } as unknown as WaiverRecord;
+  });
 }
 
 const seat = (record: WaiverRecord, extra: { heldToMedical?: boolean } = {}) => ({

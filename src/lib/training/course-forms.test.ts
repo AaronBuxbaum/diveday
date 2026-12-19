@@ -9,6 +9,7 @@ import {
 } from "@/lib/boarding/readiness";
 import { buildDiverChecklist } from "@/lib/boarding/readiness-summary";
 import type { GuardianSigner } from "@/lib/people/guardian";
+import { aTripRequirement } from "@/test/trip-requirement";
 import {
   COURSE_FORMS_BLOCK_BOARDING,
   type CourseFormSignature,
@@ -228,7 +229,7 @@ describe("outstandingCourseForms — a form bound to an age", () => {
   it("tells the dock a birthday is missing beside the form it asks", () => {
     const result = calculateReadiness({
       participantType: "diver",
-      requirement: { requiresWaiver: false, requiredSpecialties: [] } as unknown as TripRequirement,
+      requirement: aTripRequirement({ requiresWaiver: false, requiredSpecialties: [] }),
       waiver: null,
       certifications: [],
       now,
@@ -343,10 +344,10 @@ describe("courseFormTextChanged", () => {
 });
 
 describe("calculateReadiness — course forms", () => {
-  const requirement = {
+  const requirement = aTripRequirement({
     requiresWaiver: true,
     requiredSpecialties: [],
-  } as unknown as TripRequirement;
+  });
   const waiver = {
     status: "completed",
     signedAt: now,

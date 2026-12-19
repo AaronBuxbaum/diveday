@@ -1,13 +1,20 @@
 import { getTableColumns } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { bookings } from "@/db/schema/bookings";
 import { cards } from "@/db/schema/certifications";
 import { peopleWithRemoved } from "@/db/schema/core";
+import { courses } from "@/db/schema/courses";
 import { diveSites } from "@/db/schema/dive-sites";
 import { rentalFitProfiles } from "@/db/schema/gear";
-import { tripDives } from "@/db/schema/trips";
+import { tripDives, tripRequirements, tripsWithDeleted } from "@/db/schema/trips";
+import { waiverRecords } from "@/db/schema/waivers";
 import { aLevelCard, aNitroxCard, aSpecialtyCard } from "@/test/cards";
 import { aCreature, aDiveBriefing, aDiveSite, aTripDive } from "@/test/dive-briefing";
 import { aDiverProfile, aPerson, aRentalFit } from "@/test/diver-profile";
+import { aBooking, aRosterEntry } from "@/test/roster";
+import { aCourse, aTrip } from "@/test/trip";
+import { aTripRequirement } from "@/test/trip-requirement";
+import { aWaiverRecord } from "@/test/waiver-record";
 
 const columnsOf = (table: Parameters<typeof getTableColumns>[0]) =>
   Object.keys(getTableColumns(table)).sort();
@@ -26,6 +33,10 @@ describe("the typed test builders", () => {
     expectComplete(aLevelCard(), cards);
     expectComplete(aSpecialtyCard(), cards);
     expectComplete(aNitroxCard(), cards);
+    expectComplete(aTripRequirement(), tripRequirements);
+    expectComplete(aWaiverRecord(), waiverRecords);
+    expectComplete(aCourse(), courses);
+    expectComplete(aBooking(), bookings);
   });
 
   it("give a diver record every key the reader returns, none undefined", () => {
@@ -84,5 +95,49 @@ describe("the typed test builders", () => {
     expect(briefing.creatures).toEqual([]);
     expect(aDiveBriefing({ diveSite: null }).diveSite).toBeNull();
     expect(aCreature({ name: "Hogfish" }).name).toBe("Hogfish");
+  });
+
+  it("give a departure every key the trip page reads, its teaching note left out", () => {
+    const teachingNote = columnsOf(tripsWithDeleted).filter((key) =>
+      key.startsWith("courseTeachingNote"),
+    );
+    const read = columnsOf(tripsWithDeleted).filter((key) => !teachingNote.includes(key));
+    expect(teachingNote.length).toBeGreaterThan(0);
+    expect(Object.keys(aTrip())).toEqual(expect.arrayContaining(read));
+    for (const key of teachingNote) expect(aTrip()).not.toHaveProperty(key);
+    expect(Object.values(aTrip())).not.toContain(undefined);
+  });
+
+  it("seat a departure's sale at its stated capacity, and build its course and site whole", () => {
+    expect(aTrip({ capacity: 6 })).toMatchObject({ capacity: 6, sellableCapacity: 6 });
+    const session = aTrip({ course: { title: "Rescue Diver" }, diveSite: { name: "Molasses" } });
+    expect(session.course?.title).toBe("Rescue Diver");
+    expect(session.course?.slug).toBe(aCourse().slug);
+    expect(session.diveSite?.name).toBe("Molasses");
+    expect(session.diveSite?.shopId).toBe(aDiveSite().shopId);
+    expect(aTrip()).toMatchObject({ course: null, diveSite: null });
+  });
+
+  it("copy a requirement's specialties so a frozen list never reaches the row", () => {
+    const frozen = Object.freeze(["deep"] as const);
+    const requirement = aTripRequirement({ requiredSpecialties: frozen });
+    expect(requirement.requiredSpecialties).toEqual(["deep"]);
+    expect(requirement.requiredSpecialties).not.toBe(frozen);
+    expect(aTripRequirement({ requiresWaiver: false }).requiresWaiver).toBe(false);
+  });
+
+  it("build a release signed whole and a roster seat from a complete booking and person", () => {
+    const release = aWaiverRecord();
+    expect(release.status).toBe("completed");
+    expect(release.signedAt).toEqual(release.completedAt);
+    expect(aWaiverRecord({ status: "pending", signedAt: null }).signedAt).toBeNull();
+    const entry = aRosterEntry({
+      booking: { status: "no_show" },
+      person: { fullName: "Ada Osei" },
+    });
+    expect(entry.booking.status).toBe("no_show");
+    expect(entry.booking.tripId).toBe(aBooking().tripId);
+    expect(entry.person.fullName).toBe("Ada Osei");
+    expect(entry.checkedIn).toBe(false);
   });
 });

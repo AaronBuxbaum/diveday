@@ -2,8 +2,9 @@
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { renderDiver } from "@/test/intl";
+import { aTrip } from "@/test/trip";
 import { EmbedBookedNotice } from "./EmbedBookedNotice";
-import type { Confirmed, Shop, Trip } from "./types";
+import type { Confirmed, Shop } from "./types";
 
 const shop = {
   id: "shop-1",
@@ -18,13 +19,13 @@ const shop = {
   contactPhone: null,
 } as unknown as Shop;
 
-const trip = {
+const trip = aTrip({
   id: "trip-1",
   title: "Palancar Reef Two-Tank",
   startsAt: new Date("2026-08-14T13:00:00Z"),
   endsAt: new Date("2026-08-14T17:00:00Z"),
   plannedDives: 2,
-} as unknown as Trip;
+});
 
 const confirmed = {
   booking: { id: "booking-1", wantsNitrox: false },

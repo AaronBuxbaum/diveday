@@ -1,22 +1,22 @@
 import { describe, expect, it } from "vitest";
-import type { Trip } from "../_components/types";
+import { aTrip } from "@/test/trip";
 import { bookingFormTrip } from "./booking-form-trip";
 
 describe("bookingFormTrip", () => {
   it("keeps the facts the form reads and drops everything else", () => {
-    const row = {
+    const row = aTrip({
       capacity: 12,
       booked: 5,
       plannedDives: 3,
-      notes: "crew only: skipper on probation",
-      boatCertificateCapacity: 14,
+      description: "crew only: skipper on probation",
+      certifiedPassengers: 14,
       course: {
         minimumAge: 12,
         nitroxCompatible: false,
         includedRentalKinds: ["bcd", "regulator", "weights"],
-        internalNotes: "instructor ratio waived",
+        prerequisiteNote: "instructor ratio waived",
       },
-    } as unknown as Trip;
+    });
 
     expect(bookingFormTrip(row)).toStrictEqual({
       capacity: 12,
@@ -31,7 +31,7 @@ describe("bookingFormTrip", () => {
   });
 
   it("answers no course for an ordinary charter", () => {
-    const row = { capacity: 6, booked: 0, plannedDives: 2, course: null } as unknown as Trip;
+    const row = aTrip({ capacity: 6, booked: 0, plannedDives: 2, course: null });
     expect(bookingFormTrip(row)).toStrictEqual({
       capacity: 6,
       booked: 0,

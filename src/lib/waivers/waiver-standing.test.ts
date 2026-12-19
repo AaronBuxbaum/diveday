@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { TripRequirement, WaiverRecord } from "@/db/schema";
+import type { WaiverRecord } from "@/db/schema";
 import { calculateReadiness, type ReadinessBlockerCode } from "@/lib/boarding/readiness";
+import { aTripRequirement } from "@/test/trip-requirement";
+import { aWaiverRecord } from "@/test/waiver-record";
 import {
   effectiveWaiverForBooking,
   isCleanCompletion,
@@ -40,24 +42,26 @@ function everyRecord(): WaiverRecord[] {
                   NOW.getTime() - (agedOut ? WAIVER_SIGNATURE_VALIDITY_MS + HOUR : hoursAgo * HOUR),
                 );
                 const signed = status !== "pending";
-                records.push({
-                  id: `record-${n}`,
-                  bookingId: `booking-${n}`,
-                  personId: "person-1",
-                  status,
-                  templateVersion: generation,
-                  templateGeneration: generation,
-                  signatureMethod: null,
-                  signedAt: signed ? signedAt : null,
-                  completedAt: signed ? signedAt : null,
-                  createdAt: new Date(signedAt.getTime() - HOUR),
-                  supersededAt: superseded ? new Date(NOW.getTime() - HOUR / 2) : null,
-                  medicalClearedAt: cleared ? new Date(NOW.getTime() - HOUR) : null,
-                  medicalClearanceEvaluatedOn: cleared ? "2026-07-17" : null,
-                  medicalClearanceDeclinedAt: declined ? new Date(NOW.getTime() - HOUR) : null,
-                  medicalClearanceDocumentUrl: null,
-                  medicalClearanceDocumentFromDiver: false,
-                } as unknown as WaiverRecord);
+                records.push(
+                  aWaiverRecord({
+                    id: `record-${n}`,
+                    bookingId: `booking-${n}`,
+                    personId: "person-1",
+                    status,
+                    templateVersion: generation,
+                    templateGeneration: generation,
+                    signatureMethod: null,
+                    signedAt: signed ? signedAt : null,
+                    completedAt: signed ? signedAt : null,
+                    createdAt: new Date(signedAt.getTime() - HOUR),
+                    supersededAt: superseded ? new Date(NOW.getTime() - HOUR / 2) : null,
+                    medicalClearedAt: cleared ? new Date(NOW.getTime() - HOUR) : null,
+                    medicalClearanceEvaluatedOn: cleared ? "2026-07-17" : null,
+                    medicalClearanceDeclinedAt: declined ? new Date(NOW.getTime() - HOUR) : null,
+                    medicalClearanceDocumentUrl: null,
+                    medicalClearanceDocumentFromDiver: false,
+                  }),
+                );
               }
   return records;
 }
@@ -66,11 +70,11 @@ const RECORDS = everyRecord();
 /** What `listSignedWaiversByPerson` can hand over: given signatures only. */
 const SIGNED = RECORDS.filter((record) => record.status !== "pending");
 
-const requirement = {
+const requirement = aTripRequirement({
   requiresWaiver: true,
   minimumCertificationLevel: null,
   requiredSpecialties: [],
-} as unknown as TripRequirement;
+});
 
 const WAIVER_BLOCKERS: ReadonlySet<ReadinessBlockerCode> = new Set([
   "waiver_not_sent",

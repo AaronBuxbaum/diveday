@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import type { Booking } from "@/db/schema";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { CountedAboardBlocked } from "@/lib/boarding/roll-call-readiness";
+import { aRosterEntry } from "@/test/roster";
 import {
   groupRoster,
   PAYMENT_STATUSES_ALL,
@@ -20,13 +22,13 @@ type WaiverRow = WaiverByBooking extends Map<string, infer V> ? V : never;
 function seat(
   id: string,
   over: {
-    status?: string;
+    status?: Booking["status"];
     emergencyContactPhone?: string | null;
     turnedAwayAt?: Date | null;
     checkedIn?: boolean;
   } = {},
 ): RosterEntry {
-  return {
+  return aRosterEntry({
     checkedIn: over.checkedIn ?? false,
     booking: {
       id,
@@ -35,15 +37,15 @@ function seat(
       lastDivedBand: null,
       identityUnconfirmedAt: null,
       turnedAwayAt: over.turnedAwayAt ?? null,
-    } as unknown as RosterEntry["booking"],
+    },
     person: {
       id: `p-${id}`,
       fullName: id,
       emergencyContactName: "Ada Contact",
       emergencyContactPhone:
         over.emergencyContactPhone === undefined ? "+1 555 0100" : over.emergencyContactPhone,
-    } as unknown as RosterEntry["person"],
-  };
+    },
+  });
 }
 
 function readiness(status: "ready" | "blocked", depthAdvisory: unknown = null): ReadinessRow {

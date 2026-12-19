@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { WaiverRecord } from "@/db/schema/index";
 import { redactCapabilityUrl } from "@/lib/platform/capability-urls";
+import { aWaiverRecord } from "@/test/waiver-record";
 import {
   foldKnownDiverFacts,
   HANDOFF_TTL_MS,
@@ -13,7 +14,7 @@ const NOW = new Date("2026-09-06T14:00:00Z");
 const AUG_27 = new Date("2026-08-27T15:10:00Z");
 
 function waiver(overrides: Partial<WaiverRecord> = {}): WaiverRecord {
-  return {
+  return aWaiverRecord({
     status: "completed",
     signedAt: AUG_27,
     completedAt: AUG_27,
@@ -22,9 +23,13 @@ function waiver(overrides: Partial<WaiverRecord> = {}): WaiverRecord {
     templateGeneration: 3,
     templateVersion: 3,
     medicalClearedAt: null,
-    medicalAnswers: { chestPain: true },
+    medicalAnswers: {
+      questionnaireId: "rstc",
+      questionnaireVersion: 1,
+      responses: { chestPain: true },
+    },
     ...overrides,
-  } as unknown as WaiverRecord;
+  });
 }
 
 function sources(overrides: Partial<KnownDiverSources> = {}): KnownDiverSources {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { SpecialtyCertification, TripRequirement, WaiverRecord } from "@/db/schema";
+import type { SpecialtyCertification, WaiverRecord } from "@/db/schema";
 import { calculateReadiness } from "@/lib/boarding/readiness";
+import { aTripRequirement } from "@/test/trip-requirement";
 import { checkDrysuitCard } from "./drysuit-card";
 
 function specialty(overrides: Partial<SpecialtyCertification> = {}): SpecialtyCertification {
@@ -58,11 +59,11 @@ describe("checkDrysuitCard", () => {
     const readiness = calculateReadiness({
       participantType: "diver",
       timezone: "UTC",
-      requirement: {
+      requirement: aTripRequirement({
         requiresWaiver: true,
         minimumCertificationLevel: null,
         requiredSpecialties: [],
-      } as unknown as TripRequirement,
+      }),
       waiver: {
         status: "completed",
       } as WaiverRecord,
@@ -103,11 +104,11 @@ describe("checkDrysuitCard", () => {
       const readiness = calculateReadiness({
         participantType: "diver",
         timezone: "UTC",
-        requirement: {
+        requirement: aTripRequirement({
           requiresWaiver: false,
           minimumCertificationLevel: null,
           requiredSpecialties: ["drysuit"],
-        } as unknown as TripRequirement,
+        }),
         waiver: null,
         certifications: [],
         specialtyCertifications: [],

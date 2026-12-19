@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Certification, TripRequirement, WaiverRecord } from "@/db/schema";
+import { aTripRequirement } from "@/test/trip-requirement";
 import { aboardBlockerKind } from "./readiness/blockers";
 import { calculateReadiness } from "./readiness/calculate";
 import { READINESS_BLOCKERS } from "./readiness-blocker-codes";
@@ -13,11 +14,11 @@ import { READINESS_BLOCKERS } from "./readiness-blocker-codes";
  * crew stops and investigates.
  */
 const now = new Date("2026-07-18T12:00:00.000Z");
-const requirement = {
+const requirement = aTripRequirement({
   requiresWaiver: true,
   minimumCertificationLevel: "open_water",
   requiredSpecialties: [],
-} as unknown as TripRequirement;
+});
 const noWaiverRequirement = { ...requirement, requiresWaiver: false } as TripRequirement;
 const card = {
   level: "advanced_open_water",

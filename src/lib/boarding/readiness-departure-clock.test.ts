@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
-import type { TripRequirement, WaiverRecord } from "@/db/schema";
 import {
   effectiveWaiverForBooking,
   releaseLapseForBooking,
   WAIVER_SIGNATURE_VALIDITY_MS,
   waiverClockInstant,
 } from "@/lib/waivers/waivers";
+import { aTripRequirement } from "@/test/trip-requirement";
+import { aWaiverRecord } from "@/test/waiver-record";
 import { calculateReadiness } from "./readiness/calculate";
 
 /**
@@ -23,7 +24,7 @@ describe("a release that lapses between today and the departure", () => {
   const signedAt = new Date(
     today.getTime() + 14 * 24 * 60 * 60 * 1000 - WAIVER_SIGNATURE_VALIDITY_MS,
   );
-  const release = {
+  const release = aWaiverRecord({
     id: "release-1",
     bookingId: "booking-1",
     personId: "person-1",
@@ -33,14 +34,13 @@ describe("a release that lapses between today and the departure", () => {
     signedAt,
     completedAt: signedAt,
     supersededAt: null,
-    expiresAt: signedAt,
     createdAt: signedAt,
-  } as unknown as WaiverRecord;
-  const waiverOnly = {
+  });
+  const waiverOnly = aTripRequirement({
     requiresWaiver: true,
     minimumCertificationLevel: null,
     requiredSpecialties: [],
-  } as unknown as TripRequirement;
+  });
 
   function rosterAt(at: Date, trip = { startsAt: departure, endsAt: departureEnds }) {
     const resolution = {
