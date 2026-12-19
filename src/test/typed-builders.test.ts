@@ -145,6 +145,20 @@ describe("the typed test builders", () => {
     ).toBeNull();
   });
 
+  it("build releases the table's signature and referral checks accept, in every status", () => {
+    for (const status of ["pending", "completed", "medical_review"] as const) {
+      const release = aWaiverRecord({ status });
+      const signed = release.signedAt !== null;
+      expect(signed).toBe(status !== "pending");
+      expect(
+        [release.consentedAt, release.signatureMethod, release.completedAt].map(
+          (field) => field !== null,
+        ),
+      ).toEqual([signed, signed, signed]);
+      expect(release.medicalReviewRequired).toBe(status === "medical_review");
+    }
+  });
+
   it("build a release signed whole and a roster seat from a complete booking and person", () => {
     const release = aWaiverRecord();
     expect(release.status).toBe("completed");
@@ -155,7 +169,8 @@ describe("the typed test builders", () => {
       pending.consentedAt,
       pending.completedAt,
       pending.signedName,
-    ]).toEqual([null, null, null, null]);
+      pending.signatureMethod,
+    ]).toEqual([null, null, null, null, null]);
     const entry = aRosterEntry({
       booking: { status: "no_show" },
       person: { fullName: "Ada Osei" },

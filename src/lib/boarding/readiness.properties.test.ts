@@ -243,7 +243,6 @@ describe("calculateReadiness fails closed", () => {
       const waiver = aWaiverRecord({
         status: "medical_review",
         signedAt: PROPERTY_NOW,
-        completedAt: null,
         guardianSignedAt: null,
         medicalClearedAt: null,
         medicalClearanceDeclinedAt: declined ? PROPERTY_NOW : null,
@@ -274,7 +273,6 @@ describe("calculateReadiness fails closed", () => {
       const waiver = aWaiverRecord({
         status: "completed",
         signedAt: new Date(`${signedOn}T12:00:00Z`),
-        completedAt: null,
         guardianSignedAt: null,
         medicalClearedAt: null,
         medicalClearanceDeclinedAt: null,
