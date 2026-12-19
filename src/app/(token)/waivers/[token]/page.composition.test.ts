@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-analytics";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { createPerson } from "@/db/people/people";
@@ -42,7 +43,6 @@ vi.mock("@/i18n/request", async (importOriginal) => {
 vi.mock("@/features/platform/render-connection", () => ({
   connectionForRoute: vi.fn(async () => undefined),
 }));
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/db/waivers/waivers", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/waivers/waivers")>();
   return {

@@ -1,5 +1,6 @@
 import { and, eq, gt } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import "@/test/fake-analytics";
 import {
   peopleWithRemoved,
   personRoles,
@@ -16,8 +17,6 @@ import { redirectedTo, SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/st
 const ctx = fileScopedShopContext();
 
 /** **Removing someone who also works here**. */
-
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 import { signInAsPerson } from "@/test/harness";
 import { deletePersonAction } from "./record-actions";

@@ -1,5 +1,6 @@
 import { and, eq, isNotNull, isNull, not } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
+import "@/test/fake-analytics";
 import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
@@ -41,7 +42,6 @@ const ctx = fileScopedShopContext();
  * this layer, so the assertions look at the rows afterwards, not just the notice.
  */
 
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 // The money seam.
 vi.mock("@/db/money/refunds", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/money/refunds")>();

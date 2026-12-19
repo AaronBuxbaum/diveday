@@ -1,5 +1,6 @@
 import { count, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import "@/test/fake-analytics";
 import { beginTotpEnrollment, enableTotp } from "@/db/accounts/account-security";
 import type { AppDb } from "@/db/client";
 import { getDb } from "@/db/client";
@@ -17,8 +18,6 @@ import "@/test/fake-request-ip";
 import "@/test/harness";
 
 const ctx = fileScopedShopContext();
-
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn(async () => {}) }));
 
 const { checkRateLimit, rateLimitKey, refundRateLimit } = await import("@/lib/platform/rate-limit");
 const { createAuth } = await import("@/db/accounts/auth");

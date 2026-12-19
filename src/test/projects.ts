@@ -107,6 +107,12 @@ export function importsFakeRequestIp(source: string): boolean {
   return FAKE_REQUEST_IP_IMPORT.test(source);
 }
 
+const FAKE_ANALYTICS_IMPORT = /\b(?:from|import)\s+["']@\/test\/fake-analytics["']/;
+
+export function importsFakeAnalytics(source: string): boolean {
+  return FAKE_ANALYTICS_IMPORT.test(source);
+}
+
 function ownsModuleFakes(source: string): boolean {
   return (
     importsHarness(source) ||
@@ -114,7 +120,8 @@ function ownsModuleFakes(source: string): boolean {
     importsClientNavigation(source) ||
     importsFakeSignIn(source) ||
     importsFakeRateLimit(source) ||
-    importsFakeRequestIp(source)
+    importsFakeRequestIp(source) ||
+    importsFakeAnalytics(source)
   );
 }
 

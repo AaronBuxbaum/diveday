@@ -1,6 +1,7 @@
 // @vitest-environment node
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-analytics";
 import { confirmBookingIdentity, splitBookingIdentity } from "@/db/bookings/bookings";
 import { getDb } from "@/db/client";
 import { applyPaidRentalKindsToFit } from "@/db/gear/rental-fit";
@@ -13,7 +14,6 @@ import { confirmDiverIdentityAction, splitDiverIdentityAction } from "./roster-i
  * paid rental pieces on the booking, never on the matched person's fit.
  */
 
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/db/bookings/bookings", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/bookings/bookings")>();
   return {

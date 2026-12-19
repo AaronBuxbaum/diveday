@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
+import "@/test/fake-analytics";
 import { recordSelfDeclaredCards } from "@/db/certifications/self-declared-cards";
 import type { AppDb } from "@/db/client";
 import { reviewNitroxCertification, unreviewNitroxCertification } from "@/db/gear/nitrox";
@@ -20,8 +21,6 @@ import { wholeCard } from "@/test/whole-card";
 const ctx = fileScopedShopContext();
 
 /** **A card certified by the agency's own page** (H-20261008-cert-check-extension). */
-
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 import { refresh } from "next/cache";
 import { afterTheSessionGate, signInAsPerson } from "@/test/harness";

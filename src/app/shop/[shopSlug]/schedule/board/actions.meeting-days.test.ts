@@ -1,5 +1,6 @@
 import { and, asc, eq } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import "@/test/fake-analytics";
 import { tripScheduleDays, tripsWithDeleted } from "@/db/schema";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
@@ -14,8 +15,6 @@ const ctx = fileScopedShopContext();
  * **A departure's days, named one by one.** Day one is the departure's date and each later day is
  * its own date and, when it says so, its own hours: one departure, one roster, one certify.
  */
-
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 import { signInAsPerson } from "@/test/harness";
 import { addDepartureAction } from "./actions";

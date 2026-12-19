@@ -141,6 +141,8 @@ sign-in has been used in the same file. `src/test/setup.ts` loads it before the 
 
 **The fake rate limiter and caller address.** A test of an action that is throttled imports `@/test/fake-rate-limit` (bare, or for `checkRateLimit`, `checkRateLimitFailClosed`, `refundRateLimit` and `refuseRateLimit(retryAfterMs?)`) and, when the action reads the caller's address, `@/test/fake-request-ip` (bare, or for `CALLER_IP` and the `clientIp` spy). The three limiter functions are recording `vi.fn`s that allow by default, the rest of the platform module stays real, and `refuseRateLimit()` makes the file's next checks refuse; a test that asserts a key builds it with the real `rateLimitKey(…, CALLER_IP)`. Every test starts back on the defaults. Both load the same way as the fake gate, and the repo's mock count refuses a new hand-written mock of either module.
 
+**The fake analytics.** A test of code that tracks an event imports `@/test/fake-analytics` (bare, or for the `trackEvent` spy) and asserts on the spy: `expect(trackEvent).toHaveBeenCalledWith({ name: "…", … })`. `trackEvent` is a recording `vi.fn` that resolves by default, the rest of the platform module stays real, and every test starts with no calls. It loads the same way as the fake gate, and the repo's mock count refuses a new hand-written mock of the module.
+
 Test support lives in `src/test/` or in a `*.test-support.ts` file beside what it serves; `check:architecture` refuses a product file that imports from `src/test/`.
 
 ### The client navigation hooks

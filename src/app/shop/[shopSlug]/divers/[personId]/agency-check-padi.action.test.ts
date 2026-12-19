@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import "@/test/fake-analytics";
 import type { AppDb } from "@/db/client";
 import { cards, peopleWithRemoved, shops } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
@@ -13,8 +14,6 @@ const ctx = fileScopedShopContext();
  * **A PADI card certified by DiveChek** (H-20261014-padi-divechek), the PADI half of
  * `agency-check.action.test.ts`.
  */
-
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 import { signInAsPerson } from "@/test/harness";
 import { agencyCheckAction } from "./agency-check-actions";

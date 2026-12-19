@@ -5,6 +5,7 @@ import "@/test/harness";
 import { and, asc, eq, gt, isNull } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { describe, expect, it, vi } from "vitest";
+import "@/test/fake-analytics";
 import type { AppDb } from "@/db/client";
 import { trips } from "@/db/schema";
 import { getShopBySlug } from "@/db/shop-setup/shops";
@@ -27,7 +28,6 @@ vi.mock("@/i18n/request", async (importOriginal) => ({
   requestFirstHandLocale: vi.fn(async () => "en-US" as const),
 }));
 vi.mock("next/server", () => ({ after: vi.fn() }));
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 import { readTripPage } from "./_lib/page-reads";
 import { bookSpot } from "./actions";

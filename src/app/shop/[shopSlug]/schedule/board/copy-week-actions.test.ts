@@ -1,5 +1,6 @@
 import { and, eq, gte, lt } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import "@/test/fake-analytics";
 import { activityEvents, tripDives, tripScheduleDays, trips, tripsWithDeleted } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import {
@@ -14,8 +15,6 @@ const ctx = fileScopedShopContext();
 /**
  * **"Copy them here"**: the act is the builder's, so the builder's gate; a refusal writes nothing.
  */
-
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 import { signInAsPerson } from "@/test/harness";
 import { copyLastYearWeekAction } from "./copy-week-actions";

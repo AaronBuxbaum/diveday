@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
+import "@/test/fake-analytics";
 import { issueDiverSignIn, startDiverSession } from "@/db/accounts/diver-sign-in";
 import type { AppDb } from "@/db/client";
 import { getBookingPayment } from "@/db/money/payments";
@@ -21,7 +22,6 @@ import "@/test/fake-request-ip";
 const ctx = fileScopedShopContext();
 
 vi.mock("next/server", () => ({ after: vi.fn() }));
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/features/platform/sentry-server", () => ({ sentry: { captureException: vi.fn() } }));
 vi.mock("@/i18n/request", () => ({
   requestLocale: vi.fn(async () => "en-US" as const),

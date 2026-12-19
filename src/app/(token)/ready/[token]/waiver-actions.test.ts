@@ -2,6 +2,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import "@/test/harness";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-analytics";
 import { mintCapability } from "@/db/accounts/capabilities";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import { createBookingParty } from "@/db/bookings/bookings";
@@ -38,7 +39,6 @@ vi.mock("@/i18n/request", async (importOriginal) => {
     requestLocale: vi.fn(async () => "en-US"),
   };
 });
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 import { checkRateLimit } from "@/lib/platform/rate-limit";
 

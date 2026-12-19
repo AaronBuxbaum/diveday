@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-analytics";
 import { issueCapability } from "@/db/accounts/capabilities";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import { createBookingParty } from "@/db/bookings/bookings";
@@ -48,7 +49,6 @@ vi.mock("@/i18n/request", async (importOriginal) => {
 vi.mock("@/features/platform/render-connection", () => ({
   connectionForRoute: vi.fn(async () => undefined),
 }));
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 let cookieJar: ReturnType<typeof requestWith>;
 
 import { issueWaiverRequest } from "@/db/waivers/waivers";

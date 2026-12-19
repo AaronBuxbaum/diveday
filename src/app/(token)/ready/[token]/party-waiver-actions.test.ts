@@ -1,6 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-analytics";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { bookingCapabilities, waiverRecords } from "@/db/schema";
@@ -34,7 +35,6 @@ vi.mock("@/i18n/request", async (importOriginal) => {
     requestLocale: vi.fn(async () => "en-US"),
   };
 });
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 let cookieJar: ReturnType<typeof requestWith>;
 
 import { default as PartySeatDoctorPage } from "./party/[seatId]/waiver/doctor/page";

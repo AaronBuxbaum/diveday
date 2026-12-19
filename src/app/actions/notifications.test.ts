@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-analytics";
 import { getDb } from "@/db/client";
 import { signInAtFakeGate } from "@/test/fake-session";
 import "@/test/harness";
 
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/db/messages/notifications", () => ({ retryBookingConfirmation: vi.fn() }));
 vi.mock("@/db/messages/notification-deliveries", () => ({
   listNotificationDeliveryIssues: vi.fn(),

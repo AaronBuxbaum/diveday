@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-analytics";
 import { getDb } from "@/db/client";
 import { demoRoleEmail } from "@/db/people/people";
 import {
@@ -35,7 +36,6 @@ const ctx = fileScopedShopContext();
  */
 
 vi.mock("next/server", () => ({ after: vi.fn() }));
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn(async () => {}) }));
 vi.mock("@/db/messages/notifications", () => ({
   sendNotification: vi.fn(async () => ({ status: "sent" })),
 }));

@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import "@/test/fake-analytics";
 import { nowDate } from "@/lib/time/clock";
 import { utcToWallTime } from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";
@@ -10,8 +11,6 @@ const ctx = fileScopedShopContext();
  * **The board lands on the new departure's week**: "Put it on the board" for a date in another week
  * used to land on this one, with the new departure out of view.
  */
-
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 import { signInAsPerson } from "@/test/harness";
 import { addDepartureAction } from "./actions";

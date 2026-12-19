@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import "@/test/fake-analytics";
 import type { AppDb } from "@/db/client";
 import { cards, peopleWithRemoved } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
@@ -14,8 +15,6 @@ const ctx = fileScopedShopContext();
  * (H-20261008-cert-check-extension), in a file of its own so the level-card tests stay under the
  * file-length limit.
  */
-
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 import { signInAsPerson } from "@/test/harness";
 import { agencyCheckAction } from "./agency-check-actions";

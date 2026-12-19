@@ -32,15 +32,14 @@ vi.mock("@/features/money/pricing-offer", () => ({
     basisPoints: 0,
   })),
 }));
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn(async () => {}) }));
 vi.mock("@/lib/messages/notifications", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/messages/notifications")>();
   return { ...actual, notify: vi.fn() };
 });
 
 import { notify } from "@/lib/messages/notifications";
-import { trackEvent } from "@/lib/platform/analytics";
 import { checkRateLimit } from "@/lib/platform/rate-limit";
+import { trackEvent } from "@/test/fake-analytics";
 import { submitSetupRequestAction } from "./actions";
 
 let db: AppDb;

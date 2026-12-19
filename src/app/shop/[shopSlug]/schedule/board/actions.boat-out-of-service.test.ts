@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import "@/test/fake-analytics";
 import { boats, trips } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
@@ -16,8 +17,6 @@ const ctx = fileScopedShopContext();
  * `builder=boat-out-of-service` notice: a drag to another day, a copy, and a weekly series whose
  * later week lands in the window.
  */
-
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 import { signInAsPerson } from "@/test/harness";
 import { addDepartureAction, duplicateDepartureAction, moveDepartureAction } from "./actions";
