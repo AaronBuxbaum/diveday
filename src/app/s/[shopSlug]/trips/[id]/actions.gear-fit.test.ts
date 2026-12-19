@@ -1,6 +1,9 @@
 import { and, eq, inArray } from "drizzle-orm";
 import "@/test/harness";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-next-server";
+import "@/test/fake-i18n-request";
+import "@/test/fake-analytics";
 import type { AppDb } from "@/db/client";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import {
@@ -14,6 +17,7 @@ import {
 import { createTrip } from "@/db/trips/trips-create";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import "@/test/fake-request-ip";
 
 /**
  * **The checkout's gear ticks write the fit only of the diver the seat is for.**
@@ -34,17 +38,10 @@ import { fileScopedShopContext } from "@/test/db";
 
 const ctx = fileScopedShopContext();
 
-vi.mock("next/server", () => ({ after: vi.fn() }));
 vi.mock("@/lib/messages/notifications", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/messages/notifications")>();
   return { ...actual, publicAppUrl: vi.fn(() => "https://diveday.test") };
 });
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
-vi.mock("@/i18n/request", () => ({
-  requestLocale: vi.fn(async () => "en-US" as const),
-  requestFirstHandLocale: vi.fn(async () => "en-US" as const),
-}));
-vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
 
 vi.mock("./_lib/pay-at-booking", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./_lib/pay-at-booking")>();

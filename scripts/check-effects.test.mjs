@@ -33,22 +33,26 @@ describe("what counts as an effect or a timer", () => {
 });
 
 describe("what a change may do", () => {
-  it("refuses a page that gains an effect, naming where it goes", () => {
-    const violations = compareEffects([
-      { file: "src/app/a/page.tsx", before: 1, after: 2, added: false },
-    ]);
+  it("refuses a file that gains a call, naming where it goes", () => {
+    const violations = compareEffects({ "src/app/a/page.tsx": 2 }, { "src/app/a/page.tsx": 1 });
     expect(violations.join("\n")).toMatch(
-      /src\/app\/a\/page\.tsx: 2 effect or timer calls, 1 more/,
+      /src\/app\/a\/page\.tsx: 2 effect or timer calls, 1 more than the 1 banked/,
     );
     expect(violations.join("\n")).toMatch(/named hook under src\/components or src\/lib/);
   });
 
-  it("lets a split carry effects along and a change remove them", () => {
+  it("refuses a new file with a call, even one that carries a split", () => {
     expect(
-      compareEffects([
-        { file: "src/app/a/page.tsx", before: 3, after: 1, added: false },
-        { file: "src/app/a/panel.tsx", before: 0, after: 2, added: true },
-      ]),
+      compareEffects({ "src/app/a/panel.tsx": 2 }, { "src/app/a/page.tsx": 3 }).join("\n"),
+    ).toMatch(/src\/app\/a\/panel\.tsx: 2 effect or timer calls in a file with none banked/);
+  });
+
+  it("lets a file fall or hold", () => {
+    expect(
+      compareEffects(
+        { "src/app/a/page.tsx": 1, "src/app/a/b.tsx": 2 },
+        { "src/app/a/page.tsx": 3, "src/app/a/b.tsx": 2 },
+      ),
     ).toEqual([]);
   });
 });

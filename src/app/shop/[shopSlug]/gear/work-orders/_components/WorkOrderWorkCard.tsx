@@ -26,7 +26,6 @@ import {
   suggestCareDueOn,
   WORK_ORDER_OUTCOMES,
   WORK_ORDER_TEXT_LIMITS,
-  type WorkOrderOutcome,
   workOrderCareKinds,
 } from "@/lib/gear/work-orders";
 import { type CalendarDate, formatCalendarDate } from "@/lib/time/calendar-date";
@@ -65,7 +64,7 @@ export function WorkOrderWorkCard({
           kind: piece.kind,
           label: [gearItemKindLabel(t, piece.kind), piece.brandModel].filter(Boolean).join(" · "),
         }));
-  const outcome = workOrder.outcome as WorkOrderOutcome | null;
+  const outcome = workOrder.outcome;
 
   if (outcome) {
     const pieceLabel = new Map(pieces.map((piece) => [piece.id ?? "unit", piece.label]));

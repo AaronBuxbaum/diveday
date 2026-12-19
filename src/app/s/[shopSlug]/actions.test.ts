@@ -1,6 +1,9 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fileScopedShopContext } from "@/test/db";
+import { afterCallbacks, runAfterCallbacks } from "@/test/fake-next-server";
+import "@/test/fake-rate-limit";
+import "@/test/fake-request-ip";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).
@@ -21,26 +24,8 @@ const ctx = fileScopedShopContext();
  * every outcome alike — matched, unmatched, malformed, or throttled.
  */
 
-const hoisted = vi.hoisted(() => ({ afterTasks: [] as Array<() => unknown> }));
-
-vi.mock("next/server", () => ({
-  after: vi.fn((task: () => unknown) => {
-    hoisted.afterTasks.push(task);
-  }),
-}));
-
 const sendFindMyBookingLinks = vi.fn((..._args: unknown[]) => new Promise(() => {}));
 vi.mock("@/features/bookings/find-my-booking", () => ({ sendFindMyBookingLinks }));
-
-vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
-
-vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
-  return {
-    ...actual,
-    checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })),
-  };
-});
 
 const { requestFindMyBookingAction } = await import("./actions");
 const { checkRateLimit } = await import("@/lib/platform/rate-limit");
@@ -48,7 +33,6 @@ const { createBooking } = await import("@/db/bookings/bookings");
 const { upcomingTripsWithCounts } = await import("@/db/trips/trips-queries.test-support");
 
 beforeEach(() => {
-  hoisted.afterTasks.length = 0;
   sendFindMyBookingLinks.mockClear();
   vi.mocked(checkRateLimit).mockResolvedValue({ allowed: true, retryAfterMs: 0 });
 });
@@ -115,8 +99,8 @@ describe("requestFindMyBookingAction", () => {
     // `after()` is still scheduled — an allowed and a throttled request must
     // cost the same before the response is sent (Finding 3) — but running the
     // deferred callback must not actually reach the send.
-    expect(hoisted.afterTasks).toHaveLength(1);
-    await hoisted.afterTasks[0]?.();
+    expect(afterCallbacks).toHaveLength(1);
+    await runAfterCallbacks();
     expect(sendFindMyBookingLinks).not.toHaveBeenCalled();
   });
 
@@ -131,30 +115,29 @@ describe("requestFindMyBookingAction", () => {
     );
     expect(result).toEqual({ success: true });
     // The work was scheduled, just never awaited by the response itself.
-    expect(hoisted.afterTasks).toHaveLength(1);
+    expect(afterCallbacks).toHaveLength(1);
   });
 
   it("reaches the actual send only for a real shop, a well-formed email, and no throttle", async () => {
     const shop = await shopWithBooking();
 
     await requestFindMyBookingAction(shop.slug, {}, formWithEmail("nora@example.com"));
-    expect(hoisted.afterTasks).toHaveLength(1);
-    await hoisted.afterTasks[0]?.();
+    expect(afterCallbacks).toHaveLength(1);
+    await runAfterCallbacks();
     expect(sendFindMyBookingLinks).toHaveBeenCalledTimes(1);
-    hoisted.afterTasks.length = 0;
     sendFindMyBookingLinks.mockClear();
 
     // A malformed email short-circuits before `after()` is scheduled at all —
     // it costs no DB read either way, the one asymmetry this action keeps
     // (matching `requestPasswordReset`'s own accepted shape).
     await requestFindMyBookingAction(shop.slug, {}, formWithEmail("not-an-email"));
-    expect(hoisted.afterTasks).toHaveLength(0);
+    expect(afterCallbacks).toHaveLength(0);
 
     // A shop that does not exist still schedules `after()` (same fixed cost),
     // but the deferred callback finds no shop and never reaches the send.
     await requestFindMyBookingAction("no-such-shop", {}, formWithEmail("nora@example.com"));
-    expect(hoisted.afterTasks).toHaveLength(1);
-    await hoisted.afterTasks[0]?.();
+    expect(afterCallbacks).toHaveLength(1);
+    await runAfterCallbacks();
     expect(sendFindMyBookingLinks).not.toHaveBeenCalled();
   });
 

@@ -3,6 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import "@/test/harness";
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-next-server";
 import { diveSites } from "@/db/schema";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { diverTranslator } from "@/i18n/messages";
@@ -10,7 +11,6 @@ import { fileScopedShopContext } from "@/test/db";
 
 const ctx = fileScopedShopContext();
 
-vi.mock("next/server", () => ({ connection: vi.fn(async () => undefined) }));
 vi.mock("@/features/platform/shops-cached", () => ({
   shopBySlugCached: vi.fn((slug: string) => getShopBySlug(ctx.db, slug)),
 }));

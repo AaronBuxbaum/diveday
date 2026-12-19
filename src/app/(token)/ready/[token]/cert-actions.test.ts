@@ -1,6 +1,7 @@
 import { and, eq, gt, isNull, ne } from "drizzle-orm";
 import "@/test/harness";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-i18n-request";
 import { createCertification, reviewCertification } from "@/db/boarding/readiness";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import { bookings, cards, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
@@ -10,6 +11,8 @@ import { buildDiverChecklist } from "@/lib/boarding/readiness-summary";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext } from "@/test/db";
+import "@/test/fake-rate-limit";
+import "@/test/fake-request-ip";
 
 /**
  * **"I'm not certified yet" on `/ready`**, against a
@@ -19,16 +22,6 @@ import { fileScopedShopContext } from "@/test/db";
  */
 
 const fileCtx = fileScopedShopContext();
-
-vi.mock("@/i18n/request", () => ({
-  requestLocale: vi.fn(async () => "en-US"),
-  requestFirstHandLocale: vi.fn(async () => null),
-}));
-vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.9") }));
-vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
-  return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })) };
-});
 
 import {
   declareNoCertificationFromReady,

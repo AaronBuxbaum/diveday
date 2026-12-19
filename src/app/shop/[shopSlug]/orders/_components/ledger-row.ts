@@ -1,5 +1,4 @@
 import type { LedgerRow } from "@/db/money/orders";
-import { ORDER_COLLECTION_KEYS } from "@/i18n/order-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { ORDER_STATUS_TABLE } from "@/lib/money/order-status";
 import { formatMoneyCents } from "@/lib/time/format";
@@ -61,7 +60,7 @@ export function orderLedgerRow(
     method:
       row.order.collection === "stripe_invoice"
         ? null
-        : t(ORDER_COLLECTION_KEYS[row.order.collection]),
+        : t(`orders.collection.${row.order.collection}`),
     amount,
   };
 }

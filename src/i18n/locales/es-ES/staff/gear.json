@@ -20,16 +20,16 @@
     "other": "Otro"
   },
   "status": {
-    "inService": "En servicio",
-    "needsService": "Necesita mantenimiento"
+    "in_service": "En servicio",
+    "needs_service": "Necesita mantenimiento"
   },
   "serviceKinds": {
     "service": "Servicio",
-    "hydroTest": "Prueba hidrostática",
-    "visualInspection": "Inspección visual",
-    "o2Clean": "Limpieza de O2",
-    "aedPads": "Parches",
-    "aedBattery": "Batería",
+    "hydro_test": "Prueba hidrostática",
+    "visual_inspection": "Inspección visual",
+    "o2_clean": "Limpieza de O2",
+    "aed_pads": "Parches",
+    "aed_battery": "Batería",
     "expiry": "Fecha de vencimiento",
     "note": "Nota de estado"
   },
@@ -41,10 +41,10 @@
   "phase": {
     "reserved": "Reservado",
     "out": "Fuera",
-    "dueBackToday": "Vuelve hoy",
+    "due_back_today": "Vuelve hoy",
     "overdue": "Atrasado",
     "returned": "Devuelto",
-    "neverPickedUp": "Nunca recogido"
+    "never_picked_up": "Nunca recogido"
   },
   "returns": {
     "holder": "Con {name}",

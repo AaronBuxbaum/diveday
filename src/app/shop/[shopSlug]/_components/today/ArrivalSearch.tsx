@@ -1,8 +1,10 @@
 "use client";
 
-import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef } from "react";
 import { QueryForm } from "@/components/ui/QueryForm";
 import { SearchField } from "@/components/ui/search-field";
+import { useDebouncedCall } from "@/components/use-debounced-call";
+import { useHydrated } from "@/components/use-hydrated";
 import { SHOP_MAIN_ID } from "../RouteFocus";
 
 /**
@@ -18,16 +20,10 @@ export function ArrivalSearch({
 }) {
   const searchRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
-  const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [hydrated, setHydrated] = useState(false);
-
-  const clearSearchTimer = useCallback(() => {
-    if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
-    searchTimerRef.current = null;
-  }, []);
+  const search = useDebouncedCall(300);
+  const hydrated = useHydrated();
 
   useEffect(() => {
-    setHydrated(true);
     const active = document.activeElement;
     const initialFocus =
       active === document.body ||
@@ -41,29 +37,24 @@ export function ArrivalSearch({
     ) {
       searchRef.current?.focus({ preventScroll: true });
     }
-    return () => {
-      clearSearchTimer();
-    };
-  }, [clearSearchTimer]);
+  }, []);
 
   /** Apply after a short pause, so a typed no-match never leaves stale results on screen. */
   function applySearchOnInput(event: FormEvent<HTMLInputElement>) {
-    clearSearchTimer();
+    search.cancel();
     const value = event.currentTarget.value.trim();
     if (value === "") {
       if (query !== "") formRef.current?.requestSubmit();
       return;
     }
     if (value === query) return;
-    searchTimerRef.current = setTimeout(() => {
-      formRef.current?.requestSubmit();
-    }, 300);
+    search.call(() => formRef.current?.requestSubmit());
   }
 
   // A router navigation, not a native GET submit — see `QueryForm`: a full
   // document reload put the staffer back at the top of the page every time.
   return (
-    <QueryForm ref={formRef} onSubmitCapture={clearSearchTimer}>
+    <QueryForm ref={formRef} onSubmitCapture={search.cancel}>
       <SearchField
         ref={searchRef}
         id="arrival-search"

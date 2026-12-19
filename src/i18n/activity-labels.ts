@@ -2,7 +2,6 @@ import type { CatchUpGroup, CatchUpKind } from "@/lib/day/catch-up";
 import { activityParams, isActivityCode } from "@/lib/records/activity";
 import type {
   ReviewModerationLineCode,
-  ShopActivityKind,
   ShopActivitySource,
   TripChangeLineCode,
 } from "@/lib/shop-setup/shop-activity";
@@ -78,16 +77,6 @@ export function shopActivityLineText(
   const key = TRIP_CHANGE_LINE_KEYS[line.code as TripChangeLineCode];
   return key ? t(key, { actor }) : t("activity.unknown");
 }
-
-/** The kind filter's words, keyed by the kind so a seventh cannot arrive unworded. */
-export const SHOP_ACTIVITY_KIND_KEYS: Record<ShopActivityKind, StaffMessageKey> = {
-  seats: "activity.log.kind.seats",
-  departures: "activity.log.kind.departures",
-  money: "activity.log.kind.money",
-  safety: "activity.log.kind.safety",
-  records: "activity.log.kind.records",
-  reviews: "activity.log.kind.reviews",
-};
 
 /**
  * The catch-up strip's words:

@@ -3,6 +3,8 @@ import { cleanup, render, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { PublicCrewMember } from "@/db/trips/trips";
 import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
+import { MARINE_LIFE_CATALOG } from "@/lib/sites/marine-life-catalog";
+import { aCreature, aDiveBriefing, type DiveBriefingOverrides } from "@/test/dive-briefing";
 import { pitchHasDoor, pitchOpensOnDoor, TripPitch } from "./TripPitch";
 import type { DiveBriefing } from "./types";
 
@@ -22,39 +24,30 @@ const CREATURES = [
 ];
 
 function creature(name: string, index: number) {
-  return {
+  return aCreature({
     id: `creature-${index}`,
-    slug: `creature-${index}`,
+    slug: MARINE_LIFE_CATALOG[index].slug,
     name,
     scientificName: `Testus ${index}`,
     kind: "fish",
     description: `${name} field note.`,
-    preparationTip: null,
+    preparationTip: "",
     imageUrl: `/marine-life/creature-${index}.jpg`,
-  } as unknown as DiveBriefing["creatures"][number];
+  });
 }
 
-function briefing(overrides: Partial<DiveBriefing> = {}): DiveBriefing {
-  return {
+function briefing(overrides: DiveBriefingOverrides = {}): DiveBriefing {
+  return aDiveBriefing({
     dive: { id: "dive-1", diveNumber: 1, title: "French Reef swim-throughs" },
     diveSite: {
       id: "site-1",
       name: "French Reef",
       depthRange: "to 12 m",
       difficultyLevel: "advanced",
-      fitTone: null,
       fitNote: "A gentle mooring with a sand channel to follow back.",
-      divePlan: null,
-      currentNote: null,
-      conservationNote: null,
-      marineLife: null,
-      marineLifeDescription: null,
-      landmarks: null,
-      routePoints: null,
     },
-    creatures: [],
     ...overrides,
-  } as unknown as DiveBriefing;
+  });
 }
 
 const CREW: PublicCrewMember[] = [
@@ -171,10 +164,8 @@ describe("TripPitch", () => {
               conservationNote: null,
               marineLife: null,
               marineLifeDescription: null,
-              landmarks: null,
-              routePoints: null,
             },
-          } as unknown as DiveBriefing),
+          }),
         ]}
         crew={[]}
         locale={DEFAULT_DIVER_LOCALE}
@@ -199,7 +190,7 @@ describe("TripPitch", () => {
     expect(container.querySelector("section")?.lastElementChild?.tagName).toBe("DETAILS");
     expect(container.querySelector("[data-pitch-door-body]")).toHaveClass("pb-6");
     cleanup();
-    const bare = [briefing({ diveSite: null } as unknown as Partial<DiveBriefing>)];
+    const bare = [briefing({ diveSite: null })];
     expect(pitchHasDoor(bare, [])).toBe(false);
   });
 
@@ -222,7 +213,7 @@ describe("TripPitch", () => {
       return first;
     };
     const faces = [briefing({ creatures: CREATURES.map(creature) })];
-    const crewOnly = [briefing({ diveSite: null } as unknown as Partial<DiveBriefing>)];
+    const crewOnly = [briefing({ diveSite: null })];
     // The fit word's badge, the door alone, and nothing at all.
     expect(opensOn(faces, CREW)).toBe("P");
     expect(opensOn(crewOnly, CREW)).toBe("DETAILS");
@@ -240,7 +231,7 @@ describe("TripPitch", () => {
   it("renders nothing at all for a bare course session", () => {
     const { container } = render(
       <TripPitch
-        briefings={[briefing({ diveSite: null } as unknown as Partial<DiveBriefing>)]}
+        briefings={[briefing({ diveSite: null })]}
         crew={[]}
         locale={DEFAULT_DIVER_LOCALE}
         timeZone="UTC"
@@ -270,10 +261,8 @@ describe("TripPitch", () => {
               conservationNote: null,
               marineLife: null,
               marineLifeDescription: null,
-              landmarks: null,
-              routePoints: null,
             },
-          } as unknown as DiveBriefing),
+          }),
         ]}
         crew={[]}
         locale={DEFAULT_DIVER_LOCALE}
@@ -307,7 +296,7 @@ describe("the pitch's fit line", () => {
           briefing({
             creatures: CREATURES.map(creature),
             diveSite: { ...briefing().diveSite, difficultyLevel: "beginner" },
-          } as unknown as Partial<DiveBriefing>),
+          }),
         ]}
         crew={CREW}
         locale={DEFAULT_DIVER_LOCALE}
@@ -348,7 +337,7 @@ describe("the log entry behind the door (issue #2430)", () => {
   });
 
   it("is the only thing a door holds for a day with nothing else to open", () => {
-    const bare = [briefing({ diveSite: null } as unknown as Partial<DiveBriefing>)];
+    const bare = [briefing({ diveSite: null })];
     expect(pitchHasDoor(bare, [])).toBe(false);
     expect(pitchHasDoor(bare, [], true)).toBe(true);
     expect(pitchOpensOnDoor(bare, [], true)).toBe(true);

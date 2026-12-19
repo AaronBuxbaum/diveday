@@ -94,27 +94,6 @@ export async function setBackupDeliveryObjectKey(
     );
 }
 
-/** Makes a re-invoked weekly cron a no-op. Manual runs do not count: a test must not cancel the scheduled one. */
-export async function hasDeliveredScheduledBackup(
-  db: DbExecutor,
-  shopId: string,
-  periodKey: string,
-): Promise<boolean> {
-  const [row] = await db
-    .select({ id: shopBackupDeliveries.id })
-    .from(shopBackupDeliveries)
-    .where(
-      and(
-        eq(shopBackupDeliveries.shopId, shopId),
-        eq(shopBackupDeliveries.periodKey, periodKey),
-        eq(shopBackupDeliveries.trigger, "scheduled"),
-        eq(shopBackupDeliveries.status, "succeeded"),
-      ),
-    )
-    .limit(1);
-  return Boolean(row);
-}
-
 export async function listBackupDeliveries(
   db: DbExecutor,
   shopId: string,

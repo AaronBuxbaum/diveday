@@ -594,18 +594,6 @@ export type PreparedDiveSiteCreaturesImport = {
   fatal: PreparedDiveSiteImport["fatal"] | "no_slug_column" | null;
 };
 
-/**
- * Whether a file's header is the field-guide file's rather than the sites
- * file's. The two arrive in one upload (one bundle, one import — a shop asked
- * to run two imports in order will run them in the wrong one), so the action
- * tells them apart by what they carry, not by what the shop named them.
- */
-export function isDiveSiteCreaturesCsv(csv: string): boolean {
-  const header = parseCsv(csv.slice(0, 4096))[0] ?? [];
-  const names = new Set(header.map(normalizeImportKey));
-  return names.has("catalog_slug") && names.has("dive_site_id");
-}
-
 export function prepareDiveSiteCreaturesImport(csv: string): PreparedDiveSiteCreaturesImport {
   // The caps the sites half and the contacts importer enforce, for the same
   // reason: a restore is one server action against a shared database, and a

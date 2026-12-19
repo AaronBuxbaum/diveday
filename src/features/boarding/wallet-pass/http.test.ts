@@ -5,13 +5,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import { bookings, shops, tripsWithDeleted, walletPasses } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
+import { setRequestLocale } from "@/test/fake-i18n-request";
 import { generateWalletTestCredentials } from "@/test/wallet-credentials";
 import { appleServiceResponse, walletDepartureResponse, walletUrlForToken } from "./http";
 
-vi.mock("@/i18n/request", () => ({ requestLocale: async () => "es-ES" }));
 const ctx = fileScopedShopContext();
 const credentials = generateWalletTestCredentials();
 beforeEach(() => {
+  setRequestLocale("es-ES");
   vi.stubEnv("APPLE_PASS_TYPE_ID", "pass.app.diveday.test");
   vi.stubEnv("APPLE_TEAM_ID", "TESTTEAM01");
   vi.stubEnv("APPLE_PASS_CERTIFICATE_PEM", credentials.certificate);

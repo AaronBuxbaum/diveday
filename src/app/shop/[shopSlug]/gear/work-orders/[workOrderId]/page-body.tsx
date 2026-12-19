@@ -17,7 +17,7 @@ import { gearItemKindLabel } from "@/i18n/gear-labels";
 import { requestLocale } from "@/i18n/request";
 import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
 import { workOrderStatusLabel, workOrderStatusTone } from "@/i18n/work-order-labels";
-import { isCustomerRegulatorServiceMonths, type WorkOrderOutcome } from "@/lib/gear/work-orders";
+import { isCustomerRegulatorServiceMonths } from "@/lib/gear/work-orders";
 import { toShopCurrency } from "@/lib/money/money";
 import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
@@ -99,7 +99,7 @@ export async function WorkOrderPageBody({
   const { detail, staff, clocks } = page;
   const { workOrder } = detail;
   const deleted = workOrder.deletedAt !== null;
-  const outcome = workOrder.outcome as WorkOrderOutcome | null;
+  const outcome = workOrder.outcome;
   const localLineRefusal = isLineAddRefusal(notice, form, deleted);
   const editFeedback = lineEditFeedback(notice, form, line, detail.lines, deleted);
   const banner = noticeFromParam(

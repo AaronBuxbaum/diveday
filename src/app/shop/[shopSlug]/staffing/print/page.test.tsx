@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-i18n-request";
 import { getDb } from "@/db/client";
 import type { StaffingView } from "@/features/crew-and-boats/staffing/store";
 import { signInAtFakeGate } from "@/test/fake-session";
@@ -19,7 +20,6 @@ vi.mock("@/features/crew-and-boats/staffing/store", () => ({
     crewRequests: [],
   })),
 }));
-vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US") }));
 
 const PERSON_ID = "22222222-2222-4222-8222-222222222222";
 

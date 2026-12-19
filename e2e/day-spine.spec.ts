@@ -96,8 +96,8 @@ test("Needs you names each diver once under each boat", async ({ page }) => {
     // Folded rows are in the page too, inside "and N more".
     const names = await group
       .locator("li")
-      .filter({ hasNotText: staff("today.actionKind.helpRequest") })
-      .filter({ hasNotText: staff("today.actionKind.emailDelivery") })
+      .filter({ hasNotText: staff("today.actionKind.help_request") })
+      .filter({ hasNotText: staff("today.actionKind.email_delivery") })
       .locator("span.font-medium")
       .allTextContents();
     expect(new Set(names).size).toBe(names.length);

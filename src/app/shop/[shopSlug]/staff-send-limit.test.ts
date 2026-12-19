@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-next-server";
+import "@/test/fake-analytics";
 import { bookings, userAccounts } from "@/db/schema";
 import { inviteStaffMember } from "@/features/accounts/staff-accounts";
 import { fileScopedShopContext } from "@/test/db";
@@ -13,15 +15,6 @@ import { redirectedTo, SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/st
  * everyone on a departure.
  */
 
-vi.mock("next/server", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("next/server")>();
-  return { ...actual, after: vi.fn() };
-});
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
-vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
-  return { ...actual, checkRateLimit: vi.fn() };
-});
 vi.mock("@/db/messages/notifications", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/messages/notifications")>();
   return { ...actual, sendNotification: vi.fn() };
@@ -67,6 +60,7 @@ import { sendTripRecaps } from "@/features/after-the-dive/recap/recap-send.store
 import { sendInterestReply } from "@/features/bookings/interest-replies";
 import { checkRateLimit, RATE_LIMITS } from "@/lib/platform/rate-limit";
 import { signInAsPerson } from "@/test/harness";
+import "@/test/fake-rate-limit";
 import { sendRecapAction } from "./actions";
 import { replyToDiverAction } from "./divers/[personId]/details-actions";
 import { replyToRequestAction } from "./requests/actions";

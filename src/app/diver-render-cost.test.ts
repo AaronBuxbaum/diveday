@@ -1,7 +1,8 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { and, asc, desc, eq, gt, lt } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import "@/test/fake-next-server";
 import { readAfterTheDive } from "@/app/(token)/ready/[token]/_components/after-dive-reads";
 import { readReadyActions } from "@/app/(token)/ready/[token]/_components/ready-date-actions";
 import { readReadyThread } from "@/app/(token)/ready/[token]/_components/thread-reads";
@@ -23,8 +24,6 @@ import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { EVERY_WEEKDAY } from "@/lib/trips/recurrence";
 import { seededShopContext } from "@/test/db";
 import { phaseCountingDb, report } from "@/test/render-phases";
-
-vi.mock("next/server", () => ({ after: vi.fn() }));
 
 /**
  * **What the diver pages whose reads live in `src/app` cost** — the public schedule,

@@ -1,9 +1,11 @@
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field, FieldActions, FieldGrid } from "@/components/ui/form";
-import { CERTIFICATION_LEVEL_KEYS, SPECIALTY_KEYS } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { CertificationLevel } from "@/lib/certifications/certification-levels";
+import {
+  CERTIFICATION_LEVELS,
+  type CertificationLevel,
+} from "@/lib/certifications/certification-levels";
 import { AGENCY_KEYS } from "../../../divers/[personId]/_components/shared";
 import { recordCounterRentalCardAction } from "../actions";
 
@@ -33,7 +35,7 @@ export function RentalCardSeen({
   const facts = [
     summary.verifiedLevel
       ? t("counterRentals.new.cards.verified", {
-          level: t(CERTIFICATION_LEVEL_KEYS[summary.verifiedLevel]),
+          level: t(`shared.readiness.certificationLevels.${summary.verifiedLevel}`),
         })
       : t("counterRentals.new.cards.none"),
     summary.drysuit ? t("counterRentals.new.cards.drysuit") : null,
@@ -71,12 +73,14 @@ export function RentalCardSeen({
                 className={controlClass}
                 defaultValue={summary.verifiedLevel ? "specialty:drysuit" : "level:open_water"}
               >
-                {Object.entries(CERTIFICATION_LEVEL_KEYS).map(([value, key]) => (
+                {CERTIFICATION_LEVELS.map((value) => (
                   <option key={value} value={`level:${value}`}>
-                    {t(key)}
+                    {t(`shared.readiness.certificationLevels.${value}`)}
                   </option>
                 ))}
-                <option value="specialty:drysuit">{t(SPECIALTY_KEYS.drysuit)}</option>
+                <option value="specialty:drysuit">
+                  {t("shared.readiness.specialties.drysuit")}
+                </option>
               </select>
             </Field>
             <Field label={t("divers.certifications.agency")}>

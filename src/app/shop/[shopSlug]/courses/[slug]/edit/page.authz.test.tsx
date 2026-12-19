@@ -3,6 +3,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { isValidElement, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-i18n-request";
 import { canPerson } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { getCourseBySlug, getCourseTemplateUpdate } from "@/features/training/courses/store";
@@ -59,13 +60,11 @@ vi.mock("@/db/training/course-forms", () => ({
 }));
 vi.mock("@/features/training/courses/store", () => ({
   getCourseBySlug: vi.fn(),
-  courseIdsEverOnBoard: vi.fn(async () => new Set<string>()),
   getCourseTemplateUpdate: vi.fn(),
 }));
 vi.mock("@/db/accounts/authz", () => ({
   canPerson: vi.fn(),
 }));
-vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US") }));
 vi.mock("@/lib/platform/image-limits", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/platform/image-limits")>()),
   MAX_IMAGE_MB: 5,

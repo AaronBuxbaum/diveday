@@ -35,7 +35,7 @@ no refusal message carries: [docs/agents/repo-checks/rules-infra.md](../../docs/
   ([cloudwatch-observability-runbook.md](../../docs/engineering/cloudwatch-observability-runbook.md)).
 - **ASCII only** in everything a deploy carries out of the repo — all of `infra/`,
   `config/env-registry.mjs`, `scripts/render-env-example.mjs` and `.env.example`
-  (`scripts/check-infra-ascii.mjs`).
+  (`infra/lib/deployed-text-ascii.test.ts`).
 - **Node majors** are three constants in `scripts/check-node-version.mjs` (`NODE_MAJOR`,
   `NODE_FLOOR`, `LAMBDA_NODE_MAJOR`); change them there first. The Lambda major is deliberately
   separate from the toolchain major.

@@ -18,6 +18,7 @@ import { listStaff } from "@/db/trips/trips";
 import { addCrewRecapPhoto } from "@/features/after-the-dive/recap/recap-photos.store";
 import { markBookingNoShow } from "@/features/boarding/no-show";
 import { getTripOpenSeatsDebrief } from "@/features/bookings/open-seats/store";
+import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { rollCallCheckpoints } from "@/lib/boarding/roll-call";
 import { nowMs } from "@/lib/time/clock";
 import { markArrived } from "@/test/arrivals";
@@ -325,7 +326,7 @@ describe("day close-out (in-memory PGlite)", () => {
       // Later than anything the seed wrote, so these two marks are the last.
       const late = (minutes: number) => new Date(completed.endsAt.getTime() + minutes * 60_000);
       type MarkOptions = {
-        checkpoint?: string;
+        checkpoint?: RollCallCheckpoint;
         status?: "boarded" | "not_boarded" | "cleared";
         recordedBy?: string;
       };

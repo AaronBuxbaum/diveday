@@ -9,7 +9,7 @@ type Props = {
   doc: IncidentExportDocument;
   t: StaffTranslator;
   dateTime: (value: string) => string;
-  checkpointText: (value: string) => string;
+  checkpointText: (value: RollCallCheckpoint) => string;
   memberList: Intl.ListFormat;
   checkpointClass: string;
 };

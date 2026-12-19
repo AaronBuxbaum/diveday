@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-analytics";
 import { redirectedTo as landingOf } from "@/test/harness";
+import "@/test/fake-rate-limit";
+import "@/test/fake-request-ip";
 
 /**
  * A party lead's own cancel on /ready (batch 6 item 10): the seats
@@ -16,12 +19,6 @@ vi.mock("@/db/platform/operations", () => ({
 vi.mock("@/features/bookings/booking-cancelled-notice", () => ({
   sendBookingCancelledNotice: vi.fn(),
 }));
-vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
-vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
-  return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })) };
-});
 vi.mock("./action-helpers", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./action-helpers")>();
   return { ...actual, contextFor: vi.fn() };

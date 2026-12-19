@@ -12,6 +12,7 @@ import { listStaff } from "@/db/trips/trips";
 import { shopClock } from "@/features/day/shop-clock";
 import { recordTripStage } from "@/features/trips/trip-stages";
 import { staffTranslator } from "@/i18n/staff-messages";
+import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { formatDateTimeTz } from "@/lib/time/format";
 import { shopDayBounds } from "@/lib/time/zoned";
@@ -452,7 +453,7 @@ describe("unclosed roll call (DOM-H3), the boat out", () => {
           bookingId: string;
           staffId: string;
           status: "boarded" | "not_boarded" | "cleared";
-          checkpoint: string;
+          checkpoint: RollCallCheckpoint;
           occurredAt?: Date;
         }) {
           await seedRollCallEvidence(ctx.db, {

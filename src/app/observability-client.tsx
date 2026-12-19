@@ -1,7 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { useAfterIdle } from "@/components/use-after-idle";
 import { redactCapabilityUrl } from "@/lib/platform/capability-urls";
 import { WebVitals } from "./web-vitals-client";
 
@@ -82,18 +83,7 @@ const CloudWatchRum = dynamic(() => import("./rum-client").then((mod) => mod.Clo
  * arriving after it (ADR 20260806-cloudwatch-rum-and-vitals).
  */
 export function Observability() {
-  const [ready, setReady] = useState(false);
-
-  useEffect(() => {
-    // Safari has no requestIdleCallback; a short timeout is still well clear
-    // of the critical hydration path it would otherwise share with.
-    if (typeof requestIdleCallback === "function") {
-      const handle = requestIdleCallback(() => setReady(true));
-      return () => cancelIdleCallback(handle);
-    }
-    const handle = setTimeout(() => setReady(true), 200);
-    return () => clearTimeout(handle);
-  }, []);
+  const ready = useAfterIdle(200);
 
   return (
     <>

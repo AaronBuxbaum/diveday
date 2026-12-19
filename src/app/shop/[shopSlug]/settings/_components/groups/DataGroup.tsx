@@ -26,10 +26,7 @@ import { CONNECTION_STATE_KEYS, DATA_GROUP, SettingsGroup, type SettingsView } f
  * "certification_card" on the panel. `certification_card` and
  * `waiver_document` are queued by diver erasure (ADR 20260802-diver-data-erasure).
  *
- * **Keyed by the enum**, so a tenth member cannot arrive without a word. Open
- * keys are not hypothetical here: `src/i18n/today-labels.ts`'s
- * `MEDIA_DELETION_KIND_KEYS` shipped seven rows against nine reachable kinds
- * and put a raw `shop_logo` on the Today queue until it was closed the same way.
+ * **Keyed by the enum**, so a tenth member cannot arrive without a word.
  *
  * **The nine words exist twice on purpose**, here and as
  * `today.opsAlert.mediaKind.*`. Two areas, two bundles, one file per area — the

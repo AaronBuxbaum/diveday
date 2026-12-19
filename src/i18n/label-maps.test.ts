@@ -1,32 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { MediaDeletionKind, PaymentOperationKind } from "@/db/schema";
-import { boatWorkText } from "@/features/crew-and-boats/boat-work/labels";
-import type { BoatWorkCode } from "@/features/crew-and-boats/boat-work/rules";
-import {
-  DIVER_DIVE_INTENT_KEYS,
-  DIVER_RE_ENTRY_KEYS,
-  STAFF_RE_ENTRY_KEYS,
-  staffDiveIntentLine,
-} from "@/features/trips/dive-intent/labels";
-import { ROLL_CALL_GAPS } from "@/lib/boarding/roll-call-gaps";
-import {
-  type ReviewModerationLineCode,
-  SHOP_ACTIVITY_KINDS,
-  type TripChangeLineCode,
-} from "@/lib/shop-setup/shop-activity";
+import type { ReviewModerationLineCode, TripChangeLineCode } from "@/lib/shop-setup/shop-activity";
 import type { DepthUnit } from "@/lib/sites/depth-units";
-import { DIVE_SITE_DIFFICULTIES } from "@/lib/sites/dive-site-difficulty";
-import { SEA_STATES, WIND_STATES } from "@/lib/sites/marine-forecast";
-import type { TemperatureUnit } from "@/lib/sites/temperature-units";
-import { DIVE_INTENTS } from "@/lib/trips/dive-intent";
-import { PLAN_CHANGE_REASONS } from "@/lib/trips/plan-change";
-import { SHOP_ACTIVITY_KIND_KEYS, shopActivityLineText } from "./activity-labels";
-import {
-  CLOSEOUT_STATUS_KEYS,
-  closeoutDepartureDetailText,
-  planChangeText,
-} from "./closeout-labels";
-import { diveSiteDifficultyLabel } from "./dive-site-labels";
+import { shopActivityLineText } from "./activity-labels";
 import { codeRows, everyCodeOf, type LabelMapCase } from "./label-map-test-fixtures";
 import { BOARDING_LABEL_MAP_CASES } from "./label-maps-boarding-test-fixtures";
 import { BUDDY_LABEL_MAP_CASES } from "./label-maps-buddy-test-fixtures";
@@ -40,23 +15,13 @@ import {
 } from "./next-dive-labels";
 import { DEFAULT_DIVER_LOCALE, DIVER_LOCALES } from "./settings";
 import { staffTranslator } from "./staff-messages";
-import { STAFF_ROLE_LABEL_KEYS, staffRoleLabel } from "./staff-role-labels";
 import {
   CERTIFICATION_NEXT_KEYS,
   SIGN_NEXT_KEYS,
-  THREAD_STEP_NEXT_KEYS,
   THREAD_STEP_STATE_KEYS,
   THREAD_STEP_TITLE_KEYS,
 } from "./thread-labels";
-import { ACTION_KIND_KEYS } from "./today-labels";
-import { mediaDeletionKindText, stuckOperationKindText } from "./today-office-labels";
-import {
-  depthText,
-  diveSiteDepthText,
-  seaStateText,
-  temperatureText,
-  windText,
-} from "./unit-labels";
+import { diveSiteDepthText } from "./unit-labels";
 
 /**
  * **Every code-to-message-key map in this directory, rendered**.
@@ -123,13 +88,6 @@ import {
  * the counted sentences below are rendered at one representative count.
  */
 
-const BOAT_WORK_CODES = everyCodeOf<BoatWorkCode>({
-  missing_sizes: true,
-  ungated_nitrox: true,
-  missing_contact: true,
-  open_orders: true,
-});
-
 const REVIEW_MODERATION_LINES = everyCodeOf<ReviewModerationLineCode>({
   published: true,
   hidden: true,
@@ -142,39 +100,6 @@ const TRIP_CHANGE_LINES = everyCodeOf<TripChangeLineCode>({
 });
 
 const DEPTH_UNITS = everyCodeOf<DepthUnit>({ meters: true, feet: true });
-
-const TEMPERATURE_UNITS = everyCodeOf<TemperatureUnit>({ celsius: true, fahrenheit: true });
-
-/**
- * **The two maps that were keyed by `string`, now keyed by their enum.** The
- * issue that folded these rows in called deciding their codes the one
- * judgement call, because `Record<string, StaffMessageKey>` has no codes a
- * compiler can name and the keys of the literal only ever prove the rows
- * somebody already wrote. Both had a closed source of truth already — the
- * `payment_operation_kind` and `media_deletion_kind` pg enums — so the answer
- * was to key the maps on those rather than to assert the weaker thing here.
- * missing kinds were reachable, which is what the weaker assertion would have
- * missed.
- */
-const PAYMENT_OPERATION_KINDS = everyCodeOf<PaymentOperationKind>({
-  checkout_session: true,
-  invoice: true,
-  refund: true,
-});
-
-const MEDIA_DELETION_KINDS = everyCodeOf<MediaDeletionKind>({
-  course_photo: true,
-  recap_photo: true,
-  certification_card: true,
-  waiver_document: true,
-  dive_site_photo: true,
-  shop_logo: true,
-  shop_hero: true,
-  staff_profile: true,
-  boat_photo: true,
-  arrival_photo: true,
-  payment_receipt: true,
-});
 
 /** Every fact a next-dive reason sentence can name, so one object covers all five. */
 const NEXT_DIVE_FACTS = { site: "Blue Hole", course: "Advanced Open Water", lens: "drift" };
@@ -204,86 +129,8 @@ const CASES: readonly LabelMapCase[] = [
       }),
     ),
   },
-  {
-    module: "activity-labels.ts",
-    map: "SHOP_ACTIVITY_KIND_KEYS",
-    rows: codeRows(SHOP_ACTIVITY_KINDS, (locale, kind) =>
-      staffTranslator(locale)(SHOP_ACTIVITY_KIND_KEYS[kind]),
-    ),
-  },
-  {
-    module: "../features/crew-and-boats/boat-work/labels.ts",
-    map: "BOAT_WORK_KEYS",
-    rows: codeRows(BOAT_WORK_CODES, (locale, code) =>
-      boatWorkText(staffTranslator(locale), { code, count: 2, tone: "work" }),
-    ),
-  },
   ...BUDDY_LABEL_MAP_CASES,
   ...PLACE_LABEL_MAP_CASES,
-  {
-    module: "closeout-labels.ts",
-    map: "CLOSEOUT_STATUS_KEYS",
-    rows: codeRows(keysOf(CLOSEOUT_STATUS_KEYS), (locale, status) =>
-      staffTranslator(locale)(CLOSEOUT_STATUS_KEYS[status]),
-    ),
-  },
-  {
-    module: "closeout-labels.ts",
-    map: "GAP_DETAIL_KEYS",
-    // Private, and every one of its six sentences interpolates both a count
-    // and a dive number — the case a bundle comparison cannot see at all.
-    rows: codeRows(keysOf(ROLL_CALL_GAPS), (locale, gapReason) =>
-      closeoutDepartureDetailText(
-        staffTranslator(locale),
-        { status: "unreconciled", gapReason, uncounted: 2, diveNumber: 1 },
-        "4:30 PM",
-      ),
-    ),
-  },
-  {
-    module: "closeout-labels.ts",
-    map: "PLAN_CHANGE_REASON_KEYS",
-    rows: codeRows(PLAN_CHANGE_REASONS, (locale, reasonCode) =>
-      planChangeText(staffTranslator(locale), locale, [
-        { diveNumber: 1, siteName: "Blue Hole", reasonCode },
-      ]),
-    ),
-  },
-  {
-    module: "../features/trips/dive-intent/labels.ts",
-    map: "DIVER_DIVE_INTENT_KEYS",
-    rows: codeRows(keysOf(DIVER_DIVE_INTENT_KEYS), (locale, intent) =>
-      diverTranslator(locale)(DIVER_DIVE_INTENT_KEYS[intent]),
-    ),
-  },
-  {
-    module: "../features/trips/dive-intent/labels.ts",
-    map: "DIVER_RE_ENTRY_KEYS",
-    rows: codeRows(keysOf(DIVER_RE_ENTRY_KEYS), (locale, ask) =>
-      diverTranslator(locale)(DIVER_RE_ENTRY_KEYS[ask]),
-    ),
-  },
-  {
-    module: "../features/trips/dive-intent/labels.ts",
-    map: "STAFF_RE_ENTRY_KEYS",
-    rows: codeRows(keysOf(STAFF_RE_ENTRY_KEYS), (locale, ask) =>
-      staffTranslator(locale)(STAFF_RE_ENTRY_KEYS[ask]),
-    ),
-  },
-  {
-    module: "../features/trips/dive-intent/labels.ts",
-    map: "STAFF_DIVE_INTENT_KEYS",
-    rows: codeRows(DIVE_INTENTS, (locale, intent) =>
-      staffDiveIntentLine(staffTranslator(locale), [{ intent, count: 2 }], locale),
-    ),
-  },
-  {
-    module: "dive-site-labels.ts",
-    map: "DIFFICULTY_KEYS",
-    rows: codeRows(DIVE_SITE_DIFFICULTIES, (locale, difficulty) =>
-      diveSiteDifficultyLabel(difficulty, diverTranslator(locale)),
-    ),
-  },
   {
     module: "next-dive-labels.ts",
     map: "NEXT_DIVE_REASON_KEYS",
@@ -309,24 +156,10 @@ const CASES: readonly LabelMapCase[] = [
     ),
   },
   {
-    module: "staff-role-labels.ts",
-    map: "STAFF_ROLE_LABEL_KEYS",
-    rows: codeRows(keysOf(STAFF_ROLE_LABEL_KEYS), (locale, role) =>
-      staffRoleLabel(staffTranslator(locale), role),
-    ),
-  },
-  {
     module: "thread-labels.ts",
     map: "THREAD_STEP_TITLE_KEYS",
     rows: codeRows(keysOf(THREAD_STEP_TITLE_KEYS), (locale, step) =>
       diverTranslator(locale)(THREAD_STEP_TITLE_KEYS[step]),
-    ),
-  },
-  {
-    module: "thread-labels.ts",
-    map: "THREAD_STEP_NEXT_KEYS",
-    rows: codeRows(keysOf(THREAD_STEP_NEXT_KEYS), (locale, step) =>
-      diverTranslator(locale)(THREAD_STEP_NEXT_KEYS[step]),
     ),
   },
   {
@@ -351,70 +184,11 @@ const CASES: readonly LabelMapCase[] = [
     ),
   },
   {
-    module: "today-labels.ts",
-    map: "ACTION_KIND_KEYS",
-    rows: codeRows(keysOf(ACTION_KIND_KEYS), (locale, kind) =>
-      staffTranslator(locale)(ACTION_KIND_KEYS[kind]),
-    ),
-  },
-  {
-    module: "today-office-labels.ts",
-    map: "STUCK_OPERATION_KIND_KEYS",
-    rows: codeRows(PAYMENT_OPERATION_KINDS, (locale, kind) =>
-      stuckOperationKindText(staffTranslator(locale), kind),
-    ),
-  },
-  {
-    module: "today-office-labels.ts",
-    map: "MEDIA_DELETION_KIND_KEYS",
-    rows: codeRows(MEDIA_DELETION_KINDS, (locale, kind) =>
-      mediaDeletionKindText(staffTranslator(locale), kind),
-    ),
-  },
-  {
-    module: "unit-labels.ts",
-    map: "DEPTH_UNIT_KEYS",
-    rows: codeRows(DEPTH_UNITS, (locale, unit) => depthText(diverTranslator(locale), 18, unit)),
-  },
-  {
     module: "unit-labels.ts",
     map: "DEPTH_RANGE_KEYS",
     rows: codeRows(DEPTH_UNITS, (locale, unit) =>
       diveSiteDepthText(diverTranslator(locale), { depthMinMeters: 6, maxDepthMeters: 18 }, unit),
     ),
-  },
-  {
-    module: "unit-labels.ts",
-    map: "TEMPERATURE_UNIT_KEYS",
-    rows: codeRows(TEMPERATURE_UNITS, (locale, unit) =>
-      temperatureText(diverTranslator(locale), 24, unit),
-    ),
-  },
-  {
-    module: "unit-labels.ts",
-    map: "SEA_STATE_KEYS",
-    rows: codeRows(
-      SEA_STATES,
-      (locale, state) => seaStateText(diverTranslator(locale), state).label,
-    ),
-  },
-  {
-    module: "unit-labels.ts",
-    map: "SEA_STATE_DETAIL_KEYS",
-    rows: codeRows(
-      SEA_STATES,
-      (locale, state) => seaStateText(diverTranslator(locale), state).detail,
-    ),
-  },
-  {
-    module: "unit-labels.ts",
-    map: "WIND_STATE_KEYS",
-    rows: codeRows(WIND_STATES, (locale, state) => windText(diverTranslator(locale), state).label),
-  },
-  {
-    module: "unit-labels.ts",
-    map: "WIND_STATE_DETAIL_KEYS",
-    rows: codeRows(WIND_STATES, (locale, state) => windText(diverTranslator(locale), state).detail),
   },
   ...BOARDING_LABEL_MAP_CASES,
   ...GEAR_LABEL_MAP_CASES,
@@ -443,59 +217,32 @@ function keysOf<Code extends string>(map: Record<Code, unknown>): readonly Code[
  * module's keys. Two identical bundle values are therefore neither necessary
  * nor sufficient for the label a reader sees being identical, and the guard
  * cannot address a code at all: it knows `shared.compass.n`, not
- * `COMPASS_KEYS.n`. The guard carries the bundle-wide fact and its own
+ * `STAFF_PULSE_CATEGORY_KEYS.briefing`. The guard carries the bundle-wide fact and its own
  * per-key reasons; this carries the per-code one. Neither is the other's
  * baseline.
  */
 const SAME_IN_BOTH_LOCALES = new Map<string, string>([
   // The agency course names, which Spanish-speaking shops use in English —
   // `rescue` is the exception and is translated ("Buceador de Rescate").
-  ["CERTIFICATION_LEVEL_KEYS.open_water", "course name, used untranslated"],
-  ["CERTIFICATION_LEVEL_KEYS.advanced_open_water", "course name, used untranslated"],
-  ["CERTIFICATION_LEVEL_KEYS.divemaster", "course name, used untranslated"],
-  ["CERTIFICATION_LEVEL_KEYS.instructor", "course name, used untranslated"],
-  ["DIVER_CERTIFICATION_LEVEL_KEYS.open_water", "course name, used untranslated"],
-  ["DIVER_CERTIFICATION_LEVEL_KEYS.advanced_open_water", "course name, used untranslated"],
-  ["DIVER_CERTIFICATION_LEVEL_KEYS.divemaster", "course name, used untranslated"],
-  ["DIVER_CERTIFICATION_LEVEL_KEYS.instructor", "course name, used untranslated"],
   // Training-agency acronyms: brand names, and `other` is the one real word in
   // the map — which is the whole reason the map is bundled at all.
-  ["DIVER_CERTIFICATION_AGENCY_KEYS.padi", "agency acronym"],
-  ["DIVER_CERTIFICATION_AGENCY_KEYS.ssi", "agency acronym"],
-  ["DIVER_CERTIFICATION_AGENCY_KEYS.naui", "agency acronym"],
-  ["DIVER_CERTIFICATION_AGENCY_KEYS.sdi", "agency acronym"],
-  ["DIVER_CERTIFICATION_AGENCY_KEYS.tdi", "agency acronym"],
-  ["DIVER_CERTIFICATION_AGENCY_KEYS.cmas", "agency acronym"],
-  ["DIVER_CERTIFICATION_AGENCY_KEYS.raid", "agency acronym"],
-  ["DIVER_CERTIFICATION_AGENCY_KEYS.gue", "agency acronym"],
-  ["DIVER_CERTIFICATION_AGENCY_KEYS.bsac", "agency acronym"],
-  ["DIVER_CERTIFICATION_AGENCY_KEYS.nss_cds", "agency acronym"],
-  ["DIVER_CERTIFICATION_AGENCY_KEYS.nacd", "agency acronym"],
-  ["DIVER_CERTIFICATION_AGENCY_KEYS.iantd", "agency acronym"],
   ...PLACE_SAME_IN_BOTH,
   // The gear register's brand and initialism, and the prep list's own copy of
   // the first — one word, resolved through two maps.
   ["KIND_SOURCES.gopro", "brand name"],
-  ["PIECE_KEYS.gopro", "brand name"],
   ["KIND_SOURCES.dpv", "initialism, used untranslated"],
   // The two staff rungs whose Spanish is the English. "Instructor" is the
   // Spanish word, and `es-ES/README.md` settled "Divemaster" untranslated the
   // way the certification ladder above is. The rung added beside them, on the
   // other hand, is genuinely translated — "Asistente de instructor" — so it is
   // deliberately absent here and asserted as different.
-  ["STAFF_ROLE_LABEL_KEYS.instructor", "the same word in both languages"],
-  ["STAFF_ROLE_LABEL_KEYS.divemaster", "rating name, used untranslated"],
   // The diver's own chip for the same category *is* translated ("La sesión
   // informativa"); the staff panel's one-word version keeps the loanword a
   // crew says out loud.
   ["STAFF_PULSE_CATEGORY_KEYS.briefing", "loanword the Spanish diving world uses"],
   // A gas and a processor.
-  ["ACTION_KIND_KEYS.nitrox_gate", "gas name, used untranslated"],
-  ["ACTION_KIND_KEYS.stuck_payment_operation", "the processor’s brand name"],
   // The abbreviation is the whole message — "{value} m" carries no word to
   // translate. The spelled-out forms (`course.depthUnits.*`) do, and differ.
-  ["DEPTH_UNIT_KEYS.meters", "the unit’s abbreviation, and the template is nothing else"],
-  ["DEPTH_UNIT_KEYS.feet", "the unit’s abbreviation, and the template is nothing else"],
   ["DEPTH_RANGE_KEYS.meters", "two numbers and the unit’s abbreviation, nothing else"],
   ["DEPTH_RANGE_KEYS.feet", "two numbers and the unit’s abbreviation, nothing else"],
 ]);

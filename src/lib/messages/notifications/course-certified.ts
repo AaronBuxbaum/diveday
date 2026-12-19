@@ -1,6 +1,5 @@
 import type { CertificationAgency } from "@/db/schema";
 import { diverTranslator } from "@/i18n/messages";
-import { DIVER_CERTIFICATION_AGENCY_KEYS } from "@/i18n/readiness-labels";
 import type { DiverLocale } from "@/i18n/settings";
 import type { CertificationLevel } from "@/lib/certifications/certification-levels";
 import { firstNameOf } from "@/lib/people/person-name";
@@ -51,7 +50,7 @@ export function courseCertifiedEmail(input: CourseCertifiedMessageInput): Notifi
     input.junior ? t("notifications.courseCertified.junior") : null,
     input.agency && input.agency !== "other"
       ? t("notifications.courseCertified.card", {
-          agency: t(DIVER_CERTIFICATION_AGENCY_KEYS[input.agency]),
+          agency: t(`common.certification.agencies.${input.agency}`),
           shopName,
         })
       : t("notifications.courseCertified.cardAnyAgency", { shopName }),

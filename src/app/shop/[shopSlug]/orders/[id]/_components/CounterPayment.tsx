@@ -4,7 +4,7 @@ import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field, FieldGrid } from "@/components/ui/form";
 import { ROOM_HOTEL_MAX, ROOM_NUMBER_MAX } from "@/db/money/orders";
 import type { OrderCollection } from "@/db/schema";
-import { ORDER_COLLECTION_KEYS, paidAtCounterLine } from "@/i18n/order-labels";
+import { paidAtCounterLine } from "@/i18n/order-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { formatShortDate } from "@/lib/time/format";
 import {
@@ -99,8 +99,8 @@ export function RecordPaymentForm({
       tooLateHref={tooLateHref}
       copy={{
         label: t("orders.detail.recordPayment.label"),
-        cash: t(ORDER_COLLECTION_KEYS.cash),
-        cardMachine: t(ORDER_COLLECTION_KEYS.card_machine),
+        cash: t("orders.collection.cash"),
+        cardMachine: t("orders.collection.card_machine"),
         heldCash: t("orders.detail.recordPayment.heldCash", { amount }),
         heldCardMachine: t("orders.detail.recordPayment.heldCardMachine", { amount }),
         undo: t("shared.sendHold.undo"),

@@ -53,7 +53,6 @@ One file per guard in [repo-checks/](repo-checks/); a failing guard in `pnpm che
 - [Node-version](repo-checks/node-version.md)
 - [CI-change-detection](repo-checks/ci-change-detection.md)
 - [assist-prompts](repo-checks/assist-prompts.md)
-- [infra-ASCII](repo-checks/infra-ascii.md)
 - [destructive-migration](repo-checks/migrations.md)
 - [migration-graph](repo-checks/migration-graph.md)
 - [mockup-mirrors](repo-checks/mockup-mirrors.md)

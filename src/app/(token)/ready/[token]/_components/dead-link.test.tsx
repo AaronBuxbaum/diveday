@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-i18n-request";
 import type { getDb } from "@/db/client";
 import { diverTranslator } from "@/i18n/messages";
 import { readyDeadLink } from "./dead-link";
@@ -41,7 +42,6 @@ vi.mock("@/features/bookings/seat-claims/store", () => ({
 vi.mock("@/features/trips/series-next", () => ({
   nextPublicTripInSeries: async () => null,
 }));
-vi.mock("@/i18n/request", () => ({ requestLocale: async () => "en-US" }));
 vi.mock("./ExpiredLink", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./ExpiredLink")>()),
   ExpiredLink: () => <p>expired-with-shop</p>,

@@ -5,6 +5,8 @@ import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DiverStatusRow } from "@/features/people/diver-status";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { aLevelCard } from "@/test/cards";
+import { aDiverProfile } from "@/test/diver-profile";
 import { CertificationsGroup } from "./CertificationsGroup";
 import { DiverStatusLedger } from "./DiverStatusLedger";
 import type { DiverProfile, Shop } from "./shared";
@@ -33,23 +35,6 @@ afterEach(cleanup);
 
 const t = staffTranslator("en-US");
 const SHOP = { timezone: "America/Cancun" } as Shop;
-
-function diver(overrides: Partial<DiverProfile> = {}): DiverProfile {
-  return {
-    person: {
-      id: "person-1",
-      fullName: "Priya Sharma",
-      noCertificationDeclaredAt: null,
-      noCertificationClearedAt: null,
-      noCertificationClearedByPersonId: null,
-    },
-    certifications: [],
-    specialtyCertifications: [],
-    nitroxCertifications: [],
-    noCertificationClearedByName: null,
-    ...overrides,
-  } as unknown as DiverProfile;
-}
 
 function renderGroup(
   profile: DiverProfile,
@@ -87,14 +72,13 @@ const departure = {
   startsAt: new Date("2026-10-09T11:30:00.000Z"),
 };
 
-const owCard = {
+const owCard = aLevelCard({
   id: "c1",
   agency: "padi",
   level: "open_water",
   status: "verified",
   identifier: "1234",
-  selfDeclaredAt: null,
-};
+});
 
 const ownerExample = {
   kind: "certification" as const,
@@ -137,7 +121,7 @@ describe("a card the diver does not hold", () => {
 
   it("says only Not certified on the records row, with the reasons behind the door", () => {
     renderGroup(
-      diver({ certifications: [owCard] } as unknown as Partial<DiverProfile>),
+      aDiverProfile({ certifications: [owCard] }),
       ownerExample as unknown as DiverStatusRow,
     );
     expect(door()).toHaveTextContent(
@@ -151,9 +135,9 @@ describe("a card the diver does not hold", () => {
 
   it("names a missing Deep card beside a level card waiting for a look, and keeps the door open", () => {
     renderGroup(
-      diver({
+      aDiverProfile({
         certifications: [{ ...owCard, level: "advanced_open_water", status: "pending" }],
-      } as unknown as Partial<DiverProfile>),
+      }),
       {
         kind: "certification",
         tone: "danger",
@@ -172,7 +156,7 @@ describe("a card the diver does not hold", () => {
   });
 
   it("lets an empty file's None on file speak for itself", () => {
-    renderGroup(diver(), {
+    renderGroup(aDiverProfile(), {
       kind: "certification",
       tone: "danger",
       sentence: { blocker: { code: "certification_missing" } },
@@ -184,9 +168,9 @@ describe("a card the diver does not hold", () => {
 
   it("keeps a card waiting for a look off the collapse, with the door open", () => {
     renderGroup(
-      diver({
+      aDiverProfile({
         certifications: [{ ...owCard, level: "advanced_open_water", status: "pending" }],
-      } as unknown as Partial<DiverProfile>),
+      }),
       {
         kind: "certification",
         tone: "danger",

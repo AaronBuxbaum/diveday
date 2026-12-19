@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { cancelBooking } from "@/db/bookings/bookings";
 import { bookings as bookingsTable } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
+import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
@@ -36,7 +37,7 @@ async function boat(divers = 3, plannedDives = 2) {
   /** Audit instants are spaced; observation is explicitly opted into by the author. */
   const say = async (
     bookingId: string,
-    checkpoint: "departure" | "after_dive_1" | "after_dive_2" | (string & {}),
+    checkpoint: RollCallCheckpoint,
     status: "boarded" | "not_boarded" | "cleared",
     tripId = made.trip.id,
     observesPrevious = false,

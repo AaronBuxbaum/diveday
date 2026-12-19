@@ -1,6 +1,7 @@
 import { and, asc, count, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { type GroupList, type GroupListDiver, groupListDivers, groupLists } from "@/db/schema";
+import type { DiverLocale } from "@/i18n/settings";
 import { nowDate } from "@/lib/time/clock";
 
 /**
@@ -14,7 +15,7 @@ export type GroupListInput = {
   name: string;
   leaderName: string;
   leaderEmail: string;
-  locale: string;
+  locale: DiverLocale;
   tripDate: string;
   timeZone: string;
   place: string;

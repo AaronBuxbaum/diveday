@@ -21,23 +21,23 @@
   },
   "departures": {
     "status": {
-      "allHome": "All home",
+      "all_home": "All home",
       "unreconciled": "Unreconciled",
-      "stillOut": "Still out",
-      "countOpen": "Dock count open",
-      "notDeparted": "Not departed"
+      "still_out": "Still out",
+      "count_open": "Dock count open",
+      "not_departed": "Not departed"
     },
     "detail": {
       "allHome": "Nobody was aboard.",
       "stillOut": "Due back at {time}",
       "stillOutCountOpen": "Dive {dive} count open, {half, select, crew {{crew, plural, one {# crew member} other {# crew members}}} both {{people, plural, one {# person} other {# people}} and {crew, plural, one {# crew member} other {# crew members}}} other {{people, plural, one {# person} other {# people}}}} to mark · due back at {time}",
       "notDeparted": "Departs at {time}.",
-      "missingDiver": "{count, plural, one {# person was marked not back aboard after dive {dive}.} other {# people were marked not back aboard after dive {dive}.}} Find them. The count closes on the manifest.",
-      "missingCrew": "{count, plural, one {# crew member was marked not back aboard after dive {dive}.} other {# crew members were marked not back aboard after dive {dive}.}} Find them. The count closes on the manifest.",
-      "afterDiveUncounted": "{count, plural, one {# person has no result after dive {dive}.} other {# people have no result after dive {dive}.}} The count was never closed.",
-      "crewUncounted": "{count, plural, one {# crew member has no result after dive {dive}.} other {# crew members have no result after dive {dive}.}} The count was never closed.",
-      "departureUncounted": "{count, plural, one {The dock count never finished, and # person has no result at departure.} other {The dock count never finished, and # people have no result at departure.}}",
-      "noRollCall": "No roll call was recorded on this trip."
+      "missing_diver": "{count, plural, one {# person was marked not back aboard after dive {dive}.} other {# people were marked not back aboard after dive {dive}.}} Find them. The count closes on the manifest.",
+      "missing_crew": "{count, plural, one {# crew member was marked not back aboard after dive {dive}.} other {# crew members were marked not back aboard after dive {dive}.}} Find them. The count closes on the manifest.",
+      "after_dive_uncounted": "{count, plural, one {# person has no result after dive {dive}.} other {# people have no result after dive {dive}.}} The count was never closed.",
+      "crew_uncounted": "{count, plural, one {# crew member has no result after dive {dive}.} other {# crew members have no result after dive {dive}.}} The count was never closed.",
+      "departure_uncounted": "{count, plural, one {The dock count never finished, and # person has no result at departure.} other {The dock count never finished, and # people have no result at departure.}}",
+      "no_roll_call": "No roll call was recorded on this trip."
     }
   },
   "recap": {

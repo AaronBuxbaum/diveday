@@ -1,6 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
+import { PROPER_NAMES } from "../src/i18n/proper-names.ts";
 import { placeholders } from "./locale-placeholders.mjs";
 
 /**
@@ -12,7 +13,9 @@ import { placeholders } from "./locale-placeholders.mjs";
  * - Translation parity and identical-value counts are separate checks. The
  *   latter compares string leaves present in both locales, byte-for-byte, per
  *   bundle file. Missing keys are parity failures, not identical values.
- * - Any undeclared identical value fails. A `DELIBERATELY_IDENTICAL` entry has a per-key reason and remains checked for
+ * - Any undeclared identical value fails. A value that is exactly a name in
+ *   `src/i18n/proper-names.ts` passes in every locale, and a name no bundle
+ *   value equals fails. A `DELIBERATELY_IDENTICAL` entry has a per-key reason and remains checked for
  *   equality; `nothingToTranslate` applies only when all letters are inside
  *   placeholders or rich-text tags.
  * - `check:copy` covers source text not extracted into bundles; rendered-label
@@ -62,88 +65,56 @@ const guardedRoots = ["src/app", "src/components"];
 /**
  * **Keys whose non-default value is the same string on purpose, and why.**
  *
+ * For a word that is not a proper name. A brand, an acronym, a course name or a
+ * place is one entry in `src/i18n/proper-names.ts` instead, which covers every
+ * key and every locale at once.
+ *
  * Addressed as `<bundle file> <dotted key inside it>` — the two halves
  * `--report` prints, minus the locale its heading carries, because a
  * declaration claims the word is the same in every language and not just in
  * one. Excluded from the count and *held* to being identical: if a
  * translator decides one of these does have a Spanish form, the entry fails and
- * the fix is deleting it.
+ * the fix is deleting it. An entry whose value is a listed proper name fails
+ * too: the name already covers it.
  *
  * A reason per entry, because a blanket rule is how the untranslated-Spanish
- * catch gets given away. These eighteen are the ones issue #1757 examined: the
- * nine agency acronyms, the four rungs of the certification ladder in each of
- * the two bundles that carry it (`rescue` is translated — "Buceador de Rescate"
- * — and is deliberately absent), and "Plan". The other 188 identical values are
- * unexamined and stay in the count.
- *
- * One list for every non-default locale: a key here claims the word is the same
- * in *any* language DiveDay ships, which is true of an acronym and a course
- * name. A third locale that disagrees is a decision, not a merge conflict.
+ * catch gets given away. One list for every non-default locale: a key here
+ * claims the word is the same in *any* language DiveDay ships. A third locale
+ * that disagrees is a decision, not a merge conflict.
  */
 export const DELIBERATELY_IDENTICAL = new Map([
   ["staff/computerDives.json beta", "beta is the shared product maturity label"],
-  ["staff/computerDives.json providers.oceanic.label", "Oceanic+ is a provider brand name"],
-  ["staff/computerDives.json providers.garmin.label", "Garmin is a provider brand name"],
-  [
-    "staff/computerDives.json providers.shearwater.label",
-    "Shearwater Cloud is a provider brand name",
-  ],
-  ["staff/computerDives.json providers.subsurface.label", "Subsurface is a provider brand name"],
-  ["staff/computerDives.json providers.suunto.label", "Suunto is a provider brand name"],
   ["staff/inbox.json replySubject", "standard email reply subject prefix"],
-  ["staff/settings.json security.browser.chrome", "browser or operating system brand name"],
-  ["staff/settings.json security.browser.edge", "browser or operating system brand name"],
-  ["staff/settings.json security.browser.firefox", "browser or operating system brand name"],
   ["staff/settings.json security.browser.opera", "browser or operating system brand name"],
   ["staff/settings.json security.browser.safari", "browser or operating system brand name"],
-  ["staff/settings.json security.browser.samsung", "browser or operating system brand name"],
-  ["staff/settings.json security.os.android", "browser or operating system brand name"],
-  ["staff/settings.json security.os.chromeOs", "browser or operating system brand name"],
-  ["staff/settings.json security.os.ios", "browser or operating system brand name"],
-  ["staff/settings.json security.os.linux", "browser or operating system brand name"],
-  ["staff/settings.json security.os.macOs", "browser or operating system brand name"],
   ["staff/settings.json security.os.windows", "browser or operating system brand name"],
-  ["staff/settings.json main.connections.provider.stripe", "connection provider brand name"],
-  ["staff/settings.json main.connections.provider.whatsapp", "connection provider brand name"],
-  ["staff/settings.json main.connections.provider.shopify", "connection provider brand name"],
-  ["staff/settings.json main.connections.provider.quickbooks", "connection provider brand name"],
-  ["staff/settings.json main.connections.provider.zapier", "connection provider brand name"],
+  // The ladder a Spanish-speaking shop names in English, in the diver bundle
+  // and again in the staff one (the two never share a string, by design).
+  ["diver.json course.certificationLevels.open_water", "course name, used untranslated"],
+  ["diver.json course.certificationLevels.advanced_open_water", "course name, used untranslated"],
+  ["diver.json course.certificationLevels.divemaster", "course name, used untranslated"],
+  ["staff/shared.json readiness.certificationLevels.open_water", "course name, used untranslated"],
+  [
+    "staff/shared.json readiness.certificationLevels.advanced_open_water",
+    "course name, used untranslated",
+  ],
+  ["staff/shared.json readiness.certificationLevels.divemaster", "course name, used untranslated"],
+  ["diver.json demo.roles.divemaster.title", "industry rung, not translated in Spanish diving"],
+  ["diver.json recap.printSignature", "industry rung, not translated in Spanish diving"],
+  ["diver.json trip.crewRole.divemaster", "industry rung, not translated in Spanish diving"],
+  [
+    "staff/settings.json team.roleLabels.divemaster",
+    "industry rung, not translated in Spanish diving",
+  ],
+  ["staff/trips.json crew.roleDivemaster", "industry rung, not translated in Spanish diving"],
 
-  // Training-agency acronyms — brand names. `other` is the one real word in
-  // the group and is translated.
-  // The boat's radio identity (fourth review, item 11): the ITU acronym a
-  // Spanish-speaking coastguard reads back as "MMSI".
-  ["staff/boats.json mmsiLabel", "maritime radio acronym"],
   ["staff/manifest.json emergency.mmsiLabel", "maritime radio acronym"],
   ["diver.json waterToday.compass.n", "compass point, the same letter in Spanish"],
   ["diver.json waterToday.compass.ne", "compass point, the same letter in Spanish"],
   ["diver.json waterToday.compass.e", "compass point, the same letter in Spanish"],
   ["diver.json waterToday.compass.se", "compass point, the same letter in Spanish"],
   ["diver.json waterToday.compass.s", "compass point, the same letter in Spanish"],
-  ["diver.json common.certification.agencies.padi", "agency acronym"],
-  ["diver.json common.certification.agencies.ssi", "agency acronym"],
-  ["diver.json common.certification.agencies.naui", "agency acronym"],
-  ["diver.json common.certification.agencies.sdi", "agency acronym"],
-  ["diver.json common.certification.agencies.tdi", "agency acronym"],
-  ["diver.json common.certification.agencies.cmas", "agency acronym"],
-  ["diver.json common.certification.agencies.raid", "agency acronym"],
-  ["diver.json common.certification.agencies.gue", "agency acronym"],
-  ["diver.json common.certification.agencies.bsac", "agency acronym"],
-  ["diver.json common.certification.agencies.nss_cds", "agency acronym"],
-  ["diver.json common.certification.agencies.nacd", "agency acronym"],
-  ["diver.json common.certification.agencies.iantd", "agency acronym"],
-  // The ladder a Spanish-speaking shop names in English, in the diver bundle
-  // and again in the staff one (the two never share a string, by design).
-  ["diver.json course.certificationLevels.openWater", "course name, used untranslated"],
-  ["diver.json course.certificationLevels.advancedOpenWater", "course name, used untranslated"],
-  ["diver.json course.certificationLevels.divemaster", "course name, used untranslated"],
   ["diver.json course.certificationLevels.instructor", "course name, used untranslated"],
-  ["staff/shared.json readiness.certificationLevels.openWater", "course name, used untranslated"],
-  [
-    "staff/shared.json readiness.certificationLevels.advancedOpenWater",
-    "course name, used untranslated",
-  ],
-  ["staff/shared.json readiness.certificationLevels.divemaster", "course name, used untranslated"],
   ["staff/shared.json readiness.certificationLevels.instructor", "course name, used untranslated"],
   // Spelled and read the same in Spanish.
   ["staff/incidents.json form.no", "the same word in both languages"],
@@ -151,61 +122,20 @@ export const DELIBERATELY_IDENTICAL = new Map([
   // A number and the millimetre symbol, which is SI and the same in Spanish.
   ["staff/gear.json prep.optionThickness", "a number and an SI unit symbol"],
   ["staff/counterRentals.json fill.eanx", "EANx is the gas's international name, then a number"],
-  // Examined one by one for issue #1797. Each is a value with no Spanish
-  // form to give it: a brand, an acronym, a place, a unit, or a word Spanish
-  // diving uses unchanged. Held both ways like every entry above — the day
-  // somebody translates one of these, the declaration fails.
-  [
-    "content/marketing.json guides.fareharbor.website.rows.row2.theirs",
-    "a competitor's own product name",
-  ],
+  // Examined one by one for issue #1797: a value with no Spanish form to give
+  // it, a unit, or a word Spanish diving uses unchanged.
   [
     "content/marketing.json guides.fareharbor.website.rows.row5.theirs",
     "a competitor's own product name",
   ],
-  ["staff/divers.json shared.agencies.bsac", "agency acronym"],
-  ["staff/divers.json shared.agencies.iantd", "agency acronym"],
-  ["staff/divers.json shared.agencies.nacd", "agency acronym"],
-  ["staff/divers.json shared.agencies.nss_cds", "agency acronym"],
-  ["staff/divers.json shared.agencies.cmas", "agency acronym"],
-  ["staff/divers.json shared.agencies.gue", "agency acronym"],
-  ["staff/divers.json shared.agencies.naui", "agency acronym"],
-  ["staff/divers.json shared.agencies.padi", "agency acronym"],
-  ["staff/divers.json shared.agencies.raid", "agency acronym"],
-  ["staff/divers.json shared.agencies.sdi", "agency acronym"],
-  ["staff/divers.json shared.agencies.ssi", "agency acronym"],
-  ["staff/divers.json shared.agencies.tdi", "agency acronym"],
-  ["staff/schedule.json builder.courseAgencies.padi", "agency acronym"],
   ["staff/waiversStaff.json record.answerNo", '"No" is the same word in Spanish'],
   ["content/marketing.json setUp.no", '"No" is the same word in Spanish'],
-  ["staff/schedule.json builder.courseAgencies.ssi", "agency acronym"],
-  ["content/marketing.json privacy.processors.awsTerm", "brand"],
-  ["content/marketing.json privacy.processors.googleTerm", "brand"],
   ["content/marketing.json privacy.processors.metaTerm", "brand"],
-  ["content/marketing.json privacy.processors.anthropicTerm", "brand"],
   ["content/marketing.json privacy.processors.neonTerm", "brand"],
   ["content/marketing.json privacy.processors.sentryTerm", "brand"],
-  ["content/marketing.json privacy.processors.stripeTerm", "brand"],
-  ["content/marketing.json privacy.processors.vercelTerm", "brand"],
-  ["diver.json rental.itemLabels.gopro", "brand"],
-  ["diver.json trip.rentalItems.gopro", "brand"],
-  ["diver.json notifications.gearPieces.gopro", "brand"],
-  ["staff/inbox.json channel.whatsapp", "brand"],
-  ["staff/divers.json file.sentChannel.whatsapp", "brand"],
   ["staff/settings.json diverMessages.sample.diverName", "a sample diver's name"],
-  ["staff/desk.json lostFound.channels.whatsapp", "brand"],
-  ["staff/integrations.json quickbooks.name", "brand"],
   ["staff/integrations.json square.name", "brand"],
-  ["staff/integrations.json shopify.name", "brand"],
-  ["staff/integrations.json zapier.name", "brand"],
   ["staff/orders.json index.paymentOps.stripeId", "brand"],
-  ["staff/settings.json embed.platforms.squarespace.name", "brand"],
-  ["staff/settings.json embed.platforms.wix.name", "brand"],
-  ["staff/settings.json embed.platforms.wordpress.name", "brand"],
-  ["staff/settings.json main.whatsapp.heading", "brand"],
-  ["staff/shared.json rentalFit.itemLabels.gopro", "brand"],
-  ["staff/today.json actionKind.stuckPaymentOperation", "brand"],
-  ["staff/whatsapp.json title", "brand"],
   ["staff/shared.json compass.e", "compass point, the same abbreviation in Spanish"],
   ["staff/shared.json compass.n", "compass point, the same abbreviation in Spanish"],
   ["staff/shared.json compass.ne", "compass point, the same abbreviation in Spanish"],
@@ -240,16 +170,6 @@ export const DELIBERATELY_IDENTICAL = new Map([
   ["diver.json rental.finSizePlaceholder", "example sizes in a placeholder attribute"],
   ["staff/divers.json rentalFit.finSizePlaceholder", "example sizes in a placeholder attribute"],
   ["staff/gear.json form.sizePlaceholder", "example sizes in a placeholder attribute"],
-  ["staff/settings.json embed.platforms.html.name", "format acronym"],
-  ["diver.json demo.roles.divemaster.title", "industry rung, not translated in Spanish diving"],
-  ["diver.json recap.printSignature", "industry rung, not translated in Spanish diving"],
-  ["diver.json trip.crewRole.divemaster", "industry rung, not translated in Spanish diving"],
-  [
-    "staff/settings.json team.roleLabels.divemaster",
-    "industry rung, not translated in Spanish diving",
-  ],
-  ["staff/trips.json crew.roleDivemaster", "industry rung, not translated in Spanish diving"],
-  ["staff/gear.json itemKinds.dpv", "kit acronym, used as-is in Spanish"],
   ["staff/reviews.json pulseCategoryBriefing", "loanword Spanish diving uses"],
   [
     "staff/trips.json clock.phases.checkin",
@@ -292,13 +212,6 @@ export const DELIBERATELY_IDENTICAL = new Map([
     "staff/backup.json status.endpoint",
     "object-storage term this file's own Spanish already uses (“sin bucket ni ruta”)",
   ],
-  ["staff/settings.json embed.lookLight", "our own name"],
-  ["diver.json account.onboard.timezone.auckland", "place name"],
-  ["diver.json account.onboard.timezone.bangkok", "place name"],
-  ["diver.json account.onboard.timezone.manila", "place name"],
-  ["staff/settings.json main.timezone.zones.auckland", "place name"],
-  ["staff/settings.json main.timezone.zones.bangkok", "place name"],
-  ["staff/settings.json main.timezone.zones.manila", "place name"],
   ["diver.json account.onboard.timezone.cancun", "place names"],
   ["diver.json account.onboard.timezone.roatan", "place names"],
   ["staff/settings.json main.timezone.zones.cancun", "place names"],
@@ -350,7 +263,7 @@ export const DELIBERATELY_IDENTICAL = new Map([
     "the gas, and the word Spanish diving uses for it",
   ],
   ["staff/shared.json tripAdmission.nitrox", "the gas, and the word Spanish diving uses for it"],
-  ["staff/today.json actionKind.nitroxGate", "the gas, and the word Spanish diving uses for it"],
+  ["staff/today.json actionKind.nitrox_gate", "the gas, and the word Spanish diving uses for it"],
   ["staff/tripPrep.json nitrox", "the gas, and the word Spanish diving uses for it"],
   ["staff/trips.json requirements.nitrox", "the gas, and the word Spanish diving uses for it"],
   [
@@ -510,9 +423,16 @@ export function nothingToTranslate(value) {
 
 const hasALetter = (text) => /\p{Letter}/u.test(text);
 
-export function compareValues(bundle, reference, other, declared = DELIBERATELY_IDENTICAL) {
+export function compareValues(
+  bundle,
+  reference,
+  other,
+  declared = DELIBERATELY_IDENTICAL,
+  names = PROPER_NAMES,
+) {
   const identical = new Map();
   const stale = [];
+  const usedNames = new Set();
   for (const [key, value] of Object.entries(reference)) {
     if (typeof value !== "string") continue;
     const theirs = other[key];
@@ -520,6 +440,13 @@ export function compareValues(bundle, reference, other, declared = DELIBERATELY_
     const { file, path: inFile } = locateKey(bundle, key);
     const address = `${file} ${inFile}`;
     if (theirs === value) {
+      if (names.has(value)) {
+        usedNames.add(value);
+        if (declared.has(address)) {
+          stale.push(`${address}: "${value}" is a proper name now — delete the entry`);
+        }
+        continue;
+      }
       if (declared.has(address)) continue;
       if (nothingToTranslate(value)) continue;
       const hits = identical.get(file) ?? [];
@@ -533,13 +460,22 @@ export function compareValues(bundle, reference, other, declared = DELIBERATELY_
       );
     }
   }
-  return { identical, stale };
+  return { identical, stale, usedNames };
+}
+
+export function unusedNameFailures(usedNames, names = PROPER_NAMES) {
+  return [...names]
+    .filter((name) => !usedNames.has(name))
+    .map(
+      (name) =>
+        `src/i18n/proper-names.ts: "${name}" is not the whole value of any identical es-ES string — delete the name`,
+    );
 }
 
 export function identicalValueFailures(counts) {
   return [...counts].map(
     ([file, count]) =>
-      `${file}: ${count} es-ES value${count === 1 ? "" : "s"} identical to the English. Translate the string, or, if it is a brand, an acronym or a course name, add it to DELIBERATELY_IDENTICAL in scripts/check-locale.mjs with its reason. \`node scripts/check-locale.mjs --report\` lists them.`,
+      `${file}: ${count} es-ES value${count === 1 ? "" : "s"} identical to the English. Translate the string, or, if it is a brand, an acronym or a course name, add the name to src/i18n/proper-names.ts, or any other word to DELIBERATELY_IDENTICAL in scripts/check-locale.mjs with its reason. \`node scripts/check-locale.mjs --report\` lists them.`,
   );
 }
 
@@ -565,6 +501,7 @@ async function main() {
   // gets its own lines rather than sharing es-ES's.
   const identicalCounts = new Map();
   const identicalKeys = new Map();
+  const usedNames = new Set();
 
   if (!locales.includes(DEFAULT_LOCALE)) {
     violations.push(`${LOCALES_DIR}: no ${DEFAULT_LOCALE} bundle`);
@@ -654,7 +591,8 @@ async function main() {
             violations.push(`${locale}/${label}: stray "${key}" not in ${DEFAULT_LOCALE}`);
         }
 
-        const { identical, stale } = compareValues(bundle, reference, other);
+        const { identical, stale, usedNames: used } = compareValues(bundle, reference, other);
+        for (const name of used) usedNames.add(name);
         violations.push(...stale.map((entry) => `${locale}/${entry}`));
         for (const [bundleFile, keys] of identical) {
           identicalCounts.set(`${locale}/${bundleFile}`, keys.length);
@@ -663,6 +601,8 @@ async function main() {
       }
     }
   }
+
+  violations.push(...unusedNameFailures(usedNames));
 
   const reportIndex = process.argv.indexOf("--report");
   if (reportIndex !== -1) {
@@ -677,7 +617,7 @@ async function main() {
       shown += keys.length;
     }
     console.log(
-      `\n${shown} undeclared identical value${shown === 1 ? "" : "s"} under "${prefix || LOCALES_DIR}", plus ${DELIBERATELY_IDENTICAL.size} declared in scripts/check-locale.mjs`,
+      `\n${shown} undeclared identical value${shown === 1 ? "" : "s"} under "${prefix || LOCALES_DIR}", plus ${DELIBERATELY_IDENTICAL.size} declared in scripts/check-locale.mjs and ${PROPER_NAMES.size} proper names`,
     );
     process.exit(0);
   }

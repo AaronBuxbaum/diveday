@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import "@/test/fake-next-server";
 import { EmergencyReferenceCard } from "@/components/EmergencyReferenceCard";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -15,8 +16,6 @@ import { type Context, type Element, elementsOf, expand, manifestPage } from "./
 import "@/test/harness";
 
 const ctx = fileScopedShopContext();
-
-vi.mock("next/server", () => ({ after: vi.fn() }));
 
 async function crewedTripDaysAway(ctx: Context): Promise<string> {
   const rows = await ctx.db.execute<{ id: string }>(sql`

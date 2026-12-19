@@ -2,6 +2,8 @@ import { and, eq } from "drizzle-orm";
 import "@/test/harness";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-next-server";
+import "@/test/fake-i18n-request";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import { bookings, peopleWithRemoved, tripsWithDeleted, waiverRecords } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
@@ -17,29 +19,13 @@ import {
   now,
   waiverContextFor,
 } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
+import "@/test/fake-rate-limit";
+import { CALLER_IP } from "@/test/fake-request-ip";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).
 const fileCtx = fileScopedShopContext();
 const waiverContext = waiverContextFor(fileCtx);
-
-vi.mock("next/server", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("next/server")>();
-  return { ...actual, connection: vi.fn(async () => undefined) };
-});
-vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
-vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
-  return {
-    ...actual,
-    checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })),
-    checkRateLimitFailClosed: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })),
-  };
-});
-vi.mock("@/i18n/request", () => ({
-  requestLocale: vi.fn(async () => "en-US"),
-  requestFirstHandLocale: vi.fn(async () => null),
-}));
 
 import {
   checkRateLimit,
@@ -244,7 +230,7 @@ describe("the doctor's page", () => {
     const { token, person } = await signedLink(medicalReferralAnswers);
     await reveal(token, "1984-03-09");
     expect(vi.mocked(checkRateLimit).mock.calls.map((call) => call.slice(0, 2))).toEqual([
-      [rateLimitKey("readiness-token", "203.0.113.7"), RATE_LIMITS.capabilityAction],
+      [rateLimitKey("readiness-token", CALLER_IP), RATE_LIMITS.capabilityAction],
     ]);
     // Keyed by the diver, never the token, the record or the address: neither
     // rotating addresses nor a reissued link buys a fresh budget.

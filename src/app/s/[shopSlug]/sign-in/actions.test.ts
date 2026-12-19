@@ -1,16 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import { after } from "@/test/fake-next-server";
+import { checkRateLimit, refuseRateLimit } from "@/test/fake-rate-limit";
 import { redirectedTo } from "@/test/harness";
+import "@/test/fake-request-ip";
 
-const edge = vi.hoisted(() => ({
-  after: vi.fn(),
-  limit: vi.fn(async () => ({ allowed: true })),
-}));
-vi.mock("next/server", () => ({ after: edge.after }));
-vi.mock("@/lib/platform/request-ip", () => ({ clientIp: async () => "127.0.0.1" }));
-vi.mock("@/lib/platform/rate-limit", async (original) => ({
-  ...(await original<object>()),
-  checkRateLimit: edge.limit,
-}));
 const { requestDiverSignIn } = await import("./actions");
 
 function form(email: string) {
@@ -18,11 +11,6 @@ function form(email: string) {
   data.set("email", email);
   return data;
 }
-
-beforeEach(() => {
-  edge.after.mockReset();
-  edge.limit.mockReset().mockResolvedValue({ allowed: true });
-});
 
 /** ADR 20261125-diver-sign-in: one answer, whoever asks; the lookup and the send are deferred. */
 describe("asking for a diver sign-in link", () => {
@@ -32,16 +20,16 @@ describe("asking for a diver sign-in link", () => {
       expect(await redirectedTo(() => requestDiverSignIn("blue-mantis", form(email)))).toBe(
         "/s/blue-mantis/sign-in?sent=1",
       );
-      expect(edge.after).toHaveBeenCalledTimes(email.includes("@") ? 1 : 0);
+      expect(after).toHaveBeenCalledTimes(email.includes("@") ? 1 : 0);
     },
   );
 
   it("answers a rate-limited ask the same way and sends nothing", async () => {
-    edge.limit.mockResolvedValue({ allowed: false });
+    refuseRateLimit();
     expect(
       await redirectedTo(() => requestDiverSignIn("blue-mantis", form("ana@example.com"))),
     ).toBe("/s/blue-mantis/sign-in?sent=1");
-    expect(edge.limit).toHaveBeenCalledTimes(2);
-    expect(edge.after).not.toHaveBeenCalled();
+    expect(checkRateLimit).toHaveBeenCalledTimes(2);
+    expect(after).not.toHaveBeenCalled();
   });
 });

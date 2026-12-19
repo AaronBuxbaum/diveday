@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import { DoorChevron } from "@/components/ui/ledger";
+import { useOpenFloor } from "@/components/use-open-floor";
 
 /** **One door per file group, at every width.** */
 export function DiverFileGroupDisclosure({
@@ -47,11 +48,7 @@ export function DiverFileGroupDisclosure({
 }) {
   const detailsRef = useRef<HTMLDetailsElement>(null);
   /** **The server's `open` is a floor, not a state.** */
-  const [isOpen, setIsOpen] = useState(open);
-
-  useEffect(() => {
-    if (open) setIsOpen(true);
-  }, [open]);
+  const [isOpen, setIsOpen] = useOpenFloor(open);
 
   useEffect(() => {
     const openHashTarget = () => {
@@ -106,7 +103,7 @@ export function DiverFileGroupDisclosure({
     openHashTarget();
     window.addEventListener("hashchange", openHashTarget);
     return () => window.removeEventListener("hashchange", openHashTarget);
-  }, []);
+  }, [setIsOpen]);
 
   // `flex-wrap` rather than a phone-only column: the caret and the label keep the first line and
   // only the fact drops beneath them, which a `flex-col` would have put the caret on a line of its

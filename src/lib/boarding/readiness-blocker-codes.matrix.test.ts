@@ -4,13 +4,14 @@ import { diverTranslator } from "@/i18n/messages";
 import { readinessBlockerText } from "@/i18n/readiness-labels";
 import { checklistDetailText } from "@/i18n/readiness-summary-labels";
 import { DEFAULT_DIVER_LOCALE, DIVER_LOCALES } from "@/i18n/settings";
-import { staffTranslator } from "@/i18n/staff-messages";
+import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
 import {
-  blockerActionLabelText,
   blockerItemText,
+  blockerLabelCopy,
   blockerRowText,
   waiverBatchLabelText,
 } from "@/i18n/today-labels";
+import { resolveCopy } from "@/lib/platform/copy";
 import { nowDate } from "@/lib/time/clock";
 import { blockerDestination, isWaiverCode } from "./blockers";
 import { aboardBlockerKind, type ReadinessBlockerParams } from "./readiness";
@@ -22,6 +23,10 @@ import {
 import { buildDiverChecklist } from "./readiness-summary";
 import { turnAwayReasons } from "./turn-away";
 
+function blockerActionLabelText(t: StaffTranslator, code: ReadinessBlockerCode): string {
+  return resolveCopy(t, blockerLabelCopy({ how: "send", code }));
+}
+
 const MATRIX: Record<ReadinessBlockerCode, ReadinessBlockerRow> = {
   requirements_not_configured: {
     category: "setup",
@@ -32,7 +37,7 @@ const MATRIX: Record<ReadinessBlockerCode, ReadinessBlockerRow> = {
     fixKey: "today.blockerAction.setRequirements",
     rowKey: "today.blockerRow.requirementsNotConfigured",
     itemKey: "today.diverItem.requirements",
-    checklistKey: "ready.checklistDetail.setupGeneric",
+    checklistKey: "ready.checklistDetail.setup_generic",
     todayKind: "requirements",
     fixTarget: "trip",
     batchKey: null,
@@ -454,7 +459,7 @@ function staffValues(locale: string) {
   return {
     count: 1,
     form: "Dive form",
-    level: t("shared.readiness.certificationLevels.advancedOpenWater"),
+    level: t("shared.readiness.certificationLevels.advanced_open_water"),
     specialty: t("shared.readiness.specialties.wreck"),
     age: 14,
     minimumAge: 15,

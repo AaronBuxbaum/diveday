@@ -2,7 +2,6 @@ import type { listedDepartureSummaries } from "@/app/s/[shopSlug]/_components/sc
 import type { pagedUpcomingTripsWithCounts } from "@/db/trips/trips";
 import { offSeason } from "@/features/trips/off-season";
 import type { DiverTranslator } from "@/i18n/messages";
-import { DIVER_CERTIFICATION_LEVEL_KEYS } from "@/i18n/readiness-labels";
 import { timeZoneLabel } from "@/i18n/timezone-labels";
 import { certificationRank } from "@/lib/boarding/readiness";
 import { DECLARABLE_CERTIFICATION_LEVELS } from "@/lib/certifications/dive-declaration";
@@ -254,7 +253,7 @@ export function scheduleFilterCopy(t: DiverTranslator) {
     // the vocabulary a diver has already been asked in is the one to ask them in again.
     canDiveLevels: DECLARABLE_CERTIFICATION_LEVELS.map((level) => ({
       value: level,
-      label: t(DIVER_CERTIFICATION_LEVEL_KEYS[level]),
+      label: t(`course.certificationLevels.${level}`),
     })),
     hideAboveLevel: t("schedule.filters.hideAboveLevel"),
   };

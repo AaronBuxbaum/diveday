@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-next-server";
 import { getDb } from "@/db/client";
 import { authApi } from "@/test/fake-sign-in";
 import "@/test/harness";
@@ -19,16 +20,8 @@ import "@/test/harness";
  * handle is taken at all, which is what `getDb` never being called asserts.
  */
 
-vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
-// Everything the action defers — the funnel event, the founder alert, the welcome and verification
-// mail — rides `after()`.
-vi.mock("next/server", () => ({ after: vi.fn() }));
 // The first day the form's two optional fields describe.
 vi.mock("@/features/shop-setup/first-day/store", () => ({ createFirstDay: vi.fn() }));
-vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
-  return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true })) };
-});
 
 import { cookies } from "next/headers";
 import { recordSetupRequest } from "@/features/reports/funnel";
@@ -37,6 +30,8 @@ import { issueSetupLink } from "@/features/shop-setup/setup-links";
 import { checkRateLimit } from "@/lib/platform/rate-limit";
 import { SETUP_LINK_COOKIE } from "@/lib/shop-setup/setup-links";
 import { unseededTestDb } from "@/test/db";
+import "@/test/fake-rate-limit";
+import "@/test/fake-request-ip";
 import { onboardAction } from "./actions";
 
 type cookieJar = typeof import("@/test/next-headers").cookieJar;

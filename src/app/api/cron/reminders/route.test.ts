@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-sentry";
 import { getDb } from "@/db/client";
 import "@/test/harness";
 
@@ -9,14 +10,6 @@ vi.mock("@/features/records/processor-erasure", () => ({
   retryPendingProcessorErasures: vi.fn(),
 }));
 vi.mock("@/db/seed", () => ({ reapExpiredDemoShops: vi.fn() }));
-// The routes report only where a DSN is configured; the suite runs without one.
-vi.mock("@/features/platform/sentry-dsn", () => ({
-  SENTRY_DSN: "https://key@sentry.invalid/1",
-}));
-vi.mock("@sentry/nextjs", () => ({
-  captureCheckIn: vi.fn(() => "check-in-id"),
-  captureException: vi.fn(),
-}));
 
 import * as Sentry from "@sentry/nextjs";
 import { drainNotificationRetries } from "@/db/messages/notifications";

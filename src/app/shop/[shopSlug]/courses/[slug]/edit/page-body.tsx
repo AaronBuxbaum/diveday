@@ -12,7 +12,6 @@ import { FieldErrorFocus } from "@/components/ui/FieldErrorFocus";
 import { FormStatus, StickyFormActions } from "@/components/ui/form";
 import { ShopNotice } from "@/components/ui/outcome";
 import { getCourseEditPage } from "@/features/training/course-edit-page";
-import { CERTIFICATION_LEVEL_KEYS } from "@/i18n/readiness-labels";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { translationBoxId } from "@/lib/ai/assists/shop-translate";
@@ -117,7 +116,7 @@ export async function EditCoursePageBody({
   const levelAge =
     (course.minimumCertificationLevel
       ? t("courses.edit.orHigher", {
-          level: t(CERTIFICATION_LEVEL_KEYS[course.minimumCertificationLevel]),
+          level: t(`shared.readiness.certificationLevels.${course.minimumCertificationLevel}`),
         })
       : t("courses.edit.openToUncertified")) +
     (course.minimumAge ? t("courses.edit.ageSuffix", { age: course.minimumAge }) : "");

@@ -4,9 +4,10 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
 import type { MinimumSeatsState } from "@/lib/trips/minimum-seats";
+import { aCreature, aDiveBriefing } from "@/test/dive-briefing";
 import { dayProfileFacts } from "./TripDayPlan";
 import { TripPaperSheet } from "./TripPaperSheet";
-import type { DiveBriefing, Shop, Trip, TripMeetingDay } from "./types";
+import type { Shop, Trip, TripMeetingDay } from "./types";
 
 afterEach(cleanup);
 
@@ -49,17 +50,17 @@ function trip(overrides: Partial<Trip> = {}): Trip {
 }
 
 const BRIEFINGS = [
-  {
+  aDiveBriefing({
     dive: { id: "d1", diveNumber: 1, title: null, travelMinutes: 20 },
     diveSite: { id: "s1", name: "Molasses Reef", maxDepthMeters: 12 },
-    creatures: [{ id: "c1", slug: "green-moray", name: "Green moray" }],
-  },
-  {
+    creatures: [aCreature({ id: "c1", slug: "green-moray", name: "Green moray" })],
+  }),
+  aDiveBriefing({
     dive: { id: "d2", diveNumber: 2, title: null, travelMinutes: 10 },
     diveSite: null,
     creatures: [],
-  },
-] as unknown as DiveBriefing[];
+  }),
+];
 
 const NONE: MinimumSeatsState = { kind: "none" };
 

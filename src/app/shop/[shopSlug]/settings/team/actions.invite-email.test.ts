@@ -1,7 +1,9 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-analytics";
 import { shops } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
+import { runAfterCallbacks } from "@/test/fake-next-server";
 import { redirectedTo, SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 /**
@@ -9,15 +11,6 @@ import { redirectedTo, SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/st
  * the shop's own, never the English codes' labels.
  */
 
-vi.mock("next/server", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("next/server")>();
-  return { ...actual, after: vi.fn((task: () => Promise<void>) => task()) };
-});
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
-vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
-  return { ...actual, checkRateLimit: vi.fn() };
-});
 vi.mock("@/db/messages/notifications", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/messages/notifications")>();
   return { ...actual, sendNotification: vi.fn(async () => ({ status: "sent" })) };
@@ -26,6 +19,7 @@ vi.mock("@/db/messages/notifications", async (importOriginal) => {
 import { sendNotification } from "@/db/messages/notifications";
 import { checkRateLimit } from "@/lib/platform/rate-limit";
 import { requestWith, signInAsPerson } from "@/test/harness";
+import "@/test/fake-rate-limit";
 import { inviteStaffAction } from "./actions";
 
 const ctx = fileScopedShopContext();
@@ -55,7 +49,8 @@ async function invitedRoleLabels(): Promise<unknown> {
       }),
     ),
   );
-  await vi.waitFor(() => expect(sendNotification).toHaveBeenCalled());
+  await runAfterCallbacks();
+  expect(sendNotification).toHaveBeenCalled();
   const [, payload] = vi.mocked(sendNotification).mock.calls.at(-1) ?? [];
   return (payload as { roleLabels?: unknown } | undefined)?.roleLabels;
 }

@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useId } from "react";
 import { copyToClipboard } from "@/components/Copyable";
 import { buttonClass } from "@/components/ui/button";
 import { Field, type TextareaRows, textareaClassFor } from "@/components/ui/form";
+import { useDismissAfter } from "@/components/use-dismiss-after";
 
 /** A labeled, read-only, select-on-focus snippet box with a copy button. */
 export function SnippetField({
@@ -22,16 +23,12 @@ export function SnippetField({
   copiedLabel: string;
   failedLabel: string;
 }) {
-  const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
+  const [status, , flash] = useDismissAfter<"idle" | "copied" | "failed">("idle", 4000);
   const id = useId();
-  const resetTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => clearTimeout(resetTimer.current), []);
 
   async function copy() {
     const ok = await copyToClipboard(snippet);
-    setStatus(ok ? "copied" : "failed");
-    clearTimeout(resetTimer.current);
-    resetTimer.current = setTimeout(() => setStatus("idle"), 4000);
+    flash(ok ? "copied" : "failed");
   }
 
   return (

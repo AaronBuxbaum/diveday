@@ -3,10 +3,10 @@
   "number": "#{number}",
   "status": {
     "received": "Received",
-    "inProgress": "In progress",
-    "waitingOnParts": "Waiting on parts",
+    "in_progress": "In progress",
+    "waiting_on_parts": "Waiting on parts",
     "ready": "Ready for pickup",
-    "pickedUp": "Picked up",
+    "picked_up": "Picked up",
     "backInService": "Back in service",
     "offTheBench": "Off the bench"
   },

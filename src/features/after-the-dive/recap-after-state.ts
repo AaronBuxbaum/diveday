@@ -24,7 +24,6 @@ import {
 import { nextCourseForDiver } from "@/features/training/course-ladder";
 import type { DiverTranslator } from "@/i18n/messages";
 import { NEXT_DIVE_REASON_KEYS } from "@/i18n/next-dive-labels";
-import { DIVER_CERTIFICATION_LEVEL_KEYS } from "@/i18n/readiness-labels";
 import { depthText, temperatureText } from "@/i18n/unit-labels";
 import { type ProfileSample, profileStats, thinProfile } from "@/lib/after-the-dive/dive-profile";
 import type { PostcardImage } from "@/lib/after-the-dive/postcard-image";
@@ -445,7 +444,7 @@ function postcardFor(input: {
       ? [
           {
             label: t("recap.certifiedLabel"),
-            value: t(DIVER_CERTIFICATION_LEVEL_KEYS[data.course.certification.level]),
+            value: t(`course.certificationLevels.${data.course.certification.level}`),
           },
         ]
       : []),
@@ -502,7 +501,7 @@ function wordNextDive(
     }),
     levelCovers: pick.levelCovered
       ? t("recap.nextDiveLevelCovers", {
-          level: t(DIVER_CERTIFICATION_LEVEL_KEYS[pick.levelCovered]),
+          level: t(`course.certificationLevels.${pick.levelCovered}`),
         })
       : null,
   };

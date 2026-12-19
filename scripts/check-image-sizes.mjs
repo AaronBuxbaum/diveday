@@ -9,53 +9,7 @@ import {
 } from "./image-sizes-lib.mjs";
 import { readBounded, SUBPROCESS_TIMEOUTS } from "./subprocess.mjs";
 
-/**
- * **Every `sizes` attribute is checked against the slot it actually fills**
- * (issue #1350).
- *
- * The visual suite structurally cannot see this class of change. `pnpm
- * e2e:build` sets `DIVEDAY_E2E=1`, `next.config.ts` turns that into
- * `images.unoptimized`, and Next then returns `{ srcSet: undefined, sizes:
- * undefined }` from `generateImgAttrs` — so there is no srcset for `sizes` to
- * select from, and the attribute is not even in the DOM for a Playwright
- * assertion to read. PR #1347 changed a `sizes` from `25vw` to `180px`, taking
- * the fetched candidate from 1080px to 384px for a 171px slot, and reg-suit
- * reported 0 differences across 732 surfaces with a baseline resolved. A real
- * comparison that could not see it.
- *
- * The switch is right and stays — sharp's lossy re-encodes are not
- * bit-reproducible, which once made the course-page captures a coin flip. So
- * this is arithmetic over the source instead of pixels.
- *
- * **Two defects, and they fail differently.** An under-declared `sizes` fetches
- * a candidate smaller than the slot and ships a visibly soft image to a diver.
- * An over-declared one is invisible and wastes their bandwidth — and worse than
- * it looks, because `getWidths` filters the whole candidate pool by the
- * smallest `vw` in the string, so an over-declared `vw` removes the small files
- * from the srcset rather than merely failing to pick one.
- *
- * **The comparison is the fetched candidate, not the raw number.** Declaring
- * 352px for a slot measured at 355 is not a defect: both land on the same file.
- * Comparing candidates is what makes the check about bytes a diver downloads
- * rather than about arithmetic nobody can act on, and it is what lets the
- * tolerance below be one step of a discrete ladder instead of a percentage
- * somebody has to argue about.
- *
- * **Two ways a slot's width is known**, and the first needs no maintenance:
- *
- * 1. **Derived** — a bare `Npx` on an element whose own Tailwind class fixes
- *    its width (`size-12`, `w-32`). The guard reads the class. Change `size-12`
- *    to `size-16` and forget the `sizes`, and this fires. No drift, nothing to
- *    keep in step.
- * 2. **Registered** — everything responsive, in `scripts/image-sizes.json`,
- *    measured in a real browser against `pnpm dev` (where the optimizer is on)
- *    and recorded per viewport. This is the half that can drift: change a
- *    container's `max-w-*` and the guard keeps checking the old number. It is
- *    the cost the issue named for this shape, and the only shape where the
- *    optimizer switch is irrelevant rather than worked around. An entry nobody
- *    has measured says `exempt` with a reason naming the surface, the way
- *    `scripts/route-coverage.json` does — a written gap beats a guessed number.
- */
+/** Every `sizes` attribute is checked against the slot it fills, as arithmetic over the source, because the visual suite runs with image optimization off and cannot see a `sizes` change. */
 
 const ROOT = process.cwd();
 const REGISTRY = "scripts/image-sizes.json";

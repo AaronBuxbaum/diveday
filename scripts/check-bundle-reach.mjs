@@ -23,8 +23,8 @@ import { bankCounts, ratchetFlags, readCounts } from "./ratchet.mjs";
  * ## Walk the call sites, not the bundles
  *
  * A grep for `t("…")` alone would report every map-reached key as dead, and
- * this repo reaches keys through record maps on purpose — `READINESS_STATUS_KEYS`,
- * `CARD_STATUS_KEYS`, `BUDDY_ALERT_KEYS`, `CERTIFICATION_LEVEL_KEYS` and a dozen
+ * this repo reaches keys through record maps on purpose — `THREAD_STEP_TITLE_KEYS`,
+ * `NEXT_DIVE_REASON_KEYS`, `BUDDY_ALERT_KEYS`, `KIT_KEYS` and a dozen
  * more `Record<…, StaffMessageKey>` tables. A guard that told somebody to
  * delete a live sentence would be worse than no guard at all, because a false
  * positive here invites exactly that.

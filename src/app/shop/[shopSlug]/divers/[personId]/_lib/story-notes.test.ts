@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
-import {
-  type StoryNoteBooking,
-  seatMayBeFirstDive,
-  seatWentToSea,
-  storyNotes,
-} from "./story-notes";
+import { type StoryNoteBooking, seatMayBeFirstDive, storyNotes } from "./story-notes";
 
 const t = staffTranslator("en-US");
 
@@ -146,15 +141,6 @@ describe("a seat still ahead", () => {
   });
 });
 
-describe("which seats count toward the first dive", () => {
-  it("counts a seat that went out, and none that did not", () => {
-    expect(seatWentToSea(seat())).toBe(true);
-    expect(seatWentToSea(seat({ status: "cancelled" }))).toBe(false);
-    expect(seatWentToSea(seat({ status: "no_show" }))).toBe(false);
-    expect(seatWentToSea(seat({ tripStatus: "cancelled" }))).toBe(false);
-  });
-});
-
 /** **The crew's word on the boat outranks the booking's status**. */
 describe("a seat the crew marked ashore at the dock", () => {
   const ashore = seat({ dock: "not_boarded", rented: ["bcd"], rating: 5 });
@@ -163,7 +149,6 @@ describe("a seat the crew marked ashore at the dock", () => {
     expect(storyNotes(ashore, { ahead: false, firstSailed: true }, t, "en-US")).toEqual([
       "stayed ashore",
     ]);
-    expect(seatWentToSea(ashore)).toBe(false);
     expect(seatMayBeFirstDive(ashore)).toBe(false);
   });
 
@@ -194,7 +179,6 @@ describe("a seat the crew marked ashore at the dock and counted aboard later", (
         "en-US",
       ),
     ).toEqual(["joined later"]);
-    expect(seatWentToSea(pickedUp)).toBe(false);
     expect(seatMayBeFirstDive(pickedUp)).toBe(false);
   });
 
@@ -214,19 +198,16 @@ describe("a seat the crew marked ashore at the dock and counted aboard later", (
 
 describe("what the crew's silence and their after-dive word say", () => {
   it("counts a seat nobody spoke for as sailed, per the glossary", () => {
-    expect(seatWentToSea(seat())).toBe(true);
     expect(seatMayBeFirstDive(seat())).toBe(true);
   });
 
   it("counts a seat boarded at the dock as sailed, over the desk's no-show", () => {
     const boarded = seat({ status: "no_show", dock: "boarded" });
     expect(storyNotes(boarded, behind, t, "en-US")).toEqual(["sailed"]);
-    expect(seatWentToSea(boarded)).toBe(true);
   });
 
   it("counts a diver recorded missing after a dive as sailed, but never as a first dive", () => {
     const missing = seat({ afterDive: "missing_after_dive" });
-    expect(seatWentToSea(missing)).toBe(true);
     expect(seatMayBeFirstDive(missing)).toBe(false);
   });
 

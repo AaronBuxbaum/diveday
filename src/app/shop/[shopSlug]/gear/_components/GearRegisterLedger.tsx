@@ -213,7 +213,7 @@ function GearGroup({
       {uncollected.length ? (
         <div className={remaining.length ? "mt-4" : ""}>
           <GroupLabel id={`${headingId}-uncollected`} className="mb-2">
-            {t("gear.phase.neverPickedUp")}
+            {t("gear.phase.never_picked_up")}
           </GroupLabel>
           <ul aria-labelledby={`${headingId}-uncollected`}>
             {uncollected.map((row) => (

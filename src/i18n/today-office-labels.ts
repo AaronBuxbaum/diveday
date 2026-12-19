@@ -3,59 +3,19 @@ import type { DepthUnit } from "@/lib/sites/depth-units";
 import type { TemperatureUnit } from "@/lib/sites/temperature-units";
 import { calendarDateInTimezone, calendarDaysBetween } from "@/lib/time/calendar-date";
 import { formatRelativeDay, formatShortDate, formatWeekday } from "@/lib/time/format";
-import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
-
-/**
- * A stuck operation's kind word ("Invoice", "Refund", "Checkout"), matching
- * Orders' own wording. Keyed by the `payment_operation_kind` enum rather than
- * by `string`, so a fourth kind is a compile error here instead of a Stripe
- * enum value standing in for a word on the queue.
- */
-const STUCK_OPERATION_KIND_KEYS: Record<PaymentOperationKind, StaffMessageKey> = {
-  checkout_session: "today.opsAlert.operationKind.checkoutSession",
-  invoice: "today.opsAlert.operationKind.invoice",
-  refund: "today.opsAlert.operationKind.refund",
-};
-
-/**
- * A stuck photo-deletion's media kind, matching Settings' own wording.
- *
- * Keyed by the `media_deletion_kind` enum, which is what closes the gap this
- * map shipped with: it held seven of the enum's nine kinds, and
- * the media-deletion read (`src/db/platform/unfinished.ts`) filters by shop and staleness and by nothing
- * else, so a stuck shop-logo or cover-photo deletion — both queued from
- * Settings' own image forms — put the raw `shop_logo` through as the Today
- * row's subject and again inside its sentence. `certification_card` is
- * unreachable and keeps its word anyway, for the reason `src/db/schema.ts`
- * gives at the enum: Postgres cannot drop an enum member, so a pre-release row
- * still renders.
- */
-const MEDIA_DELETION_KIND_KEYS: Record<MediaDeletionKind, StaffMessageKey> = {
-  course_photo: "today.opsAlert.mediaKind.coursePhoto",
-  recap_photo: "today.opsAlert.mediaKind.recapPhoto",
-  arrival_photo: "today.opsAlert.mediaKind.arrivalPhoto",
-  // Queued by diver erasure (ADR 20260802-diver-data-erasure).
-  certification_card: "today.opsAlert.mediaKind.certificationCard",
-  waiver_document: "today.opsAlert.mediaKind.waiverDocument",
-  dive_site_photo: "today.opsAlert.mediaKind.diveSitePhoto",
-  shop_logo: "today.opsAlert.mediaKind.shopLogo",
-  shop_hero: "today.opsAlert.mediaKind.shopHero",
-  staff_profile: "today.opsAlert.mediaKind.staffProfile",
-  boat_photo: "today.opsAlert.mediaKind.boatPhoto",
-  payment_receipt: "today.opsAlert.mediaKind.paymentReceipt",
-};
+import type { StaffTranslator } from "./staff-messages";
 
 /** A stuck operation's kind word, standalone — `src/features/day/today/today-reader.ts` uses this for the row's `subject`. */
 export function stuckOperationKindText(
   t: StaffTranslator,
   operationKind: PaymentOperationKind,
 ): string {
-  return t(STUCK_OPERATION_KIND_KEYS[operationKind]);
+  return t(`today.opsAlert.operationKind.${operationKind}`);
 }
 
 /** A failed deletion's media kind word, standalone — `src/features/day/today/today-reader.ts` uses this for the row's `subject`. */
 export function mediaDeletionKindText(t: StaffTranslator, mediaKind: MediaDeletionKind): string {
-  return t(MEDIA_DELETION_KIND_KEYS[mediaKind]);
+  return t(`today.opsAlert.mediaKind.${mediaKind}`);
 }
 
 /**

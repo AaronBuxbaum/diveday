@@ -139,6 +139,16 @@ sign-in has been used in the same file. `src/test/setup.ts` loads it before the 
 
 **The fake sign-in API.** A test of an action that signs someone in through better-auth imports `authApi` from `@/test/fake-sign-in`: `getAuth()` returns `{ api: authApi }`, whose `signInDiveDayCredentials`, `signInDiveDayMagicLink`, `completeDiveDaySignIn`, `cancelDiveDaySignIn` and `signOut` are recording `vi.fn`s that succeed by default (`{ pending: false, shopSlug: null }`, `{ status: "signed_in" }`, `{ cancelled: true }`); `signOut` also clears the harness's session. A test states a refusal or a second-factor step with `mockResolvedValueOnce` or `mockRejectedValueOnce(new APIError(…))`. Every test starts back on the defaults. It is loaded and kept isolated the same way as the fake gate.
 
+**The fake rate limiter and caller address.** A test of an action that is throttled imports `@/test/fake-rate-limit` (bare, or for `checkRateLimit`, `checkRateLimitFailClosed`, `refundRateLimit` and `refuseRateLimit(retryAfterMs?)`) and, when the action reads the caller's address, `@/test/fake-request-ip` (bare, or for `CALLER_IP` and the `clientIp` spy). The three limiter functions are recording `vi.fn`s that allow by default, the rest of the platform module stays real, and `refuseRateLimit()` makes the file's next checks refuse; a test that asserts a key builds it with the real `rateLimitKey(…, CALLER_IP)`. Every test starts back on the defaults. Both load the same way as the fake gate, and the repo's mock count refuses a new hand-written mock of either module.
+
+**The fake analytics.** A test of code that tracks an event imports `@/test/fake-analytics` (bare, or for the `trackEvent` spy) and asserts on the spy: `expect(trackEvent).toHaveBeenCalledWith({ name: "…", … })`. `trackEvent` is a recording `vi.fn` that resolves by default, the rest of the platform module stays real, and every test starts with no calls. It loads the same way as the fake gate, and the repo's mock count refuses a new hand-written mock of the module.
+
+**The fake request locale.** A test of a page or action that reads the request's language imports `@/test/fake-i18n-request` (bare, or for `setRequestLocale`, `setRequestFirstHandLocale` and the `requestLocale`, `requestFirstHandLocale` and `requestTranslator` spies). The three read `en-US` with no first-hand evidence by default, and `setRequestLocale("es-ES")` makes them (the translator included) answer Spanish; the rest of the i18n request module stays real. Set it in a `beforeEach` or inside the test: every test starts back on the defaults, so a call at the top of the file does not last. It loads the same way as the fake gate, and the repo's mock count refuses a new hand-written mock of the module.
+
+**The fake next/server.** A test of code that schedules work with `after` or waits on `connection` imports `@/test/fake-next-server` (bare, or for the `after` and `connection` spies, `afterCallbacks` and `runAfterCallbacks`). `after` records its callback without running it, as a stubbed `vi.fn()` did; `await runAfterCallbacks()` runs what was recorded, in order, including callbacks those schedule, the way the platform does once a response is sent. `connection` resolves. The rest of the module (`NextResponse`, `NextRequest`) stays real, and every test starts with no calls and no callbacks; a test that needs another behaviour calls `after.mockImplementation(…)`. It loads the same way as the fake gate, and the repo's mock count refuses a new hand-written mock of the module.
+
+**The fake Sentry.** A test of code that reports to Sentry imports `@/test/fake-sentry` (bare, or for the `captureCheckIn`, `captureException`, `captureMessage`, `init` and `captureRouterTransitionStart` spies). It replaces `@sentry/nextjs` (the SDK pulls in OpenTelemetry, so the real module is not kept) and fixes `SENTRY_DSN` at a test value, so the routes report. `captureCheckIn` answers `"check-in-id"`, the rest answer nothing, and every test starts with no calls. Assert on the spies, from the fake or through `import * as Sentry from "@sentry/nextjs"`. A test of the unconfigured path, or of the SDK loading on first use, resets the modules and calls `vi.doMock` per case instead; the repo's mock count refuses a hoisted `vi.mock` of either module and leaves `vi.doMock` alone. It loads the same way as the fake gate.
+
 Test support lives in `src/test/` or in a `*.test-support.ts` file beside what it serves; `check:architecture` refuses a product file that imports from `src/test/`.
 
 ### The client navigation hooks
@@ -1016,8 +1026,7 @@ the acceptance evidence is reviewed and the trial lands (or is reverted for fail
 ## Conventions
 
 - **A spec never quotes a sentence.** A `getByText`/`toContainText` string of 40+ characters is
-  counted per file by `pnpm check:e2e-hygiene` (`e2e-long-literals` in `scripts/ratchets.json`,
-  testing review decision 8): the count may only fall, so a new one is refused. Find the element by
+  refused by `pnpm check:e2e-hygiene` (testing review decision 8). Find the element by
   role and name, or read the sentence from its bundle by key (`diverTranslator("en-US")`,
   `staffTranslator("en-US")`; `.claude/rules/e2e.md` shows both). Seed data (a shop's tagline, a
   diver's review) is not copy: import its constant from the seed, or quote fewer words.

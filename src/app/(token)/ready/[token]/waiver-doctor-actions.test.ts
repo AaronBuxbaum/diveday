@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import "@/test/harness";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-i18n-request";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import { peopleWithRemoved, waiverRecords } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
@@ -15,25 +16,14 @@ import {
   now,
   waiverContextFor,
 } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
+import "@/test/fake-rate-limit";
+import { CALLER_IP } from "@/test/fake-request-ip";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).
 const fileCtx = fileScopedShopContext();
 const waiverContext = waiverContextFor(fileCtx);
 
-vi.mock("@/i18n/request", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/i18n/request")>();
-  return { ...actual, requestFirstHandLocale: vi.fn(async () => null) };
-});
-vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
-vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
-  return {
-    ...actual,
-    checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })),
-    checkRateLimitFailClosed: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })),
-  };
-});
 // The storage seam, not the database: the bytes' own checks are
 // `storeMedicalClearanceDocument`'s contract, tested where it lives.
 vi.mock("@/lib/platform/storage", async (importOriginal) => {
@@ -130,7 +120,7 @@ describe("sendDoctorFormFromReady", () => {
     const { token, person } = await signedLink();
     await send(token);
     expect(vi.mocked(checkRateLimit).mock.calls.map((call) => call.slice(0, 2))).toEqual([
-      [rateLimitKey("readiness-token", "203.0.113.7"), RATE_LIMITS.capabilityAction],
+      [rateLimitKey("readiness-token", CALLER_IP), RATE_LIMITS.capabilityAction],
     ]);
     expect(vi.mocked(checkRateLimitFailClosed).mock.calls.map((call) => call.slice(0, 2))).toEqual([
       [rateLimitKey("doctor-form", person.id), RATE_LIMITS.doctorFormByPerson],

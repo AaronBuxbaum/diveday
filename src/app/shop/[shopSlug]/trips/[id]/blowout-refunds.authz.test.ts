@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-analytics";
 import { createBookingParty } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { setBookingPayment } from "@/db/money/payments";
@@ -31,7 +32,6 @@ const ctx = fileScopedShopContext();
  * a notice string.
  */
 
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/db/money/refunds", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/money/refunds")>();
   return {

@@ -8,6 +8,9 @@ import { ONBOARDING_EMAIL } from "@/lib/platform/platform-mail";
 import { SETUP_REQUESTS_PER_HOUR } from "@/lib/shop-setup/setup-requests";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { runAfterCallbacks } from "@/test/fake-next-server";
+import "@/test/fake-rate-limit";
+import "@/test/fake-request-ip";
 
 const ctx = fileScopedShopContext();
 
@@ -16,14 +19,6 @@ const ctx = fileScopedShopContext();
  * refuses, and what it tells a bot.
  */
 
-const hoisted = vi.hoisted(() => ({ afterTasks: [] as Promise<unknown>[] }));
-
-vi.mock("next/server", () => ({
-  after: vi.fn((task: () => unknown) => {
-    hoisted.afterTasks.push(Promise.resolve().then(task));
-  }),
-}));
-vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.9") }));
 vi.mock("@/features/money/pricing-offer", () => ({
   requestPricingOffer: vi.fn(async () => ({
     plan: "flat_monthly",
@@ -31,19 +26,14 @@ vi.mock("@/features/money/pricing-offer", () => ({
     basisPoints: 0,
   })),
 }));
-vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
-  return { ...actual, checkRateLimit: vi.fn() };
-});
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn(async () => {}) }));
 vi.mock("@/lib/messages/notifications", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/messages/notifications")>();
   return { ...actual, notify: vi.fn() };
 });
 
 import { notify } from "@/lib/messages/notifications";
-import { trackEvent } from "@/lib/platform/analytics";
 import { checkRateLimit } from "@/lib/platform/rate-limit";
+import { trackEvent } from "@/test/fake-analytics";
 import { submitSetupRequestAction } from "./actions";
 
 let db: AppDb;
@@ -70,18 +60,17 @@ function setUpForm(overrides: Record<string, string> = {}): FormData {
 async function submit(form: FormData) {
   try {
     const state = await submitSetupRequestAction({}, form);
-    await Promise.all(hoisted.afterTasks);
+    await runAfterCallbacks();
     return { state };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     if (!message.startsWith("REDIRECT:")) throw error;
-    await Promise.all(hoisted.afterTasks);
+    await runAfterCallbacks();
     return { redirect: message.slice("REDIRECT:".length) };
   }
 }
 
 beforeEach(async () => {
-  hoisted.afterTasks.length = 0;
   db = ctx.db;
   vi.mocked(checkRateLimit).mockReset().mockResolvedValue({ allowed: true, retryAfterMs: 0 });
   vi.mocked(trackEvent).mockClear();

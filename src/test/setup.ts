@@ -4,6 +4,12 @@ import type { Environment } from "../lib/platform/env";
 import { DB_TEST_TIMEOUT_MS, needsDatabaseTimeout } from "./db-timeout";
 import {
   testFileImportsClientNavigation,
+  testFileImportsFakeAnalytics,
+  testFileImportsFakeI18nRequest,
+  testFileImportsFakeNextServer,
+  testFileImportsFakeRateLimit,
+  testFileImportsFakeRequestIp,
+  testFileImportsFakeSentry,
   testFileImportsFakeSession,
   testFileImportsFakeSignIn,
   testFileImportsHarness,
@@ -57,6 +63,12 @@ if (needsDatabaseTimeout(expect.getState().testPath)) {
 if (testFileImportsHarness(expect.getState().testPath)) await import("./harness");
 if (testFileImportsFakeSession(expect.getState().testPath)) await import("./fake-session");
 if (testFileImportsFakeSignIn(expect.getState().testPath)) await import("./fake-sign-in");
+if (testFileImportsFakeRateLimit(expect.getState().testPath)) await import("./fake-rate-limit");
+if (testFileImportsFakeRequestIp(expect.getState().testPath)) await import("./fake-request-ip");
+if (testFileImportsFakeAnalytics(expect.getState().testPath)) await import("./fake-analytics");
+if (testFileImportsFakeI18nRequest(expect.getState().testPath)) await import("./fake-i18n-request");
+if (testFileImportsFakeNextServer(expect.getState().testPath)) await import("./fake-next-server");
+if (testFileImportsFakeSentry(expect.getState().testPath)) await import("./fake-sentry");
 
 // FormDraft remembers typed input for the life of a document; a test is a new document.
 beforeEach(() => {

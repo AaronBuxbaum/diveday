@@ -1,7 +1,11 @@
 import { createHash } from "node:crypto";
 import type { Certification, NitroxCertification, SpecialtyCertification } from "@/db/schema";
 import type { TripManifest } from "@/lib/boarding/manifest-types";
-import { isTurnedAwayOffBoat, rollCallLabel } from "@/lib/boarding/manifests";
+import {
+  isTurnedAwayOffBoat,
+  type RollCallCheckpoint,
+  rollCallLabel,
+} from "@/lib/boarding/manifests";
 import { isUnsightedSelfDeclaration } from "@/lib/boarding/readiness";
 import { isTurnAwayReason, type TurnAwayReason } from "@/lib/boarding/turn-away";
 import { withholdHeldSeatParticulars } from "@/lib/bookings/held-seat";
@@ -44,7 +48,7 @@ import {
 export type IncidentTimelineEventInput = {
   subjectKind: "diver" | "crew";
   subjectName: string;
-  checkpoint: string;
+  checkpoint: RollCallCheckpoint;
   status: "boarded" | "not_boarded" | "cleared";
   source: "live" | "offline";
   recordedByName: string;

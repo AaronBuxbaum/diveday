@@ -3,6 +3,7 @@ import { getDb } from "@/db/client";
 import "@/test/harness";
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
+import "@/test/fake-sentry";
 import type { AppDb } from "@/db/client";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
@@ -43,12 +44,6 @@ const ctx = fileScopedShopContext();
  * human spend decision outside this suite's scope. Do not mistake green here
  * for race coverage.
  */
-
-// The routes report only where a DSN is configured; the suite runs without one.
-vi.mock("@/features/platform/sentry-dsn", () => ({
-  SENTRY_DSN: "https://key@sentry.invalid/1",
-}));
-vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
 
 import { createBookingParty } from "@/db/bookings/bookings";
 import { markCheckoutExpiredBySessionId, startBookingCheckout } from "@/db/money/checkouts";

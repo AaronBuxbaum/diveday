@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-i18n-request";
 import { getDb } from "@/db/client";
-import { diverTranslator } from "@/i18n/messages";
 import { NotFound } from "@/test/harness";
 
 /** `?show=` names a departure on a shop's own website. */
@@ -26,9 +26,6 @@ vi.mock("@/db/trips/trips", () => ({
     throw new Error("invalid input syntax for type uuid");
   }),
   pagedUpcomingTripsWithCounts: vi.fn(async () => ({ trips: [] })),
-}));
-vi.mock("@/i18n/request", () => ({
-  requestTranslator: vi.fn(async () => ({ locale: "en-US", t: diverTranslator("en-US") })),
 }));
 vi.mock("@/lib/messages/notifications", () => ({ publicAppUrl: () => "" }));
 

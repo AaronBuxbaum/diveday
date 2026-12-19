@@ -1,5 +1,6 @@
 import { and, eq, isNotNull, isNull, ne, not, notInArray } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
+import "@/test/fake-analytics";
 import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
 import { addInternalNote, deleteInternalNote } from "@/db/platform/operations";
 import { bookings, tripRequirements, tripsWithDeleted } from "@/db/schema";
@@ -12,7 +13,6 @@ import { seededStaffPersonId } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
 
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/db/money/refunds", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/money/refunds")>();
   return { ...actual, refundBookingOnCancellation: vi.fn() };

@@ -141,9 +141,9 @@ describe("harnessModuleMockCount", () => {
   it("counts a hand-written mock of each module the harness fakes, and no other", () => {
     expect(
       harnessModuleMockCount(
-        'vi.mock("next/navigation", () => ({}));\nvi.mock("next/cache");\nvi.doMock(\n  "next/headers",\n);\nvi.mock("@/features/accounts/session");\nvi.mock("@/db/accounts/auth");\nvi.mock("next/server");\nvi.mock("@/db/accounts/authz");\nvi.mock("@/db/client");\nimport "@/test/harness";',
+        'vi.mock("next/navigation", () => ({}));\nvi.mock("next/cache");\nvi.doMock(\n  "next/headers",\n);\nvi.mock("@/features/accounts/session");\nvi.mock("@/db/accounts/auth");\nvi.mock("next/server");\nvi.mock("next/image");\nvi.mock("@/db/accounts/authz");\nvi.mock("@/db/client");\nimport "@/test/harness";',
       ),
-    ).toBe(5);
+    ).toBe(6);
   });
 
   it("counts a relative path that lands on the session or the auth module", () => {
@@ -283,6 +283,169 @@ describe("the fake sign-in API", () => {
     expect(scannedForHarnessModuleMocks("src/test/fake-sign-in.ts")).toBe(false);
     expect(scannedForHarnessModuleMocks("src/test/fake-sign-in.test.ts")).toBe(true);
     expect(scannedForHarnessModuleMocks("src/test/fake-sign-ins.ts")).toBe(true);
+  });
+});
+
+describe("the fake rate limiter and caller address", () => {
+  it("are held to the runner alone, and own their mocks", () => {
+    for (const file of ["src/test/fake-rate-limit.ts", "src/test/fake-request-ip.ts"]) {
+      expect(harnessEagerImports('import { beforeEach, vi } from "vitest";', file)).toEqual([]);
+      expect(
+        harnessEagerImports('import type { clientIp } from "@/lib/platform/request-ip";', file),
+      ).toEqual([]);
+      const [refusal] = harnessEagerImports(
+        'import { checkRateLimit } from "@/lib/platform/rate-limit";',
+        file,
+      );
+      expect(refusal).toContain(`${file}: imports @/lib/platform/rate-limit at its top level`);
+      const [typeofImport] = harnessEagerImports(
+        'const real = typeof import("@/lib/platform/rate-limit");',
+        file,
+      );
+      expect(typeofImport).toContain("at its top level");
+      expect(scannedForHarnessModuleMocks(file)).toBe(false);
+    }
+  });
+
+  it("counts a hand-written mock of either module, by alias or relative path", () => {
+    const rate = 'vi.mock("@/lib/platform/rate-limit", () => ({}));';
+    const ip = 'vi.mock("../platform/request-ip", () => ({}));';
+    expect(harnessModuleMockCount(`${rate}\n${ip}`, "src/lib/x/y.test.ts")).toBe(2);
+    expect(harnessModuleMockCount(rate, "src/app/x.test.ts")).toBe(1);
+  });
+});
+
+describe("the fake analytics", () => {
+  it("is held to the runner alone, and owns its mock", () => {
+    const file = "src/test/fake-analytics.ts";
+    expect(harnessEagerImports('import { beforeEach, vi } from "vitest";', file)).toEqual([]);
+    expect(
+      harnessEagerImports('import type * as Analytics from "@/lib/platform/analytics";', file),
+    ).toEqual([]);
+    const [refusal] = harnessEagerImports(
+      'import { trackEvent } from "@/lib/platform/analytics";',
+      file,
+    );
+    expect(refusal).toContain(`${file}: imports @/lib/platform/analytics at its top level`);
+    expect(scannedForHarnessModuleMocks(file)).toBe(false);
+  });
+
+  it("counts a hand-written mock of the module, by alias or relative path", () => {
+    const alias = 'vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));';
+    const relative = 'vi.mock("../platform/analytics", () => ({}));';
+    expect(harnessModuleMockCount(alias, "src/app/x.test.ts")).toBe(1);
+    expect(harnessModuleMockCount(`${alias}\n${relative}`, "src/lib/x/y.test.ts")).toBe(2);
+  });
+});
+
+describe("the fake request locale", () => {
+  it("is held to the runner alone, and owns its mock", () => {
+    const file = "src/test/fake-i18n-request.ts";
+    expect(harnessEagerImports('import { beforeEach, vi } from "vitest";', file)).toEqual([]);
+    expect(harnessEagerImports('import type * as Request from "@/i18n/request";', file)).toEqual(
+      [],
+    );
+    const [refusal] = harnessEagerImports(
+      'import { diverTranslator } from "@/i18n/messages";',
+      file,
+    );
+    expect(refusal).toContain(`${file}: imports @/i18n/messages at its top level`);
+    expect(scannedForHarnessModuleMocks(file)).toBe(false);
+  });
+
+  it("counts a hand-written mock of the module, by alias or relative path", () => {
+    const alias = 'vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn() }));';
+    const relative = 'vi.mock("../../i18n/request", () => ({}));';
+    expect(harnessModuleMockCount(alias, "src/app/x.test.ts")).toBe(1);
+    expect(harnessModuleMockCount(`${alias}\n${relative}`, "src/lib/x/y.test.ts")).toBe(2);
+  });
+});
+
+describe("a throwing factory", () => {
+  const file = "src/x.test.ts";
+
+  it("is a trap, not a stand-in, and is not counted", () => {
+    const trap = 'vi.mock("next/server", () => {\n  throw new Error("no");\n});';
+    expect(harnessModuleMockCount(trap, file)).toBe(0);
+    expect(
+      harnessModuleMockCount(
+        'vi.mock("next/server", async () => { throw new Error("no"); });',
+        file,
+      ),
+    ).toBe(0);
+    expect(
+      harnessModuleMockCount(
+        'vi.mock(import("next/server"), () => {\n throw new Error("no");\n});',
+        file,
+      ),
+    ).toBe(0);
+  });
+
+  it("still counts a stand-in factory", () => {
+    expect(
+      harnessModuleMockCount('vi.mock("next/server", () => ({ after: vi.fn() }));', file),
+    ).toBe(1);
+    expect(
+      harnessModuleMockCount(
+        'vi.mock("next/server", () => {\n  return { after: vi.fn() };\n});',
+        file,
+      ),
+    ).toBe(1);
+    expect(harnessModuleMockCount('vi.mock("next/server");', file)).toBe(1);
+  });
+
+  it("still counts a factory that throws only after other statements", () => {
+    const late =
+      'vi.mock("next/server", () => {\n  const after = vi.fn();\n  if (!after) throw new Error("no");\n  return { after };\n});';
+    expect(harnessModuleMockCount(late, file)).toBe(1);
+  });
+});
+
+describe("the fake next/server", () => {
+  it("is held to the runner alone, and owns its mock", () => {
+    const file = "src/test/fake-next-server.ts";
+    expect(harnessEagerImports('import { beforeEach, vi } from "vitest";', file)).toEqual([]);
+    expect(harnessEagerImports('import type * as Server from "next/server";', file)).toEqual([]);
+    const [refusal] = harnessEagerImports('import { NextResponse } from "next/server";', file);
+    expect(refusal).toContain(`${file}: imports next/server at its top level`);
+    expect(scannedForHarnessModuleMocks(file)).toBe(false);
+  });
+
+  it("counts a hand-written mock of the module, whole or over the real one", () => {
+    const whole = 'vi.mock("next/server", () => ({ after: vi.fn() }));';
+    const spread =
+      'vi.mock("next/server", async (importOriginal) => ({ ...(await importOriginal()), after: vi.fn() }));';
+    expect(harnessModuleMockCount(whole, "src/app/x.test.ts")).toBe(1);
+    expect(harnessModuleMockCount(`${whole}\n${spread}`, "src/lib/x/y.test.ts")).toBe(2);
+  });
+});
+
+describe("the fake Sentry", () => {
+  it("is held to the runner alone, and owns its mock", () => {
+    const file = "src/test/fake-sentry.ts";
+    expect(harnessEagerImports('import { beforeEach, vi } from "vitest";', file)).toEqual([]);
+    expect(harnessEagerImports('import type * as Sentry from "@sentry/nextjs";', file)).toEqual([]);
+    const [refusal] = harnessEagerImports('import * as Sentry from "@sentry/nextjs";', file);
+    expect(refusal).toContain(`${file}: imports @sentry/nextjs at its top level`);
+    expect(scannedForHarnessModuleMocks(file)).toBe(false);
+  });
+
+  it("counts a hoisted mock of the SDK or the DSN module, not a per-case doMock", () => {
+    const hoisted =
+      'vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));\nvi.mock("@/features/platform/sentry-dsn", () => ({ SENTRY_DSN: "x" }));';
+    expect(harnessModuleMockCount(hoisted, "src/app/x.test.ts")).toBe(2);
+    expect(
+      harnessModuleMockCount(
+        'vi.mock("./sentry-dsn", () => ({}));',
+        "src/features/platform/x.test.ts",
+      ),
+    ).toBe(1);
+    const perCase =
+      'vi.doMock("@sentry/nextjs", () => fake);\nvi.doMock("./sentry-dsn", () => ({ SENTRY_DSN: dsn }));';
+    expect(harnessModuleMockCount(perCase, "src/features/platform/x.test.ts")).toBe(0);
+    expect(
+      harnessModuleMockCount('vi.doMock("next/server", () => ({}));', "src/app/x.test.ts"),
+    ).toBe(1);
   });
 });
 

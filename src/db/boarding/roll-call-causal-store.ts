@@ -33,7 +33,7 @@ import { markKindIs } from "./roll-call-subject";
 export type RollCallCausalSubject = {
   shopId: string;
   tripId: string;
-  checkpoint: string;
+  checkpoint: CausalEvent["checkpoint"];
 } & ({ bookingId: string } | { personId: string });
 
 type CausalEvent = typeof rollCallEventsBothSubjects.$inferSelect;

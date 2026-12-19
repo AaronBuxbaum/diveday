@@ -20,16 +20,16 @@
     "other": "Other"
   },
   "status": {
-    "inService": "In service",
-    "needsService": "Needs service"
+    "in_service": "In service",
+    "needs_service": "Needs service"
   },
   "serviceKinds": {
     "service": "Service",
-    "hydroTest": "Hydro test",
-    "visualInspection": "Visual inspection",
-    "o2Clean": "O2 clean",
-    "aedPads": "Pads",
-    "aedBattery": "Battery",
+    "hydro_test": "Hydro test",
+    "visual_inspection": "Visual inspection",
+    "o2_clean": "O2 clean",
+    "aed_pads": "Pads",
+    "aed_battery": "Battery",
     "expiry": "Expiry date",
     "note": "Condition note"
   },
@@ -41,10 +41,10 @@
   "phase": {
     "reserved": "Reserved",
     "out": "Out",
-    "dueBackToday": "Due back today",
+    "due_back_today": "Due back today",
     "overdue": "Overdue",
     "returned": "Returned",
-    "neverPickedUp": "Never picked up"
+    "never_picked_up": "Never picked up"
   },
   "returns": {
     "holder": "With {name}",

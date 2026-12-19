@@ -1,5 +1,7 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-next-server";
+import "@/test/fake-analytics";
 import { getDb } from "@/db/client";
 import { demoRoleEmail } from "@/db/people/people";
 import {
@@ -19,6 +21,8 @@ import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { authApi } from "@/test/fake-sign-in";
 import { requestWith } from "@/test/harness";
+import "@/test/fake-rate-limit";
+import "@/test/fake-request-ip";
 
 /** Any real brand colour; the canonical demo's own, so no hex is typed here. */
 const BLUE = DEMO_SHOP_BRAND.brandColor as string;
@@ -32,13 +36,6 @@ const ctx = fileScopedShopContext();
  * never the first.
  */
 
-vi.mock("next/server", () => ({ after: vi.fn() }));
-vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
-vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
-  return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true })) };
-});
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn(async () => {}) }));
 vi.mock("@/db/messages/notifications", () => ({
   sendNotification: vi.fn(async () => ({ status: "sent" })),
 }));

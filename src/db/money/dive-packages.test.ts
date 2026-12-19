@@ -22,7 +22,6 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import {
-  consumeEntitlementForBooking,
   consumeEntitlementsForBooking,
   countDivesSpentOnBooking,
   countSpendableDives,
@@ -85,6 +84,19 @@ async function packageContext() {
     .returning();
   if (!order) throw new Error("order insert returned no row");
   return { db, shop, person, booking, order };
+}
+
+async function consumeOneEntitlement(
+  db: Parameters<typeof consumeEntitlementsForBooking>[0],
+  input: Omit<Parameters<typeof consumeEntitlementsForBooking>[1], "trip"> & {
+    trip: { courseId: string | null };
+  },
+) {
+  const rows = await consumeEntitlementsForBooking(db, {
+    ...input,
+    trip: { ...input.trip, plannedDives: 1 },
+  });
+  return rows[0] ?? null;
 }
 
 describe("a shop's package price list", () => {
@@ -236,7 +248,7 @@ describe("selling and spending a package", () => {
   it("spends exactly one dive on a booking, and hands it back on release", async () => {
     const { db, shop, person, booking } = await sold();
 
-    const consumed = await consumeEntitlementForBooking(db, {
+    const consumed = await consumeOneEntitlement(db, {
       shopId: shop.id,
       personId: person.id,
       bookingId: booking.id,
@@ -257,7 +269,7 @@ describe("selling and spending a package", () => {
     // Not a failure: a diver with nothing left simply pays the ordinary way.
     const { db, shop, person, booking } = await sold({ scope: "fun_dives" });
 
-    const consumed = await consumeEntitlementForBooking(db, {
+    const consumed = await consumeOneEntitlement(db, {
       shopId: shop.id,
       personId: person.id,
       bookingId: booking.id,
@@ -272,7 +284,7 @@ describe("selling and spending a package", () => {
     // Repeated booking-path calls must not spend a second tank after the
     // booking already has its planned coverage.
     const { db, shop, person, booking } = await sold();
-    await consumeEntitlementForBooking(db, {
+    await consumeOneEntitlement(db, {
       shopId: shop.id,
       personId: person.id,
       bookingId: booking.id,
@@ -280,7 +292,7 @@ describe("selling and spending a package", () => {
     });
 
     await expect(
-      consumeEntitlementForBooking(db, {
+      consumeOneEntitlement(db, {
         shopId: shop.id,
         personId: person.id,
         bookingId: booking.id,

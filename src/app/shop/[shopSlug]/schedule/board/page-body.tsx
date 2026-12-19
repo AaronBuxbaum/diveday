@@ -4,7 +4,6 @@ import { bindFormDraft, draftForForm } from "@/app/actions/form-draft-props";
 import { EmptyState } from "@/components/EmptyState";
 import { buttonClass } from "@/components/ui/button";
 import { getScheduleBoardPage } from "@/features/trips/schedule-board-page";
-import { CERTIFICATION_LEVEL_KEYS } from "@/i18n/readiness-labels";
 import { requestTranslator } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { resolveWeekStart } from "@/lib/crew-and-boats/week-board";
@@ -139,7 +138,9 @@ export async function ScheduleBoardPageBody({
         title: requestedCourse.title,
         requirement: requestedCourse.minimumCertificationLevel
           ? st("schedule.builder.courseCertRequired", {
-              level: st(CERTIFICATION_LEVEL_KEYS[requestedCourse.minimumCertificationLevel]),
+              level: st(
+                `shared.readiness.certificationLevels.${requestedCourse.minimumCertificationLevel}`,
+              ),
             })
           : st("schedule.builder.courseNoCardRequired"),
         priceLabel: builderCoursePriceLabel(requestedCourse, shop, locale),

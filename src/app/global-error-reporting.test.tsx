@@ -1,14 +1,8 @@
 // @vitest-environment jsdom
 import { render, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
+import * as sdk from "@/test/fake-sentry";
 
-const sdk = vi.hoisted(() => ({
-  init: vi.fn(),
-  captureException: vi.fn(),
-  captureRouterTransitionStart: vi.fn(),
-}));
-vi.mock("@sentry/nextjs", () => sdk);
-vi.mock("@/features/platform/sentry-dsn", () => ({ SENTRY_DSN: "https://key@sentry.invalid/1" }));
 vi.mock("./_fonts/fonts", () => ({ fontVariables: "" }));
 
 import GlobalError from "./global-error";

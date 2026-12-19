@@ -18,7 +18,7 @@ import {
   personRoles,
   shops,
 } from "@/db/schema";
-import { isStaff, type Role } from "@/lib/accounts/authz";
+import { isStaff } from "@/lib/accounts/authz";
 import {
   PASSKEY_CHALLENGE_TTL_SECONDS,
   type PasskeyBinding,
@@ -48,7 +48,7 @@ async function liveAccount(tx: AppTransaction, accountId: string) {
       .select({ role: personRoles.role })
       .from(personRoles)
       .where(eq(personRoles.personId, locked.person.id))
-  ).map((row) => row.role as Role);
+  ).map((row) => row.role);
   if (!shop || !isStaff(roles)) return null;
   const verified: VerifiedUser = {
     id: locked.account.id,

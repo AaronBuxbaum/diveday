@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { ChoiceFieldset, ChoiceRow, controlClass, Field, FieldGrid } from "@/components/ui/form";
-import type { DiveSpecialty } from "@/db/schema";
-import { REQUIRABLE_CERTIFICATION_LEVEL_KEYS, SPECIALTY_KEYS } from "@/i18n/readiness-labels";
+import { REQUIRABLE_CERTIFICATION_LEVEL_KEYS } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
+import { DIVE_SPECIALTIES } from "@/lib/certifications/certification-options";
 import type { Requirement } from "@/lib/waivers/requirement";
 
 /** The specialty boxes' grid: two across on a phone, three from `sm`. */
@@ -55,18 +55,16 @@ export function RequirementFields({
   );
   const boxes = (
     <>
-      {Object.entries(SPECIALTY_KEYS).map(([value, key]) => (
+      {DIVE_SPECIALTIES.map((value) => (
         <ChoiceRow
           key={value}
           name="specialty"
           type="checkbox"
           value={value}
-          defaultChecked={
-            requirement?.requiredSpecialties.includes(value as DiveSpecialty) ?? false
-          }
+          defaultChecked={requirement?.requiredSpecialties.includes(value) ?? false}
           className="text-sm font-medium"
         >
-          {t(key)}
+          {t(`shared.readiness.specialties.${value}`)}
         </ChoiceRow>
       ))}
       <ChoiceRow

@@ -7,11 +7,7 @@ import { bookings, crewMarks, seatMarks, tripAssignments } from "@/db/schema";
 import { currentMeetingDayMarks, rollCallDayIndex } from "@/db/trips/trip-meeting-windows";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import type { TripManifest } from "@/lib/boarding/manifest-types";
-import {
-  type RollCallCheckpoint,
-  rollCallCheckpointOrdinal,
-  standingResultMeansSailed,
-} from "@/lib/boarding/manifests";
+import { rollCallCheckpointOrdinal, standingResultMeansSailed } from "@/lib/boarding/manifests";
 import type { RollCallEventStatus } from "@/lib/boarding/roll-call";
 import { type DayMark, unaccountedSubjects } from "@/lib/boarding/roll-call-days";
 import type { CountedAboardBlocked } from "@/lib/boarding/roll-call-readiness";
@@ -93,7 +89,7 @@ export async function listCountedAboardBlockedByTrip(
     if (seen.has(key)) continue;
     seen.add(key);
     if (row.status !== "boarded" || row.readinessStatus !== "blocked") continue;
-    const ordinal = rollCallCheckpointOrdinal(row.checkpoint as RollCallCheckpoint);
+    const ordinal = rollCallCheckpointOrdinal(row.checkpoint);
     const held = earliest.get(row.bookingId);
     if (held && held.ordinal <= ordinal) continue;
     earliest.set(row.bookingId, {

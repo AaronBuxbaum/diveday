@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as sentry from "@/test/fake-sentry";
 import {
   checkRateLimit,
   checkRateLimitFailClosed,
@@ -12,15 +13,9 @@ import {
   refundRateLimit,
 } from "./rate-limit";
 
-/**
- * One stable mock instance across `vi.resetModules()`, so a freshly imported
- * copy of the module under test still reports into the same spy. The fail-open
- * reporter imports Sentry lazily (see its docblock), which `vi.mock` intercepts
- * exactly as it does a static import.
- */
-const sentry = vi.hoisted(() => ({ captureException: vi.fn() }));
-vi.mock("@sentry/nextjs", () => sentry);
-
+// The fake's spies are one stable instance across `vi.resetModules()`, so a freshly imported copy
+// of the module under test still reports into them; the fail-open reporter imports Sentry lazily
+// (see its docblock), which `vi.mock` intercepts exactly as it does a static import.
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();

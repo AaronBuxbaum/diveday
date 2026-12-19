@@ -4,6 +4,7 @@ import { bookings, people, tripScheduleDays, tripsWithDeleted } from "@/db/schem
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listStaff } from "@/db/trips/trips";
 import { departureCounts } from "@/features/trips/departure-counts";
+import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { fileScopedShopContext } from "@/test/db";
 import {
   getTripManifest,
@@ -64,7 +65,7 @@ async function course() {
   if (!booking) throw new Error("booking insert failed");
   /** Caller declares the selected day; capture time is audit only. Undo names its exact target. */
   const mark = async (
-    checkpoint: string,
+    checkpoint: RollCallCheckpoint,
     status: "boarded" | "not_boarded" | "cleared",
     meetingDay: 0 | 1,
     occurredAt: string,

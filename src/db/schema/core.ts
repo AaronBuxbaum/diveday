@@ -18,7 +18,10 @@ import {
 } from "drizzle-orm/pg-core";
 import { ALL_ROLES } from "@/lib/accounts/authz";
 import { CERTIFICATION_LEVELS } from "@/lib/certifications/certification-levels";
-import { CERTIFICATION_AGENCIES } from "@/lib/certifications/certification-options";
+import {
+  CERTIFICATION_AGENCIES,
+  DIVE_SPECIALTIES,
+} from "@/lib/certifications/certification-options";
 import { NITROX_FILL_METHODS } from "@/lib/gear/nitrox-fill";
 import { DEFAULT_SHOP_RENTAL_ITEMS, type RentalPricing } from "@/lib/gear/rentals";
 import { DESK_PAYMENTS } from "@/lib/money/desk-payment";
@@ -695,13 +698,7 @@ export const certificationStatus = pgEnum("certification_status", ["pending", "v
  * Activity-gating specialties on a site or trip: yes/no gates, never ladder rungs. Nitrox is
  * absent: its card gates the booking's mix request, not a site.
  */
-export const diveSpecialty = pgEnum("dive_specialty", [
-  "deep",
-  "wreck",
-  "night",
-  "drysuit",
-  "cavern",
-]);
+export const diveSpecialty = pgEnum("dive_specialty", DIVE_SPECIALTIES);
 
 export type Shop = typeof shops.$inferSelect;
 

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-i18n-request";
 import { getDb } from "@/db/client";
 import { requireStaffSession } from "@/features/accounts/session";
 import { signInAtFakeGate } from "@/test/fake-session";
@@ -7,7 +8,6 @@ import { redirectedTo } from "@/test/harness";
 const mocks = vi.hoisted(() => ({ read: vi.fn(), shop: vi.fn() }));
 vi.mock("@/db/shop-setup/shops", () => ({ shopByIdCached: mocks.shop }));
 vi.mock("@/db/sites/dive-sites", () => ({ getGlobalDiveSiteTemplate: mocks.read }));
-vi.mock("@/i18n/request", () => ({ requestLocale: async () => "en-US" }));
 
 import { catalogPinDetailsAction } from "./catalog-pin-actions";
 

@@ -1,10 +1,6 @@
 import { CompactDisclosureRow } from "@/components/ui/disclosure";
 import type { DiverStatusRow } from "@/features/people/diver-status";
-import {
-  CERTIFICATION_LEVEL_KEYS,
-  readinessBlockerText,
-  SPECIALTY_KEYS,
-} from "@/i18n/readiness-labels";
+import { readinessBlockerText } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { ReadinessBlocker } from "@/lib/boarding/readiness";
 
@@ -61,13 +57,13 @@ function needText(t: StaffTranslator, blocker: ReadinessBlocker): string {
       if (params?.heldUnverified) return readinessBlockerText(t, blocker);
       if (params?.requiredLevel && params.heldLevel) {
         return t("divers.certifications.tripNeeds.levelHeld", {
-          level: t(CERTIFICATION_LEVEL_KEYS[params.requiredLevel]),
-          held: t(CERTIFICATION_LEVEL_KEYS[params.heldLevel]),
+          level: t(`shared.readiness.certificationLevels.${params.requiredLevel}`),
+          held: t(`shared.readiness.certificationLevels.${params.heldLevel}`),
         });
       }
       return params?.requiredLevel
         ? t("divers.certifications.tripNeeds.level", {
-            level: t(CERTIFICATION_LEVEL_KEYS[params.requiredLevel]),
+            level: t(`shared.readiness.certificationLevels.${params.requiredLevel}`),
           })
         : t("divers.certifications.tripNeeds.card");
     case "certification_missing":
@@ -75,7 +71,7 @@ function needText(t: StaffTranslator, blocker: ReadinessBlocker): string {
     case "specialty_missing":
       return params?.specialty
         ? t("divers.certifications.tripNeeds.specialty", {
-            specialty: t(SPECIALTY_KEYS[params.specialty]),
+            specialty: t(`shared.readiness.specialties.${params.specialty}`),
           })
         : readinessBlockerText(t, blocker);
     case "nitrox_missing":

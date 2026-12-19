@@ -1,6 +1,7 @@
 // @vitest-environment node
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-analytics";
 import { askForDeparture, askForDepartureAsKnownDiver } from "@/db/bookings/interests";
 import { getDb } from "@/db/client";
 import { noticeUrl } from "@/lib/platform/staff-notices";
@@ -13,7 +14,6 @@ import { addKnownDiverToWaitlistAction, addToWaitlistAction } from "./roster-sea
  * `?add=1&request=` only for a real uuid; a junk id is dropped.
  */
 
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/db/bookings/interests", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/bookings/interests")>();
   return {

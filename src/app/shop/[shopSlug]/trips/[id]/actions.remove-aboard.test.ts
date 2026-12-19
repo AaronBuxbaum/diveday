@@ -1,5 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
+import "@/test/fake-analytics";
 import type { AppDb } from "@/db/client";
 import { setBookingPayment } from "@/db/money/payments";
 import { activityEvents, bookings, notificationDeliveries, tripsWithDeleted } from "@/db/schema";
@@ -15,7 +16,6 @@ import { redirectedTo, SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/st
 
 const ctx = fileScopedShopContext();
 
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 // The money seam, so a refusal is checked where the refund would have gone.
 vi.mock("@/db/money/refunds", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/money/refunds")>();

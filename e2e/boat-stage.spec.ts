@@ -75,7 +75,7 @@ for (const width of [390, 1280]) {
       .filter({ has: page.locator(`a[href="${tripPath}"]`) });
     await page.goto("/shop/blue-mantis");
     await expect(
-      station.getByText(t("closeout.departures.status.allHome"), { exact: true }),
+      station.getByText(t("closeout.departures.status.all_home"), { exact: true }),
     ).toBeVisible();
     await expect(page.getByRole("region", { name: "What today made" })).toBeVisible();
     await page.goto(`${tripPath}/manifest`);
@@ -92,15 +92,15 @@ for (const width of [390, 1280]) {
     );
     await page.goto("/shop/blue-mantis");
     await expect(
-      station.getByText(t("closeout.departures.status.stillOut"), { exact: true }),
+      station.getByText(t("closeout.departures.status.still_out"), { exact: true }),
     ).toBeVisible();
     await expect(
-      station.getByText(t("closeout.departures.status.allHome"), { exact: true }),
+      station.getByText(t("closeout.departures.status.all_home"), { exact: true }),
     ).toHaveCount(0);
     await expect(page.getByRole("region", { name: "What today made" })).toHaveCount(0);
     await page.reload();
     await expect(
-      station.getByText(t("closeout.departures.status.stillOut"), { exact: true }),
+      station.getByText(t("closeout.departures.status.still_out"), { exact: true }),
     ).toBeVisible();
     await page.screenshot({
       path: `test-results/counted-boat-still-out-${width}.png`,
@@ -117,7 +117,7 @@ for (const width of [390, 1280]) {
     await expect(home).toHaveAttribute("aria-pressed", "true");
     await page.goto("/shop/blue-mantis");
     await expect(
-      station.getByText(t("closeout.departures.status.allHome"), { exact: true }),
+      station.getByText(t("closeout.departures.status.all_home"), { exact: true }),
     ).toBeVisible();
   });
 }

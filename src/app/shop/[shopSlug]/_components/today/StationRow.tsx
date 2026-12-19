@@ -10,7 +10,6 @@ import {
 } from "@/app/shop/[shopSlug]/trips/[id]/_components/offer-seat-copy";
 import { rowTone, type TodayAction } from "@/features/day/today";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { ACTION_KIND_KEYS } from "@/i18n/today-labels";
 import { nowDate } from "@/lib/time/clock";
 import { crewAwayRowControl } from "./CrewAwayWorkingControl";
 import { helpRequestControl } from "./help-request-row";
@@ -128,7 +127,7 @@ export function StationRow({
   if (action.helpRequest) {
     return helpRequestControl(action.helpRequest, action.actionLabel, t, {
       leading: <RowGlyph tone={tone} icon={quietIcon(action.kind)} />, // i18n-exempt: object syntax; label uses the message bundle
-      kind: t(action.kindLabelKey ?? ACTION_KIND_KEYS[action.kind]),
+      kind: t(action.kindLabelKey ?? `today.actionKind.${action.kind}`),
       tone,
       sentence: <p className="min-w-0 text-base leading-snug">{sentence}</p>,
       closed,
@@ -211,7 +210,7 @@ export function StationRow({
     <SpineRow
       tone={tone}
       icon={quietIcon(action.kind)}
-      kind={t(action.kindLabelKey ?? ACTION_KIND_KEYS[action.kind])}
+      kind={t(action.kindLabelKey ?? `today.actionKind.${action.kind}`)}
       trailing={control}
       closed={closed}
       door={door}

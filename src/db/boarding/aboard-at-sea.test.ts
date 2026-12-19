@@ -22,6 +22,7 @@ import {
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { aboardAtSeaBookingIds, departureMayBeAtSea, departuresMayBeAtSea } from "./aboard-at-sea";
@@ -74,7 +75,7 @@ describe("cancelBooking refuses a diver marked aboard at sea (H-20261015-aboard-
     seat: { shopId: string; tripId: string; bookingId: string },
     status: "boarded" | "not_boarded" | "cleared",
     minutesAgo: number,
-    checkpoint = "departure",
+    checkpoint: RollCallCheckpoint = "departure",
     observesPrevious = false,
   ) {
     const [recorder] = await listStaff(db, seat.shopId);
@@ -476,7 +477,7 @@ describe("cancelBooking refuses a diver marked aboard at sea (H-20261015-aboard-
     crew: { shopId: string; tripId: string; personId: string },
     status: "boarded" | "not_boarded" | "cleared",
     minutesAgo: number,
-    checkpoint = "departure",
+    checkpoint: RollCallCheckpoint = "departure",
   ) {
     await seedRollCallEvidence(db, {
       shopId: crew.shopId,

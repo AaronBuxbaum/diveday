@@ -122,12 +122,6 @@ function gearAndRatingNotes(entry: StoryNoteBooking, t: StaffTranslator, locale:
   return notes;
 }
 
-/** Whether a seat behind the diver actually went out, by `seatSailed`. */
-export function seatWentToSea(entry: StoryNoteBooking): boolean {
-  const outcome = seatOutcome(entry);
-  return outcome === "sailed" || outcome === "notCountedBack";
-}
-
 /**
  * Whether a seat may be the one `firstSailed` is chosen from: it sailed, and no `not_boarded`
  * stands anywhere on it.

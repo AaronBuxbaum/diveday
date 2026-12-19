@@ -1,6 +1,7 @@
 import { and, eq, ne } from "drizzle-orm";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-i18n-request";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import { bookingCapabilities, bookings, tripsWithDeleted, waiverRecords } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
@@ -32,10 +33,6 @@ const context = waiverContextFor(ctx);
 let cookieJar: ReturnType<typeof requestWith>;
 vi.mock("@/features/platform/render-connection", () => ({
   connectionForRoute: vi.fn(async () => undefined),
-}));
-vi.mock("@/i18n/request", () => ({
-  requestLocale: vi.fn(async () => "en-US"),
-  requestFirstHandLocale: vi.fn(async () => null),
 }));
 
 import { default as WaiverPage } from "./page";

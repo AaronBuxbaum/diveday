@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-i18n-request";
 import { getCourseBySlug, getCourseTemplateUpdate } from "@/features/training/courses/store";
 import { signInAtFakeGate } from "@/test/fake-session";
 import { loadTranslationBox } from "../../../_components/ShopTextTranslation";
@@ -48,10 +49,8 @@ vi.mock("@/db/accounts/authz", () => ({
 }));
 vi.mock("@/features/training/courses/store", () => ({
   getCourseBySlug: vi.fn(),
-  courseIdsEverOnBoard: vi.fn(async () => new Set<string>()),
   getCourseTemplateUpdate: vi.fn(),
 }));
-vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US") }));
 vi.mock("@/lib/platform/image-limits", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/platform/image-limits")>()),
   MAX_IMAGE_MB: 5,

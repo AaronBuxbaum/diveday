@@ -1,6 +1,7 @@
 // @vitest-environment node
 
 import { describe, expect, it, vi } from "vitest";
+import "@/test/fake-analytics";
 import { cancelBooking, getShopBookingTripId } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { getDb } from "@/db/client";
@@ -27,7 +28,6 @@ import { markRosterWaiverInPersonAction } from "./roster-waiver-actions";
  * of them lands in an `eq(<uuid column>, …)` clause a few frames later.
  */
 
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/db/bookings/bookings", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/bookings/bookings")>();
   return { ...actual, getShopBookingTripId: vi.fn(), cancelBooking: vi.fn() };

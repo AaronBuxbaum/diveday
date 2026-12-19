@@ -15,7 +15,6 @@ import { upcomingSessionsByCourse } from "@/db/trips/trips";
 import { shopBySlugCached } from "@/features/platform/shops-cached";
 import { withLocalizedTemplateCopy } from "@/features/training/course-template-localization";
 import { activeCourseAgencies, courseDoors, listActiveCourses } from "@/features/training/courses";
-import { DIVER_CERTIFICATION_LEVEL_KEYS } from "@/i18n/readiness-labels";
 import { requestTranslator } from "@/i18n/request";
 import { courseDepthFormat } from "@/i18n/unit-labels";
 import { type CertificationLevel, certificationRank } from "@/lib/boarding/readiness";
@@ -187,7 +186,7 @@ export default async function PublicCoursesPage({
           <section key={level ?? "start"} className="mt-8">
             <GroupLabel as="h2">
               {level
-                ? t("courses.index.requires", { level: t(DIVER_CERTIFICATION_LEVEL_KEYS[level]) })
+                ? t("courses.index.requires", { level: t(`course.certificationLevels.${level}`) })
                 : t("courses.index.groupStart")}
             </GroupLabel>
             <ul className="-mx-2 mt-2 divide-y divide-border border-y border-border">

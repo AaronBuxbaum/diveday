@@ -1,7 +1,6 @@
 import { execFileSync } from "node:child_process";
 import sharp from "sharp";
 import { diverTranslator } from "../src/i18n/messages";
-import { DIVER_CERTIFICATION_LEVEL_KEYS } from "../src/i18n/readiness-labels";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { seededTripId } from "./helpers";
 
@@ -38,7 +37,7 @@ test("paper keeps a full boat's status and an embedded course's age and contact 
   await page.goto(`/s/blue-mantis/trips/${continuing}`);
   await page.emulateMedia({ media: "print" });
   await expect(sheet).toContainText(
-    t("course.certificationOrHigher", { level: t(DIVER_CERTIFICATION_LEVEL_KEYS.open_water) }),
+    t("course.certificationOrHigher", { level: t("course.certificationLevels.open_water") }),
   );
 });
 

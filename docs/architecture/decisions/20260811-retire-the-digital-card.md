@@ -77,7 +77,7 @@ the impression that DiveDay holds a verified credential artefact, which is exact
   that `media_deletions.kind` depends on — a materially riskier migration than the two column drops
   here, for a dead enum member that costs nothing. Its staff label
   (`settings.main.dataJobs.mediaKind.certification_card`) and Today's
-  (`shared.today.opsAlert.mediaKind.certificationCard`) stay with it, so a row written before this
+  (`shared.today.opsAlert.mediaKind.certification_card`) stay with it, so a row written before this
   release would still render a word rather than a raw enum value.
 - Cert-card OCR (`docs/engineering/claude-assists.md`) is unaffected — it already noted there is no
   stored card photo to read.

@@ -2,6 +2,7 @@ import type { PGlite } from "@electric-sql/pglite";
 import { and, asc, eq, gt, isNotNull, notInArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-next-server";
 import {
   issueBookingCapability,
   verifyBookingCapability,
@@ -69,8 +70,6 @@ import { phaseCountingDb, report } from "@/test/render-phases";
  * answers back in rounds, and counts the rounds: the *phases* a render waits
  * through one after another.
  */
-
-vi.mock("next/server", () => ({ after: vi.fn() }));
 
 async function timedSeededShop() {
   const { db: plain, shop } = await seededShopContext();

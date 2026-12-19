@@ -26,7 +26,7 @@ async function oneMarkOfEachKind() {
     shopId: shop.id,
     tripId: reef.id,
     recordedByPersonId: staff.person.id,
-    checkpoint: "departure",
+    checkpoint: "departure" as const,
     status: "boarded" as const,
     occurredAt: at,
     createdAt: at,

@@ -1,40 +1,9 @@
-import type { WorkOrderLineKindValue } from "@/db/schema";
-import {
-  GEAR_ITEM_STATUSES,
-  type GearItemKind,
-  type GearReservationPhase,
-  type GearServiceKind,
-} from "@/lib/gear/gear";
-import { WORK_ORDER_OUTCOMES, WORK_ORDER_STATUSES } from "@/lib/gear/work-orders";
-import { DESK_PAYMENTS } from "@/lib/money/desk-payment";
-import { BOAT_PAPERS, MUST_CARRY_KIT_KINDS } from "@/lib/safety/boat-safety";
+import type { GearItemKind, GearServiceKind } from "@/lib/gear/gear";
+import { BOAT_PAPERS } from "@/lib/safety/boat-safety";
 import { boatSafetyNoticeText } from "./boat-safety-labels";
-import { customerGearDueText, customerGearPieceText } from "./customer-gear-labels";
-import { DESK_PAYMENT_KEYS } from "./desk-payment-labels";
-import {
-  gearItemKindLabel,
-  gearPhaseLabel,
-  gearServiceKindLabel,
-  gearStatusLabel,
-} from "./gear-labels";
+import { gearItemKindLabel } from "./gear-labels";
 import { codeRows, everyCodeOf, type LabelMapCase } from "./label-map-test-fixtures";
-import { diverTranslator } from "./messages";
-import { ORDER_COLLECTION_KEYS, ORDER_PAID_AT_COUNTER_KEYS } from "./order-labels";
 import { staffTranslator } from "./staff-messages";
-import {
-  workOrderLineKindLabel,
-  workOrderOutcomeLabel,
-  workOrderStatusLabel,
-} from "./work-order-labels";
-
-function keysOf<Code extends string>(map: Record<Code, unknown>): readonly Code[] {
-  return Object.keys(map) as Code[];
-}
-
-const WORK_ORDER_LINE_KINDS = everyCodeOf<WorkOrderLineKindValue>({
-  part: true,
-  labor: true,
-});
 
 /**
  * The register's kinds. `GEAR_KIND_ORDER` is a display order typed
@@ -80,15 +49,6 @@ const GEAR_SERVICE_KINDS = everyCodeOf<GearServiceKind>({
   note: true,
 });
 
-const GEAR_RESERVATION_PHASES = everyCodeOf<GearReservationPhase>({
-  reserved: true,
-  out: true,
-  due_back_today: true,
-  overdue: true,
-  never_picked_up: true,
-  returned: true,
-});
-
 export const GEAR_LABEL_MAP_CASES: readonly LabelMapCase[] = [
   {
     module: "boat-safety-labels.ts",
@@ -127,39 +87,7 @@ export const GEAR_LABEL_MAP_CASES: readonly LabelMapCase[] = [
         .join(" / "),
     ),
   },
-  {
-    module: "boat-safety-labels.ts",
-    map: "MISSING_KEYS",
-    rows: codeRows(MUST_CARRY_KIT_KINDS, (locale, kind) =>
-      boatSafetyNoticeText(staffTranslator(locale), locale, { code: "kit_missing", kind }),
-    ),
-  },
 
-  {
-    module: "customer-gear-labels.ts",
-    map: "PIECE_KEYS",
-    rows: codeRows(GEAR_ITEM_KINDS, (locale, kind) =>
-      customerGearPieceText(diverTranslator(locale), { kind }),
-    ),
-  },
-  {
-    module: "customer-gear-labels.ts",
-    map: "DUE_KEYS",
-    rows: codeRows(GEAR_SERVICE_KINDS, (locale, clock) =>
-      customerGearDueText(diverTranslator(locale), {
-        clock,
-        piece: "regulator",
-        date: "2026-08-01",
-      }),
-    ),
-  },
-  {
-    module: "desk-payment-labels.ts",
-    map: "DESK_PAYMENT_KEYS",
-    rows: codeRows(DESK_PAYMENTS, (locale, code) =>
-      diverTranslator(locale)(DESK_PAYMENT_KEYS[code]),
-    ),
-  },
   {
     module: "gear-labels.ts",
     map: "KIND_SOURCES",
@@ -167,63 +95,6 @@ export const GEAR_LABEL_MAP_CASES: readonly LabelMapCase[] = [
     // into `rental-labels.ts`, so the resolver is the only honest door.
     rows: codeRows(GEAR_ITEM_KINDS, (locale, kind) =>
       gearItemKindLabel(staffTranslator(locale), kind),
-    ),
-  },
-  {
-    module: "gear-labels.ts",
-    map: "STATUS_KEYS",
-    rows: codeRows(GEAR_ITEM_STATUSES, (locale, status) =>
-      gearStatusLabel(staffTranslator(locale), status),
-    ),
-  },
-  {
-    module: "gear-labels.ts",
-    map: "SERVICE_KIND_KEYS",
-    rows: codeRows(GEAR_SERVICE_KINDS, (locale, kind) =>
-      gearServiceKindLabel(staffTranslator(locale), kind),
-    ),
-  },
-  {
-    module: "gear-labels.ts",
-    map: "PHASE_KEYS",
-    rows: codeRows(GEAR_RESERVATION_PHASES, (locale, phase) =>
-      gearPhaseLabel(staffTranslator(locale), phase),
-    ),
-  },
-  {
-    module: "order-labels.ts",
-    map: "ORDER_COLLECTION_KEYS",
-    rows: codeRows(keysOf(ORDER_COLLECTION_KEYS), (locale, collection) =>
-      staffTranslator(locale)(ORDER_COLLECTION_KEYS[collection]),
-    ),
-  },
-  {
-    module: "order-labels.ts",
-    map: "ORDER_PAID_AT_COUNTER_KEYS",
-    rows: codeRows(keysOf(ORDER_PAID_AT_COUNTER_KEYS), (locale, collection) =>
-      staffTranslator(locale)(ORDER_PAID_AT_COUNTER_KEYS[collection], { date: "Fri, Oct 9" }),
-    ),
-  },
-
-  {
-    module: "work-order-labels.ts",
-    map: "STATUS_KEYS",
-    rows: codeRows(WORK_ORDER_STATUSES, (locale, status) =>
-      workOrderStatusLabel(staffTranslator(locale), status),
-    ),
-  },
-  {
-    module: "work-order-labels.ts",
-    map: "LINE_KIND_KEYS",
-    rows: codeRows(WORK_ORDER_LINE_KINDS, (locale, kind) =>
-      workOrderLineKindLabel(staffTranslator(locale), kind),
-    ),
-  },
-  {
-    module: "work-order-labels.ts",
-    map: "OUTCOME_KEYS",
-    rows: codeRows(WORK_ORDER_OUTCOMES, (locale, outcome) =>
-      workOrderOutcomeLabel(staffTranslator(locale), outcome),
     ),
   },
 ];

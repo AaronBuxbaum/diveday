@@ -1,6 +1,8 @@
 import { type SQL, sql } from "drizzle-orm";
 import { issueDiverSignIn, startDiverSession } from "@/db/accounts/diver-sign-in";
 import type { AppDb } from "@/db/client";
+import { holdSend } from "@/db/messages/held-sends";
+import { grantPackageEntitlements } from "@/db/money/dive-packages";
 import { startIncidentReport } from "@/db/safety/incident-reports";
 import { createDemoShop } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
@@ -239,21 +241,39 @@ async function many(db: AppDb, query: SQL): Promise<string[]> {
   return (await rows<{ v: string }>(db, query)).map((row) => row.v);
 }
 
+const MINTED_TYPES = new Set(["uuid", "timestamp with time zone", "timestamp without time zone"]);
+
+function seedOrder(table: string, alias: string, columns: Column[]): string {
+  const minted = columns
+    .filter((column) => column.table === table && MINTED_TYPES.has(column.type))
+    .map((column) => `'${column.column}'`);
+  const row = `(to_jsonb(${alias}) - array[${minted.join(", ") || "''"}]::text[])::text`;
+  return `regexp_replace(${row}, '${LEAK_MARKER}[0-9]+', '', 'g')`;
+}
+
 /** Shop A's own ids, by the parameter names the sweep fills. */
-async function targetsIn(db: AppDb, shopId: string): Promise<Record<string, unknown>> {
+async function targetsIn(
+  db: AppDb,
+  shopId: string,
+  columns: Column[],
+): Promise<Record<string, unknown>> {
   const tripIds = await many(
     db,
-    sql`select t.id::text as v from trips t where t.shop_id = ${shopId}
-         order by (select count(*) from bookings b where b.trip_id = t.id) desc, t.id limit 3`,
+    sql.raw(`select t.id::text as v from trips t where t.shop_id = '${shopId}'
+         order by (select count(*) from bookings b where b.trip_id = t.id) desc,
+           ${seedOrder("trips", "t", columns)} limit 3`),
   );
   const tripId = tripIds[0];
   const bookingIds = await many(
     db,
-    sql`select b.id::text as v from bookings b where b.trip_id = ${tripId ?? null} order by b.id limit 5`,
+    sql.raw(`select b.id::text as v from bookings b where b.trip_id = '${tripId}'
+         order by ${seedOrder("bookings", "b", columns)} limit 5`),
   );
   const personIds = await many(
     db,
-    sql`select distinct b.person_id::text as v from bookings b where b.trip_id = ${tripId ?? null} limit 5`,
+    sql.raw(`select p.id::text as v from people p
+         where p.id in (select person_id from bookings where trip_id = '${tripId}')
+         order by ${seedOrder("people", "p", columns)} limit 5`),
   );
   const person = (
     await rows<{ email: string | null; phone: string | null }>(
@@ -265,12 +285,14 @@ async function targetsIn(db: AppDb, shopId: string): Promise<Record<string, unkn
     first(
       db,
       sql.raw(
-        `select id::text as v from ${ident(table)} where shop_id = '${shopId}' order by id limit 1`,
+        `select x.id::text as v from ${ident(table)} x where x.shop_id = '${shopId}'
+           order by ${seedOrder(table, "x", columns)} limit 1`,
       ),
     );
   const siteIds = await many(
     db,
-    sql`select id::text as v from dive_sites where shop_id = ${shopId} order by id limit 3`,
+    sql.raw(`select x.id::text as v from dive_sites x where x.shop_id = '${shopId}'
+         order by ${seedOrder("dive_sites", "x", columns)} limit 3`),
   );
   const ids: Record<string, unknown> = {
     tripId,
@@ -367,6 +389,8 @@ async function callerIn(db: AppDb, shop: Shop): Promise<Record<string, unknown>>
     userAccountId: owner.account_id ?? undefined,
     now: nowDate(),
     asOf: nowDate(),
+    windowStart: new Date(nowDate().getTime() - 400 * 86_400_000),
+    windowEnd: new Date(nowDate().getTime() + 400 * 86_400_000),
     timeZone: shop.timezone,
     permission: "addDiver",
     limit: 50,
@@ -406,13 +430,9 @@ async function callerIn(db: AppDb, shop: Shop): Promise<Record<string, unknown>>
 }
 
 /** Rows the seeded demo shop has none of, so every filled name has a value of A's. */
-async function addWhatTheSeedLacks(db: AppDb, a: Shop) {
+async function addWhatTheSeedLacks(db: AppDb, a: Shop, picked: Record<string, unknown>) {
   const owner = await ownerOf(db, a);
-  const tripId = await first(
-    db,
-    sql`select id::text as v from trips where shop_id = ${a.id} and deleted_at is null
-         order by starts_at desc limit 1`,
-  );
+  const tripId = picked.tripId as string | undefined;
   if (!tripId) throw new Error("cross-shop fixture: shop A has no trip");
   const report = await startIncidentReport(db, {
     shopId: a.id,
@@ -426,12 +446,30 @@ async function addWhatTheSeedLacks(db: AppDb, a: Shop) {
     db,
     sql`select email as v from people where shop_id = ${a.id} and email is not null
           and deleted_at is null and anonymized_at is null and merged_into_person_id is null
-        order by id limit 1`,
+        order by id = ${(picked.personId as string | undefined) ?? null} desc nulls last, email limit 1`,
   );
   const issued = email ? await issueDiverSignIn(db, { shopId: a.id, email }) : null;
   const session = issued ? await startDiverSession(db, { token: issued.token }) : null;
   if (!session) throw new Error("cross-shop fixture: no diver session in shop A");
-  return { token: session.token };
+  const held = await holdSend(db, {
+    shopId: a.id,
+    payload: { kind: "departure_note", tripId, body: "Meet at the dock at seven." },
+    actorPersonId: owner.person_id,
+  });
+  const packageId = picked.packageId as string | undefined;
+  const orderId = picked.orderId as string | undefined;
+  const personId = picked.personId as string | undefined;
+  if (packageId && orderId && personId) {
+    await grantPackageEntitlements(db, {
+      shopId: a.id,
+      packageId,
+      personId,
+      orderId,
+      diveCount: 2,
+      validUntil: null,
+    });
+  }
+  return { token: session.token, sendId: held.id, reportId: report.reportId };
 }
 
 export async function buildTwoShops(db: AppDb): Promise<TwoShops> {
@@ -440,9 +478,10 @@ export async function buildTwoShops(db: AppDb): Promise<TwoShops> {
   const { slug } = await createDemoShop(db, { shape: "lean", slug: "cross-shop-b" });
   const b = await getShopBySlug(db, slug);
   if (!b) throw new Error("cross-shop fixture: shop B was not minted");
-  const signedIn = await addWhatTheSeedLacks(db, a);
-
   const { columns, primaryKeys, foreignKeys } = await readCatalog(db);
+  const picked = await targetsIn(db, a.id, columns);
+  const signedIn = await addWhatTheSeedLacks(db, a, picked);
+
   const owned = ownershipPredicates(a.id, columns, foreignKeys);
   const markers = await writeMarkers(db, owned, columns);
   const ids = await collectIds(db, owned, columns, primaryKeys);
@@ -465,7 +504,7 @@ export async function buildTwoShops(db: AppDb): Promise<TwoShops> {
     );
   const linkBaseline = await readLinks(db);
 
-  const targets = { ...(await targetsIn(db, a.id)), ...signedIn };
+  const targets = { ...picked, ...signedIn };
   return {
     a,
     b,
@@ -520,6 +559,7 @@ export const FILLABLE_NAMES: ReadonlySet<string> = new Set([
   "waiverRecordId",
   "recordId",
   "templateId",
+  "sendId",
   "toTripId",
   "toPersonId",
   "fromPersonId",

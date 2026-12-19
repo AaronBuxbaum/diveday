@@ -5,6 +5,9 @@ import "@/test/harness";
 import { and, asc, eq, gt, isNull } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { describe, expect, it, vi } from "vitest";
+import "@/test/fake-next-server";
+import "@/test/fake-i18n-request";
+import "@/test/fake-analytics";
 import type { AppDb } from "@/db/client";
 import { trips } from "@/db/schema";
 import { getShopBySlug } from "@/db/shop-setup/shops";
@@ -13,24 +16,13 @@ import { queryTimingLogger, withQueryStats } from "@/lib/platform/observability/
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
 import { phaseCountingDb, report } from "@/test/render-phases";
+import "@/test/fake-rate-limit";
+import "@/test/fake-request-ip";
 
 /**
  * **What the page that sells a seat, and the tap that buys one, send** (diver-public-08).
  * `DIVEDAY_PRINT_QUERY_COUNTS=1 pnpm test <this file> --silent=false` prints each.
  */
-
-vi.mock("@/i18n/request", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/i18n/request")>()),
-  requestLocale: vi.fn(async () => "en-US" as const),
-  requestFirstHandLocale: vi.fn(async () => "en-US" as const),
-}));
-vi.mock("next/server", () => ({ after: vi.fn() }));
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
-vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
-vi.mock("@/lib/platform/rate-limit", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/platform/rate-limit")>()),
-  checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })),
-}));
 
 import { readTripPage } from "./_lib/page-reads";
 import { bookSpot } from "./actions";

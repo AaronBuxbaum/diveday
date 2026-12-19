@@ -37,7 +37,7 @@ red run. [What a machine holds](../../docs/agents/repo-checks/held-by-a-machine.
   above, at most 7 days out, at most 3 at once (`check:e2e-hygiene`). It then runs only in
   `e2e-nightly.yml` (`DIVEDAY_RUN_QUARANTINE=1`); the day after expiry every branch goes red.
 - **Find by role and message key, never a sentence**: a new `getByText`/`toContainText` literal of
-  40+ characters fails `check:e2e-hygiene` (a ratchet; the old ones are banked and only fall).
+  40+ characters fails `check:e2e-hygiene`.
   ```ts
   import { diverTranslator } from "../src/i18n/messages";
   import { staffTranslator } from "../src/i18n/staff-messages";

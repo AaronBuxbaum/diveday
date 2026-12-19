@@ -1,5 +1,8 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-next-server";
+import "@/test/fake-i18n-request";
+import "@/test/fake-analytics";
 import { issueCapability } from "@/db/accounts/capabilities";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import { createBookingParty } from "@/db/bookings/bookings";
@@ -21,6 +24,8 @@ import {
   issueCounterLink,
   openOnDevice,
 } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
+import "@/test/fake-rate-limit";
+import "@/test/fake-request-ip";
 
 const ctx = fileScopedShopContext();
 
@@ -31,27 +36,9 @@ const ctx = fileScopedShopContext();
  * waiver record: the throttle, a dead link, a refused field, a draft, and a signature.
  */
 
-vi.mock("next/server", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("next/server")>();
-  return { ...actual, after: vi.fn() };
-});
-vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.9") }));
-vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
-  return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })) };
-});
-vi.mock("@/i18n/request", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/i18n/request")>();
-  return {
-    ...actual,
-    requestFirstHandLocale: vi.fn(async () => "en-US"),
-    requestLocale: vi.fn(async () => "en-US"),
-  };
-});
 vi.mock("@/features/platform/render-connection", () => ({
   connectionForRoute: vi.fn(async () => undefined),
 }));
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 let cookieJar: ReturnType<typeof requestWith>;
 
 import { issueWaiverRequest } from "@/db/waivers/waivers";

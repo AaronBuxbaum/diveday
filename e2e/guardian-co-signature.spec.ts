@@ -220,7 +220,9 @@ test("a namesake parent can co-sign on paper, on the staffer's own attestation",
   // is pinned in `PaperWaiverControl.test.tsx`; the other specs that open this
   // form match its opening clause loosely, which both sentences share.
   await expect(
-    row.getByText("the parent or guardian answered the health questions", { exact: false }).first(),
+    row
+      .getByText(staffTranslator("en-US")("shared.paperWaiver.medicalAttestationMinorLabel"))
+      .first(),
   ).toBeVisible();
   await fillPaperForm();
   // **The refusal is still the default.** Nothing about this submission says

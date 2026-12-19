@@ -25,7 +25,6 @@ import { getCourseBySlug } from "@/features/training/courses";
 import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
 import { dateRequestCopy } from "@/i18n/date-request-copy";
 import { diverTranslator } from "@/i18n/messages";
-import { DIVER_CERTIFICATION_LEVEL_KEYS } from "@/i18n/readiness-labels";
 import { requestTranslator } from "@/i18n/request";
 import { courseDepthFormat } from "@/i18n/unit-labels";
 import { publicAppUrl } from "@/lib/messages/notifications";
@@ -148,7 +147,7 @@ export default async function CoursePage({
 
   const certificationRequired = course.minimumCertificationLevel
     ? t("course.certificationOrHigher", {
-        level: t(DIVER_CERTIFICATION_LEVEL_KEYS[course.minimumCertificationLevel]),
+        level: t(`course.certificationLevels.${course.minimumCertificationLevel}`),
       })
     : t("course.noCertification");
   // Logistics only.

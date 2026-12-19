@@ -37,7 +37,7 @@ export function MoreWaysSection({
         locale={locale}
         timeZone={tz}
         // `course` is where the diver-facing certification-level words live
-        // (`DIVER_CERTIFICATION_LEVEL_KEYS`), shared with the public course
+        // (`course.certificationLevels`), shared with the public course
         // pages — `DiveDeclarationFields` inside the deal-list form reads them.
         namespaces={["lastMinute", "findMyBooking", "inquiry", "common", "course"]}
       >

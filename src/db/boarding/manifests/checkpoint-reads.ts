@@ -51,7 +51,7 @@ export async function listLatestRollCallsByCheckpoint(
     .where(and(eq(seatMarks.shopId, shopId), eq(seatMarks.tripId, tripId)))
     .orderBy(...newestMarkFirst(seatMarks));
   const effective = (await effectiveCausalRowsForDb(db, rows, { allSubjectEvents: true })).filter(
-    ({ event }) => checkpoints.includes(event.checkpoint as RollCallCheckpoint),
+    ({ event }) => checkpoints.includes(event.checkpoint),
   );
   // The newest result per booking and checkpoint on the meeting day being
   // counted: a course's later day starts empty, except that an
@@ -75,7 +75,7 @@ export async function listLatestRollCallsByCheckpoint(
   for (const { event: row, recorder, day, currentDay } of view.values()) {
     const event = asSeatMark(row);
     if (event.status === "cleared") continue;
-    byCheckpoint.get(event.checkpoint as RollCallCheckpoint)?.set(event.bookingId, {
+    byCheckpoint.get(event.checkpoint)?.set(event.bookingId, {
       state: event.status,
       occurredAt: event.occurredAt,
       recordedByName: recorder.fullName,

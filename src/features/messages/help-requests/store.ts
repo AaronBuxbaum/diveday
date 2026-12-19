@@ -127,16 +127,6 @@ export async function getHelpRequestForBooking(
   return row ? { ...row.request, helperPersonName: row.helperPersonName } : null;
 }
 
-/** The open requests that belong in the existing Today departure stations. */
-export async function listTodayHelpRequests(
-  db: AppDb,
-  shopId: string,
-  tripIds: readonly string[],
-  now: Date = nowDate(),
-): Promise<TodayHelpRequest[]> {
-  return (await listTodayHelpWork(db, shopId, tripIds, now)).open;
-}
-
 /** A handled request, kept on the departure so a mis-tap can be reopened after the undo toast. */
 export type HandledHelpRequest = {
   id: string;
@@ -150,20 +140,6 @@ export type HandledHelpRequest = {
   startsAt: Date;
   handledAt: Date | null;
 };
-
-/**
- * The handled requests of these departures, while a reopen can still succeed: the same live,
- * scheduled, unfinished departure and uncancelled booking `undoHelpRequestCompletion` demands. A
- * request with no recorded helper is left out, since undo is keyed on the helper it recorded.
- */
-export async function listHandledHelpRequests(
-  db: AppDb,
-  shopId: string,
-  tripIds: readonly string[],
-  now: Date = nowDate(),
-): Promise<HandledHelpRequest[]> {
-  return (await listTodayHelpWork(db, shopId, tripIds, now)).handled;
-}
 
 /**
  * Today's open and handled requests from one read of the requests (and one of the crew), so the

@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { formatPaperDateTime } from "@/app/shop/[shopSlug]/trips/[id]/_components/DeparturePaperIdentity";
 import { withLocalizedTemplateCopy } from "@/features/training/course-template-localization";
 import type { DiverTranslator } from "@/i18n/messages";
-import { DIVER_CERTIFICATION_LEVEL_KEYS } from "@/i18n/readiness-labels";
 import { courseDepthFormat, diveSiteDepthText } from "@/i18n/unit-labels";
 import { toShopCurrency } from "@/lib/money/money";
 import { publicTripPath } from "@/lib/public-site/public-routes";
@@ -168,7 +167,7 @@ export function TripPaperSheet({
           certificationRequired={
             course.minimumCertificationLevel
               ? t("course.certificationOrHigher", {
-                  level: t(DIVER_CERTIFICATION_LEVEL_KEYS[course.minimumCertificationLevel]),
+                  level: t(`course.certificationLevels.${course.minimumCertificationLevel}`),
                 })
               : t("course.noCertification")
           }

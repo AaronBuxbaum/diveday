@@ -121,7 +121,7 @@ Holds ADR 20260827-clearwater-surface-language, decision 10, over production `.t
 
 ## personRowsFormatNothing
 
-Refuses, in `src/components/person/rows.tsx` only, a `new Intl.*` formatter, `new Date`, `nowDate()`, a `toLocale…String` call, a string or template text holding `shared.readiness.`, and any name `CERTIFICATION_LEVEL_KEYS` or `SPECIALTY_KEYS`. The rows render a `date`, `meta` or money `label` their caller formatted in the shop's locale and zone; a row that formatted one would use the host zone, UTC on every server. A readiness or level word resolves once, through `src/i18n/readiness-labels.ts`, and arrives as the caller's `title`. Tests: `scripts/lint-rules/personRowsFormatNothing.test.mjs`, which plants each shape at the top and inside a function declaration and lints the real file clean.
+Refuses, in `src/components/person/rows.tsx` only, a `new Intl.*` formatter, `new Date`, `nowDate()`, a `toLocale…String` call, and a string or template text holding `shared.readiness.`. The rows render a `date`, `meta` or money `label` their caller formatted in the shop's locale and zone; a row that formatted one would use the host zone, UTC on every server. A readiness or level word resolves once, through `src/i18n/readiness-labels.ts`, and arrives as the caller's `title`. Tests: `scripts/lint-rules/personRowsFormatNothing.test.mjs`, which plants each shape at the top and inside a function declaration and lints the real file clean.
 
 ## bareUnderline
 

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DiverFileGroupDisclosure } from "./DiverFileGroupDisclosure";
 
@@ -19,6 +19,24 @@ describe("DiverFileGroupDisclosure", () => {
     expect(details.querySelector("summary")).toHaveTextContent(/gear and sizes/i);
     expect(screen.getByText("BCD M · ML long · 38")).toHaveClass("tabular-nums");
     expect(screen.getByText("Gear rows")).toBeInTheDocument();
+  });
+
+  it("opens when the server's floor rises, and stays open when it falls", () => {
+    const group = (open: boolean) => (
+      <DiverFileGroupDisclosure id="notes" label="Diver notes" summary="1 note" open={open}>
+        <p>Note body</p>
+      </DiverFileGroupDisclosure>
+    );
+    const { rerender } = render(group(false));
+    const details = screen.getByTestId("diver-file-group-notes");
+    expect(details).not.toHaveAttribute("open");
+    rerender(group(true));
+    expect(details).toHaveAttribute("open");
+    rerender(group(false));
+    expect(details).toHaveAttribute("open");
+    (details as HTMLDetailsElement).open = false;
+    fireEvent(details, new Event("toggle"));
+    expect(details).not.toHaveAttribute("open");
   });
 
   it("opens a group when its own outcome needs to be seen", () => {

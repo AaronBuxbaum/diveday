@@ -21,23 +21,23 @@
   },
   "departures": {
     "status": {
-      "allHome": "Todos de vuelta",
+      "all_home": "Todos de vuelta",
       "unreconciled": "Recuento sin cerrar",
-      "stillOut": "Todavía fuera",
-      "countOpen": "Recuento en muelle abierto",
-      "notDeparted": "Sin zarpar"
+      "still_out": "Todavía fuera",
+      "count_open": "Recuento en muelle abierto",
+      "not_departed": "Sin zarpar"
     },
     "detail": {
       "allHome": "No iba nadie a bordo.",
       "stillOut": "Vuelve a las {time}.",
       "stillOutCountOpen": "Recuento de la inmersión {dive} abierto, {half, select, crew {{crew, plural, one {falta # tripulante} other {faltan # tripulantes}}} both {faltan {people, plural, one {# persona} other {# personas}} y {crew, plural, one {# tripulante} other {# tripulantes}}} other {{people, plural, one {falta # persona} other {faltan # personas}}}} por marcar · vuelve a las {time}",
       "notDeparted": "Zarpa a las {time}.",
-      "missingDiver": "{count, plural, one {# persona quedó marcada como no regresada a bordo tras la inmersión {dive}.} other {# personas quedaron marcadas como no regresadas a bordo tras la inmersión {dive}.}} Localízalas. El recuento se cierra en el manifiesto.",
-      "missingCrew": "{count, plural, one {# tripulante quedó marcado como no regresado a bordo tras la inmersión {dive}.} other {# tripulantes quedaron marcados como no regresados a bordo tras la inmersión {dive}.}} Localízalos. El recuento se cierra en el manifiesto.",
-      "afterDiveUncounted": "{count, plural, one {# persona no tiene resultado tras la inmersión {dive}.} other {# personas no tienen resultado tras la inmersión {dive}.}} El recuento nunca se cerró.",
-      "crewUncounted": "{count, plural, one {# tripulante no tiene resultado tras la inmersión {dive}.} other {# tripulantes no tienen resultado tras la inmersión {dive}.}} El recuento nunca se cerró.",
-      "departureUncounted": "{count, plural, one {El recuento en muelle nunca se terminó y # persona quedó sin resultado en la salida.} other {El recuento en muelle nunca se terminó y # personas quedaron sin resultado en la salida.}}",
-      "noRollCall": "No se registró pase de lista en esta salida."
+      "missing_diver": "{count, plural, one {# persona quedó marcada como no regresada a bordo tras la inmersión {dive}.} other {# personas quedaron marcadas como no regresadas a bordo tras la inmersión {dive}.}} Localízalas. El recuento se cierra en el manifiesto.",
+      "missing_crew": "{count, plural, one {# tripulante quedó marcado como no regresado a bordo tras la inmersión {dive}.} other {# tripulantes quedaron marcados como no regresados a bordo tras la inmersión {dive}.}} Localízalos. El recuento se cierra en el manifiesto.",
+      "after_dive_uncounted": "{count, plural, one {# persona no tiene resultado tras la inmersión {dive}.} other {# personas no tienen resultado tras la inmersión {dive}.}} El recuento nunca se cerró.",
+      "crew_uncounted": "{count, plural, one {# tripulante no tiene resultado tras la inmersión {dive}.} other {# tripulantes no tienen resultado tras la inmersión {dive}.}} El recuento nunca se cerró.",
+      "departure_uncounted": "{count, plural, one {El recuento en muelle nunca se terminó y # persona quedó sin resultado en la salida.} other {El recuento en muelle nunca se terminó y # personas quedaron sin resultado en la salida.}}",
+      "no_roll_call": "No se registró pase de lista en esta salida."
     }
   },
   "recap": {

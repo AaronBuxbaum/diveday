@@ -4,119 +4,40 @@ import process from "node:process";
 import { bankCounts, ratchetFlags, readCounts } from "./ratchet.mjs";
 
 /**
- * The copy does not sound like a language model wrote it.
+ * The copy does not sound like a language model wrote it: the mechanical subset of
+ * `docs/design/brand.md` ("What gives us away") that a regex can name without lying, held over
+ * every message-bundle value per locale, over route `metadata` literals, and (spelling only)
+ * over prose literals under `src/`. The tells: a prose em-dash, filler intensifiers, lead-ins,
+ * the "not just" contrast, the staccato "No X. No Y." run, a straight apostrophe or quote,
+ * three periods, British spelling, and four shapes on the public pages. A locale with no word
+ * list fails. `docs/` is not scanned.
  *
- * Every word a shop or a diver reads comes through the message bundles under
- * `src/i18n/locales/`, and by 2026-09-03 those bundles carried the mannerisms
- * that give machine-written prose away: an em-dash pivot in most sentences
- * ("one answer — all day", "at the desk — not at the dock"), the "not a
- * project, a file" contrast, the "No X. No Y. No Z." run, "actually" and
- * "genuinely" and "plainly" doing the work a plain claim should do, and the
- * "Here's how" lead-in. None of them is wrong in isolation. Together they read
- * as a voice a reader has met a thousand times this year and learned to skim,
- * which on a marketing page is the one outcome the page exists to avoid.
- *
- * The rules a writer follows are in `docs/design/brand.md` ("What gives us
- * away"). This guard holds the mechanical subset — the shapes a regex can name
- * without lying — over every bundle value, per locale:
- *
- * - **A prose em-dash.** An em-dash between two clauses of three or more words,
- *   or anywhere in a string that carries a sentence terminator. A short label
- *   separator ("Boarded — tap again to undo", "Checked in — 2") is not a
- *   sentence and is left alone; the tell is the dash that replaced a full stop,
- *   a comma or a colon in running prose.
- * - **A filler intensifier.** "actually", "genuinely", "simply", "quietly",
- *   "seamless", "effortless", "elevate", "empower", "streamline", "leverage",
- *   "robust": words that assert a quality instead of showing it. ("Unlock" is
- *   not on the list: the water lock's "hold to unlock" is a literal verb.)
- * - **A lead-in.** "Here's how", "the best part", "rest assured", "say goodbye
- *   to", "whether you're", "at its core", "it's worth noting".
- * - **The "not just" contrast.** "isn't just", "more than just", "not about
- *   X, it's about Y".
- * - **The staccato run.** Two consecutive sentences of a few words each that
- *   both begin "No" — "No setup fee. No per-seat math."
- * - **A straight apostrophe.** The house apostrophe is `’` (U+2019), never `'`
- *   (U+0027) — a typography rule that earns its place here because Playwright
- *   matches the two as different strings and every e2e spec hard-codes its
- *   English (issue #1367). The one exception is an ICU-quoted span
- *   (`'{depth18}'`), which must stay straight or the marker stops being a
- *   literal.
- *
- * - **A British spelling** (2026-10-06): *colour*, *centre*, *cancelled*,
- *   *grey*, *enrol*. DiveDay's English is American, in the bundles and in
- *   every prose literal under `src/` (the course and site templates, the demo
- *   seeds, export descriptions). The list and what it leaves alone are above
- *   `BRITISH_SPELLINGS` below.
- *
- * - **Four shapes**, on the public pages' strings only (2026-09-24): the
- *   mirrored pair, the anaphoric triplet, the tag sentence, and the house
- *   phrase repeated across pages. Each is defined, with what it leaves alone,
- *   above `shapeTells` below.
- *
- * Every locale states its own word list, and a locale with none is a failure
- * rather than a pass: a third language must name what it refuses.
- *
- * **Two places, one rule set** (issue #1317). The bundles are most of the
- * words, but not all of them: a route's `metadata` block is English literals
- * by design — one canonical URL, one `<head>`, no locale in the path (ADR
- * 20260812-reader-chosen-language) — and those literals are a search snippet
- * and a link-preview card, which is where a reader meets the voice before
- * they meet the page. They were swept by hand on 2026-09-03 and nothing
- * stopped the next edit putting an em-dash pivot back.
- *
- * `docs/` is deliberately **not** scanned. An em-dash in a runbook is ordinary
- * typesetting, `check:docs` has a different job, and pointing this at prose
- * written for a reader who is not a customer would train people to add
- * exemptions. The pilot-kit collateral is read by a human against
- * `docs/design/brand.md` instead.
- *
- * Ratcheted like `check:copy` — a per-file count in `scripts/ratchets.json`'s `voice` section
- * that may only fall. `--write` banks a fall and refuses a rise, `--absorb`
- * records growth that arrived in a merge, `--report [prefix]` prints every hit.
- * It lands at zero, so it behaves as a full gate today.
+ * Ratcheted like `check:copy`: a per-file count in `scripts/ratchets.json`'s `voice` section
+ * that may only fall. `--write` banks a fall, `--absorb` records growth that arrived in a
+ * merge, `--report [prefix]` prints every hit.
  */
 
 const ROOT = process.cwd();
 export const LOCALES_DIR = "src/i18n/locales";
 
-/**
- * A spaced em-dash (or a double hyphen standing in for one). The en-dash is
- * left alone: it is a range ("8:05 – 8:47"), never a pivot.
- */
+/** A spaced em-dash (or a double hyphen standing in for one); the en-dash is a range. */
 const DASH_PATTERN = /\s(?:—|--)\s/g;
 
 /** How many words on each side of a dash before it reads as two clauses. */
 const CLAUSE_WORDS = 3;
 
 /**
- * A span ICU MessageFormat treats as quoted, and the only place a straight
- * apostrophe survives this guard.
- *
- * In DOUBLE_OPTIONAL mode a `'` opens a literal section only when the next
- * character is `{`, `}` or `#` — which is what lets
- * `courses.edit.errorDepthPlaceholder` show a shop the literal `'{depth18}'`
- * marker to type, and what escapes WhatsApp's `'{{1}}'` placeholders past ICU.
- * Deliberately *not* a blanket `'[^']*'`: that would also swallow everything
- * between two prose apostrophes, so `"You're on {shopName}'s list"` would go
- * unmeasured. Same shape, same reasoning, as `namesAnArgument` in
- * `scripts/check-raw-messages.mjs`.
+ * A span ICU MessageFormat treats as quoted, the only place a straight apostrophe survives. In
+ * DOUBLE_OPTIONAL mode a `'` opens a literal only before `{`, `}` or `#`; a blanket
+ * `'[^']*'` would swallow the text between two prose apostrophes.
  */
 const ICU_QUOTED = /'[{}#][^']*'/g;
 
 /**
- * **American spelling** (H-20261006-english-we-spell, 2026-10-06). DiveDay's English is US English:
- * *color*, *center*, *canceled*, *enroll*, *gray*. The bundles had drifted
- * into British spelling a word at a time (37 *cancelled*, 22 *colour*, 10
- * *grey* by the day it was swept), and a reader who meets *colour* on one
- * screen and *color* on the next reads two writers.
- *
- * Every British form below is listed whole, inflections and all, rather than
- * matched by a suffix pattern: an `-ise` rule would refuse *advise*, *exercise*
- * and *promise*, and an `-our` rule *four*, *your* and *hour*. What the list
- * leaves alone on purpose: *cancellation* (the US spelling too), *dialogue*
- * and *glamour* (both standard in US writing), *enrolled* and *enrolling*
- * (the same in both), and an identifier — the `cancelled` booking status and
- * the `photoCancelled` key are names, not prose, and never reach this scan.
+ * American spelling (H-20261006-english-we-spell). Every British form is listed whole, not
+ * matched by suffix: `-ise` would refuse *advise* and `-our` would refuse *four*. Left alone:
+ * *cancellation*, *dialogue*, *glamour*, *enrolled*, *enrolling*, and identifiers such as the
+ * `cancelled` booking status.
  */
 function britishSpellings() {
   const map = new Map();
@@ -399,14 +320,9 @@ export const BRITISH_PATTERN = new RegExp(
 );
 
 /**
- * Per-locale word rules. Each is a regex over the whole value; a locale that
- * appears in `src/i18n/locales/` and not here fails the check.
- *
- * Every contraction is written `['’]`, because the bundles now spell the
- * apostrophe `’` and a pattern that named only `'` would have stopped matching
- * anything the day the sweep landed (issue #1367) — the rule would still be
- * listed, still be tested against its own straight-apostrophe fixtures, and
- * never fire on a real string again.
+ * Per-locale word rules, each a regex over the whole value; a locale in `src/i18n/locales/`
+ * and not here fails the check. Contractions are written `['’]`, since the bundles spell the
+ * apostrophe `’`.
  */
 export const RULES = {
   "en-US": {
@@ -452,19 +368,14 @@ export function proseDashes(value) {
 }
 
 /**
- * A straight apostrophe in prose is refused; `’` (U+2019) is the house form.
- * ICU-quoted spans are exempt because the straight apostrophe makes their
- * contents literal (for example, `'{depth18}'`).
- *
- * This typography rule stays beside `proseDashes`, outside locale-specific
- * `RULES`, so every locale inherits it.
+ * A straight apostrophe in prose is refused; `’` (U+2019) is the house form, because
+ * Playwright matches the two as different strings. ICU-quoted spans are exempt (`'{depth18}'`).
+ * Typography rules sit outside locale-specific `RULES` so every locale inherits them.
  */
 export function straightApostrophes(value) {
   const found = [];
   const prose = value.replace(ICU_QUOTED, (span) => " ".repeat(span.length));
   for (let index = prose.indexOf("'"); index !== -1; index = prose.indexOf("'", index + 1)) {
-    // The apostrophe's own word plus one either side, so `--report` output is
-    // greppable back to the string it came from.
     const before = prose.slice(0, index).split(/\s+/).filter(Boolean).slice(-2);
     const after = prose
       .slice(index + 1)
@@ -477,19 +388,10 @@ export function straightApostrophes(value) {
   return found;
 }
 
-/**
- * A straight double quote in prose is refused; use `“ ”` in every locale.
- * There is no ICU exemption: `"` has no ICU meaning, unlike the apostrophe
- * that delimits literal spans.
- *
- * Spanish uses curly quotes rather than `« »` (see `es-ES/README.md`). Keep
- * this typography rule beside `proseDashes`, outside locale-specific `RULES`.
- */
+/** A straight double quote in prose is refused; use `“ ”` in every locale, Spanish included. */
 export function straightDoubleQuotes(value) {
   const found = [];
   for (let index = value.indexOf('"'); index !== -1; index = value.indexOf('"', index + 1)) {
-    // The quote's own word plus one either side, the same shape the apostrophe
-    // rule reports in, so `--report` output greps back to its string.
     const before = value.slice(0, index).split(/\s+/).filter(Boolean).slice(-2);
     const after = value
       .slice(index + 1)
@@ -501,11 +403,7 @@ export function straightDoubleQuotes(value) {
   return found;
 }
 
-/**
- * Refuse three periods in favor of the house ellipsis `…` (U+2026) in every
- * locale. This typography rule stays beside `proseDashes`, outside
- * locale-specific `RULES`.
- */
+/** Refuse three periods in favor of the house ellipsis `…` (U+2026). */
 export function threeDots(value) {
   const found = [];
   for (const match of value.matchAll(/\.{3}/g)) {
@@ -521,27 +419,19 @@ export function threeDots(value) {
 }
 
 /**
- * Refuse `!` and `¡` in `diver.json` and the `content/` sections it is composed
- * with to keep diver messages in a plain voice.
- * `notifications.whatsappTemplate.body` is exempt because Meta reviews that
- * registered template for each shop; changing it requires a new template.
- * `fallback.recap.reviewText` is exempt because it is a sample diver's own typed review.
+ * Refuse `!` and `¡` in `diver.json` and its `content/` sections. `notifications.whatsappTemplate.body`
+ * is exempt because Meta reviews that registered template; `fallback.recap.reviewText` is a
+ * sample diver's own typed review.
  */
 export const EXCLAMATION_ALLOWLIST = new Set([
   "notifications.whatsappTemplate.body",
-  // The review the homepage walkthrough has Priya type: her words, not the shop's voice (Aaron, 2026-11-18).
   "fallback.recap.reviewText",
 ]);
 
 /** The bundle file the exclamation rule reads, with its `content/` sections. */
 export const EXCLAMATION_BUNDLE = "diver.json";
 
-/**
- * The directory of DiveDay's own content, one section per file, which
- * `src/i18n/messages.ts` composes into the diver bundle under the filename as
- * top-level key (issue #2773). Its keys are read with that prefix, and it is
- * one bundle with `diver.json` for every rule here.
- */
+/** DiveDay's own content, one section per file, composed into the diver bundle under the filename as key. */
 export const CONTENT_DIR = "content";
 
 export function exclamations(value, key = "") {
@@ -561,68 +451,27 @@ export function exclamations(value, key = "") {
 }
 
 /**
- * The four **shape** rules (2026-09-24, the voice decision — H-20260903-voice-public-pages-speak in
- * docs/product/human-decisions/README.md, "The builder's note" in docs/design/brand.md).
+ * The four shape rules (H-20260903-voice-public-pages-speak):
  *
- * The 2026-09-03 sweep removed the words a model overuses and left the shapes:
- * measured over the five marketing pages afterwards, the mirrored pair
- * ("come in with a file and leave with a button"), the list of three with a
- * tail ("never crashes, never logs you out, and never needs five taps"), the
- * tag sentence (36 sentences of five words or fewer, most of them a beat after
- * a long one: "One answer, all day."), and the house phrase reused across
- * pages ("from day one" seven times, "a real person" four). Each is a regex's
- * job once it is named precisely, and each is named here as narrowly as it
- * can be so the "leaves alone" cases in the test file hold:
+ * - **Mirrored pair.** Two clauses of three or more words joined by a conjunction that open
+ *   or close on the same two words ("come in with a file and leave with a button"). A factual
+ *   pair with different ends ("no setup fee and no annual contract") is left alone.
+ * - **Anaphoric triplet.** A comma list whose items all open with the same word ("never
+ *   crashes, never logs you out, and never needs five taps"). Articles and "no" are exempt:
+ *   a list has however many items are true.
+ * - **Tag sentence.** A last sentence of four words or fewer, with no number, placeholder or
+ *   arrow, after a sentence of seven or more; a short sentence elsewhere is speech.
+ * - **House phrase.** Three consecutive words, two of them content words, on more than two
+ *   distinct pages of a bundle. Names of things are exempt by list.
  *
- * - **The mirrored pair.** Two clauses of one sentence, each three or more
- *   words, joined by a conjunction, that open with the same two words or close
- *   on the same two words before the last ("nothing gets asked twice and
- *   nothing gets missed once"; "come in with a file and leave with a button").
- *   A factual pair with different words on both ends ("no setup fee and no
- *   annual contract") is a fact, not a mirror.
- * - **The anaphoric triplet.** A comma list whose second and third items open
- *   with the same word and whose first item carries it too ("paper never
- *   crashes, never logs you out, and never needs five taps"). Articles and the
- *   ledger's "no" are exempt: "a whiteboard, a clipboard, a spreadsheet" and
- *   "no setup fee, no contract, no card" are lists of things, and a list has
- *   however many items are true.
- * - **The tag sentence.** A value's last sentence of four words or fewer, with
- *   no number, placeholder or arrow in it, after a sentence of seven or more.
- *   A beat for effect, in the one position where it can only be effect. A
- *   short sentence elsewhere in the value is speech and is left alone.
- * - **The house phrase.** Three consecutive words, two of them content words,
- *   appearing on more than two distinct pages of a bundle. The names of things
- *   ("the live demo", "your own Stripe account") are exempt by list; a phrase
- *   of style is not, whatever it is.
- *
- * The three per-value shapes apply to the public pages' strings only
- * (`SHAPE_SCOPES`): a product screen's label is four words by design, and its
- * notices are the register docs/design/brand.md calls the divemaster's, where
- * a short sentence is the norm rather than a beat. The house-phrase rule is
- * per file and only ever compares those same namespaces.
- *
- * **Measured over the app bundles, and kept off them (2026-10-13, UX review
- * item 38).** Run over every diver and staff key outside these scopes, the
- * three shapes flagged 77 values. One sitting over the list rewrote fourteen
- * whose short last sentence was a habit rather than the next action: four
- * merge refusals in a row ending "Nothing was moved." now open "Not merged:",
- * and "Check both.", "No undo.", "Pick another.", "Find them above." and the
- * Settings foot's list-with-a-tail joined the sentence before them. The 63
- * left are the register this scope exists for: a refusal's last sentence is
- * what to do next ("Check the address.", "Use the template below.", "Nothing
- * was lost." after a rate limit), a field-guide tip is an imperative, and the
- * mirrored-pair rule reads an ICU plural's two branches as two clauses that
- * mirror each other, which they do by construction. A ratchet over those
- * would bank 63 honest strings as debt, so the shapes stay on the public
- * pages; the typography rules (dash, apostrophe, quote, ellipsis) read every
- * bundle.
+ * The per-value shapes apply to the public pages' strings only (`SHAPE_SCOPES`): a product
+ * screen's notice is the divemaster's register, where the short last sentence is the next
+ * action, and the mirrored-pair rule reads an ICU plural's two branches as a mirror. The
+ * house-phrase rule is per file and compares those same namespaces.
  */
 export const SHAPE_SCOPES = ["marketing.", "switching.", "account.onboard.", "metadata."];
 
-/**
- * Values whose shape is the founder's own wording, by bundle key, each with
- * its reason. A key here is read for typography and words, never for shape.
- */
+/** Values whose shape is the founder's own wording, by bundle key, each with its reason; read for typography and words only. */
 export const SHAPE_ALLOWLIST = new Map([
   [
     "marketing.home.chat.note",
@@ -632,9 +481,6 @@ export const SHAPE_ALLOWLIST = new Map([
 
 export function inShapeScope(key) {
   if (SHAPE_ALLOWLIST.has(key)) return false;
-  // A notice ("Your shop was created, but signing you in failed. Try signing
-  // in below.") is the divemaster's register, where the short last sentence
-  // is the next action rather than a beat.
   if (/\.errors?\./.test(key)) return false;
   return SHAPE_SCOPES.some((prefix) => key.startsWith(prefix));
 }
@@ -654,14 +500,7 @@ function wordsOf(text) {
     .filter(Boolean);
 }
 
-/**
- * Words a list may open every item with, and a pair may open both halves
- * with: the articles, the possessives, the count "one", the infinitive's
- * "to", and the ledger's "no"/"ni"/"sin". "a whiteboard, a clipboard, a
- * spreadsheet", "your colour, your typeface, your cover photo", "one roster,
- * one waiver, one crew" and "no setup fee, no contract, no card" are lists of
- * things, and a list has however many items are true.
- */
+/** Words a list or pair may open every item with: articles, possessives, "one", "to", and "no"/"ni"/"sin". */
 const DETERMINERS = new Set(
   "a an the your our their its my one to no un una unos unas el la los las tu tus su sus mi mis nuestro nuestra nuestros nuestras ni sin".split(
     " ",
@@ -737,13 +576,9 @@ export function shapeTells(value) {
 }
 
 /**
- * Which public page a bundle key belongs to, or `null` for a namespace that is
- * rendered on several pages by design (the feature pages' chrome, the price
- * list, the export claim, the switching chrome and the guides' shared phases)
- * or for a product-screen key, which the rule never compares.
- *
- * The five competitor guides are one page here: they mirror each other's
- * structure on purpose, so a sentence all five carry is a template, not a tic.
+ * Which public page a bundle key belongs to, or `null` for a namespace rendered on several
+ * pages by design or a product-screen key. The competitor guides are one page: they mirror
+ * each other on purpose.
  */
 const SHARED_NAMESPACES = [
   "marketing.common.",
@@ -759,9 +594,7 @@ const SHARED_NAMESPACES = [
 export function pageOf(key) {
   if (SHARED_NAMESPACES.some((prefix) => key.startsWith(prefix))) return null;
   if (key.startsWith("marketing.guides.")) return "guides";
-  // Each feature page is its own page, unlike the guides: they share a
-  // template (`marketing.featureChrome.*`, shared above) but none of their
-  // words, so a phrase three of them repeat is the tic this rule exists for.
+  // Each feature page is its own page, unlike the guides.
   if (key.startsWith("marketing.featurePages.")) return `featurePage.${key.split(".")[2]}`;
   const [head, page] = key.split(".");
   if (head === "marketing" || head === "switching") return `${head}.${page}`;
@@ -769,12 +602,7 @@ export function pageOf(key) {
   return null;
 }
 
-/**
- * Function words, per locale. "one" and "two" are deliberately not here: a
- * number word carries meaning ("from day one", "one ZIP", "one button"), and
- * "one ZIP / button / number / price" sixteen times across five pages was the
- * house phrase this rule was written for.
- */
+/** Function words, per locale. Number words are deliberately absent: "one ZIP" is a house phrase. */
 const STOPWORDS = {
   "en-US": new Set(
     "a an the and or but of to in on at for with from by is are was were be been it its your you we our us they their them this that these those as not no if so do does did than then into out up off all any every each can will what who when where which there here have has had my me he she him her his own same about over before after until while whether only more most other some such like once just also very".split(
@@ -788,11 +616,7 @@ const STOPWORDS = {
   ),
 };
 
-/**
- * Names of things, which several pages may call by the same three words. A
- * phrase joins this list because it is what the thing is called, never
- * because it reads well.
- */
+/** Names of things, which several pages may call by the same three words. */
 export const HOUSE_PHRASE_ALLOWLIST = new Set([
   "the live demo",
   "try the live demo",
@@ -881,9 +705,7 @@ export const HOUSE_PHRASE_ALLOWLIST = new Set([
   "lee una persona",
   "la lista completa",
   "comisión por reserva",
-  // Percentage pricing names its fee base the same way on every
-  // page that states it (ADR 20261022-pricing-ab-test, "Volume"): a defined
-  // term, like "no setup fee", that must not drift from page to page.
+  // A defined term (ADR 20261022-pricing-ab-test) that must not drift between pages.
   "the card money",
   "card money taken",
   "money taken through",
@@ -896,10 +718,7 @@ export const HOUSE_PHRASE_ALLOWLIST = new Set([
   "teléfono sin señal",
 ]);
 
-/**
- * Phrases repeated across pages of one bundle. Returns one hit per phrase,
- * naming the pages it appears on.
- */
+/** Phrases repeated across pages of one bundle: one hit per phrase, naming its pages. */
 export function housePhrases(entries, locale) {
   const stopwords = STOPWORDS[locale];
   if (!stopwords) throw new Error(`no stopword list for locale ${locale}`);
@@ -907,8 +726,7 @@ export function housePhrases(entries, locale) {
   for (const { key, value } of entries) {
     const page = pageOf(key);
     if (!page) continue;
-    // A conjunction ends a phrase: "rental sizes and certification records"
-    // is two names, not one three-word phrase.
+    // A conjunction ends a phrase.
     const words = wordsOf(value).map((word) => (CONJUNCTION_WORDS.has(word) ? null : word));
     for (let index = 0; index + 3 <= words.length; index += 1) {
       const gram = words.slice(index, index + 3);
@@ -929,18 +747,10 @@ export function housePhrases(entries, locale) {
 }
 
 /**
- * Implementation words: how the software does a thing, where a buyer reading a
- * public page wants what happens (issue #2104). The marketing-page skill's copy
- * checklist forbids them ("Offline wording in captain's words"), and a reviewer
- * caught the boat manifest page saying roll calls "sync" when the phone
- * reconnects; nothing mechanical did. Public pages only, the same
- * `SHAPE_SCOPES` the shape rules read: a staff screen may name its calendar
- * sync. Deliberately not here: "API", "database" and "webhooks", which the
- * switching guides use correctly about the incumbents' products and which a
- * buyer comparing exports asks about by those words.
- *
- * Spanish boundaries are spelled out because `\b` does not see an accented
- * letter as part of a word, so `caché\b` would never match before a space.
+ * Implementation words (how the software does a thing, where a buyer wants what happens), on
+ * the public pages' `SHAPE_SCOPES` only. "API", "database" and "webhooks" are deliberately
+ * absent: the switching guides use them correctly. Spanish boundaries are spelled out because
+ * `\b` does not treat an accented letter as part of a word.
  */
 const ES_EDGE_BEFORE = "(?<![A-Za-zÀ-ÿ])";
 const ES_EDGE_AFTER = "(?![A-Za-zÀ-ÿ])";
@@ -962,11 +772,7 @@ export const IMPLEMENTATION_WORDS = {
   },
 };
 
-/**
- * Where "encrypted" is the fact a reader came for, by bundle key, with the
- * reason beside each. Every other public string says what happens instead.
- * Keyed rather than per page so a new privacy paragraph has to be argued for.
- */
+/** Where "encrypted" is the fact a reader came for, by bundle key, with the reason beside each. */
 export const ENCRYPTION_ALLOWLIST = new Map([
   [
     "marketing.privacy.collect.devicesBody",
@@ -995,26 +801,15 @@ export function implementationWords(value, locale, key = "") {
 }
 
 /**
- * **The Oxford comma** (2026-11-16): an English list of three or more takes a
- * comma before its "and" or "or": "Bookings, forms, and trip details".
- * Spanish does not (RAE: no comma before "y", "e", "o", "u"), so this rule is
- * en-US only.
+ * The Oxford comma: an English list of three or more takes a comma before its "and" or "or".
+ * Spanish takes none (RAE), so this rule is en-US only.
  *
- * The check is conservative: it would rather miss a list than call a clause a
- * list. It reads the sentence up to a bare ` and ` or ` or ` and splits it on
- * commas, and it names the conjunction only when the parts look like a list:
- *
- * - **Three or more parts**, each of the last two of one to four words, so
- *   "tips, tax and fees" and "go in, wait and watch" count.
- * - **Two parts** ("Bookings, forms and trip details") only when the first is
- *   one or two words, or follows a word that introduces a list ("by name,
- *   phone or email", "including rentals, servicing and courses").
- *
- * It leaves alone a pair ("signal or not"), two participles ("edited and
- * rolled forward"), an item already behind a conjunction, a sentence that
- * opens on a subordinator (the comma ends the clause), and anything inside an
- * ICU argument. Anything else that is not a list takes `OXFORD_ALLOWLIST`,
- * keyed by the matched text, each with its reason.
+ * Conservative: it would rather miss a list than call a clause a list. It splits the sentence
+ * up to a bare ` and ` or ` or ` on commas and names the conjunction when there are three or
+ * more parts (each of the last two one to four words), or two parts where the first is one
+ * or two words or follows a list-introducing word. It leaves alone a pair, two participles,
+ * an item already behind a conjunction, a sentence opening on a subordinator, and anything
+ * inside an ICU argument. Other non-lists take `OXFORD_ALLOWLIST`, keyed by matched text.
  */
 const WORD = String.raw`[\p{L}\p{N}’-]+`;
 const OXFORD_PATTERN = new RegExp(
@@ -1029,11 +824,7 @@ const OXFORD_CLAUSE_ITEM =
 const OXFORD_DIRECTIONS = new Set(["north", "south", "east", "west", "up", "down", "back", "out"]);
 const OXFORD_LIST_INTRODUCERS = new Set("by including like of plus between across".split(" "));
 
-/**
- * Values whose "and" or "or" is not closing a list, by bundle key, each with
- * its reason. A key here exempts the whole value, so a value that also holds a
- * real list is written with its commas by hand.
- */
+/** Values whose "and" or "or" is not closing a list, by bundle key, each with its reason; a key exempts the whole value. */
 export const OXFORD_ALLOWLIST = new Map([
   [
     "marketing.featurePages.onlineBooking.step2Body",
@@ -1069,11 +860,7 @@ function wordCount(text) {
   return text.trim() === "" ? 0 : text.trim().split(/\s+/).length;
 }
 
-/**
- * Phrases where "and" or "or" belongs to a name or a fixed pair, so the
- * comma before it would be wrong. A match whose conjunction sits inside one of
- * these is skipped.
- */
+/** Phrases where "and" or "or" belongs to a name or a fixed pair; a conjunction inside one is skipped. */
 export const OXFORD_PHRASES = [
   "Turks and Caicos",
   "St Vincent and the Grenadines",
@@ -1131,18 +918,16 @@ export function oxfordCommas(value, key = "") {
     const conjunctionAt = match.index + match[0].length - conjunction.length - 1;
     if (phrases.some(([start, end]) => conjunctionAt >= start && conjunctionAt < end)) continue;
     if (/^not\b/.test(value.slice(match.index + match[0].length))) continue;
-    // A negated pair ("do not chase or touch", "no chasing or touching"), an
-    // "either … or", and a direction ("north or south") are not lists.
+    // A negated pair, an "either … or" and a direction are not lists.
     if (OXFORD_NEGATED_ITEM.test(item) || OXFORD_CLAUSE_ITEM.test(item)) continue;
     if (/\beither\b/i.test(`${before0(value, match.index)} ${item}`)) continue;
     if (OXFORD_DIRECTIONS.has(item.toLowerCase())) continue;
     if (/^(?:and|or)$/i.test(itemWords[0])) continue;
     const participle = /ed$/i.test(itemWords[0]) || /ed$/i.test(itemWords[itemWords.length - 1]);
-    // Inside an ICU argument ("{count, plural, one {…}"), the comma is syntax.
+    // Inside an ICU argument the comma is syntax.
     const before = value.slice(0, match.index);
     const open = before.lastIndexOf("{");
     if (open !== -1 && open > before.lastIndexOf("}")) continue;
-    // The sentence so far, split on its commas; the last part is `item`.
     const cut = Math.max(...[". ", "? ", ": ", "; ", "("].map((mark) => before.lastIndexOf(mark)));
     const sentence = before.slice(cut + 1).trim();
     if (OXFORD_CLAUSE_OPENERS.test(sentence) && !sentence.includes(",")) continue;
@@ -1150,8 +935,7 @@ export function oxfordCommas(value, key = "") {
     const previous = parts[parts.length - 2];
     let list = false;
     if (parts.length >= 3) {
-      // Three or more parts are a list even when the last two are participles
-      // ("booked, signed, checked and accounted for").
+      // Three or more parts are a list even when the last two are participles.
       list = wordCount(previous) <= 5;
     } else if (participle) {
       continue;
@@ -1172,11 +956,7 @@ export function oxfordCommas(value, key = "") {
   return found;
 }
 
-/**
- * Source files whose literals no reader sees as copy: the instructions given
- * to the model, the data dictionary of what erasure keeps, and the support
- * files tests read. Their lists are written for a machine or a maintainer.
- */
+/** Source files whose literals no reader sees as copy: model instructions, the erasure data dictionary, test support. */
 export const OXFORD_EXEMPT_FILES = new RegExp(
   [
     "^src/(?:",
@@ -1196,11 +976,7 @@ export function addOxfordCommas(value, key = "") {
   return out;
 }
 
-/**
- * Every tell in one bundle value, for one locale. The shape rules apply only
- * to a key under `SHAPE_SCOPES`; a call with no key measures words and
- * typography alone.
- */
+/** Every tell in one bundle value; shape rules apply only to a key under `SHAPE_SCOPES`. */
 export function findTells(value, locale, key = "") {
   const rules = RULES[locale];
   if (!rules) throw new Error(`no voice rules for locale ${locale}`);
@@ -1237,16 +1013,7 @@ function walkValues(node, prefix, visit) {
 /** Where a route's own English literals live. */
 export const APP_DIR = "src/app";
 
-/**
- * The block a route's metadata literals sit in, found by matching braces from
- * the declaration rather than by a regex over the whole file.
- *
- * A regex cannot tell `description:` inside `metadata` from one inside a
- * `<Chart description={…}>` prop or a zod schema forty lines below, and this
- * check reports per file — so a false positive there would be a hit nobody can
- * remove without an exemption. Brace matching is the cheap way to be sure the
- * string was in the block.
- */
+/** The block a route's metadata literals sit in, found by matching braces: a regex cannot tell `description:` there from a prop's. */
 export function metadataBlocks(source) {
   const blocks = [];
   const declaration = /export\s+(?:const\s+metadata\b|(?:async\s+)?function\s+generateMetadata\b)/g;
@@ -1268,15 +1035,7 @@ export function metadataBlocks(source) {
   return blocks;
 }
 
-/**
- * `title:` and `description:` string literals inside a metadata block.
- *
- * Only *static* strings. A template literal carrying `${…}` is built from a
- * shop's own row or a translator call — `${shop.name} — DiveDay` is a shop's
- * name beside a label, not DiveDay's prose, and the translated half is already
- * covered where it lives, in the bundle. Escapes are unescaped so a value
- * written with `\'` measures the same as one written with `'`.
- */
+/** Static `title:` and `description:` literals inside a metadata block; a template with `${…}` is a shop's row or a translation, covered elsewhere. */
 export function metadataStrings(source) {
   const found = [];
   const literal =
@@ -1311,12 +1070,7 @@ async function routeFiles(relativeDirectory) {
   return files.sort();
 }
 
-/**
- * Voice tells in route metadata, counted per route file.
- *
- * `en-US` rules throughout, because these literals have no locale: there is no
- * `[locale]` route and the `<head>` is written once.
- */
+/** Voice tells in route metadata, per route file, under the `en-US` rules (the `<head>` has no locale). */
 export async function scanMetadata() {
   const counts = new Map();
   const details = new Map();
@@ -1338,13 +1092,9 @@ export async function scanMetadata() {
 export const SOURCE_DIR = "src";
 
 /**
- * The string literals in a TypeScript source, with comments skipped.
- *
- * A small tokenizer rather than a regex over the file: a comment is where a
- * developer's British spelling is fine (`// centre the chip`), and a `//`
- * inside `"https://…"` is not a comment. A regex literal is stepped over so a
- * `/['’]/` does not open a string. Template literals are read up to their
- * first `${`, which is the half that is prose.
+ * The string literals in a TypeScript source, comments skipped, by a small tokenizer: a `//`
+ * inside `"https://…"` is not a comment and a regex literal must not open a string. Template
+ * literals are read up to their first `${`.
  */
 export function stringLiterals(source) {
   const found = [];
@@ -1394,7 +1144,6 @@ export function stringLiterals(source) {
         }
         if (char !== "`" && source[end] === "\n") break;
         if (char === "`" && source[end] === "$" && source[end + 1] === "{") {
-          // Skip the interpolation, braces balanced, and keep reading the template.
           let depth = 0;
           for (end += 1; end < source.length; end += 1) {
             if (source[end] === "{") depth += 1;
@@ -1427,12 +1176,9 @@ export function stringLiterals(source) {
 }
 
 /**
- * British spellings in the prose literals of every non-test source file under
- * `src/` — the course and dive-site templates, the seeds a demo shows, export
- * descriptions — per file. Spelling only: the other tells hold the bundles and
- * metadata, where the voice is written. A literal with no whitespace is a name
- * (`"cancelled"`, the booking status) and is left alone; a route's metadata
- * block is skipped because `scanMetadata` already reads it with every rule.
+ * British spellings in the prose literals of every non-test source file under `src/`, per
+ * file. A literal with no whitespace is a name and is left alone; a route's metadata block is
+ * skipped because `scanMetadata` reads it.
  */
 export async function scanSourceSpelling() {
   const counts = new Map();
@@ -1509,9 +1255,7 @@ export async function scanBundles() {
     }
     const contentDir = path.join(LOCALES_DIR, locale, CONTENT_DIR);
     const diverFile = path.join(LOCALES_DIR, locale, EXCLAMATION_BUNDLE);
-    // The diver bundle and its content sections, read as the one bundle
-    // messages.ts composes, so a phrase repeated across a marketing page and
-    // the onboarding form is still one house phrase.
+    // One bundle, as messages.ts composes it.
     const diverEntries = [];
     const record = (file, hits) => {
       if (hits.length === 0) return;
@@ -1543,10 +1287,7 @@ async function main() {
   const bundles = await scanBundles();
   const metadata = await scanMetadata();
   const literals = await scanSourceSpelling();
-  // One map, so the baseline, the ratchet and the report treat a route file
-  // exactly as they treat a bundle. A route file can carry both metadata tells
-  // and a British spelling in a literal outside that block, so its two counts
-  // add up rather than one replacing the other.
+  // A route file's metadata and literal counts add up.
   const counts = new Map(bundles.counts);
   const details = new Map(bundles.details);
   for (const scan of [metadata, literals]) {

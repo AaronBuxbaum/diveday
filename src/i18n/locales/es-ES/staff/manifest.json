@@ -346,7 +346,7 @@
       "current": "Corriente",
       "weather": "Clima",
       "visibility": "Visibilidad",
-      "crewCall": "Decisión de la tripulación"
+      "crew_call": "Decisión de la tripulación"
     },
     "noteLabel": "Nota para el centro",
     "noteHint": "Los buceadores no ven esto."

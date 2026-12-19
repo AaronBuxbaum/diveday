@@ -32,8 +32,7 @@
 // `--report <path>` writes the current numbers. `--write` banks a reduction and refuses to
 // bank growth. Growth is not forbidden — documentation that may never grow is documentation
 // that goes stale — but it is never silent: `--absorb "<why>"` raises a budget to the current
-// count and records the reason and the date in the baseline, so a raise arrives in the diff
-// with its justification attached instead of as a number that drifted.
+// count and names the reason on the command line; the diff shows the number that rose.
 
 import { readdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -324,15 +323,6 @@ async function main() {
     await writeRatchet(ROOT, "context-budget", {
       ...baseline,
       budgets: { ...budgets, ...Object.fromEntries(raised) },
-      raises: [
-        ...(baseline.raises ?? []),
-        {
-          why: absorb,
-          files: Object.fromEntries(
-            raised.map(([file, count]) => [file, `${budgets[file]} -> ${count}`]),
-          ),
-        },
-      ],
     });
     console.log(
       raised.length > 0

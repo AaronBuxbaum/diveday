@@ -4,7 +4,6 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { InsetGroup } from "@/components/ui/ledger";
 import type { DiverStatusRow } from "@/features/people/diver-status";
-import { CERTIFICATION_LEVEL_KEYS, SPECIALTY_KEYS } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { isUnsightedSelfDeclaration, needsCardSighting } from "@/lib/boarding/readiness";
 import {
@@ -253,13 +252,13 @@ function cardsOnFile(
       named(
         "level",
         card.agency === "other"
-          ? t(CERTIFICATION_LEVEL_KEYS[card.level])
-          : `${t(AGENCY_KEYS[card.agency])} ${t(CERTIFICATION_LEVEL_KEYS[card.level])}`,
+          ? t(`shared.readiness.certificationLevels.${card.level}`)
+          : `${t(AGENCY_KEYS[card.agency])} ${t(`shared.readiness.certificationLevels.${card.level}`)}`,
         card,
       ),
     ),
     ...diver.specialtyCertifications.map((card) =>
-      named("specialty", t(SPECIALTY_KEYS[card.specialty]), card),
+      named("specialty", t(`shared.readiness.specialties.${card.specialty}`), card),
     ),
     ...diver.nitroxCertifications.map((card) =>
       named("nitrox", t("shared.certificationSummary.nitrox"), card),
@@ -458,7 +457,7 @@ export function CertificationsGroup({
         title={
           <>
             {card.agency === "other" ? null : <>{t(AGENCY_KEYS[card.agency])} · </>}
-            {t(CERTIFICATION_LEVEL_KEYS[card.level])}
+            {t(`shared.readiness.certificationLevels.${card.level}`)}
           </>
         }
         detail={
@@ -544,7 +543,7 @@ export function CertificationsGroup({
         imported={isImportedCard(card) ? { source: card.importedFromLabel } : undefined}
         title={
           <>
-            {t(AGENCY_KEYS[card.agency])} · {t(SPECIALTY_KEYS[card.specialty])}
+            {t(AGENCY_KEYS[card.agency])} · {t(`shared.readiness.specialties.${card.specialty}`)}
           </>
         }
         detail={

@@ -1,5 +1,6 @@
 import { and, eq, gt, isNotNull, isNull, notExists } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import "@/test/fake-analytics";
 import type { AppDb } from "@/db/client";
 import {
   activityEvents,
@@ -26,8 +27,6 @@ const ctx = fileScopedShopContext();
  * written "<staffer> moved the departure" since the activity log (D5); the same change made on the
  * trip's details form wrote nothing, so the log missed it depending on which screen was used.
  */
-
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 import { signInAsPerson } from "@/test/harness";
 import {

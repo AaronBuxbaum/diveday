@@ -1,6 +1,5 @@
 import type { KnownDiver } from "@/features/bookings/booking-handoff";
 import type { DiverTranslator } from "@/i18n/messages";
-import { DIVER_CERTIFICATION_LEVEL_KEYS } from "@/i18n/readiness-labels";
 import type { DiverLocale } from "@/i18n/settings";
 import { formatShortDate } from "@/lib/time/format";
 
@@ -18,7 +17,7 @@ export function knownDiverFactLines(
     switch (fact.kind) {
       case "card":
         return t("booking.knownDiver.card", {
-          level: t(DIVER_CERTIFICATION_LEVEL_KEYS[fact.level]),
+          level: t(`course.certificationLevels.${fact.level}`),
           date: on(fact.keptAt),
         });
       case "waiver":

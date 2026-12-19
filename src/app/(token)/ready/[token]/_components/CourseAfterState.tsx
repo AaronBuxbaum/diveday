@@ -1,5 +1,4 @@
 import type { DiverTranslator } from "@/i18n/messages";
-import { DIVER_CERTIFICATION_LEVEL_KEYS } from "@/i18n/readiness-labels";
 import type { CertificationLevel } from "@/lib/certifications/certification-levels";
 
 /**
@@ -45,7 +44,7 @@ export function CourseAfterState({
         {certification
           ? t("recap.course.certified", {
               shopName,
-              level: t(DIVER_CERTIFICATION_LEVEL_KEYS[certification.level]),
+              level: t(`course.certificationLevels.${certification.level}`),
             })
           : t("recap.course.notYetCertified", { course: courseTitle, shopName })}
       </p>

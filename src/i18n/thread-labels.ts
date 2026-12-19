@@ -42,29 +42,6 @@ export const THREAD_STEP_STATE_KEYS: Record<Exclude<ThreadStepState, "done">, Di
 };
 
 /**
- * **What the thread asks next, as a status heading**.
- *
- * The status head leads with this line, so it says the act rather than naming
- * the step ("Next: sign your waiver"). The step row under
- * it already says how long the release takes, so this line does not repeat it.
- *
- * The sign and certification steps each speak for several readiness codes, and
- * one lead for all of them would ask a diver to do the wrong thing: a
- * diver short a level is not helped by "add your certification", and a minor
- * cannot sign their own waiver. Those two steps branch on the item's code in
- * `threadNextKey`; every other step has one lead here.
- */
-export const THREAD_STEP_NEXT_KEYS: Record<
-  Exclude<ThreadStepId, "sign" | "certification">,
-  DiverMessageKey
-> = {
-  pay: "thread.next.pay",
-  gear: "thread.next.gear",
-  changes: "thread.next.changes",
-  dayof: "thread.next.dayof",
-};
-
-/**
  * The certification step's sentence, for **every** code `READINESS_BLOCKERS` category
  * files under "certification" — the shop-side waits included, so a diver
  * whose card is already in is never asked to add it again (the test walks
@@ -160,5 +137,5 @@ export function threadNextKey(step: Pick<ThreadStep, "id" | "item">): DiverMessa
       ? CERTIFICATION_NEXT_KEYS[code as CertificationNextCode]
       : "thread.next.certification";
   }
-  return THREAD_STEP_NEXT_KEYS[step.id];
+  return `thread.next.${step.id}`;
 }

@@ -1,6 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
+import "@/test/fake-next-server";
+import "@/test/fake-i18n-request";
+import "@/test/fake-analytics";
 import { issueDiverSignIn, startDiverSession } from "@/db/accounts/diver-sign-in";
 import type { AppDb } from "@/db/client";
 import { getBookingPayment } from "@/db/money/payments";
@@ -10,6 +13,8 @@ import { createTrip } from "@/db/trips/trips-create";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { requestWith } from "@/test/harness";
+import "@/test/fake-rate-limit";
+import "@/test/fake-request-ip";
 
 /**
  * ADR 20261125-diver-sign-in: a signed-in diver's trip credit settles the seat the booking form
@@ -18,18 +23,7 @@ import { requestWith } from "@/test/harness";
  */
 const ctx = fileScopedShopContext();
 
-vi.mock("next/server", () => ({ after: vi.fn() }));
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/features/platform/sentry-server", () => ({ sentry: { captureException: vi.fn() } }));
-vi.mock("@/i18n/request", () => ({
-  requestLocale: vi.fn(async () => "en-US" as const),
-  requestFirstHandLocale: vi.fn(async () => "en-US" as const),
-}));
-vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.9") }));
-vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
-  return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })) };
-});
 
 import { redirect } from "next/navigation";
 import { grantTripCredit, readTripCredit } from "@/features/money/trip-credit";

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, expect, it } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
 import { rendersFlush } from "@/test/button-flush";
 import { CopyLinkButton } from "./CopyLinkButton";
 
@@ -51,4 +51,37 @@ it("says nothing more when the copy works", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
   expect(await screen.findByText("Copied")).toBeTruthy();
   expect(screen.queryByRole("textbox")).toBeNull();
+});
+
+it("goes back to its word four seconds after a copy, and a failure stays put", async () => {
+  vi.useFakeTimers();
+  Object.defineProperty(navigator, "clipboard", {
+    configurable: true,
+    value: { writeText: () => Promise.resolve() },
+  });
+  render(<CopyLinkButton path="/s/blue-mantis/trips/t1" {...labels} />);
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
+  });
+  expect(screen.getByText("Copied")).toBeTruthy();
+  act(() => vi.advanceTimersByTime(3999));
+  expect(screen.getByText("Copied")).toBeTruthy();
+  act(() => vi.advanceTimersByTime(1));
+  expect(screen.getByText("Copy link")).toBeTruthy();
+  vi.useRealTimers();
+});
+
+it("clears its pending return when it unmounts", async () => {
+  vi.useFakeTimers();
+  Object.defineProperty(navigator, "clipboard", {
+    configurable: true,
+    value: { writeText: () => Promise.resolve() },
+  });
+  const { unmount } = render(<CopyLinkButton path="/s/blue-mantis/trips/t1" {...labels} />);
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
+  });
+  unmount();
+  expect(vi.getTimerCount()).toBe(0);
+  vi.useRealTimers();
 });

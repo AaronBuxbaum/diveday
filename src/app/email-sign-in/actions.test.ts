@@ -1,18 +1,11 @@
 import { APIError } from "better-auth/api";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import { after } from "@/test/fake-next-server";
+import { checkRateLimit, refuseRateLimit } from "@/test/fake-rate-limit";
 import { authApi } from "@/test/fake-sign-in";
 import { redirectedTo } from "@/test/harness";
+import "@/test/fake-request-ip";
 
-const edge = vi.hoisted(() => ({
-  after: vi.fn(),
-  limit: vi.fn(async () => ({ allowed: true })),
-}));
-vi.mock("next/server", () => ({ after: edge.after }));
-vi.mock("@/lib/platform/request-ip", () => ({ clientIp: async () => "127.0.0.1" }));
-vi.mock("@/lib/platform/rate-limit", async (original) => ({
-  ...(await original<object>()),
-  checkRateLimit: edge.limit,
-}));
 const { requestMagicSignIn, redeemMagicSignIn } = await import("./actions");
 function form(fields: Record<string, string>) {
   const result = new FormData();
@@ -20,8 +13,6 @@ function form(fields: Record<string, string>) {
   return result;
 }
 beforeEach(() => {
-  edge.after.mockReset();
-  edge.limit.mockReset().mockResolvedValue({ allowed: true });
   authApi.signInDiveDayMagicLink.mockResolvedValue({ pending: false, shopSlug: "blue-mantis" });
 });
 describe("email sign-in actions", () => {
@@ -32,16 +23,16 @@ describe("email sign-in actions", () => {
         "/email-sign-in?sent=1",
       );
       // No callback is executed: account lookup, mint and delivery are strictly deferred.
-      expect(edge.after).toHaveBeenCalledTimes(email.includes("@") ? 1 : 0);
+      expect(after).toHaveBeenCalledTimes(email.includes("@") ? 1 : 0);
     },
   );
   it("rate limits both dimensions and schedules no delivery when refused", async () => {
-    edge.limit.mockResolvedValue({ allowed: false });
+    refuseRateLimit();
     expect(await redirectedTo(() => requestMagicSignIn(form({ email: "owner@example.com" })))).toBe(
       "/email-sign-in?sent=1",
     );
-    expect(edge.limit).toHaveBeenCalledTimes(2);
-    expect(edge.after).not.toHaveBeenCalled();
+    expect(checkRateLimit).toHaveBeenCalledTimes(2);
+    expect(after).not.toHaveBeenCalled();
   });
   it("uses only the server-derived shop destination", async () => {
     expect(

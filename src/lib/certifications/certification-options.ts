@@ -3,8 +3,8 @@
  * consumers. `src/db/schema.ts` builds its `pgEnum` from this array, so there
  * is one list: a widening lands in the enum, the zod
  * `z.enum(certificationAgency.enumValues)` parsers and the dropdown at once.
- * The order here is the order rendered, and `DIVER_CERTIFICATION_AGENCY_KEYS`
- * in `src/i18n/readiness-labels.ts` is typed `Record<CertificationAgency, ...>`,
+ * The order here is the order rendered, and the diver bundle's
+ * `common.certification.agencies.*` is read as a key built from `CertificationAgency`,
  * so an agency without its translation is a compile error, not a blank option.
  */
 export const CERTIFICATION_AGENCIES = [
@@ -22,6 +22,12 @@ export const CERTIFICATION_AGENCIES = [
   "iantd",
   "other",
 ] as const;
+
+export const DIVE_SPECIALTIES = ["deep", "wreck", "night", "drysuit", "cavern"] as const;
+
+export function isDiveSpecialty(value: string): value is (typeof DIVE_SPECIALTIES)[number] {
+  return DIVE_SPECIALTIES.some((specialty) => specialty === value);
+}
 
 /**
  * "I am not certified", the answer that is not a certification level: a value

@@ -9,50 +9,17 @@ import {
 } from "@/lib/bookings/participant-types";
 import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
 
-/**
- * The words for who is aboard (ADR 20261007-participant-types). `src/lib`
- * hands back a `ParticipantType` code; this file picks the word, once per
- * bundle, so a snorkeler reads the same on the roster, the manifest, roll call
- * and the offline sheet.
- *
- * Every key is spelled out rather than built with a template literal, so the
- * message-key type checking stays static.
- */
-export const STAFF_PARTICIPANT_TYPE_KEYS: Record<ParticipantType, StaffMessageKey> = {
-  diver: "manifest.participantType.diver",
-  snorkeler: "manifest.participantType.snorkeler",
-  rider: "manifest.participantType.rider",
-};
-
 /** A seat's type as the crew reads it: "Diver", "Snorkeler", "Rider". */
 export function staffParticipantTypeLabel(t: StaffTranslator, type: ParticipantType): string {
-  return t(STAFF_PARTICIPANT_TYPE_KEYS[type]);
+  return t(`manifest.participantType.${type}`);
 }
-
-/**
- * A seat that left the water after it was sold to dive, in warning tone on
- * every crew surface: "Snorkeling, booked as diver" (`leftDiving`).
- */
-export const STAFF_LEFT_DIVING_KEYS: Record<NonDiverParticipantType, StaffMessageKey> = {
-  snorkeler: "manifest.participantType.bookedAsDiver.snorkeler",
-  rider: "manifest.participantType.bookedAsDiver.rider",
-};
 
 export function staffLeftDivingLabel(t: StaffTranslator, type: NonDiverParticipantType): string {
-  return t(STAFF_LEFT_DIVING_KEYS[type]);
+  return t(`manifest.participantType.bookedAsDiver.${type}`);
 }
 
-/**
- * A seat diving now that was sold as something else, in the same warning
- * tone: "Diving, booked as snorkeler" (`joinedDiving`).
- */
-export const STAFF_JOINED_DIVING_KEYS: Record<NonDiverParticipantType, StaffMessageKey> = {
-  snorkeler: "manifest.participantType.bookedAsNonDiver.snorkeler",
-  rider: "manifest.participantType.bookedAsNonDiver.rider",
-};
-
 export function staffJoinedDivingLabel(t: StaffTranslator, type: NonDiverParticipantType): string {
-  return t(STAFF_JOINED_DIVING_KEYS[type]);
+  return t(`manifest.participantType.bookedAsNonDiver.${type}`);
 }
 
 /**

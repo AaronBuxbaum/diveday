@@ -70,7 +70,7 @@ describe("the card number", () => {
     // "the line's separators" below).
     const message = t("incidentExport.certLevelLine", {
       agency: "PADI",
-      level: t("shared.readiness.certificationLevels.openWater"),
+      level: t("shared.readiness.certificationLevels.open_water"),
       identifier: "PADI-12-3456",
     });
     const text = renderLine(evidence()).textContent ?? "";
@@ -87,7 +87,7 @@ describe("the card number", () => {
     for (const identifier of ["PADI-12-3456", ""]) {
       const message = t("incidentExport.certLevelLine", {
         agency: "PADI",
-        level: t("shared.readiness.certificationLevels.openWater"),
+        level: t("shared.readiness.certificationLevels.open_water"),
         identifier,
       });
       // The message, then the status's separator: nothing in between.

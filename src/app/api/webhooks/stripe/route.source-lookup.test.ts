@@ -3,16 +3,12 @@ import { getDb } from "@/db/client";
 import "@/test/harness";
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-sentry";
 import type { AppDb } from "@/db/client";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 
 const ctx = fileScopedShopContext();
-
-vi.mock("@/features/platform/sentry-dsn", () => ({
-  SENTRY_DSN: "https://key@sentry.invalid/1",
-}));
-vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
 
 import { stripeWebhookEvents } from "@/db/schema";
 import { POST } from "./route";

@@ -5,9 +5,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { SummaryCaret } from "@/components/ui/disclosure";
 import { menuRowClass } from "@/components/ui/menu";
-import { STAFF_RE_ENTRY_KEYS } from "@/features/trips/dive-intent";
 import { guardianCoSignedText } from "@/i18n/guardian-labels";
-import { CERTIFICATION_LEVEL_KEYS, STAFF_DIVE_RECENCY_KEYS } from "@/i18n/readiness-labels";
 import { rentalFitLineText } from "@/i18n/rental-labels";
 import { isDiver } from "@/lib/bookings/participant-types";
 import { certificationRank } from "@/lib/certifications/certification-levels";
@@ -68,7 +66,7 @@ function factsOnFile(seat: Seat, context: RosterRowContext) {
             card.status === "verified"
               ? "trips.fixList.facts.cardChecked"
               : "trips.fixList.facts.cardUnchecked",
-            { level: t(CERTIFICATION_LEVEL_KEYS[card.level]) },
+            { level: t(`shared.readiness.certificationLevels.${card.level}`) },
           )
         : t("trips.fixList.facts.noCard"),
     });
@@ -133,7 +131,7 @@ function factsOnFile(seat: Seat, context: RosterRowContext) {
     facts.push({
       key: "lastDive",
       label: t("trips.fixList.facts.lastDive"),
-      value: t(STAFF_DIVE_RECENCY_KEYS[booking.lastDivedBand]),
+      value: t(`shared.diveRecency.${booking.lastDivedBand}`),
     });
   }
   // What a guest easing back asked the crew for, said at the desk too (domain review of layer B, F2).
@@ -141,7 +139,7 @@ function factsOnFile(seat: Seat, context: RosterRowContext) {
     facts.push({
       key: "asked",
       label: t("trips.fixList.facts.asked"),
-      value: t(STAFF_RE_ENTRY_KEYS[booking.reEntryAsk]),
+      value: t(`shared.reEntry.${booking.reEntryAsk}`),
     });
   }
   if (seat.depthShared && seat.depthText) {

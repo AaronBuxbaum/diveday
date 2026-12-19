@@ -57,7 +57,7 @@ describePostgres("batched fixture evidence on the real PostgreSQL sequence", () 
         crewPersonId: captain.id,
         subjectKind: "crew" as const,
         recordedByPersonId: captain.id,
-        checkpoint: "after_dive_1",
+        checkpoint: "after_dive_1" as const,
         meetingDay: 0,
         occurredAt: at,
       };

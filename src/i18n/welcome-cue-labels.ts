@@ -2,7 +2,7 @@ import type { WelcomeCue, WelcomeHello } from "@/lib/day/welcome-cue";
 import { firstNameOf } from "@/lib/people/person-name";
 import { formatOrdinal } from "@/lib/time/format";
 import { cachedListFormat } from "@/lib/time/intl-cache";
-import { CERTIFICATION_LEVEL_KEYS, type CertificationSummaryShape } from "./readiness-labels";
+import type { CertificationSummaryShape } from "./readiness-labels";
 import type { StaffTranslator } from "./staff-messages";
 
 /**
@@ -170,7 +170,7 @@ function dockLineSentence(
       card: t("shared.certificationSummary.notCertified"),
     });
   }
-  const level = t(CERTIFICATION_LEVEL_KEYS[fact.level]);
+  const level = t(`shared.readiness.certificationLevels.${fact.level}`);
   return fact.kind === "verified"
     ? t("shared.welcomeCue.dockLine", { name, card: level })
     : t("shared.welcomeCue.dockLineSays", { name, level });

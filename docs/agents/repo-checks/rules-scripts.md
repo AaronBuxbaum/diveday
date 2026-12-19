@@ -25,7 +25,7 @@ For `scripts/`, `.claude/` and `.github/`; the rules themselves are in `.claude/
   `scripts/ratchets.json`, one section per counter, read and banked through `scripts/ratchet.mjs`;
   `route-coverage.json` and `image-sizes.json` stay their own files because they are data a guard
   checks against, not counters that only fall. `locale` is a flat gate: an es-ES value
-  identical to the English fails unless `DELIBERATELY_IDENTICAL` names it with a reason
+  identical to the English fails unless it is exactly a name in `src/i18n/proper-names.ts` or `DELIBERATELY_IDENTICAL` names its key with a reason
   ([docs/agents/repo-checks.md](../repo-checks.md)).
 - **The agent layer is checked** (`scripts/check-agents.mjs`): every skill has frontmatter whose
   `name` matches its directory and a `description` (the only part every session pays for), a skill

@@ -6,7 +6,6 @@ import { PaymentActionControl } from "@/app/shop/[shopSlug]/_components/today/Pa
 import { paymentActionCopy } from "@/app/shop/[shopSlug]/_components/today/payment-action-copy";
 import { WaiverSendControl } from "@/app/shop/[shopSlug]/_components/today/WaiverSendControl";
 import type { TodayHelpRequest } from "@/features/messages/help-requests";
-import type { STAFF_RE_ENTRY_KEYS } from "@/features/trips/dive-intent";
 import {
   type AdvisoryReason,
   type FixGuest,
@@ -28,6 +27,7 @@ import { diverPhotoDisplayPath } from "@/lib/people/person-photo";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { formatMoneyCents, formatWeekdayTime } from "@/lib/time/format";
 import { cachedListFormat } from "@/lib/time/intl-cache";
+import type { ReEntryAsk } from "@/lib/training/re-entry";
 import type { FixListGuest, FixListRow, FixListSection } from "./GuestFixList";
 import { RosterRow, type RosterRowContext } from "./RosterRow";
 import { rowNotices } from "./roster-row-notices";
@@ -54,7 +54,7 @@ const RE_ENTRY_PHRASE_KEYS = {
   deck_word: "trips.fixList.reEntry.deckWord",
   easy_first_dive: "trips.fixList.reEntry.easyFirstDive",
   refresher_course: "trips.fixList.reEntry.refresherCourse",
-} as const satisfies Record<keyof typeof STAFF_RE_ENTRY_KEYS, StaffMessageKey>;
+} as const satisfies Record<ReEntryAsk, StaffMessageKey>;
 
 /** What a guest asked a hand with, said on their row. */
 const HELP_KIND_KEYS = {

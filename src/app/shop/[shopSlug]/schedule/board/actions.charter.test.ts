@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import "@/test/fake-analytics";
 import { tripsWithDeleted } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { addCalendarDays, utcToWallTime } from "@/lib/time/zoned";
@@ -13,8 +14,6 @@ const ctx = fileScopedShopContext();
  * **A departure built from a charter request is private**: the boat is the group's, so it never
  * goes on the public schedule, whatever the Private box said.
  */
-
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 import { signInAsPerson } from "@/test/harness";
 import { addDepartureAction } from "./actions";

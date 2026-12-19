@@ -54,13 +54,8 @@ export function gearItemKindLabel(t: StaffTranslator, kind: GearItemKind): strin
   return "rental" in source ? rentalItemLabel(t, source.rental) : t(source.key);
 }
 
-const STATUS_KEYS: Record<GearItemStatus, StaffMessageKey> = {
-  in_service: "gear.status.inService",
-  needs_service: "gear.status.needsService",
-};
-
 export function gearStatusLabel(t: StaffTranslator, status: GearItemStatus): string {
-  return t(STATUS_KEYS[status]);
+  return t(`gear.status.${status}`);
 }
 
 /**
@@ -76,20 +71,9 @@ export function gearStatusLabels(t: StaffTranslator): Record<GearItemStatus, str
   ) as Record<GearItemStatus, string>;
 }
 
-const SERVICE_KIND_KEYS: Record<GearServiceKind, StaffMessageKey> = {
-  service: "gear.serviceKinds.service",
-  hydro_test: "gear.serviceKinds.hydroTest",
-  visual_inspection: "gear.serviceKinds.visualInspection",
-  o2_clean: "gear.serviceKinds.o2Clean",
-  aed_pads: "gear.serviceKinds.aedPads",
-  aed_battery: "gear.serviceKinds.aedBattery",
-  expiry: "gear.serviceKinds.expiry",
-  note: "gear.serviceKinds.note",
-};
-
 /** A care clock's word — "Annual service", "Hydro test", "Visual inspection". */
 export function gearServiceKindLabel(t: StaffTranslator, kind: GearServiceKind): string {
-  return t(SERVICE_KIND_KEYS[kind]);
+  return t(`gear.serviceKinds.${kind}`);
 }
 
 /**
@@ -123,18 +107,9 @@ export function gearServiceStateText(
   }
 }
 
-const PHASE_KEYS: Record<GearReservationPhase, StaffMessageKey> = {
-  reserved: "gear.phase.reserved",
-  out: "gear.phase.out",
-  due_back_today: "gear.phase.dueBackToday",
-  overdue: "gear.phase.overdue",
-  never_picked_up: "gear.phase.neverPickedUp",
-  returned: "gear.phase.returned",
-};
-
 /** Where a reservation stands — "Reserved", "Out", "Due back today", "Overdue". */
 export function gearPhaseLabel(t: StaffTranslator, phase: GearReservationPhase): string {
-  return t(PHASE_KEYS[phase]);
+  return t(`gear.phase.${phase}`);
 }
 
 /**

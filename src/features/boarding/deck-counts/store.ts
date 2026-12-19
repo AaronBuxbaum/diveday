@@ -61,7 +61,7 @@ export async function latestDeckCounts(
     .orderBy(desc(rollCallDeckCounts.seq));
   const latest = new Map<RollCallCheckpoint, number>();
   for (const row of rows) {
-    const checkpoint = row.checkpoint as RollCallCheckpoint;
+    const checkpoint = row.checkpoint;
     if (!latest.has(checkpoint)) latest.set(checkpoint, row.counted);
   }
   return latest;

@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-next-server";
+import "@/test/fake-i18n-request";
 import { getDb } from "@/db/client";
 import type { Course, Shop } from "@/db/schema";
 import { diverTranslator } from "@/i18n/messages";
@@ -13,12 +15,8 @@ import { NotFound } from "@/test/harness";
  * see has no questions page either.
  */
 
-vi.mock("next/server", () => ({ connection: vi.fn(async () => undefined) }));
 vi.mock("@/features/training/courses/store", () => ({ getCourseBySlug: vi.fn() }));
 vi.mock("@/features/platform/shops-cached", () => ({ shopBySlugCached: vi.fn() }));
-vi.mock("@/i18n/request", () => ({
-  requestTranslator: async () => ({ locale: "en-US", t: diverTranslator("en-US") }),
-}));
 
 import { shopBySlugCached } from "@/features/platform/shops-cached";
 import { getCourseBySlug } from "@/features/training/courses/store";

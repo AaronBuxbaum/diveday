@@ -3,6 +3,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { getDb } from "@/db/client";
 import "@/test/harness";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-next-server";
+import "@/test/fake-i18n-request";
 import { diverTranslator } from "@/i18n/messages";
 
 /**
@@ -10,12 +12,10 @@ import { diverTranslator } from "@/i18n/messages";
  * can walk straight into the live demo, or ask to be set up, as well as reply to the email.
  */
 
-vi.mock("next/server", () => ({ connection: vi.fn(async () => undefined) }));
 vi.mock("@/features/demo/demo-preview", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/features/demo/demo-preview")>()),
   findPreview: vi.fn(async () => null),
 }));
-vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US" as const) }));
 vi.mock("@/app/actions/demo", () => ({
   enterPreviewAction: vi.fn(),
   enterDemoAction: vi.fn(),

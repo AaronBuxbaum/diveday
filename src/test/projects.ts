@@ -95,12 +95,54 @@ export function importsFakeSignIn(source: string): boolean {
   return FAKE_SIGN_IN_IMPORT.test(source);
 }
 
+const FAKE_RATE_LIMIT_IMPORT = /\b(?:from|import)\s+["']@\/test\/fake-rate-limit["']/;
+
+export function importsFakeRateLimit(source: string): boolean {
+  return FAKE_RATE_LIMIT_IMPORT.test(source);
+}
+
+const FAKE_REQUEST_IP_IMPORT = /\b(?:from|import)\s+["']@\/test\/fake-request-ip["']/;
+
+export function importsFakeRequestIp(source: string): boolean {
+  return FAKE_REQUEST_IP_IMPORT.test(source);
+}
+
+const FAKE_ANALYTICS_IMPORT = /\b(?:from|import)\s+["']@\/test\/fake-analytics["']/;
+
+export function importsFakeAnalytics(source: string): boolean {
+  return FAKE_ANALYTICS_IMPORT.test(source);
+}
+
+const FAKE_I18N_REQUEST_IMPORT = /\b(?:from|import)\s+["']@\/test\/fake-i18n-request["']/;
+
+export function importsFakeI18nRequest(source: string): boolean {
+  return FAKE_I18N_REQUEST_IMPORT.test(source);
+}
+
+const FAKE_NEXT_SERVER_IMPORT = /\b(?:from|import)\s+["']@\/test\/fake-next-server["']/;
+
+export function importsFakeNextServer(source: string): boolean {
+  return FAKE_NEXT_SERVER_IMPORT.test(source);
+}
+
+const FAKE_SENTRY_IMPORT = /\b(?:from|import)\s+["']@\/test\/fake-sentry["']/;
+
+export function importsFakeSentry(source: string): boolean {
+  return FAKE_SENTRY_IMPORT.test(source);
+}
+
 function ownsModuleFakes(source: string): boolean {
   return (
     importsHarness(source) ||
     importsFakeSession(source) ||
     importsClientNavigation(source) ||
-    importsFakeSignIn(source)
+    importsFakeSignIn(source) ||
+    importsFakeRateLimit(source) ||
+    importsFakeRequestIp(source) ||
+    importsFakeAnalytics(source) ||
+    importsFakeI18nRequest(source) ||
+    importsFakeNextServer(source) ||
+    importsFakeSentry(source)
   );
 }
 

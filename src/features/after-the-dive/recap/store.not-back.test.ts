@@ -13,6 +13,7 @@ import {
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listStaff } from "@/db/trips/trips";
 import { listRollCallGaps } from "@/features/boarding/roll-call-gaps";
+import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import { fakeEmail, fakeSms } from "@/test/fakes";
 import { sendDueRecaps, sendTripRecaps } from "@/test/words-wiring";
@@ -66,7 +67,7 @@ describe("a departure with somebody not back aboard", () => {
     const record = (
       bookingId: string,
       status: "boarded" | "not_boarded" | "cleared",
-      checkpoint: string,
+      checkpoint: RollCallCheckpoint,
       observesPrevious = false,
     ) =>
       seedRollCallEvidence(
@@ -85,7 +86,7 @@ describe("a departure with somebody not back aboard", () => {
     const recordCrew = (
       personId: string,
       status: "boarded" | "not_boarded" | "cleared",
-      checkpoint: string,
+      checkpoint: RollCallCheckpoint,
       observesPrevious = false,
     ) =>
       seedRollCallEvidence(

@@ -8,7 +8,7 @@ const root = clientRollCallEvidenceId(uuid(1));
 const input = {
   shopId: uuid(2),
   tripId: uuid(3),
-  checkpoint: "departure",
+  checkpoint: "departure" as const,
   meetingDay: 0,
   subject: { bookingId: uuid(4) },
   snapshotId: uuid(5),

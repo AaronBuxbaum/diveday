@@ -71,7 +71,6 @@
   "scripts/check-image-sizes.refusals.test.mjs": 56,
   "scripts/check-image-sizes.test.mjs": 55,
   "scripts/check-import-cycles.test.mjs": 90,
-  "scripts/check-infra-ascii.test.mjs": 244,
   "scripts/check-intl-providers.test.mjs": 473,
   "scripts/check-loading-skeletons.instant.test.mjs": 126,
   "scripts/check-loading-skeletons.test.mjs": 81,

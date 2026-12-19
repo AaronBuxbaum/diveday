@@ -19,9 +19,6 @@ const REFUSED = {
     'const s = amount.toLocaleString("en-US", { maximumFractionDigits: 0 });',
   "a readiness key": 'const s = t("shared.readiness.blocked");',
   "a readiness key in a template": "const s = t(`shared.readiness.${status}`);",
-  "the level map": "const k = CERTIFICATION_LEVEL_KEYS[level];",
-  "the specialty map, imported": 'import { SPECIALTY_KEYS } from "@/i18n/readiness-labels";',
-  "a member read of the map": "const k = labels.SPECIALTY_KEYS[x];",
 };
 
 /** Each refused line on its own line after `REAL`, as `{ body, lines: { name: line } }`. */

@@ -14,6 +14,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { WETSUIT_THICKNESS_MM } from "@/lib/gear/gear";
 import { PLAN_CHANGE_REASONS } from "@/lib/trips/plan-change";
 import type { TripDefaultField } from "@/lib/trips/trip-defaults";
 import { boats, tripLenses } from "./boats";
@@ -324,10 +325,9 @@ export const tripsWithDeleted = pgTable(
       "trips_snorkeler_price_nonnegative",
       sql`${table.snorkelerPriceCents} is null or ${table.snorkelerPriceCents} >= 0`,
     ),
-    // Must match `WETSUIT_THICKNESS_MM` (src/lib/gear/gear.ts), which the details form reads.
     check(
       "trips_wetsuit_thickness_mm_range",
-      sql`${table.wetsuitThicknessMm} is null or ${table.wetsuitThicknessMm} between 1 and 10`,
+      sql`${table.wetsuitThicknessMm} is null or ${table.wetsuitThicknessMm} between ${sql.raw(String(WETSUIT_THICKNESS_MM.min))} and ${sql.raw(String(WETSUIT_THICKNESS_MM.max))}`,
     ),
     check(
       "trips_rider_price_nonnegative",

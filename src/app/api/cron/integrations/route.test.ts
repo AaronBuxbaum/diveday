@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-sentry";
 import { getDb } from "@/db/client";
 import "@/test/harness";
 
@@ -6,14 +7,6 @@ vi.mock("@/features/shop-setup/integrations", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/shop-setup/integrations")>();
   return { ...actual, dispatchDueIntegrationDeliveries: vi.fn() };
 });
-// The routes report only where a DSN is configured; the suite runs without one.
-vi.mock("@/features/platform/sentry-dsn", () => ({
-  SENTRY_DSN: "https://key@sentry.invalid/1",
-}));
-vi.mock("@sentry/nextjs", () => ({
-  captureCheckIn: vi.fn(() => "check-in-id"),
-  captureException: vi.fn(),
-}));
 
 import * as Sentry from "@sentry/nextjs";
 import {

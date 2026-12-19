@@ -15,7 +15,6 @@ import { fileScopedShopContext, unseededTestDb } from "@/test/db";
 import {
   DIVE_SITE_CREATURE_IMPORT_COLUMNS,
   DIVE_SITE_IMPORT_COLUMNS,
-  isDiveSiteCreaturesCsv,
   prepareDiveSiteCreaturesImport,
   prepareDiveSiteImport,
 } from "./dive-site-import.rules";
@@ -79,8 +78,6 @@ describe("restoring the field guide from dive_site_creatures.csv", () => {
     expect([...expected.values()].some((slugs) => slugs.length > 0)).toBe(true);
     const sitesFile = await exportedDiveSitesCsv(source.db, source.shop.id);
     const creaturesFile = await exportedCsv(source.db, source.shop.id, "dive_site_creatures.csv");
-    expect(isDiveSiteCreaturesCsv(creaturesFile)).toBe(true);
-    expect(isDiveSiteCreaturesCsv(sitesFile)).toBe(false);
 
     const target = await bareShopContext("import-guides");
     const creatures = prepareDiveSiteCreaturesImport(creaturesFile);

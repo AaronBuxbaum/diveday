@@ -1,6 +1,8 @@
 import { and, eq, inArray } from "drizzle-orm";
 import "@/test/harness";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-i18n-request";
+import "@/test/fake-analytics";
 import { getBookingReadiness } from "@/db/boarding/readiness";
 import { verifyBookingCapability } from "@/db/bookings/booking-capabilities";
 import type { AppDb } from "@/db/client";
@@ -9,6 +11,8 @@ import { createTrip } from "@/db/trips/trips-create";
 import { issueBookingHandoff, readKnownDiver } from "@/features/bookings/booking-handoff/store";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import "@/test/fake-rate-limit";
+import "@/test/fake-request-ip";
 
 const capabilityIssueHook = vi.hoisted(() => ({
   beforeIssue: null as ((input: { bookingId: string; purpose: string }) => Promise<void>) | null,
@@ -22,7 +26,6 @@ const capabilityIssueHook = vi.hoisted(() => ({
 
 const ctx = fileScopedShopContext();
 
-vi.mock("next/server", () => ({ after: vi.fn() }));
 // `bookSpot` reads the partner-referral cookie; an empty jar is
 // the ordinary booking nobody referred.
 vi.mock("@/db/bookings/bookings", async (importOriginal) => {
@@ -39,7 +42,6 @@ vi.mock("@/db/bookings/booking-capabilities", async (importOriginal) => {
     }),
   };
 });
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/features/platform/sentry-server", () => ({ sentry: { captureException: vi.fn() } }));
 vi.mock("@/features/bookings/booking-handoff", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/bookings/booking-handoff")>();
@@ -60,24 +62,16 @@ vi.mock("./_lib/issue-returning-diver-receipt", async (importOriginal) => {
     issueReturningDiverReceiptForBooking: vi.fn(actual.issueReturningDiverReceiptForBooking),
   };
 });
+
 // The locale is read off the request's cookies, which do not exist here.
-vi.mock("@/i18n/request", () => ({
-  requestLocale: vi.fn(async () => "en-US" as const),
-  requestFirstHandLocale: vi.fn(async () => "en-US" as const),
-}));
-vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
-vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
-  return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })) };
-});
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { after } from "next/server";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { consumeBookingHandoff } from "@/features/bookings/booking-handoff";
 import { sentry } from "@/features/platform/sentry-server";
 import { checkRateLimit, RATE_LIMITS } from "@/lib/platform/rate-limit";
+import { after } from "@/test/fake-next-server";
 import { issueReturningDiverReceiptForBooking } from "./_lib/issue-returning-diver-receipt";
 import { recordLeadBookerLocale } from "./_lib/record-lead-booker-locale";
 import { bookSpot, joinWaitlist } from "./actions";

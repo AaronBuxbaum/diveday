@@ -12,8 +12,8 @@ export function staffingGapWords(t: StaffTranslator): GapWords {
     over_ratio: t("trips.pulse.overRatio"),
     over_intro_ratio: t("trips.pulse.overIntroRatio"),
     over_ratio_instructor: t("trips.pulse.overRatioInstructor"),
-    uncrewed_course: t("today.actionKind.uncrewedCourse"),
-    uncrewed_departure: t("today.actionKind.uncrewedDeparture"),
-    crew_below_target: t("today.actionKind.crewBelowTarget"),
+    uncrewed_course: t("today.actionKind.uncrewed_course"),
+    uncrewed_departure: t("today.actionKind.uncrewed_departure"),
+    crew_below_target: t("today.actionKind.crew_below_target"),
   };
 }

@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { staffTranslator } from "./staff-messages";
+import type { ReadinessBlockerCode } from "@/lib/boarding/readiness";
+import { resolveCopy } from "@/lib/platform/copy";
+import { type StaffTranslator, staffTranslator } from "./staff-messages";
 import {
-  blockerActionLabelText,
+  blockerLabelCopy,
   crewClashDetailText,
   crewClashSailedDetailText,
   daySpineSummaryText,
@@ -34,6 +36,11 @@ import { reviewsPendingSubjectText, unansweredMessagesSubjectText } from "./toda
  * Plural agreement in both locales is `count-agreement.test.ts`'s job; this
  * file asks only whether the English still says what it was written to say.
  */
+
+function blockerActionLabelText(t: StaffTranslator, code: ReadinessBlockerCode): string {
+  return resolveCopy(t, blockerLabelCopy({ how: "send", code }));
+}
+
 describe("the shop home's pinned sentences", () => {
   const t = staffTranslator("en-US");
 

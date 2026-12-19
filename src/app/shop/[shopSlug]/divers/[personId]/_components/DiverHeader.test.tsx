@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
+
 import { cleanup, render } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { aDiverProfile } from "@/test/diver-profile";
 import { BookActivity } from "./BookActivity";
 import { DiverHeader } from "./DiverHeader";
 import type { DiverProfile, Shop, UpcomingTrip } from "./shared";
@@ -17,7 +19,7 @@ const NO_STANDING = { diveDays: 0, since: null, lastOut: null, spent: null, frie
 type HeaderStatus = ComponentProps<typeof DiverHeader>["status"];
 
 function diver(): DiverProfile {
-  return {
+  return aDiverProfile({
     person: {
       id: "person-1",
       fullName: "Mira Castellanos",
@@ -29,7 +31,7 @@ function diver(): DiverProfile {
       emergencyContactPhone: null,
       deletedAt: null,
     },
-  } as unknown as DiverProfile;
+  });
 }
 
 function renderHeader({

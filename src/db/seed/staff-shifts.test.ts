@@ -206,7 +206,7 @@ it("adds fictional credentials only to explicitly authored live departure fixtur
     crewPersonId: prior.crewPersonId,
     recordedByPersonId: prior.crewPersonId,
     status: "boarded" as const,
-    checkpoint: "departure",
+    checkpoint: "departure" as const,
     source: "live" as const,
     occurredAt: prior.occurredAt,
   };

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { marineLifeCard } from "@/i18n/marine-life-labels";
 import { diverTranslator } from "@/i18n/messages";
 import { rankSiteSightings } from "@/lib/sites/sightings";
-import type { DiveBriefing } from "./types";
+import { aDiveBriefing } from "@/test/dive-briefing";
 import { wildlifeCards } from "./wildlife-cards";
 
 const t = diverTranslator("en-US");
@@ -11,7 +11,7 @@ const card = (slug: Parameters<typeof marineLifeCard>[0]) => ({
   id: slug,
 });
 const briefing = (site: string, creatures: ReturnType<typeof card>[]) =>
-  ({ diveSite: { id: site }, creatures }) as unknown as DiveBriefing;
+  aDiveBriefing({ diveSite: { id: site }, creatures });
 const tally = (speciesSlug: string, dives: number) => ({
   speciesSlug,
   dives,

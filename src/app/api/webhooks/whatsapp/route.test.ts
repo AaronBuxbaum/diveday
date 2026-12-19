@@ -18,19 +18,14 @@ vi.mock("@/features/messages/desk-pings", () => ({ pingDeskAfterHoursSafely: vi.
 vi.mock("@/features/ai/inbox-assists", () => ({
   triageInboundMessagesSafely: vi.fn(),
 }));
-// The ping runs after the response; the test runs what was deferred.
-vi.mock("next/server", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("next/server")>();
-  return { ...actual, after: vi.fn() };
-});
 vi.mock("@/db/messages/whatsapp-accounts", () => ({ shopIdForWhatsAppEvent: vi.fn() }));
 
-import { after } from "next/server";
 import { recordInboundMessage } from "@/db/messages/inbound-messages";
 import { applyProviderEmailEvent } from "@/db/messages/notification-deliveries";
 import { pingDeskAfterHoursSafely } from "@/features/messages/desk-pings";
 import { handleInboundReplyKeyword } from "@/features/messages/reply-keywords/store";
 import { recordWhatsAppDeliveredUsage } from "@/features/messages/whatsapp-webhook/store";
+import { after } from "@/test/fake-next-server";
 
 /** Run whatever the route handed to `after()`, as Next does once it has answered. */
 async function runDeferred() {

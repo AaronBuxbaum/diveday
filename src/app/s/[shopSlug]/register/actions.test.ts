@@ -1,4 +1,8 @@
+import "@/test/fake-rate-limit";
+import "@/test/fake-request-ip";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-next-server";
+import "@/test/fake-i18n-request";
 import { getDb } from "@/db/client";
 import "@/test/harness";
 import { diverTranslator } from "@/i18n/messages";
@@ -8,7 +12,6 @@ import {
   SELF_REGISTRATION_DONE,
 } from "@/lib/people/self-registration";
 
-vi.mock("next/server", () => ({ after: vi.fn() }));
 vi.mock("@/db/shop-setup/shops", () => ({
   getShopBySlug: vi.fn(async () => ({ id: "shop", selfRegistrationEnabled: true })),
 }));
@@ -16,14 +19,8 @@ vi.mock("@/features/people/self-registration", () => ({
   registerDiverAtShop: vi.fn(async () => ({ personId: "person" })),
   deliverSelfRegistrationWaiver: vi.fn(),
 }));
-vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US") }));
-vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.9") }));
 vi.mock("@/features/people/self-registration-delivery", () => ({
   selfRegistrationReleaseDelivery: vi.fn(async () => "send"),
-}));
-vi.mock("@/lib/platform/rate-limit", async (original) => ({
-  ...(await original<typeof import("@/lib/platform/rate-limit")>()),
-  checkRateLimit: vi.fn(async () => ({ allowed: true })),
 }));
 
 import { registerDiverAtShop } from "@/features/people/self-registration";

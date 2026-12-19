@@ -3,10 +3,10 @@
   "number": "N.º {number}",
   "status": {
     "received": "Recibido",
-    "inProgress": "En proceso",
-    "waitingOnParts": "Esperando repuestos",
+    "in_progress": "En proceso",
+    "waiting_on_parts": "Esperando repuestos",
     "ready": "Listo para recoger",
-    "pickedUp": "Entregado",
+    "picked_up": "Entregado",
     "backInService": "De nuevo en servicio",
     "offTheBench": "Fuera del taller"
   },

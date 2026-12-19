@@ -4,6 +4,7 @@ import "@/test/harness";
 import net from "node:net";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-sentry";
 
 /**
  * **Every `/api/cron/*` route, by behaviour rather than by source text**. No secret, no header, a
@@ -11,16 +12,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * socket were never touched, neither while the module loaded nor while it answered. Admitted, its
  * monitor schedule is the one Vercel runs.
  */
-
-// The routes report only where a DSN is configured; the suite runs without one.
-vi.mock("@/features/platform/sentry-dsn", () => ({
-  SENTRY_DSN: "https://key@sentry.invalid/1",
-}));
-vi.mock("@sentry/nextjs", () => ({
-  captureCheckIn: vi.fn(() => "check-in-id"),
-  captureException: vi.fn(),
-  captureMessage: vi.fn(),
-}));
 
 // Native Wallet has an intentional credential preflight, like platform backup.
 vi.mock("@/features/boarding/wallet-pass", async (importOriginal) => {

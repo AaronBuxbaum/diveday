@@ -1,4 +1,4 @@
-import type { CertificationAgency, DiveSpecialty } from "@/db/schema";
+import type { DiveSpecialty } from "@/db/schema";
 import type { ReadinessBlocker, ReadinessStatus } from "@/lib/boarding/readiness";
 import { READINESS_BLOCKERS } from "@/lib/boarding/readiness-blocker-codes";
 import type { TripAdmissionRefusal } from "@/lib/bookings/trip-admission";
@@ -16,36 +16,12 @@ import type { DiveRecencyBand } from "@/lib/certifications/dive-recency";
 import { firstNameOf } from "@/lib/people/person-name";
 import type { Copy } from "@/lib/platform/copy";
 import { cachedListFormat } from "@/lib/time/intl-cache";
-import type { DiverMessageKey, DiverTranslator } from "./messages";
+import type { DiverTranslator } from "./messages";
 import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
-
-/**
- * **Blocked / Ready — the shop's one readiness vocabulary.**
- *
- * The same `status` boolean used to render as four different things: "Needs
- * attention" on the roster and the check-in queue, "Blocked" on the manifest
- * and the departure board, "can't board yet" in the Not ready copy — and in
- * two different tones, warning at the counter but danger on the roster. A
- * staffer reading the counter queue and the manifest for the same diver saw two
- * words and two colours for one fact, and nothing on either screen said they
- * meant the same thing.
- *
- * So the word and the tone both resolve from here. "Blocked" wins because it is
- * what the manifest — the surface that decides whether a person boards — and
- * the nav badge already say. Danger wins for the same reason: a diver who
- * cannot board is not a warning on one screen and an emergency on another.
- *
- * "Not ready" survives only as the name of a *view* (the by-departure lens on
- * Today), never as a row's status.
- */
-export const READINESS_STATUS_KEYS: Record<ReadinessStatus, StaffMessageKey> = {
-  ready: "shared.readiness.status.ready",
-  blocked: "shared.readiness.status.blocked",
-};
 
 /** The one word a readiness status goes by, in the staff bundle's language. */
 export function readinessStatusText(t: StaffTranslator, status: ReadinessStatus): string {
-  return t(READINESS_STATUS_KEYS[status]);
+  return t(`shared.readiness.status.${status}`);
 }
 
 /**
@@ -58,47 +34,19 @@ export function readinessStatusTone(status: ReadinessStatus): "success" | "dange
 }
 
 /**
- * `readiness.ts` returns a certification-level or specialty *code*; this maps
- * each one to where its word lives in the staff bundle. Kept beside the
- * blocker-code map below so a new `CertificationLevel`/`DiveSpecialty` value
- * is a type error here, not silent English on a badge somewhere.
- */
-export const CERTIFICATION_LEVEL_KEYS: Record<CertificationLevel, StaffMessageKey> = {
-  open_water: "shared.readiness.certificationLevels.openWater",
-  advanced_open_water: "shared.readiness.certificationLevels.advancedOpenWater",
-  rescue: "shared.readiness.certificationLevels.rescue",
-  divemaster: "shared.readiness.certificationLevels.divemaster",
-  instructor: "shared.readiness.certificationLevels.instructor",
-};
-
-/**
  * **The levels a requirement picker offers**, in the order the ladder runs.
  *
  * Built from `REQUIRABLE_CERTIFICATION_LEVELS` rather than by filtering
- * `CERTIFICATION_LEVEL_KEYS` at the two `<select>`s, so "what a shop may demand"
- * has one answer and it is the domain layer's (`src/lib/boarding/readiness/`). The map
- * above stays whole because a *held* Divemaster card still has to render.
+ * `CERTIFICATION_LEVELS` at the two `<select>`s, so "what a shop may demand"
+ * has one answer and it is the domain layer's (`src/lib/boarding/readiness/`). The bundle
+ * keeps every level because a *held* Divemaster card still has to render.
  */
 export const REQUIRABLE_CERTIFICATION_LEVEL_KEYS: readonly (readonly [
   RequirableCertificationLevel,
   StaffMessageKey,
 ])[] = REQUIRABLE_CERTIFICATION_LEVELS.map(
-  (level) => [level, CERTIFICATION_LEVEL_KEYS[level]] as const,
+  (level) => [level, `shared.readiness.certificationLevels.${level}`] as const,
 );
-
-/**
- * The one diver-facing consumer (the public course page, `course.*`
- * namespace) — kept separate from the staff-facing map above rather than
- * shared, per the "never let one src/lib function pick a single bundle"
- * rule: this key set is only ever looked up with a `DiverTranslator`.
- */
-export const DIVER_CERTIFICATION_LEVEL_KEYS: Record<CertificationLevel, DiverMessageKey> = {
-  open_water: "course.certificationLevels.openWater",
-  advanced_open_water: "course.certificationLevels.advancedOpenWater",
-  rescue: "course.certificationLevels.rescue",
-  divemaster: "course.certificationLevels.divemaster",
-  instructor: "course.certificationLevels.instructor",
-};
 
 /**
  * **What a list joiner can dive, in one staff-facing phrase** — for the
@@ -210,7 +158,7 @@ export function certificationSummaryText(
         : t("shared.certificationSummary.levelNotSaid"),
     );
   } else {
-    const level = t(CERTIFICATION_LEVEL_KEYS[summary.level]);
+    const level = t(`shared.readiness.certificationLevels.${summary.level}`);
     parts.push(
       levelUnchecked(summary)
         ? t("shared.certificationSummary.selfDeclared", { value: level })
@@ -267,49 +215,6 @@ export function certificationSummaryBelowRequirementText(
   });
 }
 
-export const SPECIALTY_KEYS: Record<DiveSpecialty, StaffMessageKey> = {
-  deep: "shared.readiness.specialties.deep",
-  wreck: "shared.readiness.specialties.wreck",
-  night: "shared.readiness.specialties.night",
-  drysuit: "shared.readiness.specialties.drysuit",
-  cavern: "shared.readiness.specialties.cavern",
-};
-
-/**
- * **How recently a diver has been in the water**, in the diver's own reading
- * language, for the `/ready` question that collects it (ADR
- * 20260821-currency-is-what-catches-people).
- *
- * Bands rather than a date, so the words have to carry the imprecision honestly:
- * "Within the last year" and not "< 12 months", because a diver answering from
- * memory is estimating and the phrasing should say so.
- */
-export const DIVER_DIVE_RECENCY_KEYS: Record<DiveRecencyBand, DiverMessageKey> = {
-  this_season: "ready.diveRecency.thisSeason",
-  within_a_year: "ready.diveRecency.withinAYear",
-  one_to_five_years: "ready.diveRecency.oneToFiveYears",
-  over_five_years: "ready.diveRecency.overFiveYears",
-  never: "ready.diveRecency.never",
-};
-
-/**
- * The same five answers as a staffer reads them, on a roster row or a prep list
- * beside a name — shorter, because they sit in a line of other facts rather
- * than in a select the diver is choosing from.
- *
- * Always rendered as unverified, never as a fact the shop established.
- * Nothing verifies this and nothing ever will, so a surface that showed it
- * plainly would be claiming an authority it does not have — the same rule the
- * self-declared card mark exists for.
- */
-export const STAFF_DIVE_RECENCY_KEYS: Record<DiveRecencyBand, StaffMessageKey> = {
-  this_season: "shared.diveRecency.thisSeason",
-  within_a_year: "shared.diveRecency.withinAYear",
-  one_to_five_years: "shared.diveRecency.oneToFiveYears",
-  over_five_years: "shared.diveRecency.overFiveYears",
-  never: "shared.diveRecency.never",
-};
-
 /**
  * The staff-facing phrase for one diver's currency, or null when they were
  * never asked — a caller renders nothing at all in that case rather than a
@@ -321,17 +226,8 @@ export function diveRecencyText(
   band: DiveRecencyBand | null | undefined,
 ): string | null {
   if (band == null) return null;
-  return t("shared.diveRecency.lastDived", { when: t(STAFF_DIVE_RECENCY_KEYS[band]) });
+  return t("shared.diveRecency.lastDived", { when: t(`shared.diveRecency.${band}`) });
 }
-
-/** The diver-facing half, on the same terms as `DIVER_CERTIFICATION_LEVEL_KEYS` above. */
-export const DIVER_SPECIALTY_KEYS: Record<DiveSpecialty, DiverMessageKey> = {
-  deep: "trip.specialties.deep",
-  wreck: "trip.specialties.wreck",
-  night: "trip.specialties.night",
-  drysuit: "trip.specialties.drysuit",
-  cavern: "trip.specialties.cavern",
-};
 
 /**
  * **What a trip asks of anybody**, as one diver-facing phrase — never what a
@@ -361,11 +257,11 @@ export function tripRequirementList(
   const parts = [
     requirement.minimumCertificationLevel
       ? t("trip.requirementLevel", {
-          level: t(DIVER_CERTIFICATION_LEVEL_KEYS[requirement.minimumCertificationLevel]),
+          level: t(`course.certificationLevels.${requirement.minimumCertificationLevel}`),
         })
       : null,
     ...requirement.requiredSpecialties.map((specialty) =>
-      t("trip.requirementSpecialty", { specialty: t(DIVER_SPECIALTY_KEYS[specialty]) }),
+      t("trip.requirementSpecialty", { specialty: t(`trip.specialties.${specialty}`) }),
     ),
     requirement.requiresNitrox ? t("trip.requirementNitrox") : null,
   ].filter((part): part is string => Boolean(part));
@@ -408,10 +304,10 @@ export function tripRequirementMarkers(
   return [
     requirement.minimumCertificationLevel
       ? t("trip.requirementLevel", {
-          level: t(DIVER_CERTIFICATION_LEVEL_KEYS[requirement.minimumCertificationLevel]),
+          level: t(`course.certificationLevels.${requirement.minimumCertificationLevel}`),
         })
       : null,
-    ...requirement.requiredSpecialties.map((specialty) => t(DIVER_SPECIALTY_KEYS[specialty])),
+    ...requirement.requiredSpecialties.map((specialty) => t(`trip.specialties.${specialty}`)),
     requirement.requiresNitrox ? t("trip.requirementMarkerNitrox") : null,
   ].filter((part): part is string => Boolean(part));
 }
@@ -444,16 +340,16 @@ export function readinessBlockerText(t: StaffTranslator, blocker: ReadinessBlock
         ? "shared.readiness.blockers.certificationInsufficientUnverified"
         : "shared.readiness.blockers.certificationInsufficientHeld",
       {
-        level: t(CERTIFICATION_LEVEL_KEYS[params.requiredLevel]),
-        held: t(CERTIFICATION_LEVEL_KEYS[params.heldLevel]),
+        level: t(`shared.readiness.certificationLevels.${params.requiredLevel}`),
+        held: t(`shared.readiness.certificationLevels.${params.heldLevel}`),
       },
     );
   }
   if (params?.requiredLevel) {
-    return t(key, { level: t(CERTIFICATION_LEVEL_KEYS[params.requiredLevel]) });
+    return t(key, { level: t(`shared.readiness.certificationLevels.${params.requiredLevel}`) });
   }
   if (params?.specialty) {
-    return t(key, { specialty: t(SPECIALTY_KEYS[params.specialty]) });
+    return t(key, { specialty: t(`shared.readiness.specialties.${params.specialty}`) });
   }
   if (params?.age !== undefined && params.minimumAge !== undefined) {
     return t(key, { age: params.age, minimumAge: params.minimumAge });
@@ -501,18 +397,18 @@ export function tripAdmissionRefusalText(
     if (code === "certification_insufficient" && params?.requiredLevel && params.heldLevel) {
       sentences.push(
         t("shared.tripAdmission.level", {
-          level: t(CERTIFICATION_LEVEL_KEYS[params.requiredLevel]),
-          held: t(CERTIFICATION_LEVEL_KEYS[params.heldLevel]),
+          level: t(`shared.readiness.certificationLevels.${params.requiredLevel}`),
+          held: t(`shared.readiness.certificationLevels.${params.heldLevel}`),
         }),
       );
     } else if (code === "certification_missing" && params?.requiredLevel) {
       sentences.push(
         t("shared.tripAdmission.levelNoCard", {
-          level: t(CERTIFICATION_LEVEL_KEYS[params.requiredLevel]),
+          level: t(`shared.readiness.certificationLevels.${params.requiredLevel}`),
         }),
       );
     } else if (code === "specialty_missing" && params?.specialty) {
-      cards.push(t(SPECIALTY_KEYS[params.specialty]));
+      cards.push(t(`shared.readiness.specialties.${params.specialty}`));
     } else if (code === "nitrox_missing") {
       cards.push(t("shared.tripAdmission.nitrox"));
     }
@@ -530,32 +426,6 @@ export function tripAdmissionRefusalText(
   // sentence is the honest fallback rather than an empty banner.
   return sentences.length > 0 ? sentences.join(" ") : t("shared.tripAdmission.generic");
 }
-
-/**
- * Training agencies, diver-facing.
- *
- * Every entry but `other` is a brand name that reads the same in every
- * language, and they still go through the bundle rather than being spelled in
- * a component: `other` is real copy that has to translate, and a half-bundled
- * map is how the one translatable member gets forgotten. Same
- * key-set-per-audience split as the certification levels above — this one is
- * only ever looked up with a `DiverTranslator`.
- */
-export const DIVER_CERTIFICATION_AGENCY_KEYS: Record<CertificationAgency, DiverMessageKey> = {
-  padi: "common.certification.agencies.padi",
-  ssi: "common.certification.agencies.ssi",
-  naui: "common.certification.agencies.naui",
-  sdi: "common.certification.agencies.sdi",
-  tdi: "common.certification.agencies.tdi",
-  cmas: "common.certification.agencies.cmas",
-  raid: "common.certification.agencies.raid",
-  gue: "common.certification.agencies.gue",
-  bsac: "common.certification.agencies.bsac",
-  nss_cds: "common.certification.agencies.nss_cds",
-  nacd: "common.certification.agencies.nacd",
-  iantd: "common.certification.agencies.iantd",
-  other: "common.certification.agencies.other",
-};
 
 /**
  * A label for a row whose fix lives on another screen: it points, it does not

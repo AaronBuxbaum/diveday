@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { connection } from "@/test/fake-next-server";
 import { auth } from "./auth";
 
 const request = vi.hoisted(() => ({
   io: vi.fn<() => Promise<void>>(),
-  connection: vi.fn(async () => {}),
   headers: vi.fn(async () => new Headers()),
   getDb: vi.fn(async () => ({})),
   // A real session exercises the idle clock after the prerender boundary.
@@ -11,7 +11,6 @@ const request = vi.hoisted(() => ({
   nowMs: vi.fn(() => 1_800_000_000_000),
 }));
 
-vi.mock("next/server", () => ({ connection: request.connection }));
 vi.mock("next/cache", () => ({ io: request.io }));
 vi.mock("next/headers", () => ({ headers: request.headers }));
 vi.mock("@/db/client", () => ({ getDb: request.getDb }));
@@ -40,7 +39,7 @@ describe("session prerender boundary (#2852, #2854)", () => {
       expect(request.headers).toHaveBeenCalledTimes(read);
       expect(request.getSession).toHaveBeenCalledTimes(read);
       expect(request.io).toHaveBeenCalledTimes(read + 1);
-      expect(request.connection).not.toHaveBeenCalled();
+      expect(connection).not.toHaveBeenCalled();
 
       boundary.resolve();
       await expect(result).resolves.toBeNull();
