@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { redirectedTo as landingOf } from "@/test/harness";
+import "@/test/fake-rate-limit";
+import "@/test/fake-request-ip";
 
 /**
  * "Ask to move to …" from a called-off departure's card. The link opens only `strandedContextFor`;
@@ -13,12 +15,7 @@ vi.mock("@/db/messages/inbound-messages", () => ({ recordMoveAsk: vi.fn() }));
 vi.mock("@/features/bookings/move-ask-alerts", () => ({ alertStaffToMoveAsk: vi.fn() }));
 vi.mock("@/features/bookings/move-offer", () => ({ strandedMoveAsk: vi.fn() }));
 vi.mock("@/db/shop-setup/shops", () => ({ getShopById: vi.fn() }));
-vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
-vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
-  return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })) };
-});
 vi.mock("./action-helpers", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./action-helpers")>();
   return { ...actual, contextFor: vi.fn(), strandedContextFor: vi.fn() };

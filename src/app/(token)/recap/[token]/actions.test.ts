@@ -1,3 +1,5 @@
+import "@/test/fake-rate-limit";
+import "@/test/fake-request-ip";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import "@/test/harness";
@@ -48,17 +50,12 @@ vi.mock("@/i18n/request", () => ({
   requestFirstHandLocale: vi.fn(async () => "en-US"),
   requestLocale: vi.fn(async () => "en-US"),
 }));
-vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
 vi.mock("@/db/after-the-dive/recap-links", () => ({ openRecapSeat: vi.fn(async () => null) }));
 vi.mock("@/features/platform/navigation", () => ({
   revalidateAndRedirect: vi.fn((_path: string, to: string) => {
     throw new Error(`REDIRECT:${to}`);
   }),
 }));
-vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
-  return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })) };
-});
 
 import { openRecapSeat } from "@/db/after-the-dive/recap-links";
 import { startTipCheckout } from "@/db/money/tips";

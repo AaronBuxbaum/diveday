@@ -12,6 +12,8 @@ import {
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { DIETARY_NOTE_MAX } from "@/lib/trips/lunch-aboard";
 import { fileScopedShopContext } from "@/test/db";
+import "@/test/fake-rate-limit";
+import "@/test/fake-request-ip";
 
 /**
  * **Day-of details, one Save**, against a real
@@ -27,11 +29,6 @@ vi.mock("@/i18n/request", () => ({
   requestLocale: vi.fn(async () => "en-US"),
   requestFirstHandLocale: vi.fn(async () => null),
 }));
-vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.9") }));
-vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
-  return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })) };
-});
 
 import { saveDayOfDetailsFromReady } from "./day-of-actions";
 

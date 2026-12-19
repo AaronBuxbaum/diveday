@@ -8,6 +8,8 @@ import { ONBOARDING_EMAIL } from "@/lib/platform/platform-mail";
 import { SETUP_REQUESTS_PER_HOUR } from "@/lib/shop-setup/setup-requests";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import "@/test/fake-rate-limit";
+import "@/test/fake-request-ip";
 
 const ctx = fileScopedShopContext();
 
@@ -23,7 +25,6 @@ vi.mock("next/server", () => ({
     hoisted.afterTasks.push(Promise.resolve().then(task));
   }),
 }));
-vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.9") }));
 vi.mock("@/features/money/pricing-offer", () => ({
   requestPricingOffer: vi.fn(async () => ({
     plan: "flat_monthly",
@@ -31,10 +32,6 @@ vi.mock("@/features/money/pricing-offer", () => ({
     basisPoints: 0,
   })),
 }));
-vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
-  return { ...actual, checkRateLimit: vi.fn() };
-});
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn(async () => {}) }));
 vi.mock("@/lib/messages/notifications", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/messages/notifications")>();

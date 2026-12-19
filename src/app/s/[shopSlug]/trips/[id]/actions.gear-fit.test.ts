@@ -14,6 +14,7 @@ import {
 import { createTrip } from "@/db/trips/trips-create";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import "@/test/fake-request-ip";
 
 /**
  * **The checkout's gear ticks write the fit only of the diver the seat is for.**
@@ -44,7 +45,6 @@ vi.mock("@/i18n/request", () => ({
   requestLocale: vi.fn(async () => "en-US" as const),
   requestFirstHandLocale: vi.fn(async () => "en-US" as const),
 }));
-vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
 
 vi.mock("./_lib/pay-at-booking", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./_lib/pay-at-booking")>();

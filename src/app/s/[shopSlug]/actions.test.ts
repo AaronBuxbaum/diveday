@@ -1,6 +1,8 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fileScopedShopContext } from "@/test/db";
+import "@/test/fake-rate-limit";
+import "@/test/fake-request-ip";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).
@@ -31,16 +33,6 @@ vi.mock("next/server", () => ({
 
 const sendFindMyBookingLinks = vi.fn((..._args: unknown[]) => new Promise(() => {}));
 vi.mock("@/features/bookings/find-my-booking", () => ({ sendFindMyBookingLinks }));
-
-vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
-
-vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
-  return {
-    ...actual,
-    checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })),
-  };
-});
 
 const { requestFindMyBookingAction } = await import("./actions");
 const { checkRateLimit } = await import("@/lib/platform/rate-limit");

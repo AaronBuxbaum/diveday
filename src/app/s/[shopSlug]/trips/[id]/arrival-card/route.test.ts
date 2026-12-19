@@ -10,6 +10,7 @@ import { publicAppUrl } from "@/lib/messages/notifications/app-url";
 import { formatTimeTz } from "@/lib/time/format";
 import { fileScopedShopContext } from "@/test/db";
 import { requestWith } from "@/test/harness";
+import "@/test/fake-rate-limit";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).
@@ -20,13 +21,10 @@ const CALLER_IP = "203.0.113.7";
 beforeEach(() => {
   requestWith({ headers: { "x-forwarded-for": CALLER_IP } });
 });
+
 // Partially mocked so a test can empty the bucket: the real token bucket would
 // need sixty calls to say no, and what is worth pinning is the refusal, not
 // the arithmetic (`rate-limit.test.ts` owns that).
-vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
-  return { ...actual, checkRateLimit: vi.fn() };
-});
 
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { GET } from "./route";

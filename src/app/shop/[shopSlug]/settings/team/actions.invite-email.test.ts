@@ -14,10 +14,6 @@ vi.mock("next/server", async (importOriginal) => {
   return { ...actual, after: vi.fn((task: () => Promise<void>) => task()) };
 });
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
-vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
-  return { ...actual, checkRateLimit: vi.fn() };
-});
 vi.mock("@/db/messages/notifications", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/messages/notifications")>();
   return { ...actual, sendNotification: vi.fn(async () => ({ status: "sent" })) };
@@ -26,6 +22,7 @@ vi.mock("@/db/messages/notifications", async (importOriginal) => {
 import { sendNotification } from "@/db/messages/notifications";
 import { checkRateLimit } from "@/lib/platform/rate-limit";
 import { requestWith, signInAsPerson } from "@/test/harness";
+import "@/test/fake-rate-limit";
 import { inviteStaffAction } from "./actions";
 
 const ctx = fileScopedShopContext();

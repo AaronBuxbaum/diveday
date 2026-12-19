@@ -21,6 +21,8 @@ import {
   openOnDevice,
   waiverContextFor,
 } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
+import "@/test/fake-rate-limit";
+import "@/test/fake-request-ip";
 
 const ctx = fileScopedShopContext();
 const context = waiverContextFor(ctx);
@@ -28,11 +30,6 @@ const context = waiverContextFor(ctx);
 vi.mock("next/server", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next/server")>();
   return { ...actual, after: vi.fn(), connection: vi.fn(async () => undefined) };
-});
-vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.9") }));
-vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
-  return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })) };
 });
 vi.mock("@/i18n/request", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/i18n/request")>();

@@ -5,6 +5,7 @@ import { getShopById } from "@/db/shop-setup/shops";
 import type { Notification } from "@/lib/messages/notifications";
 import { rateLimitKey } from "@/lib/platform/rate-limit";
 import { fileScopedShopContext } from "@/test/db";
+import { checkRateLimit } from "@/test/fake-rate-limit";
 import { redirectedTo, SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 /**
@@ -28,17 +29,6 @@ vi.mock("@/db/messages/notifications", async (importOriginal) => {
 });
 // The per-recipient bucket is a fixed three an hour; the file sends to one address more often than
 // that, so every check is allowed and only the keys asked are recorded.
-const limited = vi.hoisted(() => ({ keys: [] as string[] }));
-vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
-  return {
-    ...actual,
-    checkRateLimit: async (key: string) => {
-      limited.keys.push(key);
-      return { allowed: true, retryAfterMs: 0 };
-    },
-  };
-});
 vi.mock("@/lib/messages/notifications", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/messages/notifications")>();
   return { ...actual, publicAppUrl: () => "https://diveday.example" };
@@ -174,9 +164,11 @@ describe("saving the shore contact's alert address", () => {
   // shop's two confirmation links (front desk, shore contact) asks for it.
   it("counts the link against the same per-recipient bucket as the front desk's", async () => {
     await signedIn({ demo: false });
-    limited.keys.length = 0;
+    checkRateLimit.mockClear();
     await redirectedTo(() => saveEmergencyReferenceAction(form(SHORE, true)));
-    expect(limited.keys).toContain(rateLimitKey("contact-confirmation", "recipient", SHORE));
+    expect(checkRateLimit.mock.calls.map(([key]) => key)).toContain(
+      rateLimitKey("contact-confirmation", "recipient", SHORE),
+    );
   });
 
   it("sends nothing from a demo shop, and says so", async () => {

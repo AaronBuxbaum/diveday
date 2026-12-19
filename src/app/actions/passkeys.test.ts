@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { signInAtFakeGate } from "@/test/fake-session";
 import { requestWith } from "@/test/harness";
+import "@/test/fake-rate-limit";
+import "@/test/fake-request-ip";
 
 vi.mock("@/lib/accounts/pending-sign-in", () => ({
   readPendingHandle: vi.fn(() => "handle"),
@@ -13,11 +15,6 @@ vi.mock("@/lib/accounts/passkeys", async (importOriginal) => ({
   passkeyRelyingParty: vi.fn(() => ({ id: "diveday.test" })),
   passkeyAssertionSchema: { safeParse: (value: unknown) => ({ success: true, data: value }) },
 }));
-vi.mock("@/lib/platform/rate-limit", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/platform/rate-limit")>()),
-  checkRateLimit: vi.fn(async () => ({ allowed: true })),
-}));
-vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.9") }));
 vi.mock("@/db/accounts/passkeys", () => ({
   beginPasskeyAuthentication: vi.fn(),
   beginPasskeyRegistration: vi.fn(),

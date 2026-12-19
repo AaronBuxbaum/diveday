@@ -1,3 +1,5 @@
+import "@/test/fake-rate-limit";
+import "@/test/fake-request-ip";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import "@/test/harness";
@@ -17,13 +19,8 @@ vi.mock("@/features/people/self-registration", () => ({
   deliverSelfRegistrationWaiver: vi.fn(),
 }));
 vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US") }));
-vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.9") }));
 vi.mock("@/features/people/self-registration-delivery", () => ({
   selfRegistrationReleaseDelivery: vi.fn(async () => "send"),
-}));
-vi.mock("@/lib/platform/rate-limit", async (original) => ({
-  ...(await original<typeof import("@/lib/platform/rate-limit")>()),
-  checkRateLimit: vi.fn(async () => ({ allowed: true })),
 }));
 
 import { registerDiverAtShop } from "@/features/people/self-registration";

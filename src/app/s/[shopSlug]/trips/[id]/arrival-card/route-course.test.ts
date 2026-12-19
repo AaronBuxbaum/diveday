@@ -1,3 +1,5 @@
+import "@/test/fake-rate-limit";
+import "@/test/fake-request-ip";
 import { NextRequest } from "next/server";
 import { getDb } from "@/db/client";
 import "@/test/harness";
@@ -47,12 +49,6 @@ vi.mock("@/db/trips/trips", () => ({
   ],
 }));
 vi.mock("@/i18n/request", () => ({ requestLocale: async () => "en-US" }));
-vi.mock("@/lib/platform/rate-limit", () => ({
-  checkRateLimit: async () => ({ allowed: true }),
-  RATE_LIMITS: { capabilityAction: {} },
-  rateLimitKey: () => "key",
-}));
-vi.mock("@/lib/platform/request-ip", () => ({ clientIp: async () => "127.0.0.1" }));
 
 import { GET } from "./route";
 

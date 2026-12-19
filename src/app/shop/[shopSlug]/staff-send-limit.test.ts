@@ -18,10 +18,6 @@ vi.mock("next/server", async (importOriginal) => {
   return { ...actual, after: vi.fn() };
 });
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
-vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
-  return { ...actual, checkRateLimit: vi.fn() };
-});
 vi.mock("@/db/messages/notifications", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/messages/notifications")>();
   return { ...actual, sendNotification: vi.fn() };
@@ -67,6 +63,7 @@ import { sendTripRecaps } from "@/features/after-the-dive/recap/recap-send.store
 import { sendInterestReply } from "@/features/bookings/interest-replies";
 import { checkRateLimit, RATE_LIMITS } from "@/lib/platform/rate-limit";
 import { signInAsPerson } from "@/test/harness";
+import "@/test/fake-rate-limit";
 import { sendRecapAction } from "./actions";
 import { replyToDiverAction } from "./divers/[personId]/details-actions";
 import { replyToRequestAction } from "./requests/actions";

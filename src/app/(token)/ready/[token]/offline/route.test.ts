@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
+import { RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { checkRateLimit, refuseRateLimit } from "@/test/fake-rate-limit";
+import { CALLER_IP } from "@/test/fake-request-ip";
 import "@/test/harness";
 
 const verifyBookingCapability = vi.fn();
@@ -11,13 +14,6 @@ vi.mock("@/db/bookings/booking-capabilities", () => ({
 vi.mock("@/features/boarding/ready", () => ({
   getReadyPageData: (...args: unknown[]) => getReadyPageData(...args),
 }));
-const checkRateLimit = vi.fn();
-vi.mock("@/lib/platform/rate-limit", () => ({
-  checkRateLimit: (...args: unknown[]) => checkRateLimit(...args),
-  rateLimitKey: (...parts: string[]) => parts.join(":"),
-  RATE_LIMITS: { capabilityAction: { limit: 60, windowSeconds: 3600 } },
-}));
-vi.mock("@/lib/platform/request-ip", () => ({ clientIp: async () => "203.0.113.9" }));
 vi.mock("@/db/shop-setup/shops", () => ({
   getShopBySlug: async () => ({ packingList: ["Reef-safe sunscreen"], briefingMinutes: 15 }),
 }));
@@ -101,8 +97,6 @@ function pageData(overrides: Record<string, unknown> = {}) {
 beforeEach(() => {
   verifyBookingCapability.mockReset();
   getReadyPageData.mockReset();
-  checkRateLimit.mockReset();
-  checkRateLimit.mockResolvedValue({ allowed: true });
   verifyBookingCapability.mockResolvedValue({ bookingId: "booking-secret", shopId: "shop-1" });
   getReadyPageData.mockResolvedValue(pageData());
 });
@@ -193,12 +187,15 @@ describe("GET /ready/[token]/offline", () => {
   });
 
   it("answers 429, not 404, when throttled, before looking the token up", async () => {
-    checkRateLimit.mockResolvedValue({ allowed: false });
+    refuseRateLimit();
     const response = await call();
     expect(response.status).toBe(429);
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(verifyBookingCapability).not.toHaveBeenCalled();
-    expect(checkRateLimit).toHaveBeenCalledWith("ready-offline:203.0.113.9", expect.anything());
+    expect(checkRateLimit).toHaveBeenCalledWith(
+      rateLimitKey("ready-offline", CALLER_IP),
+      RATE_LIMITS.capabilityAction,
+    );
   });
 });
 

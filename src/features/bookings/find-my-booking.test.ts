@@ -1,4 +1,5 @@
 // @vitest-environment node
+import "@/test/fake-rate-limit";
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { cancelBooking, createBooking } from "@/db/bookings/bookings";
@@ -51,15 +52,6 @@ vi.mock("@/db/messages/notifications", () => ({
     return Promise.resolve({ status: "sent", providerMessageId: "test" });
   },
 }));
-
-// The process-wide per-inbox limiter allows everything, except where a test overrides it.
-vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
-  return {
-    ...actual,
-    checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })),
-  };
-});
 
 const { checkRateLimit } = await import("@/lib/platform/rate-limit");
 

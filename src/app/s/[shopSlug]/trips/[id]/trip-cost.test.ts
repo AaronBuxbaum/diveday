@@ -13,6 +13,8 @@ import { queryTimingLogger, withQueryStats } from "@/lib/platform/observability/
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
 import { phaseCountingDb, report } from "@/test/render-phases";
+import "@/test/fake-rate-limit";
+import "@/test/fake-request-ip";
 
 /**
  * **What the page that sells a seat, and the tap that buys one, send** (diver-public-08).
@@ -26,11 +28,6 @@ vi.mock("@/i18n/request", async (importOriginal) => ({
 }));
 vi.mock("next/server", () => ({ after: vi.fn() }));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
-vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
-vi.mock("@/lib/platform/rate-limit", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/platform/rate-limit")>()),
-  checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })),
-}));
 
 import { readTripPage } from "./_lib/page-reads";
 import { bookSpot } from "./actions";

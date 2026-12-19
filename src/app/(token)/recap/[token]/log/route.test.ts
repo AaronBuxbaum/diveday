@@ -1,19 +1,14 @@
+import { refuseRateLimit } from "@/test/fake-rate-limit";
+import "@/test/fake-request-ip";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import "@/test/harness";
 
 const recapPageStateCached = vi.fn();
-const checkRateLimit = vi.fn();
 
 vi.mock("@/features/after-the-dive/recap/recap-cached.store", () => ({
   recapPageStateCached: (...args: unknown[]) => recapPageStateCached(...args),
 }));
-vi.mock("@/lib/platform/rate-limit", () => ({
-  checkRateLimit: (...args: unknown[]) => checkRateLimit(...args),
-  rateLimitKey: (...parts: string[]) => parts.join(":"),
-  RATE_LIMITS: { capabilityAction: { limit: 60, windowSeconds: 3600 } },
-}));
-vi.mock("@/lib/platform/request-ip", () => ({ clientIp: async () => "203.0.113.9" }));
 vi.mock("@/db/after-the-dive/recap-links", () => ({
   openRecapLink: async (_db: unknown, token: string) => (token === "good" ? "booking-1" : null),
 }));
@@ -44,8 +39,6 @@ const recap = {
 
 beforeEach(() => {
   recapPageStateCached.mockReset();
-  checkRateLimit.mockReset();
-  checkRateLimit.mockResolvedValue({ allowed: true });
 });
 
 describe("the recap's log entry file", () => {
@@ -96,7 +89,7 @@ describe("the recap's log entry file", () => {
   });
 
   it("is throttled before the token is looked at", async () => {
-    checkRateLimit.mockResolvedValue({ allowed: false });
+    refuseRateLimit();
     const response = await call("good");
     expect(response.status).toBe(429);
     expect(recapPageStateCached).not.toHaveBeenCalled();

@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 import "@/test/harness";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
+import "@/test/fake-rate-limit";
+import "@/test/fake-request-ip";
 
 /** **The claim page says what happened**. */
 const ctx = fileScopedShopContext();
@@ -18,14 +20,9 @@ vi.mock("next/server", async (importOriginal) => ({
     pending.push(callback);
   }),
 }));
-vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.9") }));
 vi.mock("@/i18n/request", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/i18n/request")>()),
   requestFirstHandLocale: vi.fn(async () => "en-US"),
-}));
-vi.mock("@/lib/platform/rate-limit", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/platform/rate-limit")>()),
-  checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })),
 }));
 // The real senders, handed a recording provider instead of SES.
 vi.mock("@/db/messages/notifications", async (importOriginal) => {

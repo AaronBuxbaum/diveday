@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { diverTranslator } from "@/i18n/messages";
 import { NotFound } from "@/test/harness";
+import "@/test/fake-rate-limit";
+import "@/test/fake-request-ip";
 
 /**
  * **Counter sign-up switched off on Features** (ADR 20261005-optional-shop-features): a printed
@@ -39,15 +41,6 @@ vi.mock("@/i18n/request", () => ({
   requestLocale: vi.fn(async () => "en-US"),
   requestTranslator: vi.fn(async () => ({ locale: "en-US", t: diverTranslator("en-US") })),
 }));
-vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.9") }));
-vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
-  return {
-    ...actual,
-    checkRateLimit: vi.fn(async () => ({ allowed: true })),
-    checkRateLimitFailClosed: vi.fn(async () => ({ allowed: true })),
-  };
-});
 
 import { runAssist } from "@/features/ai/assists/store";
 import { registerDiverAtShop } from "@/features/people/self-registration";
