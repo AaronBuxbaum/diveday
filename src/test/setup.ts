@@ -4,6 +4,8 @@ import type { Environment } from "../lib/platform/env";
 import { DB_TEST_TIMEOUT_MS, needsDatabaseTimeout } from "./db-timeout";
 import {
   testFileImportsClientNavigation,
+  testFileImportsFakeRateLimit,
+  testFileImportsFakeRequestIp,
   testFileImportsFakeSession,
   testFileImportsFakeSignIn,
   testFileImportsHarness,
@@ -57,6 +59,8 @@ if (needsDatabaseTimeout(expect.getState().testPath)) {
 if (testFileImportsHarness(expect.getState().testPath)) await import("./harness");
 if (testFileImportsFakeSession(expect.getState().testPath)) await import("./fake-session");
 if (testFileImportsFakeSignIn(expect.getState().testPath)) await import("./fake-sign-in");
+if (testFileImportsFakeRateLimit(expect.getState().testPath)) await import("./fake-rate-limit");
+if (testFileImportsFakeRequestIp(expect.getState().testPath)) await import("./fake-request-ip");
 
 // FormDraft remembers typed input for the life of a document; a test is a new document.
 beforeEach(() => {

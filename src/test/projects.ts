@@ -95,12 +95,26 @@ export function importsFakeSignIn(source: string): boolean {
   return FAKE_SIGN_IN_IMPORT.test(source);
 }
 
+const FAKE_RATE_LIMIT_IMPORT = /\b(?:from|import)\s+["']@\/test\/fake-rate-limit["']/;
+
+export function importsFakeRateLimit(source: string): boolean {
+  return FAKE_RATE_LIMIT_IMPORT.test(source);
+}
+
+const FAKE_REQUEST_IP_IMPORT = /\b(?:from|import)\s+["']@\/test\/fake-request-ip["']/;
+
+export function importsFakeRequestIp(source: string): boolean {
+  return FAKE_REQUEST_IP_IMPORT.test(source);
+}
+
 function ownsModuleFakes(source: string): boolean {
   return (
     importsHarness(source) ||
     importsFakeSession(source) ||
     importsClientNavigation(source) ||
-    importsFakeSignIn(source)
+    importsFakeSignIn(source) ||
+    importsFakeRateLimit(source) ||
+    importsFakeRequestIp(source)
   );
 }
 

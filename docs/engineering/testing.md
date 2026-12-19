@@ -139,6 +139,8 @@ sign-in has been used in the same file. `src/test/setup.ts` loads it before the 
 
 **The fake sign-in API.** A test of an action that signs someone in through better-auth imports `authApi` from `@/test/fake-sign-in`: `getAuth()` returns `{ api: authApi }`, whose `signInDiveDayCredentials`, `signInDiveDayMagicLink`, `completeDiveDaySignIn`, `cancelDiveDaySignIn` and `signOut` are recording `vi.fn`s that succeed by default (`{ pending: false, shopSlug: null }`, `{ status: "signed_in" }`, `{ cancelled: true }`); `signOut` also clears the harness's session. A test states a refusal or a second-factor step with `mockResolvedValueOnce` or `mockRejectedValueOnce(new APIError(…))`. Every test starts back on the defaults. It is loaded and kept isolated the same way as the fake gate.
 
+**The fake rate limiter and caller address.** A test of an action that is throttled imports `@/test/fake-rate-limit` (bare, or for `checkRateLimit`, `checkRateLimitFailClosed`, `refundRateLimit` and `refuseRateLimit(retryAfterMs?)`) and, when the action reads the caller's address, `@/test/fake-request-ip` (bare, or for `CALLER_IP` and the `clientIp` spy). The three limiter functions are recording `vi.fn`s that allow by default, the rest of the platform module stays real, and `refuseRateLimit()` makes the file's next checks refuse; a test that asserts a key builds it with the real `rateLimitKey(…, CALLER_IP)`. Every test starts back on the defaults. Both load the same way as the fake gate, and the repo's mock count refuses a new hand-written mock of either module.
+
 Test support lives in `src/test/` or in a `*.test-support.ts` file beside what it serves; `check:architecture` refuses a product file that imports from `src/test/`.
 
 ### The client navigation hooks

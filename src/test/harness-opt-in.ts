@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import {
   importsClientNavigation,
+  importsFakeRateLimit,
+  importsFakeRequestIp,
   importsFakeSession,
   importsFakeSignIn,
   importsHarness,
@@ -29,4 +31,12 @@ export function testFileImportsClientNavigation(testPath: string | undefined): b
 
 export function testFileImportsFakeSignIn(testPath: string | undefined): boolean {
   return importsFakeSignIn(testFileSource(testPath));
+}
+
+export function testFileImportsFakeRateLimit(testPath: string | undefined): boolean {
+  return importsFakeRateLimit(testFileSource(testPath));
+}
+
+export function testFileImportsFakeRequestIp(testPath: string | undefined): boolean {
+  return importsFakeRequestIp(testFileSource(testPath));
 }
