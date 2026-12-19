@@ -5,6 +5,9 @@ import { afterEach, describe, expect, it } from "vitest";
 import { DEMO_SHOP_DESK } from "@/db/seed/shop-brand";
 import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
 import { DRAFT_SYSTEM } from "@/lib/ai/assists/inbox";
+import type { RentableItemKind } from "@/lib/gear/rentals";
+import type { CoursePersonalGear } from "@/lib/training/course-personal-gear";
+import { aTrip } from "@/test/trip";
 import { PackingSection } from "./PackingSection";
 import type { Shop, Trip } from "./types";
 
@@ -74,7 +77,7 @@ describe("PackingSection — the dock-day rhythm's meeting point", () => {
     meetingPointLabel: string | null;
     meetingPointAddress: string | null;
   }) {
-    const trip = {
+    const trip = aTrip({
       startsAt: new Date("2026-08-12T12:00:00Z"),
       endsAt: new Date("2026-08-12T16:00:00Z"),
       plannedDives: 2,
@@ -83,7 +86,7 @@ describe("PackingSection — the dock-day rhythm's meeting point", () => {
       diveMode: "boat",
       meetingPointLabel: overrides.meetingPointLabel,
       meetingPointAddress: overrides.meetingPointAddress,
-    } as unknown as Trip;
+    });
     return render(
       <PackingSection
         shop={shop}
@@ -139,7 +142,7 @@ describe("PackingSection — the logbook line", () => {
     intro?: boolean;
     holdsCertification: boolean;
   }) {
-    const trip = {
+    const trip = aTrip({
       startsAt: new Date("2026-08-12T12:00:00Z"),
       endsAt: new Date("2026-08-12T16:00:00Z"),
       plannedDives: 2,
@@ -150,7 +153,7 @@ describe("PackingSection — the logbook line", () => {
             isIntroCourse: options.intro ?? true,
           }
         : null,
-    } as unknown as Trip;
+    });
     return render(
       <PackingSection
         shop={{ ...shop, packingLogbook: options.packingLogbook } as Shop}
@@ -203,14 +206,17 @@ describe("PackingSection — the logbook line", () => {
 
 /** **"Bring" and "Provided" follow what the course fee includes**. */
 describe("PackingSection — a course's included gear", () => {
-  function renderCourse(includedRentalKinds: string[], includedPersonalGear: string[] = []) {
-    const trip = {
+  function renderCourse(
+    includedRentalKinds: RentableItemKind[],
+    includedPersonalGear: CoursePersonalGear[] = [],
+  ) {
+    const trip = aTrip({
       startsAt: new Date("2026-08-12T12:00:00Z"),
       endsAt: new Date("2026-08-12T16:00:00Z"),
       plannedDives: 2,
       waterTemperatureC: null,
       course: { includedRentalKinds, includedPersonalGear, isIntroCourse: false },
-    } as unknown as Trip;
+    });
     return render(
       <PackingSection
         shop={{ ...shop, packingLogbook: false } as Shop}
@@ -254,13 +260,13 @@ describe("PackingSection — a course's included gear", () => {
 /** Demo defaults must use the same course-aware bag on phone and paper. */
 describe("PackingSection — demo course context", () => {
   function renderDemo(intro: boolean) {
-    const trip = {
+    const trip = aTrip({
       startsAt: new Date("2026-08-12T12:00:00Z"),
       endsAt: new Date("2026-08-12T16:00:00Z"),
       plannedDives: 2,
       waterTemperatureC: null,
       course: intro ? { includedRentalKinds: [], isIntroCourse: true } : null,
-    } as unknown as Trip;
+    });
     return render(
       <PackingSection
         shop={{ ...shop, ...DEMO_SHOP_DESK, packingLogbook: true } as Shop}

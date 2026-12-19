@@ -10,7 +10,6 @@ import type {
   NitroxCertification,
   SpecialtyCertification,
   TripRequirement,
-  WaiverRecord,
 } from "@/db/schema";
 import { PARTICIPANT_TYPES } from "@/lib/bookings/participant-types";
 import {
@@ -32,6 +31,8 @@ import {
   PROPERTY_NOW,
   property,
 } from "@/test/property";
+import { aTripRequirement } from "@/test/trip-requirement";
+import { aWaiverRecord } from "@/test/waiver-record";
 import {
   calculateReadiness,
   certificationRank,
@@ -53,7 +54,7 @@ const arbWaiver = fc.option(
       medicalClearanceDeclinedAt: arbStamp,
       integrityValid: fc.constantFrom(true, false, null),
     })
-    .map((waiver) => waiver as unknown as WaiverRecord),
+    .map((waiver) => aWaiverRecord(waiver)),
   { nil: null },
 );
 
@@ -64,7 +65,7 @@ const arbTripRequirement = fc
     requiresPayment: fc.boolean(),
     minimumCertificationIsDefault: fc.boolean(),
   })
-  .map(({ demand, ...rest }) => ({ ...demand, ...rest }) as unknown as TripRequirement);
+  .map(({ demand, ...rest }) => aTripRequirement({ ...demand, ...rest }));
 
 /** Every input a boarding decision reads, each in any state. */
 const arbInput: fc.Arbitrary<ReadinessInput> = fc.record({
@@ -162,14 +163,7 @@ function withCard(input: ReadinessInput, added: Card): ReadinessInput {
 
 /** A departure that asks only for a level: nothing else can block. */
 function levelOnly(level: Certification["level"]): TripRequirement {
-  return {
-    minimumCertificationLevel: level,
-    minimumCertificationIsDefault: false,
-    requiredSpecialties: [],
-    requiresNitrox: false,
-    requiresWaiver: false,
-    requiresPayment: false,
-  } as unknown as TripRequirement;
+  return aTripRequirement({ minimumCertificationLevel: level, requiresWaiver: false });
 }
 
 describe("calculateReadiness fails closed", () => {
@@ -246,15 +240,14 @@ describe("calculateReadiness fails closed", () => {
     "an uncleared medical referral blocks",
     [arbInput, fc.constantFrom("diver" as const, "snorkeler" as const), fc.boolean()],
     (input, participantType, declined) => {
-      const waiver = {
+      const waiver = aWaiverRecord({
         status: "medical_review",
         signedAt: PROPERTY_NOW,
-        completedAt: null,
         guardianSignedAt: null,
         medicalClearedAt: null,
         medicalClearanceDeclinedAt: declined ? PROPERTY_NOW : null,
         integrityValid: true,
-      } as unknown as WaiverRecord;
+      });
       const result = calculateReadiness({ ...input, participantType, waiver });
       expect(result.status).toBe("blocked");
       expect(result.blockers.map((b) => b.code)).toContain(
@@ -277,15 +270,14 @@ describe("calculateReadiness fails closed", () => {
       const dateOfBirth = declaredOnly
         ? null
         : shiftCalendarDate(shiftCalendarDateMonths(signedOn, -12 * years), -days);
-      const waiver = {
+      const waiver = aWaiverRecord({
         status: "completed",
         signedAt: new Date(`${signedOn}T12:00:00Z`),
-        completedAt: null,
         guardianSignedAt: null,
         medicalClearedAt: null,
         medicalClearanceDeclinedAt: null,
         integrityValid: true,
-      } as unknown as WaiverRecord;
+      });
       const result = calculateReadiness({
         ...input,
         timezone: "UTC",
@@ -332,11 +324,12 @@ describe("calculateReadiness fails closed", () => {
         timezone,
         now: PROPERTY_NOW,
         requirement: { ...levelOnly("open_water"), requiresWaiver: true } as TripRequirement,
-        waiver: {
+        waiver: aWaiverRecord({
           status: "completed",
           signedAt,
+          completedAt: signedAt,
           guardianSignedAt: null,
-        } as unknown as WaiverRecord,
+        }),
         certifications: [{ level: "open_water", status: "verified" } as Certification],
         dateOfBirth,
       });
@@ -350,15 +343,7 @@ describe("calculateReadiness fails closed", () => {
 
 /** A departure that asks for one thing and nothing else, for a diver with nothing else in the way. */
 function onlyDemand(demand: Partial<TripRequirement>): TripRequirement {
-  return {
-    minimumCertificationLevel: null,
-    minimumCertificationIsDefault: false,
-    requiredSpecialties: [],
-    requiresNitrox: false,
-    requiresWaiver: false,
-    requiresPayment: false,
-    ...demand,
-  } as unknown as TripRequirement;
+  return aTripRequirement({ requiresWaiver: false, ...demand });
 }
 
 describe("calculateReadiness specialty and nitrox gates", () => {

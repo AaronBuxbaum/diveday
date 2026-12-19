@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { PAPER_WAIVER_IDLE } from "@/lib/waivers/paper-waiver-form";
+import { aRosterEntry } from "@/test/roster";
 import { RosterRow, type RosterRowContext } from "./RosterRow";
 import { rosterPaymentStatusCopy, waiverControls } from "./roster-model";
 import type {
@@ -34,7 +35,7 @@ vi.mock("@/app/shop/[shopSlug]/_components/today/WaiverSendControl", async () =>
 const noop = () => {};
 const t = staffTranslator("en-US");
 
-const seat = {
+const seat = aRosterEntry({
   checkedIn: false,
   booking: {
     id: "b-1",
@@ -46,7 +47,7 @@ const seat = {
     hotelPickupLocation: null,
     pickupTime: null,
     identityBookedAs: null,
-  } as unknown as RosterEntry["booking"],
+  },
   person: {
     id: "p-1",
     fullName: "Asha Osei",
@@ -54,8 +55,8 @@ const seat = {
     dateOfBirth: null,
     emergencyContactName: "Ada Contact",
     emergencyContactPhone: "+1 555 0100",
-  } as unknown as RosterEntry["person"],
-} satisfies RosterEntry;
+  },
+});
 
 function contextFor(status: "ready" | "blocked"): RosterRowContext {
   const readinessRow = {
@@ -378,10 +379,10 @@ describe("RosterRow learning materials", () => {
  * seats of the party still owe money and none was paid online.
  */
 describe("RosterRow party payment", () => {
-  const friend = {
+  const friend = aRosterEntry({
     booking: { ...seat.booking, id: "b-2", partyLeadBookingId: "b-1" },
     person: { ...seat.person, id: "p-2", fullName: "Ada Osei" },
-  } as unknown as RosterEntry;
+  });
 
   function partyContext(options: { friendOwes?: number | null; friendProvider?: string | null }) {
     const context = contextFor("ready");
@@ -501,7 +502,7 @@ describe("blockers and information", () => {
     ]);
     const unreachable = {
       ...seat,
-      person: { ...seat.person, email: null, phone: null } as unknown as RosterEntry["person"],
+      person: { ...seat.person, email: null, phone: null },
     };
     context.rows.waiverByBooking = new Map([
       ["b-1", { waiver: { status: "pending" } }],
@@ -534,7 +535,7 @@ describe("blockers and information", () => {
     };
     const unreachable = {
       ...seat,
-      person: { ...seat.person, email: null, phone: null } as unknown as RosterEntry["person"],
+      person: { ...seat.person, email: null, phone: null },
     };
     render(<RosterRow entry={unreachable} settled={false} context={unsent()} />);
     const counter = screen.getByRole("link", { name: t("trips.partyWaiverQueue.counter") });
@@ -587,7 +588,7 @@ describe("blockers and information", () => {
         ...seat.person,
         email: null,
         phone: "+13055550188",
-      } as unknown as RosterEntry["person"],
+      },
     };
     // No SMS at the shop, or the number sent STOP: not in the textable set.
     render(<RosterRow entry={phoneOnly} settled={false} context={context} />);

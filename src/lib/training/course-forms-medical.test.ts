@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import type { TripRequirement, WaiverRecord } from "@/db/schema";
+import type { WaiverRecord } from "@/db/schema";
+import { aTripRequirement } from "@/test/trip-requirement";
 import type { CourseFormSignature, RequiredCourseForm } from "./course-forms";
 
 /**
@@ -32,11 +33,11 @@ const medical: RequiredCourseForm = {
   medicalScreening: true,
 };
 
-const requirement = {
+const requirement = aTripRequirement({
   requiresWaiver: true,
   minimumCertificationLevel: null,
   requiredSpecialties: [],
-} as unknown as TripRequirement;
+});
 const waiver = {
   status: "completed",
   signedAt: now,

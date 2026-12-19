@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
 import type { MinimumSeatsState } from "@/lib/trips/minimum-seats";
 import { aCreature, aDiveBriefing } from "@/test/dive-briefing";
+import { aTrip } from "@/test/trip";
 import { dayProfileFacts } from "./TripDayPlan";
 import { TripPaperSheet } from "./TripPaperSheet";
 import type { Shop, Trip, TripMeetingDay } from "./types";
@@ -29,7 +30,7 @@ const SHOP = {
 } as unknown as Shop;
 
 function trip(overrides: Partial<Trip> = {}): Trip {
-  return {
+  return aTrip({
     id: TRIP_ID,
     title: "Two-Tank Reef",
     startsAt: STARTS,
@@ -44,9 +45,8 @@ function trip(overrides: Partial<Trip> = {}): Trip {
     conditionsHold: false,
     diveMode: "boat",
     plannedDives: 2,
-    participantTypes: ["diver"],
     ...overrides,
-  } as unknown as Trip;
+  });
 }
 
 const BRIEFINGS = [

@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
-import type { TripRequirement, WaiverRecord } from "@/db/schema";
+import type { WaiverRecord } from "@/db/schema";
+import { aTripRequirement } from "@/test/trip-requirement";
 import { calculateReadiness } from "./readiness/calculate";
 
 const now = new Date("2026-07-18T12:00:00.000Z");
-const requirement = {
+const requirement = aTripRequirement({
   requiresWaiver: true,
   minimumCertificationLevel: "advanced_open_water",
   requiredSpecialties: [],
-} as unknown as TripRequirement;
+});
 const signedWaiver = {
   status: "completed",
 } as WaiverRecord;

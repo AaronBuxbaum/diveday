@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { WaiverRecord } from "@/db/schema";
 import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
+import { aWaiverRecord } from "@/test/waiver-record";
 import {
   guardianSignatureMissing,
   guardianSignatureOf,
@@ -231,5 +232,24 @@ describe("minorDeclaredOnLiveUpcomingSeat", () => {
         now,
       ),
     ).toBe(false);
+  });
+});
+
+describe("guardianSignatureMissing on a paper release the shop imported later", () => {
+  it("measures the paper's signing day, not the day the shop typed it in", () => {
+    const paper = aWaiverRecord({
+      signatureMethod: "imported",
+      signedAt: new Date("2026-07-21T00:00:00Z"),
+      consentedAt: new Date("2026-07-21T00:00:00Z"),
+      completedAt: new Date("2026-09-15T14:00:00Z"),
+      guardianSignedAt: null,
+    });
+    expect(
+      guardianSignatureMissing(paper, {
+        dateOfBirth: "2008-08-10",
+        minorDeclared: false,
+        timezone: "UTC",
+      }),
+    ).toBe(true);
   });
 });

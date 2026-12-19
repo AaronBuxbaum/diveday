@@ -1,10 +1,11 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
-import type { Certification, TripRequirement, WaiverRecord } from "@/db/schema";
+import type { Certification, WaiverRecord } from "@/db/schema";
 import {
   checkDepthCeiling,
   type DepthCeilingCheck,
   diverDepthLimit,
 } from "@/lib/certifications/depth-ceiling";
+import { aTripRequirement } from "@/test/trip-requirement";
 import {
   ADVISORY_CODES,
   type Advisory,
@@ -132,11 +133,11 @@ describe("calculateReadiness", () => {
   const now = new Date("2026-07-18T12:00:00.000Z");
   const ready: ReadinessInput = {
     timezone: "UTC",
-    requirement: {
+    requirement: aTripRequirement({
       requiresWaiver: true,
       minimumCertificationLevel: "advanced_open_water",
       requiredSpecialties: [],
-    } as unknown as TripRequirement,
+    }),
     waiver: {
       status: "completed",
     } as WaiverRecord,

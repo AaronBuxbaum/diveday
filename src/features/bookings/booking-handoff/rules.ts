@@ -20,10 +20,13 @@ export type KnownDiverFact =
   | { kind: "sizes"; keptAt: Date }
   | { kind: "contact"; name: string };
 
-/** Never folded, at any depth (`booking-handoff.test.ts`). The lead's own `phone` is absent on purpose: it prefills the form field. */
+/** Never folded, at any depth (`rules.test.ts`). The lead's own `phone` is absent on purpose: it prefills the form field. */
 export const NEVER_HANDED_OFF = [
   "answers",
   "medical",
+  "medicalAnswers",
+  "medicalAlert",
+  "responses",
   "dateOfBirth",
   "emergencyContactPhone",
   "identifier",

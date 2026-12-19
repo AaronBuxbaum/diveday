@@ -7,6 +7,7 @@ import {
 } from "@/features/bookings/seat-ladder";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { CountedAboardBlocked } from "@/lib/boarding/roll-call-readiness";
+import { aRosterEntry } from "@/test/roster";
 import { groupRoster, waiverControls } from "./roster-model";
 import type { ReadinessByBooking, RosterEntry, WaiverByBooking } from "./types";
 
@@ -24,8 +25,7 @@ const DOCK = [null, "boarded", "not_boarded"] as const;
 const AFTER = ["none", "back", "missing", "backThenMissing"] as const;
 
 function seat(id: string, noShow: boolean): RosterEntry {
-  return {
-    checkedIn: false,
+  return aRosterEntry({
     booking: {
       id,
       status: noShow ? "no_show" : "booked",
@@ -33,14 +33,14 @@ function seat(id: string, noShow: boolean): RosterEntry {
       lastDivedBand: null,
       identityUnconfirmedAt: null,
       turnedAwayAt: null,
-    } as unknown as RosterEntry["booking"],
+    },
     person: {
       id: `p-${id}`,
       fullName: id,
       emergencyContactName: null,
       emergencyContactPhone: null,
-    } as unknown as RosterEntry["person"],
-  };
+    },
+  });
 }
 
 function bandOf(groups: ReturnType<typeof groupRoster>, id: string): string {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Certification, DiveSpecialty, TripRequirement } from "@/db/schema";
+import type { Certification, DiveSpecialty } from "@/db/schema";
 import {
   type CertificationLevel,
   type CertRequirementSource,
@@ -15,6 +15,7 @@ import {
   trainingSiteAttributionKnown,
 } from "@/lib/training/training-mark";
 import { levelShort, noSpecialty } from "@/test/admission-refusals";
+import { aTripRequirement } from "@/test/trip-requirement";
 import { decideTripAdmission, type TripAdmissionEvidence } from "./trip-admission";
 
 const aow: TrainingDiveCourse = {
@@ -65,7 +66,7 @@ function markedLevelBlockers(input: {
 }) {
   return calculateReadiness({
     participantType: "diver",
-    requirement: { ...input.trip, requiresWaiver: false } as unknown as TripRequirement,
+    requirement: aTripRequirement({ ...input.trip, requiresWaiver: false }),
     siteRequirement: input.site,
     waiver: null,
     certifications: input.certifications,
@@ -175,7 +176,7 @@ describe("decideTripAdmission — a course seat a training mark could name (issu
   it("never refuses a marked seat readiness clears on the course's level", () => {
     const readiness = calculateReadiness({
       participantType: "diver",
-      requirement: { ...requirement(), requiresWaiver: false } as unknown as TripRequirement,
+      requirement: aTripRequirement({ ...requirement(), requiresWaiver: false }),
       siteRequirement: site({ minimumCertificationLevel: "advanced_open_water" }),
       waiver: null,
       certifications: openWater.certifications,
@@ -390,7 +391,7 @@ describe("a default trip level a training mark may lower (issue #3872)", () => {
   it("still refuses an unmarked uncertified diver on the default", () => {
     const readiness = calculateReadiness({
       participantType: "diver",
-      requirement: { ...defaultTrip, requiresWaiver: false } as unknown as TripRequirement,
+      requirement: aTripRequirement({ ...defaultTrip, requiresWaiver: false }),
       siteRequirement: openWaterSite,
       waiver: null,
       certifications: [],
@@ -442,7 +443,7 @@ describe("a default trip level a training mark may lower (issue #3872)", () => {
     expect(
       calculateReadiness({
         participantType: "diver",
-        requirement: { ...deepTrip, requiresWaiver: false } as unknown as TripRequirement,
+        requirement: aTripRequirement({ ...deepTrip, requiresWaiver: false }),
         siteRequirement: openWaterSite,
         waiver: null,
         certifications: [],
@@ -592,7 +593,7 @@ describe("a training mark on a multi-dive charter lowers only the default (issue
     const readiness = (trip: TripLevelRequirement, siteRow: SiteCertRequirement | null) =>
       calculateReadiness({
         participantType: "diver",
-        requirement: { ...trip, requiresWaiver: false } as unknown as TripRequirement,
+        requirement: aTripRequirement({ ...trip, requiresWaiver: false }),
         siteRequirement: siteRow,
         waiver: null,
         certifications: [],

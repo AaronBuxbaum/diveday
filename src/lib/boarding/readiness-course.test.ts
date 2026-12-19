@@ -6,14 +6,15 @@ import type {
   TripRequirement,
   WaiverRecord,
 } from "@/db/schema";
+import { aTripRequirement } from "@/test/trip-requirement";
 import { calculateReadiness } from "./readiness/calculate";
 
 const now = new Date("2026-07-18T12:00:00.000Z");
-const requirement = {
+const requirement = aTripRequirement({
   requiresWaiver: true,
   minimumCertificationLevel: "advanced_open_water",
   requiredSpecialties: [],
-} as unknown as TripRequirement;
+});
 const signedWaiver = {
   status: "completed",
 } as WaiverRecord;
@@ -39,22 +40,22 @@ function _nitroxCard(overrides: Partial<NitroxCertification> = {}): NitroxCertif
 }
 
 /** A trip requirement that also demands a Deep specialty card. */
-const _deepRequirement = {
+const _deepRequirement = aTripRequirement({
   ...requirement,
   requiredSpecialties: ["deep"],
-} as unknown as TripRequirement;
+});
 
 /** A trip requirement that demands a verified nitrox card to board. */
-const _nitroxRequirement = {
+const _nitroxRequirement = aTripRequirement({
   ...requirement,
   requiresNitrox: true,
-} as unknown as TripRequirement;
+});
 
 /** A trip requirement that demands payment to board. */
-const _paymentRequirement = {
+const _paymentRequirement = aTripRequirement({
   ...requirement,
   requiresPayment: true,
-} as unknown as TripRequirement;
+});
 
 describe("calculateReadiness — a course that gets them there", () => {
   const tomorrow = new Date("2026-07-19T16:00:00.000Z");

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { aTrip } from "@/test/trip";
 import type { Trip } from "../_components/types";
 
 const outlook = vi.hoisted(() => vi.fn());
@@ -11,7 +12,7 @@ const { publicForecast } = await import("./public-forecast");
 
 const site = { forecastLatitude: 25, forecastLongitude: -80 };
 const tripWith = (read: Partial<Trip>) =>
-  ({
+  aTrip({
     conditionsSummary: null,
     waterTemperatureC: null,
     visibilityMeters: null,
@@ -19,7 +20,7 @@ const tripWith = (read: Partial<Trip>) =>
     diveSite: site,
     startsAt: new Date("2026-11-01T13:00:00Z"),
     ...read,
-  }) as unknown as Trip;
+  });
 
 beforeEach(() => {
   outlook.mockReset();

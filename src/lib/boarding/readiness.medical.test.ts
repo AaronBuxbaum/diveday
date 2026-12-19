@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { TripRequirement, WaiverRecord } from "@/db/schema";
+import type { WaiverRecord } from "@/db/schema";
+import { aTripRequirement } from "@/test/trip-requirement";
 import { calculateReadiness } from "./readiness";
 import {
   certification,
@@ -75,10 +76,10 @@ describe("physician clearance and the medical block", () => {
  */
 describe("the medical block on a departure that does not require the waiver", () => {
   const heldNow = new Date("2026-07-24T12:00:00.000Z");
-  const noWaiverRequirement = {
+  const noWaiverRequirement = aTripRequirement({
     ...requirement,
     requiresWaiver: false,
-  } as unknown as TripRequirement;
+  });
   const refusedAt = new Date("2026-07-23T09:00:00.000Z");
 
   it.each([

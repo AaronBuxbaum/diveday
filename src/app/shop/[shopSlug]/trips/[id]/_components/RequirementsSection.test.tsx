@@ -1,19 +1,19 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { aTrip } from "@/test/trip";
 import { RequirementsSection } from "./RequirementsSection";
 import type { Requirement, SiteRequirement, Trip } from "./types";
 
 afterEach(cleanup);
 
-/** Only the four fields this section reads. */
 const tripRow = (course: Trip["course"] = null) =>
-  ({
+  aTrip({
     id: "trip-1",
     title: "Two-Tank Reef",
     course,
     diveSite: { id: "site-1", name: "Molasses Reef" },
-  }) as unknown as Trip;
+  });
 
 const requirement = {
   requiresWaiver: true,
