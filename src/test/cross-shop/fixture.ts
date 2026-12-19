@@ -1,6 +1,7 @@
 import { type SQL, sql } from "drizzle-orm";
 import { issueDiverSignIn, startDiverSession } from "@/db/accounts/diver-sign-in";
 import type { AppDb } from "@/db/client";
+import { holdSend } from "@/db/messages/held-sends";
 import { startIncidentReport } from "@/db/safety/incident-reports";
 import { createDemoShop } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
@@ -431,7 +432,12 @@ async function addWhatTheSeedLacks(db: AppDb, a: Shop) {
   const issued = email ? await issueDiverSignIn(db, { shopId: a.id, email }) : null;
   const session = issued ? await startDiverSession(db, { token: issued.token }) : null;
   if (!session) throw new Error("cross-shop fixture: no diver session in shop A");
-  return { token: session.token };
+  const held = await holdSend(db, {
+    shopId: a.id,
+    payload: { kind: "departure_note", tripId, body: "Meet at the dock at seven." },
+    actorPersonId: owner.person_id,
+  });
+  return { token: session.token, sendId: held.id };
 }
 
 export async function buildTwoShops(db: AppDb): Promise<TwoShops> {
@@ -520,6 +526,7 @@ export const FILLABLE_NAMES: ReadonlySet<string> = new Set([
   "waiverRecordId",
   "recordId",
   "templateId",
+  "sendId",
   "toTripId",
   "toPersonId",
   "fromPersonId",
