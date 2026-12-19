@@ -5,15 +5,22 @@ import { COMMENT_ROOTS, countComments, decisionIds, isHeld } from "./check-comme
 import { filesUnder } from "./files-under.mjs";
 import { bankCounts, ratchetFlags, readCounts } from "./ratchet.mjs";
 
-// The counted comment lines under each folder of `src` and under `e2e` may only fall: the backlog is thinned folder by folder and never grows back.
+// The counted comment lines under each folder of `src`, under `e2e` and under the non-test `.mjs` files of `scripts` may only fall.
 
 const ROOT = process.cwd();
 const GUARD = "comment-total";
+const SCRIPTS = "scripts";
 const FIX =
   "Say it in code: rename, extract a named function or constant, or let a type carry it (.claude/rules/comments.md)";
 
-/** The folder a held file's comments are totalled under: `e2e`, or `src/<first folder>`. */
+/** Whether a file is a script the total holds: a `.mjs` under `scripts`, not a test. */
+export function isHeldScript(file) {
+  return file.startsWith(`${SCRIPTS}/`) && file.endsWith(".mjs") && !file.endsWith(".test.mjs");
+}
+
+/** The folder a held file's comments are totalled under: `e2e`, `scripts`, or `src/<first folder>`. */
 export function folderOf(file) {
+  if (file.startsWith(`${SCRIPTS}/`)) return SCRIPTS;
   const [root, next, ...rest] = file.split("/");
   return root === "src" && rest.length > 0 ? `${root}/${next}` : root;
 }
@@ -41,11 +48,11 @@ export function compareTotals(totals, allowed) {
 async function countAll() {
   const decisions = decisionIds(ROOT);
   const counted = [];
-  for (const root of COMMENT_ROOTS) {
+  for (const [root, held] of [...COMMENT_ROOTS.map((r) => [r, isHeld]), [SCRIPTS, isHeldScript]]) {
     const files = await filesUnder(
       root,
       (directory) => readdir(path.join(ROOT, directory), { withFileTypes: true }),
-      (relative) => isHeld(relative.split(path.sep).join("/")),
+      (relative) => held(relative.split(path.sep).join("/")),
     );
     for (const found of files) {
       const file = found.split(path.sep).join("/");
@@ -71,10 +78,10 @@ async function main() {
         counts: totals,
         allowed: baseline,
         exists,
-        note: "Counted comment lines under each folder of src and under e2e. Written by `node scripts/check-comment-total.mjs --write`. Each number may only go down; see scripts/check-comment-total.mjs.",
+        note: "Counted comment lines under each folder of src, under e2e and in the non-test .mjs files of scripts. Written by `node scripts/check-comment-total.mjs --write`. Each number may only go down; see scripts/check-comment-total.mjs.",
         refusal: FIX,
         absorb,
-        summary: () => `${sum} comment lines under ${COMMENT_ROOTS.join(" and ")}`,
+        summary: () => `${sum} comment lines under ${[...COMMENT_ROOTS, SCRIPTS].join(", ")}`,
       }),
     );
   }

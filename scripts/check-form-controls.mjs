@@ -3,35 +3,7 @@ import path from "node:path";
 import process from "node:process";
 import { filesUnder } from "./files-under.mjs";
 
-/**
- * **Two form-control mistakes an axe scan cannot see**, and since the suite's scan was
- * removed on 2026-10-24, the only automated check on form controls.
- *
- * 1. **A control whose only name is its placeholder.** axe-core's `label` rule accepts a
- *    non-empty `placeholder` as a name, so the suite's axe scan passed two routes with one
- *    (2026-10-13 review): an order's line-item description beside two labelled siblings, and
- *    the brand-colour hex field, the value the profile form submits, sitting second inside a
- *    `<Field>` whose wrapping `<label>` names only its first control. A placeholder vanishes
- *    on the first keystroke and is not a label (WCAG 3.3.2). An `<input>` or `<textarea>`
- *    with a `placeholder` needs an `aria-label`, an `aria-labelledby`, an `id` a label points
- *    at, or to be the first control inside a `<Field>` or `<label>`.
- *
- * 2. **A raw `<button type="submit">` in a form posting to a server action.** Without
- *    `useFormStatus` a tap that seems not to have landed is tapped again and posts twice: a
- *    second buddy team, a refusal shown right after a success, on a wet deck
- *    (`BuddyTeamsPanel` says so in a comment, beside three raw buttons that did it). The
- *    button is a `SubmitButton`, which disables itself while the form posts. A form with
- *    `method="get"` navigates and is left alone, as is a button that owns its `disabled`
- *    state. Anything else says `diveday:allow-raw-submit: <why>` on the line or within the
- *    three lines above.
- *
- * Read off the source text rather than a parse, like the other guards (TypeScript 7 exports no
- * parser to JavaScript): an element runs from `<tag` to the first `>` outside braces, and the
- * wrapper an element sits in is the innermost `<Field`, `<label` or `<form` opened above it in
- * the same file and not yet closed. Comments are blanked first so a `<label>` named in prose
- * opens nothing. A control wrapped by a component in another file is out of reach, which is
- * why the brand field's own file is where it was caught.
- */
+/** A control named only by its placeholder, and a raw submit button in a server-action form, are refused because axe cannot see either. */
 
 const ROOT = process.cwd();
 const ROOTS = ["src/app", "src/components", "src/features"];
