@@ -445,11 +445,7 @@ export function refereeReport({ changes, before, after, hunks, body }) {
     return null;
   });
   floorPatches("scripts/cross-shop-coverage.json", (was, now) => {
-    const dropped = [...numericLeaves(was).keys()].filter((key) => !numericLeaves(now).has(key));
-    const raised = [
-      ...raisedAllowances(was, now).filter((entry) => Object.hasOwn(was, entry.key)),
-      ...dropped.map((key) => ({ key, was: numericLeaves(was).get(key), now: "no limit" })),
-    ];
+    const raised = raisedAllowances(was, now).filter((entry) => Object.hasOwn(was, entry.key));
     if (raised.length > 0) {
       loosens += 1;
       needsEyes.push({

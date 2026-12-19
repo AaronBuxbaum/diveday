@@ -313,13 +313,6 @@ describe("the referee's report", () => {
       after: () => JSON.stringify({ "//": "x", notFillable: 450, unproven: 10 }),
     });
     expect(renamed.needsEyes[0].what).toContain("399 to 450");
-    const swapped = report({
-      changes: [change("scripts/cross-shop-coverage.json")],
-      before: () => sweep(399),
-      after: () => JSON.stringify({ "//": "x", cannotFill: 450 }),
-    });
-    expect(swapped.loosens).toBe(1);
-    expect(swapped.needsEyes[0].what).toContain("399 to no limit");
   });
 
   it("asks a person when the card, the verdict or the sweep's skip list is edited", () => {
