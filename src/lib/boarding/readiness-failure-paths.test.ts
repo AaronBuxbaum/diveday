@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Certification, TripRequirement, WaiverRecord } from "@/db/schema";
+import type { TripRequirement, WaiverRecord } from "@/db/schema";
+import { aCertification } from "@/test/cards";
 import { aTripRequirement } from "@/test/trip-requirement";
 import {
   calculateReadiness,
@@ -73,12 +74,13 @@ describe("a rider", () => {
 
 describe("a lower verified card beside a higher pending one", () => {
   it("reads as pending review, never cleared", () => {
-    const lower = { level: "open_water", status: "verified" } as unknown as Certification;
-    const higher = {
+    const lower = aCertification({ level: "open_water", status: "verified" });
+    const higher = aCertification({
+      id: "card-2",
       level: "advanced_open_water",
       status: "pending",
       identifier: "123",
-    } as unknown as Certification;
+    });
     expect(
       codes({
         certifications: [lower, higher],
@@ -149,12 +151,12 @@ describe("the fallbacks a failed lookup lands on", () => {
   });
 
   it("calls a below-level card with no number, never self-declared, plainly missing", () => {
-    const card = {
+    const card = aCertification({
       status: "pending",
       level: "open_water",
       identifier: null,
       selfDeclaredAt: null,
-    } as unknown as Certification;
+    });
     const advanced = { ...requirement, minimumCertificationLevel: "advanced_open_water" };
     expect(codes({ requirement: advanced as TripRequirement, certifications: [card] })).toEqual([
       "certification_missing",
@@ -162,12 +164,12 @@ describe("the fallbacks a failed lookup lands on", () => {
   });
 
   it("calls an unsighted self-declaration with no number what it is", () => {
-    const card = {
+    const card = aCertification({
       status: "pending",
       level: "open_water",
       identifier: null,
       selfDeclaredAt: new Date("2026-07-17T00:00:00.000Z"),
-    } as unknown as Certification;
+    });
     expect(codes({ certifications: [card] })).toEqual(["certification_self_declared"]);
   });
 });

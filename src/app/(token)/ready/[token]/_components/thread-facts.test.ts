@@ -1,17 +1,21 @@
 import { describe, expect, it } from "vitest";
+import { toDiverRentalFit } from "@/db/gear/rental-fit";
 import type { TripRequirement } from "@/db/schema";
 import type { ReadyPageData } from "@/features/boarding/ready";
 import { diverTranslator } from "@/i18n/messages";
 import { DIVER_LOCALES } from "@/i18n/settings";
 import type { ThreadStep } from "@/lib/boarding/thread-steps";
 import { nowDate } from "@/lib/time/clock";
+import { aRentalFit } from "@/test/diver-profile";
+import { aReadyPageData, type ReadyPageDataOverrides } from "@/test/ready-page";
+import { aTripRequirement, type TripRequirementOverrides } from "@/test/trip-requirement";
 import { boatStageLine, readyBoatStageLine, readyStepLine, readyThreadFacts } from "./thread-facts";
 
 const [ENGLISH] = DIVER_LOCALES;
 const t = diverTranslator(ENGLISH);
 
-function requirement(overrides: Partial<TripRequirement> = {}): TripRequirement {
-  return {
+function requirement(overrides: TripRequirementOverrides = {}): TripRequirement {
+  return aTripRequirement({
     shopId: "shop",
     tripId: "trip",
     requiresWaiver: true,
@@ -22,11 +26,15 @@ function requirement(overrides: Partial<TripRequirement> = {}): TripRequirement 
     createdAt: nowDate(),
     updatedAt: nowDate(),
     ...overrides,
-  } as TripRequirement;
+  });
 }
 
-function data(overrides: Record<string, unknown> = {}): ReadyPageData {
-  return {
+function fitStatedAt(at: Date) {
+  return toDiverRentalFit(aRentalFit({ fitStatedAt: at }));
+}
+
+function data(overrides: ReadyPageDataOverrides = {}): ReadyPageData {
+  return aReadyPageData({
     detail: {
       requirement: requirement(),
       siteRequirement: null,
@@ -44,7 +52,7 @@ function data(overrides: Record<string, unknown> = {}): ReadyPageData {
     nitroxCardOnFile: false,
     bookingCreatedAt: new Date("2026-07-20T12:00:00Z"),
     ...overrides,
-  } as unknown as ReadyPageData;
+  });
 }
 
 describe("readyThreadFacts", () => {
@@ -67,7 +75,7 @@ describe("readyThreadFacts", () => {
     expect(blank.hasLastDived).toBe(false);
     const answered = readyThreadFacts(
       data({
-        rentalFit: { fitStatedAt: new Date("2026-07-21T09:00:00Z") },
+        rentalFit: fitStatedAt(new Date("2026-07-21T09:00:00Z")),
         lastDivedBand: "never",
       }),
       true,
@@ -78,8 +86,8 @@ describe("readyThreadFacts", () => {
   });
 
   it("carries facts only when the sizes predate this booking", () => {
-    const before = data({ rentalFit: { fitStatedAt: new Date("2026-06-01T09:00:00Z") } });
-    const after = data({ rentalFit: { fitStatedAt: new Date("2026-07-21T09:00:00Z") } });
+    const before = data({ rentalFit: fitStatedAt(new Date("2026-06-01T09:00:00Z")) });
+    const after = data({ rentalFit: fitStatedAt(new Date("2026-07-21T09:00:00Z")) });
     expect(readyThreadFacts(before, true, ENGLISH).carriedFacts).toBe(true);
     expect(readyThreadFacts(after, true, ENGLISH).carriedFacts).toBe(false);
   });

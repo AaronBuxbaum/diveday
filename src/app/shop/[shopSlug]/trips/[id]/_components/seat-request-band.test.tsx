@@ -3,7 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DateInterestRow } from "@/db/bookings/interest-dates";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { BookableDiver } from "@/lib/people/diver-choice-types";
+import { aBookableDiver } from "@/test/diver-profile";
 import { readSeatRequest } from "../_lib/seat-request";
 import { addBandFor, seatRequestBand } from "./seat-request-band";
 
@@ -50,10 +50,7 @@ describe("seatRequestBand", () => {
   });
 
   it("offers the asker on file as the one match, and prefills nothing", () => {
-    const candidate = {
-      person: { id: "person-1", fullName: "Avery Diver" },
-      rentalFit: null,
-    } as unknown as BookableDiver;
+    const candidate = aBookableDiver({ person: { id: "person-1", fullName: "Avery Diver" } });
     const band = seatRequestBand(
       {
         row: { ...ROW, personId: "person-1", name: "Avery Diver" },

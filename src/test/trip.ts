@@ -1,4 +1,5 @@
 import type { Trip } from "@/app/s/[shopSlug]/trips/[id]/_components/types";
+import type { tripsWithDeleted } from "@/db/schema/trips";
 import { aDiveSite } from "@/test/dive-briefing";
 
 type Course = NonNullable<Trip["course"]>;
@@ -126,5 +127,32 @@ export function aTrip(overrides: TripOverrides = {}): Trip {
     ...rest,
     course: course === null ? null : aCourse(course),
     diveSite: diveSite === null ? null : aDiveSite(diveSite),
+  };
+}
+
+type TripRow = typeof tripsWithDeleted.$inferSelect;
+
+export function aTripRow(overrides: Partial<TripRow> = {}): TripRow {
+  const {
+    sellableCapacity: _sellableCapacity,
+    boatCapacity: _boatCapacity,
+    assignedCrewCount: _assignedCrewCount,
+    certifiedPassengers: _certifiedPassengers,
+    certifiedTotalPersons: _certifiedTotalPersons,
+    booked: _booked,
+    bookedDivers: _bookedDivers,
+    bookedSnorkelers: _bookedSnorkelers,
+    course: _course,
+    diveSite: _diveSite,
+    ...trip
+  } = aTrip();
+  return {
+    ...trip,
+    courseTeachingNote: null,
+    courseTeachingNoteRevision: 1,
+    courseTeachingNoteDeletedAt: null,
+    courseTeachingNoteAt: null,
+    courseTeachingNoteByPersonId: null,
+    ...overrides,
   };
 }

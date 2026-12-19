@@ -3,6 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ReadyPageData } from "@/features/boarding/ready";
 import { diverTranslator } from "@/i18n/messages";
+import { aReadyPageData, type ReadyPageDataOverrides } from "@/test/ready-page";
 import { DayOfDetails } from "./DayOfDetails";
 
 vi.mock("../day-of-actions", () => ({ saveDayOfDetailsFromReady: async () => {} }));
@@ -12,7 +13,7 @@ const t = diverTranslator("en-US");
 afterEach(cleanup);
 
 function data(participantType: ReadyPageData["participantType"]): ReadyPageData {
-  return {
+  return aReadyPageData({
     participantType,
     shop: { contactPhone: null, contactEmail: null },
     trip: {
@@ -37,7 +38,7 @@ function data(participantType: ReadyPageData["participantType"]): ReadyPageData 
     welcomeOffer: null,
     welcomeShared: false,
     welcomeHello: null,
-  } as unknown as ReadyPageData;
+  });
 }
 
 describe("the day-of step asks a seat only what fits it (ADR 20261007-participant-types)", () => {
@@ -213,8 +214,8 @@ describe("the day-of help request promise", () => {
 
 /** Help requests switched off on the Features page take no new ask. */
 describe("the help question follows the shop's Help requests switch", () => {
-  const off = (over: Partial<ReadyPageData> = {}) =>
-    ({ ...data("diver"), helpRequestsOn: false, ...over }) as unknown as ReadyPageData;
+  const off = (over: ReadyPageDataOverrides = {}) =>
+    aReadyPageData({ ...data("diver"), helpRequestsOn: false, ...over });
   const open = { kind: "carry_gear", status: "requested", helperPersonName: null };
 
   it("asks for help while on, with no withdraw button and no contact line", () => {

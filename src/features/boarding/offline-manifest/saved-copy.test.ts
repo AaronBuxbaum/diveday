@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 import {
+  anOfflineChecklistEvent,
+  anOfflineManifestEnvelope,
+  anOfflineRollCallEvent,
+} from "@/test/offline-manifest";
+import {
   type ObservedTripShop,
   observeTripShopChange,
   type SavedCopyState,
@@ -10,11 +15,10 @@ import {
 const EMPTY: SavedCopyState = { envelope: null, goneUnderTenant: null, removedForOtherShop: null };
 
 function copyOf(shopSlug: string): OfflineManifestEnvelope {
-  return {
-    snapshot: { shop: { slug: shopSlug } },
-    events: [],
-    checklistEvents: [],
-  } as unknown as OfflineManifestEnvelope;
+  const saved = anOfflineManifestEnvelope();
+  return anOfflineManifestEnvelope({
+    snapshot: { shop: { ...saved.snapshot.shop, slug: shopSlug } },
+  });
 }
 
 /**
@@ -33,11 +37,20 @@ describe("savedCopyReducer", () => {
   it("masks note text during a reread while preserving marks and times", () => {
     const copy = copyOf("blue-mantis");
     copy.events = [
-      { status: "boarded", occurredAt: "2026-08-01T14:30:00.000Z", note: "roll-call text" },
-    ] as unknown as OfflineManifestEnvelope["events"];
+      anOfflineRollCallEvent({
+        checkpoint: "after_dive_1",
+        status: "boarded",
+        occurredAt: "2026-08-01T14:30:00.000Z",
+        note: "roll-call text",
+      }),
+    ];
     copy.checklistEvents = [
-      { status: "checked", occurredAt: "2026-08-01T14:31:00.000Z", note: "checklist text" },
-    ] as unknown as OfflineManifestEnvelope["checklistEvents"];
+      anOfflineChecklistEvent({
+        status: "checked",
+        occurredAt: "2026-08-01T14:31:00.000Z",
+        note: "checklist text",
+      }),
+    ];
 
     const suppressed = savedCopyReducer(
       savedCopyReducer(EMPTY, { type: "loaded", envelope: copy }),
@@ -103,9 +116,14 @@ describe("savedCopyReducer's other turns", () => {
   it("masks a copy where only some taps carry a note", () => {
     const copy = copyOf("blue-mantis");
     copy.events = [
-      { status: "boarded", note: null },
-      { status: "not_boarded", note: "surfaced north" },
-    ] as unknown as OfflineManifestEnvelope["events"];
+      anOfflineRollCallEvent({ status: "boarded", note: null }),
+      anOfflineRollCallEvent({
+        clientEventId: "event-2",
+        checkpoint: "after_dive_1",
+        status: "not_boarded",
+        note: "surfaced north",
+      }),
+    ];
     const shown = savedCopyReducer(EMPTY, { type: "loaded", envelope: copy });
     const masked = savedCopyReducer(shown, { type: "suppress-notes" });
     expect(masked.envelope?.events.map((event) => event.note)).toEqual([null, null]);

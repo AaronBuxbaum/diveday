@@ -2,8 +2,8 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { getDb } from "@/db/client";
-import type { ReadyPageData } from "@/features/boarding/ready";
 import { diverTranslator } from "@/i18n/messages";
+import { aReadyPageData } from "@/test/ready-page";
 import { TripCancelledCard } from "./TripCancelledCard";
 
 vi.mock("./CarriedPreparation", () => ({ CarriedPreparation: () => <p>carried</p> }));
@@ -16,10 +16,10 @@ vi.mock("@/components/SubmitButton", () => ({
 
 const t = diverTranslator("en-US");
 const DB = {} as Awaited<ReturnType<typeof getDb>>;
-const DATA = {
+const DATA = aReadyPageData({
   detail: { shop: { name: "Blue Mantis Divers", timezone: "America/New_York" } },
   shop: { slug: "blue-mantis", contactEmail: "hi@example.com", contactPhone: null },
-} as unknown as ReadyPageData;
+});
 const OFFER = {
   tripId: "7b1d2e3f-aaaa-4bbb-8ccc-dddddddddddd",
   title: "Two-Tank Reef",
@@ -31,10 +31,10 @@ afterEach(cleanup);
 
 describe("TripCancelledCard", () => {
   it("says the departure is off, names the shop, and points at what is next", () => {
-    const data = {
+    const data = aReadyPageData({
       detail: { shop: { name: "Blue Mantis Divers" } },
       shop: { slug: "blue-mantis", contactEmail: "hi@example.com", contactPhone: null },
-    } as unknown as ReadyPageData;
+    });
     render(<TripCancelledCard db={DB} data={data} t={t} locale="en-US" />);
     expect(screen.getByText(t("booking.cancelledHeading"))).toBeTruthy();
     expect(screen.getByText(t("ready.tripCancelledBody"))).toBeTruthy();

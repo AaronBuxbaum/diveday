@@ -3,6 +3,10 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ReadyPageData } from "@/features/boarding/ready";
 import { diverTranslator } from "@/i18n/messages";
+import { aDiveSite, aTripDive } from "@/test/dive-briefing";
+import { aPartySeatClaim, aReadyPageData } from "@/test/ready-page";
+import { aShop } from "@/test/shop";
+import { aTrip } from "@/test/trip";
 import { type ReadyThreadSectionsContext, ThreadSections } from "./ThreadSections";
 
 const seen = vi.hoisted(() => ({
@@ -66,10 +70,23 @@ afterEach(() => {
   seen.sheet = null;
 });
 
+const FULL_SHOP = aShop({
+  name: "Blue Mantis Divers",
+  slug: "blue-mantis",
+  timezone: "America/New_York",
+  contactPhone: null,
+  contactEmail: null,
+  addressStreet: "1 Dock St",
+  addressLocality: "Key Largo",
+  addressRegion: "FL",
+  addressPostalCode: "33037",
+  addressCountry: "US",
+});
+
 function context(over: Partial<ReadyThreadSectionsContext> = {}): ReadyThreadSectionsContext {
   return {
     token: "tok",
-    data: {
+    data: aReadyPageData({
       detail: {
         trip: { title: "Two-Tank Reef" },
         shop: { name: "Blue Mantis Divers", timezone: "America/New_York" },
@@ -82,32 +99,21 @@ function context(over: Partial<ReadyThreadSectionsContext> = {}): ReadyThreadSec
       pickupTime: null,
       rentalFit: null,
       canCancelBooking: true,
-      cancelPreview: "none",
+      cancelPreview: "unpaid",
       meetingDayCount: 1,
       meetingDays: [],
-    } as unknown as ReadyPageData,
+    }),
     locale: "en-US",
     t,
-    fullShop: {
-      name: "Blue Mantis Divers",
-      slug: "blue-mantis",
-      timezone: "America/New_York",
-      contactPhone: null,
-      contactEmail: null,
-      addressStreet: "1 Dock St",
-      addressLocality: "Key Largo",
-      addressRegion: "FL",
-      addressPostalCode: "33037",
-      addressCountry: "US",
-    } as unknown as ReadyThreadSectionsContext["fullShop"],
-    fullTrip: { id: "trip-1" } as unknown as ReadyThreadSectionsContext["fullTrip"],
+    fullShop: FULL_SHOP,
+    fullTrip: aTrip({ id: "trip-1" }),
     tripDives: [
       {
-        diveSite: { name: "Molasses", expectedBottomTimeMinutes: 45 },
-        dive: { travelMinutes: 20 },
+        diveSite: aDiveSite({ name: "Molasses", expectedBottomTimeMinutes: 45 }),
+        dive: aTripDive({ travelMinutes: 20 }),
       },
-      { diveSite: null, dive: { travelMinutes: 15 } },
-    ] as unknown as ReadyThreadSectionsContext["tripDives"],
+      { diveSite: null, dive: aTripDive({ id: "dive-2", diveNumber: 2, travelMinutes: 15 }) },
+    ],
     changeEvents: [],
     publicCrew: [],
     partySeatClaims: [],
@@ -172,17 +178,14 @@ describe("ThreadSections", () => {
     const { container } = render(
       <ThreadSections
         context={context({
-          fullShop: {
-            ...context().fullShop,
-            depthUnit: "meters",
-          } as unknown as ReadyThreadSectionsContext["fullShop"],
-          fullTrip: {
+          fullShop: { ...FULL_SHOP, depthUnit: "meters" },
+          fullTrip: aTrip({
             id: "trip-1",
             course: {
               includedRentalKinds: ["bcd", "regulator", "weights"],
               scheduleDays: [{ title: "Your afternoon", items: ["Confined water skills"] }],
             },
-          } as unknown as ReadyThreadSectionsContext["fullTrip"],
+          }),
         })}
       />,
     );
@@ -276,14 +279,14 @@ describe("ThreadSections", () => {
       <ThreadSections
         context={context({
           partySeatClaims: [
-            {
+            aPartySeatClaim({
               bookingId: "b2",
               seatName: "Sam",
               claimed: true,
               waiverSigned: true,
-              claim: { token: "claim-token" },
-            },
-          ] as unknown as ReadyThreadSectionsContext["partySeatClaims"],
+              claim: { token: "claim-token", expiresAt: new Date("2026-11-20T12:00:00Z") },
+            }),
+          ],
           partyAllSet: true,
         })}
       />,
@@ -300,9 +303,19 @@ describe("ThreadSections", () => {
       <ThreadSections
         context={context({
           partySeatClaims: [
-            { bookingId: "b2", seatName: "Milo", claimed: false, cancelsWithLead: true },
-            { bookingId: "b3", seatName: "Pia", claimed: true, cancelsWithLead: false },
-          ] as unknown as ReadyThreadSectionsContext["partySeatClaims"],
+            aPartySeatClaim({
+              bookingId: "b2",
+              seatName: "Milo",
+              claimed: false,
+              cancelsWithLead: true,
+            }),
+            aPartySeatClaim({
+              bookingId: "b3",
+              seatName: "Pia",
+              claimed: true,
+              cancelsWithLead: false,
+            }),
+          ],
         })}
       />,
     );
@@ -315,7 +328,7 @@ describe("ThreadSections", () => {
 
   it("offers no cancel door the booking would refuse, and nothing without the trip on record", () => {
     const closed = context({ fullShop: undefined, fullTrip: null });
-    (closed.data as unknown as { canCancelBooking: boolean }).canCancelBooking = false;
+    closed.data.canCancelBooking = false;
     render(<ThreadSections context={closed} />);
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.queryByText("arrival")).toBeNull();
@@ -325,10 +338,7 @@ describe("ThreadSections", () => {
   /** H-20261014-ask-to-move: past the free window, the ask comes before the forfeit. */
   it("offers Ask to move above the cancel once a cancel would forfeit, with the shop's phone", () => {
     const past = context({
-      fullShop: {
-        name: "Blue Mantis Divers",
-        contactPhone: "+1 305-555-0100",
-      } as unknown as ReadyThreadSectionsContext["fullShop"],
+      fullShop: aShop({ name: "Blue Mantis Divers", contactPhone: "+1 305-555-0100" }),
     });
     Object.assign(past.data, { moveAsk: "open", cancelPreview: "forfeit" });
     const { container } = render(<ThreadSections context={past} />);

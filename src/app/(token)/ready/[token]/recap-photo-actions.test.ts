@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@/test/fake-i18n-request";
 import { getDb } from "@/db/client";
 import "@/test/harness";
-import type { ReadyPageData } from "@/features/boarding/ready";
+import { aReadyPageData } from "@/test/ready-page";
 
 /**
  * **Sharing a photo with the boat goes through the diver's own readiness
@@ -64,7 +64,7 @@ function context(identityHeld: boolean, delivered = true) {
     ok: true,
     db: {},
     bookingId: BOOKING_ID,
-    data: { identityHeld, shop: { id: "shop-1" } } as unknown as ReadyPageData,
+    data: aReadyPageData({ identityHeld, shop: { id: "shop-1" } }),
     ownLocale: null,
     delivered,
   };

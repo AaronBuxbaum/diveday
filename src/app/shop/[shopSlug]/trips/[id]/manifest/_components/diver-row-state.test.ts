@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { TripManifest } from "@/lib/boarding/manifest-types";
+import { aMedicalWaiverMark } from "@/test/manifest";
 import { boardedAt, diver, notBackAt } from "./diver-roll-call-test-fixtures";
 import { diverRowState } from "./diver-row-state";
 
@@ -12,13 +13,15 @@ const blocked: TripManifest["divers"][number]["readiness"] = {
   status: "blocked",
   blockers: [{ code: "certification_missing" }],
 };
-const refusedBefore = {
+const refusedBefore = aMedicalWaiverMark({
   at: new Date("2026-09-01T12:00:00.000Z"),
   source: "digital",
-  overriddenReferralAt: null,
-  overriddenRefusal: { recordId: "w-refused", at: new Date("2026-08-20T12:00:00.000Z") },
-  guardian: null,
-} as unknown as TripManifest["divers"][number]["medicalWaiver"];
+  overriddenRefusal: {
+    recordId: "w-refused",
+    personId: "p-refused",
+    at: new Date("2026-08-20T12:00:00.000Z"),
+  },
+});
 const deep = {
   code: "depth_exceeds_ceiling",
   params: {

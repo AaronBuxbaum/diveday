@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { TripManifest } from "@/lib/boarding/manifest-types";
+import { aManifestCrewMember } from "@/test/manifest";
 import { CancelledRollCallBanner } from "./CancelledRollCallBanner";
 import { CrewRollCall } from "./CrewRollCall";
 import { DiverRollCall } from "./DiverRollCall";
@@ -23,7 +23,7 @@ function rollCallForms(): Element[] {
   return [...document.querySelectorAll('input[type="hidden"][name="status"]')];
 }
 
-const crewMember = {
+const crewMember = aManifestCrewMember({
   id: "00000000-0000-4000-8000-0000000000c1",
   fullName: "Keiko Tanaka",
   roles: ["divemaster"],
@@ -32,7 +32,7 @@ const crewMember = {
   emergencyContactPhone: "+81-3-555-0103",
   buddyTeams: [],
   buddyAlert: null,
-} as unknown as TripManifest["crew"][number];
+});
 
 function renderCrew(rollCallClosed: boolean, checkpoint: "departure" | "after_dive_1") {
   return render(

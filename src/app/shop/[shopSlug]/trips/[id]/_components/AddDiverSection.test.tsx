@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BookableDiver, SimilarDiver } from "@/lib/people/diver-choice-types";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { navigateTo } from "@/test/client-navigation";
+import { aBookableDiver } from "@/test/diver-profile";
 import { AddDiverSection } from "./AddDiverSection";
 
 beforeEach(() => navigateTo("/shop/blue-mantis/trips/trip-1/guests"));
@@ -17,10 +18,9 @@ describe("AddDiverSection", () => {
     ["en-US", "Invited 6 days ago"],
     ["es-ES", "Invitación hace 6 días"],
   ])("shows a recent manual-invite fact in %s without removing the offer", (locale, label) => {
-    const candidate = {
+    const candidate = aBookableDiver({
       person: { id: "person-1", fullName: "Avery Diver", email: "avery@example.com" },
-      rentalFit: null,
-    } as unknown as BookableDiver;
+    });
     render(
       <AddDiverSection
         context={{
@@ -181,10 +181,9 @@ describe("AddDiverSection", () => {
           full: true,
           query: "Avery",
           candidates: [
-            {
+            aBookableDiver({
               person: { id: "person-1", fullName: "Avery Diver", email: "avery@example.com" },
-              rentalFit: null,
-            } as unknown as BookableDiver,
+            }),
           ],
           addBookingAction: action,
           addToWaitlistAction: action,
@@ -258,10 +257,9 @@ describe("AddDiverSection", () => {
   });
 
   it("keeps one add diver button when matching returning divers are listed", () => {
-    const candidate = {
+    const candidate = aBookableDiver({
       person: { id: "person-1", fullName: "Avery Diver", email: "avery@example.com" },
-      rentalFit: null,
-    } as unknown as BookableDiver;
+    });
 
     render(
       <AddDiverSection
@@ -299,10 +297,9 @@ describe("AddDiverSection name-match prompt", () => {
     ...over,
   });
 
-  const searchCandidate = {
+  const searchCandidate = aBookableDiver({
     person: { id: "person-2", fullName: "Avery Diver", email: "avery@example.com" },
-    rentalFit: null,
-  } as unknown as BookableDiver;
+  });
 
   const renderPrompt = (
     confirmMatches: SimilarDiver[],
@@ -418,10 +415,9 @@ describe("AddDiverSection name-match prompt", () => {
 
 /** **One stack, one gap**. */
 describe("AddDiverSection spacing", () => {
-  const candidate = {
+  const candidate = aBookableDiver({
     person: { id: "person-1", fullName: "Avery Diver", email: "avery@example.com" },
-    rentalFit: null,
-  } as unknown as BookableDiver;
+  });
 
   const states = {
     "at rest": { full: false, query: "", candidates: [] },
@@ -486,10 +482,9 @@ describe("AddDiverSection spacing", () => {
 /** **A band opened from a date request**. */
 describe("AddDiverSection opened from a date request", () => {
   const REQUEST = "6f1c2c9e-1111-4000-8000-000000000001";
-  const candidate = {
+  const candidate = aBookableDiver({
     person: { id: "person-1", fullName: "Avery Diver", email: "avery@example.com" },
-    rentalFit: null,
-  } as unknown as BookableDiver;
+  });
   const base = {
     shopSlug: "blue-mantis",
     tripId: "trip-1",

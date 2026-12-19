@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ReadyPageData } from "@/features/boarding/ready";
 import { diverTranslator } from "@/i18n/messages";
+import { aReadyPageData } from "@/test/ready-page";
 import { RunningLate } from "./RunningLate";
 
 vi.mock("../day-of-actions", () => ({
@@ -13,7 +13,7 @@ vi.mock("../day-of-actions", () => ({
 afterEach(cleanup);
 const t = diverTranslator("en-US");
 const data = (saidAt: Date | null) =>
-  ({
+  aReadyPageData({
     runningLate: { open: true, saidAt },
     detail: {
       shop: { timezone: "America/New_York" },
@@ -21,7 +21,7 @@ const data = (saidAt: Date | null) =>
     },
     shop: { dockCallMinutes: 30 },
     pickupTime: null,
-  }) as unknown as ReadyPageData;
+  });
 
 describe("RunningLate", () => {
   it("offers the unsent action", () => {

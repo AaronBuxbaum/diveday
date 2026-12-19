@@ -2,6 +2,12 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
+import { rollCallCheckpoints } from "@/lib/boarding/roll-call";
+import {
+  anOfflineDiver,
+  anOfflineManifest,
+  anOfflineManifestEnvelope,
+} from "@/test/offline-manifest";
 
 vi.mock("@/features/boarding/offline", () => ({
   loadOfflineManifest: vi.fn(async () => null),
@@ -37,14 +43,20 @@ const SEAT = { tripId: "trip-1", bookingId: "booking-1" };
 type SavedDiver = { bookingId: string; medicalAlert?: { text?: string } };
 
 function savedCopy(manifests: SavedDiver[][], savedBy = true): OfflineManifestEnvelope {
-  return {
-    snapshot: { manifests: manifests.map((divers) => ({ divers })) },
-    events: [],
-    checklistEvents: [],
+  const checkpoints = rollCallCheckpoints(manifests.length - 1);
+  return anOfflineManifestEnvelope({
+    snapshot: {
+      manifests: manifests.map((divers, index) =>
+        anOfflineManifest({
+          checkpoint: checkpoints[index],
+          divers: divers.map((diver) => anOfflineDiver(diver)),
+        }),
+      ),
+    },
     ...(savedBy
       ? { medicalAlertsSavedBy: { personId: "p", name: "Yusra Idrissi", savedAt: "" } }
       : {}),
-  } as unknown as OfflineManifestEnvelope;
+  });
 }
 
 function offline() {
@@ -89,12 +101,15 @@ describe("MedicalAlertReveal's saved-copy fallback", () => {
 
   it("reads past a checkpoint with no words for the seat to one that has them", async () => {
     offline();
-    load.mockResolvedValue(
-      savedCopy([
-        [{ bookingId: "booking-1", medicalAlert: {} }],
-        [{ bookingId: "booking-1", medicalAlert: { text: "Asthma, inhaler in the dry bag" } }],
-      ]),
-    );
+    const saved = savedCopy([
+      [{ bookingId: "booking-1", medicalAlert: {} }],
+      [{ bookingId: "booking-1", medicalAlert: { text: "Asthma, inhaler in the dry bag" } }],
+    ]);
+    expect(saved.snapshot.manifests.map(({ checkpoint }) => checkpoint)).toEqual([
+      "departure",
+      "after_dive_1",
+    ]);
+    load.mockResolvedValue(saved);
     revealOffline();
     await waitFor(() =>
       expect(screen.getByText("Asthma, inhaler in the dry bag")).toBeInTheDocument(),

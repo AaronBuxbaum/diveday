@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { aShop } from "@/test/shop";
 import { TripBookingFacts } from "./TripBookingFacts";
 import type { Shop, Trip } from "./types";
 
 afterEach(cleanup);
-const shop = {
+const shop = aShop({
   name: "Reef Divers",
   timezone: "America/New_York",
   currency: "usd",
@@ -22,7 +23,7 @@ const shop = {
   addressRegion: null,
   addressPostalCode: null,
   addressCountry: null,
-} as unknown as Shop;
+});
 const trip = {
   startsAt: new Date("2026-11-20T14:00:00Z"),
   course: null,
@@ -65,7 +66,7 @@ describe("TripBookingFacts", () => {
         ...shop,
         rentalItems: [...core, "gopro"],
         rentalPricing: { setCents: 4500, perItemCents: { gopro: 2000 }, nitroxCents: null },
-      } as unknown as Shop,
+      },
       { ...trip, course: { includedRentalKinds: core } } as Trip,
     );
     expect(screen.getByText("Optional extras from $20.00")).toBeInTheDocument();

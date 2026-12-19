@@ -3,6 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
+import { anOfflineChecklistEvent } from "@/test/offline-manifest";
 import { controls, savedCopy, view } from "./section-fixtures.test-support";
 import { OfflineTripHeader } from "./TripHeader";
 import { offlineTripView } from "./trip-view";
@@ -112,11 +113,17 @@ describe("what the header says about notes and delivery", () => {
     const current = withEvents((copy) => {
       copy.events = [{ ...sent(copy), bookingId: "b-priya" }];
       copy.checklistEvents = [
-        {
-          ...sent(copy, "discarded_unverified_snapshot"),
+        anOfflineChecklistEvent({
+          clientEventId: "event-discarded_unverified_snapshot",
+          snapshotId: copy.snapshot.snapshotId,
+          snapshotSavedAt: copy.snapshot.savedAt,
+          tripId: copy.snapshot.manifests[0].trip.id,
+          occurredAt: copy.snapshot.savedAt,
+          syncStatus: "applied",
+          noteDisposition: "discarded_unverified_snapshot",
           checklistItemId: "item-1",
           status: "checked",
-        } as unknown as OfflineManifestEnvelope["checklistEvents"][number],
+        }),
       ];
     });
     render(<OfflineTripHeader view={{ ...current, freshness: "current" }} controls={controls()} />);

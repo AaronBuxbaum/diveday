@@ -9,6 +9,7 @@ import {
   flaggedMedicalPrompts,
   RSTC_QUESTIONNAIRE,
 } from "@/lib/waivers/medical";
+import { aReadinessRow } from "@/test/readiness-row";
 import { rowIdentity } from "./roster-row-identity";
 import {
   deepRow,
@@ -137,7 +138,7 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
   it("measures no depth advisory against the matched person, alone or shared with the boat", () => {
     // `junior_age` would say the matched person is a minor, and a ceiling or `no_card` what card
     // they hold.
-    const juniorDeep = {
+    const juniorDeep = aReadinessRow({
       ...readinessRow("blocked", [{ code: "identity_unconfirmed", params: undefined }]),
       advisories: [
         {
@@ -151,7 +152,7 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
           },
         },
       ],
-    } as unknown as ReadinessByBooking extends Map<string, infer V> ? V : never;
+    });
     renderRoster({
       roster: [matched],
       readiness: new Map([["u", juniorDeep]]) as ReadinessByBooking,
@@ -163,10 +164,10 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
 
   it("leaves a held seat out of a shared depth advisory's count", () => {
     const seats = [entry("a", "Asha Osei"), entry("b", "Rene Marsh"), matched];
-    const heldDeep = {
+    const heldDeep = aReadinessRow({
       ...deepRow(),
       readiness: { status: "blocked", blockers: [{ code: "identity_unconfirmed" }] },
-    } as unknown as ReadinessByBooking extends Map<string, infer V> ? V : never;
+    });
     const { container } = renderRoster({
       roster: seats,
       readiness: new Map([

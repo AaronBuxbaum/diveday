@@ -80,7 +80,7 @@ const owCard = aLevelCard({
   identifier: "1234",
 });
 
-const ownerExample = {
+const ownerExample: DiverStatusRow = {
   kind: "certification" as const,
   tone: "danger" as const,
   sentence: {
@@ -101,7 +101,7 @@ describe("a card the diver does not hold", () => {
   it("says only Not certified on the ledger, with every reason folded under it", () => {
     render(
       <DiverStatusLedger
-        rows={[ownerExample as unknown as DiverStatusRow]}
+        rows={[ownerExample]}
         t={t}
         locale="en-US"
         timezone="America/Cancun"
@@ -120,10 +120,7 @@ describe("a card the diver does not hold", () => {
   });
 
   it("says only Not certified on the records row, with the reasons behind the door", () => {
-    renderGroup(
-      aDiverProfile({ certifications: [owCard] }),
-      ownerExample as unknown as DiverStatusRow,
-    );
+    renderGroup(aDiverProfile({ certifications: [owCard] }), ownerExample);
     expect(door()).toHaveTextContent(
       "Not certified for this trip. Can’t board Fri, Oct 9 · 6:30 AM.",
     );
@@ -144,7 +141,7 @@ describe("a card the diver does not hold", () => {
         sentence: { blocker: { code: "certification_pending" } },
         alsoBlockers: [{ code: "specialty_missing", params: { specialty: "deep" } }],
         tripContext: departure,
-      } as unknown as DiverStatusRow,
+      },
     );
     expect(door()).toHaveTextContent("Not certified for this trip.");
     expect(screen.getByTestId("diver-file-group-certifications")).toHaveAttribute("open");
@@ -161,7 +158,7 @@ describe("a card the diver does not hold", () => {
       tone: "danger",
       sentence: { blocker: { code: "certification_missing" } },
       tripContext: departure,
-    } as unknown as DiverStatusRow);
+    });
     expect(door()).not.toHaveTextContent("Not certified for this trip");
     expect(screen.queryByText("What this trip needs")).not.toBeInTheDocument();
   });
@@ -176,7 +173,7 @@ describe("a card the diver does not hold", () => {
         tone: "danger",
         sentence: { blocker: { code: "specialty_pending", params: { specialty: "deep" } } },
         tripContext: departure,
-      } as unknown as DiverStatusRow,
+      },
     );
     expect(door()).not.toHaveTextContent("Not certified for this trip");
     expect(screen.getByTestId("diver-file-group-certifications")).toHaveAttribute("open");

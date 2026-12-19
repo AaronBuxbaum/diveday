@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import type { ReadyPageData } from "@/features/boarding/ready";
 import { diverTranslator } from "@/i18n/messages";
+import { aReadyPageData } from "@/test/ready-page";
 import { YourDays } from "./YourDays";
 
 /**
@@ -21,11 +22,11 @@ const untouchable = new Proxy({} as AppDb, {
 });
 
 function pageData(identityHeld: boolean): ReadyPageData {
-  return {
+  return aReadyPageData({
     identityHeld,
     shop: { id: "00000000-0000-4000-8000-000000000001" },
     detail: { shop: { name: "Blue Mantis Divers", timezone: "America/New_York" } },
-  } as unknown as ReadyPageData;
+  });
 }
 
 function render(input: { delivered: boolean; identityHeld: boolean }) {

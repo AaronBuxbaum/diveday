@@ -7,15 +7,16 @@ import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
 import { DRAFT_SYSTEM } from "@/lib/ai/assists/inbox";
 import type { RentableItemKind } from "@/lib/gear/rentals";
 import type { CoursePersonalGear } from "@/lib/training/course-personal-gear";
+import { aShop } from "@/test/shop";
 import { aTrip } from "@/test/trip";
 import { PackingSection } from "./PackingSection";
-import type { Shop, Trip } from "./types";
+import type { Trip } from "./types";
 
 /** The Ready page has no conditions card, so suit advice belongs here when temperature is recorded. */
 
 afterEach(cleanup);
 
-const shop = {
+const shop = aShop({
   timezone: "America/New_York",
   packingList: ["Swimsuit and towel"],
   rentalItems: [],
@@ -25,7 +26,7 @@ const shop = {
   dockCallMinutes: 30,
   surfaceIntervalMinutes: 60,
   bottomTimeMinutes: 45,
-} as unknown as Shop;
+});
 
 function renderPacking(overrides: { waterTemperatureC: number | null }) {
   const trip = {
@@ -156,7 +157,7 @@ describe("PackingSection — the logbook line", () => {
     });
     return render(
       <PackingSection
-        shop={{ ...shop, packingLogbook: options.packingLogbook } as Shop}
+        shop={{ ...shop, packingLogbook: options.packingLogbook }}
         trip={trip}
         multiDay={false}
         holdsCertification={options.holdsCertification}
@@ -219,7 +220,7 @@ describe("PackingSection — a course's included gear", () => {
     });
     return render(
       <PackingSection
-        shop={{ ...shop, packingLogbook: false } as Shop}
+        shop={{ ...shop, packingLogbook: false }}
         trip={trip}
         multiDay={false}
         holdsCertification={false}
@@ -269,7 +270,7 @@ describe("PackingSection — demo course context", () => {
     });
     return render(
       <PackingSection
-        shop={{ ...shop, ...DEMO_SHOP_DESK, packingLogbook: true } as Shop}
+        shop={{ ...shop, ...DEMO_SHOP_DESK, packingLogbook: true }}
         trip={trip}
         multiDay={false}
         holdsCertification={false}

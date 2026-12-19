@@ -2,6 +2,11 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
+import {
+  anOfflineDiver,
+  anOfflineManifest,
+  anOfflineManifestEnvelope,
+} from "@/test/offline-manifest";
 
 // The device's saved copies, as the reveal's no-signal fallback reads them.
 vi.mock("@/features/boarding/offline", () => ({
@@ -35,16 +40,18 @@ const UNREADABLE = "The owner, a manager or crew a manager put on this departure
 const SEAT = { tripId: "trip-1", bookingId: "booking-1" };
 
 function savedCopyWith(text: string | undefined): OfflineManifestEnvelope {
-  return {
+  return anOfflineManifestEnvelope({
     snapshot: {
-      manifests: [{ divers: [{ bookingId: "booking-1", medicalAlert: text ? { text } : {} }] }],
+      manifests: [
+        anOfflineManifest({
+          divers: [anOfflineDiver({ bookingId: "booking-1", medicalAlert: text ? { text } : {} })],
+        }),
+      ],
     },
-    events: [],
-    checklistEvents: [],
     ...(text
       ? { medicalAlertsSavedBy: { personId: "p", name: "Yusra Idrissi", savedAt: "" } }
       : {}),
-  } as unknown as OfflineManifestEnvelope;
+  });
 }
 
 /** The words are read on purpose, never at rest. */

@@ -2,8 +2,11 @@
 
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Booking } from "@/db/schema";
 import type { LastKnownDive } from "@/features/people/last-dive";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { aDiverProfile } from "@/test/diver-profile";
+import { aProfileBooking } from "@/test/profile-booking";
 import { LastDiveGroup, monthsSince, newerSaid } from "./LastDiveGroup";
 import type { DiverProfile } from "./shared";
 
@@ -14,15 +17,20 @@ afterEach(cleanup);
 const t = staffTranslator("en-US");
 const day = (date: Date) => date.toISOString().slice(0, 10);
 
-function seat(startsAt: string, band: string | null, status = "booked", held = false) {
-  return {
+function seat(
+  startsAt: string,
+  band: Booking["lastDivedBand"],
+  status: Booking["status"] = "booked",
+  held = false,
+) {
+  return aProfileBooking({
     booking: { lastDivedBand: band, status, identityUnconfirmedAt: held ? new Date() : null },
     trip: { startsAt: new Date(startsAt) },
-  };
+  });
 }
 
-function diver(bookings: ReturnType<typeof seat>[] = []) {
-  return { person: { id: "p1" }, bookings } as unknown as DiverProfile;
+function diver(bookings: ReturnType<typeof seat>[] = []): DiverProfile {
+  return aDiverProfile({ person: { id: "p1" }, bookings });
 }
 
 function known(overrides: Partial<LastKnownDive> = {}): LastKnownDive {
