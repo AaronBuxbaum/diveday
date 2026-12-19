@@ -378,7 +378,7 @@ export async function getDiverProfile(
       ...asNitroxCard(card),
       reviewedByName,
     })),
-    rentalFit: profile[0] ?? null,
+    rentalFit: (profile[0] as (typeof profile)[number] | undefined) ?? null,
     bookings: bookingRows.map((row) => ({
       ...row,
       rollCall: {

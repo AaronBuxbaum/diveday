@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
+
 import { cleanup, render } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { aDiverProfile } from "@/test/diver-profile";
 import { DiverDetailsGroup } from "./DiverDetailsGroup";
 import type { DiverProfile } from "./shared";
 
@@ -17,7 +19,7 @@ function diver(
   emergencyContactName: string | null,
   emergencyContactPhone: string | null = null,
 ): DiverProfile {
-  return {
+  return aDiverProfile({
     person: {
       id: "person-1",
       fullName: "Mira Castellanos",
@@ -29,7 +31,7 @@ function diver(
       emergencyContactPhone,
       deletedAt: null,
     },
-  } as unknown as DiverProfile;
+  });
 }
 
 function renderGroup({

@@ -1,16 +1,17 @@
 // @vitest-environment jsdom
+
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { aDiverProfile } from "@/test/diver-profile";
 import { ErasePersonalData } from "./ErasePersonalData";
-import type { DiverProfile } from "./shared";
 
 vi.mock("../record-actions", () => ({ erasePersonAction: vi.fn() }));
 
 afterEach(cleanup);
 
-const diver = {
+const diver = aDiverProfile({
   person: { id: "person-1", fullName: "Mira Castellanos", deletedAt: new Date(0) },
-} as unknown as DiverProfile;
+});
 
 /**
  * **The typed-name box stands level with "Erase personal data".** The box was
