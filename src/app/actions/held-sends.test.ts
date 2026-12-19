@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
+import "@/test/fake-analytics";
 import type { AppDb } from "@/db/client";
 import { bookings, peopleWithRemoved, personRoles, tripsWithDeleted } from "@/db/schema";
 import { ALL_ROLES, type Role } from "@/lib/accounts/authz";
@@ -11,8 +12,6 @@ import { signInAsPerson } from "@/test/harness";
 import { heldRows } from "@/test/held-sends";
 
 const fileCtx = fileScopedShopContext();
-
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 import { revalidatePath } from "next/cache";
 import { holdRescheduleNotice } from "@/db/trips/trip-rescheduled";

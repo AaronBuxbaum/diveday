@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-analytics";
 import { redirectedTo as landingOf } from "@/test/harness";
 import "@/test/fake-rate-limit";
 import "@/test/fake-request-ip";
@@ -15,7 +16,6 @@ vi.mock("@/db/messages/inbound-messages", () => ({ recordMoveAsk: vi.fn() }));
 vi.mock("@/features/bookings/move-ask-alerts", () => ({ alertStaffToMoveAsk: vi.fn() }));
 vi.mock("@/features/bookings/move-offer", () => ({ strandedMoveAsk: vi.fn() }));
 vi.mock("@/db/shop-setup/shops", () => ({ getShopById: vi.fn() }));
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("./action-helpers", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./action-helpers")>();
   return { ...actual, contextFor: vi.fn(), strandedContextFor: vi.fn() };

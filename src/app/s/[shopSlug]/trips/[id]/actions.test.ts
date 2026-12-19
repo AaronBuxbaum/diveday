@@ -1,6 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import "@/test/harness";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-analytics";
 import { getBookingReadiness } from "@/db/boarding/readiness";
 import { verifyBookingCapability } from "@/db/bookings/booking-capabilities";
 import type { AppDb } from "@/db/client";
@@ -41,7 +42,6 @@ vi.mock("@/db/bookings/booking-capabilities", async (importOriginal) => {
     }),
   };
 });
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/features/platform/sentry-server", () => ({ sentry: { captureException: vi.fn() } }));
 vi.mock("@/features/bookings/booking-handoff", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/bookings/booking-handoff")>();

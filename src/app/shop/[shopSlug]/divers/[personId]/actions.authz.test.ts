@@ -1,5 +1,6 @@
 import { and, eq, inArray, isNotNull, isNull, notInArray } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import "@/test/fake-analytics";
 import type { AppDb } from "@/db/client";
 import { recordInboundMessage } from "@/db/messages/inbound-messages";
 import {
@@ -49,8 +50,6 @@ const ctx = fileScopedShopContext();
  * handed, so for that one the assertions below are the only thing standing
  * behind the gate line.
  */
-
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 import { mergeDiverRecords } from "@/db/people/diver-merge";
 import { afterTheSessionGate, signInAsPerson } from "@/test/harness";

@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import "@/test/fake-analytics";
 import { tripsWithDeleted } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { utcToWallTime } from "@/lib/time/zoned";
@@ -13,8 +14,6 @@ const ctx = fileScopedShopContext();
  * as any departure, one box ticked, and what comes out is private and unpriced whatever else the
  * form said.
  */
-
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 import { signInAsPerson } from "@/test/harness";
 import { addDepartureAction } from "./actions";

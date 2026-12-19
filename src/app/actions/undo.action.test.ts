@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import "@/test/fake-analytics";
 import { createCertification, createSpecialtyCertification } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
 import { createNitroxCertification } from "@/db/gear/nitrox";
@@ -20,8 +21,6 @@ import {
  * **One Undo, three removals**. Each removal on the diver record lands with an offer; the page
  * posts that offer, unchanged, to the one `undoAction`.
  */
-
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 import {
   deleteCertificationAction,

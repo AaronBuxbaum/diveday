@@ -10,14 +10,13 @@ const ctx = fileScopedShopContext();
 
 /** Repeat taps on roster buttons: the second one must read as a calm repeat, not a failure or a second event. */
 
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/db/money/refunds", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/money/refunds")>();
   return { ...actual, refundBookingOnCancellation: vi.fn() };
 });
 
 import { refundBookingOnCancellation } from "@/db/money/refunds";
-import { trackEvent } from "@/lib/platform/analytics";
+import { trackEvent } from "@/test/fake-analytics";
 import { signInAsPerson } from "@/test/harness";
 import { certifyDiverFromRosterAction } from "./course-actions";
 import { removeBookingAction } from "./roster-seating-actions";

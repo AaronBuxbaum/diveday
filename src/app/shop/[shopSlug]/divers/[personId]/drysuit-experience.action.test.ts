@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import "@/test/fake-analytics";
 import { mergeDiverRecords } from "@/db/people/diver-merge";
 import { peopleWithRemoved, rentalFitProfiles, userAccounts } from "@/db/schema";
 import { createDiver } from "@/features/people/divers/store";
@@ -10,8 +11,6 @@ import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
  * **"Seen diving dry" through the diver record's own actions**: the URL, the session and the form
  * are all a replay can choose, so each is tried here and the row read back.
  */
-
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 import { afterTheSessionGate, signInAsPerson } from "@/test/harness";
 import { recordDrysuitExperienceAction } from "./card-actions";

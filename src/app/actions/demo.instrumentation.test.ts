@@ -26,14 +26,13 @@ vi.mock("next/server", () => ({
     hoisted.afterTasks.push(Promise.resolve().then(task));
   }),
 }));
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn(async () => {}) }));
 vi.mock("@/db/messages/notifications", () => ({
   sendNotification: vi.fn(async () => ({ status: "sent" })),
 }));
 
 import { sendNotification } from "@/db/messages/notifications";
-import { trackEvent } from "@/lib/platform/analytics";
 import { checkRateLimit } from "@/lib/platform/rate-limit";
+import { trackEvent } from "@/test/fake-analytics";
 import { enterDemoAction } from "./demo";
 
 /** Run the action to its redirect, then drain the work it deferred with `after()`. */

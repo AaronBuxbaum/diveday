@@ -1,5 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import "@/test/fake-analytics";
 import {
   createCertification,
   createSpecialtyCertification,
@@ -13,8 +14,6 @@ import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 /** **The Undo on "Certification marked verified"** (`markCertifiedAction`, `intent=undo`). */
-
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 import { signInAsPerson } from "@/test/harness";
 import { markCertifiedAction } from "./card-actions";

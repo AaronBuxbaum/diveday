@@ -40,6 +40,7 @@ describe("classifyTestFile", () => {
       "fake-sign-in",
       "fake-rate-limit",
       "fake-request-ip",
+      "fake-analytics",
     ]) {
       const opted = `import "${["@", "test", module].join("/")}";`;
       expect(classifyTestFile("src/db/x.test.ts", `${fixture}\n${opted}`), module).toBe("db");

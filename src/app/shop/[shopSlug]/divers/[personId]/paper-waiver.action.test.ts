@@ -1,5 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import "@/test/fake-analytics";
 import type { AppDb } from "@/db/client";
 import {
   bookings,
@@ -27,8 +28,6 @@ const ctx = fileScopedShopContext();
  * from the route, the record carries no seat, and the medical attestation is
  * still required here (H-20260730-jurisdiction-waiver-text-medical/H-20260724-current-typed-name-explicit; ADR 20260811-person-scoped-paper-waivers).
  */
-
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 import { afterTheSessionGate, signInAsPerson } from "@/test/harness";
 import { markWaiverInPersonAction } from "./waiver-actions";

@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import "@/test/fake-analytics";
 import { recordDiverActivity } from "@/db/platform/operations";
 import { waiverRecords } from "@/db/schema";
 import { completeWaiver } from "@/db/waivers/waivers-completion";
@@ -21,7 +22,6 @@ const waiverContext = waiverContextFor(ctx);
  * physician evaluated the diver's current condition; the action passes it
  * through as typed and the domain refuses the earlier letter without it.
  */
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 import { signInAsPerson } from "@/test/harness";
 import { recordMedicalClearanceAction, rejectDiverMedicalFormAction } from "./waiver-actions";

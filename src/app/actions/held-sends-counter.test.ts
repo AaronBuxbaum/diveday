@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import "@/test/fake-analytics";
 import { SEND_HOLD_MS } from "@/lib/messages/held-sends";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -7,7 +8,6 @@ import { heldRows, insertHeldRow } from "@/test/held-sends";
 
 const fileCtx = fileScopedShopContext();
 
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/features/accounts/step-up", () => ({ hasRequiredStepUp: vi.fn() }));
 
 import { hasRequiredStepUp } from "@/features/accounts/step-up";

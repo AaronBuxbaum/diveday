@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import "@/test/fake-analytics";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { createTripSeries, getTripSeriesById } from "@/db/trips/trips";
@@ -12,8 +13,6 @@ import { redirectedTo, SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/st
 const ctx = fileScopedShopContext();
 
 /** **"Cancel every upcoming date" says what it did**. */
-
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 import { signInAsPerson } from "@/test/harness";
 import { cancelSeriesAction } from "./series-actions";

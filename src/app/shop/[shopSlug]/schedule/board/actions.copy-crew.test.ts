@@ -1,5 +1,6 @@
 import { and, desc, eq, gt, isNull, notExists } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import "@/test/fake-analytics";
 import type { AppDb } from "@/db/client";
 import { bookings, staffShifts, tripAssignments, trips, tripsWithDeleted } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
@@ -18,8 +19,6 @@ const ctx = fileScopedShopContext();
  * **"Copy" keeps the crew**: the copy panel's "Same crew", ticked by default, puts the source's
  * crew on the copy through `setTripCrew`, and the copy still stands when that write refuses.
  */
-
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 import { signInAsPerson } from "@/test/harness";
 import { duplicateDepartureAction } from "./actions";

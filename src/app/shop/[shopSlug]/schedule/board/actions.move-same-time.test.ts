@@ -1,5 +1,6 @@
 import { and, eq, gt, isNull, notExists } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import "@/test/fake-analytics";
 import type { AppDb } from "@/db/client";
 import { activityEvents, bookings, trips } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
@@ -13,8 +14,6 @@ const ctx = fileScopedShopContext();
  * A Move submitted for the time the departure already holds (a double tap, or
  * the panel saved untouched) changes nothing, so it writes no "moved" line.
  */
-
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 import { signInAsPerson } from "@/test/harness";
 import { moveDepartureAction } from "./actions";

@@ -1,5 +1,6 @@
 import { and, eq, gt, isNull, notExists } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import "@/test/fake-analytics";
 import type { AppDb } from "@/db/client";
 import { activityEvents, bookings, trips } from "@/db/schema";
 import { verifyScheduleMoveResult } from "@/features/trips/schedule-move-result";
@@ -16,8 +17,6 @@ import {
 const ctx = fileScopedShopContext();
 
 /** **Who changed the board** (D5). */
-
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 import { signInAsPerson } from "@/test/harness";
 import { moveDepartureAction, removeDepartureAction } from "./actions";

@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import "@/test/fake-analytics";
 import { boats, tripsWithDeleted } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
@@ -14,8 +15,6 @@ const ctx = fileScopedShopContext();
  * section posts the meeting days; every other section reads the stored days rather than a
  * consecutive run from day one.
  */
-
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 import { signInAsPerson } from "@/test/harness";
 import { saveDetailsSection } from "./details-actions";

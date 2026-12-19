@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import "@/test/fake-analytics";
 import { recordSelfDeclaredCards } from "@/db/certifications/self-declared-cards";
 import type { AppDb } from "@/db/client";
 import { cards, peopleWithRemoved, personRoles, userAccounts } from "@/db/schema";
@@ -15,8 +16,6 @@ const ctx = fileScopedShopContext();
  * stranger's typing becomes `verified` — the state readiness, trip admission, every course
  * prerequisite and the nitrox fill gate read (ADR 20260814-self-declared-cards).
  */
-
-vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 import { notFound } from "next/navigation";
 import { afterTheSessionGate, signInAsPerson } from "@/test/harness";
