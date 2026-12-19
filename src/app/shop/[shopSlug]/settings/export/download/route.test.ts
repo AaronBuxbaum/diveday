@@ -38,6 +38,11 @@ import { GET } from "./route";
 
 const ctx = fileScopedShopContext();
 
+const download = () =>
+  GET(new Request("https://diveday.test/export/download"), {
+    params: Promise.resolve({ shopSlug: ctx.shop.slug }),
+  });
+
 async function signInOwner() {
   const { db, shop } = ctx;
   const personId = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
@@ -91,7 +96,7 @@ describe("GET the bulk export", () => {
     vi.mocked(zipExportBundle).mockImplementationOnce(() => {
       throw new ExportResourceLimitError();
     });
-    const response = await GET(new Request("https://diveday.test/export/download"));
+    const response = await download();
     expect(response.status).toBe(413);
     expect(response.headers.get("Cache-Control")).toBe("no-store");
     expect(response.headers.get("Content-Disposition")).toBeNull();
@@ -102,7 +107,7 @@ describe("GET the bulk export", () => {
     const answered = await signedRelease("answered.export@example.com", true);
     const paper = await signedRelease("paper.export@example.com", false);
 
-    const response = await GET(new Request("https://diveday.test/export/download"));
+    const response = await download();
 
     expect(response.status).toBe(200);
     expect(await readLines(answered)).toEqual([{ actor: owner }]);
@@ -114,7 +119,7 @@ describe("GET the bulk export", () => {
     const answered = await signedRelease("failing.export@example.com", true);
     vi.mocked(recordMedicalAnswersExported).mockRejectedValueOnce(new Error("trail down"));
 
-    await expect(GET(new Request("https://diveday.test/export/download"))).rejects.toThrow();
+    await expect(download()).rejects.toThrow();
     expect(await readLines(answered)).toEqual([]);
   });
 });

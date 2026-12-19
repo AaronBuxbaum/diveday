@@ -8,7 +8,7 @@ belongs in another area.
 ## Owns
 
 - Requests and actions: `server-action.ts` (`defineAction`, `land`, the one way a staff mutation is
-  written), `form-parse.ts`, `form-drafts.ts`, `navigation.ts`, `render-connection.ts`,
+  written), `staff-shop-route.ts` (`staffShopRoute`, the one way a staff route handler is written), `form-parse.ts`, `form-drafts.ts`, `navigation.ts`, `render-connection.ts`,
   `same-origin.ts`, `settle-with-limit.ts`, `undo.ts`, `undo-subjects.ts`, `search.ts`.
 - Security: `content-security-policy.ts`, `security-headers.ts`, `csp-reports.ts`, `cron-auth.ts`,
   `cron-route.ts`, `webhook-events.ts`, `webhook-refusal.ts`, `sealed-secret-samples.ts`.
@@ -23,6 +23,9 @@ belongs in another area.
 
 - `defineAction` runs session, then every gate, then the form, then `run`, then one revalidate and
   redirect; every refusal throws. A notice code is spelled once, at its `land(…)`.
+- `staffShopRoute` answers a route's `before` refusal, then the session, then a 404 unless the URL's
+  `shopSlug` is the session's shop's slug, then a 403 for a missing `allow` capability, and only
+  then `run`.
 - `render-connection.ts` is for App Router server pages and layouts only; browser reporting and
   instrumentation never import it. `sentry-browser.ts` has no server or framework imports, since
   `src/instrumentation-client.ts` is a browser entrypoint. `sentry-server.ts` loads the SDK only

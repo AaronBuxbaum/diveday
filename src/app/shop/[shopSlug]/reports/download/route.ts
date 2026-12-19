@@ -1,7 +1,4 @@
-import { canPerson } from "@/db/accounts/authz";
-import { getDb } from "@/db/client";
-import { getShopById } from "@/db/shop-setup/shops";
-import { requireStaffSession } from "@/features/accounts/session";
+import { staffShopRoute } from "@/features/platform/staff-shop-route";
 import {
   formatReportMoney,
   getYearMonthInputs,
@@ -22,50 +19,46 @@ import { yearReportCsv } from "./year-report-csv";
  * A CSV of one month's report — "just this month's numbers" for an owner's accountant, distinct
  * from the full-shop export (the right tool for a bookkeeper, the wrong one for this).
  */
-export async function GET(request: Request, { params }: { params: Promise<{ shopSlug: string }> }) {
-  const { shopSlug } = await params;
-  const session = await requireStaffSession();
-  const db = await getDb();
-  const shop = await getShopById(db, session.user.shopId);
-  if (!shop || shop.slug !== shopSlug) return new Response("Not found", { status: 404 });
-  if (!(await canPerson(db, shop.id, session.user.personId, "viewShopReports"))) {
-    return new Response("Reports are limited to the shop's owner or manager.", { status: 403 });
-  }
-  const currency = toShopCurrency(shop.currency);
+export const GET = staffShopRoute({
+  allow: "viewShopReports",
+  refusal: "Reports are limited to the shop's owner or manager.",
+  run: async ({ request, db, shop }) => {
+    const currency = toShopCurrency(shop.currency);
 
-  const now = nowDate();
-  const todayWall = utcToWallTime(now, shop.timezone);
-  const search = new URL(request.url).searchParams;
-  const yearParam = search.get("year");
-  if (yearParam !== null) {
-    // The year as twelve month rows.
-    const seasonStart = { month: shop.seasonStartMonth, day: shop.seasonStartDay };
-    const year = /^\d{4}$/.test(yearParam) ? Number(yearParam) : null;
-    if (year === null || year > currentShopSeason(now, shop.timezone, seasonStart).year) {
-      return new Response("Expected year=YYYY", { status: 400 });
+    const now = nowDate();
+    const todayWall = utcToWallTime(now, shop.timezone);
+    const search = new URL(request.url).searchParams;
+    const yearParam = search.get("year");
+    if (yearParam !== null) {
+      // The year as twelve month rows.
+      const seasonStart = { month: shop.seasonStartMonth, day: shop.seasonStartDay };
+      const year = /^\d{4}$/.test(yearParam) ? Number(yearParam) : null;
+      if (year === null || year > currentShopSeason(now, shop.timezone, seasonStart).year) {
+        return new Response("Expected year=YYYY", { status: 400 });
+      }
+      const months = await getYearMonthInputs(db, shop.id, {
+        timeZone: shop.timezone,
+        currency,
+        ...shopSeasonOf(year, seasonStart),
+        now,
+      });
+      const money = (cents: number) => formatReportMoney(cents, currency, shop.defaultLocale);
+      const csv = yearReportCsv(
+        months.map(({ month, input }) => ({ month, report: summarizeMonth(input) })),
+        money,
+      );
+      return csvResponse(
+        csv,
+        `diveday-report-${shop.slug}-${year}-${exportDateStamp(now, shop.timezone)}.csv`,
+      );
     }
-    const months = await getYearMonthInputs(db, shop.id, {
-      timeZone: shop.timezone,
-      currency,
-      ...shopSeasonOf(year, seasonStart),
-      now,
-    });
-    const money = (cents: number) => formatReportMoney(cents, currency, shop.defaultLocale);
-    const csv = yearReportCsv(
-      months.map(({ month, input }) => ({ month, report: summarizeMonth(input) })),
-      money,
-    );
-    return csvResponse(
-      csv,
-      `diveday-report-${shop.slug}-${year}-${exportDateStamp(now, shop.timezone)}.csv`,
-    );
-  }
-  const requested = parseMonthKey(search.get("month"));
-  const current: MonthRef = requested ?? { year: todayWall.year, month: todayWall.month };
-  const t = staffTranslator(await requestLocale(shop.defaultLocale));
-  const { fileName, csv } = await monthReportFile(db, shop, current, now, t);
-  return csvResponse(csv, fileName);
-}
+    const requested = parseMonthKey(search.get("month"));
+    const current: MonthRef = requested ?? { year: todayWall.year, month: todayWall.month };
+    const t = staffTranslator(await requestLocale(shop.defaultLocale));
+    const { fileName, csv } = await monthReportFile(db, shop, current, now, t);
+    return csvResponse(csv, fileName);
+  },
+});
 
 function csvResponse(csv: string, fileName: string): Response {
   return new Response(csv, {
