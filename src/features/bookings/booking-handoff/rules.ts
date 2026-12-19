@@ -24,6 +24,9 @@ export type KnownDiverFact =
 export const NEVER_HANDED_OFF = [
   "answers",
   "medical",
+  "medicalAnswers",
+  "medicalAlert",
+  "responses",
   "dateOfBirth",
   "emergencyContactPhone",
   "identifier",
