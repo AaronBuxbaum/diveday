@@ -2,13 +2,17 @@ import { describe, expect, it } from "vitest";
 import { recordWaiverTemplate } from "@/db/waivers/waivers-templates";
 import { DEFAULT_WAIVER_BODY } from "@/lib/waivers/waivers";
 import { fileScopedShopContext } from "@/test/db";
-import { firstRunFrom, liveReleaseIsSample, loadFirstRunFacts } from "./first-run";
+import { firstRunFrom, liveReleaseIsSample, readFirstRun } from "./first-run";
 
 const ctx = fileScopedShopContext();
 
 /** The facts, or a failure: every test below leaves at least one step open. */
-async function factsOf(...args: Parameters<typeof loadFirstRunFacts>) {
-  const facts = await loadFirstRunFacts(...args);
+async function factsOf(
+  db: Parameters<typeof readFirstRun>[0],
+  shop: Parameters<typeof firstRunFrom>[1] & { id: string },
+  stripeAccount: Parameters<typeof firstRunFrom>[2],
+) {
+  const facts = firstRunFrom(await readFirstRun(db, shop.id), shop, stripeAccount);
   if (!facts) throw new Error("expected an open step");
   return facts;
 }
@@ -23,7 +27,7 @@ const BARE = {
   emergencyReference: { lines: [], vessel: "", shoreContact: "", plan: "" },
 };
 
-describe("loadFirstRunFacts", () => {
+describe("the first-run facts of a shop", () => {
   it("counts the release as done only once it is the shop's own words", async () => {
     const { db, shop } = ctx;
     await recordWaiverTemplate(db, { shopId: shop.id, body: DEFAULT_WAIVER_BODY, material: true });

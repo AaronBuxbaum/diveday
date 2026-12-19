@@ -109,15 +109,6 @@ export function firstRunFrom(
   return doneCount === done.length ? null : { steps, doneCount };
 }
 
-/** {@link readFirstRun} then {@link firstRunFrom}, for a caller with nothing to overlap. */
-export async function loadFirstRunFacts(
-  db: AppDb,
-  shop: FirstRunShop,
-  stripeAccount: ShopStripeAccount | null,
-): Promise<FirstRunFacts | null> {
-  return firstRunFrom(await readFirstRun(db, shop.id), shop, stripeAccount);
-}
-
 /**
  * Whether divers are still signing DiveDay's sample release: the one setup
  * step that outlives first run on Today. An owner

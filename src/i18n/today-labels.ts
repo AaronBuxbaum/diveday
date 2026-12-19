@@ -2,7 +2,7 @@ import type { BlockerLabelRef } from "@/lib/boarding/blockers";
 import type { ReadinessBlocker, ReadinessBlockerCode } from "@/lib/boarding/readiness";
 import { READINESS_BLOCKERS, type WaiverBatchCode } from "@/lib/boarding/readiness-blocker-codes";
 import type { RollCallGapReason } from "@/lib/boarding/roll-call-gaps";
-import { type Copy, resolveCopy } from "@/lib/platform/copy";
+import type { Copy } from "@/lib/platform/copy";
 import { formatDateTimeTz } from "@/lib/time/format";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 import { awayDatesText } from "./away-labels";
@@ -16,10 +16,6 @@ import type { StaffTranslator } from "./staff-messages";
  */
 function blockerActionLabelCopy(code: ReadinessBlockerCode): Copy {
   return { key: READINESS_BLOCKERS[code].fixKey };
-}
-
-export function blockerActionLabelText(t: StaffTranslator, code: ReadinessBlockerCode): string {
-  return resolveCopy(t, blockerActionLabelCopy(code));
 }
 
 /** A blocked row's action word from the reference `src/lib/boarding/blockers.ts` decided on. */

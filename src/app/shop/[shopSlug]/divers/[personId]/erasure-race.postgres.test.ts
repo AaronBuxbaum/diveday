@@ -5,6 +5,7 @@ import type { AppDb } from "@/db/client";
 import { mergeDiverRecords } from "@/db/people/diver-merge";
 import { cards, peopleWithRemoved, personRoles, shops, userAccounts } from "@/db/schema";
 import { anonymizeDiver } from "@/features/records/anonymize";
+import "@/test/harness";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
 import { redirectedTo, staffSession } from "@/test/staff-session";
 import { wholeCard } from "@/test/whole-card";
@@ -18,10 +19,6 @@ vi.mock("next/navigation", () => ({
   }),
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/db/client", async (original) => ({
-  ...(await original<typeof import("@/db/client")>()),
-  getDb: vi.fn(),
-}));
 vi.mock("@/features/accounts/session", async () =>
   (await import("@/test/staff-session")).sessionMockOverStaffSession(),
 );

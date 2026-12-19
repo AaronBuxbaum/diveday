@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { INTEGRATION_PROVIDER_REGISTRY, listIntegrationProviders } from "./registry";
+import { INTEGRATION_PROVIDER_REGISTRY } from "./registry";
 
 describe("integration provider registry", () => {
   it("keeps every provider in one public register", () => {
-    expect(listIntegrationProviders().map((provider) => provider.id)).toEqual([
+    expect(Object.keys(INTEGRATION_PROVIDER_REGISTRY)).toEqual([
       "shopify",
       "quickbooks",
       "square",

@@ -59,7 +59,6 @@ vi.mock("@/db/training/course-forms", () => ({
 }));
 vi.mock("@/features/training/courses/store", () => ({
   getCourseBySlug: vi.fn(),
-  courseIdsEverOnBoard: vi.fn(async () => new Set<string>()),
   getCourseTemplateUpdate: vi.fn(),
 }));
 vi.mock("@/db/accounts/authz", () => ({

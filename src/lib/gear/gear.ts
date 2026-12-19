@@ -113,14 +113,6 @@ type GearKindWithNoFleetPosition = Exclude<GearItemKind, (typeof GEAR_KIND_ORDER
 /** `Record<never, never>` is `{}`; a missing kind makes `{}` a type error naming it. */
 const _everyGearKindHasAFleetPosition: Record<GearKindWithNoFleetPosition, never> = {};
 
-const GEAR_KIND_RANK = new Map<GearItemKind, number>(
-  GEAR_KIND_ORDER.map((kind, index) => [kind, index]),
-);
-
-export function gearKindRank(kind: GearItemKind): number {
-  return GEAR_KIND_RANK.get(kind) ?? GEAR_KIND_ORDER.length;
-}
-
 /** Conventional renewal months per clock, suggested never enforced; printed-expiry clocks have none. */
 export const GEAR_SERVICE_INTERVAL_MONTHS: Record<GearServiceKind, number | null> = {
   service: 12,

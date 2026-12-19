@@ -62,7 +62,10 @@ test.describe("as captain", () => {
     // Still the promo-specific reason, never a message about a surface this
     // captain never asked for — the whole point of the separate notice code.
     await expect(flash).not.toContainText(
-      "The rental catalog, rental prices, and Stripe connection",
+      staffTranslator("en-US")("settings.main.notice.notAuthorized"),
+    );
+    await expect(flash).not.toContainText(
+      staffTranslator("en-US")("settings.main.paymentsGate.notice"),
     );
     await expect(flash).not.toContainText("Shop settings are managed by the owner");
   });

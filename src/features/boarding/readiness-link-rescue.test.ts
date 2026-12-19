@@ -21,10 +21,15 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
-  emailFreshReadinessLink,
   planReadinessLinkRescue,
   RESCUE_RESEND_COOLDOWN_MS,
+  sendPlannedReadinessLink,
 } from "./readiness-link-rescue";
+
+async function emailFreshReadinessLink(db: AppDb, token: string, now: Date = nowDate()) {
+  const plan = await planReadinessLinkRescue(db, token, now);
+  return plan.ok ? sendPlannedReadinessLink(db, plan, now) : plan.reason;
+}
 
 /**
  * Whoever holds an expired readiness URL can reach this, including whoever it leaked to: the caller

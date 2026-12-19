@@ -5,7 +5,6 @@ import { fileScopedShopContext } from "@/test/db";
 import {
   beginBackupDelivery,
   finishBackupDelivery,
-  hasDeliveredScheduledBackup,
   listBackupDeliveries,
   listShopsDueForBackup,
 } from "./delivery-store";
@@ -80,59 +79,6 @@ describe("delivery lifecycle", () => {
 
     const page = await listBackupDeliveries(db, shop.id, { pageSize: 10 });
     expect(page.rows[0]).toMatchObject({ status: "failed", errorCode: "bucket_not_found" });
-  });
-});
-
-describe("hasDeliveredScheduledBackup", () => {
-  it("counts only a succeeded scheduled delivery for that period", async () => {
-    const { db, shop } = await bareShop("idempotency");
-
-    expect(await hasDeliveredScheduledBackup(db, shop.id, PERIOD)).toBe(false);
-
-    // A failed scheduled attempt does not satisfy the week.
-    const failed = await beginBackupDelivery(db, {
-      shopId: shop.id,
-      periodKey: PERIOD,
-      trigger: "scheduled",
-    });
-    await finishBackupDelivery(db, {
-      id: failed.id,
-      shopId: shop.id,
-      status: "failed",
-      errorCode: "network_unreachable",
-    });
-    expect(await hasDeliveredScheduledBackup(db, shop.id, PERIOD)).toBe(false);
-
-    // A *manual* success mid-week does not either — the scheduled cadence still owes its run.
-    const manual = await beginBackupDelivery(db, {
-      shopId: shop.id,
-      periodKey: PERIOD,
-      trigger: "manual",
-    });
-    await finishBackupDelivery(db, {
-      id: manual.id,
-      shopId: shop.id,
-      status: "succeeded",
-      objectKey: "k.zip",
-      byteCount: 1,
-    });
-    expect(await hasDeliveredScheduledBackup(db, shop.id, PERIOD)).toBe(false);
-
-    const scheduled = await beginBackupDelivery(db, {
-      shopId: shop.id,
-      periodKey: PERIOD,
-      trigger: "scheduled",
-    });
-    await finishBackupDelivery(db, {
-      id: scheduled.id,
-      shopId: shop.id,
-      status: "succeeded",
-      objectKey: "k.zip",
-      byteCount: 1,
-    });
-    expect(await hasDeliveredScheduledBackup(db, shop.id, PERIOD)).toBe(true);
-    // Another period still owes.
-    expect(await hasDeliveredScheduledBackup(db, shop.id, "2099-W08")).toBe(false);
   });
 });
 

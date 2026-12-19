@@ -48,7 +48,6 @@ vi.mock("@/db/accounts/authz", () => ({
 }));
 vi.mock("@/features/training/courses/store", () => ({
   getCourseBySlug: vi.fn(),
-  courseIdsEverOnBoard: vi.fn(async () => new Set<string>()),
   getCourseTemplateUpdate: vi.fn(),
 }));
 vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US") }));
