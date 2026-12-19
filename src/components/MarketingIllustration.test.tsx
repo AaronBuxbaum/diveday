@@ -3,13 +3,13 @@ import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-i18n-request";
 import "@/test/harness";
 import { diverTranslator } from "@/i18n/messages";
 import { drawn, elementsOf } from "@/test/server-tree";
 import { MarketingIllustration } from "./MarketingIllustration";
 import { MarketingMockup } from "./MarketingSections";
 
-vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US") }));
 vi.mock("@/app/actions/demo", () => ({ enterDemoAction: vi.fn() }));
 
 const { default: Home } = await import("@/app/(marketing)/page");

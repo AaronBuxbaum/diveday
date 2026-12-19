@@ -1,6 +1,7 @@
 import "@/test/fake-rate-limit";
 import "@/test/fake-request-ip";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-i18n-request";
 import { getDb } from "@/db/client";
 import "@/test/harness";
 
@@ -45,10 +46,6 @@ vi.mock("@/db/money/tips", async (importOriginal) => {
 });
 vi.mock("@/lib/messages/notifications", () => ({
   publicAppUrl: vi.fn(() => "https://diveday.test"),
-}));
-vi.mock("@/i18n/request", () => ({
-  requestFirstHandLocale: vi.fn(async () => "en-US"),
-  requestLocale: vi.fn(async () => "en-US"),
 }));
 vi.mock("@/db/after-the-dive/recap-links", () => ({ openRecapSeat: vi.fn(async () => null) }));
 vi.mock("@/features/platform/navigation", () => ({

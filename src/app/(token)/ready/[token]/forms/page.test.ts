@@ -2,6 +2,7 @@ import { and, eq, gt, isNotNull, isNull, ne } from "drizzle-orm";
 import "@/test/harness";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-i18n-request";
 import {
   issueBookingCapability,
   revokeBookingCapabilities,
@@ -44,10 +45,6 @@ const fileCtx = fileScopedShopContext();
  */
 
 vi.mock("next/server", () => ({ connection: vi.fn(async () => undefined) }));
-vi.mock("@/i18n/request", () => ({
-  requestLocale: vi.fn(async () => "en-US"),
-  requestFirstHandLocale: vi.fn(async () => null),
-}));
 
 import { checkRateLimit } from "@/lib/platform/rate-limit";
 import { saveDayOfDetailsFromReady } from "../day-of-actions";

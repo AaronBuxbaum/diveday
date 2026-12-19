@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-i18n-request";
 
 const mocks = vi.hoisted(() => ({ getShopYear: vi.fn(), render: vi.fn() }));
 vi.mock("next/og", () => ({
@@ -13,7 +14,6 @@ vi.mock("@/features/reports/reporting/store", () => ({}));
 vi.mock("@/features/reports/reporting/year", () => ({
   getShopYear: mocks.getShopYear,
 }));
-vi.mock("@/i18n/request", () => ({ requestLocale: async () => "en-US" }));
 vi.mock("@/features/public-site/og-rasterizer", () => ({
   allowSvgRasterization: async () => {},
 }));

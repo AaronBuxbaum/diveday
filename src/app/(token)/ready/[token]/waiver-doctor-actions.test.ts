@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import "@/test/harness";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-i18n-request";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import { peopleWithRemoved, waiverRecords } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
@@ -23,10 +24,6 @@ import { CALLER_IP } from "@/test/fake-request-ip";
 const fileCtx = fileScopedShopContext();
 const waiverContext = waiverContextFor(fileCtx);
 
-vi.mock("@/i18n/request", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/i18n/request")>();
-  return { ...actual, requestFirstHandLocale: vi.fn(async () => null) };
-});
 // The storage seam, not the database: the bytes' own checks are
 // `storeMedicalClearanceDocument`'s contract, tested where it lives.
 vi.mock("@/lib/platform/storage", async (importOriginal) => {

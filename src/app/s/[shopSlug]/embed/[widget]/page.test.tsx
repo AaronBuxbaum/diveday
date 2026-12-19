@@ -3,7 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { getDb } from "@/db/client";
 import "@/test/harness";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { diverTranslator } from "@/i18n/messages";
+import "@/test/fake-i18n-request";
 
 /** **A framed course reads in the shop's unit, never as a marker**. */
 
@@ -38,9 +38,6 @@ vi.mock("@/features/training/courses/store", () => ({
   activeCourseAgencies: vi.fn(async () => ["padi", "ssi"]),
 }));
 vi.mock("@/lib/messages/notifications", () => ({ publicAppUrl: () => "" }));
-vi.mock("@/i18n/request", () => ({
-  requestTranslator: vi.fn(async () => ({ locale: "en-US", t: diverTranslator("en-US") })),
-}));
 
 import {
   getShopReviewAggregate,

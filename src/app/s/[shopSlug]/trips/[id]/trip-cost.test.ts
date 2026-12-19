@@ -5,6 +5,7 @@ import "@/test/harness";
 import { and, asc, eq, gt, isNull } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { describe, expect, it, vi } from "vitest";
+import "@/test/fake-i18n-request";
 import "@/test/fake-analytics";
 import type { AppDb } from "@/db/client";
 import { trips } from "@/db/schema";
@@ -22,11 +23,6 @@ import "@/test/fake-request-ip";
  * `DIVEDAY_PRINT_QUERY_COUNTS=1 pnpm test <this file> --silent=false` prints each.
  */
 
-vi.mock("@/i18n/request", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/i18n/request")>()),
-  requestLocale: vi.fn(async () => "en-US" as const),
-  requestFirstHandLocale: vi.fn(async () => "en-US" as const),
-}));
 vi.mock("next/server", () => ({ after: vi.fn() }));
 
 import { readTripPage } from "./_lib/page-reads";

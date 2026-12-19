@@ -1,6 +1,7 @@
 import "@/test/fake-rate-limit";
 import "@/test/fake-request-ip";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-i18n-request";
 import { getDb } from "@/db/client";
 import "@/test/harness";
 import type { ReadyPageData } from "@/features/boarding/ready";
@@ -35,7 +36,6 @@ vi.mock("@/lib/platform/storage", () => ({
   storeRecapImage: vi.fn(async () => ({ status: "stored", url: "https://img/reef.jpg" })),
   deleteStoredImage: vi.fn(),
 }));
-vi.mock("@/i18n/request", () => ({ requestFirstHandLocale: vi.fn(async () => "en-US") }));
 vi.mock("@/db/after-the-dive/recap-links", () => ({
   recapTokenFor: vi.fn(
     async (_db: unknown, seat: { shopId: string; bookingId: string }) =>

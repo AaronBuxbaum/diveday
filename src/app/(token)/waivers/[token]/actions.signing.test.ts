@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-i18n-request";
 import "@/test/fake-analytics";
 import { issueCapability } from "@/db/accounts/capabilities";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
@@ -37,14 +38,6 @@ const ctx = fileScopedShopContext();
 vi.mock("next/server", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next/server")>();
   return { ...actual, after: vi.fn() };
-});
-vi.mock("@/i18n/request", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/i18n/request")>();
-  return {
-    ...actual,
-    requestFirstHandLocale: vi.fn(async () => "en-US"),
-    requestLocale: vi.fn(async () => "en-US"),
-  };
 });
 vi.mock("@/features/platform/render-connection", () => ({
   connectionForRoute: vi.fn(async () => undefined),

@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
+import "@/test/fake-i18n-request";
 import "@/test/fake-analytics";
 import "@/test/harness";
 import { fileScopedShopContext } from "@/test/db";
@@ -24,10 +25,6 @@ vi.mock("next/server", async (importOriginal) => ({
   after: vi.fn((callback: () => unknown) => {
     pending.push(callback);
   }),
-}));
-vi.mock("@/i18n/request", () => ({
-  requestLocale: vi.fn(async () => "en-US" as const),
-  requestFirstHandLocale: vi.fn(async () => "en-US" as const),
 }));
 vi.mock("@/lib/platform/log", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/platform/log")>()),

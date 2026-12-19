@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-i18n-request";
 import { getDb } from "@/db/client";
 import { diverTranslator } from "@/i18n/messages";
 import { NotFound } from "@/test/harness";
@@ -36,10 +37,6 @@ vi.mock("@/features/people/self-registration", () => ({
 vi.mock("@/features/ai/assists/store", () => ({
   assistsAvailable: vi.fn(async () => true),
   runAssist: vi.fn(),
-}));
-vi.mock("@/i18n/request", () => ({
-  requestLocale: vi.fn(async () => "en-US"),
-  requestTranslator: vi.fn(async () => ({ locale: "en-US", t: diverTranslator("en-US") })),
 }));
 
 import { runAssist } from "@/features/ai/assists/store";

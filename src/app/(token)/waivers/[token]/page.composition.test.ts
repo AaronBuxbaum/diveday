@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { setRequestFirstHandLocale } from "@/test/fake-i18n-request";
 import "@/test/fake-analytics";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import { createBookingParty } from "@/db/bookings/bookings";
@@ -32,14 +33,6 @@ vi.mock("next/server", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next/server")>();
   return { ...actual, after: vi.fn(), connection: vi.fn(async () => undefined) };
 });
-vi.mock("@/i18n/request", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/i18n/request")>();
-  return {
-    ...actual,
-    requestFirstHandLocale: vi.fn(async () => "es-ES"),
-    requestLocale: vi.fn(async () => "en-US"),
-  };
-});
 vi.mock("@/features/platform/render-connection", () => ({
   connectionForRoute: vi.fn(async () => undefined),
 }));
@@ -64,6 +57,7 @@ import { completeWaiverAction, saveWaiverDraftAction } from "./actions";
 import { default as WaiverPage } from "./page";
 
 beforeEach(() => {
+  setRequestFirstHandLocale("es-ES");
   cookieJar = requestWith({});
 });
 afterEach(() => {

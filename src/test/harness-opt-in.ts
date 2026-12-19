@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import {
   importsClientNavigation,
   importsFakeAnalytics,
+  importsFakeI18nRequest,
   importsFakeRateLimit,
   importsFakeRequestIp,
   importsFakeSession,
@@ -44,4 +45,8 @@ export function testFileImportsFakeRequestIp(testPath: string | undefined): bool
 
 export function testFileImportsFakeAnalytics(testPath: string | undefined): boolean {
   return importsFakeAnalytics(testFileSource(testPath));
+}
+
+export function testFileImportsFakeI18nRequest(testPath: string | undefined): boolean {
+  return importsFakeI18nRequest(testFileSource(testPath));
 }

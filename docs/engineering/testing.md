@@ -143,6 +143,8 @@ sign-in has been used in the same file. `src/test/setup.ts` loads it before the 
 
 **The fake analytics.** A test of code that tracks an event imports `@/test/fake-analytics` (bare, or for the `trackEvent` spy) and asserts on the spy: `expect(trackEvent).toHaveBeenCalledWith({ name: "…", … })`. `trackEvent` is a recording `vi.fn` that resolves by default, the rest of the platform module stays real, and every test starts with no calls. It loads the same way as the fake gate, and the repo's mock count refuses a new hand-written mock of the module.
 
+**The fake request locale.** A test of a page or action that reads the request's language imports `@/test/fake-i18n-request` (bare, or for `setRequestLocale`, `setRequestFirstHandLocale` and the `requestLocale`, `requestFirstHandLocale` and `requestTranslator` spies). The three read `en-US` with no first-hand evidence by default, and `setRequestLocale("es-ES")` makes them (the translator included) answer Spanish; the rest of the i18n request module stays real. Set it in a `beforeEach` or inside the test: every test starts back on the defaults, so a call at the top of the file does not last. It loads the same way as the fake gate, and the repo's mock count refuses a new hand-written mock of the module.
+
 Test support lives in `src/test/` or in a `*.test-support.ts` file beside what it serves; `check:architecture` refuses a product file that imports from `src/test/`.
 
 ### The client navigation hooks

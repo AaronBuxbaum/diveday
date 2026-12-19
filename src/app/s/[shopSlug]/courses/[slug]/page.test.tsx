@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { getDb } from "@/db/client";
+import { setRequestLocale } from "@/test/fake-i18n-request";
 import { revokeAtFakeGate, signInAtFakeGate } from "@/test/fake-session";
 import "@/test/harness";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -11,7 +12,12 @@ import type { DiverLocale } from "@/i18n/settings";
 import { courseTemplateSnapshot } from "@/lib/training/course-template-sync";
 import { NotFound } from "@/test/harness";
 
-const request = vi.hoisted(() => ({ locale: "en-US" as DiverLocale }));
+const request = { locale: "en-US" as DiverLocale };
+
+function speak(locale: DiverLocale) {
+  request.locale = locale;
+  setRequestLocale(locale);
+}
 
 vi.mock("next/server", () => ({ connection: vi.fn(async () => undefined) }));
 vi.mock("@/app/actions/inquiry", () => ({
@@ -27,12 +33,6 @@ vi.mock("@/features/crew-and-boats/crew-away-diver", () => ({
 }));
 vi.mock("@/features/public-site/public-staff-profiles", () => ({
   assignedPublicStaffProfiles: vi.fn(async () => []),
-}));
-vi.mock("@/i18n/request", () => ({
-  requestTranslator: async () => ({
-    locale: request.locale,
-    t: diverTranslator(request.locale),
-  }),
 }));
 
 import { submitInquiryAction } from "@/app/actions/inquiry";
@@ -156,7 +156,7 @@ afterEach(cleanup);
 
 describe.each(["en-US", "es-ES"] as const)("public course requests in %s", (locale) => {
   it.each(scenarios)("accepts a request with $name", async ({ email, phone, hasSession }) => {
-    request.locale = locale;
+    speak(locale);
     const t = diverTranslator(locale);
     vi.mocked(shopBySlugCached).mockResolvedValue(shop(email, phone));
     vi.mocked(listUpcomingSessionsForCourse).mockResolvedValue(hasSession ? [scheduled] : []);
@@ -221,7 +221,7 @@ describe.each(["en-US", "es-ES"] as const)("public course requests in %s", (loca
   });
 
   it("keeps hidden courses unavailable to a signed-out diver", async () => {
-    request.locale = locale;
+    speak(locale);
     vi.mocked(shopBySlugCached).mockResolvedValue(shop(null, null));
     vi.mocked(getCourseBySlug).mockResolvedValue({ ...course, isActive: false });
     await expect(
@@ -234,7 +234,7 @@ describe.each(["en-US", "es-ES"] as const)("public course requests in %s", (loca
   it("keeps hidden courses unavailable to staff whose account was revoked after sign-in", async () => {
     signInAtFakeGate("captain", { shop: { id: "shop-1", slug: "blue-mantis" } });
     revokeAtFakeGate();
-    request.locale = locale;
+    speak(locale);
     vi.mocked(shopBySlugCached).mockResolvedValue(shop(null, null));
     vi.mocked(getCourseBySlug).mockResolvedValue({ ...course, isActive: false });
     await expect(
@@ -251,7 +251,7 @@ describe("public Open Water template copy", () => {
     { locale: "es-ES" as const, legacyVersion: false },
     { locale: "es-ES" as const, legacyVersion: true },
   ])("uses $locale copy for template-owned pricing text", async ({ locale, legacyVersion }) => {
-    request.locale = locale;
+    speak(locale);
     vi.mocked(shopBySlugCached).mockResolvedValue(shop(null, null));
     vi.mocked(getCourseBySlug).mockResolvedValue(openWaterTemplateCourse(legacyVersion));
     vi.mocked(listUpcomingSessionsForCourse).mockResolvedValue([]);
@@ -296,7 +296,7 @@ describe("public Open Water template copy", () => {
   ])(
     "shows $locale readers the untouched template's overview in their language (issue #4915)",
     async ({ locale, shown }) => {
-      request.locale = locale;
+      speak(locale);
       vi.mocked(shopBySlugCached).mockResolvedValue(shop(null, null));
       vi.mocked(getCourseBySlug).mockResolvedValue({
         ...openWaterTemplateCourse(),
@@ -313,7 +313,7 @@ describe("public Open Water template copy", () => {
   );
 
   it("preserves shop-edited inclusion and FAQ text on the Spanish page", async () => {
-    request.locale = "es-ES";
+    speak("es-ES");
     const shopCopy = openWaterTemplateCourse();
     vi.mocked(shopBySlugCached).mockResolvedValue(shop(null, null));
     vi.mocked(getCourseBySlug).mockResolvedValue({
@@ -347,7 +347,7 @@ describe("public Open Water template copy", () => {
 
 describe("public course structured data", () => {
   it.each(["en-US", "es-ES"] as const)("keeps internal copy out of %s JSON-LD", async (locale) => {
-    request.locale = locale;
+    speak(locale);
     vi.mocked(shopBySlugCached).mockResolvedValue(shop(null, null));
     vi.mocked(getCourseBySlug).mockResolvedValue({
       ...course,
@@ -366,7 +366,7 @@ describe("public course structured data", () => {
   });
 
   it("publishes the summary with resolved depth markers", async () => {
-    request.locale = "en-US";
+    speak("en-US");
     vi.mocked(shopBySlugCached).mockResolvedValue(shop(null, null));
     vi.mocked(getCourseBySlug).mockResolvedValue({ ...course, summary: "Dive to {depth18}." });
     vi.mocked(listUpcomingSessionsForCourse).mockResolvedValue([]);
@@ -381,7 +381,7 @@ describe("public course structured data", () => {
 
   it("emits no graph for a hidden course in staff preview", async () => {
     signInAtFakeGate("captain", { shop: { id: "shop-1", slug: "blue-mantis" } });
-    request.locale = "en-US";
+    speak("en-US");
     vi.mocked(shopBySlugCached).mockResolvedValue(shop(null, null));
     vi.mocked(getCourseBySlug).mockResolvedValue({ ...course, isActive: false });
     vi.mocked(listUpcomingSessionsForCourse).mockResolvedValue([]);

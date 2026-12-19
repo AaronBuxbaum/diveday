@@ -1,5 +1,6 @@
 import { eq, sql } from "drizzle-orm";
-import { expect, it, onTestFinished, vi } from "vitest";
+import { expect, it, onTestFinished } from "vitest";
+import "@/test/fake-i18n-request";
 import { tripScheduleDays } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
@@ -7,8 +8,6 @@ import { createTrip, editTrip, listStaff, moveTrip } from "@/db/trips/trips";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { buildOfflineManifestCopies } from "./payload";
 import { nextOfflineManifestSnapshotRevision } from "./store";
-
-vi.mock("@/i18n/request", () => ({ requestLocale: async () => "en-US" }));
 
 async function fixture() {
   const pg = await postgresTestDb();

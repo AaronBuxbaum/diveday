@@ -2,6 +2,7 @@ import type { ReactElement } from "react";
 import { getDb } from "@/db/client";
 import "@/test/harness";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-i18n-request";
 import type { ReadyPageData } from "@/features/boarding/ready";
 
 vi.mock("@/features/platform/render-connection", () => ({
@@ -24,7 +25,6 @@ vi.mock("@/features/bookings/seat-claims/store", async (original) => ({
   ...(await original<typeof import("@/features/bookings/seat-claims/store")>()),
   issuePartySeatClaims: vi.fn(async () => []),
 }));
-vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US") }));
 
 import { getBookedCard, getReadyPageData } from "@/features/boarding/ready";
 import { issuePartySeatClaims } from "@/features/bookings/seat-claims/store";

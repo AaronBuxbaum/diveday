@@ -1,11 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { DiverLocale } from "@/i18n/settings";
+import { requestLocale, setRequestLocale } from "@/test/fake-i18n-request";
 
 const auth = vi.fn();
-const requestLocale = vi.fn<() => Promise<DiverLocale>>();
 
 vi.mock("@/db/accounts/auth", () => ({ auth: () => auth() }));
-vi.mock("@/i18n/request", () => ({ requestLocale: () => requestLocale() }));
 vi.mock("@/app/actions/demo", () => ({ enterDemoAction: async () => {} }));
 
 const { MarketingNav } = await import("./MarketingNav");
@@ -22,8 +20,7 @@ function pendingSession() {
 
 beforeEach(() => {
   auth.mockReset();
-  requestLocale.mockReset();
-  requestLocale.mockResolvedValue("es-ES");
+  setRequestLocale("es-ES");
 });
 
 describe("MarketingNav", () => {
