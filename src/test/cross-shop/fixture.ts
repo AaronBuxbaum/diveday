@@ -240,21 +240,39 @@ async function many(db: AppDb, query: SQL): Promise<string[]> {
   return (await rows<{ v: string }>(db, query)).map((row) => row.v);
 }
 
+const MINTED_TYPES = new Set(["uuid", "timestamp with time zone", "timestamp without time zone"]);
+
+function seedOrder(table: string, alias: string, columns: Column[]): string {
+  const minted = columns
+    .filter((column) => column.table === table && MINTED_TYPES.has(column.type))
+    .map((column) => `'${column.column}'`);
+  const row = `(to_jsonb(${alias}) - array[${minted.join(", ") || "''"}]::text[])::text`;
+  return `regexp_replace(${row}, '${LEAK_MARKER}[0-9]+', '', 'g')`;
+}
+
 /** Shop A's own ids, by the parameter names the sweep fills. */
-async function targetsIn(db: AppDb, shopId: string): Promise<Record<string, unknown>> {
+async function targetsIn(
+  db: AppDb,
+  shopId: string,
+  columns: Column[],
+): Promise<Record<string, unknown>> {
   const tripIds = await many(
     db,
-    sql`select t.id::text as v from trips t where t.shop_id = ${shopId}
-         order by (select count(*) from bookings b where b.trip_id = t.id) desc, t.id limit 3`,
+    sql.raw(`select t.id::text as v from trips t where t.shop_id = '${shopId}'
+         order by (select count(*) from bookings b where b.trip_id = t.id) desc,
+           ${seedOrder("trips", "t", columns)} limit 3`),
   );
   const tripId = tripIds[0];
   const bookingIds = await many(
     db,
-    sql`select b.id::text as v from bookings b where b.trip_id = ${tripId ?? null} order by b.id limit 5`,
+    sql.raw(`select b.id::text as v from bookings b where b.trip_id = '${tripId}'
+         order by ${seedOrder("bookings", "b", columns)} limit 5`),
   );
   const personIds = await many(
     db,
-    sql`select distinct b.person_id::text as v from bookings b where b.trip_id = ${tripId ?? null} limit 5`,
+    sql.raw(`select p.id::text as v from people p
+         where p.id in (select person_id from bookings where trip_id = '${tripId}')
+         order by ${seedOrder("people", "p", columns)} limit 5`),
   );
   const person = (
     await rows<{ email: string | null; phone: string | null }>(
@@ -266,12 +284,14 @@ async function targetsIn(db: AppDb, shopId: string): Promise<Record<string, unkn
     first(
       db,
       sql.raw(
-        `select id::text as v from ${ident(table)} where shop_id = '${shopId}' order by id limit 1`,
+        `select x.id::text as v from ${ident(table)} x where x.shop_id = '${shopId}'
+           order by ${seedOrder(table, "x", columns)} limit 1`,
       ),
     );
   const siteIds = await many(
     db,
-    sql`select id::text as v from dive_sites where shop_id = ${shopId} order by id limit 3`,
+    sql.raw(`select x.id::text as v from dive_sites x where x.shop_id = '${shopId}'
+         order by ${seedOrder("dive_sites", "x", columns)} limit 3`),
   );
   const ids: Record<string, unknown> = {
     tripId,
@@ -471,7 +491,7 @@ export async function buildTwoShops(db: AppDb): Promise<TwoShops> {
     );
   const linkBaseline = await readLinks(db);
 
-  const targets = { ...(await targetsIn(db, a.id)), ...signedIn };
+  const targets = { ...(await targetsIn(db, a.id, columns)), ...signedIn };
   return {
     a,
     b,

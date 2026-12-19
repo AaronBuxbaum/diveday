@@ -1,7 +1,7 @@
 import type { AppDb } from "@/db/client";
 import type { DbFunction } from "./discover";
 import type { TwoShops } from "./fixture";
-import { type Evidence, findShopAValues, stringsIn } from "./oracle";
+import { type Evidence, findShopAValues, shapeOf, stringsIn } from "./oracle";
 import { argumentsFor, functionKey, type HandFill, type Perspective } from "./plan";
 
 /**
@@ -27,6 +27,7 @@ export type CallOutcome = {
   changed: string[];
   /** Foreign keys on which the call left shop B a row pointing at shop A's. */
   linked: string[];
+  shape: string;
 };
 
 class RolledBack extends Error {}
@@ -66,7 +67,14 @@ export async function sweepCall(
   const key = functionKey(fn);
   const args = handFilled ? handFilled(perspective) : argumentsFor(fn, perspective);
   const excused = stringsIn(args);
-  let outcome: CallOutcome = { key, answer: "nothing", evidence: [], changed: [], linked: [] };
+  let outcome: CallOutcome = {
+    key,
+    answer: "nothing",
+    evidence: [],
+    changed: [],
+    linked: [],
+    shape: "",
+  };
   try {
     await db.transaction(async (tx) => {
       const writesBefore = await fixture.writeCount(tx as unknown as AppDb);
@@ -80,11 +88,7 @@ export async function sweepCall(
       let changed: string[] = [];
       let linked: string[] = [];
       try {
-        // Shop A's own calls may write shop A's rows; only a call as B is judged on them.
-        const wrote =
-          perspective.shop.id !== fixture.a.id &&
-          (await fixture.writeCount(tx as unknown as AppDb)) !== writesBefore;
-        if (wrote) {
+        if ((await fixture.writeCount(tx as unknown as AppDb)) !== writesBefore) {
           changed = await fixture.changedTables(tx as unknown as AppDb);
           linked = await fixture.crossLinks(tx as unknown as AppDb);
         }
@@ -101,6 +105,10 @@ export async function sweepCall(
         evidence: threw === undefined ? findShopAValues(value, fixture.fingerprint, excused) : [],
         changed,
         linked,
+        shape:
+          threw === undefined
+            ? shapeOf(value, perspective.shop.id, fixture.fingerprint)
+            : `threw ${String((threw as Error)?.message ?? threw).slice(0, 160)}`,
       };
       throw new RolledBack();
     });

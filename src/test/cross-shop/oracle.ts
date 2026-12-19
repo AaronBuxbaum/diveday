@@ -70,3 +70,27 @@ export function stringsIn(value: unknown): Set<string> {
   visit(value);
   return strings;
 }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function shapeOf(value: unknown, ownShopId: string, fingerprint: ShopAFingerprint): string {
+  const seen = new Set<object>();
+  const walk = (node: unknown): unknown => {
+    if (typeof node === "string") {
+      if (node === ownShopId) return "<own shop>";
+      return UUID.test(node) && !fingerprint.ids.has(node) ? "<new id>" : node;
+    }
+    if (typeof node !== "object" || node === null) return node;
+    if (node instanceof Date) return node.toISOString();
+    if (seen.has(node)) return "<cycle>";
+    seen.add(node);
+    if (node instanceof Map) return [...node].map(([key, entry]) => [walk(key), walk(entry)]);
+    if (node instanceof Set || Array.isArray(node)) return [...node].map(walk);
+    return Object.fromEntries(
+      Object.entries(node)
+        .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+        .map(([key, entry]) => [key, walk(entry)]),
+    );
+  };
+  return JSON.stringify(walk(value)) ?? "undefined";
+}
