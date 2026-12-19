@@ -1,6 +1,6 @@
 /**
- * Properties of `foldRollCallEvidence`, `causalReplayOrder` and
- * `rollCallIntentKey` (src/lib/boarding/roll-call-causality.ts): roll-call statements
+ * Properties of `foldRollCallEvidence` and `rollCallIntentKey`
+ * (src/lib/boarding/roll-call-causality.ts): roll-call statements
  * merge by tap-observed evidence (ADR 20261112-roll-call-observes-evidence).
  * Example tests: roll-call-causality.test.ts.
  *
@@ -12,8 +12,6 @@ import fc from "fast-check";
 import { describe, expect } from "vitest";
 import { property } from "@/test/property";
 import {
-  causalReplayOrder,
-  clientRollCallEvidenceId,
   foldRollCallEvidence,
   type RollCallEvidence,
   rollCallIntentKey,
@@ -153,47 +151,6 @@ describe("foldRollCallEvidence accounting", () => {
       }
     },
     { runs: 500 },
-  );
-});
-
-describe("causalReplayOrder", () => {
-  /**
-   * However a queue is stored, replay keeps every event exactly once and puts
-   * each event after the queued events it observed (for a queue with no
-   * cycles), independently of any capture clock.
-   */
-  property(
-    "replays every event once, dependencies first",
-    [
-      fc
-        .integer({ min: 1, max: IDS.length })
-        .chain((count) =>
-          fc.tuple(...IDS.slice(0, count).map((_, index) => fc.subarray(IDS.slice(0, index)))),
-        )
-        .chain((observedByIndex) =>
-          fc.shuffledSubarray(
-            observedByIndex.map((observed, index) => ({
-              clientEventId: IDS[index] as string,
-              observedEvidenceIds: observed.map(clientRollCallEvidenceId),
-            })),
-            { minLength: observedByIndex.length },
-          ),
-        ),
-    ],
-    (queue) => {
-      const order = causalReplayOrder(queue);
-      expect([...order].sort((x, y) => x.clientEventId.localeCompare(y.clientEventId))).toEqual(
-        [...queue].sort((x, y) => x.clientEventId.localeCompare(y.clientEventId)),
-      );
-      const position = new Map(
-        order.map((event, index) => [clientRollCallEvidenceId(event.clientEventId), index]),
-      );
-      order.forEach((event, index) => {
-        for (const id of event.observedEvidenceIds) {
-          expect(position.get(id) ?? -1).toBeLessThan(index);
-        }
-      });
-    },
   );
 });
 

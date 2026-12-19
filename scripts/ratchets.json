@@ -257,7 +257,7 @@
     "scripts/visual-affected.test.mjs": 1008,
     "scripts/visual-report-lib.test.mjs": 915,
     "src/db/boarding/buddy-teams.ts": 1063,
-    "src/db/boarding/roll-call-causal-store.ts": 956,
+    "src/db/boarding/roll-call-causal-store.ts": 948,
     "src/db/bookings/booking-capabilities.ts": 1232,
     "src/db/bookings/interest-offers.optout.test.ts": 912,
     "src/db/bookings/interest-offers.ts": 961,
