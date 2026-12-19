@@ -5,6 +5,7 @@ import { setRequestLocale } from "@/test/fake-i18n-request";
 import { revokeAtFakeGate, signInAtFakeGate } from "@/test/fake-session";
 import "@/test/harness";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-next-server";
 import { COURSE_TEMPLATES } from "@/content/course-templates";
 import type { Course, Shop } from "@/db/schema";
 import { diverTranslator } from "@/i18n/messages";
@@ -19,7 +20,6 @@ function speak(locale: DiverLocale) {
   setRequestLocale(locale);
 }
 
-vi.mock("next/server", () => ({ connection: vi.fn(async () => undefined) }));
 vi.mock("@/app/actions/inquiry", () => ({
   submitInquiryAction: vi.fn<typeof import("@/app/actions/inquiry").submitInquiryAction>(
     async () => ({ success: true }),

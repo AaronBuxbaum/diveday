@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-next-server";
 import "@/test/fake-analytics";
 import { getDb } from "@/db/client";
 import { demoRoleEmail } from "@/db/people/people";
@@ -35,7 +36,6 @@ const ctx = fileScopedShopContext();
  * never the first.
  */
 
-vi.mock("next/server", () => ({ after: vi.fn() }));
 vi.mock("@/db/messages/notifications", () => ({
   sendNotification: vi.fn(async () => ({ status: "sent" })),
 }));

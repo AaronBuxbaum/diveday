@@ -7,6 +7,7 @@ import { getShopBySlug } from "@/db/shop-setup/shops";
 import { QUIET_DEMO_COOKIE, quietDemoToken } from "@/features/demo/quiet-demo-device";
 import { ALERT_EMAIL } from "@/lib/platform/platform-mail";
 import { fileScopedShopContext } from "@/test/db";
+import { runAfterCallbacks } from "@/test/fake-next-server";
 import { authApi } from "@/test/fake-sign-in";
 import { requestWith } from "@/test/harness";
 import "@/test/fake-rate-limit";
@@ -19,13 +20,6 @@ const ctx = fileScopedShopContext();
  * 20260805-demo-try-alerts).
  */
 
-const hoisted = vi.hoisted(() => ({ afterTasks: [] as Promise<unknown>[] }));
-
-vi.mock("next/server", () => ({
-  after: vi.fn((task: () => unknown) => {
-    hoisted.afterTasks.push(Promise.resolve().then(task));
-  }),
-}));
 vi.mock("@/db/messages/notifications", () => ({
   sendNotification: vi.fn(async () => ({ status: "sent" })),
 }));
@@ -46,7 +40,7 @@ async function enterDemo(form?: FormData): Promise<string> {
     if (!message.startsWith("REDIRECT:")) throw error;
     landing = message.slice("REDIRECT:".length);
   }
-  await Promise.all(hoisted.afterTasks);
+  await runAfterCallbacks();
   return landing;
 }
 
@@ -64,7 +58,6 @@ function demoForm(fields: Record<string, string>): FormData {
 async function useDb(): Promise<void> {}
 
 beforeEach(() => {
-  hoisted.afterTasks.length = 0;
   vi.mocked(getDb).mockReset();
   vi.mocked(checkRateLimit).mockResolvedValue({ allowed: true } as never);
   // `mockReset`, not `mockClear`: several tests below install a rejecting

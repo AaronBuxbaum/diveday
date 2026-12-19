@@ -1,6 +1,7 @@
 import { and, asc, eq, gt } from "drizzle-orm";
 import type { ReactElement } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import "@/test/fake-next-server";
 import { trips, tripsWithDeleted } from "@/db/schema";
 import { getShopById } from "@/db/shop-setup/shops";
 import { shopClock } from "@/features/day/shop-clock";
@@ -22,8 +23,6 @@ import { ManageTripPageBody } from "./page-body";
 import "@/test/harness";
 
 const ctx = fileScopedShopContext();
-
-vi.mock("next/server", () => ({ after: vi.fn() }));
 
 type Props = Record<string, unknown> & { children?: unknown };
 

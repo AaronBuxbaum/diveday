@@ -8,6 +8,7 @@ import { ONBOARDING_EMAIL } from "@/lib/platform/platform-mail";
 import { SETUP_REQUESTS_PER_HOUR } from "@/lib/shop-setup/setup-requests";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { runAfterCallbacks } from "@/test/fake-next-server";
 import "@/test/fake-rate-limit";
 import "@/test/fake-request-ip";
 
@@ -18,13 +19,6 @@ const ctx = fileScopedShopContext();
  * refuses, and what it tells a bot.
  */
 
-const hoisted = vi.hoisted(() => ({ afterTasks: [] as Promise<unknown>[] }));
-
-vi.mock("next/server", () => ({
-  after: vi.fn((task: () => unknown) => {
-    hoisted.afterTasks.push(Promise.resolve().then(task));
-  }),
-}));
 vi.mock("@/features/money/pricing-offer", () => ({
   requestPricingOffer: vi.fn(async () => ({
     plan: "flat_monthly",
@@ -66,18 +60,17 @@ function setUpForm(overrides: Record<string, string> = {}): FormData {
 async function submit(form: FormData) {
   try {
     const state = await submitSetupRequestAction({}, form);
-    await Promise.all(hoisted.afterTasks);
+    await runAfterCallbacks();
     return { state };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     if (!message.startsWith("REDIRECT:")) throw error;
-    await Promise.all(hoisted.afterTasks);
+    await runAfterCallbacks();
     return { redirect: message.slice("REDIRECT:".length) };
   }
 }
 
 beforeEach(async () => {
-  hoisted.afterTasks.length = 0;
   db = ctx.db;
   vi.mocked(checkRateLimit).mockReset().mockResolvedValue({ allowed: true, retryAfterMs: 0 });
   vi.mocked(trackEvent).mockClear();

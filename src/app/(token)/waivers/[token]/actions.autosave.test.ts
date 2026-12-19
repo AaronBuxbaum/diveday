@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-next-server";
 import "@/test/fake-i18n-request";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { capabilities, waiverRecords } from "@/db/schema";
@@ -27,10 +28,6 @@ const ctx = fileScopedShopContext();
  * not the shop Wi-Fi's.
  */
 
-vi.mock("next/server", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("next/server")>();
-  return { ...actual, after: vi.fn() };
-});
 let cookieJar: ReturnType<typeof requestWith>;
 
 import { closedCounterCode } from "@/db/waivers/waivers";

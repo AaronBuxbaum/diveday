@@ -5,6 +5,7 @@ import "@/test/harness";
 import { and, asc, eq, gt } from "drizzle-orm";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-next-server";
 import { shops, trips } from "@/db/schema";
 import { diverTranslator } from "@/i18n/messages";
 import { publicCoursesPath } from "@/lib/public-site/public-routes";
@@ -18,11 +19,6 @@ import { ShopPick } from "./_components/ShopPick";
 import { ShopWelcome } from "./_components/ShopWelcome";
 import { WeekLedger } from "./_components/WeekLedger";
 
-vi.mock("next/server", async (original) => ({
-  ...(await original<typeof import("next/server")>()),
-  after: vi.fn(),
-  connection: vi.fn(async () => undefined),
-}));
 vi.mock("@/features/platform/render-connection", () => ({
   connectionForRoute: vi.fn(async () => undefined),
 }));

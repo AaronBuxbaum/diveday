@@ -1,12 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import { after } from "@/test/fake-next-server";
 import { checkRateLimit, refuseRateLimit } from "@/test/fake-rate-limit";
 import { redirectedTo } from "@/test/harness";
 import "@/test/fake-request-ip";
 
-const edge = vi.hoisted(() => ({
-  after: vi.fn(),
-}));
-vi.mock("next/server", () => ({ after: edge.after }));
 const { requestDiverSignIn } = await import("./actions");
 
 function form(email: string) {
@@ -14,10 +11,6 @@ function form(email: string) {
   data.set("email", email);
   return data;
 }
-
-beforeEach(() => {
-  edge.after.mockReset();
-});
 
 /** ADR 20261125-diver-sign-in: one answer, whoever asks; the lookup and the send are deferred. */
 describe("asking for a diver sign-in link", () => {
@@ -27,7 +20,7 @@ describe("asking for a diver sign-in link", () => {
       expect(await redirectedTo(() => requestDiverSignIn("blue-mantis", form(email)))).toBe(
         "/s/blue-mantis/sign-in?sent=1",
       );
-      expect(edge.after).toHaveBeenCalledTimes(email.includes("@") ? 1 : 0);
+      expect(after).toHaveBeenCalledTimes(email.includes("@") ? 1 : 0);
     },
   );
 
@@ -37,6 +30,6 @@ describe("asking for a diver sign-in link", () => {
       await redirectedTo(() => requestDiverSignIn("blue-mantis", form("ana@example.com"))),
     ).toBe("/s/blue-mantis/sign-in?sent=1");
     expect(checkRateLimit).toHaveBeenCalledTimes(2);
-    expect(edge.after).not.toHaveBeenCalled();
+    expect(after).not.toHaveBeenCalled();
   });
 });

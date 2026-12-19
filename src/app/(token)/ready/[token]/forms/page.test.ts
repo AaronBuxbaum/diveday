@@ -2,6 +2,7 @@ import { and, eq, gt, isNotNull, isNull, ne } from "drizzle-orm";
 import "@/test/harness";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-next-server";
 import "@/test/fake-i18n-request";
 import {
   issueBookingCapability,
@@ -43,8 +44,6 @@ const fileCtx = fileScopedShopContext();
  * form owed, a minor's form, a version that changed under the page, a name
  * that is not the student's — never a session.
  */
-
-vi.mock("next/server", () => ({ connection: vi.fn(async () => undefined) }));
 
 import { checkRateLimit } from "@/lib/platform/rate-limit";
 import { saveDayOfDetailsFromReady } from "../day-of-actions";

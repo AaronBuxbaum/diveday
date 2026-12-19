@@ -119,6 +119,12 @@ export function importsFakeI18nRequest(source: string): boolean {
   return FAKE_I18N_REQUEST_IMPORT.test(source);
 }
 
+const FAKE_NEXT_SERVER_IMPORT = /\b(?:from|import)\s+["']@\/test\/fake-next-server["']/;
+
+export function importsFakeNextServer(source: string): boolean {
+  return FAKE_NEXT_SERVER_IMPORT.test(source);
+}
+
 function ownsModuleFakes(source: string): boolean {
   return (
     importsHarness(source) ||
@@ -128,7 +134,8 @@ function ownsModuleFakes(source: string): boolean {
     importsFakeRateLimit(source) ||
     importsFakeRequestIp(source) ||
     importsFakeAnalytics(source) ||
-    importsFakeI18nRequest(source)
+    importsFakeI18nRequest(source) ||
+    importsFakeNextServer(source)
   );
 }
 

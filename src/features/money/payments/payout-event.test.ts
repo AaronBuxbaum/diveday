@@ -1,14 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
+import { runAfterCallbacks } from "@/test/fake-next-server";
 import type { StripeWebhookEvent } from "./webhook";
 
-// A paid payout's summary runs after the response; `settleAfter` is Next finishing it.
-const deferredWork = vi.hoisted(() => ({ pending: [] as Promise<unknown>[] }));
-vi.mock("next/server", () => ({
-  after: (task: () => unknown) => {
-    deferredWork.pending.push(Promise.resolve().then(task));
-  },
-}));
 vi.mock("@/features/money/payouts", () => ({
   recordStripePayout: vi.fn(),
   summarizeStripePayout: vi.fn(),
@@ -55,13 +49,8 @@ function recordedNeedingSummary() {
   });
 }
 
-async function settleAfter() {
-  await Promise.all(deferredWork.pending.splice(0));
-}
-
 afterEach(() => {
   vi.clearAllMocks();
-  deferredWork.pending.length = 0;
 });
 
 describe("applyPayoutEvent", () => {
@@ -104,7 +93,7 @@ describe("applyPayoutEvent", () => {
     recordedNeedingSummary();
     vi.mocked(summarizeStripePayout).mockResolvedValue("failed");
     expect(await applyPayoutEvent(db, payoutEvent({}), OCCURRED_AT, true)).toBe("payout_recorded");
-    await settleAfter();
+    await runAfterCallbacks();
     expect(summarizeStripePayout).toHaveBeenCalledWith(db, expect.anything(), {
       stripeAccountId: "acct_1",
       payoutId: "po_1",
@@ -118,7 +107,7 @@ describe("applyPayoutEvent", () => {
     recordedNeedingSummary();
     vi.mocked(summarizeStripePayout).mockResolvedValue("summarized");
     await applyPayoutEvent(db, payoutEvent({}), OCCURRED_AT, true);
-    await settleAfter();
+    await runAfterCallbacks();
     expect(summarizeStripePayout).toHaveBeenCalledTimes(1);
     expect(log).not.toHaveBeenCalled();
   });
@@ -127,7 +116,7 @@ describe("applyPayoutEvent", () => {
     recordedNeedingSummary();
     vi.mocked(summarizeStripePayout).mockRejectedValue(new TypeError("po_1 acct_1 secret detail"));
     await applyPayoutEvent(db, payoutEvent({}), OCCURRED_AT, true);
-    await settleAfter();
+    await runAfterCallbacks();
     expect(log).toHaveBeenCalledTimes(1);
     expect(log).toHaveBeenCalledWith("stripe_webhook.payout_summary_failed", "error", {
       errorCode: "TypeError",
@@ -166,7 +155,7 @@ describe("applyPayoutEvent", () => {
       needsSummary: false,
     });
     expect(await applyPayoutEvent(db, payoutEvent({}), OCCURRED_AT, true)).toBe("payout_recorded");
-    await settleAfter();
+    await runAfterCallbacks();
     expect(summarizeStripePayout).not.toHaveBeenCalled();
   });
 

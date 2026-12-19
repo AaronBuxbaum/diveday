@@ -14,6 +14,7 @@ import { notificationSchema } from "@/lib/messages/notifications/kinds";
 import { nowDate } from "@/lib/time/clock";
 import type { InquiryFormState } from "@/lib/training/course-inquiry";
 import { fileScopedShopContext } from "@/test/db";
+import { runAfterCallbacks } from "@/test/fake-next-server";
 import "@/test/fake-rate-limit";
 import "@/test/fake-request-ip";
 
@@ -24,13 +25,6 @@ const ctx = fileScopedShopContext();
  * public form.
  */
 
-const hoisted = vi.hoisted(() => ({ afterTasks: [] as Promise<unknown>[] }));
-
-vi.mock("next/server", () => ({
-  after: vi.fn((task: () => unknown) => {
-    hoisted.afterTasks.push(Promise.resolve().then(task));
-  }),
-}));
 vi.mock("@/db/messages/notifications", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/messages/notifications")>();
   return { ...actual, sendNotification: vi.fn(async () => ({ status: "sent" as const })) };
@@ -53,7 +47,7 @@ function requestForm(email: string): FormData {
 
 async function submit(form: FormData, courseSlug: string | null = null): Promise<InquiryFormState> {
   const state = await submitInquiryAction("blue-mantis", courseSlug, {}, form);
-  await Promise.all(hoisted.afterTasks);
+  await runAfterCallbacks();
   return state;
 }
 
@@ -61,7 +55,6 @@ const sentKinds = () =>
   vi.mocked(sendNotification).mock.calls.map(([, message]) => (message as { kind: string }).kind);
 
 beforeEach(async () => {
-  hoisted.afterTasks.length = 0;
   db = ctx.db;
   vi.mocked(getDb).mockClear();
   vi.mocked(sendNotification).mockClear();

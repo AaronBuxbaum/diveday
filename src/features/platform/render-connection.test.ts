@@ -1,13 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { connection } from "@/test/fake-next-server";
 
 const calls: string[] = [];
-
-vi.mock("next/server", () => ({
-  after: (task: () => void) => calls.push(`after:${typeof task}`),
-  connection: async () => {
-    calls.push("connection");
-  },
-}));
 
 vi.mock("@/lib/platform/observability/query-timing", () => ({
   reportRenderQueries: (route: string, schedule: unknown, options?: { fallback?: boolean }) =>
@@ -18,6 +12,9 @@ const { connectionForRoute } = await import("./render-connection");
 
 beforeEach(() => {
   calls.length = 0;
+  connection.mockImplementation(async () => {
+    calls.push("connection");
+  });
 });
 
 describe("connectionForRoute", () => {

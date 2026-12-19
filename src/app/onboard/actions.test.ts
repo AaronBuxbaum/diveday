@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-next-server";
 import { getDb } from "@/db/client";
 import { authApi } from "@/test/fake-sign-in";
 import "@/test/harness";
@@ -19,9 +20,6 @@ import "@/test/harness";
  * handle is taken at all, which is what `getDb` never being called asserts.
  */
 
-// Everything the action defers — the funnel event, the founder alert, the welcome and verification
-// mail — rides `after()`.
-vi.mock("next/server", () => ({ after: vi.fn() }));
 // The first day the form's two optional fields describe.
 vi.mock("@/features/shop-setup/first-day/store", () => ({ createFirstDay: vi.fn() }));
 

@@ -141,9 +141,9 @@ describe("harnessModuleMockCount", () => {
   it("counts a hand-written mock of each module the harness fakes, and no other", () => {
     expect(
       harnessModuleMockCount(
-        'vi.mock("next/navigation", () => ({}));\nvi.mock("next/cache");\nvi.doMock(\n  "next/headers",\n);\nvi.mock("@/features/accounts/session");\nvi.mock("@/db/accounts/auth");\nvi.mock("next/server");\nvi.mock("@/db/accounts/authz");\nvi.mock("@/db/client");\nimport "@/test/harness";',
+        'vi.mock("next/navigation", () => ({}));\nvi.mock("next/cache");\nvi.doMock(\n  "next/headers",\n);\nvi.mock("@/features/accounts/session");\nvi.mock("@/db/accounts/auth");\nvi.mock("next/server");\nvi.mock("next/image");\nvi.mock("@/db/accounts/authz");\nvi.mock("@/db/client");\nimport "@/test/harness";',
       ),
-    ).toBe(5);
+    ).toBe(6);
   });
 
   it("counts a relative path that lands on the session or the auth module", () => {
@@ -358,6 +358,25 @@ describe("the fake request locale", () => {
     const relative = 'vi.mock("../../i18n/request", () => ({}));';
     expect(harnessModuleMockCount(alias, "src/app/x.test.ts")).toBe(1);
     expect(harnessModuleMockCount(`${alias}\n${relative}`, "src/lib/x/y.test.ts")).toBe(2);
+  });
+});
+
+describe("the fake next/server", () => {
+  it("is held to the runner alone, and owns its mock", () => {
+    const file = "src/test/fake-next-server.ts";
+    expect(harnessEagerImports('import { beforeEach, vi } from "vitest";', file)).toEqual([]);
+    expect(harnessEagerImports('import type * as Server from "next/server";', file)).toEqual([]);
+    const [refusal] = harnessEagerImports('import { NextResponse } from "next/server";', file);
+    expect(refusal).toContain(`${file}: imports next/server at its top level`);
+    expect(scannedForHarnessModuleMocks(file)).toBe(false);
+  });
+
+  it("counts a hand-written mock of the module, whole or over the real one", () => {
+    const whole = 'vi.mock("next/server", () => ({ after: vi.fn() }));';
+    const spread =
+      'vi.mock("next/server", async (importOriginal) => ({ ...(await importOriginal()), after: vi.fn() }));';
+    expect(harnessModuleMockCount(whole, "src/app/x.test.ts")).toBe(1);
+    expect(harnessModuleMockCount(`${whole}\n${spread}`, "src/lib/x/y.test.ts")).toBe(2);
   });
 });
 

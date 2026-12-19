@@ -1,8 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-next-server";
 import { getDb } from "@/db/client";
 import "@/test/harness";
-
-vi.mock("next/server", () => ({ connection: vi.fn(async () => undefined) }));
 
 import { cookies } from "next/headers";
 import { recordSetupRequest } from "@/features/reports/funnel";

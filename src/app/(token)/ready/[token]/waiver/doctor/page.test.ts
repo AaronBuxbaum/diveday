@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import "@/test/harness";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-next-server";
 import "@/test/fake-i18n-request";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import { bookings, peopleWithRemoved, tripsWithDeleted, waiverRecords } from "@/db/schema";
@@ -25,11 +26,6 @@ import { CALLER_IP } from "@/test/fake-request-ip";
 // (src/test/db.ts, `fileScopedShopContext`).
 const fileCtx = fileScopedShopContext();
 const waiverContext = waiverContextFor(fileCtx);
-
-vi.mock("next/server", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("next/server")>();
-  return { ...actual, connection: vi.fn(async () => undefined) };
-});
 
 import {
   checkRateLimit,

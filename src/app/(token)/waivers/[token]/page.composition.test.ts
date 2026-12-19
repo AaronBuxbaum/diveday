@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-next-server";
 import { setRequestFirstHandLocale } from "@/test/fake-i18n-request";
 import "@/test/fake-analytics";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
@@ -29,10 +30,6 @@ import "@/test/fake-request-ip";
 const ctx = fileScopedShopContext();
 const context = waiverContextFor(ctx);
 
-vi.mock("next/server", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("next/server")>();
-  return { ...actual, after: vi.fn(), connection: vi.fn(async () => undefined) };
-});
 vi.mock("@/features/platform/render-connection", () => ({
   connectionForRoute: vi.fn(async () => undefined),
 }));

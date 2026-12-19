@@ -7,13 +7,13 @@ import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 
 const ctx = fileScopedShopContext();
-vi.mock("next/server", () => ({ after: vi.fn((task: () => unknown) => task()) }));
 vi.mock("@/app/actions/demo-instrumentation", () => ({
   announcePreviewActivity: vi.fn(async () => {}),
 }));
 
 import { announcePreviewActivity } from "@/app/actions/demo-instrumentation";
 import { auth } from "@/db/accounts/auth";
+import { runAfterCallbacks } from "@/test/fake-next-server";
 import { GET, POST } from "./route";
 
 beforeEach(() => {
@@ -97,6 +97,7 @@ describe("staff activity endpoint", () => {
     expect(announcePreviewActivity).not.toHaveBeenCalled();
 
     expect((await POST(request("https://diveday.example", row.id))).status).toBe(204);
+    await runAfterCallbacks();
     expect(announcePreviewActivity).toHaveBeenCalledExactlyOnceWith(ctx.shop.id);
 
     vi.mocked(announcePreviewActivity).mockClear();
@@ -104,6 +105,7 @@ describe("staff activity endpoint", () => {
     const quiet = request("https://diveday.example", row.id);
     quiet.headers.set("cookie", `other=1; ${QUIET_DEMO_COOKIE}=${quietDemoToken() ?? ""}`);
     expect((await POST(quiet)).status).toBe(204);
+    await runAfterCallbacks();
     expect(announcePreviewActivity).not.toHaveBeenCalled();
   });
   it("checks the session without recording activity and refuses another session", async () => {

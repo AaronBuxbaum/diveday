@@ -1,6 +1,7 @@
 import "@/test/fake-rate-limit";
 import "@/test/fake-request-ip";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-next-server";
 import "@/test/fake-i18n-request";
 import { getDb } from "@/db/client";
 import "@/test/harness";
@@ -11,7 +12,6 @@ import {
   SELF_REGISTRATION_DONE,
 } from "@/lib/people/self-registration";
 
-vi.mock("next/server", () => ({ after: vi.fn() }));
 vi.mock("@/db/shop-setup/shops", () => ({
   getShopBySlug: vi.fn(async () => ({ id: "shop", selfRegistrationEnabled: true })),
 }));

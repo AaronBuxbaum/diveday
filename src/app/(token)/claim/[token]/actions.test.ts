@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
+import { runAfterCallbacks } from "@/test/fake-next-server";
 import "@/test/fake-i18n-request";
 import "@/test/harness";
 import { fileScopedShopContext } from "@/test/db";
@@ -10,17 +11,10 @@ import "@/test/fake-request-ip";
 /** **The claim page says what happened**. */
 const ctx = fileScopedShopContext();
 
-const { mail, pending } = vi.hoisted(() => ({
+const { mail } = vi.hoisted(() => ({
   mail: { current: null as null | ReturnType<typeof import("@/test/fakes").fakeEmail> },
-  pending: [] as Array<() => unknown>,
 }));
 
-vi.mock("next/server", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("next/server")>()),
-  after: vi.fn((callback: () => unknown) => {
-    pending.push(callback);
-  }),
-}));
 // The real senders, handed a recording provider instead of SES.
 vi.mock("@/db/messages/notifications", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/messages/notifications")>();
@@ -90,7 +84,6 @@ async function submit(
   email: string,
   beforeDeferred?: () => Promise<void>,
 ): Promise<string> {
-  pending.length = 0;
   let landed = "";
   try {
     await claimSeatAction(token, form(name, email));
@@ -101,7 +94,7 @@ async function submit(
   }
   await beforeDeferred?.();
   // The work the action deferred until after the response.
-  await Promise.all(pending.map((callback) => callback()));
+  await runAfterCallbacks();
   return landed;
 }
 

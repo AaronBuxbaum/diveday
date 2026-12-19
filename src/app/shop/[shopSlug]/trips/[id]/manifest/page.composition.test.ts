@@ -1,5 +1,6 @@
 import { and, eq, ne, sql } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import "@/test/fake-next-server";
 import { recordCrewRollCall } from "@/db/boarding/manifests";
 import { bookings, tripAssignments, tripsWithDeleted } from "@/db/schema";
 import { staffTranslator } from "@/i18n/staff-messages";
@@ -29,8 +30,6 @@ import {
 } from "./page.test-support";
 
 const ctx = fileScopedShopContext();
-
-vi.mock("next/server", () => ({ after: vi.fn() }));
 
 import "@/test/harness";
 

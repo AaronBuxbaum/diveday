@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-next-server";
 import "@/test/fake-i18n-request";
 import { getDb } from "@/db/client";
 import { NotFound } from "@/test/harness";
@@ -10,7 +11,6 @@ import { NotFound } from "@/test/harness";
  * no package was on sale, so a link a diver was sent, or one that just sold out, read as broken.
  */
 
-vi.mock("next/server", () => ({ connection: vi.fn(async () => undefined) }));
 vi.mock("@/features/platform/shops-cached", () => ({
   shopBySlugCached: vi.fn(async (slug: string) =>
     slug === "blue-mantis"
