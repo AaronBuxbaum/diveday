@@ -236,6 +236,22 @@ describe("the typed test builders", () => {
       expect(readiness.status).toBe("blocked");
     }
     expect(aManifestDiver().readiness.status).toBe("blocked");
+    expect(anOfflineDiver().readiness.status).toBe("blocked");
+    expect(anOfflineDiver({ bookingId: "booking-9" }).readiness.status).toBe("blocked");
+    expect(aReadinessRow().seatWaiver.standing).toBe("none");
+  });
+
+  it("read a readiness row's seat waiver word from the row's own release", () => {
+    const release = aWaiverRecord();
+    expect(aReadinessRow({ waiver: release, bookingWaiver: release }).seatWaiver).toEqual({
+      standing: "signed",
+      control: "signed",
+      refusalRetired: false,
+    });
+    const pending = aWaiverRecord({ status: "pending" });
+    expect(aReadinessRow({ waiver: pending, bookingWaiver: pending }).seatWaiver.standing).toBe(
+      "awaiting_signature",
+    );
   });
 
   it("merge a ready page's nested overrides into its complete parts", () => {

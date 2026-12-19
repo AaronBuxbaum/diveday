@@ -84,8 +84,14 @@ export const signedWaiver = {
   },
 } as unknown as WaiverByBooking extends Map<string, infer V> ? V : never;
 
+export const signedRelease = {
+  waiver: signedWaiver.waiver,
+  bookingWaiver: signedWaiver.waiver,
+};
+
 export function readinessRow(status: "ready" | "blocked", blockers: unknown[] = []) {
   return {
+    ...(status === "ready" ? signedRelease : {}),
     readiness: { status, blockers },
     paymentStatus: "paid",
     paymentProvider: null,

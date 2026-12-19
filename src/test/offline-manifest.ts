@@ -1,9 +1,12 @@
+import { readinessBlockerText } from "@/i18n/readiness-labels";
+import { staffTranslator } from "@/i18n/staff-messages";
 import type {
   OfflineChecklistEvent,
   OfflineManifestEnvelope,
   OfflineManifestSnapshot,
   OfflineRollCallEvent,
 } from "@/lib/boarding/offline-manifests";
+import { unavailableReadiness } from "@/lib/boarding/readiness";
 import { snapshot } from "@/test/substrate-fixtures/lib/offline-manifests-fixtures";
 
 type OfflineManifest = OfflineManifestSnapshot["manifests"][number];
@@ -12,9 +15,25 @@ type OfflineDiver = OfflineManifest["divers"][number];
 const SAVED_AT = "2026-07-20T11:00:00.000Z";
 const TAPPED_AT = "2026-07-20T11:30:00.000Z";
 
+function unavailableOfflineReadiness(): OfflineDiver["readiness"] {
+  const t = staffTranslator("en-US");
+  return {
+    status: "blocked",
+    blockers: unavailableReadiness().blockers.map((blocker) => ({
+      code: blocker.code,
+      text: readinessBlockerText(t, blocker),
+    })),
+  };
+}
+
 export function anOfflineDiver(overrides: Partial<OfflineDiver> = {}): OfflineDiver {
   const [manifest] = snapshot().manifests;
-  return { ...manifest.divers[0], bookingId: "booking-1", ...overrides };
+  return {
+    ...manifest.divers[0],
+    bookingId: "booking-1",
+    readiness: unavailableOfflineReadiness(),
+    ...overrides,
+  };
 }
 
 export function anOfflineManifest(overrides: Partial<OfflineManifest> = {}): OfflineManifest {

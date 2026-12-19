@@ -9,7 +9,7 @@ import { aReadinessRow } from "@/test/readiness-row";
 import { aRosterEntry } from "@/test/roster";
 import { aWaiverRecord } from "@/test/waiver-record";
 import { RosterRow, type RosterRowContext } from "./RosterRow";
-import { rosterPaymentStatusCopy, waiverControls } from "./roster-model";
+import { rosterPaymentStatusCopy, rosterSeatWaiver, waiverControls } from "./roster-model";
 import type {
   NitroxByBooking,
   ReadinessByBooking,
@@ -463,12 +463,14 @@ describe("blockers and information", () => {
       const context = contextFor("blocked");
       const existing = context.rows.readinessByBooking.get("b-1");
       if (!existing) throw new Error("missing readiness fixture");
+      const release = code === "waiver_pending" ? aWaiverRecord({ status: "pending" }) : null;
       context.rows.readinessByBooking = new Map([
         [
           "b-1",
           {
             ...existing,
             readiness: { ...existing.readiness, blockers: [{ code }] },
+            seatWaiver: rosterSeatWaiver(undefined, release),
           },
         ],
       ]);
@@ -561,12 +563,17 @@ describe("blockers and information", () => {
     const referred = unsent();
     const existing = referred.rows.readinessByBooking.get("b-1");
     if (!existing) throw new Error("missing readiness fixture");
+    const referral = aWaiverRecord({
+      status: "medical_review",
+      completedAt: new Date("2026-08-28T10:00:00Z"),
+    });
     referred.rows.readinessByBooking = new Map([
       [
         "b-1",
         {
           ...existing,
           readiness: { ...existing.readiness, blockers: [{ code: "medical_review" }] },
+          seatWaiver: rosterSeatWaiver(undefined, referral),
         },
       ],
     ]);

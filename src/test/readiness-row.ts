@@ -1,5 +1,6 @@
 import type { ReadinessByBooking } from "@/app/shop/[shopSlug]/trips/[id]/_components/types";
 import { unavailableReadiness } from "@/lib/boarding/readiness";
+import { seatWaiverStanding } from "@/lib/waivers/waivers";
 import { aPerson } from "@/test/diver-profile";
 import { aBooking } from "@/test/roster";
 import { aTripRequirement } from "@/test/trip-requirement";
@@ -7,6 +8,16 @@ import { aTripRequirement } from "@/test/trip-requirement";
 export type ReadinessRow = ReadinessByBooking extends Map<string, infer Row> ? Row : never;
 
 export function aReadinessRow(overrides: Partial<ReadinessRow> = {}): ReadinessRow {
+  const seatWaiver =
+    overrides.seatWaiver ??
+    seatWaiverStanding({
+      effective: overrides.waiver ?? null,
+      own: overrides.bookingWaiver ?? null,
+      releaseLapse: null,
+      guardianMissing: false,
+      ownLapsed: false,
+      sealFailed: overrides.personSealFailed ?? false,
+    });
   return {
     booking: aBooking(),
     person: aPerson(),
@@ -15,7 +26,6 @@ export function aReadinessRow(overrides: Partial<ReadinessRow> = {}): ReadinessR
     advisories: [],
     bookingWaiver: null,
     waiver: null,
-    seatWaiver: { standing: "none", control: "none", refusalRetired: false },
     certifications: [],
     specialtyCertifications: [],
     nitroxCertifications: [],
@@ -33,5 +43,6 @@ export function aReadinessRow(overrides: Partial<ReadinessRow> = {}): ReadinessR
     trainingSiteAttributionUnknown: false,
     readiness: unavailableReadiness(),
     ...overrides,
+    seatWaiver,
   };
 }

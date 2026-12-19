@@ -11,6 +11,7 @@ import {
   readinessRow,
   renderRoster,
   seatFacts,
+  signedRelease,
   signedWaiver,
 } from "./roster-test-fixtures";
 import type { ReadinessByBooking, RentalFitByBooking, WaiverByBooking } from "./types";
@@ -152,12 +153,23 @@ describe("an earlier physician refusal under a cleared release", () => {
   const refusedRow = (status: "ready" | "blocked" = "ready") =>
     aReadinessRow({
       ...readinessRow(status),
+      ...signedRelease,
       overriddenRefusal: {
         recordId: "w-refused",
         personId: "p-r",
         at: new Date("2026-08-01T15:00:00Z"),
       },
     });
+
+  it("reads the Ready seat as standing on its signed release", () => {
+    const seat = seatFacts(entry("r", "Noor Haddad"), {
+      ...fixtures,
+      readiness: new Map([["r", refusedRow()]]) as ReadinessByBooking,
+      waivers: new Map([["r", signedWaiver]]) as WaiverByBooking,
+    });
+    expect(seat.readiness?.status).toBe("ready");
+    expect(seat.waiverStatus).toBe("signed");
+  });
 
   it("warns in the open on a Ready row, with a link to the refused record", () => {
     renderRoster({
@@ -199,6 +211,7 @@ describe("an unanswered referral under a cleared release", () => {
   const referredRow = (status: "ready" | "blocked" = "ready") =>
     aReadinessRow({
       ...readinessRow(status),
+      ...signedRelease,
       overriddenReferralAt: new Date("2026-08-01T15:00:00Z"),
       overriddenReferral: {
         recordId: "w-referred",
