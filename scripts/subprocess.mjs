@@ -2,88 +2,39 @@
 // Async stages use runBoundedAsync: detached groups are reaped on timeout,
 // completion, parent exit, SIGINT and SIGTERM; callers never own raw spawn.
 //
-// Every synchronous `spawnSync`/`execFileSync` in this directory goes through
-// one of the two wrappers below, because an unbounded one is how `pnpm check`
-// was found hanging permanently on a cloud runner (2026-08-14): a wedged
-// grandchild produces no output, no exit and no diagnosis, which is
-// indistinguishable from slow work. `scripts/check-repo.mjs` fixed its own
-// entry point with a detached process group and a SIGKILL to the whole group;
-// the calls here are *synchronous*, so they cannot do that -- libuv owns the
-// wait -- and they use Node's own `timeout` option instead, which kills the
-// direct child. That is enough for every call site in this repo: each one is
-// either a leaf binary (`git`, `aws`, `gh`, `cdk`) or a wrapper whose orphaned
-// grandchild is harmless (`pnpm exec vercel` finishes one HTTP call; a `next
-// build` on a Vercel builder dies with the container). The property that
-// matters is that the *script* stops waiting.
+// Every synchronous `spawnSync`/`execFileSync` here goes through one of the two wrappers below:
+// an unbounded one hung `pnpm check` on a cloud runner with no output and no diagnosis.
+// Synchronous calls cannot reap a process group, so they use Node's `timeout`, which kills the
+// direct child; that is enough because the script only needs to stop waiting.
 //
-// `killSignal` is SIGKILL rather than Node's default SIGTERM, deliberately and
-// everywhere: a process that has wedged is exactly the kind that ignores a
-// polite signal, and a bound that a hung child can decline is not a bound.
+// `killSignal` is SIGKILL everywhere: a wedged process ignores a polite signal.
 //
-// Nothing here logs the command's environment, its stdin, or its output. Half
-// these calls carry live AWS credentials in `env`, one writes a secret to the
-// child's stdin, and the call sites carry comments explaining the CodeQL
-// clear-text-logging findings that shaped them. A timeout message names the
-// binary and the argv -- which the caller already chose to make visible in `ps`
-// -- the elapsed bound, and nothing else.
+// Nothing here logs the command's environment, stdin or output (live AWS credentials, a secret on
+// stdin). A timeout message names the binary, the argv and the bound, and nothing else.
 
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 
-/**
- * The conventional shell exit code for "killed by a timeout" (`timeout(1)`).
- * `spawnSync` reports a killed child as `status: null`, which every caller here
- * turns into a bare `1` and loses; this keeps a timeout distinguishable from an
- * ordinary failure in an exit code someone reads off a CI log.
- */
+/** The shell exit code for "killed by a timeout" (`timeout(1)`), so a timeout reads differently from a failure in a CI log. */
 export const TIMEOUT_EXIT_CODE = 124;
 
 /**
- * The ceiling for each kind of call, in one table so the judgment behind each
- * one is written down rather than repeated as a magic number at a call site.
- *
- * These are backstops against a wedge, not budgets. A ceiling that fires on a
- * legitimately slow run is worse than no ceiling at all -- killing a live `cdk
- * deploy` abandons the operator mid-CloudFormation without rolling anything
- * back -- so each is set generously past the slowest honest run of that call
- * and no tighter.
+ * The ceiling for each kind of call. Backstops against a wedge, not budgets: a ceiling that fires
+ * on a slow honest run is worse than none (killing `cdk deploy` abandons CloudFormation mid-way).
  */
 export const SUBPROCESS_TIMEOUTS = {
   /** One local `git` read (`rev-parse`, `log`, `blame`, `archive`). No network. */
   git: 60_000,
-  /**
-   * One `git fetch` -- the only git call in this repo that leaves the machine.
-   * Its single caller is `vercel-ignore-build.mjs`, deepening Vercel's shallow
-   * clone by one commit so it can diff against the last deployed tree. Longer
-   * than `git` above because a network round trip is in it, and short enough
-   * that a wedged fetch cannot outlast the decision it is feeding: the caller
-   * fails open, so a timeout here builds rather than hangs.
-   */
+  /** One `git fetch` (`vercel-ignore-build.mjs`); the caller fails open, so a timeout builds rather than hangs. */
   gitFetch: 120_000,
-  /**
-   * One `ps` read of the whole process table. Purely local and normally a few
-   * milliseconds; the ceiling is here because the one caller
-   * (`stray-processes.mjs`) runs as a `Stop` hook on every turn, and a hook
-   * that can hang is the exact failure it was written to report.
-   */
+  /** One `ps` read; `stray-processes.mjs` runs it as a `Stop` hook on every turn, and a hanging hook is the failure it reports. */
   processTable: 10_000,
   /** One AWS CLI API call: `sts`, `ssm`, `secretsmanager`, `s3control`. */
   awsApi: 60_000,
-  /**
-   * `aws login` -- a browser round trip a human has to click through, so this
-   * is minutes rather than the seconds the rest of the AWS calls get. It is
-   * also the single most likely call in this repo to wedge: `interactive` is
-   * derived from the absence of `CI`, so an agent session on a cloud runner
-   * reaches it and then waits for a browser nobody will ever open.
-   */
+  /** `aws login`: a browser round trip. Likeliest to wedge: an agent session on a cloud runner waits for a browser nobody opens. */
   awsLogin: 300_000,
   /** `cdk synth` / `cdk diff` -- a local TypeScript compile and template render. */
   cdkSynth: 900_000,
-  /**
-   * `cdk deploy` / `cdk bootstrap`. This stack creates no CloudFront
-   * distribution, so a real deploy is minutes; the ceiling is three quarters of
-   * an hour anyway, because the cost of cutting a real deploy off is far higher
-   * than the cost of noticing a hang 45 minutes late instead of 15.
-   */
+  /** `cdk deploy` / `cdk bootstrap`: minutes, but cutting a real deploy off costs far more than noticing a hang late. */
   cdkDeploy: 2_700_000,
   /** One `vercel env` call. */
   vercelCli: 120_000,
@@ -91,121 +42,41 @@ export const SUBPROCESS_TIMEOUTS = {
   ghCli: 120_000,
   /** One registry-backed install of the pinned package manager, before dependency installation. */
   packageManagerBootstrap: 120_000,
-  /**
-   * One `gh api` read made *inside* a `PreToolUse` hook (`guard-bash.mjs` asking which branch
-   * a run belongs to). The hook's own ceiling is ten seconds and it fails open, so the read has
-   * to give up well inside that: a slow GitHub lets the command through rather than wedging it.
-   */
+  /** One `gh api` read inside a `PreToolUse` hook (`guard-bash.mjs`); the hook has ten seconds and fails open. */
   ghHookRead: 6_000,
   /** A sibling script in this repo that only reads and writes files. */
   nodeScript: 120_000,
-  /**
-   * A sibling script the post-deploy wizard hands a whole step to, each of
-   * which makes its own series of *already bounded* network calls -- pushing
-   * twenty Vercel variables at `vercelCli` apiece, or a `gh` round trip per
-   * repository variable. This has to sit comfortably above the sum of those,
-   * or the parent kills a child that is making honest progress.
-   */
+  /** A sibling script the post-deploy wizard hands a whole step to; it must sit above the sum of that script's own bounded calls. */
   wizardStep: 900_000,
-  /**
-   * One `drizzle-kit check` -- a read of the committed `drizzle/` folder with
-   * no database connection anywhere in it, and under a second in practice.
-   * The ceiling is a minute because the caller
-   * (`scripts/check-migration-graph.mjs`) runs inside `check:repo`, whose own
-   * per-check bound is 90s: a wedge here has to report itself as a named
-   * command rather than as the parent's anonymous timeout.
-   */
+  /** One `drizzle-kit check`; under `check:repo`'s 90s per-check bound so a wedge names itself. */
   drizzleKitCheck: 60_000,
-  /**
-   * The export-bundle snapshot test run with `-u` by `pnpm regen` (`scripts/regenerate.mjs`):
-   * it seeds a PGlite database and builds two bundles, under a minute locally. Five minutes
-   * so a cold vitest start on a busy runner is not cut off.
-   */
+  /** The export-bundle snapshot test run with `-u` by `pnpm regen`; room for a cold vitest start on a busy runner. */
   regenerateSnapshot: 300_000,
-  /**
-   * One step of `pnpm verify --push` (`scripts/verify-push.mjs`): lint, typecheck, `check:repo`, a
-   * vitest selection, the e2e build, or the selected Playwright specs. The slowest honest one is
-   * a `vitest --changed` over a wide diff on four cores, tens of minutes; an hour, so a wedged
-   * step names itself rather than holding the session until the harness gives up.
-   */
+  /** One step of `pnpm verify --push`; the slowest honest one is a wide `vitest --changed`, tens of minutes. */
   verifyPushStep: 3_600_000,
   siblingTest: 20_000,
   /** `pnpm db:migrate` inside the production build, while the previous release still serves. */
   migrate: 300_000,
-  /**
-   * One `reg-suit run` -- download a few hundred baseline PNGs from S3, compare
-   * them pixel by pixel, then upload this commit's own set back. Minutes on a
-   * CI runner and bounded here at half an hour, far past the slowest honest
-   * run: the ceiling exists so the wrapper rule has no exception, and because a
-   * wedged S3 call in `visual-report` would otherwise hold a runner until the
-   * job's own timeout with nothing on stdout to say why.
-   */
+  /** One `reg-suit run` (S3 baseline download, compare, upload); a wedged S3 call would otherwise hold a runner silently. */
   regSuitRun: 1_800_000,
-  /**
-   * `pnpm build`. Matches Vercel's own 45-minute build ceiling: this exists so
-   * the rule has no exception, not because it is expected to fire first.
-   */
+  /** `pnpm build`; matches Vercel's own 45-minute build ceiling. */
   build: 2_700_000,
-  /**
-   * One Biome pass over one file, from the `PostToolUse` hook in
-   * `scripts/format-touched.mjs`. Measured at about half a second; the ceiling
-   * is thirty because this runs after *every* edit a session makes, so a wedge
-   * here stalls a whole inner loop rather than one command -- and because the
-   * hook carries a bound of its own from the harness, which this needs to fire
-   * inside if it is to name the file that did it rather than time out anonymously.
-   */
+  /** One Biome pass from the `PostToolUse` hook (`format-touched.mjs`); it runs after every edit and must fire inside the harness's own bound. */
   biomeFile: 30_000,
-  /**
-   * One `pnpm simulate:day` Playwright run -- the whole rehearsed dive day,
-   * booking to recap, against a built server on the frozen clock. Minutes in
-   * practice. The ceiling is twenty-five because the nightly workflow that
-   * runs it caps the job at thirty (`.github/workflows/simulate-day.yml`):
-   * the same reasoning as `drizzleKitCheck` inside `check:repo`, which is that
-   * a day wedged on one state has to report *which command* stopped, rather
-   * than arriving as the job's own anonymous timeout with a transcript that
-   * stops mid-sentence and nothing saying why.
-   */
+  /** One `pnpm simulate:day` run; under the nightly workflow's thirty-minute job cap (`simulate-day.yml`). */
   simulateDay: 1_500_000,
-  /**
-   * One `pnpm persona:bots` Playwright run -- the weekly walk over every
-   * surface `docs/product/personas.md` names, with its DOM probes and a
-   * screenshot pass on top. Fewer states than the simulated day but more
-   * pages, and the screenshot pass spawns one `scripts/screenshot.mjs` per
-   * surface it photographs. The ceiling is twenty minutes against the weekly
-   * workflow's own thirty-minute job cap, for the same reason `simulateDay`
-   * sits under its own: a wedged walk has to name the command that stopped
-   * rather than arrive as the job's anonymous timeout.
-   */
+  /** One `pnpm persona:bots` run; under the weekly workflow's thirty-minute job cap. */
   personaWalk: 1_200_000,
-  /**
-   * One `aws s3 cp` of the newest full-cluster dump for the monthly restore drill
-   * (`scripts/restore-drill.mjs`). A gzipped dump of a pre-pilot database is
-   * megabytes; ten minutes is room for a few gigabytes on a runner's network.
-   */
+  /** One `aws s3 cp` of the newest full-cluster dump for the monthly restore drill (`restore-drill.mjs`). */
   dumpDownload: 600_000,
-  /**
-   * One `pg_restore` of that dump into a scratch Neon branch, including the
-   * container image pull. Twenty minutes: with every other ceiling in the drill
-   * (`worstCaseMs` in restore-drill.mjs) it stays under the drill step's
-   * timeout, so a wedged restore names itself and the script still deletes the
-   * branch rather than leaving it behind in a killed job.
-   */
+  /** One `pg_restore` into a scratch Neon branch; with the drill's other ceilings (`worstCaseMs`) it stays under the step timeout so the branch is still deleted. */
   pgRestore: 1_200_000,
-  /**
-   * One breakage-drill run (`scripts/mutation/run.mjs`): a Vitest process over the tests that
-   * import one module, with one mutant switched on. A pure module's tests answer in two or three
-   * seconds; thirty is the ceiling, and a mutant that runs into it is counted as caught, because
-   * an infinite loop is a break the tests noticed. Ninety when a database test file is in the
-   * run, which pays a PGlite template hydration per file.
-   */
+  /** One breakage-drill run (`mutation/run.mjs`); a mutant that hits the ceiling counts as caught (an infinite loop). The Db ceiling pays a PGlite hydration per file. */
   mutantRun: 30_000,
   mutantRunDb: 90_000,
   /** One Vitest run of one regression test (`review-proof.mjs`), at HEAD or at a reviewed commit. */
   regressionTest: 300_000,
-  /**
-   * The unmutated run of the same tests before any mutant (the baseline), which builds the PGlite
-   * template on a cold runner when a database file is selected. Five minutes, as `regenerateSnapshot`.
-   */
+  /** The unmutated baseline run, which builds the PGlite template on a cold runner. */
   mutationBaseline: 300_000,
 };
 
@@ -250,12 +121,7 @@ function requireBound(timeoutMs, caller) {
   }
 }
 
-/**
- * `spawnSync` with a required bound. Returns the ordinary `spawnSync` result,
- * so an existing `if (result.status !== 0)` keeps working; a timeout reports
- * itself on stderr and comes back as {@link TIMEOUT_EXIT_CODE} with a `result.error`
- * that says which command wedged rather than Node's bare `spawnSync git ETIMEDOUT`.
- */
+/** `spawnSync` with a required bound; a timeout reports on stderr and returns {@link TIMEOUT_EXIT_CODE} with an `error` naming the command. */
 export function runBounded(command, args, { timeoutMs, ...options } = {}) {
   requireBound(timeoutMs, "runBounded");
   requireArgv(command, args, options, "runBounded");
@@ -274,12 +140,7 @@ export function runBounded(command, args, { timeoutMs, ...options } = {}) {
   };
 }
 
-/**
- * `execFileSync` with a required bound. Returns its stdout unchanged; a timeout
- * throws an `ETIMEDOUT` error naming the command, and any other failure rethrows
- * the original error untouched so a caller reading `error.stderr` (the
- * `ParameterNotFound` case in import-vercel-env.mjs) still sees it.
- */
+/** `execFileSync` with a required bound; a timeout throws `ETIMEDOUT` naming the command, any other failure rethrows untouched so callers still read `error.stderr`. */
 export function readBounded(command, args, { timeoutMs, ...options } = {}) {
   requireBound(timeoutMs, "readBounded");
   requireArgv(command, args, options, "readBounded");
@@ -291,9 +152,7 @@ export function readBounded(command, args, { timeoutMs, ...options } = {}) {
     });
   } catch (error) {
     if (!isTimeout(error)) throw error;
-    // A fresh error rather than the original: Node's message is `spawnSync aws
-    // ETIMEDOUT`, which names neither the subcommand that wedged nor the bound
-    // it blew. `stdout`/`stderr` are carried across because callers read them.
+    // Node's own message names neither the subcommand nor the bound; stdout/stderr are carried across.
     throw Object.assign(new Error(timeoutMessage(command, args, timeoutMs)), {
       code: "ETIMEDOUT",
       stdout: error.stdout,

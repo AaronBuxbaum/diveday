@@ -8,47 +8,15 @@ import { filesUnder } from "./files-under.mjs";
  * E2E specs may not paper over a race — they must wait for the thing the page
  * itself renders when the awaited work is done.
  *
- * Why this is a guarded invariant, not a style nit: this suite runs with
- * `retries: 0` (playwright.config.ts) precisely so a flake fails loudly and
- * gets root-caused. The failure mode this check exists for is not hypothetical;
- * it is the repo's own history:
+ * The suite runs with `retries: 0` so a flake fails loudly. The passing form is an auto-retrying
+ * `expect(locator)` on content that exists only after the awaited work completed: never a sleep,
+ * a loop, or "the network went quiet" (streaming SSR keeps it busy).
  *
- * - `findTripOnBoard` retried its whole crawl 3x, blaming "a sibling test's
- *   parallel worker" shifting pagination — impossible, since every worker owns
- *   an isolated PGlite database. The real race was the navigation landing on
- *   the segment's linkless `loading.tsx` skeleton; the fix was waiting for the
- *   destination page's own link (PR #411).
- * - The offline-fallback assertion was "fixed" three times (#370, then twice
- *   more), each time by moving the same race one layer down, before the fix
- *   that asserted what the page shows rather than how long it took.
+ * `include-hidden` and `empty-all` are not about timing: they are locators that report nothing
+ * when they find nothing, so a fix that looks right changes nothing.
  *
- * Most of the banned shapes below encode a guess about timing. The passing form
- * is always the same: an auto-retrying `expect(locator)` assertion on content
- * that exists only after the awaited work completed — never a sleep, never a
- * loop, never "the network went quiet" (which streaming SSR keeps busy).
- *
- * Two rules here are not about timing at all but about **locators that report
- * nothing when they find nothing**, which is the same failure wearing different
- * clothes: a fix that looks right, passes review, and changes nothing.
- * `include-hidden` is one (the option is silently discarded by this suite's own
- * fixture wrapper) and `empty-all` is the other.
- *
- * Escape hatch: a line (or the line above it) carrying
- * `diveday:allow-e2e-hygiene <rule>: <why>` passes. The why must name the
- * mechanism that makes the wait deterministic, not restate that it is needed —
- * mirrors scripts/check-migrations.mjs's acknowledgement marker.
- *
- * Measured here and deliberately not built: a rule refusing a negative
- * assertion (`toHaveCount(0)` / `.not.toBeVisible()`) keyed on a string-literal
- * name, which is how the "Next boat out" rename left two absence assertions
- * passing for the wrong reason (issue #1403). Swept twice — 2026-09-10, and
- * again 2026-09-12 against a suite that had grown to 498 negative assertions —
- * and the counts did not move: the shape that issue specifies flags 98 lines
- * across 46 of the 112 files in `e2e/`, and the narrower
- * `getByRole(…, { name })` form the issue itself nominates flags 56, against
- * its own "if it is fifty, the rule is wrong". The fork is open on #1403 and
- * the counts are in docs/agents/repo-checks.md. Re-measure before re-proposing
- * it; do not re-derive the number.
+ * Escape hatch: a line (or the line above it) carrying `diveday:allow-e2e-hygiene <rule>: <why>`
+ * passes; the why names the mechanism that makes the wait deterministic.
  */
 
 export const ACKNOWLEDGEMENT = "diveday:allow-e2e-hygiene";
@@ -81,13 +49,7 @@ export const rules = [
   {
     id: "empty-all",
     pattern: /\.all\s*\(\s*\)/,
-    /**
-     * Satisfied by a count assertion on the locator in the few lines above —
-     * `toHaveCount` is the only shape that *proves* the list is not empty, and
-     * `not.toHaveCount(0)` reads as the floor it is. A window rather than an
-     * identifier match: the locator is usually built over two or three lines,
-     * and a scanner that tried to follow the variable would be guessing.
-     */
+    /** Satisfied by a `toHaveCount` on the locator in the lines above: a window, since following the variable would be guessing. */
     precededBy: /toHaveCount\s*\(/,
     window: 6,
     message:
@@ -117,15 +79,9 @@ export const rules = [
 ];
 
 /**
- * The nearest navigation above a click, in the same test, opted out of the
- * fixture's hydration wait with `waitUntil: "commit"`, and nothing between the
- * two waits for React.
- *
- * Every `page.goto` on a fixture page settles staff hydration by itself
- * (`settleStaffHydration` in e2e/fixtures.ts), so the one way left to click a
- * server-rendered staff page before React owns it is to ask the navigation to
- * return at commit, before there is a DOM to wait on. `domcontentloaded` is not
- * that: the document is parsed by then and the fixture waits as usual.
+ * The nearest navigation above a click opted out of the fixture's hydration wait with
+ * `waitUntil: "commit"`, and nothing between the two waits for React. Every other `page.goto`
+ * settles staff hydration itself (`settleStaffHydration`); `domcontentloaded` is not an opt-out.
  */
 function clickBeforeHydration(lines, index) {
   const body = testBodyFrom(lines, index);
@@ -145,37 +101,18 @@ function clickBeforeHydration(lines, index) {
 }
 
 /**
- * A submit-shaped click as the **immediately preceding code statement** of a
- * `goto`/`reload`.
+ * A submit-shaped click as the **immediately preceding code statement** of a `goto`/`reload`.
  *
- * Two clauses, and each one earns its place against the current suite:
- *
- * *Immediately preceding* is what clears the prevailing convention. Nearly every
- * spec here clicks, asserts what the click produced, and then navigates; an
- * `expect`, a `waitFor` or a `waitForURL` between the two makes this not fire,
- * which is precisely the shape the rule is asking for.
- *
- * *Submit-shaped* is what clears the two `"Copy link"` clicks that are followed
- * by `page.goto(await waiverLinkFromToast(page))` — not races at all, since that
- * helper opens by awaiting the toast. Dropping this clause would take the sweep
- * from two hits and no false positives to two and two, and a rule that fires on
- * correct code is one people learn to silence.
- *
- * The list was drawn from the labels the suite actually clicks — `Add`, `Save`,
- * `Book`, `Mark`, `Create`, `Send`, `Sign`, `Record`, `Import` and the rest are
- * all in it because they are all in `e2e/` — and it accepts the three forms a
- * name is written in here: a quoted string, a template literal, and a regular
- * expression with or without a leading `^`. It is a maintenance surface and is
- * **not** meant to be complete. It only matters when a click carrying one of
- * these labels is immediately followed by a navigation, which is rare; a
- * client-only button that happens to say "Send" would be a false positive, and
- * the acknowledgement marker covers it.
+ * Immediately preceding: an `expect`, `waitFor` or `waitForURL` between the two clears it.
+ * Submit-shaped: excludes `"Copy link"` clicks, which are not races, so the rule never fires on
+ * correct code. The label list (quoted string, template literal, or regex, with or without `^`)
+ * is drawn from the labels `e2e/` clicks and is not meant to be complete; a client-only "Send"
+ * button is a false positive the acknowledgement marker covers.
  */
 const SUBMIT_LABEL =
   /name:\s*(?:["'`]|\/\^?)(?:Save|Add|Create|Put it on the board|Confirm|Book|Send|Sign|Publish|Delete|Remove|Update|Submit|Reinstate|Import|Mark|Record|Check in|Apply|Approve|Issue)/;
 
-/** The trimmed-comment test the scanner already applies, reused so a comment
- *  between the click and the navigation does not hide the race. */
+/** The scanner's trimmed-comment test, so a comment between click and navigation does not hide the race. */
 const isProse = (line) => {
   const trimmed = line.trim();
   return (
@@ -184,15 +121,9 @@ const isProse = (line) => {
 };
 
 /**
- * The whole statement holding a `.click()`, read upward from it.
- *
- * Bounded by the *previous statement* rather than by a line count: a click is
- * often built over several lines, and how many depends on how the formatter
- * broke the chain that day, so a fixed window is a guess that silently stops
- * catching anything longer (Sourcery finding on #1561). A preceding line that
- * ends in `;` is a different statement and is where this stops; so is a blank
- * line or a comment. The hard cap only exists so a malformed file cannot walk
- * the scanner to the top.
+ * The whole statement holding a `.click()`, read upward from it. Bounded by the previous
+ * statement (a line ending in `;`, a blank line or a comment), not a line count, because the
+ * formatter decides how many lines a chain takes. The hard cap guards against a malformed file.
  */
 function statementStart(lines, at) {
   let from = at;
@@ -208,13 +139,7 @@ function statementAbove(lines, at) {
   return lines.slice(statementStart(lines, at), at + 1).join("\n");
 }
 
-/**
- * The subjects whose value the test itself put there: a form control.
- *
- * Anything else an assertion can name — a row, a heading, a toast — is rendered
- * by the destination rather than typed by the test, so asserting on it is a
- * real wait and stays one.
- */
+/** The subjects whose value the test itself put there: a form control. A row, heading or toast is rendered by the destination, so asserting on it is a real wait. */
 const FORM_CONTROL_SUBJECT =
   /getByLabel\s*\(|getByPlaceholder\s*\(|getByRole\s*\(\s*["'`](?:textbox|combobox|checkbox|radio|spinbutton|switch)["'`]|\[name=/;
 
@@ -229,24 +154,10 @@ function testBodyFrom(lines, at) {
 const escapeForRegExp = (source) => source.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
- * An assertion that reads a form control back for what this same test typed
- * into it, which passes on its first poll whether or not the write ever landed.
- *
- * It is syntactically a wait and semantically nothing, and that is the whole
- * defect: `action-race` asks only whether *some* statement stands between the
- * submit and the navigation, so this shape satisfied the rule while leaving the
- * race exactly as it was. One stood in the visual spec (then a single file) from 2026-09-05
- * until it cost a visual shard its whole 210-second budget on PR #1618, with
- * the trace showing the action's POST at status -1 and the destination
- * rendering pre-save state (issue #1644).
- *
- * Deliberately the narrow, decidable case rather than an attempt to prove in
- * general that an assertion depends on the action: the awaited expression has
- * to be the *same source text* the test passed to `fill` earlier in the same
- * body, or, for a checkbox, the same quoted name it called `check` on. A test
- * that means to assert a round-tripped value still can — it just has to say
- * what it waited for first, which is what its siblings in
- * `e2e/depth-and-age-surfaces.spec.ts` and `e2e/courses.spec.ts` already do.
+ * An assertion that reads a form control back for what this same test typed into it: it passes
+ * on its first poll whether or not the write landed, so it satisfies `action-race` while leaving
+ * the race. Deliberately the narrow, decidable case: the awaited expression is the same source
+ * text passed to `fill` earlier in the body, or, for a checkbox, the same quoted name given to `check`.
  */
 function echoesAnEarlierEdit(lines, at) {
   const from = statementStart(lines, at);
@@ -262,9 +173,7 @@ function echoesAnEarlierEdit(lines, at) {
   }
 
   if (/toBeChecked\s*\(/.test(statement)) {
-    // The locator's own name, matched to the statement that ticked it. Bounded
-    // to the chain it opens rather than to the rest of the test: a name and a
-    // `.check()` far apart are two different locators.
+    // Bounded to the chain it opens: a name and a `.check()` far apart are two locators.
     const name = statement.match(/["'`]([^"'`]+)["'`]/);
     if (!name) return false;
     return new RegExp(
@@ -278,8 +187,7 @@ function echoesAnEarlierEdit(lines, at) {
 function submitFollowedByNavigation(lines, index) {
   let at = index - 1;
   while (at >= 0 && isProse(lines[at])) at -= 1;
-  // A round-trip assertion is transparent: step over it and keep looking for
-  // the submit, exactly as if it were a comment.
+  // A round-trip assertion is transparent, like a comment.
   while (at >= 0 && echoesAnEarlierEdit(lines, at)) {
     at = statementStart(lines, at) - 1;
     while (at >= 0 && isProse(lines[at])) at -= 1;
@@ -288,17 +196,12 @@ function submitFollowedByNavigation(lines, index) {
   return SUBMIT_LABEL.test(statementAbove(lines, at));
 }
 
-/**
- * Pure scanner, exported for tests. Returns { rule, line, text } per hit;
- * a line acknowledged by the marker (on itself or the line above) is skipped.
- */
+/** Pure scanner: `{ rule, line, text }` per hit; a line acknowledged by the marker (itself or the line above) is skipped. */
 export function findHygieneViolations(source) {
   const lines = source.split("\n");
   const violations = [];
   lines.forEach((line, index) => {
-    // Comment lines are prose about the pattern, not the pattern — the a11y
-    // spec documents *why* its one networkidle wait is sound in comments that
-    // would otherwise trip this scan.
+    // Comment lines are prose about the pattern, not the pattern.
     const trimmed = line.trim();
     if (trimmed.startsWith("//") || trimmed.startsWith("*") || trimmed.startsWith("/*")) return;
     const acknowledged =
@@ -306,17 +209,13 @@ export function findHygieneViolations(source) {
     if (acknowledged) return;
     for (const rule of rules) {
       if (!rule.pattern.test(line)) continue;
-      // A rule may name a proof that makes the shape sound — see `empty-all`.
-      // The window looks back only: a proof written *after* the loop it is
-      // meant to guard has already let the loop run on nothing.
+      // Looks back only: a proof written after the loop has already let it run on nothing.
       if (rule.precededBy) {
         const from = Math.max(0, index - rule.window);
         const before = lines.slice(from, index + 1).join("\n");
         if (rule.precededBy.test(before)) continue;
       }
-      // The mirror of `precededBy`: a lookback that *creates* the hit rather
-      // than clearing it — see `action-race`, where the pattern alone matches
-      // every navigation in the suite and only what precedes it is the defect.
+      // The mirror of `precededBy`: a lookback that creates the hit (`action-race`).
       if (rule.predicate && !rule.predicate(lines, index)) continue;
       violations.push({ rule: rule.id, line: index + 1, text: line.trim() });
     }
@@ -327,20 +226,15 @@ export function findHygieneViolations(source) {
 /**
  * **Quarantine: a proven flake leaves the PR path for at most seven days.**
  *
- * A test tagged `@quarantine` (in its title or its `tag:` option) is skipped by
- * every PR and local run (`grepInvert` in playwright.config.ts) and runs nightly
- * in e2e-nightly.yml, where `DIVEDAY_RUN_QUARANTINE=1` lets it back in. The tag
- * is owned, not parked: the line carrying it, or one of the
- * {@link QUARANTINE_WINDOW} lines above it, says
+ * A test tagged `@quarantine` is skipped by every PR and local run (`grepInvert`) and runs nightly
+ * (`DIVEDAY_RUN_QUARANTINE=1`). The line carrying the tag, or one of the {@link QUARANTINE_WINDOW}
+ * lines above it, says
  *
  *     // diveday:quarantine #1234 until 2026-10-22: <what flakes>
  *
- * naming the open issue that tracks the fix and a date no more than
- * {@link QUARANTINE_MAX_DAYS} days out. The day after that date this guard fails
- * on every branch, so a lapsed quarantine turns CI red rather than becoming a
- * permanent skip. At most {@link QUARANTINE_CAP} tests are quarantined at once
- * (testing review decision 4, 2026-10-14). Whether the issue is still open is not
- * read here: check:repo opens no network connection.
+ * with a date at most {@link QUARANTINE_MAX_DAYS} days out; after it the guard fails on every
+ * branch. At most {@link QUARANTINE_CAP} tests are quarantined at once. Whether the issue is still
+ * open is not read: check:repo opens no network connection.
  */
 export const QUARANTINE_MARKER = "diveday:quarantine";
 export const QUARANTINE_MAX_DAYS = 7;
@@ -384,10 +278,7 @@ function addDays(day, days) {
   return at.toISOString().slice(0, 10);
 }
 
-/**
- * The problems with a set of quarantines (`[{ file, line, issue, until }]`) on `today`
- * (`YYYY-MM-DD`). Pure, so the date is an argument rather than a clock read.
- */
+/** The problems with a set of quarantines (`[{ file, line, issue, until }]`) on `today` (`YYYY-MM-DD`, an argument, not a clock read). */
 export function auditQuarantines(quarantines, today) {
   const problems = [];
   const latest = addDays(today, QUARANTINE_MAX_DAYS);
@@ -418,14 +309,10 @@ export function auditQuarantines(quarantines, today) {
 /**
  * **Long English sentences in locators, refused.**
  *
- * A spec that finds an element by a whole sentence (`getByText("…")`,
- * `toContainText("…")`) breaks on every rewording, and only the run that happens
- * to include that spec notices: the dominant break class in the 2026-10-14 CI
- * audit (242 such literals). A string literal of {@link LONG_LITERAL} or more
- * characters passed to either fails the check. Find the element by role and
- * accessible name, or read the sentence from its message bundle
- * (`.claude/rules/e2e.md` shows both). Interpolations in a template literal do
- * not count toward its length.
+ * A string literal of {@link LONG_LITERAL} or more characters passed to `getByText` or
+ * `toContainText` breaks on every rewording. Find the element by role and accessible name, or
+ * read the sentence from its message bundle (`.claude/rules/e2e.md`). Interpolations in a
+ * template literal do not count toward its length.
  */
 export const LONG_LITERAL = 40;
 const LITERAL_CALL = /\b(?:getByText|toContainText)\(\s*(["'`])((?:\\.|(?!\1)[^\\])*)\1/g;

@@ -1,42 +1,28 @@
 #!/usr/bin/env node
 // Which Playwright specs a diff can break, so they run before the push instead of after it.
 //
-// Between 2026-10-09 and 2026-10-12, 47 of the 90 failed CI jobs on the open stack were
-// Playwright shards, and nearly every one was deterministic: a change to copy, a route or the
-// seed that broke a spec its author never ran — "drop the sightings disclaimer" left
-// `sightings.spec.ts` asserting on the sentence; a seeded shift moved and `staffing.spec.ts`
-// still expected the old hours; a second "Crew schedule" destination made `search.spec.ts`'s
-// locator ambiguous. The verify checklist said "a flow changed: run one spec", and the author
-// has no way to know which spec reads the sentence they deleted. Each break then rode up the
-// stack, one red Playwright shard per layer above it, until a follow-up "E2E: …" commit.
+// A change to copy, a route or the seed breaks a spec its author never ran. This reads the diff
+// and names the specs, in three tiers:
 //
-// This reads the diff and names the specs, in two tiers:
+//   strong — a spec or e2e helper the diff edits; a spec containing text the diff removed; a spec
+//            reading an en-US locale key (by full dotted key) whose value changed; a spec naming a
+//            seeded record or constant on a changed line, when few specs do; a spec navigating to a
+//            route whose own directory the diff edits.
+//   reach  — a spec navigating to a route whose page or layout imports, through any chain, a
+//            module the diff edits. Wide by nature, so full `verify --push` runs all of it and
+//            `verify` budgets only this tier unless a fallback requires all functional specs.
+//   smoke  — five tests a push always runs when the diff changes the app ({@link SMOKE}).
 //
-//   strong — a spec file or e2e helper the diff edits; a spec that contains text the diff
-//            removed (a locale value, JSX text, a seed or content literal, a seeded name); a
-//            spec that reads an en-US locale key whose value the diff changed, by its full
-//            dotted key (`staffCopy("today.blockerRow.waiverLapsed")`); a spec that names a
-//            seeded record or seed constant on a line the diff changed (a booking added to it
-//            moves its counts), when few specs do; a spec that navigates to a route whose own
-//            directory the diff edits.
-//   reach  — a spec that navigates to a route whose page or layout imports, through any chain,
-//            a module the diff edits. Wide by nature (a barrel reaches everything), so
-//            full `verify --push` runs all of it; `verify` budgets only this tier unless
-//            a conservative fallback requires all functional specs.
-//
-//   smoke  — five tests a push always runs when the diff changes the app ({@link SMOKE}): the
-//            booking loop, a waiver, a check-in, roll call offline, sign-in.
-//
-// The reach tier is ordered by how much of the diff's vocabulary a spec names (an identifier
-// the diff touches, a seeded name it changed), then by the narrowest route, so a budget spends
-// itself on the specs most likely to break (#2517).
+// The reach tier is ordered by how much of the diff's vocabulary a spec names, then by the
+// narrowest route, so a budget spends itself on the specs most likely to break.
 //
 //   node scripts/e2e-affected.mjs [--base <ref> | --commit <sha>] [--working-tree] [--json]
 //
-// `--commit` diffs one commit against its parent, but reads the CURRENT source graph.
-// Historical recall measurement requires checking out that commit first. The visual spec is never selected as a file: its captures are picked one by one
-// ({@link selectCaptures}, #2517) and run in light mode only. A path-gated spec (`PATH_GATED`) is picked only when what it tests changed. Every git call is
-// a constant argument array plus refs git itself printed.
+// `--commit` diffs one commit against its parent but reads the CURRENT source graph; check that
+// commit out first to measure recall. The visual spec is never selected as a file: its captures
+// are picked one by one ({@link selectCaptures}) and run in light mode only. A path-gated spec
+// (`PATH_GATED`) is picked only when what it tests changed. Every git call is a constant
+// argument array plus refs git itself printed.
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -65,11 +51,7 @@ export const PATH_GATED = new Map([
   ["e2e/pixel-probe.spec.ts", /^(?:scripts\/pixel-probe\/|src\/app\/globals\.css$)/],
 ]);
 
-/**
- * The critical journeys a push always proves, one test each, whatever the diff: the booking
- * loop, a waiver signed, a check-in, roll call on an offline manifest, staff sign-in. Picked by
- * title and run as `file:line`; about four minutes at two workers.
- */
+/** The critical journeys a push always proves, one test each, picked by title and run as `file:line`: booking loop, waiver, check-in, offline roll call, staff sign-in. */
 export const SMOKE = [
   {
     spec: "e2e/booking.spec.ts",
@@ -104,10 +86,7 @@ const LITERAL_SOURCES = /^src\/(?:db\/seed\/[^/]*\.ts|content\/)/;
 /** The demo seed's modules: what they name, specs assert on by name and by count. */
 const SEED_SOURCE = /^src\/db\/seed\/[^/]*\.ts$/;
 
-/**
- * A seeded proper name — a person, a boat, a site — is shorter than {@link MIN_FRAGMENT}
- * ("Marcus Webb", quoted by thirteen specs) but two capitalised words are still specific.
- */
+/** A seeded proper name ("Marcus Webb") is shorter than {@link MIN_FRAGMENT} but two capitalised words are still specific. */
 const SEED_NAME = /^\p{Lu}[\p{L}'’.-]+(?:\s+\p{Lu}[\p{L}'’.-]*)+$/u;
 const MIN_SEED_NAME = 7;
 
@@ -120,10 +99,9 @@ const SOURCE_EXT = /\.(?:ts|tsx|mts|mjs|js|jsx)$/;
 const TEST_FILE = /\.test\.(?:ts|tsx|mjs)$/;
 
 /**
- * The branch this one is stacked on: the remote branch HEAD contains that is furthest
- * from `origin/main` (the nearest layer below), excluding this branch's own remote. A layer that
- * merges the one below holds it through a second parent, so "contains", not first-parent.
- * Falls back to `origin/main`; null only when git cannot answer at all.
+ * The branch this one is stacked on: the remote branch HEAD contains that is furthest from
+ * `origin/main`, excluding its own remote ("contains", not first-parent, since a merge holds the
+ * layer below through a second parent). Falls back to `origin/main`; null only when git cannot answer.
  */
 export function stackBase(git, options) {
   return resolveVerificationBase(git, options).ref;
@@ -197,12 +175,7 @@ export function textOf(file, line) {
   return out;
 }
 
-/**
- * The prefix a locale bundle's keys carry in a translator call: none for `diver.json`, the
- * section for `content/<section>.json` and the namespace for `staff/<namespace>.json` (each
- * composed by its `index.ts` under the file's stem). Null for anything that is not an en-US
- * bundle, the only locale a spec reads.
- */
+/** The prefix a locale bundle's keys carry in a translator call: none for `diver.json`, else the section or namespace. Null for anything but an en-US bundle. */
 export function localeKeyPrefix(file) {
   if (file === "src/i18n/locales/en-US/diver.json") return "";
   const section = file.match(/^src\/i18n\/locales\/en-US\/(?:content|staff)\/([\w-]+)\.json$/);
@@ -218,11 +191,7 @@ function leaves(value, prefix, out) {
   return out;
 }
 
-/**
- * The full dotted keys whose value differs between two versions of one bundle, removed keys
- * included; a key only `after` has is new, and no spec written before it can read it. Either
- * side may be null (the file was added or deleted) or unparseable, which reads as empty.
- */
+/** The full dotted keys whose value differs between two versions of one bundle, removed keys included. Either side may be null or unparseable, which reads as empty. */
 export function changedLocaleKeys(before, after, prefix = "") {
   const parse = (text) => {
     try {
@@ -241,11 +210,7 @@ function keyPattern(key) {
   return new RegExp(`["'\`]${key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}["'\`]`);
 }
 
-/**
- * The string an upper-case seed constant holds (`SHOP_CERTIFIED_TITLE` → "Rescue Diver —
- * weekend course"), from each seed module's source: the seed refers to its records by these,
- * and a spec by the words.
- */
+/** The string an upper-case seed constant holds, from each seed module's source: the seed names records by constant, a spec by the words. */
 export function seedConstantValues(sources) {
   const values = new Map();
   for (const [file, source] of sources) {
@@ -272,11 +237,7 @@ export function readSeedSources(root = ROOT) {
   return sources;
 }
 
-/**
- * What the diff's changed seed lines name: the quotable literals on them (a diver, a trip, a
- * boat whose rows or counts moved), the upper-case constants they use outside import lines,
- * and the quotable words those constants hold (`values`, from {@link seedConstantValues}).
- */
+/** What the diff's changed seed lines name: their quotable literals, the upper-case constants used outside import lines, and the words those constants hold (`values`). */
 export function seedTouches(files, values = new Map()) {
   const names = new Set();
   const constants = new Set();
@@ -354,12 +315,7 @@ export function symbolsOf(files) {
   return symbols;
 }
 
-/**
- * How much of a diff's vocabulary each spec names: the sum over the diff's symbols a spec holds
- * of one over how many specs hold it, so a word every spec says (`page`, `expect`) counts for
- * nothing and a seeded diver's name or a component's own identifier counts for a lot. A symbol
- * half the specs hold is not counted at all.
- */
+/** How much of a diff's vocabulary each spec names: the sum over its symbols of one over how many specs hold it, so common words count for nothing. A symbol half the specs hold is not counted. */
 export function overlapScores(symbols, specs, candidates) {
   const sources = [...specs.values()];
   const scores = new Map(candidates.map((spec) => [spec, 0]));
@@ -453,29 +409,18 @@ export function importersOf(graph, changed) {
 
 const ENTRY = /\/(?:page|layout|route|template|loading|default)\.tsx?$/;
 
-/**
- * A route more specs than this navigate to is a hub (the shop's home, the staff dashboard, the
- * schedule board): a spec visiting it is usually passing through on its way somewhere else, so
- * it ranks in the reach tier instead of being run unconditionally.
- */
+/** A route more specs than this navigate to is a hub: visitors are passing through, so they rank in the reach tier instead of running unconditionally. */
 export const HUB_SPECS = 10;
 
-/**
- * A seeded name or constant on a changed seed line selects strongly only when this few specs
- * say it: a seed edit usually touches a record many specs pass through without counting it.
- */
+/** A seeded name or constant on a changed seed line selects strongly only when this few specs say it. */
 export const SEED_STRONG_SPECS = 3;
 
 /**
  * The selection. `changed` is every file the diff touches, `diff` its parsed hunks, `specs`
- * every spec's source, and `graph` the import graph. The reach tier is skipped only when both
- * `graph` and `modules` are absent. With `modules` (the `symbol-reach.mjs` index) and `lines`
- * (each file's changed lines), the reach tier follows an edit name by name instead of file by
- * file.
- *
- * `strong` maps a spec to why it was picked. `reach` does too, and `rank` orders the reach
- * specs for {@link withinBudget}: the ones naming most of the diff's vocabulary first
- * ({@link overlapScores}), then the narrowest route.
+ * every spec's source, `graph` the import graph. The reach tier is skipped only when both `graph`
+ * and `modules` are absent; with `modules` (the `symbol-reach.mjs` index) and `lines` it follows
+ * an edit name by name. `strong` and `reach` map a spec to why it was picked; `rank` orders the
+ * reach specs for {@link withinBudget}.
  */
 export function selectSpecs({
   changed,
@@ -523,8 +468,7 @@ export function selectSpecs({
     }
   }
 
-  // A locale value the diff changed, read by its full key: the spec's locator now holds the new
-  // words, which can match a second element, or nothing on a page that hard-codes the old ones.
+  // A locale value the diff changed, read by its full key.
   for (const key of localeKeys) {
     const hits = matching(keyPattern(key));
     for (const [spec] of hits) {
@@ -533,9 +477,7 @@ export function selectSpecs({
     }
   }
 
-  // A seeded record or constant on a changed seed line: its rows, counts or wording moved.
-  // A name a handful of specs say is strong; one more of the suite says (an instructor, the
-  // reef charter) only ranks, since most seed edits leave what those specs count alone.
+  // A seeded record or constant on a changed seed line. A name more of the suite says only ranks.
   const seed = seedTouches(diff, seedValues);
   for (const name of seed.names) {
     const hits = [...specs].filter(([, source]) => source.includes(name));
@@ -667,11 +609,9 @@ function titlePattern(title) {
 }
 
 /**
- * The captures a diff can move, by test title: a capture whose source quotes text the diff
- * removed, visits a route whose own directory the diff edits (a hub route, visited by more than
- * {@link HUB_SPECS} captures, selects none), or sits on a line the diff changed in the capture
- * spec itself. Each value says why. A capture is a screenshot; running it here is what finds the
- * heading it waits for gone (five visual shards, 2026-10-09 to 2026-10-12).
+ * The captures a diff can move, by test title: one whose source quotes removed text, visits a
+ * route whose own directory the diff edits (a hub route, visited by more than {@link HUB_SPECS}
+ * captures, selects none), or sits on a changed line of the capture spec. Each value says why.
  */
 export function selectCaptures({ changed, diff, source, file, localeKeys = [], seedValues }) {
   const picked = new Map();
@@ -772,10 +712,8 @@ const APP_CHANGE = /^src\/(?!.*\.test\.[^/]+$)|^e2e\/(?:fixtures|helpers|servers
 
 /**
  * Everything the CLI and `verify-push.mjs` need, from git and the working tree: the diff from
- * `base`'s fork point to HEAD, or, with `commit`, that one commit against its parent (to score
- * the selector against what CI later caught; the specs and graph are still the working tree's).
- *
- * A diff that changes the app also runs the {@link SMOKE} tests, as strong `file:line` picks.
+ * `base`'s fork point to HEAD, or, with `commit`, that one commit against its parent (specs and
+ * graph are still the working tree's). A diff that changes the app also adds the {@link SMOKE} tests.
  */
 export function changedDiff({
   root = ROOT,
