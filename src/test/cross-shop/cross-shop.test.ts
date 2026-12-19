@@ -214,6 +214,7 @@ export async function literals(db: AppDb, shopId: string, status: Status, checkp
 export async function scalars(db: AppDb, shopId: string, early: boolean, minutes: number, newStartsAt: Date | null, subject: string) {}
 export async function rowId(db: AppDb, shopId: string, trip: { id: string; title?: string }) {}
 export async function optionalTyped(db: AppDb, shopId: string, status?: Status) {}
+export async function windowed(db: AppDb, shopId: string, from: Date, until: Date, at: Date) {}
 export async function partial(db: AppDb, input: { shopId: string } & Partial<{ status: Status }>) {}
 `;
   const kinds = (specifier: string) =>
@@ -246,6 +247,11 @@ export async function partial(db: AppDb, input: { shopId: string } & Partial<{ s
       undefined,
     ]);
     expect(fns.optionalTyped?.params[2]?.typed).toBeUndefined();
+    expect(fns.windowed?.params.slice(2).map((param) => param.typed)).toEqual([
+      { like: "windowStart" },
+      { like: "windowEnd" },
+      { like: "now" },
+    ]);
     expect(fns.partial?.params[1]?.fields?.[1]).toEqual({ name: "status", optional: true });
   });
 

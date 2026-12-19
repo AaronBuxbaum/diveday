@@ -2,6 +2,7 @@ import { type SQL, sql } from "drizzle-orm";
 import { issueDiverSignIn, startDiverSession } from "@/db/accounts/diver-sign-in";
 import type { AppDb } from "@/db/client";
 import { holdSend } from "@/db/messages/held-sends";
+import { grantPackageEntitlements } from "@/db/money/dive-packages";
 import { startIncidentReport } from "@/db/safety/incident-reports";
 import { createDemoShop } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
@@ -388,6 +389,8 @@ async function callerIn(db: AppDb, shop: Shop): Promise<Record<string, unknown>>
     userAccountId: owner.account_id ?? undefined,
     now: nowDate(),
     asOf: nowDate(),
+    windowStart: new Date(nowDate().getTime() - 400 * 86_400_000),
+    windowEnd: new Date(nowDate().getTime() + 400 * 86_400_000),
     timeZone: shop.timezone,
     permission: "addDiver",
     limit: 50,
@@ -427,13 +430,9 @@ async function callerIn(db: AppDb, shop: Shop): Promise<Record<string, unknown>>
 }
 
 /** Rows the seeded demo shop has none of, so every filled name has a value of A's. */
-async function addWhatTheSeedLacks(db: AppDb, a: Shop) {
+async function addWhatTheSeedLacks(db: AppDb, a: Shop, picked: Record<string, unknown>) {
   const owner = await ownerOf(db, a);
-  const tripId = await first(
-    db,
-    sql`select id::text as v from trips where shop_id = ${a.id} and deleted_at is null
-         order by starts_at desc limit 1`,
-  );
+  const tripId = picked.tripId as string | undefined;
   if (!tripId) throw new Error("cross-shop fixture: shop A has no trip");
   const report = await startIncidentReport(db, {
     shopId: a.id,
@@ -447,7 +446,7 @@ async function addWhatTheSeedLacks(db: AppDb, a: Shop) {
     db,
     sql`select email as v from people where shop_id = ${a.id} and email is not null
           and deleted_at is null and anonymized_at is null and merged_into_person_id is null
-        order by id limit 1`,
+        order by id = ${(picked.personId as string | undefined) ?? null} desc nulls last, email limit 1`,
   );
   const issued = email ? await issueDiverSignIn(db, { shopId: a.id, email }) : null;
   const session = issued ? await startDiverSession(db, { token: issued.token }) : null;
@@ -457,7 +456,20 @@ async function addWhatTheSeedLacks(db: AppDb, a: Shop) {
     payload: { kind: "departure_note", tripId, body: "Meet at the dock at seven." },
     actorPersonId: owner.person_id,
   });
-  return { token: session.token, sendId: held.id };
+  const packageId = picked.packageId as string | undefined;
+  const orderId = picked.orderId as string | undefined;
+  const personId = picked.personId as string | undefined;
+  if (packageId && orderId && personId) {
+    await grantPackageEntitlements(db, {
+      shopId: a.id,
+      packageId,
+      personId,
+      orderId,
+      diveCount: 2,
+      validUntil: null,
+    });
+  }
+  return { token: session.token, sendId: held.id, reportId: report.reportId };
 }
 
 export async function buildTwoShops(db: AppDb): Promise<TwoShops> {
@@ -466,9 +478,10 @@ export async function buildTwoShops(db: AppDb): Promise<TwoShops> {
   const { slug } = await createDemoShop(db, { shape: "lean", slug: "cross-shop-b" });
   const b = await getShopBySlug(db, slug);
   if (!b) throw new Error("cross-shop fixture: shop B was not minted");
-  const signedIn = await addWhatTheSeedLacks(db, a);
-
   const { columns, primaryKeys, foreignKeys } = await readCatalog(db);
+  const picked = await targetsIn(db, a.id, columns);
+  const signedIn = await addWhatTheSeedLacks(db, a, picked);
+
   const owned = ownershipPredicates(a.id, columns, foreignKeys);
   const markers = await writeMarkers(db, owned, columns);
   const ids = await collectIds(db, owned, columns, primaryKeys);
@@ -491,7 +504,7 @@ export async function buildTwoShops(db: AppDb): Promise<TwoShops> {
     );
   const linkBaseline = await readLinks(db);
 
-  const targets = { ...(await targetsIn(db, a.id, columns)), ...signedIn };
+  const targets = { ...picked, ...signedIn };
   return {
     a,
     b,

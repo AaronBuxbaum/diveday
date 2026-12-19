@@ -23,7 +23,9 @@ import { parseSync } from "oxc-parser";
 /** One value a function takes: a positional parameter or a field of an object parameter. */
 type Slot = { name: string; optional: boolean; typed?: TypedFill };
 
-export type TypedFill = { value: string | number | boolean } | { like: "now" };
+export type TypedFill =
+  | { value: string | number | boolean }
+  | { like: "now" | "windowStart" | "windowEnd" };
 
 /**
  * A parameter: a plain value, an object whose fields were read, or (`each`) a
@@ -148,8 +150,18 @@ function membersToSlots(members: Node[], lookup: TypeLookup): Slot[] {
   });
 }
 
+const WINDOW_START = /^(from|since|start|after|windowStart)/;
+const WINDOW_END = /^(to|until|end|before|windowEnd)([A-Z]|$)/;
+
+function inWindow(name: string, fill: TypedFill | undefined): TypedFill | undefined {
+  if (!fill || !("like" in fill)) return fill;
+  if (WINDOW_START.test(name)) return { like: "windowStart" };
+  if (WINDOW_END.test(name)) return { like: "windowEnd" };
+  return fill;
+}
+
 function slot(name: string, optional: boolean, type: unknown, lookup: TypeLookup): Slot {
-  const typed = optional ? undefined : typedFill(type, lookup);
+  const typed = optional ? undefined : inWindow(name, typedFill(type, lookup));
   return typed ? { name, optional, typed } : { name, optional };
 }
 
