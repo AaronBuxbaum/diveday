@@ -1,86 +1,13 @@
 #!/usr/bin/env node
 /**
- * `pnpm dev`'s supervisor. It runs `next dev` and does two things that the dev
- * server cannot do for itself: it keeps the server inside a memory budget it
- * derives from the *real* ceiling, and it says out loud when the server can
- * actually answer a request.
- *
- * ## Why this exists
- *
- * `next dev` in this app does not have a steady-state memory footprint. Measured
- * here on 2026-09-03 against Next 16.3.4, warm `.next`, one route at a time:
- *
- *   | after                              | RSS      |
- *   | ---------------------------------- | -------- |
- *   | boot ("Ready in 407ms")            |   155 MB |
- *   | one request to `/terms`            | 1,400 MB |
- *   | 20 routes                          | 6,796 MB |
- *   | ~30 routes                         |  killed  |
- *
- * The last row is not a figure of speech. The kernel took it:
- *
- *   oom-kill: ... task=next-server (v16.3.4),pid=2542
- *   Memory cgroup out of memory: Killed process 2542 — anon-rss:13,091,384kB
- *
- * Three properties of that failure are what make it expensive rather than merely
- * annoying, and each one is a thing this script fixes:
- *
- *  1. **It is silent.** The dev log does not end in an error; it just *stops*
- *     mid-line. Every later request is `ECONNREFUSED` with no explanation
- *     anywhere, so the reasonable next move — read the log — finds nothing, and
- *     a session burns a long time looking for a bug in the change it was making.
- *  2. **`--max-old-space-size` does not bound it.** Measured: with V8's old space
- *     capped at 1536 MB the process still reached 5.3 GB with no heap OOM, so
- *     nearly all of it is native (Turbopack's Rust allocations), outside any V8
- *     limit. There is no Node flag that helps.
- *  3. **Turbopack's own eviction does not fire in time.**
- *     `experimental.turbopackMemoryEviction` defaults to `'auto'`, documented as
- *     evicting "when we expect to save a lot of memory or the system is under
- *     pressure". Under a cgroup there *is* no system pressure to detect: this
- *     container's limit is 13,663 MB while `os.totalmem()` reports 16,075 MB, so
- *     from inside the process nothing looks wrong right up to the kill. Setting
- *     it to `'full'` was measured and did not change the trajectory
- *     (5,266 MB vs 5,339 MB over the same 20 routes), which is why this script
- *     exists instead of a one-line config change.
- *
- * So the budget is enforced from outside, against the ceiling that actually
- * applies, and a restart is announced. A restart is cheap — Turbopack's
- * filesystem cache survives a clean one, so the server is back in under a second
- * and the next page costs a warm compile, not a cold one (a *killed* server's
- * build state is thrown away instead; see DEV_STATE_IN_USE_MARKER) — and `.pglite` is on disk, so
- * no data is lost. Losing an in-flight request to a planned restart is strictly
- * better than losing the whole server to an unplanned kill.
- *
- * ## The other half: "Ready" is not ready
- *
- * `next dev` prints `✓ Ready in 407ms` when it is listening, which here is about
- * twenty-six seconds before it can serve a page — the first request pays for
- * Turbopack's compile plus PGlite's migrate-and-seed. A session that reads
- * "Ready" and then watches `curl` hang for 26s has every reason to conclude the
- * server is wedged, and the cheapest thing it can do about that is kill it and
- * start again, which buys another cold start. So after each start this script
- * warms `/status` — one request that proves the process *and* its database —
- * and prints one line, with the real port, when the answer comes back.
- *
- * `/status` rather than `/api/health`, which it used to warm: as of ADR
- * 20260919-health-check-does-not-wake-the-database the health route deliberately
- * does not query the database, so warming it would report `warmed in 0.4s` and
- * leave the migrate-and-seed for the first real page — exactly the 26-second
- * surprise this whole mechanism exists to spend up front. `/status` renders a
- * page *and* calls `checkDatabase()`, so it still pays for both halves.
- *
- * It also owns the handful of environment defaults local development wants and
- * production does not — see {@link applyDevDefaults} — because this is now the
- * documented way to start the app, and defaults that live in a `package.json`
- * shell prefix are defaults that only one of the several ways in gets.
- *
- * Everything the child writes is passed through untouched; this script's own
- * lines are the only additions and all carry the `dev:` prefix.
+ * `pnpm dev`'s supervisor: it runs `next dev`, restarts it inside a memory budget derived from
+ * the real cgroup ceiling (Turbopack's native allocations are bounded by no Node flag), and
+ * warms `/status` so "Ready" means the server can answer. Child output passes through; this
+ * script's own lines carry the `dev:` prefix.
  *
  *   node scripts/dev-server.mjs [--port 3000] [any other `next dev` flag]
  *
- * `DIVEDAY_DEV_MEMORY_BUDGET_MB` overrides the derived budget; `0` turns
- * supervision off entirely and leaves a plain `next dev` passthrough.
+ * `DIVEDAY_DEV_MEMORY_BUDGET_MB` overrides the budget; `0` leaves a plain `next dev`.
  */
 
 import { spawn } from "node:child_process";
@@ -94,34 +21,15 @@ import { readBounded, SUBPROCESS_TIMEOUTS } from "./subprocess.mjs";
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 /**
- * How often the supervisor reads the server's memory, in ms.
- *
- * Two seconds rather than five because of how fast this particular server
- * moves: measured climbing 1.6 GB between two five-second samples while
- * *idle*, as `cacheComponents` re-renders in the background after a burst of
- * requests. At that rate the whole span between the budget and the hard limit
- * is under two samples, so a slow poll hands every restart to the hard limit —
- * the one that can interrupt a request — when the cheap idle one would have
- * done. One `ps` read costs a few milliseconds; the resolution is worth more.
+ * How often the supervisor reads the server's memory, in ms. Memory can climb over a gigabyte
+ * between two five-second samples while idle, so a slower poll hands every restart to the hard
+ * limit.
  */
 const POLL_MS = 2_000;
 
 /**
- * Consecutive over-budget samples before an idle restart.
- *
- * Two rather than one only to survive a bad `ps` read; the thing that keeps a
- * spike from triggering a restart is {@link IDLE_MS}, not this. A single page
- * render transiently allocates about 3 GB here and gives most of it back —
- * measured on a cold `/terms`: 167 MB → 2,996 MB during the request, settling
- * to 1,400 MB three seconds later — and four idle seconds is already past that
- * settle, so by the time this fires the number it is reading is the retained
- * one.
- *
- * Longer would be worse, not safer. Memory here climbs by over a gigabyte
- * between two five-second samples while the server is doing nothing visible
- * (`cacheComponents` re-renders in the background after every settled render),
- * so a slow soft path just hands the work to the hard limit, which is the one
- * that costs somebody a request.
+ * Consecutive over-budget samples before an idle restart. {@link IDLE_MS}, not this, keeps a
+ * transient render spike from triggering one.
  */
 const OVER_BUDGET_SAMPLES = 2;
 
@@ -131,50 +39,22 @@ const HEADROOM_BYTES = 3072 * 1024 * 1024;
 const MIN_BUDGET_BYTES = 1024 * 1024 * 1024;
 
 /**
- * The share of the ceiling at which a restart stops waiting for a quiet moment.
- *
- * There are two thresholds because there are two different situations, and one
- * number served neither. The budget is "this server has grown past where it
- * should sit" — nothing is on fire, so it waits for {@link IDLE_MS} with no
- * request in flight and costs nobody anything. This one is "the kernel is about
- * to take it", and it interrupts whatever is running, because a lost request is
- * cheaper than a lost server.
- *
- * The gap between them is not theoretical. Capturing two staff pages through
- * `scripts/screenshot.mjs` — light and dark, phone and desktop, the ordinary
- * matrix — was measured here peaking at **12,880 MB**, and with no supervision
- * at all it OOM-killed the server mid-run. A single-threshold supervisor set
- * anywhere below that restarts underneath the browser on ordinary work; one set
- * above it never fires in time. So: hold through the spike, and cut in before
- * the kill.
+ * The share of the ceiling at which a restart stops waiting for a quiet moment and interrupts
+ * a running request. A routine multi-page screenshot run climbs well past the budget, so the
+ * budget alone would restart underneath the browser.
  */
 const HARD_LIMIT_FRACTION = 0.8;
 
-/**
- * How long without a request logged before the server counts as idle.
- *
- * Read off Next's own per-request line rather than guessed at, and short,
- * because the gaps this needs to find are the ones between one capture and the
- * next — not between one working session and another.
- */
+/** How long without a request logged before the server counts as idle. */
 const IDLE_MS = 4_000;
 
 /** Next's per-request log line, which is the only in-flight signal there is. */
 const REQUEST_LOG = /\b(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+\/\S*\s+\d{3}\b/;
 
 /**
- * Reassemble a stream's `data` chunks into whole lines.
- *
- * Every reader below matches a pattern against one of Next's lines, and a
- * `data` event is not a line: Node splits wherever the pipe happened to fill,
- * so `- Local: http://localhost:3001` can arrive as two chunks and match
- * nothing. The consequences are not cosmetic — the port banner missed means the
- * health probe knocks on the wrong port for its whole deadline, and the refusal
- * missed means a permanently-refused start gets retried.
- *
- * `flush` returns whatever is left unterminated, which matters because the last
- * thing a dying process writes often has no trailing newline — and on this
- * child that last thing is the reason it died.
+ * Reassemble a stream's `data` chunks into whole lines: Node splits wherever the pipe filled,
+ * so a banner can arrive as two chunks and match nothing. `flush` returns the unterminated
+ * tail, which on a dying child is the reason it died.
  */
 export function lineSplitter() {
   let rest = "";
@@ -197,21 +77,9 @@ const READY_TIMEOUT_MS = 180_000;
 const READY_POLL_MS = 1_000;
 
 /**
- * Next's generated route types, which are only trustworthy while a dev server
- * is alive to maintain them.
- *
- * `next dev` rewrites these non-atomically, so a server that dies mid-write
- * leaves them half-finished — and they then fail *every* later command that
- * type-checks, with dozens of `TS1005`s and "Unterminated string literal" in
- * files nobody wrote. `pnpm typecheck`, `pnpm build` and `pnpm e2e` all read
- * them, and none of those failures names the real cause. It cost three separate
- * rediscoveries in one afternoon writing this file.
- *
- * Dying mid-write is no longer an accident here — it is the OOM kill this whole
- * script exists for. So whenever a child goes down other than by a clean stop,
- * these are dropped before the next one starts; Next regenerates them as part
- * of its ordinary compile. Safe at exactly that moment, because the process
- * that owned them has already exited.
+ * Next's generated route types. A server that dies mid-write leaves them half-finished, and
+ * they then fail every later command that type-checks with errors in files nobody wrote; they
+ * are dropped after any unclean exit and Next regenerates them.
  */
 const GENERATED_TYPES_DIR = ".next/dev/types";
 
@@ -219,59 +87,24 @@ const GENERATED_TYPES_DIR = ".next/dev/types";
 const SIGTERM_GRACE_MS = 5_000;
 
 /**
- * How long `next dev` itself waits for its `next-server` child after passing on
- * a SIGTERM, before it SIGKILLs it. Next's own default is **100 ms**
- * (`NEXT_EXIT_TIMEOUT_MS` in `next/dist/cli/next-dev.js`), which is far too
- * short for `next-server` to run Turbopack's `project.onExit()` — so without
- * this every "graceful" restart, and every Ctrl-C, was a SIGKILL of the
- * compiler one tenth of a second in. Set above {@link SIGTERM_GRACE_MS} on
- * purpose: `next dev` then never kills its child first, so a child that exits
- * inside our grace period exited by itself, and one that does not is killed by
- * *us* — the only kill this script can see and account for.
+ * How long `next dev` waits for its `next-server` child after a SIGTERM before it SIGKILLs it
+ * (`NEXT_EXIT_TIMEOUT_MS`; Next's default of 100 ms is too short for Turbopack's `onExit`).
+ * Above {@link SIGTERM_GRACE_MS} so the only kill is ours.
  */
 const NEXT_EXIT_TIMEOUT_MS = 10_000;
 
 /**
- * What a `next dev` that was killed rather than stopped leaves behind, and the
- * marker that says one was.
- *
- * **The failure** (issue #1882): a `next-server` killed mid-compile — by the
- * kernel for memory, by our SIGKILL after the grace period, or by `next dev`'s
- * own 100 ms one (see {@link NEXT_EXIT_TIMEOUT_MS}) — can leave Turbopack's
- * persisted state under `.next/dev` describing a route it never finished. The
- * next server restores it and answers that route **404 before any page code
- * runs**: no `requireShopSurface`, no database read, about 50 ms of
- * application code rendering the not-found page. Reproduced on 2026-10-06 by
- * SIGKILLing the process group four seconds into the board's first compile:
- * after the restart `/shop/<slug>/schedule/board` and a departure page both
- * answered 404 while the shop home and Settings answered 200, a log line in
- * the board page proved it was never entered, and editing that one file
- * (which forces Turbopack to recompile it) brought it back in the same process.
- * The state survives a full stop and start, which is why a clean `pnpm dev`
- * did not fix it. The database was ruled out the same day: `.pglite` came
- * through repeated SIGKILLs during writes, during migrate and during the first
- * seed with every row intact.
- *
- * **The remedy** is the one a killed process makes necessary anyway: throw the
- * dev build state away and compile cold. The supervisor writes
- * {@link DEV_STATE_IN_USE_MARKER} as it starts a child and removes it only when
- * that child exits by itself inside the grace period. A marker still present
- * at the next start — this supervisor's restart after a kill, or a later
- * `pnpm dev` after the supervisor itself was killed — means the state was left
- * by a killed server, and everything in `.next/dev` except Next's logs is
- * removed before Next starts. A clean restart keeps its warm cache.
+ * A `next-server` killed mid-compile can leave Turbopack state under `.next/dev` that answers
+ * a route 404 before any page code runs, and the state survives a stop and start. The supervisor
+ * writes {@link DEV_STATE_IN_USE_MARKER} as it starts a child and removes it only when the
+ * child exits by itself; a marker found at the next start means everything in `.next/dev`
+ * except Next's logs is removed first.
  */
 export const DEV_STATE_DIR = ".next/dev";
 export const DEV_STATE_IN_USE_MARKER = ".next/dev/diveday-server-running";
-/** Kept through a discard: the record of why the last server died. */
 const DEV_STATE_KEPT = new Set(["logs"]);
 
-/**
- * Whether the dev state on disk was left by a killed server and must go.
- *
- * Never while a live process holds Next's dev lock: deleting `.next/dev` under
- * a running server is a broken server, and that server is not ours to judge.
- */
+/** Never abandoned while a live process holds Next's dev lock. */
 export function devStateIsAbandoned({ markerPresent, lockHolderAlive }) {
   return markerPresent && !lockHolderAlive;
 }
@@ -324,12 +157,9 @@ export function markDevStateClean(root) {
 const GROUP_EXIT_WAIT_MS = 15_000;
 
 /**
- * Resolve once no process is left in group `pgid`, or after `timeoutMs`.
- *
- * `next dev`'s `exit` is not the end of the server: a SIGKILLed `next-server`
- * holding gigabytes takes the kernel a second or two to tear down, and a
- * restart that starts the next child inside that window has two compilers on
- * one `.next/dev` — and reads the dying one's dev lock as a live server.
+ * Resolve once no process is left in group `pgid`, or after `timeoutMs`: a killed
+ * `next-server` outlives `next dev`'s exit, and a child started inside that window shares
+ * `.next/dev` with it.
  */
 async function waitForGroupExit(pgid, timeoutMs = GROUP_EXIT_WAIT_MS) {
   const deadline = Date.now() + timeoutMs;
@@ -344,14 +174,8 @@ async function waitForGroupExit(pgid, timeoutMs = GROUP_EXIT_WAIT_MS) {
 }
 
 /**
- * How long a child must have run for its death to count as a crash worth
- * restarting rather than a startup that failed.
- *
- * The two are worth telling apart because the right answer differs: a server
- * that ran for ten minutes and vanished was almost certainly taken for memory
- * and should come straight back, while one that dies four seconds in will die
- * the same way again, and a supervisor that keeps restarting it produces an
- * unreadable log instead of the one error that explains it.
+ * How long a child must have run for its death to count as a crash worth restarting rather
+ * than a startup that failed, which would only die the same way again.
  */
 const HEALTHY_RUN_MS = 20_000;
 
@@ -359,47 +183,17 @@ const HEALTHY_RUN_MS = 20_000;
 const MAX_FAST_EXITS = 3;
 
 /**
- * Consecutive restarts that never got the server under budget before the
- * supervisor concludes the budget is unreachable and stops restarting.
- *
- * A budget below what this app needs at rest cannot be met by restarting: the
- * server comes back, settles above the line, and is restarted again, forever.
- * Measured with a deliberately low 1,100 MB budget — twenty-three restarts in
- * thirty seconds, each costing a warm-up, none of them able to help.
- *
- * Futility is judged on the *interval* between restarts, not on whether memory
- * ever dipped under the line. It always dips: a freshly restarted server boots
- * at about 150 MB and is under any budget for a few seconds before it grows
- * back. Reading that as relief made the first version of this check never fire,
- * which is the sort of thing only a re-run with the low budget shows.
- *
- * That is not a contrived setting. On a 4 GB machine the *derived* budget is
- * the 1 GB floor while this server settles nearer 1.5 GB, so the default would
- * have thrashed on exactly the small machines least able to afford it. A
- * supervisor that cannot help has to get out of the way and say so, which is
- * what this does — the alternative is a second instability shipped inside the
- * fix for the first.
+ * Consecutive restarts that never got the server under budget before the supervisor concludes
+ * the budget is unreachable (a small machine's floor sits below the server's resting size) and
+ * stops restarting. Futility is judged on the interval between restarts, not on dips under the
+ * line: a freshly booted server is always briefly under any budget.
  */
 const MAX_FUTILE_RESTARTS = 3;
 
-/**
- * How soon after the last budget restart another one counts as futile.
- *
- * Growth that genuinely earns a restart takes minutes here — around thirty
- * route requests to cross 8 GB. Coming back over the line within a minute means
- * the line is the problem, not the growth.
- */
+/** How soon after the last budget restart another one counts as futile. */
 const FUTILE_WINDOW_MS = 60_000;
 
-/**
- * The running count of futile restarts after one more, given how long ago the
- * previous budget restart was (`null` for none yet).
- *
- * Split out so the judgement is pinned by a test rather than only by a live
- * server with a deliberately wrong budget — which is how the first version's
- * bug survived: it counted a *dip* under the budget as relief, and a restarted
- * server always dips.
- */
+/** The running count of futile restarts after one more (`null` ms for no previous restart). */
 export function countFutileRestart(previous, msSinceLastRestart) {
   const soonAfterTheLast = msSinceLastRestart !== null && msSinceLastRestart < FUTILE_WINDOW_MS;
   return soonAfterTheLast ? previous + 1 : 0;
@@ -411,29 +205,16 @@ export function budgetIsUnreachable(futileRestarts) {
 }
 
 /**
- * What the hard-limit branch does with one reading (issue #2148): `"under"`
- * the mark, `"restart"` because restarting this server can bring the cgroup
- * back under it, or `"elsewhere"` because it cannot.
- *
- * The mark is measured cgroup-wide, because that is what the kernel's kill is
- * measured against, so most of the pressure can belong to other processes. On
- * 2026-10-06 sibling sessions held 12.5 GB of a 13.6 GB container and this
- * branch restarted a 260 MB server 27 times in a few minutes: each restart
- * killed a server that was still booting, and none could free what was not
- * ours. A restart frees at most this tree's RSS, so when the cgroup would still
- * be over the mark without it, the restart is refused.
+ * What the hard-limit branch does with one reading: `"under"` the mark, `"restart"` because
+ * restarting can bring the cgroup back under it, or `"elsewhere"` because the pressure is
+ * other processes' (a restart frees at most this tree's RSS).
  */
 export function hardLimitVerdict({ pressure, hardLimit, ownRss }) {
   if (!hardLimit || pressure < hardLimit) return "under";
   return pressure - ownRss < hardLimit ? "restart" : "elsewhere";
 }
 
-/**
- * Output that means "this will fail identically next time", so there is nothing
- * to retry. Next's own message for it is already complete — it names the
- * holding pid, its port, and the command to stop it — and the lock is per
- * *checkout*, not per port, so `--port` is not the way out of it.
- */
+/** Output that means "this will fail identically next time"; the lock is per checkout, not per port. */
 const FATAL_OUTPUT = /Another next dev server is already running/i;
 
 const MB = 1024 * 1024;
@@ -446,18 +227,9 @@ export function formatMb(bytes) {
 }
 
 /**
- * The memory cgroup's limit in bytes, or `null` when there isn't one.
- *
- * Both cgroup generations, because the two agent environments this repo runs in
- * disagree: Claude Code's containers put this session in a *nested v1* group
- * (`/proc/self/cgroup` line `4:memory:/process_api/<id>/claude-code-bash`,
- * limit 13,663 MB) while a v2 host answers at `memory.max` instead. Reading
- * only one of them is the same as reading neither, since the fallback —
- * `os.totalmem()` — is the host's memory and so is always *larger* than the
- * limit that will actually kill the process.
- *
- * `readFile` is injected so the parsing can be tested against both layouts on a
- * machine that has neither.
+ * The memory cgroup's limit in bytes, or `null` when there isn't one. Reads both cgroup
+ * generations (nested v1 in agent containers, v2 on a host): the `os.totalmem()` fallback is
+ * the host's memory, always larger than the limit that kills.
  */
 export function cgroupMemoryLimitBytes(readFile) {
   const read = (file) => {
@@ -470,8 +242,6 @@ export function cgroupMemoryLimitBytes(readFile) {
 
   const limits = [];
 
-  // v2: one unified hierarchy, `0::<path>`, limit in `memory.max` — either
-  // "max" (no limit) or a byte count.
   const unified = /^0::(.*)$/m.exec(read("/proc/self/cgroup") ?? "");
   if (unified) {
     for (const file of [
@@ -483,8 +253,7 @@ export function cgroupMemoryLimitBytes(readFile) {
     }
   }
 
-  // v1: a per-controller hierarchy, `<n>:memory:<path>`, limit in
-  // `memory.limit_in_bytes`, with "no limit" spelled as a number near 2^63.
+  // v1 spells "no limit" as a number near 2^63.
   const v1 = /^\d+:[^:]*\bmemory\b[^:]*:(.*)$/m.exec(read("/proc/self/cgroup") ?? "");
   if (v1) {
     const raw = read(`/sys/fs/cgroup/memory${v1[1]}/memory.limit_in_bytes`)?.trim();
@@ -498,20 +267,9 @@ export function cgroupMemoryLimitBytes(readFile) {
 }
 
 /**
- * Anonymous (unreclaimable) memory charged to this whole cgroup, or `null`.
- *
- * The dev server's own tree is what the *budget* is about, but it is not what
- * gets killed: the cgroup charges everything in the session — a `pnpm test`
- * run, a Playwright fleet, the agent itself — and the kill lands on whichever
- * process is largest when the *total* runs out. A supervisor that watches only
- * its own child can therefore sit comfortably under budget while the container
- * dies around it, which is the failure it exists to prevent.
- *
- * Anonymous pages specifically, never `memory.usage_in_bytes` / `memory.current`:
- * measured here at 4,108 MB of "usage" against 637 MB of `total_rss`, the rest
- * being page cache the kernel reclaims on demand. Restarting the dev server
- * because the filesystem cache is warm would be pure superstition. The OOM
- * report names the same figure this reads (`anon-rss:13,091,384kB`).
+ * Anonymous (unreclaimable) memory charged to this whole cgroup, or `null`: the kill is
+ * decided on the cgroup total, not on the dev server's tree. Never `memory.usage_in_bytes` /
+ * `memory.current`, which include page cache the kernel reclaims on demand.
  */
 export function cgroupAnonBytes(readFile) {
   const read = (file) => {
@@ -545,13 +303,7 @@ export function cgroupAnonBytes(readFile) {
   return null;
 }
 
-/**
- * The smallest memory ceiling that actually applies to this process.
- *
- * The minimum rather than the first hit: a container can be both cgroup-limited
- * and running on a smaller host than its limit admits, and being wrong in the
- * generous direction is the failure this whole script is about.
- */
+/** The smallest memory ceiling that applies: a cgroup limit can exceed a small host's memory. */
 export function memoryCeilingBytes({ readFile = readFileSync, totalmem = os.totalmem } = {}) {
   const candidates = [cgroupMemoryLimitBytes(readFile), totalmem()].filter(
     (value) => Number.isFinite(value) && value > 0,
@@ -560,14 +312,9 @@ export function memoryCeilingBytes({ readFile = readFileSync, totalmem = os.tota
 }
 
 /**
- * The budget, in bytes, or `null` for "do not supervise".
- *
- * Two constraints, whichever binds harder. {@link BUDGET_FRACTION} is the share
- * of the ceiling the server may hold at rest. {@link HEADROOM_BYTES} is the
- * absolute room a *single render* needs on top of that — measured at about 3 GB
- * transient here — because a budget that leaves less than one render's spare
- * capacity gets the process OOM-killed between two polls, which is exactly the
- * failure it was set to prevent.
+ * The budget, in bytes, or `null` for "do not supervise": {@link BUDGET_FRACTION} of the
+ * ceiling or {@link HEADROOM_BYTES} short of it, whichever is lower, since one render
+ * allocates about 3 GB transiently.
  */
 export function memoryBudgetBytes(ceilingBytes, { overrideMb } = {}) {
   if (overrideMb !== undefined && overrideMb !== null && overrideMb !== "") {
@@ -582,15 +329,7 @@ export function memoryBudgetBytes(ceilingBytes, { overrideMb } = {}) {
   );
 }
 
-/**
- * The point at which a restart stops waiting for the server to go quiet, or
- * `null` when there is no ceiling to reckon against.
- *
- * Always above the budget, never above the ceiling: a hard limit that landed
- * below the soft one would make every restart an interrupting one, and the
- * whole reason for two numbers is that most restarts should cost nobody
- * anything.
- */
+/** The point at which a restart stops waiting for quiet, or `null`; never below the budget. */
 export function hardLimitBytes(ceilingBytes, budgetBytes) {
   if (!ceilingBytes || !budgetBytes) return null;
   return Math.min(ceilingBytes, Math.max(budgetBytes, ceilingBytes * HARD_LIMIT_FRACTION));
@@ -631,14 +370,7 @@ export function treePids(rows, rootPid) {
   return seen;
 }
 
-/**
- * Resident memory of `rootPid` and every descendant, in bytes.
- *
- * The whole tree, not just `next-server`: the cgroup that does the killing
- * charges the tree, and `next dev` is three processes deep here (the bin, the
- * server, and Turbopack's Node evaluation pool). Watching only the biggest one
- * would under-count by whatever the pool happens to be holding.
- */
+/** Resident memory of `rootPid` and every descendant, in bytes. */
 export function treeRssBytes(rows, rootPid) {
   const pids = treePids(rows, rootPid);
   let total = 0;
@@ -649,16 +381,8 @@ export function treeRssBytes(rows, rootPid) {
 }
 
 /**
- * The pid Next recorded in its dev lockfile, or `null`.
- *
- * The lockfile is how one checkout's dev server announces itself
- * (`{"pid":…,"port":…}`, written by `setup-dev-bundler`), and reading it is the
- * only reliable way to tell "the server answering on this port is mine" from
- * "something else was already there". That distinction is not academic: a
- * second `pnpm dev` in a checkout that already has one prints its whole banner,
- * including `✓ Ready`, *before* it tries the lock and refuses — so a health
- * probe started on the strength of that banner cheerfully answers from the
- * *other* server and reports a start that never happened.
+ * The pid Next recorded in its dev lockfile, or `null`. A second `pnpm dev` prints `✓ Ready`
+ * before it hits the lock and refuses, so only the lock says whose server answers the probe.
  */
 export function devLockPid(contents) {
   try {
@@ -669,10 +393,7 @@ export function devLockPid(contents) {
   }
 }
 
-/**
- * The port `next dev` was asked for, so the health probe knows where to knock
- * before the child has printed anything.
- */
+/** The port `next dev` was asked for. */
 export function portFromArgs(argv, fallback = 3000) {
   for (let index = 0; index < argv.length; index += 1) {
     if (argv[index] === "--port" || argv[index] === "-p") {
@@ -685,28 +406,15 @@ export function portFromArgs(argv, fallback = 3000) {
   return fallback;
 }
 
-/**
- * The port Next actually bound, read off its own banner, so the health probe
- * knocks where the server is rather than where it was asked to be.
- */
+/** The port Next actually bound, read off its banner. */
 export function localPortFromLine(line) {
   const match = /-\s*Local:\s*https?:\/\/[^\s:]+:(\d+)/.exec(line);
   return match ? Number(match[1]) : null;
 }
 
 /**
- * The port Next drifted to, as `{ requested, chosen }`, or `null`.
- *
- * Read off Next's own "Port N is in use … using available port M instead"
- * rather than inferred from the banner, because the banner also appears in the
- * *refusal* Next prints when this directory already has a dev server — where it
- * names the running server's port, and calling that a drift would contradict a
- * message that is already correct.
- *
- * Worth announcing when it is real: a session that asked for 3000 and got 3001
- * keeps reading 3000, where whatever *other* project owns that port answers
- * with a page from a server it cannot see. That reads exactly like a change not
- * taking effect, and nothing in the log says otherwise.
+ * The port Next drifted to, as `{ requested, chosen }`, or `null`. Read off Next's "Port N is
+ * in use" line, not the banner, which the already-running refusal also prints.
  */
 export function portInUseFromLine(line) {
   const match = /Port\s+(\d+)\s+is in use[^.]*?using available port\s+(\d+)/i.exec(line);
@@ -735,28 +443,12 @@ function processRows() {
     });
     return parseProcessRows(raw);
   } catch {
-    // A `ps` that fails or wedges must not take the dev server down with it.
-    // No sample this tick is the same as a sample under budget: the next one
-    // will catch a genuine climb five seconds later.
+    // A failing `ps` must not take the dev server down; no sample counts as under budget.
     return null;
   }
 }
 
-/**
- * Poll `/status` until it answers, then report how long the warm took.
- *
- * Every attempt carries its own timeout and the loop carries a deadline, so
- * this cannot become the wait-with-no-exit that AGENTS.md's hard rules are
- * about: a server that never answers ends the loop with a printed line, not a
- * hang.
- */
-/**
- * Whether the dev server answering right now is the child we started.
- *
- * `true` when there is no lockfile to consult — a checkout that has turned
- * `lockDistDir` off has nothing to check against, and refusing to ever report a
- * start would be worse than trusting the probe.
- */
+/** Whether the dev server answering now is the child we started; `true` with no lockfile to consult. */
 function answeringServerIsOurs(childPid) {
   for (const file of [".next/dev/lock", ".next/lock"]) {
     let contents;
@@ -778,10 +470,7 @@ async function warm(currentPort, childPid, signal) {
   const startedAt = Date.now();
   while (Date.now() - startedAt < READY_TIMEOUT_MS) {
     if (signal.aborted) return;
-    // Read the port every attempt rather than closing over it: Next may not
-    // have printed the one it actually bound when this loop starts, and a probe
-    // pinned to the requested port would then wait out its whole deadline
-    // against a port nothing is listening on.
+    // Re-read each attempt: Next may not have printed its bound port yet.
     const port = currentPort();
     try {
       const response = await fetch(`http://127.0.0.1:${port}/status`, {
@@ -804,57 +493,26 @@ async function warm(currentPort, childPid, signal) {
 }
 
 /**
- * The four things local development wants switched differently from production,
- * applied here rather than in a `package.json` shell prefix so that every
- * documented way of starting the app gets them — including the bare
- * `node scripts/dev-server.mjs` that AGENTS.md now points at.
- *
- * Each is `??=`, so naming one on the command line still wins:
- * `DIVEDAY_DISABLE_EXTERNAL_HTTP=0 pnpm dev` is how you work on the forecast.
+ * Local-development environment defaults, applied here so every way of starting the app gets
+ * them. Each is `??=`, so naming one on the command line wins.
  */
 export function applyDevDefaults(env = process.env) {
-  // Sign-in is rate-limited eight attempts per email per fifteen minutes, which
-  // `scripts/screenshot.mjs` can spend in one run of captures across four roles.
   env.DIVEDAY_RATE_LIMIT_DISABLED ??= "1";
-  // The Sentry DSN is compiled in (`src/features/platform/sentry-dsn.ts`), so without this
-  // every error raised by half-finished local code is reported to the
-  // production project. `pnpm e2e:build` has always emptied it for the same
-  // reason; there is no reason dev should differ.
+  // The Sentry DSN is compiled in; empty keeps local errors out of the production project.
   env.NEXT_PUBLIC_SENTRY_DSN ??= "";
-  // Today, the schedule board and both trip pages fetch Open-Meteo on the
-  // render path. Two requests bounded at four seconds each, and a failure is
-  // not cached — so in a sandbox with no egress that is up to eight seconds
-  // added to *every* render of the surfaces a session looks at most, forever.
-  // `playwright.config.ts` already sets this fleet-wide for exactly that
-  // reason.
+  // Open-Meteo is fetched on the render path, and a sandbox with no egress would add seconds to every render.
   env.DIVEDAY_DISABLE_EXTERNAL_HTTP ??= "1";
-  // Next's telemetry prints a first-run notice into the log a session is
-  // reading for errors, and leaves a detached uploader plus an uncollected
-  // `_events_<pid>.json` behind on every exit. `playwright.config.ts` sets this
-  // too.
   env.NEXT_TELEMETRY_DISABLED ??= "1";
-  // Lets `next-server` finish Turbopack's own shutdown on a SIGTERM instead of
-  // being SIGKILLed by `next dev` 100 ms in — see NEXT_EXIT_TIMEOUT_MS above.
   env.NEXT_EXIT_TIMEOUT_MS ??= String(NEXT_EXIT_TIMEOUT_MS);
 }
 
-/**
- * The database this server will actually open, as a printable phrase.
- *
- * Said out loud at startup because the alternative is finding out later. A
- * stale `.env.local` — the file `pnpm infra:deploy` generates and overwrites —
- * silently repoints local development at a real Postgres, and nothing else in
- * the boot output distinguishes that from the embedded one. The host, never a
- * credential: `withExplicitSslMode` and the pool config keep the rest.
- */
+/** The database this server will open, as a printable phrase: the host, never a credential. */
 export function databaseDescription(env = process.env) {
   if (env.DATABASE_URL) {
     let host = "a configured host";
     try {
       host = new URL(env.DATABASE_URL).host;
-    } catch {
-      // An unparseable URL is still worth reporting as "not the local one".
-    }
+    } catch {}
     return `postgres at ${host} (DATABASE_URL is set — this is not the embedded local database)`;
   }
   const dir = env.PGLITE_DATA_DIR ?? ".pglite";
@@ -893,13 +551,10 @@ async function main(argv = process.argv.slice(2)) {
   let stopping = false;
   let warming = null;
   let fastExits = 0;
-  // Cleared to null when the budget proves unreachable — see MAX_FUTILE_RESTARTS.
+  // Each is cleared to null when restarting proves futile (MAX_FUTILE_RESTARTS).
   let activeBudget = budget;
   let futileRestarts = 0;
   let lastBudgetRestartAt = 0;
-  // The hard limit's own give-up, on the same rule as the budget's: restarts
-  // that come straight back over the mark mean the mark is not this server's
-  // to meet. Cleared to null then, and the kernel is left to act.
   let activeHardLimit = hardLimit;
   let futileHardRestarts = 0;
   let lastHardRestartAt = 0;
@@ -908,10 +563,7 @@ async function main(argv = process.argv.slice(2)) {
   const killTree = (signal) => {
     if (!child) return;
     try {
-      // The child is its own process group (`detached`), so one signal reaches
-      // `next dev`, `next-server` and Turbopack's pool together. Signalling only
-      // the direct child leaves the server running and unreachable — the
-      // orphaned `next-server` AGENTS.md already has a script for.
+      // The child is its own process group, so one signal reaches `next-server` too.
       process.kill(-child.pid, signal);
     } catch {
       try {
@@ -922,8 +574,6 @@ async function main(argv = process.argv.slice(2)) {
     }
   };
 
-  // A restart waits for the whole old process group, not just `next dev`: see
-  // waitForGroupExit.
   const startOnceGone = (pgid) => {
     waitForGroupExit(pgid).then(() => {
       if (!stopping) start();
@@ -946,7 +596,7 @@ async function main(argv = process.argv.slice(2)) {
       }
       markDevStateInUse(ROOT);
     } catch {
-      // Best effort, like dropGeneratedTypes: a cache question never stops a start.
+      // Best effort: a cache question never stops a start.
     }
 
     child = spawn(process.execPath, [nextBin, "dev", ...argv], {
@@ -988,10 +638,7 @@ async function main(argv = process.argv.slice(2)) {
           lastRss = rss;
           if (!activeBudget) return;
 
-          // Above this the kernel is the next thing to act, so nothing is
-          // waited for. Measured cgroup-wide, because that is what the kill is
-          // measured against — the server's own tree can be well under budget
-          // while a test run beside it takes the container over.
+          // Cgroup-wide: the server's own tree can be under budget while a test run beside it fills the container.
           const pressure = cgroupAnonBytes(readFileSync) ?? rss;
           const verdict = hardLimitVerdict({ pressure, hardLimit: activeHardLimit, ownRss: rss });
           if (verdict === "under") saidPressureIsElsewhere = false;
@@ -1034,10 +681,7 @@ async function main(argv = process.argv.slice(2)) {
             say(`${formatMb(rss)} — over the ${formatMb(activeBudget)} budget`);
             return;
           }
-          // Over budget but still working: hold. A staff-page capture matrix
-          // legitimately runs to 12 GB here, and restarting underneath it makes
-          // the tool AGENTS.md points at for "look at the UI you changed" a coin
-          // flip. The hard limit above is what stops that becoming a crash.
+          // Over budget but still working: hold; the hard limit above stops that becoming a crash.
           if (Date.now() - lastRequestAt < IDLE_MS) return;
           futileRestarts = countFutileRestart(
             futileRestarts,
@@ -1069,7 +713,6 @@ async function main(argv = process.argv.slice(2)) {
         try {
           killedOutright = true;
           process.kill(-dying.pid, "SIGKILL");
-          // Killed outright rather than asked, so it may have been mid-write.
           // The in-use marker stays, so the next start discards the rest.
           dropGeneratedTypes();
         } catch {
@@ -1078,9 +721,7 @@ async function main(argv = process.argv.slice(2)) {
       }, SIGTERM_GRACE_MS);
       dying.on("exit", () => {
         clearTimeout(forced);
-        // Out inside the grace period, and `next dev` never kills its child
-        // first (NEXT_EXIT_TIMEOUT_MS), so `next-server` shut Turbopack down
-        // itself: the state it left is sound, and the next start stays warm.
+        // Out inside the grace period: Turbopack shut itself down, so its state is sound.
         if (!killedOutright) markDevStateClean(ROOT);
         if (!stopping) startOnceGone(dying.pid);
       });
@@ -1095,31 +736,20 @@ async function main(argv = process.argv.slice(2)) {
     child.on("exit", (code, signal) => {
       clearInterval(poll);
       warmController.abort();
-      // The last thing a dying process writes usually has no trailing newline,
-      // and on this child that last thing is the reason it died — including the
-      // refusal that decides whether any of this is worth retrying.
       for (const line of [...stdoutLines.flush(), ...stderrLines.flush()]) readLine(line);
       if (stopping) {
-        // Out before stop()'s SIGKILL, which exits this process in the same
-        // tick it fires, so this child shut down by itself.
+        // Out before stop()'s SIGKILL, so this child shut down by itself.
         markDevStateClean(ROOT);
         return;
       }
 
-      // `next dev` runs until it is stopped, so *any* exit we did not ask for
-      // is a failure — including `code 0`, which is what it reports when the
-      // kernel kills `next-server` out from under it. That is the shape the OOM
-      // actually takes: the killer picks the biggest process, which is the
-      // grandchild, and the bin above it then shuts down tidily. An earlier
-      // version of this watched for `SIGKILL` on the direct child, which never
-      // arrives, so it announced "exited (code 0)" and left nothing serving.
+      // Any unrequested exit is a failure, including code 0: when the kernel kills
+      // `next-server`, the bin above it shuts down tidily.
       const ranMs = Date.now() - startedAt;
       const how = signal ? `on ${signal}` : `with code ${code}`;
       const held = lastRss ? ` It was holding ${formatMb(lastRss)} when it went.` : "";
 
       if (fatal) {
-        // A refusal, not a crash — Next has already printed the reason and the
-        // remedy above, and restarting would only print it again.
         say(`next dev refused to start (${how}) — the reason is in its own message above`);
         process.exitCode = code ?? 1;
         return;
@@ -1161,17 +791,13 @@ async function main(argv = process.argv.slice(2)) {
 
   process.on("SIGINT", () => stop("SIGINT"));
   process.on("SIGTERM", () => stop("SIGTERM"));
-  // A supervisor that leaves its child behind is the orphaned `next-server`
-  // this repository already has a hook to report. Belt and braces.
   process.on("exit", () => killTree("SIGKILL"));
 
   start();
   await warming;
 }
 
-// `process.argv[1]` is undefined under `node -e` and `node --eval`, where
-// `pathToFileURL` throws rather than returning nothing — so importing this
-// module to read one exported helper would crash on the guard itself.
+// `process.argv[1]` is undefined under `node -e`, where `pathToFileURL` throws.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   await main();
 }
