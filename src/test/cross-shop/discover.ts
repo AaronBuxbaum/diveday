@@ -122,7 +122,7 @@ function referencedFields(type: Node, lookup: TypeLookup, depth: number): Slot[]
   const inner = () => fieldsOf(args[0], lookup, depth + 1) ?? unseen;
   switch (name) {
     case "Partial":
-      return inner().map((slot) => ({ ...slot, optional: true }));
+      return inner().map(({ name }) => ({ name, optional: true }));
     case "Readonly":
       return inner();
     case "Omit": {
