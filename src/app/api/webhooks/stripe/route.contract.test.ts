@@ -2,6 +2,7 @@ import { createHmac } from "node:crypto";
 import { getDb } from "@/db/client";
 import "@/test/harness";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-sentry";
 import { nowMs } from "@/lib/time/clock";
 import {
   type StripeEventFixture,
@@ -60,11 +61,6 @@ vi.mock("@/features/platform/webhook-events", () => ({
   hasNewerAccountUpdate: vi.fn(),
   releaseStripeWebhookEventClaim: vi.fn(),
 }));
-// The routes report only where a DSN is configured; the suite runs without one.
-vi.mock("@/features/platform/sentry-dsn", () => ({
-  SENTRY_DSN: "https://key@sentry.invalid/1",
-}));
-vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
 
 import {
   markCheckoutExpiredBySessionId,

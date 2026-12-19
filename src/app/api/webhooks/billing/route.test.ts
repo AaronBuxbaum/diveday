@@ -2,6 +2,7 @@ import { createHmac } from "node:crypto";
 import "@/test/harness";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-sentry";
 import type { AppDb } from "@/db/client";
 import { shops, stripeWebhookEvents } from "@/db/schema";
 import {
@@ -26,11 +27,6 @@ vi.mock("@/features/platform/webhook-events", async (importOriginal) => {
     releaseStripeWebhookEventClaim: vi.fn(actual.releaseStripeWebhookEventClaim),
   };
 });
-// The routes report only where a DSN is configured; the suite runs without one.
-vi.mock("@/features/platform/sentry-dsn", () => ({
-  SENTRY_DSN: "https://key@sentry.invalid/1",
-}));
-vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
 
 import * as subscriptions from "@/features/money/shop-subscriptions";
 import * as webhookEvents from "@/features/platform/webhook-events";

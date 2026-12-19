@@ -6,6 +6,7 @@ import {
   importsFakeNextServer,
   importsFakeRateLimit,
   importsFakeRequestIp,
+  importsFakeSentry,
   importsFakeSession,
   importsFakeSignIn,
   importsHarness,
@@ -54,4 +55,8 @@ export function testFileImportsFakeI18nRequest(testPath: string | undefined): bo
 
 export function testFileImportsFakeNextServer(testPath: string | undefined): boolean {
   return importsFakeNextServer(testFileSource(testPath));
+}
+
+export function testFileImportsFakeSentry(testPath: string | undefined): boolean {
+  return importsFakeSentry(testFileSource(testPath));
 }

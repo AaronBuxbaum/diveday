@@ -4,7 +4,7 @@ import process from "node:process";
 import { filesUnder } from "./files-under.mjs";
 import { bankCounts, ratchetFlags, readCounts } from "./ratchet.mjs";
 
-// A test under `src/db` runs on a real database and never mocks a module of `@/db`, by alias or by a relative path: the count of such mocks may only fall. A test anywhere under `src` takes `getDb` from `@/test/harness`; a hand-written mock of `@/db/client` (by alias, by a relative path, or as `vi.mock(import(…))`, in a test or in a helper it imports) stays only in the files listed, and only falls. The same holds, on a second list, for a hand-written mock of the other modules the harness and its client-hook companion `src/test/client-navigation.ts` fake: `next/navigation`, `next/cache`, `next/headers`, `@/features/accounts/session`, `@/db/accounts/auth`, `@/lib/platform/rate-limit`, `@/lib/platform/request-ip`, `@/lib/platform/analytics`, `@/i18n/request` and `next/server`. The reader over-counts on purpose: a mention in a comment counts too. The harness loads before a test file's own mocks apply, so at its top level it imports only the runner and its request state; the database, the session and the seed load inside the helpers that need them. The opt-in fake gate, `src/test/fake-session.ts`, owns its own mock of the session module, and the opt-in fake sign-in API, `src/test/fake-sign-in.ts`, its own mock of the auth module; `src/test/fake-rate-limit.ts`, `src/test/fake-request-ip.ts`, `src/test/fake-analytics.ts`, `src/test/fake-i18n-request.ts` and `src/test/fake-next-server.ts` own the mocks of the rate limiter, the caller address, analytics, the request's locale and `after` and `connection`; all hold to the same rule.
+// A test under `src/db` runs on a real database and never mocks a module of `@/db`, by alias or by a relative path: the count of such mocks may only fall. A test anywhere under `src` takes `getDb` from `@/test/harness`; a hand-written mock of `@/db/client` (by alias, by a relative path, or as `vi.mock(import(…))`, in a test or in a helper it imports) stays only in the files listed, and only falls. The same holds, on a second list, for a hand-written mock of the other modules the harness and its client-hook companion `src/test/client-navigation.ts` fake: `next/navigation`, `next/cache`, `next/headers`, `@/features/accounts/session`, `@/db/accounts/auth`, `@/lib/platform/rate-limit`, `@/lib/platform/request-ip`, `@/lib/platform/analytics`, `@/i18n/request`, `next/server`, `@sentry/nextjs` and `@/features/platform/sentry-dsn`. The reader over-counts on purpose: a mention in a comment counts too. The harness loads before a test file's own mocks apply, so at its top level it imports only the runner and its request state; the database, the session and the seed load inside the helpers that need them. The opt-in fake gate, `src/test/fake-session.ts`, owns its own mock of the session module, and the opt-in fake sign-in API, `src/test/fake-sign-in.ts`, its own mock of the auth module; `src/test/fake-rate-limit.ts`, `src/test/fake-request-ip.ts`, `src/test/fake-analytics.ts`, `src/test/fake-i18n-request.ts`, `src/test/fake-next-server.ts` and `src/test/fake-sentry.ts` own the mocks of the rate limiter, the caller address, analytics, the request's locale, `after` and `connection`, and the Sentry SDK and its DSN; all hold to the same rule.
 
 const ROOT = process.cwd();
 const GUARD = "db-mocks";
@@ -16,7 +16,7 @@ const HARNESS = "src/test/harness.ts";
 const CLIENT_FIX =
   'Import from `@/test/harness`: its getDb resolves to the file\'s `fileScopedShopContext()` database (docs/engineering/testing.md, "The test harness").';
 const HARNESS_FIX =
-  'Import from `@/test/harness`: it fakes navigation, the cache, the request and the session, and `signInAs`, `requestWith` and `redirectedTo` set and read them; for `useRouter`, `usePathname` and `useSearchParams` import from `@/test/client-navigation`; for the rate limiter, the caller address, analytics, the request locale and `after`/`connection` import from `@/test/fake-rate-limit`, `@/test/fake-request-ip`, `@/test/fake-analytics`, `@/test/fake-i18n-request` and `@/test/fake-next-server` (docs/engineering/testing.md, "The test harness").';
+  'Import from `@/test/harness`: it fakes navigation, the cache, the request and the session, and `signInAs`, `requestWith` and `redirectedTo` set and read them; for `useRouter`, `usePathname` and `useSearchParams` import from `@/test/client-navigation`; for the rate limiter, the caller address, analytics, the request locale, `after`/`connection` and Sentry import from `@/test/fake-rate-limit`, `@/test/fake-request-ip`, `@/test/fake-analytics`, `@/test/fake-i18n-request`, `@/test/fake-next-server` and `@/test/fake-sentry` (docs/engineering/testing.md, "The test harness").';
 const HARNESS_MODULES = [
   "next/navigation",
   "next/cache",
@@ -28,7 +28,10 @@ const HARNESS_MODULES = [
   "lib/platform/analytics",
   "i18n/request",
   "next/server",
+  "@sentry/nextjs",
+  "features/platform/sentry-dsn",
 ];
+const STATIC_MOCKS_ONLY = new Set(["@sentry/nextjs", "features/platform/sentry-dsn"]);
 const FAKE_SESSION = "src/test/fake-session.ts";
 const CLIENT_NAVIGATION = "src/test/client-navigation.ts";
 const FAKE_SIGN_IN = "src/test/fake-sign-in.ts";
@@ -37,6 +40,7 @@ const FAKE_REQUEST_IP = "src/test/fake-request-ip.ts";
 const FAKE_ANALYTICS = "src/test/fake-analytics.ts";
 const FAKE_I18N_REQUEST = "src/test/fake-i18n-request.ts";
 const FAKE_NEXT_SERVER = "src/test/fake-next-server.ts";
+const FAKE_SENTRY = "src/test/fake-sentry.ts";
 const EAGER_IMPORTS_ALLOWED = {
   [HARNESS]: new Set(["vitest", "./harness-state", "./next-headers"]),
   [FAKE_SESSION]: new Set(["vitest", "./harness-state"]),
@@ -47,6 +51,7 @@ const EAGER_IMPORTS_ALLOWED = {
   [FAKE_ANALYTICS]: new Set(["vitest"]),
   [FAKE_I18N_REQUEST]: new Set(["vitest"]),
   [FAKE_NEXT_SERVER]: new Set(["vitest"]),
+  [FAKE_SENTRY]: new Set(["vitest"]),
 };
 const HARNESS_MODULE_FAKERS = new Set([
   HARNESS,
@@ -58,6 +63,7 @@ const HARNESS_MODULE_FAKERS = new Set([
   FAKE_ANALYTICS,
   FAKE_I18N_REQUEST,
   FAKE_NEXT_SERVER,
+  FAKE_SENTRY,
 ]);
 const EAGER_LOADS = [
   /^import\s+(?!type\s)(?:[^"'`;]*?\sfrom\s+)?["'`]([^"'`]+)["'`]/gm,
@@ -129,8 +135,12 @@ export function harnessModuleMockCount(source, file = `${SRC_ROOT}/test.test.ts`
     const [whole, specifier] = match;
     if (THROWING_FACTORY.test(source.slice(match.index + whole.length))) continue;
     const target = clientTarget(specifier, file);
-    if (HARNESS_MODULES.some((module) => target === module || target.endsWith(`/${module}`)))
-      count += 1;
+    const faked = HARNESS_MODULES.find(
+      (module) => target === module || target.endsWith(`/${module}`),
+    );
+    if (faked === undefined) continue;
+    if (STATIC_MOCKS_ONLY.has(faked) && whole.startsWith("vi.doMock")) continue;
+    count += 1;
   }
   return count;
 }
@@ -240,7 +250,7 @@ async function main() {
       counts: harnessCounts,
       allowed: harness.counts,
       exists: harness.exists,
-      note: "Hand-written mocks of next/navigation, next/cache, next/headers, @/features/accounts/session, @/db/accounts/auth, @/lib/platform/rate-limit, @/lib/platform/request-ip, @/lib/platform/analytics, @/i18n/request and next/server per file under src (tests and their helpers); the harness owns those fakes. Written by `node scripts/check-db-mocks.mjs --write`. Each number may only go down — see scripts/check-db-mocks.mjs.",
+      note: "Hand-written mocks of next/navigation, next/cache, next/headers, @/features/accounts/session, @/db/accounts/auth, @/lib/platform/rate-limit, @/lib/platform/request-ip, @/lib/platform/analytics, @/i18n/request, next/server, @sentry/nextjs and @/features/platform/sentry-dsn per file under src (tests and their helpers); the harness owns those fakes. Written by `node scripts/check-db-mocks.mjs --write`. Each number may only go down — see scripts/check-db-mocks.mjs.",
       refusal: HARNESS_FIX,
       absorb,
       summary: (files, sum) => `${sum} mocks of harness modules in ${files} files`,

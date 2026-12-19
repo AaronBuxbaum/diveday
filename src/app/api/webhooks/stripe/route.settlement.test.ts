@@ -2,6 +2,7 @@ import { createHmac } from "node:crypto";
 import { getDb } from "@/db/client";
 import "@/test/harness";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-sentry";
 import { nowMs } from "@/lib/time/clock";
 
 /**
@@ -26,10 +27,6 @@ vi.mock("@/features/platform/webhook-events", () => ({
   hasNewerAccountUpdate: vi.fn(),
   releaseStripeWebhookEventClaim: vi.fn(),
 }));
-vi.mock("@/features/platform/sentry-dsn", () => ({
-  SENTRY_DSN: "https://key@sentry.invalid/1",
-}));
-vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
 
 const { markCheckoutPaidBySessionId, recordCheckoutPaymentIntent, recordCheckoutStripeCustomer } =
   await import("@/db/money/checkouts");

@@ -420,6 +420,35 @@ describe("the fake next/server", () => {
   });
 });
 
+describe("the fake Sentry", () => {
+  it("is held to the runner alone, and owns its mock", () => {
+    const file = "src/test/fake-sentry.ts";
+    expect(harnessEagerImports('import { beforeEach, vi } from "vitest";', file)).toEqual([]);
+    expect(harnessEagerImports('import type * as Sentry from "@sentry/nextjs";', file)).toEqual([]);
+    const [refusal] = harnessEagerImports('import * as Sentry from "@sentry/nextjs";', file);
+    expect(refusal).toContain(`${file}: imports @sentry/nextjs at its top level`);
+    expect(scannedForHarnessModuleMocks(file)).toBe(false);
+  });
+
+  it("counts a hoisted mock of the SDK or the DSN module, not a per-case doMock", () => {
+    const hoisted =
+      'vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));\nvi.mock("@/features/platform/sentry-dsn", () => ({ SENTRY_DSN: "x" }));';
+    expect(harnessModuleMockCount(hoisted, "src/app/x.test.ts")).toBe(2);
+    expect(
+      harnessModuleMockCount(
+        'vi.mock("./sentry-dsn", () => ({}));',
+        "src/features/platform/x.test.ts",
+      ),
+    ).toBe(1);
+    const perCase =
+      'vi.doMock("@sentry/nextjs", () => fake);\nvi.doMock("./sentry-dsn", () => ({ SENTRY_DSN: dsn }));';
+    expect(harnessModuleMockCount(perCase, "src/features/platform/x.test.ts")).toBe(0);
+    expect(
+      harnessModuleMockCount('vi.doMock("next/server", () => ({}));', "src/app/x.test.ts"),
+    ).toBe(1);
+  });
+});
+
 describe("scannedForHarnessModuleMocks", () => {
   it("lets the harness and the fake gate own their mocks, and reads every other source file", () => {
     expect(scannedForHarnessModuleMocks("src/test/harness.ts")).toBe(false);

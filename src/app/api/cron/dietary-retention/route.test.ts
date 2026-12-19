@@ -1,18 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-sentry";
 import { getDb } from "@/db/client";
 import "@/test/harness";
 
 vi.mock("@/features/records/retention/store", () => ({
   drainExpiredClaudeCallContent: vi.fn(),
   drainExpiredDietaryNotes: vi.fn(),
-}));
-vi.mock("@/features/platform/sentry-dsn", () => ({
-  SENTRY_DSN: "https://key@sentry.invalid/1",
-}));
-vi.mock("@sentry/nextjs", () => ({
-  captureCheckIn: vi.fn(() => "check-in-id"),
-  captureMessage: vi.fn(),
-  captureException: vi.fn(),
 }));
 vi.mock("@/features/platform/log-shipping/index", () => ({ flushLogs: vi.fn() }));
 

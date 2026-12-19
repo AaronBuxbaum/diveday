@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-
-vi.mock("@sentry/nextjs", () => ({ init: () => {}, captureRouterTransitionStart: () => {} }));
+import "@/test/fake-sentry";
 
 // The framework treats this bootstrap as browser code without a use-client directive.
 // Importing a mixed server barrel here must fail before an SDK is configured.
