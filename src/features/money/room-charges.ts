@@ -14,7 +14,7 @@ export type RoomChargeTotal = {
 /**
  * **The month's room charges, per hotel**: what a
  * resort center bills the front desk for. Orders charged to a room and paid
- * inside `[from, to)`, less anything refunded since.
+ * inside `[from, to)`, at what each still holds: refunds already come off it.
  */
 export async function roomChargesByHotel(
   db: DbExecutor,
@@ -26,7 +26,7 @@ export async function roomChargesByHotel(
     .select({
       hotel: orders.roomHotel,
       currency: orders.currency,
-      totalCents: sql<number>`coalesce(sum(${orders.amountPaidCents} - ${orders.refundedCents}), 0)::int`,
+      totalCents: sql<number>`coalesce(sum(${orders.amountPaidCents}), 0)::int`,
       orders: sql<number>`count(*)::int`,
     })
     .from(orders)
