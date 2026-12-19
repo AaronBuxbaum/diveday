@@ -1,24 +1,30 @@
 import { describe, expect, it } from "vitest";
+import type { Booking, BookingPayment, Certification, Order } from "@/db/schema";
+import { aLevelCard, aNitroxCard, aSpecialtyCard } from "@/test/cards";
+import { aProfileBookingPayment, aProfileOrder } from "@/test/diver-money";
+import { aDiverProfile } from "@/test/diver-profile";
+import { aProfileBooking } from "@/test/profile-booking";
 import { cardsNeedingLookCount, type DiverProfile, unpaidBookingCount } from "./shared";
 
 /** The signals the record's top cards wear a "Needs attention" badge for. */
 describe("unpaidBookingCount", () => {
-  /** Just enough of a diver profile for the money readers; nothing else is touched. */
   function profile(input: {
-    bookings: { id: string; status?: string }[];
-    orders?: { bookingId: string | null; status: string }[];
-    payments?: { bookingId: string; status: string }[];
+    bookings: { id: string; status?: Booking["status"] }[];
+    orders?: { bookingId: string | null; status: Order["status"] }[];
+    payments?: { bookingId: string; status: BookingPayment["status"] }[];
   }): DiverProfile {
-    return {
-      bookings: input.bookings.map((booking) => ({
-        booking: { id: booking.id, status: booking.status ?? "booked" },
-      })),
-      orders: (input.orders ?? []).map((order) => ({ order })),
-      bookingPayments: (input.payments ?? []).map((payment) => ({
-        booking: { id: payment.bookingId },
-        payment: { status: payment.status },
-      })),
-    } as unknown as DiverProfile;
+    return aDiverProfile({
+      bookings: input.bookings.map((booking) =>
+        aProfileBooking({ booking: { id: booking.id, status: booking.status ?? "booked" } }),
+      ),
+      orders: (input.orders ?? []).map((order) => aProfileOrder({ order })),
+      bookingPayments: (input.payments ?? []).map((payment) =>
+        aProfileBookingPayment({
+          booking: { id: payment.bookingId },
+          payment: { status: payment.status },
+        }),
+      ),
+    });
   }
 
   it("counts a seat whose order is still open", () => {
@@ -30,7 +36,7 @@ describe("unpaidBookingCount", () => {
   });
 
   it("does not count a seat whose order is settled", () => {
-    for (const status of ["paid", "void", "refunded", "uncollectible"]) {
+    for (const status of ["paid", "void", "refunded", "uncollectible"] as const) {
       expect(
         unpaidBookingCount(
           profile({ bookings: [{ id: "b1" }], orders: [{ bookingId: "b1", status }] }),
@@ -45,7 +51,7 @@ describe("unpaidBookingCount", () => {
         profile({ bookings: [{ id: "b1" }], payments: [{ bookingId: "b1", status: "unpaid" }] }),
       ),
     ).toBe(1);
-    for (const status of ["paid", "deposit_paid", "waived", "refunded"]) {
+    for (const status of ["paid", "deposit_paid", "waived", "refunded"] as const) {
       expect(
         unpaidBookingCount(
           profile({ bookings: [{ id: "b1" }], payments: [{ bookingId: "b1", status }] }),
@@ -82,17 +88,19 @@ describe("unpaidBookingCount", () => {
   });
 });
 
+type CardFacts = { status: Certification["status"]; importedAt?: Date; reviewedAt?: Date };
+
 describe("cardsNeedingLookCount", () => {
   function cards(input: {
-    level?: { status: string; importedAt?: Date; reviewedAt?: Date }[];
-    specialty?: { status: string; importedAt?: Date; reviewedAt?: Date }[];
-    nitrox?: { status: string; importedAt?: Date; reviewedAt?: Date }[];
+    level?: CardFacts[];
+    specialty?: CardFacts[];
+    nitrox?: CardFacts[];
   }): DiverProfile {
-    return {
-      certifications: input.level ?? [],
-      specialtyCertifications: input.specialty ?? [],
-      nitroxCertifications: input.nitrox ?? [],
-    } as unknown as DiverProfile;
+    return aDiverProfile({
+      certifications: (input.level ?? []).map((card) => aLevelCard(card)),
+      specialtyCertifications: (input.specialty ?? []).map((card) => aSpecialtyCard(card)),
+      nitroxCertifications: (input.nitrox ?? []).map((card) => aNitroxCard(card)),
+    });
   }
 
   it("counts every card awaiting review, whatever kind it is", () => {
@@ -108,7 +116,7 @@ describe("cardsNeedingLookCount", () => {
   });
 
   it("counts an imported specialty or nitrox card whose gate is still shut (H-20260725-two-findings-dive-domain)", () => {
-    const imported = { status: "verified", importedAt: new Date("2026-07-01") };
+    const imported: CardFacts = { status: "verified", importedAt: new Date("2026-07-01") };
     expect(cardsNeedingLookCount(cards({ specialty: [imported], nitrox: [imported] }))).toBe(2);
   });
 
@@ -121,7 +129,7 @@ describe("cardsNeedingLookCount", () => {
   });
 
   it("counts nothing once every card is certified and confirmed", () => {
-    const confirmed = {
+    const confirmed: CardFacts = {
       status: "verified",
       importedAt: new Date("2026-07-01"),
       reviewedAt: new Date("2026-07-02"),

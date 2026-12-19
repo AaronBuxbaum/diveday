@@ -1,7 +1,7 @@
 import { and, eq, getTableName, isNull } from "drizzle-orm";
 import { getTableConfig } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
-import type { AppDb } from "@/db/client";
+import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { EXPORT_TABLES, type ExportTableRead } from "@/db/export/tables";
 import { erasedPersonRowDeletes } from "@/db/people/person-columns";
 import * as schema from "@/db/schema";
@@ -325,7 +325,7 @@ async function recordWrittenTables(
   work: (recorder: AppDb) => Promise<unknown>,
 ): Promise<Set<string>> {
   const written = new Set<string>();
-  const wrap = <T extends object>(target: T): T =>
+  const wrap = <T extends DbExecutor>(target: T): T =>
     new Proxy(target, {
       get(inner, property, receiver) {
         // `insert` is watched too, and that is not symmetry for its own sake:
@@ -343,17 +343,14 @@ async function recordWrittenTables(
           };
         }
         if (property === "transaction") {
-          return (callback: (tx: unknown) => Promise<unknown>, ...rest: unknown[]) =>
-            (inner as unknown as AppDb).transaction(
-              ((tx: object) => callback(wrap(tx))) as never,
-              ...(rest as []),
-            );
+          return (callback: (tx: AppTransaction) => Promise<unknown>, ...rest: unknown[]) =>
+            inner.transaction((tx) => callback(wrap(tx)), ...(rest as []));
         }
         const value = Reflect.get(inner, property, receiver);
         return typeof value === "function" ? value.bind(inner) : value;
       },
     });
-  await work(wrap(db) as AppDb);
+  await work(wrap(db));
   return written;
 }
 

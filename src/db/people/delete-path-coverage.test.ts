@@ -1,7 +1,7 @@
 import { eq, getTableName, sql } from "drizzle-orm";
 import { getTableConfig } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
-import type { AppDb, DbExecutor } from "@/db/client";
+import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import * as schema from "@/db/schema";
 import {
   accountSessions,
@@ -186,31 +186,28 @@ const UNSCOPED_REASONS: Record<string, string> = {
  * would FK-violate still does.
  */
 async function recordDeletedTables(
-  db: AppDb,
+  db: DbExecutor,
   work: (recorder: DbExecutor) => Promise<void>,
 ): Promise<Set<string>> {
   const deleted = new Set<string>();
-  const wrap = <T extends object>(target: T): T =>
+  const wrap = <T extends DbExecutor>(target: T): T =>
     new Proxy(target, {
       get(inner, property, receiver) {
         if (property === "delete") {
           return (table: Parameters<AppDb["delete"]>[0]) => {
             deleted.add(getTableName(table));
-            return (inner as AppDb).delete(table);
+            return inner.delete(table);
           };
         }
         if (property === "transaction") {
-          return (callback: (tx: object) => Promise<unknown>, ...rest: unknown[]) =>
-            (inner as AppDb).transaction(
-              ((tx: object) => callback(wrap(tx))) as never,
-              ...(rest as []),
-            );
+          return (callback: (tx: AppTransaction) => Promise<unknown>, ...rest: unknown[]) =>
+            inner.transaction((tx) => callback(wrap(tx)), ...(rest as []));
         }
         const value = Reflect.get(inner, property, receiver);
         return typeof value === "function" ? value.bind(inner) : value;
       },
     });
-  await work(wrap(db) as DbExecutor);
+  await work(wrap(db));
   return deleted;
 }
 
@@ -333,7 +330,7 @@ describe("the e2e reset's snapshot covers what the reset deletes", () => {
     await db
       .transaction(async (tx) => {
         const before = await rowCounts(tx, names);
-        deleted = await recordDeletedTables(tx as unknown as AppDb, (recorder) =>
+        deleted = await recordDeletedTables(tx, (recorder) =>
           clearDemoSchedule(recorder, shop.id).then(() => undefined),
         );
         const after = await rowCounts(tx, names);

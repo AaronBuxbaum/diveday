@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
+import type { Booking } from "@/db/schema";
 import type { ReadinessResult } from "@/lib/boarding/readiness";
+import { aLevelCard, aSpecialtyCard } from "@/test/cards";
+import { aProfileBookingPayment, aProfileOrder } from "@/test/diver-money";
+import { aDiverProfile, aSignedWaiver } from "@/test/diver-profile";
+import { aProfileBooking } from "@/test/profile-booking";
 import type { DiverProfile } from "./diver-profile";
 import {
   bookingIsAhead,
@@ -16,17 +21,18 @@ const LAST_MONTH = new Date("2026-07-12T11:00:00.000Z");
 type Overrides = {
   person?: Partial<DiverProfile["person"]>;
   waiver?: DiverProfile["waiver"];
-  bookings?: unknown[];
-  certifications?: unknown[];
-  specialtyCertifications?: unknown[];
-  nitroxCertifications?: unknown[];
-  orders?: unknown[];
-  bookingPayments?: unknown[];
+  bookings?: BookingEntry[];
+  certifications?: DiverProfile["certifications"];
+  specialtyCertifications?: DiverProfile["specialtyCertifications"];
+  nitroxCertifications?: DiverProfile["nitroxCertifications"];
+  orders?: DiverProfile["orders"];
+  bookingPayments?: DiverProfile["bookingPayments"];
 };
 
 /** A record with nothing outstanding — every row below is one thing added to this. */
 function diver(overrides: Overrides = {}): DiverProfile {
-  return {
+  return aDiverProfile({
+    ...overrides,
     person: {
       id: "person-1",
       fullName: "Grace Mensah",
@@ -34,43 +40,17 @@ function diver(overrides: Overrides = {}): DiverProfile {
       emergencyContactPhone: "+13055550177",
       ...overrides.person,
     },
-    waiver: overrides.waiver ?? { state: "signed" },
-    waiverRequest: "not_sent",
-    bookings: overrides.bookings ?? [],
-    certifications: overrides.certifications ?? [],
-    specialtyCertifications: overrides.specialtyCertifications ?? [],
-    nitroxCertifications: overrides.nitroxCertifications ?? [],
-    orders: overrides.orders ?? [],
-    bookingPayments: overrides.bookingPayments ?? [],
-    priorVisits: [],
-  } as unknown as DiverProfile;
+    waiver: overrides.waiver ?? aSignedWaiver(),
+  });
 }
 
 type BookingEntry = DiverProfile["bookings"][number];
 
-function booking(
-  id: string,
-  startsAt: Date,
-  overrides: Record<string, unknown> = {},
-): BookingEntry {
-  return {
-    booking: {
-      id,
-      status: "confirmed",
-      tripId: `trip-${id}`,
-      identityUnconfirmedAt: null,
-      identityBookedAs: null,
-      ...overrides,
-    },
-    trip: {
-      id: `trip-${id}`,
-      title: "Two-Tank Reef",
-      startsAt,
-      endsAt: startsAt,
-      status: "scheduled",
-    },
-    course: null,
-  } as unknown as BookingEntry;
+function booking(id: string, startsAt: Date, overrides: Partial<Booking> = {}): BookingEntry {
+  return aProfileBooking({
+    booking: { id, status: "booked", tripId: `trip-${id}`, ...overrides },
+    trip: { id: `trip-${id}`, title: "Two-Tank Reef", startsAt, status: "scheduled" },
+  });
 }
 
 const blocked = (code: string): ReadinessResult =>
@@ -91,11 +71,9 @@ describe("the status ledger's silence", () => {
 
 describe("what earns a row", () => {
   it("names a card nobody has looked at, as work rather than a blocker", () => {
-    const rows = buildDiverStatus(
-      diver({ certifications: [{ id: "c1", status: "pending" }] }),
-      null,
-      { now: NOW },
-    );
+    const rows = buildDiverStatus(diver({ certifications: [aLevelCard({ id: "c1" })] }), null, {
+      now: NOW,
+    });
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
       kind: "certification",
@@ -202,7 +180,7 @@ describe("what earns a row", () => {
     const rows = buildDiverStatus(
       diver({
         bookings: [booking("b1", LAST_MONTH)],
-        orders: [{ order: { id: "order-9", bookingId: "b1", status: "open" } }],
+        orders: [aProfileOrder({ order: { id: "order-9", bookingId: "b1", status: "open" } })],
       }),
       null,
       { now: NOW },
@@ -230,7 +208,7 @@ describe("a departure the diver is actually on", () => {
     const rows = buildDiverStatus(
       diver({
         bookings: [booking("b1", TOMORROW)],
-        certifications: [{ id: "c1", status: "pending" }],
+        certifications: [aLevelCard({ id: "c1" })],
       }),
       blocked("certification_pending"),
       { now: NOW },
@@ -261,11 +239,8 @@ describe("a departure the diver is actually on", () => {
   it("keeps one row per kind — three pending cards are one job", () => {
     const rows = buildDiverStatus(
       diver({
-        certifications: [
-          { id: "c1", status: "pending" },
-          { id: "c2", status: "pending" },
-        ],
-        specialtyCertifications: [{ id: "s1", status: "pending" }],
+        certifications: [aLevelCard({ id: "c1" }), aLevelCard({ id: "c2" })],
+        specialtyCertifications: [aSpecialtyCard({ id: "s1" })],
       }),
       null,
       { now: NOW },
@@ -300,7 +275,7 @@ describe("the late-arrival buffer", () => {
         {
           ...booking("blown-out", TOMORROW),
           trip: { ...booking("x", TOMORROW).trip, status: "cancelled" },
-        } as BookingEntry,
+        },
       ],
     });
     expect(nextBookingAhead(record, NOW)).toBeNull();
@@ -315,7 +290,9 @@ describe("the Collect act, and whether it has anywhere to go", () => {
   function owesUninvoiced() {
     return diver({
       bookings: [booking("b1", LAST_MONTH)],
-      bookingPayments: [{ booking: { id: "b1" }, payment: { status: "unpaid" } }],
+      bookingPayments: [
+        aProfileBookingPayment({ booking: { id: "b1" }, payment: { status: "unpaid" } }),
+      ],
     });
   }
 
@@ -348,7 +325,7 @@ describe("the Collect act, and whether it has anywhere to go", () => {
     const rows = buildDiverStatus(
       diver({
         bookings: [booking("b1", LAST_MONTH)],
-        orders: [{ order: { id: "order-9", bookingId: "b1", status: "open" } }],
+        orders: [aProfileOrder({ order: { id: "order-9", bookingId: "b1", status: "open" } })],
       }),
       null,
       { now: NOW, collectHasSomewhereToGo: false },
@@ -375,7 +352,7 @@ describe("the fix beside a card the boat will not take", () => {
     const rows = buildDiverStatus(
       diver({
         bookings: [booking("b1", TOMORROW)],
-        specialtyCertifications: [{ id: "s1", status: "pending" }],
+        specialtyCertifications: [aSpecialtyCard({ id: "s1" })],
       }),
       {
         status: "blocked",

@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { lockSeat, lockSeatsInOrder } from "@/db/bookings/seat-locks";
-import type { AppDb } from "@/db/client";
+import type { AppDb, DbExecutor } from "@/db/client";
 import { setBookingPayment } from "@/db/money/payments";
 import { claimBookingRefund } from "@/db/money/refunds/cancellation";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
@@ -18,7 +18,7 @@ vi.mock("./lock-bounds", async (importOriginal) => {
   return { ...real, boundLockWaits: vi.fn(real.boundLockWaits) };
 });
 
-async function lockTimeout(db: AppDb): Promise<string> {
+async function lockTimeout(db: DbExecutor): Promise<string> {
   const result = await db.execute(sql`show lock_timeout`);
   const rows = Array.isArray(result) ? result : (result as { rows: unknown[] }).rows;
   return (rows[0] as { lock_timeout: string }).lock_timeout;
@@ -75,7 +75,7 @@ describe("boundLockWaits", () => {
     await ctx.db.execute(sql`set local lock_timeout = 0`);
     await ctx.db.transaction(async (tx) => {
       await lockSeatsInOrder(tx, [bookingId]);
-      expect(await lockTimeout(tx as unknown as AppDb)).toBe("5s");
+      expect(await lockTimeout(tx)).toBe("5s");
     });
   });
 

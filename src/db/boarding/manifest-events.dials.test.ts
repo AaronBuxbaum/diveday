@@ -1,6 +1,7 @@
 import { EventEmitter } from "node:events";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
+import { unseededTestDb } from "@/test/db";
 
 const dialed: string[] = [];
 
@@ -31,10 +32,22 @@ function forgetTheSharedConnection(): void {
   shared.divedayManifestListen = undefined;
 }
 
-function recordingDb() {
+async function recordingDb() {
   const statements: unknown[] = [];
-  const db = { execute: async (statement: unknown) => void statements.push(statement) };
-  return { db: db as unknown as AppDb, statements };
+  const real = await unseededTestDb();
+  const db = new Proxy(real, {
+    get(target, property, receiver) {
+      if (property === "execute") {
+        return (statement: Parameters<AppDb["execute"]>[0]) => {
+          statements.push(statement);
+          return target.execute(statement);
+        };
+      }
+      const value = Reflect.get(target, property, receiver);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+  return { db, statements };
 }
 
 beforeEach(() => {
@@ -75,7 +88,7 @@ describe("publishManifestEvent", () => {
   it("tells the subscriber in this process and sends nothing where no database is named", async () => {
     const heard: string[] = [];
     const unsubscribe = subscribeManifestEvents("shop-a", "trip-1", () => heard.push("heard"));
-    const { db, statements } = recordingDb();
+    const { db, statements } = await recordingDb();
     await publishManifestEvent(db, "shop-a", "trip-1");
     unsubscribe();
     expect(heard).toEqual(["heard"]);
@@ -86,7 +99,7 @@ describe("publishManifestEvent", () => {
     vi.stubEnv("DATABASE_URL", "postgres://pooled.example/app");
     const heard: string[] = [];
     const unsubscribe = subscribeManifestEvents("shop-a", "trip-1", () => heard.push("heard"));
-    const { db, statements } = recordingDb();
+    const { db, statements } = await recordingDb();
     await publishManifestEvent(db, "shop-a", "trip-1");
     unsubscribe();
     expect(statements).toHaveLength(1);

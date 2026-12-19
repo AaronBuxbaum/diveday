@@ -1,4 +1,8 @@
 import { describe, expect, it } from "vitest";
+import type { Booking } from "@/db/schema";
+import { aProfileBookingPayment, aProfileOrder } from "@/test/diver-money";
+import { aDiverProfile, aPriorVisit, type DiverProfileOverrides } from "@/test/diver-profile";
+import { aProfileBooking } from "@/test/profile-booking";
 import type { DiverProfile } from "./diver-profile";
 import { diverStanding } from "./diver-standing";
 
@@ -14,24 +18,17 @@ const base = {
  * src/db/trips/dive-days.ts, selected beside the seat): false for a cancelled seat, a
  * no-show, a ride-along, a held seat or a departure nobody dived.
  */
-function seat(id: string, startsAt: string, status = "booked") {
-  return {
-    booking: { id, status },
+function seat(id: string, startsAt: string, status: Booking["status"] = "booked") {
+  return aProfileBooking({
+    booking: { id, status, tripId: `trip-${id}` },
     trip: { id: `trip-${id}`, status: "scheduled", startsAt: new Date(startsAt) },
     numberedDiveDay: status === "booked",
     outWithShop: status === "booked",
-  };
+  });
 }
 
-function diver(over: Partial<Record<string, unknown>> = {}): DiverProfile {
-  return {
-    bookings: [],
-    priorVisits: [],
-    orders: [],
-    bookingPayments: [],
-    friendsBrought: 0,
-    ...over,
-  } as unknown as DiverProfile;
+function diver(over: DiverProfileOverrides = {}): DiverProfile {
+  return aDiverProfile(over);
 }
 
 describe("diverStanding", () => {
@@ -43,7 +40,7 @@ describe("diverStanding", () => {
           seat("b", "2026-11-01T12:00:00Z"), // ahead: not a visit yet
           seat("c", "2026-08-01T12:00:00Z", "cancelled"),
         ],
-        priorVisits: [{ visitedOn: "2024-03-02" }],
+        priorVisits: [aPriorVisit({ visitedOn: "2024-03-02" })],
       }),
       base,
     );
@@ -101,8 +98,8 @@ describe("diverStanding", () => {
       diver({
         bookings: [seat("a", "2026-09-30T12:00:00Z")],
         priorVisits: [
-          { visitedOn: "2026-09-30", statusLabel: "Completed" },
-          { visitedOn: "2025-01-04", statusLabel: "Cancelled" },
+          aPriorVisit({ id: "visit-1", visitedOn: "2026-09-30", statusLabel: "Completed" }),
+          aPriorVisit({ id: "visit-2", visitedOn: "2025-01-04", statusLabel: "Cancelled" }),
         ],
       }),
       base,
@@ -114,35 +111,58 @@ describe("diverStanding", () => {
     const standing = diverStanding(
       diver({
         orders: [
-          {
+          aProfileOrder({
             order: {
+              id: "order-a",
               bookingId: "a",
+              status: "partly_refunded",
               currency: "usd",
+              totalCents: 25_000,
               amountPaidCents: 20_000,
               refundedCents: 5_000,
             },
-          },
-          { order: { bookingId: null, currency: "usd", amountPaidCents: 4_000, refundedCents: 0 } },
-          { order: { bookingId: "x", currency: "eur", amountPaidCents: 9_900, refundedCents: 0 } },
+          }),
+          aProfileOrder({
+            order: {
+              id: "order-walk-in",
+              bookingId: null,
+              status: "paid",
+              currency: "usd",
+              totalCents: 4_000,
+              amountPaidCents: 4_000,
+              refundedCents: 0,
+            },
+          }),
+          aProfileOrder({
+            order: {
+              id: "order-x",
+              bookingId: "x",
+              status: "paid",
+              currency: "eur",
+              totalCents: 9_900,
+              amountPaidCents: 9_900,
+              refundedCents: 0,
+            },
+          }),
         ],
         bookingPayments: [
           // Has an order: the order is the record, so this is not counted again.
-          {
+          aProfileBookingPayment({
             booking: { id: "a" },
             payment: { status: "paid", currency: "usd", amountCents: 20_000 },
-          },
-          {
+          }),
+          aProfileBookingPayment({
             booking: { id: "b" },
             payment: { status: "deposit_paid", currency: "usd", amountCents: 5_000 },
-          },
-          {
+          }),
+          aProfileBookingPayment({
             booking: { id: "c" },
             payment: { status: "partly_refunded", currency: "usd", amountCents: 8_000 },
-          },
-          {
+          }),
+          aProfileBookingPayment({
             booking: { id: "d" },
             payment: { status: "unpaid", currency: "usd", amountCents: 8_000 },
-          },
+          }),
         ],
       }),
       base,
@@ -153,7 +173,16 @@ describe("diverStanding", () => {
   it("says no money to a reader who may not see it, and none at zero", () => {
     const paid = {
       orders: [
-        { order: { bookingId: "a", currency: "usd", amountPaidCents: 100, refundedCents: 0 } },
+        aProfileOrder({
+          order: {
+            bookingId: "a",
+            status: "paid",
+            currency: "usd",
+            totalCents: 100,
+            amountPaidCents: 100,
+            refundedCents: 0,
+          },
+        }),
       ],
     };
     expect(diverStanding(diver(paid), { ...base, showMoney: false }).spent).toBeNull();

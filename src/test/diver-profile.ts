@@ -1,6 +1,9 @@
+import type { priorVisits } from "@/db/schema/certifications";
 import type { Person } from "@/db/schema/core";
 import type { DiverProfile } from "@/features/people/diver-profile";
 import type { BookableDiver } from "@/lib/people/diver-choice-types";
+import { WAIVER_SIGNATURE_VALIDITY_MS } from "@/lib/waivers/waivers";
+import { aMedicalWaiverMark } from "@/test/manifest";
 
 const MADE_AT = new Date("2026-06-01T12:00:00Z");
 
@@ -87,6 +90,41 @@ export function aRentalFit(
     fitConfirmedItem: null,
     createdAt: MADE_AT,
     updatedAt: MADE_AT,
+    ...overrides,
+  };
+}
+
+type SignedWaiver = Extract<DiverProfile["waiver"], { state: "signed" }>;
+
+export function aSignedWaiver(overrides: Partial<Omit<SignedWaiver, "state">> = {}): SignedWaiver {
+  const signedAt = overrides.signedAt ?? MADE_AT;
+  return {
+    state: "signed",
+    recordId: "waiver-1",
+    signedAt,
+    expiresAt: new Date(signedAt.getTime() + WAIVER_SIGNATURE_VALIDITY_MS),
+    runsOutBeforeTrip: false,
+    medical: aMedicalWaiverMark({ at: signedAt }),
+    ...overrides,
+  };
+}
+
+type PriorVisit = typeof priorVisits.$inferSelect;
+
+export function aPriorVisit(overrides: Partial<PriorVisit> = {}): PriorVisit {
+  return {
+    id: "visit-1",
+    shopId: "shop-1",
+    personId: "person-1",
+    visitedOn: "2025-01-04",
+    title: null,
+    statusLabel: null,
+    amountLabel: null,
+    sourceLabel: null,
+    sourceReference: null,
+    dedupeKey: `visit:${overrides.visitedOn ?? "2025-01-04"}`,
+    importedAt: MADE_AT,
+    createdAt: MADE_AT,
     ...overrides,
   };
 }
