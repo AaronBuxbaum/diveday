@@ -361,6 +361,46 @@ describe("the fake request locale", () => {
   });
 });
 
+describe("a throwing factory", () => {
+  const file = "src/x.test.ts";
+
+  it("is a trap, not a stand-in, and is not counted", () => {
+    const trap = 'vi.mock("next/server", () => {\n  throw new Error("no");\n});';
+    expect(harnessModuleMockCount(trap, file)).toBe(0);
+    expect(
+      harnessModuleMockCount(
+        'vi.mock("next/server", async () => { throw new Error("no"); });',
+        file,
+      ),
+    ).toBe(0);
+    expect(
+      harnessModuleMockCount(
+        'vi.mock(import("next/server"), () => {\n throw new Error("no");\n});',
+        file,
+      ),
+    ).toBe(0);
+  });
+
+  it("still counts a stand-in factory", () => {
+    expect(
+      harnessModuleMockCount('vi.mock("next/server", () => ({ after: vi.fn() }));', file),
+    ).toBe(1);
+    expect(
+      harnessModuleMockCount(
+        'vi.mock("next/server", () => {\n  return { after: vi.fn() };\n});',
+        file,
+      ),
+    ).toBe(1);
+    expect(harnessModuleMockCount('vi.mock("next/server");', file)).toBe(1);
+  });
+
+  it("still counts a factory that throws only after other statements", () => {
+    const late =
+      'vi.mock("next/server", () => {\n  const after = vi.fn();\n  if (!after) throw new Error("no");\n  return { after };\n});';
+    expect(harnessModuleMockCount(late, file)).toBe(1);
+  });
+});
+
 describe("the fake next/server", () => {
   it("is held to the runner alone, and owns its mock", () => {
     const file = "src/test/fake-next-server.ts";

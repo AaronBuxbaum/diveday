@@ -121,9 +121,13 @@ export function clientMockCount(source, file = `${SRC_ROOT}/test.test.ts`) {
   return count;
 }
 
+const THROWING_FACTORY = /^\s*\)?\s*,\s*(?:async\s*)?(?:\([^)]*\)|\w+)\s*=>\s*\{\s*throw\b/;
+
 export function harnessModuleMockCount(source, file = `${SRC_ROOT}/test.test.ts`) {
   let count = 0;
-  for (const [, specifier] of source.matchAll(MOCK)) {
+  for (const match of source.matchAll(MOCK)) {
+    const [whole, specifier] = match;
+    if (THROWING_FACTORY.test(source.slice(match.index + whole.length))) continue;
     const target = clientTarget(specifier, file);
     if (HARNESS_MODULES.some((module) => target === module || target.endsWith(`/${module}`)))
       count += 1;
