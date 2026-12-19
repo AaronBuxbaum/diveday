@@ -3,6 +3,8 @@ import type { WaiverRecord } from "@/db/schema";
 const MADE_AT = new Date("2026-06-01T12:00:00Z");
 
 export function aWaiverRecord(overrides: Partial<WaiverRecord> = {}): WaiverRecord {
+  const pending = overrides.status === "pending";
+  const signedAt = pending ? null : (overrides.signedAt ?? MADE_AT);
   return {
     id: "release-1",
     shopId: "shop-1",
@@ -21,11 +23,11 @@ export function aWaiverRecord(overrides: Partial<WaiverRecord> = {}): WaiverReco
     deliveryError: null,
     startedAt: null,
     supersededAt: null,
-    signedName: "Priya Sharma",
+    signedName: pending ? null : "Priya Sharma",
     signatureMethod: "typed",
     recordedByPersonId: null,
-    consentedAt: MADE_AT,
-    signedAt: MADE_AT,
+    consentedAt: signedAt,
+    signedAt,
     medicalAnswers: null,
     medicalReviewRequired: false,
     medicalClearedAt: null,
@@ -47,7 +49,7 @@ export function aWaiverRecord(overrides: Partial<WaiverRecord> = {}): WaiverReco
     shopAnswers: null,
     medicalAlert: null,
     signedVia: null,
-    completedAt: MADE_AT,
+    completedAt: signedAt,
     integrityHash: null,
     integrityVersion: null,
     integrityValid: null,

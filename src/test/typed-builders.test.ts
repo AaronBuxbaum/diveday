@@ -8,6 +8,7 @@ import { diveSites } from "@/db/schema/dive-sites";
 import { rentalFitProfiles } from "@/db/schema/gear";
 import { tripDives, tripRequirements, tripsWithDeleted } from "@/db/schema/trips";
 import { waiverRecords } from "@/db/schema/waivers";
+import { isCompletedWaiverCurrent, releaseLapseForBooking } from "@/lib/waivers/waivers";
 import { aLevelCard, aNitroxCard, aSpecialtyCard } from "@/test/cards";
 import { aCreature, aDiveBriefing, aDiveSite, aTripDive } from "@/test/dive-briefing";
 import { aDiverProfile, aPerson, aRentalFit } from "@/test/diver-profile";
@@ -126,11 +127,35 @@ describe("the typed test builders", () => {
     expect(aTripRequirement({ requiresWaiver: false }).requiresWaiver).toBe(false);
   });
 
+  it("move a release's received time with its signature, so a later signature still stands", () => {
+    const now = new Date("2026-07-18T12:00:00.000Z");
+    const release = aWaiverRecord({ signedAt: new Date("2026-07-11T12:00:00.000Z") });
+    expect(release.completedAt).toEqual(release.signedAt);
+    expect(release.consentedAt).toEqual(release.signedAt);
+    expect(isCompletedWaiverCurrent(release, 1, now)).toBe(true);
+    expect(
+      releaseLapseForBooking({
+        bookingWaiver: release,
+        personSignedWaivers: [release],
+        currentTemplateVersion: 1,
+        now,
+        startsAt: new Date("2026-07-19T12:00:00.000Z"),
+        endsAt: new Date("2026-07-19T16:00:00.000Z"),
+      }),
+    ).toBeNull();
+  });
+
   it("build a release signed whole and a roster seat from a complete booking and person", () => {
     const release = aWaiverRecord();
     expect(release.status).toBe("completed");
     expect(release.signedAt).toEqual(release.completedAt);
-    expect(aWaiverRecord({ status: "pending", signedAt: null }).signedAt).toBeNull();
+    const pending = aWaiverRecord({ status: "pending" });
+    expect([
+      pending.signedAt,
+      pending.consentedAt,
+      pending.completedAt,
+      pending.signedName,
+    ]).toEqual([null, null, null, null]);
     const entry = aRosterEntry({
       booking: { status: "no_show" },
       person: { fullName: "Ada Osei" },
