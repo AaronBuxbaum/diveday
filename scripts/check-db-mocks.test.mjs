@@ -286,6 +286,35 @@ describe("the fake sign-in API", () => {
   });
 });
 
+describe("the fake rate limiter and caller address", () => {
+  it("are held to the runner alone, and own their mocks", () => {
+    for (const file of ["src/test/fake-rate-limit.ts", "src/test/fake-request-ip.ts"]) {
+      expect(harnessEagerImports('import { beforeEach, vi } from "vitest";', file)).toEqual([]);
+      expect(
+        harnessEagerImports('import type { clientIp } from "@/lib/platform/request-ip";', file),
+      ).toEqual([]);
+      const [refusal] = harnessEagerImports(
+        'import { checkRateLimit } from "@/lib/platform/rate-limit";',
+        file,
+      );
+      expect(refusal).toContain(`${file}: imports @/lib/platform/rate-limit at its top level`);
+      const [typeofImport] = harnessEagerImports(
+        'const real = typeof import("@/lib/platform/rate-limit");',
+        file,
+      );
+      expect(typeofImport).toContain("at its top level");
+      expect(scannedForHarnessModuleMocks(file)).toBe(false);
+    }
+  });
+
+  it("counts a hand-written mock of either module, by alias or relative path", () => {
+    const rate = 'vi.mock("@/lib/platform/rate-limit", () => ({}));';
+    const ip = 'vi.mock("../platform/request-ip", () => ({}));';
+    expect(harnessModuleMockCount(`${rate}\n${ip}`, "src/lib/x/y.test.ts")).toBe(2);
+    expect(harnessModuleMockCount(rate, "src/app/x.test.ts")).toBe(1);
+  });
+});
+
 describe("scannedForHarnessModuleMocks", () => {
   it("lets the harness and the fake gate own their mocks, and reads every other source file", () => {
     expect(scannedForHarnessModuleMocks("src/test/harness.ts")).toBe(false);

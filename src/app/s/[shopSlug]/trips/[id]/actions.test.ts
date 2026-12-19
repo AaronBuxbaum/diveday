@@ -9,6 +9,8 @@ import { createTrip } from "@/db/trips/trips-create";
 import { issueBookingHandoff, readKnownDiver } from "@/features/bookings/booking-handoff/store";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import "@/test/fake-rate-limit";
+import "@/test/fake-request-ip";
 
 const capabilityIssueHook = vi.hoisted(() => ({
   beforeIssue: null as ((input: { bookingId: string; purpose: string }) => Promise<void>) | null,
@@ -65,11 +67,6 @@ vi.mock("@/i18n/request", () => ({
   requestLocale: vi.fn(async () => "en-US" as const),
   requestFirstHandLocale: vi.fn(async () => "en-US" as const),
 }));
-vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
-vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
-  return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })) };
-});
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";

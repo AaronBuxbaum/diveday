@@ -14,6 +14,8 @@ import { notificationSchema } from "@/lib/messages/notifications/kinds";
 import { nowDate } from "@/lib/time/clock";
 import type { InquiryFormState } from "@/lib/training/course-inquiry";
 import { fileScopedShopContext } from "@/test/db";
+import "@/test/fake-rate-limit";
+import "@/test/fake-request-ip";
 
 const ctx = fileScopedShopContext();
 
@@ -29,11 +31,6 @@ vi.mock("next/server", () => ({
     hoisted.afterTasks.push(Promise.resolve().then(task));
   }),
 }));
-vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.9") }));
-vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
-  return { ...actual, checkRateLimit: vi.fn() };
-});
 vi.mock("@/db/messages/notifications", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/messages/notifications")>();
   return { ...actual, sendNotification: vi.fn(async () => ({ status: "sent" as const })) };

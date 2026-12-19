@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 import "@/test/harness";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
+import "@/test/fake-rate-limit";
+import "@/test/fake-request-ip";
 
 /**
  * **An already-booked address, or a party rolled back because one member holds a seat, lands on one
@@ -30,11 +32,6 @@ vi.mock("@/i18n/request", () => ({
 vi.mock("@/lib/platform/log", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/platform/log")>()),
   log: vi.fn(),
-}));
-vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
-vi.mock("@/lib/platform/rate-limit", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/platform/rate-limit")>()),
-  checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })),
 }));
 // The real senders, handed a recording provider instead of SES.
 vi.mock("@/features/bookings/seat-already-held", async (importOriginal) => {

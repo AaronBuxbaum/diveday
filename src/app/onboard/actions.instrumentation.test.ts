@@ -4,6 +4,8 @@ import "@/test/fake-sign-in";
 import "@/test/harness";
 import { ALERT_EMAIL } from "@/lib/platform/platform-mail";
 import { fileScopedShopContext, type seededTestDb } from "@/test/db";
+import "@/test/fake-rate-limit";
+import "@/test/fake-request-ip";
 
 const ctx = fileScopedShopContext();
 
@@ -19,11 +21,6 @@ vi.mock("next/server", () => ({
     hoisted.afterTasks.push(Promise.resolve().then(task));
   }),
 }));
-vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
-vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
-  return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true })) };
-});
 vi.mock("@/db/messages/notifications", () => ({
   sendNotification: vi.fn(async () => ({ status: "sent" })),
 }));

@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { redirectedTo as landingOf } from "@/test/harness";
+import "@/test/fake-rate-limit";
+import "@/test/fake-request-ip";
 
 /**
  * Issue #2474: a party lead pays for one seat they added, from a bearer-token
@@ -11,14 +13,9 @@ import { redirectedTo as landingOf } from "@/test/harness";
 vi.mock("@/features/money/party-seat-checkout", () => ({
   startPartySeatCheckout: vi.fn(),
 }));
-vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
 vi.mock("@/lib/messages/notifications", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/messages/notifications")>();
   return { ...actual, publicAppUrl: vi.fn(() => "https://diveday.example") };
-});
-vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
-  return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })) };
 });
 vi.mock("./action-helpers", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./action-helpers")>();

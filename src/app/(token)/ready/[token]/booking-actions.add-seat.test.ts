@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { redirectedTo as landingOf } from "@/test/harness";
+import "@/test/fake-rate-limit";
+import "@/test/fake-request-ip";
 
 /**
  * "Add a seat" from the shared readiness link (security review of layer 8,
@@ -10,12 +12,7 @@ import { redirectedTo as landingOf } from "@/test/harness";
  */
 
 vi.mock("@/db/bookings/bookings", () => ({ addPartySeat: vi.fn(), selfCancelBooking: vi.fn() }));
-vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
 vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
-vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
-  return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })) };
-});
 vi.mock("./action-helpers", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./action-helpers")>();
   return { ...actual, contextFor: vi.fn() };

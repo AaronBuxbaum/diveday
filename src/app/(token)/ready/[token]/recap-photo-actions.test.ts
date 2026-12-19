@@ -1,3 +1,5 @@
+import "@/test/fake-rate-limit";
+import "@/test/fake-request-ip";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import "@/test/harness";
@@ -34,11 +36,6 @@ vi.mock("@/lib/platform/storage", () => ({
   deleteStoredImage: vi.fn(),
 }));
 vi.mock("@/i18n/request", () => ({ requestFirstHandLocale: vi.fn(async () => "en-US") }));
-vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
-vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
-  return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })) };
-});
 vi.mock("@/db/after-the-dive/recap-links", () => ({
   recapTokenFor: vi.fn(
     async (_db: unknown, seat: { shopId: string; bookingId: string }) =>

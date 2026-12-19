@@ -11,6 +11,7 @@ import {
 import type { Notification } from "@/lib/messages/notifications";
 import { rateLimitKey } from "@/lib/platform/rate-limit";
 import { fileScopedShopContext } from "@/test/db";
+import { checkRateLimit, refuseRateLimit } from "@/test/fake-rate-limit";
 import {
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
@@ -40,17 +41,6 @@ vi.mock("@/db/messages/notifications", async (importOriginal) => {
     }),
   };
 });
-const limited = vi.hoisted(() => ({ keys: [] as string[], allow: true }));
-vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
-  return {
-    ...actual,
-    checkRateLimit: async (key: string) => {
-      limited.keys.push(key);
-      return { allowed: limited.allow, retryAfterMs: 0 };
-    },
-  };
-});
 vi.mock("@/lib/messages/notifications", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/messages/notifications")>();
   return { ...actual, publicAppUrl: () => "https://diveday.example" };
@@ -65,8 +55,7 @@ const idle = { status: "idle" } as const;
 async function asOwner({ demo = false } = {}) {
   const { db } = ctx;
   sent.list = [];
-  limited.keys = [];
-  limited.allow = true;
+  checkRateLimit.mockClear();
   await db.update(shops).set({ isDemo: demo }).where(eq(shops.id, ctx.shop.id));
   const [shop] = await db.select().from(shops).where(eq(shops.id, ctx.shop.id));
   if (!shop) throw new Error("shop missing");
@@ -139,7 +128,9 @@ describe("saveBookkeeperAction", () => {
       email: "Books@ledger.example",
       actorName: "Dana Reyes",
     });
-    expect(limited.keys).toContain(rateLimitKey("bookkeeper-confirmation", "shop", shop.id));
+    expect(checkRateLimit.mock.calls.map(([key]) => key)).toContain(
+      rateLimitKey("bookkeeper-confirmation", "shop", shop.id),
+    );
     expect(await activityCodes(db, shop.id)).toEqual(["bookkeeper_email_set"]);
   });
 
@@ -207,7 +198,7 @@ describe("saveBookkeeperAction", () => {
 
   it("says the link could not go when the rate limit refuses it, and the address stays unconfirmed", async () => {
     const { db, shop } = await asOwner();
-    limited.allow = false;
+    refuseRateLimit();
     await expect(saveBookkeeperAction(idle, form("books@ledger.example"))).resolves.toEqual({
       status: "confirmation-not-sent",
     });

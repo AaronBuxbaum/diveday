@@ -1,5 +1,7 @@
+import "@/test/fake-rate-limit";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
+import { CALLER_IP } from "@/test/fake-request-ip";
 import "@/test/harness";
 
 /**
@@ -9,11 +11,6 @@ import "@/test/harness";
  */
 
 vi.mock("@/features/messages/unsubscribe", () => ({ unsubscribeByToken: vi.fn() }));
-vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
-vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
-  return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })) };
-});
 
 import { unsubscribeByToken } from "@/features/messages/unsubscribe";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
@@ -77,14 +74,14 @@ describe("POST /unsubscribe/[token]/one-click", () => {
       RATE_LIMITS.oneClickUnsubscribe,
     );
     expect(checkRateLimit).not.toHaveBeenCalledWith(
-      rateLimitKey("unsubscribe-token", "203.0.113.7"),
+      rateLimitKey("unsubscribe-token", CALLER_IP),
       RATE_LIMITS.accountTokenAction,
     );
   });
 
   it("limits by IP as well, before the token's own bucket (third-pass security N3)", async () => {
     vi.mocked(checkRateLimit).mockImplementation(async (key) =>
-      key === rateLimitKey("unsubscribe-one-click-ip", "203.0.113.7")
+      key === rateLimitKey("unsubscribe-one-click-ip", CALLER_IP)
         ? { allowed: false, retryAfterMs: 60_000 }
         : { allowed: true, retryAfterMs: 0 },
     );
@@ -93,7 +90,7 @@ describe("POST /unsubscribe/[token]/one-click", () => {
 
     expect(response.status).toBe(429);
     expect(checkRateLimit).toHaveBeenCalledWith(
-      rateLimitKey("unsubscribe-one-click-ip", "203.0.113.7"),
+      rateLimitKey("unsubscribe-one-click-ip", CALLER_IP),
       RATE_LIMITS.oneClickUnsubscribeByIp,
     );
     expect(unsubscribeByToken).not.toHaveBeenCalled();

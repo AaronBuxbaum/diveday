@@ -3,15 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
+import { refuseRateLimit } from "@/test/fake-rate-limit";
 import { NotFound, redirectedTo } from "@/test/harness";
-
-const mocks = vi.hoisted(() => ({ allowed: true }));
-
-vi.mock("@/lib/platform/request-ip", () => ({ clientIp: async () => "203.0.113.9" }));
-vi.mock("@/lib/platform/rate-limit", () => ({
-  checkRateLimit: async () => ({ allowed: mocks.allowed }),
-  rateLimitKey: (...parts: string[]) => parts.join(":"),
-}));
+import "@/test/fake-request-ip";
 
 import {
   type TokenDoor as Door,
@@ -196,13 +190,11 @@ describe("throttledLinkDoor", () => {
   });
 
   it("opens as the token itself within the budget", async () => {
-    mocks.allowed = true;
     expect(await redirectedTo(() => action("abc"))).toBe("/link/abc?done=1");
   });
 
   it("lands an address over its budget on the page's refusal, running nothing", async () => {
-    mocks.allowed = false;
+    refuseRateLimit();
     expect(await redirectedTo(() => action("abc"))).toBe("/link/abc?error=rate");
-    mocks.allowed = true;
   });
 });
