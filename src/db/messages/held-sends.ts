@@ -101,19 +101,19 @@ export async function holdSend(
 export async function undoHeldSend(
   db: AppDb,
   shopId: string,
-  id: string,
+  sendId: string,
   now = nowDate(),
 ): Promise<boolean> {
   const [row] = await db
     .select({ runAt: notificationSendQueue.nextAttemptAt, status: notificationSendQueue.status })
     .from(notificationSendQueue)
-    .where(heldRowOf(shopId, id));
+    .where(heldRowOf(shopId, sendId));
   if (row?.status !== "queued" || isHeldSendDue(row.runAt, now, 0)) return false;
   // `queued` again in the delete itself: a claim that landed between the read
   // and this line has already started the send, and Undo must not pretend.
   const deleted = await db
     .delete(notificationSendQueue)
-    .where(and(heldRowOf(shopId, id), eq(notificationSendQueue.status, "queued")))
+    .where(and(heldRowOf(shopId, sendId), eq(notificationSendQueue.status, "queued")))
     .returning({ id: notificationSendQueue.id });
   return deleted.length > 0;
 }
@@ -126,12 +126,12 @@ export async function undoHeldSend(
 export async function pendingHeldSend(
   db: AppDb,
   shopId: string,
-  id: string,
+  sendId: string,
 ): Promise<HeldSendRow | null> {
   const [row] = await db
     .select()
     .from(notificationSendQueue)
-    .where(and(heldRowOf(shopId, id), eq(notificationSendQueue.status, "queued")));
+    .where(and(heldRowOf(shopId, sendId), eq(notificationSendQueue.status, "queued")));
   return row ? toRow(row) : null;
 }
 
@@ -168,17 +168,17 @@ export async function claimRow(db: AppDb, where: SQL | undefined) {
 export async function claimHeldSend(
   db: AppDb,
   shopId: string,
-  id: string,
+  sendId: string,
   now = nowDate(),
   options: { early?: boolean } = {},
 ): Promise<HeldSendClaim> {
   const [row] = await db
     .select({ runAt: notificationSendQueue.nextAttemptAt, status: notificationSendQueue.status })
     .from(notificationSendQueue)
-    .where(heldRowOf(shopId, id));
+    .where(heldRowOf(shopId, sendId));
   if (row?.status !== "queued") return { status: "gone" };
   if (!options.early && !isHeldSendDue(row.runAt, now)) return { status: "pending" };
-  const [claimed] = await claimRow(db, heldRowOf(shopId, id));
+  const [claimed] = await claimRow(db, heldRowOf(shopId, sendId));
   if (!claimed) return { status: "gone" };
   const readable = toRow(claimed);
   if (readable) return { status: "claimed", row: readable };

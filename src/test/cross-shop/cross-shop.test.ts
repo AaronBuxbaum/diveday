@@ -201,6 +201,88 @@ describe("classification", () => {
   });
 });
 
+describe("filling by type", () => {
+  const TYPED = `
+import { pgEnum } from "drizzle-orm/pg-core";
+import type { Imported } from "./kinds";
+const CHECKPOINTS = ["departure", "after_dive_1"] as const;
+const tier = pgEnum("tier", ["bronze", "silver"]);
+type Checkpoint = (typeof CHECKPOINTS)[number];
+type Tier = (typeof tier.enumValues)[number];
+type Status = "boarded" | "missing";
+export async function literals(db: AppDb, shopId: string, status: Status, checkpoint: Checkpoint, input: { shopId: string; tier: Tier; kind: Imported }) {}
+export async function scalars(db: AppDb, shopId: string, early: boolean, minutes: number, newStartsAt: Date | null, subject: string) {}
+export async function rowId(db: AppDb, shopId: string, trip: { id: string; title?: string }) {}
+export async function optionalTyped(db: AppDb, shopId: string, status?: Status) {}
+export async function partial(db: AppDb, input: { shopId: string } & Partial<{ status: Status }>) {}
+`;
+  const kinds = (specifier: string) =>
+    specifier === "./kinds"
+      ? {
+          file: "kinds.ts",
+          text: 'const KINDS = ["note", "call"] as const;\nexport type Imported = (typeof KINDS)[number];',
+        }
+      : null;
+  const fns = read(TYPED, kinds);
+
+  it("fills a literal union with its first member, through aliases, lists, enums and imports", () => {
+    expect(fns.literals?.params.slice(2).map((param) => param.typed)).toEqual([
+      { value: "boarded" },
+      { value: "departure" },
+      undefined,
+    ]);
+    expect(fns.literals?.params[4]?.fields?.map((field) => field.typed)).toEqual([
+      undefined,
+      { value: "bronze" },
+      { value: "note" },
+    ]);
+  });
+
+  it("fills a boolean, a number and a date, never a plain string or an optional value", () => {
+    expect(fns.scalars?.params.slice(2).map((param) => param.typed)).toEqual([
+      { value: false },
+      { value: 1 },
+      { like: "now" },
+      undefined,
+    ]);
+    expect(fns.optionalTyped?.params[2]?.typed).toBeUndefined();
+    expect(fns.partial?.params[1]?.fields?.[1]).toEqual({ name: "status", optional: true });
+  });
+
+  it("sweeps a typed function and calls it with the typed values", () => {
+    const fn = fns.literals;
+    if (!fn) throw new Error("no literals");
+    expect(classify(fn, new Set(), new Map()).kind).toBe("swept");
+    expect(argumentsFor(fn, { shop: { id: "shop-b" }, values: {} })).toEqual([
+      "shop-b",
+      "boarded",
+      "departure",
+      { shopId: "shop-b", tier: "bronze", kind: "note" },
+    ]);
+    const scalars = fns.scalars;
+    if (!scalars) throw new Error("no scalars");
+    expect(classify(scalars, new Set(), new Map())).toMatchObject({
+      kind: "notFillable",
+      missing: ["subject"],
+    });
+    const now = new Date("2031-03-01T13:00:00Z");
+    expect(
+      argumentsFor(scalars, { shop: { id: "shop-b" }, values: { now, subject: "x" } }),
+    ).toEqual(["shop-b", false, 1, now, "x"]);
+  });
+
+  it("fills a row's id from the id named after the row", () => {
+    const fn = fns.rowId;
+    if (!fn) throw new Error("no rowId");
+    expect(classify(fn, new Set(), new Map())).toMatchObject({ missing: ["trip.id"] });
+    expect(classify(fn, new Set(["tripId"]), new Map()).kind).toBe("swept");
+    expect(argumentsFor(fn, { shop: { id: "shop-b" }, values: { tripId: SHOP_A_TRIP } })).toEqual([
+      "shop-b",
+      { id: SHOP_A_TRIP },
+    ]);
+  });
+});
+
 describe("the oracle", () => {
   it("flags a shop A id or marker at any depth", () => {
     const leak = { trips: [{ crew: new Map([["lead", { personId: SHOP_A_PERSON }]]) }] };

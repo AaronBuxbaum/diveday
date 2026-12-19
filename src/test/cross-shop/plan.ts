@@ -1,4 +1,11 @@
-import { type DbFunction, type Param, SHOP_SLOT_NAMES, takesDb, takesShop } from "./discover";
+import {
+  type DbFunction,
+  type Param,
+  SHOP_SLOT_NAMES,
+  type TypedFill,
+  takesDb,
+  takesShop,
+} from "./discover";
 
 /**
  * **What the sweep does with each exported database function.**
@@ -25,6 +32,8 @@ export function functionKey(fn: Pick<DbFunction, "file" | "name">): string {
   return `${fn.file}:${fn.name}`;
 }
 
+const ownIdName = (param: Param, field: string) => (field === "id" ? `${param.name}Id` : field);
+
 function missingSlots(fn: DbFunction, fillable: ReadonlySet<string>): string[] {
   const missing: string[] = [];
   for (const param of fn.params.slice(1)) {
@@ -33,13 +42,14 @@ function missingSlots(fn: DbFunction, fillable: ReadonlySet<string>): string[] {
       if (param.optional) continue;
       for (const field of param.fields) {
         const shop = SHOP_SLOT_NAMES.has(field.name) || field.name === "shop";
-        if (!field.optional && !shop && !fillable.has(field.name)) {
+        const fill = fillable.has(field.name) || fillable.has(ownIdName(param, field.name));
+        if (!field.optional && !shop && !fill && !field.typed) {
           missing.push(`${param.name}.${field.name}`);
         }
       }
       continue;
     }
-    if (!param.optional && !fillable.has(param.name)) missing.push(param.name);
+    if (!param.optional && !fillable.has(param.name) && !param.typed) missing.push(param.name);
   }
   return missing;
 }
@@ -87,6 +97,10 @@ export function classifyAll(
 /** The values one call is made with: the caller's shop, and a value for each known name. */
 export type Perspective = { shop: { id: string }; values: Readonly<Record<string, unknown>> };
 
+function byType(fill: TypedFill, perspective: Perspective): unknown {
+  return "value" in fill ? fill.value : perspective.values[fill.like];
+}
+
 function fillParam(param: Param, perspective: Perspective): unknown {
   if (param.name === "shop") return perspective.shop;
   if (SHOP_SLOT_NAMES.has(param.name)) return perspective.shop.id;
@@ -98,12 +112,16 @@ function fillParam(param: Param, perspective: Perspective): unknown {
       else if (field.name === "shop") object[field.name] = perspective.shop;
       else if (field.name in perspective.values)
         object[field.name] = perspective.values[field.name];
+      else if (ownIdName(param, field.name) in perspective.values)
+        object[field.name] = perspective.values[ownIdName(param, field.name)];
+      else if (field.typed) object[field.name] = byType(field.typed, perspective);
       else if (!field.optional) throw new Error(`no value for ${param.name}.${field.name}`);
     }
     // A list parameter gets one request: enough to reach the write.
     return param.each ? [object] : object;
   }
   if (param.name in perspective.values) return perspective.values[param.name];
+  if (param.typed) return byType(param.typed, perspective);
   if (param.optional) return undefined;
   throw new Error(`no value for ${param.name}`);
 }
