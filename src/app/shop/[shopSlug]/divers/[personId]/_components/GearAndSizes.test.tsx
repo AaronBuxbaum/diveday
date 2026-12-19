@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { RentalFit } from "@/lib/trips/dive-prep";
+import { aDiverProfile } from "@/test/diver-profile";
 import { GearAndSizes } from "./GearAndSizes";
 import type { DiverProfile } from "./shared";
 
@@ -61,7 +62,7 @@ describe("GearAndSizes", () => {
   it("names each open counter rental with a link to its ticket, and offers Rent gear", () => {
     render(
       <GearAndSizes
-        diver={{ rentalFit: null } as unknown as DiverProfile}
+        diver={aDiverProfile({ rentalFit: null })}
         shopSlug="blue-mantis"
         personId="person-1"
         rentalItems={[]}

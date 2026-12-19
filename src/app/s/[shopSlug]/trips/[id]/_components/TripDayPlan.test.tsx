@@ -5,6 +5,7 @@ import { TripLookFor, TripRoutes, TripSiteNotes } from "@/components/SiteBriefin
 import { diverTranslator } from "@/i18n/messages";
 import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
 import type { RentableItemKind } from "@/lib/gear/rentals";
+import { aCreature, aDiveBriefing, type DiveBriefingOverrides } from "@/test/dive-briefing";
 import { courseDayPlan, TripDayPlan } from "./TripDayPlan";
 import type { DiveBriefing } from "./types";
 
@@ -24,22 +25,18 @@ const SHOP = {
   depthUnit: "meters",
 } as const;
 
-function briefing(overrides: Partial<DiveBriefing> = {}): DiveBriefing {
-  return {
+function briefing(overrides: DiveBriefingOverrides = {}): DiveBriefing {
+  return aDiveBriefing({
     dive: { id: "dive-1", diveNumber: 1, title: "French Reef swim-throughs" },
     diveSite: { id: "site-1", name: "French Reef", maxDepthMeters: 12 },
-    creatures: [],
     ...overrides,
-  } as unknown as DiveBriefing;
+  });
 }
 
 describe("TripDayPlan", () => {
   it("keeps site reports separate from the compact itinerary without losing them", () => {
     const props = {
-      briefings: [
-        briefing(),
-        briefing({ dive: { id: "dive-2", diveNumber: 2 } } as Partial<DiveBriefing>),
-      ],
+      briefings: [briefing(), briefing({ dive: { id: "dive-2", diveNumber: 2 } })],
       shop: SHOP,
       locale: DEFAULT_DIVER_LOCALE,
       sightings: new Map([
@@ -92,11 +89,11 @@ describe("TripDayPlan", () => {
               maxDepthMeters: 40,
               depthRange: "15–40 m",
             },
-          } as unknown as Partial<DiveBriefing>),
+          }),
           briefing({
             dive: { id: "dive-2", diveNumber: 2, title: "Ledge" },
             diveSite: { id: "site-2", name: "Ledge", depthRange: "shallow ledge to 18" },
-          } as unknown as Partial<DiveBriefing>),
+          }),
         ]}
         shop={{ ...SHOP, depthUnit: "feet" }}
         locale={DEFAULT_DIVER_LOCALE}
@@ -119,7 +116,7 @@ describe("TripDayPlan", () => {
               title: "White Sand Bottom Cave",
             },
             diveSite: { id: "site-2", name: "White Sand", maxDepthMeters: 14 },
-          } as unknown as DiveBriefing),
+          }),
         ]}
         shop={SHOP}
         locale={DEFAULT_DIVER_LOCALE}
@@ -147,11 +144,11 @@ describe("TripDayPlan", () => {
         briefings={[
           briefing({
             diveSite: { id: "site-1", slug: "french-reef", name: "French Reef" },
-          } as unknown as Partial<DiveBriefing>),
+          }),
           briefing({
             dive: { id: "dive-2", diveNumber: 2, title: "Wreck penetration" },
             diveSite: null,
-          } as unknown as Partial<DiveBriefing>),
+          }),
         ]}
         shop={SHOP}
         locale={DEFAULT_DIVER_LOCALE}
@@ -202,7 +199,7 @@ describe("TripDayPlan's profile", () => {
   const wall = briefing({
     dive: { id: "dive-2", diveNumber: 2, title: null },
     diveSite: { id: "site-2", name: "Spiegel Grove", depthMinMeters: 18, maxDepthMeters: 40 },
-  } as unknown as Partial<DiveBriefing>);
+  });
 
   it("states the time in the water and the gap between two dives", () => {
     render(
@@ -365,7 +362,7 @@ describe("TripDayPlan's profile", () => {
     const secondDive = briefing({
       dive: { id: "dive-2", diveNumber: 2, title: "White Sand Bottom Cave" },
       diveSite: { id: "site-2", name: "White Sand", maxDepthMeters: 14 },
-    } as unknown as Partial<DiveBriefing>);
+    });
     const { rerender } = render(
       <TripDayPlan
         briefings={[briefing(), secondDive]}
@@ -560,7 +557,7 @@ describe("TripDayPlan's course plan", () => {
           briefing({
             dive: { id: "dive-1", diveNumber: 1, title: null },
             diveSite: null,
-          } as unknown as Partial<DiveBriefing>),
+          }),
         ]}
         shop={SHOP}
         locale={DEFAULT_DIVER_LOCALE}
@@ -631,23 +628,23 @@ describe("TripDayPlan's course plan", () => {
 
 describe("TripLookFor", () => {
   const creatures = [
-    {
+    aCreature({
       id: "c1",
       slug: "stoplight-parrotfish",
       name: "Stoplight parrotfish",
       description: "A reef fish with a face that changes as it grows.",
       preparationTip: "Look along the coral edge and let it come to you.",
       imageUrl: "/marine-life/stoplight-parrotfish.jpg",
-    },
-    {
+    }),
+    aCreature({
       id: "c2",
       slug: "green-sea-turtle",
       name: "Green turtle",
       description: "A calm grazer often seen moving over the reef.",
       preparationTip: "Watch the sand beside the reef for a slow, steady glide.",
       imageUrl: "/marine-life/green-turtle.jpg",
-    },
-  ] as unknown as DiveBriefing["creatures"];
+    }),
+  ];
 
   it("names the species once each, however many dives share a site", () => {
     render(
@@ -692,8 +689,13 @@ describe("TripLookFor", () => {
  */
 describe("the day's beats", () => {
   const creatures = [
-    { id: "c1", slug: "green-sea-turtle", name: "Green turtle", imageUrl: "/turtle.jpg" },
-  ] as unknown as DiveBriefing["creatures"];
+    aCreature({
+      id: "c1",
+      slug: "green-sea-turtle",
+      name: "Green turtle",
+      imageUrl: "/turtle.jpg",
+    }),
+  ];
 
   it.each([
     ["Look for", () => <TripLookFor briefings={[briefing({ creatures })]} locale="en-US" />],
@@ -715,22 +717,21 @@ describe("TripSiteNotes", () => {
     id: "site-1",
     name: "French Reef",
     depthRange: "to 12 m",
-    fitTone: "welcoming",
+    fitTone: "welcoming" as const,
     fitNote: "A gentle mooring; we run it crew-led for anyone out of practice.",
     divePlan: "Drop on the mooring, work the spur-and-groove north, return along the sand.",
     currentNote: "Usually slack; a light north set on an outgoing tide.",
     marineLife: "Green turtles · spotted eagle rays",
     marineLifeDescription: "Work the sandy edge for turtles resting under the coral heads.",
     conservationNote: "The elkhorn is recovering — nothing touches it.",
-    landmarks: [{ name: "The Christ statue", kind: "underwaterMonument", note: "Bronze, at 8 m." }],
+    landmarks: [
+      { name: "The Christ statue", kind: "underwaterMonument" as const, note: "Bronze, at 8 m." },
+    ],
   };
 
   it("renders every field the staff form writes, with no canned filler between them", () => {
     render(
-      <TripSiteNotes
-        briefings={[briefing({ diveSite: site } as unknown as Partial<DiveBriefing>)]}
-        locale={DEFAULT_DIVER_LOCALE}
-      />,
+      <TripSiteNotes briefings={[briefing({ diveSite: site })]} locale={DEFAULT_DIVER_LOCALE} />,
     );
 
     expect(screen.getByText(/Welcoming dive/)).toBeInTheDocument();
@@ -755,8 +756,8 @@ describe("TripSiteNotes", () => {
   it("lists fewer than four landmarks, and grids four or more with a photo", () => {
     const mark = (n: number) => ({
       name: `Mark ${n}`,
-      kind: "reefFormation",
-      note: null,
+      kind: "reefFormation" as const,
+      note: "",
       photoUrl: `/marine-life/${n}.jpg`,
     });
     const listClass = (count: number) => {
@@ -765,7 +766,7 @@ describe("TripSiteNotes", () => {
           briefings={[
             briefing({
               diveSite: { ...site, landmarks: [1, 2, 3, 4, 5].slice(0, count).map(mark) },
-            } as unknown as Partial<DiveBriefing>),
+            }),
           ]}
           locale={DEFAULT_DIVER_LOCALE}
         />,
@@ -785,8 +786,8 @@ describe("TripSiteNotes", () => {
         briefings={[
           briefing({
             diveSite: site,
-            creatures: [{ id: "c1", name: "Stoplight parrotfish" }],
-          } as unknown as Partial<DiveBriefing>),
+            creatures: [aCreature({ id: "c1", name: "Stoplight parrotfish" })],
+          }),
         ]}
         locale={DEFAULT_DIVER_LOCALE}
       />,
@@ -803,11 +804,11 @@ describe("TripSiteNotes", () => {
     render(
       <TripSiteNotes
         briefings={[
-          briefing({ diveSite: site } as unknown as Partial<DiveBriefing>),
+          briefing({ diveSite: site }),
           briefing({
             dive: { id: "dive-2", diveNumber: 2, title: null },
             diveSite: site,
-          } as unknown as Partial<DiveBriefing>),
+          }),
         ]}
         locale={DEFAULT_DIVER_LOCALE}
       />,
@@ -836,7 +837,7 @@ describe("shared site briefing beats", () => {
       conservationNote: null,
       marineLife: null,
       marineLifeDescription: null,
-      landmarks: null,
+      landmarks: [],
       forecastLatitude: 24.6,
       forecastLongitude: -80.3,
       routeZoom: 16,
@@ -847,7 +848,7 @@ describe("shared site briefing beats", () => {
       routeLabel: "North reef ridge",
       routeNote: "Return west with the current.",
     };
-    const briefings = [briefing({ diveSite } as unknown as Partial<DiveBriefing>)];
+    const briefings = [briefing({ diveSite })];
 
     render(
       <>

@@ -3,7 +3,10 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { CertificationAgency } from "@/db/schema/core";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { aLevelCard, aNitroxCard, aSpecialtyCard } from "@/test/cards";
+import { aDiverProfile, aRentalFit } from "@/test/diver-profile";
 import { CertificationsGroup } from "./CertificationsGroup";
 import type { DiverProfile, Shop } from "./shared";
 import "@/test/client-navigation";
@@ -32,23 +35,6 @@ afterEach(cleanup);
 
 const t = staffTranslator("en-US");
 const SHOP = { timezone: "America/Cancun" } as Shop;
-
-function diver(overrides: Partial<DiverProfile> = {}): DiverProfile {
-  return {
-    person: {
-      id: "person-1",
-      fullName: "Priya Sharma",
-      noCertificationDeclaredAt: null,
-      noCertificationClearedAt: null,
-      noCertificationClearedByPersonId: null,
-    },
-    certifications: [],
-    specialtyCertifications: [],
-    nitroxCertifications: [],
-    noCertificationClearedByName: null,
-    ...overrides,
-  } as unknown as DiverProfile;
-}
 
 function renderGroup(
   profile: DiverProfile,
@@ -81,11 +67,17 @@ function door() {
 describe("the certification records door", () => {
   it("asks the staffer to sight the junior or full card without a preselected answer", () => {
     renderGroup(
-      diver({
+      aDiverProfile({
         certifications: [
-          { id: "c1", agency: "naui", level: "open_water", status: "verified", identifier: "1234" },
+          aLevelCard({
+            id: "c1",
+            agency: "naui",
+            level: "open_water",
+            status: "verified",
+            identifier: "1234",
+          }),
         ],
-      } as unknown as Partial<DiverProfile>),
+      }),
     );
     expect(screen.getByText(t("divers.certifications.juniorCardUnknown"))).toBeInTheDocument();
     const select = screen.getByLabelText(t("divers.certifications.juniorCardSelect"));
@@ -94,34 +86,34 @@ describe("the certification records door", () => {
   });
   it("names the agency and the level of every card on file", () => {
     renderGroup(
-      diver({
+      aDiverProfile({
         certifications: [
-          {
+          aLevelCard({
             id: "c1",
             agency: "padi",
             level: "open_water",
             status: "verified",
             identifier: "1234",
             selfDeclaredAt: null,
-          },
+          }),
         ],
         nitroxCertifications: [
-          {
+          aNitroxCard({
             id: "n1",
             agency: "padi",
             status: "verified",
             identifier: "5678",
             selfDeclaredAt: null,
-          },
+          }),
         ],
-      } as unknown as Partial<DiverProfile>),
+      }),
     );
 
     expect(door()).toHaveTextContent("PADI Open Water · Nitrox");
   });
 
   it("always offers the add-a-card door, with or without a card on file", () => {
-    renderGroup(diver({ certifications: [] } as unknown as Partial<DiverProfile>));
+    renderGroup(aDiverProfile({ certifications: [] }));
 
     expect(screen.getByText("Add certification", { exact: true })).toBeInTheDocument();
   });
@@ -133,9 +125,9 @@ describe("the certification records door", () => {
    */
   it("marks an unsighted self-declaration as unverified", () => {
     renderGroup(
-      diver({
+      aDiverProfile({
         certifications: [
-          {
+          aLevelCard({
             id: "c1",
             agency: "ssi",
             level: "advanced_open_water",
@@ -143,9 +135,9 @@ describe("the certification records door", () => {
             identifier: null,
             declaredIdentifier: null,
             selfDeclaredAt: new Date("2026-08-01T10:00:00.000Z"),
-          },
+          }),
         ],
-      } as unknown as Partial<DiverProfile>),
+      }),
     );
 
     expect(door()).toHaveTextContent("SSI Advanced Open Water — unverified");
@@ -165,18 +157,18 @@ describe("the certification records door", () => {
    */
   it("marks a hand-entered card nobody has looked up as unverified", () => {
     renderGroup(
-      diver({
+      aDiverProfile({
         certifications: [
-          {
+          aLevelCard({
             id: "c1",
             agency: "padi",
             level: "rescue",
             status: "pending",
             identifier: "9001",
             selfDeclaredAt: null,
-          },
+          }),
         ],
-      } as unknown as Partial<DiverProfile>),
+      }),
     );
 
     expect(door()).toHaveTextContent("PADI Rescue Diver — unverified");
@@ -191,9 +183,9 @@ describe("the certification records door", () => {
    */
   it("marks an imported card still waiting on a confirm", () => {
     renderGroup(
-      diver({
+      aDiverProfile({
         specialtyCertifications: [
-          {
+          aSpecialtyCard({
             id: "s1",
             agency: "padi",
             specialty: "deep",
@@ -202,9 +194,9 @@ describe("the certification records door", () => {
             selfDeclaredAt: null,
             importedAt: new Date("2026-08-01T10:00:00.000Z"),
             reviewedAt: null,
-          },
+          }),
         ],
-      } as unknown as Partial<DiverProfile>),
+      }),
     );
 
     expect(door()).toHaveTextContent("Deep — confirm to clear");
@@ -222,19 +214,19 @@ describe("the certification records door", () => {
    */
   it("keeps each card's phrase whole when the fact wraps", () => {
     renderGroup(
-      diver({
+      aDiverProfile({
         certifications: [
-          {
+          aLevelCard({
             id: "c1",
             agency: "padi",
             level: "advanced_open_water",
             status: "verified",
             identifier: "1234",
             selfDeclaredAt: null,
-          },
+          }),
         ],
         specialtyCertifications: [
-          {
+          aSpecialtyCard({
             id: "s1",
             agency: "padi",
             specialty: "deep",
@@ -243,10 +235,10 @@ describe("the certification records door", () => {
             selfDeclaredAt: null,
             importedAt: new Date("2026-08-01T10:00:00.000Z"),
             reviewedAt: null,
-          },
+          }),
         ],
         nitroxCertifications: [
-          {
+          aNitroxCard({
             id: "n1",
             agency: "padi",
             status: "verified",
@@ -254,9 +246,9 @@ describe("the certification records door", () => {
             selfDeclaredAt: null,
             importedAt: new Date("2026-08-01T10:00:00.000Z"),
             reviewedAt: null,
-          },
+          }),
         ],
-      } as unknown as Partial<DiverProfile>),
+      }),
     );
 
     const fact = screen.getByText(/Deep — confirm to clear/);
@@ -276,9 +268,9 @@ describe("the certification records door", () => {
    */
   it("leaves an imported level card reading as the card the shop holds", () => {
     renderGroup(
-      diver({
+      aDiverProfile({
         certifications: [
-          {
+          aLevelCard({
             id: "c1",
             agency: "padi",
             level: "open_water",
@@ -287,16 +279,16 @@ describe("the certification records door", () => {
             selfDeclaredAt: null,
             importedAt: new Date("2026-08-01T10:00:00.000Z"),
             reviewedAt: null,
-          },
+          }),
         ],
-      } as unknown as Partial<DiverProfile>),
+      }),
     );
 
     expect(screen.getByText("PADI Open Water")).toHaveClass("text-muted");
   });
 
   it("says None on file when the record holds nothing", () => {
-    renderGroup(diver());
+    renderGroup(aDiverProfile());
     expect(door()).toHaveTextContent(/Certification records\s*None on file/);
   });
 
@@ -306,7 +298,7 @@ describe("the certification records door", () => {
    */
   it("carries the diver’s own “not certified” statement instead", () => {
     renderGroup(
-      diver({
+      aDiverProfile({
         person: {
           id: "person-1",
           fullName: "Priya Sharma",
@@ -314,7 +306,7 @@ describe("the certification records door", () => {
           noCertificationClearedAt: null,
           noCertificationClearedByPersonId: null,
         },
-      } as unknown as Partial<DiverProfile>),
+      }),
     );
 
     expect(door()).toHaveTextContent("Not certified yet — unverified");
@@ -325,18 +317,18 @@ describe("the certification records door", () => {
 
   it("leaves a door made only of cards the shop holds in quiet ink", () => {
     renderGroup(
-      diver({
+      aDiverProfile({
         certifications: [
-          {
+          aLevelCard({
             id: "c1",
             agency: "padi",
             level: "open_water",
             status: "verified",
             identifier: "1234",
             selfDeclaredAt: null,
-          },
+          }),
         ],
-      } as unknown as Partial<DiverProfile>),
+      }),
     );
 
     expect(screen.getByText("PADI Open Water")).toHaveClass("text-muted");
@@ -349,18 +341,18 @@ describe("the certification records door", () => {
    */
   it("keeps the row’s delete at ghost weight", () => {
     renderGroup(
-      diver({
+      aDiverProfile({
         certifications: [
-          {
+          aLevelCard({
             id: "c1",
             agency: "padi",
             level: "open_water",
             status: "verified",
             identifier: "1234",
             selfDeclaredAt: null,
-          },
+          }),
         ],
-      } as unknown as Partial<DiverProfile>),
+      }),
     );
 
     const remove = screen.getByRole("button", { name: "Delete" });
@@ -391,7 +383,7 @@ describe("a card gap on the certification records door", () => {
   };
 
   it("lets None on file speak for itself, in danger ink with the departure", () => {
-    renderGroup(diver(), missingLevel);
+    renderGroup(aDiverProfile(), missingLevel);
     expect(screen.getByText("None on file")).toHaveClass("text-danger");
     expect(door()).toHaveTextContent("Can’t board Fri, Oct 9 · 6:30 AM.");
     expect(door()).not.toHaveTextContent("No certification is on file for this trip.");
@@ -400,17 +392,17 @@ describe("a card gap on the certification records door", () => {
 
   it("says why when a Nitrox card is all the diver holds", () => {
     renderGroup(
-      diver({
+      aDiverProfile({
         nitroxCertifications: [
-          {
+          aNitroxCard({
             id: "n1",
             agency: "padi",
             status: "verified",
             identifier: "5678",
             selfDeclaredAt: null,
-          },
+          }),
         ],
-      } as unknown as Partial<DiverProfile>),
+      }),
       missingLevel,
     );
     expect(door()).toHaveTextContent("Not certified for this trip.");
@@ -426,21 +418,12 @@ describe("a card gap on the certification records door", () => {
  * public lookup (PADI's is member-only).
  */
 describe("the agency check link", () => {
-  function card(agency: string, status: string) {
-    return {
-      id: `c-${agency}`,
-      agency,
-      level: "open_water",
-      status,
-      identifier: "AB12345",
-      selfDeclaredAt: null,
-    };
+  function card(agency: CertificationAgency, status: "pending" | "verified") {
+    return aLevelCard({ id: `c-${agency}`, agency, status, identifier: "AB12345" });
   }
 
   it("links a pending SSI card to SSI's own diver check in a new tab", () => {
-    renderGroup(
-      diver({ certifications: [card("ssi", "pending")] } as unknown as Partial<DiverProfile>),
-    );
+    renderGroup(aDiverProfile({ certifications: [card("ssi", "pending")] }));
     const link = screen.getByRole("link", { name: "Check with SSI" });
     expect(link).toHaveAttribute("href", "https://my.divessi.com/online_diver_check");
     expect(link).toHaveAttribute("target", "_blank");
@@ -449,18 +432,18 @@ describe("the agency check link", () => {
 
   it("links a pending specialty card under its own agency", () => {
     renderGroup(
-      diver({
+      aDiverProfile({
         specialtyCertifications: [
-          {
+          aSpecialtyCard({
             id: "s1",
             agency: "naui",
             specialty: "deep",
             status: "pending",
             identifier: "4321",
             selfDeclaredAt: null,
-          },
+          }),
         ],
-      } as unknown as Partial<DiverProfile>),
+      }),
     );
     expect(screen.getByRole("link", { name: "Check with NAUI" })).toHaveAttribute(
       "href",
@@ -469,24 +452,18 @@ describe("the agency check link", () => {
   });
 
   it("draws nothing for a card already certified", () => {
-    renderGroup(
-      diver({ certifications: [card("ssi", "verified")] } as unknown as Partial<DiverProfile>),
-    );
+    renderGroup(aDiverProfile({ certifications: [card("ssi", "verified")] }));
     expect(screen.queryByRole("link", { name: /Check with/ })).toBeNull();
   });
 
   it("draws nothing for an agency with no lookup", () => {
-    renderGroup(
-      diver({ certifications: [card("raid", "pending")] } as unknown as Partial<DiverProfile>),
-    );
+    renderGroup(aDiverProfile({ certifications: [card("raid", "pending")] }));
     expect(screen.getByText("AB12345")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Check with|Search the/ })).toBeNull();
   });
 
   it("names PADI's member sign-in before the staffer meets it", () => {
-    renderGroup(
-      diver({ certifications: [card("padi", "pending")] } as unknown as Partial<DiverProfile>),
-    );
+    renderGroup(aDiverProfile({ certifications: [card("padi", "pending")] }));
     expect(screen.getByRole("link", { name: "Check with PADI (member sign-in)" })).toHaveAttribute(
       "href",
       "https://pro.padi.com/",
@@ -494,9 +471,7 @@ describe("the agency check link", () => {
   });
 
   it("offers the CMAS portal as a search, not a verdict", () => {
-    renderGroup(
-      diver({ certifications: [card("cmas", "pending")] } as unknown as Partial<DiverProfile>),
-    );
+    renderGroup(aDiverProfile({ certifications: [card("cmas", "pending")] }));
     expect(screen.getByRole("link", { name: "Search the CMAS portal" })).toHaveAttribute(
       "href",
       "https://portal.cmas.org/certifications",
@@ -511,16 +486,14 @@ describe("the agency check link", () => {
  * the marker its content script sets; without it, everything above holds.
  */
 describe("the agency check, with the extension", () => {
-  function pending(agency: string, extra: Record<string, unknown> = {}) {
-    return {
+  function pending(agency: CertificationAgency, extra: Parameters<typeof aLevelCard>[0] = {}) {
+    return aLevelCard({
       id: `c-${agency}`,
       agency,
-      level: "open_water",
       status: "pending",
       identifier: "AB12345",
-      selfDeclaredAt: null,
       ...extra,
-    };
+    });
   }
 
   function withExtension(run: () => void) {
@@ -534,7 +507,7 @@ describe("the agency check, with the extension", () => {
 
   it("turns the link into a button that checks the card", () => {
     withExtension(() => {
-      renderGroup(diver({ certifications: [pending("ssi")] } as unknown as Partial<DiverProfile>));
+      renderGroup(aDiverProfile({ certifications: [pending("ssi")] }));
       expect(screen.getByRole("button", { name: "Check with SSI" })).toBeInTheDocument();
       expect(screen.queryByRole("link", { name: "Check with SSI" })).toBeNull();
     });
@@ -543,7 +516,7 @@ describe("the agency check, with the extension", () => {
   it("keeps the link where the record lacks what the agency's form asks for", () => {
     withExtension(() => {
       // NAUI searches by birth date, and this diver has none on file.
-      renderGroup(diver({ certifications: [pending("naui")] } as unknown as Partial<DiverProfile>));
+      renderGroup(aDiverProfile({ certifications: [pending("naui")] }));
       expect(screen.getByRole("link", { name: "Check with NAUI" })).toBeInTheDocument();
     });
   });
@@ -551,12 +524,12 @@ describe("the agency check, with the extension", () => {
   it("keeps the link for a PADI card with no birth date to search DiveChek by, and for a diver's unsighted claim", () => {
     withExtension(() => {
       renderGroup(
-        diver({
+        aDiverProfile({
           certifications: [
             pending("padi"),
             pending("ssi", { selfDeclaredAt: new Date("2026-10-01T00:00:00Z") }),
           ],
-        } as unknown as Partial<DiverProfile>),
+        }),
       );
       expect(screen.queryByRole("button", { name: /Check with/ })).toBeNull();
       expect(
@@ -567,17 +540,11 @@ describe("the agency check, with the extension", () => {
 
   it("checks a PADI card with DiveChek when the diver's birth date is on file", () => {
     withExtension(() => {
-      const profile = diver({
+      const profile = aDiverProfile({
         certifications: [pending("padi")],
-      } as unknown as Partial<DiverProfile>);
-      renderGroup(
-        {
-          ...profile,
-          person: { ...profile.person, dateOfBirth: "1990-04-12" },
-        } as unknown as DiverProfile,
-        undefined,
-        { ...SHOP, padiChecksEnabled: true },
-      );
+        person: { dateOfBirth: "1990-04-12" },
+      });
+      renderGroup(profile, undefined, { ...SHOP, padiChecksEnabled: true });
       expect(screen.getByRole("button", { name: "Check with PADI" })).toBeInTheDocument();
       expect(screen.queryByRole("link", { name: /Check with PADI/ })).toBeNull();
     });
@@ -585,17 +552,11 @@ describe("the agency check, with the extension", () => {
 
   it("keeps PADI's link, and offers no check, at a shop that has not turned PADI checks on", () => {
     withExtension(() => {
-      const profile = diver({
+      const profile = aDiverProfile({
         certifications: [pending("padi"), pending("ssi")],
-      } as unknown as Partial<DiverProfile>);
-      renderGroup(
-        {
-          ...profile,
-          person: { ...profile.person, dateOfBirth: "1990-04-12" },
-        } as unknown as DiverProfile,
-        undefined,
-        { ...SHOP, padiChecksEnabled: false },
-      );
+        person: { dateOfBirth: "1990-04-12" },
+      });
+      renderGroup(profile, undefined, { ...SHOP, padiChecksEnabled: false });
       expect(screen.queryByRole("button", { name: "Check with PADI" })).toBeNull();
       expect(
         screen.getByRole("link", { name: "Check with PADI (member sign-in)" }),
@@ -606,7 +567,7 @@ describe("the agency check, with the extension", () => {
 
   it("names the agency on a card a check certified", () => {
     renderGroup(
-      diver({
+      aDiverProfile({
         certifications: [
           pending("ssi", {
             status: "verified",
@@ -616,7 +577,7 @@ describe("the agency check, with the extension", () => {
             agencyCheckedAt: new Date("2026-10-08T15:00:00Z"),
           }),
         ],
-      } as unknown as Partial<DiverProfile>),
+      }),
     );
     expect(
       screen.getByText(/^Checked with SSI by Rae Owner on Thu,\sOct\s8\.$/),
@@ -632,23 +593,17 @@ describe("the agency check, with the extension", () => {
  * nitrox card at one agency do not wear the same button.
  */
 describe("the agency check on a nitrox or specialty card", () => {
-  const nitroxCard = (extra: Record<string, unknown> = {}) => ({
-    id: "n-1",
-    agency: "ssi",
-    status: "pending",
-    identifier: "AB12345",
-    selfDeclaredAt: null,
-    issuedByShopAt: null,
-    listedFromCertificationId: null,
-    importedAt: null,
-    reviewedAt: null,
-    reviewNote: null,
-    ...extra,
-  });
-  const deepCard = (extra: Record<string, unknown> = {}) => ({
-    ...nitroxCard({ id: "s-1", specialty: "deep" }),
-    ...extra,
-  });
+  const nitroxCard = (extra: Parameters<typeof aNitroxCard>[0] = {}) =>
+    aNitroxCard({ id: "n-1", agency: "ssi", status: "pending", identifier: "AB12345", ...extra });
+  const deepCard = (extra: Parameters<typeof aSpecialtyCard>[0] = {}) =>
+    aSpecialtyCard({
+      id: "s-1",
+      agency: "ssi",
+      specialty: "deep",
+      status: "pending",
+      identifier: "AB12345",
+      ...extra,
+    });
 
   function withExtension(run: () => void) {
     document.documentElement.setAttribute("data-diveday-cert-check", "1.8.0");
@@ -662,10 +617,10 @@ describe("the agency check on a nitrox or specialty card", () => {
   it("turns the agency's link into a button for each kind, worded by the card", () => {
     withExtension(() => {
       renderGroup(
-        diver({
+        aDiverProfile({
           nitroxCertifications: [nitroxCard()],
           specialtyCertifications: [deepCard()],
-        } as unknown as Partial<DiverProfile>),
+        }),
       );
       expect(screen.getByRole("button", { name: "Check Nitrox with SSI" })).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Check Deep with SSI" })).toBeInTheDocument();
@@ -674,10 +629,10 @@ describe("the agency check on a nitrox or specialty card", () => {
 
   it("keeps the plain link without the extension", () => {
     renderGroup(
-      diver({
+      aDiverProfile({
         nitroxCertifications: [nitroxCard()],
         specialtyCertifications: [deepCard()],
-      } as unknown as Partial<DiverProfile>),
+      }),
     );
     expect(screen.getAllByRole("link", { name: "Check with SSI" })).toHaveLength(2);
     expect(screen.queryByRole("button", { name: /Check .* with SSI/ })).toBeNull();
@@ -685,9 +640,9 @@ describe("the agency check on a nitrox or specialty card", () => {
 
   it("states an unsighted nitrox declaration once and retains its sighting action", () => {
     renderGroup(
-      diver({
+      aDiverProfile({
         nitroxCertifications: [nitroxCard({ selfDeclaredAt: new Date("2026-10-01T00:00:00Z") })],
-      } as unknown as Partial<DiverProfile>),
+      }),
     );
     expect(
       screen.getAllByText(t("divers.certifications.selfDeclaredLabel"), { exact: true }),
@@ -698,7 +653,7 @@ describe("the agency check on a nitrox or specialty card", () => {
   it("offers no button on a card a sighting must confirm, or on a settled one", () => {
     withExtension(() => {
       renderGroup(
-        diver({
+        aDiverProfile({
           nitroxCertifications: [
             // The diver's own tick, a card this shop issued, a listed card with no number, a settled one.
             nitroxCard({ id: "n-claim", selfDeclaredAt: new Date("2026-10-01T00:00:00Z") }),
@@ -708,7 +663,7 @@ describe("the agency check on a nitrox or specialty card", () => {
             deepCard({ id: "s-issued", issuedByShopAt: new Date("2026-10-01T00:00:00Z") }),
             deepCard({ id: "s-nonumber", identifier: null, listedFromCertificationId: "c-1" }),
           ],
-        } as unknown as Partial<DiverProfile>),
+        }),
       );
       expect(screen.queryByRole("button", { name: /Check .* with SSI/ })).toBeNull();
     });
@@ -721,47 +676,44 @@ describe("the agency check on a nitrox or specialty card", () => {
  * number of its own is confirmed through the sighting.
  */
 describe("a card an agency check listed", () => {
-  function listed(extra: Record<string, unknown> = {}) {
-    return {
+  function listed(extra: Parameters<typeof aNitroxCard>[0] = {}) {
+    return aNitroxCard({
       id: "n-listed",
       agency: "sdi",
       status: "pending",
       identifier: "SDI-2002",
-      selfDeclaredAt: null,
       reviewNote: "Lena Ortiz · Computer Nitrox Diver",
       listedFromCertificationId: "c-1",
       ...extra,
-    };
+    });
   }
 
   it("says the words are the agency's page, whatever the card's state", () => {
-    for (const status of ["pending", "verified"]) {
-      renderGroup(
-        diver({ nitroxCertifications: [listed({ status })] } as unknown as Partial<DiverProfile>),
-      );
+    for (const status of ["pending", "verified"] as const) {
+      renderGroup(aDiverProfile({ nitroxCertifications: [listed({ status })] }));
       expect(screen.getByText("Listed on SDI’s page.")).toBeInTheDocument();
       expect(screen.getByText("Lena Ortiz · Computer Nitrox Diver")).toBeInTheDocument();
       cleanup();
     }
     // A staffer's own note on a card no check listed claims no page.
     renderGroup(
-      diver({
+      aDiverProfile({
         nitroxCertifications: [listed({ listedFromCertificationId: null })],
-      } as unknown as Partial<DiverProfile>),
+      }),
     );
     expect(screen.queryByText("Listed on SDI’s page.")).toBeNull();
   });
 
   it("asks for the card when the page showed no number for it", () => {
     renderGroup(
-      diver({
+      aDiverProfile({
         nitroxCertifications: [listed({ identifier: null })],
-      } as unknown as Partial<DiverProfile>),
+      }),
     );
     expect(screen.getByText("Verify certification record")).toBeInTheDocument();
     cleanup();
     // With the number its own line showed, the ordinary one tap.
-    renderGroup(diver({ nitroxCertifications: [listed()] } as unknown as Partial<DiverProfile>));
+    renderGroup(aDiverProfile({ nitroxCertifications: [listed()] }));
     expect(screen.queryByText("Verify certification record")).toBeNull();
   });
 });
@@ -773,7 +725,7 @@ describe("a card an agency check listed", () => {
  */
 describe("drysuit experience seen", () => {
   const seen = (overrides: Record<string, unknown> = {}) =>
-    diver({
+    aDiverProfile({
       person: {
         id: "person-1",
         fullName: "Priya Sharma",
@@ -785,9 +737,9 @@ describe("drysuit experience seen", () => {
         drysuitExperienceSeenNote: "Own DUI shell, three shore dives",
       },
       drysuitExperienceSeenByName: "Dana Reyes",
-      rentalFit: { divesDry: true },
+      rentalFit: aRentalFit({ divesDry: true }),
       ...overrides,
-    } as unknown as Partial<DiverProfile>);
+    });
 
   it("names who recorded it and labels it staff-observed, not a card", () => {
     renderGroup(seen());
@@ -801,7 +753,7 @@ describe("drysuit experience seen", () => {
   });
 
   it("asks what was seen before recording it", () => {
-    renderGroup(diver({ rentalFit: { divesDry: true } } as unknown as Partial<DiverProfile>));
+    renderGroup(aDiverProfile({ rentalFit: aRentalFit({ divesDry: true }) }));
     const note = screen.getByRole("textbox", { name: "What you saw" });
     expect(note).toBeRequired();
     expect(note).toHaveAttribute("maxLength", "200");
@@ -814,8 +766,10 @@ describe("drysuit experience seen", () => {
   });
 
   it("offers the control only where the roster advisory would fire", () => {
-    const unrecorded = (fit: unknown, specialtyCertifications: unknown[] = []) =>
-      diver({ rentalFit: fit, specialtyCertifications } as unknown as Partial<DiverProfile>);
+    const unrecorded = (
+      fit: Parameters<typeof aRentalFit>[0] | null,
+      specialtyCertifications: ReturnType<typeof aSpecialtyCard>[] = [],
+    ) => aDiverProfile({ rentalFit: fit && aRentalFit(fit), specialtyCertifications });
 
     renderGroup(unrecorded({ divesDry: true }));
     expect(screen.getByRole("button", { name: "I’ve seen them dive dry" })).toBeInTheDocument();
@@ -831,7 +785,7 @@ describe("drysuit experience seen", () => {
 
     renderGroup(
       unrecorded({ divesDry: true }, [
-        {
+        aSpecialtyCard({
           id: "s1",
           specialty: "drysuit",
           agency: "padi",
@@ -840,7 +794,7 @@ describe("drysuit experience seen", () => {
           reviewedAt: null,
           selfDeclaredAt: null,
           identifier: "D1",
-        },
+        }),
       ]),
     );
     expect(screen.queryByRole("button", { name: "I’ve seen them dive dry" })).toBeNull();
@@ -849,7 +803,7 @@ describe("drysuit experience seen", () => {
     // A drysuit card awaiting review: confirming it is the fix (domain review F4).
     renderGroup(
       unrecorded({ divesDry: true }, [
-        {
+        aSpecialtyCard({
           id: "s2",
           specialty: "drysuit",
           agency: "padi",
@@ -858,7 +812,7 @@ describe("drysuit experience seen", () => {
           reviewedAt: null,
           selfDeclaredAt: null,
           identifier: "D2",
-        },
+        }),
       ]),
     );
     expect(screen.queryByRole("button", { name: "I’ve seen them dive dry" })).toBeNull();

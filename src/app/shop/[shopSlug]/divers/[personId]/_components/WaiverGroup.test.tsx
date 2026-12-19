@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
+
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { aDiverProfile } from "@/test/diver-profile";
 import type { DiverProfile } from "./shared";
 import { WaiverGroup } from "./WaiverGroup";
 
@@ -28,7 +30,7 @@ function diver(overrides: {
   waiverChannels?: Partial<DiverProfile["waiverChannels"]>;
   waiverSealFailed?: boolean;
 }): DiverProfile {
-  return {
+  return aDiverProfile({
     person: {
       id: "person-1",
       fullName: "Priya Sharma",
@@ -44,7 +46,7 @@ function diver(overrides: {
       link: "unknown",
       ...overrides.waiverChannels,
     },
-  } as unknown as DiverProfile;
+  });
 }
 
 function renderCard(
