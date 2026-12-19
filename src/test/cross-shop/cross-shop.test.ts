@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFunctions, takesShop, UNSEEN } from "./discover";
-import { findShopAValues, LEAK_MARKER, stringsIn } from "./oracle";
+import { findShopAValues, LEAK_MARKER, shapeOf, stringsIn } from "./oracle";
 import { argumentsFor, classify } from "./plan";
 
 // The sweep's own parts, without a database: what discovery reads, how a
@@ -297,5 +297,25 @@ describe("the oracle", () => {
     expect(findShopAValues(null, fingerprint)).toEqual([]);
     const echoed = { tripId: SHOP_A_TRIP, found: false };
     expect(findShopAValues(echoed, fingerprint, stringsIn(["shop-b", SHOP_A_TRIP]))).toEqual([]);
+  });
+
+  it("shapes an answer so two shops' answers differ only when their data does", () => {
+    const minted = "33333333-3333-4333-8333-333333333333";
+    const asA = shapeOf({ shopId: "shop-a", id: minted, count: 2 }, "shop-a", fingerprint);
+    const asB = shapeOf(
+      { count: 2, id: "44444444-4444-4444-8444-444444444444", shopId: "shop-b" },
+      "shop-b",
+      fingerprint,
+    );
+    expect(asA).toBe(asB);
+    expect(shapeOf({ count: 3 }, "shop-a", fingerprint)).not.toBe(
+      shapeOf({ count: 0 }, "shop-b", fingerprint),
+    );
+    expect(shapeOf([SHOP_A_TRIP], "shop-a", fingerprint)).not.toBe(
+      shapeOf([], "shop-b", fingerprint),
+    );
+    expect(shapeOf(new Map([["at", new Date(0)]]), "shop-a", fingerprint)).toBe(
+      '[["at","1970-01-01T00:00:00.000Z"]]',
+    );
   });
 });

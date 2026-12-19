@@ -43,8 +43,11 @@ const verdicts = classifyAll(functions, FILLABLE_NAMES, NOT_SHOP_SCOPED, HAND_FI
 const of = <K extends Verdict["kind"]>(kind: K) =>
   verdicts.filter((verdict): verdict is Extract<Verdict, { kind: K }> => verdict.kind === kind);
 
-function bankedNotFillable(): number {
-  return (JSON.parse(readFileSync(COVERAGE_FILE, "utf8")) as { notFillable: number }).notFillable;
+function banked(): { notFillable: number; unproven: number } {
+  return JSON.parse(readFileSync(COVERAGE_FILE, "utf8")) as {
+    notFillable: number;
+    unproven: number;
+  };
 }
 
 function notFillableTable(): string {
@@ -152,21 +155,21 @@ describe("the cross-shop sweep", () => {
     expect(twice, "named twice in not-shop-scoped.ts").toEqual([]);
 
     const notFillable = of("notFillable").length;
-    const banked = bankedNotFillable();
+    const bankedNotFillable = banked().notFillable;
     const report =
       `cross-shop sweep: swept ${of("swept").length} of ${verdicts.length} database functions; ` +
-      `${of("notShopScoped").length} take no shop by design; ${notFillable} not fillable yet (banked ${banked}).\n` +
+      `${of("notShopScoped").length} take no shop by design; ${notFillable} not fillable yet (banked ${bankedNotFillable}).\n` +
       `| Not fillable yet | Parameters the sweep cannot fill |\n| --- | --- |\n${notFillableTable()}`;
     console.info(report);
     expect(
       notFillable,
       `More functions the sweep cannot fill than banked in scripts/cross-shop-coverage.json. ` +
         `Teach the sweep the new parameter names (FILLABLE_NAMES and the fixture in src/test/cross-shop/fixture.ts).`,
-    ).toBeLessThanOrEqual(banked);
+    ).toBeLessThanOrEqual(bankedNotFillable);
     expect(
       notFillable,
       `The sweep fills more than banked: set "notFillable" to ${notFillable} in scripts/cross-shop-coverage.json.`,
-    ).toBe(banked);
+    ).toBe(bankedNotFillable);
   });
 
   it("calls every swept function as shop B with shop A's ids, and nothing of shop A's comes back or changes", async () => {
@@ -204,6 +207,7 @@ describe("the cross-shop sweep", () => {
 
     const leaks: string[] = [];
     const brokenByHand: string[] = [];
+    const unproven: string[] = [];
     let sawShopA = 0;
     for (const { fn, handFilled } of of("swept")) {
       const call = await implementation(fn);
@@ -211,18 +215,32 @@ describe("the cross-shop sweep", () => {
       if (leaked(asB)) leaks.push(describeLeak(asB));
       const asA = await sweepCall(ctx.db, fixture, fn, call, fixture.asA, handFilled);
       if (asA.evidence.length > 0) sawShopA++;
+      if (asA.evidence.length === 0 && asA.changed.length === 0 && asA.shape === asB.shape) {
+        unproven.push(`| ${asA.key} | ${asA.error ?? asA.answer} |`);
+      }
       // A throw passes the sweep, so a hand-written call that only throws
       // would be a function nobody checked: as shop A it has to run.
       if (handFilled && asA.answer === "threw") brokenByHand.push(`${asA.key}: ${asA.error}`);
     }
     console.info(
-      `cross-shop sweep: ${of("swept").length} functions called as shop B; ${sawShopA} returned shop A's data when called as shop A.`,
+      `cross-shop sweep: ${of("swept").length} functions called as shop B; ${sawShopA} returned shop A's data when called as shop A; ` +
+        `${unproven.length} neither returned nor changed shop A's data as shop A (banked ${banked().unproven}).\n` +
+        `| Unproven as shop A | Answer |\n| --- | --- |\n${unproven.join("\n")}`,
     );
     expect(sawShopA, "called as shop A, the sweep must see shop A's data").toBeGreaterThan(0);
     expect(
       leaks,
       "shop A's data reached shop B, or shop B was left a row tied to shop A's",
     ).toEqual([]);
+    expect(
+      unproven.length,
+      "More swept functions than banked reach nothing of shop A's when called as shop A, so their pass as shop B proves nothing: " +
+        "give the sweep a value that reaches shop A's rows (FILLABLE_NAMES and the fixture), or write the call in hand-filled.ts.",
+    ).toBeLessThanOrEqual(banked().unproven);
+    expect(
+      unproven.length,
+      `Fewer swept functions reach nothing as shop A than banked: set "unproven" to ${unproven.length} in scripts/cross-shop-coverage.json.`,
+    ).toBe(banked().unproven);
     expect(
       brokenByHand,
       "a call written in hand-filled.ts threw as shop A, so it checks nothing: fix its arguments",
