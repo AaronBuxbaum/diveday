@@ -212,6 +212,38 @@ export type RollCallCausalContext = {
   }[];
 };
 
+type QueuedRollCallEvent = {
+  clientEventId: string;
+  observedEvidenceIds?: readonly string[] | undefined;
+  retractsClientEventId?: string | undefined;
+};
+
+export function queuedRollCallDependencies(event: QueuedRollCallEvent): string[] {
+  return [
+    ...(event.observedEvidenceIds ?? []),
+    ...(event.retractsClientEventId ? [clientRollCallEvidenceId(event.retractsClientEventId)] : []),
+  ];
+}
+
+export function offlineRollCallReplayOrder<T extends QueuedRollCallEvent>(
+  events: readonly T[],
+): { ordered: T[]; unordered: T[] } {
+  const remaining = [...events];
+  const ordered: T[] = [];
+  while (remaining.length) {
+    const pendingIds = new Set(
+      remaining.map((event) => clientRollCallEvidenceId(event.clientEventId)),
+    );
+    const index = remaining.findIndex(
+      (event) => !queuedRollCallDependencies(event).some((id) => pendingIds.has(id.toLowerCase())),
+    );
+    if (index < 0) break;
+    const [event] = remaining.splice(index, 1);
+    if (event) ordered.push(event);
+  }
+  return { ordered, unordered: remaining };
+}
+
 /** A current checkpoint may name carried missing evidence, never another day's attendance. */
 export function causalScopeAllowsObservation(
   observerDay: number,

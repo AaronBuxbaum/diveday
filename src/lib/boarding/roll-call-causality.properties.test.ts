@@ -1,6 +1,6 @@
 /**
- * Properties of `foldRollCallEvidence` and `rollCallIntentKey`
- * (src/lib/boarding/roll-call-causality.ts): roll-call statements
+ * Properties of `foldRollCallEvidence`, `offlineRollCallReplayOrder` and
+ * `rollCallIntentKey` (src/lib/boarding/roll-call-causality.ts): roll-call statements
  * merge by tap-observed evidence (ADR 20261112-roll-call-observes-evidence).
  * Example tests: roll-call-causality.test.ts.
  *
@@ -12,7 +12,9 @@ import fc from "fast-check";
 import { describe, expect } from "vitest";
 import { property } from "@/test/property";
 import {
+  clientRollCallEvidenceId,
   foldRollCallEvidence,
+  offlineRollCallReplayOrder,
   type RollCallEvidence,
   rollCallIntentKey,
 } from "./roll-call-causality";
@@ -148,6 +150,103 @@ describe("foldRollCallEvidence accounting", () => {
       if (statuses.has("boarded") && statuses.has("not_boarded")) {
         expect(projection.conflict).toBe(true);
         expect(projection.accountedFor).toBe(false);
+      }
+    },
+    { runs: 500 },
+  );
+});
+
+const byClientEventId = (x: { clientEventId: string }, y: { clientEventId: string }) =>
+  x.clientEventId.localeCompare(y.clientEventId);
+
+describe("offlineRollCallReplayOrder", () => {
+  property(
+    "replays every event once, dependencies first",
+    [
+      fc
+        .integer({ min: 1, max: IDS.length })
+        .chain((count) =>
+          fc.tuple(...IDS.slice(0, count).map((_, index) => fc.subarray(IDS.slice(0, index)))),
+        )
+        .chain((observedByIndex) =>
+          fc.shuffledSubarray(
+            observedByIndex.map((observed, index) => ({
+              clientEventId: IDS[index] as string,
+              observedEvidenceIds: observed.map(clientRollCallEvidenceId),
+            })),
+            { minLength: observedByIndex.length },
+          ),
+        ),
+    ],
+    (queue) => {
+      const { ordered, unordered } = offlineRollCallReplayOrder(queue);
+      expect(unordered).toEqual([]);
+      expect([...ordered].sort(byClientEventId)).toEqual([...queue].sort(byClientEventId));
+      const position = new Map(
+        ordered.map((event, index) => [clientRollCallEvidenceId(event.clientEventId), index]),
+      );
+      ordered.forEach((event, index) => {
+        for (const id of event.observedEvidenceIds) {
+          expect(position.get(id) ?? -1).toBeLessThan(index);
+        }
+      });
+    },
+  );
+
+  property(
+    "holds a cycle and its observers back, never ahead of a queued dependency",
+    [
+      fc
+        .integer({ min: 1, max: IDS.length })
+        .chain((count) =>
+          fc.tuple(
+            ...IDS.slice(0, count).map((id) =>
+              fc.record({
+                clientEventId: fc.constant(id),
+                observedEvidenceIds: fc.option(
+                  fc.subarray(
+                    [...IDS.slice(0, count), "zz"].flatMap((other) => [
+                      clientRollCallEvidenceId(other),
+                      `client:${other.toUpperCase()}`,
+                      `server:${other}`,
+                    ]),
+                  ),
+                  { nil: undefined },
+                ),
+                retractsClientEventId: fc.option(fc.constantFrom(...IDS.slice(0, count)), {
+                  nil: undefined,
+                }),
+              }),
+            ),
+          ),
+        )
+        .chain((events) => fc.shuffledSubarray(events, { minLength: events.length })),
+    ],
+    (queue) => {
+      const { ordered, unordered } = offlineRollCallReplayOrder(queue);
+      expect([...ordered, ...unordered].sort(byClientEventId)).toEqual(
+        [...queue].sort(byClientEventId),
+      );
+      const queuedDependencies = (event: (typeof queue)[number]) =>
+        [
+          ...(event.observedEvidenceIds ?? []).map((id) => id.toLowerCase()),
+          ...(event.retractsClientEventId
+            ? [clientRollCallEvidenceId(event.retractsClientEventId)]
+            : []),
+        ].filter((id) =>
+          queue.some((other) => clientRollCallEvidenceId(other.clientEventId) === id),
+        );
+      const position = new Map(
+        ordered.map((event, index) => [clientRollCallEvidenceId(event.clientEventId), index]),
+      );
+      ordered.forEach((event, index) => {
+        for (const id of queuedDependencies(event)) {
+          expect(position.get(id) ?? Number.POSITIVE_INFINITY).toBeLessThan(index);
+        }
+      });
+      const held = new Set(unordered.map((event) => clientRollCallEvidenceId(event.clientEventId)));
+      for (const event of unordered) {
+        expect(queuedDependencies(event).some((id) => held.has(id))).toBe(true);
       }
     },
     { runs: 500 },

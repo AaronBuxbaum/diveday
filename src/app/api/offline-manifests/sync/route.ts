@@ -22,6 +22,8 @@ import type { OfflineManifestUpcomingResponse } from "@/lib/boarding/offline-man
 import { ROLL_CALL_EVENT_STATUSES } from "@/lib/boarding/roll-call";
 import {
   clientRollCallEvidenceId,
+  offlineRollCallReplayOrder,
+  queuedRollCallDependencies,
   rollCallEvidenceIdPattern,
 } from "@/lib/boarding/roll-call-causality";
 import { speaksRollCallProtocol } from "@/lib/boarding/roll-call-protocol";
@@ -304,25 +306,7 @@ export async function POST(request: Request) {
 
   // Captured predecessors precede their observers, independently of clocks
   // and payload order. Unobserved compatible facts merge; opposition persists.
-  const remaining = [...parsed.data.events];
-  const sorted: typeof remaining = [];
-  const dependencies = (event: (typeof remaining)[number]) => [
-    ...(event.observedEvidenceIds ?? []),
-    ...(event.retractsClientEventId ? [clientRollCallEvidenceId(event.retractsClientEventId)] : []),
-  ];
-  while (remaining.length) {
-    const pendingIds = new Set(
-      remaining.map((event) => clientRollCallEvidenceId(event.clientEventId)),
-    );
-    const index = remaining.findIndex(
-      (event) => !dependencies(event).some((id) => pendingIds.has(id.toLowerCase())),
-    );
-    // Cycles cannot prove their ordering. Leave the cycle and its observers
-    // pending while independent observations continue.
-    if (index < 0) break;
-    const [event] = remaining.splice(index, 1);
-    if (event) sorted.push(event);
-  }
+  const { ordered: sorted, unordered: remaining } = offlineRollCallReplayOrder(parsed.data.events);
   const unavailable = new Set(
     remaining.map((event) => clientRollCallEvidenceId(event.clientEventId)),
   );
@@ -357,7 +341,7 @@ export async function POST(request: Request) {
   for (const event of [...sorted, ...remaining]) {
     const dependsOnUnavailable =
       unavailable.has(clientRollCallEvidenceId(event.clientEventId)) ||
-      dependencies(event).some((id) => unavailable.has(id.toLowerCase()));
+      queuedRollCallDependencies(event).some((id) => unavailable.has(id.toLowerCase()));
     if (dependsOnUnavailable) {
       unavailable.add(clientRollCallEvidenceId(event.clientEventId));
       if (!(await checkWithheld(event)))
