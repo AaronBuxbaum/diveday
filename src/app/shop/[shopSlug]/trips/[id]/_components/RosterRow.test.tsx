@@ -4,7 +4,10 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { PAPER_WAIVER_IDLE } from "@/lib/waivers/paper-waiver-form";
+import { seatWaiverStanding } from "@/lib/waivers/waivers";
+import { aReadinessRow } from "@/test/readiness-row";
 import { aRosterEntry } from "@/test/roster";
+import { aWaiverRecord } from "@/test/waiver-record";
 import { RosterRow, type RosterRowContext } from "./RosterRow";
 import { rosterPaymentStatusCopy, waiverControls } from "./roster-model";
 import type {
@@ -59,7 +62,7 @@ const seat = aRosterEntry({
 });
 
 function contextFor(status: "ready" | "blocked"): RosterRowContext {
-  const readinessRow = {
+  const readinessRow = aReadinessRow({
     readiness: {
       status,
       blockers: status === "blocked" ? [{ code: "certification_missing", params: undefined }] : [],
@@ -67,7 +70,7 @@ function contextFor(status: "ready" | "blocked"): RosterRowContext {
     paymentStatus: "paid",
     paymentProvider: null,
     advisories: [],
-  };
+  });
   return {
     t,
     trip: {
@@ -86,7 +89,7 @@ function contextFor(status: "ready" | "blocked"): RosterRowContext {
     },
     rows: {
       roster: [seat],
-      readinessByBooking: new Map([["b-1", readinessRow]]) as unknown as ReadinessByBooking,
+      readinessByBooking: new Map([["b-1", readinessRow]]),
       waiverByBooking: new Map() as WaiverByBooking,
       textableBookings: new Set<string>(),
       helpRequestByBooking: new Map(),
@@ -386,12 +389,13 @@ describe("RosterRow party payment", () => {
 
   function partyContext(options: { friendOwes?: number | null; friendProvider?: string | null }) {
     const context = contextFor("ready");
-    const row = (provider: string | null) => ({
-      readiness: { status: "ready", blockers: [] },
-      paymentStatus: "unpaid",
-      paymentProvider: provider,
-      advisories: [],
-    });
+    const row = (provider: string | null) =>
+      aReadinessRow({
+        readiness: { status: "ready", blockers: [] },
+        paymentStatus: "unpaid",
+        paymentProvider: provider,
+        advisories: [],
+      });
     const marks = (owed: number | null) => ({
       shopCurrency: "usd",
       balanceOwedCents: owed,
@@ -404,7 +408,7 @@ describe("RosterRow party payment", () => {
     context.rows.readinessByBooking = new Map([
       ["b-1", row(null)],
       ["b-2", row(options.friendProvider ?? null)],
-    ]) as unknown as ReadinessByBooking;
+    ]);
     context.rows.paymentMarksByBooking = new Map([
       ["b-1", marks(12_000)],
       ["b-2", marks(options.friendOwes === undefined ? 12_000 : options.friendOwes)],
@@ -491,12 +495,20 @@ describe("blockers and information", () => {
     const context = contextFor("blocked");
     const existing = context.rows.readinessByBooking.get("b-1");
     if (!existing) throw new Error("missing readiness fixture");
+    const openRelease = aWaiverRecord({ status: "pending" });
     context.rows.readinessByBooking = new Map([
       [
         "b-1",
         {
           ...existing,
           readiness: { ...existing.readiness, blockers: [{ code: "waiver_pending" }] },
+          seatWaiver: seatWaiverStanding({
+            effective: openRelease,
+            own: openRelease,
+            releaseLapse: null,
+            guardianMissing: false,
+            ownLapsed: false,
+          }),
         },
       ],
     ]);

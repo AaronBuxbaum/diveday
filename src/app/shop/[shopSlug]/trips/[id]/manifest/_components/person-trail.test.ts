@@ -3,6 +3,7 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import type { TripManifest } from "@/lib/boarding/manifest-types";
 import type { RollCallRecord } from "@/lib/boarding/manifests";
 import { formatTime } from "@/lib/time/format";
+import { aManifestCrewMember, aManifestDiver, aTripManifest } from "@/test/manifest";
 import type { PersonTrailEntry } from "./PersonSheet";
 import { personTrailIndex, personTrailWithCurrentRecord } from "./person-trail";
 
@@ -148,7 +149,11 @@ describe("personTrailIndex", () => {
     divers: Array<{ bookingId: string; rollCall?: RollCallRecord }>,
     crew: Array<{ id: string; rollCall?: RollCallRecord }> = [],
   ) {
-    return { checkpoint, divers, crew } as unknown as TripManifest;
+    return aTripManifest({
+      checkpoint,
+      divers: divers.map((seat) => aManifestDiver(seat)),
+      crew: crew.map((member) => aManifestCrewMember(member)),
+    });
   }
 
   it("lists explicit results per person in checkpoint order with their event ids", () => {

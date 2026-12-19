@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
+import { anOfflineManifestEnvelope } from "@/test/offline-manifest";
 
 vi.mock("@/features/boarding/offline", () => ({
   beginOfflineTenantVerificationRound: vi.fn().mockResolvedValue(1),
@@ -22,12 +22,10 @@ const copy = {
 };
 const SAVED_BY = { personId: "p-1", name: "Yusra Idrissi", savedAt: "2026-07-21T11:00:00.000Z" };
 const copyOnPhone = (savedBy?: typeof SAVED_BY) =>
-  ({
+  anOfflineManifestEnvelope({
     snapshot: { manifests: [] },
-    events: [],
-    checklistEvents: [],
     ...(savedBy ? { medicalAlertsSavedBy: savedBy } : {}),
-  }) as unknown as OfflineManifestEnvelope;
+  });
 
 afterEach(() => {
   cleanup();

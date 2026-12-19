@@ -2,19 +2,37 @@ import { getTableColumns } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { bookings } from "@/db/schema/bookings";
 import { cards } from "@/db/schema/certifications";
-import { peopleWithRemoved } from "@/db/schema/core";
+import { peopleWithRemoved, shops } from "@/db/schema/core";
 import { courses } from "@/db/schema/courses";
 import { diveSites } from "@/db/schema/dive-sites";
 import { rentalFitProfiles } from "@/db/schema/gear";
-import { tripDives, tripRequirements, tripsWithDeleted } from "@/db/schema/trips";
+import { executedDives, tripDives, tripRequirements, tripsWithDeleted } from "@/db/schema/trips";
 import { waiverRecords } from "@/db/schema/waivers";
 import { isCompletedWaiverCurrent, releaseLapseForBooking } from "@/lib/waivers/waivers";
-import { aLevelCard, aNitroxCard, aSpecialtyCard } from "@/test/cards";
+import { aCertification, aLevelCard, aNitroxCard, aSpecialtyCard } from "@/test/cards";
 import { aCreature, aDiveBriefing, aDiveSite, aTripDive } from "@/test/dive-briefing";
-import { aDiverProfile, aPerson, aRentalFit } from "@/test/diver-profile";
+import { aBookableDiver, aDiverProfile, aPerson, aRentalFit } from "@/test/diver-profile";
+import { anExecutedDive } from "@/test/executed-dive";
+import {
+  aManifestCrewMember,
+  aManifestDiver,
+  aMedicalWaiverMark,
+  aTripManifest,
+} from "@/test/manifest";
+import {
+  anOfflineChecklistEvent,
+  anOfflineDiver,
+  anOfflineManifestEnvelope,
+  anOfflineRollCallEvent,
+} from "@/test/offline-manifest";
+import { aProfileBooking } from "@/test/profile-booking";
+import { aReadinessRow } from "@/test/readiness-row";
+import { aPartySeatClaim, aReadyPageData } from "@/test/ready-page";
 import { aBooking, aRosterEntry } from "@/test/roster";
-import { aCourse, aTrip } from "@/test/trip";
+import { aShop } from "@/test/shop";
+import { aCourse, aTrip, aTripRow } from "@/test/trip";
 import { aTripRequirement } from "@/test/trip-requirement";
+import { anUpcomingTrip } from "@/test/upcoming-trip";
 import { aWaiverRecord } from "@/test/waiver-record";
 
 const columnsOf = (table: Parameters<typeof getTableColumns>[0]) =>
@@ -38,6 +56,16 @@ describe("the typed test builders", () => {
     expectComplete(aWaiverRecord(), waiverRecords);
     expectComplete(aCourse(), courses);
     expectComplete(aBooking(), bookings);
+    expectComplete(aShop(), shops);
+    expectComplete(anExecutedDive(), executedDives);
+    expectComplete(aCertification(), cards);
+    expectComplete(aTripRow(), tripsWithDeleted);
+    expectComplete(anUpcomingTrip(), tripsWithDeleted);
+    expectComplete(aReadinessRow().booking, bookings);
+    expectComplete(aReadinessRow().person, peopleWithRemoved);
+    expectComplete(aProfileBooking().booking, bookings);
+    expectComplete(aProfileBooking().trip, tripsWithDeleted);
+    expectComplete(aBookableDiver().person, peopleWithRemoved);
   });
 
   it("give a diver record every key the reader returns, none undefined", () => {
@@ -179,5 +207,74 @@ describe("the typed test builders", () => {
     expect(entry.booking.tripId).toBe(aBooking().tripId);
     expect(entry.person.fullName).toBe("Ada Osei");
     expect(entry.checkedIn).toBe(false);
+  });
+
+  it("leave no field of a page, envelope, manifest or claim undefined", () => {
+    for (const built of [
+      aReadyPageData(),
+      aReadyPageData().detail,
+      aPartySeatClaim(),
+      anOfflineManifestEnvelope(),
+      anOfflineRollCallEvent(),
+      anOfflineChecklistEvent(),
+      anOfflineDiver(),
+      aMedicalWaiverMark(),
+      aManifestCrewMember(),
+      aTripManifest(),
+      aReadinessRow(),
+      aProfileBooking(),
+    ]) {
+      expect(Object.values(built)).not.toContain(undefined);
+    }
+    const { rollCall, ...seat } = aManifestDiver();
+    expect(rollCall).toBeUndefined();
+    expect(Object.values(seat)).not.toContain(undefined);
+  });
+
+  it("fail closed: a built readiness answer blocks until a test states otherwise", () => {
+    for (const readiness of [aReadyPageData().detail.readiness, aReadinessRow().readiness]) {
+      expect(readiness.status).toBe("blocked");
+    }
+    expect(aManifestDiver().readiness.status).toBe("blocked");
+  });
+
+  it("merge a ready page's nested overrides into its complete parts", () => {
+    const page = aReadyPageData({
+      shop: { currency: "eur" },
+      detail: {
+        shop: { name: "Blue Mantis" },
+        trip: { startsAt: new Date("2026-07-21T12:00:00Z") },
+      },
+    });
+    expect(page.shop.currency).toBe("eur");
+    expect(page.shop.slug).toBe(aReadyPageData().shop.slug);
+    expect(page.detail.shop).toEqual({ name: "Blue Mantis", timezone: "America/New_York" });
+    expect(page.detail.trip.endsAt.getTime()).toBeGreaterThan(page.detail.trip.startsAt.getTime());
+    expectComplete(page.detail.requirement, tripRequirements);
+  });
+
+  it("build cards and marks the table's checks and the engine's derivations accept", () => {
+    const reviewed = aCertification({ status: "verified" });
+    expect([reviewed.reviewedAt, reviewed.reviewedByPersonId].every(Boolean)).toBe(true);
+    const imported = aCertification({ status: "verified", importedAt: new Date("2026-06-02") });
+    expect([imported.reviewedAt, imported.reviewedByPersonId]).toEqual([null, null]);
+    expect(aCertification()).toMatchObject({ kind: "level", specialty: null, status: "pending" });
+    const referral = { recordId: "w-1", personId: "p-1", at: new Date("2026-05-01T12:00:00Z") };
+    expect(aMedicalWaiverMark({ overriddenReferral: referral }).overriddenReferralAt).toEqual(
+      referral.at,
+    );
+    expect(aMedicalWaiverMark().overriddenReferralAt).toBeNull();
+  });
+
+  it("put a departure's sale, a seat's dates and a saved copy's parts where the real readers do", () => {
+    expect(anUpcomingTrip({ capacity: 6 })).toMatchObject({ capacity: 6, sellableCapacity: 6 });
+    expect(anUpcomingTrip({ course: { slug: "rescue" } }).course?.title).toBe(aCourse().title);
+    const seat = aProfileBooking({ trip: { startsAt: new Date("2026-10-20T13:00:00Z") } });
+    expect(seat.trip.endsAt.getTime()).toBeGreaterThan(seat.trip.startsAt.getTime());
+    const copy = anOfflineManifestEnvelope({ snapshot: { manifests: [] } });
+    expect(copy.snapshot.manifests).toEqual([]);
+    expect(copy.snapshot.shop.slug).toBe(anOfflineManifestEnvelope().snapshot.shop.slug);
+    expect([copy.events, copy.checklistEvents, copy.arrivalEvents]).toEqual([[], [], []]);
+    expect(aShop({ slug: "blue-mantis" }).slug).toBe("blue-mantis");
   });
 });

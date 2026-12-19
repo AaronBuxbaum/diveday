@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Certification, TripRequirement, WaiverRecord } from "@/db/schema";
+import type { TripRequirement, WaiverRecord } from "@/db/schema";
+import { aCertification } from "@/test/cards";
 import { aTripRequirement } from "@/test/trip-requirement";
 import { aboardBlockerKind } from "./readiness/blockers";
 import { calculateReadiness } from "./readiness/calculate";
@@ -20,11 +21,7 @@ const requirement = aTripRequirement({
   requiredSpecialties: [],
 });
 const noWaiverRequirement = { ...requirement, requiresWaiver: false } as TripRequirement;
-const card = {
-  level: "advanced_open_water",
-  status: "verified",
-  expiresAt: null,
-} as unknown as Certification;
+const card = aCertification({ level: "advanced_open_water", status: "verified" });
 const signed = {
   status: "completed",
   integrityValid: true,

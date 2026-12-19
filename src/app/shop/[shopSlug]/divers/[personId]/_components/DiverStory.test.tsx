@@ -2,13 +2,14 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { aShop } from "@/test/shop";
 import { DiverStory, type DiverStoryActs } from "./DiverStory";
-import type { DiverProfile, Shop } from "./shared";
+import type { DiverProfile } from "./shared";
 
 afterEach(cleanup);
 
 const t = staffTranslator("en-US");
-const shop = { id: "shop-1", timezone: "America/Cancun", isDemo: false } as unknown as Shop;
+const shop = aShop({ id: "shop-1", timezone: "America/Cancun", isDemo: false });
 const NOW = new Date("2026-07-18T12:00:00.000Z");
 const AHEAD_AT = new Date("2026-07-25T13:00:00.000Z");
 const BEHIND_AT = new Date("2026-06-10T13:00:00.000Z");

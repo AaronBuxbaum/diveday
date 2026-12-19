@@ -17,6 +17,7 @@ import type {
   OfflineRollCallEvent,
 } from "@/lib/boarding/offline-manifests";
 import { navigateTo } from "@/test/client-navigation";
+import { anOfflineRollCallEvent } from "@/test/offline-manifest";
 import { useSavedManifest } from "./use-saved-manifest";
 import { envelope, setOnline } from "./view-fixtures.test-support";
 
@@ -91,11 +92,21 @@ function withEvents(
   counts: { pending?: number; rejected?: number },
   shopSlug = "blue-mantis",
 ): OfflineManifestEnvelope {
-  const events = [
-    ...Array.from({ length: counts.pending ?? 0 }, () => ({ syncStatus: "pending" })),
-    ...Array.from({ length: counts.rejected ?? 0 }, () => ({ syncStatus: "rejected" })),
-  ] as unknown as OfflineManifestEnvelope["events"];
-  return envelope(tripId, `Trip ${tripId}`, { events, shopSlug });
+  const saved = envelope(tripId, `Trip ${tripId}`, { shopSlug });
+  const statuses = [
+    ...Array.from({ length: counts.pending ?? 0 }, () => "pending" as const),
+    ...Array.from({ length: counts.rejected ?? 0 }, () => "rejected" as const),
+  ];
+  saved.events = statuses.map((syncStatus, index) =>
+    anOfflineRollCallEvent({
+      clientEventId: `${syncStatus}-${index}`,
+      snapshotId: saved.snapshot.snapshotId,
+      snapshotSavedAt: saved.snapshot.savedAt,
+      tripId,
+      syncStatus,
+    }),
+  );
+  return saved;
 }
 
 function withDiscardedNotes(tripId: string, suffix: string): OfflineManifestEnvelope {

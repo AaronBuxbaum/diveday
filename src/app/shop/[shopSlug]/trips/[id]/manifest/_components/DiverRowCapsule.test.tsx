@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { readinessStatusText } from "@/i18n/readiness-labels";
 import type { TripManifest } from "@/lib/boarding/manifest-types";
 import { buddyAlertFor } from "@/lib/boarding/manifests";
+import { aMedicalWaiverMark } from "@/test/manifest";
 import { diverCapsule, diverTypeBadge } from "./DiverRowCapsule";
 import {
   boardedAt,
@@ -27,14 +28,15 @@ afterEach(cleanup);
  * the paper.
  */
 describe("the earlier-refusal capsule", () => {
-  const refusedBefore = {
+  const refusedBefore = aMedicalWaiverMark({
     at: new Date("2026-09-01T12:00:00.000Z"),
     source: "digital",
-    overriddenReferralAt: null,
-    overriddenRefusal: { recordId: "w-refused", at: new Date("2026-08-20T12:00:00.000Z") },
-    clearance: null,
-    guardian: null,
-  } as unknown as TripManifest["divers"][number]["medicalWaiver"];
+    overriddenRefusal: {
+      recordId: "w-refused",
+      personId: "p-refused",
+      at: new Date("2026-08-20T12:00:00.000Z"),
+    },
+  });
   const CAPSULE = "Physician said no before";
 
   function capsuleOf(container: HTMLElement) {
@@ -311,14 +313,15 @@ describe("a blocked diver marked aboard at the dock", () => {
 });
 
 describe("the unresolved-referral capsule", () => {
-  const referred = {
+  const referred = aMedicalWaiverMark({
     at: new Date("2026-09-01T12:00:00.000Z"),
     source: "digital",
-    overriddenReferralAt: new Date("2026-06-11T02:00:00.000Z"),
-    overriddenRefusal: null,
-    clearance: null,
-    guardian: null,
-  } as unknown as TripManifest["divers"][number]["medicalWaiver"];
+    overriddenReferral: {
+      recordId: "w-referred",
+      personId: "p-referred",
+      at: new Date("2026-06-11T02:00:00.000Z"),
+    },
+  });
 
   it("puts a warning capsule on the row, and dates the referral with its year", () => {
     const { container } = renderList({ divers: [diver({ medicalWaiver: referred })] });

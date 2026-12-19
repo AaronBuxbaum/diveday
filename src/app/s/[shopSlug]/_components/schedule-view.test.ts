@@ -1,5 +1,6 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
+import { anUpcomingTrip, type UpcomingTripOverrides } from "@/test/upcoming-trip";
 import {
   aboveStatedLevelIds,
   nextBoatCardShows,
@@ -34,15 +35,17 @@ const VIEW: ScheduleView = {
   activeLens: null,
 };
 
-function trips(...rows: Array<Record<string, unknown>>): UpcomingTrips {
-  return rows.map((row, index) => ({
-    id: `t${index}`,
-    capacity: 10,
-    booked: 0,
-    course: null,
-    startsAt: NOW,
-    ...row,
-  })) as unknown as UpcomingTrips;
+function trips(...rows: UpcomingTripOverrides[]): UpcomingTrips {
+  return rows.map((row, index) =>
+    anUpcomingTrip({
+      id: `t${index}`,
+      capacity: 10,
+      booked: 0,
+      course: null,
+      startsAt: NOW,
+      ...row,
+    }),
+  );
 }
 
 describe("scheduleMonthBounds", () => {

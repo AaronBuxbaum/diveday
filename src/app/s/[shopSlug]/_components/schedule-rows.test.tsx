@@ -2,6 +2,7 @@
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
+import { anUpcomingTrip } from "@/test/upcoming-trip";
 import { shelfCourseCards, weekLedgerRows } from "./schedule-rows";
 import type { RequirementsByTrip, UpcomingTrips } from "./schedule-view";
 
@@ -49,7 +50,7 @@ const listed = [
     lensId: null,
     priceCents: 15_000,
   },
-] as unknown as UpcomingTrips;
+].map((trip) => anUpcomingTrip(trip));
 
 function rows(
   overrides: {
@@ -184,12 +185,12 @@ it("keeps insufficient boats visible, names their seats, and carries the party t
 });
 
 it("says Full on a full boat when no party size was chosen, never 0 seats left", () => {
-  const full = [{ ...listed[0], booked: 10 }] as unknown as UpcomingTrips;
+  const full = [{ ...listed[0], booked: 10 }];
   expect(rows({ listedTrips: full })[0]?.capacityText).toBe("Full");
 });
 
 it("says Full on a full boat even when a party size was chosen", () => {
-  const full = [{ ...listed[0], booked: 10 }] as unknown as UpcomingTrips;
+  const full = [{ ...listed[0], booked: 10 }];
   const row = rows({ listedTrips: full, partySize: 2 })[0];
   expect(row?.capacityText).toBe("Full");
   expect(row?.insufficientSeats).toBe(true);
@@ -202,15 +203,15 @@ it("names the party only when a chosen size does not fit the seats left", () => 
 
 it("uses only the first planned site’s photo and keeps the embed unchanged", () => {
   const listedTrips = [
-    {
+    anUpcomingTrip({
       ...listed[0],
       diveSite: { id: "first-site", imageUrls: ["/uploads/first.jpg", "/uploads/second.jpg"] },
       waterTemperatureC: 27,
       visibilityMeters: 18,
       surfaceConditions: null,
       conditionsSummary: null,
-    },
-  ] as unknown as UpcomingTrips;
+    }),
+  ];
   const facts = {
     now: new Date("2026-07-24T12:00:00Z"),
     shop: { depthUnit: "feet" as const, temperatureUnit: "fahrenheit" as const },
@@ -241,15 +242,17 @@ it("marks a trip as departed at its scheduled start", () => {
 
 it("does not say the same sighting under every boat to the same site", () => {
   const site = { id: "reef", imageUrls: [] };
-  const listedTrips = [0, 1, 2].map((index) => ({
-    ...listed[0],
-    id: `trip-${index}`,
-    diveSite: site,
-    waterTemperatureC: null,
-    visibilityMeters: null,
-    surfaceConditions: null,
-    conditionsSummary: null,
-  })) as unknown as UpcomingTrips;
+  const listedTrips = [0, 1, 2].map((index) =>
+    anUpcomingTrip({
+      ...listed[0],
+      id: `trip-${index}`,
+      diveSite: site,
+      waterTemperatureC: null,
+      visibilityMeters: null,
+      surfaceConditions: null,
+      conditionsSummary: null,
+    }),
+  );
   const now = new Date("2026-07-24T12:00:00Z");
   const tally = (speciesSlug: string) => ({ speciesSlug, dives: 3, total: 3, lastSeenAt: now });
   const facts = {

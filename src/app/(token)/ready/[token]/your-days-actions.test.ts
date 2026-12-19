@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ReadyPageData } from "@/features/boarding/ready";
 import { Redirected } from "@/test/harness";
+import { aReadyPageData } from "@/test/ready-page";
 
 /**
  * The server's half of the Your days gate (security review of layer r5-4,
@@ -23,7 +23,7 @@ function context(delivered: boolean) {
     ok: true,
     db: {},
     bookingId: "00000000-0000-4000-8000-000000000001",
-    data: { identityHeld: false, shop: { id: "shop" } } as unknown as ReadyPageData,
+    data: aReadyPageData({ identityHeld: false, shop: { id: "shop" } }),
     ownLocale: null,
     delivered,
   };

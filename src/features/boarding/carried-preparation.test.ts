@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Certification } from "@/db/schema/index";
 import type { ShopWaiverStanding } from "@/lib/waivers/waivers";
+import { aCertification } from "@/test/cards";
 import { carriedPreparation } from "./carried-preparation";
 
 /**
@@ -19,8 +20,7 @@ const SIGNED: ShopWaiverStanding = {
   medical: null,
 };
 
-const card = (status: Certification["status"]): Certification =>
-  ({ status }) as unknown as Certification;
+const card = (status: Certification["status"]): Certification => aCertification({ status });
 
 describe("carriedPreparation", () => {
   it("names everything the shop holds for a diver who had prepared", () => {

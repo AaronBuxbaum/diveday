@@ -1,3 +1,4 @@
+import type { Certification } from "@/db/schema/certifications";
 import type { DiverProfile } from "@/features/people/diver-profile";
 
 type LevelCard = DiverProfile["certifications"][number];
@@ -72,6 +73,19 @@ export function aNitroxCard(overrides: Partial<NitroxCard> = {}): NitroxCard {
     level: null,
     specialty: null,
     reviewedByName: null,
+    ...overrides,
+  };
+}
+
+export function aCertification(overrides: Partial<Certification> = {}): Certification {
+  const reviewNeeded =
+    overrides.status === "verified" && !overrides.importedAt && !overrides.issuedByShopAt;
+  return {
+    ...cardColumns("card-1"),
+    kind: "level",
+    level: "open_water",
+    specialty: null,
+    ...(reviewNeeded ? { reviewedAt: MADE_AT, reviewedByPersonId: "staff-1" } : {}),
     ...overrides,
   };
 }

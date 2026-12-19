@@ -2,11 +2,12 @@
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { renderDiver } from "@/test/intl";
+import { aShop } from "@/test/shop";
 import { aTrip } from "@/test/trip";
 import { EmbedBookedNotice } from "./EmbedBookedNotice";
-import type { Confirmed, Shop } from "./types";
+import type { Confirmed } from "./types";
 
-const shop = {
+const shop = aShop({
   id: "shop-1",
   name: "Reef Shop",
   slug: "reef-shop",
@@ -17,7 +18,7 @@ const shop = {
   rentalPricing: { setCents: null, perItemCents: {}, nitroxCents: null },
   contactEmail: null,
   contactPhone: null,
-} as unknown as Shop;
+});
 
 const trip = aTrip({
   id: "trip-1",

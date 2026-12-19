@@ -2,6 +2,11 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
+import {
+  anOfflineDiver,
+  anOfflineManifest,
+  anOfflineManifestEnvelope,
+} from "@/test/offline-manifest";
 
 vi.mock("@/features/boarding/offline", () => ({
   loadOfflineManifest: vi.fn(async () => null),
@@ -37,14 +42,16 @@ const SEAT = { tripId: "trip-1", bookingId: "booking-1" };
 type SavedDiver = { bookingId: string; medicalAlert?: { text?: string } };
 
 function savedCopy(manifests: SavedDiver[][], savedBy = true): OfflineManifestEnvelope {
-  return {
-    snapshot: { manifests: manifests.map((divers) => ({ divers })) },
-    events: [],
-    checklistEvents: [],
+  return anOfflineManifestEnvelope({
+    snapshot: {
+      manifests: manifests.map((divers) =>
+        anOfflineManifest({ divers: divers.map((diver) => anOfflineDiver(diver)) }),
+      ),
+    },
     ...(savedBy
       ? { medicalAlertsSavedBy: { personId: "p", name: "Yusra Idrissi", savedAt: "" } }
       : {}),
-  } as unknown as OfflineManifestEnvelope;
+  });
 }
 
 function offline() {

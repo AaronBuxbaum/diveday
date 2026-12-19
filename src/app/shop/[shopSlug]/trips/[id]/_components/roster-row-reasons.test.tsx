@@ -2,6 +2,8 @@
 
 import { cleanup, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { aSpecialtyCard } from "@/test/cards";
+import { aReadinessRow, type ReadinessRow } from "@/test/readiness-row";
 import { rowReasonLines } from "./roster-row-reasons";
 import {
   entry,
@@ -54,16 +56,8 @@ describe("a diver in a drysuit with no drysuit card", () => {
       ],
     ]) as unknown as RentalFitByBooking;
 
-  const withCards = (cards: unknown[]) =>
-    new Map([
-      [
-        "d",
-        {
-          ...readinessRow("ready"),
-          specialtyCertifications: cards,
-        } as unknown as ReadinessByBooking extends Map<string, infer V> ? V : never,
-      ],
-    ]) as ReadinessByBooking;
+  const withCards = (cards: ReadinessRow["specialtyCertifications"]) =>
+    new Map([["d", aReadinessRow({ ...readinessRow("ready"), specialtyCertifications: cards })]]);
 
   const waivers = new Map([["d", signedWaiver]]) as WaiverByBooking;
 
@@ -100,7 +94,12 @@ describe("a diver in a drysuit with no drysuit card", () => {
     renderRoster({
       roster: [diver],
       readiness: withCards([
-        { specialty: "drysuit", status: "verified", importedAt: null, reviewedAt: null },
+        aSpecialtyCard({
+          specialty: "drysuit",
+          status: "verified",
+          reviewedAt: new Date("2026-06-02T12:00:00Z"),
+          reviewedByPersonId: "staff-1",
+        }),
       ]),
       waivers,
       rentalFit: drysuitFit(true),
@@ -151,10 +150,14 @@ describe("the missing emergency contact line", () => {
  */
 describe("an earlier physician refusal under a cleared release", () => {
   const refusedRow = (status: "ready" | "blocked" = "ready") =>
-    ({
+    aReadinessRow({
       ...readinessRow(status),
-      overriddenRefusal: { recordId: "w-refused", at: new Date("2026-08-01T15:00:00Z") },
-    }) as unknown as ReadinessByBooking extends Map<string, infer V> ? V : never;
+      overriddenRefusal: {
+        recordId: "w-refused",
+        personId: "p-r",
+        at: new Date("2026-08-01T15:00:00Z"),
+      },
+    });
 
   it("warns in the open on a Ready row, with a link to the refused record", () => {
     renderRoster({
@@ -194,7 +197,7 @@ describe("an earlier physician refusal under a cleared release", () => {
  */
 describe("an unanswered referral under a cleared release", () => {
   const referredRow = (status: "ready" | "blocked" = "ready") =>
-    ({
+    aReadinessRow({
       ...readinessRow(status),
       overriddenReferralAt: new Date("2026-08-01T15:00:00Z"),
       overriddenReferral: {
@@ -202,7 +205,7 @@ describe("an unanswered referral under a cleared release", () => {
         personId: "p-r",
         at: new Date("2026-08-01T15:00:00Z"),
       },
-    }) as unknown as ReadinessByBooking extends Map<string, infer V> ? V : never;
+    });
 
   it("warns in the open on a Ready row, with a link to the referral", () => {
     renderRoster({

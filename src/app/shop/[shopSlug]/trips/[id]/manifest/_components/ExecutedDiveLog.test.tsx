@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ExecutedDive } from "@/db/schema";
 import { DEFAULT_FLY_SAFE_HOURS, flySafeFrom } from "@/lib/safety/fly-safe";
 import { parseWallTime, wallTimeToUtc } from "@/lib/time/zoned";
+import { anExecutedDive } from "@/test/executed-dive";
 import { type ExecutedDiveLabels, ExecutedDiveLog } from "./ExecutedDiveLog";
 
 /**
@@ -217,7 +218,7 @@ describe("the executed-dive record is collapsed", () => {
 
   it("keeps a saved later dive date when changing its time", async () => {
     const logged = {
-      executed: {
+      executed: anExecutedDive({
         diveNumber: 1,
         enteredAt: new Date("2026-08-03T13:00:00Z"),
         exitedAt: new Date("2026-08-03T13:50:00Z"),
@@ -227,7 +228,7 @@ describe("the executed-dive record is collapsed", () => {
         observedSpeciesSlug: null,
         planChangeReason: null,
         planChangeNote: null,
-      } as unknown as ExecutedDive,
+      }),
       actualSite: { id: "site-1", name: "Molasses Reef" },
     };
     renderLog("Dive 1", [logged], true, "meters", true);
@@ -241,7 +242,7 @@ describe("the executed-dive record is collapsed", () => {
 
   it("preserves a recorded overnight exit even when the dive lasted over two hours", () => {
     const logged = {
-      executed: {
+      executed: anExecutedDive({
         diveNumber: 1,
         enteredAt: new Date("2026-08-02T00:30:00Z"),
         exitedAt: new Date("2026-08-02T04:30:00Z"),
@@ -251,7 +252,7 @@ describe("the executed-dive record is collapsed", () => {
         observedSpeciesSlug: null,
         planChangeReason: null,
         planChangeNote: null,
-      } as unknown as ExecutedDive,
+      }),
       actualSite: { id: "site-1", name: "Molasses Reef" },
     };
     renderLog("Dive 1", [logged]);
@@ -262,7 +263,7 @@ describe("the executed-dive record is collapsed", () => {
 
   it("preserves a saved plan-change explanation when the plan now matches", () => {
     const logged = {
-      executed: {
+      executed: anExecutedDive({
         diveNumber: 1,
         enteredAt: null,
         exitedAt: null,
@@ -272,7 +273,7 @@ describe("the executed-dive record is collapsed", () => {
         observedSpeciesSlug: null,
         planChangeReason: "weather",
         planChangeNote: "Wind picked up",
-      } as unknown as ExecutedDive,
+      }),
       actualSite: { id: "site-1", name: "Molasses Reef" },
     };
     renderLog("Dive 1", [logged]);
@@ -287,7 +288,7 @@ describe("the executed-dive record is collapsed", () => {
 
   it("clears a change explanation when staff correct the site to the plan", async () => {
     const logged = {
-      executed: {
+      executed: anExecutedDive({
         diveNumber: 1,
         enteredAt: null,
         exitedAt: null,
@@ -297,7 +298,7 @@ describe("the executed-dive record is collapsed", () => {
         observedSpeciesSlug: null,
         planChangeReason: "weather",
         planChangeNote: "Wind picked up",
-      } as unknown as ExecutedDive,
+      }),
       actualSite: { id: "site-2", name: "French Reef" },
     };
     renderLog("Dive 1", [logged]);
@@ -402,7 +403,7 @@ describe("the species picker", () => {
 describe("the dive log with sightings switched off", () => {
   it("hides the species picker and posts neither a species nor the marker", () => {
     const logged = {
-      executed: {
+      executed: anExecutedDive({
         diveNumber: 1,
         actualSiteId: "site-1",
         enteredAt: null,
@@ -413,7 +414,7 @@ describe("the dive log with sightings switched off", () => {
         observedSpeciesSlug: "spotted-eagle-ray",
         planChangeReason: null,
         planChangeNote: null,
-      } as unknown as ExecutedDive,
+      }),
       actualSite: { id: "site-1", name: "Molasses Reef" },
     };
     renderLog("Dive 1 — Molasses Reef", [logged], false);
@@ -428,11 +429,11 @@ describe("the dive log with sightings switched off", () => {
 describe("recorded depth evidence", () => {
   function depthForm(meters: number | null, unit: "meters" | "feet") {
     const row = {
-      executed: {
+      executed: anExecutedDive({
         diveNumber: 1,
         maxDepthMeters: meters,
         notRecorded: [],
-      } as unknown as ExecutedDive,
+      }),
       actualSite: null,
     };
     const { container } = renderLog("Dive 1", [row], true, unit);

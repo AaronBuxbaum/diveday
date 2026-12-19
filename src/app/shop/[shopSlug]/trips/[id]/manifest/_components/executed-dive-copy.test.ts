@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
-import type { ExecutedDive } from "@/db/schema";
+import { anExecutedDive } from "@/test/executed-dive";
 import { t } from "./diver-roll-call-test-fixtures";
 import { executedDiveLabels, executedDiveLogView, executedDiveSummary } from "./executed-dive-copy";
 
 const recorded = {
-  executed: {
+  executed: anExecutedDive({
     diveNumber: 1,
     maxDepthMeters: 18,
     notRecorded: [],
     enteredAt: new Date("2026-09-11T12:05:00.000Z"),
     exitedAt: new Date("2026-09-11T12:47:00.000Z"),
-  } as unknown as ExecutedDive,
+  }),
   actualSite: { id: "site-reef", name: "Molasses Reef" },
 };
 

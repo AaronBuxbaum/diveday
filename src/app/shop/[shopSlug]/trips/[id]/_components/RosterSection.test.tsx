@@ -27,7 +27,7 @@ describe("the decompression reminder on the roster (H-20261017-decompression-dep
   const words = "decompression card";
   const rowsFor = (type: "diver" | "snorkeler" | "rider") => ({
     roster: [entry("b1", "Meera Iyer", { participantType: type })],
-    readiness: new Map([["b1", readinessRow("ready")]]) as unknown as ReadinessByBooking,
+    readiness: new Map([["b1", readinessRow("ready")]]),
     waivers: new Map() as unknown as WaiverByBooking,
   });
 

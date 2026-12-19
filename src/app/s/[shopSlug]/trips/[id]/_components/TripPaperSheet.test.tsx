@@ -5,10 +5,11 @@ import { afterEach, describe, expect, it } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
 import type { MinimumSeatsState } from "@/lib/trips/minimum-seats";
 import { aCreature, aDiveBriefing } from "@/test/dive-briefing";
+import { aShop } from "@/test/shop";
 import { aTrip } from "@/test/trip";
 import { dayProfileFacts } from "./TripDayPlan";
 import { TripPaperSheet } from "./TripPaperSheet";
-import type { Shop, Trip, TripMeetingDay } from "./types";
+import type { Trip, TripMeetingDay } from "./types";
 
 afterEach(cleanup);
 
@@ -18,7 +19,7 @@ const STARTS = new Date("2026-11-14T13:00:00Z");
 const ENDS = new Date("2026-11-14T17:30:00Z");
 const TRIP_ID = "7b0c7f8e-3a3a-4c55-9d0c-2f6a3b1f0a11";
 
-const SHOP = {
+const SHOP = aShop({
   name: "Blue Mantis Divers",
   slug: "blue-mantis",
   timezone: ZONE,
@@ -27,7 +28,7 @@ const SHOP = {
   contactPhone: "+1 305 555 0100",
   contactEmail: "dock@bluemantis.example",
   dockCallMinutes: 30,
-} as unknown as Shop;
+});
 
 function trip(overrides: Partial<Trip> = {}): Trip {
   return aTrip({

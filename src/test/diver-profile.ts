@@ -1,5 +1,6 @@
 import type { Person } from "@/db/schema/core";
 import type { DiverProfile } from "@/features/people/diver-profile";
+import type { BookableDiver } from "@/lib/people/diver-choice-types";
 
 const MADE_AT = new Date("2026-06-01T12:00:00Z");
 
@@ -120,4 +121,13 @@ export function aDiverProfile(overrides: DiverProfileOverrides = {}): DiverProfi
     waiverChannels: { email: "unknown", sms: "unknown", link: "unknown" },
     ...rest,
   };
+}
+
+export type BookableDiverOverrides = {
+  person?: Partial<Person>;
+  rentalFit?: BookableDiver["rentalFit"];
+};
+
+export function aBookableDiver(overrides: BookableDiverOverrides = {}): BookableDiver {
+  return { person: aPerson(overrides.person), rentalFit: overrides.rentalFit ?? null };
 }

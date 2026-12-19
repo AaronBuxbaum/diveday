@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, describe, expect, it } from "vitest";
 import type { TripManifest } from "@/lib/boarding/manifest-types";
 import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
+import { aMedicalWaiverMark } from "@/test/manifest";
 import { DiverFacts } from "./DiverFacts";
 import { diver, renderList, t } from "./diver-roll-call-test-fixtures";
 
@@ -17,19 +18,15 @@ afterEach(cleanup);
  * prints the same warning with nothing to tap.
  */
 describe("an unanswered referral's warning", () => {
-  const referredBefore = {
+  const referredBefore = aMedicalWaiverMark({
     at: new Date("2026-09-01T12:00:00.000Z"),
     source: "digital",
-    overriddenReferralAt: new Date("2026-08-20T12:00:00.000Z"),
     overriddenReferral: {
       recordId: "w-referred",
       personId: "p-referred",
       at: new Date("2026-08-20T12:00:00.000Z"),
     },
-    overriddenRefusal: null,
-    clearance: null,
-    guardian: null,
-  } as unknown as TripManifest["divers"][number]["medicalWaiver"];
+  });
 
   it("links to the referral once, from the on-screen facts", () => {
     renderList({ divers: [diver({ medicalWaiver: referredBefore })] });
@@ -50,19 +47,15 @@ describe("an unanswered referral's warning", () => {
   });
 
   it("links the earlier refusal to its record from the on-screen facts, and paper stays unlinked", () => {
-    const refusedBefore = {
+    const refusedBefore = aMedicalWaiverMark({
       at: new Date("2026-09-01T12:00:00.000Z"),
       source: "digital",
-      overriddenReferralAt: null,
-      overriddenReferral: null,
       overriddenRefusal: {
         recordId: "w-refused",
         personId: "p-refused",
         at: new Date("2026-08-20T12:00:00.000Z"),
       },
-      clearance: null,
-      guardian: null,
-    } as unknown as TripManifest["divers"][number]["medicalWaiver"];
+    });
     const sheet = renderList({ divers: [diver({ medicalWaiver: refusedBefore })], paper: true });
     expect(sheet.container).toHaveTextContent(/A physician did not clear this person/);
     expect(within(sheet.container).queryAllByRole("link")).toHaveLength(0);

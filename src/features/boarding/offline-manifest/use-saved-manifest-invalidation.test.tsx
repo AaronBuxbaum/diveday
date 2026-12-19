@@ -11,6 +11,7 @@ import {
 import type { OfflineManifestTranslator } from "@/i18n/offline-manifest-messages";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 import { navigateTo } from "@/test/client-navigation";
+import { anOfflineRollCallEvent } from "@/test/offline-manifest";
 import { useSavedManifest } from "./use-saved-manifest";
 import { envelope, setOnline } from "./view-fixtures.test-support";
 
@@ -97,7 +98,13 @@ function at(query: string) {
 
 function pendingForeignEnvelope(): OfflineManifestEnvelope {
   const saved = envelope("trip-foreign", "Private trip title", { shopSlug: "shop-a" });
-  saved.events = [{ syncStatus: "pending" }] as unknown as OfflineManifestEnvelope["events"];
+  saved.events = [
+    anOfflineRollCallEvent({
+      snapshotId: saved.snapshot.snapshotId,
+      snapshotSavedAt: saved.snapshot.savedAt,
+      tripId: "trip-foreign",
+    }),
+  ];
   return saved;
 }
 
