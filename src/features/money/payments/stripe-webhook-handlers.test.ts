@@ -1,5 +1,5 @@
 import { asc } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { startBookingCheckout } from "@/db/money/checkouts";
@@ -21,15 +21,11 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import type { PaymentSourceLookup } from "@/lib/money/payments/payment-sources";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import "@/test/fake-next-server";
 import { fakeCheckout } from "@/test/fakes";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { type HandledStripeEventType, stripeWebhookHandlers } from "./stripe-webhook-handlers";
 import type { StripeWebhookEvent } from "./webhook";
-
-vi.mock("next/server", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("next/server")>()),
-  after: () => {},
-}));
 
 const ctx = fileScopedShopContext();
 const ACCOUNT = "acct_twice";

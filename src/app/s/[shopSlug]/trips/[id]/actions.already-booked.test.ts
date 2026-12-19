@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
+import { runAfterCallbacks } from "@/test/fake-next-server";
 import "@/test/fake-i18n-request";
 import "@/test/fake-analytics";
 import "@/test/harness";
@@ -14,18 +15,11 @@ import "@/test/fake-request-ip";
  */
 const ctx = fileScopedShopContext();
 
-const { mail, pending, heldSeatFails } = vi.hoisted(() => ({
+const { mail, heldSeatFails } = vi.hoisted(() => ({
   mail: { current: null as null | ReturnType<typeof import("@/test/fakes").fakeEmail> },
-  pending: [] as Array<() => unknown>,
   heldSeatFails: { current: false },
 }));
 
-vi.mock("next/server", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("next/server")>()),
-  after: vi.fn((callback: () => unknown) => {
-    pending.push(callback);
-  }),
-}));
 vi.mock("@/lib/platform/log", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/platform/log")>()),
   log: vi.fn(),
@@ -84,7 +78,6 @@ function submission(party: Array<{ name: string; email: string }>): FormData {
  * mailed.
  */
 async function post(tripId: string, party: Array<{ name: string; email: string }>) {
-  pending.length = 0;
   mail.current = fakeEmail();
   let landed: string | null = null;
   let state: unknown = null;
@@ -98,7 +91,7 @@ async function post(tripId: string, party: Array<{ name: string; email: string }
     if (!(error instanceof Error) || !error.message.startsWith("REDIRECT:")) throw error;
     landed = error.message.slice("REDIRECT:".length);
   }
-  for (const task of pending.splice(0)) await task();
+  await runAfterCallbacks();
   return { landed, state, sent: mail.current.sent };
 }
 

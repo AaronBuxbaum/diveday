@@ -2,6 +2,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import "@/test/harness";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-next-server";
 import "@/test/fake-i18n-request";
 import "@/test/fake-analytics";
 import { mintCapability } from "@/db/accounts/capabilities";
@@ -27,11 +28,6 @@ const ctx = fileScopedShopContext();
  * link opens, drafts and signs the seat's own release in place, against a real
  * record, and no second credential is minted along the way.
  */
-
-vi.mock("next/server", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("next/server")>();
-  return { ...actual, after: vi.fn(), connection: vi.fn(async () => undefined) };
-});
 
 import { checkRateLimit } from "@/lib/platform/rate-limit";
 

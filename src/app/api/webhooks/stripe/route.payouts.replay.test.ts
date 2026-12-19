@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { runAfterCallbacks } from "@/test/fake-next-server";
 
 // One seeded database for the file and a rolled-back transaction per test.
 const ctx = fileScopedShopContext();
@@ -16,20 +17,6 @@ const ctx = fileScopedShopContext();
  * what the route handed to `after()` the way Next does.
  */
 
-// A paid payout's summary runs after the response; `settleAfter` is Next finishing it.
-const deferredWork = vi.hoisted(() => ({ pending: [] as Promise<unknown>[] }));
-vi.mock("next/server", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("next/server")>()),
-  after: (task: (() => unknown) | Promise<unknown>) => {
-    deferredWork.pending.push(
-      Promise.resolve().then(() => (typeof task === "function" ? task() : task)),
-    );
-  },
-}));
-async function settleAfter() {
-  const work = deferredWork.pending.splice(0);
-  await Promise.all(work);
-}
 // The routes report only where a DSN is configured; the suite runs without one.
 vi.mock("@/features/platform/sentry-dsn", () => ({
   SENTRY_DSN: "https://key@sentry.invalid/1",
@@ -120,9 +107,9 @@ describe("payout.* hostile sequences (real handlers, real db)", () => {
     ]);
     try {
       expect((await deliver(payoutEvent("evt_p1", "payout.paid"))).status).toBe(200);
-      await settleAfter();
+      await runAfterCallbacks();
       expect((await deliver(payoutEvent("evt_p1", "payout.paid"))).status).toBe(200);
-      await settleAfter();
+      await runAfterCallbacks();
       expect(fetchImpl).toHaveBeenCalledTimes(1);
       const latest = await latestShopPayouts(db, shop.id);
       expect(latest.paid).toMatchObject({
@@ -136,7 +123,7 @@ describe("payout.* hostile sequences (real handlers, real db)", () => {
       // Stripe fails it after paying it; the earlier paid event, redelivered, never undoes that.
       await deliver(payoutEvent("evt_p2", "payout.failed"));
       await deliver(payoutEvent("evt_p3", "payout.paid", { ageSeconds: 600 }));
-      await settleAfter();
+      await runAfterCallbacks();
       const [row] = await db
         .select()
         .from(stripePayouts)
@@ -174,7 +161,7 @@ describe("payout.* hostile sequences (real handlers, real db)", () => {
       expect((await deliver(payoutEvent("evt_pd", "payout.paid"))).status).toBe(200);
       // Recorded already, with Stripe not yet asked.
       expect((await latestShopPayouts(db, shop.id)).paid).toMatchObject({ feeCents: null });
-      const settled = settleAfter();
+      const settled = runAfterCallbacks();
       await vi.runAllTimersAsync();
       await settled;
       expect(fetchImpl).toHaveBeenCalledTimes(3);
@@ -183,7 +170,7 @@ describe("payout.* hostile sequences (real handlers, real db)", () => {
       vi.useRealTimers();
       stripeServing([{ type: "charge", created: Math.floor(nowMs() / 1000), fee: 99 }]);
       expect((await deliver(payoutEvent("evt_pd2", "payout.paid"))).status).toBe(200);
-      await settleAfter();
+      await runAfterCallbacks();
       expect((await latestShopPayouts(db, shop.id)).paid?.feeCents).toBe(99);
     } finally {
       vi.useRealTimers();

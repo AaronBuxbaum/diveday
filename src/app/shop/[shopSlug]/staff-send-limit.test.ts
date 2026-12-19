@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-next-server";
 import "@/test/fake-analytics";
 import { bookings, userAccounts } from "@/db/schema";
 import { inviteStaffMember } from "@/features/accounts/staff-accounts";
@@ -14,10 +15,6 @@ import { redirectedTo, SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/st
  * everyone on a departure.
  */
 
-vi.mock("next/server", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("next/server")>();
-  return { ...actual, after: vi.fn() };
-});
 vi.mock("@/db/messages/notifications", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/messages/notifications")>();
   return { ...actual, sendNotification: vi.fn() };

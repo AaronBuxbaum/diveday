@@ -26,7 +26,6 @@ const capabilityIssueHook = vi.hoisted(() => ({
 
 const ctx = fileScopedShopContext();
 
-vi.mock("next/server", () => ({ after: vi.fn() }));
 // `bookSpot` reads the partner-referral cookie; an empty jar is
 // the ordinary booking nobody referred.
 vi.mock("@/db/bookings/bookings", async (importOriginal) => {
@@ -68,11 +67,11 @@ vi.mock("./_lib/issue-returning-diver-receipt", async (importOriginal) => {
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { after } from "next/server";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { consumeBookingHandoff } from "@/features/bookings/booking-handoff";
 import { sentry } from "@/features/platform/sentry-server";
 import { checkRateLimit, RATE_LIMITS } from "@/lib/platform/rate-limit";
+import { after } from "@/test/fake-next-server";
 import { issueReturningDiverReceiptForBooking } from "./_lib/issue-returning-diver-receipt";
 import { recordLeadBookerLocale } from "./_lib/record-lead-booker-locale";
 import { bookSpot, joinWaitlist } from "./actions";

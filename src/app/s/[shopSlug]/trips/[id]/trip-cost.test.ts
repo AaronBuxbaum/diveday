@@ -5,6 +5,7 @@ import "@/test/harness";
 import { and, asc, eq, gt, isNull } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { describe, expect, it, vi } from "vitest";
+import "@/test/fake-next-server";
 import "@/test/fake-i18n-request";
 import "@/test/fake-analytics";
 import type { AppDb } from "@/db/client";
@@ -22,8 +23,6 @@ import "@/test/fake-request-ip";
  * **What the page that sells a seat, and the tap that buys one, send** (diver-public-08).
  * `DIVEDAY_PRINT_QUERY_COUNTS=1 pnpm test <this file> --silent=false` prints each.
  */
-
-vi.mock("next/server", () => ({ after: vi.fn() }));
 
 import { readTripPage } from "./_lib/page-reads";
 import { bookSpot } from "./actions";

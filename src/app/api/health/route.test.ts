@@ -6,21 +6,13 @@ import "@/test/harness";
 // reintroduces a database read here would reintroduce the cost ADR
 // 20260919-health-check-does-not-wake-the-database removed, silently and with every test still
 // green.
-// `connection()` needs a real request scope, which a unit test has no way to
-// provide; the route's use of it is a build-time concern (see its comment), so
-// stub it and assert only that it is awaited before anything else happens.
-vi.mock("next/server", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("next/server")>();
-  return { ...actual, connection: vi.fn(async () => {}) };
-});
 
-import { connection } from "next/server";
+import { connection } from "@/test/fake-next-server";
 import { GET } from "./route";
 
 const SHA = "0123456789abcdef0123456789abcdef01234567";
 
 beforeEach(() => {
-  vi.mocked(connection).mockClear();
   vi.mocked(getDb).mockReset();
   vi.spyOn(console, "error").mockImplementation(() => {});
 });

@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import type { ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-next-server";
 import type { PrintedMedicalAlerts } from "@/db/safety/medical-alerts";
 import { trips } from "@/db/schema";
 import { DEMO_MEDICAL_ALERT_TRIP } from "@/db/seed/medical-alert";
@@ -16,7 +17,6 @@ import { PrintedSoulsOnBoard } from "../manifest/_components/PrintedSoulsOnBoard
 const ctx = fileScopedShopContext();
 const steps = vi.hoisted(() => ({ log: [] as string[] }));
 
-vi.mock("next/server", () => ({ after: vi.fn() }));
 vi.mock("@/features/accounts/session", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/accounts/session")>();
   return { ...actual, requireShopSurface: vi.fn(actual.requireShopSurface) };

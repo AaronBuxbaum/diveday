@@ -2,6 +2,7 @@ import { and, asc, desc, eq, gt, lt } from "drizzle-orm";
 import "@/test/harness";
 import Link from "next/link";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-next-server";
 import "@/test/fake-i18n-request";
 import { RetryReturningDiverMemory } from "@/app/_components/RetryReturningDiverMemory";
 import { SubmitButton } from "@/components/SubmitButton";
@@ -44,11 +45,6 @@ import {
 
 const inFlight: Promise<unknown>[] = [];
 
-vi.mock("next/server", async (original) => ({
-  ...(await original<typeof import("next/server")>()),
-  after: vi.fn(),
-  connection: vi.fn(async () => undefined),
-}));
 vi.mock("@/features/platform/render-connection", () => ({
   connectionForRoute: vi.fn(async () => undefined),
 }));

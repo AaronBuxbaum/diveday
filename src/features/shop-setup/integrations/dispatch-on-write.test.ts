@@ -2,15 +2,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import "@/test/harness";
 
-vi.mock("next/server", () => ({ after: vi.fn() }));
 vi.mock("./dispatcher", () => ({
   dispatchDueIntegrationDeliveries: vi.fn(),
   INTEGRATION_DELIVERY_SETTLEMENT_RESERVE_MS: 1_000,
 }));
 vi.mock("@/lib/platform/log", () => ({ log: vi.fn() }));
 
-import { after } from "next/server";
 import { log } from "@/lib/platform/log";
+import { after } from "@/test/fake-next-server";
 import {
   dispatchIntegrationsAfterResponse,
   WRITE_PATH_DISPATCH_BUDGET_MS,

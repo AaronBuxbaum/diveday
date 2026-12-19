@@ -1,6 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import "@/test/harness";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-next-server";
 import "@/test/fake-i18n-request";
 import "@/test/fake-analytics";
 import type { AppDb } from "@/db/client";
@@ -37,7 +38,6 @@ import "@/test/fake-request-ip";
 
 const ctx = fileScopedShopContext();
 
-vi.mock("next/server", () => ({ after: vi.fn() }));
 vi.mock("@/lib/messages/notifications", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/messages/notifications")>();
   return { ...actual, publicAppUrl: vi.fn(() => "https://diveday.test") };

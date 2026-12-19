@@ -48,11 +48,6 @@ vi.mock("@/features/money/payouts/store", () => ({
   recordStripePayout: vi.fn(),
   summarizeStripePayout: vi.fn(),
 }));
-// The summary runs after the response; these cases only read what was recorded.
-vi.mock("next/server", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("next/server")>()),
-  after: vi.fn(),
-}));
 vi.mock("@/features/money/stripe-restricted", () => ({
   tellOwnersPaymentsRestricted: vi.fn(),
 }));
@@ -71,7 +66,6 @@ vi.mock("@/features/platform/sentry-dsn", () => ({
 }));
 vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
 
-import { after } from "next/server";
 import {
   markCheckoutExpiredBySessionId,
   markCheckoutPaidBySessionId,
@@ -89,6 +83,7 @@ import { recordStripeDispute } from "@/features/money/payment-disputes";
 import { recordStripePayout, summarizeStripePayout } from "@/features/money/payouts/store";
 import { recordStripeRefundFailure } from "@/features/money/refund-failures";
 import { claimStripeWebhookEvent, hasNewerAccountUpdate } from "@/features/platform/webhook-events";
+import { after } from "@/test/fake-next-server";
 import { POST } from "./route";
 import { FAKE_DB } from "./webhook-request.test-support";
 

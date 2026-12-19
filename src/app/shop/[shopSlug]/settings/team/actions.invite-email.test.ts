@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import "@/test/fake-analytics";
 import { shops } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
+import { runAfterCallbacks } from "@/test/fake-next-server";
 import { redirectedTo, SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 /**
@@ -10,10 +11,6 @@ import { redirectedTo, SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/st
  * the shop's own, never the English codes' labels.
  */
 
-vi.mock("next/server", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("next/server")>();
-  return { ...actual, after: vi.fn((task: () => Promise<void>) => task()) };
-});
 vi.mock("@/db/messages/notifications", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/messages/notifications")>();
   return { ...actual, sendNotification: vi.fn(async () => ({ status: "sent" })) };
@@ -52,7 +49,8 @@ async function invitedRoleLabels(): Promise<unknown> {
       }),
     ),
   );
-  await vi.waitFor(() => expect(sendNotification).toHaveBeenCalled());
+  await runAfterCallbacks();
+  expect(sendNotification).toHaveBeenCalled();
   const [, payload] = vi.mocked(sendNotification).mock.calls.at(-1) ?? [];
   return (payload as { roleLabels?: unknown } | undefined)?.roleLabels;
 }

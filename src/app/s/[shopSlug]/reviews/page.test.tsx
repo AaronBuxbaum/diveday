@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-next-server";
 import "@/test/fake-i18n-request";
 import { getDb } from "@/db/client";
 import { NotFound } from "@/test/harness";
 
 /** The public reviews archive pages with the shared `Pager`, in the diver's words. */
 
-vi.mock("next/server", () => ({ connection: vi.fn(async () => undefined) }));
 vi.mock("@/features/platform/shops-cached", () => ({
   shopBySlugCached: vi.fn(async () => ({
     id: "shop-1",

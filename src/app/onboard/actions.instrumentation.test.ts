@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
+import { afterCallbacks, runAfterCallbacks } from "@/test/fake-next-server";
 import "@/test/fake-sign-in";
 import "@/test/harness";
 import { ALERT_EMAIL } from "@/lib/platform/platform-mail";
@@ -14,13 +15,6 @@ const ctx = fileScopedShopContext();
  * 20260805-demo-try-alerts).
  */
 
-const hoisted = vi.hoisted(() => ({ afterTasks: [] as Promise<unknown>[] }));
-
-vi.mock("next/server", () => ({
-  after: vi.fn((task: () => unknown) => {
-    hoisted.afterTasks.push(Promise.resolve().then(task));
-  }),
-}));
 vi.mock("@/db/messages/notifications", () => ({
   sendNotification: vi.fn(async () => ({ status: "sent" })),
 }));
@@ -75,7 +69,7 @@ async function signUp(form = onboardForm()): Promise<string> {
     if (!message.startsWith("REDIRECT:")) throw error;
     landing = message.slice("REDIRECT:".length);
   }
-  await Promise.all(hoisted.afterTasks);
+  await runAfterCallbacks();
   return landing;
 }
 
@@ -93,7 +87,6 @@ async function useDb(): Promise<TestDb> {
 beforeEach(() => {
   // Off, explicitly (src/lib/platform/configured.ts).
   vi.stubEnv("APP_HOST", "");
-  hoisted.afterTasks.length = 0;
   vi.mocked(getDb).mockReset();
   vi.mocked(checkRateLimit).mockResolvedValue({ allowed: true } as never);
   vi.mocked(sendNotification).mockReset();
@@ -108,42 +101,29 @@ describe("onboardAction instrumentation", () => {
   it("a deferred onboarding verification issuer supersedes only its own account's token", async () => {
     const db = await useDb();
     vi.stubEnv("APP_HOST", "https://e2e.diveday.example");
-    const { after } = await import("next/server");
-    const deferred: Array<() => unknown> = [];
-    vi.mocked(after).mockImplementation((task) => {
-      if (typeof task !== "function") throw new Error("expected a deferred callback");
-      deferred.push(task);
+    await expect(onboardAction(onboardForm())).rejects.toThrow("REDIRECT:/shop/reef-runners");
+    const { mintAnAccountToken } = await import("@/test/shop-facts/mint-tokens");
+    const { checkAccountToken } = await import("@/db/accounts/account-tokens");
+    const { DEV_STAFF_LOGINS } = await import("@/db/demo/dev-credentials");
+    const independent = await mintAnAccountToken(db, {
+      email: DEV_STAFF_LOGINS.owner.email,
+      purpose: "email_verification",
     });
-    try {
-      await expect(onboardAction(onboardForm())).rejects.toThrow("REDIRECT:/shop/reef-runners");
-      const { mintAnAccountToken } = await import("@/test/shop-facts/mint-tokens");
-      const { checkAccountToken } = await import("@/db/accounts/account-tokens");
-      const { DEV_STAFF_LOGINS } = await import("@/db/demo/dev-credentials");
-      const independent = await mintAnAccountToken(db, {
-        email: DEV_STAFF_LOGINS.owner.email,
-        purpose: "email_verification",
-      });
-      const issued = await mintAnAccountToken(db, {
-        email: "marisol@reefrunners.example",
-        purpose: "email_verification",
-      });
-      expect(
-        await checkAccountToken(db, { token: issued.token, purpose: "email_verification" }),
-      ).not.toBeNull();
-      expect(deferred).toHaveLength(2);
-      await Promise.all(deferred.map((task) => task()));
-      expect(
-        await checkAccountToken(db, { token: issued.token, purpose: "email_verification" }),
-      ).toBeNull();
-      expect(
-        await checkAccountToken(db, { token: independent.token, purpose: "email_verification" }),
-      ).not.toBeNull();
-    } finally {
-      vi.mocked(after).mockImplementation((task) => {
-        if (typeof task !== "function") throw new Error("expected a deferred callback");
-        hoisted.afterTasks.push(Promise.resolve().then(task));
-      });
-    }
+    const issued = await mintAnAccountToken(db, {
+      email: "marisol@reefrunners.example",
+      purpose: "email_verification",
+    });
+    expect(
+      await checkAccountToken(db, { token: issued.token, purpose: "email_verification" }),
+    ).not.toBeNull();
+    expect(afterCallbacks).toHaveLength(2);
+    await runAfterCallbacks();
+    expect(
+      await checkAccountToken(db, { token: issued.token, purpose: "email_verification" }),
+    ).toBeNull();
+    expect(
+      await checkAccountToken(db, { token: independent.token, purpose: "email_verification" }),
+    ).not.toBeNull();
   });
 
   it("records which shop the link opened, in the same transaction", async () => {
@@ -198,7 +178,6 @@ describe("onboardAction instrumentation", () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     await signUp();
     await mintLink(db);
-    hoisted.afterTasks.length = 0;
     vi.mocked(sendNotification).mockClear();
 
     expect(await signUp()).toContain("error=shop_slug_taken");
@@ -210,7 +189,6 @@ describe("onboardAction instrumentation", () => {
     const db = await useDb();
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     expect(await signUp()).toBe("/shop/reef-runners");
-    hoisted.afterTasks.length = 0;
     vi.mocked(sendNotification).mockClear();
 
     // The same link, a different shop and owner: everything else would pass.
@@ -246,7 +224,6 @@ describe("onboardAction instrumentation", () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     expect(await signUp()).toBe("/shop/reef-runners");
     await mintLink(db);
-    hoisted.afterTasks.length = 0;
     vi.mocked(sendNotification).mockClear();
 
     // Same owner email, a shop link nothing has taken — so the slug check

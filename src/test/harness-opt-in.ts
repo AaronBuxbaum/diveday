@@ -3,6 +3,7 @@ import {
   importsClientNavigation,
   importsFakeAnalytics,
   importsFakeI18nRequest,
+  importsFakeNextServer,
   importsFakeRateLimit,
   importsFakeRequestIp,
   importsFakeSession,
@@ -49,4 +50,8 @@ export function testFileImportsFakeAnalytics(testPath: string | undefined): bool
 
 export function testFileImportsFakeI18nRequest(testPath: string | undefined): boolean {
   return importsFakeI18nRequest(testFileSource(testPath));
+}
+
+export function testFileImportsFakeNextServer(testPath: string | undefined): boolean {
+  return importsFakeNextServer(testFileSource(testPath));
 }
