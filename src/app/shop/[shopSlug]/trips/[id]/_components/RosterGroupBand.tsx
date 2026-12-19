@@ -36,31 +36,3 @@ export function RosterGroupBand({
     </div>
   );
 }
-
-/**
- * **A band and its body as one box**, for a group whose fragment target has to hold its body —
- * `#add-diver`, which deep links land on and which scopes the search and the "Add diver" door
- * inside it.
- */
-export function RosterGroup({
-  id,
-  label,
-  children,
-  className = "",
-}: {
-  id: string;
-  label: ReactNode;
-  /** The group's body, under the band. */
-  children: ReactNode;
-  /** Placement only — the add-diver group stays off paper with it. */
-  className?: string;
-}) {
-  return (
-    <div id={id} className={`scroll-mt-24 ${GROUP_RULE} ${className}`.trim()}>
-      <div className={BAND}>
-        <GroupLabel as="h2">{label}</GroupLabel>
-      </div>
-      {children}
-    </div>
-  );
-}

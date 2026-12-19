@@ -672,23 +672,11 @@ describe("long literals", () => {
     expect(findLongLiterals(source)).toEqual([]);
   });
 
-  it("refuses growth, asks to bank a fall, and drops a clean file", () => {
+  it("names every file that holds a long literal and nothing else", () => {
     const hit = { line: 1, text: sentence };
-    const counts = new Map([
-      ["e2e/grew.spec.ts", [hit, hit]],
-      ["e2e/fell.spec.ts", [hit]],
-      ["e2e/held.spec.ts", [hit]],
-    ]);
-    const allowed = {
-      "e2e/grew.spec.ts": 1,
-      "e2e/fell.spec.ts": 2,
-      "e2e/held.spec.ts": 1,
-      "e2e/clean.spec.ts": 1,
-    };
-    const failures = auditLongLiterals(counts, allowed);
-    expect(failures).toHaveLength(3);
-    expect(failures[0]).toMatch(/grew.*baseline allows 1/s);
-    expect(failures[1]).toMatch(/fell.*down to 1 from 2/);
-    expect(failures[2]).toMatch(/clean.*clean or gone/);
+    const failures = auditLongLiterals(new Map([["e2e/long.spec.ts", [hit, hit]]]));
+    expect(failures).toHaveLength(1);
+    expect(failures[0]).toMatch(/long\.spec\.ts \[long-literal\]: 2 getByText/);
+    expect(auditLongLiterals(new Map())).toEqual([]);
   });
 });

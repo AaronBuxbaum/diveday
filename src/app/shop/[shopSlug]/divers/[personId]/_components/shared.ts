@@ -1,4 +1,3 @@
-import type { BadgeTone } from "@/components/ui/badge";
 import type { CertificationAgency } from "@/db/schema";
 import type { getShopById } from "@/db/shop-setup/shops";
 import type { pagedUpcomingTripsWithCounts } from "@/db/trips/trips";
@@ -50,14 +49,4 @@ export function bookingMoneyStatusKey(
   if (money.order) return ORDER_STATUS_TABLE[money.order.order.status]?.labelKey ?? null;
   if (money.payment) return PAYMENT_STATUS_TABLE[money.payment.payment.status]?.labelKey ?? null;
   return null;
-}
-
-/**
- * The tone that word wears — read from the same row, in the same order, so the badge on a booking
- * can never be coloured by one record and labelled by the other.
- */
-export function bookingMoneyStatusTone(money: ReturnType<typeof bookingMoney>): BadgeTone {
-  if (money.order) return ORDER_STATUS_TABLE[money.order.order.status]?.tone ?? "neutral";
-  if (money.payment) return PAYMENT_STATUS_TABLE[money.payment.payment.status]?.tone ?? "neutral";
-  return "neutral";
 }

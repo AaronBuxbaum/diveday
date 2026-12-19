@@ -9,7 +9,6 @@ import {
   ilike,
   inArray,
   isNull,
-  ne,
   not,
   sql,
 } from "drizzle-orm";
@@ -402,32 +401,6 @@ function courseListViewWhere(
       ),
   );
   return view === "scheduled" ? upcoming : and(eq(courses.isActive, true), not(upcoming));
-}
-
-/**
- * The courses among `courseIds` that have ever been on the board: a session
- * ahead, or one that ran. The roster offers "Schedule" on these and on the
- * shop's own courses, not on every catalog entry a template put there: 55 rows each offering
- * Schedule read as 55 products the
- * shop sells.
- */
-export async function courseIdsEverOnBoard(
-  db: AppDb,
-  shopId: string,
-  courseIds: readonly string[],
-): Promise<Set<string>> {
-  if (courseIds.length === 0) return new Set();
-  const rows = await db
-    .selectDistinct({ courseId: trips.courseId })
-    .from(trips)
-    .where(
-      and(
-        eq(trips.shopId, shopId),
-        inArray(trips.courseId, [...courseIds]),
-        ne(trips.status, "cancelled"),
-      ),
-    );
-  return new Set(rows.flatMap((row) => (row.courseId ? [row.courseId] : [])));
 }
 
 /**

@@ -426,35 +426,6 @@ export async function packageDivesForBooking(
   return { left: groups.reduce((sum, group) => sum + group.count, 0), usedHere, groups };
 }
 
-/**
- * Spend one dive on a booking, or report that there was none to spend.
- *
- * **Takes the executor it is given**, because the caller is `bookSpot`'s
- * capacity transaction: the claim has to happen inside the same transaction as
- * the seat, or two concurrent bookings can read the same unused dive and both
- * try to take it. The booking transaction is the concurrency boundary, and
- * the `consumed_at is null` predicate on each update makes each claim atomic.
- *
- * Returns the entitlement it consumed, or null. Null is not a failure: it is a
- * diver with no covering dive left, and the booking pays the ordinary way.
- */
-export async function consumeEntitlementForBooking(
-  tx: DbExecutor,
-  input: {
-    shopId: string;
-    personId: string;
-    bookingId: string;
-    trip: { courseId: string | null; plannedDives?: number };
-    now?: Date;
-  },
-) {
-  const rows = await consumeEntitlementsForBooking(tx, {
-    ...input,
-    trip: { ...input.trip, plannedDives: input.trip.plannedDives ?? 1 },
-  });
-  return rows[0] ?? null;
-}
-
 /** Spend up to one entitlement per planned tank, returning only what existed. */
 export async function consumeEntitlementsForBooking(
   tx: DbExecutor,

@@ -14,7 +14,6 @@ import {
   gearAssignmentNeeds,
   gearKindIsLifeSupport,
   gearKindIsOnePerDiver,
-  gearKindRank,
   gearRegisterGroup,
   gearServiceIsDue,
   gearServiceState,
@@ -30,10 +29,9 @@ import {
 } from "./gear";
 
 describe("gear kind coverage", () => {
-  it("ranks and assigns service clocks to every register category", () => {
+  it("assigns service clocks to every register category", () => {
     expect(new Set(GEAR_KIND_ORDER).size).toBe(GEAR_KIND_ORDER.length);
     for (const kind of GEAR_KIND_ORDER) {
-      expect(gearKindRank(kind)).toBeGreaterThanOrEqual(0);
       expect(GEAR_SERVICE_KINDS_FOR[kind].length).toBeGreaterThan(0);
     }
     expect(GEAR_KIND_ORDER[GEAR_KIND_ORDER.length - 1]).toBe("other");
@@ -612,14 +610,6 @@ describe("pickDisplayReservation", () => {
     const later = open("2026-09-10", "2026-09-11");
     const sooner = open("2026-08-25", "2026-08-26");
     expect(pickDisplayReservation([later, sooner], today)).toBe(sooner);
-  });
-});
-
-describe("gearKindRank", () => {
-  it("keeps the prep list's order for shared kinds and appends the register-only ones", () => {
-    expect(gearKindRank("bcd")).toBeLessThan(gearKindRank("regulator"));
-    expect(gearKindRank("gopro")).toBeLessThan(gearKindRank("tank"));
-    expect(gearKindRank("tank")).toBeLessThan(gearKindRank("other"));
   });
 });
 

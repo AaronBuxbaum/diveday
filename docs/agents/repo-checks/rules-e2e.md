@@ -29,7 +29,7 @@ For `e2e/`; the rules themselves are in `.claude/rules/e2e.md`.
   widen a timeout, or leave it red. Search open PRs first for a fix already in flight on the same
   spec.
 - **Find by role and message key, not a sentence.** A new `getByText`/`toContainText` literal of
-  40+ characters is refused by `check:e2e-hygiene`'s long-literal ratchet.
+  40+ characters is refused by `check:e2e-hygiene`'s long-literal rule.
 - **Screenshots are full-size and unfiltered; bound the *page*, not the capture.** A surface that
   screenshots enormous is telling you the page is unbounded, and the fix is pagination (or a default
   range) in the product — never a `?filter=` in the spec that shrinks the picture. Narrowing a

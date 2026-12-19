@@ -219,13 +219,3 @@ export async function sendPlannedReadinessLink(
   // Never claim mail is on its way when nothing left.
   return result.status === "sent" ? "sent" : "failed";
 }
-
-/** Both halves with no budget between, for tests; the action calls the halves directly. */
-export async function emailFreshReadinessLink(
-  db: AppDb,
-  token: string,
-  now: Date = nowDate(),
-): Promise<ReadinessLinkRescue> {
-  const plan = await planReadinessLinkRescue(db, token, now);
-  return plan.ok ? sendPlannedReadinessLink(db, plan, now) : plan.reason;
-}

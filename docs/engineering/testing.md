@@ -1016,8 +1016,7 @@ the acceptance evidence is reviewed and the trial lands (or is reverted for fail
 ## Conventions
 
 - **A spec never quotes a sentence.** A `getByText`/`toContainText` string of 40+ characters is
-  counted per file by `pnpm check:e2e-hygiene` (`e2e-long-literals` in `scripts/ratchets.json`,
-  testing review decision 8): the count may only fall, so a new one is refused. Find the element by
+  refused by `pnpm check:e2e-hygiene` (testing review decision 8). Find the element by
   role and name, or read the sentence from its bundle by key (`diverTranslator("en-US")`,
   `staffTranslator("en-US")`; `.claude/rules/e2e.md` shows both). Seed data (a shop's tagline, a
   diver's review) is not copy: import its constant from the seed, or quote fewer words.

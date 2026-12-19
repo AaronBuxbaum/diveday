@@ -3,7 +3,6 @@ import path from "node:path";
 import process from "node:process";
 
 import { filesUnder } from "./files-under.mjs";
-import { bankCounts, ratchetFlags, readCounts } from "./ratchet.mjs";
 
 /**
  * E2E specs may not paper over a race — they must wait for the thing the page
@@ -417,20 +416,18 @@ export function auditQuarantines(quarantines, today) {
 }
 
 /**
- * **Long English sentences in locators, ratcheted.**
+ * **Long English sentences in locators, refused.**
  *
  * A spec that finds an element by a whole sentence (`getByText("…")`,
  * `toContainText("…")`) breaks on every rewording, and only the run that happens
  * to include that spec notices: the dominant break class in the 2026-10-14 CI
  * audit (242 such literals). A string literal of {@link LONG_LITERAL} or more
- * characters passed to either is counted per file in scripts/ratchets.json under
- * `e2e-long-literals`; a count may only fall. Find the element by role and
+ * characters passed to either fails the check. Find the element by role and
  * accessible name, or read the sentence from its message bundle
  * (`.claude/rules/e2e.md` shows both). Interpolations in a template literal do
  * not count toward its length.
  */
 export const LONG_LITERAL = 40;
-export const LITERAL_GUARD = "e2e-long-literals";
 const LITERAL_CALL = /\b(?:getByText|toContainText)\(\s*(["'`])((?:\\.|(?!\1)[^\\])*)\1/g;
 
 /** Each long literal passed to getByText/toContainText: `[{ line, text }]`. */
@@ -447,29 +444,12 @@ export function findLongLiterals(source) {
   return hits;
 }
 
-/** Per-file long-literal counts (`Map<file, hits>`) against the banked allowance. */
-export function auditLongLiterals(counts, allowed) {
-  const failures = [];
-  for (const [file, hits] of counts) {
-    const allowance = allowed[file] ?? 0;
-    if (hits.length > allowance) {
-      failures.push(
-        `${file} [long-literal]: ${hits.length} getByText/toContainText literals of ${LONG_LITERAL}+ characters, baseline allows ${allowance}:\n${hits.map((hit) => `    ${hit.line}: ${hit.text}`).join("\n")}\n    Find it by role and name, or read the sentence from its message bundle (.claude/rules/e2e.md).`,
-      );
-    } else if (hits.length < allowance) {
-      failures.push(
-        `${file} [long-literal]: down to ${hits.length} from ${allowance} — bank it in this change (\`node scripts/check-e2e-hygiene.mjs --write\`).`,
-      );
-    }
-  }
-  for (const file of Object.keys(allowed)) {
-    if (!counts.has(file)) {
-      failures.push(
-        `${file} [long-literal]: clean or gone — remove its baseline entry (\`node scripts/check-e2e-hygiene.mjs --write\`).`,
-      );
-    }
-  }
-  return failures;
+/** One failure per file holding a long literal (`Map<file, hits>`). */
+export function auditLongLiterals(counts) {
+  return [...counts].map(
+    ([file, hits]) =>
+      `${file} [long-literal]: ${hits.length} getByText/toContainText literals of ${LONG_LITERAL}+ characters:\n${hits.map((hit) => `    ${hit.line}: ${hit.text}`).join("\n")}\n    Find it by role and name, or read the sentence from its message bundle (.claude/rules/e2e.md).`,
+  );
 }
 
 async function walk(relativeDirectory) {
@@ -498,27 +478,8 @@ async function main() {
     if (long.length > 0) literals.set(file, long);
   }
 
-  const { counts: allowed, exists } = await readCounts(root, LITERAL_GUARD);
-  const { write, absorb } = ratchetFlags();
-  if (write || absorb !== null) {
-    process.exit(
-      await bankCounts({
-        root,
-        guard: LITERAL_GUARD,
-        script: "check-e2e-hygiene",
-        counts: literals,
-        allowed,
-        exists,
-        note: `getByText/toContainText string literals of ${LONG_LITERAL}+ characters in e2e/, per file, written before the ratchet (testing review decision 8). A count may only fall. Written by \`node scripts/check-e2e-hygiene.mjs --write\`.`,
-        refusal: "Find the new element by role and name, or read its sentence from the bundle",
-        absorb,
-        summary: (files, total) => `${files} files, ${total} long literals`,
-      }),
-    );
-  }
-
   const today = new Date().toISOString().slice(0, 10);
-  const policy = [...auditQuarantines(quarantines, today), ...auditLongLiterals(literals, allowed)];
+  const policy = [...auditQuarantines(quarantines, today), ...auditLongLiterals(literals)];
 
   if (problems.length > 0 || policy.length > 0) {
     console.error(
@@ -532,9 +493,8 @@ async function main() {
     process.exit(1);
   }
 
-  const total = [...literals.values()].reduce((sum, hits) => sum + hits.length, 0);
   console.log(
-    `e2e-hygiene: no sleeps, networkidle waits, or retry shims in e2e/; ${quarantines.length}/${QUARANTINE_CAP} quarantined; ${total} banked long literals`,
+    `e2e-hygiene: no sleeps, networkidle waits, or retry shims in e2e/; ${quarantines.length}/${QUARANTINE_CAP} quarantined; no long literals in locators`,
   );
 }
 
