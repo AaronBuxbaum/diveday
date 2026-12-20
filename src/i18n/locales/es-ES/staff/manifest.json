@@ -385,7 +385,10 @@
   },
   "missingDiverAlert": {
     "pushTitle": "Buceador desaparecido",
-    "pushBody": "{title}: el equipo presentó un reporte de buceador desaparecido."
+    "pushBody": "{title}: el equipo presentó un reporte de buceador desaparecido.",
+    "text": "{shopName}: buceador desaparecido en {title}. Llama primero al barco. {url}",
+    "allClearText": "{shopName}: se encontró al buceador reportado como desaparecido en {title}.",
+    "allClearTextStillMissing": "{shopName}: se encontró al buceador reportado como desaparecido en {title}. {count, plural, one {# persona más sigue reportada como desaparecida.} other {# personas más siguen reportadas como desaparecidas.}}"
   },
   "diverPing": {
     "lateTitle": "Llega tarde",

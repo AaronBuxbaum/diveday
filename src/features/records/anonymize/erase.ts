@@ -150,6 +150,7 @@ async function linkedToHeldIncident(
           eq(incidentReports.missingFoundByPersonId, personId),
           sql`${incidentReports.missingAlertReachedPersonIds} @> ${asJson}::jsonb`,
           sql`${incidentReports.missingAllClearSentPersonIds} @> ${asJson}::jsonb`,
+          sql`${incidentReports.missingAlertTextedPersonIds} @> ${asJson}::jsonb`,
           sql`exists (select 1 from ${incidentReportAddenda}
             where ${incidentReportAddenda.reportId} = ${incidentReports.id}
             and ${incidentReportAddenda.authorPersonId} = ${personId})`,

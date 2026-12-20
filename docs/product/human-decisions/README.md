@@ -178,7 +178,7 @@ and run the command again.
 | H-20261015-party-payment-split | Implemented | 2026-10-15 | How does one cash payment divide across a party? |
 | H-20261015-structured-shore-contact-for | Implemented | 2026-10-16 | Does a structured, consented shore contact hear the stale roll-call alert? |
 | H-20261015-who-may-turn-someone | Implemented | 2026-10-16 | May any active staff turn someone away at the desk, or managers only? |
-| H-20261016-missing-diver-report-alerts | Implemented | 2026-10-24 | Does a filed report of a missing diver tell the owners at once? |
+| H-20261016-missing-diver-report-alerts | Implemented | 2026-12-20 | Does a filed report of a missing diver tell the owners at once? |
 | H-20261017-decompression-departure-reminds-crew | Implemented | 2026-10-17 | Does a decompression departure warn about technical cards, or gate on them? |
 | H-20261021-deploy-gate-from-first | Chosen | 2026-10-23 | When does production stop deploying commits whose CI is red? |
 | H-20261022-called-off-boat-offers | Chosen | 2026-10-22 | Which boats can a called-off departure’s card offer? |
@@ -221,6 +221,7 @@ and run the command again.
 | H-20261123-badge-logos-shipped | Implemented, legal review pending | 2026-11-23 | Ship official logos beside a shop's affiliation badges |
 | H-20261219-stack-only-related-work | Implemented | 2026-12-19 | Does every branch stack, related or not? |
 | H-20261220-reply-keywords-by-text | Implemented | 2026-12-20 | May a texted C cancel a seat? |
+| H-20261220-text-owners-missing-diver | Implemented | 2026-12-19 | Does a missing-diver alarm ring the owners' phones? |
 
 <!-- human-decision-index:end -->
 
@@ -569,3 +570,4 @@ ADR](../../architecture/decisions/20260718-vercel-neon-hosting.md).
 | 2026-11-05 | **H-20261025-per-diver-record-export decided and implemented.** Decided 2026-11-05 (Aaron, in the "Simplify divers, trip and diver record" thread): medical answers and the medical alert for the crew on any signed waiver are not treated specially and ship in every export; the diver export also carries messages sent and replied and lost-and-found items. The legal conversation as the product scales is `human-task` issue #3967. | Product owner |
 | 2026-11-14 | **H-20261006-about-say-whose-voice amended** (Aaron Buxbaum, in the project thread): the "Who we are" band on `/about` is his own first-person case for trusting him (fifteen years of software leadership, Google, self-driving cars), with the story in his words. The rest of the page stays in the company's plural. The home page's "Why the roll call is by name" band now ends on "Neither of them was ever found." | Product owner |
 | 2026-12-19 | **H-20261007-after-physician-says-no amended** (Aaron Buxbaum, in the project thread, issue #5287, "Any staffer"): any staffer's paper recorded over a live physician refusal retires the refusal and clears the diver; the warning that a physician did not clear this diver keeps showing. | Product owner |
+| 2026-12-20 | **H-20261220-text-owners-missing-diver decided and implemented** (Aaron Buxbaum, on issue #5025): the missing-diver alarm and its all-clear text every owner with a textable phone over SMS, once per report, not held by quiet hours, keeping the email; the stale roll-call alarm stays email only, and the shore contact has no consented phone to text. Amends H-20261016-missing-diver-report-alerts. | Product owner |

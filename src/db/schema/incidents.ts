@@ -119,6 +119,16 @@ export const incidentReports = pgTable(
       .$type<string[]>()
       .notNull()
       .default([]),
+    /** Claimed before each owner's alarm text, never let go: H-20261220-text-owners-missing-diver */
+    missingAlertTextedPersonIds: jsonb("missing_alert_texted_person_ids")
+      .$type<string[]>()
+      .notNull()
+      .default([]),
+    /** Claimed before each owner's all-clear text: H-20261220-text-owners-missing-diver */
+    missingAllClearTextedPersonIds: jsonb("missing_all_clear_texted_person_ids")
+      .$type<string[]>()
+      .notNull()
+      .default([]),
     /**
      * **"Missing diver, alert owners now"** from roll call: alerts before the report is filled in. A
      * raised report is never discarded.

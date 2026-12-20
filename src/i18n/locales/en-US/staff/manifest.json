@@ -385,7 +385,10 @@
   },
   "missingDiverAlert": {
     "pushTitle": "Missing diver reported",
-    "pushBody": "{title}: the crew filed a missing-diver report."
+    "pushBody": "{title}: the crew filed a missing-diver report.",
+    "text": "{shopName}: missing diver reported on {title}. Call the boat first. {url}",
+    "allClearText": "{shopName}: the diver reported missing on {title} was found.",
+    "allClearTextStillMissing": "{shopName}: the diver reported missing on {title} was found. {count, plural, one {# other is} other {# others are}} still reported missing."
   },
   "diverPing": {
     "lateTitle": "Running late",

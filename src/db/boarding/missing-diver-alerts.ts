@@ -3,6 +3,7 @@ import { ownerLogins } from "@/db/accounts/owner-logins";
 import type { AppDb } from "@/db/client";
 import { sendNotification } from "@/db/messages/notifications";
 import { pushTripAlert } from "@/db/messages/push-subscriptions";
+import { stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
 import {
   incidentReports,
   includingDeleted,
@@ -14,11 +15,16 @@ import {
 } from "@/db/schema";
 import { notRehearsal } from "@/db/trips/trips-live";
 import {
+  missingDiverAllClearText,
   missingDiverPush,
+  missingDiverText,
   type NotificationProvider,
   notificationTripTitle,
   publicAppUrl,
   recipientLocale,
+  type SmsProvider,
+  smsProviderFromEnvironment,
+  textOwnersOnce,
 } from "@/lib/messages/notifications";
 import { log } from "@/lib/platform/log";
 import { shopPath } from "@/lib/platform/staff-notices";
@@ -45,7 +51,9 @@ import { affectedSubjects, rollCallHasThemBack } from "./missing-subject";
  * staff sign-in and one to the emergency reference; the report is personal and
  * medical data.
  *
- * **Told means every owner's email was sent.** A push is an extra and never
+ * Each owner with a textable phone is texted at most once per report (H-20261220-text-owners-missing-diver).
+ *
+ * **Told means every owner's email was sent.** A push or a text is an extra and never
  * counts: a report whose owners were not all emailed is tried again, for the
  * owners not reached yet. Each sent email writes its owner into
  * `missing_alert_reached_person_ids` at once, which is what a
@@ -98,6 +106,7 @@ export type MissingDiverAlertSummary = {
   /** Reports whose owners this pass told. */
   alerted: number;
   emails: number;
+  texts: number;
   pushes: number;
   /** Leases given back because an owner email, or all of them, did not go. */
   released: number;
@@ -115,6 +124,7 @@ export async function sendMissingDiverAlerts(
     now?: Date;
     origin?: string | null;
     provider?: NotificationProvider;
+    smsProvider?: SmsProvider;
   } = {},
 ): Promise<MissingDiverAlertSummary> {
   const now = input.now ?? nowDate();
@@ -122,6 +132,7 @@ export async function sendMissingDiverAlerts(
     checked: 0,
     alerted: 0,
     emails: 0,
+    texts: 0,
     pushes: 0,
     released: 0,
     overdue: 0,
@@ -184,6 +195,7 @@ export async function sendMissingDiverAlerts(
     return summary;
   }
   let failure: unknown;
+  const sms = stopListedSmsProvider(db, input.smsProvider ?? smsProviderFromEnvironment());
 
   for (const report of due) {
     // Raised from the roll call, and the roll call has them back since
@@ -252,9 +264,37 @@ export async function sendMissingDiverAlerts(
         await recordOutcome(db, report, owner.personId, sent, {
           origin,
           provider: input.provider,
+          smsProvider: input.smsProvider,
         });
       }
       ownersTold = owners.length > 0 && owners.every((owner) => reached.has(owner.personId));
+      if (missingNow(report)) {
+        const words = {
+          shopName: report.shopName,
+          title: tripTitle,
+          url: `${origin}${reportPath}`,
+        };
+        const texts = await textOwnersOnce({
+          owners,
+          sms,
+          claim: (personId) => claimText(db, report, "missingAlertTextedPersonIds", personId),
+          body: (locale) => missingDiverText(recipientLocale(locale, report.defaultLocale), words),
+          stop: () => foundSince(db, report),
+        });
+        summary.texts += texts.sent;
+        if (texts.failed > 0) {
+          log("incident.missing_diver_text_failed", "warn", { reportId: report.id, ...texts });
+        }
+        if (texts.sent + texts.failed > 0 && (await foundSince(db, report))) {
+          await sendMissingDiverAllClear(db, {
+            shopId: report.shopId,
+            reportId: report.id,
+            origin,
+            provider: input.provider,
+            smsProvider: input.smsProvider,
+          });
+        }
+      }
       // Found meanwhile: the boat's followers are not woken for a diver already found.
       if (withinPushWindow(report, now) && !(await foundSince(db, report))) {
         const pushes = await pushTripAlert(db, report.shopId, report.tripId, {
@@ -306,6 +346,7 @@ export async function sendMissingDiverAlerts(
           now,
           origin,
           provider: input.provider,
+          smsProvider: input.smsProvider,
         });
         summary.allClearsRetried += 1;
       } catch (error) {
@@ -399,7 +440,7 @@ async function recordOutcome(
   report: { id: string; shopId: string },
   personId: string,
   sent: boolean,
-  send: { origin: string; provider?: NotificationProvider },
+  send: { origin: string; provider?: NotificationProvider; smsProvider?: SmsProvider },
 ): Promise<void> {
   let foundAt: Date | null = null;
   try {
@@ -434,7 +475,53 @@ async function recordOutcome(
     reportId: report.id,
     origin: send.origin,
     provider: send.provider,
+    smsProvider: send.smsProvider,
   });
+}
+
+type TextedSet = "missingAlertTextedPersonIds" | "missingAllClearTextedPersonIds";
+
+async function claimText(
+  db: AppDb,
+  report: { id: string; shopId: string },
+  set: TextedSet,
+  personId: string,
+): Promise<boolean> {
+  const column = incidentReports[set];
+  const one = JSON.stringify([personId]);
+  const added = sql`${column} || ${one}::jsonb`;
+  const claimed = await db
+    .update(incidentReports)
+    .set(
+      set === "missingAlertTextedPersonIds"
+        ? { missingAlertTextedPersonIds: added }
+        : { missingAllClearTextedPersonIds: added },
+    )
+    .where(
+      and(
+        eq(incidentReports.id, report.id),
+        eq(incidentReports.shopId, report.shopId),
+        sql`not (${column} @> ${one}::jsonb)`,
+      ),
+    )
+    .returning({ id: incidentReports.id });
+  return claimed.length > 0;
+}
+
+async function owedAllClearTexts(
+  db: AppDb,
+  report: { id: string; shopId: string },
+): Promise<string[]> {
+  const [row] = await db
+    .select({
+      texted: incidentReports.missingAlertTextedPersonIds,
+      cleared: incidentReports.missingAllClearTextedPersonIds,
+    })
+    .from(incidentReports)
+    .where(and(eq(incidentReports.id, report.id), eq(incidentReports.shopId, report.shopId)))
+    .limit(1);
+  const cleared = new Set(row?.cleared ?? []);
+  return (row?.texted ?? []).filter((personId) => !cleared.has(personId));
 }
 
 /** When the alert was first asked for: the raise from the roll call, or else the filing. */
@@ -442,15 +529,19 @@ function alertStartedAt(report: { filedAt: Date | null; raisedAt: Date | null })
   return report.raisedAt ?? report.filedAt;
 }
 
-/** A push is for a diver who may be missing now: a recent raise or filing of a recent incident. */
-function withinPushWindow(
-  report: { filedAt: Date | null; raisedAt: Date | null; occurredAt: Date | null },
-  now: Date,
-): boolean {
+type AlertTimes = { filedAt: Date | null; raisedAt: Date | null; occurredAt: Date | null };
+
+/** A diver who may be missing now: a recent raise or filing of a recent incident. */
+function missingNow(report: AlertTimes): boolean {
   const startedAt = alertStartedAt(report);
   if (!startedAt || !report.occurredAt) return false;
-  if (now.getTime() - startedAt.getTime() > MISSING_DIVER_PUSH_WINDOW_MS) return false;
   return startedAt.getTime() - report.occurredAt.getTime() <= MISSING_DIVER_PUSH_STALE_MS;
+}
+
+function withinPushWindow(report: AlertTimes, now: Date): boolean {
+  const startedAt = alertStartedAt(report);
+  if (!startedAt || !missingNow(report)) return false;
+  return now.getTime() - startedAt.getTime() <= MISSING_DIVER_PUSH_WINDOW_MS;
 }
 
 export type MissingDiverAllClearOutcome = "sent" | "partial" | "skipped";
@@ -459,8 +550,8 @@ export type MissingDiverAllClearOutcome = "sent" | "partial" | "skipped";
  * **One quiet all-clear per owner**: when a missing diver is marked found, each owner the alarm
  * reached gets one email saying the diver reported missing on this departure
  * was found, and when, and how many are still reported missing on it (a
- * count, never a name). Email only: no push wakes the boat's followers, who
- * are the ones who found them.
+ * count, never a name). No push: the boat's followers are the ones who found them.
+ * The owners texted the alarm get it by text too (H-20261220-text-owners-missing-diver).
  *
  * **Who is owed one** (H-20261016-missing-diver-report-alerts): the owners
  * the alarm reached (`missing_alert_reached_person_ids`) and any whose send
@@ -491,12 +582,15 @@ export async function sendMissingDiverAllClear(
     now?: Date;
     origin?: string | null;
     provider?: NotificationProvider;
+    smsProvider?: SmsProvider;
   },
 ): Promise<MissingDiverAllClearOutcome> {
   const origin = input.origin === undefined ? publicAppUrl() : input.origin;
+  const sms = stopListedSmsProvider(db, input.smsProvider ?? smsProviderFromEnvironment());
   let outcome: MissingDiverAllClearOutcome = "skipped";
   // Each owner one try per call: a failure waits for the next call.
   const tried = new Set<string>();
+  const textTried = new Set<string>();
   for (;;) {
     const now = input.now ?? nowDate();
     const leaseEnds = new Date(now.getTime() - ALL_CLEAR_LEASE_MS);
@@ -524,6 +618,23 @@ export async function sendMissingDiverAllClear(
     if (!report) return outcome;
     let owed: string[] = [];
     try {
+      const owedTexts = (await owedAllClearTexts(db, report)).filter((id) => !textTried.has(id));
+      for (const personId of owedTexts) textTried.add(personId);
+      const found = owedTexts.length > 0 ? await allClearContext(db, report) : null;
+      if (found) {
+        const words = {
+          shopName: found.context.shopName,
+          title: notificationTripTitle(found.context.tripTitle),
+          stillMissing: await stillReportedMissing(db, found.report),
+        };
+        await textOwnersOnce({
+          owners: await reachedLogins(db, report.shopId, owedTexts),
+          sms,
+          claim: (personId) => claimText(db, report, "missingAllClearTextedPersonIds", personId),
+          body: (locale) =>
+            missingDiverAllClearText(recipientLocale(locale, found.context.defaultLocale), words),
+        });
+      }
       owed = await owedAllClear(db, report);
       const pending = owed.filter((personId) => !tried.has(personId));
       if (pending.length > 0) {
@@ -556,7 +667,13 @@ export async function sendMissingDiverAllClear(
     // Let go, then look once more: an owner who joined the set while this run
     // held the lease found it taken and left them to this run.
     const after = await owedAllClear(db, report);
-    if (!after.some((personId) => !tried.has(personId))) return outcome;
+    const afterTexts = await owedAllClearTexts(db, report);
+    if (
+      !after.some((personId) => !tried.has(personId)) &&
+      !afterTexts.some((personId) => !textTried.has(personId))
+    ) {
+      return outcome;
+    }
   }
 }
 
@@ -607,42 +724,12 @@ async function sendAllClearTo(
     provider?: NotificationProvider;
   },
 ): Promise<{ sent: number; failed: number } | null> {
-  const [report] = await db
-    .select({
-      id: incidentReports.id,
-      shopId: incidentReports.shopId,
-      tripId: incidentReports.tripId,
-      foundAt: incidentReports.missingFoundAt,
-    })
-    .from(incidentReports)
-    .where(
-      and(eq(incidentReports.id, input.report.id), eq(incidentReports.shopId, input.report.shopId)),
-    )
-    .limit(1);
-  if (!report?.foundAt) return null;
-  const [context] = await db
-    .select({
-      tripTitle: tripsWithDeleted.title,
-      slug: shops.slug,
-      shopName: shops.name,
-      defaultLocale: shops.defaultLocale,
-      timezone: shops.timezone,
-    })
-    .from(includingDeleted(tripsWithDeleted))
-    .innerJoin(shops, eq(shops.id, tripsWithDeleted.shopId))
-    .where(
-      and(
-        eq(tripsWithDeleted.id, report.tripId),
-        eq(tripsWithDeleted.shopId, report.shopId),
-        notRehearsal(tripsWithDeleted),
-        eq(shops.isDemo, false),
-      ),
-    )
-    .limit(1);
-  if (!context || !input.origin) {
-    if (context && !input.origin) log("incident.missing_diver_all_clear_no_origin", "error", {});
+  const found = await allClearContext(db, input.report);
+  if (!found || !input.origin) {
+    if (found && !input.origin) log("incident.missing_diver_all_clear_no_origin", "error", {});
     return null;
   }
+  const { report, context } = found;
   const recipients = await reachedLogins(db, report.shopId, [...new Set(input.personIds)]);
   const stillMissing = await stillReportedMissing(db, report);
   const reportPath = shopPath(context.slug, "trips", report.tripId, "incidents", report.id);
@@ -693,6 +780,40 @@ async function sendAllClearTo(
   return { sent, failed };
 }
 
+async function allClearContext(db: AppDb, target: { id: string; shopId: string }) {
+  const [report] = await db
+    .select({
+      id: incidentReports.id,
+      shopId: incidentReports.shopId,
+      tripId: incidentReports.tripId,
+      foundAt: incidentReports.missingFoundAt,
+    })
+    .from(incidentReports)
+    .where(and(eq(incidentReports.id, target.id), eq(incidentReports.shopId, target.shopId)))
+    .limit(1);
+  if (!report?.foundAt) return null;
+  const [context] = await db
+    .select({
+      tripTitle: tripsWithDeleted.title,
+      slug: shops.slug,
+      shopName: shops.name,
+      defaultLocale: shops.defaultLocale,
+      timezone: shops.timezone,
+    })
+    .from(includingDeleted(tripsWithDeleted))
+    .innerJoin(shops, eq(shops.id, tripsWithDeleted.shopId))
+    .where(
+      and(
+        eq(tripsWithDeleted.id, report.tripId),
+        eq(tripsWithDeleted.shopId, report.shopId),
+        notRehearsal(tripsWithDeleted),
+        eq(shops.isDemo, false),
+      ),
+    )
+    .limit(1);
+  return context ? { report: { ...report, foundAt: report.foundAt }, context } : null;
+}
+
 /**
  * The login of each person the alarm reached that the shop still lets it
  * reach, this shop's only: an active login on a
@@ -708,6 +829,7 @@ async function reachedLogins(db: AppDb, shopId: string, personIds: readonly stri
       fullName: people.fullName,
       email: userAccounts.email,
       locale: people.locale,
+      phone: people.phone,
     })
     .from(people)
     .innerJoin(userAccounts, eq(userAccounts.personId, people.id))
