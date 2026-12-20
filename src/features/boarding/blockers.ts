@@ -85,6 +85,12 @@ export function sharedInHorizonReadiness(
  * The blocked-diver figure for the next boat day: today while any of today's departures is still in
  * the horizon, else tomorrow, plus `aboard` (blocked divers on boats still out past the horizon).
  */
+export type BoatDayEvidence = {
+  trips: readonly { id: string; startsAt: Date }[];
+  readinessByTrip: ReadonlyMap<string, readonly { readiness: { status: string } }[]>;
+  meetingDays?: ReadonlyMap<string, readonly { startsAt: Date }[]>;
+};
+
 export type NextBoatDayBlocked = {
   day: "today" | "tomorrow";
   onDay: number;
@@ -93,8 +99,7 @@ export type NextBoatDayBlocked = {
 };
 
 export function blockedOnNextBoatDay(
-  evidence: Pick<HorizonReadinessEvidence, "trips" | "readinessByTrip"> &
-    Partial<Pick<HorizonReadinessEvidence, "meetingDays">>,
+  evidence: BoatDayEvidence,
   timeZone: string,
   now: Date,
   aboard = 0,
@@ -120,8 +125,7 @@ export function blockedOnNextBoatDay(
 
 /** The shop home summary's two blocked figures, from {@link blockedOnNextBoatDay}'s derivation. */
 export function daySummaryBlocked(
-  evidence: Pick<HorizonReadinessEvidence, "trips" | "readinessByTrip"> &
-    Partial<Pick<HorizonReadinessEvidence, "meetingDays">>,
+  evidence: BoatDayEvidence,
   timeZone: string,
   now: Date,
   aboard: number,

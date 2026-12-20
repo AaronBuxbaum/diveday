@@ -53,21 +53,20 @@ describe("blockedOnNextBoatDay", () => {
     return {
       trips: entries.map(([t]) => t),
       readinessByTrip: new Map(entries.map(([t, r]) => [t.id, r])),
-    } as unknown as Parameters<typeof blockedOnNextBoatDay>[0];
+    };
   }
 
   it("counts a course on the day one of its later days falls on, and not on the days between (issue #2557)", () => {
     const course = trip("course", "2026-10-03T13:00:00Z"); // Saturday, day one
-    const withDays = (entries: Parameters<typeof evidence>[0]) =>
-      ({
-        ...evidence(entries),
-        meetingDays: new Map([
-          [
-            "course",
-            [{ startsAt: at("2026-10-03T13:00:00Z") }, { startsAt: at("2026-10-17T13:00:00Z") }],
-          ],
-        ]),
-      }) as unknown as Parameters<typeof blockedOnNextBoatDay>[0];
+    const withDays = (entries: Parameters<typeof evidence>[0]) => ({
+      ...evidence(entries),
+      meetingDays: new Map([
+        [
+          "course",
+          [{ startsAt: at("2026-10-03T13:00:00Z") }, { startsAt: at("2026-10-17T13:00:00Z") }],
+        ],
+      ]),
+    });
     // The second Saturday: today's boat, its blocked divers counted.
     expect(
       blockedOnNextBoatDay(withDays([[course, rows(2)]]), zone, at("2026-10-17T12:00:00Z")),
