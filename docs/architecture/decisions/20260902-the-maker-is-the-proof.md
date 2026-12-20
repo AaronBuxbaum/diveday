@@ -1,6 +1,6 @@
 # 20260902-the-maker-is-the-proof — Put the founder's background back on the marketing pages, as proof rather than a résumé
 
-- **Status:** Proposed — two of its decisions are the owner's (H-20260725-founder-background-go-back); the rest is the canvas's
+- **Status:** Superseded by H-20261006-about-say-whose-voice on 2026-12-20 (Aaron Buxbaum, in session): the about page took a first-person founder voice. Earlier: two of its decisions are the owner's (H-20260725-founder-background-go-back); the rest is the canvas's
   recommendation and moves nothing until that row is Chosen
 - **Date:** 2026-09-02
 - **Scope:** The public marketing pages (`/`, `/product`, `/pricing`, `/about`, `/switching/*`,

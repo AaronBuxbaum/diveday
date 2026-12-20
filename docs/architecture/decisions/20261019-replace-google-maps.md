@@ -1,6 +1,6 @@
 # 20261019-replace-google-maps — Eliminate Google Maps runtime dependencies in favor of open mapping providers
 
-- **Status:** Proposed
+- **Status:** Superseded by [20261022-one-shared-basemap](20261022-one-shared-basemap.md) on 2026-12-20 (Aaron Buxbaum, in session): every map uses the shared basemap, and the OpenStreetMap embeds were never built
 - **Date:** 2026-10-19
 - **Issue:** #2842
 

@@ -1,6 +1,6 @@
 # 20260804-boat-resource-model — Model boats as optional labels that can earn authority; a buyout is a private trip
 
-- **Status:** Proposed
+- **Status:** Accepted 2026-12-20 (Aaron Buxbaum, in session). As built, a private trip is `trips.is_private`, charter inquiries live with interests, and the word is "private charter", not "buyout"; [20261029-boat-capacity-total-occupants](20261029-boat-capacity-total-occupants.md) amends capacity
 - **Date:** 2026-08-04
 
 **Inventory reconciliation — 2026-11-10:** this is the historical proposal, not a current

@@ -1,6 +1,6 @@
 # 20261019-map-centric-dive-sites — Map-centric dive sites library and catalog view
 
-- **Status:** Proposed
+- **Status:** Accepted 2026-12-20 (Aaron Buxbaum, in session); its tile choice is now [20261022-one-shared-basemap](20261022-one-shared-basemap.md)
 - **Date:** 2026-10-19
 - **Issue:** #2840
 

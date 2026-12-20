@@ -1,6 +1,6 @@
 # 20261022-one-shared-basemap — Draw every map on one shared imagery basemap
 
-- **Status:** Proposed
+- **Status:** Accepted 2026-12-20 (Aaron Buxbaum, in session)
 - **Date:** 2026-10-22
 - **Issue:** #2930, #2943
 
