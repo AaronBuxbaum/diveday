@@ -1,6 +1,6 @@
 import type { listOpenDateInterestsForDates } from "@/db/bookings/interest-dates";
 import type { weekBoard } from "@/db/trips/trips";
-import type { openAfterDiveRollCalls } from "@/features/boarding/roll-call-gaps";
+import type { OpenRollCall } from "@/features/boarding/roll-call-gaps";
 import { maxConcurrentTrips, overlappingBoatIds } from "@/features/crew-and-boats/boats";
 import type { LastYearWeek, WeekConflicts, WeekCrew } from "@/features/trips/schedule-board-page";
 // `instant = true` asserts that navigating *into* this page paints
@@ -182,7 +182,7 @@ export function boardWeekView({
   range: { first: Date | null };
   weekRows: Awaited<ReturnType<typeof weekBoard>>;
   weekAsks: Awaited<ReturnType<typeof listOpenDateInterestsForDates>>;
-  openRollCalls: Awaited<ReturnType<typeof openAfterDiveRollCalls>>;
+  openRollCalls: readonly Pick<OpenRollCall, "tripId" | "dayNumber" | "diveNumber" | "uncounted">[];
   /** Dock observations and double bookings per departure. */
   weekConflicts?: WeekConflicts;
   crewByTrip: WeekCrew;
