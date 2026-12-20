@@ -181,6 +181,9 @@ export const EXCLUDED_COLUMNS: Record<string, string[]> = {
     "missing_all_clear_leased_at",
     "missing_subject_row_id",
     "missing_alert_attempting_person_ids", // A send in flight; the reached set is exported
+    // H-20261220-text-owners-missing-diver: claims taken before a text, not proof it arrived.
+    "missing_alert_texted_person_ids",
+    "missing_all_clear_texted_person_ids",
   ],
   rental_fit_profiles: [
     "shop_id",

@@ -29,7 +29,7 @@ What the build took from the answer, each a one-line change if Aaron wants anoth
 - **Filing warns.** The File card on a missing-diver draft says "Filing tells the owners now. Is the diver still missing?"
 - **Retry cadence stays hourly.** A tighter cron for one kind would wake the database on its own schedule, which `src/lib/time/cron-schedule.test.ts` keeps all hourly passes from doing; the send at filing is the fast path, and the screen and the monitor cover the rest.
 - **Never for a rehearsal, a cancelled departure, a demo shop, a discarded report or any other kind.** The stale alert itself is unchanged.
-- **Not a new channel.** Email and the existing manifest push, no SMS.
+- **Not a new channel.** Email and the existing manifest push, no SMS. Amended 2026-12-20 below: owners are texted too.
 
 ## Amendment 2026-10-17 (issue #2694, decided by Aaron)
 
@@ -46,6 +46,10 @@ What the build took from the answer, each a one-line change if Aaron wants anoth
 - **An alarm email in flight is written down before it is sent.** Each owner goes into `missing_alert_attempting_person_ids` before the send and leaves it after: into the reached set on a send, out on a known failure. A process that dies in between leaves the owner attempting, unknown either way, and the all-clear goes to the reached and the still-attempting, never to a known failure. An owner who may not have had the alarm can get an all-clear; one who had it is never left without. This replaces the gap first accepted here.
 - **Told, with nobody written down** (an alarm sent by the release before this one, mid-deploy): Found falls back to the shop's owners with an active login, logs it as a warning, and writes them down as the reached set, so it is decided once.
 - **Reports already told when this shipped** were filled from the shop's owners with an active login, by migration, so an open alarm still gets its all-clear. That is today's owners, not necessarily those the alarm reached; the fallback above makes the same approximation, and it is accepted.
+
+## Amendment 2026-12-20 (issue #5025, decided by Aaron)
+
+- **The owners are texted too**, by H-20261220-text-owners-missing-diver: each owner with a textable phone gets the alarm by SMS once per report, and the all-clear by SMS if they were texted, not held by quiet hours. Email stays what "told" means. The shore contact is still not included: it has no consented phone.
 
 ## Minimum outcome to record
 

@@ -1,13 +1,21 @@
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
+import { recordSmsKeyword } from "@/db/messages/sms-opt-outs";
 import {
   fileIncidentReport,
   getIncidentReport,
   recordIncidentDraft,
   startIncidentReport,
 } from "@/db/safety/incident-reports";
-import { incidentReports, personRoles, shops, tripsWithDeleted, userAccounts } from "@/db/schema";
+import {
+  incidentReports,
+  peopleWithRemoved,
+  personRoles,
+  shops,
+  tripsWithDeleted,
+  userAccounts,
+} from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
@@ -15,12 +23,14 @@ import type { IncidentDraftFields } from "@/lib/safety/incident-reports";
 import { nowDate } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
+import { fakeSms } from "@/test/fakes";
 import { demoteOwnerToManager } from "@/test/staff-session";
 import {
   MISSING_DIVER_ALERT_LOOKBACK_MS,
   MISSING_DIVER_LEASE_MS,
   MISSING_DIVER_OVERDUE_MS,
   sendMissingDiverAlerts,
+  sendMissingDiverAllClear,
 } from "./missing-diver-alerts";
 
 // The push half of the send path, counted and made to throw on demand: the
@@ -443,5 +453,155 @@ describe("filing a report of a missing diver", () => {
     });
     expect(sent).toHaveLength(0);
     expect(await claimOf(target.reportId)).toBeNull();
+  });
+});
+
+/** Owners are texted at most once per report, and the all-clear too: H-20261220-text-owners-missing-diver */
+describe("texting the owners about a missing diver", () => {
+  const OWNER_PHONE = "+13055550101";
+  const SECOND_PHONE = "+13055550102";
+
+  async function phones(db: AppDb, shopId: string, numbers: Record<string, string>) {
+    await db
+      .update(peopleWithRemoved)
+      .set({ phone: null })
+      .where(eq(peopleWithRemoved.shopId, shopId));
+    for (const [personId, phone] of Object.entries(numbers)) {
+      await db.update(peopleWithRemoved).set({ phone }).where(eq(peopleWithRemoved.id, personId));
+    }
+  }
+
+  async function secondOwner(db: AppDb, shopId: string) {
+    const second = (await listStaff(db, shopId)).find(
+      (member) => !member.roles.includes("owner"),
+    )?.person;
+    if (!second) throw new Error("expected a second staff member");
+    await db.insert(personRoles).values({ personId: second.id, role: "owner" });
+    return second;
+  }
+
+  async function markFound(reportId: string, byPersonId: string) {
+    await ctx.db
+      .update(incidentReports)
+      .set({ missingFoundAt: nowDate(), missingFoundByPersonId: byPersonId })
+      .where(eq(incidentReports.id, reportId));
+  }
+
+  it("texts an owner with a textable phone once, naming the shop and departure and nobody", async () => {
+    const { db, shop, trip, owner, target } = await draft(missing);
+    await phones(db, shop.id, { [owner.id]: OWNER_PHONE });
+    const sms = fakeSms();
+    await fileIncidentReport(db, {
+      ...target,
+      provider: recorder().provider,
+      smsProvider: sms.provider,
+    });
+    expect(sms.sent.map((message) => message.to)).toEqual([OWNER_PHONE]);
+    const body = sms.sent[0]?.body ?? "";
+    expect(body).toContain(shop.name);
+    expect(body).toContain(trip.title);
+    expect(body).not.toContain("Ana Ruiz");
+    expect(body).not.toContain("18 m");
+    expect(body).not.toContain("North wall");
+  });
+
+  it("does not text again on a retry, which emails only the owner not reached", async () => {
+    const { db, shop, owner, target } = await draft(missing);
+    const second = await secondOwner(db, shop.id);
+    await phones(db, shop.id, { [owner.id]: OWNER_PHONE, [second.id]: SECOND_PHONE });
+    const [account] = await db
+      .select({ email: userAccounts.email })
+      .from(userAccounts)
+      .where(eq(userAccounts.personId, owner.id));
+    if (!account) throw new Error("expected a login");
+    const sms = fakeSms();
+    await fileIncidentReport(db, {
+      ...target,
+      provider: failingFor([account.email]).provider,
+      smsProvider: sms.provider,
+    });
+    expect(sms.sent.map((message) => message.to).sort()).toEqual([OWNER_PHONE, SECOND_PHONE]);
+
+    const again = fakeSms();
+    const retry = recorder();
+    expect(
+      await sendMissingDiverAlerts(db, { provider: retry.provider, smsProvider: again.provider }),
+    ).toMatchObject({ alerted: 1 });
+    expect(retry.sent.map((notification) => notification.to)).toEqual([account.email]);
+    expect(again.sent).toHaveLength(0);
+  });
+
+  it("sends the all-clear by text to the owners texted, once", async () => {
+    const { db, shop, owner, target } = await draft(missing);
+    const second = await secondOwner(db, shop.id);
+    await phones(db, shop.id, { [owner.id]: OWNER_PHONE });
+    await fileIncidentReport(db, {
+      ...target,
+      provider: recorder().provider,
+      smsProvider: fakeSms().provider,
+    });
+    await phones(db, shop.id, { [owner.id]: OWNER_PHONE, [second.id]: SECOND_PHONE });
+    await markFound(target.reportId, owner.id);
+    const sms = fakeSms();
+    const mail = recorder();
+    await sendMissingDiverAllClear(db, {
+      shopId: shop.id,
+      reportId: target.reportId,
+      provider: mail.provider,
+      smsProvider: sms.provider,
+    });
+    expect(sms.sent.map((message) => message.to)).toEqual([OWNER_PHONE]);
+    expect(sms.sent[0]?.body).toContain(shop.name);
+    expect(mail.sent.length).toBeGreaterThan(0);
+
+    const again = fakeSms();
+    await sendMissingDiverAllClear(db, {
+      shopId: shop.id,
+      reportId: target.reportId,
+      provider: recorder().provider,
+      smsProvider: again.provider,
+    });
+    expect(again.sent).toHaveLength(0);
+  });
+
+  it("texts no stop-listed or untextable phone, and still emails those owners", async () => {
+    const { db, shop, owner, target } = await draft(missing);
+    const stopped = await secondOwner(db, shop.id);
+    const local = await secondOwner(db, shop.id);
+    await phones(db, shop.id, {
+      [owner.id]: OWNER_PHONE,
+      [stopped.id]: SECOND_PHONE,
+      [local.id]: "555-1234",
+    });
+    await recordSmsKeyword(db, { phone: SECOND_PHONE, optedOut: true, keywordAt: nowDate() });
+    const sms = fakeSms();
+    const mail = recorder();
+    await fileIncidentReport(db, { ...target, provider: mail.provider, smsProvider: sms.provider });
+    expect(sms.sent.map((message) => message.to)).toEqual([OWNER_PHONE]);
+    const emailed = await db
+      .select({ email: userAccounts.email })
+      .from(userAccounts)
+      .where(inArray(userAccounts.personId, [stopped.id, local.id]));
+    expect(emailed).toHaveLength(2);
+    for (const { email } of emailed) {
+      expect(mail.sent.map((notification) => notification.to)).toContain(email);
+    }
+    expect(await sentAtOf(target.reportId)).toBeInstanceOf(Date);
+  });
+
+  it("texts nobody the alarm for a report found before its pass", async () => {
+    const found = await draft(missing);
+    await phones(found.db, found.shop.id, { [found.owner.id]: OWNER_PHONE });
+    await fileIncidentReport(found.db, { ...found.target, provider: recorder("failed").provider });
+    await markFound(found.target.reportId, found.owner.id);
+    const live = await draft(missing);
+    await fileIncidentReport(live.db, { ...live.target, provider: recorder("failed").provider });
+
+    const sms = fakeSms();
+    await sendMissingDiverAlerts(found.db, {
+      provider: recorder().provider,
+      smsProvider: sms.provider,
+    });
+    expect(sms.sent).toHaveLength(1);
   });
 });

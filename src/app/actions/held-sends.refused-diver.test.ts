@@ -213,6 +213,23 @@ describe("a fresh release to a diver a physician refused", () => {
     expect(await liveSeatRelease(seat)).toEqual([expect.objectContaining({ status: "pending" })]);
   });
 
+  it("is the owner's Send a new waiver on the roster, on a seat whose clean release was signed before the refusal", async () => {
+    const seat = await rosterSeat("Morning Two-Tank — Molasses Reef", 0);
+    const [signedBefore] = await liveSeatRelease(seat);
+    expect(signedBefore).toEqual(expect.objectContaining({ status: "completed" }));
+    await physicianSaysNo(seat);
+    expect(await notCleared(seat)).toBe(true);
+    await signIn(seat.owner.id, "owner");
+    const form = new FormData();
+    form.set("bookingId", seat.booking.id);
+
+    const landed = await redirectedTo(() => sendNewWaiverAction(seat.trip.id, form));
+
+    expect(landed).toMatch(/new-waiver-(sent|ready)/);
+    expect(await liveSeatRelease(seat)).toEqual([expect.objectContaining({ status: "pending" })]);
+    expect(await notCleared(seat)).toBe(true);
+  });
+
   it("is a captain's to hand over once the owner's Send a new waiver opened it", async () => {
     const seat = await rosterSeat("Deep Wreck Charter — the Duane on EANx", 0);
     await physicianSaysNo(seat);
