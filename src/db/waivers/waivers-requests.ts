@@ -459,6 +459,7 @@ async function openRelease(
     const outrankedByRefusal = (record: (typeof current)[number]) =>
       refusedAt instanceof Date &&
       isCleanCompletion(record) &&
+      // mutation-ok: a signature as new as the refusal is the governing record, so no refusal stands
       signatureTime(record) < refusedAt.getTime();
     const alreadyStanding = booking
       ? current.some(

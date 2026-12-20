@@ -51,9 +51,8 @@ export const sendNewWaiverAction = defineAction({
       bookingId,
       actorPersonId: s.user.personId,
     });
-    // A refusal recorded on another of the diver's seats has nothing to retire
-    // here: this seat simply never had a release of its own, and the new one is
-    // sent all the same. The refusal still outranks everything older than it.
+    // A refusal recorded elsewhere has nothing to retire on this seat: the new
+    // release replaces any older signature here, which the refusal outranks.
     if (!retired.ok && retired.reason === "not_authorized") return ctx.refuse();
     const delivered = await deliverWaiverBatch(dbi, s.user.shopId, {
       bookingIds: [bookingId],
