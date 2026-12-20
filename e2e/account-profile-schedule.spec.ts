@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, test } from "./fixtures";
 
@@ -45,12 +46,8 @@ test("account settings owns public visibility, and crew can switch schedule scop
   await expect(page).toHaveURL(new RegExp(`person=${other}`));
 });
 
-test("a staff introduction publishes separately from name consent and can be hidden or withdrawn", async ({
-  page,
-  privateShop,
-}) => {
-  const base = `/shop/${privateShop.slug}`;
-  await page.goto(`${base}/me/security`);
+async function publishIntroduction(page: Page, slug: string) {
+  await page.goto(`/shop/${slug}/me/security`);
   await page.getByText(t("staffing.publicProfile.heading"), { exact: true }).click();
   await page.getByRole("checkbox", { name: t("staffing.publicProfile.consent") }).check();
   await page
@@ -62,9 +59,23 @@ test("a staff introduction publishes separately from name consent and can be hid
     .fill("I love the early reef.");
   await page.getByRole("button", { name: t("staffing.crewConsent.save"), exact: true }).click();
   await expect(page.getByText(t("staffing.publicProfile.saved"))).toBeVisible();
+}
+
+test("a staff introduction publishes separately from name consent", async ({
+  page,
+  privateShop,
+}) => {
+  await publishIntroduction(page, privateShop.slug);
   await page.goto(`/s/${privateShop.slug}`);
   await expect(page.getByText("I love the early reef.", { exact: true })).toBeVisible();
-  await page.goto(`${base}/settings/features`);
+});
+
+test("the shop can hide every staff introduction from its public site", async ({
+  page,
+  privateShop,
+}) => {
+  await publishIntroduction(page, privateShop.slug);
+  await page.goto(`/shop/${privateShop.slug}/settings/features`);
   await page
     .getByRole("checkbox", { name: t("settings.main.features.publicStaffProfiles.label") })
     .uncheck();
@@ -72,7 +83,11 @@ test("a staff introduction publishes separately from name consent and can be hid
   await expect(page.getByText(t("settings.main.features.saved"), { exact: true })).toBeVisible();
   await page.goto(`/s/${privateShop.slug}`);
   await expect(page.getByText("I love the early reef.", { exact: true })).toHaveCount(0);
-  await page.goto(`${base}/me/security`);
+});
+
+test("a staffer can withdraw their introduction", async ({ page, privateShop }) => {
+  await publishIntroduction(page, privateShop.slug);
+  await page.goto(`/shop/${privateShop.slug}/me/security`);
   await page.getByText(t("staffing.publicProfile.heading"), { exact: true }).click();
   await page.getByRole("checkbox", { name: t("staffing.publicProfile.consent") }).uncheck();
   await page.getByRole("button", { name: t("staffing.crewConsent.save"), exact: true }).click();
