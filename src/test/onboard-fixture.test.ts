@@ -56,7 +56,6 @@ describe("onboarding capture teardown", () => {
       .values({
         shopName: "Real shop",
         region: "Florida",
-        runsBoat: false,
         currentSystem: "other",
         contactName: "Nour Haddad",
         email: "real@example.com",

@@ -15,7 +15,6 @@ function input(email = "requester@reef.invalid") {
   return {
     shopName: "Reef",
     region: "Keys",
-    runsBoat: true,
     currentSystem: "paper" as const,
     contactName: "Requester",
     email,

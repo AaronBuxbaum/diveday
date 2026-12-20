@@ -170,7 +170,6 @@ describe("the funnel rows", () => {
     const input = {
       shopName: "Reef Line Divers",
       region: "Key Largo",
-      runsBoat: true,
       currentSystem: "spreadsheet" as const,
       contactName: "Ana Ruiz",
       email: "ana@reefline.example",
@@ -182,7 +181,7 @@ describe("the funnel rows", () => {
     await recordSetupRequest(db, { ...input, source: "unknown" });
     await markSetupRequestNotified(db, sent.id);
 
-    expect(sent.runsBoat).toBe(true);
+    expect(sent.shopName).toBe("Reef Line Divers");
     expect(sent.notifiedAt).toBeNull();
     const counts = await countSetupRequestsBySource(db, week);
     expect(counts.sort((a, b) => a.source.localeCompare(b.source))).toEqual([

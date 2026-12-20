@@ -139,8 +139,8 @@ The mobile marketing header keeps the brand, demo or staff return, and Menu on o
 Secondary destinations, including Sign in, are disclosed with keyboard focus and Escape return.
 Setup remains human-assisted. Contact and shop details come first on `/get-set-up`; Current tool
 is optional and an unanswered tool is recorded without inventing a paper or other-tool answer.
-“What do you run?” offers boat dives, shore dives and pool sessions as optional boxes, so a shop
-without a boat reads as welcome (#4319).
+The form does not ask whether a shop runs boat dives, shore dives or pool sessions: every
+feature is on for a new shop, so the answer changed nothing (owner direction, 2026-12-19).
 
 Switching guides carry in-page contents. Detailed spreadsheet columns and the full import field
 reference expand in place, with direct fragment links that open the reference. Included and

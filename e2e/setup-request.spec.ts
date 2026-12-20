@@ -30,7 +30,6 @@ test("a shop asks to be set up from the pricing page and lands on the thank-you 
   await expect(
     page.getByText(diverTranslator("en-US")("marketing.setUp.next.reply")),
   ).toBeVisible();
-  await page.getByRole("checkbox", { name: "Boat dives" }).check();
   await page.getByRole("combobox", { name: "Current tool (optional)" }).selectOption("spreadsheet");
   await page.getByLabel("Your name").fill("Ana Ruiz");
   // A malformed address is refused in place, and nothing typed is lost.
@@ -104,7 +103,6 @@ test("a shop leaving FareHarbor asks from its guide and is sent back to that gui
 
   await page.getByLabel("Shop name").fill("Harbor Line Divers");
   await page.getByLabel("Town or region").fill("Islamorada, FL");
-  await page.getByRole("checkbox", { name: "Boat dives" }).check();
   await page.getByLabel("Your name").fill("Ana Ruiz");
   await page.getByLabel("Email").fill(`fareharbor-${Date.now()}@example.com`);
   await page

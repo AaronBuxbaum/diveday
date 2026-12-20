@@ -19,7 +19,6 @@ const AT = new Date("2026-10-21T12:00:00Z");
 const input = (email: string) => ({
   shopName: "Reef",
   region: "Keys",
-  runsBoat: true,
   currentSystem: "paper" as const,
   contactName: "Requester",
   email,

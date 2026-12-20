@@ -18,7 +18,6 @@ async function signUpIn(timezone: string) {
   const request = await recordSetupRequest(db, {
     shopName: "Reef Line Divers",
     region: "Anywhere",
-    runsBoat: true,
     currentSystem: "paper",
     contactName: "Ana Ruiz",
     email: "ana@reefline.example",

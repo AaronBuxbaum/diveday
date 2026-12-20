@@ -42,3 +42,7 @@ The market sheet of 2026-10-22 (item 5). The pricing FAQ answered "What do I hav
 ## Amendment 2026-10-25: no Reply-To from an unverified address
 
 Issue 2834. The alert set Reply-To to the address typed into the public form, on a mail that carries the request's single-use setup link. Nothing has verified that address, so a quoted reply sent the link, under a DiveDay mail, to whoever typed it. The alert now sets no Reply-To. The address stays in the body as "Email (unverified)", and the founder writes a new mail to it, without the link, once they have spoken to the shop. Verifying the address by click-to-confirm before it becomes a header was considered and not built: it adds a step for the requester to protect one reply path the founder can type by hand.
+
+## Amendment 2026-12-20: no question about boats, shore or pool
+
+Issue 5408. The form had grown from "do you run a boat?" into three boxes (boat dives, shore dives, pool sessions, issue 4319), and nothing but the onboarding mail and the stored row read them: shop creation ignored the answers. Once Aaron chose to keep every feature on for a new shop (#5071), he decided on 2026-12-19 that the form should not ask at all. The boxes, `SETUP_RUNS`, the mail's "Runs" line and the `setup_requests.runs_*` columns are gone, so the form asks six things.
