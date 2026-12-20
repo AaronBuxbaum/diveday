@@ -44,6 +44,11 @@ class QuickBooksRefreshTimeoutError extends Error {}
 
 type QuickBooksEnvironment = "sandbox" | "production";
 
+export type QuickBooksFetch = (
+  url: string,
+  init: RequestInit,
+) => Promise<Pick<Response, "ok" | "status" | "json">>;
+
 export type QuickBooksConfig = {
   clientId: string;
   clientSecret: string;
@@ -102,7 +107,7 @@ export function quickBooksAuthorizationUrl(input: {
 
 export async function exchangeQuickBooksCode(
   input: { config: QuickBooksConfig; code: string; redirectUri: string },
-  fetchImpl: typeof fetch = fetch,
+  fetchImpl: QuickBooksFetch = fetch,
 ): Promise<
   { status: "connected"; credentials: QuickBooksCredentials } | { status: "failed"; code: string }
 > {
@@ -211,7 +216,7 @@ async function refreshQuickBooksCredentials(
   integration: ShopIntegration,
   config: QuickBooksConfig,
   credentials: QuickBooksCredentials,
-  fetchImpl: typeof fetch,
+  fetchImpl: QuickBooksFetch,
   deliverySignal?: AbortSignal,
 ): Promise<QuickBooksCredentials | null> {
   const basic = Buffer.from(`${config.clientId}:${config.clientSecret}`).toString("base64");
@@ -285,7 +290,7 @@ async function quickBooksRequest(
     requestId: string;
     body?: Record<string, unknown>;
   },
-  fetchImpl: typeof fetch,
+  fetchImpl: QuickBooksFetch,
   deliverySignal?: AbortSignal,
 ): Promise<
   | { status: "ok"; data: Record<string, unknown> }
@@ -403,7 +408,7 @@ async function ensureQuickBooksCustomer(
   config: QuickBooksConfig,
   payload: QuickBooksOrderPayload,
   eventId: string,
-  fetchImpl: typeof fetch,
+  fetchImpl: QuickBooksFetch,
   deliverySignal?: AbortSignal,
 ): Promise<
   { status: "ok"; id: string | null } | { status: "failed"; code: string; retryable: boolean }
@@ -450,7 +455,7 @@ async function ensureQuickBooksItem(
   config: QuickBooksConfig,
   incomeAccountId: string,
   eventId: string,
-  fetchImpl: typeof fetch,
+  fetchImpl: QuickBooksFetch,
   deliverySignal?: AbortSignal,
 ): Promise<{ status: "ok"; id: string } | { status: "failed"; code: string; retryable: boolean }> {
   const existing = await getIntegrationSyncRecord(db, {
@@ -497,7 +502,7 @@ export async function deliverQuickBooksEvent(
   integration: ShopIntegration,
   event: IntegrationEvent,
   config: QuickBooksConfig,
-  fetchImpl: typeof fetch = fetch,
+  fetchImpl: QuickBooksFetch = fetch,
   deliverySignal?: AbortSignal,
 ): Promise<{ status: "delivered" } | { status: "failed"; code: string; retryable: boolean }> {
   if (event.eventType === "order.voided") {
@@ -612,7 +617,7 @@ async function voidQuickBooksSalesReceipt(
   integration: ShopIntegration,
   event: IntegrationEvent,
   config: QuickBooksConfig,
-  fetchImpl: typeof fetch,
+  fetchImpl: QuickBooksFetch,
   deliverySignal?: AbortSignal,
 ): Promise<{ status: "delivered" } | { status: "failed"; code: string; retryable: boolean }> {
   const lookup = {
