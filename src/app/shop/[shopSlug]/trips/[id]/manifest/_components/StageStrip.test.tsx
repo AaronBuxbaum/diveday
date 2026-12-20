@@ -129,6 +129,17 @@ describe("StageStrip", () => {
       [],
     );
   });
+
+  it("says a refused tap in a toast that arrives still", async () => {
+    const refuse = async () => ({ ok: false, reason: "error" }) as const;
+    render(<StageStrip action={refuse} copy={copy} current="boarding" />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Underway" }));
+    });
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(copy.errorRefusal);
+    expect(alert.className).not.toMatch(/animate-|rise-in|toast-dismiss/);
+  });
 });
 
 /**

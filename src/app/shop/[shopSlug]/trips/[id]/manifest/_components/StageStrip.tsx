@@ -187,7 +187,7 @@ export function StageStrip({
         </div>
       ) : null}
       {result && !result.ok ? (
-        <ErrorToast message={copy.errorRefusal} durationMs={SAFETY_TOAST_MS} />
+        <ErrorToast message={copy.errorRefusal} durationMs={SAFETY_TOAST_MS} still />
       ) : null}
     </section>
   );
