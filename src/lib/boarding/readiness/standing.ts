@@ -217,14 +217,13 @@ function saleLevelBlocker(
   evidence: StandingEvidence,
   minimumLevel: CertificationLevel,
 ): ReadinessBlocker | null {
-  const rungs = [
-    ...evidence.certifications.map((certification) => certification.level),
-    ...(evidence.declaredLevel ? [evidence.declaredLevel] : []),
-  ];
   const higher = (best: CertificationLevel | null, level: CertificationLevel) =>
     // mutation-ok: a tie in rank is the same level, so > and >= give the same level
     best === null || certificationRank(level) > certificationRank(best) ? level : best;
-  const heldLevel = rungs.reduce<CertificationLevel | null>(higher, null);
+  const { declaredLevel = null } = evidence;
+  const heldLevel = evidence.certifications
+    .map((certification) => certification.level)
+    .reduce<CertificationLevel | null>(higher, declaredLevel);
   const reached = (evidence.levelsInTraining ?? []).reduce<CertificationLevel | null>(
     higher,
     heldLevel,
