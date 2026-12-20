@@ -465,4 +465,32 @@ describe("integration backfill (issue #2606)", () => {
       ...[tip1, tip2].sort(byId).map((id) => `tip:${id}:paid`),
     ]);
   });
+
+  it("sends a partly refunded checkout's amount paid as the money the shop kept, as an order's is (#5402)", async () => {
+    const f = await priced();
+    const sale = await completedCheckout(f, 2, 4_000);
+    const [checkout] = await f.db
+      .select()
+      .from(checkoutsOfEitherPurpose)
+      .where(eq(checkoutsOfEitherPurpose.id, sale.checkoutId));
+    if (!checkout) throw new Error("expected the checkout");
+    const settled = checkout.settledTotalCents ?? checkout.totalCents;
+
+    const event = await enqueueCheckoutIntegrationEvent(f.db, {
+      shopId: f.shop.id,
+      checkoutId: sale.checkoutId,
+      eventType: "order.refunded",
+      idempotencyKey: `checkout:${sale.checkoutId}:refund:4000`,
+      refundCents: 4_000,
+    });
+
+    // One meaning for every source: amount paid is what is still held, refunded is beside it.
+    expect(event?.payload).toMatchObject({
+      source: "checkout",
+      totalCents: settled,
+      amountPaidCents: settled - 4_000,
+      refundedCents: 4_000,
+      refundCents: 4_000,
+    });
+  });
 });
