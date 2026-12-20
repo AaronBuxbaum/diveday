@@ -83,6 +83,7 @@ export type RowOutstandingInput = Pick<
   | "paymentMark"
   | "waiverStatus"
   | "waiverControl"
+  | "refusalRetired"
   | "identityUnconfirmed"
   | "flaggedPrompts"
   | "requiresGuardian"
@@ -233,6 +234,7 @@ export function rowOutstanding(
     materialsDone,
     waiverStatus,
     waiverControl,
+    refusalRetired,
     identityUnconfirmed,
     flaggedPrompts,
     requiresGuardian,
@@ -262,8 +264,9 @@ export function rowOutstanding(
     !person.email &&
     !textable;
   const counterLeadId = partyLeadId ?? (counterSeat ? booking.id : null);
+  const paperOverRefusal = waiverStatus === "medical_not_cleared" && !refusalRetired;
   const waiverRemedy =
-    waiverControl.action || (counterLeadId && !record) ? (
+    waiverControl.action || paperOverRefusal || (counterLeadId && !record) ? (
       <div className="mt-3">
         {counterLeadId && !record ? (
           <Link
@@ -274,47 +277,47 @@ export function rowOutstanding(
           </Link>
         ) : null}
         {waiverControl.action ? (
-          <>
-            <WaiverSendControl
-              surface="roster"
-              tripId={tripId}
-              bookingIds={[booking.id]}
-              label={waiverControl.label}
-              hint={waiverControl.hint}
-              pendingLabel={
-                waiverControl.action === "send"
-                  ? t("words.busy.sending")
-                  : t("trips.roster.resending")
-              }
-              confirmMessage={
-                waiverControl.confirm
-                  ? t("trips.roster.confirmResendWaiver", { name: person.fullName })
-                  : undefined
-              }
-              className={buttonClass({ variant: waiverControl.variant, size: "sm" })}
-              wrapperClassName=""
-              copy={waiverSendCopy(t)}
-            />
-            <PaperWaiverControl
-              action={markRosterWaiverInPersonAction}
-              bookingId={booking.id}
-              copy={paperWaiverCopy(t, "roster")}
-              requiresGuardian={requiresGuardian}
-              // A diver is standing at this departure, so the staffer here can truthfully say they
-              // watched both a namesake parent and child sign — the counter is the other such door,
-              // the diver's record deliberately not one.
-              offersNamesake
-              // Drawn on this row's own refusal, or on a page notice that
-              // named this booking, and on no other minor on the boat.
-              noticedNamesake={namesakeRefused}
-              // A page-level notice that landed the staffer back here reopens
-              // the form; a refusal of this form no longer navigates at all.
-              defaultOpen={namesakeRefused}
-              // The fallback under the row's leading action reads in quiet
-              // ink — a teal link out-shouted the bordered send pill above it
-              variant="ghost"
-            />
-          </>
+          <WaiverSendControl
+            surface="roster"
+            tripId={tripId}
+            bookingIds={[booking.id]}
+            label={waiverControl.label}
+            hint={waiverControl.hint}
+            pendingLabel={
+              waiverControl.action === "send"
+                ? t("words.busy.sending")
+                : t("trips.roster.resending")
+            }
+            confirmMessage={
+              waiverControl.confirm
+                ? t("trips.roster.confirmResendWaiver", { name: person.fullName })
+                : undefined
+            }
+            className={buttonClass({ variant: waiverControl.variant, size: "sm" })}
+            wrapperClassName=""
+            copy={waiverSendCopy(t)}
+          />
+        ) : null}
+        {waiverControl.action || paperOverRefusal ? (
+          <PaperWaiverControl
+            action={markRosterWaiverInPersonAction}
+            bookingId={booking.id}
+            copy={paperWaiverCopy(t, "roster")}
+            requiresGuardian={requiresGuardian}
+            // A diver is standing at this departure, so the staffer here can truthfully say they
+            // watched both a namesake parent and child sign — the counter is the other such door,
+            // the diver's record deliberately not one.
+            offersNamesake
+            // Drawn on this row's own refusal, or on a page notice that
+            // named this booking, and on no other minor on the boat.
+            noticedNamesake={namesakeRefused}
+            // A page-level notice that landed the staffer back here reopens
+            // the form; a refusal of this form no longer navigates at all.
+            defaultOpen={namesakeRefused}
+            // The fallback under the row's leading action reads in quiet
+            // ink — a teal link out-shouted the bordered send pill above it
+            variant="ghost"
+          />
         ) : null}
       </div>
     ) : null;

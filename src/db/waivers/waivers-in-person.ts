@@ -336,11 +336,11 @@ export async function recordInPersonWaiver(
     });
     if (!evidence) return { ok: false, reason: "invalid_signature" };
 
-    if (refusalToRetire?.bookingId) {
+    if (refusalToRetire) {
       await retireDeclinedMedicalReview(tx, {
         shopId: input.shopId,
-        bookingId: refusalToRetire.bookingId,
         now,
+        ...(signer.bookingId ? { bookingId: signer.bookingId } : { personId: signer.personId }),
       });
     }
     // Retire this booking's pending link and any lapsed release; other bookings' links are left alone.

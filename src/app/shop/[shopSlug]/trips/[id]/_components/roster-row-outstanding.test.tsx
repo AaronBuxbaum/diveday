@@ -113,3 +113,34 @@ describe("rowOutstanding, from the seat's facts and three drawn parts", () => {
     ).toBe(true);
   });
 });
+
+describe("a seat a physician refused", () => {
+  const refused = (refusalRetired: boolean) =>
+    renderRoster({
+      roster: [entry("r", "Rae Quill")],
+      readiness: new Map([
+        [
+          "r",
+          {
+            ...readinessRow("blocked", [{ code: "medical_not_cleared", params: undefined }]),
+            seatWaiver: {
+              standing: "medical_not_cleared",
+              control: refusalRetired ? "none" : "medical_not_cleared",
+              refusalRetired,
+            },
+          },
+        ],
+      ]) as ReadinessByBooking,
+      waivers: new Map([["r", signedWaiver]]) as WaiverByBooking,
+    });
+
+  it("offers any staffer the paper form, which clears the diver", () => {
+    refused(false);
+    expect(screen.getByRole("button", { name: "Mark signed on paper" })).toBeVisible();
+  });
+
+  it("offers it once, beside the fresh link, after the refusal is retired", () => {
+    refused(true);
+    expect(screen.getAllByRole("button", { name: "Mark signed on paper" })).toHaveLength(1);
+  });
+});

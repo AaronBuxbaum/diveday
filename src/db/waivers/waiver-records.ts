@@ -163,7 +163,7 @@ export async function supersedeLiveWaivers(db: DbExecutor, scope: WaiverSupersed
 
 export async function retireDeclinedMedicalReview(
   db: DbExecutor,
-  input: { shopId: string; bookingId: string; now: Date },
+  input: { shopId: string; now: Date } & ({ bookingId: string } | { personId: string }),
 ) {
   return db
     .update(waiverRecords)
@@ -171,7 +171,9 @@ export async function retireDeclinedMedicalReview(
     .where(
       and(
         eq(waiverRecords.shopId, input.shopId),
-        eq(waiverRecords.bookingId, input.bookingId),
+        "bookingId" in input
+          ? eq(waiverRecords.bookingId, input.bookingId)
+          : eq(waiverRecords.personId, input.personId),
         eq(waiverRecords.status, "medical_review"),
         isNotNull(waiverRecords.medicalClearanceDeclinedAt),
         isNull(waiverRecords.medicalClearedAt),
