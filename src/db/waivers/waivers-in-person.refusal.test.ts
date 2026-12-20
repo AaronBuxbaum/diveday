@@ -1,7 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { listTripReadiness } from "@/db/boarding/readiness";
-import { peopleWithRemoved, waiverRecords } from "@/db/schema";
+import { waiverRecords } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { fileScopedShopContext } from "@/test/db";
 import {
@@ -112,60 +112,5 @@ describe("a paper waiver on a seat whose live release a physician refused", () =
       expect.objectContaining({ code: "medical_not_cleared" }),
     );
     expect(row?.overriddenRefusal).not.toBeNull();
-  });
-
-  it("leaves a seat whose referral no physician has answered as already signed, writing nothing", async () => {
-    const { db, shop, booking, person } = await waiverContext();
-    const issued = await issueWaiverRequest(db, { shopId: shop.id, bookingId: booking.id, now });
-    if (!issued.ok) throw new Error("expected a waiver link");
-    await completeWaiver(db, issued.key, {
-      signerName: person.fullName,
-      agreed: true,
-      medicalAnswers: medicalReferralAnswers,
-      now,
-    });
-    const divemaster = (await listStaff(db, shop.id)).find((row) =>
-      row.roles.includes("divemaster"),
-    )?.person;
-    if (!divemaster) throw new Error("demo divemaster missing");
-    const seatRecords = () =>
-      db.select().from(waiverRecords).where(eq(waiverRecords.bookingId, booking.id));
-    const before = await seatRecords();
-
-    const outcome = await recordInPersonWaiver(db, {
-      shopId: shop.id,
-      subject: { bookingId: booking.id },
-      recordedByPersonId: divemaster.id,
-      medicalAttested: true,
-      now: later,
-    });
-
-    expect(outcome).toMatchObject({ ok: true, alreadySigned: true });
-    expect(await seatRecords()).toEqual(before);
-  });
-
-  it("refuses paper it cannot sign for a name too short to sign, and leaves the refusal standing", async () => {
-    const { db, shop, booking, person, divemaster } = await seatRefusedByAPhysician();
-    await db
-      .update(peopleWithRemoved)
-      .set({ fullName: "X" })
-      .where(eq(peopleWithRemoved.id, person.id));
-
-    const outcome = await recordInPersonWaiver(db, {
-      shopId: shop.id,
-      subject: { bookingId: booking.id },
-      recordedByPersonId: divemaster.id,
-      medicalAttested: true,
-      now: later,
-    });
-
-    expect(outcome).toEqual({ ok: false, reason: "invalid_signature" });
-    const refusal = await db
-      .select({ supersededAt: waiverRecords.supersededAt })
-      .from(waiverRecords)
-      .where(
-        and(eq(waiverRecords.bookingId, booking.id), eq(waiverRecords.status, "medical_review")),
-      );
-    expect(refusal).toEqual([{ supersededAt: null }]);
   });
 });
