@@ -15,7 +15,7 @@ function fakeCaches(failPutFor?: string, stores = new Map<string, Map<string, Re
         },
       };
     },
-  } as unknown as CacheStorage;
+  };
   return { caches, stores };
 }
 
