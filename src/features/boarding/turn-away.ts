@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { standingArrivalStatus } from "@/db/boarding/arrival-provenance";
-import { spendSightingsOfReleasedSeat } from "@/db/boarding/boarding-observations";
+import { spendOpenSightingsOfSeat } from "@/db/boarding/boarding-observations";
 import { publishManifestEvent } from "@/db/boarding/manifest-events";
 import { onTheWaterByRollCall } from "@/db/boarding/manifests";
 import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
@@ -116,7 +116,7 @@ export async function turnBookingAway(
       .where(and(eq(bookings.id, seat.id), seatHeld))
       .returning({ id: bookings.id });
     if (!updated) return { ok: false, reason: "already_marked" };
-    await spendSightingsOfReleasedSeat(tx, input.shopId, seat.id, now);
+    await spendOpenSightingsOfSeat(tx, input.shopId, seat.id, now);
     // A checkout opened before the release would charge for a seat the shop may sell.
     await expirePendingCheckoutsForBooking(tx, input.shopId, seat.id);
 

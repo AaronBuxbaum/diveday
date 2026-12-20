@@ -408,7 +408,7 @@ async function settleOne(
   return done("applied", null);
 }
 
-export async function spendSightingsOfReleasedSeat(
+export async function spendOpenSightingsOfSeat(
   tx: DbExecutor,
   shopId: string,
   bookingId: string,

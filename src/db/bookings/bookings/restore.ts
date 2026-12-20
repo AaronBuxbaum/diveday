@@ -1,5 +1,6 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { arrivalTrailHighWater } from "@/db/boarding/arrival-provenance";
+import { spendOpenSightingsOfSeat } from "@/db/boarding/boarding-observations";
 import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
 import {
   dateRequestOfferBookingFor,
@@ -174,6 +175,7 @@ export async function restoreBooking(
       trip,
       participantType: booking.participantType,
     });
+    await spendOpenSightingsOfSeat(tx, shopId, bookingId, nowDate());
     if (trail) {
       await recordSeatChange(tx, {
         shopId,

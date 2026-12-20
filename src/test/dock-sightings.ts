@@ -51,6 +51,12 @@ export async function departedTwoSeatBoat(db: AppDb, shopId: string) {
     return row?.status;
   };
 
+  const leaveSightingOpenOnBookedSeat = (bookingId: string) =>
+    db
+      .update(boardingObservations)
+      .set({ state: "conflict", conflictCode: "trip_full" })
+      .where(eq(boardingObservations.bookingId, bookingId));
+
   async function heldAgainUnderAnOldSighting() {
     const early = await book("Early Diver");
     const second = await book("Second Diver");
@@ -62,6 +68,7 @@ export async function departedTwoSeatBoat(db: AppDb, shopId: string) {
     if ((await restoreBooking(db, shopId, early)) !== "restored") {
       throw new Error("the early diver was not put back");
     }
+    await leaveSightingOpenOnBookedSeat(early);
     return { early, second, walkUp };
   }
 
