@@ -52,7 +52,7 @@ import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { OFFLINE_EVENT_SKEW_MS } from "@/lib/boarding/offline-events";
 import { seatName } from "@/lib/bookings/held-seat";
-import type { NotificationProvider } from "@/lib/messages/notifications";
+import type { NotificationProvider, SmsProvider } from "@/lib/messages/notifications";
 import { log } from "@/lib/platform/log";
 import {
   INCIDENT_SHORT_TEXT_MAX,
@@ -381,8 +381,7 @@ export async function raiseMissingDiverAlert(
     tripId: string;
     subject: MissingSubject;
     actorPersonId: string;
-    provider?: NotificationProvider;
-  },
+  } & Senders,
 ): Promise<MissingDiverRaise> {
   const raised = await db.transaction(
     async (tx): Promise<{ result: MissingDiverRaise; send: string | null }> => {
@@ -441,7 +440,7 @@ export async function raiseMissingDiverAlert(
   // After the commit, as filing does: the send never undoes the raise, and a
   // failed send is given back for the next tap or the hourly pass.
   try {
-    await sendMissingDiverAlerts(db, { reportId: raised.send, provider: input.provider });
+    await sendMissingDiverAlerts(db, { ...input, reportId: raised.send });
   } catch {
     log("incident.missing_diver_alert_failed", "error", { tripId: input.tripId });
   }
@@ -469,7 +468,7 @@ export type MissingDiverFound =
  */
 export async function markMissingDiverFound(
   db: AppDb,
-  input: WriteTarget & { provider?: NotificationProvider },
+  input: WriteTarget & Senders,
 ): Promise<MissingDiverFound> {
   const found = await db.transaction(async (tx): Promise<MissingDiverFound> => {
     const { report, allowed, viewer } = await lockForWrite(tx, input);
@@ -516,11 +515,7 @@ export async function markMissingDiverFound(
     // What the all-clear really did, so the reply never claims more.
     let allClear: MissingDiverAllClearOutcome = "skipped";
     try {
-      allClear = await sendMissingDiverAllClear(db, {
-        shopId: input.shopId,
-        reportId: input.reportId,
-        provider: input.provider,
-      });
+      allClear = await sendMissingDiverAllClear(db, input);
     } catch {
       log("incident.missing_diver_all_clear_failed", "error", { reportId: input.reportId });
     }
@@ -537,8 +532,7 @@ export async function markMissingSubjectFound(
     tripId: string;
     subject: MissingSubject;
     actorPersonId: string;
-    provider?: NotificationProvider;
-  },
+  } & Senders,
 ): Promise<MissingDiverFound> {
   const open = (await openMissingAlerts(db, input.shopId, input.tripId)).find((row) =>
     input.subject.kind === "diver"
@@ -595,6 +589,7 @@ export async function mayStartTripIncidentReport(
 
 /** Which report a write is for: the shop, the departure it hangs off, and who is writing. */
 type WriteTarget = { shopId: string; reportId: string; tripId: string; actorPersonId: string };
+type Senders = { provider?: NotificationProvider; smsProvider?: SmsProvider };
 
 /** The report locked for writing, read without the `trips` view (it outlives a deleted departure). */
 async function lockForWrite(
@@ -681,7 +676,7 @@ export async function recordIncidentDraft(
 /** File a draft, refused with what it still needs; never updated after. */
 export async function fileIncidentReport(
   db: AppDb,
-  input: WriteTarget & { provider?: NotificationProvider },
+  input: WriteTarget & Senders,
 ): Promise<
   | { ok: true }
   | { ok: false; reason: Exclude<IncidentWriteRefusal, "incomplete"> }
@@ -722,7 +717,7 @@ export async function fileIncidentReport(
   // After commit: a failed send is retried hourly (H-20261016-missing-diver-report-alerts).
   if (filed.ok && missingDiver) {
     try {
-      await sendMissingDiverAlerts(db, { reportId: input.reportId, provider: input.provider });
+      await sendMissingDiverAlerts(db, input);
     } catch {
       log("incident.missing_diver_alert_failed", "error", { reportId: input.reportId });
     }

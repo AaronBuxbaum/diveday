@@ -245,7 +245,7 @@ export const diveRecencyLine = (t: StaffTranslator, band: DiverLine["lastDivedBa
  * A diver's kit as one cell: each piece with the size to pull it in, or the one word that says why
  * there is nothing to pull.
  */
-export const kitCell = (t: StaffTranslator, line: DiverLine) => {
+export const kitCell = (t: StaffTranslator, line: Pick<DiverLine, "items" | "state">) => {
   if (line.items.length === 0) {
     return (
       <span className="text-muted">

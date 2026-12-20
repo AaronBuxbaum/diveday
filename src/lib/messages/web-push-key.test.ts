@@ -41,7 +41,7 @@ describe("pushSupport", () => {
     PushManager: {},
     Notification: {},
     matchMedia: () => ({ matches: false }),
-  } as unknown as Parameters<typeof pushSupport>[0];
+  };
 
   it("reports a normal browser with all three APIs as supported", () => {
     expect(pushSupport(desktop)).toBe("supported");
@@ -64,7 +64,7 @@ describe("pushSupport", () => {
       PushManager: {},
       Notification: {},
       matchMedia: () => ({ matches: false }),
-    } as unknown as Parameters<typeof pushSupport>[0];
+    };
     expect(pushSupport(iosTab)).toBe("needs-home-screen");
   });
 
@@ -78,7 +78,7 @@ describe("pushSupport", () => {
       PushManager: {},
       Notification: {},
       matchMedia: () => ({ matches: false }),
-    } as unknown as Parameters<typeof pushSupport>[0];
+    };
     expect(pushSupport(iosInstalled)).toBe("supported");
   });
 });

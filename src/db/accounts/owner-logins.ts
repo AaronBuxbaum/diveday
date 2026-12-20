@@ -24,6 +24,7 @@ export async function roleLogins(
       fullName: people.fullName,
       email: userAccounts.email,
       locale: people.locale,
+      phone: people.phone,
     })
     .from(userAccounts)
     .innerJoin(people, eq(people.id, userAccounts.personId))
