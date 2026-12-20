@@ -79,20 +79,27 @@ export async function openCancelledSeatHolds(
     );
 }
 
-export async function finishCancelledSeatHold(
+export async function drawDownCancelledSeatHold(
   db: DbExecutor,
   shopId: string,
-  holdId: string,
+  hold: { id: string; amountCents: number },
+  refundedCents: number,
 ): Promise<void> {
+  const stillHeldCents = hold.amountCents - refundedCents;
   await db
     .update(paymentOperationIntents)
-    .set({ status: "succeeded", resolvedAt: nowDate() })
+    .set(
+      stillHeldCents > 0
+        ? { amountCents: stillHeldCents }
+        : { status: "succeeded", resolvedAt: nowDate() },
+    )
     .where(
       and(
         eq(paymentOperationIntents.shopId, shopId),
-        eq(paymentOperationIntents.id, holdId),
+        eq(paymentOperationIntents.id, hold.id),
         eq(paymentOperationIntents.status, "started"),
         eq(paymentOperationIntents.errorMessage, SETTLEMENT_ON_CANCELLED_SEAT),
+        eq(paymentOperationIntents.amountCents, hold.amountCents),
       ),
     );
 }

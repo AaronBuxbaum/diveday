@@ -5,7 +5,7 @@ import { recordCheckoutCollection } from "@/db/money/collection-ledger";
 import { applyStripeRefundedTotalToOrder } from "@/db/money/orders";
 import {
   awaitingStripeReconciliation,
-  finishCancelledSeatHold,
+  drawDownCancelledSeatHold,
   finishRefundedSettlementHolds,
   notAHeldSettlement,
   openCancelledSeatHolds,
@@ -399,8 +399,14 @@ async function applyStripeChargeRefund(
             );
     const cancelledSeatHolds = await openCancelledSeatHolds(tx, current.shopId, current.id);
     const [onlyHold, ...otherHolds] = cancelledSeatHolds;
-    if (onlyHold && otherHolds.length === 0 && onlyHold.amountCents === delta) {
-      await finishCancelledSeatHold(tx, current.shopId, onlyHold.id);
+    const heldOnOnlyHold = otherHolds.length === 0 ? onlyHold?.amountCents : null;
+    if (onlyHold && heldOnOnlyHold != null && delta <= heldOnOnlyHold) {
+      await drawDownCancelledSeatHold(
+        tx,
+        current.shopId,
+        { id: onlyHold.id, amountCents: heldOnOnlyHold },
+        delta,
+      );
       return { status: "checkout_refunded" };
     }
     const [seat, ...others] =
