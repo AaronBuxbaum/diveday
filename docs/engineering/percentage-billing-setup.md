@@ -44,7 +44,8 @@ Use test-mode fixtures only. Do not run the setup against live accounts as part 
   native-currency Stripe prices before enabling billing for another currency.
 - Missing exact settlement totals, missing enabled-tax evidence and contradictory totals hold
   the affected checkout, not the month: the close leaves it out and lists it in the statement's
-  `held_checkouts`, and its amount is billed in the first close after its evidence is recorded
+  `held_checkouts`, and its amount is billed in the first close after its evidence is recorded; only
+  a held checkout is carried, so free-period money in a closed month is never billed later
   (H-20261220-bill-held-receipts-later). Resolve source evidence; do not substitute the quote.
 - A statement still unreported past the meter's 34-day window, with nothing ever sent for it, is
   billed once as a one-off invoice. One with an earlier send attempt is logged as
