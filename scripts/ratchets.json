@@ -278,7 +278,7 @@
     "src/features/bookings/seat-claims/store.ts": 902,
     "src/features/people/divers/store.test.ts": 2768,
     "src/lib/boarding/offline-manifests.ts": 1220,
-    "src/lib/waivers/waivers.ts": 1300
+    "src/lib/waivers/waivers.ts": 1299
   },
   "harness-module-mocks": {
     "//": "Hand-written mocks of next/navigation, next/cache, next/headers, @/features/accounts/session, @/db/accounts/auth, @/lib/platform/rate-limit, @/lib/platform/request-ip, @/lib/platform/analytics, @/i18n/request, next/server, @sentry/nextjs and @/features/platform/sentry-dsn per file under src (tests and their helpers); the harness owns those fakes. Written by `node scripts/check-db-mocks.mjs --write`. Each number may only go down — see scripts/check-db-mocks.mjs.",
