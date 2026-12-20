@@ -202,6 +202,11 @@ describe("applyBillingEffect", () => {
       changed({ subscriptionId: "sub_b", currency: null, occurredAt: later(30) }),
     );
     expect((await getShopSubscription(db, shop.id))?.subscriptionCurrency).toBeNull();
+    await applyBillingEffect(
+      db,
+      changed({ subscriptionId: "sub_b", currency: "jpy", occurredAt: later(40) }),
+    );
+    expect((await getShopSubscription(db, shop.id))?.subscriptionCurrency).toBe("jpy");
   });
 
   it("stamps the card-added instant when Checkout links first", async () => {
