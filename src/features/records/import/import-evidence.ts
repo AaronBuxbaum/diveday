@@ -13,7 +13,8 @@ import { recordSignedWaiver } from "@/db/waivers/waiver-records";
 import type { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
 import { NOTHING_RENTED } from "@/lib/gear/rentals";
 import { type PreparedRow, parseImportedMoney } from "@/lib/records/import";
-import { calendarDateToUtcMidnight } from "@/lib/time/calendar-date";
+import type { CalendarDate } from "@/lib/time/calendar-date";
+import { wallTimeToUtc } from "@/lib/time/zoned";
 import { isCompletedWaiverCurrent, isUnclearedReferral } from "@/lib/waivers/waivers";
 import type { DeclinedSizeNote, ImportSummary } from "./store";
 
@@ -47,6 +48,7 @@ export async function writeEvidence(
     template: Awaited<ReturnType<typeof getCurrentWaiverTemplate>> | null;
     importedByPersonId: string;
     shopCurrency: string;
+    shopTimezone: string;
     locale: string;
     declinedSizeNote: DeclinedSizeNote;
   },
@@ -60,6 +62,7 @@ export async function writeEvidence(
     template,
     importedByPersonId,
     shopCurrency,
+    shopTimezone,
     locale,
     declinedSizeNote,
   } = ctx;
@@ -285,7 +288,9 @@ export async function writeEvidence(
       } else if (hasCurrentCompleted) {
         summary.waiversSkippedExisting += 1;
       } else {
-        const signedAt = row.waiver.signedAt ? calendarDateToUtcMidnight(row.waiver.signedAt) : now;
+        const signedAt = row.waiver.signedAt
+          ? paperDateAtNoonInShopZone(row.waiver.signedAt, shopTimezone)
+          : now;
         await recordSignedWaiver(tx, shopId, {
           bookingId: null,
           personId,
@@ -324,6 +329,11 @@ export async function writeEvidence(
       summary.sizesDeclined += 1;
     }
   }
+}
+
+function paperDateAtNoonInShopZone(date: CalendarDate, timeZone: string): Date {
+  const [year, month, day] = date.split("-").map(Number) as [number, number, number];
+  return wallTimeToUtc({ year, month, day, hour: 12, minute: 0 }, timeZone);
 }
 
 /** The body is the key: re-running the file must not stack a second copy. */

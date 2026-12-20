@@ -18,6 +18,8 @@ import {
 } from "@/db/schema/index";
 import { rentalFitSizeText as fitSize } from "@/lib/gear/rental-fit-text";
 import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/gear/rentals";
+import { guardianSignatureMissing, signingDate } from "@/lib/people/guardian";
+import type { CalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { isCompletedWaiverCurrent } from "@/lib/waivers/waivers";
 import { fileScopedShopContext } from "@/test/db";
@@ -530,6 +532,39 @@ describe("commitContactImport — imported waiver acceptance (ADR 20260724-impor
     // version check is exempt for an imported record precisely so it isn't
     // wrongly read as stale for that reason alone.
     expect(isCompletedWaiverCurrent(record, 999, new Date("2025-03-02T00:00:00Z"))).toBe(true);
+  });
+
+  it("lands the paper's date on that day west of UTC: an 18th-birthday release needs no guardian, the day before still does", async () => {
+    const { db, shop } = ctx;
+    const timezone = "America/New_York";
+    await db.update(shops).set({ timezone }).where(eq(shops.id, shop.id));
+    const importer = await accountPersonId(db, DEV_STAFF_LOGINS.owner.email);
+    const csv = [
+      "full_name,email,date_of_birth,waiver_accepted,waiver_signed_at",
+      "Birthday Bea,bea.import@example.com,2007-06-15,yes,2025-06-15",
+      "Eve Before,eve.import@example.com,2007-06-15,yes,2025-06-14",
+    ].join("\n");
+    await commitContactImport(db, shop.id, prepareContactImport(csv), importer);
+
+    const signedRecord = async (email: string) => {
+      const person = await personByEmail(db, shop.id, email);
+      if (!person) throw new Error(`${email} not created`);
+      const [record] = await db
+        .select()
+        .from(waiverRecords)
+        .where(eq(waiverRecords.personId, person.id));
+      if (!record?.signedAt) throw new Error(`${email} has no signed record`);
+      return record;
+    };
+    const signer = { dateOfBirth: "2007-06-15" as CalendarDate, timezone, minorDeclared: false };
+
+    const onBirthday = await signedRecord("bea.import@example.com");
+    expect(signingDate(onBirthday.signedAt as Date, timezone)).toBe("2025-06-15");
+    expect(guardianSignatureMissing(onBirthday, signer)).toBe(false);
+
+    const signedAtSeventeen = await signedRecord("eve.import@example.com");
+    expect(signingDate(signedAtSeventeen.signedAt as Date, timezone)).toBe("2025-06-14");
+    expect(guardianSignatureMissing(signedAtSeventeen, signer)).toBe(true);
   });
 
   it("falls back to the import date when the row gives no parseable acceptance date", async () => {

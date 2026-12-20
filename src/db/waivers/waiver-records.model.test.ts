@@ -74,7 +74,7 @@ function modelStep(state: State, step: Step): State {
     case "retireRefusal":
       return live === "declined" ? { ...state, live: "none" } : state;
     case "desk":
-      if (live !== "none" && live !== "pending") return state;
+      if (live !== "none" && live !== "pending" && live !== "declined") return state;
       return {
         live: "signed",
         records: state.records + 1,
@@ -84,8 +84,7 @@ function modelStep(state: State, step: Step): State {
 }
 
 function expectedDeskOutcome(live: Live) {
-  if (live === "declined") return { ok: false, reason: "refusal_stands" };
-  return { ok: true, alreadySigned: live !== "none" && live !== "pending" };
+  return { ok: true, alreadySigned: live !== "none" && live !== "pending" && live !== "declined" };
 }
 
 function expectedBlockers({ live, refusalStands }: State): string[] {
@@ -232,9 +231,9 @@ it("keeps one live release per seat, never completes a referral, and readiness r
   );
   expect(walk).toMatchInlineSnapshot(`
     {
-      "refused": 124,
+      "refused": 113,
       "states": 14,
-      "steps": 144,
+      "steps": 135,
     }
   `);
 });

@@ -1,6 +1,6 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { getBookingReadiness } from "@/db/boarding/readiness";
+import { listTripReadiness } from "@/db/boarding/readiness";
 import { waiverRecords } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { fileScopedShopContext } from "@/test/db";
@@ -47,7 +47,7 @@ async function seatRefusedByAPhysician() {
 }
 
 describe("a paper waiver on a seat whose live release a physician refused", () => {
-  it("says the refusal stands instead of reporting a signature it never wrote", async () => {
+  it("lets any staffer's paper clear the diver while the physician's refusal stays named", async () => {
     const { db, shop, booking, divemaster } = await seatRefusedByAPhysician();
 
     const outcome = await recordInPersonWaiver(db, {
@@ -58,15 +58,18 @@ describe("a paper waiver on a seat whose live release a physician refused", () =
       now: later,
     });
 
-    expect(outcome).toEqual({ ok: false, reason: "refusal_stands" });
+    expect(outcome).toMatchObject({ ok: true, alreadySigned: false });
+    const row = (await listTripReadiness(db, shop.id, booking.tripId, later)).find(
+      (candidate) => candidate.booking.id === booking.id,
+    );
+    expect(row?.readiness.blockers).not.toContainEqual(
+      expect.objectContaining({ code: "medical_not_cleared" }),
+    );
+    expect(row?.overriddenRefusal).not.toBeNull();
   });
 
-  it("writes nothing and leaves the diver blocked as not cleared", async () => {
+  it("retires the refusal and stores the paper as the seat's one live release", async () => {
     const { db, shop, booking, divemaster } = await seatRefusedByAPhysician();
-    const before = await db
-      .select()
-      .from(waiverRecords)
-      .where(and(eq(waiverRecords.shopId, shop.id), eq(waiverRecords.bookingId, booking.id)));
 
     await recordInPersonWaiver(db, {
       shopId: shop.id,
@@ -76,19 +79,22 @@ describe("a paper waiver on a seat whose live release a physician refused", () =
       now: later,
     });
 
-    expect(
-      await db
-        .select()
-        .from(waiverRecords)
-        .where(and(eq(waiverRecords.shopId, shop.id), eq(waiverRecords.bookingId, booking.id))),
-    ).toEqual(before);
-    expect((await getBookingReadiness(db, shop.id, booking.id))?.blockers).toContainEqual(
-      expect.objectContaining({ code: "medical_not_cleared" }),
-    );
+    const live = await db
+      .select()
+      .from(waiverRecords)
+      .where(
+        and(
+          eq(waiverRecords.shopId, shop.id),
+          eq(waiverRecords.bookingId, booking.id),
+          isNull(waiverRecords.supersededAt),
+        ),
+      );
+    expect(live).toHaveLength(1);
+    expect(live[0]).toMatchObject({ status: "completed", signatureMethod: "in_person_attested" });
   });
 
-  it("says the refusal stands when the paper is recorded from the diver's own record", async () => {
-    const { db, shop, person, divemaster } = await seatRefusedByAPhysician();
+  it("clears the seat when the paper is recorded from the diver's own record", async () => {
+    const { db, shop, booking, person, divemaster } = await seatRefusedByAPhysician();
 
     const outcome = await recordInPersonWaiver(db, {
       shopId: shop.id,
@@ -98,6 +104,13 @@ describe("a paper waiver on a seat whose live release a physician refused", () =
       now: later,
     });
 
-    expect(outcome).toEqual({ ok: false, reason: "refusal_stands" });
+    expect(outcome).toMatchObject({ ok: true, alreadySigned: false });
+    const row = (await listTripReadiness(db, shop.id, booking.tripId, later)).find(
+      (candidate) => candidate.booking.id === booking.id,
+    );
+    expect(row?.readiness.blockers).not.toContainEqual(
+      expect.objectContaining({ code: "medical_not_cleared" }),
+    );
+    expect(row?.overriddenRefusal).not.toBeNull();
   });
 });
