@@ -33,6 +33,7 @@ import { nowDate } from "@/lib/time/clock";
 import {
   bookingRecordLapsed,
   effectiveWaiverForBooking,
+  isCleanCompletion,
   isCompletedWaiverCurrent,
   isUnclearedReferral,
   waiverClockInstant,
@@ -453,10 +454,17 @@ async function openRelease(
         (record) => !isUnclearedReferral(record) || signatureTime(clean) > signatureTime(record),
       ),
     );
+    const refusedAt = await standingRefusalAt(tx, input.shopId, personId, clockAt);
+    // H-20261007-after-physician-says-no: a standing refusal outranks every clean signature older than it.
+    const outrankedByRefusal = (record: (typeof current)[number]) =>
+      refusedAt instanceof Date &&
+      isCleanCompletion(record) &&
+      signatureTime(record) < refusedAt.getTime();
     const alreadyStanding = booking
       ? current.some(
           (record) =>
             record.status !== "pending" &&
+            !outrankedByRefusal(record) &&
             !bookingRecordLapsed(
               record,
               template.materialGeneration,
@@ -481,7 +489,6 @@ async function openRelease(
         record.templateVersion === template.version &&
         record.templateGeneration === template.materialGeneration,
     );
-    const refusedAt = await standingRefusalAt(tx, input.shopId, personId, clockAt);
     if (
       refusedAt &&
       !(live && live.createdAt > refusedAt) &&
