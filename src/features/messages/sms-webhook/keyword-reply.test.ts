@@ -65,6 +65,7 @@ describe("handleSmsKeyword: C, M and the code by text, as on WhatsApp", () => {
     expect(sms.sent).toHaveLength(1);
     expect(sms.sent[0]?.to).toBe(PHONE);
     expect(sms.sent[0]?.body).toContain(reef.title);
+    expect(sms.sent[0]?.body.startsWith(`${shop.name}:`)).toBe(true);
     expect(sms.sent[0]?.body).toMatch(CODE);
     const [row] = await db
       .select({ channel: inboundMessages.channel, keywordIntent: inboundMessages.keywordIntent })
@@ -74,7 +75,7 @@ describe("handleSmsKeyword: C, M and the code by text, as on WhatsApp", () => {
   });
 
   it("releases the seat when the code it sent comes back from the same phone", async () => {
-    const { db, bookingId, now } = await seatWithPhone();
+    const { db, shop, bookingId, now } = await seatWithPhone();
     const sms = fakeSms();
     await handleSmsKeyword(db, text(PHONE, "C", now), { now, sms: sms.provider });
     const code = sms.sent[0]?.body.match(CODE)?.[0];
@@ -91,6 +92,7 @@ describe("handleSmsKeyword: C, M and the code by text, as on WhatsApp", () => {
     expect(await statusOf(bookingId)).toBe("cancelled");
     expect(sms.sent).toHaveLength(2);
     expect(sms.sent[1]?.to).toBe(PHONE);
+    expect(sms.sent[1]?.body.startsWith(`${shop.name}:`)).toBe(true);
   });
 
   it("does not release the seat for the code texted from another phone", async () => {

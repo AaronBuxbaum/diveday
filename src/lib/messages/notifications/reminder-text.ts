@@ -144,6 +144,6 @@ export function reminderSmsBody(
       ? ` ${t("notifications.replyKeyword.lateOffer")}`
       : "";
   // Last: both channels a reminder text leaves on hear the answer (ADR 20260909-reply-keywords).
-  const keywords = ` ${t("notifications.replyKeyword.offer")}`;
+  const keywords = roomy || linked ? ` ${t("notifications.replyKeyword.offer")}` : "";
   return `${body}${conditions}${meet}${todoText}${materialsText}${ready}${contact}${late}${keywords}`;
 }

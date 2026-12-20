@@ -167,6 +167,9 @@ issue #5295). After the carrier words and `LATE`, `parseSmsReply` hands a `C`, `
 code goes to the shop where that phone's `C` is pending, and a `C` or `M` to the shop of its
 soonest held seat; a phone with neither files nothing. `CANCEL` stays a carrier opt-out and
 `CANCELAR` a note to the shop (notifications-09), so neither is read as `C`. The answers go out by
-text through `sendStaffReply`, which takes SMS only with no staffer behind it. Both reminder
-texts now end with the offer line.
+text through `sendStaffReply`, which takes SMS only with no staffer behind it, and each starts
+with the shop's name, because every shop texts from one number. The SMS reminder ends with the
+offer line when it carries the readiness link; one without (a minor's seat whose contact the lead
+typed, which a `C` can never release) leaves it off and stays within three parts. A diver with two
+departures at one shop gets "ambiguous" by text, since a text has no thread: issue #5426.
 

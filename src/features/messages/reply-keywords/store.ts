@@ -25,6 +25,7 @@ import {
   type NotificationProvider,
   type ReplyKeywordAnswer,
   recipientLocale,
+  replyKeywordSmsText,
   replyKeywordText,
   type SmsProvider,
 } from "@/lib/messages/notifications";
@@ -284,7 +285,10 @@ export async function handleInboundReplyKeyword(
       shopId: input.shopId,
       personId: message.personId as string,
       messageId: message.id,
-      body: replyKeywordText({ name: shop.name, timezone: shop.timezone, locale }, reply),
+      body: (message.channel === "sms" ? replyKeywordSmsText : replyKeywordText)(
+        { name: shop.name, timezone: shop.timezone, locale },
+        reply,
+      ),
       sentByPersonId: null,
       marksAnswered,
       now,

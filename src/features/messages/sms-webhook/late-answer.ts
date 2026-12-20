@@ -5,7 +5,7 @@ import { bookings, includingRemoved, peopleWithRemoved, shops } from "@/db/schem
 import type { RunningLateOutcome } from "@/features/boarding/running-late";
 import {
   recipientLocale,
-  replyKeywordText,
+  replyKeywordSmsText,
   type SmsProvider,
   smsProviderFromEnvironment,
 } from "@/lib/messages/notifications";
@@ -43,7 +43,7 @@ export async function answerLateByText(
     .limit(1);
   if (!seat) return "silent";
   const sms = stopListedSmsProvider(db, provider ?? smsProviderFromEnvironment());
-  const body = replyKeywordText(
+  const body = replyKeywordSmsText(
     {
       name: seat.shopName,
       timezone: seat.timezone,
