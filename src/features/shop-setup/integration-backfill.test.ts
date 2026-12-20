@@ -466,7 +466,7 @@ describe("integration backfill (issue #2606)", () => {
     ]);
   });
 
-  it("sends a partly refunded checkout's amount paid as the money the shop kept, as an order's is (#5402)", async () => {
+  it("sends a partly refunded checkout's amount paid as the money the shop kept, as an order's is", async () => {
     const f = await priced();
     const sale = await completedCheckout(f, 2, 4_000);
     const [checkout] = await f.db
@@ -484,7 +484,6 @@ describe("integration backfill (issue #2606)", () => {
       refundCents: 4_000,
     });
 
-    // One meaning for every source: amount paid is what is still held, refunded is beside it.
     expect(event?.payload).toMatchObject({
       source: "checkout",
       totalCents: settled,

@@ -65,9 +65,7 @@ type OrderIntegrationPayload = {
   status: string;
   currency: string;
   totalCents: number;
-  /** What the shop still holds after every refund, whatever the source (#5402). */
   amountPaidCents: number;
-  /** Every refund so far, never reset. */
   refundedCents: number;
   refundCents?: number;
   description: string | null;
