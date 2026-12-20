@@ -35,6 +35,11 @@ function swipeSendsAway(dx: number, ms: number): boolean {
   );
 }
 
+function toastMotionClass({ still, dismissing }: { still: boolean; dismissing: boolean }) {
+  if (still) return "";
+  return dismissing ? "toast-dismiss" : "rise-in";
+}
+
 /**
  * **The one toast**: pinned above the foot of the screen (and the phone's tab
  * bar), rising in and leaving through the shared exit animation. A null
@@ -49,6 +54,7 @@ export function ToastShell({
   pausable = false,
   placement = "fixed",
   role = "status",
+  still = false,
   className,
   onSwipeAway,
   children,
@@ -59,6 +65,7 @@ export function ToastShell({
   placement?: "fixed" | "inline";
   /** `alert` for an error toast, so it is announced as it arrives. */
   role?: "status" | "alert";
+  still?: boolean;
   /** The box's own layout and inset; the frame, fill and shadow are shared. */
   className: string;
   /**
@@ -78,6 +85,7 @@ export function ToastShell({
   const hovered = useRef(false);
   const focused = useRef(false);
   const [dismissing, setDismissing] = useState(false);
+  const leave = () => (still ? setVisible(false) : setDismissing(true));
 
   // Pending auto-dismiss timer, or null while paused (hover/focus) or once
   // the exit animation has taken over. `remainingMs`/`startedAtMs` are the
@@ -91,13 +99,16 @@ export function ToastShell({
     if (autoDismissMs === null) return;
     remainingMsRef.current = autoDismissMs;
     startedAtMsRef.current = Date.now();
-    timerRef.current = setTimeout(() => setDismissing(true), autoDismissMs);
+    timerRef.current = setTimeout(
+      () => (still ? setVisible(false) : setDismissing(true)),
+      autoDismissMs,
+    );
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
     };
-    // Intentionally only [autoDismissMs]: pause()/resume() below manage the
+    // Intentionally only [autoDismissMs, still]: pause()/resume() below manage the
     // same timer without needing this effect to re-run on every render.
-  }, [autoDismissMs]);
+  }, [autoDismissMs, still]);
 
   useEffect(() => {
     if (!dismissing) return;
@@ -118,7 +129,7 @@ export function ToastShell({
   function resume() {
     if (dismissing || timerRef.current !== null) return;
     startedAtMsRef.current = Date.now();
-    timerRef.current = setTimeout(() => setDismissing(true), remainingMsRef.current);
+    timerRef.current = setTimeout(leave, remainingMsRef.current);
   }
 
   function dragStart(event: ReactPointerEvent<HTMLDivElement>) {
@@ -223,7 +234,7 @@ export function ToastShell({
         onSwipeAway ? "touch-pan-y " : ""
       }${
         pausable ? "focus-visible:focus-ring-inset " : ""
-      }${dismissing ? "toast-dismiss" : "rise-in"}`}
+      }${toastMotionClass({ still, dismissing })}`}
     >
       {children}
     </div>
@@ -288,17 +299,20 @@ export function ErrorToast({
   message,
   tone = "danger",
   durationMs = 8000,
+  still = false,
   occurrenceKey,
 }: {
   message: ReactNode;
   tone?: "danger" | "warning";
   durationMs?: number;
+  still?: boolean;
   occurrenceKey?: Key;
 }) {
   return (
     <ToastShell
       key={occurrenceKey}
       role="alert"
+      still={still}
       autoDismissMs={durationMs}
       pausable
       className={`px-4 py-3 text-sm font-medium ${
