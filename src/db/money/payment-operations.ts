@@ -1,4 +1,16 @@
-import { and, eq, gt, inArray, isNotNull, isNull, like, lt, or, type SQL } from "drizzle-orm";
+import {
+  and,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  like,
+  lt,
+  notInArray,
+  or,
+  type SQL,
+} from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import type { PaymentOperationIntent, PaymentOperationKind } from "@/db/schema";
 import { bookings, paymentOperationIntents } from "@/db/schema";
@@ -9,14 +21,26 @@ import { nowDate } from "@/lib/time/clock";
 /** Known source reconciliation cannot become safe merely by waiting. */
 export const SETTLEMENT_AFTER_FINAL_STATE = "settlement_after_final_state";
 export const SETTLEMENT_SOURCE_MISMATCH = "settlement_source_mismatch";
+export const SETTLEMENT_ON_CANCELLED_SEAT = "settlement_on_cancelled_seat";
 export const REFUND_FAILURE_ATTRIBUTION = "refund_failed_attribution";
+const HELD_SETTLEMENTS = [
+  SETTLEMENT_AFTER_FINAL_STATE,
+  SETTLEMENT_SOURCE_MISMATCH,
+  SETTLEMENT_ON_CANCELLED_SEAT,
+];
+
+export function notAHeldSettlement(): SQL {
+  return or(
+    isNull(paymentOperationIntents.errorMessage),
+    notInArray(paymentOperationIntents.errorMessage, HELD_SETTLEMENTS),
+  ) as SQL;
+}
 
 export function immediatePaymentReconciliation(): SQL {
   return and(
     eq(paymentOperationIntents.status, "started"),
     inArray(paymentOperationIntents.errorMessage, [
-      SETTLEMENT_AFTER_FINAL_STATE,
-      SETTLEMENT_SOURCE_MISMATCH,
+      ...HELD_SETTLEMENTS,
       REFUND_FAILURE_ATTRIBUTION,
     ]),
   ) as SQL;

@@ -142,6 +142,42 @@ describe("pushShopRows", () => {
     );
   });
 
+  it("names Stripe money that arrived for a canceled seat, with its amount and diver", () => {
+    const intent = {
+      id: "hold-1",
+      kind: "refund",
+      startedAt: new Date("2026-12-19T15:00:00Z"),
+      amountCents: 12_500,
+    };
+    const [row] = rows({
+      opsAlerts: [
+        [
+          {
+            intent,
+            tripId: "trip-1",
+            tripTitle: "Night Dive",
+            personName: "Rosa Diaz",
+            paidAfterCancel: { amountCents: 12_500, currency: "usd" },
+          },
+        ],
+        [],
+        { shopCancellation: [], owedAfterCancel: [] },
+        [],
+        null,
+      ],
+    });
+    expect(row).toMatchObject({
+      id: "stuck-payment-op:hold-1",
+      kind: "stuck_payment_operation",
+      subject: "Rosa Diaz",
+      context: "Night Dive",
+      href: "/shop/blue-mantis/trips/trip-1",
+    });
+    expect(row?.detail).toMatch(
+      /^\$125\.00 arrived on .+ for a canceled seat\. Refund it or move it\.$/,
+    );
+  });
+
   it("raises one inbox row however many divers wrote back", () => {
     const inbox = rows({ unanswered: 4 });
     expect(inbox).toHaveLength(1);

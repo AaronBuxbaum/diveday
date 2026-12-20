@@ -3,7 +3,7 @@ import { lockSeatsInOrder } from "@/db/bookings/seat-locks";
 import type { AppTransaction, DbExecutor } from "@/db/client";
 import { recordCheckoutCollection } from "@/db/money/collection-ledger";
 import { applyStripeRefundedTotalToOrder } from "@/db/money/orders";
-import { awaitingStripeReconciliation } from "@/db/money/payment-operations";
+import { awaitingStripeReconciliation, notAHeldSettlement } from "@/db/money/payment-operations";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import { paidAlongsidePointer, sourcesThatPaidSeat } from "@/db/money/seat-checkouts";
 import { findStripePaymentTarget } from "@/db/money/stripe-payment-targets";
@@ -107,6 +107,7 @@ async function ownRefundInFlight(
         eq(paymentOperationIntents.kind, "refund"),
         eq(paymentOperationIntents.status, "started"),
         or(gte(paymentOperationIntents.startedAt, staleBefore), awaitingStripeReconciliation()),
+        notAHeldSettlement(),
         "orderId" in scope
           ? eq(paymentOperationIntents.orderId, scope.orderId)
           : inArray(paymentOperationIntents.bookingId, scope.bookingIds),
@@ -211,6 +212,7 @@ async function countPaidAfterCloseRefund(
           // Fresh, or confirmed or unanswered by Stripe and never counted:
           // `ownRefundInFlight`'s rule.
           or(gte(paymentOperationIntents.startedAt, staleBefore), awaitingStripeReconciliation()),
+          notAHeldSettlement(),
         ),
       )
       .limit(1);

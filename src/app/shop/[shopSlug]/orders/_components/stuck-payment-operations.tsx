@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ShopNotice } from "@/components/ui/outcome";
 import type { getOrdersIndex } from "@/features/money/orders-index";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
-import { formatShortDate } from "@/lib/time/format";
+import { formatMoneyCents, formatShortDate } from "@/lib/time/format";
 import { FACT_SEPARATOR, NOTICE_ROWS, OPEN_TRIP_LINE, OPEN_TRIP_LINK } from "./notice-rows";
 
 /** Show the unfinished money operation in shop language; keep its Stripe id
@@ -41,43 +41,54 @@ export function stuckPaymentOperationsPanel({
           {t("orders.index.paymentOps.heading", { count: operations.length })}
         </p>
         <ul className={NOTICE_ROWS}>
-          {operations.map(({ intent, tripId: opTripId, tripTitle, personName }) => (
-            <li key={intent.id} className="group/op">
-              <p className="flex flex-wrap items-baseline gap-x-2">
-                <span className="font-medium">
-                  {t(OPERATION_UNFINISHED_KEYS[intent.kind] ?? OPERATION_UNFINISHED_FALLBACK, {
-                    date: formatShortDate(intent.startedAt, locale, timeZone),
-                  })}
-                </span>
-                {/* Keep the separator with the departure so phone wrapping
-                    never starts the next line with a bullet. */}
-                {tripTitle || personName ? (
-                  <span>{[tripTitle, personName].filter(Boolean).join(FACT_SEPARATOR)}</span>
-                ) : null}
-                {opTripId ? (
-                  <span className={OPEN_TRIP_LINE}>
-                    <Link href={`/shop/${shopSlug}/trips/${opTripId}`} className={OPEN_TRIP_LINK}>
-                      {t("orders.index.paymentOps.openTrip")}
-                    </Link>
+          {operations.map(
+            ({ intent, tripId: opTripId, tripTitle, personName, paidAfterCancel }) => (
+              <li key={intent.id} className="group/op">
+                <p className="flex flex-wrap items-baseline gap-x-2">
+                  <span className="font-medium">
+                    {paidAfterCancel
+                      ? t("orders.index.paymentOps.paidAfterCancel", {
+                          amount: formatMoneyCents(
+                            paidAfterCancel.amountCents,
+                            paidAfterCancel.currency,
+                            locale,
+                          ),
+                          date: formatShortDate(intent.startedAt, locale, timeZone),
+                        })
+                      : t(OPERATION_UNFINISHED_KEYS[intent.kind] ?? OPERATION_UNFINISHED_FALLBACK, {
+                          date: formatShortDate(intent.startedAt, locale, timeZone),
+                        })}
                   </span>
-                ) : null}
-              </p>
-              {/* Keep the Stripe lookup id one tap away and monospaced for
+                  {/* Keep the separator with the departure so phone wrapping
+                    never starts the next line with a bullet. */}
+                  {tripTitle || personName ? (
+                    <span>{[tripTitle, personName].filter(Boolean).join(FACT_SEPARATOR)}</span>
+                  ) : null}
+                  {opTripId ? (
+                    <span className={OPEN_TRIP_LINE}>
+                      <Link href={`/shop/${shopSlug}/trips/${opTripId}`} className={OPEN_TRIP_LINK}>
+                        {t("orders.index.paymentOps.openTrip")}
+                      </Link>
+                    </span>
+                  ) : null}
+                </p>
+                {/* Keep the Stripe lookup id one tap away and monospaced for
                   accurate transcription. The 44px target uses the notice's
                   bottom padding only on the final row; other rows keep their
                   gap, and its focus ring clears the row above. */}
-              {intent.stripeObjectId ? (
-                <details className="mt-1">
-                  <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center text-xs text-muted underline underline-offset-2 group-last/op:-mb-3.5 [&::-webkit-details-marker]:hidden">
-                    {t("orders.index.paymentOps.reference")}
-                  </summary>
-                  <code className="mt-1 block font-mono text-xs break-all text-muted group-last/op:mt-4.5">
-                    {intent.stripeObjectId}
-                  </code>
-                </details>
-              ) : null}
-            </li>
-          ))}
+                {intent.stripeObjectId ? (
+                  <details className="mt-1">
+                    <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center text-xs text-muted underline underline-offset-2 group-last/op:-mb-3.5 [&::-webkit-details-marker]:hidden">
+                      {t("orders.index.paymentOps.reference")}
+                    </summary>
+                    <code className="mt-1 block font-mono text-xs break-all text-muted group-last/op:mt-4.5">
+                      {intent.stripeObjectId}
+                    </code>
+                  </details>
+                ) : null}
+              </li>
+            ),
+          )}
         </ul>
       </ShopNotice>
     </section>

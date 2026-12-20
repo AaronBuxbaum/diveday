@@ -487,7 +487,7 @@ describe("the money on one seat paid through a Stripe checkout, in every reachab
     `);
   }, 120_000);
 
-  it("keeps a payment that lands after the seat was cancelled on the checkout alone, as issue 5282 leaves it", async () => {
+  it("keeps a payment that lands after the seat was cancelled on the checkout alone, held for the desk", async () => {
     expect(await walkTheSeat(false)).toMatchInlineSnapshot(`
       {
         "refused": 0,

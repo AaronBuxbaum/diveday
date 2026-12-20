@@ -27,7 +27,11 @@ import {
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import { recordCollectionBalance } from "./collection-ledger";
-import { SETTLEMENT_AFTER_FINAL_STATE, SETTLEMENT_SOURCE_MISMATCH } from "./payment-operations";
+import {
+  SETTLEMENT_AFTER_FINAL_STATE,
+  SETTLEMENT_ON_CANCELLED_SEAT,
+  SETTLEMENT_SOURCE_MISMATCH,
+} from "./payment-operations";
 import { heldOnOtherSources, sourcesThatPaidSeat } from "./seat-checkouts";
 
 /**
@@ -343,6 +347,13 @@ async function holdUnallocatedSettlement(
     });
 }
 
+function stripeReceiptOnCancelledSeat(bookingStatus: string, input: SetPaymentInput) {
+  return (
+    input.provider === "stripe" &&
+    receiptRefusedOnCancelledSeat(bookingStatus, input.status, input.operation ?? "manual_mark")
+  );
+}
+
 async function paidWholeByAnotherSeatSource(
   tx: AppTransaction,
   input: SetPaymentInput,
@@ -391,8 +402,8 @@ async function withOtherSourcesHeld(
  *
  * When this does swallow a write — a real payment landing after a refund or
  * waive, which today has no legitimate path back to "paid" — it logs rather
- * than regressing it. A new online receipt after a manual final state also
- * becomes a visible source reconciliation hold, rather than orphaned money.
+ * than regressing it. A new online receipt after a manual final state, or on a
+ * cancelled seat, becomes a visible source reconciliation hold, not orphaned money.
  */
 export async function setBookingPaymentIfNotFinal(db: AppTransaction, input: SetPaymentInput) {
   return withBookingPaymentLock(db, input.shopId, input.bookingId, async (tx, booking) => {
@@ -402,9 +413,11 @@ export async function setBookingPaymentIfNotFinal(db: AppTransaction, input: Set
     // before this lock is acquired, so a self-cancellation racing in between
     // that read and this lock would otherwise still let a provider-webhook
     // reconciliation write a phantom "paid" onto a seat that's already been
-    // released. This refuses every status, and before any hold is raised;
-    // `setBookingPayment` refuses only a new receipt on a cancelled seat.
+    // released. This refuses every status, holding a Stripe receipt for the
+    // desk; `setBookingPayment` refuses only a new receipt on a cancelled seat.
     if (booking.status === "cancelled") {
+      if (stripeReceiptOnCancelledSeat(booking.status, input))
+        await holdUnallocatedSettlement(tx, input, SETTLEMENT_ON_CANCELLED_SEAT);
       log("payment.refused_cancelled_booking", "error", {
         shopId: input.shopId,
         bookingId: input.bookingId,

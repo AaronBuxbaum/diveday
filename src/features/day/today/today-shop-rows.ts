@@ -13,6 +13,7 @@ import {
   openOrdersActionText,
   openPaymentSettingsActionText,
   openReviewsActionText,
+  paidAfterCancelDetailText,
   paymentDisputeDetailText,
   paymentDisputeSubjectText,
   paymentsRestrictedDetailText,
@@ -110,7 +111,16 @@ export function pushShopRows(actions: TodayAction[], ctx: TodayRowsContext): Rea
         subject: op.personName ?? op.tripTitle ?? stuckOperationKindText(t, op.intent.kind),
         context: op.personName && op.tripTitle ? op.tripTitle : null,
         // No Stripe id here: it belongs on Orders.
-        detail: stuckPaymentOperationDetailText(t, op.intent.kind, when),
+        detail: op.paidAfterCancel
+          ? paidAfterCancelDetailText(t, {
+              amount: formatMoneyCents(
+                op.paidAfterCancel.amountCents,
+                op.paidAfterCancel.currency,
+                locale,
+              ),
+              when,
+            })
+          : stuckPaymentOperationDetailText(t, op.intent.kind, when),
         actionLabel: op.tripId ? openTripActionText(t) : openOrdersActionText(t),
         href: op.tripId ? `/shop/${shopSlug}/trips/${op.tripId}` : `/shop/${shopSlug}/orders`,
         dueAt: null,

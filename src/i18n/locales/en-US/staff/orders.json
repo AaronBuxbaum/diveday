@@ -250,6 +250,7 @@
         "refund": "A refund started {date} and never finished.",
         "other": "A payment started {date} and never finished."
       },
+      "paidAfterCancel": "{amount} arrived on {date} for a canceled seat. Refund it or move it.",
       "reference": "Stripe reference",
       "openTrip": "Open trip"
     },

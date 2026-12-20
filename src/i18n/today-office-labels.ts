@@ -39,6 +39,13 @@ export function stuckPaymentOperationDetailText(
   });
 }
 
+export function paidAfterCancelDetailText(
+  t: StaffTranslator,
+  input: { amount: string; when: string },
+): string {
+  return t("today.opsAlert.paidAfterCancelDetail", input);
+}
+
 /**
  * A failed/stuck photo-deletion's detail line, mirroring Settings'
  * media-deletions queue. The media kind is the row's own `subject` and the

@@ -186,6 +186,7 @@ word in a message bundle fails `pnpm check:repo`. The Spanish reasoning is
 - Month-end email
 - Owed
 - Owed after cancel
+- Paid after cancel
 - Paid after close
 - Paid mark
 - Party payment
