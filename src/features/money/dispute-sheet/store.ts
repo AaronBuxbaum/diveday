@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNotNull, lte, or } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, lt, lte, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordDiverActivity } from "@/db/platform/operations";
@@ -18,6 +18,7 @@ import {
 } from "@/db/schema/index";
 import { isUuid } from "@/lib/platform/uuid";
 import { nowDate } from "@/lib/time/clock";
+import { shopDayBounds } from "@/lib/time/zoned";
 import { assembleDisputeSheet, DISPUTE_ACTIVITY_CODES, type DisputeSheet } from "./rules";
 
 /**
@@ -92,7 +93,7 @@ export async function getDisputeSheet(
         .from(orderLineItems)
         .where(and(eq(orderLineItems.orderId, orderId), eq(orderLineItems.shopId, shopId)))
         .orderBy(orderLineItems.createdAt, asc(orderLineItems.description), asc(orderLineItems.id)),
-    // Person-scoped, at or before the departure. The status is never selected: a referral is medical.
+    // Person-scoped, at or before the departure; an imported paper by its day. The status is never selected: a referral is medical.
     () =>
       identityHeld
         ? Promise.resolve([])
@@ -111,7 +112,13 @@ export async function getDisputeSheet(
                 eq(waiverRecords.personId, seat.personId),
                 inArray(waiverRecords.status, ["completed", "medical_review"]),
                 isNotNull(waiverRecords.signedAt),
-                lte(waiverRecords.signedAt, seat.startsAt),
+                or(
+                  lte(waiverRecords.signedAt, seat.startsAt),
+                  and(
+                    eq(waiverRecords.signatureMethod, "imported"),
+                    lt(waiverRecords.signedAt, shopDayBounds(seat.startsAt, timezone).to),
+                  ),
+                ),
               ),
             )
             .orderBy(...unshownOrder(desc(waiverRecords.signedAt), desc(waiverRecords.id)))
