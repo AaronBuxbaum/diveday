@@ -1885,7 +1885,8 @@
   **signing a fresh release** — a new questionnaire, a new record, which is also the honest thing
   to do with a disclosure that is now months old. The act is **Send a new waiver** on the refused
   diver's roster row: one owner/manager tap (`retireMedicalRefusal` in `src/db/waivers/waivers.ts`) that
-  marks the refused record superseded and emails a fresh link. Recording the "no" closes every
+  marks the refused record superseded, along with any clean release the seat signed before the
+  "no" (the refusal outranks it), and emails a fresh link. Recording the "no" closes every
   release the diver still had open to sign, with a seat or without, so nothing opened before the
   answer can be signed after it. While the refusal stands nothing else opens, reuses or replaces a
   release for them: any other staff send (the diver record, Today, another of their seats, the
