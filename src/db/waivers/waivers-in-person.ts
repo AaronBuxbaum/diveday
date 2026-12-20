@@ -1,5 +1,5 @@
 /** Waivers: a release signed at the counter, attested by staff. Import via `./waivers`. */
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import { requireActiveStaffId } from "@/db/accounts/authz";
 import { publishManifestEventsForPerson } from "@/db/boarding/manifest-events";
 import { peopleMinorDeclared } from "@/db/bookings/minor-declared";
@@ -39,9 +39,11 @@ import {
 } from "@/lib/waivers/waiver-integrity";
 import {
   bookingRecordLapsed,
+  isCleanCompletion,
   isCompletedWaiverCurrent,
   isStandingRefusal,
   isUnresolvedMedicalHold,
+  signatureTime,
   waiverClockInstant,
 } from "@/lib/waivers/waivers";
 import { getCurrentWaiverTemplate, shopTimezone } from "./waivers-templates";
@@ -171,21 +173,46 @@ async function personSigner(
   };
 }
 
+type StandingRecordQuery = {
+  shopId: string;
+  bookingId: string | null;
+  personId: string;
+  templateGeneration: number;
+  /** For the guardian rule: a minor's solo record is not "already done" (ADR 20260907-guardian-co-signature). */
+  signer: GuardianSigner;
+  now: Date;
+  /** The seat's trip, so a release lapsing before it is replaced (`waiverClockInstant`). */
+  seat?: { startsAt: Date; endsAt: Date; heldToMedical: boolean };
+};
+
 /** The idempotency check: a seat's existing answer, or a person's still-standing record (a lapsed one is being replaced). */
-async function standingWaiverRecord(
+async function standingWaiverRecord(tx: DbExecutor, input: StandingRecordQuery) {
+  const found = await seatOrPersonRecord(tx, input);
+  if (!found || !isCleanCompletion(found)) return found;
+  return (await newerRefusalOf(tx, input, signatureTime(found))) ?? found;
+}
+
+async function newerRefusalOf(
   tx: DbExecutor,
-  input: {
-    shopId: string;
-    bookingId: string | null;
-    personId: string;
-    templateGeneration: number;
-    /** For the guardian rule: a minor's solo record is not "already done" (ADR 20260907-guardian-co-signature). */
-    signer: GuardianSigner;
-    now: Date;
-    /** The seat's trip, so a release lapsing before it is replaced (`waiverClockInstant`). */
-    seat?: { startsAt: Date; endsAt: Date; heldToMedical: boolean };
-  },
+  input: { shopId: string; personId: string },
+  since: number,
 ) {
+  const refusals = await tx
+    .select()
+    .from(waiverRecords)
+    .where(
+      and(
+        eq(waiverRecords.shopId, input.shopId),
+        eq(waiverRecords.personId, input.personId),
+        eq(waiverRecords.status, "medical_review"),
+        isNotNull(waiverRecords.medicalClearanceDeclinedAt),
+        isNull(waiverRecords.medicalClearedAt),
+      ),
+    );
+  return refusals.find((record) => isStandingRefusal(record) && signatureTime(record) >= since);
+}
+
+async function seatOrPersonRecord(tx: DbExecutor, input: StandingRecordQuery) {
   if (input.bookingId) {
     const current = await tx
       .select()

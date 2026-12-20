@@ -11,7 +11,7 @@ import { StatusMarkColumn } from "@/components/ui/StatusMark";
 import type { IssuedCard } from "@/features/certifications/agency-processing";
 import { REFERRAL_PAPERS } from "@/features/training/referral-student";
 import { READINESS_BLOCKERS } from "@/lib/boarding/readiness";
-import { isDiver } from "@/lib/bookings/participant-types";
+import { isDiver, isHeldToMedical } from "@/lib/bookings/participant-types";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { formatDateTimeTz, formatShortDate } from "@/lib/time/format";
 import { COURSE_FORMS_BLOCK_BOARDING } from "@/lib/training/course-forms";
@@ -264,7 +264,10 @@ export function rowOutstanding(
     !person.email &&
     !textable;
   const counterLeadId = partyLeadId ?? (counterSeat ? booking.id : null);
-  const paperOverRefusal = waiverStatus === "medical_not_cleared" && !refusalRetired;
+  const paperOverRefusal =
+    waiverStatus === "medical_not_cleared" &&
+    !refusalRetired &&
+    isHeldToMedical(booking.participantType);
   const waiverRemedy =
     waiverControl.action || paperOverRefusal || (counterLeadId && !record) ? (
       <div className="mt-3">

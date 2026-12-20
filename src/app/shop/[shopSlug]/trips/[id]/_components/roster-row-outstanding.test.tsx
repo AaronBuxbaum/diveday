@@ -115,9 +115,9 @@ describe("rowOutstanding, from the seat's facts and three drawn parts", () => {
 });
 
 describe("a seat a physician refused", () => {
-  const refused = (refusalRetired: boolean) =>
+  const refused = (refusalRetired: boolean, participantType: "diver" | "rider" = "diver") =>
     renderRoster({
-      roster: [entry("r", "Rae Quill")],
+      roster: [entry("r", "Rae Quill", { participantType })],
       readiness: new Map([
         [
           "r",
@@ -142,5 +142,10 @@ describe("a seat a physician refused", () => {
   it("offers it once, beside the fresh link, after the refusal is retired", () => {
     refused(true);
     expect(screen.getAllByRole("button", { name: "Mark signed on paper" })).toHaveLength(1);
+  });
+
+  it("leaves it off a rider's seat, which boards on the release alone", () => {
+    refused(false, "rider");
+    expect(screen.queryByRole("button", { name: "Mark signed on paper" })).toBeNull();
   });
 });

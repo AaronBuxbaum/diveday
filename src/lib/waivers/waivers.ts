@@ -98,7 +98,7 @@ const SIGNATURE_FUTURE_TOLERANCE_MS = 14 * 60 * 60 * 1000;
  * stamp: a link goes out before it is signed, so it would date the signature
  * too early.
  */
-function signatureTime(record: WaiverRecord): number {
+export function signatureTime(record: WaiverRecord): number {
   const stamps = [record.signedAt, record.completedAt].flatMap((stamp) =>
     stamp ? [stamp.getTime()] : [],
   );
