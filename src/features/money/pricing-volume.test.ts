@@ -126,7 +126,7 @@ describe("recorded collection volume", () => {
       currency: "usd",
     });
   });
-  it("holds incomplete checkout evidence and keeps the original receipt month when it arrives late", async () => {
+  it("closes without incomplete checkout evidence and bills it in the month it arrives", async () => {
     const f = await fixture();
     const [checkout] = await f.db
       .insert(checkoutsOfEitherPurpose)
@@ -144,9 +144,10 @@ describe("recorded collection volume", () => {
       })
       .returning();
     if (!checkout) throw new Error("checkout missing");
-    await expect(f.close(JUNE, 300, new Date("2031-06-20T00:00:00Z"))).rejects.toThrow(
-      "pricing_close_incomplete_settlement",
-    );
+    expect(await f.close(JUNE, 300, new Date("2031-06-20T00:00:00Z"))).toMatchObject({
+      volumeCents: 0,
+      heldCheckouts: [checkout.id],
+    });
     vi.stubEnv("DIVEDAY_CLOCK", "2031-07-15T12:00:00Z");
     await f.db
       .update(checkoutsOfEitherPurpose)
@@ -159,10 +160,16 @@ describe("recorded collection volume", () => {
       createdAt: new Date("2031-07-15T12:00:00Z"),
     });
     expect(await f.close(JUNE, 300, new Date("2031-06-20T00:00:00Z"))).toMatchObject({
-      volumeCents: 10_000,
-      feeCents: 300,
+      volumeCents: 0,
     });
-    expect(await f.close(JULY, 100)).toMatchObject({ volumeCents: 0, feeCents: 0 });
+    expect(await f.close(JULY, 100, new Date("2031-06-20T00:00:00Z"))).toMatchObject({
+      volumeCents: 10_000,
+      feeCents: 100,
+      heldCheckouts: [],
+    });
+    expect(await f.close(AUGUST, 100, new Date("2031-06-20T00:00:00Z"))).toMatchObject({
+      volumeCents: 0,
+    });
   });
 
   it("keeps statements and their lot allocation unchanged on retry", async () => {

@@ -42,8 +42,13 @@ Use test-mode fixtures only. Do not run the setup against live accounts as part 
 - Keep JPY, EUR and USD separate. This meter and final-invoice adapter support USD only;
   non-USD statements must remain unreported, with no conversion or charge. Agree and implement
   native-currency Stripe prices before enabling billing for another currency.
-- Missing exact settlement totals, missing enabled-tax evidence and contradictory totals block
-  the affected close. Resolve source evidence before retrying; do not substitute the quote.
+- Missing exact settlement totals, missing enabled-tax evidence and contradictory totals hold
+  the affected checkout, not the month: the close leaves it out and lists it in the statement's
+  `held_checkouts`, and its amount is billed in the first close after its evidence is recorded
+  (H-20261220-bill-held-receipts-later). Resolve source evidence; do not substitute the quote.
+- A statement still unreported past the meter's 34-day window, with nothing ever sent for it, is
+  billed once as a one-off invoice. One with an earlier send attempt is logged as
+  `pricing_close.historical_invoice_required` for a person, since the meter may already hold part.
 - Canceled subscriptions retain later refund credits. Settle unused credit with the shop rather
   than deleting it. Inspect `pricing_close.ended_subscription_adjustment` before any new charge.
 - A 50,000-entry historical close bound fails visibly; it never returns a truncated fee. Add

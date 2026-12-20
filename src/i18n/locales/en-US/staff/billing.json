@@ -23,7 +23,7 @@
       "excluded": "Tips, tax, and pass-through fees you record separately don’t. A payment with no tax breakdown counts in full."
     },
     "currencyNotConfigured": "Automatic billing for this currency is not configured. No conversion or charge is made.",
-    "pendingEvidence": "Some receipts still need confirmed amounts or tax details before their fee can be finalized."
+    "pendingEvidence": "Some receipts still need confirmed amounts or tax details. Their fee is added to the month they’re confirmed in."
   },
   "status": {
     "freeTerm": "Free through {date}",

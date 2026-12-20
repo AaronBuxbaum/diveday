@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "8068ba89-59cf-4931-a3a9-87309437f229",
+  "prevIds": [
+    "1f5492a7-0967-4893-b0c7-a0d96b2089c9"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "pricing_volume_statements",
+        "held_checkouts"
+      ],
+      "writes": [
+        "s|col|public.pricing_volume_statements.held_checkouts",
+        "n|col|public.pricing_volume_statements.held_checkouts",
+        "e|col|public.pricing_volume_statements.held_checkouts"
+      ],
+      "reads": [
+        "n|tbl|public.pricing_volume_statements",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pricing_volume_statements",
+        "name": "held_checkouts",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

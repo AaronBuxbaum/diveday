@@ -537,23 +537,55 @@ describe("closePercentMonths", () => {
     ).toMatchObject({ volumeCents: 100_000, feeCents: 3_000 });
   });
 
-  it("does not skip a failed earlier close and can catch it up after exact evidence arrives", async () => {
+  it("closes May without an unconfirmed receipt and bills it in the month it is confirmed", async () => {
     const db = await unseededTestDb();
     const shopId = await percentShop(db);
     const checkout = await unconfirmedMay(db, shopId, true);
     const provider = fakeProvider();
-    const options = { now: NOW, config: ON, provider, percent: PERCENT };
-    expect(await closePercentMonths(db, options)).toMatchObject({ closed: 0, failed: 1 });
-    expect(await db.select().from(pricingVolumeStatements)).toHaveLength(0);
+    expect(
+      await closePercentMonths(db, { now: NOW, config: ON, provider, percent: PERCENT }),
+    ).toMatchObject({ closed: 2, reported: 2, failed: 0 });
+    const statements = async () =>
+      Object.fromEntries(
+        (await db.select().from(pricingVolumeStatements)).map((row) => [row.month, row]),
+      );
+    expect((await statements())["2031-05-01"]).toMatchObject({
+      volumeCents: 10_000,
+      feeCents: 300,
+      heldCheckouts: [checkout.id],
+    });
+
     await db
       .update(checkoutsOfEitherPurpose)
       .set({ settledTotalCents: 50_000, taxCents: 0 })
       .where(eq(checkoutsOfEitherPurpose.id, checkout.id));
     await db.transaction((tx) => recordCheckoutCollection(tx, shopId, checkout.id));
-    expect(await closePercentMonths(db, options)).toMatchObject({ closed: 2, reported: 2 });
     expect(
-      (await db.select().from(pricingVolumeStatements)).map((row) => row.month).sort(),
-    ).toEqual(["2031-05-01", "2031-06-01"]);
+      await closePercentMonths(db, {
+        now: new Date("2031-08-02T12:00:00Z"),
+        config: ON,
+        provider,
+        percent: PERCENT,
+      }),
+    ).toMatchObject({ closed: 1, reported: 1, failed: 0 });
+    const after = await statements();
+    expect(after["2031-05-01"]).toMatchObject({ volumeCents: 10_000, feeCents: 300 });
+    expect(after["2031-06-01"]).toMatchObject({ volumeCents: 100_000, feeCents: 3_000 });
+    expect(after["2031-07-01"]).toMatchObject({
+      volumeCents: 50_000,
+      feeCents: 1_500,
+      heldCheckouts: [],
+    });
+
+    expect(
+      await closePercentMonths(db, {
+        now: new Date("2031-09-02T12:00:00Z"),
+        config: ON,
+        provider,
+        percent: PERCENT,
+      }),
+    ).toMatchObject({ closed: 1, nothingToReport: 1 });
+    expect((await statements())["2031-08-01"]).toMatchObject({ volumeCents: 0 });
   });
 
   it("re-reads a held checkout from Stripe and closes the month once Stripe's figures agree", async () => {
@@ -592,12 +624,55 @@ describe("closePercentMonths", () => {
   it("holds the earliest incomplete receipt even when it has no collection lot yet", async () => {
     const db = await unseededTestDb();
     const shopId = await percentShop(db);
-    await unconfirmedMay(db, shopId, false);
+    const checkout = await unconfirmedMay(db, shopId, false);
     const provider = fakeProvider();
     expect(
       await closePercentMonths(db, { now: NOW, config: ON, provider, percent: PERCENT }),
-    ).toMatchObject({ closed: 0, failed: 1 });
+    ).toMatchObject({ closed: 2, reported: 1, nothingToReport: 1, failed: 0 });
+    const [may] = await db
+      .select()
+      .from(pricingVolumeStatements)
+      .where(eq(pricingVolumeStatements.month, "2031-05-01"));
+    expect(may).toMatchObject({ volumeCents: 0, heldCheckouts: [checkout.id] });
+  });
+
+  it("invoices a statement past the meter's window once, when nothing was sent for it", async () => {
+    const db = await unseededTestDb();
+    await percentShop(db);
+    const quiet = fakeProvider();
+    expect(
+      await closePercentMonths(db, { now: NOW, config: ON, provider: quiet, percent: null }),
+    ).toMatchObject({
+      closed: 1,
+      notConfigured: 1,
+    });
+    const provider = fakeProvider();
+    const late = { now: new Date("2031-08-10T12:00:00Z"), config: ON, provider, percent: PERCENT };
+    expect(await closePercentMonths(db, late)).toMatchObject({ historicalInvoices: 1, failed: 0 });
     expect(provider.reportMeterEvent).not.toHaveBeenCalled();
-    expect(await db.select().from(pricingVolumeStatements)).toHaveLength(0);
+    expect(provider.invoiceFinalMonth).toHaveBeenCalledWith(
+      expect.objectContaining({ amountCents: 3_000, month: "2031-06" }),
+    );
+    expect(await closePercentMonths(db, late)).toMatchObject({ historicalInvoices: 0 });
+    expect(provider.invoiceFinalMonth).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves a statement past the meter's window to a person when a send was attempted", async () => {
+    const db = await unseededTestDb();
+    await percentShop(db);
+    const lost = fakeProvider("failed");
+    expect(
+      await closePercentMonths(db, { now: NOW, config: ON, provider: lost, percent: PERCENT }),
+    ).toMatchObject({ failed: 1 });
+    const provider = fakeProvider();
+    expect(
+      await closePercentMonths(db, {
+        now: new Date("2031-08-10T12:00:00Z"),
+        config: ON,
+        provider,
+        percent: PERCENT,
+      }),
+    ).toMatchObject({ historicalInvoices: 0, failed: 1 });
+    expect(provider.invoiceFinalMonth).not.toHaveBeenCalled();
   });
 });

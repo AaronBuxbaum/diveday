@@ -1,6 +1,11 @@
 import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { checkoutsOfEitherPurpose, shops, tripsWithDeleted } from "@/db/schema";
+import {
+  checkoutsOfEitherPurpose,
+  pricingVolumeStatements,
+  shops,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { unseededTestDb } from "@/test/db";
 import { closePricingMonth, hasIncompleteCollectionEvidence } from "./pricing-volume";
 
@@ -66,12 +71,15 @@ async function fixture() {
   return { db, checkout, held, close };
 }
 
-describe("a receipt whose evidence is incomplete holds the shop's volume", () => {
+describe("a receipt whose evidence is incomplete is held, and the month still closes", () => {
   it("holds a completed checkout with no settled total, when the shop never had free time", async () => {
     const f = await fixture();
-    await f.checkout({ settledTotalCents: null });
+    const [unsettled] = await f.checkout({ settledTotalCents: null }).returning();
     expect(await f.held()).toBe(true);
-    await expect(f.close()).rejects.toThrow("pricing_close_incomplete_settlement");
+    await expect(f.close()).resolves.toMatchObject({
+      volumeCents: 0,
+      heldCheckouts: [unsettled?.id],
+    });
   });
 
   it("does not hold one completed before free time ended", async () => {
@@ -83,19 +91,23 @@ describe("a receipt whose evidence is incomplete holds the shop's volume", () =>
 
   it("holds a receipt paid after the books closed, however long ago free time ended", async () => {
     const f = await fixture();
-    await f.checkout({
-      status: "expired",
-      completedAt: null,
-      paidAfterCloseAt: COMPLETED,
-      paidAfterCloseCents: 10_000,
-      collectionNeedsReview: true,
-    });
+    const [late] = await f
+      .checkout({
+        status: "expired",
+        completedAt: null,
+        paidAfterCloseAt: COMPLETED,
+        paidAfterCloseCents: 10_000,
+        collectionNeedsReview: true,
+      })
+      .returning();
     expect(await f.held()).toBe(true);
     expect(await f.held(new Date("2031-06-26T00:00:00Z"))).toBe(false);
-    await expect(f.close()).rejects.toThrow("pricing_close_incomplete_settlement");
     await expect(f.close(new Date("2031-06-26T00:00:00Z"))).resolves.toMatchObject({
       volumeCents: 0,
+      heldCheckouts: [],
     });
+    await f.db.delete(pricingVolumeStatements);
+    await expect(f.close()).resolves.toMatchObject({ volumeCents: 0, heldCheckouts: [late?.id] });
   });
 
   it("holds a receipt flagged for review even when its totals are settled", async () => {

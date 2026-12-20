@@ -122,6 +122,7 @@ export const pricingVolumeStatements = pgTable(
       .$type<Array<{ entryId: number; amountCents: number }>>()
       .notNull()
       .default([]),
+    heldCheckouts: jsonb("held_checkouts").$type<string[]>().notNull().default([]),
     /** Fee before crediting refunds of an earlier statement. */
     grossFeeCents: integer("gross_fee_cents").notNull().default(0),
     /** Original-rate fee credits received here, including any carry. */
