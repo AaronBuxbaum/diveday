@@ -548,9 +548,16 @@ describe("physician medical clearance", () => {
     if (!nextBooking) throw new Error("booking insert failed");
     expect((await getBookingReadiness(db, shop.id, nextBooking.id))?.status).toBe("blocked");
 
+    // H-20261007-after-physician-says-no: another of their seats is the owner's or manager's send.
+    expect(
+      await issueWaiverRequest(db, { shopId: shop.id, bookingId: nextBooking.id, now: later }),
+    ).toEqual({ ok: false, reason: "not_authorized" });
+    const owner = (await listStaff(db, shop.id)).find((row) => row.roles.includes("owner"));
+    if (!owner) throw new Error("demo owner missing");
     const issued = await issueWaiverRequest(db, {
       shopId: shop.id,
       bookingId: nextBooking.id,
+      actorPersonId: owner.person.id,
       now: later,
     });
     if (!issued.ok) throw new Error(`the new seat's release was refused: ${issued.reason}`);

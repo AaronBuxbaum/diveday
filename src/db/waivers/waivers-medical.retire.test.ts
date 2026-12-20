@@ -127,6 +127,7 @@ describe("physician medical clearance: retiring a refusal", () => {
       const fresh = await issueWaiverRequest(db, {
         shopId: shop.id,
         bookingId: booking.id,
+        actorPersonId: owner.id,
         now: later,
       });
       expect(fresh).toMatchObject({ ok: true, reused: false });
@@ -147,6 +148,7 @@ describe("physician medical clearance: retiring a refusal", () => {
       const fresh = await issueWaiverRequest(db, {
         shopId: shop.id,
         bookingId: booking.id,
+        actorPersonId: owner.id,
         now: later,
       });
       if (!fresh.ok) throw new Error(`the new release was refused: ${fresh.reason}`);
@@ -179,6 +181,7 @@ describe("physician medical clearance: retiring a refusal", () => {
       const fresh = await issueWaiverRequest(db, {
         shopId: shop.id,
         bookingId: booking.id,
+        actorPersonId: owner.id,
         now: later,
       });
       if (!fresh.ok) throw new Error(`the new release was refused: ${fresh.reason}`);

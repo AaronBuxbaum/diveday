@@ -68,7 +68,14 @@ describe("the doctor's form a diver sends", () => {
   async function signed(medicalAnswers: typeof clearAnswers = medicalReferralAnswers) {
     const context = await waiverContext();
     const { db, shop, booking, person } = context;
-    const issued = await issueWaiverRequest(db, { shopId: shop.id, bookingId: booking.id, now });
+    const owner = (await listStaff(db, shop.id)).find((row) => row.roles.includes("owner"));
+    if (!owner) throw new Error("demo owner missing");
+    const issued = await issueWaiverRequest(db, {
+      shopId: shop.id,
+      bookingId: booking.id,
+      actorPersonId: owner.person.id,
+      now,
+    });
     if (!issued.ok) throw new Error("expected a waiver link");
     await completeWaiver(db, issued.key, {
       signerName: person.fullName,
