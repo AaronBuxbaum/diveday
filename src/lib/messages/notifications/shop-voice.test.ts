@@ -19,14 +19,15 @@ const confirmation = {
 const reset = {
   kind: "password_reset_request",
   userAccountId: "00000000-0000-4000-8000-000000000002",
+  tokenId: "00000000-0000-4000-8000-000000000003",
   shopId: "00000000-0000-4000-8000-000000000010",
   to: "owner@dive.day",
   locale: "en-US",
-  shopName: "Blue Mantis",
+  ownerName: "Dana Reyes",
   resetUrl: "https://dive.day/reset-password/x",
   expiresAt: new Date("2026-08-01T12:00:00.000Z"),
   timezone: "America/New_York",
-} as unknown as Notification;
+} satisfies Notification;
 
 /**
  * "{Shop} via

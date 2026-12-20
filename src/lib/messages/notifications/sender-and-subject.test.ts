@@ -68,7 +68,7 @@ const monday = {
   sections: [{ kind: "overdue", count: 2, url: "https://dive.day/shop/blue-mantis" }],
   settingsUrl: "https://dive.day/shop/blue-mantis/settings",
   turnOffUrl: "https://dive.day/digest/off/x",
-} as unknown as Notification;
+} satisfies Notification;
 
 function sentAs(notification: Notification) {
   return { from: fromAddressFor(FROM, notification), subject: messageFor(notification).subject };

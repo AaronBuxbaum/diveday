@@ -2,6 +2,10 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
+import {
+  READINESS_BLOCKERS,
+  type ReadinessBlockerCode,
+} from "@/lib/boarding/readiness-blocker-codes";
 import type { DiverChecklistItem } from "@/lib/boarding/readiness-summary";
 import { SignStepActions } from "./SignStepActions";
 
@@ -17,6 +21,11 @@ const t = diverTranslator("en-US");
 const formsLabel = t("ready.signCourseForms");
 
 afterEach(cleanup);
+
+function owed(code: ReadinessBlockerCode): DiverChecklistItem {
+  const { category, checklistState } = READINESS_BLOCKERS[code];
+  return { category, state: checklistState, detailCode: code, code, actionable: [{ code }] };
+}
 
 function renderStep(courseFormsOwed: boolean, item?: DiverChecklistItem) {
   return render(
@@ -46,12 +55,7 @@ describe("SignStepActions", () => {
       render(
         <SignStepActions
           token="tok"
-          item={
-            {
-              code: "waiver_pending",
-              actionable: [{ code: "waiver_pending" }],
-            } as unknown as DiverChecklistItem
-          }
+          item={owed("waiver_pending")}
           courseFormsOwed={true}
           actionButton="btn"
           t={translate}
@@ -72,10 +76,7 @@ describe("SignStepActions", () => {
   });
 
   it("does not invent a course-form obligation for a waiver alone", () => {
-    renderStep(false, {
-      code: "waiver_pending",
-      actionable: [{ code: "waiver_pending" }],
-    } as unknown as DiverChecklistItem);
+    renderStep(false, owed("waiver_pending"));
     expect(
       screen.queryByRole("link", { name: t("ready.signCourseForms") }),
     ).not.toBeInTheDocument();
@@ -88,10 +89,7 @@ describe("SignStepActions", () => {
   });
 
   it("still opens the door from the blocker when the owed list says nothing", () => {
-    renderStep(false, {
-      code: "course_form_unsigned",
-      actionable: [{ code: "course_form_unsigned" }],
-    } as unknown as DiverChecklistItem);
+    renderStep(false, owed("course_form_unsigned"));
     expect(screen.getByRole("link", { name: formsLabel })).toBeInTheDocument();
   });
 });
