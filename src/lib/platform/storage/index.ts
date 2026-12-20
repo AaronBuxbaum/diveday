@@ -5,7 +5,7 @@ export { allocatePrivatePersonPhoto, uploadPrivatePersonPhoto } from "./private-
 
 import { type Environment, liveEnvironment } from "@/lib/platform/env";
 import { processImage } from "./process-image";
-import { deleteS3Image, s3ImageStorageProvider, s3StorageConfigSchema } from "./s3";
+import { deleteS3Image, type S3Fetch, s3ImageStorageProvider, s3StorageConfigSchema } from "./s3";
 import { purgeS3Versions } from "./s3-versions";
 
 /**
@@ -59,8 +59,6 @@ export const MAX_SHOP_HERO_BYTES = MAX_IMAGE_BYTES;
 const MAX_ARRIVAL_IMAGE_BYTES = MAX_IMAGE_BYTES;
 const ALLOWED_CONTENT_TYPES = new Set<string>(ALLOWED_IMAGE_CONTENT_TYPES);
 
-type Fetch = typeof fetch;
-
 /** Lives in its own file so a client component can import it without pulling in `sharp`. */
 export {
   isManagedStorageUrl,
@@ -108,7 +106,7 @@ export function mediaStorageConfigFromEnvironment(env: Environment = liveEnviron
 
 export function imageStorageProviderFromEnvironment(
   env: Environment = liveEnvironment(),
-  fetchImpl: Fetch = fetch,
+  fetchImpl: S3Fetch = fetch,
 ): ImageStorageProvider {
   const config = mediaStorageConfigFromEnvironment(env);
   return config.success
@@ -125,7 +123,7 @@ export type DeleteImageResult = { ok: true } | { ok: false; error: string };
 export async function deleteStoredImageTracked(
   url: string,
   env: Environment = liveEnvironment(),
-  fetchImpl: Fetch = fetch,
+  fetchImpl: S3Fetch = fetch,
 ): Promise<DeleteImageResult> {
   const config = mediaStorageConfigFromEnvironment(env);
   if (!config.success) return { ok: true };
@@ -136,7 +134,7 @@ export async function deleteStoredImageTracked(
 export async function deleteStoredImage(
   url: string,
   env: Environment = liveEnvironment(),
-  fetchImpl: Fetch = fetch,
+  fetchImpl: S3Fetch = fetch,
 ): Promise<void> {
   await deleteStoredImageTracked(url, env, fetchImpl);
 }
