@@ -4,13 +4,14 @@ import {
   bookings,
   checkoutBookingsOfEitherPurpose,
   checkoutsOfEitherPurpose,
+  paymentOperationIntents,
   peopleWithRemoved,
   shops,
   tripsWithDeleted,
 } from "@/db/schema";
 import { unseededTestDb } from "@/test/db";
 import { recordCheckoutCollection } from "../collection-ledger";
-import { getBookingPayment, setBookingPayment } from "../payments";
+import { getBookingPayment, setBookingPayment, setBookingPaymentIfNotFinal } from "../payments";
 import { recordStripeChargeRefund } from "./external";
 
 async function coverReleasedSeat(
@@ -35,7 +36,7 @@ async function coverReleasedSeat(
   });
 }
 
-async function fixture(seatsCovered: 1 | 2 = 1) {
+async function fixture(seatsCovered: 1 | 2 = 1, paid: "before" | "after_cancel" = "before") {
   const db = await unseededTestDb();
   const [shop] = await db
     .insert(shops)
@@ -88,7 +89,7 @@ async function fixture(seatsCovered: 1 | 2 = 1) {
     .values({ shopId: shop.id, checkoutId: checkout.id, bookingId: booking.id, tripCents: 10_000 });
   if (seatsCovered === 2) await coverReleasedSeat(db, { shop, trip, checkout });
   await db.transaction((tx) => recordCheckoutCollection(tx, shop.id, checkout.id));
-  await setBookingPayment(db, {
+  const receipt = {
     shopId: shop.id,
     bookingId: booking.id,
     status: "paid",
@@ -96,7 +97,18 @@ async function fixture(seatsCovered: 1 | 2 = 1) {
     currency: "usd",
     provider: "stripe",
     providerRef: checkout.stripeSessionId,
-  });
+  } as const;
+  if (paid === "before") await setBookingPayment(db, receipt);
+  else {
+    await db.update(bookings).set({ status: "cancelled" }).where(eq(bookings.id, booking.id));
+    await db.transaction((tx) =>
+      setBookingPaymentIfNotFinal(tx, {
+        ...receipt,
+        operation: "checkout_settled",
+        receiptSource: { checkoutId: checkout.id },
+      }),
+    );
+  }
   const refund = (amountRefundedCents: number, at: string) =>
     recordStripeChargeRefund(db, {
       stripeAccountId: "acct_dash",
@@ -114,6 +126,25 @@ async function fixture(seatsCovered: 1 | 2 = 1) {
   };
   return { db, shop, booking, refund, refundedCents };
 }
+
+describe("a dashboard refund of money that landed on a canceled seat", () => {
+  it("clears the desk's hold once the whole charge is back, and not before", async () => {
+    const f = await fixture(1, "after_cancel");
+    const holdStatus = async () =>
+      (
+        await f.db
+          .select({ status: paymentOperationIntents.status })
+          .from(paymentOperationIntents)
+          .where(eq(paymentOperationIntents.bookingId, f.booking.id))
+      ).map((row) => row.status);
+    expect(await holdStatus()).toEqual(["started"]);
+    await f.refund(4_000, "2026-07-21T14:00:00Z");
+    expect(await holdStatus()).toEqual(["started"]);
+    await f.refund(10_000, "2026-07-21T15:00:00Z");
+    expect(await f.refundedCents()).toBe(10_000);
+    expect(await holdStatus()).toEqual(["succeeded"]);
+  });
+});
 
 describe("a dashboard refund of a single-seat checkout", () => {
   it("keeps the seat boardable after a partial refund and counts a bigger total once", async () => {

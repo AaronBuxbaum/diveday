@@ -7,6 +7,7 @@ import {
   isNull,
   like,
   lt,
+  lte,
   notInArray,
   or,
   type SQL,
@@ -34,6 +35,29 @@ export function notAHeldSettlement(): SQL {
     isNull(paymentOperationIntents.errorMessage),
     notInArray(paymentOperationIntents.errorMessage, HELD_SETTLEMENTS),
   ) as SQL;
+}
+
+export async function finishRefundedSettlementHolds(
+  db: DbExecutor,
+  shopId: string,
+  source: { orderId: string } | { checkoutId: string },
+  refundedCents: number,
+): Promise<void> {
+  await db
+    .update(paymentOperationIntents)
+    .set({ status: "succeeded", resolvedAt: nowDate() })
+    .where(
+      and(
+        eq(paymentOperationIntents.shopId, shopId),
+        eq(paymentOperationIntents.kind, "refund"),
+        eq(paymentOperationIntents.status, "started"),
+        eq(paymentOperationIntents.errorMessage, SETTLEMENT_ON_CANCELLED_SEAT),
+        "orderId" in source
+          ? eq(paymentOperationIntents.orderId, source.orderId)
+          : eq(paymentOperationIntents.checkoutId, source.checkoutId),
+        lte(paymentOperationIntents.amountCents, refundedCents),
+      ),
+    );
 }
 
 export function immediatePaymentReconciliation(): SQL {

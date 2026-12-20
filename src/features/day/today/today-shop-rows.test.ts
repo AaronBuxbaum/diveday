@@ -142,12 +142,16 @@ describe("pushShopRows", () => {
     );
   });
 
-  it("names Stripe money that arrived for a canceled seat, with its amount and diver", () => {
+  it.each([
+    ["a checkout, to the trip", null, "/shop/blue-mantis/trips/trip-1"],
+    ["an order, to that order", "order-1", "/shop/blue-mantis/orders/order-1"],
+  ])("names Stripe money that arrived for a canceled seat on %s", (_source, orderId, href) => {
     const intent = {
       id: "hold-1",
       kind: "refund",
       startedAt: new Date("2026-12-19T15:00:00Z"),
       amountCents: 12_500,
+      orderId,
     };
     const [row] = rows({
       opsAlerts: [
@@ -171,10 +175,10 @@ describe("pushShopRows", () => {
       kind: "stuck_payment_operation",
       subject: "Rosa Diaz",
       context: "Night Dive",
-      href: "/shop/blue-mantis/trips/trip-1",
+      href,
     });
     expect(row?.detail).toMatch(
-      /^\$125\.00 arrived on .+ for a canceled seat\. Refund it or move it\.$/,
+      /^\$125\.00 arrived on .+ for a canceled seat\. Refund it or move it to another seat\.$/,
     );
   });
 

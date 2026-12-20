@@ -104,6 +104,7 @@ export function pushShopRows(actions: TodayAction[], ctx: TodayRowsContext): Rea
 
     for (const op of stuckOperations) {
       const when = formatShortDate(op.intent.startedAt, locale, timeZone);
+      const heldOrderId = op.paidAfterCancel ? op.intent.orderId : null;
       actions.push({
         id: `stuck-payment-op:${op.intent.id}`,
         kind: "stuck_payment_operation",
@@ -121,8 +122,16 @@ export function pushShopRows(actions: TodayAction[], ctx: TodayRowsContext): Rea
               when,
             })
           : stuckPaymentOperationDetailText(t, op.intent.kind, when),
-        actionLabel: op.tripId ? openTripActionText(t) : openOrdersActionText(t),
-        href: op.tripId ? `/shop/${shopSlug}/trips/${op.tripId}` : `/shop/${shopSlug}/orders`,
+        actionLabel: heldOrderId
+          ? openOrderActionText(t)
+          : op.tripId
+            ? openTripActionText(t)
+            : openOrdersActionText(t),
+        href: heldOrderId
+          ? `/shop/${shopSlug}/orders/${heldOrderId}`
+          : op.tripId
+            ? `/shop/${shopSlug}/trips/${op.tripId}`
+            : `/shop/${shopSlug}/orders`,
         dueAt: null,
       });
     }

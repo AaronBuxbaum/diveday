@@ -3,7 +3,11 @@ import { lockSeatsInOrder } from "@/db/bookings/seat-locks";
 import type { AppTransaction, DbExecutor } from "@/db/client";
 import { recordCheckoutCollection } from "@/db/money/collection-ledger";
 import { applyStripeRefundedTotalToOrder } from "@/db/money/orders";
-import { awaitingStripeReconciliation, notAHeldSettlement } from "@/db/money/payment-operations";
+import {
+  awaitingStripeReconciliation,
+  finishRefundedSettlementHolds,
+  notAHeldSettlement,
+} from "@/db/money/payment-operations";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import { paidAlongsidePointer, sourcesThatPaidSeat } from "@/db/money/seat-checkouts";
 import { findStripePaymentTarget } from "@/db/money/stripe-payment-targets";
@@ -372,6 +376,8 @@ async function applyStripeChargeRefund(
       { id: current.id, shopId: current.shopId, refundedCents: current.refundedCents + delta },
       delta,
     );
+    if (current.refundedCents + delta >= captured)
+      await finishRefundedSettlementHolds(tx, current.shopId, { checkoutId: current.id }, captured);
 
     // The seats this session still holds money for. Read under the checkout's
     // lock; each seat's own write below takes that seat's lock as well.

@@ -1,7 +1,8 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBookingParty } from "@/db/bookings/bookings";
+import { cancelBooking, createBookingParty } from "@/db/bookings/bookings";
 import { askAnytime } from "@/db/bookings/interests";
+import { listUnfinished } from "@/db/platform/unfinished";
 import { paymentOperationIntents } from "@/db/schema";
 import { editTrip } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
@@ -49,6 +50,7 @@ async function paidBookingContext(
     settledTotalCents?: number;
     discountPercent?: number;
     tripDiscountPercent?: number;
+    secondCancelledBeforeSettling?: boolean;
   } = {},
 ) {
   const { db, shop } = ctx;
@@ -157,6 +159,9 @@ async function paidBookingContext(
     fakeCheckout({ status: "refunded", refundId: "re_seed" }),
   );
   if (!start.ok) throw new Error("checkout start failed");
+  const secondId = bookingIds[1];
+  if (options.secondCancelledBeforeSettling && secondId)
+    expect((await cancelBooking(db, shop.id, secondId)).ok).toBe(true);
   await markCheckoutPaidBySessionId(
     db,
     start.checkout.stripeSessionId,
@@ -682,6 +687,23 @@ describe("the booking refund claim", () => {
     expect(second).toEqual({ status: "needs_reconciliation" });
     expect(shopCancellationPaymentStory(second)).toBe("refund_owed");
     expect(calls).toHaveLength(1);
+  });
+
+  it("refunds a party seat beside a companion's canceled seat that money landed on", async () => {
+    const { db, shop, bookingIds, capturedCents, insideWindow } = await paidBookingContext(48, {
+      secondCancelledBeforeSettling: true,
+    });
+    const [paidId, cancelledId] = bookingIds;
+    if (!paidId || !cancelledId) throw new Error("party of two expected");
+    expect(await listUnfinished(db, shop.id, "payment_operation")).toEqual([
+      expect.objectContaining({ intent: expect.objectContaining({ bookingId: cancelledId }) }),
+    ]);
+    const outcome = await refundBookingOnCancellation(
+      db,
+      { shopId: shop.id, bookingId: paidId, now: insideWindow },
+      fakeCheckout({ status: "refunded", refundId: "re_beside" }, [], capturedCents),
+    );
+    expect(outcome).toEqual({ status: "refunded", amountCents: REEF_PRICE_CENTS });
   });
 
   it("does not refuse on another seat's in-flight refund", async () => {

@@ -11,7 +11,7 @@ import { getBookingPayment, setBookingPayment, setBookingPaymentIfNotFinal } fro
 
 const ctx = fileScopedShopContext();
 
-async function cancelledSeat() {
+async function unpaidSeat() {
   const { db, shop } = ctx;
   const trips = await upcomingTripsWithCounts(db, shop.id, new Date(0));
   const reef = trips.find((t) => t.title.startsWith("Two-Tank Reef — Molasses"));
@@ -20,9 +20,29 @@ async function cancelledSeat() {
   if (!entry) throw new Error("demo booking missing");
   const bookingId = entry.booking.id;
   await setBookingPayment(db, { shopId: shop.id, bookingId, status: "unpaid", currency: "usd" });
-  const outcome = await cancelBooking(db, shop.id, bookingId);
-  expect(outcome.ok).toBe(true);
   return { db, shopId: shop.id, bookingId };
+}
+
+async function cancelledSeat() {
+  const seat = await unpaidSeat();
+  const outcome = await cancelBooking(seat.db, seat.shopId, seat.bookingId);
+  expect(outcome.ok).toBe(true);
+  return seat;
+}
+
+function settleCheckout(seat: Awaited<ReturnType<typeof unpaidSeat>>) {
+  return seat.db.transaction((tx) =>
+    setBookingPaymentIfNotFinal(tx, {
+      shopId: seat.shopId,
+      bookingId: seat.bookingId,
+      status: "paid",
+      currency: "usd",
+      amountCents: 1000,
+      provider: "stripe",
+      providerRef: "cs_paid_once",
+      operation: "checkout_settled",
+    }),
+  );
 }
 
 describe("setBookingPayment on a cancelled seat", () => {
@@ -164,5 +184,13 @@ describe("setBookingPayment on a cancelled seat", () => {
       }),
     );
     expect(await listUnfinished(db, shopId, "payment_operation")).toEqual([]);
+  });
+
+  it("raises no hold when a settlement already on the seat is replayed after the seat was cancelled", async () => {
+    const seat = await unpaidSeat();
+    expect((await settleCheckout(seat))?.status).toBe("paid");
+    expect((await cancelBooking(seat.db, seat.shopId, seat.bookingId)).ok).toBe(true);
+    expect(await settleCheckout(seat)).toBeNull();
+    expect(await listUnfinished(seat.db, seat.shopId, "payment_operation")).toEqual([]);
   });
 });

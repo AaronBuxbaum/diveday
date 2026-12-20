@@ -329,7 +329,6 @@ async function holdUnallocatedSettlement(
         eq(paymentOperationIntents.shopId, input.shopId),
         eq(paymentOperationIntents.bookingId, input.bookingId),
         eq(paymentOperationIntents.kind, "refund"),
-        eq(paymentOperationIntents.status, "started"),
         eq(paymentOperationIntents.errorMessage, reason),
         eq(paymentOperationIntents.stripeObjectId, input.providerRef ?? ""),
       ),
@@ -416,7 +415,10 @@ export async function setBookingPaymentIfNotFinal(db: AppTransaction, input: Set
     // released. This refuses every status, holding a Stripe receipt for the
     // desk; `setBookingPayment` refuses only a new receipt on a cancelled seat.
     if (booking.status === "cancelled") {
-      if (stripeReceiptOnCancelledSeat(booking.status, input))
+      if (
+        stripeReceiptOnCancelledSeat(booking.status, input) &&
+        !(await providerSourceWasApplied(tx, input))
+      )
         await holdUnallocatedSettlement(tx, input, SETTLEMENT_ON_CANCELLED_SEAT);
       log("payment.refused_cancelled_booking", "error", {
         shopId: input.shopId,
