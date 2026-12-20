@@ -1,6 +1,6 @@
 # 20260802-diver-data-erasure — Erase a diver by anonymizing, and re-seal their releases under integrity v2
 
-- **Status:** Proposed
+- **Status:** Accepted 2026-12-20 (Aaron Buxbaum, in session): the erase is built and tested. When a shop may use it on a real diver stays with counsel: H-20260730-jurisdiction-waiver-text-medical, H-20260730-evidence-retention-period-deletion and H-20261025-invoice-snapshot-erasure-obligation
 - **Date:** 2026-08-02
 - **Supersedes in part:** [20260719-crud-archive-semantics](20260719-crud-archive-semantics.md)
   (the diver bullet only — see "Relationship to the archive and retention ADRs")

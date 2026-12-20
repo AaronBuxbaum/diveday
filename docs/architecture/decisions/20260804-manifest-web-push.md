@@ -1,6 +1,6 @@
 # 20260804-manifest-web-push — Add Web Push as a third manifest-refresh trigger, for phones that are asleep
 
-- **Status:** Proposed
+- **Status:** Accepted 2026-12-20 (Aaron Buxbaum, in session); amended by [20261204-staff-alerts-follow-the-person](20261204-staff-alerts-follow-the-person.md)
 - **Date:** 2026-08-04
 
 ## Context

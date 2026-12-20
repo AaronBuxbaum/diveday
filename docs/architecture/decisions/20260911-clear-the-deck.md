@@ -1,6 +1,6 @@
 # 20260911-clear-the-deck — Six ways to make DiveDay smaller, a floor of deletions, and the pick is the owner's
 
-- **Status:** Proposed — pending H-20260911-six-consolidations-makes-diveday. **Round 1 read 2026-09-11 (Aaron Buxbaum, in session):**
+- **Status:** Superseded by [20261001-logbook](20261001-logbook.md) on 2026-12-20 (Aaron Buxbaum, in session): the Console and Chart surfaces were never built, and the shipped floor rule (a row's own tap is its only link) stays as the record. Earlier: pending H-20260911-six-consolidations-makes-diveday. **Round 1 read 2026-09-11 (Aaron Buxbaum, in session):**
   the six concepts land, and the surface itself — Reef — is now the problem, "overbearing and ugly";
   go farther. Round 2 (decision 3, below) redraws the surface as five candidates for the owner's
   pick. **Round 2 read, the same day:** the problem is Reef itself; the instrument is the direction

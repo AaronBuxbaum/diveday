@@ -1,6 +1,6 @@
 # 20260815-pos-order-emission-completeness — Every dive-day purchase, including $0 comps, is a complete emitted order; DiveDay never becomes a retail POS
 
-- **Status:** Proposed
+- **Status:** Accepted 2026-12-20 (Aaron Buxbaum, in session); amended by [20261111-recorded-purchases-not-pos](20261111-recorded-purchases-not-pos.md)
 - **Date:** 2026-08-15
 
 **Proposed, deliberately.** A scope-and-policy decision, not new engineering — it depends entirely

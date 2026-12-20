@@ -1,6 +1,6 @@
 # 20260727-p2p-manifest-sync-i4pf0w — Use QR-paired WebRTC data channels for offline phone-to-phone manifest sync
 
-- **Status:** Proposed
+- **Status:** Deprecated 2026-12-20 (Aaron Buxbaum, in session): withdrawn until a shop asks for phone-to-phone sync; none of it was built
 - **Date:** 2026-07-27
 
 ## Context
