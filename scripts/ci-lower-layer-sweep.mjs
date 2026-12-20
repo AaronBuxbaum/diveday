@@ -7,7 +7,7 @@ import path from "node:path";
 // finished red, or was cancelled by the next push, and nothing re-evaluates it. GitHub then
 // refuses "Merge as a stack" over `CI result` on a layer CI was meant to skip (2026-11-23,
 // stack #4937). Re-running that run makes the gate answer again, now `false`, so every job
-// skips and `CI result` reports success in seconds. The top layer is never touched.
+// skips and `CI result` passes as covered by the top. The top layer is never touched.
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 

@@ -76,10 +76,17 @@ describe("the CI result job", () => {
     );
   });
 
-  it("reports success on a lower stack layer and runs the verdict only where CI ran", () => {
+  it("passes a lower stack layer as covered by the top and runs the verdict only where CI ran", () => {
     // main requires `CI result`; a skipped check can read as missing, so a lower layer answers.
     const job = CI.slice(CI.indexOf("\n  ci-result:\n"));
+    const gate = CI.slice(CI.indexOf("\n  stack-gate:\n")).split(/\n {2}[a-z0-9-]+:\n/u)[1];
+    expect(gate).toContain("covered_by: ${{ steps.gate.outputs.covered_by }}");
     expect(job).toContain("name: Lower layer of a stack");
+    expect(job).toContain("      checks: write");
+    expect(job).toMatch(
+      /run: node scripts\/ci-stack-gate\.mjs --cover\n {8}env:\n(?: {10}[A-Z_]+: [^\n]+\n)*? {10}CHECK_RUN_ID: \$\{\{ job\.check_run_id \}\}/u,
+    );
+    expect(job).toContain("COVERED_BY: ${{ needs.stack-gate.outputs.covered_by }}");
     expect(job).toMatch(
       /name: Every required job passed\n {8}if: \$\{\{ needs\.stack-gate\.outputs\.run != 'false' \}\}/u,
     );

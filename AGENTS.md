@@ -72,8 +72,8 @@ Other sessions share this checkout ([rules](docs/agents/working-rules.md#paralle
   the target before calling work done.
 - **A thread builds one layer itself**; independent parallel layers go to fresh workers with a
   [spec](docs/agents/spec-template.md); past ~150k context, write a state note, retire.
-- **Stack everything, across threads**: cut from the newest open branch, draft with `base` on it,
-  push one layer at a time, one PR's CI at a time (**stacked-prs**).
+- **Stack related work** (**stacked-prs**): what builds on or shares files with the stack
+  cuts from its newest branch, the rest from `main`. One PR's CI at a time.
 
 ## Hard rules
 

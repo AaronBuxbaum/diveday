@@ -60,11 +60,10 @@ jobs:
   # Only the top layer of a stack runs the gate (ADR 20261105-ci-runs-on-the-top-of-the-stack,
   # superseding 20261003-every-stack-layer-runs-ci). Aaron merges a whole stack from its top and the
   # account has a fixed number of runners, so a slice of CI on every layer only delays the answer.
-  # A lower layer's run is skipped, not green: every job below is skipped with it, and the run
-  # summary names the layer that runs. The gate is fail-open: when it cannot tell, CI runs.
-  # It runs on every event and answers `true` off a pull request (scripts/ci-stack-gate.mjs): a job
-  # skipped here would skip every job downstream of it, `changes` and the browser jobs included,
-  # even where they carry `!cancelled()`, and a push to main would then publish no visual baseline.
+  # A lower layer's run is skipped, not green: every job below is skipped with it, and its
+  # `CI result` passes titled "Covered by #<top>". The gate fails open: in doubt, CI runs.
+  # It runs on every event and answers `true` off a pull request: a job skipped here would skip
+  # every job downstream, `!cancelled()` or not, and a push to main would publish no visual baseline.
   stack-gate:
     name: Top of the stack?
     runs-on: ubuntu-24.04
@@ -77,6 +76,7 @@ jobs:
       # Where a stacked pull request's stack left the default branch; empty otherwise.
       diff_base: ${{ steps.gate.outputs.diff_base }}
       force_full: ${{ steps.gate.outputs.force_full }}
+      covered_by: ${{ steps.gate.outputs.covered_by }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: gate
@@ -1272,10 +1272,8 @@ jobs:
   ci-result:
     name: CI result
     # Failed or skipped dependencies still need a verdict; a canceled run needs no new job.
-    # It also runs on a lower stack layer, where it reports success in seconds instead of being
-    # skipped: main requires `CI result`, and a skipped check is one more thing that can read as
-    # missing, which left every layer under the top unable to merge (2026-11-20). The full
-    # verdict still comes only from the top layer, where the jobs above ran.
+    # On a lower stack layer it passes in seconds titled "Covered by #<top>", never skipped: a
+    # skipped required check does not satisfy a merge. The full verdict comes only from the top.
     if: ${{ !cancelled() && github.event_name != 'schedule' }}
     needs:
       - stack-gate
@@ -1296,15 +1294,17 @@ jobs:
     permissions:
       contents: read
       actions: read
-      checks: read
+      checks: write
       pull-requests: read
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Lower layer of a stack
         if: ${{ needs.stack-gate.outputs.run == 'false' }}
-        run: |
-          echo 'Lower layer of a stack. CI runs on the top pull request, so there is nothing to check here. Add the ci-now label to run it.' | tee -a "$GITHUB_STEP_SUMMARY"
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: ${{ needs.stack-gate.outputs.run != 'false' }}
+        run: node scripts/ci-stack-gate.mjs --cover
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          COVERED_BY: ${{ needs.stack-gate.outputs.covered_by }}
+          CHECK_RUN_ID: ${{ job.check_run_id }}
       - name: Collect exact-attempt CI evidence
         if: ${{ always() && needs.stack-gate.outputs.run != 'false' }}
         run: node scripts/ci-evidence.mjs

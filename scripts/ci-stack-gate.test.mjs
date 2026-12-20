@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { decide, gate, resolveDiffScope } from "./ci-stack-gate.mjs";
+import { coveredCheck, decide, gate, publishCovered, resolveDiffScope } from "./ci-stack-gate.mjs";
 
 const stack = (number, ...prs) => ({ number, pull_requests: prs.map((n) => ({ number: n })) });
 
@@ -12,6 +12,7 @@ describe("decide", () => {
     const result = decide({ number: 2, baseIsDefault: false, stacks: [stack(9, 1, 2, 3)] });
     expect(result.run).toBe(false);
     expect(result.why).toContain("CI runs on #3");
+    expect(result.top).toBe(3);
   });
   it("names the layers bottom to top so the diff base can be the stack's own", () => {
     expect(decide({ number: 3, baseIsDefault: false, stacks: [stack(9, 1, 2, 3)] }).layers).toEqual(
@@ -28,6 +29,41 @@ describe("decide", () => {
   });
   it("waits on a chained base that is not registered yet", () => {
     expect(decide({ number: 5, baseIsDefault: false, stacks: [] }).run).toBeNull();
+  });
+});
+
+describe("a lower layer's CI result", () => {
+  const lower = decide({ number: 2, baseIsDefault: false, stacks: [stack(9, 1, 2, 3)] });
+
+  it("names the pull request whose run covers it, never a bare success", () => {
+    const { output } = coveredCheck(lower);
+    expect(output.title).toBe("Covered by #3");
+    expect(output.summary).toContain("runs no CI of its own");
+    expect(output.summary).toContain("ci-now");
+  });
+
+  it("is never published for a layer that runs CI", () => {
+    expect(coveredCheck(decide({ number: 3, stacks: [stack(9, 1, 2, 3)] }))).toBeNull();
+    expect(coveredCheck(decide({ number: 5, baseIsDefault: true, stacks: [] }))).toBeNull();
+    expect(coveredCheck({ run: true, top: 3 })).toBeNull();
+  });
+
+  it("describes the CI result check it is given, and answers whether it did", async () => {
+    const patched = [];
+    const env = { COVERED_BY: "3", CHECK_RUN_ID: "77" };
+    expect(await publishCovered(env, async (id, body) => patched.push([id, body]))).toBe(true);
+    expect(patched).toEqual([
+      ["77", { output: expect.objectContaining({ title: "Covered by #3" }) }],
+    ]);
+  });
+
+  it("leaves the check as it is without a top or a check, or when the API refuses", async () => {
+    const unexpected = async () => {
+      throw new Error("unexpected patch");
+    };
+    expect(await publishCovered({ CHECK_RUN_ID: "77" }, unexpected)).toBe(false);
+    expect(await publishCovered({ COVERED_BY: "3" }, unexpected)).toBe(false);
+    expect(await publishCovered({ COVERED_BY: "3", CHECK_RUN_ID: "77" }, unexpected)).toBe(false);
   });
 });
 
