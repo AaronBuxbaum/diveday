@@ -28,13 +28,14 @@ export function applicationServerKey(base64Url: string): Uint8Array<ArrayBuffer>
  * notification settings when the real answer is "add it to your Home Screen"
  * wastes the one minute they have before the boat leaves.
  */
-export function pushSupport(
-  win: Pick<Window, "navigator"> & {
-    PushManager?: unknown;
-    Notification?: unknown;
-    matchMedia?: Window["matchMedia"];
-  },
-): "supported" | "needs-home-screen" | "unsupported" {
+type PushWindow = {
+  navigator: { userAgent: string; serviceWorker?: unknown; standalone?: boolean };
+  PushManager?: unknown;
+  Notification?: unknown;
+  matchMedia?: (query: string) => { matches: boolean };
+};
+
+export function pushSupport(win: PushWindow): "supported" | "needs-home-screen" | "unsupported" {
   const hasApis = "serviceWorker" in win.navigator && !!win.PushManager && !!win.Notification;
   if (!hasApis) {
     // An iOS Safari *tab* is the case worth naming: the APIs are missing there
@@ -53,11 +54,9 @@ function isIos(userAgent: string): boolean {
   );
 }
 
-function isStandalone(
-  win: Pick<Window, "navigator"> & { matchMedia?: Window["matchMedia"] },
-): boolean {
+function isStandalone(win: PushWindow): boolean {
   // `navigator.standalone` is the iOS-only signal; the media query is the
   // standard one every other installed context reports.
-  if ((win.navigator as Navigator & { standalone?: boolean }).standalone) return true;
+  if (win.navigator.standalone) return true;
   return win.matchMedia?.("(display-mode: standalone)").matches ?? false;
 }

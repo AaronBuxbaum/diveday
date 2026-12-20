@@ -133,12 +133,13 @@ describe("kitCell", () => {
   it("says Fit at check-in once per diver, not once per piece (B54)", () => {
     const { container } = render(
       kitCell(t, {
+        state: "rents",
         items: [
           piece({ kind: "bcd", fitAtCheckIn: true }),
           piece({ kind: "wetsuit", fitAtCheckIn: true }),
           piece({ kind: "boots", fitAtCheckIn: true, notOffered: true }),
         ],
-      } as unknown as Parameters<typeof kitCell>[1]),
+      }),
     );
     const text = container.textContent ?? "";
     expect(text.split(t("tripPrep.fitAtCheckIn")).length - 1).toBe(1);
