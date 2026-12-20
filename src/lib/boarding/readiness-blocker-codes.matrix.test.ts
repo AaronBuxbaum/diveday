@@ -189,7 +189,7 @@ const MATRIX: Record<ReadinessBlockerCode, ReadinessBlockerRow> = {
     turnAway: "waiver",
     sentenceKey: "shared.readiness.blockers.courseFormGuardianMissing",
     fixKey: "today.blockerAction.getCourseFormsSigned",
-    rowKey: "today.blockerRow.courseFormUnsigned",
+    rowKey: "today.blockerRow.courseFormGuardianMissing",
     itemKey: "today.diverItem.courseForm",
     checklistKey: "ready.checklistDetail.courseFormGuardianMissing",
     todayKind: "waiver",
@@ -557,6 +557,19 @@ describe("what every readiness blocker means, everywhere it is read", () => {
       ).toBe(diver(row.checklistKey));
     }
   });
+
+  it.each([
+    ["en-US", "guardian"],
+    ["es-ES", "tutor"],
+  ])(
+    "names the guardian on Today when only the guardian's signature is missing, in %s",
+    (locale, word) => {
+      const staff = staffTranslator(locale);
+      const guardian = blockerRowText(staff, blocker("course_form_guardian_missing"));
+      expect(guardian).not.toBe(blockerRowText(staff, blocker("course_form_unsigned")));
+      expect(guardian.toLowerCase()).toContain(word);
+    },
+  );
 
   function renderings(locale: string, code: ReadinessBlockerCode) {
     const staff = staffTranslator(locale);

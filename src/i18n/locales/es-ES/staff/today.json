@@ -402,6 +402,7 @@
     "paymentRefunded": "Reembolsado, así que vuelve a deber el pago.",
     "readinessUnavailable": "No se pudo revisar si está listo.",
     "courseFormUnsigned": "Formulario del curso sin firmar",
+    "courseFormGuardianMissing": "El formulario del curso necesita la firma de un tutor",
     "trainingMarkInvalid": "Marca de formación que ya no corresponde a su plaza del curso."
   }
 }

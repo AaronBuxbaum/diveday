@@ -226,7 +226,7 @@ export const READINESS_BLOCKERS = {
     turnAway: "waiver",
     sentenceKey: "shared.readiness.blockers.courseFormGuardianMissing",
     fixKey: "today.blockerAction.getCourseFormsSigned",
-    rowKey: "today.blockerRow.courseFormUnsigned",
+    rowKey: "today.blockerRow.courseFormGuardianMissing",
     itemKey: "today.diverItem.courseForm",
     checklistKey: "ready.checklistDetail.courseFormGuardianMissing",
     todayKind: "waiver",
