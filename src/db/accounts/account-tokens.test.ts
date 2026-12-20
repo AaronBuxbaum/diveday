@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
 import { capabilities, userAccounts } from "@/db/schema";
-import { PASSWORD_RESET_TTL_MS } from "@/lib/accounts/account-tokens";
+import { type AccountTokenPurpose, PASSWORD_RESET_TTL_MS } from "@/lib/accounts/account-tokens";
 import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -101,26 +101,12 @@ describe("account tokens (in-memory PGlite)", () => {
     ).toBeNull();
   });
 
-  it("supersede: issuing a fresh token invalidates the prior outstanding one for the same purpose", async () => {
-    const { db } = ctx;
-    const userAccountId = await seededAccountId(db);
-    const first = await issueAccountToken(db, { userAccountId, purpose: "password_reset" });
-    const second = await issueAccountToken(db, { userAccountId, purpose: "password_reset" });
-
-    expect(first.token).not.toBe(second.token);
-    expect(
-      await checkAccountToken(db, { token: first.token, purpose: "password_reset" }),
-    ).toBeNull();
-    expect(
-      await checkAccountToken(db, { token: second.token, purpose: "password_reset" }),
-    ).not.toBeNull();
-  });
-
-  it("supersede is purpose-scoped: a fresh reset token leaves an outstanding verify token untouched", async () => {
+  it("a fresh reset link leaves an outstanding verify link untouched", async () => {
     const { db } = ctx;
     const userAccountId = await seededAccountId(db);
     const verify = await issueAccountToken(db, { userAccountId, purpose: "email_verification" });
-    await issueAccountToken(db, { userAccountId, purpose: "password_reset" });
+    const reset = await issueAccountToken(db, { userAccountId, purpose: "password_reset" });
+    await consumeAccountToken(db, { token: reset.token, purpose: "password_reset" });
 
     expect(
       await checkAccountToken(db, { token: verify.token, purpose: "email_verification" }),
@@ -220,19 +206,25 @@ describe("account tokens (in-memory PGlite)", () => {
     }
   });
 
-  it("a superseded token consumes nothing, and neither does a revoked one", async () => {
+  it("a superseded demo link consumes nothing, and neither does a revoked one", async () => {
     const { db } = ctx;
     const userAccountId = await seededAccountId(db);
-    const first = await issueAccountToken(db, { userAccountId, purpose: "invite" });
-    const second = await issueAccountToken(db, { userAccountId, purpose: "invite" });
-    expect(await consumeAccountToken(db, { token: first.token, purpose: "invite" })).toBeNull();
+    const first = await issueAccountToken(db, { userAccountId, purpose: "demo_sign_in" });
+    const second = await issueAccountToken(db, { userAccountId, purpose: "demo_sign_in" });
+    expect(
+      await consumeAccountToken(db, { token: first.token, purpose: "demo_sign_in" }),
+    ).toBeNull();
 
     await db
       .update(capabilities)
       .set({ revokedAt: nowDate() })
       .where(eq(capabilities.tokenHash, hashBearerToken(second.token)));
-    expect(await checkAccountToken(db, { token: second.token, purpose: "invite" })).toBeNull();
-    expect(await consumeAccountToken(db, { token: second.token, purpose: "invite" })).toBeNull();
+    expect(
+      await checkAccountToken(db, { token: second.token, purpose: "demo_sign_in" }),
+    ).toBeNull();
+    expect(
+      await consumeAccountToken(db, { token: second.token, purpose: "demo_sign_in" }),
+    ).toBeNull();
   });
 
   it("a disabled account's refused consume leaves the token unspent, so re-enabling the account does not need a new link", async () => {
@@ -288,5 +280,108 @@ describe("account tokens (in-memory PGlite)", () => {
       tokenHash: hashBearerToken(issued.token),
       expiresAt: issued.expiresAt,
     });
+  });
+});
+
+const RESENT_PURPOSES = [
+  "invite",
+  "password_reset",
+  "magic_sign_in",
+  "email_verification",
+] as const satisfies readonly AccountTokenPurpose[];
+
+async function accountReadyToSpend(
+  db: AppDb,
+  purpose: (typeof RESENT_PURPOSES)[number],
+): Promise<string> {
+  const userAccountId = await seededAccountId(db);
+  await db
+    .update(userAccounts)
+    .set({
+      status: purpose === "invite" ? "invited" : "active",
+      emailVerified: true,
+      emailVerifiedAt: nowDate(),
+    })
+    .where(eq(userAccounts.id, userAccountId));
+  return userAccountId;
+}
+
+describe.each(RESENT_PURPOSES)("a resent %s link", (purpose) => {
+  async function sentTwice() {
+    const { db } = ctx;
+    const userAccountId = await accountReadyToSpend(db, purpose);
+    const older = await issueAccountToken(db, { userAccountId, purpose });
+    const newer = await issueAccountToken(db, { userAccountId, purpose });
+    const check = (token: string) => checkAccountToken(db, { token, purpose });
+    const spend = (token: string) => consumeAccountToken(db, { token, purpose });
+    return { userAccountId, older, newer, check, spend };
+  }
+
+  it("leaves the older link opening", async () => {
+    const { userAccountId, older, check, spend } = await sentTwice();
+
+    expect(await check(older.token)).toEqual({ userAccountId });
+    expect(await spend(older.token)).toEqual({ userAccountId });
+  });
+
+  it("opens the newer link too", async () => {
+    const { userAccountId, newer, check, spend } = await sentTwice();
+
+    expect(await check(newer.token)).toEqual({ userAccountId });
+    expect(await spend(newer.token)).toEqual({ userAccountId });
+  });
+
+  it.each(["older", "newer"] as const)("opens the %s link only once", async (which) => {
+    const links = await sentTwice();
+    const { token } = links[which];
+
+    expect(await links.spend(token)).toEqual({ userAccountId: links.userAccountId });
+    expect(await links.spend(token)).toBeNull();
+    expect(await links.check(token)).toBeNull();
+  });
+});
+
+describe("finishing a password reset", () => {
+  async function threeResets() {
+    const { db } = ctx;
+    const userAccountId = await seededAccountId(db);
+    const links = [];
+    for (let sent = 0; sent < 3; sent++) {
+      links.push(await issueAccountToken(db, { userAccountId, purpose: "password_reset" }));
+    }
+    const [first, second, third] = links.map((link) => link.token);
+    if (!first || !second || !third) throw new Error("expected three reset links");
+    return { userAccountId, first, second, third };
+  }
+
+  it("kills every other reset link the account holds", async () => {
+    const { db } = ctx;
+    const { userAccountId, first, second, third } = await threeResets();
+
+    expect(await consumeAccountToken(db, { token: second, purpose: "password_reset" })).toEqual({
+      userAccountId,
+    });
+    for (const token of [first, third]) {
+      expect(await checkAccountToken(db, { token, purpose: "password_reset" })).toBeNull();
+      expect(await consumeAccountToken(db, { token, purpose: "password_reset" })).toBeNull();
+      expect(await wasAccountTokenConsumed(db, { token, purpose: "password_reset" })).toBe(false);
+    }
+  });
+
+  it("kills nothing when the reset it was part of rolls back", async () => {
+    const { db } = ctx;
+    const { userAccountId, first, second } = await threeResets();
+
+    await expect(
+      db.transaction(async (tx) => {
+        await consumeAccountToken(tx, { token: second, purpose: "password_reset" });
+        throw new Error("the password write failed");
+      }),
+    ).rejects.toThrow("the password write failed");
+    for (const token of [first, second]) {
+      expect(await checkAccountToken(db, { token, purpose: "password_reset" })).toEqual({
+        userAccountId,
+      });
+    }
   });
 });

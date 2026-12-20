@@ -65,11 +65,11 @@ describe("magic email sign-in", () => {
     expect((await h.redeem(reset.token)).status).toBe("invalid");
     expect((await h.redeem(issued.token)).status).toBe("signed_in");
   });
-  it("supersedes, expires and participates in account token withdrawal", async () => {
+  it("keeps an older link working after a resend, expires and participates in account token withdrawal", async () => {
     const h = await fixture();
     const first = await h.issue();
     const second = await h.issue();
-    expect((await h.redeem(first.token)).status).toBe("invalid");
+    expect((await h.redeem(first.token)).status).toBe("signed_in");
     advanceClock(16 * 60 * 1000);
     expect((await h.redeem(second.token)).status).toBe("invalid");
     const third = await h.issue();

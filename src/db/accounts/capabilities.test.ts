@@ -244,19 +244,21 @@ describe("a purpose that expires", () => {
 });
 
 describe("a purpose that supersedes per shop", () => {
-  it("is only an account token, a staff calendar feed or the dock board", () => {
+  it("is only the operator's demo link, a staff calendar feed or the dock board", () => {
     expect(
       CAPABILITY_PURPOSES.filter((purpose) => CAPABILITY_POLICY[purpose].reissue === "supersedes"),
-    ).toEqual([
-      "email_verification",
-      "password_reset",
-      "magic_sign_in",
-      "demo_sign_in",
-      "invite",
-      "calendar_assignments",
-      "calendar_shop_trips",
-      "dock_board",
-    ]);
+    ).toEqual(["demo_sign_in", "calendar_assignments", "calendar_shop_trips", "dock_board"]);
+  });
+
+  it("leaves a resent account link working, and only a finished reset ends the rest", () => {
+    expect(
+      CAPABILITY_PURPOSES.filter(
+        (purpose) => CAPABILITY_POLICY[purpose].reissue === "adds_until_spent",
+      ),
+    ).toEqual(["password_reset"]);
+    for (const purpose of ["email_verification", "magic_sign_in", "invite"] as const) {
+      expect(CAPABILITY_POLICY[purpose].reissue).toBe("adds");
+    }
   });
 
   it("a fresh mint revokes the outstanding one, in this shop only", async () => {
@@ -478,7 +480,7 @@ describe("capabilities_scope_by_purpose", () => {
     ).rejects.toThrow(/shop/);
   });
 
-  it("supersedes an account token per account, not per purpose across accounts", async () => {
+  it("a finished reset ends only its own account's other reset links", async () => {
     const { db, shop } = ctx;
     const ids = await subjects();
     const [person] = await db
@@ -503,16 +505,20 @@ describe("capabilities_scope_by_purpose", () => {
 
     expect(
       await openCapability(db, { purpose: "password_reset", token: mine, now: at }),
-    ).toBeNull();
+    ).toMatchObject({ subjectId: ids.userAccountId });
+    expect(
+      await spendCapability(db, { purpose: "password_reset", token: mineAgain, now: at }),
+    ).toMatchObject({ shopId: null, subjectId: ids.userAccountId });
+    expect(await verifyCapability(db, { purpose: "password_reset", token: mine })).toMatchObject({
+      usedAt: null,
+      revokedAt: at,
+    });
     expect(
       await openCapability(db, { purpose: "password_reset", token: theirs, now: at }),
     ).toMatchObject({ shopId: null, subjectId: other.id });
-    expect(
-      await openCapability(db, { purpose: "password_reset", token: mineAgain, now: at }),
-    ).toMatchObject({ shopId: null, subjectId: ids.userAccountId });
   });
 
-  it("holds one live token per account and purpose even past the mint", async () => {
+  it("holds two live tokens for one account and purpose", async () => {
     const { db } = ctx;
     const ids = await subjects();
     const live = {
@@ -520,14 +526,22 @@ describe("capabilities_scope_by_purpose", () => {
       userAccountId: ids.userAccountId,
       expiresAt: capabilityExpiry("invite", at),
     };
-    await expect(
-      db.transaction(async (tx) => {
-        await tx.insert(capabilities).values([
-          { ...live, tokenHash: "live-one" },
-          { ...live, tokenHash: "live-two" },
-        ]);
-      }),
-    ).rejects.toThrow();
+    await db.insert(capabilities).values([
+      { ...live, tokenHash: "live-one" },
+      { ...live, tokenHash: "live-two" },
+    ]);
+
+    expect(
+      await db
+        .select({ id: capabilities.id })
+        .from(capabilities)
+        .where(
+          and(
+            eq(capabilities.userAccountId, ids.userAccountId),
+            eq(capabilities.purpose, "invite"),
+          ),
+        ),
+    ).toHaveLength(2);
   });
 });
 

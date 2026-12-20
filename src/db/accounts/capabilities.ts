@@ -607,8 +607,8 @@ export async function revokeSubjectCapabilities(
  * Spends a capability whose purpose a use spends (`use: "once"`): marks it
  * used in one conditional update and returns it, or null for an unknown
  * token, a wrong purpose, or a link already spent, revoked or expired. Two
- * opens at once spend it once. Call it inside the transaction that does what
- * the link does, so a refusal there rolls the spend back.
+ * opens at once spend it once; `adds_until_spent` revokes the subject's others.
+ * Call it inside the transaction that does what the link does, so a refusal rolls both back.
  *
  * `alsoRequire` is a further condition on the row, checked in the same
  * update (the account a token names is not disabled): a spend that then
@@ -636,7 +636,32 @@ export async function spendCapability<P extends CapabilityPurpose>(
       ),
     )
     .returning(ROW);
-  return row ? verified(input.purpose, row) : null;
+  const spent = row ? verified(input.purpose, row) : null;
+  if (spent && CAPABILITY_POLICY[input.purpose].reissue === "adds_until_spent") {
+    await revokeTheSubjectsOthers(db, input.purpose, spent, now);
+  }
+  return spent;
+}
+
+async function revokeTheSubjectsOthers(
+  db: DbExecutor,
+  purpose: CapabilityPurpose,
+  spent: VerifiedCapability,
+  now: Date,
+): Promise<void> {
+  await db
+    .update(capabilities)
+    .set({ revokedAt: now })
+    .where(
+      and(
+        eq(capabilities.purpose, purpose),
+        spent.shopId === null ? isNull(capabilities.shopId) : eq(capabilities.shopId, spent.shopId),
+        eq(subjectColumn(purpose), spent.subjectId),
+        ne(capabilities.id, spent.id),
+        isNull(capabilities.usedAt),
+        isNull(capabilities.revokedAt),
+      ),
+    );
 }
 
 /**

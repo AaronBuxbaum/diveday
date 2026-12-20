@@ -40,9 +40,8 @@ test("a valid email-verification link confirms the account through the real page
   request,
   privateShop,
 }) => {
-  // This fixture's owner starts unverified and has no deferred welcome issuer.
-  // A just-onboarded account can issue its initial verification token after
-  // the redirect, superseding the fact's token before the verify page reads it.
+  // This fixture's owner starts unverified and has no deferred welcome issuer,
+  // so the fact's token is the account's only verification link.
   const email = privateShop.ownerEmail;
   const { accountToken } = await seedFacts(request, [
     { name: "accountToken", email, purpose: "email_verification" },

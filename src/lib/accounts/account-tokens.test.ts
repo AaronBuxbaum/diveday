@@ -17,7 +17,9 @@ describe("account-tokens", () => {
     expect(EMAIL_VERIFICATION_TTL_MS).toBeGreaterThan(PASSWORD_RESET_TTL_MS);
   });
 
-  it("lets a reset live a day and an invite a month: single-use and superseded by a resend either way", () => {
+  it("lets a reset live a day and an invite a month, each single-use and still working after a resend", () => {
+    expect(CAPABILITY_POLICY.password_reset.reissue).toBe("adds_until_spent");
+    expect(CAPABILITY_POLICY.invite.reissue).toBe("adds");
     expect(PASSWORD_RESET_TTL_MS).toBe(24 * 60 * 60 * 1000);
     expect(INVITE_TTL_MS).toBe(30 * 24 * 60 * 60 * 1000);
   });
