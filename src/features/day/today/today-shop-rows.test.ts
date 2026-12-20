@@ -143,7 +143,7 @@ describe("pushShopRows", () => {
   });
 
   it.each([
-    ["a checkout, to the trip", null, "/shop/blue-mantis/trips/trip-1"],
+    ["a checkout, to the Orders queue", null, "/shop/blue-mantis/orders#payment-operations"],
     ["an order, to that order", "order-1", "/shop/blue-mantis/orders/order-1"],
   ])("names Stripe money that arrived for a canceled seat on %s", (_source, orderId, href) => {
     const intent = {
@@ -267,7 +267,7 @@ describe("ops alerts on the queue (task 157)", () => {
     // Orders, not Reports: an intent with no trip on it can only be
     // reconciled from the panel that carries its Stripe id, and that panel
     // moved to the Orders index when the monthly report became only a report.
-    expect(row?.href).toBe(`/shop/${shop.slug}/orders`);
+    expect(row?.href).toBe(`/shop/${shop.slug}/orders#payment-operations`);
   });
 
   it("surfaces a failed photo-deletion retry as an urgency: now row, only when the caller opts in", async () => {

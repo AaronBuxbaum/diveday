@@ -35,7 +35,11 @@ export function stuckPaymentOperationsPanel({
 }) {
   if (operations.length === 0) return null;
   return (
-    <section aria-label={t("orders.index.paymentOps.sectionLabel")} className="mb-6">
+    <section
+      id="payment-operations"
+      aria-label={t("orders.index.paymentOps.sectionLabel")}
+      className="mb-6 scroll-mt-6"
+    >
       <ShopNotice tone="danger" role="status" persistent>
         <p className="font-medium">
           {t("orders.index.paymentOps.heading", { count: operations.length })}

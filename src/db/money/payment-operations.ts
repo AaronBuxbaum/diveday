@@ -60,6 +60,43 @@ export async function finishRefundedSettlementHolds(
     );
 }
 
+export async function openCancelledSeatHolds(
+  db: DbExecutor,
+  shopId: string,
+  checkoutId: string,
+): Promise<Pick<PaymentOperationIntent, "id" | "amountCents">[]> {
+  return db
+    .select({ id: paymentOperationIntents.id, amountCents: paymentOperationIntents.amountCents })
+    .from(paymentOperationIntents)
+    .where(
+      and(
+        eq(paymentOperationIntents.shopId, shopId),
+        eq(paymentOperationIntents.kind, "refund"),
+        eq(paymentOperationIntents.status, "started"),
+        eq(paymentOperationIntents.errorMessage, SETTLEMENT_ON_CANCELLED_SEAT),
+        eq(paymentOperationIntents.checkoutId, checkoutId),
+      ),
+    );
+}
+
+export async function finishCancelledSeatHold(
+  db: DbExecutor,
+  shopId: string,
+  holdId: string,
+): Promise<void> {
+  await db
+    .update(paymentOperationIntents)
+    .set({ status: "succeeded", resolvedAt: nowDate() })
+    .where(
+      and(
+        eq(paymentOperationIntents.shopId, shopId),
+        eq(paymentOperationIntents.id, holdId),
+        eq(paymentOperationIntents.status, "started"),
+        eq(paymentOperationIntents.errorMessage, SETTLEMENT_ON_CANCELLED_SEAT),
+      ),
+    );
+}
+
 export function immediatePaymentReconciliation(): SQL {
   return and(
     eq(paymentOperationIntents.status, "started"),

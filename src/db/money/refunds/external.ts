@@ -5,8 +5,10 @@ import { recordCheckoutCollection } from "@/db/money/collection-ledger";
 import { applyStripeRefundedTotalToOrder } from "@/db/money/orders";
 import {
   awaitingStripeReconciliation,
+  finishCancelledSeatHold,
   finishRefundedSettlementHolds,
   notAHeldSettlement,
+  openCancelledSeatHolds,
 } from "@/db/money/payment-operations";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import { paidAlongsidePointer, sourcesThatPaidSeat } from "@/db/money/seat-checkouts";
@@ -395,6 +397,12 @@ async function applyStripeChargeRefund(
                 inArray(bookingPayments.status, [...capturedPaymentStatuses]),
               ),
             );
+    const cancelledSeatHolds = await openCancelledSeatHolds(tx, current.shopId, current.id);
+    const [onlyHold, ...otherHolds] = cancelledSeatHolds;
+    if (onlyHold && otherHolds.length === 0 && onlyHold.amountCents === delta) {
+      await finishCancelledSeatHold(tx, current.shopId, onlyHold.id);
+      return { status: "checkout_refunded" };
+    }
     const [seat, ...others] =
       holding.length > 0 ? holding : await heldAlongsideAnotherCheckout(tx, current, coveredIds);
     if (!seat) {
@@ -408,7 +416,7 @@ async function applyStripeChargeRefund(
       });
       return { status: "checkout_unattributed" };
     }
-    if (others.length > 0) {
+    if (others.length > 0 || cancelledSeatHolds.length > 0) {
       // Counted on the checkout, matched to no seat — and parked, so that a
       // human matches it and no seat of this charge is reversed on top of it
       // meanwhile ({@link checkoutHasUnreconciledReversal}). Inside this
@@ -425,6 +433,7 @@ async function applyStripeChargeRefund(
         shopId: current.shopId,
         checkoutId: current.id,
         seatsHolding: holding.length,
+        cancelledSeatHolds: cancelledSeatHolds.length,
       });
       return { status: "checkout_unattributed" };
     }
