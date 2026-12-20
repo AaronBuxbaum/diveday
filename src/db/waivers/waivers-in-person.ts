@@ -17,6 +17,7 @@ import { seatNotCancelled } from "@/db/trips/trips-queries";
 import {
   recordKeyOf,
   recordSignedWaiver,
+  retireDeclinedMedicalReview,
   sealWaiverRecord,
   supersedeLiveWaivers,
 } from "@/db/waivers/waiver-records";
@@ -56,7 +57,6 @@ export type InPersonWaiverOutcome =
         | "template_not_found"
         | "staff_not_found"
         | "medical_attestation_required"
-        | "refusal_stands"
         | "invalid_signature"
         /** The diver is a minor on the signing day and no guardian was named on the paper. */
         | "guardian_required"
@@ -325,8 +325,10 @@ export async function recordInPersonWaiver(
       now,
       seat: signer.seat,
     });
-    if (standing && isStandingRefusal(standing)) return { ok: false, reason: "refusal_stands" };
-    if (standing) return { ok: true, recordId: standing.id, alreadySigned: true };
+    const refusalToRetire = standing && isStandingRefusal(standing) ? standing : null;
+    if (standing && !refusalToRetire) {
+      return { ok: true, recordId: standing.id, alreadySigned: true };
+    }
     const evidence = inPersonAttestationProvider.capture({
       signerName: signer.fullName,
       agreed: true,
@@ -334,6 +336,13 @@ export async function recordInPersonWaiver(
     });
     if (!evidence) return { ok: false, reason: "invalid_signature" };
 
+    if (refusalToRetire?.bookingId) {
+      await retireDeclinedMedicalReview(tx, {
+        shopId: input.shopId,
+        bookingId: refusalToRetire.bookingId,
+        now,
+      });
+    }
     // Retire this booking's pending link and any lapsed release; other bookings' links are left alone.
     if (signer.bookingId) {
       await supersedeLiveWaivers(tx, { shopId: input.shopId, bookingIds: [signer.bookingId] }, now);

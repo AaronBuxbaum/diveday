@@ -35,10 +35,10 @@ describe("paperWaiverAttestation", () => {
 });
 
 describe("paperWaiverRefused", () => {
-  it("names a physician's standing refusal as its own refusal, not a generic error", () => {
-    expect(paperWaiverRefused("refusal_stands", form({ medicalAttested: "on" }))).toEqual({
+  it("names an unconfirmed seat as its own refusal, not a generic error", () => {
+    expect(paperWaiverRefused("identity_unconfirmed", form({ medicalAttested: "on" }))).toEqual({
       status: "refused",
-      refusal: "refusal_stands",
+      refusal: "identity_unconfirmed",
       typed: { medicalAttested: true, guardianName: "", guardianRelationship: "" },
     });
   });
