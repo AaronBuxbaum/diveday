@@ -31,8 +31,8 @@ afterEach(() => {
 /** A Cache Storage with just the surface the module uses, keyed by path. */
 function fakeStorage() {
   const caches = new Map<string, Map<string, Response>>();
-  const pathOf = (key: string | Request) =>
-    new URL(typeof key === "string" ? key : key.url, ORIGIN).pathname;
+  const pathOf = (key: RequestInfo | URL) =>
+    new URL(key instanceof Request ? key.url : key, ORIGIN).pathname;
   const storage = {
     delete: async (name: string) => caches.delete(name),
     keys: async () => [...caches.keys()],
@@ -41,15 +41,15 @@ function fakeStorage() {
       caches.set(name, entries);
       return {
         keys: async () => [...entries.keys()].map((path) => new Request(`${ORIGIN}${path}`)),
-        delete: async (key: string | Request) => entries.delete(pathOf(key)),
-        put: async (key: string | Request, response: Response) => {
+        delete: async (key: RequestInfo | URL) => entries.delete(pathOf(key)),
+        put: async (key: RequestInfo | URL, response: Response) => {
           entries.set(pathOf(key), response);
         },
-        match: async (key: string | Request) => entries.get(pathOf(key))?.clone(),
+        match: async (key: RequestInfo | URL) => entries.get(pathOf(key))?.clone(),
       };
     },
   };
-  return { storage: storage as unknown as CacheStorage, caches };
+  return { storage: storage, caches };
 }
 
 describe("readyPagePath", () => {
@@ -125,6 +125,7 @@ describe("saveReadyPage and readyPageFallback", () => {
     const sizes: number[] = [];
     const open = store.storage.open.bind(store.storage);
     const watched = {
+      delete: store.storage.delete.bind(store.storage),
       open: async (name: string) => {
         const cache = await open(name);
         return {
@@ -136,7 +137,7 @@ describe("saveReadyPage and readyPageFallback", () => {
           },
         };
       },
-    } as unknown as CacheStorage;
+    };
     expect(await saveReadyPage(watched, `/ready/${TOKEN}`, page("second"), NOW)).toBe(true);
     expect(sizes).not.toContain(0);
     const served = await readyPageFallback(store.storage, `/ready/${TOKEN}`, NOW);
@@ -398,7 +399,7 @@ describe("saveReadyPage and readyPageFallback", () => {
         return {
           ...cache,
           put: async (key: RequestInfo | URL, response: Response) => {
-            await cache.put(key as string, response);
+            await cache.put(key, response);
             if (!forgot && name === READY_CACHE_NAME) {
               forgot = true;
               forgetting = forgetReadyPage(store.storage, path, NOW + 10);
@@ -406,7 +407,7 @@ describe("saveReadyPage and readyPageFallback", () => {
           },
         };
       },
-    } as unknown as CacheStorage;
+    };
     expect(await saveReadyPage(racing, path, page("stale"), NOW + 20, request)).toBe(false);
     expect(await forgetting).toBe(true);
     expect(store.caches.get(READY_CACHE_NAME)?.size ?? 0).toBe(0);
@@ -435,11 +436,11 @@ describe("saveReadyPage and readyPageFallback", () => {
               enteredPut?.();
               await putGate;
             }
-            await cache.put(key as string, response);
+            await cache.put(key, response);
           },
         };
       },
-    } as unknown as CacheStorage;
+    };
     const saving = saveReadyPage(racing, path, page("pre-cancel page"), NOW, request);
 
     await putEntered;
@@ -459,7 +460,7 @@ describe("saveReadyPage and readyPageFallback", () => {
       open: async () => {
         throw new Error("storage gone");
       },
-    } as unknown as CacheStorage;
+    };
     await forgetReadyPage(broken, `/ready/${TOKEN}`, NOW);
     expect(store.caches.has(READY_CACHE_NAME)).toBe(false);
   });
@@ -479,7 +480,7 @@ describe("saveReadyPage and readyPageFallback", () => {
           },
         };
       },
-    } as unknown as CacheStorage;
+    };
 
     const forgetting = forgetReadyPage(broken, path, NOW);
     const request = await pendingRequest;

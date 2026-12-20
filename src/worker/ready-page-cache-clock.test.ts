@@ -32,7 +32,7 @@ function fakeStorage() {
       };
     },
   };
-  return { storage: storage as unknown as CacheStorage, caches };
+  return { storage: storage, caches };
 }
 
 describe("ready-page clock rollback", () => {

@@ -35,7 +35,7 @@ function fakeStorage() {
       };
     },
   };
-  return { storage: storage as unknown as CacheStorage, caches };
+  return { storage: storage, caches };
 }
 
 describe("ready page invalidation ordering", () => {
@@ -91,7 +91,7 @@ describe("ready page invalidation ordering", () => {
           },
         };
       },
-    } as unknown as CacheStorage;
+    };
 
     expect(await forgetReadyPage(broken, oldPath, NOW)).toBe(false);
     expect(await readyPageFallback(store.storage, currentPath, NOW)).toBeDefined();
@@ -126,7 +126,7 @@ describe("ready page invalidation ordering", () => {
           },
         };
       },
-    } as unknown as CacheStorage;
+    };
 
     expect(await forgetReadyPage(interrupted, path, NOW)).toBe(false);
     vi.resetModules();
@@ -143,7 +143,7 @@ describe("ready page invalidation ordering", () => {
         if (name === READY_FORGOTTEN_CACHE_NAME) throw new Error("storage unavailable");
         return store.storage.open(name);
       },
-    } as unknown as CacheStorage;
+    };
 
     expect(await readyPageFallback(broken, path, NOW)).toBeUndefined();
     expect(await readyPageFallback(store.storage, path, NOW)).toBeDefined();
@@ -180,7 +180,7 @@ describe("ready page invalidation ordering", () => {
           },
         };
       },
-    } as unknown as CacheStorage;
+    };
     const forgetting = forgetReadyPage(racing, oldPath, NOW);
     await matchEntered;
     const currentRequest = beginReadyPageRequest(store.storage, currentPath);
@@ -225,7 +225,7 @@ describe("ready page invalidation ordering", () => {
           },
         };
       },
-    } as unknown as CacheStorage;
+    };
     stubSnapshotReply(new Response("Not found", { status: 404 }));
     const terminal = saveReadyPage(racing, path, livePage("Cancelled"), NOW, terminalRequest);
     await matchEntered;

@@ -92,6 +92,12 @@ function numericHeader(response: Response, name: string): number | null {
   return Number.isSafeInteger(value) && value > 0 ? value : null;
 }
 
+type ReadyCache = Pick<Cache, "keys" | "match" | "put" | "delete">;
+type ReadyCacheStorage = {
+  open(cacheName: string): Promise<ReadyCache>;
+  delete(cacheName: string): Promise<boolean>;
+};
+
 type ClockWatermark = { kind: "missing" | "corrupt" } | { kind: "valid"; at: number };
 
 let readyClockOrder: Promise<unknown> = Promise.resolve();
@@ -105,7 +111,7 @@ function serializeClockObservation<T>(operation: () => Promise<T>): Promise<T> {
   return next;
 }
 
-async function readClockWatermark(storage: CacheStorage): Promise<ClockWatermark> {
+async function readClockWatermark(storage: ReadyCacheStorage): Promise<ClockWatermark> {
   try {
     const cache = await storage.open(READY_CLOCK_CACHE_NAME);
     const marker = await cache.match(READY_CLOCK_KEY);
@@ -118,7 +124,10 @@ async function readClockWatermark(storage: CacheStorage): Promise<ClockWatermark
 }
 
 /** Persist the highest readiness-worker wall-clock reading across restarts. */
-export async function observeReadyPageClock(storage: CacheStorage, now: number): Promise<void> {
+export async function observeReadyPageClock(
+  storage: ReadyCacheStorage,
+  now: number,
+): Promise<void> {
   if (!Number.isSafeInteger(now) || now <= 0) return;
   await serializeClockObservation(async () => {
     try {
@@ -214,13 +223,13 @@ function serializeReadyPublication<T>(operation: () => Promise<T>): Promise<T> {
   return next;
 }
 
-async function readMarker(storage: CacheStorage, hash: string): Promise<Response | undefined> {
+async function readMarker(storage: ReadyCacheStorage, hash: string): Promise<Response | undefined> {
   const markers = await storage.open(READY_FORGOTTEN_CACHE_NAME);
   return markers.match(requestKey(hash));
 }
 
 export function beginReadyPageRequest(
-  storage: CacheStorage,
+  storage: ReadyCacheStorage,
   path: string,
 ): Promise<ReadyPageRequest> {
   return serializeReadyOrder(async () => {
@@ -257,7 +266,7 @@ export function beginReadyPageRequest(
 
 /** Whether no forget has landed on this path since `request` began. */
 async function forgottenVersionIsCurrent(
-  storage: CacheStorage,
+  storage: ReadyCacheStorage,
   hash: string,
   request: ReadyPageRequest,
 ): Promise<boolean> {
@@ -268,7 +277,7 @@ async function forgottenVersionIsCurrent(
 
 /** Whether `request` is still this path's newest and nothing forgot it since. */
 async function requestIsCurrent(
-  storage: CacheStorage,
+  storage: ReadyCacheStorage,
   hash: string,
   request: ReadyPageRequest,
 ): Promise<boolean> {
@@ -317,7 +326,7 @@ async function fetchSnapshot(path: string): Promise<ReadySnapshot | "gone" | nul
  * go too once there are more than twice that many: a missing marker only
  * stops an in-flight save from publishing, which is the safe side.
  */
-async function pruneCopies(storage: CacheStorage, cache: Cache): Promise<void> {
+async function pruneCopies(storage: ReadyCacheStorage, cache: ReadyCache): Promise<void> {
   const copies: Array<{ request: Request; savedAt: number }> = [];
   for (const request of await cache.keys()) {
     const path = new URL(request.url).pathname;
@@ -357,7 +366,7 @@ async function pruneCopies(storage: CacheStorage, cache: Cache): Promise<void> {
  * saved copy.
  */
 export async function saveReadyPage(
-  storage: CacheStorage,
+  storage: ReadyCacheStorage,
   path: string,
   response: Response,
   now: number,
@@ -414,7 +423,7 @@ export async function saveReadyPage(
 
 /** Label the copy kept for this path as older than what the diver last saw online. */
 async function markCopyStale(
-  storage: CacheStorage,
+  storage: ReadyCacheStorage,
   hash: string,
   order: ReadyPageRequest,
 ): Promise<void> {
@@ -446,7 +455,7 @@ function withStaleNotice(html: string, text: string): string {
 
 /** The kept copy for `path`, if there is one and it is still in date. */
 export async function readyPageFallback(
-  storage: CacheStorage,
+  storage: ReadyCacheStorage,
   path: string,
   now: number,
 ): Promise<Response | undefined> {
@@ -518,7 +527,7 @@ export async function readyPageFallback(
  * this one. Answers whether the forget was durable; never throws.
  */
 export function forgetReadyPage(
-  storage: CacheStorage,
+  storage: ReadyCacheStorage,
   path: string,
   _now: number,
 ): Promise<boolean> {
