@@ -250,7 +250,7 @@
         "refund": "Un reembolso empezó el {date} y nunca terminó.",
         "other": "Un cobro empezó el {date} y nunca terminó."
       },
-      "paidAfterCancel": "Llegó un pago de {amount} el {date} por una plaza cancelada. Reembólsalo o muévelo a otra plaza.",
+      "paidAfterCancel": "Hay {amount} retenidos por una plaza cancelada, pagados el {date}. Reembólsalo o muévelo a otra plaza.",
       "reference": "Referencia de Stripe",
       "openTrip": "Abrir salida"
     },

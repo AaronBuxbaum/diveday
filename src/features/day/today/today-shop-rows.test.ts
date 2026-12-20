@@ -178,7 +178,7 @@ describe("pushShopRows", () => {
       href,
     });
     expect(row?.detail).toMatch(
-      /^\$125\.00 arrived on .+ for a canceled seat\. Refund it or move it to another seat\.$/,
+      /^\$125\.00 is held for a canceled seat, paid on .+\. Refund it or move it to another seat\.$/,
     );
   });
 
