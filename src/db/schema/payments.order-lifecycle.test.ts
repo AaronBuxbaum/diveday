@@ -10,9 +10,9 @@ async function historySeed() {
 }
 
 async function orderIn(status: string): Promise<string> {
-  const result = (await db.execute(
+  const result = await db.execute<{ id: string }>(
     sql`select id from orders where status = ${status} limit 1`,
-  )) as unknown as { rows: { id: string }[] };
+  );
   const id = result.rows[0]?.id;
   if (!id) throw new Error(`the history seed holds no ${status} order`);
   return id;

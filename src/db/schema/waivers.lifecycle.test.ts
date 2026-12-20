@@ -105,9 +105,9 @@ describe("waiver_records refuses a release whose lifecycle contradicts itself", 
 describe("both seeds satisfy the waiver lifecycle", () => {
   it("loads the history seed", async () => {
     const { db, shop } = await seededShopContext({ history: true });
-    const result = (await db.execute(
+    const result = await db.execute<{ n: number }>(
       sql`select count(*)::int as n from waiver_records where shop_id = ${shop.id}`,
-    )) as unknown as { rows: { n: number }[] };
+    );
     expect(result.rows[0]?.n).toBeGreaterThan(0);
   });
 });

@@ -5,11 +5,11 @@ import { fileScopedShopContext } from "@/test/db";
 const ctx = fileScopedShopContext();
 
 async function reviewedCard(): Promise<{ id: string; reviewer: string }> {
-  const result = (await ctx.db.execute(sql`
+  const result = await ctx.db.execute<{ id: string; reviewer: string }>(sql`
     select id, reviewed_by_person_id as reviewer from cards
     where shop_id = ${ctx.shop.id} and status = 'verified' and reviewed_at is not null
       and imported_at is null and issued_by_shop_at is null and deleted_at is null
-    limit 1`)) as unknown as { rows: { id: string; reviewer: string }[] };
+    limit 1`);
   const row = result.rows[0];
   if (!row) throw new Error("the seed holds no reviewed card");
   return row;
