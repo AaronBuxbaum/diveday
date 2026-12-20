@@ -636,6 +636,9 @@ describe("a diver a physician refused (H-20261007-after-physician-says-no)", () 
     signedAt: DISCLOSED,
     medicalClearanceDeclinedAt: DECLINED,
     medicalClearanceDeclinedByPersonId: "staff-1",
+    medicalClearanceEvaluatedOn: "2026-07-20",
+    medicalClearancePhysicianName: "Dr. Ana Ruiz",
+    createdAt: new Date("2026-07-14T14:00:00.000Z"),
   });
 
   function onTomorrowsBoat(records: WaiverRecord[], seat: WaiverRecord | null) {
@@ -695,6 +698,9 @@ describe("a diver a physician refused (H-20261007-after-physician-says-no)", () 
       signedAt: new Date("2025-06-02T15:00:00.000Z"),
       medicalClearedAt: new Date("2025-06-09T15:00:00.000Z"),
       medicalClearedByPersonId: "staff-1",
+      medicalClearanceEvaluatedOn: "2025-06-08",
+      medicalClearancePhysicianName: "Dr. Ana Ruiz",
+      createdAt: new Date("2025-06-02T14:00:00.000Z"),
     });
     const rows = onTomorrowsBoat([cleared], null);
     expect(rows).toHaveLength(1);
@@ -710,6 +716,7 @@ describe("a diver a physician refused (H-20261007-after-physician-says-no)", () 
       id: "w-fresh",
       signedAt: new Date("2026-07-23T15:00:00.000Z"),
       medicalAnswers: { questionnaireId: "rstc", questionnaireVersion: 1, responses: {} },
+      createdAt: new Date("2026-07-22T15:00:00.000Z"),
     });
     const rows = onTomorrowsBoat([retired, fresh], fresh);
     expect(rows).toEqual([
