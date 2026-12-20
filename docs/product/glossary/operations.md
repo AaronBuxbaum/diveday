@@ -1893,7 +1893,9 @@
   doors (the shop's sign-up form, a dead link's rescue, their readiness link, a parent's page) open
   nothing (`openRelease` and `refusalHoldsSend` in `src/db/waivers/waivers-requests.ts`). Once Send
   a new waiver has opened the fresh release, any staffer may hand that release over (Copy link,
-  Text, Email) or record paper, and the diver may sign it from their own link.
+  Text, Email), and the diver may sign it from their own link. Paper at the desk is its own door:
+  any staffer's paper retires the refusal and clears the diver without the send first, the warning
+  still showing (H-20261007-after-physician-says-no, amended 2026-12-19).
   The refusal stays on file and **keeps outranking every older signature** (`isStandingRefusal` in `src/lib/waivers/waivers.ts`), so the
   seat stays blocked as not cleared until the new release is signed. **A clean new release clears
   the diver without a second physician, and says so** (H-20261007-after-physician-says-no, Aaron 2026-10-07): it boards them,

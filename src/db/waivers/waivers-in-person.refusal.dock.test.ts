@@ -28,7 +28,14 @@ async function signSeat(
   answers: typeof clearAnswers,
 ) {
   const { db, shop } = context;
-  const issued = await issueWaiverRequest(db, { shopId: shop.id, bookingId, now: at });
+  const owner = (await listStaff(db, shop.id)).find((row) => row.roles.includes("owner"))?.person;
+  if (!owner) throw new Error("demo owner missing");
+  const issued = await issueWaiverRequest(db, {
+    shopId: shop.id,
+    bookingId,
+    actorPersonId: owner.id,
+    now: at,
+  });
   if (!issued.ok) throw new Error(`link refused: ${issued.reason}`);
   const done = await completeWaiver(db, issued.key, {
     signerName: person.fullName,
