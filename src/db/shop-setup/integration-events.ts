@@ -343,9 +343,11 @@ async function loadCheckoutIntegrationPayload(
     gear: `${row.tripTitle} (gear)`,
     pass_through: `${row.tripTitle} (fees collected for others)`,
   };
+  // 20260815-pos-order-emission-completeness
+  const askedFor = { fare: asked.fare, gear: asked.gear, pass_through: asked.passThrough };
   const lineItems = (["fare", "gear", "pass_through"] as const).flatMap((kind) => {
     const cents = split.get(kind) ?? 0;
-    return cents > 0
+    return askedFor[kind] > 0
       ? [
           {
             id: `${checkoutId}:${kind}`,
