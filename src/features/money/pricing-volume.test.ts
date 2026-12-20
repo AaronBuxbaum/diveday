@@ -115,6 +115,12 @@ describe("recorded collection volume", () => {
       to: new Date("2031-07-01T04:00:00Z"),
     });
   });
+  it("bills money recorded at the first instant of the month in that month", async () => {
+    const f = await fixture();
+    await f.hold(10_000, "2031-06-01T04:00:00Z");
+    expect(await f.close(JUNE)).toMatchObject({ volumeCents: 10_000 });
+  });
+
   it("nets same-month refunds before rounding the month's fee once", async () => {
     const f = await fixture();
     await f.hold(10_050, "2031-06-15T12:00:00Z");
