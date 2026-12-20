@@ -68,3 +68,13 @@ export function replyKeywordText(
           });
   }
 }
+
+export function replyKeywordSmsText(
+  shop: { name: string; timezone: string; locale: string },
+  answer: ReplyKeywordAnswer,
+): string {
+  return diverTranslator(shop.locale)("notifications.replyKeyword.fromShop", {
+    shopName: shop.name,
+    text: replyKeywordText(shop, answer),
+  });
+}

@@ -125,6 +125,7 @@ export { reminderForecast } from "./reminder-text";
 export { messageFor, reminderTexts } from "./render";
 export {
   type ReplyKeywordAnswer,
+  replyKeywordSmsText,
   replyKeywordText,
 } from "./reply-keyword-text";
 export { rescheduledText } from "./rescheduled-text";

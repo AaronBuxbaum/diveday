@@ -369,8 +369,7 @@ export async function closePricingMonth(
         entry !== undefined &&
         !billed.has(lot.entryId) &&
         entry.sourceType === "checkout" &&
-        heldEarlier.has(entry.sourceId) &&
-        !(input.endedAt && entry.recordedAt >= input.endedAt)
+        heldEarlier.has(entry.sourceId)
       );
     });
     const collections = [...confirmedLate, ...collectionLots(entries, window.from, window.to)];
