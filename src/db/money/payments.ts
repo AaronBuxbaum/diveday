@@ -347,9 +347,10 @@ async function holdUnallocatedSettlement(
 }
 
 function stripeReceiptOnCancelledSeat(bookingStatus: string, input: SetPaymentInput) {
+  const { operation = "manual_mark" } = input;
   return (
     input.provider === "stripe" &&
-    receiptRefusedOnCancelledSeat(bookingStatus, input.status, input.operation ?? "manual_mark")
+    receiptRefusedOnCancelledSeat(bookingStatus, input.status, operation)
   );
 }
 
