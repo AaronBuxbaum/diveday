@@ -226,6 +226,7 @@ describe("deliverWaiverBatch for seats", () => {
     const outcome = await deliverWaiverBatch(db, shop.id, {
       bookingIds: [bookingId],
       channel: "email",
+      actorPersonId: null,
     });
 
     expect(outcome.links).toEqual([
@@ -257,6 +258,7 @@ describe("deliverWaiverBatch for seats", () => {
     const outcome = await deliverWaiverBatch(db, shop.id, {
       bookingIds: [bookingId],
       channel: "email",
+      actorPersonId: null,
     });
 
     expect(outcome.links).toMatchObject([{ bookingId, textable: true }]);
@@ -269,6 +271,7 @@ describe("deliverWaiverBatch for seats", () => {
     const outcome = await deliverWaiverBatch(db, shop.id, {
       bookingIds: [bookingId],
       channel: "link",
+      actorPersonId: null,
     });
 
     expect(outcome.links).toEqual([

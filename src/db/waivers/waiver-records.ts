@@ -130,6 +130,7 @@ export async function recordWaiverSealVerdict(
 export type WaiverSupersedeScope =
   | { shopId: string; bookingIds: readonly string[]; exceptPersonId?: string }
   | { shopId: string; unattachedOf: string }
+  | { shopId: string; pendingOf: string }
   | { shopId: string; personId: string; recordIds: readonly string[] };
 
 function liveRecordsIn(scope: WaiverSupersedeScope): SQL | undefined {
@@ -138,6 +139,14 @@ function liveRecordsIn(scope: WaiverSupersedeScope): SQL | undefined {
       eq(waiverRecords.shopId, scope.shopId),
       inArray(waiverRecords.bookingId, [...scope.bookingIds]),
       scope.exceptPersonId ? ne(waiverRecords.personId, scope.exceptPersonId) : undefined,
+      isNull(waiverRecords.supersededAt),
+    );
+  }
+  if ("pendingOf" in scope) {
+    return and(
+      eq(waiverRecords.shopId, scope.shopId),
+      eq(waiverRecords.personId, scope.pendingOf),
+      eq(waiverRecords.status, "pending"),
       isNull(waiverRecords.supersededAt),
     );
   }

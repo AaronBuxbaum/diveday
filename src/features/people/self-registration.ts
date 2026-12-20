@@ -217,6 +217,7 @@ export async function deliverSelfRegistrationWaiver(
     now: input.now ?? nowDate(),
     channel: releaseChannel(contact),
     textProviders: input.textProviders,
+    actorPersonId: null,
   });
 }
 

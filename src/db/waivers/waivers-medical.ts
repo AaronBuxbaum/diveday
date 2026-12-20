@@ -24,6 +24,7 @@ import {
   recordKeyOf,
   releaseDiverMedicalFormFrom,
   retireDeclinedMedicalReview,
+  supersedeLiveWaivers,
   withdrawDiverMedicalForm,
 } from "@/db/waivers/waiver-records";
 import { can } from "@/lib/accounts/authz";
@@ -257,6 +258,9 @@ export async function recordMedicalEvaluation(
       return standing === input.outcome
         ? { ok: true, recordId: open.id, outcome: standing, alreadyRecorded: true }
         : { ok: false, reason: "answer_already_recorded" };
+    }
+    if (!cleared) {
+      await supersedeLiveWaivers(tx, { shopId: input.shopId, pendingOf: input.personId }, now);
     }
     // A form used from another of the diver's holds moves: one column, one
     // file. A form on this row the staffer did not use is not evidence of

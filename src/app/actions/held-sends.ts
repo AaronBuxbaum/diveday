@@ -17,7 +17,7 @@ import {
 } from "@/db/messages/held-sends";
 import { getShopById } from "@/db/shop-setup/shops";
 import { holdRescheduleNotice } from "@/db/trips/trip-rescheduled";
-import { refusalBarsStaffer } from "@/db/waivers/waivers";
+import { refusalHoldsSend } from "@/db/waivers/waivers";
 import {
   formValue,
   parseForm,
@@ -195,10 +195,10 @@ export const holdSendAction = defineAnswer({
     }
     if (
       payload.kind === "waiver_send" &&
-      (await refusalBarsStaffer(db, {
+      (await refusalHoldsSend(db, {
         shopId: session.user.shopId,
         actorPersonId: session.user.personId,
-        personIds: payload.personId ? [payload.personId] : [],
+        personId: payload.personId,
         bookingIds: payload.bookingIds,
       }))
     ) {

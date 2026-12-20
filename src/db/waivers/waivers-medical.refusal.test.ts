@@ -286,4 +286,32 @@ describe("physician medical clearance", () => {
     });
     expect(await hasUnansweredMedicalHold(db, shop.id, booking.personId)).toBe(false);
   });
+
+  async function releaseLeftOpen(outcome: "cleared" | "not_cleared") {
+    const { db, shop, booking, staff } = await heldContext();
+    const open = await issueWaiverRequest(db, { shopId: shop.id, personId: booking.personId, now });
+    if (!open.ok) throw new Error("expected a release with no seat");
+    await recordMedicalEvaluation(db, {
+      outcome,
+      shopId: shop.id,
+      personId: booking.personId,
+      recordedByPersonId: staff.id,
+      evaluatedOn: EVALUATED_ON,
+      physicianName: "Dr. Imani Reyes",
+      now: new Date(now.getTime() + 60_000),
+    });
+    const [record] = await db
+      .select({ supersededAt: waiverRecords.supersededAt })
+      .from(waiverRecords)
+      .where(and(eq(waiverRecords.shopId, shop.id), eq(waiverRecords.id, open.recordId)));
+    return record?.supersededAt ?? null;
+  }
+
+  it("closes a release the diver still had open to sign when the physician says no", async () => {
+    expect(await releaseLeftOpen("not_cleared")).toEqual(new Date(now.getTime() + 60_000));
+  });
+
+  it("leaves that release open when the physician clears the diver", async () => {
+    expect(await releaseLeftOpen("cleared")).toBeNull();
+  });
 });

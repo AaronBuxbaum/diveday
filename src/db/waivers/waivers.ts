@@ -107,7 +107,7 @@ export {
   issueWaiverRequest,
   type OpenThreadWaiverOutcome,
   openWaiverInThread,
-  refusalBarsStaffer,
+  refusalHoldsSend,
 } from "./waivers-requests";
 export {
   getCurrentWaiverGeneration,

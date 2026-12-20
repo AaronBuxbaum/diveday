@@ -846,9 +846,9 @@ export async function openMinorSeatWaiver(
   const opened = await openWaiverInThread(db, {
     shopId: input.shopId,
     bookingId: seat.row.booking.id,
-    // A seat moved since refuses.
     expectedPersonId: seat.row.person.id,
     expectedTripId: seat.row.trip.id,
+    actorPersonId: null,
     now,
   });
   return opened.ok ? { ok: true, recordId: opened.recordId } : { ok: false };

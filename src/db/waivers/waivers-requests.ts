@@ -91,6 +91,8 @@ type IssueWaiverInput = {
   now?: Date;
 };
 
+type OpenReleaseInput = Omit<IssueWaiverInput, "actorPersonId"> & { actorPersonId: string | null };
+
 /**
  * **Open a release and hand back a key that signs it**, for the fact layer
  * (`src/db/facts`) and the tests: the diver's side of a release, without a
@@ -104,7 +106,7 @@ export async function issueWaiverRequest(
   db: DbExecutor,
   input: IssueWaiverInput,
 ): Promise<IssueWaiverOutcome> {
-  const opened = await openRelease(db, input);
+  const opened = await openRelease(db, { ...input, actorPersonId: input.actorPersonId ?? null });
   if (!opened.ok) return opened;
   if (input.bookingId) {
     const key = await threadWaiverKey(db, { shopId: input.shopId, bookingId: input.bookingId });
@@ -146,7 +148,7 @@ export async function openWaiverInThread(
     /** The seat's holder and departure the caller observed; a move between reads refuses. */
     expectedPersonId: string;
     expectedTripId: string;
-    actorPersonId?: string | null;
+    actorPersonId: string | null;
     now?: Date;
   },
 ): Promise<OpenThreadWaiverOutcome> {
@@ -161,52 +163,87 @@ export async function openWaiverInThread(
  */
 export async function openPersonRelease(
   db: DbExecutor,
-  input: { shopId: string; personId: string; actorPersonId?: string | null; now?: Date },
+  input: { shopId: string; personId: string; actorPersonId: string | null; now?: Date },
 ): Promise<OpenedRelease | IssueWaiverRefusal> {
   return openRelease(db, { ...input, expectedPersonId: input.personId });
 }
 
-export async function refusalBarsStaffer(
+/** H-20261007-after-physician-says-no: when a physician's "no" stands over the person, when it was recorded. */
+async function standingRefusalAt(
+  db: DbExecutor,
+  shopId: string,
+  personId: string,
+  at: Date,
+): Promise<Date | null> {
+  const generation = (await getCurrentWaiverTemplate(db, shopId))?.materialGeneration ?? null;
+  const effective = effectiveWaiverForBooking({
+    bookingWaiver: null,
+    personSignedWaivers:
+      (await listSignedWaiversByPerson(db, shopId, [personId])).get(personId) ?? [],
+    currentTemplateVersion: generation,
+    now: at,
+  });
+  return waiverStanding(effective) === "medical_not_cleared"
+    ? (effective?.medicalClearanceDeclinedAt ?? null)
+    : null;
+}
+
+async function mayRetireRefusal(db: DbExecutor, shopId: string, actorPersonId: string | null) {
+  if (actorPersonId === null) return false;
+  return can(await loadActiveStaffRoles(db, shopId, actorPersonId), "retireMedicalRefusal");
+}
+
+/** H-20261007-after-physician-says-no: a send that would open a release over a standing refusal. */
+export async function refusalHoldsSend(
   db: DbExecutor,
   input: {
     shopId: string;
-    actorPersonId: string;
-    personIds?: readonly string[];
+    actorPersonId: string | null;
+    personId?: string;
     bookingIds?: readonly string[];
     at?: Date;
   },
 ): Promise<boolean> {
-  const seatHolders =
+  const seats =
     input.bookingIds && input.bookingIds.length > 0
       ? await db
-          .select({ personId: bookings.personId })
+          .select({ personId: bookings.personId, bookingId: bookings.id })
           .from(bookings)
           .where(
             and(eq(bookings.shopId, input.shopId), inArray(bookings.id, [...input.bookingIds])),
           )
       : [];
-  const personIds = [
-    ...new Set([...(input.personIds ?? []), ...seatHolders.map((seat) => seat.personId)]),
+  const targets = [
+    ...(input.personId ? [{ personId: input.personId, bookingId: null }] : []),
+    ...seats,
   ];
-  if (personIds.length === 0) return false;
-  const generation = (await getCurrentWaiverTemplate(db, input.shopId))?.materialGeneration ?? null;
-  const signed = await listSignedWaiversByPerson(db, input.shopId, personIds);
-  const refused = personIds.some(
-    (personId) =>
-      waiverStanding(
-        effectiveWaiverForBooking({
-          bookingWaiver: null,
-          personSignedWaivers: signed.get(personId) ?? [],
-          currentTemplateVersion: generation,
-          now: input.at ?? nowDate(),
-        }),
-      ) === "medical_not_cleared",
-  );
-  if (!refused) return false;
-  return !can(
-    await loadActiveStaffRoles(db, input.shopId, input.actorPersonId),
-    "retireMedicalRefusal",
-  );
+  for (const target of targets) {
+    const refusedAt = await standingRefusalAt(
+      db,
+      input.shopId,
+      target.personId,
+      input.at ?? nowDate(),
+    );
+    if (!refusedAt) continue;
+    const [given] = await db
+      .select({ id: waiverRecords.id })
+      .from(waiverRecords)
+      .where(
+        and(
+          eq(waiverRecords.shopId, input.shopId),
+          eq(waiverRecords.personId, target.personId),
+          target.bookingId
+            ? eq(waiverRecords.bookingId, target.bookingId)
+            : isNull(waiverRecords.bookingId),
+          eq(waiverRecords.status, "pending"),
+          isNull(waiverRecords.supersededAt),
+          gt(waiverRecords.createdAt, refusedAt),
+        ),
+      )
+      .limit(1);
+    if (!given) return !(await mayRetireRefusal(db, input.shopId, input.actorPersonId));
+  }
+  return false;
 }
 
 /**
@@ -222,7 +259,7 @@ export async function refusalBarsStaffer(
  */
 async function openRelease(
   db: DbExecutor,
-  input: IssueWaiverInput,
+  input: OpenReleaseInput,
 ): Promise<OpenedRelease | IssueWaiverRefusal> {
   if (!input.bookingId && !input.personId) return { ok: false, reason: "person_not_found" };
   const recordId = randomUUID();
@@ -446,17 +483,6 @@ async function openRelease(
     if (alreadyStanding) {
       return { ok: false, reason: "already_completed" };
     }
-    if (
-      input.actorPersonId &&
-      (await refusalBarsStaffer(tx, {
-        shopId: input.shopId,
-        actorPersonId: input.actorPersonId,
-        personIds: [personId],
-        at: clockAt,
-      }))
-    ) {
-      return { ok: false, reason: "not_authorized" };
-    }
 
     // The release this diver already has open, kept with its draft, while it
     // is still on the shop's current terms.
@@ -468,6 +494,14 @@ async function openRelease(
         record.templateVersion === template.version &&
         record.templateGeneration === template.materialGeneration,
     );
+    const refusedAt = await standingRefusalAt(tx, input.shopId, personId, clockAt);
+    if (
+      refusedAt &&
+      !(live && live.createdAt > refusedAt) &&
+      !(await mayRetireRefusal(tx, input.shopId, input.actorPersonId))
+    ) {
+      return { ok: false, reason: "not_authorized" };
+    }
     if (live) return { ok: true, recordId: live.id, reused: true };
 
     if (current.length > 0) {
