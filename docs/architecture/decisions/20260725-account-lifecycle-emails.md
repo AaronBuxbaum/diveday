@@ -1,6 +1,6 @@
 # 20260725-account-lifecycle-emails — Hashed, expiring DB tokens for verify/reset; account emails stay outside notification_deliveries
 
-- **Status:** Accepted, **amended 2026-11-05** by [20261105-capabilities-shop-id-nullable](20261105-capabilities-shop-id-nullable.md)
+- **Status:** Accepted, **amended 2026-11-05** by [20261105-capabilities-shop-id-nullable](20261105-capabilities-shop-id-nullable.md), **amended 2026-12-20** (#5277)
 - **Date:** 2026-07-25
 
 ## Context
@@ -98,3 +98,7 @@ per send. The reasoning (account mail is not booking-scoped, so neither table fi
 ## Amendment 2026-11-05 (#3721)
 
 The tokens are `capabilities` rows now (purposes `email_verification` and `password_reset`, subject `user_account_id`, no shop), and `account_tokens` is dropped. Hashing, expiry, superseding per account and purpose, once-use and the disabled-account check at consume are unchanged; the check is a condition of the spend's own update (`alsoRequire`). See [20261105-capabilities-shop-id-nullable](20261105-capabilities-shop-id-nullable.md).
+
+## Amendment 2026-12-20 (#5277)
+
+Aaron chose on #5277 that a resend no longer kills the older link: an earlier verification or reset link stays working until it is used or expires, still single-use and tied to one account. Finishing a password reset revokes the account's other outstanding reset links. The `capabilities_live_account_purpose_idx` one-live index is dropped; `CAPABILITY_POLICY` records the rule (`reissue: "adds"`, and `"adds_until_spent"` for `password_reset`).

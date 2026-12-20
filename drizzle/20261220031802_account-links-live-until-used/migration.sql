@@ -1,0 +1,1 @@
+DROP INDEX "capabilities_live_account_purpose_idx";

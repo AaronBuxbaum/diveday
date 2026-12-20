@@ -97,7 +97,7 @@ afterEach(() => {
 });
 
 describe("onboardAction instrumentation", () => {
-  it("a deferred onboarding verification issuer supersedes only its own account's token", async () => {
+  it("a deferred onboarding verification send leaves an earlier link working", async () => {
     const db = await useDb();
     vi.stubEnv("APP_HOST", "https://e2e.diveday.example");
     await expect(onboardAction(onboardForm())).rejects.toThrow("REDIRECT:/shop/reef-runners");
@@ -119,7 +119,7 @@ describe("onboardAction instrumentation", () => {
     await runAfterCallbacks();
     expect(
       await checkAccountToken(db, { token: issued.token, purpose: "email_verification" }),
-    ).toBeNull();
+    ).not.toBeNull();
     expect(
       await checkAccountToken(db, { token: independent.token, purpose: "email_verification" }),
     ).not.toBeNull();

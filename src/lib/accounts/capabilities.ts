@@ -80,10 +80,11 @@ type SubjectFields =
   | { subject: Exclude<CapabilitySubject, "person">; merge?: never };
 
 /**
- * `supersedes`: minting revokes every live link of the purpose `per` shop or
- * subject, so only the newest works; the mint locks that row first.
+ * `supersedes`: minting revokes every live link of the purpose `per` shop or subject, so only the
+ * newest works; the mint locks that row first. `adds_until_spent`: spending one revokes the rest.
  */
 type ReissueFields = { reissue: "adds" } | { reissue: "supersedes"; per: "shop" | "subject" };
+type SpentReissueFields = ReissueFields | { reissue: "adds_until_spent" };
 
 type CapabilityPolicyFields = SubjectFields & {
   /** `platform`: DiveDay's own link, no shop; `capabilities_scope_by_purpose` holds `shop_id` null exactly for these. */
@@ -113,8 +114,9 @@ type CapabilityPolicyFields = SubjectFields & {
  * type refuses the other combinations.
  */
 export type CapabilityPolicy =
-  | (CapabilityPolicyFields & ReissueFields & { use: "once"; lifetime: "never" })
-  | (CapabilityPolicyFields & ReissueFields & { use: "once"; lifetime: "expires"; ttlMs: number })
+  | (CapabilityPolicyFields & SpentReissueFields & { use: "once"; lifetime: "never" })
+  | (CapabilityPolicyFields &
+      SpentReissueFields & { use: "once"; lifetime: "expires"; ttlMs: number })
   | (CapabilityPolicyFields & { use: "idempotent"; lifetime: "never"; reissue: "adds" })
   | (CapabilityPolicyFields & ReissueFields & { use: "reusable"; lifetime: "never" })
   | (CapabilityPolicyFields &
@@ -177,8 +179,7 @@ export const CAPABILITY_POLICY = {
     scope: "platform",
     lifetime: "expires",
     ttlMs: EMAIL_VERIFICATION_TTL_MS,
-    reissue: "supersedes",
-    per: "subject",
+    reissue: "adds",
     use: "once",
   },
   demo_sign_in: {
@@ -195,28 +196,23 @@ export const CAPABILITY_POLICY = {
     scope: "platform",
     lifetime: "expires",
     ttlMs: MAGIC_SIGN_IN_TTL_MS,
-    reissue: "supersedes",
-    per: "subject",
+    reissue: "adds",
     use: "once",
   },
-  // Sets a new password: a credential over account takeover, so an hour.
   password_reset: {
     subject: "user_account",
     scope: "platform",
     lifetime: "expires",
     ttlMs: PASSWORD_RESET_TTL_MS,
-    reissue: "supersedes",
-    per: "subject",
+    reissue: "adds_until_spent",
     use: "once",
   },
-  // Accepts a staff invite: creates a staff sign-in, so a week and no longer.
   invite: {
     subject: "user_account",
     scope: "platform",
     lifetime: "expires",
     ttlMs: INVITE_TTL_MS,
-    reissue: "supersedes",
-    per: "subject",
+    reissue: "adds",
     use: "once",
   },
   // ADR 20261009-single-use-setup-links: spent in the transaction that creates the shop.

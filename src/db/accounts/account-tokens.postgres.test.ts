@@ -17,9 +17,9 @@ import { setAccountPassword } from "./user-accounts";
  * re-reads it once the first commits, finds `used_at` set, and matches
  * nothing. PGlite never blocks, so this is the one place that is exercised.
  *
- * `issueAccountToken` locks the account row so two simultaneous requests
- * cannot both find nothing outstanding and both insert, leaving two live
- * links where the rule is one.
+ * The account row is locked first, so two demo links minted at once leave one
+ * live, and two reset links finished at once leave one spent and the other
+ * revoked.
  *
  * Each test asserts the outcome (one consumer, one live token), never who won;
  * the gate only makes the contenders simultaneous (docs/engineering/testing.md,
@@ -79,7 +79,41 @@ describePostgres("account tokens under real concurrency", () => {
     },
   );
 
-  it("leaves one live reset link when two are requested at once", async () => {
+  it("finishes one of two reset links tapped at once and revokes the other", async () => {
+    const pg = await postgresTestDb();
+    const userAccountId = await account(pg.db);
+    const links = [
+      await issueAccountToken(pg.db, { userAccountId, purpose: "password_reset" }),
+      await issueAccountToken(pg.db, { userAccountId, purpose: "password_reset" }),
+    ];
+
+    const gate = await holdRowLock(
+      pg,
+      sql`select id from user_accounts where id = ${userAccountId} for update`,
+    );
+    const taps = links.map((link) =>
+      pg.connect().transaction(async (tx) => {
+        const claim = await consumeAccountToken(tx, {
+          token: link.token,
+          purpose: "password_reset",
+        });
+        if (claim) await setAccountPassword(tx, claim.userAccountId, "y");
+        return claim;
+      }),
+    );
+    await waitForLockWaiters(pg.db, 2);
+    await gate.release();
+    const outcomes = await Promise.all(taps);
+
+    expect(outcomes.filter((outcome) => outcome !== null)).toEqual([{ userAccountId }]);
+    const unspent = await pg.db
+      .select({ revokedAt: capabilities.revokedAt })
+      .from(capabilities)
+      .where(and(eq(capabilities.userAccountId, userAccountId), isNull(capabilities.usedAt)));
+    expect(unspent).toEqual([{ revokedAt: expect.any(Date) }]);
+  });
+
+  it("leaves one live demo link when two are requested at once", async () => {
     const pg = await postgresTestDb();
     const userAccountId = await account(pg.db);
 
@@ -88,7 +122,7 @@ describePostgres("account tokens under real concurrency", () => {
       sql`select id from user_accounts where id = ${userAccountId} for update`,
     );
     const requests = [0, 1].map(() =>
-      issueAccountToken(pg.connect(), { userAccountId, purpose: "password_reset" }),
+      issueAccountToken(pg.connect(), { userAccountId, purpose: "demo_sign_in" }),
     );
     await waitForLockWaiters(pg.db, 2);
     await gate.release();

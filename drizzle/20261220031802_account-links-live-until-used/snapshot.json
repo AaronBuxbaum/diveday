@@ -1,0 +1,39 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "1f5492a7-0967-4893-b0c7-a0d96b2089c9",
+  "prevIds": [
+    "f6498059-a5fa-4068-af8d-c4eb9011299a"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "capabilities",
+        "capabilities_live_account_purpose_idx"
+      ],
+      "writes": [
+        "s|idx|public.capabilities_live_account_purpose_idx",
+        "n|idx|public.capabilities_live_account_purpose_idx",
+        "e|idx|public.capabilities_live_account_purpose_idx",
+        "n|rel|public.capabilities_live_account_purpose_idx"
+      ],
+      "reads": [
+        "e|tbl|public.capabilities",
+        "n|sch|public",
+        "e|col|public.capabilities.user_account_id",
+        "e|col|public.capabilities.purpose"
+      ],
+      "sharedWrites": []
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"capabilities_live_account_purpose_idx\"]"
+    }
+  ]
+}

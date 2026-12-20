@@ -1,6 +1,6 @@
 # 20261109-operator-browser-and-email-sign-in — Separate database operators from account sign-in
 
-- **Status:** Accepted
+- **Status:** Accepted, **amended 2026-12-20** (#5277)
 - **Date:** 2026-11-09
 
 ## Context
@@ -53,3 +53,7 @@ and superseded per account. Both minting and redemption require an active demo s
 redemption rechecks the demo flag and reserved namespace. Real accounts cannot use this purpose.
 Minting is an explicit write transaction requiring existing database write access. No recipient
 email is retained and no email is sent. Ordinary account sign-in keeps its fifteen-minute expiry.
+
+## Amendment 2026-12-20 (#5277)
+
+A resend leaves an earlier `magic_sign_in` link working until used or expired; `demo_sign_in` still supersedes.

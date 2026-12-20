@@ -132,12 +132,6 @@ export const capabilities = pgTable(
       .on(table.personId, table.purpose)
       .where(sql`${table.oneLive} and ${table.usedAt} is null and ${table.revokedAt} is null`),
     index("capabilities_spent_by_shop_idx").on(table.spentByShopId),
-    // The backstop for the mint's revoke under the account-row lock.
-    uniqueIndex("capabilities_live_account_purpose_idx")
-      .on(table.userAccountId, table.purpose)
-      .where(
-        sql`${table.userAccountId} is not null and ${table.usedAt} is null and ${table.revokedAt} is null`,
-      ),
     // An interest capability names only its own shop's interest.
     foreignKey({
       name: "capabilities_shop_interest_fkey",

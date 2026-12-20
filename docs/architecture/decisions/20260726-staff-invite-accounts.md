@@ -1,6 +1,6 @@
 # 20260726-staff-invite-accounts — Owner/manager-issued staff invites over the existing account-token seam
 
-- **Status:** Accepted, **amended 2026-11-05** by [20261105-capabilities-shop-id-nullable](20261105-capabilities-shop-id-nullable.md)
+- **Status:** Accepted, **amended 2026-11-05** by [20261105-capabilities-shop-id-nullable](20261105-capabilities-shop-id-nullable.md), **amended 2026-12-20** (#5277)
 - **Date:** 2026-07-26
 
 ## Context
@@ -106,3 +106,7 @@ future work if a real incident calls for it.
 ## Amendment 2026-11-05 (#3721)
 
 The invite token is a `capabilities` row (purpose `invite`, subject `user_account_id`, no shop), and `account_tokens` is dropped. Its 30 days (was seven until #4065), superseding per account and once-use are unchanged. See [20261105-capabilities-shop-id-nullable](20261105-capabilities-shop-id-nullable.md).
+
+## Amendment 2026-12-20 (#5277)
+
+Aaron chose on #5277 that a resend no longer kills the older link: an earlier invite link stays working until it is used or expires, still single-use and tied to one account. Finishing a password reset revokes the account's other outstanding reset links. The `capabilities_live_account_purpose_idx` one-live index is dropped; `CAPABILITY_POLICY` records the rule (`reissue: "adds"`, and `"adds_until_spent"` for `password_reset`).

@@ -9,8 +9,8 @@ import { mintCapability, openCapability, spendCapability, verifyCapability } fro
 /**
  * The account tokens (verify, reset, invite) as `capabilities` rows naming a
  * sign-in account and no shop (ADR 20261105-capabilities-shop-id-nullable).
- * Their policy (one live token per account and purpose, once-use, the time
- * limit) is one record each in `CAPABILITY_POLICY`; this module is what an
+ * Their policy (whether a resend leaves the older link working, once-use, the
+ * time limit) is one record each in `CAPABILITY_POLICY`; this module is what an
  * account token means on top of it.
  */
 
@@ -35,20 +35,16 @@ async function holdsStaffRole(db: DbExecutor, userAccountId: string): Promise<bo
 }
 
 /**
- * Mints a fresh, purpose-bound token for an account, superseding any prior
- * outstanding token of the same purpose — a diver requesting a second reset
- * link should invalidate the first, not leave two live at once. The mint locks
- * the account row before it revokes and inserts, so two requests in flight (a
- * double-click, a refreshed forgot-password submit) cannot both leave a live
- * link; the table's partial unique index is the backstop.
+ * Mints a fresh, purpose-bound token for an account. A resend leaves the older
+ * link working (`CAPABILITY_POLICY`), so a person who asked twice can open
+ * either email. The account row is locked first, so a removal that commits
+ * first is seen here.
  */
 export async function issueAccountToken(
   db: DbExecutor,
   input: { userAccountId: string; purpose: AccountTokenPurpose; now?: Date },
 ): Promise<IssuedAccountToken> {
   return db.transaction(async (tx) => {
-    // The mint below locks this row too, so a removal that commits first is seen here: a link
-    // minted just after it would be live again on a re-enable.
     const [account] = await tx
       .select({ status: userAccounts.status })
       .from(userAccounts)
