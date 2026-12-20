@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { shopSubscriptions, shops } from "@/db/schema";
+import { reseedShopMoneyInCurrency } from "@/db/shop-setup/shops.test-support";
 import {
   applyBillingEffect,
   getShopSubscription,
@@ -148,6 +149,40 @@ describe("Add a card", () => {
     });
   });
 
+  it("sells a euro shop's percent plan in euros, on the euro metered price", async () => {
+    const { db, shop, owner, signIn } = await context();
+    configure();
+    vi.stubEnv("BILLING_STRIPE_PERCENT_PRICE_IDS", "eur:price_metered_eur");
+    await reseedShopMoneyInCurrency(db, shop.id, "eur");
+    await signIn(owner);
+    fetchMock
+      .mockResolvedValueOnce(new Response(JSON.stringify({ id: "cus_eur" }), { status: 200 }))
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ id: "cs_eur", url: "https://checkout.stripe.com/c/eur" }), {
+          status: 200,
+        }),
+      );
+    expect(await redirectedTo(() => startBillingCheckoutAction())).toBe(
+      "https://checkout.stripe.com/c/eur",
+    );
+    const checkoutBody = new URLSearchParams(String(fetchMock.mock.calls[1]?.[1]?.body));
+    expect(checkoutBody.get("currency")).toBe("eur");
+    expect(checkoutBody.get("line_items[0][price]")).toBe("price_metered_eur");
+    expect(checkoutBody.has("line_items[1][price]")).toBe(false);
+  });
+
+  it("never sells a yen shop the dollar price while no yen price is configured", async () => {
+    const { db, shop, owner, signIn } = await context();
+    configure();
+    vi.stubEnv("BILLING_STRIPE_PERCENT_PRICE_IDS", "eur:price_metered_eur");
+    await reseedShopMoneyInCurrency(db, shop.id, "jpy");
+    await signIn(owner);
+    expect(await redirectedTo(() => startBillingCheckoutAction())).toBe(
+      "/shop/blue-mantis/settings/billing?notice=not-configured",
+    );
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("refuses the percent plan while its metered price is not configured", async () => {
     const { db, shop, owner, signIn } = await context();
     configure();
@@ -228,6 +263,7 @@ describe("Add a card", () => {
       status: "active",
       currentPeriodEnd: null,
       cancelAtPeriodEnd: false,
+      currency: "usd",
       shopIdClaim: shop.id,
       occurredAt: new Date("2026-10-01T00:00:00Z"),
     });

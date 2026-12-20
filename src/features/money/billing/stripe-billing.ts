@@ -1,6 +1,8 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { isTodaysPrice, type PlanTerms } from "@/lib/money/billing/pricing-plans";
+import { isShopCurrency, type ShopCurrency } from "@/lib/money/money";
+import { fromStripeAmount, toStripeAmount } from "@/lib/money/payments/stripe-amounts";
 import {
   stripeAnsweredStatus,
   stripeErrorTokens,
@@ -62,30 +64,67 @@ export function billingConfigFromEnvironment(
 }
 
 /**
- * A metered price at $0.01 a unit: DiveDay reports each month's fee in cents, so changing the rate
- * needs no Stripe change (ADR 20261022-pricing-ab-test).
+ * One meter, a metered price per currency at one Stripe minor unit a unit: changing the rate needs
+ * no Stripe change (ADR 20261022-pricing-ab-test, H-20261220-percent-fee-in-shop-currency).
  */
-export type PercentBillingConfig = { priceId: string; meterEventName: string };
+export type PercentBillingConfig = {
+  meterEventName: string;
+  priceIds: Partial<Record<ShopCurrency, string>>;
+};
 
-const percentBillingSchema = z.object({
-  priceId: z
-    .string()
-    .trim()
-    .regex(/^price_\S+$/),
-  meterEventName: z
-    .string()
-    .trim()
-    .regex(/^[A-Za-z0-9_.-]{1,100}$/),
-});
+const meterEventSchema = z
+  .string()
+  .trim()
+  .regex(/^[A-Za-z0-9_.-]{1,100}$/);
+const priceIdSchema = z
+  .string()
+  .trim()
+  .regex(/^price_\S+$/);
+const currencyPriceSchema = z
+  .string()
+  .trim()
+  .transform((pair) => pair.split(":"))
+  .pipe(z.tuple([z.string(), priceIdSchema]))
+  .transform(([code, priceId]) => ({ currency: code.toLowerCase(), priceId }))
+  .refine(
+    (pair): pair is { currency: ShopCurrency; priceId: string } =>
+      isShopCurrency(pair.currency) && pair.currency !== "usd",
+  );
+
+function nonDollarPrices(list = ""): Partial<Record<ShopCurrency, string>> {
+  const pairs = list
+    .split(",")
+    .filter((pair) => pair.trim() !== "")
+    .map((pair) => currencyPriceSchema.safeParse(pair))
+    .flatMap((parsed) => (parsed.success ? [parsed.data] : []));
+  const prices: Partial<Record<ShopCurrency, string>> = {};
+  for (const { currency, priceId } of pairs) {
+    if (pairs.filter((pair) => pair.currency === currency).length > 1) continue;
+    prices[currency] = priceId;
+  }
+  return prices;
+}
 
 export function percentBillingFromEnvironment(
   env: Environment = liveEnvironment(),
 ): PercentBillingConfig | null {
-  const parsed = percentBillingSchema.safeParse({
-    priceId: env.BILLING_STRIPE_PERCENT_PRICE_ID,
-    meterEventName: env.BILLING_STRIPE_PERCENT_METER_EVENT,
-  });
-  return parsed.success ? parsed.data : null;
+  const meter = meterEventSchema.safeParse(env.BILLING_STRIPE_PERCENT_METER_EVENT);
+  if (!meter.success) return null;
+  const usd = priceIdSchema.safeParse(env.BILLING_STRIPE_PERCENT_PRICE_ID);
+  const priceIds = {
+    ...(usd.success ? { usd: usd.data } : {}),
+    ...nonDollarPrices(env.BILLING_STRIPE_PERCENT_PRICE_IDS),
+  };
+  return Object.keys(priceIds).length > 0 ? { meterEventName: meter.data, priceIds } : null;
+}
+
+export function percentPriceFor(
+  percent: PercentBillingConfig | null,
+  currency: string,
+): string | null {
+  if (!percent || !isShopCurrency(currency)) return null;
+  const { [currency]: priceId = null } = percent.priceIds;
+  return priceId;
 }
 
 /** One Checkout line: a price Stripe already holds, or a monthly amount on the plan's product. */
@@ -93,22 +132,34 @@ export type CheckoutLine =
   | { kind: "price"; priceId: string; metered: boolean }
   | { kind: "monthly_amount"; unitAmountCents: number };
 
-/** Any monthly fee but the flat price is `price_data` on its product, so a new number needs no new Stripe price. */
-export function checkoutLines(
+export type CheckoutSale = { currency: ShopCurrency; lines: CheckoutLine[] };
+
+/** Monthly amounts are dollars, as `price_data` on the flat price's product; the percent plan sells in the shop's currency. */
+export function checkoutSale(
   terms: PlanTerms,
   config: BillingConfig,
   percent: PercentBillingConfig | null,
-): CheckoutLine[] | null {
+  shopCurrency: ShopCurrency,
+): CheckoutSale | null {
   if (terms.plan === "flat_monthly") {
-    return isTodaysPrice(terms)
-      ? [{ kind: "price", priceId: config.priceId, metered: false }]
-      : [{ kind: "monthly_amount", unitAmountCents: terms.monthlyCents }];
+    return {
+      currency: "usd",
+      lines: isTodaysPrice(terms)
+        ? [{ kind: "price", priceId: config.priceId, metered: false }]
+        : [{ kind: "monthly_amount", unitAmountCents: terms.monthlyCents }],
+    };
   }
-  if (!percent) return null;
-  const metered: CheckoutLine = { kind: "price", priceId: percent.priceId, metered: true };
-  return terms.monthlyCents > 0
-    ? [{ kind: "monthly_amount", unitAmountCents: terms.monthlyCents }, metered]
-    : [metered];
+  const priceId = percentPriceFor(percent, shopCurrency);
+  if (!priceId) return null;
+  if (terms.monthlyCents > 0 && shopCurrency !== "usd") return null;
+  const metered: CheckoutLine = { kind: "price", priceId, metered: true };
+  return {
+    currency: shopCurrency,
+    lines:
+      terms.monthlyCents > 0
+        ? [{ kind: "monthly_amount", unitAmountCents: terms.monthlyCents }, metered]
+        : [metered],
+  };
 }
 
 /** Which Stripe mode the configured key acts in — what a verified event's `livemode` must match. */
@@ -122,6 +173,7 @@ export const CHECKOUT_MIN_TRIAL_MS = 48 * 60 * 60 * 1000 + 5 * 60 * 1000;
 type CheckoutRequest = {
   shopId: string;
   lines: readonly CheckoutLine[];
+  currency: ShopCurrency;
   customerId: string;
   successUrl: string;
   cancelUrl: string;
@@ -174,12 +226,14 @@ export interface BillingProvider {
     eventName: string;
     customerId: string;
     valueCents: number;
+    currency: ShopCurrency;
     identifier: string;
     timestamp: Date;
   }): Promise<BillingCallResult<"reported" | "already_reported">>;
-  /** In cents: how the close learns whether a lost report reached Stripe past the 24-hour identifier window. */
+  /** In the currency's minor units: how the close learns whether a lost report reached Stripe past the 24-hour identifier window. */
   meterValueReported(input: {
     priceId: string;
+    currency: ShopCurrency;
     customerId: string;
     from: Date;
     to: Date;
@@ -188,6 +242,7 @@ export interface BillingProvider {
   invoiceFinalMonth(input: {
     customerId: string;
     amountCents: number;
+    currency: ShopCurrency;
     identifier: string;
     /** `yyyy-mm`, for the line's description. */
     month: string;
@@ -269,6 +324,7 @@ export function stripeBillingProvider(config: BillingConfig, fetchImpl: Fetch): 
     async createCheckoutSession({
       shopId,
       lines,
+      currency,
       customerId,
       successUrl,
       cancelUrl,
@@ -283,6 +339,7 @@ export function stripeBillingProvider(config: BillingConfig, fetchImpl: Fetch): 
         "subscription_data[metadata][shop_id]": shopId,
         success_url: successUrl,
         cancel_url: cancelUrl,
+        currency,
       });
       if (lines.length === 0) return { status: "failed" };
       for (const [index, line] of lines.entries()) {
@@ -295,9 +352,12 @@ export function stripeBillingProvider(config: BillingConfig, fetchImpl: Fetch): 
         }
         const product = await productOf(config.priceId);
         if (!product) return { status: "failed" };
-        body.set(`${at}[price_data][currency]`, "usd");
+        body.set(`${at}[price_data][currency]`, currency);
         body.set(`${at}[price_data][product]`, product);
-        body.set(`${at}[price_data][unit_amount]`, String(line.unitAmountCents));
+        body.set(
+          `${at}[price_data][unit_amount]`,
+          String(toStripeAmount(line.unitAmountCents, currency)),
+        );
         body.set(`${at}[price_data][recurring][interval]`, "month");
         body.set(`${at}[quantity]`, "1");
       }
@@ -352,12 +412,12 @@ export function stripeBillingProvider(config: BillingConfig, fetchImpl: Fetch): 
       return parsed.success ? { status: "ok", value: parsed.data.url } : { status: "failed" };
     },
 
-    async reportMeterEvent({ eventName, customerId, valueCents, identifier, timestamp }) {
+    async reportMeterEvent({ eventName, customerId, valueCents, currency, identifier, timestamp }) {
       if (!Number.isSafeInteger(valueCents) || valueCents < 0) return { status: "failed" };
       const body = new URLSearchParams({
         event_name: eventName,
         "payload[stripe_customer_id]": customerId,
-        "payload[value]": String(valueCents),
+        "payload[value]": String(toStripeAmount(valueCents, currency)),
         identifier,
         timestamp: String(Math.floor(timestamp.getTime() / 1000)),
       });
@@ -378,7 +438,7 @@ export function stripeBillingProvider(config: BillingConfig, fetchImpl: Fetch): 
       }
     },
 
-    async meterValueReported({ priceId, customerId, from, to }) {
+    async meterValueReported({ priceId, currency, customerId, from, to }) {
       const price = priceMeterResponse.safeParse(
         await call("GET", `prices/${encodeURIComponent(priceId)}`),
       );
@@ -396,10 +456,10 @@ export function stripeBillingProvider(config: BillingConfig, fetchImpl: Fetch): 
       );
       if (!summaries.success) return { status: "failed" };
       const total = summaries.data.data.reduce((sum, row) => sum + row.aggregated_value, 0);
-      return { status: "ok", value: total };
+      return { status: "ok", value: fromStripeAmount(total, currency) };
     },
 
-    async invoiceFinalMonth({ customerId, amountCents, identifier, month }) {
+    async invoiceFinalMonth({ customerId, amountCents, currency, identifier, month }) {
       if (!Number.isSafeInteger(amountCents) || amountCents <= 0) return { status: "failed" };
       // Newest first, a page of 100 at a time: an item past the first page is
       // still this month's, and missing it would raise a second one.
@@ -421,8 +481,8 @@ export function stripeBillingProvider(config: BillingConfig, fetchImpl: Fetch): 
             "invoiceitems",
             new URLSearchParams({
               customer: customerId,
-              amount: String(amountCents),
-              currency: "usd",
+              amount: String(toStripeAmount(amountCents, currency)),
+              currency,
               description: `DiveDay fee, ${month}`,
               [`metadata[${FINAL_MONTH_TAG}]`]: identifier,
             }),

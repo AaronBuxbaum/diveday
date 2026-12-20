@@ -4,6 +4,8 @@ import {
   STRIPE_SUBSCRIPTION_STATUSES,
   type StripeSubscriptionStatus,
 } from "@/lib/money/billing/standing";
+import { isShopCurrency, type ShopCurrency } from "@/lib/money/money";
+import { fromStripeAmount } from "@/lib/money/payments/stripe-amounts";
 
 /**
  * What one verified Stripe event on DiveDay's billing account means for a
@@ -30,6 +32,7 @@ export type BillingEventEffect =
       customerId: string;
       subscriptionId: string;
       shopIdClaim: string | null;
+      currency: ShopCurrency | null;
     }
   | {
       kind: "subscription_changed";
@@ -39,6 +42,7 @@ export type BillingEventEffect =
       currentPeriodEnd: Date | null;
       cancelAtPeriodEnd: boolean;
       shopIdClaim: string | null;
+      currency: ShopCurrency | null;
       /** Stripe's own event time — the ordering evidence for out-of-order delivery. */
       occurredAt: Date;
     }
@@ -62,6 +66,14 @@ function idOf(value: z.infer<typeof expandable>): string {
 }
 
 const metadataSchema = z.record(z.string(), z.string()).nullable().optional();
+const currencySchema = z
+  .string()
+  .nullable()
+  .optional()
+  .transform((code) => {
+    const lower = code?.toLowerCase();
+    return isShopCurrency(lower) ? lower : null;
+  });
 
 const checkoutSessionSchema = z.object({
   id: z.string().min(1).optional(),
@@ -69,6 +81,7 @@ const checkoutSessionSchema = z.object({
   customer: expandable.nullable().optional(),
   subscription: expandable.nullable().optional(),
   client_reference_id: z.string().nullable().optional(),
+  currency: currencySchema,
 });
 
 const subscriptionSchema = z.object({
@@ -76,6 +89,7 @@ const subscriptionSchema = z.object({
   customer: expandable,
   status: z.enum(STRIPE_SUBSCRIPTION_STATUSES),
   cancel_at_period_end: z.boolean().optional(),
+  currency: currencySchema,
   // Older API versions carry the period on the subscription; current ones
   // carry it per item. Both are read so a version bump on the account cannot
   // silently blank the next charge date.
@@ -91,6 +105,7 @@ const subscriptionSchema = z.object({
 const invoiceSchema = z.object({
   customer: expandable,
   amount_paid: z.number().int().nonnegative(),
+  currency: z.string().nullable().optional(),
   subscription: expandable.nullable().optional(),
   parent: z
     .object({
@@ -133,6 +148,7 @@ export function readBillingEvent(event: StripeWebhookEvent, fallbackNow: Date): 
         customerId: idOf(session.data.customer),
         subscriptionId: idOf(session.data.subscription),
         shopIdClaim: session.data.client_reference_id ?? null,
+        currency: session.data.currency,
       };
     }
     case "customer.subscription.created":
@@ -154,6 +170,7 @@ export function readBillingEvent(event: StripeWebhookEvent, fallbackNow: Date): 
         currentPeriodEnd: fromUnix(periodEnd),
         cancelAtPeriodEnd: data.cancel_at_period_end ?? false,
         shopIdClaim: data.metadata?.shop_id ?? null,
+        currency: data.currency,
         occurredAt,
       };
     }
@@ -169,7 +186,9 @@ export function readBillingEvent(event: StripeWebhookEvent, fallbackNow: Date): 
         kind: "invoice_paid",
         customerId: idOf(data.customer),
         subscriptionId: idOf(subscription),
-        amountPaid: data.amount_paid,
+        amountPaid: data.currency
+          ? fromStripeAmount(data.amount_paid, data.currency)
+          : data.amount_paid,
         paidAt: fromUnix(data.status_transitions?.paid_at) ?? occurredAt,
       };
     }

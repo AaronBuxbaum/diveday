@@ -1232,7 +1232,7 @@
       "refundsTerm": "Refunds",
       "refundsBody": "a recorded refund or correction reverses the fee on that money at the rate and rounding of its original statement. A later statement applies the credit once. Unused fee credit carries forward in the same currency, and never expires because a month has no collections. A failed refund reverses its credit. Contact us to settle unused credit after cancellation.",
       "statementTerm": "A monthly statement",
-      "statementBody": "early in the next month, Settings shows recorded collections, the rate, refund credits, any credit carried forward, and the fee separately for each currency. Amounts are never converted or combined across currencies. Automatic billing currently supports USD only; other currencies need an agreed billing setup before any charge. The running estimate is before credits.",
+      "statementBody": "early in the next month, Settings shows recorded collections, the rate, refund credits, any credit carried forward, and the fee separately for each currency. Amounts are never converted or combined across currencies. Each fee is charged in its own currency; a currency DiveDay does not yet charge in is not charged. The running estimate is before credits.",
       "whoPaysTerm": "Who pays the fee",
       "whoPaysBody": "the shop, never the diver. DiveDay adds nothing to a diver’s price or checkout.",
       "noticeTerm": "Changes to the plan",

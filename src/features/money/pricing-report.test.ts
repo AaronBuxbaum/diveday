@@ -17,7 +17,7 @@ let seq = 0;
 async function shopOn(
   db: AppDb,
   values: Partial<typeof shopSubscriptions.$inferInsert>,
-  options: { isDemo?: boolean; login?: boolean } = {},
+  options: { isDemo?: boolean; login?: boolean; currency?: "usd" | "jpy" } = {},
 ) {
   seq += 1;
   const [shop] = await db
@@ -27,6 +27,7 @@ async function shopOn(
       slug: `plan-shop-${seq}`,
       timezone: "UTC",
       isDemo: options.isDemo ?? false,
+      currency: options.currency ?? "usd",
     })
     .returning();
   if (!shop) throw new Error("shop insert failed");
@@ -76,6 +77,7 @@ describe("pricingByPlan", () => {
       ...flat,
       stripeSubscriptionId: "sub_1",
       stripeStatus: "active",
+      subscriptionCurrency: "usd",
       firstPaidAt: PAID_AT,
       paidTotalCents: 19_800,
     });
@@ -83,6 +85,7 @@ describe("pricingByPlan", () => {
       ...flat,
       stripeSubscriptionId: "sub_2",
       stripeStatus: "canceled",
+      subscriptionCurrency: "usd",
       firstPaidAt: PAID_AT,
       paidTotalCents: 9_900,
     });
@@ -91,9 +94,22 @@ describe("pricingByPlan", () => {
       ...percent,
       stripeSubscriptionId: "sub_3",
       stripeStatus: "active",
+      subscriptionCurrency: "usd",
       firstPaidAt: PAID_AT,
       paidTotalCents: 4_500,
     });
+    const yen = await shopOn(
+      db,
+      {
+        ...percent,
+        stripeSubscriptionId: "sub_4",
+        stripeStatus: "active",
+        subscriptionCurrency: "jpy",
+        firstPaidAt: PAID_AT,
+        paidTotalCents: 3_000,
+      },
+      { currency: "jpy" },
+    );
     // A hand-set deal counts under the plan the shop actually holds.
     await shopOn(db, { ...percent, pricingPlan: "flat_monthly", pricingPlanSource: "override" });
     // Never counted: a demo, and a row nobody can sign into.
@@ -107,6 +123,26 @@ describe("pricingByPlan", () => {
       feeCents: 4_500,
       stripeMeterIdentifier: "id",
     });
+    await db.insert(pricingVolumeStatements).values([
+      {
+        shopId: yen,
+        month: "2031-05-01",
+        currency: "jpy",
+        volumeCents: 60_000,
+        basisPoints: 300,
+        feeCents: 1_800,
+        stripeMeterIdentifier: "id-jpy-5",
+      },
+      {
+        shopId: yen,
+        month: "2031-06-01",
+        currency: "jpy",
+        volumeCents: 40_000,
+        basisPoints: 300,
+        feeCents: 1_200,
+        stripeMeterIdentifier: "id-jpy-6",
+      },
+    ]);
 
     expect(await pricingByPlan(db)).toEqual([
       {
@@ -117,22 +153,42 @@ describe("pricingByPlan", () => {
         firstPaid: 2,
         activeNow: 1,
         canceled: 1,
-        revenueCents: 29_700,
-        payingShops: 2,
-        volumeCents: 0,
+        revenue: [{ currency: "usd", cents: 29_700, payingShops: 2 }],
+        volume: [],
       },
       {
         plan: "percent_of_volume",
         setupRequests: 2,
-        shops: 1,
-        cardsAdded: 1,
-        firstPaid: 1,
-        activeNow: 1,
+        shops: 2,
+        cardsAdded: 2,
+        firstPaid: 2,
+        activeNow: 2,
         canceled: 0,
-        revenueCents: 4_500,
-        payingShops: 1,
-        volumeCents: 150_000,
+        revenue: [
+          { currency: "usd", cents: 4_500, payingShops: 1 },
+          { currency: "jpy", cents: 3_000, payingShops: 1 },
+        ],
+        volume: [
+          { currency: "usd", cents: 150_000 },
+          { currency: "jpy", cents: 100_000 },
+        ],
       },
     ]);
+  });
+
+  it("counts a shop that has paid one cent as paying", async () => {
+    const db = await unseededTestDb();
+    await shopOn(db, {
+      pricingPlan: "flat_monthly",
+      pricingPlanSource: "assigned",
+      assignedPricingPlan: "flat_monthly",
+      stripeSubscriptionId: "sub_cent",
+      stripeStatus: "active",
+      subscriptionCurrency: "usd",
+      firstPaidAt: PAID_AT,
+      paidTotalCents: 1,
+    });
+    const [flat] = await pricingByPlan(db);
+    expect(flat?.revenue).toEqual([{ currency: "usd", cents: 1, payingShops: 1 }]);
   });
 });

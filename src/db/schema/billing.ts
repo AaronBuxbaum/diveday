@@ -82,6 +82,7 @@ export const shopSubscriptions = pgTable(
      */
     planMonthlyCents: integer("plan_monthly_cents"),
     planBasisPoints: integer("plan_basis_points"),
+    subscriptionCurrency: currencyCode("subscription_currency"),
     /**
      * Every paid invoice's `amount_paid`, counted once through the event ledger.
      */

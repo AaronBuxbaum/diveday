@@ -25,13 +25,17 @@ import { closePercentMonths, lastClosedMonth } from "./close-pass";
  */
 const NOW = new Date("2031-07-02T14:13:00Z");
 const ON = { monthlyCents: 0, basisPoints: 300 };
-const PERCENT = { priceId: "price_metered", meterEventName: "diveday_fee_cents" };
+const PERCENT = { meterEventName: "diveday_fee_cents", priceIds: { usd: "price_metered" } };
+const PERCENT_ABROAD = {
+  meterEventName: "diveday_fee_cents",
+  priceIds: { usd: "price_metered", eur: "price_metered_eur", jpy: "price_metered_jpy" },
+};
 let seq = 0;
 
 async function percentShop(
   db: AppDb,
   overrides: Partial<typeof shopSubscriptions.$inferInsert> = {},
-  shop: { isDemo?: boolean; currency?: "usd" | "jpy" } = {},
+  shop: { isDemo?: boolean; currency?: "usd" | "eur" | "jpy" } = {},
 ) {
   seq += 1;
   const [row] = await db
@@ -65,6 +69,7 @@ async function percentShop(
     planBasisPoints: 300,
     // The card went on when the shop was created, unless a test says otherwise.
     subscribedAt: new Date("2031-01-01T00:00:00Z"),
+    subscriptionCurrency: shop.currency ?? "usd",
     ...overrides,
   });
   // $1,000 of rentals paid through DiveDay in June.
@@ -238,6 +243,7 @@ describe("closePercentMonths", () => {
       eventName: "diveday_fee_cents",
       customerId: expect.stringMatching(/^cus_close_/),
       valueCents: 3_000,
+      currency: "usd",
       identifier: `diveday-fee-${shopId}-2031-06-usd`,
       timestamp: new Date("2031-06-30T23:59:00Z"),
     });
@@ -334,7 +340,8 @@ describe("closePercentMonths", () => {
     expect(stripe.events).toHaveLength(1);
     expect(stripe.provider.reportMeterEvent).toHaveBeenCalledTimes(1);
     expect(stripe.provider.meterValueReported).toHaveBeenCalledWith({
-      priceId: PERCENT.priceId,
+      priceId: "price_metered",
+      currency: "usd",
       customerId: expect.stringMatching(/^cus_close_/),
       from: new Date("2031-06-01T00:00:00Z"),
       to: new Date("2031-07-01T00:00:00Z"),
@@ -406,6 +413,7 @@ describe("closePercentMonths", () => {
     expect(provider.invoiceFinalMonth).toHaveBeenCalledWith({
       customerId: expect.stringMatching(/^cus_close_/),
       amountCents: 3_000,
+      currency: "usd",
       identifier: `diveday-fee-${shopId}-2031-06-usd`,
       month: "2031-06",
     });
@@ -452,13 +460,13 @@ describe("closePercentMonths", () => {
     ).toEqual(["2031-06-01", "2031-07-01"]);
   });
 
-  it("holds native JPY fees instead of sending yen to the dollar meter", async () => {
+  it("holds a yen fee while no yen price is configured, never sending it to the dollar price", async () => {
     const db = await unseededTestDb();
     const shopId = await percentShop(db, {}, { currency: "jpy" });
     const provider = fakeProvider();
     expect(
       await closePercentMonths(db, { now: NOW, config: ON, provider, percent: PERCENT }),
-    ).toMatchObject({ closed: 1, notConfigured: 1, reported: 0 });
+    ).toMatchObject({ closed: 1, notConfigured: 1, reported: 0, failed: 0 });
     expect(provider.reportMeterEvent).not.toHaveBeenCalled();
     expect(provider.invoiceFinalMonth).not.toHaveBeenCalled();
     expect(await latestPricingStatement(db, shopId)).toMatchObject({
@@ -468,6 +476,113 @@ describe("closePercentMonths", () => {
       reportedAt: null,
     });
   });
+
+  it("reports a euro shop's fee in euro cents, and checks a lost answer on the euro price", async () => {
+    const db = await unseededTestDb();
+    const shopId = await percentShop(db, {}, { currency: "eur" });
+    const stripe = fakeStripe();
+    const run = (now: Date) =>
+      closePercentMonths(db, {
+        now,
+        config: ON,
+        provider: stripe.provider,
+        percent: PERCENT_ABROAD,
+      });
+    stripe.state.now = new Date("2031-07-02T14:08:00Z");
+    stripe.state.lose = 1;
+    expect(await run(stripe.state.now)).toMatchObject({ failed: 1 });
+    expect(stripe.provider.reportMeterEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        valueCents: 3_000,
+        currency: "eur",
+        identifier: `diveday-fee-${shopId}-2031-06-eur`,
+      }),
+    );
+    stripe.state.now = new Date("2031-07-03T14:09:00Z");
+    expect(await run(stripe.state.now)).toMatchObject({ reconciled: 1, failed: 0 });
+    expect(stripe.provider.meterValueReported).toHaveBeenCalledWith(
+      expect.objectContaining({ priceId: "price_metered_eur", currency: "eur" }),
+    );
+    expect(await latestPricingStatement(db, shopId)).toMatchObject({
+      currency: "eur",
+      feeCents: 3_000,
+      reportedAt: stripe.state.now,
+    });
+  });
+
+  it("reports a yen shop's fee in whole yen", async () => {
+    const db = await unseededTestDb();
+    const shopId = await percentShop(db, {}, { currency: "jpy" });
+    const provider = fakeProvider();
+    expect(
+      await closePercentMonths(db, { now: NOW, config: ON, provider, percent: PERCENT_ABROAD }),
+    ).toMatchObject({ closed: 1, reported: 1, failed: 0 });
+    expect(provider.reportMeterEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        valueCents: 3_000,
+        currency: "jpy",
+        identifier: `diveday-fee-${shopId}-2031-06-jpy`,
+      }),
+    );
+  });
+
+  it("invoices a euro shop's final month in euros", async () => {
+    const db = await unseededTestDb();
+    await percentShop(
+      db,
+      { stripeStatus: "canceled", lastSubscriptionEventAt: new Date("2031-06-20T00:00:00Z") },
+      { currency: "eur" },
+    );
+    const provider = fakeProvider();
+    expect(
+      await closePercentMonths(db, { now: NOW, config: ON, provider, percent: PERCENT_ABROAD }),
+    ).toMatchObject({ finalMonths: 1 });
+    expect(provider.invoiceFinalMonth).toHaveBeenCalledWith(
+      expect.objectContaining({ amountCents: 3_000, currency: "eur" }),
+    );
+  });
+
+  it("holds a fee in another currency than the subscription's for a person, and never converts it", async () => {
+    const db = await unseededTestDb();
+    const movedToEurosAfterSubscribingInDollars = await percentShop(
+      db,
+      { subscriptionCurrency: "usd" },
+      { currency: "eur" },
+    );
+    const soldInACurrencyStripeNeverNamed = await percentShop(
+      db,
+      { subscriptionCurrency: null },
+      { currency: "eur" },
+    );
+    const ended = await percentShop(
+      db,
+      {
+        subscriptionCurrency: "usd",
+        stripeStatus: "canceled",
+        lastSubscriptionEventAt: new Date("2031-06-20T00:00:00Z"),
+      },
+      { currency: "eur" },
+    );
+    const provider = fakeProvider();
+    expect(
+      await closePercentMonths(db, { now: NOW, config: ON, provider, percent: PERCENT_ABROAD }),
+    ).toMatchObject({ closed: 3, reported: 0, finalMonths: 0, failed: 3 });
+    expect(provider.reportMeterEvent).not.toHaveBeenCalled();
+    expect(provider.invoiceFinalMonth).not.toHaveBeenCalled();
+    for (const shopId of [
+      movedToEurosAfterSubscribingInDollars,
+      soldInACurrencyStripeNeverNamed,
+      ended,
+    ]) {
+      expect(await latestPricingStatement(db, shopId)).toMatchObject({
+        currency: "eur",
+        feeCents: 3_000,
+        reportedAt: null,
+        firstReportAttemptAt: null,
+      });
+    }
+  });
+
   it("never bills money collected before the card was added", async () => {
     // The shop collected $1,000 in June with no card, added one on July 10,
     // then collected $1,000 more on July 15 (ADR 20261124-free-shops-no-trial).

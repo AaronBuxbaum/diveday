@@ -8,7 +8,7 @@ import { requireStaffSession } from "@/features/accounts/session";
 import {
   billingConfigFromEnvironment,
   billingProviderFromEnvironment,
-  checkoutLines,
+  checkoutSale,
   percentBillingFromEnvironment,
 } from "@/features/money/billing";
 import { pricingConfig } from "@/features/money/pricing-flags";
@@ -24,6 +24,7 @@ import { parseForm } from "@/features/platform/form-parse";
 import { defineAction, land } from "@/features/platform/server-action";
 import { publicAppUrl } from "@/lib/messages/notifications";
 import { freeTimeEndsAt } from "@/lib/money/billing/standing";
+import type { ShopCurrency } from "@/lib/money/money";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { nowDate } from "@/lib/time/clock";
 
@@ -42,6 +43,7 @@ type BillingContext = {
   email: string;
   isDemo: boolean;
   timezone: string;
+  currency: ShopCurrency;
 };
 
 /**
@@ -64,6 +66,7 @@ async function requireBillingOwner(): Promise<BillingContext> {
     email: session.user.email,
     isDemo: shop.isDemo,
     timezone: shop.timezone,
+    currency: shop.currency,
   };
 }
 
@@ -105,11 +108,13 @@ export const startBillingCheckoutAction = defineAction({
       return land(portal.value);
     }
 
-    // What Checkout sells: the shop's plan and numbers (ADR 20261022-pricing-ab-test).
+    // What Checkout sells (ADR 20261022-pricing-ab-test, H-20261220-percent-fee-in-shop-currency).
     const config = billingConfigFromEnvironment();
     const terms = shopPricing(row, pricingConfig());
-    const lines = config ? checkoutLines(terms, config, percentBillingFromEnvironment()) : null;
-    if (!lines) refuse(context.slug, "not-configured");
+    const sale = config
+      ? checkoutSale(terms, config, percentBillingFromEnvironment(), context.currency)
+      : null;
+    if (!sale) refuse(context.slug, "not-configured");
 
     let customerId = row?.stripeCustomerId ?? null;
     if (!customerId) {
@@ -137,7 +142,7 @@ export const startBillingCheckoutAction = defineAction({
     const now = nowDate();
     const checkout = await provider.createCheckoutSession({
       shopId: context.shopId,
-      lines,
+      ...sale,
       customerId,
       successUrl: `${origin}${noticeUrl(billingPath(context.slug), "card-added")}`,
       cancelUrl: returnUrl,

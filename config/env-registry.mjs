@@ -634,10 +634,13 @@ export const ENV_GROUPS = /** @type {const} */ ([
       "PRICING_BASIS_POINTS=0 turns the percent off. One invalid value refuses the whole offer",
       "and restores the default. Edit the values and redeploy to change the offer.",
       "A subscriber keeps the numbers Checkout sold it whatever these say later.",
-      "BILLING_STRIPE_PERCENT_PRICE_ID is a metered price on a Stripe Billing Meter at",
-      "$0.01 a unit, and BILLING_STRIPE_PERCENT_METER_EVENT that meter's event name:",
-      "both or neither. Without them a percent-plan shop's Billing page says billing for",
-      "its plan is not on, and the monthly close writes statements but reports nothing.",
+      "BILLING_STRIPE_PERCENT_METER_EVENT is a Stripe Billing Meter's event name, and",
+      "each currency's metered price on it is one Stripe minor unit a unit ($0.01, 1 yen).",
+      "BILLING_STRIPE_PERCENT_PRICE_ID is the USD price; BILLING_STRIPE_PERCENT_PRICE_IDS",
+      "lists the others as currency:price pairs, comma-separated (eur:price_...,jpy:price_...).",
+      "A malformed or repeated pair counts as absent. A shop whose currency has no price",
+      "cannot take the percent plan: its Billing page says billing for its plan is not",
+      "on, and the monthly close writes its statements but reports nothing.",
     ],
     keys: [
       {
@@ -656,7 +659,13 @@ export const ENV_GROUPS = /** @type {const} */ ([
         key: "BILLING_STRIPE_PERCENT_PRICE_ID",
         from: "manual",
         targets: LOCAL_AND_VERCEL,
-        absent: "the percent plan cannot be sold yet; its Billing page offers no button",
+        absent: "USD shops cannot take the percent plan; their Billing page offers no button",
+      },
+      {
+        key: "BILLING_STRIPE_PERCENT_PRICE_IDS",
+        from: "manual",
+        targets: LOCAL_AND_VERCEL,
+        absent: "only USD shops can take the percent plan",
       },
       {
         key: "BILLING_STRIPE_PERCENT_METER_EVENT",

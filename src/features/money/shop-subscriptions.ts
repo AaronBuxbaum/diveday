@@ -173,7 +173,12 @@ export async function applyBillingEffect(
         // Checkout only links: state belongs to the subscription events, which may land before this.
         const [linked] = await db
           .update(shopSubscriptions)
-          .set({ stripeSubscriptionId: effect.subscriptionId, subscribedAt: now, updatedAt: now })
+          .set({
+            stripeSubscriptionId: effect.subscriptionId,
+            subscriptionCurrency: effect.currency,
+            subscribedAt: now,
+            updatedAt: now,
+          })
           .where(and(sameCustomer, isNull(shopSubscriptions.stripeSubscriptionId)))
           .returning({ shopId: shopSubscriptions.shopId });
         if (linked) return "linked";
@@ -197,6 +202,11 @@ export async function applyBillingEffect(
             stripeStatus: effect.status,
             currentPeriodEnd: effect.currentPeriodEnd,
             cancelAtPeriodEnd: effect.cancelAtPeriodEnd,
+            subscriptionCurrency:
+              effect.currency === null
+                ? sql`case when ${shopSubscriptions.stripeSubscriptionId} = ${effect.subscriptionId}
+                then ${shopSubscriptions.subscriptionCurrency} end`
+                : effect.currency,
             lastSubscriptionEventAt: effect.occurredAt,
             // The card-added instant, the floor under billed money: the
             // earliest word of this subscription, restarted by a new one.

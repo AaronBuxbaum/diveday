@@ -22,7 +22,6 @@
       "unpaid": "Unpaid bookings and package redemptions don’t.",
       "excluded": "Tips, tax, and pass-through fees you record separately don’t. A payment with no tax breakdown counts in full."
     },
-    "currencyNotConfigured": "Automatic billing for this currency is not configured. No conversion or charge is made.",
     "pendingEvidence": "Some receipts still need confirmed amounts or tax details. Their fee is added to the month they’re confirmed in."
   },
   "status": {
