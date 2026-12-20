@@ -14,7 +14,6 @@ async function requestedLink(db: Awaited<ReturnType<typeof unseededTestDb>>) {
   const request = await recordSetupRequest(db, {
     shopName: "Reef Line Divers",
     region: "Key Largo",
-    runsBoat: true,
     currentSystem: "paper",
     contactName: "Ana Ruiz",
     email: "ana@reefline.example",

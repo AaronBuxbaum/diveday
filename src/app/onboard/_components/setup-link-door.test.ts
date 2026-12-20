@@ -21,7 +21,6 @@ async function mintedLink() {
   const request = await recordSetupRequest(db, {
     shopName: "Reef Line Divers",
     region: "Key Largo",
-    runsBoat: true,
     currentSystem: "paper",
     contactName: "Ana Ruiz",
     email: "ana@reefline.example",

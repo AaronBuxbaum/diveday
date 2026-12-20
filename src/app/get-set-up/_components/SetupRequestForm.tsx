@@ -3,7 +3,6 @@
 import { useActionState, useState } from "react";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
-import { choiceGridClass } from "@/components/ui/choice-grid";
 import { FieldErrorFocus } from "@/components/ui/FieldErrorFocus";
 import { ChoicePill, controlClass, Field, FieldGrid, FormStatus } from "@/components/ui/form";
 import {
@@ -11,12 +10,10 @@ import {
   SETUP_CURRENT_SYSTEMS,
   SETUP_HONEYPOT_FIELD,
   SETUP_PHONE_MAX,
-  SETUP_RUNS,
   SETUP_TEXT_MAX,
   type SetupCurrentSystem,
   type SetupField,
   type SetupFieldError,
-  type SetupRuns,
 } from "@/lib/shop-setup/setup-requests";
 import { submitSetupRequestAction } from "../actions";
 
@@ -24,8 +21,6 @@ import { submitSetupRequestAction } from "../actions";
 export type SetupRequestFormWords = {
   shopName: string;
   region: string;
-  runs: string;
-  runsAnswers: Record<SetupRuns, string>;
   currentSystem: string;
   notSpecified: string;
   current: Record<SetupCurrentSystem, string>;
@@ -138,22 +133,6 @@ export function SetupRequestForm({
             defaultValue={values.phone}
             className={controlClass}
           />
-        </Field>
-        <Field label={words.runs} group>
-          <div className={choiceGridClass}>
-            {SETUP_RUNS.map((answer) => (
-              <ChoicePill
-                key={answer}
-                type="checkbox"
-                size="md"
-                name={answer}
-                value="yes"
-                defaultChecked={values[answer] === "yes"}
-              >
-                {words.runsAnswers[answer]}
-              </ChoicePill>
-            ))}
-          </div>
         </Field>
         <Field label={words.currentSystem} hint={words.optional} error={errorFor("currentSystem")}>
           <select

@@ -351,7 +351,6 @@ const STALE_AND_FRESH = {
         .values({
           shopName: "Retention Divers",
           region: "Florida",
-          runsBoat: true,
           currentSystem: "paper",
           contactName: "Ret Ention",
           email: `${token()}@example.com`,

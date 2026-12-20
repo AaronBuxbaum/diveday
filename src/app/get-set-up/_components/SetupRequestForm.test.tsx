@@ -10,8 +10,6 @@ afterEach(cleanup);
 const words: SetupRequestFormWords = {
   shopName: "Shop name",
   region: "Town or region",
-  runs: "What do you run?",
-  runsAnswers: { runsBoat: "Boat dives", runsShore: "Shore dives", runsPool: "Pool sessions" },
   currentSystem: "Current tool",
   notSpecified: "Not specified",
   current: {
@@ -88,14 +86,9 @@ describe("SetupRequestForm, which system", () => {
   });
 });
 
-describe("SetupRequestForm, what the shop runs (issue 4319)", () => {
-  it("asks with three optional boxes, so a shop with no boat is not turned away", () => {
+describe("SetupRequestForm asks nothing about boat, shore or pool", () => {
+  it("shows no box for what the shop runs, since every feature is on for a new shop", () => {
     render(<SetupRequestForm source="pricing" words={words} systems={systems} />);
-    for (const name of ["Boat dives", "Shore dives", "Pool sessions"]) {
-      const box = screen.getByRole("checkbox", { name });
-      expect(box).not.toBeChecked();
-      expect(box).not.toBeRequired();
-      expect(box).toHaveAttribute("value", "yes");
-    }
+    expect(screen.queryAllByRole("checkbox")).toEqual([]);
   });
 });

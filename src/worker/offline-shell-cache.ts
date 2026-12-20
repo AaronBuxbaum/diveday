@@ -12,7 +12,10 @@
  */
 export interface OfflineShellCacheEnv {
   fetch: (input: string, init?: RequestInit) => Promise<Response>;
-  caches: CacheStorage;
+  caches: {
+    has(cacheName: string): Promise<boolean>;
+    open(cacheName: string): Promise<Pick<Cache, "keys" | "put">>;
+  };
   cacheName: string;
   shellPath: string;
   /**

@@ -24,7 +24,6 @@ async function signUp(
   const request = await recordSetupRequest(db, {
     shopName,
     region: "Key Largo",
-    runsBoat: true,
     currentSystem: "paper",
     contactName: "Ana Ruiz",
     email: `${slug}@example.test`,

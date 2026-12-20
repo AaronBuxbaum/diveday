@@ -542,7 +542,7 @@ describe("a navigation on a network that never answers", () => {
       }),
     );
     await saveReadyPage(
-      cacheStorage as unknown as CacheStorage,
+      cacheStorage,
       path,
       new Response("<p>live</p>", { headers: { "content-type": "text/html" } }),
       now,

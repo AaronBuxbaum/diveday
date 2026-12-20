@@ -1,6 +1,5 @@
 import { sql } from "drizzle-orm";
 import {
-  boolean,
   check,
   index,
   integer,
@@ -34,12 +33,6 @@ export const setupRequests = pgTable(
     shopName: text("shop_name").notNull(),
     /** As typed. */
     region: text("region").notNull(),
-    /**
-     * The form's three boxes, any mix.
-     */
-    runsBoat: boolean("runs_boat").notNull(),
-    runsShore: boolean("runs_shore").notNull().default(false),
-    runsPool: boolean("runs_pool").notNull().default(false),
     currentSystem: text("current_system").notNull(),
     /**
      * The named system's switching-guide slug (`MIGRATION_GUIDE_SLUGS`); null when it has none.

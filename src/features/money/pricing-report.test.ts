@@ -50,7 +50,6 @@ describe("pricingByPlan", () => {
     const request = {
       shopName: "X",
       region: "Y",
-      runsBoat: true,
       currentSystem: "paper",
       contactName: "Z",
       email: "z@example.test",

@@ -6,18 +6,17 @@ import { setupRequestAlertEmail } from "./platform-alert-emails";
  * uses when they named one, so the first reply can start from the right guide.
  * A sibling of `email.test.ts`, which is at its length baseline.
  */
-describe("setupRequestAlertEmail names the system", () => {
-  const request = {
-    shopName: "Reef Line Divers",
-    region: "Key Largo",
-    runsBoat: true,
-    currentSystem: "booking_system" as const,
-    contactName: "Ana Ruiz",
-    contactEmail: "ana@reefline.example",
-    source: "switching-fareharbor-concierge",
-    requestLocale: "en-US",
-  };
+const request = {
+  shopName: "Reef Line Divers",
+  region: "Key Largo",
+  currentSystem: "booking_system" as const,
+  contactName: "Ana Ruiz",
+  contactEmail: "ana@reefline.example",
+  source: "switching-fareharbor-concierge",
+  requestLocale: "en-US",
+};
 
+describe("setupRequestAlertEmail names the system", () => {
   it("keeps an unanswered current tool explicit without calling it paper or another system", () => {
     const message = setupRequestAlertEmail({ ...request, currentSystem: undefined });
     expect(message.text).toContain("Uses today: Not provided");
@@ -42,21 +41,8 @@ describe("setupRequestAlertEmail names the system", () => {
   });
 });
 
-describe("setupRequestAlertEmail says what the shop runs (issue 4319)", () => {
-  const request = {
-    shopName: "Reef Line Divers",
-    region: "Key Largo",
-    runsBoat: false,
-    contactName: "Ana Ruiz",
-    contactEmail: "ana@reefline.example",
-    source: "pricing",
-    requestLocale: "en-US",
-  };
-
-  it("lists every box ticked, and says so when none was", () => {
-    expect(setupRequestAlertEmail({ ...request, runsShore: true, runsPool: true }).text).toContain(
-      "Runs: shore dives, pool sessions",
-    );
-    expect(setupRequestAlertEmail(request).text).toContain("Runs: Not provided");
+describe("setupRequestAlertEmail", () => {
+  it("has no line for what the shop runs", () => {
+    expect(setupRequestAlertEmail(request).text).not.toContain("Runs:");
   });
 });

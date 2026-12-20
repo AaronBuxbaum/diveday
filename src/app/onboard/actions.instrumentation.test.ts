@@ -35,7 +35,6 @@ async function mintLink(db: TestDb): Promise<void> {
   const request = await recordSetupRequest(db, {
     shopName: "Reef Runners",
     region: "Key Largo",
-    runsBoat: true,
     currentSystem: "paper",
     contactName: "Marisol Vega",
     email: "marisol@reefrunners.example",

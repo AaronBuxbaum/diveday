@@ -13,7 +13,6 @@ function request(overrides: { email?: string; phone?: string | null; at?: Date }
   return {
     shopName: "Reef Line Divers",
     region: "Key Largo",
-    runsBoat: true,
     currentSystem: "paper" as const,
     contactName: "Ana Ruiz",
     email: overrides.email ?? "ana@reefline.example",

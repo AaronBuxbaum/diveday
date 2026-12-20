@@ -30,7 +30,6 @@ test("a shop asks to be set up from the pricing page and lands on the thank-you 
   await expect(
     page.getByText(diverTranslator("en-US")("marketing.setUp.next.reply")),
   ).toBeVisible();
-  await page.getByRole("checkbox", { name: "Boat dives" }).check();
   await page.getByRole("combobox", { name: "Current tool (optional)" }).selectOption("spreadsheet");
   await page.getByLabel("Your name").fill("Ana Ruiz");
   // A malformed address is refused in place, and nothing typed is lost.
@@ -104,7 +103,6 @@ test("a shop leaving FareHarbor asks from its guide and is sent back to that gui
 
   await page.getByLabel("Shop name").fill("Harbor Line Divers");
   await page.getByLabel("Town or region").fill("Islamorada, FL");
-  await page.getByRole("checkbox", { name: "Boat dives" }).check();
   await page.getByLabel("Your name").fill("Ana Ruiz");
   await page.getByLabel("Email").fill(`fareharbor-${Date.now()}@example.com`);
   await page
@@ -118,14 +116,12 @@ test("a shop leaving FareHarbor asks from its guide and is sent back to that gui
   );
 });
 
-test("a pool-only shop can request setup without choosing a current tool", async ({ page }) => {
+test("a shop can request setup without choosing a current tool", async ({ page }) => {
   await page.goto("/get-set-up");
   await page.getByLabel("Shop name").fill("Reef Line Divers");
   await page.getByLabel("Town or region").fill("Key Largo, FL");
   await page.getByLabel("Your name").fill("Ana Ruiz");
   await page.getByLabel("Email").fill(`optional-tool-${Date.now()}@example.com`);
-  // A training shop with no boat ticks what it runs (#4319).
-  await page.getByRole("checkbox", { name: "Pool sessions" }).check();
   await expect(page.getByRole("combobox", { name: "Current tool (optional)" })).toHaveValue("");
   await page
     .getByRole("button", { name: diverTranslator("en-US")("marketing.setUp.submit"), exact: true })
