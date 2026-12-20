@@ -83,7 +83,7 @@ function lotReturned(entries: Entry[], id: number): number {
 }
 function collectionLots(
   entries: Entry[],
-  from: Date,
+  from: Date | null,
   to: Date,
 ): Array<{ entryId: number; amountCents: number }> {
   return entries
@@ -91,7 +91,7 @@ function collectionLots(
       (entry) =>
         entry.amountCents > 0 &&
         entry.reversesEntryId === null &&
-        entry.recordedAt >= from &&
+        (from === null || entry.recordedAt >= from) &&
         entry.recordedAt < to,
     )
     .map((entry) => ({
@@ -311,7 +311,7 @@ export async function closePricingMonth(
       input.freeUntil,
       input.endedAt ?? null,
     );
-    const [incomplete] = await tx
+    const held = await tx
       .select({ id: fareCheckouts.id })
       .from(fareCheckouts)
       .where(
@@ -321,11 +321,11 @@ export async function closePricingMonth(
           or(
             and(
               eq(fareCheckouts.status, "completed"),
-              stampedAfterFreeTime(fareCheckouts.completedAt, input.freeUntil),
+              gte(fareCheckouts.completedAt, window.from),
               lt(fareCheckouts.completedAt, window.to),
             ),
             and(
-              stampedAfterFreeTime(fareCheckouts.paidAfterCloseAt, input.freeUntil),
+              gte(fareCheckouts.paidAfterCloseAt, window.from),
               lt(fareCheckouts.paidAfterCloseAt, window.to),
             ),
           ),
@@ -336,10 +336,13 @@ export async function closePricingMonth(
           ),
         ),
       )
-      .limit(1);
-    if (incomplete) throw new Error("pricing_close_incomplete_settlement");
+      .orderBy(asc(fareCheckouts.id));
     const entries = await entriesBefore(tx, input.shopId, currency, bounds.to);
     const closedMonths = new Set(earlier.map((row) => row.month));
+    const monthOf = (entry: Entry) => {
+      const wall = utcToWallTime(entry.recordedAt, input.timeZone);
+      return statementMonth({ year: wall.year, month: wall.month });
+    };
     if (
       entries.some((entry) => {
         if (
@@ -350,12 +353,22 @@ export async function closePricingMonth(
           (input.endedAt && entry.recordedAt >= input.endedAt)
         )
           return false;
-        const wall = utcToWallTime(entry.recordedAt, input.timeZone);
-        return !closedMonths.has(statementMonth({ year: wall.year, month: wall.month }));
+        return !closedMonths.has(monthOf(entry));
       })
     )
       throw new Error("pricing_close_missing_earlier_month");
-    const collections = collectionLots(entries, window.from, window.to);
+    const billed = new Set(earlier.flatMap((row) => row.collections.map((lot) => lot.entryId)));
+    const heldEarlier = new Set(earlier.flatMap((row) => row.heldCheckouts));
+    const confirmedLate = collectionLots(entries, null, bounds.from).filter((lot) => {
+      const entry = entries.find((candidate) => candidate.id === lot.entryId);
+      return (
+        entry !== undefined &&
+        !billed.has(lot.entryId) &&
+        entry.sourceType === "checkout" &&
+        heldEarlier.has(entry.sourceId)
+      );
+    });
+    const collections = [...confirmedLate, ...collectionLots(entries, window.from, window.to)];
     const monthCollectedCents = collections.reduce((sum, lot) => sum + lot.amountCents, 0);
     const credits: PricingStatement["credits"] = [];
     for (const original of earlier) {
@@ -395,6 +408,7 @@ export async function closePricingMonth(
         month,
         currency,
         collections,
+        heldCheckouts: held.map((checkout) => checkout.id),
         credits,
         monthCollectedCents,
         volumeCents: monthCollectedCents,

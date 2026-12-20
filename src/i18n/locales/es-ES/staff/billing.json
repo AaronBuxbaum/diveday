@@ -23,7 +23,7 @@
       "excluded": "No cuentan las propinas, los impuestos ni los cargos de terceros que registras por separado. Un pago sin desglose de impuestos cuenta completo."
     },
     "currencyNotConfigured": "El cobro automático en esta moneda no está configurado. No se convierte ni se cobra el importe.",
-    "pendingEvidence": "Algunos cobros necesitan importes o impuestos confirmados antes de finalizar su tarifa."
+    "pendingEvidence": "Algunos cobros necesitan importes o impuestos confirmados. Su tarifa se suma al mes en que se confirmen."
   },
   "status": {
     "freeTerm": "Gratis hasta el {date}",

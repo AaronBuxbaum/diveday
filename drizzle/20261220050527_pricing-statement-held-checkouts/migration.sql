@@ -1,0 +1,1 @@
+ALTER TABLE "pricing_volume_statements" ADD COLUMN "held_checkouts" jsonb DEFAULT '[]' NOT NULL;

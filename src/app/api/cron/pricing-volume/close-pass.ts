@@ -31,6 +31,7 @@ export type PricingClosePassSummary = {
   reconciled: number;
   /** A subscription that ended inside the month, its fee invoiced on its own. */
   finalMonths: number;
+  historicalInvoices: number;
   /** A month whose fee was zero: stamped with nothing sent. */
   nothingToReport: number;
   /** Statements written but not reported: the metered price or meter is not configured. */
@@ -40,6 +41,7 @@ export type PricingClosePassSummary = {
 
 /** How long after a statement's first send the close asks the meter before it sends again. */
 const REPORT_RECHECK_AFTER_MS = 20 * 60 * 60 * 1000;
+const METER_WINDOW_MS = 34 * 24 * 60 * 60 * 1000;
 
 /** The shop-local month that ended most recently before `now`. */
 export function lastClosedMonth(now: Date, timeZone: string): MonthRef {
@@ -71,7 +73,7 @@ export async function closePercentMonths(
     percent: PercentBillingConfig | null;
     /**
      * Re-reads Stripe for a checkout held for review before a month closes,
-     * since one held checkout stops the shop's close (`recheckCollectionReview`).
+     * so a confirmed amount is billed in this close rather than a later one.
      */
     checkout?: Pick<CheckoutProvider, "retrieveCheckoutSession"> | null;
   },
@@ -82,6 +84,7 @@ export async function closePercentMonths(
     alreadyReported: 0,
     reconciled: 0,
     finalMonths: 0,
+    historicalInvoices: 0,
     nothingToReport: 0,
     notConfigured: 0,
     failed: 0,
@@ -176,9 +179,26 @@ export async function closePercentMonths(
             continue;
           }
 
-          if (now.getTime() - bounds.to.getTime() > 34 * 24 * 60 * 60 * 1000) {
-            summary.failed += 1;
-            log("pricing_close.historical_invoice_required", "warn", logged);
+          if (now.getTime() - bounds.to.getTime() > METER_WINDOW_MS) {
+            if (statement.firstReportAttemptAt) {
+              summary.failed += 1;
+              log("pricing_close.historical_invoice_required", "warn", logged);
+              continue;
+            }
+            await markPricingReportAttempted(db, statement.id, now);
+            const invoiced = await provider.invoiceFinalMonth({
+              customerId,
+              amountCents: statement.feeCents,
+              identifier: statement.stripeMeterIdentifier,
+              month: monthKey(month),
+            });
+            if (invoiced.status !== "ok") {
+              summary.failed += 1;
+              log("pricing_close.historical_invoice_failed", "warn", logged);
+              continue;
+            }
+            await markPricingStatementReported(db, statement.id, now);
+            summary.historicalInvoices += 1;
             continue;
           }
           const firstAttempt = statement.firstReportAttemptAt;
