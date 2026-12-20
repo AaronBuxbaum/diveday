@@ -1,4 +1,17 @@
-import { and, eq, gt, inArray, isNotNull, isNull, like, lt, or, type SQL } from "drizzle-orm";
+import {
+  and,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  like,
+  lt,
+  lte,
+  notInArray,
+  or,
+  type SQL,
+} from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import type { PaymentOperationIntent, PaymentOperationKind } from "@/db/schema";
 import { bookings, paymentOperationIntents } from "@/db/schema";
@@ -9,14 +22,93 @@ import { nowDate } from "@/lib/time/clock";
 /** Known source reconciliation cannot become safe merely by waiting. */
 export const SETTLEMENT_AFTER_FINAL_STATE = "settlement_after_final_state";
 export const SETTLEMENT_SOURCE_MISMATCH = "settlement_source_mismatch";
+export const SETTLEMENT_ON_CANCELLED_SEAT = "settlement_on_cancelled_seat";
 export const REFUND_FAILURE_ATTRIBUTION = "refund_failed_attribution";
+const HELD_SETTLEMENTS = [
+  SETTLEMENT_AFTER_FINAL_STATE,
+  SETTLEMENT_SOURCE_MISMATCH,
+  SETTLEMENT_ON_CANCELLED_SEAT,
+];
+
+export function notAHeldSettlement(): SQL {
+  return or(
+    isNull(paymentOperationIntents.errorMessage),
+    notInArray(paymentOperationIntents.errorMessage, HELD_SETTLEMENTS),
+  ) as SQL;
+}
+
+export async function finishRefundedSettlementHolds(
+  db: DbExecutor,
+  shopId: string,
+  source: { orderId: string } | { checkoutId: string },
+  refundedCents: number,
+): Promise<void> {
+  await db
+    .update(paymentOperationIntents)
+    .set({ status: "succeeded", resolvedAt: nowDate() })
+    .where(
+      and(
+        eq(paymentOperationIntents.shopId, shopId),
+        eq(paymentOperationIntents.kind, "refund"),
+        eq(paymentOperationIntents.status, "started"),
+        eq(paymentOperationIntents.errorMessage, SETTLEMENT_ON_CANCELLED_SEAT),
+        "orderId" in source
+          ? eq(paymentOperationIntents.orderId, source.orderId)
+          : eq(paymentOperationIntents.checkoutId, source.checkoutId),
+        lte(paymentOperationIntents.amountCents, refundedCents),
+      ),
+    );
+}
+
+export async function openCancelledSeatHolds(
+  db: DbExecutor,
+  shopId: string,
+  checkoutId: string,
+): Promise<Pick<PaymentOperationIntent, "id" | "amountCents">[]> {
+  return db
+    .select({ id: paymentOperationIntents.id, amountCents: paymentOperationIntents.amountCents })
+    .from(paymentOperationIntents)
+    .where(
+      and(
+        eq(paymentOperationIntents.shopId, shopId),
+        eq(paymentOperationIntents.kind, "refund"),
+        eq(paymentOperationIntents.status, "started"),
+        eq(paymentOperationIntents.errorMessage, SETTLEMENT_ON_CANCELLED_SEAT),
+        eq(paymentOperationIntents.checkoutId, checkoutId),
+      ),
+    );
+}
+
+export async function drawDownCancelledSeatHold(
+  db: DbExecutor,
+  shopId: string,
+  hold: { id: string; amountCents: number },
+  refundedCents: number,
+): Promise<void> {
+  const stillHeldCents = hold.amountCents - refundedCents;
+  await db
+    .update(paymentOperationIntents)
+    .set(
+      stillHeldCents > 0
+        ? { amountCents: stillHeldCents }
+        : { status: "succeeded", resolvedAt: nowDate() },
+    )
+    .where(
+      and(
+        eq(paymentOperationIntents.shopId, shopId),
+        eq(paymentOperationIntents.id, hold.id),
+        eq(paymentOperationIntents.status, "started"),
+        eq(paymentOperationIntents.errorMessage, SETTLEMENT_ON_CANCELLED_SEAT),
+        eq(paymentOperationIntents.amountCents, hold.amountCents),
+      ),
+    );
+}
 
 export function immediatePaymentReconciliation(): SQL {
   return and(
     eq(paymentOperationIntents.status, "started"),
     inArray(paymentOperationIntents.errorMessage, [
-      SETTLEMENT_AFTER_FINAL_STATE,
-      SETTLEMENT_SOURCE_MISMATCH,
+      ...HELD_SETTLEMENTS,
       REFUND_FAILURE_ATTRIBUTION,
     ]),
   ) as SQL;

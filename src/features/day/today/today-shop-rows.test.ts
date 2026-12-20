@@ -142,6 +142,46 @@ describe("pushShopRows", () => {
     );
   });
 
+  it.each([
+    ["a checkout, to the Orders queue", null, "/shop/blue-mantis/orders#payment-operations"],
+    ["an order, to that order", "order-1", "/shop/blue-mantis/orders/order-1"],
+  ])("names Stripe money that arrived for a canceled seat on %s", (_source, orderId, href) => {
+    const intent = {
+      id: "hold-1",
+      kind: "refund",
+      startedAt: new Date("2026-12-19T15:00:00Z"),
+      amountCents: 12_500,
+      orderId,
+    };
+    const [row] = rows({
+      opsAlerts: [
+        [
+          {
+            intent,
+            tripId: "trip-1",
+            tripTitle: "Night Dive",
+            personName: "Rosa Diaz",
+            paidAfterCancel: { amountCents: 12_500, currency: "usd" },
+          },
+        ],
+        [],
+        { shopCancellation: [], owedAfterCancel: [] },
+        [],
+        null,
+      ],
+    });
+    expect(row).toMatchObject({
+      id: "stuck-payment-op:hold-1",
+      kind: "stuck_payment_operation",
+      subject: "Rosa Diaz",
+      context: "Night Dive",
+      href,
+    });
+    expect(row?.detail).toMatch(
+      /^\$125\.00 is held for a canceled seat, paid on .+\. Refund it or move it to another seat\.$/,
+    );
+  });
+
   it("raises one inbox row however many divers wrote back", () => {
     const inbox = rows({ unanswered: 4 });
     expect(inbox).toHaveLength(1);
@@ -227,7 +267,7 @@ describe("ops alerts on the queue (task 157)", () => {
     // Orders, not Reports: an intent with no trip on it can only be
     // reconciled from the panel that carries its Stripe id, and that panel
     // moved to the Orders index when the monthly report became only a report.
-    expect(row?.href).toBe(`/shop/${shop.slug}/orders`);
+    expect(row?.href).toBe(`/shop/${shop.slug}/orders#payment-operations`);
   });
 
   it("surfaces a failed photo-deletion retry as an urgency: now row, only when the caller opts in", async () => {

@@ -13,6 +13,7 @@ import {
   openOrdersActionText,
   openPaymentSettingsActionText,
   openReviewsActionText,
+  paidAfterCancelDetailText,
   paymentDisputeDetailText,
   paymentDisputeSubjectText,
   paymentsRestrictedDetailText,
@@ -103,6 +104,8 @@ export function pushShopRows(actions: TodayAction[], ctx: TodayRowsContext): Rea
 
     for (const op of stuckOperations) {
       const when = formatShortDate(op.intent.startedAt, locale, timeZone);
+      const heldOrderId = op.paidAfterCancel ? op.intent.orderId : null;
+      const tripId = op.paidAfterCancel ? null : op.tripId;
       actions.push({
         id: `stuck-payment-op:${op.intent.id}`,
         kind: "stuck_payment_operation",
@@ -110,9 +113,26 @@ export function pushShopRows(actions: TodayAction[], ctx: TodayRowsContext): Rea
         subject: op.personName ?? op.tripTitle ?? stuckOperationKindText(t, op.intent.kind),
         context: op.personName && op.tripTitle ? op.tripTitle : null,
         // No Stripe id here: it belongs on Orders.
-        detail: stuckPaymentOperationDetailText(t, op.intent.kind, when),
-        actionLabel: op.tripId ? openTripActionText(t) : openOrdersActionText(t),
-        href: op.tripId ? `/shop/${shopSlug}/trips/${op.tripId}` : `/shop/${shopSlug}/orders`,
+        detail: op.paidAfterCancel
+          ? paidAfterCancelDetailText(t, {
+              amount: formatMoneyCents(
+                op.paidAfterCancel.amountCents,
+                op.paidAfterCancel.currency,
+                locale,
+              ),
+              when,
+            })
+          : stuckPaymentOperationDetailText(t, op.intent.kind, when),
+        actionLabel: heldOrderId
+          ? openOrderActionText(t)
+          : tripId
+            ? openTripActionText(t)
+            : openOrdersActionText(t),
+        href: heldOrderId
+          ? `/shop/${shopSlug}/orders/${heldOrderId}`
+          : tripId
+            ? `/shop/${shopSlug}/trips/${tripId}`
+            : `/shop/${shopSlug}/orders#payment-operations`,
         dueAt: null,
       });
     }

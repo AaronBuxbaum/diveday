@@ -4,6 +4,7 @@ import {
   awaitingStripeReconciliation,
   idempotencyKeyFor,
   markPaymentOperationUnanswered,
+  notAHeldSettlement,
   recordPaymentOperationStripeObject,
   resolvePaymentOperation,
   startPaymentOperation,
@@ -171,6 +172,7 @@ async function claimOrderRefund(
           eq(paymentOperationIntents.kind, "refund"),
           eq(paymentOperationIntents.status, "started"),
           gte(paymentOperationIntents.startedAt, staleBefore),
+          notAHeldSettlement(),
         ),
       )
       .limit(1);
@@ -202,6 +204,7 @@ async function claimOrderRefund(
           eq(paymentOperationIntents.kind, "refund"),
           eq(paymentOperationIntents.status, "started"),
           awaitingStripeReconciliation(),
+          notAHeldSettlement(),
         ),
       )
       .limit(1);

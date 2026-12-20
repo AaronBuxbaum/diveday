@@ -26,7 +26,9 @@ import type { AppDb } from "@/db/client";
 import {
   heldUnattributedRefund,
   immediatePaymentReconciliation,
+  SETTLEMENT_ON_CANCELLED_SEAT,
 } from "@/db/money/payment-operations";
+import { getShopCurrency } from "@/db/money/stripe-accounts";
 import type {
   MediaDeletionAttempt,
   PaymentOperationIntent,
@@ -49,6 +51,7 @@ import {
   tripsWithDeleted,
 } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
+import type { ShopCurrency } from "@/lib/money/money";
 import type { CancelledBy, OwedAfterCancelReason } from "@/lib/money/owed-after-cancel";
 import { capturedPaymentStatuses } from "@/lib/money/payment-source";
 import {
@@ -65,6 +68,7 @@ type StuckPaymentOperation = {
   tripId: string | null;
   tripTitle: string | null;
   personName: string | null;
+  paidAfterCancel: { amountCents: number; currency: ShopCurrency } | null;
 };
 
 /** One seat whose departure the shop cancelled and whose money never went back. */
@@ -309,6 +313,9 @@ const paymentOperations: KindReader<"payment_operation"> = async (
   ]);
   const tripTitleById = new Map(tripRows.map((row) => [row.id, row.title]));
   const personNameById = new Map(personRows.map((row) => [row.id, row.fullName]));
+  const heldOnCancelledSeat = (intent: PaymentOperationIntent) =>
+    intent.errorMessage === SETTLEMENT_ON_CANCELLED_SEAT && intent.amountCents !== null;
+  const currency = intents.some(heldOnCancelledSeat) ? await getShopCurrency(db, shopId) : null;
 
   return intents.map((intent) => {
     const tripId =
@@ -323,6 +330,10 @@ const paymentOperations: KindReader<"payment_operation"> = async (
       tripId: tripId ?? null,
       tripTitle: tripId ? (tripTitleById.get(tripId) ?? null) : null,
       personName: personId ? (personNameById.get(personId) ?? null) : null,
+      paidAfterCancel:
+        currency && intent.amountCents !== null && heldOnCancelledSeat(intent)
+          ? { amountCents: intent.amountCents, currency }
+          : null,
     };
   });
 };

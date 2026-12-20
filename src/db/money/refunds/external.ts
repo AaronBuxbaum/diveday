@@ -3,7 +3,13 @@ import { lockSeatsInOrder } from "@/db/bookings/seat-locks";
 import type { AppTransaction, DbExecutor } from "@/db/client";
 import { recordCheckoutCollection } from "@/db/money/collection-ledger";
 import { applyStripeRefundedTotalToOrder } from "@/db/money/orders";
-import { awaitingStripeReconciliation } from "@/db/money/payment-operations";
+import {
+  awaitingStripeReconciliation,
+  drawDownCancelledSeatHold,
+  finishRefundedSettlementHolds,
+  notAHeldSettlement,
+  openCancelledSeatHolds,
+} from "@/db/money/payment-operations";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import { paidAlongsidePointer, sourcesThatPaidSeat } from "@/db/money/seat-checkouts";
 import { findStripePaymentTarget } from "@/db/money/stripe-payment-targets";
@@ -107,6 +113,7 @@ async function ownRefundInFlight(
         eq(paymentOperationIntents.kind, "refund"),
         eq(paymentOperationIntents.status, "started"),
         or(gte(paymentOperationIntents.startedAt, staleBefore), awaitingStripeReconciliation()),
+        notAHeldSettlement(),
         "orderId" in scope
           ? eq(paymentOperationIntents.orderId, scope.orderId)
           : inArray(paymentOperationIntents.bookingId, scope.bookingIds),
@@ -211,6 +218,7 @@ async function countPaidAfterCloseRefund(
           // Fresh, or confirmed or unanswered by Stripe and never counted:
           // `ownRefundInFlight`'s rule.
           or(gte(paymentOperationIntents.startedAt, staleBefore), awaitingStripeReconciliation()),
+          notAHeldSettlement(),
         ),
       )
       .limit(1);
@@ -370,6 +378,8 @@ async function applyStripeChargeRefund(
       { id: current.id, shopId: current.shopId, refundedCents: current.refundedCents + delta },
       delta,
     );
+    if (current.refundedCents + delta >= captured)
+      await finishRefundedSettlementHolds(tx, current.shopId, { checkoutId: current.id }, captured);
 
     // The seats this session still holds money for. Read under the checkout's
     // lock; each seat's own write below takes that seat's lock as well.
@@ -387,6 +397,18 @@ async function applyStripeChargeRefund(
                 inArray(bookingPayments.status, [...capturedPaymentStatuses]),
               ),
             );
+    const cancelledSeatHolds = await openCancelledSeatHolds(tx, current.shopId, current.id);
+    const [onlyHold, ...otherHolds] = cancelledSeatHolds;
+    const heldOnOnlyHold = otherHolds.length === 0 ? onlyHold?.amountCents : null;
+    if (onlyHold && heldOnOnlyHold != null && delta <= heldOnOnlyHold) {
+      await drawDownCancelledSeatHold(
+        tx,
+        current.shopId,
+        { id: onlyHold.id, amountCents: heldOnOnlyHold },
+        delta,
+      );
+      return { status: "checkout_refunded" };
+    }
     const [seat, ...others] =
       holding.length > 0 ? holding : await heldAlongsideAnotherCheckout(tx, current, coveredIds);
     if (!seat) {
@@ -400,7 +422,7 @@ async function applyStripeChargeRefund(
       });
       return { status: "checkout_unattributed" };
     }
-    if (others.length > 0) {
+    if (others.length > 0 || cancelledSeatHolds.length > 0) {
       // Counted on the checkout, matched to no seat — and parked, so that a
       // human matches it and no seat of this charge is reversed on top of it
       // meanwhile ({@link checkoutHasUnreconciledReversal}). Inside this
@@ -417,6 +439,7 @@ async function applyStripeChargeRefund(
         shopId: current.shopId,
         checkoutId: current.id,
         seatsHolding: holding.length,
+        cancelledSeatHolds: cancelledSeatHolds.length,
       });
       return { status: "checkout_unattributed" };
     }

@@ -2,6 +2,7 @@ import { and, eq, gt, isNull, sum } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { recordOrderCollection } from "@/db/money/collection-ledger";
 import { grantPackageEntitlementsForPaidOrder } from "@/db/money/dive-packages";
+import { finishRefundedSettlementHolds } from "@/db/money/payment-operations";
 import {
   getBookingPayment,
   setBookingPayment,
@@ -227,6 +228,12 @@ export async function applyOrderUpdate(
         providerRef: updated.stripeInvoiceId,
         operation: patch.refundOperation ?? "order_refunded",
       });
+      await finishRefundedSettlementHolds(
+        tx,
+        updated.shopId,
+        { orderId: updated.id },
+        updated.refundedCents,
+      );
     }
     if (updated.status === "paid") {
       await grantPackageEntitlementsForPaidOrder(tx, {
