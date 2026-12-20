@@ -42,6 +42,11 @@ function safeName(filename: string): string {
   return cleaned.replace(/^-+|-+$/g, "").slice(0, 80) || "image";
 }
 
+export type S3Fetch<Read extends keyof Response = "ok" | "status"> = (
+  url: URL,
+  init: RequestInit,
+) => Promise<Pick<Response, Read>>;
+
 function toBlobBody(bytes: ArrayBuffer | Buffer): Blob {
   const view = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
   const copy = new Uint8Array(view.length);
@@ -51,7 +56,7 @@ function toBlobBody(bytes: ArrayBuffer | Buffer): Blob {
 
 export function s3ImageStorageProvider(
   config: S3StorageConfig,
-  fetchImpl: typeof fetch = fetch,
+  fetchImpl: S3Fetch = fetch,
 ): ImageStorageProvider {
   return {
     async upload(input: ImageUpload): Promise<StoredImage> {
@@ -119,7 +124,7 @@ function configuredOrigins(config: S3StorageConfig): string[] {
 export async function deleteS3Image(
   url: string,
   config: S3StorageConfig,
-  fetchImpl: typeof fetch = fetch,
+  fetchImpl: S3Fetch = fetch,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   try {
     const parsedUrl = new URL(url);
@@ -169,7 +174,7 @@ export async function readS3Object(
   url: string,
   config: S3StorageConfig,
   options: { prefix: string },
-  fetchImpl: typeof fetch = fetch,
+  fetchImpl: S3Fetch<"ok" | "status" | "arrayBuffer" | "headers"> = fetch,
 ): Promise<{ ok: true; bytes: ArrayBuffer; contentType: string } | { ok: false; error: string }> {
   try {
     const parsedUrl = new URL(url);

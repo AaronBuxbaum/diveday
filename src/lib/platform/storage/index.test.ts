@@ -85,10 +85,7 @@ describe("image storage seam (the pipeline every upload wrapper shares)", () => 
       ok: true,
       status: 200,
     });
-    const provider = imageStorageProviderFromEnvironment(
-      mockS3Env,
-      fetchImpl as unknown as typeof fetch,
-    );
+    const provider = imageStorageProviderFromEnvironment(mockS3Env, fetchImpl);
     const result = await storeCourseImage(upload(), provider);
     expect(result.status).toBe("stored");
     if (result.status === "stored") {
@@ -112,10 +109,7 @@ describe("image storage seam (the pipeline every upload wrapper shares)", () => 
       ok: true,
       status: 200,
     });
-    const provider = imageStorageProviderFromEnvironment(
-      mockS3Env,
-      fetchImpl as unknown as typeof fetch,
-    );
+    const provider = imageStorageProviderFromEnvironment(mockS3Env, fetchImpl);
     await storeCourseImage(
       upload({ filename: "reef course.png", contentType: "image/png", bytes: png }),
       provider,
@@ -126,10 +120,7 @@ describe("image storage seam (the pipeline every upload wrapper shares)", () => 
 
   it("fails closed when the provider responds with an error", async () => {
     const fetchImpl = vi.fn().mockResolvedValue({ ok: false, status: 500 });
-    const provider = imageStorageProviderFromEnvironment(
-      mockS3Env,
-      fetchImpl as unknown as typeof fetch,
-    );
+    const provider = imageStorageProviderFromEnvironment(mockS3Env, fetchImpl);
     expect(await storeCourseImage(upload(), provider)).toEqual({ status: "failed" });
   });
 
@@ -138,10 +129,7 @@ describe("image storage seam (the pipeline every upload wrapper shares)", () => 
       ok: true,
       status: 200,
     });
-    const provider = imageStorageProviderFromEnvironment(
-      mockS3Env,
-      fetchImpl as unknown as typeof fetch,
-    );
+    const provider = imageStorageProviderFromEnvironment(mockS3Env, fetchImpl);
     const pathnames: string[] = [];
     for (let i = 0; i < 20; i++) {
       await storeCourseImage(upload(), provider);
@@ -159,11 +147,7 @@ describe("image storage seam (the pipeline every upload wrapper shares)", () => 
 describe("deleteStoredImage (best-effort cleanup)", () => {
   it("no-ops without credentials", async () => {
     const fetchImpl = vi.fn();
-    await deleteStoredImage(
-      "https://diveday-media.s3.amazonaws.com/x.jpg",
-      {},
-      fetchImpl as unknown as typeof fetch,
-    );
+    await deleteStoredImage("https://diveday-media.s3.amazonaws.com/x.jpg", {}, fetchImpl);
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
@@ -172,7 +156,7 @@ describe("deleteStoredImage (best-effort cleanup)", () => {
     await deleteStoredImage(
       "https://diveday-media.s3.us-east-1.amazonaws.com/courses/x.jpg",
       mockS3Env,
-      fetchImpl as unknown as typeof fetch,
+      fetchImpl,
     );
     const [url, init] = fetchImpl.mock.calls[0];
     expect(String(url)).toBe("https://diveday-media.s3.us-east-1.amazonaws.com/courses/x.jpg");
@@ -186,7 +170,7 @@ describe("deleteStoredImage (best-effort cleanup)", () => {
       deleteStoredImage(
         "https://diveday-media.s3.us-east-1.amazonaws.com/courses/x.jpg",
         mockS3Env,
-        fetchImpl as unknown as typeof fetch,
+        fetchImpl,
       ),
     ).resolves.toBeUndefined();
   });
@@ -196,11 +180,7 @@ describe("deleteStoredImageTracked", () => {
   it("reports success without credentials — nothing was ever stored to leave behind", async () => {
     const fetchImpl = vi.fn();
     expect(
-      await deleteStoredImageTracked(
-        "https://diveday-media.s3.amazonaws.com/x.jpg",
-        {},
-        fetchImpl as unknown as typeof fetch,
-      ),
+      await deleteStoredImageTracked("https://diveday-media.s3.amazonaws.com/x.jpg", {}, fetchImpl),
     ).toEqual({ ok: true });
     expect(fetchImpl).not.toHaveBeenCalled();
   });
@@ -211,7 +191,7 @@ describe("deleteStoredImageTracked", () => {
       await deleteStoredImageTracked(
         "https://diveday-media.s3.us-east-1.amazonaws.com/courses/x.jpg",
         mockS3Env,
-        fetchImpl as unknown as typeof fetch,
+        fetchImpl,
       ),
     ).toEqual({ ok: true });
   });
@@ -221,7 +201,7 @@ describe("deleteStoredImageTracked", () => {
     const result = await deleteStoredImageTracked(
       "https://diveday-media.s3.us-east-1.amazonaws.com/courses/x.jpg",
       mockS3Env,
-      fetchImpl as unknown as typeof fetch,
+      fetchImpl,
     );
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error).toContain("500");
@@ -232,7 +212,7 @@ describe("deleteStoredImageTracked", () => {
     const result = await deleteStoredImageTracked(
       "https://diveday-media.s3.us-east-1.amazonaws.com/courses/x.jpg",
       mockS3Env,
-      fetchImpl as unknown as typeof fetch,
+      fetchImpl,
     );
     expect(result.ok).toBe(false);
     // The class, never the message.
@@ -426,7 +406,7 @@ describe("deleteS3Image host binding", () => {
     const result = await deleteS3Image(
       "https://diveday-media.s3.us-east-1.amazonaws.com/courses/abc-photo.jpg",
       config,
-      fetchImpl as unknown as typeof fetch,
+      fetchImpl,
     );
     expect(result).toEqual({ ok: true });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
@@ -442,7 +422,7 @@ describe("deleteS3Image host binding", () => {
     const result = await deleteS3Image(
       "https://attacker.example.com/import-waivers/victim-scan.pdf",
       config,
-      fetchImpl as unknown as typeof fetch,
+      fetchImpl,
     );
     expect(result.ok).toBe(false);
     expect(fetchImpl).not.toHaveBeenCalled();
@@ -453,7 +433,7 @@ describe("deleteS3Image host binding", () => {
     const result = await deleteS3Image(
       "https://other-bucket.s3.us-east-1.amazonaws.com/courses/x.jpg",
       config,
-      fetchImpl as unknown as typeof fetch,
+      fetchImpl,
     );
     expect(result.ok).toBe(false);
     expect(fetchImpl).not.toHaveBeenCalled();
@@ -481,7 +461,7 @@ describe("deleteS3Image host binding", () => {
     const result = await deleteS3Image(
       "https://diveday-media.s3.us-east-1.amazonaws.com/recap%2F..%2Fimport-waivers%2Fvictim.pdf",
       config,
-      fetchImpl as unknown as typeof fetch,
+      fetchImpl,
     );
     expect(result.ok).toBe(false);
     expect(fetchImpl).not.toHaveBeenCalled();
@@ -498,7 +478,7 @@ describe("deleteS3Image host binding", () => {
     const result = await deleteS3Image(
       "https://diveday-media.s3.us-east-1.amazonaws.com/shop-logos/pe%C3%B1a%20cove%20(2).png",
       config,
-      fetchImpl as unknown as typeof fetch,
+      fetchImpl,
     );
     expect(result).toEqual({ ok: true });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
@@ -515,14 +495,14 @@ describe("deleteS3Image host binding", () => {
     const deleted = await deleteS3Image(
       "https://diveday-media.s3.us-east-1.amazonaws.com/courses/abc-photo.jpg",
       config,
-      fetchImpl as unknown as typeof fetch,
+      fetchImpl,
     );
     expect(deleted).toEqual({ ok: false, error: "delete threw ECONNRESET" });
     const read = await readS3Object(
       "https://diveday-media.s3.us-east-1.amazonaws.com/medical-clearances/x.pdf",
       config,
       { prefix: "medical-clearances" },
-      vi.fn().mockRejectedValue(new Error("socket hang up for nora")) as unknown as typeof fetch,
+      vi.fn().mockRejectedValue(new Error("socket hang up for nora")),
     );
     expect(read).toEqual({ ok: false, error: "read threw Error" });
   });
@@ -637,7 +617,7 @@ describe("readS3Object", () => {
     secretAccessKey: "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
   };
   const ok = (contentType: string) =>
-    vi.fn(async () => ({
+    vi.fn(async (_url: URL, _init: RequestInit) => ({
       ok: true,
       status: 200,
       arrayBuffer: async () => new TextEncoder().encode("%PDF-1.4").buffer,
@@ -650,11 +630,11 @@ describe("readS3Object", () => {
       "https://diveday-media.s3.us-east-1.amazonaws.com/medical-clearances/abc.pdf",
       config,
       { prefix: "medical-clearances" },
-      fetchImpl as unknown as typeof fetch,
+      fetchImpl,
     );
     expect(result.ok).toBe(true);
     if (result.ok) expect(result.contentType).toBe("application/pdf");
-    const [url, init] = fetchImpl.mock.calls[0] as unknown as [URL, RequestInit];
+    const [url, init] = fetchImpl.mock.calls[0];
     expect(url.pathname).toBe("/medical-clearances/abc.pdf");
     expect(init.method).toBe("GET");
     expect(init.cache).toBe("no-store");
@@ -674,7 +654,7 @@ describe("readS3Object", () => {
       "https://attacker.example.com/medical-clearances/victim.pdf",
       config,
       { prefix: "medical-clearances" },
-      fetchImpl as unknown as typeof fetch,
+      fetchImpl,
     );
     expect(result.ok).toBe(false);
     expect(fetchImpl).not.toHaveBeenCalled();
@@ -704,7 +684,7 @@ describe("readS3Object", () => {
       "https://diveday-media.s3.us-east-1.amazonaws.com/medical-clearances%2F..%2Fimport-waivers%2Fvictim.pdf",
       config,
       { prefix: "medical-clearances" },
-      fetchImpl as unknown as typeof fetch,
+      fetchImpl,
     );
     expect(result.ok).toBe(false);
     expect(fetchImpl).not.toHaveBeenCalled();
@@ -716,19 +696,24 @@ describe("readS3Object", () => {
       "https://diveday-media.s3.us-east-1.amazonaws.com/import-waivers/someone-else.pdf",
       config,
       { prefix: "medical-clearances" },
-      fetchImpl as unknown as typeof fetch,
+      fetchImpl,
     );
     expect(result.ok).toBe(false);
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
   it("reports a provider refusal rather than throwing", async () => {
-    const fetchImpl = vi.fn(async () => ({ ok: false, status: 403, headers: new Headers() }));
+    const fetchImpl = vi.fn(async () => ({
+      ok: false,
+      status: 403,
+      arrayBuffer: async () => new ArrayBuffer(0),
+      headers: new Headers(),
+    }));
     const result = await readS3Object(
       "https://diveday-media.s3.us-east-1.amazonaws.com/medical-clearances/abc.pdf",
       config,
       { prefix: "medical-clearances" },
-      fetchImpl as unknown as typeof fetch,
+      fetchImpl,
     );
     expect(result).toEqual({ ok: false, error: "provider responded 403" });
   });
