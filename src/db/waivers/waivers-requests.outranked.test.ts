@@ -109,7 +109,6 @@ describe("a seat signed clean before a standing refusal", () => {
     });
 
     expect(await open(s, otherOwner.id)).toEqual({ ok: false, reason: "not_authorized" });
-    // This shop's owner naming the seat under another shop's id.
     expect(await open(s, s.owner.id, other.id)).toEqual({
       ok: false,
       reason: "booking_not_found",

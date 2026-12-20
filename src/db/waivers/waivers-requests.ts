@@ -415,8 +415,7 @@ async function openRelease(
     const standingRecords = booking
       ? current
       : [...current.filter((record) => !personReferralIds.has(record.id)), ...personReferrals];
-    // A row lock can wait past expiry or a concurrent signature. Re-read the
-    // clock and terms only after every current record is locked.
+    // A lock can wait past expiry or a signature: read clock and terms once all are locked.
     const now = input.now ?? nowDate();
     const template = await getCurrentWaiverTemplate(tx, input.shopId);
     if (!template) return { ok: false, reason: "template_not_found" };
