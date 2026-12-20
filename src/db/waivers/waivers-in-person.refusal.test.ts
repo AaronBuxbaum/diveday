@@ -1,7 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { listTripReadiness } from "@/db/boarding/readiness";
-import { waiverRecords } from "@/db/schema";
+import { peopleWithRemoved, waiverRecords } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { fileScopedShopContext } from "@/test/db";
 import {
@@ -142,5 +142,30 @@ describe("a paper waiver on a seat whose live release a physician refused", () =
 
     expect(outcome).toMatchObject({ ok: true, alreadySigned: true });
     expect(await seatRecords()).toEqual(before);
+  });
+
+  it("refuses paper it cannot sign for a name too short to sign, and leaves the refusal standing", async () => {
+    const { db, shop, booking, person, divemaster } = await seatRefusedByAPhysician();
+    await db
+      .update(peopleWithRemoved)
+      .set({ fullName: "X" })
+      .where(eq(peopleWithRemoved.id, person.id));
+
+    const outcome = await recordInPersonWaiver(db, {
+      shopId: shop.id,
+      subject: { bookingId: booking.id },
+      recordedByPersonId: divemaster.id,
+      medicalAttested: true,
+      now: later,
+    });
+
+    expect(outcome).toEqual({ ok: false, reason: "invalid_signature" });
+    const refusal = await db
+      .select({ supersededAt: waiverRecords.supersededAt })
+      .from(waiverRecords)
+      .where(
+        and(eq(waiverRecords.bookingId, booking.id), eq(waiverRecords.status, "medical_review")),
+      );
+    expect(refusal).toEqual([{ supersededAt: null }]);
   });
 });

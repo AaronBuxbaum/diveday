@@ -192,11 +192,7 @@ async function standingWaiverRecord(tx: DbExecutor, input: StandingRecordQuery) 
   return (await newerRefusalOf(tx, input, signatureTime(found))) || found;
 }
 
-async function newerRefusalOf(
-  tx: DbExecutor,
-  input: { shopId: string; personId: string },
-  since: number,
-) {
+async function newerRefusalOf(tx: DbExecutor, input: StandingRecordQuery, since: number) {
   const signed = await tx
     .select()
     .from(waiverRecords)
@@ -209,7 +205,13 @@ async function newerRefusalOf(
     );
   const newestClean = Math.max(
     Number.NEGATIVE_INFINITY,
-    ...signed.filter(isCleanCompletion).map(signatureTime),
+    ...signed
+      .filter(
+        (record) =>
+          isCleanCompletion(record) &&
+          isCompletedWaiverCurrent(record, input.templateGeneration, input.now),
+      )
+      .map(signatureTime),
   );
   return signed.find(
     (record) =>
