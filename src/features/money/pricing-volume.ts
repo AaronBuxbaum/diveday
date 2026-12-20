@@ -83,7 +83,7 @@ function lotReturned(entries: Entry[], id: number): number {
 }
 function collectionLots(
   entries: Entry[],
-  from: Date,
+  from: Date | null,
   to: Date,
 ): Array<{ entryId: number; amountCents: number }> {
   return entries
@@ -91,7 +91,7 @@ function collectionLots(
       (entry) =>
         entry.amountCents > 0 &&
         entry.reversesEntryId === null &&
-        entry.recordedAt >= from &&
+        (from === null || entry.recordedAt >= from) &&
         entry.recordedAt < to,
     )
     .map((entry) => ({
@@ -359,11 +359,7 @@ export async function closePricingMonth(
       throw new Error("pricing_close_missing_earlier_month");
     const billed = new Set(earlier.flatMap((row) => row.collections.map((lot) => lot.entryId)));
     const heldEarlier = new Set(earlier.flatMap((row) => row.heldCheckouts));
-    const confirmedLate = collectionLots(
-      entries,
-      input.freeUntil ?? new Date(0),
-      bounds.from,
-    ).filter((lot) => {
+    const confirmedLate = collectionLots(entries, null, bounds.from).filter((lot) => {
       const entry = entries.find((candidate) => candidate.id === lot.entryId);
       return (
         entry !== undefined &&
