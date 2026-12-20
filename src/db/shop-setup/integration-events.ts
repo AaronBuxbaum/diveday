@@ -365,7 +365,7 @@ async function loadCheckoutIntegrationPayload(
     status: overrides.status ?? (checkout.refundedCents > 0 ? "partly_refunded" : "paid"),
     currency: checkout.currency,
     totalCents: settledCents,
-    amountPaidCents: settledCents,
+    amountPaidCents: Math.max(0, settledCents - checkout.refundedCents),
     refundedCents: checkout.refundedCents,
     ...(overrides.refundCents === undefined ? {} : { refundCents: overrides.refundCents }),
     description: row.tripTitle,

@@ -80,10 +80,9 @@ export function needsMedicalReview(answers: MedicalAnswers): boolean {
 export const WAIVER_SIGNATURE_VALIDITY_MS = 365 * 24 * 60 * 60 * 1000;
 
 /**
- * How far ahead of the clock a signing date may sit and still stand. An imported or paper date is a
- * calendar day read at UTC midnight,
- * which in a zone fourteen hours ahead of UTC is still the shop's today; a
- * date past that is one the shop has not reached, and fails closed.
+ * How far ahead of the clock a signing date may sit and still stand. An imported paper date is noon
+ * in the shop's zone, at most twelve hours ahead of the clock on the shop's own today;
+ * a date past the tolerance is one the shop has not reached, and fails closed.
  */
 const SIGNATURE_FUTURE_TOLERANCE_MS = 14 * 60 * 60 * 1000;
 
@@ -96,7 +95,7 @@ const SIGNATURE_FUTURE_TOLERANCE_MS = 14 * 60 * 60 * 1000;
  * stamp: a link goes out before it is signed, so it would date the signature
  * too early.
  */
-function signatureTime(record: WaiverRecord): number {
+export function signatureTime(record: WaiverRecord): number {
   const stamps = [record.signedAt, record.completedAt].flatMap((stamp) =>
     stamp ? [stamp.getTime()] : [],
   );

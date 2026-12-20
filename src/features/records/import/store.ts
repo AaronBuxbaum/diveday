@@ -210,6 +210,7 @@ export async function commitContactImport(
     .select({
       currency: shops.currency,
       country: shops.addressCountry,
+      timezone: shops.timezone,
       // No reader is in front of the note, so the shop's default language.
       defaultLocale: shops.defaultLocale,
     })
@@ -354,6 +355,7 @@ export async function commitContactImport(
           template,
           importedByPersonId,
           shopCurrency: shop?.currency ?? "usd",
+          shopTimezone: shop?.timezone ?? "UTC",
           locale,
           declinedSizeNote,
         });
@@ -467,6 +469,7 @@ export async function commitContactImport(
         template,
         importedByPersonId,
         shopCurrency: shop?.currency ?? "usd",
+        shopTimezone: shop?.timezone ?? "UTC",
         locale,
         declinedSizeNote,
       });
