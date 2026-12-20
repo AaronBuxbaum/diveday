@@ -116,14 +116,12 @@ test("a shop leaving FareHarbor asks from its guide and is sent back to that gui
   );
 });
 
-test("a pool-only shop can request setup without choosing a current tool", async ({ page }) => {
+test("a shop can request setup without choosing a current tool", async ({ page }) => {
   await page.goto("/get-set-up");
   await page.getByLabel("Shop name").fill("Reef Line Divers");
   await page.getByLabel("Town or region").fill("Key Largo, FL");
   await page.getByLabel("Your name").fill("Ana Ruiz");
   await page.getByLabel("Email").fill(`optional-tool-${Date.now()}@example.com`);
-  // A training shop with no boat ticks what it runs (#4319).
-  await page.getByRole("checkbox", { name: "Pool sessions" }).check();
   await expect(page.getByRole("combobox", { name: "Current tool (optional)" })).toHaveValue("");
   await page
     .getByRole("button", { name: diverTranslator("en-US")("marketing.setUp.submit"), exact: true })
