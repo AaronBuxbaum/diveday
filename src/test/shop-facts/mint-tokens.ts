@@ -157,7 +157,6 @@ export async function mintASetupLink(db: AppDb) {
     .values({
       shopName: "",
       region: "",
-      runsBoat: false,
       currentSystem: "other",
       contactName: "",
       email: "",

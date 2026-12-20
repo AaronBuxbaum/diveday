@@ -182,7 +182,6 @@ describe("onboardAction when the first departure cannot be written", () => {
     const request = await recordSetupRequest(db, {
       shopName: "Reef Runners",
       region: "Key Largo",
-      runsBoat: true,
       currentSystem: "paper",
       contactName: "Marisol Vega",
       email: "owner@first-day-fails.example",

@@ -15,7 +15,6 @@ async function signedUpFromEve(db: Db, slug: string) {
   const request = await recordSetupRequest(db, {
     shopName: "Reef Line",
     region: "Key Largo",
-    runsBoat: true,
     currentSystem: "shop_software",
     currentSystemGuide: "eve",
     contactName: "Ana Ruiz",

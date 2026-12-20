@@ -31,7 +31,6 @@ export async function capabilitySubjects({ db, shop }: { db: AppDb; shop: { id: 
   const request = await recordSetupRequest(db, {
     shopName: "Capability Divers",
     region: "Key Largo",
-    runsBoat: true,
     currentSystem: "paper",
     contactName: "Ana Ruiz",
     email: `ana-capability-${crypto.randomUUID().slice(0, 8)}@example.com`,

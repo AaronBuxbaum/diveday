@@ -45,12 +45,6 @@ export default async function GetSetUpPage({
   const words: SetupRequestFormWords = {
     shopName: t("marketing.setUp.shopName"),
     region: t("marketing.setUp.region"),
-    runs: t("marketing.setUp.runs"),
-    runsAnswers: {
-      runsBoat: t("marketing.setUp.runsAnswers.boat"),
-      runsShore: t("marketing.setUp.runsAnswers.shore"),
-      runsPool: t("marketing.setUp.runsAnswers.pool"),
-    },
     currentSystem: t("marketing.setUp.currentSystem"),
     notSpecified: t("marketing.setUp.notSpecified"),
     current: Object.fromEntries(

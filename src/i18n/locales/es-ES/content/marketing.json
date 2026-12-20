@@ -1663,12 +1663,6 @@
     },
     "shopName": "Nombre del centro",
     "region": "Ciudad o región",
-    "runs": "¿Qué ofrece tu centro?",
-    "runsAnswers": {
-      "boat": "Inmersiones desde barco",
-      "shore": "Inmersiones desde la costa",
-      "pool": "Sesiones en piscina"
-    },
     "currentSystem": "Herramienta actual",
     "notSpecified": "Sin especificar",
     "current": {

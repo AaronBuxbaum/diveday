@@ -1,0 +1,79 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "f6498059-a5fa-4068-af8d-c4eb9011299a",
+  "prevIds": [
+    "9c3bd94e-04b6-4f91-b19c-790c6bd29d0f"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "setup_requests",
+        "runs_boat"
+      ],
+      "writes": [
+        "s|col|public.setup_requests.runs_boat",
+        "n|col|public.setup_requests.runs_boat",
+        "e|col|public.setup_requests.runs_boat"
+      ],
+      "reads": [
+        "n|tbl|public.setup_requests",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "setup_requests",
+        "runs_shore"
+      ],
+      "writes": [
+        "s|col|public.setup_requests.runs_shore",
+        "n|col|public.setup_requests.runs_shore",
+        "e|col|public.setup_requests.runs_shore"
+      ],
+      "reads": [
+        "n|tbl|public.setup_requests",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "setup_requests",
+        "runs_pool"
+      ],
+      "writes": [
+        "s|col|public.setup_requests.runs_pool",
+        "n|col|public.setup_requests.runs_pool",
+        "e|col|public.setup_requests.runs_pool"
+      ],
+      "reads": [
+        "n|tbl|public.setup_requests",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"setup_requests\",\"runs_boat\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"setup_requests\",\"runs_shore\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"setup_requests\",\"runs_pool\"]"
+    }
+  ]
+}

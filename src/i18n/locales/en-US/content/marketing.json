@@ -1663,12 +1663,6 @@
     },
     "shopName": "Shop name",
     "region": "Town or region",
-    "runs": "What do you run?",
-    "runsAnswers": {
-      "boat": "Boat dives",
-      "shore": "Shore dives",
-      "pool": "Pool sessions"
-    },
     "currentSystem": "Current tool",
     "notSpecified": "Not specified",
     "current": {
