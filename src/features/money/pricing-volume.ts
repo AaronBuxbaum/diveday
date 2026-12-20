@@ -321,11 +321,11 @@ export async function closePricingMonth(
           or(
             and(
               eq(fareCheckouts.status, "completed"),
-              stampedAfterFreeTime(fareCheckouts.completedAt, input.freeUntil),
+              gte(fareCheckouts.completedAt, window.from),
               lt(fareCheckouts.completedAt, window.to),
             ),
             and(
-              stampedAfterFreeTime(fareCheckouts.paidAfterCloseAt, input.freeUntil),
+              gte(fareCheckouts.paidAfterCloseAt, window.from),
               lt(fareCheckouts.paidAfterCloseAt, window.to),
             ),
           ),
@@ -358,7 +358,7 @@ export async function closePricingMonth(
     )
       throw new Error("pricing_close_missing_earlier_month");
     const billed = new Set(earlier.flatMap((row) => row.collections.map((lot) => lot.entryId)));
-    const heldEarlier = new Set(earlier.flatMap((row) => row.heldCheckouts));
+    const heldIn = new Map(earlier.map((row) => [row.month, new Set(row.heldCheckouts)]));
     const confirmedLate = collectionLots(
       entries,
       input.freeUntil ?? new Date(0),
@@ -369,7 +369,7 @@ export async function closePricingMonth(
         entry !== undefined &&
         !billed.has(lot.entryId) &&
         entry.sourceType === "checkout" &&
-        heldEarlier.has(entry.sourceId) &&
+        heldIn.get(monthOf(entry))?.has(entry.sourceId) === true &&
         !(input.endedAt && entry.recordedAt >= input.endedAt)
       );
     });
