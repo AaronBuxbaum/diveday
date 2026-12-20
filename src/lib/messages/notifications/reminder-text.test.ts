@@ -53,8 +53,13 @@ describe("reminderSmsBody", () => {
     expect(body).toContain("sign-off");
   });
 
+  it("ends the SMS with the C and M offer now that a text reply is read", () => {
+    const body = reminderSmsBody("en-US", nightBefore);
+    expect(body.endsWith(diverTranslator("en-US")("notifications.replyKeyword.offer"))).toBe(true);
+  });
+
   it("keeps the whole brief on WhatsApp, which bills nothing per part", () => {
-    const body = reminderSmsBody("en-US", { ...nightBefore, replyKeywords: true });
+    const body = reminderSmsBody("en-US", { ...nightBefore, chat: true });
     expect(body).toContain("78°F");
     expect(body).toContain("555 0142");
     expect(body).toContain("sign-off");

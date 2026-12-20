@@ -302,18 +302,17 @@ function rawMessageFor(notification: Notification): NotificationEmail {
 
 /**
  * The trip reminder's two text bodies from one set of facts: plain SMS, and the
- * same reminder plus the reply line for the one text channel that can hear an
- * answer. Which of the two goes out is `sendCourtesyMessage`'s call, and it may
+ * fuller WhatsApp brief. Both end with the reply line. Which of the two goes out is `sendCourtesyMessage`'s call, and it may
  * still fall back to SMS after a failed WhatsApp send, which is why both travel
  * together (ADR 20260909-reply-keywords). `src/features/messages/reminders.ts` hands over the
  * facts and never composes the words.
  */
 export function reminderTexts(
   locale: Parameters<typeof reminderSmsBody>[0],
-  facts: Omit<Parameters<typeof reminderSmsBody>[1], "replyKeywords">,
+  facts: Omit<Parameters<typeof reminderSmsBody>[1], "chat">,
 ): { sms: string; whatsApp: string } {
   return {
-    sms: reminderSmsBody(locale, { ...facts, replyKeywords: false }),
-    whatsApp: reminderSmsBody(locale, { ...facts, replyKeywords: true }),
+    sms: reminderSmsBody(locale, facts),
+    whatsApp: reminderSmsBody(locale, { ...facts, chat: true }),
   };
 }

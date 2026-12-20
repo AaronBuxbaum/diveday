@@ -42,8 +42,8 @@ export function reminderSmsBody(
     medicalReview: boolean;
     forecast?: string | null;
     whoToText?: string | null;
-    /** Whether this body may end with the reply line (ADR 20260909-reply-keywords). */
-    replyKeywords?: boolean;
+    /** A WhatsApp bubble, which bills nothing per part, so it keeps the whole brief. */
+    chat?: boolean;
     /**
      * Unfinished course materials (ADR 20261008-course-learning-materials).
      * Their own clause under the materials heading, never the boarding to-do:
@@ -70,8 +70,7 @@ export function reminderSmsBody(
   },
 ): string {
   const t = diverTranslator(locale);
-  // `replyKeywords` is the WhatsApp body: a chat bubble bills nothing per part.
-  const roomy = input.replyKeywords === true;
+  const roomy = input.chat === true;
   const linked = Boolean(input.readinessUrl);
   const when =
     input.lead === "week" ? t("notifications.sms.whenWeek") : t("notifications.sms.whenDay");
@@ -144,7 +143,7 @@ export function reminderSmsBody(
     input.lead === "day" && input.diveMode === "boat"
       ? ` ${t("notifications.replyKeyword.lateOffer")}`
       : "";
-  // Last, and only on a channel that can hear the answer.
-  const keywords = input.replyKeywords ? ` ${t("notifications.replyKeyword.offer")}` : "";
+  // Last: both channels a reminder text leaves on hear the answer (ADR 20260909-reply-keywords).
+  const keywords = ` ${t("notifications.replyKeyword.offer")}`;
   return `${body}${conditions}${meet}${todoText}${materialsText}${ready}${contact}${late}${keywords}`;
 }

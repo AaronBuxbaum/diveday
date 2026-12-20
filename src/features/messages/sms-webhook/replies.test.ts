@@ -61,6 +61,24 @@ describe("parseSmsReply", () => {
     });
   });
 
+  it.each(["C", "c.", "M", "mover", "cancelación", "7KQ4XZ", "7kq4xz"])(
+    "reads %j as a reply keyword for the shop's reply-keyword path",
+    (body) => {
+      expect(parseSmsReply(inbound(body))).toEqual({
+        kind: "keyword",
+        phone: "+13055550134",
+        body,
+        destinationNumber: "+18335550100",
+      });
+    },
+  );
+
+  it("does not read a sentence that mentions cancelling as a keyword", () => {
+    expect(parseSmsReply(inbound("Can I cancel and move to Sunday?"))).toEqual({
+      kind: "ignored",
+    });
+  });
+
   it("does not read a sentence about lateness as LATE", () => {
     expect(parseSmsReply(inbound("Running late, there by 8"))).toEqual({ kind: "ignored" });
   });

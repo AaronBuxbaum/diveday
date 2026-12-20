@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { inboundMessages, peopleWithRemoved, personRoles, staffReplies } from "@/db/schema";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
 import { fileScopedShopContext } from "@/test/db";
+import { fakeSms } from "@/test/fakes";
 import { getInboundMessage, personThread, recordInboundMessage } from "./inbound-messages";
 import { sendStaffReply, sendWhatsAppReopen } from "./staff-reply";
 import { connectShopWhatsAppAccount } from "./whatsapp-accounts";
@@ -275,6 +276,37 @@ describe("what cannot be answered", () => {
       }),
     ).toEqual({ status: "refused", reason: "channel_unsupported" });
     expect(provider.sent).toHaveLength(0);
+  });
+
+  it("refuses a staffer's own words on a text, which carries only DiveDay's keyword answers", async () => {
+    const { db, shop, diver, staff } = await shopContext();
+    const [text] = await db
+      .insert(inboundMessages)
+      .values({
+        shopId: shop.id,
+        personId: diver.id,
+        channel: "sms",
+        fromAddress: "13055550199",
+        body: "M",
+        keywordIntent: "move",
+        receivedAt: NOW,
+        providerMessageId: "sms:staffer-words",
+      })
+      .returning({ id: inboundMessages.id });
+    if (!text) throw new Error("insert failed");
+    const sms = fakeSms();
+    expect(
+      await sendStaffReply(db, {
+        shopId: shop.id,
+        personId: diver.id,
+        messageId: text.id,
+        body: "We can do the 28th.",
+        sentByPersonId: staff.id,
+        now: NOW,
+        sms: sms.provider,
+      }),
+    ).toEqual({ status: "refused", reason: "channel_unsupported" });
+    expect(sms.sent).toHaveLength(0);
   });
 
   /**
