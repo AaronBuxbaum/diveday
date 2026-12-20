@@ -1165,14 +1165,16 @@
   and the Reports **Safety** tab. Nothing a diver sees, and never a gate. It is not the
   **departure log**, which prints recorded facts and judges nothing; the report is the shop's
   narrative beside it. Filing a report of kind **missing diver** is also an alarm: it emails every
-  active owner and pushes the departure's followers at once, naming no one (H-20261016-missing-diver-report-alerts,
+  active owner, texts each owner with a mobile on their profile once (not for an incident more than
+  six hours old), and pushes the departure's followers at once, naming no one
+  (H-20261016-missing-diver-report-alerts, H-20261220-text-owners-missing-diver,
   `sendMissingDiverAlerts`), and the filed report says when the owners were alerted or that they
   were not reached yet. The roll-call row's **"Missing diver, alert owners now"** sends the same
   alert before the report is written, raising its draft, which is then never deleted, and says
   "Not reached yet. Call the owners now." unless the alert reached someone. **Found**, on the
   report or on the row once the roll call has them back aboard (any of the departure's crew), is
   refused while the roll call still says not back aboard; it sends the owners one all-clear by
-  email that counts, without names, anyone else on the departure still reported missing (issue
+  email, and by text to the owners the alarm texted, that counts, without names, anyone else on the departure still reported missing (issue
   #2694). Marked not aboard again after Found, a raise opens a new report and alerts again. Kept seven years from the incident; erasing a diver unlinks their record
   from it and keeps the report, words staff wrote included
   ([20261012-incident-reports](../../architecture/decisions/20261012-incident-reports.md)).
