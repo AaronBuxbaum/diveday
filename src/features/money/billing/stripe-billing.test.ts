@@ -420,6 +420,15 @@ describe("configured pricing in Stripe", () => {
     expect(dollarBaseFeeInAEuroSubscription).toBeNull();
   });
 
+  it("adds a base fee line from one cent, and refuses a one-cent dollar base fee in a euro sale", () => {
+    const terms = { plan: "percent_of_volume", monthlyCents: 1, basisPoints: 100 } as const;
+    expect(checkoutSale(terms, CONFIG, PERCENT_EUR, "usd")?.lines).toEqual([
+      { kind: "monthly_amount", unitAmountCents: 1 },
+      { kind: "price", priceId: "price_metered", metered: true },
+    ]);
+    expect(checkoutSale(terms, CONFIG, PERCENT_EUR, "eur")).toBeNull();
+  });
+
   it("builds price_data on the flat price's product, read once, and leaves a metered line unquantified", async () => {
     const fetchMock = vi.fn(async (url: string | URL | Request, _init?: RequestInit) =>
       String(url).includes("/v1/prices/")

@@ -175,4 +175,20 @@ describe("pricingByPlan", () => {
       },
     ]);
   });
+
+  it("counts a shop that has paid one cent as paying", async () => {
+    const db = await unseededTestDb();
+    await shopOn(db, {
+      pricingPlan: "flat_monthly",
+      pricingPlanSource: "assigned",
+      assignedPricingPlan: "flat_monthly",
+      stripeSubscriptionId: "sub_cent",
+      stripeStatus: "active",
+      subscriptionCurrency: "usd",
+      firstPaidAt: PAID_AT,
+      paidTotalCents: 1,
+    });
+    const [flat] = await pricingByPlan(db);
+    expect(flat?.revenue).toEqual([{ currency: "usd", cents: 1, payingShops: 1 }]);
+  });
 });

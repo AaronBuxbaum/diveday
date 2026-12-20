@@ -203,9 +203,10 @@ export async function applyBillingEffect(
             currentPeriodEnd: effect.currentPeriodEnd,
             cancelAtPeriodEnd: effect.cancelAtPeriodEnd,
             subscriptionCurrency:
-              effect.currency ??
-              sql`case when ${shopSubscriptions.stripeSubscriptionId} = ${effect.subscriptionId}
-                then ${shopSubscriptions.subscriptionCurrency} end`,
+              effect.currency === null
+                ? sql`case when ${shopSubscriptions.stripeSubscriptionId} = ${effect.subscriptionId}
+                then ${shopSubscriptions.subscriptionCurrency} end`
+                : effect.currency,
             lastSubscriptionEventAt: effect.occurredAt,
             // The card-added instant, the floor under billed money: the
             // earliest word of this subscription, restarted by a new one.

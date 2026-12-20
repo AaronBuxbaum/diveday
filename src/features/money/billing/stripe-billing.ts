@@ -86,17 +86,19 @@ const currencyPriceSchema = z
   .transform((pair) => pair.split(":"))
   .pipe(z.tuple([z.string(), priceIdSchema]))
   .transform(([code, priceId]) => ({ currency: code.toLowerCase(), priceId }))
-  .refine(({ currency }) => isShopCurrency(currency) && currency !== "usd");
+  .refine(
+    (pair): pair is { currency: ShopCurrency; priceId: string } =>
+      isShopCurrency(pair.currency) && pair.currency !== "usd",
+  );
 
-function nonDollarPrices(list: string | undefined): Partial<Record<ShopCurrency, string>> {
-  const pairs = (list ?? "")
+function nonDollarPrices(list = ""): Partial<Record<ShopCurrency, string>> {
+  const pairs = list
     .split(",")
     .filter((pair) => pair.trim() !== "")
     .map((pair) => currencyPriceSchema.safeParse(pair))
     .flatMap((parsed) => (parsed.success ? [parsed.data] : []));
   const prices: Partial<Record<ShopCurrency, string>> = {};
   for (const { currency, priceId } of pairs) {
-    if (!isShopCurrency(currency)) continue;
     if (pairs.filter((pair) => pair.currency === currency).length > 1) continue;
     prices[currency] = priceId;
   }
@@ -121,7 +123,8 @@ export function percentPriceFor(
   currency: string,
 ): string | null {
   if (!percent || !isShopCurrency(currency)) return null;
-  return percent.priceIds[currency] ?? null;
+  const { [currency]: priceId = null } = percent.priceIds;
+  return priceId;
 }
 
 /** One Checkout line: a price Stripe already holds, or a monthly amount on the plan's product. */
