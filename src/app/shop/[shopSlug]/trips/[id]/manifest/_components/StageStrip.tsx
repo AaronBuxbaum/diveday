@@ -72,7 +72,14 @@ export function StageStrip({
   copy: StageStripCopy;
   current: TripStage | null;
 }) {
-  const [result, formAction, isPending] = useActionState(action, null);
+  const [taps, setTaps] = useState(0);
+  const [result, formAction, isPending] = useActionState<TripStageResult, FormData>(
+    (previous, formData) => {
+      setTaps((count) => count + 1);
+      return action(previous, formData);
+    },
+    null,
+  );
   const [confirmingHome, setConfirmingHome] = useState(false);
   const homeConfirm = current === "home" ? undefined : copy.homeConfirm;
   // The server reports it with the tap and the page says it from its own read;
@@ -187,7 +194,7 @@ export function StageStrip({
         </div>
       ) : null}
       {result && !result.ok ? (
-        <ErrorToast message={copy.errorRefusal} durationMs={SAFETY_TOAST_MS} />
+        <ErrorToast key={taps} message={copy.errorRefusal} durationMs={SAFETY_TOAST_MS} still />
       ) : null}
     </section>
   );
