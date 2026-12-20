@@ -1,5 +1,5 @@
 /** Waivers: a release signed at the counter, attested by staff. Import via `./waivers`. */
-import { and, eq, isNotNull, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { requireActiveStaffId } from "@/db/accounts/authz";
 import { publishManifestEventsForPerson } from "@/db/boarding/manifest-events";
 import { peopleMinorDeclared } from "@/db/bookings/minor-declared";
@@ -197,19 +197,26 @@ async function newerRefusalOf(
   input: { shopId: string; personId: string },
   since: number,
 ) {
-  const refusals = await tx
+  const signed = await tx
     .select()
     .from(waiverRecords)
     .where(
       and(
         eq(waiverRecords.shopId, input.shopId),
         eq(waiverRecords.personId, input.personId),
-        eq(waiverRecords.status, "medical_review"),
-        isNotNull(waiverRecords.medicalClearanceDeclinedAt),
-        isNull(waiverRecords.medicalClearedAt),
+        inArray(waiverRecords.status, ["completed", "medical_review"]),
       ),
     );
-  return refusals.find((record) => isStandingRefusal(record) && signatureTime(record) >= since);
+  const newestClean = Math.max(
+    Number.NEGATIVE_INFINITY,
+    ...signed.filter(isCleanCompletion).map(signatureTime),
+  );
+  return signed.find(
+    (record) =>
+      isStandingRefusal(record) &&
+      signatureTime(record) >= since &&
+      signatureTime(record) > newestClean,
+  );
 }
 
 async function seatOrPersonRecord(tx: DbExecutor, input: StandingRecordQuery) {
