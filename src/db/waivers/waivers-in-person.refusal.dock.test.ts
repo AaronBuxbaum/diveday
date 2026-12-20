@@ -236,4 +236,34 @@ describe("paper over a refusal, as the dock sees it", () => {
       blocked: refused.readiness.blockers.some((blocker) => blocker.code === "medical_not_cleared"),
     }).toMatchObject({ outcome: { ok: true, alreadySigned: false }, blocked: false });
   });
+
+  it("a seat refused by a 'no' signed the same instant as its clean release takes the paper", async () => {
+    const context = await waiverContext();
+    const { db, shop, booking, person } = context;
+    const second = await secondSeat(context, "Signed clean the same instant as the refusal");
+    await signSeat(context, person, second.id, now, clearAnswers);
+    await refuseSeat(context, person, booking.id, now);
+    const blockedBefore = (
+      await seatRow(context, second.tripId, second.id)
+    ).readiness.blockers.some((blocker) => blocker.code === "medical_not_cleared");
+
+    const divemaster = await divemasterOf(context);
+    const outcome = await recordInPersonWaiver(db, {
+      shopId: shop.id,
+      subject: { bookingId: second.id },
+      recordedByPersonId: divemaster.id,
+      medicalAttested: true,
+      now: new Date(now.getTime() + 10 * minute),
+    });
+    const after = await seatRow(context, second.tripId, second.id);
+    expect({
+      blockedBefore,
+      outcome,
+      blocked: after.readiness.blockers.some((blocker) => blocker.code === "medical_not_cleared"),
+    }).toMatchObject({
+      blockedBefore: true,
+      outcome: { ok: true, alreadySigned: false },
+      blocked: false,
+    });
+  });
 });

@@ -1,7 +1,8 @@
+import { and, eq, isNotNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getTripManifest } from "@/db/boarding/manifests/build";
 import { getBookingReadiness } from "@/db/boarding/readiness";
-import { bookings } from "@/db/schema";
+import { bookings, waiverRecords } from "@/db/schema";
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { medicalWarningDays } from "@/lib/waivers/waivers";
 import { fileScopedShopContext } from "@/test/db";
@@ -130,5 +131,75 @@ describe("paper over a physician's refusal at the dock", () => {
       first: false,
       second: false,
     });
+  });
+
+  async function twoRefusedSeats() {
+    const context = await waiverContext();
+    const { db, shop, booking, person } = context;
+    await refuseSeat(context, booking.id, now);
+    const startsAt = new Date(now.getTime() + 7 * 24 * 60 * minute);
+    const nextTrip = await createTrip(db, {
+      shopId: shop.id,
+      title: "Another refused seat",
+      startsAt,
+      endsAt: new Date(startsAt.getTime() + 4 * 60 * minute),
+      capacity: 8,
+      plannedDives: 2,
+    });
+    if (!nextTrip) throw new Error("trip insert failed");
+    const [second] = await db
+      .insert(bookings)
+      .values({
+        bookedAs: "diver",
+        shopId: shop.id,
+        tripId: nextTrip.id,
+        personId: person.id,
+        status: "booked",
+      })
+      .returning();
+    if (!second) throw new Error("booking insert failed");
+    await refuseSeat(context, second.id, new Date(now.getTime() + 2 * minute));
+    const refusalLive = async () =>
+      Object.fromEntries(
+        (
+          await db
+            .select({
+              bookingId: waiverRecords.bookingId,
+              supersededAt: waiverRecords.supersededAt,
+            })
+            .from(waiverRecords)
+            .where(
+              and(
+                eq(waiverRecords.personId, person.id),
+                isNotNull(waiverRecords.medicalClearanceDeclinedAt),
+              ),
+            )
+        ).map((row) => [row.bookingId === booking.id ? "first" : "second", !row.supersededAt]),
+      );
+    return { ...context, second, refusalLive, divemaster: await divemasterOf(context) };
+  }
+
+  it("paper from the diver's record retires the refusal on every seat", async () => {
+    const { db, shop, person, refusalLive, divemaster } = await twoRefusedSeats();
+    await recordInPersonWaiver(db, {
+      shopId: shop.id,
+      subject: { personId: person.id },
+      recordedByPersonId: divemaster.id,
+      medicalAttested: true,
+      now: new Date(now.getTime() + 10 * minute),
+    });
+    expect(await refusalLive()).toEqual({ first: false, second: false });
+  });
+
+  it("paper on one seat retires that seat's refusal and leaves the other seat's standing", async () => {
+    const { db, shop, booking, refusalLive, divemaster } = await twoRefusedSeats();
+    await recordInPersonWaiver(db, {
+      shopId: shop.id,
+      subject: { bookingId: booking.id },
+      recordedByPersonId: divemaster.id,
+      medicalAttested: true,
+      now: new Date(now.getTime() + 10 * minute),
+    });
+    expect(await refusalLive()).toEqual({ first: false, second: true });
   });
 });

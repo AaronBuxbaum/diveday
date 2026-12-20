@@ -189,7 +189,7 @@ type StandingRecordQuery = {
 async function standingWaiverRecord(tx: DbExecutor, input: StandingRecordQuery) {
   const found = await seatOrPersonRecord(tx, input);
   if (!found || !isCleanCompletion(found)) return found;
-  return (await newerRefusalOf(tx, input, signatureTime(found))) ?? found;
+  return (await newerRefusalOf(tx, input, signatureTime(found))) || found;
 }
 
 async function newerRefusalOf(
@@ -215,7 +215,7 @@ async function newerRefusalOf(
     (record) =>
       isStandingRefusal(record) &&
       signatureTime(record) >= since &&
-      signatureTime(record) > newestClean,
+      signatureTime(record) >= newestClean,
   );
 }
 
@@ -359,8 +359,7 @@ export async function recordInPersonWaiver(
       now,
       seat: signer.seat,
     });
-    const refusalToRetire = standing && isStandingRefusal(standing) ? standing : null;
-    if (standing && !refusalToRetire) {
+    if (standing && !isStandingRefusal(standing)) {
       return { ok: true, recordId: standing.id, alreadySigned: true };
     }
     const evidence = inPersonAttestationProvider.capture({
@@ -370,13 +369,11 @@ export async function recordInPersonWaiver(
     });
     if (!evidence) return { ok: false, reason: "invalid_signature" };
 
-    if (refusalToRetire) {
-      await retireDeclinedMedicalReview(tx, {
-        shopId: input.shopId,
-        now,
-        ...(signer.bookingId ? { bookingId: signer.bookingId } : { personId: signer.personId }),
-      });
-    }
+    await retireDeclinedMedicalReview(tx, {
+      shopId: input.shopId,
+      now,
+      ...(signer.bookingId ? { bookingId: signer.bookingId } : { personId: signer.personId }),
+    });
     // Retire this booking's pending link and any lapsed release; other bookings' links are left alone.
     if (signer.bookingId) {
       await supersedeLiveWaivers(tx, { shopId: input.shopId, bookingIds: [signer.bookingId] }, now);
