@@ -250,6 +250,18 @@ describe("superseding live waiver records", () => {
     ).toEqual([]);
     expect((await rowOf(db, waiting)).supersededAt).toBeNull();
   });
+
+  it("retires every declined referral of one diver, and no other diver's", async () => {
+    const { db, shop, issue, seatOne, seatTwo } = await world();
+    const mine = await issue(seatOne);
+    await asMedicalReview(db, mine, answered(seatTwo.personId, "declined"));
+    const theirs = await issue(seatTwo);
+    await asMedicalReview(db, theirs, answered(seatOne.personId, "declined"));
+    expect(
+      await retireDeclinedMedicalReview(db, { shopId: shop.id, personId: seatOne.personId, now }),
+    ).toEqual([{ personId: seatOne.personId }]);
+    expect((await rowOf(db, theirs)).supersededAt).toBeNull();
+  });
 });
 
 describe("the physician's answer and the diver's doctor's form", () => {

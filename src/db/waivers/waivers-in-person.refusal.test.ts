@@ -113,4 +113,34 @@ describe("a paper waiver on a seat whose live release a physician refused", () =
     );
     expect(row?.overriddenRefusal).not.toBeNull();
   });
+
+  it("leaves a seat whose referral no physician has answered as already signed, writing nothing", async () => {
+    const { db, shop, booking, person } = await waiverContext();
+    const issued = await issueWaiverRequest(db, { shopId: shop.id, bookingId: booking.id, now });
+    if (!issued.ok) throw new Error("expected a waiver link");
+    await completeWaiver(db, issued.key, {
+      signerName: person.fullName,
+      agreed: true,
+      medicalAnswers: medicalReferralAnswers,
+      now,
+    });
+    const divemaster = (await listStaff(db, shop.id)).find((row) =>
+      row.roles.includes("divemaster"),
+    )?.person;
+    if (!divemaster) throw new Error("demo divemaster missing");
+    const seatRecords = () =>
+      db.select().from(waiverRecords).where(eq(waiverRecords.bookingId, booking.id));
+    const before = await seatRecords();
+
+    const outcome = await recordInPersonWaiver(db, {
+      shopId: shop.id,
+      subject: { bookingId: booking.id },
+      recordedByPersonId: divemaster.id,
+      medicalAttested: true,
+      now: later,
+    });
+
+    expect(outcome).toMatchObject({ ok: true, alreadySigned: true });
+    expect(await seatRecords()).toEqual(before);
+  });
 });
