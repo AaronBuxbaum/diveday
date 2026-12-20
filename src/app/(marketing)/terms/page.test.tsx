@@ -53,7 +53,8 @@ describe("/terms percent-plan clause", () => {
     expect(text).toContain("Packages count once at sale");
     expect(text).toContain("Without a separate tax breakdown, the recorded amount counts in full");
     expect(text).toContain("Unused fee credit carries forward in the same currency");
-    expect(text).toContain("Automatic billing currently supports USD only");
+    expect(text).toContain("Each fee is charged in its own currency");
+    expect(text).not.toContain("USD only");
     expect(text).not.toContain("percentage of card payments");
     expect(text).toContain("statement");
     expect(text).toContain("never the diver");
@@ -82,7 +83,7 @@ describe("/terms percent-plan clause", () => {
     expect(text).toMatch(/el 1\s?% del dinero que tu centro registra como recibido/);
     expect(text).toContain("nunca el buceador");
     expect(text).toContain("incluidos el efectivo y los pagos externos");
-    expect(text).toContain("El cobro automático admite solo USD por ahora");
+    expect(text).toContain("Cada tarifa se cobra en su propia moneda");
     expect(text).toContain("30 días");
   });
 });

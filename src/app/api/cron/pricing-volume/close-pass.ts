@@ -1,6 +1,10 @@
 import type { AppDb } from "@/db/client";
 import { recheckCollectionReview } from "@/db/money/checkouts";
-import type { BillingProvider, PercentBillingConfig } from "@/features/money/billing";
+import {
+  type BillingProvider,
+  type PercentBillingConfig,
+  percentPriceFor,
+} from "@/features/money/billing";
 import {
   closePricingMonth,
   collectionCurrencies,
@@ -34,7 +38,7 @@ export type PricingClosePassSummary = {
   historicalInvoices: number;
   /** A month whose fee was zero: stamped with nothing sent. */
   nothingToReport: number;
-  /** Statements written but not reported: the metered price or meter is not configured. */
+  /** Statements written but not reported: the meter, or its price in the statement's currency, is not configured. */
   notConfigured: number;
   failed: number;
 };
@@ -146,14 +150,18 @@ export async function closePercentMonths(
             summary.nothingToReport += 1;
             continue;
           }
-          // This configured meter and final-invoice path are USD only.
-          if (statement.currency !== "usd") {
+          const priceId = percentPriceFor(percent, statement.currency);
+          if (!provider || !percent || !priceId) {
             summary.notConfigured += 1;
-            log("pricing_close.currency_not_configured", "warn", logged);
+            if (percent && !priceId) log("pricing_close.currency_not_configured", "warn", logged);
             continue;
           }
-          if (!provider || !percent) {
-            summary.notConfigured += 1;
+          if (subscription.subscriptionCurrency !== statement.currency) {
+            summary.failed += 1;
+            log("pricing_close.subscription_currency_mismatch", "warn", {
+              ...logged,
+              subscriptionCurrency: subscription.subscriptionCurrency,
+            });
             continue;
           }
 
@@ -166,6 +174,7 @@ export async function closePercentMonths(
             const invoiced = await provider.invoiceFinalMonth({
               customerId,
               amountCents: statement.feeCents,
+              currency: statement.currency,
               identifier: statement.stripeMeterIdentifier,
               month: monthKey(month),
             });
@@ -189,6 +198,7 @@ export async function closePercentMonths(
             const invoiced = await provider.invoiceFinalMonth({
               customerId,
               amountCents: statement.feeCents,
+              currency: statement.currency,
               identifier: statement.stripeMeterIdentifier,
               month: monthKey(month),
             });
@@ -204,7 +214,8 @@ export async function closePercentMonths(
           const firstAttempt = statement.firstReportAttemptAt;
           if (firstAttempt && now.getTime() - firstAttempt.getTime() >= REPORT_RECHECK_AFTER_MS) {
             const held = await provider.meterValueReported({
-              priceId: percent.priceId,
+              priceId,
+              currency: statement.currency,
               customerId,
               from: bounds.from,
               to: bounds.to,
@@ -231,6 +242,7 @@ export async function closePercentMonths(
             eventName: percent.meterEventName,
             customerId,
             valueCents: statement.feeCents,
+            currency: statement.currency,
             identifier: statement.stripeMeterIdentifier,
             timestamp: new Date(bounds.to.getTime() - 60_000),
           });

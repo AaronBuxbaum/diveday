@@ -6,6 +6,7 @@ export { readBillingEvent } from "./events";
 export { planCopyParams, planMoney, planPercent } from "./plan-display";
 export type {
   BillingProvider,
+  CheckoutSale,
   PercentBillingConfig,
 } from "./stripe-billing";
 export {
@@ -13,6 +14,7 @@ export {
   billingConfigFromEnvironment,
   billingKeyIsLive,
   billingProviderFromEnvironment,
-  checkoutLines,
+  checkoutSale,
   percentBillingFromEnvironment,
+  percentPriceFor,
 } from "./stripe-billing";

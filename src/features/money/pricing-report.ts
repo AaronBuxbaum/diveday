@@ -1,8 +1,9 @@
-import { and, count, eq, isNotNull, sql } from "drizzle-orm";
+import { and, count, eq, gt, isNotNull, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { pricingVolumeStatements, setupRequests, shopSubscriptions, shops } from "@/db/schema";
 import { realShop } from "@/features/reports/founder-metrics";
 import { PRICING_PLANS, type PricingPlan } from "@/lib/money/billing/pricing-plans";
+import type { ShopCurrency } from "@/lib/money/money";
 
 /** Billing performance by the plan each shop currently holds; real shops only. */
 export type PricingPlanRow = {
@@ -13,10 +14,9 @@ export type PricingPlanRow = {
   firstPaid: number;
   activeNow: number;
   canceled: number;
-  revenueCents: number;
-  payingShops: number;
-  /** USD collection volume only: native currencies are never added together. */
-  volumeCents: number;
+  /** Per currency, never added together; null where Stripe has not named the subscription's. */
+  revenue: Array<{ currency: ShopCurrency | null; cents: number; payingShops: number }>;
+  volume: Array<{ currency: ShopCurrency; cents: number }>;
 };
 
 export async function pricingByPlan(db: DbExecutor): Promise<PricingPlanRow[]> {
@@ -34,23 +34,35 @@ export async function pricingByPlan(db: DbExecutor): Promise<PricingPlanRow[]> {
       firstPaid: sql<number>`count(*) filter (where ${shopSubscriptions.firstPaidAt} is not null)`,
       activeNow: sql<number>`count(*) filter (where ${shopSubscriptions.stripeStatus} in ('active', 'trialing', 'past_due'))`,
       canceled: sql<number>`count(*) filter (where ${shopSubscriptions.stripeStatus} = 'canceled')`,
-      revenueCents: sql<string>`coalesce(sum(${shopSubscriptions.paidTotalCents}), 0)`,
-      payingShops: sql<number>`count(*) filter (where ${shopSubscriptions.paidTotalCents} > 0)`,
     })
     .from(shopSubscriptions)
     .innerJoin(shops, eq(shops.id, shopSubscriptions.shopId))
     .where(and(realShop(), sql`${plan} is not null`))
     .groupBy(plan);
+  const revenueRows = await db
+    .select({
+      plan,
+      currency: shopSubscriptions.subscriptionCurrency,
+      cents: sql<string>`sum(${shopSubscriptions.paidTotalCents})`,
+      payingShops: count(),
+    })
+    .from(shopSubscriptions)
+    .innerJoin(shops, eq(shops.id, shopSubscriptions.shopId))
+    .where(and(realShop(), sql`${plan} is not null`, gt(shopSubscriptions.paidTotalCents, 0)))
+    .groupBy(plan, shopSubscriptions.subscriptionCurrency)
+    .orderBy(shopSubscriptions.subscriptionCurrency);
   const volumeRows = await db
     .select({
       plan,
-      volumeCents: sql<string>`coalesce(sum(${pricingVolumeStatements.volumeCents}), 0)`,
+      currency: pricingVolumeStatements.currency,
+      cents: sql<string>`sum(${pricingVolumeStatements.volumeCents})`,
     })
     .from(pricingVolumeStatements)
     .innerJoin(shopSubscriptions, eq(shopSubscriptions.shopId, pricingVolumeStatements.shopId))
     .innerJoin(shops, eq(shops.id, pricingVolumeStatements.shopId))
-    .where(and(realShop(), eq(pricingVolumeStatements.currency, "usd")))
-    .groupBy(plan);
+    .where(realShop())
+    .groupBy(plan, pricingVolumeStatements.currency)
+    .orderBy(pricingVolumeStatements.currency);
 
   return PRICING_PLANS.map((plan) => {
     const shopRow = shopRows.find((row) => row.plan === plan);
@@ -62,9 +74,16 @@ export async function pricingByPlan(db: DbExecutor): Promise<PricingPlanRow[]> {
       firstPaid: Number(shopRow?.firstPaid ?? 0),
       activeNow: Number(shopRow?.activeNow ?? 0),
       canceled: Number(shopRow?.canceled ?? 0),
-      revenueCents: Number(shopRow?.revenueCents ?? 0),
-      payingShops: Number(shopRow?.payingShops ?? 0),
-      volumeCents: Number(volumeRows.find((row) => row.plan === plan)?.volumeCents ?? 0),
+      revenue: revenueRows
+        .filter((row) => row.plan === plan)
+        .map((row) => ({
+          currency: row.currency,
+          cents: Number(row.cents),
+          payingShops: Number(row.payingShops),
+        })),
+      volume: volumeRows
+        .filter((row) => row.plan === plan)
+        .map((row) => ({ currency: row.currency, cents: Number(row.cents) })),
     };
   });
 }

@@ -28,9 +28,6 @@ for (const scheme of ["light", "dark"] as const) {
       }) => {
         await page.goto(`/shop/${privateShop.slug}/settings/billing`);
         await expect(page.getByText(t("billing.plan.refundCredit"), { exact: true })).toBeVisible();
-        await expect(
-          page.getByText(t("billing.plan.currencyNotConfigured"), { exact: true }),
-        ).toBeVisible();
         await capture(page, "billing-recorded-collections", scheme);
       });
     });

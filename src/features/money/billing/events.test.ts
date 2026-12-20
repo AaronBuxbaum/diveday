@@ -19,6 +19,7 @@ describe("readBillingEvent", () => {
           customer: "cus_1",
           subscription: { id: "sub_1" },
           client_reference_id: "shop-1",
+          currency: "eur",
         }),
         NOW,
       ),
@@ -28,6 +29,7 @@ describe("readBillingEvent", () => {
       customerId: "cus_1",
       subscriptionId: "sub_1",
       shopIdClaim: "shop-1",
+      currency: "eur",
     });
   });
 
@@ -44,6 +46,7 @@ describe("readBillingEvent", () => {
         customer: "cus_1",
         status: "active",
         cancel_at_period_end: true,
+        currency: "jpy",
         items: { data: [{ current_period_end: CREATED + 86_400 }] },
         metadata: { shop_id: "shop-1" },
       }),
@@ -57,6 +60,7 @@ describe("readBillingEvent", () => {
       currentPeriodEnd: new Date((CREATED + 86_400) * 1000),
       cancelAtPeriodEnd: true,
       shopIdClaim: "shop-1",
+      currency: "jpy",
       occurredAt: new Date(CREATED * 1000),
     });
   });
@@ -77,6 +81,22 @@ describe("readBillingEvent", () => {
       cancelAtPeriodEnd: false,
       shopIdClaim: null,
     });
+  });
+
+  it("reads no currency where Stripe names none, or one no shop can hold", () => {
+    const sold = (currency: unknown) =>
+      readBillingEvent(
+        event("customer.subscription.updated", {
+          id: "sub_1",
+          customer: "cus_1",
+          status: "active",
+          currency,
+        }),
+        NOW,
+      );
+    expect(sold("EUR")).toMatchObject({ currency: "eur" });
+    expect(sold(undefined)).toMatchObject({ currency: null });
+    expect(sold("krw")).toMatchObject({ currency: null });
   });
 
   it("refuses a status Stripe has not told us about rather than guessing", () => {
@@ -114,6 +134,20 @@ describe("readBillingEvent", () => {
       NOW,
     );
     expect(older).toMatchObject({ subscriptionId: "sub_1", paidAt: new Date(CREATED * 1000) });
+  });
+
+  it("reads a paid rupiah invoice in whole rupiah, as every amount is stored", () => {
+    expect(
+      readBillingEvent(
+        event("invoice.paid", {
+          customer: "cus_1",
+          amount_paid: 1_500_000,
+          currency: "idr",
+          subscription: "sub_1",
+        }),
+        NOW,
+      ),
+    ).toMatchObject({ amountPaid: 15_000 });
   });
 
   it("ignores a paid invoice that belongs to no subscription", () => {

@@ -1232,7 +1232,7 @@
       "refundsTerm": "Reembolsos",
       "refundsBody": "un reembolso o una corrección registrados revierten la tarifa de ese dinero con el porcentaje y el redondeo del estado de cuenta original. Un estado posterior aplica el crédito una sola vez. El crédito no usado pasa al siguiente estado en la misma moneda y no vence si un mes no tiene cobros. Un reembolso fallido revierte su crédito. Contáctanos para liquidar el crédito no usado después de cancelar.",
       "statementTerm": "Un estado de cuenta mensual",
-      "statementBody": "a principios del mes siguiente, Configuración muestra los cobros registrados, el porcentaje, los créditos por reembolsos, el crédito acumulado y la tarifa por separado para cada moneda. No se convierten ni se suman importes de distintas monedas. El cobro automático admite solo USD por ahora; otras monedas requieren un acuerdo de facturación antes de cualquier cargo. La estimación del mes no incluye créditos.",
+      "statementBody": "a principios del mes siguiente, Configuración muestra los cobros registrados, el porcentaje, los créditos por reembolsos, el crédito acumulado y la tarifa por separado para cada moneda. No se convierten ni se suman importes de distintas monedas. Cada tarifa se cobra en su propia moneda; una moneda en la que DiveDay todavía no cobra no se cobra. La estimación del mes no incluye créditos.",
       "whoPaysTerm": "Quién paga la tarifa",
       "whoPaysBody": "el centro, nunca el buceador. DiveDay no suma nada al precio ni al pago del buceador.",
       "noticeTerm": "Cambios en el plan",

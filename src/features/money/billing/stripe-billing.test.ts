@@ -6,9 +6,10 @@ import {
   billingProviderFromEnvironment,
   CHECKOUT_MIN_TRIAL_MS,
   type CheckoutLine,
-  checkoutLines,
+  checkoutSale,
   checkoutTrialEnd,
   percentBillingFromEnvironment,
+  percentPriceFor,
   stripeBillingProvider,
 } from "./stripe-billing";
 
@@ -24,7 +25,11 @@ const CONFIG = {
 };
 const NOW = new Date("2026-10-07T12:00:00.000Z");
 const TODAY: CheckoutLine[] = [{ kind: "price", priceId: "price_monthly", metered: false }];
-const PERCENT = { priceId: "price_metered", meterEventName: "diveday_fee_cents" };
+const PERCENT = { meterEventName: "diveday_fee_cents", priceIds: { usd: "price_metered" } };
+const PERCENT_EUR = {
+  meterEventName: "diveday_fee_cents",
+  priceIds: { usd: "price_metered", eur: "price_metered_eur" },
+};
 
 function fakeFetch(status: number, body: unknown) {
   return vi.fn(
@@ -144,6 +149,7 @@ describe("stripeBillingProvider", () => {
     const result = await provider.createCheckoutSession({
       shopId: "shop-1",
       lines: TODAY,
+      currency: "usd",
       customerId: "cus_123",
       successUrl: "https://dive.day/shop/x/settings/billing?notice=card-added",
       cancelUrl: "https://dive.day/shop/x/settings/billing",
@@ -173,6 +179,7 @@ describe("stripeBillingProvider", () => {
       await provider.createCheckoutSession({
         shopId: "shop-1",
         lines: TODAY,
+        currency: "usd",
         customerId: "cus_123",
         successUrl: "https://dive.day/ok",
         cancelUrl: "https://dive.day/back",
@@ -263,6 +270,7 @@ describe("stripeBillingProvider", () => {
       await odd.createCheckoutSession({
         shopId: "s",
         lines: TODAY,
+        currency: "usd",
         customerId: "c",
         successUrl: "https://x",
         cancelUrl: "https://x",
@@ -275,7 +283,7 @@ describe("stripeBillingProvider", () => {
 });
 
 describe("configured pricing in Stripe", () => {
-  it("reads the percent plan's price and meter together, or not at all", () => {
+  it("reads the meter with the USD price and each listed currency's price", () => {
     expect(
       percentBillingFromEnvironment({
         BILLING_STRIPE_PERCENT_PRICE_ID: "price_metered",
@@ -283,11 +291,52 @@ describe("configured pricing in Stripe", () => {
       }),
     ).toEqual(PERCENT);
     expect(
+      percentBillingFromEnvironment({
+        BILLING_STRIPE_PERCENT_PRICE_ID: "price_metered",
+        BILLING_STRIPE_PERCENT_PRICE_IDS: " eur:price_metered_eur , JPY:price_yen,",
+        BILLING_STRIPE_PERCENT_METER_EVENT: "diveday_fee_cents",
+      }),
+    ).toEqual({
+      meterEventName: "diveday_fee_cents",
+      priceIds: { usd: "price_metered", eur: "price_metered_eur", jpy: "price_yen" },
+    });
+    expect(
+      percentBillingFromEnvironment({
+        BILLING_STRIPE_PERCENT_PRICE_IDS: "eur:price_metered_eur",
+        BILLING_STRIPE_PERCENT_METER_EVENT: "diveday_fee_cents",
+      }),
+    ).toEqual({ meterEventName: "diveday_fee_cents", priceIds: { eur: "price_metered_eur" } });
+  });
+
+  it("counts a malformed, unknown, repeated or second USD pair as absent, and the rest stands", () => {
+    expect(
+      percentBillingFromEnvironment({
+        BILLING_STRIPE_PERCENT_PRICE_ID: "price_metered",
+        BILLING_STRIPE_PERCENT_PRICE_IDS: [
+          "eur:prod_x",
+          "xxx:price_unknown",
+          "gbp price_space",
+          "jpy:price_a",
+          "jpy:price_b",
+          "usd:price_other",
+          "aud:price_aud",
+        ].join(","),
+        BILLING_STRIPE_PERCENT_METER_EVENT: "diveday_fee_cents",
+      }),
+    ).toEqual({
+      meterEventName: "diveday_fee_cents",
+      priceIds: { usd: "price_metered", aud: "price_aud" },
+    });
+  });
+
+  it("is off with no meter event, a malformed one, or no price at all", () => {
+    expect(
       percentBillingFromEnvironment({ BILLING_STRIPE_PERCENT_PRICE_ID: "price_m" }),
     ).toBeNull();
     expect(
       percentBillingFromEnvironment({
         BILLING_STRIPE_PERCENT_PRICE_ID: "prod_x",
+        BILLING_STRIPE_PERCENT_PRICE_IDS: "eur:prod_y",
         BILLING_STRIPE_PERCENT_METER_EVENT: "fee",
       }),
     ).toBeNull();
@@ -299,30 +348,76 @@ describe("configured pricing in Stripe", () => {
     ).toBeNull();
   });
 
-  it("sells today's flat price on the existing price, and any other fee as price_data", () => {
+  it("finds the metered price for a currency, and none for one with no price", () => {
+    expect(percentPriceFor(PERCENT_EUR, "eur")).toBe("price_metered_eur");
+    expect(percentPriceFor(PERCENT_EUR, "usd")).toBe("price_metered");
+    expect(percentPriceFor(PERCENT_EUR, "jpy")).toBeNull();
+    expect(percentPriceFor(null, "usd")).toBeNull();
+  });
+
+  it("sells today's flat price on the existing price, and any other fee as price_data, in dollars", () => {
     expect(
-      checkoutLines(
+      checkoutSale(
         { plan: "flat_monthly", monthlyCents: FLAT_MONTHLY_CENTS, basisPoints: 0 },
         CONFIG,
         null,
+        "eur",
       ),
-    ).toEqual(TODAY);
+    ).toEqual({ currency: "usd", lines: TODAY });
     expect(
-      checkoutLines({ plan: "flat_monthly", monthlyCents: 12_900, basisPoints: 0 }, CONFIG, null),
-    ).toEqual([{ kind: "monthly_amount", unitAmountCents: 12_900 }]);
+      checkoutSale(
+        { plan: "flat_monthly", monthlyCents: 12_900, basisPoints: 0 },
+        CONFIG,
+        null,
+        "usd",
+      ),
+    ).toEqual({ currency: "usd", lines: [{ kind: "monthly_amount", unitAmountCents: 12_900 }] });
   });
 
   it("sells the percent plan as its metered price, with a base fee line only above zero", () => {
     const percent = (monthlyCents: number) =>
-      checkoutLines({ plan: "percent_of_volume", monthlyCents, basisPoints: 300 }, CONFIG, PERCENT);
-    expect(percent(0)).toEqual([{ kind: "price", priceId: "price_metered", metered: true }]);
-    expect(percent(2_900)).toEqual([
-      { kind: "monthly_amount", unitAmountCents: 2_900 },
-      { kind: "price", priceId: "price_metered", metered: true },
-    ]);
+      checkoutSale(
+        { plan: "percent_of_volume", monthlyCents, basisPoints: 300 },
+        CONFIG,
+        PERCENT,
+        "usd",
+      );
+    expect(percent(0)).toEqual({
+      currency: "usd",
+      lines: [{ kind: "price", priceId: "price_metered", metered: true }],
+    });
+    expect(percent(2_900)).toEqual({
+      currency: "usd",
+      lines: [
+        { kind: "monthly_amount", unitAmountCents: 2_900 },
+        { kind: "price", priceId: "price_metered", metered: true },
+      ],
+    });
     expect(
-      checkoutLines({ plan: "percent_of_volume", monthlyCents: 0, basisPoints: 300 }, CONFIG, null),
+      checkoutSale(
+        { plan: "percent_of_volume", monthlyCents: 0, basisPoints: 300 },
+        CONFIG,
+        null,
+        "usd",
+      ),
     ).toBeNull();
+  });
+
+  it("sells a euro shop's percent plan in euros on the euro price, and none where its currency has no price", () => {
+    const terms = { plan: "percent_of_volume", monthlyCents: 0, basisPoints: 100 } as const;
+    expect(checkoutSale(terms, CONFIG, PERCENT_EUR, "eur")).toEqual({
+      currency: "eur",
+      lines: [{ kind: "price", priceId: "price_metered_eur", metered: true }],
+    });
+    const yenShopOnTheDollarPrice = checkoutSale(terms, CONFIG, PERCENT_EUR, "jpy");
+    expect(yenShopOnTheDollarPrice).toBeNull();
+    const dollarBaseFeeInAEuroSubscription = checkoutSale(
+      { ...terms, monthlyCents: 2_900 },
+      CONFIG,
+      PERCENT_EUR,
+      "eur",
+    );
+    expect(dollarBaseFeeInAEuroSubscription).toBeNull();
   });
 
   it("builds price_data on the flat price's product, read once, and leaves a metered line unquantified", async () => {
@@ -338,6 +433,7 @@ describe("configured pricing in Stripe", () => {
         { kind: "monthly_amount", unitAmountCents: 2_900 },
         { kind: "price", priceId: "price_metered", metered: true },
       ] as CheckoutLine[],
+      currency: "usd" as const,
       customerId: "cus_123",
       successUrl: "https://dive.day/ok",
       cancelUrl: "https://dive.day/back",
@@ -362,6 +458,43 @@ describe("configured pricing in Stripe", () => {
     expect(body.has("line_items[1][quantity]")).toBe(false);
   });
 
+  it("opens a euro shop's Checkout in euros, on the euro metered price", async () => {
+    const fetchMock = vi.fn(async (url: string | URL | Request, _init?: RequestInit) =>
+      String(url).includes("/v1/prices/")
+        ? new Response(JSON.stringify({ id: "price_monthly", product: "prod_diveday" }))
+        : new Response(JSON.stringify({ id: "cs_eur", url: "https://checkout.stripe.com/c/eur" })),
+    );
+    const provider = stripeBillingProvider(CONFIG, fetchMock as never);
+    const sale = checkoutSale(
+      { plan: "percent_of_volume", monthlyCents: 0, basisPoints: 100 },
+      CONFIG,
+      PERCENT_EUR,
+      "eur",
+    );
+    if (!sale) throw new Error("no sale");
+    expect(
+      (
+        await provider.createCheckoutSession({
+          shopId: "shop-eur",
+          ...sale,
+          customerId: "cus_eur",
+          successUrl: "https://dive.day/ok",
+          cancelUrl: "https://dive.day/back",
+          firstChargeAt: null,
+          now: NOW,
+          replaces: null,
+        })
+      ).status,
+    ).toBe("ok");
+    const checkout = fetchMock.mock.calls.find(([url]) =>
+      String(url).endsWith("checkout/sessions"),
+    );
+    const body = new URLSearchParams(String(checkout?.[1]?.body ?? ""));
+    expect(body.get("currency")).toBe("eur");
+    expect(body.get("line_items[0][price]")).toBe("price_metered_eur");
+    expect(body.has("line_items[0][quantity]")).toBe(false);
+  });
+
   it("reports a month's fee to the meter, keyed by its identifier", async () => {
     const fetchMock = fakeFetch(200, { identifier: "diveday-fee-s-2026-09" });
     const provider = stripeBillingProvider(CONFIG, fetchMock as never);
@@ -371,6 +504,7 @@ describe("configured pricing in Stripe", () => {
         eventName: "diveday_fee_cents",
         customerId: "cus_123",
         valueCents: 3_015,
+        currency: "usd",
         identifier: "diveday-fee-s-2026-09",
         timestamp: at,
       }),
@@ -390,6 +524,23 @@ describe("configured pricing in Stripe", () => {
     expect(headers["Idempotency-Key"]).toBe("diveday-fee-s-2026-09");
   });
 
+  it("reports yen as whole yen, and rupiah in Stripe's hundredths", async () => {
+    const sent = async (currency: "jpy" | "idr") => {
+      const fetchMock = fakeFetch(200, {});
+      await stripeBillingProvider(CONFIG, fetchMock as never).reportMeterEvent({
+        eventName: "diveday_fee_cents",
+        customerId: "cus_1",
+        valueCents: 1_500,
+        currency,
+        identifier: `fee-${currency}`,
+        timestamp: NOW,
+      });
+      return sentBody(fetchMock).get("payload[value]");
+    };
+    expect(await sent("jpy")).toBe("1500");
+    expect(await sent("idr")).toBe("150000");
+  });
+
   it("reads v2's duplicate_meter_event as already reported, and nothing else", async () => {
     // Stripe documents one duplicate-identifier code, `duplicate_meter_event`
     // (400) on its v2 meter-events API; v1 validates asynchronously and names
@@ -398,6 +549,7 @@ describe("configured pricing in Stripe", () => {
       eventName: "e",
       customerId: "cus_1",
       valueCents: 1,
+      currency: "usd" as const,
       identifier: "id",
       timestamp: NOW,
     };
@@ -427,6 +579,7 @@ describe("configured pricing in Stripe", () => {
     expect(
       await provider.meterValueReported({
         priceId: "price_metered",
+        currency: "usd",
         customerId: "cus_1",
         from: new Date("2031-06-01T00:00:00Z"),
         to: new Date("2031-07-01T00:00:00Z"),
@@ -443,6 +596,7 @@ describe("configured pricing in Stripe", () => {
     expect(
       await broken.meterValueReported({
         priceId: "price_metered_2",
+        currency: "usd",
         customerId: "cus_1",
         from: NOW,
         to: NOW,
@@ -473,6 +627,7 @@ describe("configured pricing in Stripe", () => {
     const input = {
       customerId: "cus_1",
       amountCents: 3_000,
+      currency: "usd" as const,
       identifier: "fee-id",
       month: "2031-06",
     };
@@ -530,6 +685,7 @@ describe("configured pricing in Stripe", () => {
       await provider.invoiceFinalMonth({
         customerId: "cus_1",
         amountCents: 3_000,
+        currency: "usd",
         identifier: "fee-id",
         month: "2031-06",
       }),
@@ -555,6 +711,7 @@ describe("configured pricing in Stripe", () => {
       await provider.invoiceFinalMonth({
         customerId: "cus_1",
         amountCents: 3_000,
+        currency: "usd",
         identifier: "fee-id",
         month: "2031-06",
       }),
@@ -563,11 +720,52 @@ describe("configured pricing in Stripe", () => {
     expect(posts[0]).toMatch(/\/v1\/invoices$/);
   });
 
+  it("invoices a euro shop's final month in euros, and rupiah in Stripe's hundredths", async () => {
+    const itemBody = async (currency: "eur" | "idr", amountCents: number) => {
+      const fetchMock = vi.fn(async (url: string | URL | Request, init?: RequestInit) =>
+        (init?.method ?? "GET") === "GET"
+          ? new Response(JSON.stringify({ data: [] }))
+          : new Response(
+              JSON.stringify({ id: String(url).endsWith("invoiceitems") ? "ii" : "in" }),
+            ),
+      );
+      await stripeBillingProvider(CONFIG, fetchMock as never).invoiceFinalMonth({
+        customerId: "cus_1",
+        amountCents,
+        currency,
+        identifier: `fee-${currency}`,
+        month: "2031-06",
+      });
+      const item = fetchMock.mock.calls.find(([url]) => String(url).endsWith("/v1/invoiceitems"));
+      return Object.fromEntries(new URLSearchParams(String(item?.[1]?.body ?? "")));
+    };
+    expect(await itemBody("eur", 1_234)).toMatchObject({ amount: "1234", currency: "eur" });
+    expect(await itemBody("idr", 15_000)).toMatchObject({ amount: "1500000", currency: "idr" });
+  });
+
+  it("reads what the meter holds back in the shop's own units", async () => {
+    const fetchMock = vi.fn(async (url: string | URL | Request) =>
+      String(url).includes("/v1/prices/")
+        ? new Response(JSON.stringify({ recurring: { meter: "mtr_idr" } }))
+        : new Response(JSON.stringify({ data: [{ aggregated_value: 1_500_000 }] })),
+    );
+    expect(
+      await stripeBillingProvider(CONFIG, fetchMock as never).meterValueReported({
+        priceId: "price_metered_idr",
+        currency: "idr",
+        customerId: "cus_1",
+        from: NOW,
+        to: NOW,
+      }),
+    ).toEqual({ status: "ok", value: 15_000 });
+  });
+
   it("reads Stripe already holding the identifier as reported, and anything else as failed", async () => {
     const event = {
       eventName: "e",
       customerId: "cus_1",
       valueCents: 1,
+      currency: "usd" as const,
       identifier: "id",
       timestamp: NOW,
     };

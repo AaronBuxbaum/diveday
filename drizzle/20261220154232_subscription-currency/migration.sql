@@ -1,0 +1,1 @@
+ALTER TABLE "shop_subscriptions" ADD COLUMN "subscription_currency" "currency_code";

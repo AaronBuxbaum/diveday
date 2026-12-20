@@ -15,7 +15,7 @@ import { unseededTestDb } from "@/test/db";
 import { closePercentMonths } from "./close-pass";
 
 const ON = { monthlyCents: 0, basisPoints: 300 };
-const PERCENT = { priceId: "price_metered", meterEventName: "diveday_fee_cents" };
+const PERCENT = { meterEventName: "diveday_fee_cents", priceIds: { usd: "price_metered" } };
 
 function fakeProvider() {
   return {
@@ -57,6 +57,7 @@ describe("free-term money in a closed month", () => {
       planMonthlyCents: 0,
       planBasisPoints: 300,
       subscribedAt: new Date("2031-01-01T00:00:00Z"),
+      subscriptionCurrency: "usd",
       freeTermEndsOn: "2031-06-30",
     });
     const [order] = await db

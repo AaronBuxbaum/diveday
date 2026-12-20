@@ -8,7 +8,7 @@ const t = staffTranslator("en-US");
 test.describe("recorded collection statements", () => {
   test.use({ privateShopFacts: ["collectionBilling"], privateShopDemo: false });
   // story: PAY-07
-  test("shows original-rate credits in a shop whose one currency is not billed automatically", async ({
+  test("shows original-rate credits in a shop whose one currency is not dollars", async ({
     page,
     privateShop,
   }) => {
@@ -28,9 +28,6 @@ test.describe("recorded collection statements", () => {
     ).toBeGreaterThanOrEqual(16);
     await expect(page.getByText(t("billing.plan.refundCredit"), { exact: true })).toBeVisible();
     await expect(page.getByText(money(fact.priorCreditCents), { exact: true })).toHaveCount(2);
-    await expect(
-      page.getByText(t("billing.plan.currencyNotConfigured"), { exact: true }),
-    ).toBeVisible();
     await page.reload();
     await expect(page.getByText(t("billing.plan.refundCredit"), { exact: true })).toBeVisible();
   });

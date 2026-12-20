@@ -1,0 +1,49 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "bc7fe49b-7a5f-49e3-a1dc-8651cc0ba80c",
+  "prevIds": [
+    "baf68cf0-5ae3-4b29-bfd0-eca0725dc139",
+    "8068ba89-59cf-4931-a3a9-87309437f229"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "shop_subscriptions",
+        "subscription_currency"
+      ],
+      "writes": [
+        "s|col|public.shop_subscriptions.subscription_currency",
+        "n|col|public.shop_subscriptions.subscription_currency",
+        "e|col|public.shop_subscriptions.subscription_currency"
+      ],
+      "reads": [
+        "n|tbl|public.shop_subscriptions",
+        "n|sch|public",
+        "n|enum|public.currency_code"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shop_subscriptions",
+        "name": "subscription_currency",
+        "type": "currency_code",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

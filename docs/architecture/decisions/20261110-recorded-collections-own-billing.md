@@ -26,8 +26,7 @@ balances, and displayed every amount as USD. Those behaviors cannot describe the
   immutable. Late refunds credit the original statement's rate and rounding; credits carry as
   currency amounts, not volume repriced at a later rate. Failed refunds reverse those credits.
 - Serialize closes per shop and refuse backwards or unfinished closes. Keep currencies separate.
-  The existing meter is USD-only; non-USD statements remain unreported until native billing is
-  configured. No exchange rate or USD equivalent is inferred.
+  No exchange rate or USD equivalent is inferred.
 - A mixed seat keeps its Stripe pointer and a separate manual-held amount. Paid-webhook
   replays cannot erase it. External return amounts cannot exceed manual-held money and require
   refund rights and a current payment version. Mixed refunds route to staff; never ask Stripe to return cash.
@@ -49,3 +48,8 @@ verify test-mode money, refunds and currency handling before enabling live billi
 subscription retains its credit statements; unused credit after cancellation requires settlement,
 not expiration. Revisit the bounded reader before a shop reaches its entry ceiling; incremental
 statement checkpoints can replace historical scans without changing immutable evidence.
+
+## Amendment 2026-12-20 (H-20261220-percent-fee-in-shop-currency)
+
+The meter was USD-only. Now each currency has a metered price and a shop is billed in its own. A
+statement in another currency than the subscription waits for a person.

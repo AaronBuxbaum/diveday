@@ -7,6 +7,7 @@ import { buttonClass } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";
 import {
   billingConfigFromEnvironment,
+  checkoutSale,
   percentBillingFromEnvironment,
   planCopyParams,
   planMoney,
@@ -68,8 +69,14 @@ export async function BillingSettingsPageBody({
   // Resolve the configured offer, preserving this shop’s subscription terms.
   const terms = shopPricing(row, pricingConfig());
   const percentPlan = terms.plan === "percent_of_volume";
-  const billingOn = billingConfigFromEnvironment() !== null;
-  const configured = billingOn && (!percentPlan || percentBillingFromEnvironment() !== null);
+  const billing = billingConfigFromEnvironment();
+  const billingOn = billing !== null;
+  // Which button, decided on the row as the actions decide it: a subscription that has not ended —
+  // even one whose status Stripe has not sent yet — is managed in the Portal, never added to.
+  const live = holdsLiveSubscription(row);
+  const configured =
+    billing !== null &&
+    (live || checkoutSale(terms, billing, percentBillingFromEnvironment(), shop.currency) !== null);
   const standing = billingStanding({
     now,
     timeZone: shop.timezone,
@@ -168,9 +175,6 @@ export async function BillingSettingsPageBody({
   }
   const canAct = configured && !shop.isDemo;
   const canCancel = standing.hasSubscription && standing.nextChargeAt !== null;
-  // Which button, decided on the row as the actions decide it: a subscription that has not ended —
-  // even one whose status Stripe has not sent yet — is managed in the Portal, never added to.
-  const live = holdsLiveSubscription(row);
   // Back from Checkout before its webhook, or linked with no status yet: say
   // Stripe is still confirming instead of offering the card button again.
   const awaitingStripe =
@@ -253,9 +257,6 @@ export async function BillingSettingsPageBody({
                 ) : null}
               </div>
             ))}
-            {percentFacts.some((fact) => fact.currency !== "usd") ? (
-              <p className="text-sm text-muted">{t("billing.plan.currencyNotConfigured")}</p>
-            ) : null}
           </div>
         ) : null}
         {dateFact && !shop.isDemo ? (
