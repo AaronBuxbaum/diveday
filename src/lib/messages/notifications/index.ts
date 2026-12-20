@@ -116,6 +116,11 @@ export type { CustomerGearPiece } from "./kinds-desk";
 export { threadableMessageId, type WeeklyDigestEmailSection } from "./kinds-messages";
 export type { ShopCancellationPaymentStory } from "./kinds-trip";
 export {
+  missingDiverAllClearText,
+  missingDiverText,
+  textOwnersOnce,
+} from "./missing-diver-text";
+export {
   type NotificationDelivery,
   type NotificationProvider,
   notificationProviderSignal,

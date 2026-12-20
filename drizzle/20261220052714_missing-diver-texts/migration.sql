@@ -1,0 +1,2 @@
+ALTER TABLE "incident_reports" ADD COLUMN "missing_alert_texted_person_ids" jsonb DEFAULT '[]' NOT NULL;--> statement-breakpoint
+ALTER TABLE "incident_reports" ADD COLUMN "missing_all_clear_texted_person_ids" jsonb DEFAULT '[]' NOT NULL;

@@ -228,23 +228,24 @@ describe("erasure and an incident's legal hold", () => {
     expect(await erase(db, shop.id, diver, owner)).toMatchObject({ reason: "incident_hold" });
   });
 
-  it.each(["missingAlertReachedPersonIds", "missingAllClearSentPersonIds"] as const)(
-    "refuses a former staffer listed in the held report's %s",
-    async (column) => {
-      const { db, shop, owner, diver, elsewhere } = await setting();
-      const reportId = await report(db, {
-        shopId: shop.id,
-        tripId: elsewhere.id,
-        createdBy: owner,
-        held: true,
-      });
-      await db
-        .update(incidentReports)
-        .set({ [column]: [diver] })
-        .where(eq(incidentReports.id, reportId));
-      expect(await erase(db, shop.id, diver, owner)).toMatchObject({ reason: "incident_hold" });
-    },
-  );
+  it.each([
+    "missingAlertReachedPersonIds",
+    "missingAllClearSentPersonIds",
+    "missingAlertTextedPersonIds",
+  ] as const)("refuses a former staffer listed in the held report's %s", async (column) => {
+    const { db, shop, owner, diver, elsewhere } = await setting();
+    const reportId = await report(db, {
+      shopId: shop.id,
+      tripId: elsewhere.id,
+      createdBy: owner,
+      held: true,
+    });
+    await db
+      .update(incidentReports)
+      .set({ [column]: [diver] })
+      .where(eq(incidentReports.id, reportId));
+    expect(await erase(db, shop.id, diver, owner)).toMatchObject({ reason: "incident_hold" });
+  });
 
   it("refuses a former staffer who wrote an addendum on the held report", async () => {
     const { db, shop, owner, diver, elsewhere } = await setting();
