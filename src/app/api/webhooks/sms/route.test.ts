@@ -9,6 +9,9 @@ vi.mock("@/features/messages/sms-sender", () => ({ shopForSmsSender: vi.fn() }))
 vi.mock("@/features/messages/sms-webhook/cancel-by-text", () => ({
   noteCancelByText: vi.fn(async () => ({ seats: 1 })),
 }));
+vi.mock("@/features/messages/sms-webhook/keyword-reply", () => ({
+  handleSmsKeyword: vi.fn(async () => "awaiting_confirmation"),
+}));
 vi.mock("@/features/messages/sms-webhook/late-answer", () => ({
   answerLateByText: vi.fn(async () => "answered"),
 }));
@@ -22,6 +25,7 @@ import { recordSmsKeyword } from "@/db/messages/sms-opt-outs";
 import { markPhoneRunningLate } from "@/features/boarding/running-late";
 import { shopForSmsSender } from "@/features/messages/sms-sender";
 import { noteCancelByText } from "@/features/messages/sms-webhook/cancel-by-text";
+import { handleSmsKeyword } from "@/features/messages/sms-webhook/keyword-reply";
 import { answerLateByText } from "@/features/messages/sms-webhook/late-answer";
 import { verifySnsMessage } from "@/features/messages/sns-webhook/rules";
 import { POST } from "./route";
@@ -143,6 +147,23 @@ describe("sms webhook route — replies to the texting number", () => {
       outcome: { status: "closed" },
     });
     // Never the stop list, and never a delivery receipt.
+    expect(recordSmsKeyword).not.toHaveBeenCalled();
+    expect(applyProviderEmailEvent).not.toHaveBeenCalled();
+  });
+
+  it("hands a C to the reply-keyword path with the texted number's shop and the signed time", async () => {
+    vi.mocked(handleSmsKeyword).mockClear();
+    vi.mocked(shopForSmsSender).mockResolvedValue("shop-b");
+    verified(inbound("C"));
+    const response = await POST(webhookRequest());
+    expect(response.status).toBe(200);
+    expect(handleSmsKeyword).toHaveBeenCalledWith(FAKE_DB, {
+      phone: "+13055550134",
+      body: "C",
+      receivedAt: new Date("2026-10-07T00:00:00.000Z"),
+      providerMessageId: "m1",
+      senderShopId: "shop-b",
+    });
     expect(recordSmsKeyword).not.toHaveBeenCalled();
     expect(applyProviderEmailEvent).not.toHaveBeenCalled();
   });

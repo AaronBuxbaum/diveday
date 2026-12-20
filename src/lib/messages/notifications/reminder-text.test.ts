@@ -29,9 +29,14 @@ const nightBefore = {
 };
 
 describe("reminderSmsBody", () => {
-  for (const locale of ["en-US", "es-ES"] as const) {
-    it(`keeps the night-before SMS to three GSM-7 parts with its STOP line (${locale})`, () => {
-      const body = reminderSmsBody(locale, nightBefore);
+  for (const [locale, facts] of [
+    ["en-US", nightBefore],
+    ["es-ES", nightBefore],
+    ["en-US", { ...nightBefore, readinessUrl: undefined }],
+    ["es-ES", { ...nightBefore, readinessUrl: undefined }],
+  ] as const) {
+    it(`keeps the night-before SMS to three GSM-7 parts with its STOP line (${locale}, ${facts.readinessUrl ? "linked" : "unlinked"})`, () => {
+      const body = reminderSmsBody(locale, facts);
       const sent = smsPlainText(`${body} ${diverTranslator(locale)("notifications.sms.stopLine")}`);
       expect(smsSegments(sent)).toMatchObject({ encoding: "gsm7" });
       expect(smsSegments(sent).segments).toBeLessThanOrEqual(3);
@@ -53,8 +58,18 @@ describe("reminderSmsBody", () => {
     expect(body).toContain("sign-off");
   });
 
+  it("ends the SMS with the C and M offer now that a text reply is read", () => {
+    const body = reminderSmsBody("en-US", nightBefore);
+    expect(body.endsWith(diverTranslator("en-US")("notifications.replyKeyword.offer"))).toBe(true);
+  });
+
+  it("offers no C on an SMS with no link, a seat a reply cannot release", () => {
+    const body = reminderSmsBody("en-US", { ...nightBefore, readinessUrl: undefined });
+    expect(body).not.toContain(diverTranslator("en-US")("notifications.replyKeyword.offer"));
+  });
+
   it("keeps the whole brief on WhatsApp, which bills nothing per part", () => {
-    const body = reminderSmsBody("en-US", { ...nightBefore, replyKeywords: true });
+    const body = reminderSmsBody("en-US", { ...nightBefore, chat: true });
     expect(body).toContain("78°F");
     expect(body).toContain("555 0142");
     expect(body).toContain("sign-off");
