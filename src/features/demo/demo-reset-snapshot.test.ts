@@ -27,16 +27,16 @@ type Export = Map<string, string[]>;
 
 async function exportDatabase(db: AppDb): Promise<Export> {
   const tables = (
-    (await db.execute(
+    await db.execute<{ name: string }>(
       sql`select c.relname as name from pg_class c join pg_namespace n on n.oid = c.relnamespace
           where n.nspname = 'public' and c.relkind = 'r' order by c.relname`,
-    )) as unknown as { rows: { name: string }[] }
+    )
   ).rows.map((row) => row.name);
   const out: Export = new Map();
   for (const table of tables) {
-    const result = (await db.execute(
+    const result = await db.execute<{ row: string }>(
       sql.raw(`select to_jsonb(t)::text as row from public."${table}" t`),
-    )) as unknown as { rows: { row: string }[] };
+    );
     out.set(table, result.rows.map((r) => r.row).sort());
   }
   return out;
@@ -147,13 +147,13 @@ async function copyRow(
   id: string,
   changes: Record<string, unknown>,
 ): Promise<string> {
-  const result = (await db.execute(
+  const result = await db.execute<{ id: string }>(
     sql`insert into ${sql.identifier(table)}
         select (jsonb_populate_record(null::${sql.identifier(table)},
           to_jsonb(t) || ${JSON.stringify(changes)}::jsonb || jsonb_build_object('id', gen_random_uuid()))).*
         from ${sql.identifier(table)} t where t.id = ${id}
         returning id`,
-  )) as unknown as { rows: { id: string }[] };
+  );
   const [row] = result.rows;
   if (!row) throw new Error(`test setup: no ${table} row ${id} to copy`);
   return row.id;
@@ -205,9 +205,9 @@ async function mutate(db: AppDb, shopId: string, boatName?: string): Promise<voi
   await db.execute(
     sql`update waiver_records set signed_name = 'Someone Else' where id = (select id from waiver_records where shop_id = ${shopId} limit 1)`,
   );
-  const order = (await db.execute(
+  const order = await db.execute<{ id: string }>(
     sql`select id from orders where shop_id = ${shopId} and stripe_invoice_id is null limit 1`,
-  )) as unknown as { rows: { id: string }[] };
+  );
   if (order.rows[0]) await copyRow(db, "orders", order.rows[0].id, {});
   if (boatName) await db.update(boats).set({ name: boatName }).where(eq(boats.shopId, shopId));
 }
@@ -337,10 +337,10 @@ describe("the e2e demo reset's snapshot", () => {
     await db.execute(sql`insert into probe_cascade (trip_id) values (${trip.id})`);
     await db.execute(sql`insert into probe_null (trip_id) values (${trip.id})`);
     expect((await resetDemoFromSnapshot(db, shop.id)).mode).toBe("snapshot");
-    const survivors = (await db.execute(
+    const survivors = await db.execute<{ cascaded: number; nulled: number }>(
       sql`select (select count(*) from probe_cascade)::int as cascaded,
                  (select count(*) from probe_null where trip_id is null)::int as nulled`,
-    )) as unknown as { rows: { cascaded: number; nulled: number }[] };
+    );
     expect(survivors.rows[0]).toEqual({ cascaded: 0, nulled: 1 });
 
     // A key with no delete action: the replay rolls back and the real reset raises the same 23503.
@@ -422,9 +422,9 @@ describe("the e2e purge of minted demos", () => {
     await db.execute(sql`insert into probe_cascade (trip_id) values (${first.id})`);
     expect((await snapshot.purgeMintedDemoShopsWithoutTriggers(db)).shops).toBe(1);
     expect(await db.$count(shops, eq(shops.id, first.shopId))).toBe(0);
-    const cascaded = (await db.execute(
+    const cascaded = await db.execute<{ n: number }>(
       sql`select count(*)::int as n from probe_cascade`,
-    )) as unknown as { rows: { n: number }[] };
+    );
     expect(cascaded.rows[0]?.n).toBe(0);
 
     // A row the cascade does not clear first: the set check refuses and the triggered delete raises 23503.
@@ -453,9 +453,9 @@ describe("the e2e purge of minted demos", () => {
     await db.transaction((tx) => seed.createDemoShop(tx, { shape: "lean" }));
     const purged = await snapshot.purgeMintedDemoShopsWithoutTriggers(db);
     expect(purged).toEqual({ shops: 1, deletedFrom: null });
-    const logged = (await db.execute(
+    const logged = await db.execute<{ n: number }>(
       sql`select count(*)::int as n from probe_boat_log`,
-    )) as unknown as { rows: { n: number }[] };
+    );
     expect(logged.rows[0]?.n).toBeGreaterThan(0);
   }, 120_000);
 });

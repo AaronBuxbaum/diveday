@@ -359,9 +359,9 @@ describe("the e2e reset's snapshot covers what the reset deletes", () => {
 async function rowCounts(db: DbExecutor, tables: string[]): Promise<Map<string, number>> {
   const counts = new Map<string, number>();
   for (const table of tables) {
-    const result = (await db.execute(
+    const result = await db.execute<{ n: number }>(
       sql`select count(*)::int as n from ${sql.identifier(table)}`,
-    )) as unknown as { rows: { n: number }[] };
+    );
     counts.set(table, Number(result.rows[0]?.n ?? 0));
   }
   return counts;
