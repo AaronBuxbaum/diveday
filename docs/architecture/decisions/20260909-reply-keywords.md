@@ -141,12 +141,8 @@ that: it moves money, frees a place on a boat, and nobody looks at it before it 
   experience and an honest one.
 - **Build a self-service move.** Rejected, again: 20260821 rejected it on the merits and nothing
   about a mnemonic changes them. `M` promises only what the app can keep.
-- **Put the offer line on SMS too.** Rejected: SNS cannot receive a text, so the reply would reach
-  nobody. The line is a promise, and it goes only where it is true.
-
-## Still open
-
-Two-way SMS (20260907 decision 7): issue #5295.
+- **Put the offer line on SMS too.** Rejected at the time: SNS could not receive a text, so the
+  reply would reach nobody. Taken up by the 2026-12-20 amendment once the number could.
 
 ## Amendment 2026-10-09 — LATE (J3)
 
@@ -157,3 +153,23 @@ nothing and gates nothing: the attributed address marks the diver's soonest open
 it is an organizer's, and the answer says the shop can see it. A `LATE` with nothing inside the
 window (from the night-before brief until the boat has sailed) is answered and left on the
 worklist. The night-before brief's text teaches it on a boat day, as `TARDE` in Spanish.
+
+## Amendment 2026-12-20 — C, M and the code by text
+
+Decision 11's reason for leaving SMS out no longer holds: the toll-free number forwards every
+inbound text to `/api/webhooks/sms` (20261007-sms-stop-and-help). Aaron chose on 2026-12-20 to
+read the reply keywords there too
+([H-20261220-reply-keywords-by-text](../../product/human-decisions/H-20261220-reply-keywords-by-text.md),
+issue #5295). After the carrier words and `LATE`, `parseSmsReply` hands a `C`, `M` or code to
+`handleSmsKeyword` (`src/features/messages/sms-webhook/keyword-reply.ts`), which files it as an
+`sms` message in one shop and runs `handleInboundReplyKeyword` unchanged: the code is bound to the
+`sms` channel and the phone that texted, and only it releases the seat. On the shared sender a
+code goes to the shop where that phone's `C` is pending, and a `C` or `M` to the shop of its
+soonest held seat; a phone with neither files nothing. `CANCEL` stays a carrier opt-out and
+`CANCELAR` a note to the shop (notifications-09), so neither is read as `C`. The answers go out by
+text through `sendStaffReply`, which takes SMS only with no staffer behind it, and each starts
+with the shop's name, because every shop texts from one number. The SMS reminder ends with the
+offer line when it carries the readiness link; one without (a minor's seat whose contact the lead
+typed, which a `C` can never release) leaves it off and stays within three parts. A diver with two
+departures at one shop gets "ambiguous" by text, since a text has no thread: issue #5426.
+

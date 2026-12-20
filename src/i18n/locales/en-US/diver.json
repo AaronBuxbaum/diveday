@@ -4413,6 +4413,7 @@
       "ambiguous": "You have more than one departure booked. We’ll pick this up so the right seat comes off.",
       "moveHandoff": "We’ll get back to you about moving your seat.",
       "lateOffer": "Running late? Reply LATE.",
+      "fromShop": "{shopName}: {text}",
       "lateNoted": "Thanks. We can see you are running late.",
       "lateNothing": "We couldn’t match this to a departure of yours in the next day, so nothing was marked. Your message is with us."
     },

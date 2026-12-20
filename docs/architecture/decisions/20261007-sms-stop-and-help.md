@@ -42,3 +42,11 @@ shop, as **running late** (`markPhoneRunningLate`, `src/features/boarding/runnin
 signed. Nothing is answered over SMS and nothing about the booking reaches the sender, so the
 number stays one-way for conversation (20260907-two-way-inbox, decision 7); the statement gates
 nothing, which is why a carrier-vouched number is enough to make it.
+
+## Amendment 2026-12-20 — reply keywords by text
+
+The number also reads `C`, `M` and the six-character confirmation code, through the reply-keyword
+path ([20260909-reply-keywords](20260909-reply-keywords.md), amendment 2026-12-20). They are
+matched only after STOP, CANCEL, CANCELAR, START and LATE, so the carrier words keep their
+meaning. The answers to them are the only texts the app sends in reply; conversation over SMS
+stays out of scope.

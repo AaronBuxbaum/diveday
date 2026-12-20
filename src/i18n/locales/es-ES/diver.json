@@ -4413,6 +4413,7 @@
       "ambiguous": "Tienes más de una salida reservada. Nosotros nos ocupamos para dar de baja la correcta.",
       "moveHandoff": "Te escribimos sobre el cambio de tu plaza.",
       "lateOffer": "¿Llegas tarde? Responde TARDE.",
+      "fromShop": "{shopName}: {text}",
       "lateNoted": "Gracias. Ya sabemos que llegas tarde.",
       "lateNothing": "No encontramos ninguna salida tuya en el próximo día, así que no se marcó nada. Tu mensaje nos llegó."
     },

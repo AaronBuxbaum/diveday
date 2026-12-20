@@ -6,8 +6,8 @@ import { smsRecipient } from "@/lib/messages/notifications/index";
  * Replies to DiveDay's texting number (ADR 20261007-sms-stop-and-help).
  *
  * SMS stays one-way for conversation: nothing a diver writes back reaches a
- * shop (ADR 20260907-two-way-inbox, decision 7). The number is still two-way
- * for one reason, the carriers' keywords. AWS End User Messaging answers HELP
+ * shop (ADR 20260907-two-way-inbox, decision 7). The number is two-way for
+ * keywords only, the carriers' first. AWS End User Messaging answers HELP
  * and STOP itself from the replies configured on the number, then forwards
  * every inbound message to the same SNS topic as the delivery receipts, and
  * this module reads the two words that change what DiveDay may send.
@@ -15,11 +15,9 @@ import { smsRecipient } from "@/lib/messages/notifications/index";
  * HELP needs nothing from the app: the answer is AWS's to send, and it is the
  * same for every diver.
  *
- * One more word is read, and it is not a carrier's: `LATE`, which the
- * day-before text teaches. It tells the arrivals list a diver is on the way
- * and behind and gates nothing, so it is the one thing a reply here may say to
- * a shop (`markPhoneRunningLate`); the diver hears back (`answerLateByText`). The token list is
- * the reply keywords' own, so WhatsApp and SMS accept the same words.
+ * After those, the reply keywords' own words: `LATE` marks the arrivals list
+ * (`markPhoneRunningLate`), and `C`, `M` or a code go to `handleSmsKeyword`
+ * (H-20261220-reply-keywords-by-text), so WhatsApp and SMS accept the same words.
  */
 
 /**
@@ -53,6 +51,7 @@ export type SmsReply =
   | { kind: "cancel_asked"; phone: string; cancelWord: string }
   | { kind: "start"; phone: string }
   | { kind: "late"; phone: string; destinationNumber: string | null }
+  | { kind: "keyword"; phone: string; body: string; destinationNumber: string | null }
   | { kind: "ignored" };
 
 /**
@@ -83,13 +82,11 @@ export function parseSmsReply(raw: string): SmsReply {
   if (word === "CANCELAR") return { kind: "cancel_asked", phone, cancelWord: word };
   if (START_WORDS.has(word)) return { kind: "start", phone };
   const keyword = parseReplyKeyword(inbound.data.messageBody);
+  if (keyword.kind === "none") return { kind: "ignored" };
+  const destinationNumber = inbound.data.destinationNumber
+    ? (smsRecipient(inbound.data.destinationNumber) ?? null)
+    : null;
   if (keyword.kind === "intent" && keyword.intent === "late")
-    return {
-      kind: "late",
-      phone,
-      destinationNumber: inbound.data.destinationNumber
-        ? (smsRecipient(inbound.data.destinationNumber) ?? null)
-        : null,
-    };
-  return { kind: "ignored" };
+    return { kind: "late", phone, destinationNumber };
+  return { kind: "keyword", phone, body: inbound.data.messageBody, destinationNumber };
 }

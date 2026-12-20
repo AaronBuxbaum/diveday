@@ -25,7 +25,9 @@ import {
   type NotificationProvider,
   type ReplyKeywordAnswer,
   recipientLocale,
+  replyKeywordSmsText,
   replyKeywordText,
+  type SmsProvider,
 } from "@/lib/messages/notifications";
 import { trackEvent } from "@/lib/platform/analytics";
 import { log } from "@/lib/platform/log";
@@ -50,8 +52,6 @@ export type ReplyKeywordOutcome =
   | "not_a_keyword"
   /** A keyword from an address nobody on the roster holds, or that no channel vouched for. */
   | "unknown_sender"
-  /** A channel with no way back to the diver. */
-  | "channel_unsupported"
   /** Too many messages from this address too fast; nothing was interpreted. */
   | "rate_limited"
   /** `M`: the shop will pick it up, and the message stays on the worklist. */
@@ -79,6 +79,7 @@ export type HandleReplyKeywordInput = {
   inboundMessageId: string;
   now?: Date;
   provider?: NotificationProvider;
+  sms?: SmsProvider;
 };
 
 /**
@@ -242,9 +243,6 @@ export async function handleInboundReplyKeyword(
     const parsed = parseReplyKeyword(message.body);
     return parsed.kind === "none" ? "not_a_keyword" : "unknown_sender";
   }
-  // There is no way to answer an `sms` message yet.
-  if (message.channel === "sms") return "channel_unsupported";
-
   const parsed = parseReplyKeyword(message.body);
   if (parsed.kind === "none") return "not_a_keyword";
   if (await overKeywordCap(db, input.shopId, message, now)) {
@@ -287,11 +285,15 @@ export async function handleInboundReplyKeyword(
       shopId: input.shopId,
       personId: message.personId as string,
       messageId: message.id,
-      body: replyKeywordText({ name: shop.name, timezone: shop.timezone, locale }, reply),
+      body: (message.channel === "sms" ? replyKeywordSmsText : replyKeywordText)(
+        { name: shop.name, timezone: shop.timezone, locale },
+        reply,
+      ),
       sentByPersonId: null,
       marksAnswered,
       now,
       provider: input.provider,
+      sms: input.sms,
     });
     if (sent.status !== "sent") {
       log("reply_keyword.answer_not_sent", "warn", {
