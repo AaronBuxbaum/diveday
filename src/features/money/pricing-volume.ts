@@ -358,7 +358,7 @@ export async function closePricingMonth(
     )
       throw new Error("pricing_close_missing_earlier_month");
     const billed = new Set(earlier.flatMap((row) => row.collections.map((lot) => lot.entryId)));
-    const heldIn = new Map(earlier.map((row) => [row.month, new Set(row.heldCheckouts)]));
+    const heldEarlier = new Set(earlier.flatMap((row) => row.heldCheckouts));
     const confirmedLate = collectionLots(
       entries,
       input.freeUntil ?? new Date(0),
@@ -369,7 +369,7 @@ export async function closePricingMonth(
         entry !== undefined &&
         !billed.has(lot.entryId) &&
         entry.sourceType === "checkout" &&
-        heldIn.get(monthOf(entry))?.has(entry.sourceId) === true &&
+        heldEarlier.has(entry.sourceId) &&
         !(input.endedAt && entry.recordedAt >= input.endedAt)
       );
     });

@@ -18,7 +18,7 @@ Whether the month closes without the unconfirmed receipt, and when its amount is
 How it is held:
 
 - `closePricingMonth` lists every incomplete checkout in the window as `held_checkouts` on the statement and closes the month on the rest.
-- Once a held checkout’s evidence is recorded, its collection keeps its original receipt date; the next close bills that lot, at that close’s rate, if no statement has billed it. A month holds only checkouts inside its own billable window, and only a lot whose own month held its checkout is carried, so money a closed month left free stays free even if the free term later changes.
+- Once a held checkout’s evidence is recorded, its collection keeps its original receipt date; the next close bills that lot, at that close’s rate, if no statement has billed it. A month holds only checkouts inside its own billable window, and only a checkout an earlier statement held is carried, even after a time-zone change, so money a closed month left free stays free even if the free term later changes.
 - A statement past Stripe's meter window that nothing was ever sent for is billed once as a one-off invoice; one with an earlier send attempt is left to a person.
 - Settings > Billing says the held receipts' fee is added to the month they're confirmed in.
 
