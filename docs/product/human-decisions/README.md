@@ -219,6 +219,7 @@ and run the command again.
 | H-20261110-bill-recorded-receipts | Resolved | 2026-11-10 | Bill recorded receipts across payment methods |
 | H-20261110-branch-protection-top-of-stack | Deferred | 2026-11-10 | When should branch protection require the stack result? |
 | H-20261123-badge-logos-shipped | Implemented, legal review pending | 2026-11-23 | Ship official logos beside a shop's affiliation badges |
+| H-20261219-stack-only-related-work | Implemented | 2026-12-19 | Does every branch stack, related or not? |
 
 <!-- human-decision-index:end -->
 

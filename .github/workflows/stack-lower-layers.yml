@@ -4,8 +4,8 @@
 # was cancelled by a push, and nothing re-evaluates it, so GitHub refuses "Merge as a stack" on a
 # layer CI was meant to skip (2026-11-23). After every CI run ends, and when a pull request opens
 # or moves, re-run any such run on a lower layer: the stack gate then answers "not the top",
-# every job skips and `CI result` passes in seconds. The top layer is never touched. The logic and
-# its attempt cap live in scripts/ci-lower-layer-sweep.mjs.
+# every job skips and `CI result` passes as covered by the top. The top layer is
+# never touched. The logic and its attempt cap live in scripts/ci-lower-layer-sweep.mjs.
 #
 # It also watches the top: a red run is retried once after 20 minutes of no push, then reported
 # with a comment and the `ci-stuck` label so a failure never sits silently.

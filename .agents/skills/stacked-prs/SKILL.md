@@ -1,6 +1,6 @@
 ---
 name: stacked-prs
-description: "DiveDay's cross-thread stack policy: branch from the newest open layer, run CI at the top. Use when creating, publishing or landing a layer."
+description: "DiveDay's stack policy: related work stacks on the newest open layer; CI runs on top. Use when creating, publishing or landing a layer."
 ---
 
 # Stacked pull requests
@@ -12,17 +12,20 @@ the top PR: GitHub merges every layer up to it, all or nothing. Registering and 
 
 ## The rule
 
-**Stack everything, across threads: cut every branch from the newest open one, any thread's,
-related or not.** A dependent chain has no other honest shape, and unrelated work stacks because a
-second branch cut from `main` re-edits the same shared files (a `check:repo` row, a baseline, a
-message bundle) and conflicts later, by hand. Only two cases go off `main`: **no stack is open**
-(`git fetch origin main` first, every time), or **a fix that must merge now**. There is no maximum
-depth.
+**Stack only related work** (Aaron, 2026-12-19). Work that depends on an open layer, or shares a
+file with the open stack, is cut from the newest open branch, any thread's: a dependent chain has
+no other honest shape, and two branches that edit the same shared file (a `check:repo` row, a
+baseline, a message bundle) conflict later, by hand. Work whose files are **disjoint** from the
+open stack is cut from `main` (`git fetch origin main` first, every time), so one stuck layer never
+holds it. To tell, run `node scripts/stack-map.mjs` in a checkout of the stack's top
+(`git worktree add --detach <path> origin/<top>`): it lists each layer's own paths. Any overlap
+with the files you will change, or doubt, means stack. A fix that must merge now also goes off
+`main`. There is no maximum depth.
 
 **CI runs on the top layer only** (ADR [20261105-ci-runs-on-the-top-of-the-stack](../../../docs/architecture/decisions/20261105-ci-runs-on-the-top-of-the-stack.md)):
 the account has a fixed number of runners and Aaron merges the whole stack from the top, so
 `stack-gate` in `ci.yml` skips every lower layer, and a slice of CI across layers never happens.
-A lower layer shows a passing `CI result` and skipped jobs, which means untested, not green; label it `ci-now` and re-run (or push) to run CI there when the top is red and Aaron wants to merge up to it. Fix a red top from the top; do not hold a
+A lower layer's `CI result` passes titled **"Covered by #<top>"** over skipped jobs: untested here, its verdict is the top's. Label it `ci-now` and re-run (or push) to run CI there when the top is red and Aaron wants to merge up to it. A branch cut from `main` is in no stack, so `Top of the stack?` runs its CI in full. Fix a red top from the top; do not hold a
 push for the layer below.
 
 ## Commands

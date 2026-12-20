@@ -38,7 +38,7 @@ Read down the left column: *if this goes wrong*, the guardrail in the middle is 
 | A whole shop day does not work end to end | The one-day simulation and the weekly persona walk | nightly; weekly |
 | A rule is edited so the red check turns green | **Referee protection**: a pull request that deletes or loosens a test, lowers a floor, or edits a check must say so in plain words, shows in red on the risk card, and gets a fresh reviewer who reads only those edits | every pull request |
 | A library with a known hole, or one nobody asked for | Dependabot weekly; a new runtime library is an ADR and a line on the risk card | weekly; every pull request |
-| Something merges that should not | `main` requires `CI result`; a lower layer of a stack shows passing but untested, so only the top of a stack merges | always |
+| Something merges that should not | `main` requires `CI result`; a lower layer of a stack passes "Covered by #<top>", untested itself, so only the top of a stack merges | always |
 
 ## How to read the risk card
 

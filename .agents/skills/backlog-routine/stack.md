@@ -49,8 +49,8 @@ the restriction was disqualifying the ordinary case. What it costs is a re-read,
 regression — see [stacked-prs](../stacked-prs/SKILL.md) and ADR
 [20260821-stacked-pull-requests](../../../docs/architecture/decisions/20260821-stacked-pull-requests.md).
 
-None of this is particular to the backlog any more: **stack everything, across threads, and run one
-PR's CI at a time** is the repository-wide shape (AGENTS.md's *Parallel work*, the `stacked-prs`
+None of this is particular to the backlog any more: **stack related work, across threads, and run
+one PR's CI at a time** is the repository-wide shape (AGENTS.md's *Parallel work*, the `stacked-prs`
 skill; stacking since 2026-08-23, the CI half since 2026-10-12). This routine states it in
 its own terms because it is where the habit is most load-bearing, not because it is the only place
 it applies.

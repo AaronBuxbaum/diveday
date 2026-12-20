@@ -62,10 +62,12 @@ AGENTS.md leaves out are in [route-map.md](route-map.md).
   and planned ADR ids. ADR ids are `YYYYMMDD-short-slug`, human decisions `H-YYYYMMDD-slug`; never
   the next integer. No branch-local reservation ledgers. Split by vertical slice or
   non-overlapping paths, and trial-merge the target before calling work complete.
-- **Stack everything, across threads: cut every branch from the newest open one, any thread's,
-  related or not, with `gh stack`** (ADR 20261105-gh-stack-is-the-stack); the mechanics are the
-  **stacked-prs** skill. Give each PR body its position line. A red top is fixed from the top. Only
-  two cases go off `main`: no stack is open, or a fix that must merge now.
+- **Stack related work, across threads, with `gh stack`** (ADR 20261105-gh-stack-is-the-stack;
+  Aaron, 2026-12-19): work that depends on an open layer, or shares a file with the open stack,
+  cuts from the newest open branch, any thread's. Work whose files `node scripts/stack-map.mjs`
+  (run in a checkout of the stack's top) shows disjoint from every layer cuts from `main`, as does
+  a fix that must merge now; in doubt, stack. The mechanics are the **stacked-prs** skill. Give
+  each stacked PR body its position line. A red top is fixed from the top.
 - **Push less often.** A push cancels the PR's run in flight. Batch fixes into one push, hold a
   layer's push until the layer below is green, and push a stack cascade once.
 - Before fixing a failing or flaky test, search open PRs for one touching the same spec or test;
