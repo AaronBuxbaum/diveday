@@ -3,11 +3,14 @@ import { issueDiverSignIn, startDiverSession } from "@/db/accounts/diver-sign-in
 import type { AppDb } from "@/db/client";
 import { holdSend } from "@/db/messages/held-sends";
 import { grantPackageEntitlements } from "@/db/money/dive-packages";
+import { SETTLEMENT_ON_CANCELLED_SEAT } from "@/db/money/payment-operations";
 import { startIncidentReport } from "@/db/safety/incident-reports";
+import { paymentOperationIntents } from "@/db/schema";
 import { createDemoShop } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
+import { FILLED_NUMBER } from "./discover";
 import { LEAK_MARKER, type ShopAFingerprint } from "./oracle";
 import type { Perspective } from "./plan";
 
@@ -469,7 +472,31 @@ async function addWhatTheSeedLacks(db: AppDb, a: Shop, picked: Record<string, un
       validUntil: null,
     });
   }
-  return { token: session.token, sendId: held.id, reportId: report.reportId };
+  const holdId = await holdReceiptsOnCancelledSeat(db, a, picked);
+  return { token: session.token, sendId: held.id, reportId: report.reportId, holdId };
+}
+
+async function holdReceiptsOnCancelledSeat(
+  db: AppDb,
+  a: Shop,
+  picked: Record<string, unknown>,
+): Promise<string> {
+  const hold = {
+    shopId: a.id,
+    bookingId: picked.bookingId as string,
+    kind: "refund" as const,
+    amountCents: FILLED_NUMBER,
+    errorMessage: SETTLEMENT_ON_CANCELLED_SEAT,
+  };
+  const [byCheckout] = await db
+    .insert(paymentOperationIntents)
+    .values([
+      { ...hold, checkoutId: picked.checkoutId as string, stripeObjectId: "py_swept_checkout" },
+      { ...hold, orderId: picked.orderId as string, stripeObjectId: "py_swept_order" },
+    ])
+    .returning({ id: paymentOperationIntents.id });
+  if (!byCheckout) throw new Error("cross-shop fixture: no held receipt in shop A");
+  return byCheckout.id;
 }
 
 export async function buildTwoShops(db: AppDb): Promise<TwoShops> {
@@ -630,4 +657,5 @@ export const FILLABLE_NAMES: ReadonlySet<string> = new Set([
   "seatName",
   "sourceSizesChosen",
   "seatsLeftBehind",
+  "holdId",
 ]);

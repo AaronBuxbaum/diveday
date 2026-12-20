@@ -14,7 +14,7 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import { paidAfterCancelDetailText } from "@/i18n/today-office-labels";
 import { unseededTestDb } from "@/test/db";
 import { recordCheckoutCollection } from "../collection-ledger";
-import { getBookingPayment, setBookingPaymentIfNotFinal } from "../payments";
+import { setBookingPaymentIfNotFinal } from "../payments";
 import { recordStripeChargeRefund } from "./external";
 
 async function partyWithCancelledCompanions(cancelled = 1) {

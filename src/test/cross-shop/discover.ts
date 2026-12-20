@@ -23,6 +23,8 @@ import { parseSync } from "oxc-parser";
 /** One value a function takes: a positional parameter or a field of an object parameter. */
 type Slot = { name: string; optional: boolean; typed?: TypedFill };
 
+export const FILLED_NUMBER = 1;
+
 export type TypedFill =
   | { value: string | number | boolean }
   | { like: "now" | "windowStart" | "windowEnd" };
@@ -218,7 +220,7 @@ function typedFill(type: unknown, lookup: TypeLookup, depth = 0): TypedFill | un
     case "TSBooleanKeyword":
       return { value: false };
     case "TSNumberKeyword":
-      return { value: 1 };
+      return { value: FILLED_NUMBER };
     case "TSUnionType":
       return (type.types as Node[])
         .map((member) => typedFill(member, lookup, depth + 1))
