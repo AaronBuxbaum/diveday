@@ -390,8 +390,8 @@ describe("howItWent: head counts", () => {
 });
 
 describe("seatsTurnedAway", () => {
-  const priya = { bookingId: "b-priya", fullName: "Priya Sharma" } as IncidentRosterEntry;
-  const sam = { bookingId: "b-sam", fullName: "Sam Lee" } as IncidentRosterEntry;
+  const priya = diver("Priya Sharma", { bookingId: "b-priya" });
+  const sam = diver("Sam Lee", { bookingId: "b-sam" });
 
   it("names a seat the desk turned away even after the boat recorded it", () => {
     expect(
@@ -426,15 +426,8 @@ describe("seatsTurnedAway", () => {
   it("names a seat the desk turned away and the crew then boarded, with the original reason", () => {
     const boarded = {
       ...priya,
-      rollCall: [
-        {
-          checkpoint: "departure",
-          label: "boarded",
-          occurredAt: "2026-11-28T15:00:00Z",
-          recordedByName: "Sam",
-        },
-      ],
-    } as unknown as IncidentRosterEntry;
+      rollCall: [result("departure", "boarded", "2026-11-28T15:00:00Z")],
+    };
     const refused = new Map([
       ["b-priya", { reason: "card" as const, at: new Date("2026-11-28T14:00:00Z") }],
     ]);
@@ -447,31 +440,12 @@ describe("seatsTurnedAway", () => {
     expect(
       seatsTurnedAway(
         [],
-        [
-          {
-            ...boarded,
-            rollCall: [
-              {
-                checkpoint: "departure",
-                label: "boarded",
-                occurredAt: "2026-11-28T13:00:00Z",
-                recordedByName: "Sam",
-              },
-            ],
-          } as unknown as IncidentRosterEntry,
-        ],
+        [{ ...boarded, rollCall: [result("departure", "boarded", "2026-11-28T13:00:00Z")] }],
         [],
         refused,
       ),
     ).toEqual([]);
     // Refused and then reinstated by the desk, never boarded: not listed.
-    expect(
-      seatsTurnedAway(
-        [],
-        [{ ...priya, rollCall: [] } as unknown as IncidentRosterEntry],
-        [],
-        refused,
-      ),
-    ).toEqual([]);
+    expect(seatsTurnedAway([], [{ ...priya, rollCall: [] }], [], refused)).toEqual([]);
   });
 });

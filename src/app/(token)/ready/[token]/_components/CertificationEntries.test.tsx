@@ -23,10 +23,10 @@ afterEach(cleanup);
 function item(actionable: DiverChecklistItem["actionable"]): DiverChecklistItem {
   return {
     category: "certification",
-    state: "your_turn",
+    state: "action",
     detailCode: "certification_missing",
     actionable,
-  } as unknown as DiverChecklistItem;
+  };
 }
 
 function summaries(container: HTMLElement) {
