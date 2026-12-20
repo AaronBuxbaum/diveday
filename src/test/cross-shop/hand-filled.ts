@@ -75,4 +75,8 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
   ],
   ["trips/blowout-texts.ts:textBlowoutSeat", blowoutSeat],
   ...WAIVER_RECORDS_HAND_FILLED,
+  [
+    "waivers/waivers-requests.ts:refusalHoldsSend",
+    (p) => [{ shopId: p.shop.id, actorPersonId: null, personId: p.values.refusedPersonId }],
+  ],
 ]);

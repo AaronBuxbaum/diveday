@@ -94,18 +94,17 @@ type IssueWaiverInput = {
 type OpenReleaseInput = Omit<IssueWaiverInput, "actorPersonId"> & { actorPersonId: string | null };
 
 /**
- * **Open a release and hand back a key that signs it**, for the fact layer
- * (`src/db/facts`) and the tests: the diver's side of a release, without a
- * link anyone was sent. A seat's key is its thread key; a release with no seat
- * gets a fresh release link (`release_link`), whose key it returns, so the
- * signature spends it as an emailed link's would. Nothing here returns a token,
- * and no staff surface calls it: a staffer's link is the counter link
- * (`issueAndDeliverPersonWaiver`).
+ * **Open a release and hand back a key that signs it**, for the fact layer (`src/db/facts`) and
+ * the tests: the diver's side of a release, without a link anyone was sent. A seat's key is its
+ * thread key; a release with no seat gets a fresh release link (`release_link`), whose key it
+ * returns, so the signature spends it as an emailed link's would. No token comes back, and no
+ * staff surface calls it: a staffer's link is the counter link (`issueAndDeliverPersonWaiver`).
  */
 export async function issueWaiverRequest(
   db: DbExecutor,
   input: IssueWaiverInput,
 ): Promise<IssueWaiverOutcome> {
+  // mutation-ok: an actor id is a uuid or absent, never empty, so ?? and || agree
   const opened = await openRelease(db, { ...input, actorPersonId: input.actorPersonId ?? null });
   if (!opened.ok) return opened;
   if (input.bookingId) {
@@ -127,17 +126,11 @@ export async function issueWaiverRequest(
 export type OpenThreadWaiverOutcome = { ok: true; recordId: string } | IssueWaiverRefusal;
 
 /**
- * **Open the seat's release in the diver's own thread**.
- *
- * The caller has verified the readiness capability for `bookingId`; the
- * release is then signed on that same link (`/ready/<token>/waiver`), so no
- * waiver link is handed to anyone.
- *
- * A live record on the current terms is kept, with its draft; anything else
- * is superseded by a fresh one (`openRelease`).
- *
- * The booking confirmation opens it too (`openJoinSignStep`), for the
- * readiness link it carries: the mail's Sign step is that link's
+ * **Open the seat's release in the diver's own thread**. The caller has verified the readiness
+ * capability for `bookingId`, and the release is signed on that same link
+ * (`/ready/<token>/waiver`), so no waiver link is handed to anyone. A live record on the current
+ * terms is kept, with its draft; anything else is superseded by a fresh one (`openRelease`). The
+ * booking confirmation opens it too (`openJoinSignStep`): the mail's Sign step is that link's
  * `/ready/<token>/waiver`, never a waiver link.
  */
 export async function openWaiverInThread(
@@ -174,7 +167,8 @@ async function standingRefusalAt(
   shopId: string,
   personId: string,
   at: Date,
-): Promise<Date | null> {
+): Promise<Date | null | undefined> {
+  // mutation-ok: a template's material generation starts at 1, so ?? and || agree
   const generation = (await getCurrentWaiverTemplate(db, shopId))?.materialGeneration ?? null;
   const effective = effectiveWaiverForBooking({
     bookingWaiver: null,
@@ -183,12 +177,14 @@ async function standingRefusalAt(
     currentTemplateVersion: generation,
     now: at,
   });
+  // mutation-ok: only a standing refusal carries a decline stamp, so the check and the stamp agree
   return waiverStanding(effective) === "medical_not_cleared"
-    ? (effective?.medicalClearanceDeclinedAt ?? null)
+    ? effective?.medicalClearanceDeclinedAt
     : null;
 }
 
 async function mayRetireRefusal(db: DbExecutor, shopId: string, actorPersonId: string | null) {
+  // mutation-ok: a null actor holds no staff role, so the lookup would answer false as well
   if (actorPersonId === null) return false;
   return can(await loadActiveStaffRoles(db, shopId, actorPersonId), "retireMedicalRefusal");
 }
@@ -204,26 +200,18 @@ export async function refusalHoldsSend(
     at?: Date;
   },
 ): Promise<boolean> {
-  const seats =
-    input.bookingIds && input.bookingIds.length > 0
-      ? await db
-          .select({ personId: bookings.personId, bookingId: bookings.id })
-          .from(bookings)
-          .where(
-            and(eq(bookings.shopId, input.shopId), inArray(bookings.id, [...input.bookingIds])),
-          )
-      : [];
+  const { bookingIds = [], at = nowDate() } = input;
+  const seats = await db
+    .select({ personId: bookings.personId, bookingId: bookings.id })
+    .from(bookings)
+    .where(and(eq(bookings.shopId, input.shopId), inArray(bookings.id, [...bookingIds])));
   const targets = [
+    // mutation-ok: no refusal stands over an absent person, so naming one changes nothing
     ...(input.personId ? [{ personId: input.personId, bookingId: null }] : []),
     ...seats,
   ];
   for (const target of targets) {
-    const refusedAt = await standingRefusalAt(
-      db,
-      input.shopId,
-      target.personId,
-      input.at ?? nowDate(),
-    );
+    const refusedAt = await standingRefusalAt(db, input.shopId, target.personId, at);
     if (!refusedAt) continue;
     const [given] = await db
       .select({ id: waiverRecords.id })
@@ -239,8 +227,7 @@ export async function refusalHoldsSend(
           isNull(waiverRecords.supersededAt),
           gt(waiverRecords.createdAt, refusedAt),
         ),
-      )
-      .limit(1);
+      );
     if (!given) return !(await mayRetireRefusal(db, input.shopId, input.actorPersonId));
   }
   return false;
