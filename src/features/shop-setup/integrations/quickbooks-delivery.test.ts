@@ -64,15 +64,15 @@ describe("deliverQuickBooksEvent — refund receipts", () => {
     const { db, shop } = ctx;
     const integration = await connectedIntegration(db, shop.id);
     const calls: { url: string; body: Record<string, unknown> }[] = [];
-    const fetchImpl = (async (url: string, init: { body: string }) => {
-      calls.push({ url, body: JSON.parse(init.body) });
+    const fetchImpl = async (url: string, init: RequestInit) => {
+      calls.push({ url, body: JSON.parse(String(init.body)) });
       const entity = url.includes("refundreceipt") ? "RefundReceipt" : "SalesReceipt";
       return {
         ok: true,
         status: 200,
         json: async () => ({ [entity]: { Id: String(calls.length) } }),
       };
-    }) as unknown as typeof fetch;
+    };
     for (const eventType of ["order.paid", "order.refunded"] as const) {
       const event = await enqueueIntegrationEvent(db, {
         shopId: shop.id,
@@ -110,15 +110,15 @@ describe("deliverQuickBooksEvent — refund receipts", () => {
 
     const bodies: unknown[] = [];
     let nextId = 100;
-    const fetchImpl = (async (_url: string, init: { body: string }) => {
-      bodies.push(JSON.parse(init.body));
+    const fetchImpl = async (_url: string, init: RequestInit) => {
+      bodies.push(JSON.parse(String(init.body)));
       nextId += 1;
       return {
         ok: true,
         status: 200,
         json: async () => ({ RefundReceipt: { Id: String(nextId) } }),
       };
-    }) as unknown as typeof fetch;
+    };
 
     const first = await enqueueIntegrationEvent(db, {
       shopId: shop.id,
@@ -157,10 +157,10 @@ describe("deliverQuickBooksEvent — refund receipts", () => {
     const integration = await connectedIntegration(db, shop.id);
 
     let calls = 0;
-    const fetchImpl = (async () => {
+    const fetchImpl = async () => {
       calls += 1;
       return { ok: true, status: 200, json: async () => ({ RefundReceipt: { Id: "101" } }) };
-    }) as unknown as typeof fetch;
+    };
 
     const event = await enqueueIntegrationEvent(db, {
       shopId: shop.id,
@@ -184,10 +184,10 @@ describe("deliverQuickBooksEvent — refund receipts", () => {
     const integration = await connectedIntegration(db, shop.id);
 
     let calls = 0;
-    const fetchImpl = (async () => {
+    const fetchImpl = async () => {
       calls += 1;
       return { ok: true, status: 200, json: async () => ({ SalesReceipt: { Id: "201" } }) };
-    }) as unknown as typeof fetch;
+    };
 
     const event = await enqueueIntegrationEvent(db, {
       shopId: shop.id,
@@ -209,10 +209,10 @@ describe("deliverQuickBooksEvent — refund receipts", () => {
     const { db, shop } = ctx;
     const integration = await connectedIntegration(db, shop.id);
     let calls = 0;
-    const fetchImpl = (async () => {
+    const fetchImpl = async () => {
       calls += 1;
       return { ok: true, status: 200, json: async () => ({}) };
-    }) as unknown as typeof fetch;
+    };
     const event = await enqueueIntegrationEvent(db, {
       shopId: shop.id,
       eventType: "order.paid",
@@ -251,12 +251,11 @@ describe("deliverQuickBooksEvent — refund receipts", () => {
         ok: true,
         status: 200,
         json: () => new Promise(() => {}),
-      } as Response;
+      };
     });
-    const fetchImpl = fetchMock as unknown as typeof fetch;
 
     await expect(
-      deliverQuickBooksEvent(db, integration, event, CONFIG, fetchImpl, controller.signal),
+      deliverQuickBooksEvent(db, integration, event, CONFIG, fetchMock, controller.signal),
     ).rejects.toThrow("Integration delivery deadline exceeded");
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
@@ -285,13 +284,7 @@ describe("deliverQuickBooksEvent — refund receipts", () => {
     const fetchMock = vi.fn(async () => {
       throw new IntegrationDeliveryDeadlineError();
     });
-    const result = await deliverQuickBooksEvent(
-      db,
-      expired,
-      event,
-      CONFIG,
-      fetchMock as unknown as typeof fetch,
-    );
+    const result = await deliverQuickBooksEvent(db, expired, event, CONFIG, fetchMock);
 
     expect(result).toEqual({
       status: "failed",
@@ -325,19 +318,19 @@ describe("deliverQuickBooksEvent — voids", () => {
   }
 
   function recordingFetch() {
-    const calls: { url: string; method: string; body: unknown }[] = [];
-    const fetchImpl = (async (url: string, init: { method: string; body?: string }) => {
+    const calls: { url: string; method: string | undefined; body: unknown }[] = [];
+    const fetchImpl = async (url: string, init: RequestInit) => {
       calls.push({
         url,
         method: init.method,
-        body: init.body ? JSON.parse(init.body) : undefined,
+        body: init.body ? JSON.parse(String(init.body)) : undefined,
       });
       return {
         ok: true,
         status: 200,
         json: async () => ({ SalesReceipt: { Id: "55", SyncToken: "3" } }),
       };
-    }) as unknown as typeof fetch;
+    };
     return { calls, fetchImpl };
   }
 
