@@ -1,6 +1,6 @@
 # 20261112-roll-call-observes-evidence — Resolve roll-call conflicts from observed evidence
 
-- **Status:** Proposed
+- **Status:** Accepted 2026-12-20 (Aaron Buxbaum, in session)
 - **Date:** 2026-11-12
 
 ## Context

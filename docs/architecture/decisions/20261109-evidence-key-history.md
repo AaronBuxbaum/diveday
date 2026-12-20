@@ -1,6 +1,6 @@
 # 20261109-evidence-key-history — Keep signing key identity with evidence seals
 
-- **Status:** Proposed
+- **Status:** Accepted 2026-12-20 (Aaron Buxbaum, in session)
 - **Date:** 2026-11-09
 
 ## Context

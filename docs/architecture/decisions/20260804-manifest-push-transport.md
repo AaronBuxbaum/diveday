@@ -1,6 +1,6 @@
 # 20260804-manifest-push-transport — Keep SSE on Vercel for now; API Gateway WebSockets is the designated migration target
 
-- **Status:** Proposed
+- **Status:** Accepted 2026-12-20 (Aaron Buxbaum, in session)
 - **Date:** 2026-08-04
 
 ## Context

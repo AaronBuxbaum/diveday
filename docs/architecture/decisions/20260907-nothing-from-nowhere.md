@@ -1,6 +1,6 @@
 # 20260907-nothing-from-nowhere — Every change on screen comes from somewhere, anything a finger is on obeys it, and one physics governs all of it
 
-- **Status:** Proposed — pending H-20260907-diveday-move-like-thing a and c (the spring's ration, and whether structural motion
+- **Status:** Accepted 2026-12-20 (Aaron Buxbaum, in session) for the moves that shipped and still run; the Wallet pass now lives in [20261110-native-wallet-passes](20261110-native-wallet-passes.md). Earlier: pending H-20260907-diveday-move-like-thing a and c (the spring's ration, and whether structural motion
   reaches the roll call). **H-20260907-diveday-move-like-thing b decided 2026-09-07 (Aaron Buxbaum, in session): yes, the Wallet
   pass** — built now and shipped dark until the credentials are held; the implementation spec is
   [SPEC.md](../../design/canvases/20260907-nothing-from-nowhere/SPEC.md). Slices 18a–18f in the roadmap; **18a–18d shipped 2026-09-07**,
