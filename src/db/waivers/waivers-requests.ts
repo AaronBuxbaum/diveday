@@ -7,7 +7,8 @@
  */
 
 import { randomUUID } from "node:crypto";
-import { and, eq, gt, isNull, or } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, or } from "drizzle-orm";
+import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import { mintCapability } from "@/db/accounts/capabilities";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
 import { lockSeatRows } from "@/db/bookings/seat-locks";
@@ -25,17 +26,21 @@ import {
 } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { issueWaiverRecord, supersedeLiveWaivers } from "@/db/waivers/waiver-records";
+import { can } from "@/lib/accounts/authz";
 import { isHeldToMedical } from "@/lib/bookings/participant-types";
 import { type GuardianSigner, guardianSignatureMissing } from "@/lib/people/guardian";
 import { nowDate } from "@/lib/time/clock";
 import {
   bookingRecordLapsed,
+  effectiveWaiverForBooking,
   isCompletedWaiverCurrent,
   isUnclearedReferral,
   waiverClockInstant,
+  waiverStanding,
 } from "@/lib/waivers/waivers";
 import { WAIVER_STATE_COLUMNS } from "./waiver-record-columns";
 import { seatMinorDeclared } from "./waiver-signing";
+import { listSignedWaiversByPerson } from "./waivers-audit";
 import { threadWaiverKey, type WaiverKey, waiverLinkDoor } from "./waivers-completion";
 import { getCurrentWaiverTemplate, shopTimezone } from "./waivers-templates";
 
@@ -47,6 +52,7 @@ export type IssueWaiverRefusal = {
     | "person_not_found"
     | "template_not_found"
     | "already_completed"
+    | "not_authorized"
     /**
      * The booking is a held seat (`identity_unconfirmed_at`): whoever holds
      * the link may not be the matched person, so none is issued until the
@@ -81,6 +87,7 @@ type IssueWaiverInput = {
   personId?: string;
   expectedPersonId?: string;
   expectedTripId?: string;
+  actorPersonId?: string | null;
   now?: Date;
 };
 
@@ -139,6 +146,7 @@ export async function openWaiverInThread(
     /** The seat's holder and departure the caller observed; a move between reads refuses. */
     expectedPersonId: string;
     expectedTripId: string;
+    actorPersonId?: string | null;
     now?: Date;
   },
 ): Promise<OpenThreadWaiverOutcome> {
@@ -153,9 +161,52 @@ export async function openWaiverInThread(
  */
 export async function openPersonRelease(
   db: DbExecutor,
-  input: { shopId: string; personId: string; now?: Date },
+  input: { shopId: string; personId: string; actorPersonId?: string | null; now?: Date },
 ): Promise<OpenedRelease | IssueWaiverRefusal> {
   return openRelease(db, { ...input, expectedPersonId: input.personId });
+}
+
+export async function refusalBarsStaffer(
+  db: DbExecutor,
+  input: {
+    shopId: string;
+    actorPersonId: string;
+    personIds?: readonly string[];
+    bookingIds?: readonly string[];
+    at?: Date;
+  },
+): Promise<boolean> {
+  const seatHolders =
+    input.bookingIds && input.bookingIds.length > 0
+      ? await db
+          .select({ personId: bookings.personId })
+          .from(bookings)
+          .where(
+            and(eq(bookings.shopId, input.shopId), inArray(bookings.id, [...input.bookingIds])),
+          )
+      : [];
+  const personIds = [
+    ...new Set([...(input.personIds ?? []), ...seatHolders.map((seat) => seat.personId)]),
+  ];
+  if (personIds.length === 0) return false;
+  const generation = (await getCurrentWaiverTemplate(db, input.shopId))?.materialGeneration ?? null;
+  const signed = await listSignedWaiversByPerson(db, input.shopId, personIds);
+  const refused = personIds.some(
+    (personId) =>
+      waiverStanding(
+        effectiveWaiverForBooking({
+          bookingWaiver: null,
+          personSignedWaivers: signed.get(personId) ?? [],
+          currentTemplateVersion: generation,
+          now: input.at ?? nowDate(),
+        }),
+      ) === "medical_not_cleared",
+  );
+  if (!refused) return false;
+  return !can(
+    await loadActiveStaffRoles(db, input.shopId, input.actorPersonId),
+    "retireMedicalRefusal",
+  );
 }
 
 /**
@@ -394,6 +445,17 @@ async function openRelease(
       : cleanPersonReleaseStands;
     if (alreadyStanding) {
       return { ok: false, reason: "already_completed" };
+    }
+    if (
+      input.actorPersonId &&
+      (await refusalBarsStaffer(tx, {
+        shopId: input.shopId,
+        actorPersonId: input.actorPersonId,
+        personIds: [personId],
+        at: clockAt,
+      }))
+    ) {
+      return { ok: false, reason: "not_authorized" };
     }
 
     // The release this diver already has open, kept with its draft, while it

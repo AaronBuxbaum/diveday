@@ -2,7 +2,9 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { drysuitCardWarningText } from "@/i18n/rental-labels";
 import { shopPath } from "@/lib/platform/staff-notices";
+import { formatCalendarDate } from "@/lib/time/calendar-date";
 import { formatShortDate } from "@/lib/time/format";
+import { physicianAnswerDay } from "@/lib/waivers/physician-answer-day";
 import type { RowNotices } from "./roster-row-notices";
 import type { RosterSeat } from "./roster-seat";
 
@@ -81,7 +83,7 @@ export function rowReasonLines(seat: RowReasonLinesInput) {
           {
             key: "earlier-refusal",
             text: t("trips.roster.earlierRefusal", {
-              date: formatShortDate(earlierRefusal.at, locale, shopTimezone),
+              date: formatCalendarDate(physicianAnswerDay(earlierRefusal, shopTimezone), locale),
             }),
             tone: "warning" as const,
             actions: (

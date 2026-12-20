@@ -181,11 +181,34 @@ describe("an earlier physician refusal under a cleared release", () => {
 
     const line = screen.getByText(/A physician did not clear this person on/);
     expect(line).toBeVisible();
-    expect(line.textContent).toMatch(/Aug\s1 \(earlier waiver\)/);
+    expect(line.textContent).toMatch(/Aug\s1, 2026 \(earlier waiver\)/);
     const link = within(line.closest("li") as HTMLElement).getByRole("link", {
       name: "View the physician’s decision",
     });
     expect(link).toHaveAttribute("href", "/shop/blue-mantis/divers/p-r/waivers/w-refused");
+  });
+
+  it("names the physician's evaluation day, not the day the answer was recorded", () => {
+    const seat = seatFacts(entry("x", "Priya Sharma"), {
+      readiness: new Map([["x", readinessRow("ready")]]) as ReadinessByBooking,
+      waivers: new Map([["x", signedWaiver]]) as WaiverByBooking,
+    });
+    const { reasonLines } = rowReasonLines({
+      ...seat,
+      recencyText: null,
+      linkAction: "",
+      medicalActions: null,
+      earlierRefusal: {
+        recordId: "w-refused",
+        personId: "person-x",
+        at: new Date("2026-07-21T15:00:00.000Z"),
+        evaluatedOn: "2026-07-20",
+      },
+      earlierReferral: null,
+      moreHoldsBehindConfirmation: false,
+    });
+    const line = reasonLines.find((reason) => reason.key === "earlier-refusal");
+    expect(line?.text).toMatch(/Jul\s20, 2026 \(earlier waiver\)/);
   });
 
   it("says nothing on a held seat: the refusal is the matched person's history", () => {

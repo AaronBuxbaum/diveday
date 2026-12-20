@@ -549,6 +549,7 @@ export async function issueAndDeliverWaiver(
         bookingId,
         expectedPersonId,
         expectedTripId,
+        actorPersonId: options.actorPersonId,
         now: options.now,
       });
       if (!opened.ok && opened.reason === "already_completed") {
@@ -633,7 +634,8 @@ export async function issueAndDeliverPersonWaiver(
         .where(and(eq(people.id, personId), eq(people.shopId, shopId)))
         .limit(1);
       if (!ctx) return null;
-      const outcome = await openPersonRelease(tx, { shopId, personId, now: options.now });
+      const { actorPersonId, now } = options;
+      const outcome = await openPersonRelease(tx, { shopId, personId, actorPersonId, now });
       if (!outcome.ok) {
         return {
           ok: false as const,
@@ -1129,20 +1131,18 @@ export async function deliverWaiverBatch(
   > = [...new Set(input.bookingIds)].map((bookingId) => ({ kind: "booking", bookingId }));
   if (input.personId) targets.push({ kind: "person", personId: input.personId });
   for (const target of targets) {
+    const sender = { channel: input.channel, actorPersonId: input.actorPersonId };
     const result =
       target.kind === "person"
         ? await issueAndDeliverPersonWaiver(db, shopId, target.personId, {
-            channel: input.channel,
-            actorPersonId: input.actorPersonId,
+            ...sender,
             guardianPresent: input.guardianPresent,
           })
-        : await issueAndDeliverWaiver(db, shopId, target.bookingId, { channel: input.channel });
+        : await issueAndDeliverWaiver(db, shopId, target.bookingId, sender);
     if (!result.ok) {
-      if (result.reason === "already_completed") {
-        outcome.alreadyDone.push(result.diverName ?? "");
-      } else {
-        outcome.errors.push(result.diverName ?? "");
-      }
+      (result.reason === "already_completed" ? outcome.alreadyDone : outcome.errors).push(
+        result.diverName ?? "",
+      );
       continue;
     }
     if (result.delivery === "sent") {
