@@ -11,8 +11,11 @@ import {
   whatsAppReplyWindowOpen,
 } from "@/lib/messages/inbox";
 import {
+  type CourtesyDelivery,
   type NotificationProvider,
   recipientLocale,
+  type SmsProvider,
+  smsProviderFromEnvironment,
   staffReplySubject,
   threadableMessageId,
   whatsAppReopenText,
@@ -21,6 +24,7 @@ import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import { getInboundMessage, lastInboundAt, recordStaffReply } from "./inbound-messages";
 import { sendNotification } from "./notifications";
+import { stopListedSmsProvider } from "./sms-opt-outs";
 import {
   getShopWhatsAppAccount,
   type WhatsAppSenderOptions,
@@ -70,6 +74,7 @@ export type SendStaffReplyInput = {
   provider?: NotificationProvider;
   /** Tests supply a key and a fake fetch; production reads the environment. */
   whatsApp?: WhatsAppSenderOptions;
+  sms?: SmsProvider;
 };
 
 /**
@@ -106,6 +111,14 @@ export type SendStaffReplyResult =
       reason: "not_configured" | "send_failed";
     };
 
+function recordedDelivery(delivery: CourtesyDelivery) {
+  if (delivery.status === "sent") {
+    return { status: "sent" as const, providerMessageId: delivery.providerMessageId };
+  }
+  if (delivery.status === "not_configured") return { status: "not_configured" as const };
+  return { status: "failed" as const, errorCode: delivery.errorCode, detail: delivery.detail };
+}
+
 /**
  * Send one reply from the shop, and record what happened to it.
  *
@@ -129,9 +142,9 @@ export async function sendStaffReply(
   if (!message || message.personId !== input.personId) {
     return { status: "refused", reason: "message_not_found" };
   }
-  // SMS cannot be answered yet, and a booking-page ask (H-20261014-ask-to-move) has no
-  // address of its own: the shop calls or writes from the record.
-  if (message.channel === "sms" || message.channel === "page") {
+  // A booking-page ask has no address (H-20261014-ask-to-move); SMS carries only
+  // DiveDay's keyword answers (H-20261220-reply-keywords-by-text).
+  if (message.channel === "page" || (message.channel === "sms" && input.sentByPersonId !== null)) {
     return { status: "refused", reason: "channel_unsupported" };
   }
 
@@ -167,6 +180,24 @@ export async function sendStaffReply(
     id: replyId,
   };
 
+  if (message.channel === "sms") {
+    const delivery = await stopListedSmsProvider(
+      db,
+      input.sms ?? smsProviderFromEnvironment(),
+    ).send({
+      to: replyDestination("sms", message.fromAddress),
+      body,
+    });
+    await recordStaffReply(db, { ...common, delivery: recordedDelivery(delivery) });
+    if (delivery.status === "sent") return { status: "sent", channel: "sms", replyId };
+    return {
+      status: "failed",
+      channel: "sms",
+      replyId,
+      reason: delivery.status === "not_configured" ? "not_configured" : "send_failed",
+    };
+  }
+
   if (message.channel === "whatsapp") {
     // The window is a fact about the diver, not about this message: it is
     // whenever they last wrote on WhatsApp, which may be a later message than
@@ -184,15 +215,7 @@ export async function sendStaffReply(
       to: replyDestination("whatsapp", message.fromAddress),
       body,
     });
-    await recordStaffReply(db, {
-      ...common,
-      delivery:
-        delivery.status === "sent"
-          ? { status: "sent", providerMessageId: delivery.providerMessageId }
-          : delivery.status === "not_configured"
-            ? { status: "not_configured" }
-            : { status: "failed", errorCode: delivery.errorCode, detail: delivery.detail },
-    });
+    await recordStaffReply(db, { ...common, delivery: recordedDelivery(delivery) });
     if (delivery.status === "sent") {
       return { status: "sent", channel: "whatsapp", replyId };
     }
@@ -288,6 +311,7 @@ export type SendWhatsAppReopenInput = {
   now?: Date;
   /** Tests supply a key and a fake fetch; production reads the environment. */
   whatsApp?: WhatsAppSenderOptions;
+  sms?: SmsProvider;
 };
 
 /**

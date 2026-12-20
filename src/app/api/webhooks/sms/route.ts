@@ -5,6 +5,7 @@ import { markPhoneRunningLate } from "@/features/boarding/running-late";
 import { shopForSmsSender } from "@/features/messages/sms-sender";
 import {
   answerLateByText,
+  handleSmsKeyword,
   noteCancelByText,
   parseSmsDeliveryEvent,
   parseSmsReply,
@@ -54,6 +55,18 @@ export async function POST(request: Request) {
       outcome: outcome.status,
       answer,
     });
+    return new Response(null, { status: 200 });
+  }
+  if (reply.kind === "keyword") {
+    const db = await getDb();
+    const outcome = await handleSmsKeyword(db, {
+      phone: reply.phone,
+      body: reply.body,
+      receivedAt: new Date(message.Timestamp),
+      providerMessageId: message.MessageId,
+      senderShopId: await shopForSmsSender(db, reply.destinationNumber),
+    });
+    log("sms_webhook.reply_applied", "info", { kind: reply.kind, outcome });
     return new Response(null, { status: 200 });
   }
   if (reply.kind === "cancel_asked") {

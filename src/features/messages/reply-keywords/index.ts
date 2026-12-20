@@ -1,5 +1,5 @@
 /** reply-keywords public contract. Internals are imported only within this module. */
 
-export { parseReplyKeyword } from "./rules";
+export { CONFIRMATION_WINDOW_MS, parseReplyKeyword } from "./rules";
 
-export { handleInboundReplyKeyword } from "./store";
+export { handleInboundReplyKeyword, type ReplyKeywordOutcome } from "./store";

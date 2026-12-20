@@ -159,6 +159,24 @@ describe("ErrorToast", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  it("rises in and leaves through the shared exit, unless it is told to arrive still", async () => {
+    vi.useFakeTimers();
+    render(
+      <>
+        <ErrorToast message="Moving" durationMs={1000} />
+        <ErrorToast message="Still" durationMs={1000} still />
+      </>,
+    );
+    const [moving, still] = screen.getAllByRole("alert");
+    expect(moving).toHaveClass("rise-in");
+    expect(still.className).not.toMatch(/rise-in|toast-dismiss/);
+    await act(async () => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(moving).toHaveClass("toast-dismiss");
+    expect(screen.getAllByRole("alert")).toEqual([moving]);
+  });
+
   it("is where a form refusal and a danger notice go", () => {
     render(
       <>
