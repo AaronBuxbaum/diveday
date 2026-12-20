@@ -1885,8 +1885,18 @@
   **signing a fresh release** — a new questionnaire, a new record, which is also the honest thing
   to do with a disclosure that is now months old. The act is **Send a new waiver** on the refused
   diver's roster row: one owner/manager tap (`retireMedicalRefusal` in `src/db/waivers/waivers.ts`) that
-  marks the refused record superseded and emails a fresh link. The refusal stays on file and
-  **keeps outranking every older signature** (`isStandingRefusal` in `src/lib/waivers/waivers.ts`), so the
+  marks the refused record superseded and emails a fresh link. Recording the "no" closes every
+  release the diver still had open to sign, with a seat or without, so nothing opened before the
+  answer can be signed after it. While the refusal stands nothing else opens, reuses or replaces a
+  release for them: any other staff send (the diver record, Today, another of their seats, the
+  counter QR) is the same act and is refused to anyone but an owner or manager, and the diver's own
+  doors (the shop's sign-up form, a dead link's rescue, their readiness link, a parent's page) open
+  nothing (`openRelease` and `refusalHoldsSend` in `src/db/waivers/waivers-requests.ts`). Once Send
+  a new waiver has opened the fresh release, any staffer may hand that release over (Copy link,
+  Text, Email), and the diver may sign it from their own link. Paper at the desk is its own door:
+  any staffer's paper retires the refusal and clears the diver without the send first, the warning
+  still showing (H-20261007-after-physician-says-no, amended 2026-12-19).
+  The refusal stays on file and **keeps outranking every older signature** (`isStandingRefusal` in `src/lib/waivers/waivers.ts`), so the
   seat stays blocked as not cleared until the new release is signed. **A clean new release clears
   the diver without a second physician, and says so** (H-20261007-after-physician-says-no, Aaron 2026-10-07): it boards them,
   and the roster, the manifest (its offline dock copy too, by date only: issue #2163) and the

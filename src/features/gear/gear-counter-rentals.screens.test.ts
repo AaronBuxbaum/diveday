@@ -566,6 +566,7 @@ describe("counterRentalWaiverStandings", () => {
     const fresh = await issueWaiverRequest(db, {
       shopId: shop.id,
       bookingId: booking.bookingId,
+      actorPersonId: desk.id,
       now: new Date(t0 + 120_000),
     });
     if (!fresh.ok) throw new Error(`fresh link refused: ${fresh.reason}`);

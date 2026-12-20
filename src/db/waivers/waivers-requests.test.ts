@@ -198,6 +198,7 @@ describe("waiver records (in-memory PGlite)", () => {
         expectedPersonId: person.id,
         expectedTripId: trip.id,
         now: later,
+        actorPersonId: null,
       }),
     ).toEqual({ ok: true, recordId: sent.recordId });
     expect(await getWaiverForToken(db, sent.key, later)).toMatchObject({ state: "available" });
@@ -215,6 +216,7 @@ describe("waiver records (in-memory PGlite)", () => {
         expectedPersonId: person.id,
         expectedTripId: trip.id,
         now,
+        actorPersonId: null,
       }),
     ).toEqual({
       ok: false,
@@ -236,6 +238,7 @@ describe("waiver records (in-memory PGlite)", () => {
       expectedPersonId: person.id,
       expectedTripId: trip.id,
       now,
+      actorPersonId: null,
     });
     if (!opened.ok) throw new Error(`expected a release: ${opened.reason}`);
     const dayEight = new Date(now.getTime() + 8 * 24 * 60 * 60 * 1000);
@@ -245,6 +248,7 @@ describe("waiver records (in-memory PGlite)", () => {
       expectedPersonId: person.id,
       expectedTripId: trip.id,
       now: dayEight,
+      actorPersonId: null,
     });
     expect(again).toEqual({ ok: true, recordId: opened.recordId });
   });
@@ -257,6 +261,7 @@ describe("waiver records (in-memory PGlite)", () => {
         ...input,
         expectedPersonId: crypto.randomUUID(),
         expectedTripId: trip.id,
+        actorPersonId: null,
       }),
     ).toEqual({ ok: false, reason: "booking_not_found" });
     expect(
@@ -264,6 +269,7 @@ describe("waiver records (in-memory PGlite)", () => {
         ...input,
         expectedPersonId: person.id,
         expectedTripId: crypto.randomUUID(),
+        actorPersonId: null,
       }),
     ).toEqual({ ok: false, reason: "booking_not_found" });
   });

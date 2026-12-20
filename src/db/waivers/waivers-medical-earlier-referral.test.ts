@@ -297,9 +297,12 @@ describe("a physician's letter that predates a re-signed referral", () => {
         now: new Date("2026-07-20T12:00:00.000Z"),
       }),
     ).toMatchObject({ ok: true });
+    const owner = (await listStaff(db, shop.id)).find((row) => row.roles.includes("owner"));
+    if (!owner) throw new Error("demo owner missing");
     const again = await issueWaiverRequest(db, {
       shopId: shop.id,
       personId: person.id,
+      actorPersonId: owner.person.id,
       now: SECOND,
     });
     if (!again.ok) throw new Error("expected a fresh person-scoped link");

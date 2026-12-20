@@ -72,6 +72,7 @@ describe("can be texted (issue #4039)", () => {
     const outcome = await deliverWaiverBatch(db, shop.id, {
       bookingIds: [bookingId],
       channel: "email",
+      actorPersonId: null,
     });
     expect(outcome.links).toEqual([
       { name: "Lena Textable", token: null, bookingId, textable: true, reason: "no_email" },
@@ -87,6 +88,7 @@ describe("can be texted (issue #4039)", () => {
     const outcome = await deliverWaiverBatch(db, shop.id, {
       bookingIds: [bookingId],
       channel: "email",
+      actorPersonId: null,
     });
     expect(outcome.links).toEqual([
       {
@@ -108,6 +110,7 @@ describe("can be texted (issue #4039)", () => {
     const outcome = await deliverWaiverBatch(db, shop.id, {
       bookingIds: [bookingId],
       channel: "email",
+      actorPersonId: null,
     });
     expect(outcome.links).toMatchObject([{ bookingId, textable: false }]);
     expect(await textableSeats(db, shop.id, [{ bookingId, phone: PHONE }])).toEqual(new Set());

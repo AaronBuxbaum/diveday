@@ -58,6 +58,7 @@ export const sendNewWaiverAction = defineAction({
     const delivered = await deliverWaiverBatch(dbi, s.user.shopId, {
       bookingIds: [bookingId],
       channel: "email",
+      actorPersonId: s.user.personId,
     });
     // No link at all (the seat was cancelled or the boat sailed) is said as a
     // failure: "ready" would promise a link that does not exist.

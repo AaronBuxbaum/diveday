@@ -450,6 +450,7 @@ describe("shop-level waiver standing", () => {
     expect(status([refused])).toMatchObject({
       state: "medical_not_cleared",
       declinedAt,
+      evaluatedOn: "2026-07-18",
       evaluation: { recordId: "refused", documentOnFile: true },
     });
     // And the gate is unmoved: a refusal is still an unresolved hold, still not

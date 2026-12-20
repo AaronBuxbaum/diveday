@@ -222,6 +222,7 @@ export async function issuePartyWaiver(
         bookingId: input.bookingId,
         expectedPersonId: seat.personId,
         expectedTripId: input.tripId,
+        actorPersonId: input.actorPersonId,
         now: input.now,
       });
       if (!opened.ok) return null;

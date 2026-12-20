@@ -320,6 +320,12 @@ async function targetsIn(
     blowoutDiverId: await any("trip_blowout_divers"),
     reservationId: await any("gear_reservations"),
     waiverRecordId: await any("waiver_records"),
+    refusedPersonId: await first(
+      db,
+      sql.raw(`select x.person_id::text as v from waiver_records x where x.shop_id = '${shopId}'
+           and x.medical_clearance_declined_at is not null and x.superseded_at is null
+           order by ${seedOrder("waiver_records", "x", columns)} limit 1`),
+    ),
     noteId: await any("internal_notes"),
     promoId: await any("deals"),
     checkoutId: await any("booking_checkouts"),

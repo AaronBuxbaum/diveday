@@ -17,6 +17,7 @@ import {
 } from "@/db/messages/held-sends";
 import { getShopById } from "@/db/shop-setup/shops";
 import { holdRescheduleNotice } from "@/db/trips/trip-rescheduled";
+import { refusalHoldsSend } from "@/db/waivers/waivers";
 import {
   formValue,
   parseForm,
@@ -189,6 +190,17 @@ export const holdSendAction = defineAnswer({
     if (
       payload.kind === "seat_offer" &&
       !(await canPersonActOnKind(db, session.user.shopId, session.user.personId, "seat_wanted"))
+    ) {
+      throw new Error("not_authorized");
+    }
+    if (
+      payload.kind === "waiver_send" &&
+      (await refusalHoldsSend(db, {
+        shopId: session.user.shopId,
+        actorPersonId: session.user.personId,
+        personId: payload.personId,
+        bookingIds: payload.bookingIds,
+      }))
     ) {
       throw new Error("not_authorized");
     }

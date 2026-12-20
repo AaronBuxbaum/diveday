@@ -267,7 +267,11 @@ describe("the gates a non-diver is not asked to clear", () => {
       .set({ supersededAt: nowDate() })
       .where(eq(waiverRecords.bookingId, rider.bookingId));
     // S1: a clean release signed before it, which the rider path falls back to.
-    await issueWaiverRequest(db, { shopId: shop.id, bookingId: rider.bookingId });
+    await issueWaiverRequest(db, {
+      shopId: shop.id,
+      bookingId: rider.bookingId,
+      actorPersonId: staff.id,
+    });
     const earlier = new Date(nowDate().getTime() - 24 * 60 * 60 * 1000);
     await db
       .update(waiverRecords)

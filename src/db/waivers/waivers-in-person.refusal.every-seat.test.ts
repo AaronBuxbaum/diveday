@@ -26,7 +26,15 @@ async function refuseSeat(
   at: Date,
 ) {
   const { db, shop, person } = context;
-  const issued = await issueWaiverRequest(db, { shopId: shop.id, bookingId, now: at });
+  const staff = await listStaff(db, shop.id);
+  const owner = staff.find((row) => row.roles.includes("owner"))?.person;
+  if (!owner) throw new Error("demo owner missing");
+  const issued = await issueWaiverRequest(db, {
+    shopId: shop.id,
+    bookingId,
+    actorPersonId: owner.id,
+    now: at,
+  });
   if (!issued.ok) throw new Error(`link refused: ${issued.reason}`);
   await completeWaiver(db, issued.key, {
     signerName: person.fullName,
@@ -34,9 +42,6 @@ async function refuseSeat(
     medicalAnswers: medicalReferralAnswers,
     now: at,
   });
-  const staff = await listStaff(db, shop.id);
-  const owner = staff.find((row) => row.roles.includes("owner"))?.person;
-  if (!owner) throw new Error("demo owner missing");
   const answered = await recordMedicalEvaluation(db, {
     outcome: "not_cleared",
     shopId: shop.id,

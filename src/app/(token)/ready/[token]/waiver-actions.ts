@@ -74,9 +74,9 @@ export const openWaiverFromReady = defineTokenAction({
     const opened = await openWaiverInThread(ctx.db, {
       shopId: ctx.data.shop.id,
       bookingId: ctx.bookingId,
-      // The holder and departure this request read: a seat moved since refuses.
       expectedPersonId: ctx.data.person.id,
       expectedTripId: ctx.data.detail.trip.id,
+      actorPersonId: null,
     });
     if (!opened.ok) return go(`${base(token)}?error=waiver`);
     return go(waiverPath(token));

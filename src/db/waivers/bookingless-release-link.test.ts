@@ -509,6 +509,7 @@ describe("what a release link never opens", () => {
       expectedPersonId: seat.person.id,
       expectedTripId: trip.id,
       now,
+      actorPersonId: null,
     });
     if (!opened.ok) throw new Error(`thread release refused: ${opened.reason}`);
     const forged = await mintCapability(ctx.db, {

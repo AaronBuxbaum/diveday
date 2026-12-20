@@ -133,7 +133,12 @@ async function liveRecordId(db: AppDb, seat: Seat) {
 async function realStep(db: AppDb, seat: Seat, step: Step, at: Date) {
   switch (step.kind) {
     case "send":
-      return issueWaiverRequest(db, { shopId: seat.shopId, bookingId: seat.bookingId, now: at });
+      return issueWaiverRequest(db, {
+        shopId: seat.shopId,
+        bookingId: seat.bookingId,
+        actorPersonId: seat.staffId,
+        now: at,
+      });
     case "sign": {
       const key = await threadWaiverKey(db, { shopId: seat.shopId, bookingId: seat.bookingId });
       if (!key) return { ok: false, reason: "no_live_link" };

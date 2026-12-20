@@ -17,6 +17,8 @@ import { guardianSignatureRequired, signingDate } from "@/lib/people/guardian";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { calendarDateInTimezone, formatCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
+import { physicianAnswerDay } from "@/lib/waivers/physician-answer-day";
+import type { OverriddenRefusal } from "@/lib/waivers/waivers";
 import {
   markWaiverInPersonAction,
   recordMedicalClearanceAction,
@@ -85,7 +87,7 @@ function waiverDetail(
   // than repeating the row above it: that row already says "Not cleared", so the only thing left
   // for this line to carry is *when* the shop learned it.
   if (diver.waiver.state === "medical_not_cleared") {
-    return t("divers.stats.waiverNotClearedOn", { date: date(diver.waiver.declinedAt) });
+    return notClearedOn(diver.waiver, t, locale, timezone);
   }
   if (diver.waiverRequest === "failed") return t("divers.stats.waiverFailed");
   if (diver.waiver.state === "lapsed") {
@@ -96,6 +98,19 @@ function waiverDetail(
   if (diver.waiverRequest === "link_copied") return t("divers.stats.waiverLinkCopied");
   if (diver.waiverRequest === "not_signed") return t("divers.stats.waiverSent");
   return t("divers.stats.waiverNotSent");
+}
+
+function notClearedOn(
+  refusal: Extract<DiverProfile["waiver"], { state: "medical_not_cleared" }>,
+  t: StaffTranslator,
+  locale: string,
+  timezone: string,
+): string {
+  const day = physicianAnswerDay(
+    { at: refusal.declinedAt, evaluatedOn: refusal.evaluatedOn },
+    timezone,
+  );
+  return t("divers.stats.waiverNotClearedOn", { date: formatCalendarDate(day, locale) });
 }
 
 /**
@@ -109,9 +124,20 @@ function waiverSummary(
   locale: string,
   timezone: string,
   state: WaiverRowState,
+  sealFailed: boolean,
   overriddenReferralAt: Date | null,
-  earlierRefusal: { recordId: string; at: Date } | null,
+  earlierRefusal: OverriddenRefusal | null,
 ): string {
+  if (diver.waiver.state === "medical_not_cleared") {
+    return [
+      waiverRowStateText(t, "medical_not_cleared"),
+      notClearedOn(diver.waiver, t, locale, timezone),
+      sealFailed ? waiverRowStateText(t, "seal_failed") : null,
+      diver.waiverRequest === "failed" ? t("divers.stats.waiverFailed") : null,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  }
   const text = waiverRowStateText(t, state);
   // A changed release is one plain fact; its dates would say "Signed" again.
   if (state === "seal_failed") return text;
@@ -136,7 +162,7 @@ function waiverSummary(
     // A physician's "no" on an earlier release rides the door the same way
     //: the release standing today cleared the diver without one.
     if (earlierRefusal) {
-      return `${goodUntil} · ${t("divers.stats.waiverEarlierRefusal", { date: date(earlierRefusal.at) })}`;
+      return `${goodUntil} · ${t("divers.stats.waiverEarlierRefusal", { date: formatCalendarDate(physicianAnswerDay(earlierRefusal, timezone), locale) })}`;
     }
     return overriddenReferralAt
       ? `${goodUntil} · ${t("divers.stats.waiverReferralOpen", { date: date(overriddenReferralAt) })}`
@@ -144,9 +170,6 @@ function waiverSummary(
   }
   if (diver.waiver.state === "medical_review") {
     return `${text} · ${t("divers.stats.waiverHeldSince", { date: date(diver.waiver.at) })}`;
-  }
-  if (diver.waiver.state === "medical_not_cleared") {
-    return `${text} · ${t("divers.stats.waiverNotClearedOn", { date: date(diver.waiver.declinedAt) })}`;
   }
   if (diver.waiver.state === "lapsed") {
     // The expired word, not `text`: a failed send turns `state` into "failed", whose word is "Not
@@ -208,16 +231,21 @@ export function WaiverGroup({
       (sentence) =>
         sentence && "blocker" in sentence && sentence.blocker.code === "waiver_seal_failed",
     );
-  const state: WaiverRowState = sealFailed
-    ? "seal_failed"
-    : diver.waiverRequest === "failed" && !hasSigned
-      ? "failed"
-      : diver.waiver.state;
+  // A physician's "no" is never a plain row: the state row is what draws it
+  // in danger ink, and the closed summary would leave it the grey of "Signed"
+  const notCleared = diver.waiver.state === "medical_not_cleared";
+  const state: WaiverRowState = notCleared
+    ? "medical_not_cleared"
+    : sealFailed
+      ? "seal_failed"
+      : diver.waiverRequest === "failed" && !hasSigned
+        ? "failed"
+        : diver.waiver.state;
   const needsAction =
     diver.waiver.state === "none" ||
     diver.waiver.state === "lapsed" ||
     diver.waiver.state === "guardian_missing" ||
-    sealFailed ||
+    (sealFailed && !notCleared) ||
     (diver.waiver.state === "signed" && diver.waiver.runsOutBeforeTrip);
   // A physician's evaluation is the only way to clear this booking's own hold.
   // H-20261007-after-physician-says-no separately allows a newer person-scoped clean release to stand for
@@ -253,9 +281,6 @@ export function WaiverGroup({
         ? diver.waiver.evaluation
         : null;
   const clearanceDocument = canOpenClearance && clearance?.documentOnFile ? clearance : null;
-  // A physician's "no" is never a plain row: the state row is what draws it
-  // in danger ink, and the closed summary would leave it the grey of "Signed"
-  const notCleared = diver.waiver.state === "medical_not_cleared";
   // Every state but a plain signature already says what is wrong in the
   // summary's own words ("Not signed", "Held for a doctor"), so the gap adds
   // only its ink and the departure. A release that reads "Signed" and still
@@ -271,7 +296,8 @@ export function WaiverGroup({
   // The routes to a signature, wherever the release needs one: its own state
   // says so, or the next departure does (a release that reads "Signed" here
   // and is still not one that departure accepts).
-  const offersSend = needsAction || heldForMedical || gap?.action?.target === "send_waiver";
+  const offersSend =
+    !notCleared && (needsAction || heldForMedical || gap?.action?.target === "send_waiver");
   const hasWork = Boolean(
     offersSend ||
       overriddenReferralAt ||
@@ -297,6 +323,7 @@ export function WaiverGroup({
         locale,
         timezone,
         state,
+        sealFailed,
         overriddenReferralAt,
         earlierRefusal,
       )}
@@ -363,10 +390,7 @@ export function WaiverGroup({
             <p className="flex flex-wrap items-baseline gap-x-4 px-5 pb-3 text-sm font-medium text-warning-strong sm:px-6">
               <span>
                 {t("divers.waiver.earlierRefusal", {
-                  date: formatCalendarDate(
-                    calendarDateInTimezone(earlierRefusal.at, timezone),
-                    locale,
-                  ),
+                  date: formatCalendarDate(physicianAnswerDay(earlierRefusal, timezone), locale),
                 })}
               </span>
               <Link

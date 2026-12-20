@@ -5,13 +5,10 @@ import {
   guardianSignatureMissing,
   guardianSignatureOf,
 } from "@/lib/people/guardian";
-import {
-  type CalendarDate,
-  calendarDateInTimezone,
-  isValidCalendarDate,
-} from "@/lib/time/calendar-date";
+import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { flaggedMedicalPrompts, needsPhysicianReview } from "./medical";
+import { physicianAnswerDay, physicianEvaluationDay } from "./physician-answer-day";
 
 /**
  * **A waiver record as a status decision reads it**: every column but the
@@ -705,6 +702,7 @@ export type ShopWaiverStanding =
       state: "medical_not_cleared";
       at: Date;
       declinedAt: Date;
+      evaluatedOn: CalendarDate | null;
       /**
        * The refused evaluation itself, when the shop attached it — the same
        * door a clearance gets (`MedicalWaiverMark.clearance`). A physician's
@@ -770,6 +768,7 @@ export function shopWaiverStanding(input: {
           state: "medical_not_cleared",
           at,
           declinedAt: hold.medicalClearanceDeclinedAt,
+          evaluatedOn: physicianEvaluationDay(hold),
           evaluation: {
             recordId: hold.id,
             documentOnFile: Boolean(hold.medicalClearanceDocumentUrl),
@@ -1174,13 +1173,9 @@ export function medicalWarningDays(
 ): MedicalWarningDays {
   const refusal = mark?.overriddenRefusal;
   const referral = mark?.overriddenReferralAt;
-  const riderDay = riderHold
-    ? (riderHold.evaluatedOn ?? calendarDateInTimezone(riderHold.at, timeZone))
-    : null;
+  const riderDay = riderHold ? physicianAnswerDay(riderHold, timeZone) : null;
   return {
-    ...(refusal
-      ? { refusedOn: refusal.evaluatedOn ?? calendarDateInTimezone(refusal.at, timeZone) }
-      : {}),
+    ...(refusal ? { refusedOn: physicianAnswerDay(refusal, timeZone) } : {}),
     ...(referral ? { referredOn: calendarDateInTimezone(referral, timeZone) } : {}),
     ...(riderHold?.kind === "not_cleared" && riderDay ? { ridingNotClearedOn: riderDay } : {}),
     ...(riderHold?.kind === "referral" && riderDay ? { ridingReferredOn: riderDay } : {}),
@@ -1228,9 +1223,7 @@ function unansweredRefusal(
         recordId: refusal.id,
         personId: refusal.personId,
         at: refusal.medicalClearanceDeclinedAt,
-        evaluatedOn: isValidCalendarDate(refusal.medicalClearanceEvaluatedOn ?? "")
-          ? (refusal.medicalClearanceEvaluatedOn ?? null)
-          : null,
+        evaluatedOn: physicianEvaluationDay(refusal),
       };
     }
   }

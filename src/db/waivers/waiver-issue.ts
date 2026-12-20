@@ -549,6 +549,7 @@ export async function issueAndDeliverWaiver(
         bookingId,
         expectedPersonId,
         expectedTripId,
+        actorPersonId: options.actorPersonId ?? null,
         now: options.now,
       });
       if (!opened.ok && opened.reason === "already_completed") {
@@ -633,7 +634,8 @@ export async function issueAndDeliverPersonWaiver(
         .where(and(eq(people.id, personId), eq(people.shopId, shopId)))
         .limit(1);
       if (!ctx) return null;
-      const outcome = await openPersonRelease(tx, { shopId, personId, now: options.now });
+      const { actorPersonId = null, now } = options;
+      const outcome = await openPersonRelease(tx, { shopId, personId, actorPersonId, now });
       if (!outcome.ok) {
         return {
           ok: false as const,
@@ -870,7 +872,6 @@ export async function openJoinSignStep(
   );
 }
 
-/** Open the seat's release in its thread, for the holder and departure observed. */
 async function openSignStep(
   db: DbExecutor,
   input: { shopId: string; bookingId: string; personId: string; tripId: string; now?: Date },
@@ -880,6 +881,7 @@ async function openSignStep(
     bookingId: input.bookingId,
     expectedPersonId: input.personId,
     expectedTripId: input.tripId,
+    actorPersonId: null,
     now: input.now,
   });
   if (!outcome.ok) return null;
@@ -1065,10 +1067,10 @@ export async function emailFreshWaiverLink(
 ): Promise<WaiverLinkRescue> {
   const stale = await staleWaiverRecordForToken(db, token, now);
   if (!stale) return "unavailable";
-  if (await hasLivePersonWaiverRequest(db, stale.shopId, stale.personId, now)) {
-    return "current_link_live";
-  }
-  const outcome = await issueAndDeliverPersonWaiver(db, stale.shopId, stale.personId, { now });
+  const { shopId, personId } = stale;
+  if (await hasLivePersonWaiverRequest(db, shopId, personId, now)) return "current_link_live";
+  const asDiver = { now, actorPersonId: null };
+  const outcome = await issueAndDeliverPersonWaiver(db, shopId, personId, asDiver);
   if (!outcome.ok) return outcome.reason === "already_completed" ? "already_signed" : "unavailable";
   if (outcome.delivery === "sent") return "sent";
   if (outcome.delivery === "no_email") return "no_email";
@@ -1112,7 +1114,7 @@ export async function deliverWaiverBatch(
     personId?: string;
     channel: WaiverSendChannel;
     /** The staffer sending; Copy link on a release with no seat needs one. */
-    actorPersonId?: string | null;
+    actorPersonId: string | null;
     /** Copy link: the desk confirmed a parent or guardian is at the counter. */
     guardianPresent?: boolean;
   },
@@ -1129,20 +1131,18 @@ export async function deliverWaiverBatch(
   > = [...new Set(input.bookingIds)].map((bookingId) => ({ kind: "booking", bookingId }));
   if (input.personId) targets.push({ kind: "person", personId: input.personId });
   for (const target of targets) {
+    const sender = { channel: input.channel, actorPersonId: input.actorPersonId };
     const result =
       target.kind === "person"
         ? await issueAndDeliverPersonWaiver(db, shopId, target.personId, {
-            channel: input.channel,
-            actorPersonId: input.actorPersonId,
+            ...sender,
             guardianPresent: input.guardianPresent,
           })
-        : await issueAndDeliverWaiver(db, shopId, target.bookingId, { channel: input.channel });
+        : await issueAndDeliverWaiver(db, shopId, target.bookingId, sender);
     if (!result.ok) {
-      if (result.reason === "already_completed") {
-        outcome.alreadyDone.push(result.diverName ?? "");
-      } else {
-        outcome.errors.push(result.diverName ?? "");
-      }
+      (result.reason === "already_completed" ? outcome.alreadyDone : outcome.errors).push(
+        result.diverName ?? "",
+      );
       continue;
     }
     if (result.delivery === "sent") {

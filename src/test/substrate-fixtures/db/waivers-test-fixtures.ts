@@ -98,6 +98,7 @@ export async function issueCounterLink(
     expectedPersonId: seat.personId,
     expectedTripId: seat.tripId,
     now: input.now,
+    actorPersonId: null,
   });
   if (!opened.ok) throw new Error(`counter link release refused: ${opened.reason}`);
   const link = await mintCapability(db, {

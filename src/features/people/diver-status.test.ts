@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
-import type { Booking } from "@/db/schema";
-import type { ReadinessResult } from "@/lib/boarding/readiness";
+import type { Booking, WaiverRecord } from "@/db/schema";
+import { calculateReadiness, type ReadinessResult } from "@/lib/boarding/readiness";
+import { shopWaiverStanding } from "@/lib/waivers/waivers";
 import { aLevelCard, aSpecialtyCard } from "@/test/cards";
 import { aProfileBookingPayment, aProfileOrder } from "@/test/diver-money";
 import { aDiverProfile, aSignedWaiver } from "@/test/diver-profile";
 import { aProfileBooking } from "@/test/profile-booking";
+import { aTripRequirement } from "@/test/trip-requirement";
+import { aWaiverRecord } from "@/test/waiver-record";
 import type { DiverProfile } from "./diver-profile";
 import {
   bookingIsAhead,
@@ -621,5 +624,103 @@ describe("the blockers the record used to miss", () => {
       sentence: { blocker: { code: "certification_insufficient" } },
       alsoBlockers: [{ code: "specialty_missing" }],
     });
+  });
+});
+
+describe("a diver a physician refused (H-20261007-after-physician-says-no)", () => {
+  const DISCLOSED = new Date("2026-07-14T15:00:00.000Z");
+  const DECLINED = new Date("2026-07-21T15:00:00.000Z");
+  const refused = aWaiverRecord({
+    id: "w-refused",
+    status: "medical_review",
+    signedAt: DISCLOSED,
+    medicalClearanceDeclinedAt: DECLINED,
+    medicalClearanceDeclinedByPersonId: "staff-1",
+    medicalClearanceEvaluatedOn: "2026-07-20",
+    medicalClearancePhysicianName: "Dr. Ana Ruiz",
+    createdAt: new Date("2026-07-14T14:00:00.000Z"),
+  });
+
+  function onTomorrowsBoat(records: WaiverRecord[], seat: WaiverRecord | null) {
+    const profile = diver({
+      bookings: [booking("b1", TOMORROW)],
+      waiver: shopWaiverStanding({
+        personSignedWaivers: records,
+        currentTemplateVersion: 1,
+        now: NOW,
+      }),
+    });
+    const readiness = calculateReadiness({
+      timezone: "UTC",
+      requirement: aTripRequirement({ tripId: "trip-b1" }),
+      waiver: seat,
+      certifications: [],
+      participantType: "diver",
+      now: NOW,
+    });
+    return buildDiverStatus(profile, readiness, { now: NOW }).filter(
+      (row) => row.kind === "waiver",
+    );
+  }
+
+  it("blocks the boat on the refusal and offers no fresh link to answer the questionnaire again", () => {
+    const rows = onTomorrowsBoat([refused], refused);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      tone: "danger",
+      sentence: { blocker: { code: "medical_not_cleared" } },
+      tripContext: { tripId: "trip-b1" },
+    });
+    expect(rows[0]?.action).toBeUndefined();
+  });
+
+  it("says a physician did not clear them, with no fresh link, when no boat is ahead", () => {
+    const rows = buildDiverStatus(
+      diver({
+        waiver: shopWaiverStanding({
+          personSignedWaivers: [refused],
+          currentTemplateVersion: 1,
+          now: NOW,
+        }),
+      }),
+      null,
+      { now: NOW },
+    );
+    expect(rows).toEqual([
+      { kind: "waiver", tone: "danger", sentence: { key: "divers.status.waiverNotCleared" } },
+    ]);
+  });
+
+  it("offers the fresh link to a cleared diver whose release ran out, on the same boat", () => {
+    const cleared = aWaiverRecord({
+      id: "w-cleared",
+      status: "medical_review",
+      signedAt: new Date("2025-06-02T15:00:00.000Z"),
+      medicalClearedAt: new Date("2025-06-09T15:00:00.000Z"),
+      medicalClearedByPersonId: "staff-1",
+      medicalClearanceEvaluatedOn: "2025-06-08",
+      medicalClearancePhysicianName: "Dr. Ana Ruiz",
+      createdAt: new Date("2025-06-02T14:00:00.000Z"),
+    });
+    const rows = onTomorrowsBoat([cleared], null);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      tone: "danger",
+      action: { labelKey: "divers.status.acts.sendWaiver", target: "send_waiver" },
+    });
+  });
+
+  it("boards a clean release signed after the refusal was retired, warning of the refusal", () => {
+    const retired = { ...refused, supersededAt: new Date("2026-07-22T15:00:00.000Z") };
+    const fresh = aWaiverRecord({
+      id: "w-fresh",
+      signedAt: new Date("2026-07-23T15:00:00.000Z"),
+      medicalAnswers: { questionnaireId: "rstc", questionnaireVersion: 1, responses: {} },
+      createdAt: new Date("2026-07-22T15:00:00.000Z"),
+    });
+    const rows = onTomorrowsBoat([retired, fresh], fresh);
+    expect(rows).toEqual([
+      { kind: "waiver", tone: "warning", sentence: { key: "divers.status.waiverEarlierRefusal" } },
+    ]);
   });
 });
