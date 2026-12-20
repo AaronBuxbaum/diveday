@@ -90,7 +90,7 @@ function modelStep(
   const put = (next: Seat): State => state.map((old, guest) => (guest === step.guest ? next : old));
   if (step.kind === "book" || step.kind === "restore") {
     if (placesTaken(state) >= capacity) return { accepted: false, state };
-    return { accepted: true, state: put({ status: "held", sighting: seat?.sighting ?? null }) };
+    return { accepted: true, state: put({ status: "held", sighting: null }) };
   }
   if (seat === null) throw new Error(`${step.kind} is not enabled for a guest with no seat`);
   if (step.kind === "cancel")
@@ -222,6 +222,10 @@ async function walkTheDock(doors: Doors) {
     check: (state) => {
       expect(seatsHeld(state), JSON.stringify(state)).toBeLessThanOrEqual(doors.capacity);
       expect(sightingsWaiting(state), JSON.stringify(state)).toBeLessThanOrEqual(1);
+      expect(
+        state.filter((seat) => seat?.status === "held" && seat.sighting !== null),
+        JSON.stringify(state),
+      ).toEqual([]);
     },
     take: async (inside, { state, real: ids }, step) => {
       const expected = modelStep(state, step, doors.capacity);
@@ -240,9 +244,9 @@ describe("the dock's seat doors, checked against a model in every reachable stat
 
     expect(walked).toMatchInlineSnapshot(`
       {
-        "refused": 30,
-        "states": 192,
-        "steps": 1014,
+        "refused": 18,
+        "states": 144,
+        "steps": 714,
       }
     `);
   }, 120_000);
@@ -257,9 +261,9 @@ describe("the dock's seat doors, checked against a model in every reachable stat
 
     expect(walked).toMatchInlineSnapshot(`
       {
-        "refused": 24,
-        "states": 72,
-        "steps": 255,
+        "refused": 8,
+        "states": 48,
+        "steps": 155,
       }
     `);
   }, 120_000);
