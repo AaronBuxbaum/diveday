@@ -402,6 +402,7 @@
     "paymentRefunded": "Refunded, so payment is due again.",
     "readinessUnavailable": "Readiness couldn’t be checked.",
     "courseFormUnsigned": "Course form not signed",
+    "courseFormGuardianMissing": "Course form needs a guardian’s signature",
     "trainingMarkInvalid": "Training mark no longer fits its course seat."
   }
 }
