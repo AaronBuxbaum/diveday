@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { revokeCalendarFeeds } from "@/features/crew-and-boats/calendar-sync";
 import { signInAtFakeGate } from "@/test/fake-session";
+import { EMPTY_DB } from "@/test/sentinel-db";
 import { unreachableDb } from "@/test/staff-session";
 import { calendarFeedAction } from "./actions";
 import "@/test/harness";
@@ -29,9 +30,7 @@ describe("calendarFeedAction", () => {
     ["a scope it does not offer", form([["scope", "everyone"]])],
     ["no scope at all", form([["intent", "revoke"]])],
   ])("refuses %s without reaching the database", async (_label, data) => {
-    vi.mocked(getDb).mockResolvedValue(
-      unreachableDb("a refused feed must not reach the database") as never,
-    );
+    vi.mocked(getDb).mockResolvedValue(unreachableDb("a refused feed must not reach the database"));
     signInAtFakeGate("captain", {
       personId: "22222222-2222-4222-8222-222222222222",
       shop: { id: "11111111-1111-4111-8111-111111111111", slug: "reef-life" },
@@ -42,7 +41,7 @@ describe("calendarFeedAction", () => {
 
   it("revokes from the panel's turn-off form, which carries no rotating flag", async () => {
     // The revoke form posts only intent and scope.
-    vi.mocked(getDb).mockResolvedValue({} as never);
+    vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
     signInAtFakeGate("captain", {
       personId: "22222222-2222-4222-8222-222222222222",
       shop: { id: "11111111-1111-4111-8111-111111111111", slug: "reef-life" },

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
+import { EMPTY_DB } from "@/test/sentinel-db";
 
 vi.mock("@/db/safety/fly-safe-correction", () => ({
   listShopFlySafeFollowUps: vi.fn(async () => [
@@ -30,7 +31,7 @@ afterEach(cleanup);
 it("names each follow-up's departure, with a link to it", async () => {
   render(
     await FlySafeFollowUps({
-      db: {} as never,
+      db: EMPTY_DB,
       shop: { id: "shop" },
       shopSlug: "reef",
       now: new Date("2026-07-21T12:00:00Z"),

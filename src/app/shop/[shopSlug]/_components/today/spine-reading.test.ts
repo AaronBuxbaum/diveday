@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { TodayAction } from "@/features/day/today";
+import { aDayStation, aStationClose, aTodayAction } from "@/test/day-spine";
 import {
   rankBoatRows,
   rowLine,
@@ -14,17 +15,17 @@ describe("spineEntries", () => {
   it("merges live and closing stations by time, a departure in one half only", () => {
     const spine = {
       stations: [
-        { tripId: "noon", startsAt: at("2026-07-21T16:00:00Z") },
-        { tripId: "dawn", startsAt: at("2026-07-21T11:00:00Z") },
+        aDayStation({ tripId: "noon", startsAt: at("2026-07-21T16:00:00Z") }),
+        aDayStation({ tripId: "dawn", startsAt: at("2026-07-21T11:00:00Z") }),
       ],
-    } as never;
+    };
     const close = {
       stations: [
-        { tripId: "morning", startsAt: at("2026-07-21T13:00:00Z") },
+        aStationClose({ tripId: "morning", startsAt: at("2026-07-21T13:00:00Z") }),
         // Still live: the closing half never repeats it.
-        { tripId: "noon", startsAt: at("2026-07-21T16:00:00Z") },
+        aStationClose({ tripId: "noon", startsAt: at("2026-07-21T16:00:00Z") }),
       ],
-    } as never;
+    };
     const { liveTripIds, entries } = spineEntries(spine, close);
     expect([...liveTripIds].sort()).toEqual(["dawn", "noon"]);
     expect(
@@ -35,7 +36,9 @@ describe("spineEntries", () => {
   });
 
   it("reads the morning alone when there is no closing state", () => {
-    const spine = { stations: [{ tripId: "dawn", startsAt: at("2026-07-21T11:00:00Z") }] } as never;
+    const spine = {
+      stations: [aDayStation({ tripId: "dawn", startsAt: at("2026-07-21T11:00:00Z") })],
+    };
     expect(spineEntries(spine, undefined).entries).toHaveLength(1);
   });
 });
@@ -101,7 +104,7 @@ describe("spineClearUnlessWindy", () => {
 
 describe("rankBoatRows (A43)", () => {
   const row = (id: string, kind: TodayAction["kind"], tone?: TodayAction["tone"]) =>
-    ({ id, kind, ...(tone ? { tone } : {}) }) as unknown as TodayAction;
+    aTodayAction({ id, kind, ...(tone ? { tone } : {}) });
 
   it("puts readiness and medical first, then contact, prep, money and the rest", () => {
     // An order with money and prep above contact, which `src/features/day/today/today.ts`
@@ -141,11 +144,11 @@ describe("rankBoatRows (A43)", () => {
 
   it("ranks a diver's readiness blocker of a money kind with readiness", () => {
     // Today's order: the unpaid-seat blocker first, then contact and prep.
-    const blocked = {
+    const blocked = aTodayAction({
       id: "p1-payment",
       kind: "payment",
       diver: { personId: "p1", items: ["payment due"], readiness: true },
-    } as unknown as TodayAction;
+    });
     const rows = [
       row("orders", "payment"),
       row("p2-contact", "emergency_contact"),

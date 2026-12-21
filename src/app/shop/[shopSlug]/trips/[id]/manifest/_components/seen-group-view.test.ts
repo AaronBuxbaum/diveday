@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { aDiveSite, aTripDive } from "@/test/dive-briefing";
 import { t } from "./diver-roll-call-test-fixtures";
 import { seenGroupView } from "./seen-group-view";
 
@@ -16,18 +17,36 @@ const catalogSpecies: Parameters<typeof seenGroupView>[0]["catalogSpecies"] = [
 // Before the frozen test clock: the boat has left.
 const sailed = new Date("2026-07-21T11:00:00.000Z");
 
+type LoggedSighting = Parameters<typeof seenGroupView>[0]["loggedSightings"][number];
+
+const sighting = (overrides: Partial<LoggedSighting>): LoggedSighting => ({
+  id: "sighting-1",
+  diveSiteId: reef.id,
+  diveSiteName: reef.name,
+  speciesSlug: "blue-chromis",
+  customName: null,
+  count: 1,
+  recordedAt: sailed,
+  ...overrides,
+});
+
 function view(overrides: Partial<Parameters<typeof seenGroupView>[0]> = {}) {
   return seenGroupView({
     checkpoint: "after_dive_1",
     actionContext: { tripId: "trip-1", checkpoint: "after_dive_1" },
     departureStartsAt: sailed,
     executedDives: [],
-    plannedDives: [{ dive: { diveNumber: 1 }, diveSite: reef }] as never,
+    plannedDives: [{ dive: aTripDive({ diveSiteId: reef.id }), diveSite: aDiveSite(reef) }],
     loggedSightings: [
-      { diveSiteId: reef.id, speciesSlug: "blue-chromis", count: 3 },
-      { diveSiteId: wreck.id, speciesSlug: "barred-hamlet", count: 1 },
-      { diveSiteId: reef.id, speciesSlug: "a-species-diveday-retired", count: 1 },
-    ] as never,
+      sighting({ diveSiteId: reef.id, speciesSlug: "blue-chromis", count: 3 }),
+      sighting({
+        diveSiteId: wreck.id,
+        diveSiteName: wreck.name,
+        speciesSlug: "barred-hamlet",
+        count: 1,
+      }),
+      sighting({ diveSiteId: reef.id, speciesSlug: "a-species-diveday-retired", count: 1 }),
+    ],
     shopPickedSpecies: [],
     catalogSpecies,
     speciesBySite: {},
@@ -40,8 +59,13 @@ describe("seenGroupView", () => {
   it("offers the whole catalog without AI and preserves custom tallies without preset chips", () => {
     const seen = view({
       loggedSightings: [
-        { diveSiteId: reef.id, speciesSlug: "custom:test", customName: "Seahome", count: 2 },
-      ] as never,
+        sighting({
+          diveSiteId: reef.id,
+          speciesSlug: "custom:test",
+          customName: "Seahome",
+          count: 2,
+        }),
+      ],
     });
     expect(seen?.autocomplete.species).toEqual(catalogSpecies);
     expect(seen?.tallies[0]).toMatchObject({ name: "Seahome", count: 2 });

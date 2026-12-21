@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
+import {
+  buildTripManifest,
+  type RollCallCheckpoint,
+  type RollCallRecord,
+} from "@/lib/boarding/manifests";
+import { aManifestCrewMember, aManifestDiver, aTripManifest } from "@/test/manifest";
 import { boatSheetStatus } from "./boat-sheet-status";
 import { t } from "./diver-roll-call-test-fixtures";
 
@@ -8,36 +13,33 @@ import { t } from "./diver-roll-call-test-fixtures";
  * the live "back aboard" tally, the dive before still being open, and a later
  * count with someone missing. Failing first: the sheet used to print none.
  */
-type Result = { state: "boarded" | "not_boarded" } | undefined;
+type Result = RollCallRecord | undefined;
 
 function at(
   checkpoint: RollCallCheckpoint,
   divers: { bookingId?: string; fullName: string; rollCall: Result }[],
   crew: { id: string; fullName: string; rollCall?: Result }[] = [],
 ) {
-  const boarded = divers.filter((d) => d.rollCall?.state === "boarded").length;
-  const notBackAboard = divers.filter(
-    (d) => d.rollCall?.state === "not_boarded" && checkpoint !== "departure",
-  ).length;
-  return {
+  return buildTripManifest({
+    trip: aTripManifest().trip,
     checkpoint,
-    summary: {
-      totalDivers: divers.length,
-      boarded,
-      notBackAboard,
-      awaiting: divers.length - boarded - notBackAboard,
-    },
-    divers,
-    crew,
-  } as never;
+    divers: divers.map((row, index) => aManifestDiver({ bookingId: `seat-${index}`, ...row })),
+    crew: crew.map((member) => aManifestCrewMember(member)),
+  });
 }
 
-const BOARDED: Result = { state: "boarded" };
-const MISSING: Result = { state: "not_boarded" };
+const counted = (state: RollCallRecord["state"]): RollCallRecord => ({
+  state,
+  occurredAt: new Date("2026-07-20T14:00:00Z"),
+  recordedByName: "Keiko Tanaka",
+});
+const BOARDED: Result = counted("boarded");
+const MISSING: Result = counted("not_boarded");
 
 function status(checkpoint: RollCallCheckpoint, manifests: ReturnType<typeof at>[]) {
-  const manifest = manifests.find((m: { checkpoint: string }) => m.checkpoint === checkpoint);
-  return boatSheetStatus({ manifests, manifest, checkpoint, t } as never);
+  const manifest = manifests.find((each) => each.checkpoint === checkpoint);
+  if (!manifest) throw new Error(`no manifest at ${checkpoint}`);
+  return boatSheetStatus({ manifests, manifest, checkpoint, t });
 }
 
 describe("the Boat tab sheet's status lines", () => {

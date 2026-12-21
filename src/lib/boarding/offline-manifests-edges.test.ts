@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { anOfflineDiver, anOfflineManifest } from "@/test/offline-manifest";
 import {
   medicalAlertWordsOf,
   OFFLINE_FALLBACK_PARAM,
@@ -9,10 +10,9 @@ import {
   withMedicalAlertWords,
 } from "./offline-manifests";
 
-type Manifests = Parameters<typeof withMedicalAlertWords>[0];
-
-/** Only the fields these helpers read; the rest of a manifest is not their business. */
-const manifestOf = (divers: object[]) => [{ divers }] as unknown as Manifests;
+const manifestOf = (divers: Parameters<typeof anOfflineDiver>[0][]) => [
+  anOfflineManifest({ divers: divers.map(anOfflineDiver) }),
+];
 
 describe("the offline manifest's small pure edges", () => {
   it("names a fallback reason only from the param, and reads anything but 'slow' as failed", () => {

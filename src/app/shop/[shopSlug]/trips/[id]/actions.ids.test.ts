@@ -9,6 +9,7 @@ import { recordInPersonWaiver } from "@/db/waivers/waivers";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { signInAtFakeGate } from "@/test/fake-session";
 import { redirectedTo } from "@/test/harness";
+import { EMPTY_DB } from "@/test/sentinel-db";
 import { unreachableDb } from "@/test/staff-session";
 import { certifyDiverFromRosterAction, saveCourseNextStepAction } from "./course-actions";
 import { confirmDiverIdentityAction, splitDiverIdentityAction } from "./roster-identity-actions";
@@ -102,7 +103,7 @@ describe("a malformed id on the trip roster", () => {
 
   it("refuses a course note for a booking that sits on another departure", async () => {
     signIn();
-    vi.mocked(getDb).mockResolvedValue({} as never);
+    vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
     vi.mocked(getShopBookingTripId).mockResolvedValue("55555555-5555-4555-8555-555555555555");
 
     const to = await redirectedTo(() => saveCourseNextStepAction(TRIP_ID, bookingForm(BOOKING_ID)));
@@ -146,7 +147,7 @@ describe("a booking that sits on another departure", () => {
 
   function onAnotherDeparture() {
     signIn();
-    vi.mocked(getDb).mockResolvedValue({} as never);
+    vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
     vi.mocked(getShopBookingTripId).mockResolvedValue(OTHER_TRIP_ID);
   }
 

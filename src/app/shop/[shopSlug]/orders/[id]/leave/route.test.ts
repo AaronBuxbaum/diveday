@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { commitCounterPaymentHold } from "@/db/money/counter-payment-hold";
 import { hasRequiredStepUp } from "@/features/accounts/step-up";
 import { dispatchIntegrationsAfterResponse } from "@/features/shop-setup/integrations";
+import { anOrder } from "@/test/diver-money";
+import { EMPTY_DB } from "@/test/sentinel-db";
 import { POST } from "./route";
 import "@/test/harness";
 import { getDb } from "@/db/client";
@@ -41,7 +43,7 @@ function post(init: { origin?: string; heldId?: string; slug?: string } = {}) {
  */
 beforeEach(() => {
   signInAtFakeGate("captain", { personId: "p-1", shop: { id: "shop-1" } });
-  vi.mocked(getDb).mockResolvedValue({} as never);
+  vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
 });
 
 describe("POST orders/[id]/leave", () => {
@@ -50,7 +52,11 @@ describe("POST orders/[id]/leave", () => {
     vi.mocked(commitCounterPaymentHold).mockResolvedValueOnce({
       status: "done",
       orderId: ORDER,
-      outcome: { kind: "counter_payment", demo: true, outcome: { ok: true } } as never,
+      outcome: {
+        kind: "counter_payment",
+        demo: true,
+        outcome: { ok: true, order: anOrder({ id: ORDER }) },
+      },
     });
     expect((await post()).status).toBe(204);
     expect(commitCounterPaymentHold).toHaveBeenCalledWith(expect.anything(), {
@@ -71,7 +77,11 @@ describe("POST orders/[id]/leave", () => {
     vi.mocked(commitCounterPaymentHold).mockResolvedValueOnce({
       status: "done",
       orderId: ORDER,
-      outcome: { kind: "counter_payment", demo: true, outcome: { ok: true } } as never,
+      outcome: {
+        kind: "counter_payment",
+        demo: true,
+        outcome: { ok: true, order: anOrder({ id: ORDER }) },
+      },
     });
     expect((await post()).status).toBe(204);
   });

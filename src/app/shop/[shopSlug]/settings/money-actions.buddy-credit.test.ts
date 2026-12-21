@@ -5,6 +5,7 @@ import { getDb } from "@/db/client";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { signInAtFakeGate } from "@/test/fake-session";
 import { redirectedTo } from "@/test/harness";
+import { SENTINEL_DB } from "@/test/sentinel-db";
 import { saveBuddyCreditAction } from "./money-actions";
 
 const mocks = vi.hoisted(() => ({
@@ -40,7 +41,7 @@ function creditForm(amount: string) {
 }
 
 beforeEach(() => {
-  vi.mocked(getDb).mockResolvedValue({ db: true } as never);
+  vi.mocked(getDb).mockResolvedValue(SENTINEL_DB);
   vi.clearAllMocks();
   mocks.getShopById.mockResolvedValue(shop);
   signInAtFakeGate("captain", {

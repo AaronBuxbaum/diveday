@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { anOfflineChecklistEvent } from "@/test/offline-manifest";
 import { type OfflineArrivalEvent, sendableOfflineEventCount } from "./offline-manifests";
 
 function arrival(overrides: Partial<OfflineArrivalEvent> = {}): OfflineArrivalEvent {
@@ -19,8 +20,8 @@ function arrival(overrides: Partial<OfflineArrivalEvent> = {}): OfflineArrivalEv
 describe("sendableOfflineEventCount", () => {
   it("sends only the counter's taps still waiting, never a rejected or an applied one", () => {
     const envelope = {
-      events: [] as never[],
-      checklistEvents: [] as never[],
+      events: [],
+      checklistEvents: [],
       arrivalEvents: [
         arrival(),
         arrival({ clientEventId: "c", syncStatus: "rejected" }),
@@ -32,12 +33,8 @@ describe("sendableOfflineEventCount", () => {
   });
 
   it("holds a checklist tick that needs review, and sends one that does not", () => {
-    const tick = {
-      clientEventId: "tick-1",
-      syncStatus: "pending",
-      reviewRequired: false,
-    } as never;
-    const held = { clientEventId: "tick-2", syncStatus: "pending", reviewRequired: true } as never;
+    const tick = anOfflineChecklistEvent({ clientEventId: "tick-1", reviewRequired: false });
+    const held = anOfflineChecklistEvent({ clientEventId: "tick-2", reviewRequired: true });
     expect(
       sendableOfflineEventCount({ events: [], checklistEvents: [tick, held], arrivalEvents: [] }),
     ).toBe(1);

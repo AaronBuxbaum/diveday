@@ -14,6 +14,7 @@ import type { RollCallCheckpoint } from "./manifests";
  * checkpoint's completeness verdict closes on; crew follow Today's population
  * rule, and the two halves are reported apart.
  */
+type Named = Parameters<typeof laterCheckpointMissing>[0][number];
 type Crew = { id: string; state?: "boarded" | "not_boarded"; implied?: boolean };
 
 function at(
@@ -287,12 +288,21 @@ describe("laterCheckpointMissing (issue #4067)", () => {
   });
 
   it("keeps naming someone missing at dive 2 until a later count marks them aboard", () => {
-    const aboard = { fullName: "Meera Iyer", rollCall: { state: "boarded" as const } };
+    const aboard = {
+      bookingId: "seat-meera",
+      fullName: "Meera Iyer",
+      rollCall: { state: "boarded" as const },
+    };
     const theo = (state: "boarded" | "not_boarded") => ({
+      bookingId: "seat-theo",
       fullName: "Theo Lind",
       rollCall: { state },
     });
-    const base = (cp: RollCallCheckpoint, counts: Parameters<typeof at>[1], divers: object[]) => ({
+    const base = (
+      cp: RollCallCheckpoint,
+      counts: Parameters<typeof at>[1],
+      divers: Named["divers"],
+    ) => ({
       ...at(cp, counts),
       divers,
       crew: [] as { id: string; fullName: string }[],
@@ -302,17 +312,20 @@ describe("laterCheckpointMissing (issue #4067)", () => {
       base("departure", { boarded: 2 }, [aboard, theo("boarded")]),
       base("after_dive_1", { boarded: 2 }, [aboard, theo("boarded")]),
       base("after_dive_2", { boarded: 1, notBackAboard: 1 }, [aboard, theo("not_boarded")]),
-      base("after_dive_3", { boarded: 1, awaiting: 1 }, [aboard, { fullName: "Theo Lind" }]),
-    ] as never;
+      base("after_dive_3", { boarded: 1, awaiting: 1 }, [
+        aboard,
+        { bookingId: "seat-theo", fullName: "Theo Lind" },
+      ]),
+    ];
     expect(laterCheckpointMissing(half, "after_dive_1")).toEqual({
       checkpoint: "after_dive_3",
       names: ["Theo Lind"],
       unmarked: 1,
     });
     const done = [
-      ...(half as unknown as object[]).slice(0, 3),
+      ...half.slice(0, 3),
       base("after_dive_3", { boarded: 2 }, [aboard, theo("boarded")]),
-    ] as never;
+    ];
     expect(laterCheckpointMissing(done, "after_dive_1")).toBeNull();
   });
 

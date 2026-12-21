@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { signInAtFakeGate } from "@/test/fake-session";
 import "@/test/harness";
+import { EMPTY_DB } from "@/test/sentinel-db";
 
 /**
  * The preview's links are built from the configured origin and never from the request: a
@@ -17,7 +18,7 @@ const { GET } = await import("./route");
 
 describe("the Monday email preview", () => {
   it("refuses rather than linking to the request's own host when no origin is configured", async () => {
-    vi.mocked(getDb).mockResolvedValue({} as never);
+    vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
     signInAtFakeGate("captain", {
       personId: "p",
       shop: { id: "s", slug: "reef-life", name: "Reef Life", defaultLocale: "en-US" },

@@ -34,21 +34,36 @@ vi.mock("@/features/money/trip-credit", () => ({ grantBuddyCredits: vi.fn() }));
 
 import * as Sentry from "@sentry/nextjs";
 import { settleOpenBoardingObservations } from "@/db/boarding/boarding-observations";
-import { sendMissingDiverAlerts } from "@/db/boarding/missing-diver-alerts";
+import {
+  type MissingDiverAlertSummary,
+  sendMissingDiverAlerts,
+} from "@/db/boarding/missing-diver-alerts";
 import { expireGroupHolds } from "@/db/bookings/bookings";
 import { sendDueCrewNotices } from "@/db/crew-and-boats/crew-notices";
 import { drainNotificationRetries } from "@/db/messages/notifications";
 import { sendDuePackageGifts } from "@/db/money/package-gifts";
 import { bringDemoBoatsAtSeaHome } from "@/db/seed/boat-at-sea";
 import { cancelDeparturesBelowMinimum } from "@/db/trips/trips";
-import { sendDueRecaps } from "@/features/after-the-dive/recap/recap-send.store";
-import { sendStaleRollCallAlerts } from "@/features/boarding/roll-call-alerts/store";
+import {
+  type RecapRunSummary,
+  sendDueRecaps,
+} from "@/features/after-the-dive/recap/recap-send.store";
+import {
+  type StaleRollCallSummary,
+  sendStaleRollCallAlerts,
+} from "@/features/boarding/roll-call-alerts/store";
 import { sendSeatSoldAlerts } from "@/features/bookings/seat-sold-alerts";
 import { sendDueHowItWentEmails } from "@/features/day/how-it-went/email";
-import { sendDueServiceReminders } from "@/features/gear/work-order-follow-up/store";
+import {
+  type ServiceReminderRunSummary,
+  sendDueServiceReminders,
+} from "@/features/gear/work-order-follow-up/store";
 import { sendTrailingDeskPings } from "@/features/messages/desk-pings";
-import { sendDueReminders } from "@/features/messages/reminders";
-import { sendDueCheckoutRecoveries } from "@/features/money/checkout-recovery/store";
+import { type ReminderRunSummary, sendDueReminders } from "@/features/messages/reminders";
+import {
+  type CheckoutRecoveryRunSummary,
+  sendDueCheckoutRecoveries,
+} from "@/features/money/checkout-recovery/store";
 import { grantBuddyCredits } from "@/features/money/trip-credit";
 import { nowDate } from "@/lib/time/clock";
 import { SHOP_TICK_CRONTAB } from "@/lib/time/cron-schedule";
@@ -56,6 +71,71 @@ import { GET } from "./route";
 
 const secret = "cron-test-secret";
 const FAKE_DB = SENTINEL_DB;
+
+const NO_DEPARTURE_BELOW_MINIMUM: Awaited<ReturnType<typeof cancelDeparturesBelowMinimum>> = {
+  considered: 0,
+  cancelled: [],
+  deferred: 0,
+};
+const NO_REMINDER_DUE: ReminderRunSummary = {
+  scanned: 0,
+  sent: 0,
+  skipped: 0,
+  held: 0,
+  identityHeld: 0,
+  settled: 0,
+  failed: 0,
+};
+const ONE_REMINDER_SENT: ReminderRunSummary = { ...NO_REMINDER_DUE, scanned: 1, sent: 1 };
+const ONE_RECOVERY_SENT: CheckoutRecoveryRunSummary = {
+  scanned: 1,
+  sent: 1,
+  resolved: 0,
+  cancelled: 0,
+  departed: 0,
+  settled: 0,
+  unreconciled: 0,
+  optedOut: 0,
+  unaddressable: 0,
+  failed: 0,
+  deferred: 0,
+  switchedOff: 0,
+};
+const NO_SERVICE_REMINDER_DUE: ServiceReminderRunSummary = {
+  scanned: 0,
+  sent: 0,
+  held: 0,
+  skipped: 0,
+  optedOut: 0,
+  noContact: 0,
+  failed: 0,
+};
+const TWO_RECAPS_SENT: RecapRunSummary = {
+  scanned: 2,
+  sent: 2,
+  skipped: 0,
+  held: 0,
+  failed: 0,
+  optedOut: 0,
+};
+const NO_STALE_ROLL_CALL: StaleRollCallSummary = {
+  checked: 0,
+  alerted: 0,
+  emails: 0,
+  shoreEmails: 0,
+  pushes: 0,
+  released: 0,
+};
+const NO_MISSING_DIVER: MissingDiverAlertSummary = {
+  checked: 0,
+  alerted: 0,
+  emails: 0,
+  texts: 0,
+  pushes: 0,
+  released: 0,
+  overdue: 0,
+  allClearsRetried: 0,
+};
 
 function cronRequest(query = "", authorization: string | null = `Bearer ${secret}`) {
   const headers: Record<string, string> = {};
@@ -94,15 +174,9 @@ beforeEach(() => {
   vi.mocked(getDb).mockReset().mockResolvedValue(FAKE_DB);
   vi.mocked(bringDemoBoatsAtSeaHome).mockReset().mockResolvedValue(0);
   vi.mocked(expireGroupHolds).mockReset().mockResolvedValue(0);
-  vi.mocked(cancelDeparturesBelowMinimum)
-    .mockReset()
-    .mockResolvedValue({ considered: 0, cancelled: [], deferred: 0 } as never);
-  vi.mocked(sendDueReminders)
-    .mockReset()
-    .mockResolvedValue({ scanned: 1, sent: 1 } as never);
-  vi.mocked(sendDueCheckoutRecoveries)
-    .mockReset()
-    .mockResolvedValue({ scanned: 1, sent: 1 } as never);
+  vi.mocked(cancelDeparturesBelowMinimum).mockReset().mockResolvedValue(NO_DEPARTURE_BELOW_MINIMUM);
+  vi.mocked(sendDueReminders).mockReset().mockResolvedValue(ONE_REMINDER_SENT);
+  vi.mocked(sendDueCheckoutRecoveries).mockReset().mockResolvedValue(ONE_RECOVERY_SENT);
   vi.mocked(drainNotificationRetries)
     .mockReset()
     .mockResolvedValue({
@@ -112,24 +186,16 @@ beforeEach(() => {
       failed: 0,
       held: { sent: 0, failed: 0 },
     });
-  vi.mocked(sendDueServiceReminders)
-    .mockReset()
-    .mockResolvedValue({ sent: 0 } as never);
-  vi.mocked(sendDueRecaps)
-    .mockReset()
-    .mockResolvedValue({ sent: 2 } as never);
+  vi.mocked(sendDueServiceReminders).mockReset().mockResolvedValue(NO_SERVICE_REMINDER_DUE);
+  vi.mocked(sendDueRecaps).mockReset().mockResolvedValue(TWO_RECAPS_SENT);
   vi.mocked(sendDueHowItWentEmails)
     .mockReset()
-    .mockResolvedValue({ sent: 0 } as never);
+    .mockResolvedValue({ checked: 0, sent: 0, emails: 0, released: 0 });
   vi.mocked(sendDueCrewNotices)
     .mockReset()
-    .mockResolvedValue({ sent: 0 } as never);
-  vi.mocked(sendStaleRollCallAlerts)
-    .mockReset()
-    .mockResolvedValue({ alerted: 0 } as never);
-  vi.mocked(sendMissingDiverAlerts)
-    .mockReset()
-    .mockResolvedValue({ checked: 0, alerted: 0, overdue: 0 } as never);
+    .mockResolvedValue({ settled: 0, sent: 0, failed: 0, quiet: 0 });
+  vi.mocked(sendStaleRollCallAlerts).mockReset().mockResolvedValue(NO_STALE_ROLL_CALL);
+  vi.mocked(sendMissingDiverAlerts).mockReset().mockResolvedValue(NO_MISSING_DIVER);
   vi.mocked(sendTrailingDeskPings).mockReset().mockResolvedValue({ shops: 0, sent: 0, failed: 0 });
   vi.mocked(sendSeatSoldAlerts)
     .mockReset()
@@ -173,8 +239,8 @@ describe("GET /api/cron/shop-tick", () => {
     expect(bringDemoBoatsAtSeaHome).toHaveBeenCalledWith(FAKE_DB, now);
     expect(expireGroupHolds).toHaveBeenCalledWith(FAKE_DB, now);
     expect(body["group-holds"]).toBe(0);
-    expect(body.recaps).toEqual({ sent: 2 });
-    expect(body["trip-reminders"]).toEqual({ scanned: 1, sent: 1 });
+    expect(body.recaps).toEqual(TWO_RECAPS_SENT);
+    expect(body["trip-reminders"]).toEqual(ONE_REMINDER_SENT);
   });
 
   it("brings the demo boats home before any other scan reads the day", async () => {
@@ -185,7 +251,7 @@ describe("GET /api/cron/shop-tick", () => {
     });
     vi.mocked(sendStaleRollCallAlerts).mockImplementation(async () => {
       order.push("roll-call");
-      return { alerted: 0 } as never;
+      return NO_STALE_ROLL_CALL;
     });
     await GET(cronRequest());
     expect(order).toEqual(["demo", "roll-call"]);
@@ -198,7 +264,7 @@ describe("GET /api/cron/shop-tick", () => {
     expect(response.status).toBe(200);
     const body = await response.json();
     expect(body.recaps).toBeNull();
-    expect(body["trip-reminders"]).toEqual({ scanned: 1, sent: 1 });
+    expect(body["trip-reminders"]).toEqual(ONE_REMINDER_SENT);
     expect(sendMissingDiverAlerts).toHaveBeenCalledTimes(1);
     // The real error, message and stack, so the report can be read.
     expect(Sentry.captureException).toHaveBeenCalledWith(failure, {
@@ -229,10 +295,10 @@ describe("GET /api/cron/shop-tick", () => {
 
   it("pages when a filed missing-diver report is still untold, even though every scan ran", async () => {
     vi.mocked(sendMissingDiverAlerts).mockResolvedValue({
+      ...NO_MISSING_DIVER,
       checked: 1,
-      alerted: 0,
       overdue: 1,
-    } as never);
+    });
     expect((await GET(cronRequest())).status).toBe(200);
     expect(lastCheckInStatus()).toBe("error");
   });
@@ -242,11 +308,11 @@ describe("GET /api/cron/shop-tick", () => {
     vi.mocked(cancelDeparturesBelowMinimum).mockImplementation(async () => {
       await Promise.resolve();
       order.push("minimum-seats");
-      return { considered: 1, cancelled: [], deferred: 0 } as never;
+      return { ...NO_DEPARTURE_BELOW_MINIMUM, considered: 1 };
     });
     vi.mocked(sendDueReminders).mockImplementation(async () => {
       order.push("reminders");
-      return { scanned: 0, sent: 0 } as never;
+      return NO_REMINDER_DUE;
     });
     await GET(cronRequest());
     expect(order).toEqual(["minimum-seats", "reminders"]);

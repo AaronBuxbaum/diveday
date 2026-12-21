@@ -7,6 +7,7 @@ import { getDb } from "@/db/client";
 import { noticeUrl } from "@/lib/platform/staff-notices";
 import { signInAtFakeGate } from "@/test/fake-session";
 import { redirectedTo } from "@/test/harness";
+import { EMPTY_DB } from "@/test/sentinel-db";
 import { addKnownDiverToWaitlistAction, addToWaitlistAction } from "./roster-seating-actions";
 
 /**
@@ -28,15 +29,16 @@ const TRIP_ID = "33333333-3333-4333-8333-333333333333";
 const PERSON_ID = "44444444-4444-4444-8444-444444444444";
 const REQUEST_ID = "55555555-5555-4555-8555-555555555555";
 const TRIP = `/shop/${SHOP_SLUG}/trips/${TRIP_ID}`;
+const JOINED = { ok: true, interestId: "interest-1", personName: "Ada Lindqvist" } as const;
 
 beforeEach(() => {
-  vi.mocked(getDb).mockResolvedValue({} as never);
+  vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
   signInAtFakeGate("captain", {
     personId: "22222222-2222-4222-8222-222222222222",
     shop: { id: "11111111-1111-4111-8111-111111111111", slug: SHOP_SLUG },
   });
-  vi.mocked(askForDeparture).mockResolvedValue({ ok: true } as never);
-  vi.mocked(askForDepartureAsKnownDiver).mockResolvedValue({ ok: true } as never);
+  vi.mocked(askForDeparture).mockResolvedValue(JOINED);
+  vi.mocked(askForDepartureAsKnownDiver).mockResolvedValue(JOINED);
 });
 
 function typedEntry(request?: string) {

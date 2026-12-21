@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { signInAtFakeGate } from "@/test/fake-session";
 import { redirectedTo } from "@/test/harness";
+import { SENTINEL_DB } from "@/test/sentinel-db";
 import {
   checkOutGearReservationAction,
   createGearItemAction,
@@ -31,7 +32,7 @@ function form(fields: Record<string, string>) {
 }
 
 beforeEach(() => {
-  vi.mocked(getDb).mockResolvedValue({ db: "pool" } as never);
+  vi.mocked(getDb).mockResolvedValue(SENTINEL_DB);
   vi.clearAllMocks();
   signInAtFakeGate("captain", { personId: "person-1", shop: { id: "shop-1", slug: "reef" } });
 });
@@ -56,10 +57,11 @@ describe("a reservation verb", () => {
   it("records who released the hold", async () => {
     mocks.releaseGearReservation.mockResolvedValue({ ok: true });
     await redirectedTo(() => releaseGearReservationAction(form({ reservationId: RESERVATION })));
-    expect(mocks.releaseGearReservation).toHaveBeenCalledWith(
-      { db: "pool" },
-      { shopId: "shop-1", reservationId: RESERVATION, releasedByPersonId: "person-1" },
-    );
+    expect(mocks.releaseGearReservation).toHaveBeenCalledWith(SENTINEL_DB, {
+      shopId: "shop-1",
+      reservationId: RESERVATION,
+      releasedByPersonId: "person-1",
+    });
   });
 
   it("refuses a form with no real reservation before touching the database", async () => {

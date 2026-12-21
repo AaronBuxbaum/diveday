@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { noteSnag } from "@/features/crew-and-boats/boat-snags";
 import { signInAtFakeGate } from "@/test/fake-session";
+import { EMPTY_DB } from "@/test/sentinel-db";
 import { noteSnagAction } from "./actions";
 import "@/test/harness";
 import { getDb } from "@/db/client";
@@ -27,7 +28,7 @@ function form(fields: Record<string, string>): FormData {
  * before any write, never filed against a line the crew did not choose.
  */
 beforeEach(() => {
-  vi.mocked(getDb).mockResolvedValue({} as never);
+  vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
 });
 
 describe("noteSnagAction", () => {

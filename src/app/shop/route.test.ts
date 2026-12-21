@@ -4,6 +4,8 @@ import { getDb } from "@/db/client";
 import { getShopById } from "@/db/shop-setup/shops";
 import { signInAtFakeGate, signOutAtFakeGate } from "@/test/fake-session";
 import { NotFound, redirectedTo } from "@/test/harness";
+import { EMPTY_DB } from "@/test/sentinel-db";
+import { aShop } from "@/test/shop";
 import { GET } from "./route";
 
 /** **`/shop` is where the installed app opens** (`start_url` in src/app/manifest.ts). */
@@ -14,14 +16,14 @@ const signInStaffer = () =>
   signInAtFakeGate("captain", { personId: "person-1", shop: { id: "shop-1", slug: "stale-slug" } });
 
 beforeEach(() => {
-  vi.mocked(getDb).mockResolvedValue({} as never);
+  vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
   vi.mocked(getShopById).mockReset();
 });
 
 describe("GET /shop", () => {
   it("sends a staffer to their own shop, by the shop row's slug", async () => {
     signInStaffer();
-    vi.mocked(getShopById).mockResolvedValue({ id: "shop-1", slug: "reef-life" } as never);
+    vi.mocked(getShopById).mockResolvedValue(aShop({ slug: "reef-life" }));
 
     const response = await GET();
 
@@ -37,7 +39,7 @@ describe("GET /shop", () => {
 
   it("escapes the slug it builds the Location from", async () => {
     signInStaffer();
-    vi.mocked(getShopById).mockResolvedValue({ id: "shop-1", slug: "a?b#c" } as never);
+    vi.mocked(getShopById).mockResolvedValue(aShop({ slug: "a?b#c" }));
 
     const response = await GET();
 
@@ -53,7 +55,7 @@ describe("GET /shop", () => {
 
   it("answers not found when the session's shop row is gone", async () => {
     signInStaffer();
-    vi.mocked(getShopById).mockResolvedValue(undefined as never);
+    vi.mocked(getShopById).mockResolvedValue(null);
 
     await expect(GET()).rejects.toBeInstanceOf(NotFound);
   });

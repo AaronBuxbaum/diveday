@@ -6,6 +6,7 @@ import {
   setReviewsPublished,
 } from "@/features/after-the-dive/reviews/moderation";
 import { signInAtFakeGate } from "@/test/fake-session";
+import { EMPTY_DB } from "@/test/sentinel-db";
 import { publishReviewsAction, reviewRowAction } from "./actions";
 import "@/test/harness";
 import { getDb } from "@/db/client";
@@ -44,7 +45,7 @@ function form(fields: Record<string, string>): FormData {
 }
 
 beforeEach(() => {
-  vi.mocked(getDb).mockResolvedValue({} as never);
+  vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
   signInAtFakeGate("captain", { personId: STAFF_ID, shop: { id: SHOP_ID, slug: "blue-mantis" } });
 });
 

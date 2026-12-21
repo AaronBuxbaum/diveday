@@ -93,7 +93,7 @@ describe("tripCrewNotes", () => {
   it("states the total the shop's target wants, not the shortfall", () => {
     const notes = tripCrewNotes({
       crew: crew({
-        ratioGap: { code: "under_target", divers: 12, divemasterCount: 0, needed: 2 } as never,
+        ratioGap: { code: "under_target", divers: 12, divemasterCount: 0, needed: 2, shortBy: 2 },
       }),
       diversPerDivemaster: 6,
       locale: "en-US",
@@ -112,7 +112,7 @@ describe("boatClashText", () => {
         boatName: "Reef Runner",
         otherTitle: "Night Dive",
         otherTripId: "x",
-      } as never),
+      }),
     ).toBe(t("trips.pulse.boatClash", { boat: "Reef Runner", departure: "Night Dive" }));
   });
 });

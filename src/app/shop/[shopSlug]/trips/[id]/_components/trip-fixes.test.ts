@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { aTripDive } from "@/test/dive-briefing";
+import { aTrip } from "@/test/trip";
+import { aTripRequirement } from "@/test/trip-requirement";
 import { tripFixes } from "./trip-fixes";
 
 const t = staffTranslator("en-US");
@@ -11,17 +14,31 @@ const noWork = {
   openOrders: 0,
 };
 type Overview = Parameters<typeof tripFixes>[0];
-const overview = (over: Partial<Overview> = {}): Overview =>
-  ({
-    pulseNeeded: true,
-    cancelled: false,
-    pulse: { blocked: 0, boarded: 0, work: noWork },
-    crew: { crewGap: { code: "none" }, crewIds: ["sal"] },
-    requirement: { minimumCertificationLevel: "open_water" },
-    trip: { course: null, startsAt: new Date("2026-10-14T13:00:00Z") },
-    tripDiveList: [{}],
-    ...over,
-  }) as unknown as Overview;
+const NO_CREW: Overview["crew"] = {
+  crewIds: [],
+  tripRoleByPerson: new Map(),
+  inWaterCrew: { instructorCount: 0, assistantCount: 0 },
+  rosterInWaterCrew: { instructorCount: 0, assistantCount: 0 },
+  lapsedCrew: [],
+  unverifiedCrew: [],
+  crewGap: { code: "none" },
+  ratioGap: { code: "none" },
+  languageBriefings: { uncovered: [], covered: [] },
+  onShiftIds: null,
+  clashes: [],
+  awayWorking: [],
+  awayPersonIds: [],
+};
+const overview = (over: Partial<Overview> = {}): Overview => ({
+  pulseNeeded: true,
+  cancelled: false,
+  pulse: { blocked: 0, boarded: 0, work: noWork },
+  crew: { ...NO_CREW, crewIds: ["sal"], tripRoleByPerson: new Map([["sal", null]]) },
+  requirement: aTripRequirement({ minimumCertificationLevel: "open_water" }),
+  trip: aTrip({ startsAt: new Date("2026-10-14T13:00:00Z") }),
+  tripDiveList: [{ dive: aTripDive(), diveSite: null }],
+  ...over,
+});
 const page = {
   liveBoatClashes: [],
   phase: "ready" as const,
@@ -48,7 +65,10 @@ describe("tripFixes", () => {
 
   it("says a course with no instructor and a crew over ratio, each opening the crew", () => {
     const fixes = tripFixes(
-      overview({ crew: { crewGap: { code: "no_instructor" }, crewIds: [] } as never }),
+      overview({
+        crew: { ...NO_CREW, crewGap: { code: "no_instructor" } },
+        trip: aTrip({ startsAt: new Date("2026-10-14T13:00:00Z"), course: {} }),
+      }),
       page,
     );
     expect(fixes.map((fix) => [fix.key, fix.tone])).toEqual([["instructor", "danger"]]);
@@ -57,7 +77,7 @@ describe("tripFixes", () => {
 
   it("the day before and at Check-in, names a trip with no crew or no plan", () => {
     const bare = overview({
-      crew: { crewGap: { code: "none" }, crewIds: [] } as never,
+      crew: NO_CREW,
       tripDiveList: [],
     });
     expect(tripFixes(bare, page).map((fix) => fix.key)).toEqual(["crew", "plan"]);
@@ -66,7 +86,7 @@ describe("tripFixes", () => {
 
   it("links only filling and ready open orders to the matching unwindowed departure ledger", () => {
     const withOrders = overview({
-      pulse: { blocked: 0, boarded: 0, work: { ...noWork, openOrders: 2 } } as never,
+      pulse: { blocked: 0, boarded: 0, work: { ...noWork, openOrders: 2 } },
     });
     for (const phase of ["filling", "ready"] as const) {
       expect(tripFixes(withOrders, { ...page, phase })).toContainEqual({
@@ -89,7 +109,7 @@ describe("tripFixes", () => {
   it("keeps nitrox with no verified card as worth a minute, opening the Gear page", () => {
     const fixes = tripFixes(
       overview({
-        pulse: { blocked: 0, boarded: 0, work: { ...noWork, ungatedNitrox: 2 } } as never,
+        pulse: { blocked: 0, boarded: 0, work: { ...noWork, ungatedNitrox: 2 } },
       }),
       page,
     );
