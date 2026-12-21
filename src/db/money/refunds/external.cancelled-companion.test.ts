@@ -10,9 +10,13 @@ import {
   shops,
   tripsWithDeleted,
 } from "@/db/schema";
+import {
+  attributeUnattributedRefund,
+  listUnattributedRefunds,
+} from "@/features/money/unattributed-refunds";
 import { unseededTestDb } from "@/test/db";
 import { recordCheckoutCollection } from "../collection-ledger";
-import { getBookingPayment, setBookingPaymentIfNotFinal } from "../payments";
+import { getBookingPayment, setBookingPayment, setBookingPaymentIfNotFinal } from "../payments";
 import { recordStripeChargeRefund } from "./external";
 
 async function partyWithCancelledCompanions(cancelled = 1) {
@@ -136,7 +140,45 @@ async function partyWithCancelledCompanions(cancelled = 1) {
         .from(paymentOperationIntents)
         .where(eq(paymentOperationIntents.stripeObjectId, "ch_dash"))
     ).map((row) => ({ errorMessage: row.errorMessage, amountCents: row.amountCents }));
-  return { db, shop, boarding, refund, companionHold, heldOnToday, parked };
+  const cancelBoarding = async () => {
+    await setBookingPayment(db, {
+      shopId: shop.id,
+      bookingId: boarding.id,
+      status: "refunded",
+      amountCents: 0,
+      currency: "usd",
+      provider: "stripe",
+      providerRef: "cs_dash",
+      operation: "stripe_dashboard_refund",
+    });
+    await db.update(bookings).set({ status: "cancelled" }).where(eq(bookings.id, boarding.id));
+  };
+  const queue = () => listUnattributedRefunds(db, shop.id);
+  const matchTo = async (
+    target: { bookingId: string } | { holdId: string },
+    options: { shopId?: string } = {},
+  ) => {
+    const [held] = await queue();
+    if (!held) throw new Error("no parked refund");
+    return attributeUnattributedRefund(db, {
+      shopId: options.shopId ?? shop.id,
+      intentId: held.intentId,
+      actorPersonId: boarding.personId,
+      target,
+    });
+  };
+  return {
+    db,
+    shop,
+    boarding,
+    refund,
+    companionHold,
+    heldOnToday,
+    parked,
+    queue,
+    matchTo,
+    cancelBoarding,
+  };
 }
 
 const boardingStillPaid = { status: "paid", amountCents: 10_000 };
@@ -231,5 +273,94 @@ describe("a dashboard refund on a party checkout whose companion was canceled be
       amountCents: 0,
     });
     expect((await f.companionHold()).map((hold) => hold.status)).toEqual(["succeeded"]);
+  });
+});
+
+describe("a parked dashboard refund on a party with two companions canceled before it paid", () => {
+  const amounts = (rows: { amountCents: number | null }[]) =>
+    rows.map((row) => row.amountCents).sort();
+
+  it("offers each canceled seat's hold and draws down the one the desk picks", async () => {
+    const f = await partyWithCancelledCompanions(2);
+    await f.refund(10_000);
+    const [parked] = await f.queue();
+    expect(parked?.seats.map((seat) => seat.diverName)).toEqual(["Pat Party"]);
+    expect(parked?.cancelledSeats).toEqual([
+      { holdId: expect.any(String), diverName: "Sam Second 0", heldCents: 10_000 },
+      { holdId: expect.any(String), diverName: "Sam Second 1", heldCents: 10_000 },
+    ]);
+
+    expect(await f.matchTo({ holdId: parked?.cancelledSeats[0]?.holdId ?? "" })).toEqual({
+      status: "attributed",
+      remainingCents: 0,
+    });
+
+    expect((await f.companionHold()).map((hold) => hold.status).sort()).toEqual([
+      "started",
+      "succeeded",
+    ]);
+    expect(await f.heldOnToday()).toEqual([10_000]);
+    expect(await getBookingPayment(f.db, f.shop.id, f.boarding.id)).toMatchObject(
+      boardingStillPaid,
+    );
+    expect(await f.queue()).toEqual([]);
+  });
+
+  it("leaves what the refund did not cover on the hold", async () => {
+    const f = await partyWithCancelledCompanions(2);
+    await f.refund(6_000);
+    const [parked] = await f.queue();
+    await f.matchTo({ holdId: parked?.cancelledSeats[0]?.holdId ?? "" });
+    expect(amounts(await f.companionHold())).toEqual([10_000, 4_000]);
+  });
+
+  it("keeps the rest of a larger refund waiting, and never spends a closed hold twice", async () => {
+    const f = await partyWithCancelledCompanions(2);
+    await f.refund(15_000);
+    const [parked] = await f.queue();
+    const holdId = parked?.cancelledSeats[0]?.holdId ?? "";
+    expect(await f.matchTo({ holdId })).toEqual({ status: "attributed", remainingCents: 5_000 });
+    expect(await f.matchTo({ holdId })).toEqual({ status: "nothing_held" });
+    expect((await f.queue()).map((row) => [row.amountCents, row.cancelledSeats.length])).toEqual([
+      [5_000, 1],
+    ]);
+  });
+
+  it("refuses the parked refund itself as a hold, and another shop's match", async () => {
+    const f = await partyWithCancelledCompanions(2);
+    await f.refund(10_000);
+    const [parked] = await f.queue();
+    expect(await f.matchTo({ holdId: parked?.intentId ?? "" })).toEqual({
+      status: "not_on_checkout",
+    });
+    expect(
+      await f.matchTo(
+        { holdId: parked?.cancelledSeats[0]?.holdId ?? "" },
+        { shopId: "99999999-8888-4777-8666-555555555555" },
+      ),
+    ).toEqual({ status: "not_found" });
+    expect(amounts(await f.companionHold())).toEqual([10_000, 10_000]);
+  });
+
+  it("waits for the desk when only canceled seats still hold the money", async () => {
+    const f = await partyWithCancelledCompanions(2);
+    await f.cancelBoarding();
+    expect(await f.refund(10_000)).toEqual({ status: "checkout_unattributed" });
+    expect((await f.queue())[0]).toMatchObject({
+      amountCents: 10_000,
+      seats: [],
+      cancelledSeats: [{ heldCents: 10_000 }, { heldCents: 10_000 }],
+    });
+  });
+
+  it("closes every hold when the refund covers all of them and no seat holds money", async () => {
+    const f = await partyWithCancelledCompanions(2);
+    await f.cancelBoarding();
+    expect(await f.refund(20_000)).toEqual({ status: "checkout_unattributed" });
+    expect((await f.companionHold()).map((hold) => hold.status)).toEqual([
+      "succeeded",
+      "succeeded",
+    ]);
+    expect(await f.parked()).toEqual([]);
   });
 });

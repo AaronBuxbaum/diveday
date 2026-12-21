@@ -107,9 +107,24 @@ describe("matchStripeRefundAction", () => {
     expect(attributeUnattributedRefund).toHaveBeenCalledWith(expect.anything(), {
       shopId,
       intentId: INTENT_ID,
-      bookingId: BOOKING_ID,
       actorPersonId: personId,
+      target: { bookingId: BOOKING_ID },
     });
+  });
+
+  it("matches a canceled seat's held money by its hold", async () => {
+    vi.mocked(attributeUnattributedRefund).mockClear();
+    const { back } = await as(SEEDED_OWNER_EMAIL);
+    const form = new FormData();
+    form.set("intentId", INTENT_ID);
+    form.set("holdId", BOOKING_ID);
+    expect(await redirectedTo(() => matchStripeRefundAction(form))).toBe(
+      noticeUrl(back, "stripe-refund-matched"),
+    );
+    expect(attributeUnattributedRefund).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ target: { holdId: BOOKING_ID } }),
+    );
   });
 
   it("says when part of the refund still waits for a seat", async () => {

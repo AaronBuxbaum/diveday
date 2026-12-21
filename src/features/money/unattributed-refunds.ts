@@ -1,9 +1,14 @@
 import { and, asc, eq, gt, inArray } from "drizzle-orm";
 import { lockSeatsInOrder } from "@/db/bookings/seat-locks";
-import type { AppDb } from "@/db/client";
+import type { AppDb, AppTransaction } from "@/db/client";
 import { recordShopActivityWithin } from "@/db/day/shop-activity";
-import { heldUnattributedRefund } from "@/db/money/payment-operations";
+import {
+  drawDownCancelledSeatHold,
+  heldUnattributedRefund,
+  openCancelledSeatHold,
+} from "@/db/money/payment-operations";
 import { setBookingPayment } from "@/db/money/payments";
+import type { PaymentOperationIntent } from "@/db/schema";
 import { fareCheckouts } from "@/db/schema";
 import {
   bookingPayments,
@@ -21,7 +26,7 @@ import { nowDate } from "@/lib/time/clock";
 
 /**
  * A dashboard refund names an amount, never a seat, so on a party checkout it waits here for staff
- * to pick the seat; no automatic refund of those seats runs until it is matched. Money never moves
+ * to pick the seat, live or canceled; no automatic refund of those seats runs until it is matched. Money never moves
  * from here: Stripe already moved it.
  */
 
@@ -31,6 +36,8 @@ type UnattributedRefundSeat = {
   /** What this seat still holds from the checkout's payment. */
   heldCents: number;
 };
+
+type CancelledSeatHold = { holdId: string; diverName: string; heldCents: number };
 
 export type UnattributedRefund = {
   intentId: string;
@@ -46,6 +53,7 @@ export type UnattributedRefund = {
   tripStartsAt: Date | null;
   /** The checkout's seats that still hold money from it: the choices. */
   seats: UnattributedRefundSeat[];
+  cancelledSeats: CancelledSeatHold[];
 };
 
 const QUEUE_LIMIT = 50;
@@ -136,6 +144,38 @@ export async function listUnattributedRefunds(
     )
     .orderBy(asc(peopleWithRemoved.fullName), asc(bookings.id));
 
+  const holdRows = await db
+    .select({
+      checkoutId: paymentOperationIntents.checkoutId,
+      holdId: paymentOperationIntents.id,
+      diverName: peopleWithRemoved.fullName,
+      heldCents: paymentOperationIntents.amountCents,
+    })
+    .from(paymentOperationIntents)
+    .innerJoin(
+      bookings,
+      and(
+        eq(bookings.id, paymentOperationIntents.bookingId),
+        eq(bookings.shopId, paymentOperationIntents.shopId),
+      ),
+    )
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      and(
+        eq(peopleWithRemoved.id, bookings.personId),
+        eq(peopleWithRemoved.shopId, bookings.shopId),
+      ),
+    )
+    .where(
+      and(
+        eq(paymentOperationIntents.shopId, shopId),
+        inArray(paymentOperationIntents.checkoutId, checkoutIds),
+        openCancelledSeatHold(),
+        gt(paymentOperationIntents.amountCents, 0),
+      ),
+    )
+    .orderBy(asc(peopleWithRemoved.fullName), asc(paymentOperationIntents.id));
+
   return held.map((row) => ({
     intentId: row.intentId,
     checkoutId: row.checkoutId,
@@ -158,6 +198,13 @@ export async function listUnattributedRefunds(
         diverName: seat.diverName,
         heldCents: Math.max(0, (seat.heldCents ?? 0) - seat.manualHeldCents),
       })),
+    cancelledSeats: holdRows
+      .filter((hold) => hold.checkoutId === row.checkoutId)
+      .map(({ holdId, diverName, heldCents }) => ({
+        holdId,
+        diverName,
+        heldCents: heldCents ?? 0,
+      })),
   }));
 }
 
@@ -166,16 +213,24 @@ export type AttributeUnattributedRefundOutcome =
   | { status: "attributed"; remainingCents: number }
   | { status: "not_found" | "not_on_checkout" | "nothing_held" };
 
+type HeldRefund = PaymentOperationIntent & { amountCents: number };
+
 /**
  * The seat's lock, then the held row's, so a double tap spends the amount once. The caller
  * authorizes: owner or manager, behind the money step-up.
  */
 export async function attributeUnattributedRefund(
   db: AppDb,
-  input: { shopId: string; intentId: string; bookingId: string; actorPersonId: string },
+  input: {
+    shopId: string;
+    intentId: string;
+    actorPersonId: string;
+    target: { bookingId: string } | { holdId: string };
+  },
 ): Promise<AttributeUnattributedRefundOutcome> {
-  const { shopId, intentId, bookingId } = input;
-  if (!isUuid(shopId) || !isUuid(intentId) || !isUuid(bookingId)) return { status: "not_found" };
+  const { shopId, intentId, target } = input;
+  const targetId = "holdId" in target ? target.holdId : target.bookingId;
+  if (!isUuid(shopId) || !isUuid(intentId) || !isUuid(targetId)) return { status: "not_found" };
 
   return db.transaction(async (tx): Promise<AttributeUnattributedRefundOutcome> => {
     const heldNow = and(
@@ -185,72 +240,35 @@ export async function attributeUnattributedRefund(
       heldUnattributedRefund(),
       gt(paymentOperationIntents.amountCents, 0),
     );
-    const [peek] = await tx
+    const [parked] = await tx
       .select({ checkoutId: paymentOperationIntents.checkoutId })
       .from(paymentOperationIntents)
       .where(heldNow)
       .limit(1);
-    if (!peek?.checkoutId) return { status: "not_found" };
+    if (!parked?.checkoutId) return { status: "not_found" };
 
     const [checkout] = await tx
       .select()
       .from(fareCheckouts)
-      .where(and(eq(fareCheckouts.id, peek.checkoutId), eq(fareCheckouts.shopId, shopId)))
+      .where(and(eq(fareCheckouts.id, parked.checkoutId), eq(fareCheckouts.shopId, shopId)))
       .limit(1);
     if (!checkout) return { status: "not_found" };
-    const [covered] = await tx
-      .select({ bookingId: checkoutBookingsOfEitherPurpose.bookingId })
-      .from(checkoutBookingsOfEitherPurpose)
-      .where(
-        and(
-          eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
-          eq(checkoutBookingsOfEitherPurpose.checkoutId, checkout.id),
-          eq(checkoutBookingsOfEitherPurpose.bookingId, bookingId),
-        ),
-      )
-      .limit(1);
-    if (!covered) return { status: "not_on_checkout" };
+    const bookingId = await coveredBooking(tx, shopId, checkout.id, target);
+    if (!bookingId) return { status: "not_on_checkout" };
 
-    // Re-read under both locks.
     await lockSeatsInOrder(tx, [bookingId]);
     const [intent] = await tx.select().from(paymentOperationIntents).where(heldNow).for("update");
     if (!intent || intent.amountCents === null || intent.checkoutId !== checkout.id) {
       return { status: "not_found" };
     }
-    const [payment] = await tx
-      .select()
-      .from(bookingPayments)
-      .where(
-        and(
-          eq(bookingPayments.shopId, shopId),
-          eq(bookingPayments.bookingId, bookingId),
-          eq(bookingPayments.providerRef, checkout.stripeSessionId),
-          inArray(bookingPayments.status, [...capturedPaymentStatuses]),
-        ),
-      )
-      .limit(1);
-    const manualHeldCents = payment?.manualHeldCents ?? 0;
-    const heldCents = Math.max(0, (payment?.amountCents ?? 0) - manualHeldCents);
-    if (!payment || heldCents <= 0) return { status: "nothing_held" };
+    const refund: HeldRefund = { ...intent, amountCents: intent.amountCents };
+    const takenCents =
+      "holdId" in target
+        ? await takeFromCancelledSeatHold(tx, shopId, target.holdId, refund)
+        : await takeFromSeat(tx, shopId, bookingId, checkout.stripeSessionId, refund);
+    if (takenCents <= 0) return { status: "nothing_held" };
 
-    const taken = Math.min(heldCents, intent.amountCents);
-    const kept = heldCents - taken;
-    await setBookingPayment(tx, {
-      shopId,
-      bookingId,
-      // The shape a one-seat dashboard refund writes: a partial leaves what the
-      // shop still holds and stays `partly_refunded`.
-      status: kept + manualHeldCents > 0 ? "partly_refunded" : "refunded",
-      amountCents: kept + manualHeldCents,
-      manualHeldCents,
-      method: payment.method,
-      currency: payment.currency,
-      provider: payment.provider === "mixed" ? "mixed" : "stripe",
-      providerRef: checkout.stripeSessionId,
-      operation: "stripe_dashboard_refund",
-    });
-
-    const remainingCents = intent.amountCents - taken;
+    const remainingCents = refund.amountCents - takenCents;
     await tx
       .update(paymentOperationIntents)
       .set(
@@ -267,4 +285,104 @@ export async function attributeUnattributedRefund(
     });
     return { status: "attributed", remainingCents };
   });
+}
+
+async function coveredBooking(
+  tx: AppTransaction,
+  shopId: string,
+  checkoutId: string,
+  target: { bookingId: string } | { holdId: string },
+): Promise<string | null> {
+  if ("holdId" in target) {
+    const [hold] = await tx
+      .select({ bookingId: paymentOperationIntents.bookingId })
+      .from(paymentOperationIntents)
+      .where(
+        and(
+          eq(paymentOperationIntents.id, target.holdId),
+          eq(paymentOperationIntents.shopId, shopId),
+          eq(paymentOperationIntents.checkoutId, checkoutId),
+        ),
+      )
+      .limit(1);
+    return hold?.bookingId ?? null;
+  }
+  const [covered] = await tx
+    .select({ bookingId: checkoutBookingsOfEitherPurpose.bookingId })
+    .from(checkoutBookingsOfEitherPurpose)
+    .where(
+      and(
+        eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
+        eq(checkoutBookingsOfEitherPurpose.checkoutId, checkoutId),
+        eq(checkoutBookingsOfEitherPurpose.bookingId, target.bookingId),
+      ),
+    )
+    .limit(1);
+  return covered?.bookingId ?? null;
+}
+
+async function takeFromCancelledSeatHold(
+  tx: AppTransaction,
+  shopId: string,
+  holdId: string,
+  refund: HeldRefund,
+): Promise<number> {
+  const [hold] = await tx
+    .select({ amountCents: paymentOperationIntents.amountCents })
+    .from(paymentOperationIntents)
+    .where(
+      and(
+        eq(paymentOperationIntents.id, holdId),
+        eq(paymentOperationIntents.shopId, shopId),
+        openCancelledSeatHold(),
+      ),
+    )
+    .for("update");
+  const heldCents = hold?.amountCents ?? 0;
+  const takenCents = Math.min(heldCents, refund.amountCents);
+  if (takenCents > 0)
+    await drawDownCancelledSeatHold(tx, shopId, { id: holdId, amountCents: heldCents }, takenCents);
+  return takenCents;
+}
+
+async function takeFromSeat(
+  tx: AppTransaction,
+  shopId: string,
+  bookingId: string,
+  stripeSessionId: string,
+  refund: HeldRefund,
+): Promise<number> {
+  const [payment] = await tx
+    .select()
+    .from(bookingPayments)
+    .where(
+      and(
+        eq(bookingPayments.shopId, shopId),
+        eq(bookingPayments.bookingId, bookingId),
+        eq(bookingPayments.providerRef, stripeSessionId),
+        inArray(bookingPayments.status, [...capturedPaymentStatuses]),
+      ),
+    )
+    .limit(1);
+  const manualHeldCents = payment?.manualHeldCents ?? 0;
+  const heldCents = Math.max(0, (payment?.amountCents ?? 0) - manualHeldCents);
+  if (!payment || heldCents <= 0) return 0;
+
+  const takenCents = Math.min(heldCents, refund.amountCents);
+  const keptCents = heldCents - takenCents + manualHeldCents;
+  await setBookingPayment(tx, {
+    shopId,
+    bookingId,
+    // The shape a one-seat dashboard refund writes: a partial leaves what the
+    // shop still holds and stays `partly_refunded`.
+    status: keptCents > 0 ? "partly_refunded" : "refunded",
+    amountCents: keptCents,
+    manualHeldCents,
+    method: payment.method,
+    currency: payment.currency,
+    provider: payment.provider === "mixed" ? "mixed" : "stripe",
+    providerRef: stripeSessionId,
+    operation: "stripe_dashboard_refund",
+  });
+  return takenCents;
 }

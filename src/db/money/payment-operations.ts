@@ -37,6 +37,14 @@ export function notAHeldSettlement(): SQL {
   ) as SQL;
 }
 
+export function openCancelledSeatHold(): SQL {
+  return and(
+    eq(paymentOperationIntents.kind, "refund"),
+    eq(paymentOperationIntents.status, "started"),
+    eq(paymentOperationIntents.errorMessage, SETTLEMENT_ON_CANCELLED_SEAT),
+  ) as SQL;
+}
+
 export async function finishRefundedSettlementHolds(
   db: DbExecutor,
   shopId: string,
@@ -49,9 +57,7 @@ export async function finishRefundedSettlementHolds(
     .where(
       and(
         eq(paymentOperationIntents.shopId, shopId),
-        eq(paymentOperationIntents.kind, "refund"),
-        eq(paymentOperationIntents.status, "started"),
-        eq(paymentOperationIntents.errorMessage, SETTLEMENT_ON_CANCELLED_SEAT),
+        openCancelledSeatHold(),
         "orderId" in source
           ? eq(paymentOperationIntents.orderId, source.orderId)
           : eq(paymentOperationIntents.checkoutId, source.checkoutId),
@@ -71,9 +77,7 @@ export async function openCancelledSeatHolds(
     .where(
       and(
         eq(paymentOperationIntents.shopId, shopId),
-        eq(paymentOperationIntents.kind, "refund"),
-        eq(paymentOperationIntents.status, "started"),
-        eq(paymentOperationIntents.errorMessage, SETTLEMENT_ON_CANCELLED_SEAT),
+        openCancelledSeatHold(),
         eq(paymentOperationIntents.checkoutId, checkoutId),
       ),
     );
@@ -97,8 +101,7 @@ export async function drawDownCancelledSeatHold(
       and(
         eq(paymentOperationIntents.shopId, shopId),
         eq(paymentOperationIntents.id, hold.id),
-        eq(paymentOperationIntents.status, "started"),
-        eq(paymentOperationIntents.errorMessage, SETTLEMENT_ON_CANCELLED_SEAT),
+        openCancelledSeatHold(),
         eq(paymentOperationIntents.amountCents, hold.amountCents),
       ),
     );

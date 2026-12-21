@@ -175,7 +175,7 @@ describe("attributeUnattributedRefund", () => {
       await attributeUnattributedRefund(db, {
         shopId: shop.id,
         intentId: held.intentId,
-        bookingId: lead,
+        target: { bookingId: lead },
         actorPersonId: actor,
       }),
     ).toMatchObject({ status: "attributed", remainingCents: 5_000 });
@@ -211,7 +211,7 @@ describe("attributeUnattributedRefund", () => {
     await attributeUnattributedRefund(db, {
       shopId: shop.id,
       intentId: held.intentId,
-      bookingId: lead,
+      target: { bookingId: lead },
       actorPersonId: actor,
     });
     await recordStripeRefundFailure(db, {
@@ -270,7 +270,7 @@ describe("attributeUnattributedRefund", () => {
     const outcome = await attributeUnattributedRefund(db, {
       shopId: shop.id,
       intentId: held.intentId,
-      bookingId: guest,
+      target: { bookingId: guest },
       actorPersonId: actor,
     });
 
@@ -309,7 +309,7 @@ describe("attributeUnattributedRefund", () => {
       await attributeUnattributedRefund(db, {
         shopId: shop.id,
         intentId: held.intentId,
-        bookingId: lead,
+        target: { bookingId: lead },
         actorPersonId: actor,
       }),
     ).toEqual({ status: "attributed", remainingCents: 5_000 });
@@ -323,7 +323,7 @@ describe("attributeUnattributedRefund", () => {
       await attributeUnattributedRefund(db, {
         shopId: shop.id,
         intentId: held.intentId,
-        bookingId: guest,
+        target: { bookingId: guest },
         actorPersonId: actor,
       }),
     ).toEqual({ status: "attributed", remainingCents: 0 });
@@ -340,12 +340,16 @@ describe("attributeUnattributedRefund", () => {
     const [held] = await listUnattributedRefunds(db, shop.id);
     if (!held) throw new Error("expected a held refund");
     const input = { shopId: shop.id, intentId: held.intentId, actorPersonId: actor };
-    await attributeUnattributedRefund(db, { ...input, bookingId: guest });
+    await attributeUnattributedRefund(db, { ...input, target: { bookingId: guest } });
 
-    expect(await attributeUnattributedRefund(db, { ...input, bookingId: lead })).toEqual({
+    expect(
+      await attributeUnattributedRefund(db, { ...input, target: { bookingId: lead } }),
+    ).toEqual({
       status: "not_found",
     });
-    expect(await attributeUnattributedRefund(db, { ...input, bookingId: guest })).toEqual({
+    expect(
+      await attributeUnattributedRefund(db, { ...input, target: { bookingId: guest } }),
+    ).toEqual({
       status: "not_found",
     });
     expect((await getBookingPayment(db, shop.id, lead))?.status).toBe("paid");
@@ -373,7 +377,7 @@ describe("attributeUnattributedRefund", () => {
       await attributeUnattributedRefund(db, {
         shopId: shop.id,
         intentId: held.intentId,
-        bookingId: strangerSeat,
+        target: { bookingId: strangerSeat },
         actorPersonId: actor,
       }),
     ).toEqual({ status: "not_on_checkout" });
@@ -391,7 +395,7 @@ describe("attributeUnattributedRefund", () => {
       await attributeUnattributedRefund(db, {
         shopId: OTHER_SHOP,
         intentId: held.intentId,
-        bookingId: guest,
+        target: { bookingId: guest },
         actorPersonId: actor,
       }),
     ).toEqual({ status: "not_found" });
@@ -399,7 +403,7 @@ describe("attributeUnattributedRefund", () => {
       await attributeUnattributedRefund(db, {
         shopId: shop.id,
         intentId: "not-a-uuid",
-        bookingId: guest,
+        target: { bookingId: guest },
         actorPersonId: actor,
       }),
     ).toEqual({ status: "not_found" });
@@ -418,7 +422,7 @@ describe("attributeUnattributedRefund", () => {
       await attributeUnattributedRefund(db, {
         shopId: shop.id,
         intentId: other.id,
-        bookingId: guest,
+        target: { bookingId: guest },
         actorPersonId: actor,
       }),
     ).toEqual({ status: "not_found" });

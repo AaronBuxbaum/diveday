@@ -411,7 +411,18 @@ async function applyStripeChargeRefund(
     }
     const [seat, ...others] =
       holding.length > 0 ? holding : await heldAlongsideAnotherCheckout(tx, current, coveredIds);
-    if (!seat) {
+    const heldOnCancelledSeats = cancelledSeatHolds.reduce(
+      (total, hold) => total + (hold.amountCents ?? 0),
+      0,
+    );
+    if (!seat && delta >= heldOnCancelledSeats) {
+      for (const hold of cancelledSeatHolds)
+        await drawDownCancelledSeatHold(
+          tx,
+          current.shopId,
+          { id: hold.id, amountCents: hold.amountCents ?? 0 },
+          hold.amountCents ?? 0,
+        );
       // No seat of this checkout holds money from it any more: every seat was
       // already refunded or released. There is nothing for staff to match it
       // to, so it is counted on the checkout and not parked; a parked row
@@ -422,7 +433,7 @@ async function applyStripeChargeRefund(
       });
       return { status: "checkout_unattributed" };
     }
-    if (others.length > 0 || cancelledSeatHolds.length > 0) {
+    if (!seat || others.length > 0 || cancelledSeatHolds.length > 0) {
       // Counted on the checkout, matched to no seat — and parked, so that a
       // human matches it and no seat of this charge is reversed on top of it
       // meanwhile ({@link checkoutHasUnreconciledReversal}). Inside this

@@ -294,6 +294,7 @@
       "sectionLabel": "Refunds made in Stripe",
       "heading": "{count, plural, one {# refund} other {# refunds}} made in Stripe covered a group’s payment. Pick the seat each one was for.",
       "seat": "{diver} · {held} paid",
+      "cancelledSeat": "{diver} · canceled, {held} held",
       "matching": "Matching…",
       "openTrip": "Open trip"
     },
