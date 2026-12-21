@@ -36,7 +36,7 @@ async function fixture() {
     shopId: shop.id,
     fullName: "Ines Mora",
     email: "ines-unsub@example.com",
-  } as never);
+  });
   const interestToken = await issueInterestUnsubscribeToken(db, {
     shopId: shop.id,
     interestId: joined.interestId,

@@ -12,7 +12,7 @@ describe("PageEnter", () => {
     target.id = "main";
     target.animate = animate;
     document.body.append(target);
-    window.matchMedia = vi.fn().mockReturnValue({ matches: false }) as never;
+    window.matchMedia = vi.fn().mockReturnValue({ matches: false });
 
     const first = render(<PageEnter targetId="main">one</PageEnter>);
     expect(animate).not.toHaveBeenCalled();

@@ -5,7 +5,7 @@ import { staffTranslator } from "./staff-messages";
 const SATURDAYS = 1 << 6;
 const run = {
   intervalWeeks: 1,
-  weekdayMask: SATURDAYS as never,
+  weekdayMask: SATURDAYS,
   endsOn: null,
   futureScheduledCount: 4,
   yardLine: null,
@@ -51,7 +51,7 @@ describe("repeatsRowText: the yard line, issues 3988 and 4010", () => {
       until: "2031-01-31",
       leftOff,
       onBoard,
-    } as never,
+    },
   });
 
   it("says nothing when the run has no yard line", () => {

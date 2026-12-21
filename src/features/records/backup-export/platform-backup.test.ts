@@ -8,6 +8,7 @@ import {
   finishPlatformBackupShop,
   listShopsForPlatformBackup,
   platformBackupConfigFromEnvironment,
+  type RunPlatformBackupInput,
   runPlatformBackup,
 } from "./platform-backup";
 
@@ -42,7 +43,9 @@ function capturingFetch(status = 200) {
   return { fetchImpl: fetchImpl as unknown as typeof fetch, calls };
 }
 
-function runInput(overrides: Record<string, unknown> = {}) {
+function runInput(
+  overrides: Pick<RunPlatformBackupInput, "shopId"> & Partial<RunPlatformBackupInput>,
+): RunPlatformBackupInput {
   return {
     config: CONFIG,
     icsLabels: LABELS,
@@ -57,7 +60,7 @@ describe("runPlatformBackup", () => {
     const { db, shop } = ctx;
     const { fetchImpl, calls } = capturingFetch();
 
-    const result = await runPlatformBackup(db, runInput({ shopId: shop.id, fetchImpl }) as never);
+    const result = await runPlatformBackup(db, runInput({ shopId: shop.id, fetchImpl }));
 
     expect(result).toMatchObject({
       status: "stored",
@@ -75,7 +78,7 @@ describe("runPlatformBackup", () => {
     const { db, shop } = ctx;
     const { fetchImpl, calls } = capturingFetch();
 
-    await runPlatformBackup(db, runInput({ shopId: shop.id, fetchImpl }) as never);
+    await runPlatformBackup(db, runInput({ shopId: shop.id, fetchImpl }));
 
     const upload = calls.at(-1);
     // The bucket is a host label, so it must not also appear in the path.
@@ -90,7 +93,7 @@ describe("runPlatformBackup", () => {
     const { db, shop } = ctx;
     const { fetchImpl, calls } = capturingFetch();
 
-    await runPlatformBackup(db, runInput({ shopId: shop.id, fetchImpl }) as never);
+    await runPlatformBackup(db, runInput({ shopId: shop.id, fetchImpl }));
 
     const files = Object.keys(unzipSync(calls.at(-1)?.body as Uint8Array));
     expect(files).toContain("trips.ics");
@@ -102,7 +105,7 @@ describe("runPlatformBackup", () => {
     const { db, shop } = ctx;
     const { fetchImpl } = capturingFetch(403);
 
-    const result = await runPlatformBackup(db, runInput({ shopId: shop.id, fetchImpl }) as never);
+    const result = await runPlatformBackup(db, runInput({ shopId: shop.id, fetchImpl }));
 
     expect(result).toEqual({ status: "failed", errorCode: "upload_unauthorized" });
   });
@@ -113,7 +116,7 @@ describe("runPlatformBackup", () => {
 
     const result = await runPlatformBackup(
       db,
-      runInput({ shopId: "00000000-0000-0000-0000-000000000000", fetchImpl }) as never,
+      runInput({ shopId: "00000000-0000-0000-0000-000000000000", fetchImpl }),
     );
 
     expect(result).toEqual({ status: "failed", errorCode: "shop_missing" });
@@ -125,7 +128,7 @@ describe("runPlatformBackup", () => {
 
     await runPlatformBackup(
       db,
-      runInput({ shopId: "00000000-0000-0000-0000-000000000000", fetchImpl }) as never,
+      runInput({ shopId: "00000000-0000-0000-0000-000000000000", fetchImpl }),
     );
 
     expect(calls).toHaveLength(0);
@@ -135,8 +138,8 @@ describe("runPlatformBackup", () => {
     const { db, shop } = ctx;
     const { fetchImpl, calls } = capturingFetch();
 
-    const first = await runPlatformBackup(db, runInput({ shopId: shop.id, fetchImpl }) as never);
-    const second = await runPlatformBackup(db, runInput({ shopId: shop.id, fetchImpl }) as never);
+    const first = await runPlatformBackup(db, runInput({ shopId: shop.id, fetchImpl }));
+    const second = await runPlatformBackup(db, runInput({ shopId: shop.id, fetchImpl }));
 
     expect(first).toMatchObject({ status: "stored" });
     expect(second).toMatchObject({ status: "stored" });
@@ -393,9 +396,10 @@ it("reports an uploaded partial platform bundle as failed so the census cannot g
     async (_url: URL | RequestInfo, init?: RequestInit) =>
       new Response(null, { status: init?.method === "PUT" ? 200 : 404 }),
   ) as typeof fetch;
-  expect(
-    await runPlatformBackup(db, runInput({ shopId: shop.id, fetchImpl }) as never),
-  ).toMatchObject({ status: "failed", errorCode: "media_incomplete" });
+  expect(await runPlatformBackup(db, runInput({ shopId: shop.id, fetchImpl }))).toMatchObject({
+    status: "failed",
+    errorCode: "media_incomplete",
+  });
   expect(fetchImpl).toHaveBeenCalledWith(
     expect.anything(),
     expect.objectContaining({ method: "PUT" }),

@@ -338,7 +338,7 @@ async function pageSaysPayAtBooking(db: AppDb, shopId: string, tripId: string) {
     interestId: undefined,
     handoffToken: null,
     payDue: false,
-    session: Promise.resolve(null) as never,
+    session: Promise.resolve(null),
     now: nowDate(),
   });
   return page?.payment.payAtBooking;

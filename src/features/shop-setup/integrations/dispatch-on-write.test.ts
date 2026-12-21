@@ -10,6 +10,7 @@ vi.mock("@/lib/platform/log", () => ({ log: vi.fn() }));
 
 import { log } from "@/lib/platform/log";
 import { after } from "@/test/fake-next-server";
+import { SENTINEL_DB } from "@/test/sentinel-db";
 import {
   dispatchIntegrationsAfterResponse,
   WRITE_PATH_DISPATCH_BUDGET_MS,
@@ -17,7 +18,7 @@ import {
 } from "./dispatch-on-write";
 import { dispatchDueIntegrationDeliveries } from "./dispatcher";
 
-const FAKE_DB = { fake: "db" };
+const FAKE_DB = SENTINEL_DB;
 const NOTHING_DUE = {
   scanned: 0,
   delivered: 0,
@@ -39,9 +40,7 @@ beforeEach(() => {
   vi.mocked(after)
     .mockReset()
     .mockImplementation(() => {});
-  vi.mocked(getDb)
-    .mockReset()
-    .mockResolvedValue(FAKE_DB as never);
+  vi.mocked(getDb).mockReset().mockResolvedValue(FAKE_DB);
   vi.mocked(dispatchDueIntegrationDeliveries).mockReset().mockResolvedValue(NOTHING_DUE);
   vi.mocked(log).mockReset();
 });

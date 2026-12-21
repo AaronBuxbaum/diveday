@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
+
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { SENTINEL_DB } from "@/test/sentinel-db";
 import "@/test/fake-i18n-request";
 import { getCourseBySlug, getCourseTemplateUpdate } from "@/features/training/courses/store";
 import { signInAtFakeGate } from "@/test/fake-session";
@@ -102,7 +104,7 @@ const COURSE = {
 afterEach(() => cleanup());
 
 beforeEach(() => {
-  vi.mocked(getDb).mockResolvedValue({} as never);
+  vi.mocked(getDb).mockResolvedValue(SENTINEL_DB);
 });
 
 describe("EditCoursePage template update panel", () => {

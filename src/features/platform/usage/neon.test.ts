@@ -26,7 +26,7 @@ function consumption(metrics: Record<string, number>, projects = 1): Response {
 describe("fetchNeonUsage — credentials", () => {
   it("reports not_configured on every ceiling with no key, and never calls out", async () => {
     const fetcher = vi.fn();
-    const result = await fetchNeonUsage({ env: {}, fetcher: fetcher as never, now });
+    const result = await fetchNeonUsage({ env: {}, fetcher: fetcher, now });
     expect(result.compute).toEqual({ status: "not_configured" });
     expect(result.storage).toEqual({ status: "not_configured" });
     expect(result.egress).toEqual({ status: "not_configured" });
@@ -36,7 +36,7 @@ describe("fetchNeonUsage — credentials", () => {
   it("treats a key with no org id as not configured", async () => {
     const result = await fetchNeonUsage({
       env: { USAGE_NEON_API_KEY: "key" },
-      fetcher: vi.fn() as never,
+      fetcher: vi.fn(),
       now,
     });
     expect(result.compute).toEqual({ status: "not_configured" });
@@ -46,7 +46,7 @@ describe("fetchNeonUsage — credentials", () => {
 describe("fetchNeonUsage — the request", () => {
   it("asks the v2 endpoint for the month, by metric name, with the bearer key", async () => {
     const fetcher = vi.fn(async () => consumption({ compute_unit_seconds: 1 }));
-    await fetchNeonUsage({ env, fetcher: fetcher as never, now });
+    await fetchNeonUsage({ env, fetcher: fetcher, now });
 
     const [url, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
     // The v2 path, specifically: /consumption_history/account was removed in
@@ -70,7 +70,7 @@ describe("fetchNeonUsage — reading the answer", () => {
         child_branch_bytes_month: BYTES_PER_GIB,
         public_network_transfer_bytes: BYTES_PER_GIB * 4,
       });
-    const result = await fetchNeonUsage({ env, fetcher: fetcher as never, now });
+    const result = await fetchNeonUsage({ env, fetcher: fetcher, now });
     expect(result.compute).toEqual({ status: "measured", value: 2 });
     // Root and child branches are one storage figure.
     expect(result.storage).toEqual({ status: "measured", value: 3 });
@@ -79,7 +79,7 @@ describe("fetchNeonUsage — reading the answer", () => {
 
   it("sums across projects", async () => {
     const fetcher = async () => consumption({ compute_unit_seconds: SECONDS_PER_HOUR }, 3);
-    const result = await fetchNeonUsage({ env, fetcher: fetcher as never, now });
+    const result = await fetchNeonUsage({ env, fetcher: fetcher, now });
     expect(result.compute).toEqual({ status: "measured", value: 3 });
     expect(result.projects).toBe(3);
   });
@@ -88,7 +88,7 @@ describe("fetchNeonUsage — reading the answer", () => {
     // A renamed or unscoped metric must not turn into a zero, and must not take
     // the metrics that *did* arrive down with it.
     const fetcher = async () => consumption({ compute_unit_seconds: SECONDS_PER_HOUR });
-    const result = await fetchNeonUsage({ env, fetcher: fetcher as never, now });
+    const result = await fetchNeonUsage({ env, fetcher: fetcher, now });
     expect(result.compute).toEqual({ status: "measured", value: 1 });
     expect(result.storage).toEqual({ status: "unavailable", reason: "metric_absent" });
     expect(result.egress).toEqual({ status: "unavailable", reason: "metric_absent" });
@@ -96,13 +96,13 @@ describe("fetchNeonUsage — reading the answer", () => {
 
   it("reports a genuine zero as zero when the metric is present", async () => {
     const fetcher = async () => consumption({ compute_unit_seconds: 0 });
-    const result = await fetchNeonUsage({ env, fetcher: fetcher as never, now });
+    const result = await fetchNeonUsage({ env, fetcher: fetcher, now });
     expect(result.compute).toEqual({ status: "measured", value: 0 });
   });
 
   it("blinds every ceiling when the payload is not the documented shape", async () => {
     const fetcher = async () => Response.json({ data: [] });
-    const result = await fetchNeonUsage({ env, fetcher: fetcher as never, now });
+    const result = await fetchNeonUsage({ env, fetcher: fetcher, now });
     for (const sample of [result.compute, result.storage, result.egress]) {
       expect(sample).toEqual({ status: "unavailable", reason: "unrecognised_shape" });
     }
@@ -110,7 +110,7 @@ describe("fetchNeonUsage — reading the answer", () => {
 
   it("blinds every ceiling on an account with no projects, rather than reading zero", async () => {
     const fetcher = async () => Response.json({ projects: [] });
-    const result = await fetchNeonUsage({ env, fetcher: fetcher as never, now });
+    const result = await fetchNeonUsage({ env, fetcher: fetcher, now });
     expect(result.compute).toEqual({ status: "unavailable", reason: "metric_absent" });
   });
 });
@@ -118,7 +118,7 @@ describe("fetchNeonUsage — reading the answer", () => {
 describe("fetchNeonUsage — failures", () => {
   it("maps status codes to reason codes on all three ceilings", async () => {
     const fetcher = async () => new Response("nope", { status: 401 });
-    const result = await fetchNeonUsage({ env, fetcher: fetcher as never, now });
+    const result = await fetchNeonUsage({ env, fetcher: fetcher, now });
     for (const sample of [result.compute, result.storage, result.egress]) {
       expect(sample).toEqual({ status: "unavailable", reason: "unauthorized" });
     }
@@ -128,13 +128,13 @@ describe("fetchNeonUsage — failures", () => {
     const fetcher = async () => {
       throw new Error("ETIMEDOUT");
     };
-    const result = await fetchNeonUsage({ env, fetcher: fetcher as never, now });
+    const result = await fetchNeonUsage({ env, fetcher: fetcher, now });
     expect(result.compute).toEqual({ status: "unavailable", reason: "network_error" });
   });
 
   it("reports an unreadable body as unavailable", async () => {
     const fetcher = async () => new Response("<html>gateway</html>", { status: 200 });
-    const result = await fetchNeonUsage({ env, fetcher: fetcher as never, now });
+    const result = await fetchNeonUsage({ env, fetcher: fetcher, now });
     expect(result.compute).toEqual({ status: "unavailable", reason: "body_read_error" });
   });
 });
@@ -153,7 +153,7 @@ describe("fetchNeonUsage — the fleet-wide external HTTP switch", () => {
     const fetcher = async () => consumption({ compute_unit_seconds: SECONDS_PER_HOUR });
     const result = await fetchNeonUsage({
       env: { ...env, DIVEDAY_DISABLE_EXTERNAL_HTTP: "1" },
-      fetcher: fetcher as never,
+      fetcher: fetcher,
       now,
     });
     expect(result.compute).toEqual({ status: "measured", value: 1 });

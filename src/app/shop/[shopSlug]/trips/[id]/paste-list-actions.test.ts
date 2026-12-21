@@ -3,6 +3,7 @@ import { getDb } from "@/db/client";
 import { matchPastedPeople, seatPastedList } from "@/features/bookings/paste-list/store";
 import { signInAtFakeGate, signOutAtFakeGate } from "@/test/fake-session";
 import { redirectedTo } from "@/test/harness";
+import { SENTINEL_DB } from "@/test/sentinel-db";
 import { pasteListAction } from "./paste-list-actions";
 
 /**
@@ -29,7 +30,7 @@ function form(fields: Record<string, string>, choices: string[] = []): FormData 
 }
 
 beforeEach(() => {
-  vi.mocked(getDb).mockResolvedValue({ db: "handle" } as never);
+  vi.mocked(getDb).mockResolvedValue(SENTINEL_DB);
   signInAtFakeGate("captain", { personId: "staff", shop: { id: SHOP_ID, slug: "reef-life" } });
   vi.mocked(matchPastedPeople).mockResolvedValue([
     { candidates: [], choice: "new" },

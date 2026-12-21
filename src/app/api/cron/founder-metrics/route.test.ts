@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { getDb } from "@/db/client";
+import { SENTINEL_DB } from "@/test/sentinel-db";
 import "@/test/harness";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -55,9 +56,7 @@ beforeEach(() => {
   vi.stubEnv("FOUNDER_DIGEST_EMAIL", "founder@example.com");
   vi.spyOn(console, "log").mockImplementation(() => {});
   vi.spyOn(console, "error").mockImplementation(() => {});
-  vi.mocked(getDb)
-    .mockReset()
-    .mockResolvedValue({ fake: "db" } as never);
+  vi.mocked(getDb).mockReset().mockResolvedValue(SENTINEL_DB);
   vi.mocked(nowDate).mockReturnValue(MONDAY);
   vi.mocked(metrics.syncShopMilestones).mockReset().mockResolvedValue(undefined);
   vi.mocked(metrics.departureRollCallEvents)

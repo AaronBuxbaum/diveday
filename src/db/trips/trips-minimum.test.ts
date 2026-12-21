@@ -250,7 +250,7 @@ describe("cancelDeparturesBelowMinimum", () => {
       ["en-US", "Automatically called off: minimum not met"],
       ["es-ES", "Cancelada automáticamente: no se alcanzó el mínimo"],
     ] as const) {
-      expect(activityLine(staffTranslator(locale), rows[0] as never)).toBe(words);
+      expect(activityLine(staffTranslator(locale), rows[0])).toBe(words);
     }
     // It shows on the shop's activity log with nobody named.
     const log = await pagedShopActivity(db, shop.id, {});

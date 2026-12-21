@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import "@/test/fake-sentry";
 import { getDb } from "@/db/client";
 import "@/test/harness";
+import { SENTINEL_DB } from "@/test/sentinel-db";
 
 vi.mock("@/features/shop-setup/integrations", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/shop-setup/integrations")>();
@@ -16,7 +17,7 @@ import {
 import { GET } from "./route";
 
 const secret = "cron-test-secret";
-const FAKE_DB = { fake: "db" };
+const FAKE_DB = SENTINEL_DB;
 const SUMMARY = {
   scanned: 2,
   delivered: 1,
@@ -35,9 +36,7 @@ function cronRequest(authorization?: string) {
 
 beforeEach(() => {
   vi.stubEnv("CRON_SECRET", secret);
-  vi.mocked(getDb)
-    .mockReset()
-    .mockResolvedValue(FAKE_DB as never);
+  vi.mocked(getDb).mockReset().mockResolvedValue(FAKE_DB);
   vi.mocked(dispatchDueIntegrationDeliveries).mockReset().mockResolvedValue(SUMMARY);
   vi.mocked(Sentry.captureCheckIn).mockClear().mockReturnValue("check-in-id");
   vi.mocked(Sentry.captureException).mockClear();

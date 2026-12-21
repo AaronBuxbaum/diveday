@@ -46,7 +46,7 @@ describe("POST /api/test/reset — reclaiming what it deleted", () => {
     const db = await seededTestDb();
     vi.stubEnv("DATABASE_URL", "");
     vi.stubEnv("DIVEDAY_E2E_SECRET", SECRET);
-    vi.mocked(getDb).mockResolvedValue(db as never);
+    vi.mocked(getDb).mockResolvedValue(db);
 
     const before = await vacuumCounts(db);
     for (let round = 1; round <= 3; round++) {
