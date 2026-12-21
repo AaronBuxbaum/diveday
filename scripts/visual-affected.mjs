@@ -1,74 +1,54 @@
 #!/usr/bin/env node
 // Which visual captures a pull request can move, so a layer that moves nothing visual stops
-// re-photographing all 1,158 surfaces (code re-review 2026-10-13, item 22).
-//
-// A green PR run was 47 percent visual capture by job-minutes (8 shards × 476 s), and a stack
-// re-captured every surface on every layer. This narrows the capture on `pull_request` only:
+// re-photographing every surface. This narrows the capture on `pull_request` only:
 //
 //   all       — a push to main, the nightly, a dispatch: every capture, published as the
 //               baseline the next commit compares against. Never narrowed.
-//   affected  — a pull request: the captures whose test visits a route the diff can reach,
-//               plus a fixed smoke set (the staff day, the landing page, the public schedule,
-//               a trip's manifest, sign-in). The diff is taken against the fork point from the
-//               default branch, which is the commit reg-suit's expected key names, so a stacked
-//               layer's captures include every layer beneath it.
+//   affected  — a pull request: the captures whose test visits a route the diff can reach, plus a
+//               fixed smoke set. The diff is taken against the fork point from the default branch
+//               (the commit reg-suit's expected key names), so a stacked layer includes every
+//               layer beneath it.
 //
-// A pull request whose diff this cannot bound captures everything, so the narrowing only ever
-// removes captures nothing could have moved: the e2e harness and helpers, the visual plumbing in
-// `scripts/` and the CI workflow, the seed's orchestrator (`src/db/seed/index.ts`), the catalog seed
-// and the dev credentials, a stylesheet, a root config that shapes the build, a renderer
-// dependency, and a module that runs for every page (the proxy, the service worker, what
-// `next.config.ts` imports).
+// A diff this cannot bound captures everything, so narrowing only removes captures nothing could
+// have moved: the e2e harness, the visual plumbing in `scripts/` and CI, the seed orchestrator
+// (`src/db/seed/index.ts`), the catalog seed and dev credentials, a stylesheet, a root config that
+// shapes the build, a renderer dependency, and a module that runs for every page.
 //
-// Light mode only, on a pull request (`--light-only`, 2026-10-24): the dark captures are the
-// baseline's own unless the diff touches a colour token or theme module ({@link THEME}).
+// Light mode only on a pull request (`--light-only`): dark captures are the baseline's own unless
+// the diff touches a colour token or theme module ({@link THEME}).
 //
-// Everything else is bounded (test review 2026-10-14: 26 of 28 product PRs captured all):
+// Everything else is bounded:
 //
-//   - inert: docs, playbooks, infra, unit tests, functional specs, snapshots, migrations
-//     (`drizzle/`: the seed is what pixels show, and it has its own rule), the lockfile, and
-//     root files the build never reads (`.gitignore`, `.env.example`, `vercel.json`, …);
-//   - `package.json`: inert unless a dependency, a renderer dev dependency, or a build script
-//     changed;
+//   - inert: docs, playbooks, infra, unit tests, functional specs, snapshots, migrations, the
+//     lockfile, and root files the build never reads;
+//   - `package.json`: inert unless a dependency, a renderer dev dependency, or a build script changed;
 //   - a locale bundle: the keys whose value changed, mapped to the modules that name them;
-//   - a `public/` asset: the modules that name its path (or its folder, for a path built from
-//     a slug);
-//   - a visual spec (`e2e/visual-*.spec.ts`, one per feature): the captures whose lines changed,
-//     and the captures that call a helper whose lines changed;
-//   - a schema module: its changed tables, followed name by name to the modules that read them
-//     and on to the pages (`dataReach`); a seed scenario (`src/db/seed/<scenario>.ts`): the
-//     tables its changed code writes, followed the same way. Neither walk passes through a seed
-//     module, since the demo action that runs the seed is imported by every public page
-//     (8 of the 9 merges before 2026-10-24 captured everything over a schema or seed edit);
+//   - a `public/` asset: the modules that name its path (or its folder, for a slug-built path);
+//   - a visual spec: the captures whose lines changed, and those calling a helper whose lines changed;
+//   - a schema module: its changed tables, followed name by name to the readers and on to the pages
+//     (`dataReach`); a seed scenario: the tables its changed code writes, followed the same way.
+//     Neither walk passes through a seed module, since the demo action that runs the seed is
+//     imported by every public page;
 //   - a module: its changed lines, followed name by name to the pages that read them
 //     (`symbol-reach.mjs`; a layout's reach is every page beneath it); a module no page reads
-//     (a test fixture, a script's helper, a deleted file whose importers are in the same diff)
 //     moves nothing, and a not-found or error page moves only the captures that show one.
 //
-// Which routes a capture visits is read from its own source: the test's lines in
-// its `e2e/visual-*.spec.ts` and the bodies of the helpers it calls (the spec's own and
-// `e2e/helpers.ts`'s), transitively. A capture is picked when a route it names is the changed
-// route or an ancestor of it — a test that opens the staff day and clicks into a trip is picked
-// for a change to the trip page — or, for a layout change, a descendant. A capture that names no
-// route at all is always picked.
+// A capture's routes are read from its own source: its test lines and the bodies of the helpers it
+// calls, transitively. It is picked when a route it names is the changed route or an ancestor of
+// it, or, for a layout change, a descendant. A capture naming no route is always picked.
 //
 // The narrowed set is finished in `visual-report` (`scripts/visual-compare.mjs
-// --fill-from-expected`): every surface not captured is copied from the expected snapshot before
-// reg-suit compares, so it reads as unchanged rather than deleted, and the published report is a
-// whole set. A pull request's snapshot is never a baseline (baselines are main's first-parent
-// commits), so the copies never stand in for pixels anyone compares against.
+// --fill-from-expected`): every surface not captured is copied from the expected snapshot so it
+// reads as unchanged rather than deleted. A pull request's snapshot is never a baseline, so the
+// copies never stand in for pixels anyone compares against.
 //
 //   node scripts/visual-affected.mjs --list <playwright --list json> --out <filtered json>
 //        [--base <ref>] [--all] [--light-only] [--github-output] [--grep <file>]
 //
-// `--light-only` (a pull request) drops every dark-mode capture unless the diff touches a colour
-// token or theme module ({@link THEME}); `mode` is then `light` when the diff was unbounded (every
-// light capture), and `visual-report` fills the dark ones from the baseline as it fills an
-// `affected` run's uncaptured surfaces. When CI has no versioned baseline to fill from, it selects
-// every capture instead so the first published snapshot includes both colour schemes.
-//
-// `--grep` writes a Playwright `--grep` for the chosen captures in light mode only: the local
-// pass a push can afford (#2517).
+// `--light-only` drops every dark-mode capture unless the diff touches {@link THEME}; `mode` is
+// then `light` when the diff was unbounded, and `visual-report` fills the dark ones from the
+// baseline. With no versioned baseline to fill from, CI selects every capture instead.
+// `--grep` writes a Playwright `--grep` for the chosen captures in light mode only.
 
 import { appendFileSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -86,10 +66,7 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 /** The visual run's shard count when it captures everything. */
 export const FULL_SHARDS = 12;
 
-/**
- * Captures every pull request runs whatever it changed: the shells a reviewer sees first, so a
- * narrowed run still proves the harness, the fonts and both colour schemes render.
- */
+/** Captures every pull request runs whatever it changed, so a narrowed run still proves the harness, fonts and both colour schemes render. */
 export const SMOKE = [
   /› the day spine renders true to the design \(/,
   /› the landing page renders true to the design \(/,
@@ -117,35 +94,20 @@ const VISUAL_PLUMBING =
  */
 const EVERYWHERE = /^src\/db\/(?:seed\/index\.ts|seed\/catalog\.ts|dev-credentials)/;
 
-/**
- * A seed scenario (`src/db/seed/<scenario>.ts`) or the orchestrator: what they change is data,
- * not a page. A scenario's edit reaches the pages that read the tables it writes; nothing reaches
- * a page *through* one (the demo actions and test routes that import the seed would otherwise
- * carry every scenario to every public page).
- */
+/** A seed scenario or the orchestrator: data, not a page. Its edit reaches the pages reading the tables it writes; nothing reaches a page *through* one (demo actions import the seed). */
 const SEED = /^src\/db\/seed\/[\w-]+\.ts$/;
 
 /** The schema: a table's edit reaches the modules that read that table, name by name. */
 const SCHEMA = /^src\/db\/schema(?:\/|\.ts$)/;
 
-/**
- * Colour tokens and theme modules: a pull request that touches one captures dark mode too
- * (every other pull request captures light only; main captures both). `globals.css` holds the
- * tokens and the `prefers-color-scheme: dark` block, `brand.ts` derives a shop's dark brand
- * theme, `BrandStyle.tsx` writes it, `_brand/colors.ts` mirrors the tokens for the places CSS
- * cannot reach, and the PostCSS config decides how the tokens compile.
- */
+/** Colour tokens and theme modules: a pull request touching one captures dark mode too (main captures both, other pull requests light only). */
 export const THEME =
   /^(?:src\/app\/globals\.css|src\/lib\/shop-setup\/brand\.ts|src\/components\/BrandStyle\.tsx|src\/app\/_brand\/colors\.ts|postcss\.config\.mjs)$/;
 
 /** A dark-mode capture, by the describe its title carries (`dark mode`, `dark mode — …`). */
 const DARK = / › dark mode(?: [^›]*)? › /;
 
-/**
- * Modules Next runs for every page without a page importing them. `instrumentation.ts` is not
- * one: it runs once at boot, and reads the providers it registers by reference, which a name
- * walk cannot tell from a call.
- */
+/** Modules Next runs for every page without a page importing them. Not `instrumentation.ts`: it runs once at boot and registers providers by reference, which a name walk cannot tell from a call. */
 const RUNTIME_ROOT = /^src\/proxy\.ts$|^src\/worker\//;
 
 /**
@@ -164,10 +126,7 @@ const BUILD_SCRIPT = /^(?:build|start|e2e|visual)/;
 const CODE = /\.(?:ts|tsx|mts|mjs|js|jsx)$/;
 const ENTRY = /\/(?:page|layout|route|template|loading|default|not-found|error)\.tsx?$/;
 
-/**
- * Why a `package.json` change can move pixels, or null when it cannot: a runtime dependency, a
- * renderer dev dependency, a build script, or any other top-level field (engines, overrides).
- */
+/** Why a `package.json` change can move pixels, or null when it cannot. */
 export function packageJsonReach(before, after) {
   let a;
   let b;
@@ -207,10 +166,7 @@ function leaves(value, prefix = "", out = new Map()) {
   return out;
 }
 
-/**
- * The message keys a bundle change adds, removes or rewords, as code names them, each with
- * whether HEAD still has it: a removed key's readers were edited in the same diff.
- */
+/** The message keys a bundle change adds, removes or rewords, as code names them, each with whether HEAD still has it. */
 export function changedMessageKeys(file, before, after) {
   const namespace = file.match(/\/(?:content|staff)\/([^/]+)\.json$/)?.[1];
   const parse = (text) => (text === null ? {} : JSON.parse(text));
@@ -227,12 +183,7 @@ export function changedMessageKeys(file, before, after) {
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const QUOTE = "[\"'`]";
 
-/**
- * The source modules that may read message `key`: one that writes the key out (whole, or without
- * its leading segments, the way a scoped `t` names it), builds it from a template on part of its
- * path (`` t(`status.${kind}`) ``), or names a scope and the rest of the key. Over-reading only
- * costs a capture; empty means no module names it.
- */
+/** The source modules that may read message `key`: whole, without its leading segments (a scoped `t`), from a template on part of its path, or as a scope plus the rest. Over-reading only costs a capture. */
 export function messageConsumers(key, sources) {
   const segments = key.split(".");
   const leaf = segments.at(-1);
@@ -275,11 +226,7 @@ export function messageConsumers(key, sources) {
   return hits;
 }
 
-/**
- * The source files that name a `public/` asset: by its path, or, when nothing does, by its
- * folder (a path built from a slug, `` `/marine-life/${slug}.jpg` ``). A JSON file that names
- * it stands in for the modules that import that JSON.
- */
+/** The source files that name a `public/` asset: by its path, or, when nothing does, by its folder (a slug-built path). A JSON file that names it stands in for its importers. */
 export function assetConsumers(file, sources) {
   const served = file.slice("public".length);
   const encoded = encodeURI(served);
@@ -366,12 +313,7 @@ function withLocalCallees(parsed, items) {
 /** A drizzle write, `db.insert(bookings)` / `tx.update(people)` / `.delete(x)`: the table's name. */
 const WRITE = /\.(?:insert|update|delete)\(\s*([\w$]+)\s*[,)]/g;
 
-/**
- * The schema tables `items` of `parsed` write, as `{ target, imported }` import bindings: the
- * writes in the items and the local helpers they call, and one hop into a `src/db/` writer they
- * import (`createBookingRecord`), whose own writes count the same way. A table only read is not
- * data the edit changes.
- */
+/** The schema tables `items` of `parsed` write, as `{ target, imported }` bindings: their writes, their local helpers', and one hop into an imported `src/db/` writer. A table only read is not changed data. */
 function tablesWritten(index, parsed, items, hop = true) {
   const used = withLocalCallees(parsed, items);
   const written = new Set();
@@ -402,15 +344,14 @@ function sealed(modules, keep = () => false) {
 }
 
 /**
- * The modules a diff reaches when some of it is data. Three walks over the module index, none
- * of which passes *through* a seed module:
+ * The modules a diff reaches when some of it is data: three walks over the module index, none
+ * passing *through* a seed module.
  *
- *   1. code: `edited`, name by name. A seed scenario it reaches is data, handed to walk 2; the
- *      orchestrator or the dev credentials is every capture (`{ all }`).
- *   2. data: the scenarios `data` names and walk 1 reached, followed into the scenarios that
- *      import them. The tables each one's touched items write (`tablesWritten`) are what the
- *      edit writes differently.
- *   3. schema: `schema`'s changed lines and the tables of walk 2, name by name to their readers.
+ *   1. code: `edited`, name by name. A seed scenario reached is data, handed to walk 2; the
+ *      orchestrator or dev credentials is every capture (`{ all }`).
+ *   2. data: the scenarios `data` names and walk 1 reached, followed into the scenarios importing
+ *      them; the tables their touched items write (`tablesWritten`) are what the edit changes.
+ *   3. schema: `schema`'s changed lines and walk 2's tables, name by name to their readers.
  *
  * Returns `{ reached }` (every module touched outside the seed) or `{ all }`.
  */
@@ -474,8 +415,7 @@ export function dataReach(
       tables.set(declared.file, new Set([...(prior ?? []), declared.line]));
     }
   }
-  // Not the proxy either: it reads a table to decide whether a public route exists, and that
-  // route's own page reads the same table, so the walk has reached it already.
+  // Not the proxy either: the route's own page reads the same table, so the walk has reached it.
   for (const file of symbolReach(outside, tables, { before }).keys()) {
     if (!SEED.test(file) && !RUNTIME_ROOT.test(file)) reached.add(file);
   }
@@ -488,15 +428,12 @@ export function dataReach(
  * `boundaries` are the not-found and error pages edited (`{ route, boundary }`); the two flags
  * say {@link editedCaptures} must read the visual spec's or `e2e/helpers.ts`'s changed lines.
  *
- * `context` reads what a path alone cannot say; each piece left out falls back to capturing
- * everything for the files that need it:
- *   - `before(file)` / `after(file)`: the file's text at the fork point / at HEAD, null when it
- *     does not exist there (a locale bundle, `package.json`, a deleted module);
+ * `context` reads what a path alone cannot say; a piece left out falls back to capturing everything:
+ *   - `before(file)` / `after(file)`: the file's text at the fork point / at HEAD, null when absent;
  *   - `sources`: `src/` text by path, to find who names a message key or an asset;
  *   - `configImports`: the `src/` modules `next.config.ts` imports;
- *   - `lines`: each changed `src/` file's changed lines, and `modules`: the
- *     `symbol-reach.mjs` index, to follow an edit name by name (without them, a module reaches
- *     every page that imports it, through any chain).
+ *   - `lines` (each changed `src/` file's changed lines) and `modules` (the `symbol-reach.mjs`
+ *     index) follow an edit name by name; without them a module reaches every importing page.
  */
 export function changedRoutes(changed, graph, context = {}) {
   const { before, after, sources, configImports = [], lines, modules } = context;
@@ -666,8 +603,7 @@ export function literalPaths(text) {
   for (const match of text.matchAll(pattern)) {
     const found = match[1];
     if (/^\/(?:_next|api\/test)\b/.test(found)) continue;
-    // A bare "/" is far more often `split("/")` than the landing page, and as a path it would
-    // cover every route; it counts only as a navigation's own argument.
+    // A bare "/" is usually `split("/")` and as a path would cover every route; it counts only as a navigation's argument.
     if (
       found === "/" &&
       !/\.goto\(\s*$/.test(text.slice(Math.max(0, match.index - 12), match.index))
@@ -679,11 +615,7 @@ export function literalPaths(text) {
   return paths;
 }
 
-/**
- * Top-level declarations in a module, with the lines they span (1-based): a function's body, or
- * a constant's statement (a path is often a constant,
- * `const BOARD = "/shop/blue-mantis/schedule/board"`).
- */
+/** Top-level declarations in a module, with the lines they span (1-based): a function's body, or a constant's statement (a path is often a constant). */
 export function helperSpans(source) {
   const lines = source.split("\n");
   const spans = [];
@@ -763,11 +695,7 @@ export function changedLines(diffText) {
   return lines;
 }
 
-/**
- * Every listed capture with its `--test-list` line and the source lines it spans: from its own
- * line to the next listed test's. Two captures made in one loop (light and dark) share a line and
- * so a span.
- */
+/** Every listed capture with its `--test-list` line and the source lines it spans (to the next listed test's). Two captures made in one loop share a line and so a span. */
 export function captureSpans(report, sourceLines, visualSources = new Map()) {
   const tests = [];
   function walk(suite, titles, file) {
@@ -1094,10 +1022,7 @@ export function diffContext({ root = ROOT, git = gitReader(root), forkPoint }) {
   };
 }
 
-/**
- * A Playwright `--grep` for `lines`' light-mode captures only, the cheap local pass (#2517):
- * every capture waits for the state it photographs, so a moved heading fails it before CI does.
- */
+/** A Playwright `--grep` for `lines`' light-mode captures only: the cheap local pass, since every capture waits for the state it photographs. */
 export function lightGrep(lines) {
   const titles = [...lines]
     .filter((line) => / › light mode(?: [^›]*)? › /.test(line))
@@ -1111,11 +1036,9 @@ export function lightGrep(lines) {
 }
 
 /**
- * A pull request's captures in light mode only (A1, 2026-10-24): dark mode is 339 of 836
- * captures and ~40% of capture time, and a change that moves a dark pixel without moving the
- * light one is a colour token or a theme module, which {@link THEME} names. Returns
- * `{ lines }` without the dark captures, or `{ dark }` saying why they stay: a theme path in
- * the diff, or no diff to read (`changed` null).
+ * A pull request's captures in light mode only: a change moving a dark pixel without the light one
+ * is a colour token or theme module ({@link THEME}). Returns `{ lines }` without the dark
+ * captures, or `{ dark }` saying why they stay: a theme path in the diff, or no diff (`changed` null).
  */
 export function lightOnly(lines, changed) {
   if (changed === null) return { dark: "the diff could not be read" };
@@ -1134,8 +1057,7 @@ export function selectCaptureFiles({
   linesFor,
   visualSources = new Map(),
 }) {
-  // Route reach belongs to the diff, not to each capture spec. Keep it scoped to this
-  // selection so another call with changed sources or context cannot reuse stale reach.
+  // Route reach belongs to the diff: scoped to this selection so another call cannot reuse stale reach.
   const changed = diff.changed.filter((name) => !files.includes(name));
   const reach = changedRoutes(changed, graph, diff.context);
   const results = [];
