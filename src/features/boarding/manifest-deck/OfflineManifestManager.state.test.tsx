@@ -241,23 +241,26 @@ describe("notes taken off marks offline", () => {
 
   it("names each mark's checkpoint and whether it still needs review", () => {
     const notice = noteLoss([
-      rollCallEvent("applied", { noteDisposition: "removed", checkpoint: "departure" } as never),
+      rollCallEvent("applied", {
+        noteDisposition: "discarded_erasure_cutoff",
+        checkpoint: "departure",
+      }),
       rollCallEvent("rejected", {
-        noteDisposition: "removed",
+        noteDisposition: "discarded_erasure_cutoff",
         checkpoint: "after_dive_2",
         bookingId: undefined,
         crewPersonId: "crew-dana-0000bbbb",
-      } as never),
+      }),
       rollCallEvent("applied", {
-        noteDisposition: "removed",
+        noteDisposition: "discarded_erasure_cutoff",
         checkpoint: "after_dive_1",
         reviewRequired: true,
-      } as never),
+      }),
       rollCallEvent("applied", {
-        noteDisposition: "removed",
+        noteDisposition: "discarded_erasure_cutoff",
         checkpoint: "after_dive_3",
         reviewRequired: false,
-      } as never),
+      }),
     ]);
     const entries = [...(notice?.querySelectorAll("li") ?? [])].map((item) => item.textContent);
     const entry = (subject: string, checkpoint: string, result: string) =>

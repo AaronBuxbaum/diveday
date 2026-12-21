@@ -1,18 +1,35 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import type { RollCallAction } from "../../_components/RollCallButton";
+import type { RollCallCausalContext } from "@/lib/boarding/roll-call-causality";
+import { aDeckView, type DeckRollCallAction } from "@/test/deck-view";
+import { callArgs } from "@/test/mock-calls";
 import { DeckRollCall } from "./DeckRollCall";
 import type { DiverRollCallContext } from "./diver-roll-call-context";
-import { boardedAt, diver, diverContext, notBackAt } from "./diver-roll-call-test-fixtures";
+import { boardedAt, diver, notBackAt } from "./diver-roll-call-test-fixtures";
 
 afterEach(cleanup);
 
+const CONFLICTING_DOCK_REPORTS: RollCallCausalContext = {
+  meetingDay: 0,
+  observedEvidenceIds: [],
+  conflict: true,
+  orderingUnknown: true,
+  unknownMeetingDay: false,
+  evidence: (["boarded", "not_boarded"] as const).map((status) => ({
+    id: `dock-${status}`,
+    status,
+    recordedByName: "Keiko Tanaka",
+    occurredAt: "2026-09-11T12:22:00.000Z",
+    note: null,
+  })),
+};
+
 function dualRole(state: "boarded" | "missing" | "awaiting" | "conflict" = "boarded") {
-  const guestAction = vi.fn<RollCallAction>(
+  const guestAction = vi.fn<DeckRollCallAction>(
     async () => ({ ok: true, eventId: "guest-new", status: "boarded" }) as const,
   );
-  const crewAction = vi.fn<RollCallAction>(
+  const crewAction = vi.fn<DeckRollCallAction>(
     async () => ({ ok: true, eventId: "crew-new", status: "boarded" }) as const,
   );
   const divers = ["Shared Person", "Guest Two", "Guest Three", "Guest Four"].map(
@@ -41,34 +58,22 @@ function dualRole(state: "boarded" | "missing" | "awaiting" | "conflict" = "boar
     divers[0].rollCall = undefined;
     crew[0].rollCall = undefined;
   }
-  if (state === "conflict") divers[0].rollCallContext = { conflict: true } as never;
-  const context = diverContext({ divers, crew, rollCallAction: guestAction });
-  const view = {
-    manifest: {
-      trip: { id: context.tripId },
-      summary: {},
-      divers,
-      crew,
-      completeness: { complete: state === "boarded" },
-    },
-    rollCall: {
-      divers: context,
-      crew: {
-        ...context,
-        crew,
-        crewRollCallAction: crewAction,
-        crewRollCallButtonCopy: context.rollCallButtonCopy("person-0"),
-      },
-    },
-    actions: { rollCall: guestAction, crewRollCall: crewAction },
-    checkpoint: "after_dive_1",
-    isDeparture: false,
-    reader: { alerted: new Set() },
-  };
+  if (state === "conflict") {
+    divers[0].rollCall = { ...boardedAt(), evidenceConflict: true };
+    divers[0].rollCallContext = CONFLICTING_DOCK_REPORTS;
+  }
+  const checkpoint = state === "conflict" ? "departure" : "after_dive_1";
+  const view = aDeckView({
+    divers,
+    crew,
+    checkpoint,
+    rollCall: guestAction,
+    crewRollCall: crewAction,
+  });
   render(
     DeckRollCall({
-      view: view as never,
-      checkpoint: "After dive 1",
+      view,
+      checkpoint: checkpoint === "departure" ? "Before departure" : "After dive 1",
       details: null,
       buddiesEnabled: true,
     }),
@@ -104,7 +109,7 @@ it("records guest and crew roles in separate scalar submissions with separate re
   );
   expect(guestAction).toHaveBeenCalledTimes(1);
   expect(crewAction).not.toHaveBeenCalled();
-  const guest = guestAction.mock.calls[0]?.[1] as unknown as FormData;
+  const [, guest] = callArgs(guestAction);
   expect(guest.get("bookingId")).toBe("seat-0");
   expect(guest.get("status")).toBe("boarded");
   expect(guest.has("personId")).toBe(false);
@@ -116,7 +121,7 @@ it("records guest and crew roles in separate scalar submissions with separate re
   );
   expect(guestAction).toHaveBeenCalledTimes(1);
   expect(crewAction).toHaveBeenCalledTimes(1);
-  const member = crewAction.mock.calls[0]?.[1] as unknown as FormData;
+  const [, member] = callArgs(crewAction);
   expect(member.get("personId")).toBe("person-0");
   expect(member.get("status")).toBe("boarded");
   expect(member.has("bookingId")).toBe(false);

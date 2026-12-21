@@ -2,9 +2,9 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { aPhaseRecord } from "@/test/phase-record";
 import { CheckInPhase } from "./CheckInPhase";
 import { LookBackCloseOut } from "./LookBackCloseOut";
-import type { PhaseRecordContext } from "./WaterPhase";
 
 const reads = vi.hoisted(() => ({
   incidents: vi.fn(),
@@ -19,16 +19,7 @@ vi.mock("@/db/safety/fly-safe-correction", () => ({ listFlySafeFollowUps: reads.
 vi.mock("../../manifest/_components/manifest-view", () => ({ readManifestView: reads.view }));
 vi.mock("./water-reading", () => ({ waterStandingOf: reads.standing }));
 const t = staffTranslator("en-US");
-const record = {
-  context: {
-    db: {},
-    shop: { id: "shop-1", slug: "blue-mantis" },
-    session: { user: { personId: "person-1" } },
-  },
-  tripId: "trip-1",
-  locale: "en-US",
-  t,
-} as unknown as PhaseRecordContext;
+const record = aPhaseRecord({ slug: "blue-mantis" });
 afterEach(cleanup);
 beforeEach(() => {
   vi.clearAllMocks();

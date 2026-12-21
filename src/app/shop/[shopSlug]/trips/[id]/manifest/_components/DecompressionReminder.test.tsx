@@ -3,6 +3,7 @@ import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { DIVER_LOCALES } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { aManifestCrewMember } from "@/test/manifest";
 import { diver, renderList } from "./diver-roll-call-test-fixtures";
 
 afterEach(cleanup);
@@ -85,7 +86,7 @@ describe("the decompression reminder on the roll call", () => {
   it("shows for a guide in the water when every guest is a snorkeler or rider", () => {
     renderList({
       divers: [diver({ participantType: "snorkeler" })],
-      crew: [{ id: "c1", fullName: "Dana", roles: ["divemaster"] }] as never,
+      crew: [aManifestCrewMember({ id: "c1", fullName: "Dana", roles: ["divemaster"] })],
       exceedsNoDecoLimits: true,
       checkpoint: "departure",
     });
@@ -95,7 +96,7 @@ describe("the decompression reminder on the roll call", () => {
   it("stays silent for a captain with only snorkelers aboard", () => {
     renderList({
       divers: [diver({ participantType: "snorkeler" })],
-      crew: [{ id: "c1", fullName: "Cal", roles: ["captain"] }] as never,
+      crew: [aManifestCrewMember({ id: "c1", fullName: "Cal", roles: ["captain"] })],
       exceedsNoDecoLimits: true,
       checkpoint: "departure",
     });

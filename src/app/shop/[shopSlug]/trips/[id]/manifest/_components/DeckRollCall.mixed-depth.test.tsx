@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
+import { aDeckView, type DeckRollCallAction } from "@/test/deck-view";
 import { DeckRollCall } from "./DeckRollCall";
-import { diver, diverContext, renderList } from "./diver-roll-call-test-fixtures";
+import { diver, renderList } from "./diver-roll-call-test-fixtures";
 
 afterEach(cleanup);
 
@@ -23,37 +24,18 @@ function mixedRoster(held = false) {
 }
 
 function renderDeck(divers = mixedRoster()) {
-  const context = diverContext({ divers, checkpoint: "departure", isDeparture: true });
+  const rollCall = vi.fn<DeckRollCallAction>();
+  const view = aDeckView({ divers, rollCall, crewRollCall: rollCall });
   render(
     DeckRollCall({
-      view: {
-        manifest: {
-          trip: { id: context.tripId },
-          summary: {},
-          divers,
-          crew: [],
-          completeness: { complete: false },
-        },
-        rollCall: {
-          divers: context,
-          crew: {
-            ...context,
-            crewRollCallAction: context.rollCallAction,
-            crewRollCallButtonCopy: context.rollCallButtonCopy("crew"),
-          },
-        },
-        actions: { rollCall: context.rollCallAction, crewRollCall: context.rollCallAction },
-        checkpoint: "departure",
-        isDeparture: true,
-        reader: { alerted: new Set() },
-      } as never,
+      view,
       checkpoint: "Before departure",
       status: <p>Existing safety notice</p>,
       details: null,
       buddiesEnabled: true,
     }),
   );
-  return context;
+  return view.rollCall.divers;
 }
 
 it("shows the complete roster's mixed-training advisory before routine recording, without opening Details", () => {

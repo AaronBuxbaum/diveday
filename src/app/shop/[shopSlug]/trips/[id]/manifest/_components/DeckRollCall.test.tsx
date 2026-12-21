@@ -1,57 +1,34 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
+import { aDeckView } from "@/test/deck-view";
+import { aManifestCrewMember } from "@/test/manifest";
 import { DeckRollCall } from "./DeckRollCall";
-import { boardedAt, diver, diverContext, notBackAt } from "./diver-roll-call-test-fixtures";
+import { boardedAt, diver, notBackAt } from "./diver-roll-call-test-fixtures";
 
 afterEach(cleanup);
 
 it("names the person with earlier unresolved evidence after a fresh count", () => {
-  const context = diverContext({
-    checkpoint: "departure",
-    isDeparture: true,
-    divers: [
-      diver({
-        bookingId: "bea",
-        fullName: "Bea Chen",
-        rollCall: boardedAt(),
-        historicalReviewRequired: true,
-      }),
-    ],
-  });
+  const divers = [
+    diver({
+      bookingId: "bea",
+      fullName: "Bea Chen",
+      rollCall: boardedAt(),
+      historicalReviewRequired: true,
+    }),
+  ];
   const crew = [
-    {
+    aManifestCrewMember({
       id: "crew-ari",
       fullName: "Ari Chen",
       roles: ["divemaster"],
       standingRatings: [],
       rollCall: boardedAt(),
       historicalReviewRequired: true,
-    },
+    }),
   ];
   const deck = DeckRollCall({
-    view: {
-      manifest: {
-        trip: { id: context.tripId },
-        divers: context.divers,
-        crew,
-        summary: { historicalReviewRequired: 2 },
-        completeness: { complete: false },
-      },
-      rollCall: {
-        divers: context,
-        crew: {
-          ...context,
-          crew,
-          crewRollCallAction: context.rollCallAction,
-          crewRollCallButtonCopy: context.rollCallButtonCopy("crew-ari"),
-        },
-      },
-      actions: { rollCall: context.rollCallAction, crewRollCall: context.rollCallAction },
-      checkpoint: "departure",
-      isDeparture: true,
-      reader: { alerted: new Set() },
-    } as never,
+    view: aDeckView({ divers, crew }),
     checkpoint: "Before departure",
     details: null,
     buddiesEnabled: true,
@@ -66,23 +43,19 @@ it("names the person with earlier unresolved evidence after a fresh count", () =
 });
 
 function selectedDetails(buddiesEnabled = true, subject: "diver" | "crew" = "diver") {
-  const context = diverContext({
-    checkpoint: "departure",
-    isDeparture: true,
-    divers: [
-      diver({
-        bookingId: "bea",
-        fullName: "Bea Chen",
-        buddyTeam: {
-          teamId: "team",
-          others: [{ kind: "diver", bookingId: "ari", fullName: "Ari Chen" }],
-        },
-      }),
-      diver({ bookingId: "ari", fullName: "Ari Chen", rollCall: notBackAt() }),
-    ],
-  });
+  const divers = [
+    diver({
+      bookingId: "bea",
+      fullName: "Bea Chen",
+      buddyTeam: {
+        teamId: "team",
+        others: [{ kind: "diver", bookingId: "ari", fullName: "Ari Chen" }],
+      },
+    }),
+    diver({ bookingId: "ari", fullName: "Ari Chen", rollCall: notBackAt() }),
+  ];
   const crew = [
-    {
+    aManifestCrewMember({
       id: "crew-bea",
       fullName: "Bea Chen",
       roles: ["divemaster"],
@@ -93,38 +66,17 @@ function selectedDetails(buddiesEnabled = true, subject: "diver" | "crew" = "div
           others: [{ kind: "crew", personId: "crew-ari", fullName: "Ari Chen" }],
         },
       ],
-    },
-    {
+    }),
+    aManifestCrewMember({
       id: "crew-ari",
       fullName: "Ari Chen",
       roles: ["divemaster"],
       standingRatings: [],
       rollCall: notBackAt(),
-    },
+    }),
   ];
   const deck = DeckRollCall({
-    view: {
-      manifest: {
-        trip: { id: context.tripId },
-        summary: {},
-        divers: context.divers,
-        crew,
-        completeness: { complete: false },
-      },
-      rollCall: {
-        divers: context,
-        crew: {
-          ...context,
-          crew,
-          crewRollCallAction: context.rollCallAction,
-          crewRollCallButtonCopy: context.rollCallButtonCopy("crew-bea"),
-        },
-      },
-      actions: { rollCall: context.rollCallAction, crewRollCall: context.rollCallAction },
-      checkpoint: "departure",
-      isDeparture: true,
-      reader: { alerted: new Set() },
-    } as never,
+    view: aDeckView({ divers, crew }),
     checkpoint: "Before departure",
     details: null,
     buddiesEnabled,
@@ -172,39 +124,17 @@ it("hides a selected crew member's buddy reference when buddy planning is disabl
  * evidence says missing or conflicting; the rest are simply not counted.
  */
 function closedDeck() {
-  const context = diverContext({
-    checkpoint: "departure",
-    isDeparture: true,
-    rollCallClosed: true,
-    divers: [diver({ bookingId: "bea", fullName: "Bea Chen" })],
-  });
+  const divers = [diver({ bookingId: "bea", fullName: "Bea Chen" })];
   const crew = [
-    { id: "crew-ari", fullName: "Ari Chen", roles: ["divemaster"], standingRatings: [] },
+    aManifestCrewMember({
+      id: "crew-ari",
+      fullName: "Ari Chen",
+      roles: ["divemaster"],
+      standingRatings: [],
+    }),
   ];
   const deck = DeckRollCall({
-    view: {
-      manifest: {
-        trip: { id: context.tripId },
-        summary: {},
-        divers: context.divers,
-        crew,
-        completeness: { complete: false },
-      },
-      rollCall: {
-        divers: context,
-        crew: {
-          ...context,
-          crew,
-          crewRollCallAction: context.rollCallAction,
-          crewRollCallButtonCopy: context.rollCallButtonCopy("crew-ari"),
-        },
-      },
-      actions: { rollCall: context.rollCallAction, crewRollCall: context.rollCallAction },
-      checkpoint: "departure",
-      isDeparture: true,
-      cancelled: "closed",
-      reader: { alerted: new Set() },
-    } as never,
+    view: aDeckView({ divers, crew, cancelled: "closed" }),
     checkpoint: "Before departure",
     details: null,
     buddiesEnabled: true,

@@ -6,6 +6,7 @@ import type { DateInterestRow } from "@/db/bookings/interest-dates";
 import { getDb } from "@/db/client";
 import { signInAtFakeGate } from "@/test/fake-session";
 import { redirectedTo } from "@/test/harness";
+import { EMPTY_DB } from "@/test/sentinel-db";
 
 /**
  * **Reading a day is every role's; putting a boat on it is not**. Date requests is open to every
@@ -74,7 +75,7 @@ async function renderPage(searchParams: Record<string, string> = {}) {
 }
 
 beforeEach(() => {
-  vi.mocked(getDb).mockResolvedValue({} as never);
+  vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
   signInAtFakeGate("captain", {
     personId: "staff",
     shop: {

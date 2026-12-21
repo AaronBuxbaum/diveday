@@ -9,6 +9,8 @@ import { getDb } from "@/db/client";
 import { getCourseBySlug, getCourseTemplateUpdate } from "@/features/training/courses/store";
 import { signInAtFakeGate } from "@/test/fake-session";
 import { redirectedTo } from "@/test/harness";
+import { EMPTY_DB } from "@/test/sentinel-db";
+import { aCourse } from "@/test/trip";
 import { setCourseVisibilityAction } from "./actions";
 import EditCoursePage from "./page";
 
@@ -80,7 +82,7 @@ vi.mock("@/i18n/staff-messages", () => ({
 
 const SHOP_ID = "22222222-2222-4222-8222-222222222222";
 const COURSE_ID = "11111111-1111-4111-8111-111111111111";
-const COURSE = {
+const COURSE = aCourse({
   id: COURSE_ID,
   shopId: SHOP_ID,
   title: "Open Water Diver",
@@ -110,9 +112,9 @@ const COURSE = {
   includedRentalKinds: [],
   sourceTemplateSlug: "open-water-diver",
   sourceTemplateVersion: 1,
-  sourceTemplateSnapshot: {},
+  sourceTemplateSnapshot: null,
   createdAt: new Date("2026-08-01T00:00:00Z"),
-};
+});
 
 /**
  * The bound action is the `action` of one form on the page, so the test reaches it the way the
@@ -143,7 +145,7 @@ async function renderPage() {
 }
 
 beforeEach(() => {
-  vi.mocked(getDb).mockResolvedValue({} as never);
+  vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
   signInAtFakeGate("captain", {
     personId: "staff",
     shop: {
@@ -155,8 +157,8 @@ beforeEach(() => {
       rentalItems: ["bcd"],
     },
   });
-  vi.mocked(getCourseBySlug).mockResolvedValue(COURSE as never);
-  vi.mocked(getCourseTemplateUpdate).mockResolvedValue(null as never);
+  vi.mocked(getCourseBySlug).mockResolvedValue(COURSE);
+  vi.mocked(getCourseTemplateUpdate).mockResolvedValue(null);
 });
 
 afterEach(() => {

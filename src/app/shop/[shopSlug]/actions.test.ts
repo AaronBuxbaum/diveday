@@ -9,6 +9,8 @@ import {
 } from "@/features/messages/help-requests/store";
 import { signInAtFakeGate, signOutAtFakeGate } from "@/test/fake-session";
 import { redirectedTo } from "@/test/harness";
+import { aHelpRequest } from "@/test/help-request";
+import { SENTINEL_DB } from "@/test/sentinel-db";
 import { unreachableDb } from "@/test/staff-session";
 import {
   deleteCrewRecapPhotoAction,
@@ -49,7 +51,7 @@ vi.mock("@/features/after-the-dive/recap/recap-send.store", () => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.mocked(getDb).mockResolvedValue({ db: "handle" } as never);
+  vi.mocked(getDb).mockResolvedValue(SENTINEL_DB);
 });
 
 describe("helpRequestAction", () => {
@@ -118,8 +120,12 @@ describe("helpRequestAction", () => {
     signedIn();
     vi.mocked(assignHelpRequestHelper).mockResolvedValue({
       ok: true,
-      request: { revision: 8, helperPersonId: "22222222-2222-4222-8222-222222222222" },
-    } as never);
+      request: aHelpRequest({
+        revision: 8,
+        status: "acknowledged",
+        helperPersonId: "22222222-2222-4222-8222-222222222222",
+      }),
+    });
     const result = await helpRequestAction(
       null,
       form({
@@ -131,7 +137,7 @@ describe("helpRequestAction", () => {
       }),
     );
     expect(assignHelpRequestHelper).toHaveBeenCalledWith(
-      { db: "handle" },
+      SENTINEL_DB,
       expect.objectContaining({
         shopId: "shop-1",
         actorPersonId: "person-7",
@@ -150,8 +156,12 @@ describe("helpRequestAction", () => {
     signedIn();
     vi.mocked(action).mockResolvedValue({
       ok: true,
-      request: { revision: 8, helperPersonId: "22222222-2222-4222-8222-222222222222" },
-    } as never);
+      request: aHelpRequest({
+        revision: 8,
+        status: intent === "complete" ? "handled" : "acknowledged",
+        helperPersonId: "22222222-2222-4222-8222-222222222222",
+      }),
+    });
     const result = await helpRequestAction(
       null,
       form({
@@ -161,7 +171,7 @@ describe("helpRequestAction", () => {
       }),
     );
     expect(action).toHaveBeenCalledWith(
-      { db: "handle" },
+      SENTINEL_DB,
       expect.objectContaining({
         shopId: "shop-1",
         actorPersonId: "person-7",
@@ -176,8 +186,8 @@ describe("helpRequestAction", () => {
     signedIn();
     vi.mocked(undoHelpRequestCompletion).mockResolvedValue({
       ok: true,
-      request: { revision: 8, status: "requested", helperPersonId: null },
-    } as never);
+      request: aHelpRequest({ revision: 8, status: "requested", helperPersonId: null }),
+    });
     const result = await helpRequestAction(
       null,
       form({
@@ -220,10 +230,10 @@ describe("dismissOrientationAction", () => {
     });
 
     expect(await redirectedTo(dismissOrientationAction)).toBe("/shop/blue-mantis");
-    expect(dismissOrientation).toHaveBeenCalledWith(
-      { db: "handle" },
-      { personId: "person-7", shopId: "shop-1" },
-    );
+    expect(dismissOrientation).toHaveBeenCalledWith(SENTINEL_DB, {
+      personId: "person-7",
+      shopId: "shop-1",
+    });
     expect(revalidatePath).toHaveBeenCalledWith("/shop/blue-mantis");
   });
 

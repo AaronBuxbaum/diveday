@@ -9,6 +9,7 @@ import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { noLevel } from "@/test/admission-refusals";
 import { signInAtFakeGate } from "@/test/fake-session";
 import { redirectedTo } from "@/test/harness";
+import { EMPTY_DB } from "@/test/sentinel-db";
 import { requireRosterBooking } from "./roster-booking";
 import { carryWaitlistAction, moveSeatAction } from "./roster-seating-actions";
 
@@ -38,7 +39,7 @@ const TO_TRIP_ID = "55555555-5555-4555-8555-555555555555";
 const back = shopPath(SHOP_SLUG, "trips", TRIP_ID);
 
 function signIn() {
-  vi.mocked(getDb).mockResolvedValue({} as never);
+  vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
   vi.mocked(requireRosterBooking).mockResolvedValue(undefined);
   signInAtFakeGate("captain", { personId: STAFF_ID, shop: { id: SHOP_ID, slug: SHOP_SLUG } });
 }

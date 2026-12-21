@@ -3,6 +3,13 @@ import { cleanup, render, screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { unionRequirements } from "@/lib/waivers/requirement";
+import { aDepartureInterest } from "@/test/interests";
+import { aPhaseRecord } from "@/test/phase-record";
+import { aRosterEntry } from "@/test/roster";
+import { aTrip } from "@/test/trip";
+import { aTripRequirement } from "@/test/trip-requirement";
+import { tripFrame } from "../trip-frame";
 import type { Waitlist } from "../types";
 import { PhaseHeading } from "./PhaseHeading";
 
@@ -15,18 +22,10 @@ type Props = ComponentProps<typeof PhaseHeading>;
 const t = staffTranslator("en-US");
 
 function waiting(id: string, fullName: string, offeredAt: Date | null = null): Waitlist[number] {
-  return {
-    interest: {
-      id,
-      askedAt: new Date("2026-11-20T15:00:00Z"),
-      askedBy: "diver",
-      offeredAt,
-      partySize: 1,
-      personId: `p-${id}`,
-      parentInterestId: null,
-    } as unknown as Waitlist[number]["interest"],
-    person: { id: `p-${id}`, fullName, email: `${id}@example.com` } as Waitlist[number]["person"],
-  };
+  return aDepartureInterest({
+    interest: { id, askedAt: new Date("2026-11-20T15:00:00Z"), offeredAt, partySize: 1 },
+    person: { id: `p-${id}`, fullName, email: `${id}@example.com` },
+  });
 }
 
 function heading({
@@ -44,40 +43,64 @@ function heading({
   cancelled?: boolean;
   seated?: string[];
 }) {
+  const now = new Date("2026-11-25T12:00:00Z");
+  const startsAt = new Date("2026-12-05T13:00:00Z");
+  const endsAt = new Date("2026-12-05T17:00:00Z");
+  const record = aPhaseRecord({ slug: "blue-mantis" });
+  const { shop } = record.context;
+  const trip = aTrip({
+    startsAt,
+    endsAt,
+    capacity: 6,
+    booked,
+    bookedDivers: booked,
+    priceCents: soldElsewhere ? null : 12_500,
+    status: cancelled ? "cancelled" : "scheduled",
+  });
   return render(
     <PhaseHeading
-      frame={
-        {
-          shown: "filling",
-          current: "filling",
-          lookBack: false,
-          soldElsewhere,
-          bar: { booked, capacity: 6 },
-          sentence: { headline: "2 seats to fill.", emphasis: null, sub: "4 of 6 booked" },
-        } as unknown as Props["frame"]
-      }
-      guests={
-        {
-          trip: { capacity: 6, sellableCapacity: 6, booked },
-          roster: seated.map((personId) => ({ booking: { personId, status: "confirmed" } })),
+      frame={tripFrame({
+        clock: {
+          startsAt,
+          endsAt,
+          now,
+          timeZone: shop.timezone,
+          stage: null,
           cancelled,
-          interests,
-          dateInterests: [],
-          lastMinute: { recipients: [] },
-          certificationSummaries: new Map(),
-          dealRequirement: null,
-        } as unknown as Props["guests"]
-      }
+          meetingWindows: [{ startsAt, endsAt }],
+        },
+        trip,
+        shop,
+        roster: [],
+        readiness: new Map(),
+        notBack: 0,
+        askedPhase: "filling",
+        boatName: null,
+        locale: "en-US",
+        t,
+      })}
+      guests={{
+        trip,
+        roster: seated.map((personId) =>
+          aRosterEntry({ booking: { personId }, person: { id: personId } }),
+        ),
+        cancelled,
+        interests,
+        dateInterests: [],
+        lastMinute: {
+          matched: [],
+          dateIso: "2026-12-05",
+          promos: [],
+          promoRecipients: [],
+          recipients: [],
+          showPromote: false,
+        },
+        certificationSummaries: new Map(),
+        dealRequirement: unionRequirements(aTripRequirement(), null),
+      }}
       showDetails={false}
       cancelled={cancelled}
-      record={
-        {
-          context: { shop: { timezone: "America/New_York" } },
-          tripId: "trip-1",
-          locale: "en-US",
-          t,
-        } as unknown as Props["record"]
-      }
+      record={record}
       notBack={0}
       rollCallHero={false}
       tripPath="/shop/blue-mantis/trips/trip-1"

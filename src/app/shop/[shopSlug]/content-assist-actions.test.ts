@@ -4,6 +4,7 @@ import { getDb } from "@/db/client";
 import { recordTranslation } from "@/db/shop-setup/shop-text-translations";
 import { signInAtFakeGate } from "@/test/fake-session";
 import { redirectedTo } from "@/test/harness";
+import { EMPTY_DB } from "@/test/sentinel-db";
 import { saveTranslationAction } from "./content-assist-actions";
 
 /**
@@ -23,7 +24,7 @@ const COURSE_ID = "11111111-1111-4111-8111-111111111111";
 describe("saveTranslationAction on a course", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(getDb).mockResolvedValue({} as never);
+    vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
     signInAtFakeGate("captain", {
       personId: "person-7",
       shop: { id: "shop-1", slug: "blue-mantis" },

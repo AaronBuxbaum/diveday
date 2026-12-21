@@ -4,6 +4,7 @@ import { setSeatSoldEmailChoice } from "@/features/bookings/seat-sold-alerts";
 import { setAfterHoursPingChoice } from "@/features/messages/desk-pings";
 import { setWeeklyDigestChoice } from "@/features/reports/weekly-digest/store";
 import { signInAtFakeGate } from "@/test/fake-session";
+import { EMPTY_DB } from "@/test/sentinel-db";
 import { setAfterHoursPingAction, setSeatSoldEmailAction, setWeeklyDigestAction } from "./actions";
 import "@/test/harness";
 import { getDb } from "@/db/client";
@@ -28,7 +29,7 @@ const SHOP_ID = "11111111-1111-4111-8111-111111111111";
 const PERSON_ID = "22222222-2222-4222-8222-222222222222";
 
 beforeEach(() => {
-  vi.mocked(getDb).mockResolvedValue({} as never);
+  vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
   vi.mocked(setWeeklyDigestChoice).mockReset();
   vi.mocked(setAfterHoursPingChoice).mockReset();
   vi.mocked(setSeatSoldEmailChoice).mockReset();

@@ -6,10 +6,10 @@ import "@/test/harness";
 vi.mock("@/features/records/retention/store", () => ({ pruneExpiredRecords: vi.fn() }));
 
 import * as Sentry from "@sentry/nextjs";
-import { pruneExpiredRecords } from "@/features/records/retention/store";
+import { type PruneSummary, pruneExpiredRecords } from "@/features/records/retention/store";
+import { SENTINEL_DB } from "@/test/sentinel-db";
 import { GET } from "./route";
 
-const FAKE_DB = { fake: "db" };
 const secret = "cron-test-secret";
 
 function cronRequest(authorization?: string) {
@@ -18,11 +18,11 @@ function cronRequest(authorization?: string) {
   return new Request("http://localhost/api/cron/retention", { headers });
 }
 
-function cleanSummary() {
+function cleanSummary(): PruneSummary {
   return {
     outcomes: [
       {
-        table: "stripe_webhook_events" as const,
+        table: "stripe_webhook_events",
         deleted: 12,
         capped: false,
         failed: false,
@@ -30,7 +30,7 @@ function cleanSummary() {
         retentionDays: 400,
       },
       {
-        table: "activity_events" as const,
+        table: "activity_events",
         deleted: 3,
         capped: false,
         failed: false,
@@ -53,15 +53,11 @@ function summaryLine(): Record<string, unknown> {
 
 beforeEach(() => {
   vi.stubEnv("CRON_SECRET", secret);
-  vi.mocked(getDb)
-    .mockReset()
-    .mockResolvedValue(FAKE_DB as never);
+  vi.mocked(getDb).mockReset().mockResolvedValue(SENTINEL_DB);
   vi.mocked(Sentry.captureCheckIn).mockClear().mockReturnValue("check-in-id");
   vi.mocked(Sentry.captureException).mockClear();
   vi.mocked(Sentry.captureMessage).mockClear();
-  vi.mocked(pruneExpiredRecords)
-    .mockReset()
-    .mockResolvedValue(cleanSummary() as never);
+  vi.mocked(pruneExpiredRecords).mockReset().mockResolvedValue(cleanSummary());
 });
 
 // Same fail-closed posture as /api/cron/reminders: a prune deletes rows, so an
@@ -136,7 +132,7 @@ describe("GET /api/cron/retention — reporting", () => {
       totalDeleted: 0,
       failedTables: [],
       skippedTables: [],
-    } as never);
+    });
     const response = await GET(cronRequest(`Bearer ${secret}`));
     expect(response.status).toBe(200);
     expect(summaryLine()).toEqual(
@@ -159,7 +155,7 @@ describe("GET /api/cron/retention — reporting", () => {
       totalDeleted: 5000,
       failedTables: [],
       skippedTables: [],
-    } as never);
+    });
     const response = await GET(cronRequest(`Bearer ${secret}`));
     expect(response.status).toBe(200);
     expect(Sentry.captureCheckIn).toHaveBeenLastCalledWith(
@@ -191,7 +187,7 @@ describe("GET /api/cron/retention — reporting", () => {
       totalDeleted: 0,
       failedTables: ["account_sessions"],
       skippedTables: [],
-    } as never);
+    });
     const response = await GET(cronRequest(`Bearer ${secret}`));
     expect(response.status).toBe(200);
     expect(summaryLine()).toEqual(expect.objectContaining({ failedTables: ["account_sessions"] }));

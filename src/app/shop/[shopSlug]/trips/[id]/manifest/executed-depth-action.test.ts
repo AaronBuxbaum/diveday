@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { upsertExecutedDive } from "@/db/after-the-dive/executed-dives";
 import { getShopById } from "@/db/shop-setup/shops";
 import { signInAtFakeGate } from "@/test/fake-session";
+import { EMPTY_DB } from "@/test/sentinel-db";
 import { saveExecutedDiveAction } from "./actions";
 import "@/test/harness";
 import { getDb } from "@/db/client";
@@ -29,7 +30,7 @@ function form(value: string, unit?: string) {
   return data;
 }
 beforeEach(() => {
-  vi.mocked(getDb).mockResolvedValue({} as never);
+  vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
   signInAtFakeGate("captain", {
     personId: "00000000-0000-4000-8000-000000000002",
     shop: { id: SHOP.id, slug: SHOP.slug },

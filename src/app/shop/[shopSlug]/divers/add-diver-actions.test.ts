@@ -8,6 +8,7 @@ import { discardFormDraft } from "@/features/platform/form-drafts";
 import { aPerson } from "@/test/diver-profile";
 import { signInAtFakeGate } from "@/test/fake-session";
 import { Redirected } from "@/test/harness";
+import { SENTINEL_DB } from "@/test/sentinel-db";
 import { aSimilarDiver } from "@/test/similar-diver";
 import { createDiverFormAction } from "./add-diver-actions";
 
@@ -57,7 +58,7 @@ async function landing(fields: Record<string, string>): Promise<string | null> {
 }
 
 beforeEach(() => {
-  vi.mocked(getDb).mockResolvedValue({ db: "handle" } as never);
+  vi.mocked(getDb).mockResolvedValue(SENTINEL_DB);
   signInAtFakeGate("captain", { personId: "staff", shop: { id: SHOP_ID, slug: "blue-mantis" } });
   vi.mocked(findSimilarDivers).mockResolvedValue([]);
   vi.mocked(createDiver).mockResolvedValue(aPerson({ id: DIVER_ID }));
@@ -71,13 +72,13 @@ describe("createDiverFormAction", () => {
       `/shop/blue-mantis/divers/${DIVER_ID}?edit=1`,
     );
     expect(createDiver).toHaveBeenCalledWith(
-      { db: "handle" },
+      SENTINEL_DB,
       expect.objectContaining({ shopId: SHOP_ID, fullName: "Nadia Ruiz" }),
     );
     expect(revalidatePath).toHaveBeenCalledWith("/shop/blue-mantis/divers");
     expect(revalidatePath).toHaveBeenCalledWith(`/shop/blue-mantis/divers/${DIVER_ID}`);
     // The form was accepted, so its kept draft is finished with.
-    expect(discardFormDraft).toHaveBeenCalledWith({ db: "handle" }, SHOP_ID, "staff", "new_diver");
+    expect(discardFormDraft).toHaveBeenCalledWith(SENTINEL_DB, SHOP_ID, "staff", "new_diver");
   });
 
   it("sends an empty form back with its door kept, and writes nothing", async () => {
@@ -115,7 +116,7 @@ describe("createDiverFormAction", () => {
       surface: "departure",
       tripId: TRIP_ID,
     });
-    expect(findSimilarDivers).toHaveBeenCalledWith({ db: "handle" }, SHOP_ID, "Nadia Ruiz");
+    expect(findSimilarDivers).toHaveBeenCalledWith(SENTINEL_DB, SHOP_ID, "Nadia Ruiz");
     expect(createDiver).not.toHaveBeenCalled();
   });
 

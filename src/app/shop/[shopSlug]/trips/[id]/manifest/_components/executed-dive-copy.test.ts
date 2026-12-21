@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { aDiveSite, aTripDive } from "@/test/dive-briefing";
 import { anExecutedDive } from "@/test/executed-dive";
 import { t } from "./diver-roll-call-test-fixtures";
 import { executedDiveLabels, executedDiveLogView, executedDiveSummary } from "./executed-dive-copy";
@@ -58,10 +59,13 @@ describe("executedDiveLogView", () => {
   it("hands the dive log its plan, its sites and its words", () => {
     const view = executedDiveLogView({
       plannedDives: [
-        { dive: { diveNumber: 1 }, diveSite: { id: "site-reef", name: "Molasses Reef" } },
-      ] as never,
+        {
+          dive: aTripDive({ diveNumber: 1, diveSiteId: "site-reef" }),
+          diveSite: aDiveSite({ id: "site-reef", name: "Molasses Reef" }),
+        },
+      ],
       executedDives: [recorded],
-      liveDiveSites: [{ id: "site-reef", name: "Molasses Reef", extra: true } as never],
+      liveDiveSites: [aDiveSite({ id: "site-reef", name: "Molasses Reef" })],
       catalogSpecies: [],
       speciesBySite: {},
       locale: "en-US",
@@ -78,8 +82,11 @@ describe("executedDiveLogView", () => {
   it("offers every counted dive for logging, planned site or not", () => {
     const view = executedDiveLogView({
       plannedDives: [
-        { dive: { diveNumber: 2 }, diveSite: { id: "site-reef", name: "Molasses Reef" } },
-      ] as never,
+        {
+          dive: aTripDive({ diveNumber: 2, diveSiteId: "site-reef" }),
+          diveSite: aDiveSite({ id: "site-reef", name: "Molasses Reef" }),
+        },
+      ],
       diveCount: 2,
       executedDives: [],
       liveDiveSites: [],

@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { aPhaseRecord } from "@/test/phase-record";
 import { ReadyPhase } from "./ReadyPhase";
 import { WrappedRecordLinks } from "./WrappedRecordLinks";
 
@@ -10,7 +11,7 @@ describe("trip navigation", () => {
   it("takes paper passes to the existing Check-in eligibility controls", () => {
     const html = renderToStaticMarkup(
       <ReadyPhase
-        record={{ context: { shop: { slug: "blue-mantis" } }, tripId: "trip-1", t } as never}
+        record={aPhaseRecord({ slug: "blue-mantis" })}
         deskOpen
         guests={null}
         prep={null}
@@ -22,7 +23,7 @@ describe("trip navigation", () => {
     expect(html).not.toContain("?pass=");
     const closed = renderToStaticMarkup(
       <ReadyPhase
-        record={{ context: { shop: { slug: "blue-mantis" } }, tripId: "trip-1", t } as never}
+        record={aPhaseRecord({ slug: "blue-mantis" })}
         deskOpen={false}
         guests={null}
         prep={null}

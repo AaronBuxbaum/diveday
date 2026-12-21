@@ -8,9 +8,9 @@ import {
 
 describe("the manifest's copy builders", () => {
   it("draws no catch-up for somebody who has never worked the departure", () => {
-    expect(catchUpStripView({ mark: null, events: [] } as never, "en-US", "UTC", t)).toBeNull();
+    expect(catchUpStripView({ mark: null, events: [] }, "en-US", "UTC", t)).toBeNull();
     const view = catchUpStripView(
-      { mark: { at: new Date("2026-09-11T12:05:00.000Z") }, events: [] } as never,
+      { mark: { seq: 1, at: new Date("2026-09-11T12:05:00.000Z") }, events: [] },
       "en-US",
       "UTC",
       t,

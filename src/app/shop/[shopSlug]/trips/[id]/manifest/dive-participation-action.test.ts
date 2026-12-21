@@ -4,6 +4,7 @@ import { getDb } from "@/db/client";
 import { recordDiveParticipation } from "@/features/after-the-dive/dive-participation";
 import { signInAtFakeGate, signOutAtFakeGate } from "@/test/fake-session";
 import { redirectedTo } from "@/test/harness";
+import { SENTINEL_DB } from "@/test/sentinel-db";
 import { recordDiveParticipationAction } from "./dive-participation-action";
 
 vi.mock("@/features/after-the-dive/dive-participation", () => ({
@@ -26,7 +27,7 @@ function note(bookingId: string, participation: string): FormData {
 
 /** Issue #4307: the action re-proves everything on the server and says only ok or not. */
 beforeEach(() => {
-  vi.mocked(getDb).mockResolvedValue({ db: "handle" } as never);
+  vi.mocked(getDb).mockResolvedValue(SENTINEL_DB);
 });
 
 describe("recordDiveParticipationAction", () => {
@@ -44,17 +45,14 @@ describe("recordDiveParticipationAction", () => {
     await expect(recordDiveParticipationAction(ctx, note(SEAT, "sat_out"))).resolves.toEqual({
       ok: true,
     });
-    expect(recordDiveParticipation).toHaveBeenCalledWith(
-      { db: "handle" },
-      {
-        shopId: SHOP_ID,
-        tripId: TRIP_ID,
-        bookingId: SEAT,
-        diveNumber: 2,
-        participation: "sat_out",
-        recordedByPersonId: PERSON_ID,
-      },
-    );
+    expect(recordDiveParticipation).toHaveBeenCalledWith(SENTINEL_DB, {
+      shopId: SHOP_ID,
+      tripId: TRIP_ID,
+      bookingId: SEAT,
+      diveNumber: 2,
+      participation: "sat_out",
+      recordedByPersonId: PERSON_ID,
+    });
     expect(revalidatePath).toHaveBeenCalledOnce();
   });
 
@@ -80,9 +78,14 @@ describe("recordDiveParticipationAction", () => {
     });
   }
 
-  for (const reason of ["seat_not_found", "dive_invalid", "trip_not_found", "staff_not_found"]) {
+  for (const reason of [
+    "seat_not_found",
+    "dive_invalid",
+    "trip_not_found",
+    "staff_not_found",
+  ] as const) {
     it(`says not ok when the store refuses with ${reason}, and refreshes nothing`, async () => {
-      vi.mocked(recordDiveParticipation).mockResolvedValue({ ok: false, reason } as never);
+      vi.mocked(recordDiveParticipation).mockResolvedValue({ ok: false, reason });
       await expect(recordDiveParticipationAction(ctx, note(SEAT, "dived"))).resolves.toEqual({
         ok: false,
       });

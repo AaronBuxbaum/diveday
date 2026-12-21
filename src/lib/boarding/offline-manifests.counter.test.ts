@@ -194,8 +194,8 @@ describe("the counter, offline", () => {
    */
   it("counts every queue's unsent work, not roll call's alone", () => {
     const envelope = {
-      events: [] as never[],
-      checklistEvents: [] as never[],
+      events: [],
+      checklistEvents: [],
       arrivalEvents: [arrival(), arrival({ clientEventId: "c", syncStatus: "rejected" as const })],
     };
     expect(pendingOfflineEventCount(envelope)).toBe(1);
