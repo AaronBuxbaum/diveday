@@ -24,6 +24,7 @@ const trip = anUpcomingTrip({
   id: "trip-1",
   title: "Two-Tank Reef",
   startsAt: new Date(NOW.getTime() + 24 * 3_600_000),
+  endsAt: new Date(NOW.getTime() + 28 * 3_600_000),
   booked: 8,
   bookedDivers: 8,
 });
@@ -64,9 +65,11 @@ describe("pushCrewGapRows", () => {
     const one = { ...crew, lapsed: [], roster: crew };
     const detail = (diveMode: "boat" | "pool", booked: number) => {
       const actions: TodayAction[] = [];
+      const course = aBoardCourse(intro);
       const session = {
         ...trip,
-        course: aBoardCourse(intro),
+        courseId: course.id,
+        course,
         diveMode,
         booked,
         bookedDivers: booked,

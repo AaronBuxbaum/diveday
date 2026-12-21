@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
 import { readyCopyKeepUntil } from "@/lib/boarding/ready-offline";
+import { tripArrivalSnapshot } from "@/lib/trips/trip-change-events";
 import { buildReadySnapshot, type ReadySnapshotFacts } from "./ready-snapshot";
 
 const GENERATED_AT = Date.UTC(2026, 10, 1, 12, 0);
@@ -238,15 +239,18 @@ describe("buildReadySnapshot", () => {
               kind: "meeting_point",
               source: "shop",
               occurredAt: new Date(Date.UTC(2026, 10, 1, 9, 0)),
-              beforeValue: null,
-              afterValue: { meetingPointLabel: "North pier" },
+              beforeValue: tripArrivalSnapshot({ arrivalLandmark: "Blue awning" }),
+              afterValue: tripArrivalSnapshot({
+                meetingPointLabel: "North pier",
+                arrivalLandmark: "Blue awning",
+              }),
               seq: 1,
             },
           ],
           flySafe: {
-            reason: "one_dive",
-            from: new Date(Date.UTC(2026, 10, 3, 17, 0)),
-            hours: 18,
+            reason: "dives_planned",
+            from: new Date(Date.UTC(2026, 10, 3, 18, 0)),
+            hours: 24,
           },
         }),
       );
@@ -257,7 +261,7 @@ describe("buildReadySnapshot", () => {
       expect(saved).toContain("What changed");
       expect(saved).toContain("North pier");
       expect(saved).toContain("Flying home soon?");
-      expect(saved).toContain("18 hours");
+      expect(saved).toContain("24 hours");
     });
 
     it("voices the open items in the page's language", () => {

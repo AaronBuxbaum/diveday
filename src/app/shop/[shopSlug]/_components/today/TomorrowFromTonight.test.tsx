@@ -33,11 +33,17 @@ describe("TomorrowFromTonight", () => {
     const loadOut = { departures: 1, tanks: { total: 8, air: 8, nitrox: 0 }, rentalPieces: 3 };
     const reading = (closing: boolean): EveningReading => ({
       close: {
-        stations: [aStationClose({ settled: closing })],
+        stations: [
+          aStationClose({
+            settled: closing,
+            status: closing ? "all_home" : "still_out",
+            diveNumber: 0,
+          }),
+        ],
         closing,
-        out: 6,
-        back: closing ? 6 : 0,
-        divers: 5,
+        out: 5,
+        back: 5,
+        divers: 4,
         crew: 1,
         allHome: closing,
         tomorrow: loadOut,

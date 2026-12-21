@@ -45,6 +45,7 @@ describe("pushDepartureRows", () => {
     id: "t1",
     title: "Reef Drift",
     startsAt: new Date(NOW.getTime() + 2 * 3_600_000),
+    endsAt: new Date(NOW.getTime() + 6 * 3_600_000),
     capacity: 12,
     booked: 6,
     bookedDivers: 6,

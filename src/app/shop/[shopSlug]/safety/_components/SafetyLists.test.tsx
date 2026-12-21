@@ -7,8 +7,8 @@ import { SafetyLists } from "./SafetyLists";
 
 const t = staffTranslator("en-US");
 const month: SafetyMonth = {
-  departuresBack: 2,
-  rollCallsClosed: 1,
+  departuresBack: 3,
+  rollCallsClosed: 2,
   boardedAtDock: 12,
   unmarkedAtDock: 0,
   certOverrides: 0,
@@ -18,7 +18,7 @@ const month: SafetyMonth = {
   checkedSailings: 0,
   unknownCredentialSailings: 0,
   noCrewOnRecord: false,
-  boatsBack: 2,
+  boatsBack: 3,
   openRollCalls: [
     {
       tripId: "t1",

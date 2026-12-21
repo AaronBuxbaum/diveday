@@ -29,7 +29,15 @@ describe("a diver in a drysuit with no drysuit card", () => {
   const diver = entry("d", "Ines Kowalski");
   const drysuitFit = (rentsDrysuit: boolean, divesDry = rentsDrysuit): RentalFitByBooking =>
     new Map([
-      ["d", aRentalFit({ rentsDrysuit, divesDry, drysuitSize: rentsDrysuit ? "ML" : null })],
+      [
+        "d",
+        aRentalFit({
+          rentsDrysuit,
+          divesDry,
+          drysuitSize: rentsDrysuit ? "ML" : null,
+          fitStatedAt: new Date("2026-08-01T09:00:00Z"),
+        }),
+      ],
     ]);
 
   const withCards = (cards: ReadinessRow["specialtyCertifications"]) =>
