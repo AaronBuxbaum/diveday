@@ -139,9 +139,8 @@ describe("groupRoster", () => {
   });
 
   it("holds a signed waiver under medical review in Still to clear, with no tap to offer", () => {
-    // The medical answers flagged something a physician has not yet cleared.
-    // Readiness is "ready" only to isolate the desk guard (a diver with this
-    // release would read blocked); the desk is not done with the seat.
+    // Readiness reads "ready" only to isolate the desk guard: a diver with this
+    // release would read blocked, but a physician has not cleared it yet.
     const rows = rowsFor([seat("a")], { a: readiness("ready", null, heldRelease) });
     rows.waiverByBooking = new Map([["a", waiverRow(heldRelease)]]);
     expect(rows.readinessByBooking.get("a")?.seatWaiver.standing).toBe("medical_review");
