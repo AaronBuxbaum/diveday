@@ -1,4 +1,5 @@
 import { isUuid } from "@/lib/platform/uuid";
+import { HAS_C0_OR_DEL } from "@/lib/text/control-characters";
 
 /**
  * Opaque keyset cursors for paged lists. A cursor is a base64url-encoded JSON
@@ -53,11 +54,9 @@ export function decodeCursor(cursor: string | undefined): [string, string, strin
 
 /** The longest title a cursor may carry; a departure title is far shorter. */
 const MAX_CURSOR_TITLE = 500;
-// biome-ignore lint/suspicious/noControlCharactersInRegex: matching them is the point.
-const CONTROL_CHARACTER = /[\u0000-\u001f\u007f]/;
 
 function isTitleTiebreak(title: string): boolean {
-  return title.length <= MAX_CURSOR_TITLE && !CONTROL_CHARACTER.test(title);
+  return title.length <= MAX_CURSOR_TITLE && !HAS_C0_OR_DEL.test(title);
 }
 
 function isStartInRange(start: string): boolean {

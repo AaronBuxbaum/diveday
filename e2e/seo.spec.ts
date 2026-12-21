@@ -138,8 +138,9 @@ test("the schedule page's JSON-LD points at the availability document", { tag: R
   request,
 }) => {
   const graphs = jsonLd(await servedHtml(request, `/s/${DEMO_SHOP_SLUG}`));
-  // biome-ignore lint/suspicious/noExplicitAny: a JSON-LD graph is whatever the page wrote.
-  const schedule = graphs.find((graph) => graph.subjectOf) as any;
+  const schedule = graphs.find((graph) => graph.subjectOf) as
+    | { subjectOf: { url: string } }
+    | undefined;
   expect(schedule?.subjectOf).toMatchObject({
     "@type": "DataFeed",
     encodingFormat: "application/json",

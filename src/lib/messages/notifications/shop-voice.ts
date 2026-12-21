@@ -1,3 +1,4 @@
+import { UNSAFE_IN_HEADER } from "@/lib/text/control-characters";
 import type { Notification } from "./kinds";
 
 /**
@@ -82,14 +83,6 @@ export function shopVoiceOf(notification: Notification): string | null {
       return null;
   }
 }
-
-/**
- * Every character a header must never carry: C0 and C1 controls (a CR or LF
- * is a header injection), and the bidi overrides and isolates that would let a
- * shop name read as something else in a mail client's sender column.
- */
-// biome-ignore lint/suspicious/noControlCharactersInRegex: matching control characters is the point.
-const UNSAFE_IN_HEADER = /[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069\u200e\u200f]/g;
 
 /** Printable ASCII that needs no encoding inside an RFC 5322 quoted-string. */
 const PLAIN_ASCII = /^[\x20-\x7e]*$/;

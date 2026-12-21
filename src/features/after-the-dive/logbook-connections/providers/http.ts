@@ -3,6 +3,7 @@ import {
   type LogbookProviderErrorCode,
   type LogbookTokens,
 } from "@/features/after-the-dive/logbook-connections/provider";
+import { HAS_C0_SPACE_OR_DEL } from "@/lib/text/control-characters";
 
 const MAX_RESPONSE_BYTES = 65_536;
 const REQUEST_TIMEOUT_MS = 10_000;
@@ -18,13 +19,11 @@ const ENDPOINTS = new Set([
 ]);
 
 export function boundedString(value: unknown, maximum = 512): value is string {
-  // biome-ignore lint/suspicious/noControlCharactersInRegex: Reject header injection and control characters at the provider boundary.
-  const controls = /[\u0000-\u0020\u007f]/;
   return (
     typeof value === "string" &&
     value.length > 0 &&
     value.length <= maximum &&
-    !controls.test(value)
+    !HAS_C0_SPACE_OR_DEL.test(value)
   );
 }
 

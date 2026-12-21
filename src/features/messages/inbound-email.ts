@@ -1,5 +1,6 @@
 import PostalMime, { addressParser, type Email, type PostalMimeOptions } from "postal-mime";
 import { log } from "@/lib/platform/log";
+import { C0_OR_DEL_RUNS, HAS_C0_OR_DEL } from "@/lib/text/control-characters";
 
 /**
  * What the inbox reads off a raw RFC 5322 reply: who sent it, what it answers,
@@ -80,11 +81,6 @@ const PARSER_OPTIONS: PostalMimeOptions = {
   attachmentEncoding: "arraybuffer",
 };
 
-// biome-ignore lint/suspicious/noControlCharactersInRegex: matching control characters is the point.
-const CONTROL_CHARACTER = /[\u0000-\u001f\u007f]/;
-// biome-ignore lint/suspicious/noControlCharactersInRegex: matching control characters is the point.
-const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]+/g;
-
 /**
  * Every value of a header, matched on its trimmed name: a `From : x` line is a
  * From to some parser, so it is one here too, and counted.
@@ -98,7 +94,7 @@ function rawHeaders(email: Email, key: string): string[] {
 /** A header that goes back out in ours: its first value raw, or null if it carries a control character. */
 function threadingHeader(email: Email, key: string): string | null {
   const value = rawHeaders(email, key)[0]?.trim();
-  if (!value || CONTROL_CHARACTER.test(value)) return null;
+  if (!value || HAS_C0_OR_DEL.test(value)) return null;
   return value;
 }
 
@@ -110,7 +106,7 @@ function singleSender(email: Email): string | null {
   const only = mailboxes.length === 1 ? mailboxes[0] : undefined;
   if (!only || only.group !== undefined) return null;
   const address = only.address.trim();
-  if (address.length === 0 || CONTROL_CHARACTER.test(address)) return null;
+  if (address.length === 0 || HAS_C0_OR_DEL.test(address)) return null;
   // The parser is lenient: `<victim@x attacker@y>` and a source route
   // `<@evil:victim@x>` both read as `victim@x`. Only a header that *spells*
   // the address — the whole value, or the whole of its last angle pair —
@@ -122,7 +118,7 @@ function singleSender(email: Email): string | null {
 
 function cleanSubject(subject: string | undefined): string | null {
   if (!subject) return null;
-  return subject.replace(CONTROL_CHARACTERS, " ").trim() || null;
+  return subject.replace(C0_OR_DEL_RUNS, " ").trim() || null;
 }
 
 /**
