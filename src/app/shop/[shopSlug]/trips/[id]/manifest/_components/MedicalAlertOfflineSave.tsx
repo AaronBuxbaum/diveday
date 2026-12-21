@@ -55,7 +55,9 @@ export function MedicalAlertOfflineSave({
   copy: MedicalAlertOfflineSaveCopy;
 }) {
   const [savedBy, setSavedBy] = useState<string | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<{ message: string; attempt: number } | null>(null);
+  const refuse = (message: string) =>
+    setProblem((last) => ({ message, attempt: (last?.attempt ?? 0) + 1 }));
   const [pending, startTransition] = useTransition();
 
   useEffect(() => {
@@ -75,7 +77,7 @@ export function MedicalAlertOfflineSave({
       try {
         const held = await loadOfflineManifest(tripId).catch(() => null);
         if (!held) {
-          setProblem(copy.noCopy);
+          refuse(copy.noCopy);
           return;
         }
         const tenantRound = await beginOfflineTenantVerificationRound();
@@ -86,7 +88,7 @@ export function MedicalAlertOfflineSave({
         });
         const answer = response.ok ? parsed(await response.json()) : null;
         if (!answer) {
-          setProblem(copy.failed);
+          refuse(copy.failed);
           return;
         }
         const saved = await saveOfflineMedicalAlerts(
@@ -98,7 +100,7 @@ export function MedicalAlertOfflineSave({
         setProblem(null);
         setSavedBy(saved?.medicalAlertsSavedBy?.name ?? null);
       } catch {
-        setProblem(copy.failed);
+        refuse(copy.failed);
       }
     });
 
@@ -122,7 +124,9 @@ export function MedicalAlertOfflineSave({
       <p className="mt-2 text-sm font-medium" aria-live="polite">
         {savedBy && !problem ? fill(copy.done, { name: savedBy }) : null}
       </p>
-      {problem ? <ErrorToast message={problem} durationMs={SAFETY_TOAST_MS} /> : null}
+      {problem ? (
+        <ErrorToast key={problem.attempt} message={problem.message} durationMs={SAFETY_TOAST_MS} />
+      ) : null}
     </div>
   );
 }
