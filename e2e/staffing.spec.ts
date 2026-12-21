@@ -20,7 +20,7 @@ const requestApprovedRatioOpenCopy = staffTranslator("en-US")(
 /**
  * The staffing week (`/shop/[shopSlug]/staffing`). The grid and the day list are both in the DOM,
  * one hidden by CSS: the fleet drives at 1279px, so role queries reach the grid; a text query takes
- * the first visible match. The seeded week is clean, so assertions name their own departure.
+ * the first visible match.
  *
  * - The frozen clock puts today at
  *   Tuesday 21 July 2026, 09:30 in the shop's own zone — so the default week

@@ -34,7 +34,7 @@ test("a hidden course answers 404 to a bare URL, and opens from the editor's Pre
   await page.getByRole("button", { name: "Hide from the catalog" }).click();
   await expect(page.getByText("Hidden from divers")).toBeVisible();
 
-  // Decided above the streaming boundary: a real 404, not a 200 with a refusal in the payload.
+  // A real 404, not a 200 with a refusal in the payload: a 200 let a stranger tell drafts from unknown slugs.
   expect((await page.goto(publicUrl))?.status()).toBe(404);
 
   await page.goto(`/shop/${privateShop.slug}/courses/discover-scuba-diving/edit`);
