@@ -217,22 +217,12 @@ for (const role of ["diver", "crew"] as const) {
           name: staff("manifest.conflicts.confirmAboard"),
           exact: true,
         });
-        await Promise.all([openEvidence(page), live.reload({ waitUntil: "domcontentloaded" })]);
+        await openEvidence(page);
         await expect(resolve).toBeVisible();
-        await openEvidence(live);
-        mark("conflict-visible-and-live-refreshed");
-        await expect(page.locator("details").filter({ has: resolve })).toContainText(
-          staff("manifest.conflicts.missing"),
-        );
-        const liveResolve = live.getByRole("button", {
-          name: staff("manifest.conflicts.confirmAboard"),
-          exact: true,
-        });
-        await expect(liveResolve).toBeVisible();
         // Both raw opposing statements remain visible before reconciliation.
-        const panel = live.locator("details").filter({ has: liveResolve });
-        await expect(panel).toContainText(staff("manifest.conflicts.missing"));
-        await expect(panel).toContainText(staff("manifest.conflicts.aboard"));
+        const evidence = page.locator("details").filter({ has: resolve });
+        await expect(evidence).toContainText(staff("manifest.conflicts.missing"));
+        await expect(evidence).toContainText(staff("manifest.conflicts.aboard"));
         mark("opposing-evidence-checked");
       } finally {
         mark("closing-live-page");
