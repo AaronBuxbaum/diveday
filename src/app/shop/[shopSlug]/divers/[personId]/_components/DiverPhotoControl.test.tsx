@@ -1,7 +1,9 @@
 /** @vitest-environment jsdom */
+
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
+import { callArgs } from "@/test/mock-calls";
 import { DiverPhotoControl } from "./DiverPhotoControl";
 import { DiverRecordMenu } from "./DiverRecordMenu";
 import "@/test/client-navigation";
@@ -29,7 +31,7 @@ it("names the avatar picker according to whether a photo exists", () => {
 });
 
 it("confirms photo removal and reports the result in a toast", async () => {
-  const action = vi.fn(async () => true);
+  const action = vi.fn(async (_formData: FormData) => true);
   render(
     <DiverRecordMenu
       label="More"
@@ -49,6 +51,6 @@ it("confirms photo removal and reports the result in a toast", async () => {
   expect(action).not.toHaveBeenCalled();
   await userEvent.click(within(dialog).getByRole("button", { name: "Remove photo" }));
   await waitFor(() => expect(action).toHaveBeenCalledOnce());
-  expect((action.mock.calls[0] as unknown as [FormData])[0].get("remove")).toBe("1");
+  expect(callArgs(action)[0].get("remove")).toBe("1");
   expect(await screen.findByText("Photo removed")).toBeTruthy();
 });

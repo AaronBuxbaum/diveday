@@ -1,5 +1,6 @@
 import type { SQL } from "drizzle-orm";
 import { getDb } from "@/db/client";
+import { callArgs } from "@/test/mock-calls";
 import "@/test/harness";
 import { PgDialect } from "drizzle-orm/pg-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -20,12 +21,12 @@ import { POST } from "./route";
 
 // `execute` is what the route reclaims dead tuples through; a bare object would make that call
 // throw into the route's own catch and the assertion below would pass for the wrong reason.
-const FAKE_DB = { fake: "db", execute: vi.fn() };
+const FAKE_DB = { fake: "db", execute: vi.fn<(query: SQL) => Promise<void>>() };
 const secret = "e2e-test-secret";
 
 /** The statement the route reclaimed dead tuples with. */
 function vacuumed(): string {
-  const [query] = FAKE_DB.execute.mock.calls[0] as unknown as [SQL];
+  const [query] = callArgs(FAKE_DB.execute);
   return new PgDialect().sqlToQuery(query).sql;
 }
 

@@ -59,7 +59,7 @@ function capturingFetch(status = 200) {
     calls.push({ url: String(url), body: new Uint8Array(init?.body as Uint8Array) });
     return new Response(null, { status });
   });
-  return { fetchImpl: fetchImpl as unknown as typeof fetch, calls };
+  return { fetchImpl: fetchImpl, calls };
 }
 
 function deferred<T>() {
@@ -178,7 +178,7 @@ describe("runShopBackup", () => {
       return finishUpload.promise;
     });
     const firstRun = runShopBackup(db, {
-      ...runInput({ fetchImpl: slowFetch as unknown as typeof fetch, trigger: "scheduled" }),
+      ...runInput({ fetchImpl: slowFetch, trigger: "scheduled" }),
       shopId: shop.id,
     });
     await uploadStarted.promise;
@@ -216,7 +216,7 @@ describe("runShopBackup", () => {
       return finishUpload.promise;
     });
     const firstRun = runShopBackup(db, {
-      ...runInput({ fetchImpl: slowFetch as unknown as typeof fetch, trigger: "scheduled" }),
+      ...runInput({ fetchImpl: slowFetch, trigger: "scheduled" }),
       shopId: shop.id,
     });
     await uploadStarted.promise;
@@ -277,7 +277,7 @@ describe("runShopBackup", () => {
       return finishUpload.promise;
     });
     const firstRun = runShopBackup(db, {
-      ...runInput({ fetchImpl: slowFetch as unknown as typeof fetch }),
+      ...runInput({ fetchImpl: slowFetch }),
       shopId: shop.id,
     });
     await uploadStarted.promise;

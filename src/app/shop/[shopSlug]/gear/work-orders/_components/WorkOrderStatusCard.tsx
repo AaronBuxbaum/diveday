@@ -15,6 +15,8 @@ import {
 } from "@/lib/gear/work-orders";
 import { restoreWorkOrderAction, setWorkOrderStatusAction } from "../actions";
 
+export type StatusCardWorkOrder = Pick<WorkOrder, "id" | "status" | "outcome">;
+
 /**
  * **Where the ticket goes next**: show current status as a non-interactive pill, the forward move
  * as a secondary button, and other allowed moves in a menu.
@@ -25,7 +27,7 @@ export function WorkOrderStatusCard({
   readOnly,
   t,
 }: {
-  workOrder: WorkOrder;
+  workOrder: StatusCardWorkOrder;
   subject: WorkOrderSubject;
   /** A deleted ticket: the record stays readable, the acts become Restore. */
   readOnly: boolean;

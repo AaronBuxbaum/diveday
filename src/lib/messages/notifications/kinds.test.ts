@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { ZodObject, ZodType } from "zod";
+import { ZodArray, ZodObject, type ZodType } from "zod";
+import { firstLiteral, flatBranches, unwrapType } from "@/test/notification-branches";
 import { NOTIFICATION_TRIP_TITLE_MAX } from "./kind-fields";
 import {
   notificationIdempotencyKey,
@@ -11,11 +12,9 @@ import { type Notification, notificationSchema } from "./kinds";
 import { reviveDates } from "./revive-dates";
 import { shopVoiceOf } from "./shop-voice";
 
-/** A zod type with its optional/nullable wrappers taken off. */
 function unwrap(type: ZodType): { type?: string; format?: string } {
-  let def = (type as unknown as { def: Record<string, unknown> }).def;
-  while (def?.innerType) def = (def.innerType as { def: Record<string, unknown> }).def;
-  return def as { type?: string; format?: string };
+  const inner = unwrapType(type);
+  return { type: inner.def.type, format: "format" in inner ? String(inner.format) : undefined };
 }
 
 /**
@@ -35,27 +34,16 @@ function unwrap(type: ZodType): { type?: string; format?: string } {
  * somebody forgets to add to it is not a kind at all.
  */
 function branches(): { kind: string; email: string[]; phone: string[] }[] {
-  // `notificationSchema` is `discriminatedUnion(...).and(...)`, so the union
-  // itself is the intersection's left side. `sender.replyTo` on the right side
-  // is deliberately out of scope: it is a shop's own published business
-  // address, resolved server-side, never a person an erasure is about.
-  const union = (
-    notificationSchema as unknown as { def: { left: { def: { options: ZodType[] } } } }
-  ).def.left.def.options;
+  // `notificationSchema` is `discriminatedUnion(...).and(...)`, so the union is the intersection's
+  // left side. `sender.replyTo` on the right side is a shop's own published business address,
+  // never a person an erasure is about.
   // `operator_alert` is a union of events inside the union of kinds, and
   // `address_confirmation` a union of purposes; each branch is checked on its
   // own, an alert event named `operator_alert_<event>`.
-  const flat = union.flatMap((option) => {
-    const nested = (option as unknown as { def: { options?: ZodType[] } }).def.options;
-    return nested ?? [option];
-  });
-  return flat.map((option) => {
-    const shape = (option as ZodObject).def.shape as Record<string, ZodType>;
-    const kindName = (shape.kind as unknown as { def: { values: string[] } }).def.values[0] ?? "";
-    const event =
-      kindName === "operator_alert"
-        ? (shape.event as unknown as { def: { values: string[] } }).def.values[0]
-        : undefined;
+  return flatBranches().map((option) => {
+    const shape: Record<string, ZodType> = option.def.shape;
+    const kindName = firstLiteral(shape.kind) ?? "";
+    const event = kindName === "operator_alert" ? firstLiteral(shape.event) : undefined;
     const kind = event ? `operator_alert_${event}` : kindName;
     const entries = Object.entries(shape);
     return {
@@ -219,7 +207,7 @@ describe("every handle a notification carries is reachable by the erasure sweep"
 
     const surfaced = [notificationSubjectEmail(sample), notificationSubjectPhone(sample)];
     for (const field of extra) {
-      const value = (sample as unknown as Record<string, unknown>)[field];
+      const value = Reflect.get(sample, field);
       expect(
         surfaced,
         `${kind}.${field} is a way to reach a person and no subject handle returns it, so an ` +
@@ -313,25 +301,19 @@ describe("operator_alert setup_request", () => {
 describe("every kind's tripTitle shortens a long title instead of rejecting it", () => {
   /** Every `tripTitle` schema in the union, with the kind it belongs to, nested ones included. */
   function tripTitleFields(): { where: string; schema: ZodType }[] {
-    const union = (
-      notificationSchema as unknown as { def: { left: { def: { options: ZodType[] } } } }
-    ).def.left.def.options;
     const found: { where: string; schema: ZodType }[] = [];
     const walk = (where: string, shape: Record<string, ZodType>) => {
       for (const [name, field] of Object.entries(shape)) {
         if (name === "tripTitle") found.push({ where, schema: field });
-        let def = (field as unknown as { def: Record<string, unknown> }).def;
-        while (def?.innerType) def = (def.innerType as { def: Record<string, unknown> }).def;
-        const element = def?.element as { def?: { shape?: Record<string, ZodType> } } | undefined;
-        if (element?.def?.shape) walk(`${where}.${name}[]`, element.def.shape);
+        const inner = unwrapType(field);
+        if (inner instanceof ZodArray && inner.element instanceof ZodObject) {
+          walk(`${where}.${name}[]`, inner.element.def.shape);
+        }
       }
     };
-    for (const option of union.flatMap(
-      (branch) => (branch as unknown as { def: { options?: ZodType[] } }).def.options ?? [branch],
-    )) {
-      const shape = (option as ZodObject).def.shape as Record<string, ZodType>;
-      const kind = (shape.kind as unknown as { def: { values: string[] } }).def.values[0] ?? "";
-      walk(kind, shape);
+    for (const option of flatBranches()) {
+      const shape: Record<string, ZodType> = option.def.shape;
+      walk(firstLiteral(shape.kind) ?? "", shape);
     }
     return found;
   }
@@ -672,20 +654,14 @@ describe("no queueable kind puts an address or a phone number in its key", () =>
 
   /** Every branch, nested unions flattened, with the address and phone values its sample holds. */
   function queueableSamples() {
-    const union = (
-      notificationSchema as unknown as { def: { left: { def: { options: ZodType[] } } } }
-    ).def.left.def.options;
     let counter = 0;
     const next = () => {
       counter += 1;
       return counter;
     };
-    return union
-      .flatMap(
-        (option) => (option as unknown as { def: { options?: ZodType[] } }).def.options ?? [option],
-      )
+    return flatBranches()
       .map((option) => {
-        const shape = (option as ZodObject).def.shape as Record<string, ZodType>;
+        const shape: Record<string, ZodType> = option.def.shape;
         const sample = sampleOf(option, "", next) as Record<string, unknown>;
         const reach = Object.entries(shape)
           .filter(

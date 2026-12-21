@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { Environment } from "@/lib/platform/env";
 import {
   addressLookupConfigFromEnvironment,
   classifyLookupError,
@@ -92,11 +93,11 @@ describe("folding a looked-up place into the five columns", () => {
 });
 
 describe("configuration", () => {
-  const full = {
+  const full: Environment = {
     PLACES_AWS_REGION: "us-east-1",
     PLACES_AWS_ACCESS_KEY_ID: "AKIA_EXAMPLE",
     PLACES_AWS_SECRET_ACCESS_KEY: "secret",
-  } as unknown as NodeJS.ProcessEnv;
+  };
 
   it("reads its own key pair, not the mail or SMS sender's", () => {
     expect(addressLookupConfigFromEnvironment(full)).toEqual({
@@ -113,7 +114,7 @@ describe("configuration", () => {
       expect(addressLookupConfigFromEnvironment(partial)).toBeNull();
       expect(isAddressLookupConfigured(partial)).toBe(false);
     }
-    expect(addressLookupConfigFromEnvironment({} as unknown as NodeJS.ProcessEnv)).toBeNull();
+    expect(addressLookupConfigFromEnvironment({})).toBeNull();
   });
 
   it("treats a blank value as absent rather than sending an empty credential", () => {

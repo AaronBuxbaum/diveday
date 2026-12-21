@@ -1,5 +1,6 @@
 import { strFromU8, unzipSync } from "fflate";
 import { describe, expect, it, vi } from "vitest";
+import { firstFetchCall } from "@/test/fetch-calls";
 import {
   buildCsv,
   buildDiverExportBundle,
@@ -208,7 +209,7 @@ describe("fetchExportPhotos", () => {
     );
     const photos = await fetchExportPhotos(
       [managed, managed, "https://evil.example.com/x.jpg", "/dive-sites/default.jpg"],
-      fetchImpl as unknown as typeof fetch,
+      fetchImpl,
       env,
     );
     expect(fetchImpl).toHaveBeenCalledTimes(1);
@@ -228,7 +229,7 @@ describe("fetchExportPhotos", () => {
         "https://attacker.s3.us-east-1.amazonaws.com/cards/a.jpg",
         "https://d1234.cloudfront.net/cards/a.jpg",
       ],
-      fetchImpl as unknown as typeof fetch,
+      fetchImpl,
       env,
     );
     expect(fetchImpl).not.toHaveBeenCalled();
@@ -237,7 +238,7 @@ describe("fetchExportPhotos", () => {
 
   it("keeps a missing photo out of bytes but records its failure", async () => {
     const fetchImpl = vi.fn(async () => new Response(null, { status: 500 }));
-    const photos = await fetchExportPhotos([managed], fetchImpl as unknown as typeof fetch, env);
+    const photos = await fetchExportPhotos([managed], fetchImpl, env);
     expect(photos.photos).toEqual([]);
   });
 
@@ -245,7 +246,7 @@ describe("fetchExportPhotos", () => {
     const fetchImpl = vi.fn(async () => {
       throw new Error("network down");
     });
-    const photos = await fetchExportPhotos([managed], fetchImpl as unknown as typeof fetch, env);
+    const photos = await fetchExportPhotos([managed], fetchImpl, env);
     expect(photos.photos).toEqual([]);
   });
 });
@@ -296,7 +297,7 @@ describe("export media completeness", () => {
 });
 
 it("reads private import evidence through signed S3, never a public CDN request", async () => {
-  const fetchImpl = vi.fn(async () => new Response(new Uint8Array([7, 8])));
+  const fetchImpl = vi.fn<typeof fetch>(async () => new Response(new Uint8Array([7, 8])));
   const result = await fetchExportPhotos(
     ["https://media.example.com/import-waivers/source.pdf"],
     fetchImpl as typeof fetch,
@@ -308,7 +309,7 @@ it("reads private import evidence through signed S3, never a public CDN request"
       MEDIA_AWS_SECRET_ACCESS_KEY: "test-secret",
     },
   );
-  const [url, init] = fetchImpl.mock.calls[0] as unknown as [URL, RequestInit];
+  const { url, init } = firstFetchCall(fetchImpl);
   expect(String(url)).toBe(
     "https://diveday-media.s3.us-east-1.amazonaws.com/import-waivers/source.pdf",
   );
@@ -317,7 +318,7 @@ it("reads private import evidence through signed S3, never a public CDN request"
 });
 
 it("exports a private diver photo through a signed S3 read", async () => {
-  const fetchImpl = vi.fn(async () => new Response(new Uint8Array([7, 8])));
+  const fetchImpl = vi.fn<typeof fetch>(async () => new Response(new Uint8Array([7, 8])));
   const result = await fetchExportPhotos(
     ["https://media.example.com/private-person-photos/abcdefghijklmnopqrstuv.jpg"],
     fetchImpl as typeof fetch,
@@ -329,7 +330,7 @@ it("exports a private diver photo through a signed S3 read", async () => {
       MEDIA_AWS_SECRET_ACCESS_KEY: "test-secret",
     },
   );
-  const [url, init] = fetchImpl.mock.calls[0] as unknown as [URL, RequestInit];
+  const { url, init } = firstFetchCall(fetchImpl);
   expect(String(url)).toBe(
     "https://diveday-media.s3.us-east-1.amazonaws.com/private-person-photos/abcdefghijklmnopqrstuv.jpg",
   );

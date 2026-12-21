@@ -1,14 +1,11 @@
 import { describe, expect, it } from "vitest";
-import type { ParsedComputerDive } from "@/lib/after-the-dive/computer-import";
-import { createDuplicateIndex } from "./duplicate-index";
+import { createDuplicateIndex, type DuplicateCandidate } from "./duplicate-index";
 
-const dive = (over: Record<string, unknown>) =>
-  ({
-    localDate: null,
-    localStart: null,
-    startInstant: null,
-    ...over,
-  }) as unknown as ParsedComputerDive;
+const dive = (over: Partial<DuplicateCandidate>): DuplicateCandidate => ({
+  localStart: null,
+  startInstant: null,
+  ...over,
+});
 
 describe("createDuplicateIndex", () => {
   it("matches on the same start instant or local start", () => {

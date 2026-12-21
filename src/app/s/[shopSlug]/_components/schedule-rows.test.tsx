@@ -80,7 +80,7 @@ function rows(
         "t2",
         { minimumCertificationLevel: "open_water", requiredSpecialties: [], requiresNitrox: false },
       ],
-    ]) as unknown as RequirementsByTrip,
+    ]) satisfies RequirementsByTrip,
     aboveStatedLevel: new Set(overrides.above ?? []),
     dayKeyOf: (date) => date.toISOString().slice(0, 10),
     shopSlug: "blue-mantis",

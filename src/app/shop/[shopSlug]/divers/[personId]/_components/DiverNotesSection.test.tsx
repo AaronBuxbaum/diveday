@@ -23,12 +23,15 @@ function tripNote(): Note {
       body: "Prefers the bow on the way out.",
       createdByPersonId: "person-9",
       createdAt: new Date("2026-07-20T14:00:00.000Z"),
+      seq: 1,
+      deletedAt: null,
+      deletedByPersonId: null,
     },
     authorName: "Marisol Vega",
     tripId: "trip-1",
     tripTitle: "Two-Tank Reef — Molasses & French",
     tripStartsAt: new Date("2026-07-21T18:30:00.000Z"),
-  } as unknown as Note;
+  };
 }
 
 describe("a note that came with a booking", () => {

@@ -173,7 +173,7 @@ async function readyAfterTheDiveReads(db: AppDb, token: string) {
       unsharePhoto: noop,
       startTip: noop,
       submitPulse: noop,
-    } as unknown as Parameters<typeof buildAfterStateProps>[0]["actions"],
+    } satisfies Parameters<typeof buildAfterStateProps>[0]["actions"],
   });
 }
 
@@ -201,7 +201,7 @@ async function recapPageReads(db: AppDb, bookingId: string) {
       unsharePhoto: noop,
       startTip: noop,
       submitPulse: noop,
-    } as unknown as Parameters<typeof buildAfterStateProps>[0]["actions"],
+    } satisfies Parameters<typeof buildAfterStateProps>[0]["actions"],
   });
 }
 

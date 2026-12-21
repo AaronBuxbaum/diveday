@@ -2,15 +2,12 @@ import { describe, expect, it } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
 import { dayBriefings } from "./day-briefings";
 
-type Dives = Parameters<typeof dayBriefings>[0];
-type Extras = Parameters<typeof dayBriefings>[1];
-
 const t = diverTranslator("en-US");
 const reef = { id: "site-reef", name: "Molasses Reef" };
 const dives = [
   { dive: { id: "dive-1", diveNumber: 1 }, diveSite: reef },
   { dive: { id: "dive-2", diveNumber: 2 }, diveSite: null },
-] as unknown as Dives;
+];
 const extras = {
   creatures: new Map([
     [
@@ -22,7 +19,7 @@ const extras = {
       ],
     ],
   ]),
-} as unknown as Extras;
+};
 
 describe("dayBriefings", () => {
   it("gives each dive, in order, its site's field-guide cards", () => {
@@ -46,7 +43,7 @@ describe("dayBriefings", () => {
   });
 
   it("gives a site the shop has said nothing about an empty list, not undefined", () => {
-    const empty = { creatures: new Map() } as unknown as Extras;
+    const empty = { creatures: new Map() };
     const [first] = dayBriefings(dives, empty, t);
     expect(first?.creatures).toEqual([]);
   });

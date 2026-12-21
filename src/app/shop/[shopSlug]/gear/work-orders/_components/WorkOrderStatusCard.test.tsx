@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { WorkOrder } from "@/db/schema";
 import { staffTranslator } from "@/i18n/staff-messages";
+import type { StatusCardWorkOrder } from "./WorkOrderStatusCard";
 
 vi.mock("../actions", () => ({
   restoreWorkOrderAction: vi.fn(),
@@ -14,7 +14,7 @@ const { WorkOrderStatusCard } = await import("./WorkOrderStatusCard");
 afterEach(cleanup);
 
 const t = staffTranslator("en-US");
-const received = { id: "wo-1", status: "received", outcome: null } as unknown as WorkOrder;
+const received: StatusCardWorkOrder = { id: "wo-1", status: "received", outcome: null };
 
 /**
  * UX review 2026-10-10, item 25: the moves read as a segmented control whose
