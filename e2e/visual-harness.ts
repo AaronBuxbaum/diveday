@@ -1343,9 +1343,9 @@ export async function capturePrint(page: Page, name: string) {
 /** The demo's first-light boat: 5:30–8:30 AM against a 9:30 AM clock, so it is home. */
 export const SAILED_TRIP = "Dawn Two-Tank — Molasses Reef";
 
-/** The seeded reef charter's card on the public schedule, once it is real. */
+/** The seeded reef charter's card on the public schedule; by role, so React's hidden streaming buffer never counts. */
 export function publicReefCard(page: Page) {
-  return page.locator("li").filter({ hasText: REEF_TRIP });
+  return page.getByRole("listitem").filter({ hasText: REEF_TRIP });
 }
 
 /** A seat's dispute sheet, reached as an owner does, waiting on its last section's heading. */
