@@ -2,6 +2,7 @@ import "@/test/fake-rate-limit";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { CALLER_IP } from "@/test/fake-request-ip";
+import { EMPTY_DB } from "@/test/sentinel-db";
 import "@/test/harness";
 
 /**
@@ -105,5 +106,5 @@ describe("POST /unsubscribe/[token]/one-click", () => {
 });
 
 beforeEach(() => {
-  vi.mocked(getDb).mockResolvedValue({} as never);
+  vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
 });

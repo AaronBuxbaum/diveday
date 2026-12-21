@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@/test/fake-sentry";
 import { getDb } from "@/db/client";
 import "@/test/harness";
+import { SENTINEL_DB } from "@/test/sentinel-db";
 
 vi.mock("@/features/records/backup-export", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/records/backup-export")>();
@@ -25,7 +26,7 @@ import {
 } from "@/features/records/backup-export";
 import { GET } from "./route";
 
-const FAKE_DB = { fake: "db" };
+const FAKE_DB = SENTINEL_DB;
 const secret = "cron-test-secret";
 
 function cronRequest(authorization?: string) {
@@ -54,26 +55,20 @@ function configureUploader() {
 beforeEach(() => {
   vi.stubEnv("CRON_SECRET", secret);
   configureUploader();
-  vi.mocked(getDb)
-    .mockReset()
-    .mockResolvedValue(FAKE_DB as never);
+  vi.mocked(getDb).mockReset().mockResolvedValue(FAKE_DB);
   vi.mocked(Sentry.captureCheckIn).mockClear().mockReturnValue("check-in-id");
   vi.mocked(Sentry.captureException).mockClear();
   vi.mocked(Sentry.captureMessage).mockClear();
-  vi.mocked(storePlatformBackupCensus)
-    .mockReset()
-    .mockResolvedValue({
-      ok: true,
-      objectKey: "exports/2026-08-14/_run.shops-0.stored-0.failed-0.skipped-0",
-    } as never);
-  vi.mocked(listShopsForPlatformBackup)
-    .mockReset()
-    .mockResolvedValue([] as never);
+  vi.mocked(storePlatformBackupCensus).mockReset().mockResolvedValue({
+    ok: true,
+    objectKey: "exports/2026-08-14/_run.shops-0.stored-0.failed-0.skipped-0",
+  });
+  vi.mocked(listShopsForPlatformBackup).mockReset().mockResolvedValue([]);
   vi.mocked(claimPlatformBackupShop).mockReset().mockResolvedValue(true);
   vi.mocked(finishPlatformBackupShop).mockReset().mockResolvedValue(true);
   vi.mocked(runPlatformBackup)
     .mockReset()
-    .mockResolvedValue({ status: "stored", objectKey: "k.zip", byteCount: 1 } as never);
+    .mockResolvedValue({ status: "stored", objectKey: "k.zip", byteCount: 1 });
 });
 
 afterEach(() => {
@@ -167,7 +162,7 @@ describe("GET /api/cron/platform-backup — the weekly pass", () => {
     vi.mocked(listShopsForPlatformBackup).mockResolvedValue([
       shop("blue-mantis"),
       shop("coral-reef"),
-    ] as never);
+    ]);
 
     const response = await GET(cronRequest(`Bearer ${secret}`));
 
@@ -184,7 +179,7 @@ describe("GET /api/cron/platform-backup — the weekly pass", () => {
   });
 
   it("hands the uploader credential down from the environment", async () => {
-    vi.mocked(listShopsForPlatformBackup).mockResolvedValue([shop("blue-mantis")] as never);
+    vi.mocked(listShopsForPlatformBackup).mockResolvedValue([shop("blue-mantis")]);
 
     await GET(cronRequest(`Bearer ${secret}`));
 
@@ -202,7 +197,7 @@ describe("GET /api/cron/platform-backup — the weekly pass", () => {
   });
 
   it("resolves each shop's calendar labels rather than passing keys", async () => {
-    vi.mocked(listShopsForPlatformBackup).mockResolvedValue([shop("blue-mantis")] as never);
+    vi.mocked(listShopsForPlatformBackup).mockResolvedValue([shop("blue-mantis")]);
 
     await GET(cronRequest(`Bearer ${secret}`));
 
@@ -219,11 +214,11 @@ describe("GET /api/cron/platform-backup — the weekly pass", () => {
       shop("blue-mantis"),
       shop("coral-reef"),
       shop("deep-blue"),
-    ] as never);
+    ]);
     vi.mocked(runPlatformBackup)
-      .mockResolvedValueOnce({ status: "stored", objectKey: "a.zip", byteCount: 1 } as never)
-      .mockResolvedValueOnce({ status: "failed", errorCode: "upload_unauthorized" } as never)
-      .mockResolvedValueOnce({ status: "stored", objectKey: "c.zip", byteCount: 1 } as never);
+      .mockResolvedValueOnce({ status: "stored", objectKey: "a.zip", byteCount: 1 })
+      .mockResolvedValueOnce({ status: "failed", errorCode: "upload_unauthorized" })
+      .mockResolvedValueOnce({ status: "stored", objectKey: "c.zip", byteCount: 1 });
 
     const response = await GET(cronRequest(`Bearer ${secret}`));
 
@@ -239,7 +234,7 @@ describe("GET /api/cron/platform-backup — the weekly pass", () => {
     vi.mocked(listShopsForPlatformBackup).mockResolvedValue([
       shop("blue-mantis"),
       shop("coral-reef"),
-    ] as never);
+    ]);
     vi.mocked(claimPlatformBackupShop).mockResolvedValueOnce(false).mockResolvedValueOnce(true);
 
     const response = await GET(cronRequest(`Bearer ${secret}`));
@@ -269,7 +264,7 @@ describe("GET /api/cron/platform-backup — the weekly pass", () => {
     vi.mocked(listShopsForPlatformBackup).mockResolvedValue([
       shop("blue-mantis"),
       shop("coral-reef"),
-    ] as never);
+    ]);
     const times = [0, 0, 0, 0, 240_000];
     const now = vi.spyOn(performance, "now").mockImplementation(() => times.shift() ?? 240_000);
 
@@ -298,12 +293,12 @@ describe("GET /api/cron/platform-backup — the weekly pass", () => {
     vi.mocked(listShopsForPlatformBackup).mockResolvedValue([
       shop("blue-mantis"),
       shop("coral-reef"),
-    ] as never);
+    ]);
     let elapsed = 0;
     const now = vi.spyOn(performance, "now").mockImplementation(() => elapsed);
     vi.mocked(runPlatformBackup).mockImplementationOnce(async () => {
       elapsed = 240_000;
-      return { status: "stored", objectKey: "slow-shop.zip", byteCount: 1 } as never;
+      return { status: "stored", objectKey: "slow-shop.zip", byteCount: 1 };
     });
 
     try {
@@ -334,11 +329,11 @@ describe("GET /api/cron/platform-backup — the weekly pass", () => {
   });
 
   it("names the failed shops and their codes without leaking anything else", async () => {
-    vi.mocked(listShopsForPlatformBackup).mockResolvedValue([shop("coral-reef")] as never);
+    vi.mocked(listShopsForPlatformBackup).mockResolvedValue([shop("coral-reef")]);
     vi.mocked(runPlatformBackup).mockResolvedValue({
       status: "failed",
       errorCode: "bucket_not_found",
-    } as never);
+    });
 
     await GET(cronRequest(`Bearer ${secret}`));
 
@@ -400,7 +395,7 @@ describe("GET /api/cron/platform-backup — the run census", () => {
     vi.mocked(listShopsForPlatformBackup).mockResolvedValue([
       shop("blue-mantis"),
       shop("coral-cay"),
-    ] as never);
+    ]);
   });
 
   afterEach(() => {
@@ -418,8 +413,8 @@ describe("GET /api/cron/platform-backup — the run census", () => {
 
   it("counts a failed shop as not stored, so coverage is not overstated", async () => {
     vi.mocked(runPlatformBackup)
-      .mockResolvedValueOnce({ status: "stored", objectKey: "k", byteCount: 1 } as never)
-      .mockResolvedValueOnce({ status: "failed", errorCode: "bundle_failed" } as never);
+      .mockResolvedValueOnce({ status: "stored", objectKey: "k", byteCount: 1 })
+      .mockResolvedValueOnce({ status: "failed", errorCode: "bundle_failed" });
 
     await GET(cronRequest(`Bearer ${secret}`));
     expect(vi.mocked(storePlatformBackupCensus).mock.calls[0]?.[0]).toMatchObject({
@@ -449,7 +444,7 @@ describe("GET /api/cron/platform-backup — the run census", () => {
     vi.mocked(storePlatformBackupCensus).mockResolvedValue({
       ok: false,
       errorCode: "upload_rejected",
-    } as never);
+    });
 
     const response = await GET(cronRequest(`Bearer ${secret}`));
     expect(response.status).toBe(200);
@@ -460,7 +455,7 @@ describe("GET /api/cron/platform-backup — the run census", () => {
     vi.mocked(storePlatformBackupCensus).mockResolvedValue({
       ok: false,
       errorCode: "upload_rejected",
-    } as never);
+    });
 
     await GET(cronRequest(`Bearer ${secret}`));
     // A "warn" level goes to console.warn, not console.log — the pass's own
@@ -476,7 +471,7 @@ describe("GET /api/cron/platform-backup — the run census", () => {
 
   it("still files a census for an empty estate, so an empty run reads as covered", async () => {
     // Zero shops is a clean pass, not a broken one.
-    vi.mocked(listShopsForPlatformBackup).mockResolvedValue([] as never);
+    vi.mocked(listShopsForPlatformBackup).mockResolvedValue([]);
 
     await GET(cronRequest(`Bearer ${secret}`));
     expect(vi.mocked(storePlatformBackupCensus).mock.calls[0]?.[0]).toMatchObject({

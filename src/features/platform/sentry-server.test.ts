@@ -11,7 +11,7 @@ async function load(dsn: string | undefined, sdkModule: () => unknown = () => sd
   vi.resetModules();
   const imported = vi.fn(sdkModule);
   vi.doMock("./sentry-dsn", () => ({ SENTRY_DSN: dsn }));
-  vi.doMock("@sentry/nextjs", async () => imported() as never);
+  vi.doMock("@sentry/nextjs", async () => imported());
   const { sentry } = await import("./sentry-server");
   return { sentry, imported };
 }

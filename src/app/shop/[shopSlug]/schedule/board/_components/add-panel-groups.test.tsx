@@ -167,7 +167,7 @@ describe("CourseSelect", () => {
       <CourseSelect
         copy={COPY}
         options={null}
-        initialCourse={{ id: "c9", title: "Deep", requirement: "Advanced" } as never}
+        initialCourse={{ id: "c9", title: "Deep", requirement: "Advanced" }}
         onCourse={true}
         courseId="c9"
         setCourseId={vi.fn()}

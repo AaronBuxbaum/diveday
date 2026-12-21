@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
+
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { getDb } from "@/db/client";
 import { setRequestLocale } from "@/test/fake-i18n-request";
 import { revokeAtFakeGate, signInAtFakeGate } from "@/test/fake-session";
+import { EMPTY_DB } from "@/test/sentinel-db";
 import "@/test/harness";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@/test/fake-next-server";
@@ -395,5 +397,5 @@ describe("public course structured data", () => {
 });
 
 beforeEach(() => {
-  vi.mocked(getDb).mockResolvedValue({} as never);
+  vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
 });

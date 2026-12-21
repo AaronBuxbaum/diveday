@@ -51,7 +51,7 @@ describe("a shop name held for review", () => {
     const { seen, provider } = recorder();
     await sendNotification(
       db,
-      held(shop.id, { sender: { postalAddress: "1 Dock Rd, Key Largo, FL" } } as never),
+      held(shop.id, { sender: { postalAddress: "1 Dock Rd, Key Largo, FL" } }),
       provider,
     );
     const sent = seen[0];
@@ -67,7 +67,7 @@ describe("a shop name held for review", () => {
     const { seen, provider } = recorder();
     await sendNotification(
       db,
-      held(shop.id, { shopName: "Blue Mantis", sender: { postalAddress: "1 Dock Rd" } } as never),
+      held(shop.id, { shopName: "Blue Mantis", sender: { postalAddress: "1 Dock Rd" } }),
       provider,
     );
     const sent = seen[0];

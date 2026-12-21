@@ -46,7 +46,7 @@ async function rowsFor(
   return tripAboutRows({
     overview: { ...overview, canConfigure: canConfigure ?? overview.canConfigure },
     liveBoatClashes: [],
-    shop: shop as never,
+    shop: shop,
     shopSlug: shop.slug,
     tripId: reef.id,
     locale: "en-US",

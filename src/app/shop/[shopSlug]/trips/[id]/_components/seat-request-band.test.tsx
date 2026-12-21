@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
+
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DateInterestRow } from "@/db/bookings/interest-dates";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { aBookableDiver } from "@/test/diver-profile";
+import { EMPTY_DB } from "@/test/sentinel-db";
 import { readSeatRequest } from "../_lib/seat-request";
 import { addBandFor, seatRequestBand } from "./seat-request-band";
 
@@ -128,7 +130,7 @@ describe("seatRequestBand", () => {
 });
 
 describe("addBandFor", () => {
-  const db = {} as never;
+  const db = EMPTY_DB;
   const where = { shop: { id: "shop-1" }, shopSlug: "blue-mantis", tripId: TRIP, t };
 
   it("keeps the page when the request is gone, and says so in place of the card", async () => {

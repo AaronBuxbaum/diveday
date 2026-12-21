@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { fakeImageResponse } from "@/test/fake-image-response";
+import { EMPTY_DB } from "@/test/sentinel-db";
 import "@/test/harness";
 
 vi.mock("next/og", () => ({
@@ -40,7 +41,7 @@ describe("trip Open Graph image", () => {
   });
 
   it("words the seats line in the shop's own language", async () => {
-    vi.mocked(getDb).mockResolvedValue({} as never);
+    vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
     mocks.getShopBySlug.mockResolvedValue({
       id: "shop-1",
       name: "Azul Buceo",
@@ -76,7 +77,7 @@ describe("trip Open Graph image", () => {
   // Each crawler fetch reads the shop and the trip with its booked list, then rasterizes; Next's
   // default would be `max-age=0`.
   it("lets the CDN hold the card as long as the seat counts it shows", async () => {
-    vi.mocked(getDb).mockResolvedValue({} as never);
+    vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
     mocks.getShopBySlug.mockResolvedValue({
       id: "shop-1",
       name: "Blue Mantis",

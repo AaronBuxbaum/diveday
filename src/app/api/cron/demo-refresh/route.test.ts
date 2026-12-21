@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@/test/fake-sentry";
 import { getDb } from "@/db/client";
 import "@/test/harness";
+import { SENTINEL_DB } from "@/test/sentinel-db";
 
 vi.mock("@/db/demo/demo-refresh", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/demo/demo-refresh")>();
@@ -15,7 +16,7 @@ import {
 } from "@/db/demo/demo-refresh";
 import { GET } from "./route";
 
-const FAKE_DB = { fake: "db" };
+const FAKE_DB = SENTINEL_DB;
 const secret = "cron-test-secret";
 
 function cronRequest(authorization?: string) {
@@ -26,7 +27,7 @@ function cronRequest(authorization?: string) {
 
 /** A pass over a demo whose board is still healthy — the normal night. */
 function healthyBoard() {
-  return { found: true, runwayDays: 58, refreshed: false };
+  return { found: true, runwayDays: 58, refreshed: false, today: null };
 }
 
 /** The single `console.log` summary line the pass emits, parsed. */
@@ -45,15 +46,11 @@ function failureLine(): Record<string, unknown> {
 
 beforeEach(() => {
   vi.stubEnv("CRON_SECRET", secret);
-  vi.mocked(getDb)
-    .mockReset()
-    .mockResolvedValue(FAKE_DB as never);
+  vi.mocked(getDb).mockReset().mockResolvedValue(FAKE_DB);
   vi.mocked(Sentry.captureCheckIn).mockClear().mockReturnValue("check-in-id");
   vi.mocked(Sentry.captureException).mockClear();
   vi.mocked(Sentry.captureMessage).mockClear();
-  vi.mocked(refreshCanonicalDemoSchedule)
-    .mockReset()
-    .mockResolvedValue(healthyBoard() as never);
+  vi.mocked(refreshCanonicalDemoSchedule).mockReset().mockResolvedValue(healthyBoard());
 });
 
 // Same fail-closed posture as every other scheduled route, and the strongest
@@ -125,7 +122,8 @@ describe("GET /api/cron/demo-refresh — reporting", () => {
       found: true,
       runwayDays: 0,
       refreshed: true,
-    } as never);
+      today: null,
+    });
     const response = await GET(cronRequest(`Bearer ${secret}`));
     expect(response.status).toBe(200);
     expect(summaryLine()).toEqual(
@@ -140,7 +138,8 @@ describe("GET /api/cron/demo-refresh — reporting", () => {
       found: false,
       runwayDays: null,
       refreshed: false,
-    } as never);
+      today: null,
+    });
     const response = await GET(cronRequest(`Bearer ${secret}`));
     expect(response.status).toBe(200);
     expect(summaryLine()).toEqual(expect.objectContaining({ found: false }));

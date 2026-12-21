@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
+
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { EMPTY_DB } from "@/test/sentinel-db";
 
 const liveReleaseIsSample = vi.fn();
 vi.mock("@/features/shop-setup/first-run", () => ({
@@ -13,7 +15,7 @@ const { ReleaseStillSample } = await import("./ReleaseStillSample");
 afterEach(cleanup);
 const t = staffTranslator("en-US");
 const shop = { id: "shop-1", slug: "blue-mantis", isDemo: false };
-const db = {} as never;
+const db = EMPTY_DB;
 
 async function rendered(props: Partial<Parameters<typeof ReleaseStillSample>[0]> = {}) {
   const element = await ReleaseStillSample({

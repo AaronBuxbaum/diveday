@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { fakeImageResponse } from "@/test/fake-image-response";
+import { EMPTY_DB } from "@/test/sentinel-db";
 import "@/test/harness";
 
 vi.mock("next/og", () => ({
@@ -28,7 +29,7 @@ describe("shop Open Graph image", () => {
   // Under Next's default `max-age=0`, every crawler fetch would read the shop, fetch its logo and
   // rasterize.
   it("lets the CDN hold the shop's card for an hour", async () => {
-    vi.mocked(getDb).mockResolvedValue({} as never);
+    vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
     mocks.getShopBySlug.mockResolvedValue({ id: "shop-1", name: "Blue Mantis", logoUrl: null });
     const card = fakeImageResponse(
       await ScheduleOpenGraphImage({
@@ -42,7 +43,7 @@ describe("shop Open Graph image", () => {
 
   it("holds the generic card for an unknown shop only as long as a trip card", async () => {
     // A slug nobody owns today may be a shop's tomorrow.
-    vi.mocked(getDb).mockResolvedValue({} as never);
+    vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
     mocks.getShopBySlug.mockResolvedValue(undefined);
     const card = fakeImageResponse(
       await ScheduleOpenGraphImage({

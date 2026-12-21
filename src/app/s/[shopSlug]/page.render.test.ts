@@ -164,7 +164,7 @@ describe("the public pages with sightings switched off", () => {
           interestId: undefined,
           handoffToken: null,
           payDue: false,
-          session: Promise.resolve(null) as never,
+          session: Promise.resolve(null),
           now: nowDate(),
         },
       );

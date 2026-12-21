@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
+
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { EMPTY_DB } from "@/test/sentinel-db";
 import "@/test/harness";
 import { nowMs } from "@/lib/time/clock";
 import { RescheduleNotice } from "./RescheduleNotice";
@@ -40,7 +42,7 @@ const notTold = props.t("shared.rescheduleHold.notTold");
 const tellThem = props.t("shared.rescheduleHold.tellThem");
 
 beforeEach(() => {
-  vi.mocked(getDb).mockResolvedValue({} as never);
+  vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
   vi.useFakeTimers();
   edge.row.mockResolvedValue(row);
   edge.undo.mockResolvedValue(true);

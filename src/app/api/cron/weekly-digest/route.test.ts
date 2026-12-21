@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import "@/test/fake-sentry";
 import { getDb } from "@/db/client";
 import "@/test/harness";
+import { SENTINEL_DB } from "@/test/sentinel-db";
 
 vi.mock("@/features/reports/weekly-digest", () => ({ sendDueWeeklyDigests: vi.fn() }));
 
@@ -12,7 +13,7 @@ import { GET } from "./route";
 const secret = "cron-test-secret";
 /** Monday 13:00 UTC: a Monday morning in the Americas, inside every pass's gate. */
 const MONDAY = "2026-10-12T13:00:00.000Z";
-const FAKE_DB = { fake: "db" };
+const FAKE_DB = SENTINEL_DB;
 
 function cronRequest(authorization?: string) {
   const headers: Record<string, string> = {};
@@ -23,9 +24,7 @@ function cronRequest(authorization?: string) {
 beforeEach(() => {
   vi.stubEnv("CRON_SECRET", secret);
   vi.stubEnv("DIVEDAY_CLOCK", MONDAY);
-  vi.mocked(getDb)
-    .mockReset()
-    .mockResolvedValue(FAKE_DB as never);
+  vi.mocked(getDb).mockReset().mockResolvedValue(FAKE_DB);
   vi.mocked(sendDueWeeklyDigests).mockReset().mockResolvedValue({
     shopsDue: 2,
     sent: 2,
