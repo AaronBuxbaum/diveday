@@ -77,6 +77,7 @@ describe("the month's crew tile", () => {
   it("does not claim that unavailable history is credentialed", () => {
     const tile = crewTile(
       month({
+        boatsBack: 2,
         crewSailings: 2,
         unknownCredentialSailings: 2,
         crewCredentialStates: [{ personId: "a", credentialed: false }],
@@ -111,6 +112,7 @@ it("includes all yearly figures and links the lists that have entries", () => {
   const figures = tiles(
     month({
       boatsBack: 1,
+      rollCallsClosed: 2,
       openRollCalls: [{}] as SafetyMonth["openRollCalls"],
       noCrewDepartures: [{}] as SafetyMonth["noCrewDepartures"],
     }),
