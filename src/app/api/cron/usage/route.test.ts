@@ -3,6 +3,7 @@ import "@/test/fake-sentry";
 import { getDb } from "@/db/client";
 import "@/test/harness";
 import type { UsageSample } from "@/lib/platform/cost-guardrails";
+import { SENTINEL_DB } from "@/test/sentinel-db";
 
 vi.mock("@/features/platform/usage/collect", () => ({ collectUsageSamples: vi.fn() }));
 vi.mock("@/features/platform/usage-alert-ledger", () => ({
@@ -17,7 +18,7 @@ import { claimUsageAlert, releaseUsageAlert } from "@/features/platform/usage-al
 import { notify } from "@/lib/messages/notifications";
 import { GET } from "./route";
 
-const FAKE_DB = { fake: "db" };
+const FAKE_DB = SENTINEL_DB;
 const secret = "cron-test-secret";
 
 function cronRequest(authorization?: string) {
@@ -46,9 +47,7 @@ function samples(overrides: Record<string, UsageSample> = {}) {
 
 beforeEach(() => {
   vi.stubEnv("CRON_SECRET", secret);
-  vi.mocked(getDb)
-    .mockReset()
-    .mockResolvedValue(FAKE_DB as never);
+  vi.mocked(getDb).mockReset().mockResolvedValue(FAKE_DB);
   vi.mocked(collectUsageSamples).mockReset().mockResolvedValue(samples());
   vi.mocked(claimUsageAlert).mockReset().mockResolvedValue(true);
   vi.mocked(releaseUsageAlert).mockReset().mockResolvedValue(undefined);

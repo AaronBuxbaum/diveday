@@ -19,7 +19,7 @@ function jsonl(...rows: unknown[]): Response {
 describe("fetchVercelSpend — credentials", () => {
   it("reports not_configured with no token, and never calls out", async () => {
     const fetcher = vi.fn();
-    const result = await fetchVercelSpend({ env: {}, fetcher: fetcher as never, now });
+    const result = await fetchVercelSpend({ env: {}, fetcher: fetcher, now });
     expect(result.sample).toEqual({ status: "not_configured" });
     expect(fetcher).not.toHaveBeenCalled();
   });
@@ -28,7 +28,7 @@ describe("fetchVercelSpend — credentials", () => {
     const fetcher = vi.fn();
     const result = await fetchVercelSpend({
       env: { USAGE_VERCEL_TOKEN: "tok" },
-      fetcher: fetcher as never,
+      fetcher: fetcher,
       now,
     });
     expect(result.sample).toEqual({ status: "not_configured" });
@@ -38,7 +38,7 @@ describe("fetchVercelSpend — credentials", () => {
   it("ignores whitespace-only values", async () => {
     const result = await fetchVercelSpend({
       env: { USAGE_VERCEL_TOKEN: "  ", USAGE_VERCEL_TEAM_ID: "team_x" },
-      fetcher: vi.fn() as never,
+      fetcher: vi.fn(),
       now,
     });
     expect(result.sample).toEqual({ status: "not_configured" });
@@ -48,7 +48,7 @@ describe("fetchVercelSpend — credentials", () => {
 describe("fetchVercelSpend — the request", () => {
   it("bounds the query to the current UTC calendar month and sends the bearer token", async () => {
     const fetcher = vi.fn(async () => jsonl({ BilledCost: 1 }));
-    await fetchVercelSpend({ env, fetcher: fetcher as never, now });
+    await fetchVercelSpend({ env, fetcher: fetcher, now });
 
     const [url, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toContain("https://api.vercel.com/v1/billing/charges?");
@@ -65,14 +65,14 @@ describe("fetchVercelSpend — reading the answer", () => {
   it("sums BilledCost across newline-delimited rows", async () => {
     const fetcher = async () =>
       jsonl({ BilledCost: 12.5 }, { BilledCost: 7.25 }, { BilledCost: 0.25 });
-    const result = await fetchVercelSpend({ env, fetcher: fetcher as never, now });
+    const result = await fetchVercelSpend({ env, fetcher: fetcher, now });
     expect(result.sample).toEqual({ status: "measured", value: 20 });
     expect(result.rows).toBe(3);
   });
 
   it("falls back to EffectiveCost on a row that carries no billed figure", async () => {
     const fetcher = async () => jsonl({ EffectiveCost: 4 }, { BilledCost: 6 });
-    const result = await fetchVercelSpend({ env, fetcher: fetcher as never, now });
+    const result = await fetchVercelSpend({ env, fetcher: fetcher, now });
     expect(result.sample).toEqual({ status: "measured", value: 10 });
   });
 
@@ -81,7 +81,7 @@ describe("fetchVercelSpend — reading the answer", () => {
       "\n",
     );
     const fetcher = async () => new Response(body, { status: 200 });
-    const result = await fetchVercelSpend({ env, fetcher: fetcher as never, now });
+    const result = await fetchVercelSpend({ env, fetcher: fetcher, now });
     expect(result.sample).toEqual({ status: "measured", value: 5 });
     expect(result.rows).toBe(1);
   });
@@ -90,7 +90,7 @@ describe("fetchVercelSpend — reading the answer", () => {
     // The important one. An empty body, an error document served with a 200, or
     // a renamed field would otherwise read as "spent nothing this month".
     const fetcher = async () => new Response("", { status: 200 });
-    const result = await fetchVercelSpend({ env, fetcher: fetcher as never, now });
+    const result = await fetchVercelSpend({ env, fetcher: fetcher, now });
     expect(result.sample).toEqual({ status: "unavailable", reason: "no_charge_rows" });
   });
 });
@@ -105,7 +105,7 @@ describe("fetchVercelSpend — failures", () => {
     ];
     for (const [status, reason] of cases) {
       const fetcher = async () => new Response("nope", { status });
-      const result = await fetchVercelSpend({ env, fetcher: fetcher as never, now });
+      const result = await fetchVercelSpend({ env, fetcher: fetcher, now });
       expect(result.sample, `status ${status}`).toEqual({ status: "unavailable", reason });
     }
   });
@@ -114,7 +114,7 @@ describe("fetchVercelSpend — failures", () => {
     const fetcher = async () => {
       throw new Error("ECONNRESET");
     };
-    const result = await fetchVercelSpend({ env, fetcher: fetcher as never, now });
+    const result = await fetchVercelSpend({ env, fetcher: fetcher, now });
     expect(result.sample).toEqual({ status: "unavailable", reason: "network_error" });
   });
 
@@ -123,7 +123,7 @@ describe("fetchVercelSpend — failures", () => {
     // cost monitor must never round.
     const body = Array.from({ length: 20_001 }, () => '{"BilledCost": 1}').join("\n");
     const fetcher = async () => new Response(body, { status: 200 });
-    const result = await fetchVercelSpend({ env, fetcher: fetcher as never, now });
+    const result = await fetchVercelSpend({ env, fetcher: fetcher, now });
     expect(result.sample).toEqual({ status: "unavailable", reason: "response_too_large" });
   });
 });
@@ -133,7 +133,7 @@ describe("fetchVercelSpend — the fleet-wide external HTTP switch", () => {
     const fetcher = async () => jsonl({ BilledCost: 3 });
     const result = await fetchVercelSpend({
       env: { ...env, DIVEDAY_DISABLE_EXTERNAL_HTTP: "1" },
-      fetcher: fetcher as never,
+      fetcher: fetcher,
       now,
     });
     expect(result.sample).toEqual({ status: "measured", value: 3 });

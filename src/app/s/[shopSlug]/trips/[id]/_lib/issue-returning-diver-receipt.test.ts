@@ -1,5 +1,7 @@
 // @vitest-environment node
+
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { EMPTY_DB } from "@/test/sentinel-db";
 
 const { issueReceipt } = vi.hoisted(() => ({ issueReceipt: vi.fn() }));
 
@@ -36,7 +38,7 @@ afterEach(() => {
 
 describe("best-effort returning-diver receipt issuance", () => {
   it("does nothing when the diver did not opt in", async () => {
-    await issueReturningDiverReceiptForBooking({} as never, { ...issueInput(), optedIn: false });
+    await issueReturningDiverReceiptForBooking(EMPTY_DB, { ...issueInput(), optedIn: false });
     expect(issueReceipt).not.toHaveBeenCalled();
   });
 
@@ -44,7 +46,7 @@ describe("best-effort returning-diver receipt issuance", () => {
     vi.useFakeTimers();
     issueReceipt.mockReturnValue(new Promise(() => {}));
 
-    const attempt = issueReturningDiverReceiptForBooking({} as never, issueInput());
+    const attempt = issueReturningDiverReceiptForBooking(EMPTY_DB, issueInput());
     await vi.advanceTimersByTimeAsync(RETURNING_DIVER_RECEIPT_ISSUE_BUDGET_MS);
     await expect(attempt).resolves.toBeUndefined();
     expect(issueReceipt).toHaveBeenCalledWith(
@@ -54,7 +56,7 @@ describe("best-effort returning-diver receipt issuance", () => {
   });
 
   it("does not issue without a valid opt-in slot", async () => {
-    await issueReturningDiverReceiptForBooking({} as never, {
+    await issueReturningDiverReceiptForBooking(EMPTY_DB, {
       ...issueInput(),
       deviceToken: null,
     });

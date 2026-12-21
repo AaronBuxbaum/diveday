@@ -67,7 +67,7 @@ describe("the course preview capability", () => {
       `+${now + 60_000}.${"a".repeat(43)}`,
       `0x${(now + 60_000).toString(16)}.${"a".repeat(43)}`,
     ]) {
-      expect(coursePreviewIsValid(value as never, SHOP, COURSE, now), String(value)).toBe(false);
+      expect(coursePreviewIsValid(value, SHOP, COURSE, now), String(value)).toBe(false);
     }
   });
 

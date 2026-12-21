@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
+import { EMPTY_DB } from "@/test/sentinel-db";
 import "@/test/harness";
 
 vi.mock("next/og", () => ({
@@ -39,7 +40,7 @@ function textOf(node: unknown): string[] {
 
 describe("Morning Report share card", () => {
   it("prints when the dive was, with its zone, and a neutral word for a site nobody named", async () => {
-    vi.mocked(getDb).mockResolvedValue({} as never);
+    vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
     mocks.getShopBySlug.mockResolvedValue({
       id: "shop-1",
       name: "Blue Mantis",

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@/test/fake-sentry";
 import { getDb } from "@/db/client";
 import "@/test/harness";
+import { SENTINEL_DB } from "@/test/sentinel-db";
 
 vi.mock("@/db/trips/trips", () => ({ rollAllSeriesForward: vi.fn() }));
 vi.mock("@/db/shop-setup/shops", () => ({ clearPassedReopensOn: vi.fn(async () => 0) }));
@@ -28,7 +29,7 @@ import { rollSailedSeriesInterests } from "@/features/bookings/interest-roll";
 import { voidStalePublicPackageInvoices } from "@/features/money/stale-package-invoices";
 import { GET } from "./route";
 
-const FAKE_DB = { fake: "db" };
+const FAKE_DB = SENTINEL_DB;
 const secret = "cron-test-secret";
 
 function cronRequest(authorization?: string) {
@@ -38,7 +39,14 @@ function cronRequest(authorization?: string) {
 }
 
 function cleanSweep() {
-  return { seriesConsidered: 4, seriesExtended: 2, tripsCreated: 9, failures: 0 };
+  return {
+    seriesConsidered: 4,
+    seriesExtended: 2,
+    tripsCreated: 9,
+    failures: 0,
+    deferred: 0,
+    yardDatesLeftOff: 0,
+  };
 }
 
 /** The single `console.log` summary line the pass emits, parsed. */
@@ -50,15 +58,11 @@ function summaryLine(): Record<string, unknown> {
 
 beforeEach(() => {
   vi.stubEnv("CRON_SECRET", secret);
-  vi.mocked(getDb)
-    .mockReset()
-    .mockResolvedValue(FAKE_DB as never);
+  vi.mocked(getDb).mockReset().mockResolvedValue(FAKE_DB);
   vi.mocked(Sentry.captureCheckIn).mockClear().mockReturnValue("check-in-id");
   vi.mocked(Sentry.captureException).mockClear();
   vi.mocked(Sentry.captureMessage).mockClear();
-  vi.mocked(rollAllSeriesForward)
-    .mockReset()
-    .mockResolvedValue(cleanSweep() as never);
+  vi.mocked(rollAllSeriesForward).mockReset().mockResolvedValue(cleanSweep());
   vi.mocked(clearFinishedRehearsals).mockReset().mockResolvedValue(0);
 });
 
@@ -206,7 +210,9 @@ describe("GET /api/cron/trip-series — reporting", () => {
       seriesExtended: 0,
       tripsCreated: 0,
       failures: 0,
-    } as never);
+      deferred: 0,
+      yardDatesLeftOff: 0,
+    });
     const response = await GET(cronRequest(`Bearer ${secret}`));
     expect(response.status).toBe(200);
     expect(summaryLine()).toEqual(
@@ -220,7 +226,9 @@ describe("GET /api/cron/trip-series — reporting", () => {
       seriesExtended: 1,
       tripsCreated: 4,
       failures: 2,
-    } as never);
+      deferred: 0,
+      yardDatesLeftOff: 0,
+    });
     const response = await GET(cronRequest(`Bearer ${secret}`));
     expect(response.status).toBe(200);
     expect(summaryLine()).toEqual(expect.objectContaining({ seriesFailed: 2 }));

@@ -45,7 +45,7 @@ describe("Remove's confirm says what happens to the money", () => {
   });
 
   it("asks only the question when nothing was paid", () => {
-    expect(removeConfirmText(t, { ...seat, paymentStatus: "unpaid" as never })).toBe(
+    expect(removeConfirmText(t, { ...seat, paymentStatus: "unpaid" })).toBe(
       "Remove Ana from this trip?",
     );
   });

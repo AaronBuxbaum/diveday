@@ -3,6 +3,7 @@ import "@/test/fake-sentry";
 import { getDb } from "@/db/client";
 import "@/test/harness";
 import { marineLifeNamesIn } from "@/i18n/marine-life-labels";
+import { SENTINEL_DB } from "@/test/sentinel-db";
 
 vi.mock("@/db/bookings/bookings", () => ({ expireGroupHolds: vi.fn() }));
 vi.mock("@/db/seed/boat-at-sea", () => ({ bringDemoBoatsAtSeaHome: vi.fn() }));
@@ -54,7 +55,7 @@ import { SHOP_TICK_CRONTAB } from "@/lib/time/cron-schedule";
 import { GET } from "./route";
 
 const secret = "cron-test-secret";
-const FAKE_DB = { fake: "db" };
+const FAKE_DB = SENTINEL_DB;
 
 function cronRequest(query = "", authorization: string | null = `Bearer ${secret}`) {
   const headers: Record<string, string> = {};
@@ -90,9 +91,7 @@ function lastCheckInStatus() {
 
 beforeEach(() => {
   vi.stubEnv("CRON_SECRET", secret);
-  vi.mocked(getDb)
-    .mockReset()
-    .mockResolvedValue(FAKE_DB as never);
+  vi.mocked(getDb).mockReset().mockResolvedValue(FAKE_DB);
   vi.mocked(bringDemoBoatsAtSeaHome).mockReset().mockResolvedValue(0);
   vi.mocked(expireGroupHolds).mockReset().mockResolvedValue(0);
   vi.mocked(cancelDeparturesBelowMinimum)

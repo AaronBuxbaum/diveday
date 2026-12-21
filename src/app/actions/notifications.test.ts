@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { EMPTY_DB } from "@/test/sentinel-db";
 import "@/test/fake-analytics";
 import { getDb } from "@/db/client";
 import { signInAtFakeGate } from "@/test/fake-session";
@@ -98,5 +99,5 @@ describe("resendConfirmationAction", () => {
 
 beforeEach(() => {
   signInAtFakeGate("owner", { personId: "person-1", shop: { id: "shop-1", slug: "blue-mantis" } });
-  vi.mocked(getDb).mockResolvedValue({} as never);
+  vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
 });

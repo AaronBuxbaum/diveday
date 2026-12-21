@@ -8,8 +8,8 @@ describe("crewLanguagesSentence", () => {
   });
 
   it("names each language in its own words, joined the reader's way", () => {
-    const names = languageEndonymList(["en", "es"] as never);
-    const line = crewLanguagesSentence(["en", "es"] as never, "en-US");
+    const names = languageEndonymList(["en", "es"]);
+    const line = crewLanguagesSentence(["en", "es"], "en-US");
     for (const name of names) expect(line).toContain(name);
     expect(line).toContain(" and ");
   });

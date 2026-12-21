@@ -1,4 +1,5 @@
 import "@/test/fake-rate-limit";
+import { EMPTY_DB } from "@/test/sentinel-db";
 import "@/test/fake-request-ip";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
@@ -34,5 +35,5 @@ describe("confirmUnsubscribe", () => {
 });
 
 beforeEach(() => {
-  vi.mocked(getDb).mockResolvedValue({} as never);
+  vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
 });

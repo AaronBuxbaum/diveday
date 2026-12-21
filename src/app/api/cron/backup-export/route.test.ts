@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@/test/fake-sentry";
 import { getDb } from "@/db/client";
 import "@/test/harness";
+import { SENTINEL_DB } from "@/test/sentinel-db";
 
 vi.mock("@/features/records/backup-export", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/records/backup-export")>();
@@ -10,9 +11,10 @@ vi.mock("@/features/records/backup-export", async (importOriginal) => {
 
 import * as Sentry from "@sentry/nextjs";
 import { listShopsDueForBackup, runShopBackup } from "@/features/records/backup-export";
+import type { BackupDueShop } from "@/features/records/backup-export/delivery-store";
 import { GET } from "./route";
 
-const FAKE_DB = { fake: "db" };
+const FAKE_DB = SENTINEL_DB;
 const secret = "cron-test-secret";
 
 function cronRequest(authorization?: string) {
@@ -23,7 +25,7 @@ function cronRequest(authorization?: string) {
 
 function dueShop(slug: string) {
   return {
-    destination: { shopId: `shop-${slug}` },
+    destination: { shopId: `shop-${slug}` } as BackupDueShop["destination"],
     shopSlug: slug,
     shopName: slug,
     shopLocale: "en-US",
@@ -38,23 +40,17 @@ function summaryLine(): Record<string, unknown> {
 
 beforeEach(() => {
   vi.stubEnv("CRON_SECRET", secret);
-  vi.mocked(getDb)
-    .mockReset()
-    .mockResolvedValue(FAKE_DB as never);
+  vi.mocked(getDb).mockReset().mockResolvedValue(FAKE_DB);
   vi.mocked(Sentry.captureCheckIn).mockClear().mockReturnValue("check-in-id");
   vi.mocked(Sentry.captureException).mockClear();
   vi.mocked(Sentry.captureMessage).mockClear();
-  vi.mocked(listShopsDueForBackup)
-    .mockReset()
-    .mockResolvedValue([] as never);
-  vi.mocked(runShopBackup)
-    .mockReset()
-    .mockResolvedValue({
-      status: "delivered",
-      deliveryId: "d1",
-      objectKey: "k.zip",
-      byteCount: 1,
-    } as never);
+  vi.mocked(listShopsDueForBackup).mockReset().mockResolvedValue([]);
+  vi.mocked(runShopBackup).mockReset().mockResolvedValue({
+    status: "delivered",
+    deliveryId: "d1",
+    objectKey: "k.zip",
+    byteCount: 1,
+  });
 });
 
 afterEach(() => {
@@ -107,7 +103,7 @@ describe("GET /api/cron/backup-export — the weekly pass", () => {
     vi.mocked(listShopsDueForBackup).mockResolvedValue([
       dueShop("blue-mantis"),
       dueShop("coral-reef"),
-    ] as never);
+    ]);
 
     const response = await GET(cronRequest(`Bearer ${secret}`));
     expect(response.status).toBe(200);
@@ -145,19 +141,19 @@ describe("GET /api/cron/backup-export — the weekly pass", () => {
     vi.mocked(listShopsDueForBackup).mockResolvedValue([
       dueShop("broken-bucket"),
       dueShop("fine-shop"),
-    ] as never);
+    ]);
     vi.mocked(runShopBackup)
       .mockResolvedValueOnce({
         status: "failed",
         errorCode: "upload_unauthorized",
         deliveryId: "d-fail",
-      } as never)
+      })
       .mockResolvedValueOnce({
         status: "delivered",
         deliveryId: "d-ok",
         objectKey: "k.zip",
         byteCount: 9,
-      } as never);
+      });
 
     const response = await GET(cronRequest(`Bearer ${secret}`));
     expect(response.status).toBe(200);
@@ -199,11 +195,11 @@ describe("GET /api/cron/backup-export — the weekly pass", () => {
   });
 
   it("treats an already-delivered week as a clean no-op, not a failure", async () => {
-    vi.mocked(listShopsDueForBackup).mockResolvedValue([dueShop("blue-mantis")] as never);
+    vi.mocked(listShopsDueForBackup).mockResolvedValue([dueShop("blue-mantis")]);
     vi.mocked(runShopBackup).mockResolvedValue({
       status: "skipped_already_delivered",
       periodKey: "2026-W32",
-    } as never);
+    });
 
     const response = await GET(cronRequest(`Bearer ${secret}`));
     expect(response.status).toBe(200);
