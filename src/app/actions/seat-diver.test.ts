@@ -189,7 +189,7 @@ describe("every refusal lands on the boat with its own words", () => {
 describe("a held seat is announced as held", () => {
   const held = seated({
     identityUnconfirmed: true,
-    waiver: "not_delivered",
+    waiver: "failed",
     confirmation: "not_needed",
     reached: [],
   });
@@ -238,7 +238,7 @@ describe("adding a diver to a boat", () => {
   });
 
   it.each([
-    [{ identityUnconfirmed: true, waiver: "not_delivered" }, "diver-added-identity-unconfirmed"],
+    [{ identityUnconfirmed: true, waiver: "failed" }, "diver-added-identity-unconfirmed"],
     [{ identityUnconfirmed: false, waiver: "not_delivered" }, "diver-added-waiver-undelivered"],
     [{ identityUnconfirmed: false, waiver: "failed" }, "diver-added-waiver-undelivered"],
   ] as const)(
