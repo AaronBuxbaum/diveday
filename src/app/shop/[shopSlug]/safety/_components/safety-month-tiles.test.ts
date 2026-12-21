@@ -10,6 +10,7 @@ function month(crew: Partial<SafetyMonth>): SafetyMonth {
   return {
     rollCallsClosed: 3,
     departuresBack: 3,
+    boatsBack: 3,
     boardedAtDock: 8,
     unmarkedAtDock: 0,
     certOverrides: 0,
@@ -24,7 +25,7 @@ function month(crew: Partial<SafetyMonth>): SafetyMonth {
     noCrewDepartures: [],
     noCrewOnRecord: false,
     ...crew,
-  } as unknown as SafetyMonth;
+  };
 }
 
 function tiles(safety: SafetyMonth, staffingHref: string | null = "/shop/blue-mantis/staffing") {

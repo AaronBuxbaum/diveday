@@ -4,6 +4,7 @@ import type { AnytimeRecipient } from "@/db/bookings/interests";
 import type { CertificationSummary } from "@/db/certifications/self-declared-cards";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { CertificationLevel, CertRequirementSource } from "@/lib/boarding/readiness";
+import { aDepartureInterest } from "@/test/interests";
 import type { Waitlist } from "./types";
 import {
   anytimeInterestRows,
@@ -18,25 +19,18 @@ function interest(
   id: string,
   fullName: string | null,
   askedAt: Date,
-  over: Record<string, unknown> = {},
+  over: Partial<Waitlist[number]["interest"]> = {},
 ): Waitlist[number] {
-  return {
+  return aDepartureInterest({
     interest: {
       id,
       askedAt,
-      askedBy: "diver",
-      offeredAt: null,
-      partySize: 1,
-      personId: fullName ? `p-${id}` : null,
-      parentInterestId: null,
       name: fullName ? null : "Snapshot Name",
       email: fullName ? null : "snap@example.com",
       ...over,
-    } as unknown as Waitlist[number]["interest"],
-    person: fullName
-      ? ({ id: `p-${id}`, fullName, email: `${id}@example.com` } as Waitlist[number]["person"])
-      : null,
-  };
+    },
+    person: fullName ? { id: `p-${id}`, fullName, email: `${id}@example.com` } : null,
+  });
 }
 
 const requirement = (level: CertificationLevel): CertRequirementSource => ({

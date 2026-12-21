@@ -241,11 +241,8 @@ describe("the checkout adapter, the call a tip makes under a booking lock", () =
   };
 
   it("hands Stripe a live deadline", async () => {
-    const fetchImpl = vi.fn().mockResolvedValue(new Response("{}", { status: 500 }));
-    const provider = checkoutProviderFromEnvironment(
-      { STRIPE_SECRET_KEY: "sk_test_x" },
-      fetchImpl as unknown as typeof fetch,
-    );
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(new Response("{}", { status: 500 }));
+    const provider = checkoutProviderFromEnvironment({ STRIPE_SECRET_KEY: "sk_test_x" }, fetchImpl);
     expect(await provider.createCheckoutSession(request)).toEqual({ status: "failed" });
     const signal = fetchImpl.mock.calls[0]?.[1]?.signal;
     expect(signal).toBeInstanceOf(AbortSignal);
@@ -254,12 +251,9 @@ describe("the checkout adapter, the call a tip makes under a booking lock", () =
 
   it("ends a timed-out session request as failed: no money moves without the diver", async () => {
     const fetchImpl = vi
-      .fn()
+      .fn<typeof fetch>()
       .mockRejectedValue(new DOMException("The operation was aborted", "TimeoutError"));
-    const provider = checkoutProviderFromEnvironment(
-      { STRIPE_SECRET_KEY: "sk_test_x" },
-      fetchImpl as unknown as typeof fetch,
-    );
+    const provider = checkoutProviderFromEnvironment({ STRIPE_SECRET_KEY: "sk_test_x" }, fetchImpl);
     expect(await provider.createCheckoutSession(request)).toEqual({ status: "failed" });
   });
 });
@@ -273,11 +267,8 @@ describe("a refund Stripe never answers", () => {
     payment_intent: "pi_1",
     expires_at: 1_790_000_000,
   };
-  const provider = (fetchImpl: unknown) =>
-    checkoutProviderFromEnvironment(
-      { STRIPE_SECRET_KEY: "sk_test_x" },
-      fetchImpl as unknown as typeof fetch,
-    );
+  const provider = (fetchImpl: typeof fetch) =>
+    checkoutProviderFromEnvironment({ STRIPE_SECRET_KEY: "sk_test_x" }, fetchImpl);
 
   it.each([
     ["timed out", new DOMException("The operation was aborted", "TimeoutError")],
@@ -286,7 +277,10 @@ describe("a refund Stripe never answers", () => {
   ])("is unanswered, never failed, once the refund itself went out (%s)", async (_, thrown) => {
     // A `failed` here let the caller resolve the intent and the next press
     // mint a fresh idempotency key: a second real reversal (fifth review).
-    const fetchImpl = vi.fn().mockResolvedValueOnce(json(session)).mockRejectedValueOnce(thrown);
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(json(session))
+      .mockRejectedValueOnce(thrown);
     expect(await provider(fetchImpl).refundCheckoutSession("acct_123", "cs_1", "intent-1")).toEqual(
       { status: "unanswered" },
     );
@@ -296,7 +290,7 @@ describe("a refund Stripe never answers", () => {
 
   it("is failed when Stripe refused the refund: it answered, and nothing moved", async () => {
     const fetchImpl = vi
-      .fn()
+      .fn<typeof fetch>()
       .mockResolvedValueOnce(json(session))
       .mockResolvedValueOnce(json({ error: { type: "invalid_request_error" } }, 400));
     expect(await provider(fetchImpl).refundCheckoutSession("acct_123", "cs_1", "intent-1")).toEqual(
@@ -306,7 +300,7 @@ describe("a refund Stripe never answers", () => {
 
   it("is failed while only the lookup timed out, since nothing was asked of Stripe", async () => {
     const fetchImpl = vi
-      .fn()
+      .fn<typeof fetch>()
       .mockRejectedValueOnce(new DOMException("The operation was aborted", "TimeoutError"));
     expect(await provider(fetchImpl).refundCheckoutSession("acct_123", "cs_1", "intent-1")).toEqual(
       { status: "failed" },

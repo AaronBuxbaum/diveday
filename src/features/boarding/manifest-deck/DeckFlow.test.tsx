@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -7,6 +8,7 @@ import {
   type RollCallResult,
 } from "@/app/shop/[shopSlug]/trips/[id]/_components/RollCallButton";
 import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
+import { callArgs } from "@/test/mock-calls";
 import { DeckFlow, type DeckPerson } from "./DeckFlow";
 import { deckCopy } from "./deck-copy";
 
@@ -101,7 +103,7 @@ describe("Deck individual recording", () => {
     );
     expect(screen.getByRole("heading", { name: "Maya Ruiz" })).toBeVisible();
     expect(action).toHaveBeenCalledTimes(1);
-    const posted = action.mock.calls[0]?.[1] as unknown as FormData;
+    const [, posted] = callArgs(action);
     expect(posted.get("bookingId")).toBe("person-0");
     fireEvent.click(screen.getByRole("button", { name: "Next person" }));
     expect(screen.getByRole("heading", { name: "Jordan Lee" })).toBeVisible();
@@ -126,7 +128,7 @@ describe("Deck individual recording", () => {
       fireEvent.click(screen.getByRole("button", { name: "Record Maya Ruiz aboard" })),
     );
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Undo Maya Ruiz" })));
-    const posted = action.mock.calls[1]?.[1] as unknown as FormData;
+    const [, posted] = callArgs(action, 1);
     expect(posted.get("bookingId")).toBe("person-0");
     expect(posted.get("status")).toBe("cleared");
     expect(posted.get("retractsEventId")).toBe("event-0");

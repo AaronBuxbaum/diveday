@@ -40,7 +40,7 @@ function capturingFetch(status = 200) {
     });
     return new Response(null, { status });
   });
-  return { fetchImpl: fetchImpl as unknown as typeof fetch, calls };
+  return { fetchImpl, calls };
 }
 
 function runInput(

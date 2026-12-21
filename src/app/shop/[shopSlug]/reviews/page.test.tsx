@@ -19,9 +19,24 @@ vi.mock("@/features/after-the-dive/recap/recap-pulses.store", async (importOrigi
   return { ...actual, listOpenRecapPulses: vi.fn(async () => []) };
 });
 
-import { listOpenRecapPulses } from "@/features/after-the-dive/recap/recap-pulses.store";
+import {
+  listOpenRecapPulses,
+  type OpenRecapPulse,
+} from "@/features/after-the-dive/recap/recap-pulses.store";
 import { Redirected, signInAsPerson } from "@/test/harness";
 import ReviewsPage from "../(inbox-section)/reviews/page";
+
+const OPEN_PULSE: OpenRecapPulse = {
+  id: "pulse-1",
+  categories: ["gear"],
+  note: null,
+  createdAt: new Date("2026-06-01T12:00:00Z"),
+  diverName: "Priya Sharma",
+  personId: "person-1",
+  tripId: "trip-1",
+  tripTitle: "Two-Tank Reef",
+  tripStartsAt: new Date("2026-05-31T12:00:00Z"),
+};
 
 async function open(role: Role, reviewsEnabled: boolean) {
   const db: AppDb = ctx.db;
@@ -48,9 +63,9 @@ describe("the Reviews page with reviews switched off", () => {
 
   it("stays open for an owner while a private pulse waits, never for the crew", async () => {
     // The door's own question answers one open pulse; the page's list is left empty.
-    vi.mocked(listOpenRecapPulses).mockResolvedValueOnce([{} as never]);
+    vi.mocked(listOpenRecapPulses).mockResolvedValueOnce([OPEN_PULSE]);
     await expect(open("owner", false)).resolves.toBeTruthy();
-    vi.mocked(listOpenRecapPulses).mockResolvedValueOnce([{} as never]);
+    vi.mocked(listOpenRecapPulses).mockResolvedValueOnce([OPEN_PULSE]);
     await expect(open("divemaster", false)).rejects.toBeInstanceOf(Redirected);
   });
 });

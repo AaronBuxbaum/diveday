@@ -17,7 +17,13 @@ describe("afterNotices", () => {
 
   it("offers the public review link only right after a review went through, at any rating", () => {
     const url = "https://g.page/r/example";
-    const own = { rating: 1, comment: null } as never;
+    const own = {
+      rating: 1,
+      comment: null,
+      isPublished: true,
+      crewThanks: null,
+      crewThanksChoice: null,
+    };
     expect(afterNotices({ review: "published" }, own, url).externalReviewUrl).toBe(url);
     expect(afterNotices({ review: "pending" }, own, url).externalReviewUrl).toBe(url);
     expect(afterNotices({}, own, url).externalReviewUrl).toBeNull();

@@ -1,12 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Role } from "@/lib/accounts/authz";
+import { staffSession } from "@/test/staff-session";
 
 vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn() }));
 
 const { auth } = await import("@/db/accounts/auth");
 const { staffHomeSlug } = await import("./staff-home");
 
-function signedIn(user: { shopSlug: string; roles: string[] } | null) {
-  vi.mocked(auth).mockResolvedValue((user ? { user } : null) as never);
+function signedIn(user: { shopSlug: string; roles: Role[] } | null) {
+  vi.mocked(auth).mockResolvedValue(
+    user && staffSession({ shopId: "shop-1", personId: "staff-1", ...user }),
+  );
 }
 
 afterEach(() => {

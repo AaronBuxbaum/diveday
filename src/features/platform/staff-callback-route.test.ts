@@ -5,12 +5,12 @@ import { canPerson } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { signInAtFakeGate, signOutAtFakeGate } from "@/test/fake-session";
 import "@/test/harness";
+import { SENTINEL_DB as DB } from "@/test/sentinel-db";
 import { redirectedTo } from "@/test/staff-session";
 import { type StaffCallbackContext, staffCallbackRoute } from "./staff-callback-route";
 
 vi.mock("@/db/accounts/authz", () => ({ canPerson: vi.fn(async () => true) }));
 
-const DB = { db: "pool" };
 const CALLBACK = "https://dive.day/api/integrations/square/callback?state=s1&code=c1";
 
 const run = vi.fn(async (_ctx: StaffCallbackContext) => new Response("ran", { status: 200 }));
@@ -26,7 +26,7 @@ function route() {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.mocked(getDb).mockResolvedValue(DB as never);
+  vi.mocked(getDb).mockResolvedValue(DB);
   signInAtFakeGate("owner", { personId: "person-1", shop: { id: "shop-1", slug: "blue-mantis" } });
 });
 

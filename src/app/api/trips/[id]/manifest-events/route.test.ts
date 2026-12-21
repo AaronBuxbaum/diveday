@@ -23,10 +23,7 @@ const ctx = fileScopedShopContext();
 // Same reasoning as src/app/api/offline-manifests/sync/route.test.ts: a bare
 // mock avoids ever loading the real better-auth module outside Next's bundler.
 
-const authModule = (await import("@/db/accounts/auth")) as unknown as {
-  auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
-};
-const auth = authModule.auth;
+const { auth } = await import("@/db/accounts/auth");
 
 import { GET, maxDuration } from "./route";
 

@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { redirectedTo as landingOf } from "@/test/harness";
+import { aReadyPageData, type ReadyPageDataOverrides } from "@/test/ready-page";
+import { aBookingCheckout } from "@/test/stripe-money";
 import "@/test/fake-rate-limit";
 import "@/test/fake-request-ip";
+import { EMPTY_DB } from "@/test/sentinel-db";
 
 /**
  * Issue #2474: a party lead pays for one seat they added, from a bearer-token
@@ -41,21 +44,18 @@ async function redirectedTo(seat: string | null = SEAT): Promise<string> {
   return landingOf(() => payForPartySeatFromReady(TOKEN, form(seat)));
 }
 
-function context(over: Record<string, unknown> = {}) {
+function context(over: ReadyPageDataOverrides = {}) {
   vi.mocked(contextFor).mockResolvedValue({
     ok: true,
-    db: {} as never,
+    db: EMPTY_DB,
     bookingId: LEAD,
     ownLocale: null,
     delivered: false,
-    data: {
+    data: aReadyPageData({
       canPayPartySeats: true,
-      identityHeld: false,
       person: { email: "lead@example.com" },
-      shop: { id: "shop-1", defaultLocale: "en-US" },
-      trip: { id: "trip-1" },
       ...over,
-    } as never,
+    }),
   });
 }
 
@@ -65,8 +65,8 @@ beforeEach(() => {
   vi.mocked(startPartySeatCheckout).mockResolvedValue({
     ok: true,
     reused: false,
-    checkout: { checkoutUrl: "https://checkout.example/pay" },
-  } as never);
+    checkout: aBookingCheckout({ checkoutUrl: "https://checkout.example/pay" }),
+  });
 });
 
 afterEach(() => {

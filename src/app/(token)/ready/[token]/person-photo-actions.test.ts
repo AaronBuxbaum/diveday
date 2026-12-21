@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { aReadyPageData } from "@/test/ready-page";
 import "@/test/harness";
+import { EMPTY_DB as db } from "@/test/sentinel-db";
 
 vi.mock("./action-helpers", () => ({ contextFor: vi.fn() }));
 vi.mock("@/features/people/person-photo", () => ({ changePrivatePersonPhoto: vi.fn() }));
@@ -9,16 +11,17 @@ import { contextFor } from "./action-helpers";
 import { saveOwnPhotoAction } from "./person-photo-actions";
 
 const initial = { outcome: null } as const;
-const db = {} as never;
 
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(contextFor).mockResolvedValue({
     ok: true,
     db,
+    bookingId: "booking-1",
+    ownLocale: null,
     delivered: true,
-    data: { identityHeld: false },
-  } as never);
+    data: aReadyPageData(),
+  });
   vi.mocked(changePrivatePersonPhoto).mockResolvedValue("saved");
 });
 
@@ -30,10 +33,14 @@ describe("saveOwnPhotoAction", () => {
     vi.mocked(contextFor).mockResolvedValue({
       ok: true,
       db,
+      bookingId: "booking-1",
+      ownLocale: null,
       delivered,
-      data: { identityHeld },
-    } as never);
-    expect(await saveOwnPhotoAction("token", initial, new FormData())).toEqual({
+      data: aReadyPageData({ identityHeld }),
+    });
+    const removal = new FormData();
+    removal.set("remove", "1");
+    expect(await saveOwnPhotoAction("token", initial, removal)).toEqual({
       outcome: "invalid",
     });
     expect(changePrivatePersonPhoto).not.toHaveBeenCalled();

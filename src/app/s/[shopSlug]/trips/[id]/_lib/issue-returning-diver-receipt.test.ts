@@ -1,6 +1,8 @@
 // @vitest-environment node
 
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { aPerson } from "@/test/diver-profile";
+import { aBooking } from "@/test/roster";
 import { EMPTY_DB } from "@/test/sentinel-db";
 
 const { issueReceipt } = vi.hoisted(() => ({ issueReceipt: vi.fn() }));
@@ -22,9 +24,9 @@ function issueInput() {
     bookingId: "booking",
     tripId: "trip",
     confirmedBooking: {
-      booking: { identityUnconfirmedAt: null, personId: "person" },
-      person: { email: "diver@example.com" },
-    } as never,
+      booking: aBooking({ id: "booking", tripId: "trip", personId: "person" }),
+      person: aPerson({ id: "person", email: "diver@example.com" }),
+    },
     redirectCapability: { token: "redirect-token", expiresAt: new Date() },
     deviceToken: "a".repeat(64),
     deviceGeneration: null,

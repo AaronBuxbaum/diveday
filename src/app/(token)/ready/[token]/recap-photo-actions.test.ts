@@ -5,6 +5,7 @@ import "@/test/fake-i18n-request";
 import { getDb } from "@/db/client";
 import "@/test/harness";
 import { aReadyPageData } from "@/test/ready-page";
+import { EMPTY_DB } from "@/test/sentinel-db";
 
 /**
  * **Sharing a photo with the boat goes through the diver's own readiness
@@ -125,5 +126,5 @@ describe("uploadRecapPhotoFromReadyAction", () => {
 });
 
 beforeEach(() => {
-  vi.mocked(getDb).mockResolvedValue({} as never);
+  vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
 });

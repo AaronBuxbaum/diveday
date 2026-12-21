@@ -3,6 +3,7 @@ import "@/test/fake-i18n-request";
 import { getDb } from "@/db/client";
 import { MADE_UP_SHOP, signInAtFakeGate } from "@/test/fake-session";
 import { NotFound } from "@/test/harness";
+import { SENTINEL_DB } from "@/test/sentinel-db";
 
 const { getSite, getTemplate } = vi.hoisted(() => ({
   getSite: vi.fn(),
@@ -17,7 +18,7 @@ import { catalogPageMetadata, librarySitePageMetadata } from "./dive-site-page-m
 
 beforeEach(() => {
   vi.resetAllMocks();
-  vi.mocked(getDb).mockResolvedValue("db" as never);
+  vi.mocked(getDb).mockResolvedValue(SENTINEL_DB);
   signInAtFakeGate("captain", {
     shop: { id: "shop-id", slug: "blue-mantis", depthUnit: "meters" },
   });
@@ -29,7 +30,7 @@ describe("dive site page titles", () => {
     expect(
       await catalogPageMetadata("blue-mantis", { view: "catalog", template: "molasses-reef" }),
     ).toEqual({ title: "Molasses Reef — DiveDay" });
-    expect(getTemplate).toHaveBeenCalledWith("db", "molasses-reef", {
+    expect(getTemplate).toHaveBeenCalledWith(SENTINEL_DB, "molasses-reef", {
       ...MADE_UP_SHOP,
       id: "shop-id",
       slug: "blue-mantis",
@@ -46,7 +47,7 @@ describe("dive site page titles", () => {
     expect(await librarySitePageMetadata("blue-mantis", id)).toEqual({
       title: "North Reef — DiveDay",
     });
-    expect(getSite).toHaveBeenCalledWith("db", "shop-id", id);
+    expect(getSite).toHaveBeenCalledWith(SENTINEL_DB, "shop-id", id);
   });
   it("does not read a template when authorization refuses", async () => {
     await expect(

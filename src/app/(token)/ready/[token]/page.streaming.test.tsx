@@ -4,6 +4,7 @@ import "@/test/harness";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@/test/fake-i18n-request";
 import type { ReadyPageData } from "@/features/boarding/ready";
+import { EMPTY_DB } from "@/test/sentinel-db";
 
 vi.mock("@/features/platform/render-connection", () => ({
   connectionForRoute: vi.fn(async () => undefined),
@@ -86,5 +87,5 @@ describe("the booked opening with optional date actions", () => {
 });
 
 beforeEach(() => {
-  vi.mocked(getDb).mockResolvedValue({} as never);
+  vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
 });

@@ -38,11 +38,11 @@ const ENV = { STRIPE_SECRET_KEY: "sk_test_fixture", STRIPE_CONNECT_CLIENT_ID: "c
 
 /** A `fetch` that answers each call, in order, with a fixture. */
 function fetchReturning(...responses: Array<{ ok?: boolean; status?: number; body: unknown }>) {
-  const impl = vi.fn();
+  const impl = vi.fn<typeof fetch>();
   for (const { ok = true, status = ok ? 200 : 400, body } of responses) {
     impl.mockResolvedValueOnce(stripeResponse(body, status));
   }
-  return impl as unknown as typeof fetch;
+  return impl;
 }
 
 // ---------------------------------------------------------------------------

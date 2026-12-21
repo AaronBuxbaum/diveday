@@ -16,6 +16,7 @@ import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { sendDeal } from "@/test/deal";
 import { fakePromotions } from "@/test/fakes";
+import { anUpcomingTrip } from "@/test/upcoming-trip";
 import { oneRowPerDiver, type TodayAction } from "./today";
 import { pushDepartureRows } from "./today-departure-rows";
 import { getTodayWork } from "./today-reader";
@@ -40,13 +41,14 @@ describe("pushDepartureRows", () => {
 
   // "3 people have no emergency contact"
   // sent the desk to the roster to find out who.
-  const trip = {
+  const trip = anUpcomingTrip({
     id: "t1",
     title: "Reef Drift",
     startsAt: new Date(NOW.getTime() + 2 * 3_600_000),
-    sellableCapacity: 12,
+    capacity: 12,
     booked: 6,
-  };
+    bookedDivers: 6,
+  });
   const ana = { personId: "p-ana", fullName: "Ana Ruiz" };
   const ben = { personId: "p-ben", fullName: "Ben Cole" };
   const cara = { personId: "p-cara", fullName: "Cara Diaz" };
@@ -54,7 +56,7 @@ describe("pushDepartureRows", () => {
     const actions: TodayAction[] = [];
     pushDepartureRows(
       actions,
-      rowsContext({ ...emptyWave, ...wave }, { inWindow: [trip] as never, ...overrides }),
+      rowsContext({ ...emptyWave, ...wave }, { inWindow: [trip], ...overrides }),
     );
     // The boat's crew gap is another builder's row; these tests read the rows about people and orders.
     return actions.filter((action) => action.kind !== "uncrewed_departure");

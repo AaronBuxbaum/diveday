@@ -65,8 +65,17 @@ function rows(
     listedTrips: overrides.listedTrips ?? listed,
     lenses: [{ id: "l1", name: "Reef day", slug: "reef" }] as never,
     diveSitesByTrip: new Map([
-      ["t1", { sites: [{ name: "Molasses" }, { name: "French" }], undecidedDives: 1 }],
-    ]) as never,
+      [
+        "t1",
+        {
+          sites: [
+            { id: "site-1", name: "Molasses" },
+            { id: "site-2", name: "French" },
+          ],
+          undecidedDives: 1,
+        },
+      ],
+    ]),
     requirementsByTrip: new Map([
       [
         "t1",

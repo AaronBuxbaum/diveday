@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { signInAtFakeGate } from "@/test/fake-session";
 import { requestWith } from "@/test/harness";
+import { SENTINEL_DB as FAKE_DB } from "@/test/sentinel-db";
+import { aShop } from "@/test/shop";
 
 vi.mock("@/db/accounts/authz", () => ({
   canPerson: vi.fn(),
@@ -28,15 +30,13 @@ import { getShopById } from "@/db/shop-setup/shops";
 import { connectProviderFromEnvironment } from "@/lib/money/payments/connect";
 import { GET } from "./route";
 
-const FAKE_DB = { fake: "db" };
-
 function request(state: string) {
   return new Request(`http://localhost/api/stripe/connect/callback?code=ac_1&state=${state}`);
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.mocked(getDb).mockResolvedValue(FAKE_DB as never);
+  vi.mocked(getDb).mockResolvedValue(FAKE_DB);
   signInAtFakeGate("captain", { personId: "person_1", shop: { id: "shop_1", slug: "reef" } });
   requestWith({ cookies: { stripe_connect_state: "nonce_1" } });
 });
@@ -68,7 +68,7 @@ describe("stripe connect callback authorization", () => {
 
   it("links the account when the staff member is still authorized", async () => {
     vi.mocked(canPerson).mockResolvedValue(true);
-    vi.mocked(getShopById).mockResolvedValue({ isDemo: false } as never);
+    vi.mocked(getShopById).mockResolvedValue(aShop({ id: "shop_1", isDemo: false }));
     vi.mocked(connectProviderFromEnvironment).mockReturnValue({
       authorizeUrl: vi.fn(),
       exchangeCode: vi.fn().mockResolvedValue({ status: "connected", stripeAccountId: "acct_1" }),
@@ -82,7 +82,7 @@ describe("stripe connect callback authorization", () => {
         },
       }),
       deauthorize: vi.fn(),
-    } as never);
+    });
 
     const response = await GET(request("nonce_1"));
 
@@ -99,7 +99,7 @@ describe("stripe connect callback authorization", () => {
 
   it("still refuses to link a live account to the demo shop even when authorized", async () => {
     vi.mocked(canPerson).mockResolvedValue(true);
-    vi.mocked(getShopById).mockResolvedValue({ isDemo: true } as never);
+    vi.mocked(getShopById).mockResolvedValue(aShop({ id: "shop_1", isDemo: true }));
 
     const response = await GET(request("nonce_1"));
 

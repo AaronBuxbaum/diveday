@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
+
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { aStationClose } from "@/test/day-spine";
+import type { EveningReading } from "./DaySpine";
 import { EveningReadings, TomorrowFromTonight } from "./TomorrowFromTonight";
 
 afterEach(cleanup);
@@ -28,11 +31,22 @@ describe("TomorrowFromTonight", () => {
 
   it("says tomorrow before the day is closing, and keeps the takings for when it is", () => {
     const loadOut = { departures: 1, tanks: { total: 8, air: 8, nitrox: 0 }, rentalPieces: 3 };
-    const reading = (closing: boolean) =>
-      ({
-        close: { closing, tomorrow: loadOut },
-        takings: { revenueCents: 123_450, tipsCents: 0, importedRecordCount: 0, boatTips: [] },
-      }) as never;
+    const reading = (closing: boolean): EveningReading => ({
+      close: {
+        stations: [aStationClose({ settled: closing })],
+        closing,
+        out: 6,
+        back: closing ? 6 : 0,
+        divers: 5,
+        crew: 1,
+        allHome: closing,
+        tomorrow: loadOut,
+      },
+      headCountCloses: new Map(),
+      recapEditors: new Map(),
+      firstEver: false,
+      takings: { revenueCents: 123_450, tipsCents: 0, importedRecordCount: 0, boatTips: [] },
+    });
     const props = {
       currency: "USD",
       locale: "en-US",

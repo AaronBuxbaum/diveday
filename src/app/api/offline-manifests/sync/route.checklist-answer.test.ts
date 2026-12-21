@@ -22,10 +22,7 @@ import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 // (src/test/db.ts, `fileScopedShopContext`). Mocks as in `route.test.ts`.
 const fileCtx = fileScopedShopContext();
 
-const authModule = (await import("@/db/accounts/auth")) as unknown as {
-  auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
-};
-const auth = authModule.auth;
+const { auth } = await import("@/db/accounts/auth");
 
 import { POST } from "./route";
 

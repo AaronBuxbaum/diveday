@@ -13,9 +13,7 @@ import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 const fileCtx = fileScopedShopContext();
-const { auth } = (await import("@/db/accounts/auth")) as unknown as {
-  auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
-};
+const auth = vi.mocked((await import("@/db/accounts/auth")).auth);
 
 import { POST } from "./route";
 

@@ -238,15 +238,16 @@ describe("buildReadySnapshot", () => {
               kind: "meeting_point",
               source: "shop",
               occurredAt: new Date(Date.UTC(2026, 10, 1, 9, 0)),
-              beforeValue: {},
+              beforeValue: null,
               afterValue: { meetingPointLabel: "North pier" },
-            } as never,
+              seq: 1,
+            },
           ],
           flySafe: {
-            reason: "single",
+            reason: "one_dive",
             from: new Date(Date.UTC(2026, 10, 3, 17, 0)),
             hours: 18,
-          } as never,
+          },
         }),
       );
       expect(saved).toContain("Planned sites");

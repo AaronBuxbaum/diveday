@@ -61,7 +61,7 @@ describe("a live roll-call tap with no signal", () => {
       saved,
       setBusy: vi.fn(),
       setDeviceNotice: vi.fn(),
-    } as unknown as ReturnType<typeof useDeckMutation>);
+    });
     vi.mocked(queueRollCallOnPhone).mockResolvedValue(QUEUED);
 
     renderLive();

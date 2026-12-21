@@ -3,6 +3,8 @@
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { buttonClass } from "@/components/ui/button";
+import { aReadinessRow } from "@/test/readiness-row";
+import { aWaiverRecord } from "@/test/waiver-record";
 import {
   blocked,
   entry,
@@ -28,7 +30,7 @@ describe("the decompression reminder on the roster (H-20261017-decompression-dep
   const rowsFor = (type: "diver" | "snorkeler" | "rider") => ({
     roster: [entry("b1", "Meera Iyer", { participantType: type })],
     readiness: new Map([["b1", readinessRow("ready")]]),
-    waivers: new Map() as unknown as WaiverByBooking,
+    waivers: new Map(),
   });
 
   it("shows once on a decompression departure with a diver aboard", () => {
@@ -68,7 +70,7 @@ describe("the decompression reminder on the roster (H-20261017-decompression-dep
         rollCallTaken: true,
         unaccounted: new Set(),
         countedAboardBlocked: new Map(),
-      } as never,
+      },
     });
     expect(screen.queryByText(new RegExp(words))).toBeNull();
   });
@@ -274,6 +276,7 @@ describe("the roster's row geometry", () => {
     const unsent = entry("n", "Nadia Petrov");
     const lapsed = entry("x", "Xavier Lind");
     const blocker = [{ code: "certification_missing", params: undefined }];
+    const unsignedRelease = aWaiverRecord({ id: "w-x", status: "pending" });
     renderRoster({
       roster: [unsent, lapsed],
       readiness: new Map([
@@ -281,19 +284,8 @@ describe("the roster's row geometry", () => {
         ["x", readinessRow("blocked", blocker)],
       ]) as ReadinessByBooking,
       waivers: new Map([
-        [
-          "x",
-          {
-            waiver: {
-              id: "w-x",
-              status: "sent",
-              completedAt: null,
-              signatureMethod: null,
-              medicalAnswers: null,
-            },
-          },
-        ],
-      ]) as unknown as WaiverByBooking,
+        ["x", aReadinessRow({ waiver: unsignedRelease, bookingWaiver: unsignedRelease })],
+      ]),
     });
 
     const send = screen.getByRole("button", { name: "Send waiver" });

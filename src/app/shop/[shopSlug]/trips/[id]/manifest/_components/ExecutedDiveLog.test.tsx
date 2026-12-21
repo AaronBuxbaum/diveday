@@ -107,7 +107,7 @@ function renderLog(
       ]}
       speciesBySite={{ "site-1": [{ slug: "blue-tang", name: "Blue tang" }] }}
       executed={executed}
-      action={vi.fn(async () => ({ status: "saved" }) as never)}
+      action={vi.fn(async () => ({ status: "ok" as const }))}
       labels={labels}
       timeZone="America/New_York"
       depthUnit={depthUnit}

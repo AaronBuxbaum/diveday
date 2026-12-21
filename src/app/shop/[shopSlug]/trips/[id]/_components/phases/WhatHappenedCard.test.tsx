@@ -11,7 +11,14 @@ vi.mock("../../incidents/actions", () => ({ startIncidentReportAction: vi.fn() }
 afterEach(cleanup);
 
 const t = staffTranslator("en-US");
-const standing = { timeline: [] } as unknown as WaterStanding;
+const standing: WaterStanding = {
+  latest: null,
+  alerts: 0,
+  notYetBack: [],
+  lastAboard: [],
+  timeline: [],
+  unplaced: { noRecord: [], blocked: [] },
+};
 const card = (records?: Parameters<typeof WhatHappenedCard>[0]["records"]) =>
   render(
     <WhatHappenedCard
@@ -60,20 +67,20 @@ describe("What happened's records (issue #4683)", () => {
  * day**: on a page read the day after, "Sal, 9:30 AM" would pass for this morning.
  */
 describe("a dive recorded not made", () => {
-  const notMadeAt = (at: Date) =>
-    ({
-      timeline: [
-        {
-          kind: "dive",
-          state: "ahead",
-          dive: 2,
-          site: null,
-          count: null,
-          logged: null,
-          notMade: { by: "Sal Moretti", at },
-        },
-      ],
-    }) as unknown as WaterStanding;
+  const notMadeAt = (at: Date): WaterStanding => ({
+    ...standing,
+    timeline: [
+      {
+        kind: "dive",
+        state: "ahead",
+        dive: 2,
+        site: null,
+        count: null,
+        logged: null,
+        notMade: { by: "Sal Moretti", at },
+      },
+    ],
+  });
   const shown = (standing: WaterStanding) =>
     render(
       <WhatHappenedCard

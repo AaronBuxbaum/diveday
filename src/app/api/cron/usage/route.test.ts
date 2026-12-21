@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { callArgs } from "@/test/mock-calls";
 import "@/test/fake-sentry";
 import { getDb } from "@/db/client";
 import "@/test/harness";
@@ -136,7 +137,7 @@ describe("GET /api/cron/usage — alerting", () => {
       samples({ vercel_spend: { status: "measured", value: 100 } }),
     );
     await GET(cronRequest(`Bearer ${secret}`));
-    const [, key] = vi.mocked(claimUsageAlert).mock.calls[0] as unknown as [unknown, string];
+    const [, key] = callArgs(vi.mocked(claimUsageAlert));
     expect(key).toMatch(/^usage-ceiling\/vercel_spend\/\d{4}-\d{2}\/over$/);
   });
 

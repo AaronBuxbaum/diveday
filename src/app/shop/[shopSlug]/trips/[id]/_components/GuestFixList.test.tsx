@@ -2,6 +2,7 @@
 
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { aRentalFit } from "@/test/diver-profile";
 import {
   chooseGuestAction,
   entry,
@@ -13,10 +14,8 @@ import {
 import type { ReadinessByBooking, RentalFitByBooking, RosterEntry, WaiverByBooking } from "./types";
 
 /** A fit stated and renting nothing: no gear to fit. */
-const ownGear = (ids: string[]) =>
-  new Map(
-    ids.map((id) => [id, { fitStatedAt: new Date("2026-08-01T00:00:00Z") }]),
-  ) as unknown as RentalFitByBooking;
+const ownGear = (ids: string[]): RentalFitByBooking =>
+  new Map(ids.map((id) => [id, aRentalFit({ fitStatedAt: new Date("2026-08-01T00:00:00Z") })]));
 
 afterEach(cleanup);
 

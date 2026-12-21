@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getDb } from "@/db/client";
+import { type AppDb, getDb } from "@/db/client";
+import { unreachableDb } from "@/test/staff-session";
 import "@/test/harness";
 import { EMPTY_DB } from "@/test/sentinel-db";
 import { aShop } from "@/test/shop";
@@ -42,10 +43,8 @@ beforeEach(() => {
   vi.stubEnv("DIVEDAY_E2E_SECRET", secret);
   vi.mocked(getDb)
     .mockReset()
-    .mockResolvedValue(undefined as never);
-  vi.mocked(getShopBySlug)
-    .mockReset()
-    .mockResolvedValue(undefined as never);
+    .mockResolvedValue(unreachableDb<AppDb>("a refused test route touched the database"));
+  vi.mocked(getShopBySlug).mockReset().mockResolvedValue(null);
 });
 
 afterEach(() => {
@@ -145,12 +144,14 @@ describe("DELETE /api/test/shop", () => {
 
   it("leaves a real shop it did not make where it is", async () => {
     const deleted: string[] = [];
-    vi.mocked(getDb).mockResolvedValue({
-      transaction: () => {
-        deleted.push("transaction");
-        throw new Error("a real shop was about to be dropped");
-      },
-    } as never);
+    vi.mocked(getDb).mockResolvedValue(
+      Object.assign({}, EMPTY_DB, {
+        transaction: () => {
+          deleted.push("transaction");
+          throw new Error("a real shop was about to be dropped");
+        },
+      }),
+    );
     vi.mocked(getShopBySlug).mockResolvedValue(aShop({ id: "shop-1", isDemo: false }));
     const response = await shopDoor.DELETE(dropRequest("a-real-dive-shop", `Bearer ${secret}`));
     expect(await response.json()).toEqual({ ok: true, dropped: false });

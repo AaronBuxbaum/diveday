@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import "@/test/harness";
+import { SENTINEL_DB as FAKE_DB } from "@/test/sentinel-db";
 
 vi.mock("@/db/messages/notification-deliveries", () => ({ applyProviderEmailEvent: vi.fn() }));
 vi.mock("@/db/messages/courtesy-email", () => ({ optOutAddressAfterComplaint: vi.fn() }));
@@ -21,15 +22,13 @@ import { recordBookkeeperDeliveryOutcome } from "@/features/money/bookkeeper/sto
 import { __resetForTests as forgetWebhookRefusalReports } from "@/features/platform/webhook-refusal";
 import { POST } from "./route";
 
-const FAKE_DB = { fake: "db" };
-
 function webhookRequest(body: string) {
   return new Request("http://localhost/api/webhooks/ses", { method: "POST", body });
 }
 
 beforeEach(() => {
   vi.stubEnv("SES_SNS_TOPIC_ARN", "arn:aws:sns:us-east-1:123456789012:diveday-ses-email-events");
-  vi.mocked(getDb).mockResolvedValue(FAKE_DB as never);
+  vi.mocked(getDb).mockResolvedValue(FAKE_DB);
   vi.mocked(applyProviderEmailEvent).mockReset().mockResolvedValue("applied");
   vi.mocked(optOutAddressAfterComplaint)
     .mockReset()

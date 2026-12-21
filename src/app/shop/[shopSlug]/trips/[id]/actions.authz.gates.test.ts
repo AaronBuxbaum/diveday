@@ -487,7 +487,10 @@ describe("who may run each action on the trip page", () => {
     "%s lets in exactly the live staff its rule names",
     async (name, entry) => {
       const { shop } = ctx;
-      vi.mocked(refundBookingOnCancellation).mockResolvedValue({ status: "refunded" } as never);
+      vi.mocked(refundBookingOnCancellation).mockResolvedValue({
+        status: "refunded",
+        amountCents: 12_000,
+      });
       const f = await fixture();
       const tripId = f[entry.on];
       const refused = `landed ${noticeUrl(shopPath(shop.slug, "trips", tripId), "not-authorized")}`;

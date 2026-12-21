@@ -1,8 +1,10 @@
+import { aWaiverRecord } from "@/test/waiver-record";
 import "@/test/fake-rate-limit";
 import "@/test/fake-request-ip";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import "@/test/harness";
+import { EMPTY_DB } from "@/test/sentinel-db";
 
 /**
  * The action's own job, isolated from the send it wraps: throttle first, then
@@ -20,11 +22,10 @@ import { checkRateLimit, RATE_LIMITS } from "@/lib/platform/rate-limit";
 import { emailFreshWaiverLinkAction } from "./actions";
 
 const TOKEN = "stale-token";
-const BOOKING_ID = "0f2a9c1e-1111-4222-8333-444444444444";
+const PERSON_ID = "0f2a9c1e-1111-4222-8333-444444444444";
 
-/** The stale record a token resolves to — only `bookingId` matters here. */
-function staleRecordFor(bookingId: string | null) {
-  return { bookingId } as unknown as Awaited<ReturnType<typeof staleWaiverRecordForToken>>;
+function staleRecordFor(personId: string) {
+  return aWaiverRecord({ status: "pending", bookingId: null, personId });
 }
 
 /** Where the action sent the diver, without the redirect's control-flow throw. */
@@ -41,7 +42,7 @@ async function redirectedTo(token = TOKEN): Promise<string> {
 
 beforeEach(() => {
   vi.mocked(checkRateLimit).mockResolvedValue({ allowed: true, retryAfterMs: 0 });
-  vi.mocked(staleWaiverRecordForToken).mockResolvedValue(staleRecordFor(BOOKING_ID));
+  vi.mocked(staleWaiverRecordForToken).mockResolvedValue(staleRecordFor(PERSON_ID));
 });
 
 afterEach(() => {
@@ -96,7 +97,7 @@ describe("emailFreshWaiverLinkAction", () => {
     const keys = vi.mocked(checkRateLimit).mock.calls.map((call) => call[0]);
     expect(keys[0]).not.toBe(keys[1]);
     expect(keys.join(" ")).not.toContain(TOKEN);
-    expect(keys.join(" ")).not.toContain(BOOKING_ID);
+    expect(keys.join(" ")).not.toContain(PERSON_ID);
   });
 
   it("gives every stale link for one booking a single shared inbox budget", async () => {
@@ -108,7 +109,7 @@ describe("emailFreshWaiverLinkAction", () => {
     const first = vi.mocked(checkRateLimit).mock.calls[1]?.[0];
     vi.clearAllMocks();
     vi.mocked(checkRateLimit).mockResolvedValue({ allowed: true, retryAfterMs: 0 });
-    vi.mocked(staleWaiverRecordForToken).mockResolvedValue(staleRecordFor(BOOKING_ID));
+    vi.mocked(staleWaiverRecordForToken).mockResolvedValue(staleRecordFor(PERSON_ID));
     vi.mocked(emailFreshWaiverLink).mockResolvedValue("sent");
     await redirectedTo("stale-token-b");
     expect(vi.mocked(checkRateLimit).mock.calls[1]?.[0]).toBe(first);
@@ -132,5 +133,5 @@ describe("emailFreshWaiverLinkAction", () => {
 });
 
 beforeEach(() => {
-  vi.mocked(getDb).mockResolvedValue({} as never);
+  vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
 });

@@ -63,6 +63,15 @@ export function anOrder(overrides: Partial<Order> = {}): Order {
   };
 }
 
+export function aCounterPaidOrder(overrides: Partial<Order> = {}): Order {
+  return anOrder({
+    status: "paid",
+    collection: "cash",
+    stripePaymentIntentId: null,
+    ...overrides,
+  });
+}
+
 export type ProfileOrderOverrides = { order?: Partial<Order>; trip?: Partial<Trip> | null };
 
 export function aProfileOrder(overrides: ProfileOrderOverrides = {}): ProfileOrder {

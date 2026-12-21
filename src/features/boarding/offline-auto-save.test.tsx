@@ -11,6 +11,7 @@ import {
 } from "@/features/boarding/offline";
 import type { OfflineManifestPayload } from "@/lib/boarding/offline-manifests";
 import { nowDate, nowMs } from "@/lib/time/clock";
+import { anOfflineManifestEnvelope } from "@/test/offline-manifest";
 import { MANIFEST_TRIP_FACTS } from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 import { MIN_TRIGGERED_GAP_MS, OfflineManifestAutoSave } from "./offline-auto-save";
 
@@ -66,6 +67,15 @@ function payloadFor(tripId: string): OfflineManifestPayload {
   };
 }
 
+const savedCopyOf = (payload: OfflineManifestPayload) =>
+  anOfflineManifestEnvelope({
+    snapshot: {
+      ...payload,
+      savedAt: nowDate().toISOString(),
+      expiresAt: new Date(nowDate().getTime() + 1_000_000).toISOString(),
+    },
+  });
+
 function upcomingResponse(
   payloads: OfflineManifestPayload[],
   viewer?: { personId: string },
@@ -111,19 +121,7 @@ describe("OfflineManifestAutoSave", () => {
   it("primes the shell, purges any other shop's leftover records, and saves every trip the upcoming endpoint returns", async () => {
     setOnline(true);
     vi.mocked(primeOfflineManifestShell).mockResolvedValue(undefined);
-    vi.mocked(saveOfflineManifest).mockImplementation(
-      (payload) =>
-        Promise.resolve({
-          snapshot: {
-            ...payload,
-            version: 3,
-            snapshotId: "s",
-            savedAt: nowDate().toISOString(),
-            expiresAt: new Date(nowDate().getTime() + 1_000_000).toISOString(),
-          },
-          events: [],
-        }) as never,
-    );
+    vi.mocked(saveOfflineManifest).mockImplementation(async (payload) => savedCopyOf(payload));
     const payloads = [payloadFor("trip-1"), payloadFor("trip-2")];
     vi.mocked(fetch).mockResolvedValue(upcomingResponse(payloads));
 
@@ -190,16 +188,7 @@ describe("OfflineManifestAutoSave", () => {
       if (payload.manifests[0].trip.id === "trip-1") {
         return Promise.reject(new Error("storage quota"));
       }
-      return Promise.resolve({
-        snapshot: {
-          ...payload,
-          version: 3,
-          snapshotId: "s",
-          savedAt: nowDate().toISOString(),
-          expiresAt: new Date(nowDate().getTime() + 1_000_000).toISOString(),
-        },
-        events: [],
-      }) as never;
+      return Promise.resolve(savedCopyOf(payload));
     });
     const payloads = [payloadFor("trip-1"), payloadFor("trip-2")];
     vi.mocked(fetch).mockResolvedValue(upcomingResponse(payloads));
@@ -348,7 +337,7 @@ describe("OfflineManifestAutoSave", () => {
   it("wipes medical alert words another person saved before saving, and all of them when the body names nobody (H-20261023-medical-alert-for-the)", async () => {
     setOnline(true);
     vi.mocked(primeOfflineManifestShell).mockResolvedValue(undefined);
-    vi.mocked(saveOfflineManifest).mockResolvedValue({} as never);
+    vi.mocked(saveOfflineManifest).mockResolvedValue(anOfflineManifestEnvelope());
     vi.mocked(fetch).mockResolvedValue(
       upcomingResponse([payloadFor("trip-1")], { personId: "person-now" }),
     );
@@ -369,7 +358,7 @@ describe("OfflineManifestAutoSave", () => {
   it("tells each save whether this viewer may still hold that departure's words (security review 2, L3)", async () => {
     setOnline(true);
     vi.mocked(primeOfflineManifestShell).mockResolvedValue(undefined);
-    vi.mocked(saveOfflineManifest).mockResolvedValue({} as never);
+    vi.mocked(saveOfflineManifest).mockResolvedValue(anOfflineManifestEnvelope());
     vi.mocked(fetch).mockResolvedValue(
       upcomingResponse(
         [payloadFor("trip-1"), payloadFor("trip-2"), payloadFor("trip-3")],

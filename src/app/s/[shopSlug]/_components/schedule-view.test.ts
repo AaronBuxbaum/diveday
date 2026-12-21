@@ -1,10 +1,10 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
+import { aTripRequirement } from "@/test/trip-requirement";
 import { anUpcomingTrip, type UpcomingTripOverrides } from "@/test/upcoming-trip";
 import {
   aboveStatedLevelIds,
   nextBoatCardShows,
-  type RequirementsByTrip,
   type ScheduleView,
   scheduleDayWords,
   scheduleEmbedWindow,
@@ -194,10 +194,10 @@ describe("schedulePagerHrefs", () => {
 
 describe("aboveStatedLevelIds", () => {
   const requirements = new Map([
-    ["t0", { minimumCertificationLevel: "advanced_open_water" }],
-    ["t1", { minimumCertificationLevel: "open_water" }],
-    ["t2", { minimumCertificationLevel: "rescue" }],
-  ]) as unknown as RequirementsByTrip;
+    ["t0", aTripRequirement({ minimumCertificationLevel: "advanced_open_water" })],
+    ["t1", aTripRequirement({ minimumCertificationLevel: "open_water" })],
+    ["t2", aTripRequirement({ minimumCertificationLevel: "rescue" })],
+  ]);
 
   it("marks departures above the stated rung, never a course session", () => {
     const listed = trips({}, {}, { course: { slug: "rescue" } });

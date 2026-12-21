@@ -5,6 +5,7 @@ import "@/test/fake-next-server";
 import "@/test/fake-i18n-request";
 import { getDb } from "@/db/client";
 import { NotFound } from "@/test/harness";
+import { EMPTY_DB } from "@/test/sentinel-db";
 
 /**
  * **A shop with nothing on sale answers the URL**. `/s/<shop>/packages` used to be a 404 whenever
@@ -46,6 +47,21 @@ import { listPackagesOnSale, singleDivePriceOnSale } from "@/db/money/dive-packa
 import { shopStripeAccountForRender } from "@/db/money/stripe-accounts";
 import { default as PublicPackagesPage } from "./page";
 
+type PackageOnSale = Awaited<ReturnType<typeof listPackagesOnSale>>[number];
+
+const card: PackageOnSale = {
+  id: "pkg-1",
+  shopId: "shop-1",
+  name: "Five-dive card",
+  priceCents: 40_000,
+  diveCount: 5,
+  scope: "fun_dives",
+  validUntil: null,
+  deletedAt: null,
+  createdByPersonId: null,
+  createdAt: new Date("2026-06-01T12:00:00Z"),
+};
+
 afterEach(cleanup);
 
 describe("the public packages page with nothing on sale", () => {
@@ -76,17 +92,8 @@ describe("the public packages page with nothing on sale", () => {
  * whether it runs out, said either way.
  */
 describe("the public packages page with a package on sale", () => {
-  const card = {
-    id: "pkg-1",
-    name: "Five-dive card",
-    priceCents: 40_000,
-    diveCount: 5,
-    scope: "fun_dives",
-    validUntil: null,
-  };
-
-  async function renderOnSale(rows: unknown[]) {
-    vi.mocked(listPackagesOnSale).mockResolvedValueOnce(rows as never);
+  async function renderOnSale(rows: PackageOnSale[]) {
+    vi.mocked(listPackagesOnSale).mockResolvedValueOnce(rows);
     render(await PublicPackagesPage({ params: Promise.resolve({ shopSlug: "blue-mantis" }) }));
   }
 
@@ -183,18 +190,9 @@ describe("the public packages page with a package on sale", () => {
  * how to buy one, before they type anything.
  */
 describe("the public packages page when the shop cannot take a card online", () => {
-  const card = {
-    id: "pkg-1",
-    name: "Five-dive card",
-    priceCents: 40_000,
-    diveCount: 5,
-    scope: "fun_dives",
-    validUntil: null,
-  };
-
   it("lists the packages with a way to ask, and no form", async () => {
     vi.mocked(shopStripeAccountForRender).mockResolvedValueOnce(null);
-    vi.mocked(listPackagesOnSale).mockResolvedValueOnce([card] as never);
+    vi.mocked(listPackagesOnSale).mockResolvedValueOnce([card]);
     render(await PublicPackagesPage({ params: Promise.resolve({ shopSlug: "blue-mantis" }) }));
 
     expect(screen.getByText("Five-dive card")).toBeInTheDocument();
@@ -209,12 +207,12 @@ describe("the public packages page when the shop cannot take a card online", () 
   });
 
   it("offers the Buy form when the shop can take a card", async () => {
-    vi.mocked(listPackagesOnSale).mockResolvedValueOnce([card] as never);
+    vi.mocked(listPackagesOnSale).mockResolvedValueOnce([card]);
     render(await PublicPackagesPage({ params: Promise.resolve({ shopSlug: "blue-mantis" }) }));
     expect(screen.getByRole("button", { name: "Buy for $400" })).toBeInTheDocument();
   });
 });
 
 beforeEach(() => {
-  vi.mocked(getDb).mockResolvedValue({} as never);
+  vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
 });

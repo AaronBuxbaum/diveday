@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { SENTINEL_DB as db } from "@/test/sentinel-db";
 
 vi.mock("@/db/shop-setup/shops", () => ({ shopByIdCached: vi.fn() }));
 vi.mock("@/features/after-the-dive/computer-dives", () => ({
@@ -25,7 +26,6 @@ import { aShop } from "@/test/shop";
 import { commitAction, exportCsvAction, previewAction } from "./computer-actions";
 
 const personId = "11111111-1111-4111-8111-111111111111";
-const db = { handle: "session db" };
 const scope = { shopId: "session-shop", actorPersonId: "session-person", personId };
 function form(options?: string | File) {
   const data = new FormData();
@@ -41,7 +41,7 @@ beforeEach(() => {
     personId: scope.actorPersonId,
     shop: { id: scope.shopId, slug: "blue-mantis" },
   });
-  vi.mocked(getDb).mockResolvedValue(db as never);
+  vi.mocked(getDb).mockResolvedValue(db);
   vi.mocked(shopByIdCached).mockResolvedValue(aShop({ computerDivesEnabled: true }));
 });
 describe("computer-import action boundary", () => {

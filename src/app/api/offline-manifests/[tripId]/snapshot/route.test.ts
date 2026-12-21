@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import "@/test/harness";
-import { beforeEach, describe, expect, it, type vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DiveDaySession } from "@/db/accounts/auth";
 import { offlineManifestSnapshotRevisions, shops, tripsWithDeleted } from "@/db/schema";
 import { meetingWindowsByTrip } from "@/db/trips/trip-meeting-windows";
@@ -17,10 +17,7 @@ import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
 
-const authModule = (await import("@/db/accounts/auth")) as unknown as {
-  auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
-};
-const auth = authModule.auth;
+const auth = vi.mocked((await import("@/db/accounts/auth")).auth);
 
 import { POST } from "./route";
 

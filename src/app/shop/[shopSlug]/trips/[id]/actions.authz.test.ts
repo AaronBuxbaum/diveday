@@ -384,7 +384,10 @@ describe("removing a paid diver from the manifest", () => {
   it("runs the refund when an owner removes the same booking", async () => {
     const { db, shop, tripId, owner } = await context();
     const bookingId = await paidBookingId(db, shop.id, tripId);
-    vi.mocked(refundBookingOnCancellation).mockResolvedValue({ status: "refunded" } as never);
+    vi.mocked(refundBookingOnCancellation).mockResolvedValue({
+      status: "refunded",
+      amountCents: 12_000,
+    });
     await signInAsPerson(owner);
     const formData = new FormData();
     formData.set("bookingId", bookingId);

@@ -1,10 +1,11 @@
 // @vitest-environment node
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
+import { EMPTY_DB } from "@/test/sentinel-db";
 import "@/test/harness";
 
 const mocks = vi.hoisted(() => ({
-  db: {},
   platforms: vi.fn(),
   push: vi.fn(),
   checkIn: vi.fn(),
@@ -26,7 +27,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.stubEnv("CRON_SECRET", "wallet-test-cron");
   mocks.platforms.mockReturnValue(["apple"]);
-  vi.mocked(getDb).mockResolvedValue(mocks.db as never);
+  vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
   mocks.checkIn.mockResolvedValue("test-check-in");
   mocks.push.mockResolvedValue({ examined: 2, pushed: 1, failed: 0 });
 });
@@ -55,7 +56,7 @@ describe("the native Wallet pass", () => {
   it("runs the bounded scan and completes its monitor", async () => {
     const response = await GET(request());
     expect(response.status).toBe(200);
-    expect(mocks.push).toHaveBeenCalledWith(mocks.db);
+    expect(mocks.push).toHaveBeenCalledWith(EMPTY_DB);
     expect(mocks.checkIn).toHaveBeenLastCalledWith({
       checkInId: "test-check-in",
       monitorSlug: "diveday-wallet-passes",

@@ -32,7 +32,7 @@ import { nowDate } from "@/lib/time/clock";
  * The shop a public URL names, by `eq(shops.slug, slug)` alone; {@link shopIdBySlug} must refuse exactly the same rows
  * (ADR 20260912-the-public-namespace-refuses-at-the-edge). Renders use `shopBySlugCached` (`./shops-cached`).
  */
-export async function getShopBySlug(db: AppDb, slug: string) {
+export async function getShopBySlug(db: AppDb, slug: string): Promise<Shop | null> {
   const [shop] = await db.select().from(shops).where(eq(shops.slug, slug)).limit(1);
   return shop ?? null;
 }

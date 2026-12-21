@@ -118,7 +118,7 @@ describe("the rider's riding-only capsule", () => {
             },
           ],
           birthday: { status: "today" },
-        } as unknown as Partial<TripManifest["divers"][number]>),
+        }),
       ],
     });
     expect(capsuleOf(container)).toHaveTextContent(NOT_CLEARED);

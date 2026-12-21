@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
+
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BookableDiver, SimilarDiver } from "@/lib/people/diver-choice-types";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { navigateTo } from "@/test/client-navigation";
 import { aBookableDiver } from "@/test/diver-profile";
+import { aSimilarDiver } from "@/test/similar-diver";
 import { AddDiverSection } from "./AddDiverSection";
 
 beforeEach(() => navigateTo("/shop/blue-mantis/trips/trip-1/guests"));
@@ -526,9 +528,7 @@ describe("AddDiverSection opened from a date request", () => {
           request: { id: REQUEST },
           confirmName: "Avery Diver",
           confirmEmail: "avery@example.com",
-          confirmMatches: [
-            { id: "person-1", fullName: "Avery Diver", email: "avery@example.com" },
-          ] as unknown as SimilarDiver[],
+          confirmMatches: [aSimilarDiver({ fullName: "Avery Diver", email: "avery@example.com" })],
         }}
       />,
     );

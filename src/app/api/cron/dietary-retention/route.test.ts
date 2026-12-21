@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@/test/fake-sentry";
 import { getDb } from "@/db/client";
 import "@/test/harness";
+import { EMPTY_DB } from "@/test/sentinel-db";
 
 vi.mock("@/features/records/retention/store", () => ({
   drainExpiredClaudeCallContent: vi.fn(),
@@ -29,9 +30,7 @@ beforeEach(() => {
   vi.spyOn(console, "warn").mockImplementation(() => {});
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.stubEnv("CRON_SECRET", secret);
-  vi.mocked(getDb)
-    .mockReset()
-    .mockResolvedValue({} as never);
+  vi.mocked(getDb).mockReset().mockResolvedValue(EMPTY_DB);
   vi.mocked(drainExpiredDietaryNotes)
     .mockReset()
     .mockResolvedValue({ cleared: 5, capped: false, failed: false });

@@ -33,9 +33,7 @@ import { fileScopedShopContext } from "@/test/db";
 import { purgeAsVerifiedShop } from "@/test/offline-manifest-purge";
 import { POST } from "./route";
 
-const { auth } = (await import("@/db/accounts/auth")) as unknown as {
-  auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
-};
+const { auth } = await import("@/db/accounts/auth");
 const fileCtx = fileScopedShopContext();
 const server = setupServer();
 

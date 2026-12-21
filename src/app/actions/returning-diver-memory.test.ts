@@ -3,6 +3,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import "@/test/harness";
+import { SENTINEL_DB } from "@/test/sentinel-db";
 
 const mocks = vi.hoisted(() => ({
   read: vi.fn(),
@@ -67,11 +68,12 @@ describe("returning-diver memory server actions", () => {
         expiresAt: 200,
       },
     ]);
-    expect(mocks.read).toHaveBeenCalledWith(
-      { db: true },
-      { deviceToken: DEVICE_TOKEN, deviceGeneration: GENERATION, expectedShopId: "shop-blue" },
-    );
-    expect(mocks.shopIdBySlug).toHaveBeenCalledWith({ db: true }, "blue-mantis");
+    expect(mocks.read).toHaveBeenCalledWith(SENTINEL_DB, {
+      deviceToken: DEVICE_TOKEN,
+      deviceGeneration: GENERATION,
+      expectedShopId: "shop-blue",
+    });
+    expect(mocks.shopIdBySlug).toHaveBeenCalledWith(SENTINEL_DB, "blue-mantis");
   });
 
   it("returns no identity for mismatched receipt state or invalid slot input", async () => {
@@ -90,14 +92,15 @@ describe("returning-diver memory server actions", () => {
     await expect(
       prepareReturningDiverMemories(READY_SCOPE, [{ token: DEVICE_TOKEN, generation: null }]),
     ).resolves.toEqual([]);
-    expect(mocks.verify).toHaveBeenCalledWith(
-      { db: true },
-      { token: READY_SCOPE.readinessToken, purpose: "readiness" },
-    );
-    expect(mocks.read).toHaveBeenCalledWith(
-      { db: true },
-      { deviceToken: DEVICE_TOKEN, deviceGeneration: null, expectedShopId: "shop-blue" },
-    );
+    expect(mocks.verify).toHaveBeenCalledWith(SENTINEL_DB, {
+      token: READY_SCOPE.readinessToken,
+      purpose: "readiness",
+    });
+    expect(mocks.read).toHaveBeenCalledWith(SENTINEL_DB, {
+      deviceToken: DEVICE_TOKEN,
+      deviceGeneration: null,
+      expectedShopId: "shop-blue",
+    });
   });
 
   it("does not return a mismatched shop row even if a reader violates its scope contract", async () => {
@@ -108,10 +111,11 @@ describe("returning-diver memory server actions", () => {
         { token: DEVICE_TOKEN, generation: null },
       ]),
     ).resolves.toEqual([]);
-    expect(mocks.read).toHaveBeenCalledWith(
-      { db: true },
-      { deviceToken: DEVICE_TOKEN, deviceGeneration: null, expectedShopId: "shop-red" },
-    );
+    expect(mocks.read).toHaveBeenCalledWith(SENTINEL_DB, {
+      deviceToken: DEVICE_TOKEN,
+      deviceGeneration: null,
+      expectedShopId: "shop-red",
+    });
   });
 
   it("acknowledges only the prepared row bound to the presented device slot", async () => {
@@ -119,15 +123,12 @@ describe("returning-diver memory server actions", () => {
     await expect(
       acknowledgeReturningDiverMemory(SHOP_SCOPE, DEVICE_TOKEN, RECEIPT_ID, GENERATION),
     ).resolves.toBe(true);
-    expect(mocks.acknowledge).toHaveBeenCalledWith(
-      { db: true },
-      {
-        deviceToken: DEVICE_TOKEN,
-        expectedReceiptId: RECEIPT_ID,
-        deviceGeneration: GENERATION,
-        expectedShopId: "shop-blue",
-      },
-    );
+    expect(mocks.acknowledge).toHaveBeenCalledWith(SENTINEL_DB, {
+      deviceToken: DEVICE_TOKEN,
+      expectedReceiptId: RECEIPT_ID,
+      deviceGeneration: GENERATION,
+      expectedShopId: "shop-blue",
+    });
   });
 
   it("returns only the server clock for local expiry checks", async () => {
@@ -139,15 +140,12 @@ describe("returning-diver memory server actions", () => {
     await expect(
       revokeClearedReturningDiverReceipt("blue-mantis", DEVICE_TOKEN, null, GENERATION),
     ).resolves.toBe(true);
-    expect(mocks.revoke).toHaveBeenCalledWith(
-      { db: true },
-      {
-        deviceToken: DEVICE_TOKEN,
-        expectedShopId: "shop-blue",
-        previousDeviceGeneration: null,
-        nextDeviceGeneration: GENERATION,
-      },
-    );
+    expect(mocks.revoke).toHaveBeenCalledWith(SENTINEL_DB, {
+      deviceToken: DEVICE_TOKEN,
+      expectedShopId: "shop-blue",
+      previousDeviceGeneration: null,
+      nextDeviceGeneration: GENERATION,
+    });
   });
 
   it("answers false, revoking nothing, for a slot the browser could not have written", async () => {
@@ -163,5 +161,5 @@ describe("returning-diver memory server actions", () => {
 });
 
 beforeEach(() => {
-  vi.mocked(getDb).mockResolvedValue({ db: true } as never);
+  vi.mocked(getDb).mockResolvedValue(SENTINEL_DB);
 });

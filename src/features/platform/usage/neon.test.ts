@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { callArgs } from "@/test/mock-calls";
 import { fetchNeonUsage } from "./neon";
 
 /**
@@ -45,10 +46,11 @@ describe("fetchNeonUsage — credentials", () => {
 
 describe("fetchNeonUsage — the request", () => {
   it("asks the v2 endpoint for the month, by metric name, with the bearer key", async () => {
-    const fetcher = vi.fn(async () => consumption({ compute_unit_seconds: 1 }));
+    const fetcher = vi.fn<typeof fetch>(async () => consumption({ compute_unit_seconds: 1 }));
     await fetchNeonUsage({ env, fetcher: fetcher, now });
 
-    const [url, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
+    const [url, init] = callArgs(fetcher);
+    if (!init) throw new Error("the request carried no options");
     // The v2 path, specifically: /consumption_history/account was removed in
     // June 2026 along with the legacy metric names.
     expect(url).toContain("https://console.neon.tech/api/v2/consumption_history/v2/projects?");

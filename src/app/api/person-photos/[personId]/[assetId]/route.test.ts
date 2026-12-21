@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { revokeAtFakeGate, signInAtFakeGate } from "@/test/fake-session";
 import "@/test/harness";
+import { EMPTY_DB } from "@/test/sentinel-db";
 
 vi.mock("@/features/people/person-photo", () => ({ currentPrivatePersonPhoto: vi.fn() }));
 vi.mock("@/lib/platform/storage", () => ({
@@ -25,14 +26,20 @@ const signIn = (role: "captain" | "diver" = "captain") =>
 beforeEach(() => {
   vi.resetAllMocks();
   signIn();
-  vi.mocked(getDb).mockResolvedValue({} as never);
+  vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
   vi.mocked(currentPrivatePersonPhoto).mockResolvedValue(
     `https://media.example/private-person-photos/${assetId}`,
   );
   vi.mocked(mediaStorageConfigFromEnvironment).mockReturnValue({
     success: true,
-    data: {},
-  } as never);
+    data: {
+      bucket: "media",
+      region: "us-east-1",
+      accessKeyId: "test-key",
+      secretAccessKey: "test-secret",
+      publicUrlBase: "https://media.example",
+    },
+  });
   vi.mocked(readS3Object).mockResolvedValue({
     ok: true,
     bytes: new ArrayBuffer(1),

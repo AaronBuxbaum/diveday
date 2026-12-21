@@ -2,6 +2,7 @@ import { createHmac } from "node:crypto";
 import { getDb } from "@/db/client";
 import "@/test/harness";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { SENTINEL_DB as FAKE_DB } from "@/test/sentinel-db";
 
 vi.mock("@/features/messages/whatsapp-webhook/store", () => ({
   recordWhatsAppDeliveredUsage: vi.fn(),
@@ -38,7 +39,6 @@ import { shopIdForWhatsAppEvent } from "@/db/messages/whatsapp-accounts";
 import { POST } from "./route";
 
 const APP_SECRET = "diveday-meta-app-secret";
-const FAKE_DB = { fake: "db" };
 const SHOP_ID = "3f2504e0-4f89-41d3-9a0c-0305e82c3302";
 
 function sign(payload: string, secret = APP_SECRET): string {
@@ -69,7 +69,7 @@ function payloadFor(value: Record<string, unknown>, wabaId = "waba-1", phoneNumb
 
 beforeEach(() => {
   vi.stubEnv("META_APP_SECRET", APP_SECRET);
-  vi.mocked(getDb).mockResolvedValue(FAKE_DB as never);
+  vi.mocked(getDb).mockResolvedValue(FAKE_DB);
   vi.mocked(applyProviderEmailEvent).mockReset().mockResolvedValue("applied");
   vi.mocked(recordInboundMessage)
     .mockReset()

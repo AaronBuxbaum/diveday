@@ -7,6 +7,7 @@ import { requireStaffSession } from "@/features/accounts/session";
 import { signInAtFakeGate, signOutAtFakeGate } from "@/test/fake-session";
 import "@/test/harness";
 import { z } from "zod";
+import { SENTINEL_DB } from "@/test/sentinel-db";
 import { redirectedTo } from "@/test/staff-session";
 
 const mocks = vi.hoisted(() => ({
@@ -67,7 +68,7 @@ describe("defineAction", () => {
     expect(to).toBe("/shop/reef%20life/settings?notice=units-saved&saved=units#units");
     expect(revalidatePath).toHaveBeenCalledWith("/shop/reef%20life/settings");
     expect(run).toHaveBeenCalledWith(
-      expect.objectContaining({ shopId: "shop-1", personId: "person-1", db: { db: "pool" } }),
+      expect.objectContaining({ shopId: "shop-1", personId: "person-1", db: SENTINEL_DB }),
       { n: "units" },
       undefined,
     );
@@ -99,7 +100,7 @@ describe("defineAction", () => {
 
     expect(to).toBe("/shop/reef%20life?notice=settings-not-authorized");
     expect(allow).toHaveBeenCalledTimes(1);
-    expect(allow).toHaveBeenCalledWith({ db: "pool" }, "shop-1", "person-1");
+    expect(allow).toHaveBeenCalledWith(SENTINEL_DB, "shop-1", "person-1");
     expect(deny).toHaveBeenCalledTimes(1);
     expect(run).not.toHaveBeenCalled();
   });
@@ -221,7 +222,7 @@ describe("defineAction", () => {
     });
 
     expect(await redirectedTo(() => action())).toBe("/shop/reef%20life/settings?notice=queued");
-    expect(deny).toHaveBeenCalledWith({ db: "pool" }, "shop-1", "person-1");
+    expect(deny).toHaveBeenCalledWith(SENTINEL_DB, "shop-1", "person-1");
   });
 
   it("asks the gate the bound value names", async () => {
@@ -439,5 +440,5 @@ describe("land", () => {
 });
 
 beforeEach(() => {
-  vi.mocked(getDb).mockResolvedValue({ db: "pool" } as never);
+  vi.mocked(getDb).mockResolvedValue(SENTINEL_DB);
 });

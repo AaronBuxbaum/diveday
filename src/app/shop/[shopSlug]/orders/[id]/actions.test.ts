@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { shops } from "@/db/schema";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { fileScopedShopContext } from "@/test/db";
+import { anOrder } from "@/test/diver-money";
 import {
   redirectedTo,
   SEEDED_CAPTAIN_EMAIL,
@@ -112,7 +113,7 @@ describe("refunding", () => {
 
   it("names the outcome refundOrder returns", async () => {
     const { back } = await as(SEEDED_OWNER_EMAIL, { demo: false });
-    vi.mocked(refundOrder).mockResolvedValueOnce({ status: "in_progress" } as never);
+    vi.mocked(refundOrder).mockResolvedValueOnce({ status: "in_progress" });
     expect(await redirectedTo(() => refundAction(form({ orderId: ORDER_ID })))).toBe(
       noticeUrl(back, "refund-in-progress"),
     );
@@ -120,20 +121,18 @@ describe("refunding", () => {
 });
 
 describe("the integrations outbox after an order write", () => {
-  const settled = { id: ORDER_ID } as never;
-
   it.each([
-    ["refresh", refreshAction, refreshOrderStatus],
-    ["void", voidAction, voidOrder],
+    ["refresh", refreshAction, refreshOrderStatus, "paid"],
+    ["void", voidAction, voidOrder, "void"],
   ] as const)(
     "is drained after a %s that changed the order, and only then",
-    async (_, action, write) => {
+    async (_, action, write, status) => {
       await as(SEEDED_OWNER_EMAIL, { demo: false });
       vi.mocked(dispatchIntegrationsAfterResponse).mockClear();
       vi.mocked(write).mockResolvedValueOnce(null);
       await redirectedTo(() => action(form({ orderId: ORDER_ID })));
       expect(dispatchIntegrationsAfterResponse).not.toHaveBeenCalled();
-      vi.mocked(write).mockResolvedValueOnce(settled);
+      vi.mocked(write).mockResolvedValueOnce(anOrder({ id: ORDER_ID, status }));
       await redirectedTo(() => action(form({ orderId: ORDER_ID })));
       expect(dispatchIntegrationsAfterResponse).toHaveBeenCalledTimes(1);
     },
@@ -142,13 +141,13 @@ describe("the integrations outbox after an order write", () => {
   it("is drained after a refund that moved money, and not after one that did not", async () => {
     await as(SEEDED_OWNER_EMAIL, { demo: false });
     vi.mocked(dispatchIntegrationsAfterResponse).mockClear();
-    vi.mocked(refundOrder).mockResolvedValueOnce({ status: "in_progress" } as never);
+    vi.mocked(refundOrder).mockResolvedValueOnce({ status: "in_progress" });
     await redirectedTo(() => refundAction(form({ orderId: ORDER_ID })));
     expect(dispatchIntegrationsAfterResponse).not.toHaveBeenCalled();
     vi.mocked(refundOrder).mockResolvedValueOnce({
       status: "refunded",
-      order: { status: "refunded" },
-    } as never);
+      order: anOrder({ id: ORDER_ID, status: "refunded" }),
+    });
     await redirectedTo(() => refundAction(form({ orderId: ORDER_ID })));
     expect(dispatchIntegrationsAfterResponse).toHaveBeenCalledTimes(1);
   });
