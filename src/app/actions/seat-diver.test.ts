@@ -190,8 +190,8 @@ describe("a held seat is announced as held", () => {
   const held = seated({
     identityUnconfirmed: true,
     waiver: "not_delivered",
-    confirmation: "sent",
-    reached: ["email"],
+    confirmation: "not_needed",
+    reached: [],
   });
 
   it.each([

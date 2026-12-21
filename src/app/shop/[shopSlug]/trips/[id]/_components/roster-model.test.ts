@@ -69,7 +69,7 @@ function readiness(
       blockers: status === "blocked" ? [{ code: "certification_missing", params: undefined }] : [],
     },
     bookingWaiver: release,
-    waiver: release.status === "completed" ? release : null,
+    waiver: release,
     paymentStatus: "paid",
     advisories: depthAdvisory ? [depthAdvisory] : [],
   });
@@ -139,10 +139,12 @@ describe("groupRoster", () => {
   });
 
   it("holds a signed waiver under medical review in Still to clear, with no tap to offer", () => {
-    // The medical answers flagged something a physician has not yet cleared:
-    // the seat is cleared to dive by readiness, but the desk is not done with it.
+    // The medical answers flagged something a physician has not yet cleared.
+    // Readiness is "ready" only to isolate the desk guard (a diver with this
+    // release would read blocked); the desk is not done with the seat.
     const rows = rowsFor([seat("a")], { a: readiness("ready", null, heldRelease) });
     rows.waiverByBooking = new Map([["a", waiverRow(heldRelease)]]);
+    expect(rows.readinessByBooking.get("a")?.seatWaiver.standing).toBe("medical_review");
     const groups = groupRoster({
       t,
       rows,
