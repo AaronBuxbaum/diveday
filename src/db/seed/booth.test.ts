@@ -274,7 +274,7 @@ describe("the demo's booth stories", () => {
 
   /**
    * **A new shop's Today is not red**: the two-day course
-   * counted its dives with no meeting day, so each day read counted
+   * counted its dives with no meeting day, so each day read as never counted
    * and Today raised an unclosed roll call, divers and crew, for both.
    */
   it("leaves no unclosed roll call on Today for the course session", async () => {
