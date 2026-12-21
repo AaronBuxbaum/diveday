@@ -14,7 +14,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import type { DraftFields } from "@/lib/platform/form-drafts";
+import type { DraftFields, FormDraftKind } from "@/lib/platform/form-drafts";
 import { DESK_ONLY_CODES } from "@/lib/records/activity";
 import { bookings } from "./bookings";
 import { appNowTimestamp, sameShopKey } from "./columns";
@@ -294,7 +294,7 @@ export const formDrafts = pgTable(
       .notNull()
       .references(() => shops.id),
     personId: uuid("person_id").notNull(),
-    form: text("form").notNull(),
+    form: text("form").$type<FormDraftKind>().notNull(),
     fields: jsonb("fields").$type<DraftFields>().notNull(),
     savedAt: appNowTimestamp("saved_at").notNull(),
   },

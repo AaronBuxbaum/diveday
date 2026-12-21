@@ -196,11 +196,17 @@ const STALE_AND_FRESH = {
         .returning({ id: schema.tripReadMarks.id }),
     ),
   today_read_marks: writeTodayReadMark,
-  form_drafts: async ({ db, shop, people }, at) =>
+  form_drafts: async ({ db, shop, people }, at, n) =>
     idOf(
       await db
         .insert(schema.formDrafts)
-        .values({ shopId: shop.id, personId: people[0], form: token(), fields: {}, savedAt: at })
+        .values({
+          shopId: shop.id,
+          personId: people[0],
+          form: n === 0 ? "new_diver" : "took_a_call",
+          fields: {},
+          savedAt: at,
+        })
         .returning({ id: schema.formDrafts.id }),
     ),
   demo_entries: async ({ db }, at) =>
