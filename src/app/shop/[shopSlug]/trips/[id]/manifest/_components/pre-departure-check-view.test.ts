@@ -1,20 +1,23 @@
 import { describe, expect, it } from "vitest";
+import type { ChecklistItem, PreDepartureCheckState } from "@/db/boarding/pre-departure-check";
 import { t } from "./diver-roll-call-test-fixtures";
 import { preDepartureCheckView } from "./pre-departure-check-view";
+
+const RADIO: ChecklistItem = { id: "radio", label: "Radio check", sortOrder: 0 };
+const OXYGEN: ChecklistItem = { id: "o2", label: "Oxygen kit", sortOrder: 1 };
+const RADIO_CHECKED: PreDepartureCheckState = {
+  checklistItemId: "radio",
+  state: "checked",
+  occurredAt: new Date("2026-09-11T11:40:00.000Z"),
+  recordedByName: "Keiko Tanaka",
+  note: null,
+};
 
 describe("preDepartureCheckView", () => {
   it("says who checked what, keeps a sentence for paper, and counts the checked", () => {
     const view = preDepartureCheckView({
-      checklistItems: [
-        { id: "radio", label: "Radio check" },
-        { id: "o2", label: "Oxygen kit" },
-      ] as never,
-      checklistChecks: new Map([
-        [
-          "radio",
-          { recordedByName: "Keiko Tanaka", occurredAt: new Date("2026-09-11T11:40:00.000Z") },
-        ],
-      ]) as never,
+      checklistItems: [RADIO, OXYGEN],
+      checklistChecks: new Map([["radio", RADIO_CHECKED]]),
       locale: "en-US",
       timeZone: "America/New_York",
       t,
@@ -40,11 +43,8 @@ describe("preDepartureCheckView", () => {
     });
     const snagActions = { note: async () => null, answer: async () => null };
     const view = preDepartureCheckView({
-      checklistItems: [
-        { id: "radio", label: "Radio check" },
-        { id: "o2", label: "Oxygen kit" },
-      ] as never,
-      checklistChecks: new Map() as never,
+      checklistItems: [RADIO, OXYGEN],
+      checklistChecks: new Map(),
       snags: [snag("a", false, "radio"), snag("b", true, "o2")],
       snagActions,
       locale: "en-US",
@@ -62,13 +62,8 @@ describe("preDepartureCheckView", () => {
 
   it("keeps this crew's own open snag on the folded summary line", () => {
     const base = {
-      checklistItems: [{ id: "radio", label: "Radio check" }] as never,
-      checklistChecks: new Map([
-        [
-          "radio",
-          { recordedByName: "Keiko Tanaka", occurredAt: new Date("2026-09-11T11:40:00.000Z") },
-        ],
-      ]) as never,
+      checklistItems: [RADIO],
+      checklistChecks: new Map([["radio", RADIO_CHECKED]]),
       locale: "en-US",
       timeZone: "America/New_York",
       t,

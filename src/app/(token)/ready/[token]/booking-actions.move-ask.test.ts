@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@/test/fake-analytics";
 import { redirectedTo as landingOf } from "@/test/harness";
+import { aReadyPageData, type ReadyPageDataOverrides } from "@/test/ready-page";
+import { EMPTY_DB } from "@/test/sentinel-db";
 import "@/test/fake-rate-limit";
 import "@/test/fake-request-ip";
 
@@ -28,14 +30,14 @@ const TOKEN = "ready-token";
 const TRIP_ID = "0f2a9c1e-2222-4222-8333-444444444444";
 const BOOKING_ID = "0f2a9c1e-1111-4222-8333-444444444444";
 
-function withPage(data: Record<string, unknown>) {
+function withPage(data: Pick<ReadyPageDataOverrides, "moveAsk" | "identityHeld">) {
   vi.mocked(contextFor).mockResolvedValue({
     ok: true,
-    db: {} as never,
+    db: EMPTY_DB,
     bookingId: BOOKING_ID,
     ownLocale: null,
     delivered: true,
-    data: { identityHeld: false, shop: { id: "shop-1" }, trip: { id: TRIP_ID }, ...data } as never,
+    data: aReadyPageData({ trip: { id: TRIP_ID }, ...data }),
   });
 }
 

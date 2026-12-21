@@ -3,6 +3,8 @@ import { getDb } from "@/db/client";
 import { signInAtFakeGate } from "@/test/fake-session";
 import "@/test/harness";
 import { PARTY_MAX, partyMemberField } from "@/lib/bookings/seat-party-form";
+import { SENTINEL_DB } from "@/test/sentinel-db";
+import { aSimilarDiver } from "@/test/similar-diver";
 
 /**
  * **A family seated in one pass**: the on-file check names the rows that matched, a per-row choice
@@ -19,7 +21,7 @@ vi.mock("@/features/platform/navigation", () => ({
   }),
 }));
 
-import { seatParty } from "@/features/bookings/seat-diver";
+import { type SeatPartyResult, seatParty } from "@/features/bookings/seat-diver";
 import { findSimilarDivers } from "@/features/people/divers/store";
 import { discardFormDraft } from "@/features/platform/form-drafts";
 import { seatPartyAction } from "./seat-diver";
@@ -28,6 +30,21 @@ const SHOP_ID = "22222222-2222-4222-8222-222222222222";
 const TRIP_ID = "33333333-3333-4333-8333-333333333333";
 const LEAD_BOOKING = "55555555-5555-4555-8555-555555555555";
 const LEO_ON_FILE = "44444444-4444-4444-8444-444444444444";
+
+type Seat = Extract<SeatPartyResult, { ok: true }>["seats"][number];
+
+function aSeat(bookingId: string, personName: string, reached: Seat["reached"] = []): Seat {
+  return {
+    ok: true,
+    bookingId,
+    personId: `person-${bookingId}`,
+    personName,
+    identityUnconfirmed: false,
+    waiver: reached.length > 0 ? "sent" : "not_delivered",
+    confirmation: reached.length > 0 ? "sent" : "not_sent",
+    reached,
+  };
+}
 
 function form(extra: [string, string][] = []): FormData {
   const data = new FormData();
@@ -57,8 +74,8 @@ beforeEach(() => {
   signInAtFakeGate("captain", { personId: "staff", shop: { id: SHOP_ID, slug: "blue-mantis" } });
   vi.mocked(seatParty).mockResolvedValue({
     ok: true,
-    seats: [{ bookingId: LEAD_BOOKING, reached: [] }],
-  } as never);
+    seats: [aSeat(LEAD_BOOKING, "Ana Lopez")],
+  });
   vi.mocked(findSimilarDivers).mockResolvedValue([]);
 });
 
@@ -67,7 +84,7 @@ afterEach(() => vi.clearAllMocks());
 describe("seatPartyAction", () => {
   it("names the rows that read like somebody on file, and seats nobody", async () => {
     vi.mocked(findSimilarDivers).mockImplementation(async (_db, _shop, name) =>
-      name === "Leo Lopez" ? ([{ id: LEO_ON_FILE }] as never) : [],
+      name === "Leo Lopez" ? [aSimilarDiver({ id: LEO_ON_FILE })] : [],
     );
     const to = new URL(await landing(form()), "http://x");
     expect(to.searchParams.get("notice")).toBe("party-on-file");
@@ -77,7 +94,7 @@ describe("seatPartyAction", () => {
   });
 
   it("seats each row as the staffer chose: the record on file, or a new person", async () => {
-    vi.mocked(findSimilarDivers).mockResolvedValue([{ id: LEO_ON_FILE }] as never);
+    vi.mocked(findSimilarDivers).mockResolvedValue([aSimilarDiver({ id: LEO_ON_FILE })]);
     await landing(
       form([
         [partyMemberField(0, "match"), "new"],
@@ -126,7 +143,7 @@ describe("seatPartyAction", () => {
   });
 
   it("refuses a chosen record that is not one of that row's candidates", async () => {
-    vi.mocked(findSimilarDivers).mockResolvedValue([{ id: LEO_ON_FILE }] as never);
+    vi.mocked(findSimilarDivers).mockResolvedValue([aSimilarDiver({ id: LEO_ON_FILE })]);
     const stranger = "55555555-5555-4555-8555-555555555555";
     const to = new URL(
       await landing(
@@ -143,7 +160,7 @@ describe("seatPartyAction", () => {
   });
 
   it("still asks about a row the staffer has not settled", async () => {
-    vi.mocked(findSimilarDivers).mockResolvedValue([{ id: LEO_ON_FILE }] as never);
+    vi.mocked(findSimilarDivers).mockResolvedValue([aSimilarDiver({ id: LEO_ON_FILE })]);
     const to = new URL(
       await landing(form([[partyMemberField(2, "match"), LEO_ON_FILE]])),
       "http://x",
@@ -189,18 +206,22 @@ describe("seatPartyAction", () => {
     vi.mocked(seatParty).mockResolvedValue({
       ok: true,
       seats: [
-        { bookingId: LEAD_BOOKING, reached: ["email", "sms"] },
-        { bookingId: mia, reached: [] },
-        { bookingId: leo, reached: ["whatsapp"] },
+        aSeat(LEAD_BOOKING, "Ana Lopez", ["email", "sms"]),
+        aSeat(mia, "Mia Lopez"),
+        aSeat(leo, "Leo Lopez", ["whatsapp"]),
       ],
-    } as never);
+    });
     const to = new URL(await landing(form()), "http://x");
     expect(to.pathname).toBe(`/shop/blue-mantis/trips/${TRIP_ID}/party/${LEAD_BOOKING}/waivers`);
     expect(to.searchParams.get("reached")).toBe(`${LEAD_BOOKING}.es,${leo}.w`);
   });
 
   it("keeps the form when the boat takes nobody", async () => {
-    vi.mocked(seatParty).mockResolvedValue({ ok: false, reason: "trip_unavailable" } as never);
+    vi.mocked(seatParty).mockResolvedValue({
+      ok: false,
+      reason: "trip_unavailable",
+      failedIndex: 0,
+    });
     const to = new URL(await landing(form()), "http://x");
     expect(to.searchParams.get("notice")).toBe("diver-unavailable");
     expect(to.searchParams.get("surface")).toBe("departure");
@@ -217,5 +238,5 @@ describe("seatPartyAction", () => {
 });
 
 beforeEach(() => {
-  vi.mocked(getDb).mockResolvedValue({ db: "handle" } as never);
+  vi.mocked(getDb).mockResolvedValue(SENTINEL_DB);
 });

@@ -8,6 +8,7 @@ import {
   includingRemoved,
   orders,
   peopleWithRemoved,
+  type Shop,
   shops,
   tripReviews,
   trips,
@@ -116,7 +117,7 @@ export function listedShopScope(db: AppDb) {
   );
 }
 
-export async function getShopById(db: DbExecutor, id: string) {
+export async function getShopById(db: DbExecutor, id: string): Promise<Shop | null> {
   const [shop] = await db.select().from(shops).where(eq(shops.id, id)).limit(1);
   return shop ?? null;
 }

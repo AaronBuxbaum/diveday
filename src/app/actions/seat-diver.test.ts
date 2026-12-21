@@ -3,6 +3,8 @@ import { getDb } from "@/db/client";
 import { signInAtFakeGate } from "@/test/fake-session";
 import "@/test/harness";
 import { levelShort, NO_NITROX, noSpecialty } from "@/test/admission-refusals";
+import { SENTINEL_DB } from "@/test/sentinel-db";
+import { aSimilarDiver } from "@/test/similar-diver";
 
 /**
  * The seat action's answer when the seat transaction gave up waiting for a held departure: `55P03`
@@ -17,7 +19,7 @@ vi.mock("@/features/platform/navigation", () => ({
   }),
 }));
 
-import { seatDiver } from "@/features/bookings/seat-diver";
+import { type SeatDiverResult, seatDiver } from "@/features/bookings/seat-diver";
 import { findSimilarDivers } from "@/features/people/divers/store";
 import { verifyTripAdmissionGate } from "@/lib/bookings/trip-admission-gate";
 import { seatExistingDiverAction, seatNewDiverAction } from "./seat-diver";
@@ -25,6 +27,22 @@ import { seatExistingDiverAction, seatNewDiverAction } from "./seat-diver";
 const SHOP_ID = "22222222-2222-4222-8222-222222222222";
 const TRIP_ID = "33333333-3333-4333-8333-333333333333";
 const DIVER_ID = "44444444-4444-4444-8444-444444444444";
+
+type Seated = Extract<SeatDiverResult, { ok: true }>;
+
+function seated(overrides: Partial<Seated> = {}): Seated {
+  return {
+    ok: true,
+    personId: DIVER_ID,
+    personName: "Dana Walker",
+    bookingId: "55555555-5555-4555-8555-555555555555",
+    identityUnconfirmed: false,
+    waiver: "not_needed",
+    confirmation: "not_needed",
+    reached: [],
+    ...overrides,
+  };
+}
 
 function form(extra: Record<string, string> = {}): FormData {
   const data = new FormData();
@@ -97,7 +115,7 @@ describe("every refusal lands on the boat with its own words", () => {
   ] as const;
 
   it.each(refusals)("%s lands as %s, with no gate", async (reason, notice) => {
-    vi.mocked(seatDiver).mockResolvedValue({ ok: false, reason } as never);
+    vi.mocked(seatDiver).mockResolvedValue({ ok: false, reason });
     expect(await landing()).toBe(`/shop/blue-mantis/trips/${TRIP_ID}?notice=${notice}`);
   });
 
@@ -106,12 +124,12 @@ describe("every refusal lands on the boat with its own words", () => {
       levelShort("advanced_open_water", "open_water"),
       noSpecialty("deep"),
       NO_NITROX,
-    ] as never;
+    ];
     vi.mocked(seatDiver).mockResolvedValue({
       ok: false,
       reason: "trip_prerequisite",
       refusal,
-    } as never);
+    });
     const to = new URL(await landing(form()), "http://x");
     expect(to.pathname).toBe(`/shop/blue-mantis/trips/${TRIP_ID}`);
     expect(to.searchParams.get("notice")).toBe("diver-trip-prerequisite");
@@ -156,7 +174,7 @@ describe("every refusal lands on the boat with its own words", () => {
   });
 
   it("a diver's record keeps its own landing and words", async () => {
-    vi.mocked(seatDiver).mockResolvedValue({ ok: false, reason: "trip_full" } as never);
+    vi.mocked(seatDiver).mockResolvedValue({ ok: false, reason: "trip_full" });
     expect(await landing(form(), "diver")).toBe(
       `/shop/blue-mantis/divers/${DIVER_ID}?notice=trip-full`,
     );
@@ -169,14 +187,12 @@ describe("every refusal lands on the boat with its own words", () => {
  * staffer never reads a plain "Added" for a seat the boarding gate will refuse.
  */
 describe("a held seat is announced as held", () => {
-  const held = {
-    ok: true,
-    personId: DIVER_ID,
-    bookingId: "55555555-5555-4555-8555-555555555555",
+  const held = seated({
     identityUnconfirmed: true,
     waiver: "not_delivered",
     confirmation: "sent",
-  } as never;
+    reached: ["email"],
+  });
 
   it.each([
     ["departure", {}, "diver-added-identity-unconfirmed"],
@@ -191,14 +207,7 @@ describe("a held seat is announced as held", () => {
 /** A name is enough: email and phone are optional on a boat. */
 describe("adding a diver to a boat", () => {
   it("seats a diver typed with a name alone, as an ordinary add", async () => {
-    vi.mocked(seatDiver).mockResolvedValue({
-      ok: true,
-      personId: DIVER_ID,
-      bookingId: "55555555-5555-4555-8555-555555555555",
-      identityUnconfirmed: false,
-      waiver: "not_needed",
-      confirmation: "skipped",
-    } as never);
+    vi.mocked(seatDiver).mockResolvedValue(seated());
     const data = new FormData();
     data.set("tripId", TRIP_ID);
     data.set("fullName", "Dana Walker");
@@ -218,15 +227,7 @@ describe("adding a diver to a boat", () => {
   it("keeps an incomplete party on the departure's open add band, request and all", async () => {
     const bookingId = "55555555-5555-4555-8555-555555555555";
     const requestId = "66666666-6666-4666-8666-666666666666";
-    vi.mocked(seatDiver).mockResolvedValue({
-      ok: true,
-      personId: DIVER_ID,
-      bookingId,
-      identityUnconfirmed: false,
-      dateRequestPartyComplete: false,
-      waiver: "not_needed",
-      confirmation: "skipped",
-    } as never);
+    vi.mocked(seatDiver).mockResolvedValue(seated({ bookingId, dateRequestPartyComplete: false }));
     await expect(landing(form({ request: requestId }))).resolves.toBe(
       `/shop/blue-mantis/trips/${TRIP_ID}?notice=party-seat-added&add=1&request=${requestId}`,
     );
@@ -245,14 +246,9 @@ describe("adding a diver to a boat", () => {
     async (outcome, notice) => {
       const bookingId = "55555555-5555-4555-8555-555555555555";
       const requestId = "66666666-6666-4666-8666-666666666666";
-      vi.mocked(seatDiver).mockResolvedValue({
-        ok: true,
-        personId: DIVER_ID,
-        bookingId,
-        dateRequestPartyComplete: false,
-        confirmation: "skipped",
-        ...outcome,
-      } as never);
+      vi.mocked(seatDiver).mockResolvedValue(
+        seated({ bookingId, dateRequestPartyComplete: false, ...outcome }),
+      );
       await expect(landing(form({ request: requestId }))).resolves.toBe(
         `/shop/blue-mantis/trips/${TRIP_ID}?notice=${notice}&bid=${bookingId}&add=1&request=${requestId}`,
       );
@@ -262,15 +258,7 @@ describe("adding a diver to a boat", () => {
   it("returns to the trip after the last requested party member is seated", async () => {
     const bookingId = "55555555-5555-4555-8555-555555555555";
     const requestId = "66666666-6666-4666-8666-666666666666";
-    vi.mocked(seatDiver).mockResolvedValue({
-      ok: true,
-      personId: DIVER_ID,
-      bookingId,
-      identityUnconfirmed: false,
-      dateRequestPartyComplete: true,
-      waiver: "not_needed",
-      confirmation: "skipped",
-    } as never);
+    vi.mocked(seatDiver).mockResolvedValue(seated({ bookingId, dateRequestPartyComplete: true }));
     await expect(landing(form({ request: requestId }))).resolves.toBe(
       `/shop/blue-mantis/trips/${TRIP_ID}?notice=diver-added&bid=${bookingId}`,
     );
@@ -278,7 +266,7 @@ describe("adding a diver to a boat", () => {
 
   it("keeps the request on the name-match prompt a typed name raises", async () => {
     const requestId = "66666666-6666-4666-8666-666666666666";
-    vi.mocked(findSimilarDivers).mockResolvedValueOnce([{ id: DIVER_ID }] as never);
+    vi.mocked(findSimilarDivers).mockResolvedValueOnce([aSimilarDiver({ id: DIVER_ID })]);
     const data = new FormData();
     data.set("tripId", TRIP_ID);
     data.set("fullName", "Dana Walker");
@@ -291,7 +279,7 @@ describe("adding a diver to a boat", () => {
   });
 
   it("carries no request onto the prompt when the form named none", async () => {
-    vi.mocked(findSimilarDivers).mockResolvedValueOnce([{ id: DIVER_ID }] as never);
+    vi.mocked(findSimilarDivers).mockResolvedValueOnce([aSimilarDiver({ id: DIVER_ID })]);
     const data = new FormData();
     data.set("tripId", TRIP_ID);
     data.set("fullName", "Dana Walker");
@@ -304,7 +292,7 @@ describe("adding a diver to a boat", () => {
 
   it("keeps the request and the open band when seating is refused, so the party can go on", async () => {
     const requestId = "66666666-6666-4666-8666-666666666666";
-    vi.mocked(seatDiver).mockResolvedValue({ ok: false, reason: "trip_full" } as never);
+    vi.mocked(seatDiver).mockResolvedValue({ ok: false, reason: "trip_full" });
 
     await expect(landing(form({ request: requestId }))).resolves.toBe(
       `/shop/blue-mantis/trips/${TRIP_ID}?notice=diver-full&add=1&request=${requestId}`,
@@ -317,14 +305,7 @@ describe("adding a diver to a boat", () => {
 
   it("ignores a malformed request id rather than associating or closing it", async () => {
     const bookingId = "55555555-5555-4555-8555-555555555555";
-    vi.mocked(seatDiver).mockResolvedValue({
-      ok: true,
-      personId: DIVER_ID,
-      bookingId,
-      identityUnconfirmed: false,
-      waiver: "not_needed",
-      confirmation: "skipped",
-    } as never);
+    vi.mocked(seatDiver).mockResolvedValue(seated({ bookingId }));
 
     await expect(landing(form({ request: "not-a-request-id" }))).resolves.toBe(
       `/shop/blue-mantis/trips/${TRIP_ID}?notice=diver-added&bid=${bookingId}`,
@@ -337,5 +318,5 @@ describe("adding a diver to a boat", () => {
 });
 
 beforeEach(() => {
-  vi.mocked(getDb).mockResolvedValue({ db: "handle" } as never);
+  vi.mocked(getDb).mockResolvedValue(SENTINEL_DB);
 });

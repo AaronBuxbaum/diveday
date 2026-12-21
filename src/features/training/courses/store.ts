@@ -663,7 +663,11 @@ export async function setCourseVisibility(
   return course ?? null;
 }
 
-export async function getCourseBySlug(db: AppDb, shopId: string, slug: string) {
+export async function getCourseBySlug(
+  db: AppDb,
+  shopId: string,
+  slug: string,
+): Promise<Course | null> {
   const [course] = await db
     .select()
     .from(courses)

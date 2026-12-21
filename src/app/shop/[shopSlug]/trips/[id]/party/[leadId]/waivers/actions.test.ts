@@ -5,6 +5,7 @@ import { signInAtFakeGate } from "@/test/fake-session";
 import { issuePartyWaiverQrAction } from "./actions";
 import "@/test/harness";
 import { getDb } from "@/db/client";
+import { EMPTY_DB } from "@/test/sentinel-db";
 
 vi.mock("@/lib/messages/notifications/app-url", () => ({
   publicAppUrl: () => "https://diveday.test",
@@ -17,7 +18,7 @@ const leadId = "44444444-4444-4444-8444-444444444444";
 const bookingId = "55555555-5555-4555-8555-555555555555";
 
 beforeEach(() => {
-  vi.mocked(getDb).mockResolvedValue({} as never);
+  vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
 });
 
 describe("party waiver QR action", () => {
@@ -26,7 +27,7 @@ describe("party waiver QR action", () => {
     vi.mocked(issuePartyWaiver).mockResolvedValue({
       token: "secret-credential",
       expiresAt: new Date(),
-    } as never);
+    });
     const result = await issuePartyWaiverQrAction({ tripId, leadBookingId: leadId, bookingId });
     expect(requireStaffSession).toHaveBeenCalled();
     expect(issuePartyWaiver).toHaveBeenCalledWith(expect.anything(), {
@@ -48,7 +49,7 @@ describe("party waiver QR action", () => {
       ok: false,
     });
     // A minor's code waits on the desk; only a literal `true` says a guardian is here.
-    vi.mocked(issuePartyWaiver).mockResolvedValue({ guardianCheck: true } as never);
+    vi.mocked(issuePartyWaiver).mockResolvedValue({ guardianCheck: true });
     expect(await issuePartyWaiverQrAction({ tripId, leadBookingId: leadId, bookingId })).toEqual({
       ok: false,
       guardianCheck: true,

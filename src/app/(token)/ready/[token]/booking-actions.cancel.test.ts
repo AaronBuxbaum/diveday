@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@/test/fake-analytics";
 import { redirectedTo as landingOf } from "@/test/harness";
+import { aReadyPageData } from "@/test/ready-page";
+import { EMPTY_DB } from "@/test/sentinel-db";
 import "@/test/fake-rate-limit";
 import "@/test/fake-request-ip";
 
@@ -41,13 +43,16 @@ async function redirectedTo(): Promise<string> {
 beforeEach(() => {
   vi.mocked(contextFor).mockResolvedValue({
     ok: true,
-    db: {} as never,
+    db: EMPTY_DB,
     bookingId: LEAD,
     ownLocale: null,
     delivered: true,
-    data: { shop: { id: "shop-1" } } as never,
+    data: aReadyPageData(),
   });
-  vi.mocked(refundBookingOnCancellation).mockResolvedValue({ status: "refunded" } as never);
+  vi.mocked(refundBookingOnCancellation).mockResolvedValue({
+    status: "refunded",
+    amountCents: 12_000,
+  });
 });
 
 afterEach(() => {
@@ -119,7 +124,7 @@ describe("cancelMyBookingAction with a party", () => {
     });
     vi.mocked(refundBookingOnCancellation)
       .mockRejectedValueOnce(new Error("db blip"))
-      .mockResolvedValueOnce({ status: "refunded" } as never);
+      .mockResolvedValueOnce({ status: "refunded", amountCents: 12_000 });
 
     await expect(redirectedTo()).resolves.toBe(`/ready/${TOKEN}?cancelled=1`);
     expect(refundBookingOnCancellation).toHaveBeenCalledTimes(2);

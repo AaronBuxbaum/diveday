@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { redirectedTo as landingOf } from "@/test/harness";
+import { aReadyPageData } from "@/test/ready-page";
+import { EMPTY_DB } from "@/test/sentinel-db";
 
 /**
  * "Sign Mia's waiver" from the lead's readiness link (H-20261014-parent-signs-minor-release). The posted seat
@@ -32,11 +34,11 @@ async function redirectedTo(seat: string = SEAT): Promise<string> {
 function withLead(identityHeld = false) {
   vi.mocked(contextFor).mockResolvedValue({
     ok: true,
-    db: {} as never,
+    db: EMPTY_DB,
     bookingId: LEAD,
     ownLocale: null,
     delivered: true,
-    data: { identityHeld, shop: { id: "shop-1" } } as never,
+    data: aReadyPageData({ identityHeld }),
   });
 }
 

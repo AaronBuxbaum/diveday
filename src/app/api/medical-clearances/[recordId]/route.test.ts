@@ -29,10 +29,18 @@ import { canPerson } from "@/db/accounts/authz";
 import { recordDiverActivity } from "@/db/platform/operations";
 import { getShopById } from "@/db/shop-setup/shops";
 import { getMedicalClearanceDocument } from "@/db/waivers/waivers";
+import type { Role } from "@/lib/accounts/authz";
 import { readS3Object } from "@/lib/platform/storage";
+import { EMPTY_DB } from "@/test/sentinel-db";
+import { aShop } from "@/test/shop";
+import { staffSession } from "@/test/staff-session";
 import { GET } from "./route";
 
-const SHOP = { id: "shop-1", slug: "blue-mantis" };
+const SHOP = aShop({ id: "shop-1", slug: "blue-mantis" });
+
+function sessionFor(personId: string, roles: Role[]) {
+  return staffSession({ personId, shopId: SHOP.id, shopSlug: SHOP.slug, roles });
+}
 
 function request() {
   return new Request("http://localhost/api/medical-clearances/record-1");
@@ -44,11 +52,9 @@ function params() {
 
 /** A signed-in manager of shop-1, with a document on file and storage configured. */
 function everythingInPlace() {
-  vi.mocked(auth).mockResolvedValue({
-    user: { personId: "person-1", shopId: SHOP.id, roles: ["manager"] },
-  } as never);
-  vi.mocked(getDb).mockResolvedValue({} as never);
-  vi.mocked(getShopById).mockResolvedValue(SHOP as never);
+  vi.mocked(auth).mockResolvedValue(sessionFor("person-1", ["manager"]));
+  vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
+  vi.mocked(getShopById).mockResolvedValue(SHOP);
   vi.mocked(canPerson).mockImplementation(
     async (...asked) => asked[3] === "readMedicalClearanceDocument",
   );
@@ -60,7 +66,7 @@ function everythingInPlace() {
     ok: true,
     bytes: new TextEncoder().encode("%PDF-1.4").buffer,
     contentType: "application/pdf",
-  } as never);
+  });
   // `clearAllMocks` clears calls, not implementations, so a rejection set by
   // one case would otherwise be the standing behaviour for every case after it.
   vi.mocked(recordDiverActivity).mockResolvedValue(true);
@@ -111,7 +117,7 @@ describe("GET /api/medical-clearances/[recordId]", () => {
   });
 
   it("401s a caller with no session, before it costs a database connection", async () => {
-    vi.mocked(auth).mockResolvedValue(null as never);
+    vi.mocked(auth).mockResolvedValue(null);
     const response = await GET(request(), params());
     expect(response.status).toBe(401);
     expect(getDb).not.toHaveBeenCalled();
@@ -120,9 +126,7 @@ describe("GET /api/medical-clearances/[recordId]", () => {
   it("401s a signed-in diver, on the roles their token claims", async () => {
     // The pre-filter, which is deliberately not the gate: it refuses somebody
     // who never claimed a staff role at all without touching the database.
-    vi.mocked(auth).mockResolvedValue({
-      user: { personId: "person-9", shopId: SHOP.id, roles: ["diver"] },
-    } as never);
+    vi.mocked(auth).mockResolvedValue(sessionFor("person-9", ["diver"]));
     const response = await GET(request(), params());
     expect(response.status).toBe(401);
     expect(getDb).not.toHaveBeenCalled();
@@ -136,9 +140,7 @@ describe("GET /api/medical-clearances/[recordId]", () => {
    */
   it("404s a staff member the live capability refuses", async () => {
     everythingInPlace();
-    vi.mocked(auth).mockResolvedValue({
-      user: { personId: "person-2", shopId: SHOP.id, roles: ["divemaster"] },
-    } as never);
+    vi.mocked(auth).mockResolvedValue(sessionFor("person-2", ["divemaster"]));
     vi.mocked(canPerson).mockImplementation(
       async (...asked) => asked[3] !== "readMedicalClearanceDocument",
     );
@@ -159,7 +161,7 @@ describe("GET /api/medical-clearances/[recordId]", () => {
 
   it("404s when the session's shop no longer exists", async () => {
     everythingInPlace();
-    vi.mocked(getShopById).mockResolvedValue(undefined as never);
+    vi.mocked(getShopById).mockResolvedValue(null);
     await expectRefused(await GET(request(), params()));
     expect(canPerson).not.toHaveBeenCalled();
   });
@@ -229,7 +231,7 @@ describe("GET /api/medical-clearances/[recordId]", () => {
       ok: true,
       bytes: new TextEncoder().encode("<script>alert(1)</script>").buffer,
       contentType: "text/html",
-    } as never);
+    });
     const response = await GET(request(), params());
     expect(response.headers.get("Content-Type")).toBe("application/octet-stream");
   });

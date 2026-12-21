@@ -5,6 +5,7 @@ import { shopWaiverStanding } from "@/lib/waivers/waivers";
 import { aLevelCard, aSpecialtyCard } from "@/test/cards";
 import { aProfileBookingPayment, aProfileOrder } from "@/test/diver-money";
 import { aDiverProfile, aSignedWaiver } from "@/test/diver-profile";
+import { aMedicalWaiverMark } from "@/test/manifest";
 import { aProfileBooking } from "@/test/profile-booking";
 import { aTripRequirement } from "@/test/trip-requirement";
 import { aWaiverRecord } from "@/test/waiver-record";
@@ -86,7 +87,7 @@ describe("what earns a row", () => {
   });
 
   it("says an unsigned release is outstanding, and offers to send it", () => {
-    const rows = buildDiverStatus(diver({ waiver: { state: "none" } as never }), null, {
+    const rows = buildDiverStatus(diver({ waiver: { state: "none" } }), null, {
       now: NOW,
     });
     expect(rows).toHaveLength(1);
@@ -99,16 +100,24 @@ describe("what earns a row", () => {
   });
 
   it("tells a lapsed signature from one that was never given", () => {
-    const rows = buildDiverStatus(diver({ waiver: { state: "lapsed" } as never }), null, {
-      now: NOW,
-    });
+    const rows = buildDiverStatus(
+      diver({ waiver: { state: "lapsed", signedAt: LAST_MONTH } }),
+      null,
+      {
+        now: NOW,
+      },
+    );
     expect(rows[0]?.sentence).toEqual({ key: "divers.status.waiverExpired" });
   });
 
   it("says a minor's solo signature needs a guardian, not that no release is on file (issue #3775)", () => {
-    const rows = buildDiverStatus(diver({ waiver: { state: "guardian_missing" } as never }), null, {
-      now: NOW,
-    });
+    const rows = buildDiverStatus(
+      diver({ waiver: { state: "guardian_missing", signedAt: LAST_MONTH } }),
+      null,
+      {
+        now: NOW,
+      },
+    );
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
       kind: "waiver",
@@ -120,9 +129,13 @@ describe("what earns a row", () => {
 
   /** The release waits on a doctor, and `issueWaiverRequest` refuses the send. */
   it("offers no fix for a medical hold, because the shop has none to offer", () => {
-    const rows = buildDiverStatus(diver({ waiver: { state: "medical_review" } as never }), null, {
-      now: NOW,
-    });
+    const rows = buildDiverStatus(
+      diver({ waiver: { state: "medical_review", at: LAST_MONTH } }),
+      null,
+      {
+        now: NOW,
+      },
+    );
     expect(rows[0]).toMatchObject({ kind: "waiver", tone: "danger" });
     expect(rows[0]?.action).toBeUndefined();
   });
@@ -131,10 +144,15 @@ describe("what earns a row", () => {
   it("raises a referral a clean re-signature ended without answering", () => {
     const rows = buildDiverStatus(
       diver({
-        waiver: {
-          state: "signed",
-          medical: { overriddenReferralAt: new Date("2026-06-02T15:00:00.000Z") },
-        } as never,
+        waiver: aSignedWaiver({
+          medical: aMedicalWaiverMark({
+            overriddenReferral: {
+              recordId: "w-referred",
+              personId: "person-1",
+              at: new Date("2026-06-02T15:00:00.000Z"),
+            },
+          }),
+        }),
       }),
       null,
       { now: NOW },
@@ -151,13 +169,15 @@ describe("what earns a row", () => {
   it("raises an earlier physician refusal a clean new release cleared past", () => {
     const rows = buildDiverStatus(
       diver({
-        waiver: {
-          state: "signed",
-          medical: {
-            overriddenReferralAt: null,
-            overriddenRefusal: { recordId: "w-refused", at: new Date("2026-06-02T15:00:00.000Z") },
-          },
-        } as never,
+        waiver: aSignedWaiver({
+          medical: aMedicalWaiverMark({
+            overriddenRefusal: {
+              recordId: "w-refused",
+              personId: "person-1",
+              at: new Date("2026-06-02T15:00:00.000Z"),
+            },
+          }),
+        }),
       }),
       null,
       { now: NOW },
@@ -172,7 +192,7 @@ describe("what earns a row", () => {
 
   it("says nothing about a current release with no referral behind it", () => {
     const rows = buildDiverStatus(
-      diver({ waiver: { state: "signed", medical: { overriddenReferralAt: null } } as never }),
+      diver({ waiver: aSignedWaiver({ medical: aMedicalWaiverMark() }) }),
       null,
       { now: NOW },
     );
@@ -230,7 +250,7 @@ describe("a departure the diver is actually on", () => {
       diver({
         person: { emergencyContactName: "" },
         bookings: [booking("b1", TOMORROW)],
-        waiver: { state: "none" } as never,
+        waiver: { state: "none" },
       }),
       blocked("waiver_not_sent"),
       { now: NOW },

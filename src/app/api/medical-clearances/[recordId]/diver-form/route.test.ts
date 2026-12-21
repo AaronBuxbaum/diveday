@@ -35,7 +35,9 @@ vi.mock("@/db/platform/operations", async (importOriginal) => {
 
 import { auth } from "@/db/accounts/auth";
 import { recordDiverActivity } from "@/db/platform/operations";
+import { isRole } from "@/lib/accounts/authz";
 import { readS3Object } from "@/lib/platform/storage";
+import { staffSession } from "@/test/staff-session";
 import { GET as getEvaluation } from "../route";
 import { GET as getDiverForm } from "./route";
 
@@ -53,7 +55,7 @@ beforeEach(() => {
     ok: true,
     bytes: new Uint8Array([0xff, 0xd8, 0xff]).buffer,
     contentType: "image/jpeg",
-  } as never);
+  });
 });
 afterEach(() => {
   vi.clearAllMocks();
@@ -97,8 +99,10 @@ describe("GET /api/medical-clearances/[recordId]/diver-form", () => {
     return { db, shop, person, record, crew };
   }
 
-  function signIn(personId: string, shopId: string, roles: string[]) {
-    vi.mocked(auth).mockResolvedValue({ user: { personId, shopId, roles } } as never);
+  function signIn(personId: string, shopId: string, roles: readonly string[]) {
+    vi.mocked(auth).mockResolvedValue(
+      staffSession({ personId, shopId, shopSlug: "blue-mantis", roles: roles.filter(isRole) }),
+    );
   }
 
   const open = (recordId: string) =>
@@ -154,7 +158,7 @@ describe("GET /api/medical-clearances/[recordId]/diver-form", () => {
   it("401s no session and a diver, before any database work", async () => {
     const { person, shop, record } = await sentForm();
     vi.mocked(getDb).mockClear();
-    vi.mocked(auth).mockResolvedValue(null as never);
+    vi.mocked(auth).mockResolvedValue(null);
     expect((await open(record.id)).status).toBe(401);
     signIn(person.id, shop.id, ["diver"]);
     expect((await open(record.id)).status).toBe(401);
