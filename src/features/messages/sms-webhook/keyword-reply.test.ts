@@ -1,9 +1,16 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
-import { bookings, inboundMessages, peopleWithRemoved, staffReplies } from "@/db/schema";
+import {
+  bookings,
+  inboundMessages,
+  notificationDeliveries,
+  peopleWithRemoved,
+  staffReplies,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
-import { DAY_MS } from "@/lib/time/clock";
+import { DAY_MS, HOUR_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeSms } from "@/test/fakes";
 import { handleSmsKeyword } from "./keyword-reply";
@@ -167,5 +174,121 @@ describe("handleSmsKeyword: C, M and the code by text, as on WhatsApp", () => {
         .from(staffReplies)
         .where(and(eq(staffReplies.shopId, shop.id), eq(staffReplies.channel, "sms"))),
     ).toHaveLength(1);
+  });
+
+  describe("from a diver holding two departures", () => {
+    async function departure(title: string, startsAt: Date) {
+      const [trip] = await ctx.db
+        .insert(tripsWithDeleted)
+        .values({
+          shopId: ctx.shop.id,
+          title,
+          startsAt,
+          endsAt: new Date(startsAt.getTime() + 4 * HOUR_MS),
+          capacity: 8,
+        })
+        .returning();
+      if (!trip) throw new Error("trip missing");
+      return trip;
+    }
+
+    async function twoSeats() {
+      const first = await seatWithPhone();
+      const { db, shop, now } = first;
+      const other = await departure("Second Boat", new Date(now.getTime() + 3 * DAY_MS));
+      const second = await createBookingParty(db, [
+        {
+          actor: "staff",
+          shopId: shop.id,
+          tripId: other.id,
+          fullName: "Tess Text",
+          email: "tess-text@example.com",
+        },
+      ]);
+      if (!second.ok) throw new Error(`booking failed: ${second.reason}`);
+      const otherBookingId = second.bookings[0].bookingId;
+      const reminded = (
+        bookingId: string,
+        hoursAgo: number,
+        row: Partial<typeof notificationDeliveries.$inferInsert> = {},
+      ) =>
+        db.insert(notificationDeliveries).values({
+          shopId: shop.id,
+          bookingId,
+          kind: "trip_reminder_7d",
+          channel: "sms",
+          status: "sent",
+          attemptedAt: new Date(now.getTime() - hoursAgo * HOUR_MS),
+          ...row,
+        });
+      const sms = fakeSms();
+      const textC = () => handleSmsKeyword(db, text(PHONE, "C", now), { now, sms: sms.provider });
+      return { ...first, other, otherBookingId, reminded, sms, textC };
+    }
+
+    it("offers the departure the last reminder was about, and releases only that one", async () => {
+      const f = await twoSeats();
+      await f.reminded(f.bookingId, 30);
+      await f.reminded(f.otherBookingId, 2);
+
+      expect(await f.textC()).toBe("awaiting_confirmation");
+      expect(f.sms.sent[0]?.body).toContain(f.other.title);
+      expect(await statusOf(f.bookingId)).toBe("booked");
+      expect(await statusOf(f.otherBookingId)).toBe("booked");
+
+      const code = f.sms.sent[0]?.body.match(CODE)?.[0];
+      if (!code) throw new Error("no code texted");
+      expect(
+        await handleSmsKeyword(f.db, text(PHONE, code, f.now), { now: f.now, sms: f.sms.provider }),
+      ).toBe("cancelled");
+      expect(await statusOf(f.otherBookingId)).toBe("cancelled");
+      expect(await statusOf(f.bookingId)).toBe("booked");
+    });
+
+    it("hands over with no reminder", async () => {
+      const f = await twoSeats();
+      expect(await f.textC()).toBe("ambiguous");
+      expect(f.sms.sent[0]?.body).not.toMatch(CODE);
+    });
+
+    it.each([
+      ["past its lead window", 200, {}],
+      ["by email only", 2, { channel: "email" }],
+      ["that never went", 2, { status: "failed" }],
+      ["for a date the departure moved from", 2, { supersededAt: new Date(0) }],
+      ["of another kind", 2, { kind: "booking_confirmation" }],
+      ["sent after the text", -1, {}],
+    ] as const)("hands over with a reminder %s", async (_case, hoursAgo, row) => {
+      const f = await twoSeats();
+      await f.reminded(f.otherBookingId, hoursAgo, row);
+      expect(await f.textC()).toBe("ambiguous");
+    });
+
+    it("hands over when both reminders went at once", async () => {
+      const f = await twoSeats();
+      await f.reminded(f.bookingId, 2);
+      await f.reminded(f.otherBookingId, 2);
+      expect(await f.textC()).toBe("ambiguous");
+    });
+
+    it("hands over when the last reminder was for a seat the diver no longer holds", async () => {
+      const f = await twoSeats();
+      const third = await departure("Third Boat", new Date(f.now.getTime() + 4 * DAY_MS));
+      const gone = await createBookingParty(f.db, [
+        {
+          actor: "staff",
+          shopId: f.shop.id,
+          tripId: third.id,
+          fullName: "Tess Text",
+          email: "tess-text@example.com",
+        },
+      ]);
+      if (!gone.ok) throw new Error(`booking failed: ${gone.reason}`);
+      const goneId = gone.bookings[0].bookingId;
+      await f.reminded(f.bookingId, 30);
+      await f.reminded(goneId, 2);
+      await f.db.update(bookings).set({ status: "cancelled" }).where(eq(bookings.id, goneId));
+      expect(await f.textC()).toBe("ambiguous");
+    });
   });
 });
