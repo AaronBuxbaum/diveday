@@ -121,5 +121,5 @@ export async function listFreshFormDrafts(
       ),
     )
     .orderBy(formDrafts.savedAt, asc(formDrafts.form));
-  return rows.map((row) => ({ form: row.form as FormDraftKind, savedAt: row.savedAt }));
+  return rows.map((row) => ({ form: row.form, savedAt: row.savedAt }));
 }
