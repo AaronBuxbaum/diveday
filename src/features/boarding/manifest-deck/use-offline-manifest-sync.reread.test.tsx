@@ -345,6 +345,10 @@ describe("repeated stale roster reads", () => {
     await waitFor(() => expect(manifestStaleGeneration(TRIP_ID)).toBe(3));
     expect(router.refresh).toHaveBeenCalledTimes(3);
 
+    page.rerender({ page: { ...payload, readAt: undefined } });
+    await waitFor(() => expect(saveOfflineManifest).toHaveBeenCalledTimes(1));
+    expect(router.refresh).toHaveBeenCalledTimes(3);
+
     page.rerender({ page: readAt(12) });
     await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(4));
     const token = readManifestHistoryCookie(document.cookie, TRIP_ID);
@@ -357,7 +361,7 @@ describe("repeated stale roster reads", () => {
     await waitFor(() => expect(screen.getByText(status.confirmed)).toBeVisible());
 
     page.rerender({ page: readAt(13) });
-    await waitFor(() => expect(saveOfflineManifest).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(saveOfflineManifest).toHaveBeenCalledTimes(3));
     expect(router.refresh).toHaveBeenCalledTimes(4);
     unmark();
   });
