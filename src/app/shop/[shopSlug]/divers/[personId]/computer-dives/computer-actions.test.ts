@@ -21,6 +21,7 @@ import {
 } from "@/features/after-the-dive/computer-dives";
 import { signInAtFakeGate, signOutAtFakeGate } from "@/test/fake-session";
 import { redirectedTo } from "@/test/harness";
+import { aShop } from "@/test/shop";
 import { commitAction, exportCsvAction, previewAction } from "./computer-actions";
 
 const personId = "11111111-1111-4111-8111-111111111111";
@@ -41,7 +42,7 @@ beforeEach(() => {
     shop: { id: scope.shopId, slug: "blue-mantis" },
   });
   vi.mocked(getDb).mockResolvedValue(db as never);
-  vi.mocked(shopByIdCached).mockResolvedValue({ computerDivesEnabled: true } as never);
+  vi.mocked(shopByIdCached).mockResolvedValue(aShop({ computerDivesEnabled: true }));
 });
 describe("computer-import action boundary", () => {
   it("derives scope from the live session while forwarding source choices for store validation", async () => {

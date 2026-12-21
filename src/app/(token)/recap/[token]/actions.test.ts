@@ -1,4 +1,5 @@
 import "@/test/fake-rate-limit";
+import { EMPTY_DB } from "@/test/sentinel-db";
 import "@/test/fake-request-ip";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@/test/fake-i18n-request";
@@ -311,7 +312,7 @@ describe("uploadRecapPhotoAction and the share tick", () => {
     vi.mocked(storeRecapImage).mockResolvedValue({
       status: "stored",
       url: "https://img/reef.jpg",
-    } as never);
+    });
     const data = new FormData();
     data.append("photo", new File(["x"], "reef.jpg", { type: "image/jpeg" }));
     data.append("shareWithBoat", "on");
@@ -431,5 +432,5 @@ it("durably retires rejected uploaded media against its verified booking", async
 });
 
 beforeEach(() => {
-  vi.mocked(getDb).mockResolvedValue({} as never);
+  vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
 });

@@ -59,7 +59,7 @@ async function useDb(): Promise<void> {}
 
 beforeEach(() => {
   vi.mocked(getDb).mockReset();
-  vi.mocked(checkRateLimit).mockResolvedValue({ allowed: true } as never);
+  vi.mocked(checkRateLimit).mockResolvedValue({ allowed: true, retryAfterMs: 0 });
   // `mockReset`, not `mockClear`: several tests below install a rejecting
   // implementation, and clearing only drops the call log — the rejection would
   // leak into every test after it and fail them somewhere unrelated.
@@ -184,7 +184,7 @@ describe("enterDemoAction instrumentation", () => {
   });
 
   it("counts nothing when the rate limiter refused the attempt", async () => {
-    vi.mocked(checkRateLimit).mockResolvedValue({ allowed: false } as never);
+    vi.mocked(checkRateLimit).mockResolvedValue({ allowed: false, retryAfterMs: 1000 });
 
     expect(await enterDemo(demoForm({ role: "owner", source: "pricing" }))).toBe(
       "/sign-in?error=demo",

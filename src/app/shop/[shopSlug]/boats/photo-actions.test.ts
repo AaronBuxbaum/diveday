@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { signInAtFakeGate } from "@/test/fake-session";
 import { redirectedTo } from "@/test/harness";
+import { EMPTY_DB } from "@/test/sentinel-db";
 
 const mocks = vi.hoisted(() => ({
   save: vi.fn(),
@@ -38,7 +39,7 @@ function form() {
 beforeEach(() => {
   signInAtFakeGate("captain", { personId: "staff", shop: { id: "our-shop", slug: "blue-mantis" } });
   vi.clearAllMocks();
-  vi.mocked(getDb).mockResolvedValue({} as never);
+  vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
   mocks.block.mockResolvedValue(undefined);
   mocks.save.mockResolvedValue({ ok: true, boat: { photoUrl: "old" } });
   mocks.replace.mockResolvedValue(true);

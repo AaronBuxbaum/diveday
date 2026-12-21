@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { EMPTY_DB } from "@/test/sentinel-db";
 import "@/test/fake-i18n-request";
 import { getDb } from "@/db/client";
 import "@/test/harness";
@@ -24,7 +25,7 @@ const { RehearsalBanner } = await import("./RehearsalBanner");
 const TRIP = "11111111-1111-4111-8111-111111111111";
 
 beforeEach(() => {
-  vi.mocked(getDb).mockResolvedValue({} as never);
+  vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
 });
 afterEach(cleanup);
 

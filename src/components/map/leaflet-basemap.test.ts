@@ -40,8 +40,9 @@ const answer = (status: number, body: unknown) => {
 const withWebGL2 = () =>
   vi
     .spyOn(HTMLCanvasElement.prototype, "getContext")
-    .mockImplementation(((kind: string) =>
-      kind === "webgl2" ? ({} as WebGL2RenderingContext) : null) as never);
+    .mockImplementation((kind: string) =>
+      kind === "webgl2" ? ({} as WebGL2RenderingContext) : null,
+    );
 const STYLE = { version: 8, sources: {}, layers: [{ id: "place-names", type: "symbol" }] };
 
 afterEach(() => {

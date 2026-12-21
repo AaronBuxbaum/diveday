@@ -13,7 +13,11 @@ const base: GearToPackInput = {
   lunch: null,
 };
 
-const diver = (bookingId: string, fullName: string, state = "rents" as const) => ({
+const diver = (
+  bookingId: string,
+  fullName: string,
+  state: GearToPackInput["checklist"]["diverLines"][number]["state"] = "rents",
+) => ({
   bookingId,
   personId: `p-${bookingId}`,
   fullName,
@@ -36,8 +40,8 @@ describe("gearToPack", () => {
           diver("a", "Ana"),
           diver("b", "Ben"),
           diver("c", "Cy"),
-          diver("d", "Dee", "own_kit" as never),
-          diver("e", "Eve", "not_recorded" as never),
+          diver("d", "Dee", "own_kit"),
+          diver("e", "Eve", "not_recorded"),
         ],
         diversWithIncompleteFit: [
           { fullName: "Ben", personId: "p-b", state: "incomplete", missing: ["bcd"] },
@@ -67,6 +71,9 @@ describe("gearToPack", () => {
             ],
             fitAtCheckIn: false,
             drysuitWeightCheck: false,
+            drysuitFinFit: false,
+            drysuitGloves: false,
+            notOffered: false,
           },
           {
             kind: "weights",
@@ -75,6 +82,9 @@ describe("gearToPack", () => {
             divers: [{ bookingId: "c", fullName: "Cy" }],
             fitAtCheckIn: false,
             drysuitWeightCheck: true,
+            drysuitFinFit: false,
+            drysuitGloves: false,
+            notOffered: false,
           },
           {
             kind: "weights",
@@ -83,8 +93,11 @@ describe("gearToPack", () => {
             divers: [{ bookingId: "d", fullName: "Dee" }],
             fitAtCheckIn: false,
             drysuitWeightCheck: false,
+            drysuitFinFit: false,
+            drysuitGloves: false,
+            notOffered: false,
           },
-        ] as never,
+        ],
       },
     });
     expect(summary.weights).toEqual({ unsaid: ["Ana", "Ben"] });
@@ -99,8 +112,11 @@ describe("gearToPack", () => {
     expect(
       gearToPack({
         ...base,
-        lunch: { count: 14 } as never,
-        hotelPickups: [{}, {}] as never,
+        lunch: { count: 14 },
+        hotelPickups: [
+          { bookingId: "a", diverName: "Ana", hotelPickupLocation: "Reef Hotel", pickupTime: null },
+          { bookingId: "b", diverName: "Ben", hotelPickupLocation: "Reef Hotel", pickupTime: null },
+        ],
       }),
     ).toMatchObject({ lunch: 14, pickups: 2 });
   });

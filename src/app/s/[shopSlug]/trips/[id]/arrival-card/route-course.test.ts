@@ -1,4 +1,5 @@
 import "@/test/fake-rate-limit";
+import { EMPTY_DB } from "@/test/sentinel-db";
 import "@/test/fake-request-ip";
 import { NextRequest } from "next/server";
 import { getDb } from "@/db/client";
@@ -91,5 +92,5 @@ it("preserves pickup precedence and capability refusal", async () => {
 });
 
 beforeEach(() => {
-  vi.mocked(getDb).mockResolvedValue({} as never);
+  vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
 });

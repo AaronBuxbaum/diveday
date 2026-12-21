@@ -5,8 +5,10 @@ import { addToWaitlistAction } from "@/app/shop/[shopSlug]/trips/[id]/roster-sea
 import { getDb } from "@/db/client";
 import { createDiver, findSimilarDivers } from "@/features/people/divers/store";
 import { discardFormDraft } from "@/features/platform/form-drafts";
+import { aPerson } from "@/test/diver-profile";
 import { signInAtFakeGate } from "@/test/fake-session";
 import { Redirected } from "@/test/harness";
+import { aSimilarDiver } from "@/test/similar-diver";
 import { createDiverFormAction } from "./add-diver-actions";
 
 /** The new-diver form's action. */
@@ -58,7 +60,7 @@ beforeEach(() => {
   vi.mocked(getDb).mockResolvedValue({ db: "handle" } as never);
   signInAtFakeGate("captain", { personId: "staff", shop: { id: SHOP_ID, slug: "blue-mantis" } });
   vi.mocked(findSimilarDivers).mockResolvedValue([]);
-  vi.mocked(createDiver).mockResolvedValue({ id: DIVER_ID } as never);
+  vi.mocked(createDiver).mockResolvedValue(aPerson({ id: DIVER_ID }));
 });
 
 afterEach(() => vi.clearAllMocks());
@@ -96,7 +98,7 @@ describe("createDiverFormAction", () => {
   });
 
   it("asks before creating a second person with a name already on file", async () => {
-    vi.mocked(findSimilarDivers).mockResolvedValue([{ id: DIVER_ID }] as never);
+    vi.mocked(findSimilarDivers).mockResolvedValue([aSimilarDiver({ id: DIVER_ID })]);
     const to = await landing({
       fullName: "Nadia Ruiz",
       email: "nadia@example.com",
@@ -134,7 +136,7 @@ describe("createDiverFormAction", () => {
   });
 
   it("creates anyway once the staffer has said it is someone new", async () => {
-    vi.mocked(findSimilarDivers).mockResolvedValue([{ id: "other" }] as never);
+    vi.mocked(findSimilarDivers).mockResolvedValue([aSimilarDiver({ id: "other" })]);
     await landing({ fullName: "Nadia Ruiz", email: "", phone: "", force: "true" });
     expect(findSimilarDivers).not.toHaveBeenCalled();
     expect(createDiver).toHaveBeenCalled();
@@ -191,7 +193,7 @@ describe("createDiverFormAction", () => {
   });
 
   it("says so when the diver could not be created", async () => {
-    vi.mocked(createDiver).mockResolvedValue(null as never);
+    vi.mocked(createDiver).mockResolvedValue(null);
     expect(await landing({ fullName: "Nadia Ruiz", email: "", phone: "" })).toBe(
       "/shop/blue-mantis/divers?add=1&notice=duplicate",
     );

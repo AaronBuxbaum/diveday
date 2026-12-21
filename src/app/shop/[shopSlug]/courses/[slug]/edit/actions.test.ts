@@ -16,6 +16,7 @@ import {
 import { storeCourseImage } from "@/lib/platform/storage";
 import { signInAtFakeGate } from "@/test/fake-session";
 import { NotFound, Redirected, redirectedTo } from "@/test/harness";
+import { aCourse } from "@/test/trip";
 
 vi.mock("@/features/training/courses/store", () => ({
   getCourseBySlug: vi.fn(),
@@ -64,14 +65,10 @@ async function pulledTo(mode: "preserve-shop-edits" | "replace-template-copy") {
 beforeEach(() => {
   vi.mocked(getDb).mockResolvedValue({} as never);
   signInAtFakeGate("captain", { personId: "staff", shop: { id: SHOP_ID, slug: "blue-mantis" } });
-  vi.mocked(getCourseBySlug).mockResolvedValue({
-    id: COURSE_ID,
-    slug: "open-water-diver",
-    heroImageUrl: null,
-    galleryPhotos: [],
-    learningMaterials: [],
-  } as never);
-  vi.mocked(editCourseContent).mockResolvedValue({ ok: true } as never);
+  vi.mocked(getCourseBySlug).mockResolvedValue(
+    aCourse({ id: COURSE_ID, slug: "open-water-diver" }),
+  );
+  vi.mocked(editCourseContent).mockResolvedValue({ ok: true, course: aCourse() });
 });
 
 /** A course page as the editor posts it: every content field, valid and blank. */
@@ -112,7 +109,12 @@ afterEach(() => vi.clearAllMocks());
 
 describe("pullCourseTemplateUpdatesAction", () => {
   it("uses the safe merge mode and revalidates both staff and public pages", async () => {
-    vi.mocked(pullCourseTemplateUpdates).mockResolvedValue({ status: "updated" } as never);
+    vi.mocked(pullCourseTemplateUpdates).mockResolvedValue({
+      status: "updated",
+      course: aCourse(),
+      mode: "preserve-shop-edits",
+      diff: [],
+    });
 
     expect(await pulledTo("preserve-shop-edits")).toBe(
       "/shop/blue-mantis/courses/open-water-diver/edit?notice=template-updated",
@@ -405,11 +407,11 @@ describe("saveCourseContentAction, with photos a refused save uploaded", () => {
     vi.mocked(queueAndAttemptMediaDeletion).mock.calls.map(([, input]) => input.url);
 
   beforeEach(() => {
-    vi.mocked(storeCourseImage).mockResolvedValue({ status: "stored", url: UPLOADED } as never);
+    vi.mocked(storeCourseImage).mockResolvedValue({ status: "stored", url: UPLOADED });
   });
 
   it("deletes the upload when the save conflicts with a newer edit", async () => {
-    vi.mocked(editCourseContent).mockResolvedValue({ ok: false, reason: "conflict" } as never);
+    vi.mocked(editCourseContent).mockResolvedValue({ ok: false, reason: "conflict" });
     const result = await saveCourseContentAction("open-water-diver", withHero());
     expect(result).toEqual({ ok: false, reason: "conflict" });
     expect(deleted()).toEqual([UPLOADED]);
@@ -420,7 +422,7 @@ describe("saveCourseContentAction, with photos a refused save uploaded", () => {
   });
 
   it("deletes the upload when the course vanished under the save", async () => {
-    vi.mocked(editCourseContent).mockResolvedValue({ ok: false, reason: "missing" } as never);
+    vi.mocked(editCourseContent).mockResolvedValue({ ok: false, reason: "missing" });
     await expect(saveCourseContentAction("open-water-diver", withHero())).rejects.toBeInstanceOf(
       NotFound,
     );
@@ -488,10 +490,10 @@ describe("saveCourseContentAction, with the summary's Spanish", () => {
  * 20260724-role-authorization).
  */
 describe("setCourseVisibilityAction", () => {
-  const ACTIVE_COURSE = { id: COURSE_ID, slug: "open-water-diver", isActive: true };
+  const ACTIVE_COURSE = aCourse({ id: COURSE_ID, slug: "open-water-diver", isActive: true });
 
   beforeEach(() => {
-    vi.mocked(getCourseBySlug).mockResolvedValue(ACTIVE_COURSE as never);
+    vi.mocked(getCourseBySlug).mockResolvedValue(ACTIVE_COURSE);
     vi.mocked(canPerson).mockImplementation(async (...asked) => asked[3] === "editCourseTemplates");
   });
 
@@ -521,7 +523,7 @@ describe("setCourseVisibilityAction", () => {
    */
   it("flips the standing the row has now, not the one the page was rendered with", async () => {
     // Somebody else hid it between the render and the tap.
-    vi.mocked(getCourseBySlug).mockResolvedValue({ ...ACTIVE_COURSE, isActive: false } as never);
+    vi.mocked(getCourseBySlug).mockResolvedValue({ ...ACTIVE_COURSE, isActive: false });
     await setCourseVisibilityAction({ slug: "open-water-diver", courseId: COURSE_ID });
 
     expect(setCourseVisibility).toHaveBeenCalledWith({}, SHOP_ID, COURSE_ID, true);
@@ -532,7 +534,7 @@ describe("setCourseVisibilityAction", () => {
    * way through the client: either way the pair no longer agrees, and nothing is toggled.
    */
   it("refuses when the slug and the bound id no longer name the same course", async () => {
-    vi.mocked(getCourseBySlug).mockResolvedValue({ ...ACTIVE_COURSE, id: "other-course" } as never);
+    vi.mocked(getCourseBySlug).mockResolvedValue({ ...ACTIVE_COURSE, id: "other-course" });
     await expect(
       setCourseVisibilityAction({ slug: "open-water-diver", courseId: COURSE_ID }),
     ).rejects.toBeInstanceOf(NotFound);

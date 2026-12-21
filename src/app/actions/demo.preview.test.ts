@@ -75,7 +75,7 @@ async function enter(id: unknown): Promise<string> {
 
 beforeEach(() => {
   vi.mocked(getDb).mockReset();
-  vi.mocked(checkRateLimit).mockResolvedValue({ allowed: true } as never);
+  vi.mocked(checkRateLimit).mockResolvedValue({ allowed: true, retryAfterMs: 0 });
   vi.mocked(sendNotification).mockReset();
   vi.mocked(sendNotification).mockResolvedValue({ status: "sent", providerMessageId: "m1" });
 });
@@ -194,7 +194,7 @@ describe("enterPreviewAction", () => {
   });
 
   it("looks nothing up for a throttled caller", async () => {
-    vi.mocked(checkRateLimit).mockResolvedValue({ allowed: false } as never);
+    vi.mocked(checkRateLimit).mockResolvedValue({ allowed: false, retryAfterMs: 1000 });
     const preview = await issuePreview(ctx.db, PROSPECT, NOW);
     vi.mocked(getDb).mockClear();
 

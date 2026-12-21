@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { EMPTY_DB } from "@/test/sentinel-db";
 import "@/test/fake-i18n-request";
 import { getDb } from "@/db/client";
 import type { StaffingView } from "@/features/crew-and-boats/staffing/store";
@@ -91,7 +92,7 @@ async function renderPage(person?: string, view?: string) {
 }
 
 beforeEach(() => {
-  vi.mocked(getDb).mockResolvedValue({} as never);
+  vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
   signInAtFakeGate("owner", {
     personId: VIEWER_ID,
     shop: {

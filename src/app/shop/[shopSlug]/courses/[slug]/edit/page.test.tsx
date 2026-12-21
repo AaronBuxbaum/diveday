@@ -10,6 +10,8 @@ import { loadTranslationBox } from "../../../_components/ShopTextTranslation";
 import EditCoursePage from "./page";
 import "@/test/harness";
 import { getDb } from "@/db/client";
+import { courseTemplateSnapshotFromCourse } from "@/lib/training/course-template-sync";
+import { aCourse } from "@/test/trip";
 
 vi.mock("@/components/FlashParams", () => ({ FlashParams: () => null }));
 vi.mock("@/components/ImageFileInput", () => ({ ImageFileInput: () => null }));
@@ -67,7 +69,7 @@ vi.mock("@/i18n/staff-messages", () => ({
   },
 }));
 
-const COURSE = {
+const COURSE = aCourse({
   id: "11111111-1111-4111-8111-111111111111",
   shopId: "22222222-2222-4222-8222-222222222222",
   title: "Open Water Diver",
@@ -76,30 +78,16 @@ const COURSE = {
   description: "The foundational course.",
   summary: "Learn to dive",
   overview: "Overview",
-  heroImageUrl: null,
-  heroImageAlt: null,
-  galleryPhotos: [],
   durationText: "3 days",
   groupSizeText: "8 students",
   minimumAge: 10,
   prerequisiteNote: "None",
   includes: ["Gear"],
-  excludes: [],
-  scheduleDays: [],
-  faqs: [],
-  learningMaterials: [],
   priceCents: 49900,
-  eLearningPriceCents: null,
-  minimumCertificationLevel: null,
-  isActive: true,
-  isIntroCourse: false,
-  nitroxCompatible: true,
-  includedRentalKinds: [],
   sourceTemplateSlug: "open-water-diver",
   sourceTemplateVersion: 1,
-  sourceTemplateSnapshot: {},
   createdAt: new Date("2026-08-01T00:00:00Z"),
-};
+});
 
 afterEach(() => cleanup());
 
@@ -120,15 +108,20 @@ describe("EditCoursePage template update panel", () => {
         rentalItems: ["bcd"],
       },
     });
-    vi.mocked(getCourseBySlug).mockResolvedValue(COURSE as never);
+    vi.mocked(getCourseBySlug).mockResolvedValue(COURSE);
     vi.mocked(getCourseTemplateUpdate).mockResolvedValue({
+      course: COURSE,
+      baseline: courseTemplateSnapshotFromCourse(COURSE),
+      current: courseTemplateSnapshotFromCourse(COURSE),
+      latest: courseTemplateSnapshotFromCourse(COURSE),
+      sourceTemplateSlug: "open-water-diver",
       currentVersion: 1,
       latestVersion: 2,
       diff: [
-        { field: "summary", shopChanged: false },
-        { field: "overview", shopChanged: true },
+        { field: "summary", shopChanged: false, current: "Learn to dive", latest: "Learn to dive" },
+        { field: "overview", shopChanged: true, current: "Overview", latest: "A newer overview" },
       ],
-    } as never);
+    });
 
     const page = await EditCoursePage({
       params: Promise.resolve({ shopSlug: "blue-mantis", slug: "open-water-diver" }),
@@ -165,8 +158,8 @@ describe("EditCoursePage sections", () => {
         rentalItems: ["bcd"],
       },
     });
-    vi.mocked(getCourseBySlug).mockResolvedValue(COURSE as never);
-    vi.mocked(getCourseTemplateUpdate).mockResolvedValue(null as never);
+    vi.mocked(getCourseBySlug).mockResolvedValue(COURSE);
+    vi.mocked(getCourseTemplateUpdate).mockResolvedValue(null);
     return render(
       await EditCoursePage({
         params: Promise.resolve({ shopSlug: "blue-mantis", slug: "open-water-diver" }),
@@ -249,8 +242,8 @@ describe("EditCoursePage nitrox box", () => {
         rentalItems: ["bcd"],
       },
     });
-    vi.mocked(getCourseBySlug).mockResolvedValue(COURSE as never);
-    vi.mocked(getCourseTemplateUpdate).mockResolvedValue(null as never);
+    vi.mocked(getCourseBySlug).mockResolvedValue(COURSE);
+    vi.mocked(getCourseTemplateUpdate).mockResolvedValue(null);
     render(
       await EditCoursePage({
         params: Promise.resolve({ shopSlug: "blue-mantis", slug: "open-water-diver" }),

@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { aDiveSite } from "@/test/dive-briefing";
+import { aCourse, aTrip, aTripRow } from "@/test/trip";
 import { fullTripAlternatives, type OtherBoatsWhere, worthALookList } from "./other-boats";
 
 const where: OtherBoatsWhere = {
@@ -9,37 +11,49 @@ const where: OtherBoatsWhere = {
 };
 const now = new Date("2026-07-21T13:30:00Z");
 
-const trip = {
+const trip = aTrip({
   id: "00000000-0000-4000-8000-000000000001",
   courseId: null,
   diveSite: { id: "site-a", difficultyLevel: "advanced" },
   startsAt: new Date("2026-07-25T12:00:00Z"),
   capacity: 10,
   booked: 10,
-} as never;
+});
+
+type Requirement = NonNullable<Parameters<typeof fullTripAlternatives>[1]["ceiling"]>;
+type CandidateOverrides = {
+  diveSiteId?: string | null;
+  courseId?: string | null;
+  seriesId?: string | null;
+  startsAt?: Date;
+  requirement?: Requirement | null;
+};
 
 /** `diveSiteId` names the site the departure's first chosen dive is at; null is no site yet. */
-const candidate = (id: string, overrides: Record<string, unknown> = {}) => {
+const candidate = (id: string, overrides: CandidateOverrides = {}) => {
   const { diveSiteId = "site-a", ...rest } = overrides;
   return {
-    id,
-    title: `Boat ${id}`,
-    courseId: null,
-    diveSite: diveSiteId ? { id: diveSiteId, difficultyLevel: "advanced" } : null,
-    startsAt: new Date("2026-07-26T12:00:00Z"),
-    capacity: 10,
-    booked: 2,
+    ...aTripRow(),
+    ...aTrip({
+      id,
+      title: `Boat ${id}`,
+      courseId: null,
+      diveSite: diveSiteId ? { id: diveSiteId, difficultyLevel: "advanced" } : null,
+      startsAt: new Date("2026-07-26T12:00:00Z"),
+      capacity: 10,
+      booked: 2,
+    }),
     ...rest,
   };
 };
 
 /** The board as the page reads it: each departure's own ask, and the read boat's as the ceiling. */
-const board = (
-  departures: ReturnType<typeof candidate>[],
-  ceiling: Record<string, unknown> | null = null,
-) => ({ departures: departures.map((row) => ({ requirement: null, ...row })), ceiling }) as never;
+const board = (departures: ReturnType<typeof candidate>[], ceiling: Requirement | null = null) => ({
+  departures: departures.map((row) => ({ requirement: null, ...row })),
+  ceiling,
+});
 
-const openWater = {
+const openWater: Requirement = {
   minimumCertificationLevel: "open_water",
   requiredSpecialties: [],
   requiresNitrox: false,
@@ -75,7 +89,7 @@ describe("fullTripAlternatives", () => {
 
 describe("fullTripAlternatives on a repeating departure", () => {
   // This Saturday is full and next Saturday has room.
-  const saturday = { ...(trip as object), seriesId: "run-sat" } as never;
+  const saturday = { ...trip, seriesId: "run-sat" };
 
   it("offers the run's next date first, as its own reason", () => {
     const rows = fullTripAlternatives(
@@ -98,7 +112,7 @@ describe("fullTripAlternatives on a repeating departure", () => {
 });
 
 describe("neither list offers a boat that asks more (fourth UX review, item 10)", () => {
-  const deepWreck = {
+  const deepWreck: Requirement = {
     minimumCertificationLevel: "advanced_open_water",
     requiredSpecialties: [],
     requiresNitrox: true,
@@ -114,7 +128,7 @@ describe("neither list offers a boat that asks more (fourth UX review, item 10)"
   });
 
   it("drops it from an open boat's list too, though it is also a morning boat", () => {
-    const open = { ...(trip as object), booked: 2, diveSite: null } as never;
+    const open = { ...trip, booked: 2, diveSite: null };
     const morning = new Date("2026-07-26T12:00:00Z");
     const rows = worthALookList(
       open,
@@ -137,15 +151,15 @@ describe("neither list offers a boat that asks more (fourth UX review, item 10)"
  */
 describe("a first-timer's course session is only offered its own course", () => {
   const dsd = {
-    ...(trip as object),
+    ...trip,
     courseId: "dsd",
-    course: { minimumCertificationLevel: null },
+    course: aCourse({ minimumCertificationLevel: null }),
     diveSite: null,
-  } as never;
+  };
   const morning = new Date("2026-07-26T12:00:00Z");
 
   it("drops the unrated reef from an open session's list and keeps the next session", () => {
-    const open = { ...(dsd as object), booked: 2 } as never;
+    const open = { ...dsd, booked: 2 };
     const rows = worthALookList(
       open,
       board([
@@ -159,7 +173,7 @@ describe("a first-timer's course session is only offered its own course", () => 
 
   it("drops it from a full session's list too", () => {
     const rows = fullTripAlternatives(
-      { ...(dsd as object), diveSite: { id: "site-a", difficultyLevel: "advanced" } } as never,
+      { ...dsd, diveSite: aDiveSite({ id: "site-a", difficultyLevel: "advanced" }) },
       board([candidate("reef"), candidate("dsd-2", { courseId: "dsd", diveSiteId: null })]),
       where,
     );
@@ -169,7 +183,7 @@ describe("a first-timer's course session is only offered its own course", () => 
 
 describe("worthALookList", () => {
   it("never offers the departure the diver is reading", () => {
-    const rows = worthALookList(trip, board([candidate((trip as { id: string }).id)]), {
+    const rows = worthALookList(trip, board([candidate(trip.id)]), {
       ...where,
       now,
     });

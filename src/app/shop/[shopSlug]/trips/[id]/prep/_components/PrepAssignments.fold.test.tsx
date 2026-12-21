@@ -6,7 +6,7 @@ import type { TripPrep } from "@/features/trips/trip-prep/store";
 import type { GearServiceState } from "@/lib/gear/gear";
 import { PrepAssignments } from "./PrepAssignments";
 import { assignmentRowIsSettled } from "./prep-lines";
-import { prepFor, t, viewOf } from "./prep-test-fixtures";
+import { diver, prepFor, t, viewOf } from "./prep-test-fixtures";
 
 afterEach(cleanup);
 
@@ -15,7 +15,13 @@ afterEach(cleanup);
  * row for anyone who still needs something.
  */
 
-const unit = (n: number, extra: Record<string, unknown> = {}) => ({
+type Row = TripPrep["assignmentRows"][number];
+type AssignedUnit = Row["assigned"][number];
+
+const unit = (
+  n: number,
+  extra: Partial<Pick<AssignedUnit, "status" | "serviceConcern">> = {},
+): AssignedUnit => ({
   reservationId: `r${n}`,
   gearItemId: `u${n}`,
   bookingId: "b1",
@@ -29,21 +35,19 @@ const unit = (n: number, extra: Record<string, unknown> = {}) => ({
   serviceNote: null,
   serviceState: { state: "no_clock" } as GearServiceState,
   serviceConcern: false,
+  thicknessMm: null,
   ...extra,
 });
 
-type Row = TripPrep["assignmentRows"][number];
-
-const row = (over: Partial<Record<keyof Row, unknown>> = {}): Row =>
-  ({
-    diver: { bookingId: "b1", fullName: "Carmen Ruiz" },
-    assigned: [unit(1), unit(2)],
-    wanted: [],
-    handedOver: true,
-    needsStaffFit: null,
-    counterHeld: [],
-    ...over,
-  }) as never;
+const row = (over: Partial<Row> = {}): Row => ({
+  diver: diver(1, "Carmen Ruiz"),
+  assigned: [unit(1), unit(2)],
+  wanted: [],
+  handedOver: true,
+  needsStaffFit: null,
+  counterHeld: [],
+  ...over,
+});
 
 function renderRows(...rows: Row[]) {
   const base = prepFor();
@@ -64,7 +68,7 @@ describe("assignmentRowIsSettled", () => {
     expect(assignmentRowIsSettled(t, row())).toBe(true);
   });
 
-  it.each([
+  it.each<[string, Partial<Row>]>([
     ["a piece still to pick", { wanted: [{ kind: "bcd", size: "L" }] }],
     ["a set not yet handed over", { handedOver: false }],
     ["a staff fit flag", { needsStaffFit: { note: null } }],

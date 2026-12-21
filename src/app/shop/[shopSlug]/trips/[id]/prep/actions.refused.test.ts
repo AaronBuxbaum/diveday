@@ -4,6 +4,7 @@ import { getDb } from "@/db/client";
 import { PREP_SECTION_ID } from "@/lib/trips/element-id";
 import { signInAtFakeGate } from "@/test/fake-session";
 import { redirectedTo } from "@/test/harness";
+import { EMPTY_DB } from "@/test/sentinel-db";
 import { releaseGearUnitAction, returnTripGearSetAction } from "./actions";
 
 /** **A gear form that fails its checks lands back where it was, saying so**. */
@@ -19,7 +20,7 @@ afterEach(() => vi.clearAllMocks());
 
 beforeEach(() => {
   signInAtFakeGate("captain", { shop: { id: "shop", slug: "reef" } });
-  vi.mocked(getDb).mockResolvedValue({} as never);
+  vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
 });
 
 describe("a refused gear form", () => {

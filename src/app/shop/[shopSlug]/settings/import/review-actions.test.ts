@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { signInAtFakeGate } from "@/test/fake-session";
+import { EMPTY_DB } from "@/test/sentinel-db";
 import "@/test/harness";
 import { getDb } from "@/db/client";
 
@@ -52,7 +53,7 @@ function form(kind: string, files: string[], mappings: string[][], types: string
   return data;
 }
 beforeEach(() => {
-  vi.mocked(getDb).mockResolvedValue({} as never);
+  vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
   vi.clearAllMocks();
   vi.mocked(canPerson).mockImplementation(async (...asked) => asked[3] === "importShopData");
   signInAtFakeGate("captain", {

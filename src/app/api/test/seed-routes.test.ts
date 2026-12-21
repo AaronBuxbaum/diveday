@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import "@/test/harness";
+import { EMPTY_DB } from "@/test/sentinel-db";
+import { aShop } from "@/test/shop";
 
 /**
  * The auth gate on every handler under `/api/test/*`, found by walking the route files rather than
@@ -149,7 +151,7 @@ describe("DELETE /api/test/shop", () => {
         throw new Error("a real shop was about to be dropped");
       },
     } as never);
-    vi.mocked(getShopBySlug).mockResolvedValue({ id: "shop-1", isDemo: false } as never);
+    vi.mocked(getShopBySlug).mockResolvedValue(aShop({ id: "shop-1", isDemo: false }));
     const response = await shopDoor.DELETE(dropRequest("a-real-dive-shop", `Bearer ${secret}`));
     expect(await response.json()).toEqual({ ok: true, dropped: false });
     expect(deleted).toEqual([]);
@@ -182,7 +184,7 @@ describe("POST /api/test/shop — the caller-supplied slug", () => {
   });
 
   it("refuses a real shop, however well-formed the slug naming it", async () => {
-    vi.mocked(getShopBySlug).mockResolvedValue({ id: "shop-1", isDemo: false } as never);
+    vi.mocked(getShopBySlug).mockResolvedValue(aShop({ id: "shop-1", isDemo: false }));
     const response = await shopDoor.POST(
       connectRequest({ slug: "a-real-dive-shop", facts: ["stripeAccount"] }),
     );
@@ -277,22 +279,19 @@ describe.each(demoFixtureRoutes.map((route) => ({ ...route, label: route.label ?
      * none of them, and a demo shop's request reaching one is the proof it went past the gate.
      */
     const touched: string[] = [];
-    const recordingDb = new Proxy(
-      {},
-      {
-        get(_target, property) {
-          if (property === "then") return undefined;
-          return () => {
-            touched.push(String(property));
-            throw new Error(`stub database: ${String(property)}`);
-          };
-        },
+    const recordingDb = new Proxy(EMPTY_DB, {
+      get(_target, property) {
+        if (property === "then") return undefined;
+        return () => {
+          touched.push(String(property));
+          throw new Error(`stub database: ${String(property)}`);
+        };
       },
-    );
+    });
 
     beforeEach(() => {
       touched.length = 0;
-      vi.mocked(getDb).mockResolvedValue(recordingDb as never);
+      vi.mocked(getDb).mockResolvedValue(recordingDb);
     });
 
     async function call(): Promise<Response | "threw"> {
@@ -323,7 +322,7 @@ describe.each(demoFixtureRoutes.map((route) => ({ ...route, label: route.label ?
     }
 
     it("refuses a real shop, and writes nothing", async () => {
-      vi.mocked(getShopBySlug).mockResolvedValue({ id: "shop-1", isDemo: false } as never);
+      vi.mocked(getShopBySlug).mockResolvedValue(aShop({ id: "shop-1", isDemo: false }));
       await expectOneRefusal(await call());
     });
 
@@ -332,13 +331,15 @@ describe.each(demoFixtureRoutes.map((route) => ({ ...route, label: route.label ?
     });
 
     it("lets a demo shop through", async () => {
-      vi.mocked(getShopBySlug).mockResolvedValue({
-        id: "shop-1",
-        slug: SHOP,
-        name: "Minted",
-        timezone: "America/New_York",
-        isDemo: true,
-      } as never);
+      vi.mocked(getShopBySlug).mockResolvedValue(
+        aShop({
+          id: "shop-1",
+          slug: SHOP,
+          name: "Minted",
+          timezone: "America/New_York",
+          isDemo: true,
+        }),
+      );
       const response = await call();
       if (response !== "threw") {
         expect(
