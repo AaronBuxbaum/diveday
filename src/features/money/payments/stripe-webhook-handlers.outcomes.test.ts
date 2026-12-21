@@ -50,7 +50,9 @@ vi.mock("./stripe-events", async (importOriginal) => ({
 const DB = {} as DbExecutor;
 const OCCURRED_AT = new Date("2026-09-01T12:00:00Z");
 const SOURCE_LOOKUP: PaymentSourceLookup = {
-  findSource: async () => ({ status: "not_configured" }),
+  findSource: async () => {
+    throw new Error("no handler under test asks Stripe about a payment source");
+  },
 };
 
 async function deliver(

@@ -45,7 +45,11 @@ const { dispatchIntegrationsAfterResponse } = await import("@/features/shop-setu
 const events = await import("./stripe-events");
 
 const db = {} as AppDb;
-const lookup: PaymentSourceLookup = { findSource: async () => ({ status: "not_configured" }) };
+const lookup: PaymentSourceLookup = {
+  findSource: async () => {
+    throw new Error("no handler under test asks Stripe about a payment source");
+  },
+};
 const OCCURRED_AT = new Date(Date.UTC(2026, 9, 3, 12));
 const ORDER = anOrder({ id: "ord_1", shopId: "shop_1" });
 
