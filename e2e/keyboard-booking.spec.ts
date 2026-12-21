@@ -24,7 +24,11 @@ type FocusStop = {
   readonly insideDialog: boolean;
 };
 
-/** A client-side navigation keeps the `window`, so the previous stop must be forgotten. */
+/**
+ * A client-side navigation keeps the `window`, so the previous stop must be forgotten. After one,
+ * the staff shell moves focus to the new page's `h1` (`RouteFocus`, #2638),
+ * so the first Tab is the first control after the heading.
+ */
 async function beginWalk(page: Page): Promise<void> {
   await page.evaluate(() => {
     (window as Window & { __kbPrev?: HTMLElement | null }).__kbPrev = null;
@@ -75,6 +79,9 @@ async function snapshotFocus(
             : Node.DOCUMENT_POSITION_PRECEDING),
       );
     held.__kbPrev = el;
+    // `closest`, not a document-wide `querySelector`: the question is whether
+    // *this* element sits inside a modal, and the staff chrome can have more
+    // than one dialog in the tree at a time.
     const insideDialog = el.closest('[role="dialog"], [role="alertdialog"]') !== null;
     const role = el.getAttribute("role");
     const labelled =
@@ -192,7 +199,7 @@ test("a booking can be seated with the keyboard alone, and says so out loud", as
 
   const diver = `Keyboard Kelly ${e2eNow().getTime()}`;
 
-  // Leg 1: reach the search from a cold page; the dialog must be escapable.
+  // Reach the search from a cold page; the dialog must be escapable.
   await page.goto("/shop/blue-mantis");
   await expect(page.getByRole("button", { name: "Search" })).toBeVisible();
   await beginWalk(page);
@@ -308,6 +315,10 @@ test("a booking can be seated with the keyboard alone, and says so out loud", as
   ).toBeVisible();
 
   // Announced, not merely rendered: the sentence must arrive as a live-region mutation.
+  // The e2e fleet
+  // configures no email provider, so seating always resolves to the
+  // waiver-undelivered wording (`SEAT_SURFACES.departure` →
+  // `trips.notices.diverAddedWaiverUndelivered`).
   await expect
     .poll(async () => (await announcements(page)).join(" | "), {
       message: "seating the diver never reached a live region",

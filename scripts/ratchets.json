@@ -19,7 +19,15 @@
   },
   "comment-total": {
     "//": "Counted comment lines under each folder of src, under e2e and in the non-test .mjs files of scripts. Written by `node scripts/check-comment-total.mjs --write`. Each number may only go down; see scripts/check-comment-total.mjs.",
-    "e2e": 9896,
+    "//absorbed": [
+      {
+        "why": "Round 81 referee: restored 35 verbatim origin/main comment lines in eight e2e specs that carried non-obvious reasons; still below origin/main",
+        "files": {
+          "e2e": "9896 -> 9931"
+        }
+      }
+    ],
+    "e2e": 9931,
     "scripts": 9595,
     "src": 426,
     "src/app": 30748,

@@ -21,6 +21,16 @@ const requestApprovedRatioOpenCopy = staffTranslator("en-US")(
  * The staffing week (`/shop/[shopSlug]/staffing`). The grid and the day list are both in the DOM,
  * one hidden by CSS: the fleet drives at 1279px, so role queries reach the grid; a text query takes
  * the first visible match. The seeded week is clean, so assertions name their own departure.
+ *
+ * - The frozen clock puts today at
+ *   Tuesday 21 July 2026, 09:30 in the shop's own zone — so the default week
+ *   is Mon 20 – Sun 26 July and it is never empty.
+ * - Paging is `?week=<ISO Monday>`, the schedule board's own grammar
+ *   (`src/lib/crew-and-boats/week-board.ts`). The window form this replaced is gone, and with
+ *   it the `?from=`/`?to=` params — an old link is ignored, not refused.
+ * - **The seeded week is a clean week.** The DOM-M3 charter (the divemaster
+ *   driving, the captain on the lines) sails a week out, past this one
+ *   (`seed/trips.ts`); today's reef boat is crewed the ordinary way.
  */
 
 const STAFFING = "/shop/blue-mantis/staffing";
@@ -329,6 +339,10 @@ test.describe("approving a divemaster onto an intro session over its ratio", () 
       const ownerCell = sessionCell(page, title, asked);
       await expect(ownerCell.getByText(asked, { exact: true })).toBeVisible();
       await expect(ownerCell.getByText(requestWontCloseCopy)).toBeVisible();
+      // A press on the server-rendered Approve while the page is still
+      // hydrating is lost (React #418 in CI 2026-10-12 and -13); the `goto`
+      // above returned only once React owned the page (`settleStaffHydration`
+      // in e2e/fixtures.ts).
       // Waiting on the POST names which half failed: no POST, or a different notice.
       const answered = page.waitForResponse(
         (response) =>

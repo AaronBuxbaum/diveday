@@ -19,11 +19,14 @@ const openCourseSection = (page: Page, id: string) =>
 /** The staff header's Search button also publishes `data-hydrated`, so a bare match fails strict mode. */
 const editorHydrated = (page: Page) => page.locator('[data-hydrated="true"]:has([name="summary"])');
 
-// A shop of its own: this flips `courses.is_active`, which the per-test reset keeps.
+// A shop of its own: this flips `courses.is_active`, which the per-test reset
+// does not put back.
 test("a hidden course answers 404 to a bare URL, and opens from the editor's Preview", async ({
   page,
   privateShop,
 }) => {
+  // Several sequential navigations; same aggregate-cost reasoning as the
+  // toggle-live test above.
   test.setTimeout(30_000);
   const publicUrl = `/s/${privateShop.slug}/courses/discover-scuba-diving`;
   // The button and the "Hidden from divers" line flip in place: wait on that, not a navigation.

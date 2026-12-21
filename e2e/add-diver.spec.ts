@@ -124,7 +124,12 @@ test("staff adds a walk-in diver, and keeps a private note about them", async ({
 test("staff wait-lists a diver once the trip is full, and invites them to a seat", async ({
   page,
 }) => {
-  // A held send counts eight seconds down (20260906-before-you-ask) after a full trip and a wait-listed diver.
+  // A held send counts eight seconds down before it leaves (ADR
+  // 20260906-before-you-ask, decision 2), after a new trip filled by a walk-in
+  // and a wait-listed diver. Measured 2026-10-24 by trace: 8.1s of fixtures
+  // (sign-in storage and the per-test reset), 15s from the new trip to the
+  // wait list, then the 8s hold: 31s, past 30 every local run. Split, each
+  // half would build the same full trip.
   test.setTimeout(45_000);
   await openNewTripWithWalkIn(page, "Wait-list Test Trip");
 

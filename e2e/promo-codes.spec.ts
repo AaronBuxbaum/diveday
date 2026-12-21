@@ -93,10 +93,16 @@ test.describe("as owner", () => {
 
     const failed = page.locator("li").filter({ hasText: "E2ETEST" }).filter({ visible: true });
     await expect(failed.getByText("Failed at Stripe")).toBeVisible();
+    // No switch-on/off affordance: enabling it would validate locally then
+    // fail at checkout, which is worse than staying visibly broken. "Copy
+    // code", "Try again", and "Delete" are all legitimate for a failed row.
     await expect(failed.getByRole("button", { name: /^Switch/ })).toHaveCount(0);
   });
 
   test("a fixed-amount code says it comes off once per booking", async ({ page, request }) => {
+    // Owner decision 2026-10-09 (amendment to ADR 20260729-shop-promo-codes):
+    // "$20 off" is per booking, not per diver. The row says so in its own
+    // words, even when Stripe refused to mint it.
     await seedFacts(request, ["stripeAccount"]);
     await page.goto("/shop/blue-mantis/promos");
     await openNewCodeForm(page);
