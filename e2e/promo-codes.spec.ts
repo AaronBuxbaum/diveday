@@ -8,28 +8,16 @@ import { seedFacts } from "./shop-facts";
 const promosNotAuthorizedCopy = staffTranslator("en-US")("shared.refusal.promosNotAuthorized");
 const stripeHintCopy = diverTranslator("en-US")("booking.stripeHint");
 
-/**
- * The seven-field composer is a panel the header's "New code" opens (`?add=1`,
- * like Record purchase): reading the ledger is daily and writing a code is a
- * few times a season. It also opens on a refusal bounced back onto one of its
- * boxes; everywhere a spec *types* a new code, it opens it first.
- */
+/** The composer is a panel the header's "New code" opens; every spec that types a code opens it first. */
 async function openNewCodeForm(page: Page) {
   await page.getByRole("link", { name: "New code" }).click();
   await expect(page.locator("#new-code")).toBeVisible();
 }
 
-/**
- * Shop-wide promo codes (docs ADR 20260729-shop-promo-codes). The fleet has no
- * real `STRIPE_SECRET_KEY`, so a *create* here always fails at the Stripe step
- * — which is itself the behaviour worth pinning: the row survives as visible
- * evidence, reads as `failed`, and can never discount anything. The seeded
- * codes cover the live-code surface.
- */
+// The fleet has no real STRIPE_SECRET_KEY, so a create always fails at Stripe and the row reads `failed`.
 
 test("the promo page is owner/manager work, not open to every staff member", async ({ page }) => {
   await page.goto("/shop/blue-mantis/promos");
-  // Signed out, the staff gate sends an anonymous visitor to sign in.
   await expect(page).toHaveURL(/\/sign-in/);
 });
 
@@ -39,28 +27,12 @@ test.describe("as captain", () => {
   test("a non-owner is bounced with the promo-specific refusal, not a generic one", async ({
     page,
   }) => {
-    // A captain has no use for promo codes (they discount real money). The
-    // landing must show *why Promos refused*, not a message about a surface
-    // they never asked for (task 82, UX persona 11 "Kai"). That landing is
-    // Today now: it used to be Settings, which takes the same owner/manager
-    // gate this captain just failed, so it bounced them again and the
-    // promo-specific reason was lost on the way.
     await page.goto("/shop/blue-mantis/promos");
-    // Not a URL assertion alone: FlashParams strips `?notice=promos-not-authorized`
-    // via history.replaceState shortly after mount — the rendered banner is
-    // the stable signal.
+    // FlashParams strips `?notice=` via history.replaceState, so the rendered banner is the signal.
     await expect(page).toHaveURL(/\/shop\/blue-mantis(\?.*)?$/);
-    // Scoped to the notice region and filtered by text. `role="status"`, not
-    // `role="alert"`: Today renders an authorization landing in ShopNotice's
-    // *warning* tone, where Settings used danger — this test asserted the
-    // Settings shape and had to move with the landing. The filter also keeps
-    // Next's own always-present `#__next-route-announcer__` out, which carries
-    // a live-region role too and matches the moment FlashParams'
-    // `history.replaceState` above makes the router treat this as a navigation.
+    // The text filter keeps Next's `#__next-route-announcer__` live region out.
     const flash = page.getByRole("status").filter({ hasText: "Promo codes are limited" });
     await expect(flash).toContainText(promosNotAuthorizedCopy);
-    // Still the promo-specific reason, never a message about a surface this
-    // captain never asked for — the whole point of the separate notice code.
     await expect(flash).not.toContainText(
       staffTranslator("en-US")("settings.main.notice.notAuthorized"),
     );
@@ -85,11 +57,6 @@ test.describe("as owner", () => {
     await expect(standing.getByText(/Trips and courses/)).toBeVisible();
     await expect(standing.getByText(/Redeemed 1 time/)).toBeVisible();
 
-    // Slice 9g of ADR 20260827-the-shops-shelves: whether a code is working
-    // now is a fact a whole run of them shares, so it is a group heading said
-    // once — not a "Live" pill down every row, which was a badge marking the
-    // expected state. The standing code sits under Live; the expired one sits
-    // under Ended rather than carrying "Not live right now" of its own.
     const live = page.getByRole("list", { name: "Live" });
     await expect(live.locator("li").filter({ hasText: "REEF10" })).toHaveCount(1);
     await expect(page.getByText("Live", { exact: true })).toHaveCount(1);
@@ -115,7 +82,6 @@ test.describe("as owner", () => {
     page,
     request,
   }) => {
-    // Unlocks the "not_connected" gate without ever calling real Stripe.
     await seedFacts(request, ["stripeAccount"]);
     await page.goto("/shop/blue-mantis/promos");
     await openNewCodeForm(page);
@@ -154,15 +120,10 @@ test.describe("as owner", () => {
     page,
     request,
   }) => {
-    // The refusal names one box, so it belongs on that box. It used to render
-    // as a page-level banner under the `<h1>` — above six fields, telling a
-    // staffer "that code is taken" without saying which of the things they
-    // just typed was the code.
     await seedFacts(request, ["stripeAccount"]);
     await page.goto("/shop/blue-mantis/promos");
 
-    // REEF10 is seeded, so this is a genuine duplicate. The composer is a door:
-    // nothing to type into until it is opened.
+    // REEF10 is seeded, so this is a genuine duplicate.
     await expect(page.getByRole("textbox", { name: "Code" })).toHaveCount(0);
     await openNewCodeForm(page);
     await page.getByRole("textbox", { name: "Code" }).fill("REEF10");
@@ -171,13 +132,9 @@ test.describe("as owner", () => {
 
     const codeBox = page.getByRole("textbox", { name: "Code" });
     await expect(codeBox).toHaveAttribute("aria-invalid", "true");
-    // The message is the box's own description, which is what a screen reader
-    // reads when the cursor lands there — and the cursor does land there.
     const describedBy = await codeBox.getAttribute("aria-describedby");
     expect(describedBy).toBeTruthy();
-    // Matched by attribute, not `#id`: `Field` mints the id with React's
-    // `useId()`, whose output carries characters a bare CSS id selector
-    // cannot express.
+    // By attribute, not `#id`: React's `useId()` output is not a bare CSS id.
     await expect(page.locator(`[id="${describedBy}"]`)).toContainText(/already/i);
     await expect(codeBox).toBeFocused();
   });
@@ -197,9 +154,6 @@ test.describe("as owner", () => {
     const failed = page.locator("li").filter({ hasText: "E2EUNDO" }).filter({ visible: true });
     await expect(failed.getByText("Failed at Stripe")).toBeVisible();
 
-    // A code that never went live needs no confirm dialog to delete (docs/design/principles.md
-    // #7): it's gone immediately, with a toast offering Undo instead of a
-    // blocking "are you sure?".
     await failed.getByRole("button", { name: "Delete" }).click();
     await expect(
       page.locator("li").filter({ hasText: "E2EUNDO" }).filter({ visible: true }),
@@ -207,9 +161,7 @@ test.describe("as owner", () => {
     const toast = page.getByRole("status");
     await expect(toast.getByText("Code deleted")).toBeVisible();
 
-    // Undo re-runs Stripe creation with the same code, discount, and scope —
-    // the same path an ordinary "create a promo" takes, so it fails here for
-    // the same reason the original create did (no real Stripe key in the fleet).
+    // Undo re-runs Stripe creation, which fails here for the same reason the create did.
     await toast.getByRole("button", { name: "Undo" }).click();
     await expect(page.getByText(/Couldn’t restore that code/)).toBeVisible();
     await expect(
@@ -235,35 +187,17 @@ test.describe("as owner", () => {
     ).toBeVisible();
   });
 
-  /**
-   * `resetDemoSchedule` treats a shop's promo codes as shop configuration and
-   * deliberately leaves them alone (src/db/seed/index.ts, the comment above the
-   * `shopPromoRedemptions` delete), so REEF10's on/off state is whatever an
-   * earlier test in this file left it as. Drive it to the state the test needs
-   * instead of inheriting one — the assertion after the click is unconditional,
-   * only the setup click is.
-   */
+  /** The reset leaves promo codes alone, so REEF10's state is whatever an earlier test left; drive it. */
   async function setSeededCodeLive(page: Page, live: boolean) {
     await page.goto("/shop/blue-mantis/promos");
     const row = page.locator("li").filter({ hasText: "REEF10" }).filter({ visible: true });
-    // Wait for the row before counting anything on it. `count()` is the one
-    // locator method that does *not* auto-wait — it answers about the DOM as it
-    // stands right now — so asking it straight after `goto`, while the list is
-    // still behind its own `loading.tsx`, reliably answers 0. That skips the
-    // setup click, leaves REEF10 in whatever state the previous test left it,
-    // and the unconditional assertion below then waits 8s for a badge that was
-    // never going to change. Green on a quiet box, and the CI failure it
-    // produces reads as "element(s) not found" rather than "the click never
-    // happened".
+    // `count()` does not auto-wait: straight after `goto`, behind `loading.tsx`, it answers 0 and skips the click.
     await expect(row).toBeVisible();
     const target = row.getByRole("button", { name: live ? "Switch on" : "Switch off" });
     if ((await target.count()) > 0) {
       await target.click();
       await expect(page.getByText(live ? /Code switched on/ : /Code switched off/)).toBeVisible();
     }
-    // A live code wears no badge at all — its shelf already said so, once,
-    // for the whole run (slice 9g). "Switched off" is the exception, so it is
-    // the only one of the two states with a word on the row.
     const settled = page.locator("li").filter({ hasText: "REEF10" }).filter({ visible: true });
     if (live) {
       await expect(
@@ -276,26 +210,9 @@ test.describe("as owner", () => {
   }
 
   /**
-   * The promo box rides on pay-at-booking, which needs three things at once
-   * (src/app/s/[shopSlug]/trips/[id]/page.tsx): a priced trip, a Stripe
-   * account that can take a charge, and `publicAppUrl()` — a configured public
-   * origin for Stripe's return links.
-   *
-   * The fleet now configures a real non-loopback `APP_HOST`
-   * (playwright.config.ts `serverEnv`), so the origin holds everywhere. The
-   * trip is *created* with a price because **no seeded upcoming departure
-   * carries one** — every `priceCents` in src/db/seed/index.ts sits on a past trip
-   * or a course, so the seeded board alone can never reach pay-at-booking
-   * however the origin is configured. Same shape as e2e/refunds.spec.ts's
-   * `createPaymentRequiredTrip`.
-   *
-   * The Stripe half is the caller's: the `stripeAccount` fact first
-   * for the payable case, skip it for the fallback case, so each test differs
-   * in exactly the one condition it is about.
-   *
-   * Returns on the *diver's* page under /s/<shopSlug> with the staff cookies
-   * cleared — this is the anonymous visitor's booking form, not a staff
-   * surface (ADR 20260803-public-shop-namespace).
+   * Pay-at-booking needs a priced trip, a Stripe account and a public origin. No seeded upcoming
+   * departure has a price, so the trip is created. The caller seeds `stripeAccount` (or not).
+   * Returns on the diver's public page with the staff cookies cleared.
    */
   async function pricedTripAsVisitor(page: Page, title: string) {
     await page.goto("/shop/blue-mantis/schedule/board?add=full");
@@ -312,9 +229,7 @@ test.describe("as owner", () => {
     const tripId = (await tripLink.getAttribute("href"))?.split("/").at(-1);
     expect(tripId).toBeTruthy();
 
-    // The board links staff at trip *management*; the booking form a diver sees
-    // is the public page for the same departure, and a signed-in staff member
-    // is redirected off it — so drop the session before opening it.
+    // A signed-in staff member is redirected off the public page, so drop the session.
     await page.context().clearCookies();
     await page.goto(`/s/blue-mantis/trips/${tripId}`);
     // The booking form is controlled, so wait for hydration before typing.
@@ -329,22 +244,13 @@ test.describe("as owner", () => {
     page,
     request,
   }) => {
-    // Trip creation → board crawl → public page → a full booking submit that
-    // runs the promo lookup, the party transaction, waiver-on-join, and the
-    // checkout attempt. Several full flows chained, well past the 15s default.
     test.setTimeout(60_000);
     await seedFacts(request, ["stripeAccount"]);
     await setSeededCodeLive(page, true);
     await pricedTripAsVisitor(page, `Promo Live Check ${e2eNow().getTime()}`);
 
-    // The form is genuinely in its payable shape — the promo box only exists
-    // here, so assert the state it belongs to rather than the box alone.
-    // The money resolves in one block above the button now, so the payable
-    // shape is "Due now" rather than a price quoted under the card's heading
-    // (ADR 20260827-the-divers-thread, decision 2).
-    // The term is intentionally screen-reader-only when the visible booking
-    // summary states the amount. Follow its description-list association to
-    // the actual payment figure, rather than matching both copies of the label.
+    // The term is screen-reader-only when the summary states the amount: follow its
+    // description-list association rather than matching both copies of the label.
     const dueNow = page
       .locator("dl > div")
       .filter({ has: page.locator("dt").filter({ hasText: /^Due now$/ }) })
@@ -353,17 +259,11 @@ test.describe("as owner", () => {
     await expect(page.getByRole("button", { name: /^Book and pay/ })).toBeVisible();
     await expect(page.getByText(stripeHintCopy)).toBeVisible();
 
-    // The hard assertion this spec exists for.
     const promoField = page.getByLabel("Promo code");
     await expect(promoField).toBeVisible();
     await expect(page.getByText("(if you have one)")).toBeVisible();
 
-    // REEF10 is seeded at scope "all" with no window bounds (src/db/seed/index.ts)
-    // and was driven live above — the one code a diver on this trip can
-    // actually redeem. `bookSpot` resolves it *before* the party is booked
-    // (task 20),
-    // so an accepted code shows up as the absence of a refusal and a completed
-    // booking, not as a re-rendered form.
+    // REEF10 is resolved before the party is booked, so acceptance is the absence of a refusal.
     await page.getByLabel("Name", { exact: true }).fill("Promo Diver");
     await page
       .getByLabel("Email", { exact: true })
@@ -371,29 +271,13 @@ test.describe("as owner", () => {
     await promoField.fill("reef10");
     await page.getByRole("button", { name: /^Book and pay/ }).click();
 
-    // No `stripePromotionCodeId` can be honoured without a real
-    // STRIPE_SECRET_KEY, so `startBookingCheckout` fails closed and the flow
-    // degrades to the ordinary book-now-pay-later confirmation — deliberately,
-    // so a Stripe outage can never cost a diver their seat
-    // (docs ADR 20260721-checkout-at-booking). The seat is what's asserted;
-    // the discount arithmetic is Stripe's and is unit-tested in
-    // src/lib/money/promo-codes.ts (`discountedAmountCents`).
+    // Without a real STRIPE_SECRET_KEY checkout fails closed to book-now-pay-later
+    // (20260721-checkout-at-booking); the seat is what is asserted.
     await expect(page.getByRole("heading", { name: /You’ve got a seat, Promo/ })).toBeVisible();
     await expect(page.getByText("That code isn’t active.")).toHaveCount(0);
   });
 
-  /**
-   * The one behaviour a promo box must not have: telling a stranger which
-   * codes a shop owns. `isPromoRedeemable` is deliberately boolean and
-   * `bookSpot` maps every failure onto one message
-   * (`booking.fieldErrors.promoInvalid`), so a real code that can no longer be
-   * spent and a code that never existed are byte-identical to the diver.
-   * Asserting the two separately would let them drift apart; this asserts they
-   * are the same string, which is the actual contract.
-   *
-   * REEF10 stays live so the box is on the form at all (`tripMayTakeACode`);
-   * the spent real code is OPENWATER25, seeded already expired.
-   */
+  // A spent real code (OPENWATER25) and an unknown one must be the same string: no oracle for a shop's codes.
   // story: PAY-02
   test("a spent code and a code that never existed are refused identically", async ({
     page,
@@ -416,14 +300,10 @@ test.describe("as owner", () => {
     await promoField.fill("OPENWATER25");
     await bookButton.click();
     await expect(refusal).toBeVisible();
-    // Refused *before* the party is booked, so the diver is still on the form
-    // with everything they typed — never a seat taken on a code that failed.
     await expect(page.getByRole("heading", { name: /You’ve got a seat/ })).toHaveCount(0);
     await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Refused Diver");
     const spentMessage = await refusal.textContent();
 
-    // A code this shop has never had. Same message, word for word — the form
-    // is not an oracle for enumerating a shop's codes.
     await promoField.fill("NOSUCHCODE99");
     await bookButton.click();
     await expect(refusal).toBeVisible();
@@ -431,12 +311,7 @@ test.describe("as owner", () => {
     await expect(page.getByRole("heading", { name: /You’ve got a seat/ })).toHaveCount(0);
   });
 
-  /**
-   * A shop with no code a diver could hold shows no box. With REEF10 switched
-   * off, the seeded shop has none live, and an empty box on every paid booking
-   * would only send divers hunting for a discount that does not exist (ADR
-   * 20261005-optional-shop-features).
-   */
+  // With REEF10 switched off the shop has no live code, so no box (20261005-optional-shop-features).
   // story: PAY-02
   test("a payable trip shows no promo box while the shop has no live code", async ({
     page,
@@ -450,24 +325,12 @@ test.describe("as owner", () => {
     await expect(page.getByLabel("Promo code")).toHaveCount(0);
   });
 
-  /**
-   * The fallback the promo box rides on top of, kept as its own test because
-   * it is a real, user-reachable state a shop can sit in for months: priced
-   * departures, a configured origin, and no Stripe connection yet. (Before the
-   * fleet had an `APP_HOST` this was the *only* state reachable here, and this
-   * file's booking-form test could assert nothing else.) Same priced trip as
-   * the payable tests, so the Stripe connection is the one variable.
-   */
   test("a shop that can't take a card books without a payment step or a promo box", async ({
     page,
   }) => {
     test.setTimeout(45_000);
-    // No the `stripeAccount` fact: the demo seed leaves the shop
-    // unconnected, so `canAcceptPayments` is false and pay-at-booking stays off
-    // however the origin and the price are configured.
+    // No `stripeAccount` fact: the demo shop is unconnected, so pay-at-booking stays off.
     await pricedTripAsVisitor(page, `Promo Unconnected Check ${e2eNow().getTime()}`);
-    // The form has rendered (pricedTripAsVisitor waits on hydration), so "no
-    // promo box" is a real absence rather than a not-yet-rendered one.
     await expect(
       page.getByRole("button", { name: /^Book (this seat|\d+ seats|the last seat)$/ }),
     ).toBeVisible();

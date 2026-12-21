@@ -19,7 +19,7 @@
   },
   "comment-total": {
     "//": "Counted comment lines under each folder of src, under e2e and in the non-test .mjs files of scripts. Written by `node scripts/check-comment-total.mjs --write`. Each number may only go down; see scripts/check-comment-total.mjs.",
-    "e2e": 10762,
+    "e2e": 9931,
     "scripts": 9221,
     "src": 426,
     "src/app": 30748,
