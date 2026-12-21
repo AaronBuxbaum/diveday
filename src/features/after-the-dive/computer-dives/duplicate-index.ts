@@ -1,5 +1,10 @@
 import type { ParsedComputerDive } from "@/lib/after-the-dive/computer-import";
 
+export type DuplicateCandidate = Pick<
+  ParsedComputerDive,
+  "localDate" | "localStart" | "startInstant"
+>;
+
 type Seen = { localStart?: unknown; localDate?: unknown; startInstant?: unknown };
 
 function originalDate(record: Seen) {
@@ -27,7 +32,7 @@ export function createDuplicateIndex() {
         if (prior.localDate) datedDays.add(day);
       }
     },
-    matches(record: ParsedComputerDive) {
+    matches(record: DuplicateCandidate) {
       if (record.startInstant !== null && instants.has(record.startInstant)) return true;
       if (record.localStart !== null && starts.has(record.localStart)) return true;
       const day = originalDate(record);

@@ -81,10 +81,10 @@ function probeClient(shasWithSnapshots: readonly string[]) {
 describe("visual-bucket-pruner-handler", () => {
   describe("fetchCommits", () => {
     it("parses valid commit SHAs from GitHub API", async () => {
-      const fetchImpl = vi.fn(async () => ({
-        ok: true,
-        json: async () => [{ sha: SHA_1 }, { sha: SHA_2 }, { sha: "invalid-sha" }],
-      })) as unknown as typeof fetch;
+      const fetchImpl = vi.fn(
+        async () =>
+          new Response(JSON.stringify([{ sha: SHA_1 }, { sha: SHA_2 }, { sha: "invalid-sha" }])),
+      );
 
       const commits = await fetchCommits("AaronBuxbaum/diveday", "main", fetchImpl);
       expect(commits.map((commit) => commit.sha)).toEqual([SHA_1, SHA_2]);
@@ -92,16 +92,18 @@ describe("visual-bucket-pruner-handler", () => {
 
     /** The chain walk and the age window are both read out of the payload. */
     it("carries the first parent and the commit date of every row", async () => {
-      const fetchImpl = vi.fn(async () => ({
-        ok: true,
-        json: async () => [
-          {
-            sha: SHA_1,
-            parents: [{ sha: SHA_2 }, { sha: SHA_3 }],
-            commit: { committer: { date: "2026-08-26T02:00:00Z" } },
-          },
-        ],
-      })) as unknown as typeof fetch;
+      const fetchImpl = vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify([
+              {
+                sha: SHA_1,
+                parents: [{ sha: SHA_2 }, { sha: SHA_3 }],
+                commit: { committer: { date: "2026-08-26T02:00:00Z" } },
+              },
+            ]),
+          ),
+      );
 
       const commits = await fetchCommits("AaronBuxbaum/diveday", "main", fetchImpl);
       expect(commits).toEqual([
@@ -110,10 +112,7 @@ describe("visual-bucket-pruner-handler", () => {
     });
 
     it("returns empty array on API error or malformed response", async () => {
-      const fetchImpl = vi.fn(async () => ({
-        ok: false,
-        status: 500,
-      })) as unknown as typeof fetch;
+      const fetchImpl = vi.fn(async () => new Response(null, { status: 500 }));
 
       const commits = await fetchCommits("AaronBuxbaum/diveday", "main", fetchImpl);
       expect(commits).toEqual([]);
@@ -207,19 +206,17 @@ describe("visual-bucket-pruner-handler", () => {
   describe("fetchMainCandidates", () => {
     it("reads more than one page when one does not reach back far enough", async () => {
       const rows = mainHistory({ tips: 30 });
-      const fetchImpl = vi.fn(async (url: string) => ({
-        ok: true,
-        json: async () => {
-          const page = Number(new URL(url).searchParams.get("page") || "1");
-          return rows
-            .slice((page - 1) * CANDIDATE_PAGE_SIZE, page * CANDIDATE_PAGE_SIZE)
-            .map((row) => ({
-              sha: row.sha,
-              parents: [{ sha: row.parentSha }],
-              commit: { committer: { date: new Date(row.committedAtMs ?? NOW).toISOString() } },
-            }));
-        },
-      })) as unknown as typeof fetch;
+      const fetchImpl = vi.fn(async (url: URL | RequestInfo) => {
+        const page = Number(new URL(String(url)).searchParams.get("page") || "1");
+        const body = rows
+          .slice((page - 1) * CANDIDATE_PAGE_SIZE, page * CANDIDATE_PAGE_SIZE)
+          .map((row) => ({
+            sha: row.sha,
+            parents: [{ sha: row.parentSha }],
+            commit: { committer: { date: new Date(row.committedAtMs ?? NOW).toISOString() } },
+          }));
+        return new Response(JSON.stringify(body));
+      });
 
       const candidates = await fetchMainCandidates("AaronBuxbaum/diveday", "main", {
         fetchImpl,
@@ -227,9 +224,7 @@ describe("visual-bucket-pruner-handler", () => {
       });
 
       // 100 rows is 20 tips, which is 40 hours: short of the 72-hour window.
-      expect((fetchImpl as unknown as ReturnType<typeof vi.fn>).mock.calls.length).toBeGreaterThan(
-        1,
-      );
+      expect(fetchImpl.mock.calls.length).toBeGreaterThan(1);
       expect(candidates.length).toBeGreaterThan(CANDIDATE_PAGE_SIZE);
     });
   });

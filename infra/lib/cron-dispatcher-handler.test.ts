@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { firstFetchCall } from "../../src/test/fetch-calls";
 import { cronUrl, dispatch } from "./cron-dispatcher-handler";
 
 const secret = "cron-secret-value";
@@ -19,11 +20,11 @@ describe("dispatch", () => {
   const base = { origin: "https://www.dive.day", timeoutMs: 1000, readSecret: async () => secret };
 
   it("sends the bearer token and returns the status", async () => {
-    const fetchFn = vi.fn(async () => new Response("{}", { status: 200 }));
+    const fetchFn = vi.fn<typeof fetch>(async () => new Response("{}", { status: 200 }));
     await expect(dispatch({ path: "/api/cron/usage" }, { ...base, fetchFn })).resolves.toEqual({
       status: 200,
     });
-    const [url, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
+    const { url, init } = firstFetchCall(fetchFn);
     expect(url).toBe("https://www.dive.day/api/cron/usage");
     expect(init.redirect).toBe("error");
     expect((init.headers as Record<string, string>).authorization).toBe(`Bearer ${secret}`);

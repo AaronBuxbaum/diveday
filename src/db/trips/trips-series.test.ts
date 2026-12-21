@@ -814,7 +814,7 @@ describe("what materializing a run sends", () => {
     const db = drizzle({
       client: plain.$client as PGlite,
       logger: queryTimingLogger,
-    }) as unknown as typeof plain;
+    }) satisfies typeof plain;
     const { result, stats } = await withQueryStats(() =>
       createTripSeries(
         db,

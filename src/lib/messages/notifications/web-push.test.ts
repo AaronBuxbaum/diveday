@@ -25,7 +25,7 @@ describe("webPushConfig", () => {
   it("returns null when unconfigured rather than throwing", () => {
     // Push being off must degrade to "no push", never take down every route
     // that transitively imports this module.
-    expect(webPushConfig({} as NodeJS.ProcessEnv)).toBeNull();
+    expect(webPushConfig({})).toBeNull();
   });
 
   it("returns null when only some of the three are set", () => {
@@ -33,7 +33,7 @@ describe("webPushConfig", () => {
       webPushConfig({
         VAPID_PUBLIC_KEY: "pub",
         VAPID_PRIVATE_KEY: "priv",
-      } as unknown as NodeJS.ProcessEnv),
+      }),
     ).toBeNull();
   });
 
@@ -43,7 +43,7 @@ describe("webPushConfig", () => {
         VAPID_PUBLIC_KEY: "pub",
         VAPID_PRIVATE_KEY: "priv",
         VAPID_SUBJECT: "mailto:ops@dive.day",
-      } as unknown as NodeJS.ProcessEnv),
+      }),
     ).toEqual(config);
   });
 });

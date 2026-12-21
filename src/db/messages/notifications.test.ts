@@ -78,7 +78,7 @@ describe("a notification the schema will not take", () => {
       startsAt: trip.startsAt,
       endsAt: trip.endsAt,
       timezone: shop.timezone,
-    } as unknown as Notification;
+    } satisfies Notification;
 
     const delivery = await sendNotification(db, invalid, watching);
 
@@ -127,7 +127,7 @@ describe("a batch carrying one notification the schema will not take", () => {
         startsAt: trip.startsAt,
         endsAt: trip.endsAt,
         timezone: shop.timezone,
-      }) as unknown as Notification;
+      }) satisfies Notification;
 
     // The bad one sits in the middle on purpose: a fix that merely dropped
     // invalid members would still pass with it first or last, and would return
@@ -171,7 +171,7 @@ describe("a batch carrying one notification the schema will not take", () => {
       startsAt: trip.startsAt,
       endsAt: trip.endsAt,
       timezone: shop.timezone,
-    } as unknown as Notification;
+    } satisfies Notification;
 
     await sendNotificationBatch(db, [invalid], {
       async send() {

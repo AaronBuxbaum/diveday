@@ -326,7 +326,7 @@ function textCapture() {
         bodies.push(message.body);
         return { status: "sent" as const, providerMessageId: `sms-${bodies.length}` };
       }),
-    } as unknown as CourtesyProviders["sms"],
+    } satisfies CourtesyProviders["sms"],
   };
   return { providers, bodies };
 }

@@ -23,6 +23,12 @@ export function boatClashText(t: StaffTranslator, clash: TripOverview["boatClash
   return t("trips.pulse.boatClash", { boat: clash.boatName, departure: clash.otherTitle });
 }
 
+export type TripCrewNotesCrew = Pick<
+  TripOverview["crew"],
+  "crewGap" | "ratioGap" | "lapsedCrew" | "languageBriefings"
+> &
+  Partial<Pick<TripOverview["crew"], "unverifiedCrew">>;
+
 /**
  * The crew panel's four advisory sentences, each null when it has nothing to
  * say: a lapsed rating, a language nobody aboard speaks, a shortfall against
@@ -34,7 +40,7 @@ export function tripCrewNotes({
   locale,
   t,
 }: {
-  crew: TripOverview["crew"];
+  crew: TripCrewNotesCrew;
   diversPerDivemaster: number;
   locale: string;
   t: StaffTranslator;

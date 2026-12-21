@@ -1,25 +1,13 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import type { ZodObject, ZodType } from "zod";
-import { notificationSchema } from "@/lib/messages/notifications";
 import { QUIET_HOURS_EXEMPT_KINDS } from "@/lib/messages/send-window";
+import { firstLiteral, flatBranches } from "@/test/notification-branches";
 
 /** Every kind in the union, read through the parsed schema as `kinds.test.ts` does. */
 function schemaKinds(): string[] {
-  const union = (
-    notificationSchema as unknown as { def: { left: { def: { options: ZodType[] } } } }
-  ).def.left.def.options;
   return [
-    ...new Set(
-      union.flatMap((option) => {
-        const nested = (option as unknown as { def: { options?: ZodType[] } }).def.options;
-        return (nested ?? [option]).map((branch) => {
-          const shape = (branch as ZodObject).def.shape as Record<string, ZodType>;
-          return (shape.kind as unknown as { def: { values: string[] } }).def.values[0] ?? "";
-        });
-      }),
-    ),
+    ...new Set(flatBranches().map((branch) => firstLiteral(branch.def.shape.kind) ?? "")),
   ].sort();
 }
 

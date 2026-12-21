@@ -9,7 +9,7 @@ const shop = {
   crewScheduleEnabled: true,
   diversPerDivemaster: 6,
   hasBoatDiving: true,
-} as unknown as Input["shop"];
+} satisfies Input["shop"];
 
 function request(over: Record<string, unknown>) {
   return {

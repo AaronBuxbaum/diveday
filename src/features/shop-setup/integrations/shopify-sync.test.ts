@@ -38,7 +38,7 @@ async function connectedShop() {
 /** Answers every productSet; the nth call (1-based) in `failing` is refused. */
 function shopifyFetch(failing: Record<number, "refused" | "user_errors">) {
   let call = 0;
-  return vi.fn(async () => {
+  return vi.fn(async (_url: URL | RequestInfo, _init?: RequestInit) => {
     call += 1;
     const mode = failing[call];
     if (mode === "refused") return new Response("nope", { status: 500 });
@@ -51,7 +51,7 @@ function shopifyFetch(failing: Record<number, "refused" | "user_errors">) {
       },
     };
     return new Response(JSON.stringify(body), { status: 200 });
-  }) as unknown as typeof fetch;
+  });
 }
 
 describe("syncing the Shopify catalog", () => {
@@ -120,8 +120,8 @@ describe("syncing the Shopify catalog", () => {
     });
     const fetchImpl = shopifyFetch({});
     await syncShopifyCatalog(db, shop.id, config, fetchImpl);
-    const first = vi.mocked(fetchImpl).mock.calls[0]?.[1] as { body: string };
-    expect(JSON.parse(first.body).variables.identifier).toEqual({
+    const first = vi.mocked(fetchImpl).mock.calls[0]?.[1];
+    expect(JSON.parse(String(first?.body)).variables.identifier).toEqual({
       id: "gid://shopify/Product/existing",
     });
   });

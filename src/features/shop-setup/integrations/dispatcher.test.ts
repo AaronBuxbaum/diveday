@@ -373,7 +373,7 @@ describe("dispatchDueIntegrationDeliveries", () => {
       fetchImpl: vi.fn(async (_url: unknown, init?: RequestInit) => {
         sent = JSON.parse(String(init?.body ?? "{}"));
         return jsonResponse(200);
-      }) as unknown as typeof fetch,
+      }),
     });
 
     const delivered = (sent as unknown as { data: { customer: Record<string, unknown> } } | null)

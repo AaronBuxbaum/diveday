@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
+
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { callArgs } from "@/test/mock-calls";
 import { buttonClass } from "./button";
 import { InlineConfirm } from "./InlineConfirm";
 
@@ -120,7 +122,11 @@ describe("InlineConfirm", () => {
  * keeps an edit someone has half-typed from blocking the delete.
  */
 describe("InlineConfirm with its own formAction", () => {
-  function renderInEditForm(save: () => void, remove: () => void, message?: string) {
+  function renderInEditForm(
+    save: () => void,
+    remove: (formData: FormData) => void,
+    message?: string,
+  ) {
     render(
       <form action={save}>
         <input name="lensId" type="hidden" value="lens-1" />
@@ -152,7 +158,7 @@ describe("InlineConfirm with its own formAction", () => {
     ["with a message", "Wreck dives is on 3 departures. Delete it anyway?"],
   ])("posts the %s confirm to its own action, never the form's", async (_, message) => {
     const save = vi.fn();
-    const remove = vi.fn();
+    const remove = vi.fn<(formData: FormData) => void>();
     renderInEditForm(save, remove, message);
 
     const trigger = screen.getByRole("button", { name: "Delete" });
@@ -169,7 +175,7 @@ describe("InlineConfirm with its own formAction", () => {
 
     await waitFor(() => expect(remove).toHaveBeenCalledTimes(1));
     // The row's shared fields travel with it: the id is the one it reads.
-    const [posted] = remove.mock.calls[0] as unknown as [FormData];
+    const [posted] = callArgs(remove);
     expect(posted.get("lensId")).toBe("lens-1");
     expect(save).not.toHaveBeenCalled();
   });

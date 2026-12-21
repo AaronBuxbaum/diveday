@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
+import { fakeImageResponse } from "@/test/fake-image-response";
 import { EMPTY_DB } from "@/test/sentinel-db";
 import "@/test/harness";
 
@@ -60,12 +61,14 @@ describe("trip Open Graph image", () => {
       priceCents: null,
       course: null,
     });
-    const card = (await TripOpenGraphImage({
-      params: Promise.resolve({
-        shopSlug: "azul-buceo",
-        id: "7b0a3c3e-5d2f-4a8e-9c1d-2e3f4a5b6c7d",
+    const card = fakeImageResponse(
+      await TripOpenGraphImage({
+        params: Promise.resolve({
+          shopSlug: "azul-buceo",
+          id: "7b0a3c3e-5d2f-4a8e-9c1d-2e3f4a5b6c7d",
+        }),
       }),
-    })) as unknown as { body: unknown };
+    );
     const text = JSON.stringify(card.body);
     expect(text).toContain("Quedan 3 plazas");
     expect(text).not.toContain("spots left");
@@ -84,19 +87,23 @@ describe("trip Open Graph image", () => {
       currency: "USD",
     });
     mocks.getTripWithBooked.mockResolvedValue(undefined);
-    const generic = (await TripOpenGraphImage({
-      params: Promise.resolve({ shopSlug: "blue-mantis", id: "not-a-uuid" }),
-    })) as unknown as { options: { headers: Record<string, string> } };
-    expect(generic.options.headers["cache-control"]).toBe(
+    const generic = fakeImageResponse(
+      await TripOpenGraphImage({
+        params: Promise.resolve({ shopSlug: "blue-mantis", id: "not-a-uuid" }),
+      }),
+    );
+    expect(generic.options.headers?.["cache-control"]).toBe(
       "public, max-age=60, s-maxage=300, stale-while-revalidate=3600",
     );
-    const missing = (await TripOpenGraphImage({
-      params: Promise.resolve({
-        shopSlug: "blue-mantis",
-        id: "7b0a3c3e-5d2f-4a8e-9c1d-2e3f4a5b6c7d",
+    const missing = fakeImageResponse(
+      await TripOpenGraphImage({
+        params: Promise.resolve({
+          shopSlug: "blue-mantis",
+          id: "7b0a3c3e-5d2f-4a8e-9c1d-2e3f4a5b6c7d",
+        }),
       }),
-    })) as unknown as { options: { headers: Record<string, string> } };
-    expect(missing.options.headers["cache-control"]).toBe(
+    );
+    expect(missing.options.headers?.["cache-control"]).toBe(
       "public, max-age=60, s-maxage=300, stale-while-revalidate=3600",
     );
   });

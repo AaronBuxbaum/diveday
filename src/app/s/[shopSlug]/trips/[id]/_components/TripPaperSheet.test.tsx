@@ -176,14 +176,15 @@ describe("the departure's sheet", () => {
 
   it("names every day of a multi-day departure with its year", () => {
     const days = [
-      { id: "m1", dayNumber: 1, startsAt: STARTS, endsAt: ENDS },
+      { id: "m1", tripId: "trip-1", dayNumber: 1, startsAt: STARTS, endsAt: ENDS },
       {
         id: "m2",
+        tripId: "trip-1",
         dayNumber: 2,
         startsAt: new Date("2026-11-15T13:00:00Z"),
         endsAt: new Date("2026-11-15T17:30:00Z"),
       },
-    ] as unknown as TripMeetingDay[];
+    ] satisfies TripMeetingDay[];
     const { container } = sheet({ meetingDays: days });
     expect(container).toHaveTextContent(/Day 1 · .*2026/);
     expect(container).toHaveTextContent(/Day 2 · .*2026/);
