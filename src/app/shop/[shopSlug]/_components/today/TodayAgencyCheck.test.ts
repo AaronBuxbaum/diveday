@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
-import type { DaySpine, TodayAction } from "@/features/day/today";
+import {
+  type DaySpine,
+  type DayStation,
+  diverBlockerAction,
+  type TodayAction,
+} from "@/features/day/today";
+import { staffTranslator } from "@/i18n/staff-messages";
 import type { AgencyCheckableCard } from "@/lib/certifications/agency-check-queue";
-import { aDayStation, aTodayAction } from "@/test/day-spine";
+import { aDayStation } from "@/test/day-spine";
 import { agencyCheckCardsAhead } from "./TodayAgencyCheck";
 
 const now = new Date("2026-12-04T08:00:00Z");
@@ -27,16 +33,33 @@ const mara = card("b", "Mara");
 const ivo = card("c", "Ivo");
 const teo = card("d", "Teo");
 
-function row(at: string, pending: AgencyCheckableCard): TodayAction {
-  return aTodayAction({
-    id: `blocker:${pending.personId}-${at}:certification_pending`,
-    kind: "certification",
-    subject: pending.fullName,
-    detail: "Certification not verified yet",
-    actionLabel: "Verify certification",
-    href: `/shop/reef-divers/divers/${pending.personId}`,
-    dueAt: new Date(at),
-    agencyCheck: { personId: pending.personId, cards: [pending] },
+function row(at: string, pending: AgencyCheckableCard, aboard = false): TodayAction {
+  const action = diverBlockerAction(
+    {
+      bookingId: `${pending.personId}-${at}`,
+      personId: pending.personId,
+      fullName: pending.fullName,
+      tripId: `trip-${at}`,
+      tripTitle: "Two-Tank Reef",
+      startsAt: new Date(at),
+      blockers: [{ code: "certification_pending" }],
+      aboard,
+    },
+    "reef-divers",
+    now,
+    staffTranslator("en-US"),
+  );
+  if (!action) throw new Error("a pending card raised no row");
+  return { ...action, agencyCheck: { personId: pending.personId, cards: [pending] } };
+}
+
+function station(at: string, pending: AgencyCheckableCard): DayStation {
+  return aDayStation({
+    tripId: `trip-${at}`,
+    startsAt: new Date(at),
+    booked: 1,
+    blocked: 1,
+    rows: [row(at, pending)],
   });
 }
 
@@ -44,10 +67,10 @@ function row(at: string, pending: AgencyCheckableCard): TodayAction {
 describe("agencyCheckCardsAhead", () => {
   it("gathers the next three days' cards, earliest first, each once, and nothing later", () => {
     const spine: DaySpine = {
-      stations: [aDayStation({ rows: [row("2026-12-04T14:00:00Z", mara)] })],
-      desk: [row("2026-12-04T09:00:00Z", lena), row("2026-12-04T10:00:00Z", mara)],
+      stations: [station("2026-12-04T14:00:00Z", mara)],
+      desk: [row("2026-12-04T05:00:00Z", lena, true), row("2026-12-04T06:00:00Z", mara, true)],
       tomorrow: {
-        stations: [aDayStation({ rows: [row("2026-12-05T09:00:00Z", ivo)] })],
+        stations: [station("2026-12-05T09:00:00Z", ivo)],
         jobs: 1,
       },
       week: { jobs: 1, rows: [row("2026-12-09T09:00:00Z", teo)] },

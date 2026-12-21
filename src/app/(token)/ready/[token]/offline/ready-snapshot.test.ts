@@ -228,8 +228,10 @@ describe("buildReadySnapshot", () => {
     });
 
     it("carries the planned sites, the bring list, what changed and the fly-safe time", () => {
+      const { trip } = facts();
       const { saved } = plainSnapshot(
         facts({
+          trip: { ...trip, meetingPointLabel: "North pier" },
           sites: ["Palancar Reef", "Palancar Reef", "Columbia"],
           packing: { personal: ["mask"], bring: ["Reef-safe sunscreen"] },
           changes: [
@@ -259,7 +261,9 @@ describe("buildReadySnapshot", () => {
       expect(saved).toContain("Columbia");
       expect(saved).toContain("Reef-safe sunscreen");
       expect(saved).toContain("What changed");
-      expect(saved).toContain("North pier");
+      expect(saved).toContain(
+        "Meeting point: North pier (Changed by the shop on Nov 1, 4:00 AM EST)",
+      );
       expect(saved).toContain("Flying home soon?");
       expect(saved).toContain("24 hours");
     });
