@@ -2,8 +2,6 @@ import Link from "next/link";
 import { waiverSendCopy } from "@/app/actions/waiver-send-types";
 import { MedicalClearanceControl } from "@/components/MedicalClearanceControl";
 import { medicalClearanceCopy } from "@/components/medical-clearance-copy";
-import { PaperWaiverControl } from "@/components/PaperWaiverControl";
-import { paperWaiverCopy } from "@/components/paper-waiver-copy";
 import { FILE_ROW_INSET, WaiverStateRow } from "@/components/person/rows";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
@@ -13,20 +11,16 @@ import { guardianCoSignedText } from "@/i18n/guardian-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { type WaiverRowState, waiverRowStateText } from "@/i18n/waiver-labels";
 import { smsRecipient } from "@/lib/messages/notifications";
-import { guardianSignatureRequired, signingDate } from "@/lib/people/guardian";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { calendarDateInTimezone, formatCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { physicianAnswerDay } from "@/lib/waivers/physician-answer-day";
 import type { OverriddenRefusal } from "@/lib/waivers/waivers";
-import {
-  markWaiverInPersonAction,
-  recordMedicalClearanceAction,
-  rejectDiverMedicalFormAction,
-} from "../waiver-actions";
+import { recordMedicalClearanceAction, rejectDiverMedicalFormAction } from "../waiver-actions";
 import { DiverFileGroupDisclosure } from "./DiverFileGroupDisclosure";
 import { fileGap } from "./file-gap";
 import { DiverFormStatus, type DiverNotice } from "./NoticeBanner";
+import { PaperReleaseForm } from "./PaperReleaseForm";
 import type { DiverProfile } from "./shared";
 import { WaiverDeliveryActions } from "./WaiverDeliveryActions";
 
@@ -312,6 +306,15 @@ export function WaiverGroup({
     diver.waiver.state === "signed" && diver.waiver.recordId
       ? shopPath(shopSlug, "divers", personId, "waivers", diver.waiver.recordId)
       : undefined;
+  const paperRelease = (
+    <PaperReleaseForm
+      diver={diver}
+      personId={personId}
+      t={t}
+      timezone={timezone}
+      defaultOpen={Boolean(status) && status?.tone !== "success"}
+    />
+  );
   return (
     <DiverFileGroupDisclosure
       id="waiver"
@@ -459,40 +462,11 @@ export function WaiverGroup({
                 }}
                 sendCopy={waiverSendCopy(t)}
               >
-                {heldForMedical ? null : (
-                  <PaperWaiverControl
-                    action={markWaiverInPersonAction.bind(null, personId)}
-                    copy={paperWaiverCopy(t, "diver")}
-                    // A minor's paper release names its co-signer too — measured on today, the day
-                    // the staffer records the signature (ADR 20260907-guardian-co-signature).
-                    requiresGuardian={guardianSignatureRequired(
-                      diver.person.dateOfBirth,
-                      signingDate(nowDate(), timezone),
-                      // A booker's "Under 18" on a seat still ahead.
-                      diver.minorDeclared,
-                    )}
-                    // **No namesake confirmation here, deliberately** —
-                    // `offersNamesake` is left off. This door is the absentee
-                    // case — the family phoned ahead, or handed a release over
-                    // months before they booked (`waivers.ts`,
-                    // `InPersonWaiverSubject`) — and the confirmation asserts in
-                    // the first person that the staffer watched two people sign.
-                    // Offering it to somebody reading a scanned PDF in February
-                    // asks them to attest to a thing nobody witnessed, and the
-                    // value it writes exists to tell a regulator somebody did. A
-                    // namesake family is sent to the counter, where the words are
-                    // true (`divers.notices.waiverGuardianName`).
-                    variant="secondary"
-                    className=""
-                    // A page-level notice that landed the staffer back here re-opens the form. A
-                    // refused attestation no longer navigates: it answers under the button with
-                    // what they typed still in the boxes.
-                    defaultOpen={Boolean(status) && status?.tone !== "success"}
-                  />
-                )}
+                {heldForMedical ? null : paperRelease}
               </WaiverDeliveryActions>
             </div>
           ) : null}
+          {notCleared ? <div className={FILE_ROW_INSET}>{paperRelease}</div> : null}
           {clearanceDocument ? (
             <p className="px-5 pb-3 text-sm sm:px-6">
               <a
