@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { requireShopSurface } from "@/features/accounts/session";
 import { signInAtFakeGate } from "@/test/fake-session";
+import { EMPTY_DB } from "@/test/sentinel-db";
 import { settingsPaneClass } from "./_components/settings-pane";
 import SettingsLayout from "./layout";
 import "@/test/harness";
@@ -35,7 +36,7 @@ type Surface = Awaited<ReturnType<typeof requireShopSurface>>;
 const BESIDE_THE_RAIL = ":not(:first-child) > main";
 
 beforeEach(() => {
-  vi.mocked(getDb).mockResolvedValue({} as never);
+  vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
   signInAtFakeGate("owner", {
     personId: "person-1",
     shop: { id: "shop-1", slug: "blue-mantis", hasBoatDiving: true, defaultLocale: "en-US" },

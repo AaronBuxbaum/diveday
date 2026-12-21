@@ -6,7 +6,7 @@ import type { TripPrep } from "@/features/trips/trip-prep/store";
 import type { GearServiceState } from "@/lib/gear/gear";
 import { rendersFlush } from "@/test/button-flush";
 import { PrepAssignments } from "./PrepAssignments";
-import { everyPanelPrep, prepFor, t, tokens, viewOf } from "./prep-test-fixtures";
+import { diver, everyPanelPrep, prepFor, t, tokens, viewOf } from "./prep-test-fixtures";
 
 afterEach(cleanup);
 
@@ -54,16 +54,16 @@ describe("proposed units on the Gear tab", () => {
       freeByKind: new Map([["bcd", [proposed, other]]]),
       assignmentRows: [
         {
-          diver: { bookingId: "b1", fullName: "Carmen Ruiz" } as never,
-          assigned: [] as never,
+          diver: diver(1, "Carmen Ruiz"),
+          assigned: [],
           wanted: [{ kind: "bcd", size: "L" }],
           handedOver: false,
           needsStaffFit: null,
           counterHeld: [],
         },
         {
-          diver: { bookingId: "b2", fullName: "Theo Lindqvist" } as never,
-          assigned: [] as never,
+          diver: diver(2, "Theo Lindqvist"),
+          assigned: [],
           wanted: [{ kind: "bcd", size: "XL" }],
           handedOver: false,
           needsStaffFit: null,
@@ -182,8 +182,8 @@ describe("a diver flagged for a staff fit on the Gear tab", () => {
       freeByKind: new Map([["regulator", [unit]]]),
       assignmentRows: [
         {
-          diver: { bookingId: "b1", fullName: "Carmen Ruiz" } as never,
-          assigned: [] as never,
+          diver: diver(1, "Carmen Ruiz"),
+          assigned: [],
           wanted: [{ kind: "regulator", size: null, sizeIsAStart: true }],
           needsStaffFit: { note: "No XL BCD left" },
           handedOver: false,
@@ -237,7 +237,7 @@ describe("an assigned unit that needs care", () => {
       loadOut: { units: 1, divers: 1, serviceFlagged: 1 },
       assignmentRows: [
         {
-          diver: { bookingId: "b1", fullName: "Carmen Ruiz" } as never,
+          diver: diver(1, "Carmen Ruiz"),
           assigned: [
             {
               reservationId: "r1",

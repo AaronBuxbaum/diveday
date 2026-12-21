@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { signInAtFakeGate } from "@/test/fake-session";
+import { EMPTY_DB } from "@/test/sentinel-db";
 import "@/test/harness";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { redirectedTo } from "@/test/staff-session";
@@ -86,5 +87,5 @@ describe("createDiverFromSearchAction", () => {
 });
 
 beforeEach(() => {
-  vi.mocked(getDb).mockResolvedValue({} as never);
+  vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
 });

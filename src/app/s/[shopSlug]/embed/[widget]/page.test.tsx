@@ -3,24 +3,19 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { getDb } from "@/db/client";
 import { EMPTY_DB } from "@/test/sentinel-db";
+import { aShop } from "@/test/shop";
+import { aCourse, aTrip } from "@/test/trip";
 import "@/test/harness";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@/test/fake-i18n-request";
 
 /** **A framed course reads in the shop's unit, never as a marker**. */
 
-const shopRow = {
-  id: "shop-1",
+const shopRow = aShop({
   slug: "blue-mantis",
   name: "Blue Mantis Divers",
-  defaultLocale: "en-US",
-  currency: "USD",
-  timezone: "America/New_York",
   depthUnit: "feet",
-  reviewsEnabled: true,
-  coursesEnabled: true,
-  embedsEnabled: true,
-};
+});
 vi.mock("@/features/platform/shops-cached", () => ({
   shopBySlugCached: vi.fn(async () => shopRow),
 }));
@@ -51,30 +46,17 @@ import { default as EmbedWidgetPage } from "./page";
 
 afterEach(cleanup);
 
-const deepDiver = {
+const deepDiver = aCourse({
   id: "course-deep",
   slug: "deep-diver",
   title: "Deep Diver",
   summary: "How to dive between {depth18n} and {depth40} and come back with a plan intact",
-  overview: null,
-  heroImageUrl: null,
-  heroImageAlt: null,
-  galleryPhotos: [],
   durationText: "Two days, to {depth40}",
-  groupSizeText: null,
-  minimumAge: null,
-  prerequisiteNote: null,
-  includes: [],
-  excludes: [],
-  scheduleDays: [],
-  faqs: [],
-  learningMaterials: [],
-  isIntroCourse: false,
   priceCents: 32_500,
-};
+});
 
 async function renderWidget(widget: "courses" | "grid") {
-  vi.mocked(listActiveCourses).mockResolvedValue([deepDiver] as never);
+  vi.mocked(listActiveCourses).mockResolvedValue([deepDiver]);
   render(
     await EmbedWidgetPage({
       params: Promise.resolve({ shopSlug: "blue-mantis", widget }),
@@ -184,7 +166,7 @@ describe("the reviews widget", () => {
     vi.mocked(shopBySlugCached).mockResolvedValueOnce({
       ...shopRow,
       reviewsEnabled: false,
-    } as never);
+    });
     vi.mocked(getShopReviewAggregate).mockClear();
     vi.mocked(listPublishedShopReviewsPage).mockClear();
     const { container } = await renderReviews();
@@ -201,10 +183,7 @@ describe("the reviews widget", () => {
  * agency's ladder flat, sixty cards on a shop's homepage.
  */
 describe("the courses widget's catalog", () => {
-  const course = (
-    n: number,
-    extra: Partial<typeof deepDiver & { eLearningPriceCents: number | null }> = {},
-  ) => ({
+  const course = (n: number, extra: Partial<typeof deepDiver> = {}) => ({
     ...deepDiver,
     id: `course-${n}`,
     slug: `course-${n}`,
@@ -215,10 +194,8 @@ describe("the courses widget's catalog", () => {
     ...extra,
   });
 
-  async function renderCourses(rows: unknown[], show?: string) {
-    vi.mocked(listActiveCourses)
-      .mockReset()
-      .mockResolvedValue(rows as never);
+  async function renderCourses(rows: (typeof deepDiver)[], show?: string) {
+    vi.mocked(listActiveCourses).mockReset().mockResolvedValue(rows);
     render(
       await EmbedWidgetPage({
         params: Promise.resolve({ shopSlug: "blue-mantis", widget: "courses" }),
@@ -234,7 +211,7 @@ describe("the courses widget's catalog", () => {
         .mockReset()
         .mockResolvedValue([
           course(1, { title: "Open Water Diver", priceCents: 49_900, eLearningPriceCents: 21_000 }),
-        ] as never);
+        ]);
       render(
         await EmbedWidgetPage({
           params: Promise.resolve({ shopSlug: "blue-mantis", widget }),
@@ -284,22 +261,23 @@ describe("the courses widget's catalog", () => {
  * (B33).
  */
 describe("the departure card", () => {
-  const trip = (booked: number) => ({
-    id: "11111111-1111-4111-8111-111111111111",
-    title: "Wreck Trip",
-    isPrivate: false,
-    status: "scheduled",
-    conditionsHold: false,
-    startsAt: new Date("2026-10-29T16:00:00Z"),
-    endsAt: new Date("2026-10-29T20:00:00Z"),
-    diveSite: null,
-    boatId: null,
-    priceCents: 14_500,
-    course: null,
-    capacity: 10,
-    sellableCapacity: 10,
-    booked,
-  });
+  const trip = (booked: number) =>
+    aTrip({
+      id: "11111111-1111-4111-8111-111111111111",
+      title: "Wreck Trip",
+      isPrivate: false,
+      status: "scheduled",
+      conditionsHold: false,
+      startsAt: new Date("2026-10-29T16:00:00Z"),
+      endsAt: new Date("2026-10-29T20:00:00Z"),
+      diveSite: null,
+      boatId: null,
+      priceCents: 14_500,
+      course: null,
+      capacity: 10,
+      sellableCapacity: 10,
+      booked,
+    });
 
   async function renderDeparture(
     booked: number,
@@ -307,8 +285,8 @@ describe("the departure card", () => {
     changes: Partial<ReturnType<typeof trip>> = {},
   ) {
     const { getTripWithBooked } = await import("@/db/trips/trips");
-    vi.mocked(getTripWithBooked).mockResolvedValueOnce({ ...trip(booked), ...changes } as never);
-    vi.mocked(shopBySlugCached).mockResolvedValueOnce({ ...shopRow, waitlistEnabled } as never);
+    vi.mocked(getTripWithBooked).mockResolvedValueOnce({ ...trip(booked), ...changes });
+    vi.mocked(shopBySlugCached).mockResolvedValueOnce({ ...shopRow, waitlistEnabled });
     render(
       await EmbedWidgetPage({
         params: Promise.resolve({ shopSlug: "blue-mantis", widget: "departure" }),
@@ -345,7 +323,7 @@ describe("the departure card", () => {
     "refuses missing/deleted and private departures",
     async (row) => {
       const { getTripWithBooked } = await import("@/db/trips/trips");
-      vi.mocked(getTripWithBooked).mockResolvedValueOnce(row as never);
+      vi.mocked(getTripWithBooked).mockResolvedValueOnce(row);
       await expect(
         EmbedWidgetPage({
           params: Promise.resolve({ shopSlug: "blue-mantis", widget: "departure" }),

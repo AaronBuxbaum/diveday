@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { EMPTY_DB } from "@/test/sentinel-db";
 import "@/test/fake-i18n-request";
 import { getDb } from "@/db/client";
 import type { IncidentExportDocument } from "@/lib/safety/incident-export-document";
@@ -61,7 +62,7 @@ const DOC: IncidentExportDocument = {
 };
 
 beforeEach(() => {
-  vi.mocked(getDb).mockResolvedValue({} as never);
+  vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
   signInAtFakeGate("owner", {
     personId: "person-owner",
     shop: {

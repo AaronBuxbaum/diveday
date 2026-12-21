@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { shopByIdCached } from "@/db/shop-setup/shops";
 import { commitContactImport } from "@/features/records/import/store";
 import { signInAtFakeGate } from "@/test/fake-session";
+import { EMPTY_DB } from "@/test/sentinel-db";
+import { aShop } from "@/test/shop";
 import { importContactsAction } from "./actions";
 import "@/test/harness";
 import { getDb } from "@/db/client";
@@ -28,7 +30,7 @@ vi.mock("@/db/shop-setup/shops", () => ({ shopByIdCached: vi.fn() }));
 const SHOP_SLUG = "reef-life";
 
 beforeEach(() => {
-  vi.mocked(getDb).mockResolvedValue({} as never);
+  vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
   vi.clearAllMocks();
   signInAtFakeGate("captain", {
     personId: "22222222-2222-4222-8222-222222222222",
@@ -65,7 +67,7 @@ describe("the contacts importer's today", () => {
   afterEach(() => vi.unstubAllEnvs());
 
   async function committedRow(timezone: string) {
-    vi.mocked(shopByIdCached).mockResolvedValue({ timezone } as never);
+    vi.mocked(shopByIdCached).mockResolvedValue(aShop({ timezone }));
     const data = new FormData();
     data.set("csv", csv);
     await importContactsAction({ status: "idle" }, data);

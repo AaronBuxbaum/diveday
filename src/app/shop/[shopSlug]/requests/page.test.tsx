@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@/test/fake-i18n-request";
+import type { DateInterestRow } from "@/db/bookings/interest-dates";
 import { getDb } from "@/db/client";
 import { signInAtFakeGate } from "@/test/fake-session";
 import { redirectedTo } from "@/test/harness";
@@ -33,7 +34,7 @@ const { default: RequestsPage } = await import("../(inbox-section)/requests/page
 
 const SHOP_ID = "22222222-2222-4222-8222-222222222222";
 
-const REQUEST = {
+const REQUEST: DateInterestRow = {
   id: "33333333-3333-4333-8333-333333333333",
   courseId: null,
   courseTitle: null,
@@ -52,7 +53,16 @@ const REQUEST = {
   askedAt: new Date("2026-09-01T12:00:00Z"),
   closedAt: null,
   closedAs: null,
+  charter: false,
+  charterQuoteCents: null,
+  charterQuoteCurrency: null,
+  charterQuotedAt: null,
+  replyUnsettled: false,
 };
+
+function openPage(rows: DateInterestRow[]) {
+  return { rows, total: rows.length, page: 1, pageCount: 1, pageSize: 25 };
+}
 
 async function renderPage(searchParams: Record<string, string> = {}) {
   render(
@@ -78,12 +88,7 @@ beforeEach(() => {
       name: "Blue Mantis Divers",
     },
   });
-  vi.mocked(listOpenDateInterests).mockResolvedValue({
-    rows: [REQUEST],
-    total: 1,
-    page: 1,
-    pageCount: 1,
-  } as never);
+  vi.mocked(listOpenDateInterests).mockResolvedValue(openPage([REQUEST]));
 });
 
 afterEach(() => {
@@ -121,14 +126,11 @@ describe("a day's Add a departure", () => {
 describe("a day named only as someone's alternate", () => {
   it("still offers to open a departure on that date, carrying the request", async () => {
     vi.mocked(canPerson).mockResolvedValue(true);
-    vi.mocked(listOpenDateInterests).mockResolvedValue({
-      rows: [
+    vi.mocked(listOpenDateInterests).mockResolvedValue(
+      openPage([
         { ...REQUEST, preferredDate: "2027-03-12", alternateDate: "2027-03-14", partySize: 4 },
-      ],
-      total: 1,
-      page: 1,
-      pageCount: 1,
-    } as never);
+      ]),
+    );
     await renderPage();
 
     const group = document.getElementById("date-2027-03-14")?.closest("section");
@@ -156,7 +158,7 @@ describe("closed requests", () => {
         closedAt: new Date("2026-10-14T15:00:00Z"),
         closedAs: "booked",
       },
-    ] as never);
+    ]);
     await renderPage();
 
     expect(screen.getByRole("heading", { level: 2, name: /Done: 1 request/ })).toBeInTheDocument();
@@ -180,15 +182,10 @@ describe("closed requests", () => {
 
   it("says nothing is open without claiming nobody ever asked", async () => {
     vi.mocked(canPerson).mockResolvedValue(true);
-    vi.mocked(listOpenDateInterests).mockResolvedValue({
-      rows: [],
-      total: 0,
-      page: 1,
-      pageCount: 1,
-    } as never);
+    vi.mocked(listOpenDateInterests).mockResolvedValue(openPage([]));
     vi.mocked(listClosedDateInterests).mockResolvedValue([
       { ...REQUEST, closedAt: new Date("2026-10-14T15:00:00Z"), closedAs: "done" },
-    ] as never);
+    ]);
     await renderPage();
 
     expect(screen.queryByText("No requests yet")).toBeNull();
@@ -213,12 +210,9 @@ describe("the reply form", () => {
   });
 
   it("offers no form for a request with no address and no readable number", async () => {
-    vi.mocked(listOpenDateInterests).mockResolvedValue({
-      rows: [{ ...REQUEST, email: null, phone: "ask at the hotel" }],
-      total: 1,
-      page: 1,
-      pageCount: 1,
-    } as never);
+    vi.mocked(listOpenDateInterests).mockResolvedValue(
+      openPage([{ ...REQUEST, email: null, phone: "ask at the hotel" }]),
+    );
     await renderPage();
     expect(screen.getAllByText("Priya Sharma").length).toBeGreaterThan(0);
     expect(screen.queryByText("Write a reply")).toBeNull();
@@ -237,7 +231,7 @@ describe("the reply form", () => {
   it("names a replied request under Done", async () => {
     vi.mocked(listClosedDateInterests).mockResolvedValue([
       { ...REQUEST, closedAt: new Date("2026-10-14T15:00:00Z"), closedAs: "replied" },
-    ] as never);
+    ]);
     await renderPage();
     expect(screen.getByText(/Replied Wed, Oct\s14/)).toBeInTheDocument();
   });

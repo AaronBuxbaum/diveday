@@ -167,7 +167,7 @@ describe("pushDepartureRows", () => {
               ]),
             ],
           ],
-        ]) as never,
+        ]),
       },
     );
     expect(actions.filter((action) => action.diver).map((action) => action.subject)).toEqual([

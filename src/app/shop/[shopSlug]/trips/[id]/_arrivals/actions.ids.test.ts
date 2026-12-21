@@ -8,6 +8,7 @@ import { checkInBooking } from "@/features/boarding/check-in/store";
 import { noticeUrl } from "@/lib/platform/staff-notices";
 import { signInAtFakeGate } from "@/test/fake-session";
 import { redirectedTo } from "@/test/harness";
+import { EMPTY_DB } from "@/test/sentinel-db";
 import { unreachableDb } from "@/test/staff-session";
 import { counterQueuePath } from "./focus";
 
@@ -94,7 +95,7 @@ describe("a booking that sits on another departure", () => {
   it("is not checked in at this departure's counter", async () => {
     // A well-formed id of the shop's own booking, on another boat: a stale tab.
     signIn();
-    vi.mocked(getDb).mockResolvedValue({} as never);
+    vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
     vi.mocked(getShopBookingTripId).mockResolvedValue("66666666-6666-4666-8666-666666666666");
 
     const to = await redirectedTo(() =>

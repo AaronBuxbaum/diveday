@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { findSimilarDivers } from "@/features/people/divers/store";
 import { AddDiverPanel, addDiverCloseHref } from "./AddDiverPanel";
 import "@/test/harness";
+import type { SimilarDiver } from "@/lib/people/diver-choice-types";
+import { aSimilarDiver } from "@/test/similar-diver";
 
 vi.mock("@/components/FormDraft", () => ({ FormDraft: () => null }));
 vi.mock("@/app/actions/form-drafts", () => ({
@@ -35,12 +37,12 @@ const SHOP_ID = "22222222-2222-4222-8222-222222222222";
 const TRIP_ID = "33333333-3333-4333-8333-333333333333";
 
 const MATCH = {
-  id: "11111111-1111-4111-8111-111111111111",
-  fullName: "Nadia Ruiz",
+  ...aSimilarDiver({
+    id: "11111111-1111-4111-8111-111111111111",
+    fullName: "Nadia Ruiz",
+    phone: "+529985550100",
+  }),
   email: "nadia@example.com",
-  phone: "+529985550100",
-  dateOfBirth: null,
-  lastDiveDayAt: null,
 };
 
 afterEach(cleanup);
@@ -68,8 +70,8 @@ function panel(search: Record<string, string>, personId = "staff") {
   });
 }
 
-async function renderPage(search: Record<string, string>, matches: unknown[] = [MATCH]) {
-  vi.mocked(findSimilarDivers).mockResolvedValue(matches as never);
+async function renderPage(search: Record<string, string>, matches: SimilarDiver[] = [MATCH]) {
+  vi.mocked(findSimilarDivers).mockResolvedValue(matches);
   return render(await panel(search));
 }
 
@@ -206,7 +208,7 @@ describe("closing the add-diver panel", () => {
         confirmName: "Nadia Ruis",
         notice: "duplicate",
         "onFile-1": "Ana",
-      } as never),
+      }),
     ).toBe("/shop/blue-mantis/divers?q=nadia");
   });
 

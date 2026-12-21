@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import type { SentMessage } from "@/features/messages/person-sent-messages";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { SentMessagesSection } from "./SentMessagesSection";
 
@@ -9,11 +10,19 @@ afterEach(cleanup);
 const at = new Date("2026-11-02T15:30:00Z");
 const row = (
   id: string,
-  kind: string,
-  status: string,
-  providerStatus: string | null = null,
-  channel = "email",
-) => ({ id, kind, channel, status, providerStatus, attemptedAt: at }) as never;
+  kind: SentMessage["kind"],
+  status: SentMessage["status"],
+  providerStatus: SentMessage["providerStatus"] = null,
+  channel: SentMessage["channel"] = "email",
+): SentMessage => ({
+  id,
+  kind,
+  channel,
+  status,
+  providerStatus,
+  sendErrorCode: null,
+  attemptedAt: at,
+});
 
 describe("SentMessagesSection", () => {
   it("draws nothing for a diver the shop sent nothing", () => {

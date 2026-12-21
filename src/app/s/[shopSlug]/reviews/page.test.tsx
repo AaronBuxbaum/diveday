@@ -31,6 +31,7 @@ const { getShopRatingDistribution, getShopReviewAggregate, listPublishedShopRevi
   await import("@/features/after-the-dive/reviews/store");
 
 import { shopBySlugCached } from "@/features/platform/shops-cached";
+import { aShop } from "@/test/shop";
 import { default as PublicReviewsPage } from "./page";
 
 afterEach(cleanup);
@@ -42,7 +43,7 @@ async function renderPage(page: number, pageCount: number) {
     pageCount,
     pageSize: 20,
     total: pageCount * 20,
-  } as never);
+  });
   render(
     await PublicReviewsPage({
       params: Promise.resolve({ shopSlug: "blue-mantis" }),
@@ -80,7 +81,7 @@ describe("the public reviews archive's pager", () => {
       pageCount: 1,
       pageSize: 20,
       total: 3,
-    } as never);
+    });
     render(
       await PublicReviewsPage({
         params: Promise.resolve({ shopSlug: "blue-mantis" }),
@@ -93,15 +94,17 @@ describe("the public reviews archive's pager", () => {
 
 describe("a shop that switched reviews off", () => {
   it("has no archive at all", async () => {
-    vi.mocked(shopBySlugCached).mockResolvedValueOnce({
-      id: "shop-1",
-      slug: "blue-mantis",
-      name: "Blue Mantis Divers",
-      defaultLocale: "en-US",
-      timezone: "America/Cancun",
-      searchListingOptOutAt: null,
-      reviewsEnabled: false,
-    } as never);
+    vi.mocked(shopBySlugCached).mockResolvedValueOnce(
+      aShop({
+        id: "shop-1",
+        slug: "blue-mantis",
+        name: "Blue Mantis Divers",
+        defaultLocale: "en-US",
+        timezone: "America/Cancun",
+        searchListingOptOutAt: null,
+        reviewsEnabled: false,
+      }),
+    );
     await expect(renderPage(1, 1)).rejects.toThrow(NotFound);
   });
 });
@@ -112,7 +115,11 @@ describe("a shop that switched reviews off", () => {
  */
 describe("the rating summary", () => {
   async function renderSummary(written: number) {
-    vi.mocked(getShopReviewAggregate).mockResolvedValueOnce({ average: 4.3, count: 83 } as never);
+    vi.mocked(getShopReviewAggregate).mockResolvedValueOnce({
+      average: 4.3,
+      count: 83,
+      suppressedCount: 0,
+    });
     vi.mocked(getShopRatingDistribution).mockResolvedValueOnce(
       new Map([
         [5, 28],
@@ -126,7 +133,7 @@ describe("the rating summary", () => {
       pageCount: 1,
       pageSize: 20,
       total: written,
-    } as never);
+    });
     render(
       await PublicReviewsPage({
         params: Promise.resolve({ shopSlug: "blue-mantis" }),
