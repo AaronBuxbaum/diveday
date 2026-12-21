@@ -4,8 +4,10 @@ import { getDb } from "@/db/client";
 import "@/test/harness";
 import { nowMs } from "@/lib/time/clock";
 import {
+  CLOSED_CHECKOUT,
   eventPayload,
   FAKE_DB,
+  PAID_CHECKOUT,
   secret,
   signedHeader,
   webhookRequest,
@@ -70,21 +72,13 @@ const { claimStripeWebhookEvent, hasNewerAccountUpdate, releaseStripeWebhookEven
 import * as Sentry from "@sentry/nextjs";
 import { POST } from "./route";
 
-const FAKE_CHECKOUT = { id: "checkout_1" };
-
 beforeEach(() => {
   vi.stubEnv("STRIPE_WEBHOOK_SECRET", secret);
   vi.stubEnv("STRIPE_TEST_WEBHOOK_SECRET", "");
-  vi.mocked(getDb).mockResolvedValue(FAKE_DB as never);
-  vi.mocked(markCheckoutPaidBySessionId)
-    .mockReset()
-    .mockResolvedValue(FAKE_CHECKOUT as never);
-  vi.mocked(markCheckoutExpiredBySessionId)
-    .mockReset()
-    .mockResolvedValue(FAKE_CHECKOUT as never);
-  vi.mocked(markCheckoutPaymentFailedBySessionId)
-    .mockReset()
-    .mockResolvedValue(FAKE_CHECKOUT as never);
+  vi.mocked(getDb).mockResolvedValue(FAKE_DB);
+  vi.mocked(markCheckoutPaidBySessionId).mockReset().mockResolvedValue(PAID_CHECKOUT);
+  vi.mocked(markCheckoutExpiredBySessionId).mockReset().mockResolvedValue(CLOSED_CHECKOUT);
+  vi.mocked(markCheckoutPaymentFailedBySessionId).mockReset().mockResolvedValue(CLOSED_CHECKOUT);
   vi.mocked(applyInvoicePaid).mockReset().mockResolvedValue({ status: "not_found" });
   vi.mocked(markOrderVoidedByInvoiceId).mockReset();
   vi.mocked(applyStripeAccountStatus)

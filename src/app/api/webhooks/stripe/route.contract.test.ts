@@ -79,11 +79,12 @@ import { recordStripeDispute } from "@/features/money/payment-disputes";
 import { recordStripePayout, summarizeStripePayout } from "@/features/money/payouts/store";
 import { recordStripeRefundFailure } from "@/features/money/refund-failures";
 import { claimStripeWebhookEvent, hasNewerAccountUpdate } from "@/features/platform/webhook-events";
+import { anOrder } from "@/test/diver-money";
 import { after } from "@/test/fake-next-server";
+import { aStripePayout } from "@/test/stripe-money";
 import { POST } from "./route";
-import { FAKE_DB } from "./webhook-request.test-support";
+import { CLOSED_CHECKOUT, FAKE_DB, PAID_CHECKOUT } from "./webhook-request.test-support";
 
-const FAKE_CHECKOUT = { id: "checkout_1" };
 const LIVE_SECRET = "whsec_live_fixture";
 const TEST_SECRET = "whsec_test_fixture";
 
@@ -124,16 +125,10 @@ beforeEach(() => {
   // 20261009-demo-test-mode-payments), and these cases are about parsing.
   vi.stubEnv("STRIPE_WEBHOOK_SECRET", "");
   vi.stubEnv("STRIPE_TEST_WEBHOOK_SECRET", TEST_SECRET);
-  vi.mocked(getDb).mockResolvedValue(FAKE_DB as never);
-  vi.mocked(markCheckoutPaidBySessionId)
-    .mockReset()
-    .mockResolvedValue(FAKE_CHECKOUT as never);
-  vi.mocked(markCheckoutExpiredBySessionId)
-    .mockReset()
-    .mockResolvedValue(FAKE_CHECKOUT as never);
-  vi.mocked(markCheckoutPaymentFailedBySessionId)
-    .mockReset()
-    .mockResolvedValue(FAKE_CHECKOUT as never);
+  vi.mocked(getDb).mockResolvedValue(FAKE_DB);
+  vi.mocked(markCheckoutPaidBySessionId).mockReset().mockResolvedValue(PAID_CHECKOUT);
+  vi.mocked(markCheckoutExpiredBySessionId).mockReset().mockResolvedValue(CLOSED_CHECKOUT);
+  vi.mocked(markCheckoutPaymentFailedBySessionId).mockReset().mockResolvedValue(CLOSED_CHECKOUT);
   vi.mocked(applyInvoicePaid).mockReset().mockResolvedValue({ status: "not_found" });
   vi.mocked(markOrderVoidedByInvoiceId).mockReset();
   vi.mocked(recordOrderPaymentIntent).mockReset().mockResolvedValue(true);
@@ -257,8 +252,8 @@ describe("money reversed outside DiveDay (ADR 20261009-stripe-reversals-reach-di
   it("invoice.paid records the PaymentIntent off the real invoice-payments list", async () => {
     vi.mocked(applyInvoicePaid).mockResolvedValue({
       status: "settled",
-      order: { id: "order_1" },
-    } as never);
+      order: anOrder({ id: "order_1", status: "paid" }),
+    });
     await deliver("invoice.paid");
     expect(recordOrderPaymentIntent).toHaveBeenCalledWith(FAKE_DB, {
       stripeInvoiceId: "in_1QsAVeLkdIwHu7ixKmNpQrSt",
@@ -396,7 +391,7 @@ describe("payout.paid summary, after the response (issue #2464)", () => {
     vi.mocked(recordStripePayout).mockResolvedValue({
       status: "recorded",
       needsSummary: true,
-      payout: {} as never,
+      payout: aStripePayout(),
     });
     vi.mocked(summarizeStripePayout).mockRejectedValue(new Error("db down"));
     expect((await deliver("payout.paid")).status).toBe(200);
@@ -416,7 +411,7 @@ describe("payout.paid summary, after the response (issue #2464)", () => {
     vi.mocked(recordStripePayout).mockResolvedValue({
       status: "recorded",
       needsSummary: false,
-      payout: {} as never,
+      payout: aStripePayout(),
     });
     await deliver("payout.paid");
     await deliver("payout.failed");

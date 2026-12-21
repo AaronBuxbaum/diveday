@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { firstFetchCall } from "@/test/fetch-calls";
 import { paymentSourceLookupFor, stripePaymentSourceLookup } from "./payment-sources";
 
 function jsonResponse(body: unknown, status = 200) {
@@ -7,15 +8,15 @@ function jsonResponse(body: unknown, status = 200) {
 
 describe("stripePaymentSourceLookup", () => {
   it("finds the invoice a PaymentIntent paid, on the connected account, read-only", async () => {
-    const fetchImpl = vi.fn(async () =>
+    const fetchImpl = vi.fn<typeof fetch>(async () =>
       jsonResponse({ data: [{ invoice: "in_1", payment: { payment_intent: "pi_1" } }] }),
     );
-    const lookup = stripePaymentSourceLookup({ secretKey: "sk_test" }, fetchImpl as never);
+    const lookup = stripePaymentSourceLookup({ secretKey: "sk_test" }, fetchImpl);
     expect(await lookup.findSource("acct_1", "pi_1")).toEqual({
       status: "invoice",
       stripeInvoiceId: "in_1",
     });
-    const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    const { url, init } = firstFetchCall(fetchImpl);
     expect(url).toBe(
       "https://api.stripe.com/v1/invoice_payments?payment%5Btype%5D=payment_intent&payment%5Bpayment_intent%5D=pi_1&limit=1",
     );
@@ -40,29 +41,32 @@ describe("stripePaymentSourceLookup", () => {
 
   it("answers none when Stripe knows the charge but DiveDay raised neither", async () => {
     const fetchImpl = vi.fn(async () => jsonResponse({ data: [] }));
-    const lookup = stripePaymentSourceLookup({ secretKey: "sk_test" }, fetchImpl as never);
+    const lookup = stripePaymentSourceLookup({ secretKey: "sk_test" }, fetchImpl);
     expect(await lookup.findSource("acct_1", "pi_till")).toEqual({ status: "none" });
   });
 
   it("tells a refusal or an unreachable Stripe apart from none, so the event is retried", async () => {
-    const refused = stripePaymentSourceLookup({ secretKey: "sk_test" }, (async () =>
-      jsonResponse({ error: {} }, 500)) as never);
+    const refused = stripePaymentSourceLookup({ secretKey: "sk_test" }, async () =>
+      jsonResponse({ error: {} }, 500),
+    );
     expect(await refused.findSource("acct_1", "pi_1")).toEqual({ status: "failed" });
-    const thrown = stripePaymentSourceLookup({ secretKey: "sk_test" }, (async () => {
+    const thrown = stripePaymentSourceLookup({ secretKey: "sk_test" }, async () => {
       throw new TypeError("network");
-    }) as never);
+    });
     expect(await thrown.findSource("acct_1", "pi_1")).toEqual({ status: "failed" });
   });
 
   it("answers none for a permanent Stripe refusal, and retries only what may pass next time", async () => {
     for (const status of [400, 401, 403, 404]) {
-      const refused = stripePaymentSourceLookup({ secretKey: "sk_test" }, (async () =>
-        jsonResponse({ error: {} }, status)) as never);
+      const refused = stripePaymentSourceLookup({ secretKey: "sk_test" }, async () =>
+        jsonResponse({ error: {} }, status),
+      );
       expect(await refused.findSource("acct_1", "pi_1")).toEqual({ status: "none" });
     }
     for (const status of [429, 500, 503]) {
-      const busy = stripePaymentSourceLookup({ secretKey: "sk_test" }, (async () =>
-        jsonResponse({ error: {} }, status)) as never);
+      const busy = stripePaymentSourceLookup({ secretKey: "sk_test" }, async () =>
+        jsonResponse({ error: {} }, status),
+      );
       expect(await busy.findSource("acct_1", "pi_1")).toEqual({ status: "failed" });
     }
   });
@@ -71,23 +75,20 @@ describe("stripePaymentSourceLookup", () => {
     const fetchImpl = vi.fn(async () => jsonResponse({ data: [] }));
     const live = { secretKey: "sk_live_x" };
     expect(
-      await paymentSourceLookupFor(live, fetchImpl as never, { livemode: false }).findSource(
+      await paymentSourceLookupFor(live, fetchImpl, { livemode: false }).findSource(
         "acct_1",
         "pi_1",
       ),
     ).toEqual({ status: "not_configured" });
     const test = { secretKey: "rk_test_x" };
     expect(
-      await paymentSourceLookupFor(test, fetchImpl as never, { livemode: true }).findSource(
+      await paymentSourceLookupFor(test, fetchImpl, { livemode: true }).findSource(
         "acct_1",
         "pi_1",
       ),
     ).toEqual({ status: "not_configured" });
     expect(fetchImpl).not.toHaveBeenCalled();
-    await paymentSourceLookupFor(live, fetchImpl as never, { livemode: true }).findSource(
-      "acct_1",
-      "pi_1",
-    );
+    await paymentSourceLookupFor(live, fetchImpl, { livemode: true }).findSource("acct_1", "pi_1");
     expect(fetchImpl).toHaveBeenCalled();
   });
 
@@ -95,15 +96,15 @@ describe("stripePaymentSourceLookup", () => {
   // deployment whose platform key is live, so a refund made in the demo's test
   // dashboard still finds its checkout.
   it("asks with the key chosen for the event's account", async () => {
-    const fetchImpl = vi.fn(async () => jsonResponse({ data: [] }));
+    const fetchImpl = vi.fn<typeof fetch>(async () => jsonResponse({ data: [] }));
     const keys = {
       secretKeyFor: (account: string) =>
         account === "acct_demo" ? "sk_test_demo" : account === "acct_real" ? "sk_live_x" : null,
     };
-    const testEvent = paymentSourceLookupFor(keys, fetchImpl as never, { livemode: false });
+    const testEvent = paymentSourceLookupFor(keys, fetchImpl, { livemode: false });
 
     await testEvent.findSource("acct_demo", "pi_1");
-    const [, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    const { init } = firstFetchCall(fetchImpl);
     expect(init.headers).toMatchObject({
       Authorization: "Bearer sk_test_demo",
       "Stripe-Account": "acct_demo",

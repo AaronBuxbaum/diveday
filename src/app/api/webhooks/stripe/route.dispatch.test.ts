@@ -4,8 +4,10 @@ import { getDb } from "@/db/client";
 import "@/test/harness";
 import { nowMs } from "@/lib/time/clock";
 import {
+  CLOSED_CHECKOUT,
   eventPayload,
   FAKE_DB,
+  PAID_CHECKOUT,
   secret,
   signedHeader,
   webhookRequest,
@@ -63,7 +65,9 @@ import { applyStripeAccountStatus, disconnectShopStripeAccount } from "@/db/mone
 import { recordStripeDispute } from "@/features/money/payment-disputes";
 import { recordStripePayout, summarizeStripePayout } from "@/features/money/payouts/store";
 import { recordStripeRefundFailure } from "@/features/money/refund-failures";
+import { anOrder } from "@/test/diver-money";
 import { after } from "@/test/fake-next-server";
+import { aShopStripeAccount } from "@/test/stripe-money";
 
 const { claimStripeWebhookEvent, hasNewerAccountUpdate, releaseStripeWebhookEventClaim } =
   await import("@/features/platform/webhook-events");
@@ -71,21 +75,13 @@ const { claimStripeWebhookEvent, hasNewerAccountUpdate, releaseStripeWebhookEven
 import * as Sentry from "@sentry/nextjs";
 import { POST } from "./route";
 
-const FAKE_CHECKOUT = { id: "checkout_1" };
-
 beforeEach(() => {
   vi.stubEnv("STRIPE_WEBHOOK_SECRET", secret);
   vi.stubEnv("STRIPE_TEST_WEBHOOK_SECRET", "");
-  vi.mocked(getDb).mockResolvedValue(FAKE_DB as never);
-  vi.mocked(markCheckoutPaidBySessionId)
-    .mockReset()
-    .mockResolvedValue(FAKE_CHECKOUT as never);
-  vi.mocked(markCheckoutExpiredBySessionId)
-    .mockReset()
-    .mockResolvedValue(FAKE_CHECKOUT as never);
-  vi.mocked(markCheckoutPaymentFailedBySessionId)
-    .mockReset()
-    .mockResolvedValue(FAKE_CHECKOUT as never);
+  vi.mocked(getDb).mockResolvedValue(FAKE_DB);
+  vi.mocked(markCheckoutPaidBySessionId).mockReset().mockResolvedValue(PAID_CHECKOUT);
+  vi.mocked(markCheckoutExpiredBySessionId).mockReset().mockResolvedValue(CLOSED_CHECKOUT);
+  vi.mocked(markCheckoutPaymentFailedBySessionId).mockReset().mockResolvedValue(CLOSED_CHECKOUT);
   vi.mocked(applyInvoicePaid).mockReset().mockResolvedValue({ status: "not_found" });
   vi.mocked(markOrderVoidedByInvoiceId).mockReset();
   vi.mocked(applyStripeAccountStatus)
@@ -352,7 +348,11 @@ describe("POST /api/webhooks/stripe — event dispatch", () => {
     const restrictedAt = new Date("2026-10-14T12:00:00Z");
     vi.mocked(tellOwnersPaymentsRestricted).mockReset();
     vi.mocked(applyStripeAccountStatus).mockResolvedValueOnce({
-      account: { shopId: "shop-1", paymentsRestrictedAt: restrictedAt } as never,
+      account: aShopStripeAccount({
+        shopId: "shop-1",
+        chargesEnabled: false,
+        paymentsRestrictedAt: restrictedAt,
+      }),
       newlyRestricted: true,
     });
     const restricted = {
@@ -422,10 +422,9 @@ describe("POST /api/webhooks/stripe — event dispatch", () => {
     // The db call refuses a deauthorization older than the connection it names
     // and hands back the still-connected row; the route must read that as a
     // handled no-op, not as a failure Stripe should retry.
-    vi.mocked(disconnectShopStripeAccount).mockResolvedValue({
-      stripeAccountId: "acct_123",
-      disconnectedAt: null,
-    } as never);
+    vi.mocked(disconnectShopStripeAccount).mockResolvedValue(
+      aShopStripeAccount({ stripeAccountId: "acct_123", disconnectedAt: null }),
+    );
     const response = await post({
       id: "evt_stale_deauth",
       type: "account.application.deauthorized",
@@ -720,8 +719,8 @@ describe("POST /api/webhooks/stripe — event dispatch", () => {
     it("hands no PaymentIntent to an order paid at the counter, and passes the out-of-band flag", async () => {
       vi.mocked(applyInvoicePaid).mockResolvedValue({
         status: "counter",
-        order: { id: "order_1" },
-      } as never);
+        order: anOrder({ id: "order_1", status: "paid" }),
+      });
       const response = await post({
         id: "evt_pi_counter",
         type: "invoice.paid",
@@ -760,8 +759,8 @@ describe("POST /api/webhooks/stripe — event dispatch", () => {
     it("records the PaymentIntent a settling session and a paid invoice name", async () => {
       vi.mocked(applyInvoicePaid).mockResolvedValue({
         status: "settled",
-        order: { id: "order_1" },
-      } as never);
+        order: anOrder({ id: "order_1", status: "paid" }),
+      });
       await post({
         id: "evt_pi_invoice",
         type: "invoice.paid",
