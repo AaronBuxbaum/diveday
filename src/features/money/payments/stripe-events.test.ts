@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
+import type { BookingCheckout } from "@/db/schema";
+import type { PaymentSourceLookup } from "@/lib/money/payments/payment-sources";
+import { anOrder } from "@/test/diver-money";
+import { aBookingCheckout, aPaymentDispute, aShopStripeAccount } from "@/test/stripe-money";
 import type { StripeWebhookEvent } from "./webhook";
 
 vi.mock("@/db/money/checkouts", () => ({
@@ -41,9 +45,9 @@ const { dispatchIntegrationsAfterResponse } = await import("@/features/shop-setu
 const events = await import("./stripe-events");
 
 const db = {} as AppDb;
-const lookup = {} as never;
+const lookup: PaymentSourceLookup = { findSource: async () => ({ status: "not_configured" }) };
 const OCCURRED_AT = new Date(Date.UTC(2026, 9, 3, 12));
-const ORDER = { id: "ord_1", shopId: "shop_1" } as never;
+const ORDER = anOrder({ id: "ord_1", shopId: "shop_1" });
 
 function stripeEvent(
   type: string,
@@ -190,7 +194,7 @@ describe("handleRefundUpdated", () => {
   it.each(["p", { id: "p" }])(
     "takes one-character ids, currency and PaymentIntent %o, the floors",
     async (ref) => {
-      vi.mocked(recordStripeRefundFailure).mockResolvedValue({ status: "not_failed" } as never);
+      vi.mocked(recordStripeRefundFailure).mockResolvedValue({ status: "not_failed" });
       const refund = { ...failedRefund, id: "r", currency: "x", payment_intent: ref };
       const event = stripeEvent("charge.refund.updated", refund);
       expect(await events.handleRefundUpdated(db, event, OCCURRED_AT, lookup)).toBe(
@@ -204,7 +208,7 @@ describe("handleRefundUpdated", () => {
   );
 
   it("records the failure in the shop's unit and logs its outcome", async () => {
-    vi.mocked(recordStripeRefundFailure).mockResolvedValue({ status: "not_found" } as never);
+    vi.mocked(recordStripeRefundFailure).mockResolvedValue({ status: "not_found" });
     const event = stripeEvent("charge.refund.updated", failedRefund);
     expect(await events.handleRefundUpdated(db, event, OCCURRED_AT, lookup)).toBe(
       "refund_failure_not_found",
@@ -251,7 +255,10 @@ describe("applyDisputeEvent", () => {
   });
 
   it("records the dispute in the shop's unit with Stripe's instants", async () => {
-    vi.mocked(recordStripeDispute).mockResolvedValue({ status: "recorded" } as never);
+    vi.mocked(recordStripeDispute).mockResolvedValue({
+      status: "recorded",
+      dispute: aPaymentDispute(),
+    });
     const event = stripeEvent("charge.dispute.created", dispute);
     expect(await events.applyDisputeEvent(db, event, OCCURRED_AT, lookup)).toBe("dispute_recorded");
     expect(recordStripeDispute).toHaveBeenCalledWith(
@@ -276,7 +283,10 @@ describe("applyDisputeEvent", () => {
   });
 
   it("records a one-letter currency, an empty reason and no deadline as Stripe sent them", async () => {
-    vi.mocked(recordStripeDispute).mockResolvedValue({ status: "recorded" } as never);
+    vi.mocked(recordStripeDispute).mockResolvedValue({
+      status: "recorded",
+      dispute: aPaymentDispute(),
+    });
     const event = stripeEvent("charge.dispute.created", {
       ...dispute,
       currency: "x",
@@ -294,7 +304,10 @@ describe("applyDisputeEvent", () => {
   it.each(["p", { id: "p" }])(
     "takes one-character ids, status and PaymentIntent %o, the floors",
     async (ref) => {
-      vi.mocked(recordStripeDispute).mockResolvedValue({ status: "recorded" } as never);
+      vi.mocked(recordStripeDispute).mockResolvedValue({
+        status: "recorded",
+        dispute: aPaymentDispute(),
+      });
       const event = stripeEvent("charge.dispute.created", {
         ...dispute,
         id: "d",
@@ -389,7 +402,11 @@ describe("applyAccountUpdate", () => {
     default_currency: "usd",
   };
   const restrictedAt = new Date(Date.UTC(2026, 9, 3));
-  const stored = { shopId: "shop_1", paymentsRestrictedAt: restrictedAt } as never;
+  const stored = aShopStripeAccount({
+    shopId: "shop_1",
+    chargesEnabled: false,
+    paymentsRestrictedAt: restrictedAt,
+  });
 
   it("tells the owners on the write that turned card payments off", async () => {
     vi.mocked(applyStripeAccountStatus).mockResolvedValue({
@@ -464,19 +481,19 @@ describe("settleCheckoutPaid", () => {
   };
 
   function settles(
-    checkout: { purpose: "fare" | "tip" } | null,
+    checkout: BookingCheckout | null,
     outcome: { firstCompletion?: boolean; reportedOverCeiling?: boolean } = {},
   ) {
     vi.mocked(checkouts.markCheckoutPaidBySessionId).mockImplementation(
       async (_db, _id, _account, _total, _tax, settlement) => {
         if (settlement) Object.assign(settlement, outcome);
-        return checkout as never;
+        return checkout;
       },
     );
   }
 
   it("settles from Stripe's figures and sends the receipt on the first completion of a fare", async () => {
-    const fare = { purpose: "fare" as const };
+    const fare = aBookingCheckout({ purpose: "fare", status: "completed" });
     settles(fare, { firstCompletion: true, reportedOverCeiling: true });
     expect(await events.settleCheckoutPaid(db, session, "acct_1")).toBe(fare);
     expect(checkouts.markCheckoutPaidBySessionId).toHaveBeenCalledWith(
@@ -494,7 +511,7 @@ describe("settleCheckoutPaid", () => {
   });
 
   it("passes a session with no currency as no currency", async () => {
-    settles({ purpose: "fare" }, { firstCompletion: true });
+    settles(aBookingCheckout({ purpose: "fare", status: "completed" }), { firstCompletion: true });
     await events.settleCheckoutPaid(db, { id: "cs_1", amount_total: 900 }, "acct_1");
     expect(vi.mocked(sendPartyPaymentReceipt).mock.calls[0]?.[2]).toEqual({
       currency: null,
@@ -503,8 +520,8 @@ describe("settleCheckoutPaid", () => {
   });
 
   it.each([
-    ["a replayed fare", { purpose: "fare" as const }, {}],
-    ["a tip", { purpose: "tip" as const }, { firstCompletion: true }],
+    ["a replayed fare", aBookingCheckout({ purpose: "fare", status: "completed" }), {}],
+    ["a tip", aBookingCheckout({ purpose: "tip", status: "completed" }), { firstCompletion: true }],
     ["a session DiveDay never opened", null, { firstCompletion: true }],
   ])("sends no receipt for %s", async (_, checkout, outcome) => {
     settles(checkout, outcome);

@@ -89,7 +89,7 @@ async function deliver(event: Record<string, unknown>): Promise<Response> {
 /** A connected, charges-enabled shop wired as the route's own database. */
 async function connectedShop({ fresh = false } = {}) {
   const { db, shop } = fresh ? await seededShopContext() : ctx;
-  vi.mocked(getDb).mockResolvedValue(db as never);
+  vi.mocked(getDb).mockResolvedValue(db);
   await upsertShopStripeAccount(db, shop.id, ACCOUNT);
   await setShopStripeAccountStatus(db, ACCOUNT, {
     chargesEnabled: true,

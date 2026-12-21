@@ -36,11 +36,16 @@ import { sendPartyPaymentReceipt } from "@/features/money/party-payment-receipt"
 const { claimStripeWebhookEvent, hasNewerAccountUpdate, releaseStripeWebhookEventClaim } =
   await import("@/features/platform/webhook-events");
 
+import { aBookingCheckout } from "@/test/stripe-money";
 import { POST } from "./route";
 import { FAKE_DB } from "./webhook-request.test-support";
 
 const secret = "whsec_test";
-const FAKE_CHECKOUT = { id: "checkout_1", purpose: "fare" };
+const FAKE_CHECKOUT = aBookingCheckout({
+  id: "checkout_1",
+  purpose: "fare",
+  status: "completed",
+});
 
 function post(event: Record<string, unknown>) {
   const payload = JSON.stringify({ livemode: true, ...event });
@@ -60,7 +65,7 @@ function completesNow() {
   vi.mocked(markCheckoutPaidBySessionId).mockImplementation(
     async (_db, _id, _account, _total, _tax, outcome) => {
       if (outcome) outcome.firstCompletion = true;
-      return FAKE_CHECKOUT as never;
+      return FAKE_CHECKOUT;
     },
   );
 }
@@ -76,10 +81,8 @@ const paid = {
 beforeEach(() => {
   vi.stubEnv("STRIPE_WEBHOOK_SECRET", secret);
   vi.stubEnv("STRIPE_TEST_WEBHOOK_SECRET", "");
-  vi.mocked(getDb).mockResolvedValue(FAKE_DB as never);
-  vi.mocked(markCheckoutPaidBySessionId)
-    .mockReset()
-    .mockResolvedValue(FAKE_CHECKOUT as never);
+  vi.mocked(getDb).mockResolvedValue(FAKE_DB);
+  vi.mocked(markCheckoutPaidBySessionId).mockReset().mockResolvedValue(FAKE_CHECKOUT);
   vi.mocked(sendPartyPaymentReceipt).mockReset().mockResolvedValue("sent");
   vi.mocked(recordCheckoutStripeCustomer).mockReset().mockResolvedValue(true);
   vi.mocked(recordCheckoutPaymentIntent).mockReset().mockResolvedValue(true);
@@ -162,7 +165,7 @@ describe("the party receipt (issue 2566)", () => {
           outcome.firstCompletion = true;
           outcome.reportedOverCeiling = true;
         }
-        return FAKE_CHECKOUT as never;
+        return FAKE_CHECKOUT;
       },
     );
     await post({ ...paid, data: { object: { id: "cs_123", payment_status: "paid" } } });
@@ -188,7 +191,7 @@ describe("the party receipt (issue 2566)", () => {
     vi.mocked(markCheckoutPaidBySessionId).mockImplementation(
       async (_db, _id, _account, _total, _tax, outcome) => {
         if (outcome) outcome.firstCompletion = true;
-        return { ...FAKE_CHECKOUT, purpose: "tip" } as never;
+        return { ...FAKE_CHECKOUT, purpose: "tip" };
       },
     );
     expect((await post(paid)).status).toBe(200);

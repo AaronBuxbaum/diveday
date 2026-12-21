@@ -4,7 +4,7 @@ import "@/test/harness";
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "@/test/fake-sentry";
-import type { AppDb } from "@/db/client";
+import type { DbExecutor } from "@/db/client";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 
@@ -23,11 +23,11 @@ function watchedDb() {
   const watched = new Proxy(db, {
     get(target, prop) {
       if (prop === "transaction") {
-        return (run: (tx: AppDb) => Promise<unknown>) =>
+        return (run: (tx: DbExecutor) => Promise<unknown>) =>
           target.transaction(async (tx) => {
             open = true;
             try {
-              return await run(tx as never);
+              return await run(tx);
             } finally {
               open = false;
             }
@@ -37,7 +37,7 @@ function watchedDb() {
       return typeof value === "function" ? value.bind(target) : value;
     },
   });
-  vi.mocked(getDb).mockResolvedValue(watched as never);
+  vi.mocked(getDb).mockResolvedValue(watched);
   const askedInTransaction: boolean[] = [];
   const stripe = (answer: () => Response) =>
     vi.stubGlobal(

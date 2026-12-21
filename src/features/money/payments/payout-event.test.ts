@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { runAfterCallbacks } from "@/test/fake-next-server";
+import { aStripePayout } from "@/test/stripe-money";
 import type { StripeWebhookEvent } from "./webhook";
 
 vi.mock("@/features/money/payouts", () => ({
@@ -44,7 +45,7 @@ function payoutEvent(object: Record<string, unknown>): StripeWebhookEvent {
 function recordedNeedingSummary() {
   vi.mocked(recordStripePayout).mockResolvedValue({
     status: "recorded",
-    payout: {} as never,
+    payout: aStripePayout(),
     needsSummary: true,
   });
 }
@@ -151,7 +152,7 @@ describe("applyPayoutEvent", () => {
   it("asks Stripe nothing about a recorded payout that needs no summary", async () => {
     vi.mocked(recordStripePayout).mockResolvedValue({
       status: "recorded",
-      payout: {} as never,
+      payout: aStripePayout(),
       needsSummary: false,
     });
     expect(await applyPayoutEvent(db, payoutEvent({}), OCCURRED_AT, true)).toBe("payout_recorded");

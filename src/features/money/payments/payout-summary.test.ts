@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { firstFetchCall } from "@/test/fetch-calls";
 import {
   MAX_PAYOUT_SUMMARY_PAGES,
   payoutSummaryLookupFromEnvironment,
@@ -16,7 +17,7 @@ const OCT_3 = Date.UTC(2026, 9, 3, 2) / 1000;
 
 describe("stripePayoutSummaryLookup", () => {
   it("reads the payout's transactions on the connected account, read-only, and sums the fees", async () => {
-    const fetchImpl = vi.fn(async () =>
+    const fetchImpl = vi.fn<typeof fetch>(async () =>
       jsonResponse({
         has_more: false,
         data: [
@@ -27,14 +28,14 @@ describe("stripePayoutSummaryLookup", () => {
         ],
       }),
     );
-    const lookup = stripePayoutSummaryLookup({ secretKey: "sk_test_x" }, fetchImpl as never);
+    const lookup = stripePayoutSummaryLookup({ secretKey: "sk_test_x" }, fetchImpl);
     expect(await lookup.summarize("acct_1", "po_1", { automatic: true })).toEqual({
       status: "summarized",
       coveredFrom: new Date(SEP_27 * 1000),
       coveredTo: new Date(OCT_1 * 1000),
       feeCents: 1130,
     });
-    const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    const { url, init } = firstFetchCall(fetchImpl);
     expect(url).toBe("https://api.stripe.com/v1/balance_transactions?payout=po_1&limit=100");
     expect(init.method).toBe("GET");
     expect(init.headers).toMatchObject({ "Stripe-Account": "acct_1" });
@@ -73,7 +74,7 @@ describe("stripePayoutSummaryLookup", () => {
         data: [{ id: "txn", type: "charge", created: OCT_1, fee: 1 }],
       }),
     );
-    const lookup = stripePayoutSummaryLookup({ secretKey: "sk_test_x" }, fetchImpl as never);
+    const lookup = stripePayoutSummaryLookup({ secretKey: "sk_test_x" }, fetchImpl);
     expect(await lookup.summarize("acct_1", "po_1", { automatic: true })).toEqual({
       status: "unavailable",
     });
@@ -87,7 +88,7 @@ describe("stripePayoutSummaryLookup", () => {
         data: [{ id: "t", type: "payout", created: OCT_3, fee: 0 }],
       }),
     );
-    const lookup = stripePayoutSummaryLookup({ secretKey: "sk_test_x" }, fetchImpl as never);
+    const lookup = stripePayoutSummaryLookup({ secretKey: "sk_test_x" }, fetchImpl);
     expect(await lookup.summarize("acct_1", "po_1", { automatic: true })).toEqual({
       status: "summarized",
       coveredFrom: null,
@@ -97,20 +98,20 @@ describe("stripePayoutSummaryLookup", () => {
   });
 
   it("reads a manual payout's own balance transaction for its fee, with no span", async () => {
-    const fetchImpl = vi.fn(async () =>
+    const fetchImpl = vi.fn<typeof fetch>(async () =>
       jsonResponse({
         has_more: false,
         data: [{ id: "txn_po", type: "payout", created: OCT_3, fee: 150 }],
       }),
     );
-    const lookup = stripePayoutSummaryLookup({ secretKey: "sk_test_x" }, fetchImpl as never);
+    const lookup = stripePayoutSummaryLookup({ secretKey: "sk_test_x" }, fetchImpl);
     expect(await lookup.summarize("acct_1", "po_1", { automatic: false })).toEqual({
       status: "summarized",
       coveredFrom: null,
       coveredTo: null,
       feeCents: 150,
     });
-    const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    const { url, init } = firstFetchCall(fetchImpl);
     expect(url).toBe("https://api.stripe.com/v1/balance_transactions?source=po_1&limit=100");
     expect(init.headers).toMatchObject({ "Stripe-Account": "acct_1" });
   });
@@ -118,7 +119,7 @@ describe("stripePayoutSummaryLookup", () => {
   it("records no fee for a manual payout whose balance transaction Stripe does not show", async () => {
     const empty = vi.fn(async () => jsonResponse({ has_more: false, data: [] }));
     expect(
-      await stripePayoutSummaryLookup({ secretKey: "sk_test_x" }, empty as never).summarize(
+      await stripePayoutSummaryLookup({ secretKey: "sk_test_x" }, empty).summarize(
         "acct_1",
         "po_1",
         { automatic: false },
@@ -126,7 +127,7 @@ describe("stripePayoutSummaryLookup", () => {
     ).toEqual({ status: "unavailable" });
     const busy = vi.fn(async () => jsonResponse({ error: {} }, 503));
     expect(
-      await stripePayoutSummaryLookup({ secretKey: "sk_test_x" }, busy as never).summarize(
+      await stripePayoutSummaryLookup({ secretKey: "sk_test_x" }, busy).summarize(
         "acct_1",
         "po_1",
         { automatic: false },
@@ -141,21 +142,21 @@ describe("stripePayoutSummaryLookup", () => {
     [403, "unavailable"],
   ] as const)("a %i answers %s", async (httpStatus, expected) => {
     const fetchImpl = vi.fn(async () => jsonResponse({ error: {} }, httpStatus));
-    const lookup = stripePayoutSummaryLookup({ secretKey: "sk_test_x" }, fetchImpl as never);
+    const lookup = stripePayoutSummaryLookup({ secretKey: "sk_test_x" }, fetchImpl);
     expect(await lookup.summarize("acct_1", "po_1", { automatic: true })).toEqual({
       status: expected,
     });
   });
 
   it("a thrown request or an unreadable body is a retry, not a summary", async () => {
-    const thrown = stripePayoutSummaryLookup({ secretKey: "sk_test_x" }, (async () => {
+    const thrown = stripePayoutSummaryLookup({ secretKey: "sk_test_x" }, async () => {
       throw new TypeError("network");
-    }) as never);
+    });
     expect(await thrown.summarize("acct_1", "po_1", { automatic: true })).toEqual({
       status: "failed",
     });
     const garbledFetch = vi.fn(async () => jsonResponse({ nope: true }));
-    const garbled = stripePayoutSummaryLookup({ secretKey: "sk_test_x" }, garbledFetch as never);
+    const garbled = stripePayoutSummaryLookup({ secretKey: "sk_test_x" }, garbledFetch);
     expect(await garbled.summarize("acct_1", "po_1", { automatic: true })).toEqual({
       status: "failed",
     });

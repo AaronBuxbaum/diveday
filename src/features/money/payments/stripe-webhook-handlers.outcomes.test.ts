@@ -8,7 +8,10 @@ import { recordStripeChargeRefund } from "@/db/money/refunds";
 import { disconnectShopStripeAccount } from "@/db/money/stripe-accounts";
 import { hasNewerAccountUpdate } from "@/features/platform/webhook-events";
 import { dispatchIntegrationsAfterResponse } from "@/features/shop-setup/integrations";
+import type { PaymentSourceLookup } from "@/lib/money/payments/payment-sources";
 import { fromStripeAmount } from "@/lib/money/payments/stripe-amounts";
+import { anOrder } from "@/test/diver-money";
+import { aBookingCheckout, aShopStripeAccount } from "@/test/stripe-money";
 import { applyPayoutEvent } from "./payout-event";
 import {
   applyAccountUpdate,
@@ -46,8 +49,9 @@ vi.mock("./stripe-events", async (importOriginal) => ({
 
 const DB = {} as DbExecutor;
 const OCCURRED_AT = new Date("2026-09-01T12:00:00Z");
-const FARE = { purpose: "fare" } as never;
-const TIP = { purpose: "tip" } as never;
+const SOURCE_LOOKUP: PaymentSourceLookup = {
+  findSource: async () => ({ status: "not_configured" }),
+};
 
 async function deliver(
   type: HandledStripeEventType,
@@ -55,12 +59,18 @@ async function deliver(
   account: string | null = "acct_1",
 ) {
   const outcomes: unknown[][] = [];
+  const event: StripeWebhookEvent = {
+    id: "evt_1",
+    type,
+    ...(account === null ? {} : { account }),
+    data: { object },
+  };
   const handled = await stripeWebhookHandlers[type]({
     db: DB,
-    event: { id: "evt_1", type, account, data: { object } } as unknown as StripeWebhookEvent,
+    event,
     occurredAt: OCCURRED_AT,
     expectedLivemode: false,
-    sourceLookup: {} as never,
+    sourceLookup: SOURCE_LOOKUP,
     logOutcome: (...call) => outcomes.push(call),
   });
   return { handled, outcomes };
@@ -113,7 +123,9 @@ describe("checkout sessions", () => {
   });
 
   it("a late success records the payment and settles the fare", async () => {
-    vi.mocked(settleCheckoutPaid).mockResolvedValue(FARE);
+    vi.mocked(settleCheckoutPaid).mockResolvedValue(
+      aBookingCheckout({ purpose: "fare", status: "completed" }),
+    );
     const session = { id: "cs_1", payment_status: "paid" };
     const { outcomes } = await deliver("checkout.session.async_payment_succeeded", session);
     expect(outcomes).toEqual([["checkout_paid"]]);
@@ -128,12 +140,13 @@ describe("checkout sessions", () => {
 
   it.each([
     ["checkout.session.async_payment_failed", null, "session_not_found"],
-    ["checkout.session.async_payment_failed", TIP, "tip_expired"],
-    ["checkout.session.async_payment_failed", FARE, "checkout_payment_failed"],
+    ["checkout.session.async_payment_failed", "tip", "tip_expired"],
+    ["checkout.session.async_payment_failed", "fare", "checkout_payment_failed"],
     ["checkout.session.expired", null, "session_not_found"],
-    ["checkout.session.expired", TIP, "tip_expired"],
-    ["checkout.session.expired", FARE, "checkout_expired"],
-  ] as const)("%s closing %o is logged as %s", async (type, checkout, outcome) => {
+    ["checkout.session.expired", "tip", "tip_expired"],
+    ["checkout.session.expired", "fare", "checkout_expired"],
+  ] as const)("%s closing %o is logged as %s", async (type, purpose, outcome) => {
+    const checkout = purpose && aBookingCheckout({ purpose, status: "expired" });
     vi.mocked(markCheckoutPaymentFailedBySessionId).mockResolvedValue(checkout);
     vi.mocked(markCheckoutExpiredBySessionId).mockResolvedValue(checkout);
     expect((await deliver(type, { id: "cs_1" })).outcomes).toEqual([[outcome]]);
@@ -160,7 +173,7 @@ describe("connected accounts", () => {
 
   it("the newest update is applied and logged with whether it restricted the shop", async () => {
     vi.mocked(hasNewerAccountUpdate).mockResolvedValue(false);
-    vi.mocked(applyAccountUpdate).mockResolvedValue(true as never);
+    vi.mocked(applyAccountUpdate).mockResolvedValue(true);
     expect((await deliver("account.updated", account)).outcomes).toEqual([
       ["account_updated", { account: "acct_1", restricted: true }],
     ]);
@@ -179,7 +192,7 @@ describe("connected accounts", () => {
     [{ disconnectedAt: OCCURRED_AT }, "account_disconnected"],
     [null, "account_disconnected"],
   ])("a deauthorization that leaves the account as %o is logged as %s", async (after, outcome) => {
-    vi.mocked(disconnectShopStripeAccount).mockResolvedValue(after as never);
+    vi.mocked(disconnectShopStripeAccount).mockResolvedValue(after && aShopStripeAccount(after));
     expect((await deliver("account.application.deauthorized", {})).outcomes).toEqual([[outcome]]);
   });
 });
@@ -205,16 +218,18 @@ describe("a refunded charge", () => {
   });
 
   it("held behind a claim in flight is deferred, with nothing logged or sent on", async () => {
-    vi.mocked(recordStripeChargeRefund).mockResolvedValue({ status: "deferred" } as never);
+    vi.mocked(recordStripeChargeRefund).mockResolvedValue({ status: "deferred" });
     expect(await deliver("charge.refunded", charge)).toEqual({ handled: "deferred", outcomes: [] });
     expect(dispatchIntegrationsAfterResponse).not.toHaveBeenCalled();
   });
 
   it.each([
     ["order_refunded", 1],
-    ["booking_refunded", 0],
-  ])("recorded as %s drains the outbox %i time(s)", async (status, drains) => {
-    vi.mocked(recordStripeChargeRefund).mockResolvedValue({ status } as never);
+    ["checkout_refunded", 0],
+  ] as const)("recorded as %s drains the outbox %i time(s)", async (status, drains) => {
+    vi.mocked(recordStripeChargeRefund).mockResolvedValue(
+      status === "order_refunded" ? { status, order: anOrder({ status: "refunded" }) } : { status },
+    );
     expect(await deliver("charge.refunded", charge)).toEqual({
       handled: "handled",
       outcomes: [[`refund_${status}`]],
@@ -227,7 +242,7 @@ describe("a refunded charge", () => {
     [null, 500],
   ])("in %s records the amount in the app's own cents: %i", async (currency, cents) => {
     expect(fromStripeAmount(500, "idr")).not.toBe(500);
-    vi.mocked(recordStripeChargeRefund).mockResolvedValue({ status: "not_found" } as never);
+    vi.mocked(recordStripeChargeRefund).mockResolvedValue({ status: "not_found" });
     const { outcomes } = await deliver("charge.refunded", { ...charge, currency });
     expect(outcomes).toEqual([["refund_target_not_found"]]);
     expect(recordStripeChargeRefund).toHaveBeenCalledWith(
@@ -240,8 +255,8 @@ describe("a refunded charge", () => {
 
 describe("disputes and payouts", () => {
   it("log whatever applying the event answered", async () => {
-    vi.mocked(applyDisputeEvent).mockResolvedValue("dispute_recorded" as never);
-    vi.mocked(applyPayoutEvent).mockResolvedValue("payout_recorded" as never);
+    vi.mocked(applyDisputeEvent).mockResolvedValue("dispute_recorded");
+    vi.mocked(applyPayoutEvent).mockResolvedValue("payout_recorded");
     expect((await deliver("charge.dispute.created", {})).outcomes).toEqual([["dispute_recorded"]]);
     expect((await deliver("payout.paid", {})).outcomes).toEqual([["payout_recorded"]]);
   });
