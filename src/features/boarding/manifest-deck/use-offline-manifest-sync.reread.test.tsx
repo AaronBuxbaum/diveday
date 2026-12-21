@@ -307,6 +307,61 @@ describe("repeated stale roster reads", () => {
     unmark();
   });
 
+  it("rereads once more when a claim is accepted after the reread budget ran out", async () => {
+    let snapshotCalls = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url === SNAPSHOT_URL) return ++snapshotCalls <= 3 ? stale() : issued();
+        return new Response(null, { status: 204 });
+      }),
+    );
+    const status = { unconfirmed: "Not checked", confirmed: "Checked" };
+    const freshnessView = (id: string, token?: string) => (
+      <ManifestRosterFreshness
+        historyScope="scope-one"
+        readCompletedAt={1_794_581_040_000}
+        readCompletedLabel="read completed"
+        tripId={TRIP_ID}
+        renderId={id}
+        renderToken={token}
+        renderProof={token ? "proof" : undefined}
+        requireCommit
+        copy={status}
+      />
+    );
+    const readAt = (snapshotRevision: number): OfflineManifestPayload => ({
+      ...payload,
+      readAt: { erasureEpoch: 4, snapshotRevision, coherentSchedule: true },
+    });
+    const freshness = render(freshnessView("initial"));
+    await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(1));
+    const page = renderPage(readAt(9));
+    await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(2));
+    page.rerender({ page: readAt(10) });
+    await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(3));
+    page.rerender({ page: readAt(11) });
+    await waitFor(() => expect(snapshotCalls).toBe(3));
+    await waitFor(() => expect(manifestStaleGeneration(TRIP_ID)).toBe(3));
+    expect(router.refresh).toHaveBeenCalledTimes(3);
+
+    page.rerender({ page: readAt(12) });
+    await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(4));
+    const token = readManifestHistoryCookie(document.cookie, TRIP_ID);
+    if (!token) throw new Error("the accepted claim did not request a challenge");
+    freshness.rerender(freshnessView("fresh", token));
+    let unmark = () => {};
+    act(() => {
+      unmark = markManifestRosterCommitted(TRIP_ID, "fresh", token, "departure");
+    });
+    await waitFor(() => expect(screen.getByText(status.confirmed)).toBeVisible());
+
+    page.rerender({ page: readAt(13) });
+    await waitFor(() => expect(saveOfflineManifest).toHaveBeenCalledTimes(2));
+    expect(router.refresh).toHaveBeenCalledTimes(4);
+    unmark();
+  });
+
   it("stays unconfirmed after exhausting the reread budget and recovers on reconnect", async () => {
     vi.stubGlobal(
       "fetch",
