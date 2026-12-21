@@ -263,7 +263,7 @@
     "src/db/bookings/interests.ts": 1000,
     "src/db/export/index.ts": 1420,
     "src/db/people/diver-merge.ts": 1029,
-    "src/db/people/person-columns.ts": 1653,
+    "src/db/people/person-columns.ts": 1648,
     "src/db/platform/operations.ts": 985,
     "src/db/safety/fly-safe-correction.ts": 1162,
     "src/db/safety/incident-reports.ts": 1419,

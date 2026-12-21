@@ -4,6 +4,7 @@ import { z } from "zod";
 import { canPerson } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { refundOrder } from "@/db/money/orders";
+import { markReconciliationHoldHandled } from "@/db/money/payment-operations";
 import { listUnfinished } from "@/db/platform/unfinished";
 import { stepUpChallengeUrl } from "@/features/accounts/security-step-up";
 import { requireStaffSession } from "@/features/accounts/session";
@@ -88,6 +89,19 @@ export const keepCancelledSeatMoneyAction = defineAction({
     const { db, back, id, shopId } = await moneyGate(ctx.form);
     await clearCancellationRefundOwed(db, { shopId, bookingId: id });
     return land(back, "owed-refund-kept");
+  },
+});
+
+export const markPaymentHoldHandledAction = defineAction({
+  gate: "staff",
+  run: async (ctx, _input) => {
+    const { db, back, id, shopId, personId } = await moneyGate(ctx.form);
+    const outcome = await markReconciliationHoldHandled(db, {
+      shopId,
+      holdId: id,
+      actorPersonId: personId,
+    });
+    return land(back, outcome === "handled" ? "payment-hold-handled" : "owed-money-gone");
   },
 });
 

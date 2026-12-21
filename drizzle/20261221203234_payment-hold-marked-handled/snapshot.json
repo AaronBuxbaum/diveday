@@ -1,0 +1,94 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "d40e785a-ecf3-4e66-8d60-e4d809996a54",
+  "prevIds": [
+    "864d3cf2-af32-49c3-8180-47af2dd8e336"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "payment_operation_intents",
+        "marked_handled_by_person_id"
+      ],
+      "writes": [
+        "s|col|public.payment_operation_intents.marked_handled_by_person_id",
+        "n|col|public.payment_operation_intents.marked_handled_by_person_id",
+        "e|col|public.payment_operation_intents.marked_handled_by_person_id"
+      ],
+      "reads": [
+        "n|tbl|public.payment_operation_intents",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payment_operation_intents"
+      ],
+      "writes": [
+        "s|fk|public.payment_operation_intents.payment_operation_intents_marked_handled_by_person_id_fk",
+        "n|fk|public.payment_operation_intents.payment_operation_intents_marked_handled_by_person_id_fk",
+        "e|fk|public.payment_operation_intents.payment_operation_intents_marked_handled_by_person_id_fk",
+        "n|con|public.payment_operation_intents.payment_operation_intents_marked_handled_by_person_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.payment_operation_intents",
+        "n|sch|public",
+        "n|tbl|public.people",
+        "n|sch|public",
+        "n|col|public.payment_operation_intents.shop_id",
+        "n|col|public.payment_operation_intents.marked_handled_by_person_id",
+        "n|col|public.people.shop_id",
+        "n|col|public.people.id",
+        "e|uniqueness|public.people.id.shop_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_operation_intents",
+        "name": "marked_handled_by_person_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_operation_intents",
+        "name": "payment_operation_intents_marked_handled_by_person_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "marked_handled_by_person_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "people",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    }
+  ]
+}

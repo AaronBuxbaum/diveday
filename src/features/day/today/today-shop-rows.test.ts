@@ -143,44 +143,48 @@ describe("pushShopRows", () => {
   });
 
   it.each([
-    ["a checkout, to the Orders queue", null, "/shop/blue-mantis/orders#payment-operations"],
-    ["an order, to that order", "order-1", "/shop/blue-mantis/orders/order-1"],
-  ])("names Stripe money that arrived for a canceled seat on %s", (_source, orderId, href) => {
-    const intent = {
-      id: "hold-1",
-      kind: "refund",
-      startedAt: new Date("2026-12-19T15:00:00Z"),
-      amountCents: 12_500,
-      orderId,
-    };
-    const [row] = rows({
-      opsAlerts: [
-        [
-          {
-            intent,
-            tripId: "trip-1",
-            tripTitle: "Night Dive",
-            personName: "Rosa Diaz",
-            paidAfterCancel: { amountCents: 12_500, currency: "usd" },
-          },
+    ["a checkout", null],
+    ["an order", "order-1"],
+  ])(
+    "sends Stripe money held for a canceled seat on %s to where it is settled",
+    (_source, orderId) => {
+      const intent = {
+        id: "hold-1",
+        kind: "refund",
+        startedAt: new Date("2026-12-19T15:00:00Z"),
+        amountCents: 12_500,
+        orderId,
+      };
+      const [row] = rows({
+        opsAlerts: [
+          [
+            {
+              intent,
+              tripId: "trip-1",
+              tripTitle: "Night Dive",
+              personName: "Rosa Diaz",
+              paidAfterCancel: { amountCents: 12_500, currency: "usd" },
+              canMarkHandled: true,
+            },
+          ],
+          [],
+          { shopCancellation: [], owedAfterCancel: [] },
+          [],
+          null,
         ],
-        [],
-        { shopCancellation: [], owedAfterCancel: [] },
-        [],
-        null,
-      ],
-    });
-    expect(row).toMatchObject({
-      id: "stuck-payment-op:hold-1",
-      kind: "stuck_payment_operation",
-      subject: "Rosa Diaz",
-      context: "Night Dive",
-      href,
-    });
-    expect(row?.detail).toMatch(
-      /^\$125\.00 is held for a canceled seat, paid on .+\. Refund it or move it to another seat\.$/,
-    );
-  });
+      });
+      expect(row).toMatchObject({
+        id: "stuck-payment-op:hold-1",
+        kind: "stuck_payment_operation",
+        subject: "Rosa Diaz",
+        context: "Night Dive",
+        href: "/shop/blue-mantis/orders#payment-operations",
+      });
+      expect(row?.detail).toMatch(
+        /^\$125\.00 is held for a canceled seat, paid on .+\. Refund it or move it to another seat\.$/,
+      );
+    },
+  );
 
   it("raises one inbox row however many divers wrote back", () => {
     const inbox = rows({ unanswered: 4 });

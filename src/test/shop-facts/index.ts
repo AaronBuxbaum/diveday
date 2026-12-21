@@ -124,6 +124,7 @@ import {
 import { takeASeatSinceTheOwnerLooked } from "./today-catch-up";
 import {
   declareNoCard,
+  holdMoneyForACancelledSeat,
   leavePaymentUnconfirmed,
   oweStripeTwoErasures,
   refuseAPhotoDelete,
@@ -207,6 +208,7 @@ const FACTS = {
   weatherAlternatives: ({ db, shop, now }) => prepareWeatherAlternatives(db, shop.id, now),
   noCardDeclared: ({ db, shop, now }) => declareNoCard(db, shop.id, now),
   stuckPayment: ({ db, shop, now }) => leavePaymentUnconfirmed(db, shop.id, now),
+  heldForCancelledSeat: ({ db, shop, now }) => holdMoneyForACancelledSeat(db, shop.id, now),
   owedMoney: ({ db, shop, now }) => seedOwedMoney(db, shop.id, now),
   owedRefund: ({ db, shop }) => cancelADepartureSomebodyPaidFor(db, shop.id),
   stuckMediaDeletion: ({ db, shop, now }) => refuseAPhotoDelete(db, shop.id, now),

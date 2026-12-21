@@ -26,6 +26,7 @@ import type { AppDb } from "@/db/client";
 import {
   heldUnattributedRefund,
   immediatePaymentReconciliation,
+  isReconciliationHold,
   SETTLEMENT_ON_CANCELLED_SEAT,
 } from "@/db/money/payment-operations";
 import { getShopCurrency } from "@/db/money/stripe-accounts";
@@ -69,6 +70,7 @@ type StuckPaymentOperation = {
   tripTitle: string | null;
   personName: string | null;
   paidAfterCancel: { amountCents: number; currency: ShopCurrency } | null;
+  canMarkHandled: boolean;
 };
 
 /** One seat whose departure the shop cancelled and whose money never went back. */
@@ -334,6 +336,7 @@ const paymentOperations: KindReader<"payment_operation"> = async (
         currency && intent.amountCents !== null && heldOnCancelledSeat(intent)
           ? { amountCents: intent.amountCents, currency }
           : null,
+      canMarkHandled: isReconciliationHold(intent),
     };
   });
 };

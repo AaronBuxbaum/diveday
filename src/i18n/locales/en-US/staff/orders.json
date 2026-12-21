@@ -171,6 +171,7 @@
       "owedRefundNotByCard": "That payment didn’t come by card. Give it back by hand, then tap I gave it back.",
       "owedRefundMarked": "Marked refunded",
       "owedRefundKept": "The shop keeps that money",
+      "paymentHoldHandled": "Marked handled",
       "owedMoneyGone": "That one is already settled."
     },
     "filters": {
@@ -252,6 +253,9 @@
       },
       "paidAfterCancel": "{amount} is held for a canceled seat, paid on {date}. Refund it or move it to another seat.",
       "reference": "Stripe reference",
+      "markHandled": "Mark handled",
+      "markingHandled": "Marking…",
+      "openOrder": "Open order",
       "openTrip": "Open trip"
     },
     "owedRefunds": {

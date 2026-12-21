@@ -1,8 +1,11 @@
 import Link from "next/link";
+import { SubmitButton } from "@/components/SubmitButton";
+import { buttonClass } from "@/components/ui/button";
 import { ShopNotice } from "@/components/ui/outcome";
 import type { getOrdersIndex } from "@/features/money/orders-index";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
 import { formatMoneyCents, formatShortDate } from "@/lib/time/format";
+import { markPaymentHoldHandledAction } from "../owed-money-actions";
 import { FACT_SEPARATOR, NOTICE_ROWS, OPEN_TRIP_LINE, OPEN_TRIP_LINK } from "./notice-rows";
 
 /** Show the unfinished money operation in shop language; keep its Stripe id
@@ -46,7 +49,14 @@ export function stuckPaymentOperationsPanel({
         </p>
         <ul className={NOTICE_ROWS}>
           {operations.map(
-            ({ intent, tripId: opTripId, tripTitle, personName, paidAfterCancel }) => (
+            ({
+              intent,
+              tripId: opTripId,
+              tripTitle,
+              personName,
+              paidAfterCancel,
+              canMarkHandled,
+            }) => (
               <li key={intent.id} className="group/op">
                 <p className="flex flex-wrap items-baseline gap-x-2">
                   <span className="font-medium">
@@ -68,7 +78,16 @@ export function stuckPaymentOperationsPanel({
                   {tripTitle || personName ? (
                     <span>{[tripTitle, personName].filter(Boolean).join(FACT_SEPARATOR)}</span>
                   ) : null}
-                  {opTripId ? (
+                  {canMarkHandled && intent.orderId ? (
+                    <span className={OPEN_TRIP_LINE}>
+                      <Link
+                        href={`/shop/${shopSlug}/orders/${intent.orderId}`}
+                        className={OPEN_TRIP_LINK}
+                      >
+                        {t("orders.index.paymentOps.openOrder")}
+                      </Link>
+                    </span>
+                  ) : opTripId ? (
                     <span className={OPEN_TRIP_LINE}>
                       <Link href={`/shop/${shopSlug}/trips/${opTripId}`} className={OPEN_TRIP_LINK}>
                         {t("orders.index.paymentOps.openTrip")}
@@ -76,6 +95,17 @@ export function stuckPaymentOperationsPanel({
                     </span>
                   ) : null}
                 </p>
+                {canMarkHandled ? (
+                  <form action={markPaymentHoldHandledAction} className="mt-2">
+                    <input type="hidden" name="id" value={intent.id} />
+                    <SubmitButton
+                      pendingLabel={t("orders.index.paymentOps.markingHandled")}
+                      className={buttonClass({ variant: "secondary" })}
+                    >
+                      {t("orders.index.paymentOps.markHandled")}
+                    </SubmitButton>
+                  </form>
+                ) : null}
                 {/* Keep the Stripe lookup id one tap away and monospaced for
                   accurate transcription. The 44px target uses the notice's
                   bottom padding only on the final row; other rows keep their

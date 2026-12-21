@@ -37,5 +37,6 @@ export const ORDERS_INDEX_NOTICES: Record<string, { tone: NoticeTone; key: Staff
   "owed-refund-not-by-card": { tone: "warning", key: "orders.index.notice.owedRefundNotByCard" },
   "owed-refund-marked": { tone: "success", key: "orders.index.notice.owedRefundMarked" },
   "owed-refund-kept": { tone: "neutral", key: "orders.index.notice.owedRefundKept" },
+  "payment-hold-handled": { tone: "success", key: "orders.index.notice.paymentHoldHandled" },
   "owed-money-gone": { tone: "neutral", key: "orders.index.notice.owedMoneyGone" },
 };

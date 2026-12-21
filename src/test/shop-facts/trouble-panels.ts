@@ -1,8 +1,10 @@
 import { createHash } from "node:crypto";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
+import { SETTLEMENT_ON_CANCELLED_SEAT } from "@/db/money/payment-operations";
 import { queueMediaDeletion } from "@/db/platform/media-deletions";
 import {
+  bookings,
   cards,
   gearItems,
   gearReservations,
@@ -11,8 +13,10 @@ import {
   includingRemoved,
   mediaDeletionAttempts,
   paymentOperationIntents,
+  people,
   peopleWithRemoved,
   processorErasureObligations,
+  trips,
   tripsWithDeleted,
 } from "@/db/schema/index";
 import { recordProcessorErasureObligations } from "@/features/records/processor-erasure";
@@ -91,6 +95,31 @@ export async function leavePaymentUnconfirmed(db: AppDb, shopId: string, now: Da
       startedAt: new Date(now.getTime() - ATTEMPT_RULES.payment_operation.stuckAfterMs * 4),
     })
     .onConflictDoNothing();
+}
+
+export async function holdMoneyForACancelledSeat(
+  db: AppDb,
+  shopId: string,
+  now: Date,
+): Promise<void> {
+  const [seat] = await db
+    .select({ id: bookings.id })
+    .from(bookings)
+    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .where(eq(bookings.shopId, shopId))
+    .orderBy(people.fullName, trips.startsAt, bookings.id)
+    .limit(1);
+  if (!seat) throw new Error("the seed has no booking");
+  await db.insert(paymentOperationIntents).values({
+    shopId,
+    kind: "refund",
+    bookingId: seat.id,
+    amountCents: 2_000,
+    stripeObjectId: "cs_e2e_held",
+    errorMessage: SETTLEMENT_ON_CANCELLED_SEAT,
+    startedAt: new Date(now.getTime() - HOUR_MS),
+  });
 }
 
 /**

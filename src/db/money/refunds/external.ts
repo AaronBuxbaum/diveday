@@ -5,10 +5,10 @@ import { recordCheckoutCollection } from "@/db/money/collection-ledger";
 import { applyStripeRefundedTotalToOrder } from "@/db/money/orders";
 import {
   awaitingStripeReconciliation,
+  cancelledSeatHoldsWithMoney,
   drawDownCancelledSeatHold,
   finishRefundedSettlementHolds,
   notAHeldSettlement,
-  openCancelledSeatHolds,
 } from "@/db/money/payment-operations";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import { paidAlongsidePointer, sourcesThatPaidSeat } from "@/db/money/seat-checkouts";
@@ -397,32 +397,27 @@ async function applyStripeChargeRefund(
                 inArray(bookingPayments.status, [...capturedPaymentStatuses]),
               ),
             );
-    const cancelledSeatHolds = await openCancelledSeatHolds(tx, current.shopId, current.id);
-    const [onlyHold, ...otherHolds] = cancelledSeatHolds;
-    const heldOnOnlyHold = otherHolds.length === 0 ? onlyHold?.amountCents : null;
-    if (onlyHold && heldOnOnlyHold != null && delta <= heldOnOnlyHold) {
-      await drawDownCancelledSeatHold(
-        tx,
-        current.shopId,
-        { id: onlyHold.id, amountCents: heldOnOnlyHold },
-        delta,
-      );
-      return { status: "checkout_refunded" };
-    }
+    const cancelledSeatHolds = await cancelledSeatHoldsWithMoney(tx, current.shopId, current.id);
     const [seat, ...others] =
       holding.length > 0 ? holding : await heldAlongsideAnotherCheckout(tx, current, coveredIds);
+    const [onlyHold, ...otherHolds] = cancelledSeatHolds;
+    const holdIsTheOnlyAnswer = onlyHold?.status === "started" || !seat;
+    if (
+      onlyHold &&
+      otherHolds.length === 0 &&
+      holdIsTheOnlyAnswer &&
+      delta <= onlyHold.amountCents
+    ) {
+      await drawDownCancelledSeatHold(tx, current.shopId, onlyHold, delta);
+      return { status: "checkout_refunded" };
+    }
     const heldOnCancelledSeats = cancelledSeatHolds.reduce(
-      (total, hold) => total + (hold.amountCents ?? 0),
+      (total, hold) => total + hold.amountCents,
       0,
     );
     if (!seat && delta >= heldOnCancelledSeats) {
       for (const hold of cancelledSeatHolds)
-        await drawDownCancelledSeatHold(
-          tx,
-          current.shopId,
-          { id: hold.id, amountCents: hold.amountCents ?? 0 },
-          hold.amountCents ?? 0,
-        );
+        await drawDownCancelledSeatHold(tx, current.shopId, hold, hold.amountCents);
       // No seat of this checkout holds money from it any more: every seat was
       // already refunded or released. There is nothing for staff to match it
       // to, so it is counted on the checkout and not parked; a parked row
