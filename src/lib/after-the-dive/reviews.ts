@@ -6,6 +6,8 @@
  * 20260729-verified-diver-reviews).
  */
 
+import { CONTROLS_EXCEPT_WHITESPACE } from "@/lib/text/control-characters";
+
 export const MIN_REVIEW_RATING = 1;
 export const MAX_REVIEW_RATING = 5;
 
@@ -218,9 +220,6 @@ export type ReviewReplyText =
   | { ok: true; body: string }
   | { ok: false; reason: "empty" | "too_long" };
 
-// biome-ignore lint/suspicious/noControlCharactersInRegex: stripping them is the point.
-const CONTROL_CHARACTERS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
-
 /**
  * A staffer's reply, normalized the way a diver's comment is: whitespace
  * collapsed to single spaces (one plain paragraph, nothing to lay out), control
@@ -230,7 +229,7 @@ const CONTROL_CHARACTERS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
  */
 export function normalizeReviewReply(value: unknown): ReviewReplyText {
   if (typeof value !== "string") return { ok: false, reason: "empty" };
-  const body = value.replace(CONTROL_CHARACTERS, "").replace(/\s+/g, " ").trim();
+  const body = value.replace(CONTROLS_EXCEPT_WHITESPACE, "").replace(/\s+/g, " ").trim();
   if (!body) return { ok: false, reason: "empty" };
   if (body.length > MAX_REVIEW_REPLY_LENGTH) return { ok: false, reason: "too_long" };
   return { ok: true, body };
