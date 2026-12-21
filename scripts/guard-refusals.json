@@ -1,5 +1,5 @@
 {
-  "scannedThrough": "2026-12-13T22:32:52Z",
+  "scannedThrough": "2026-12-20T16:39:17Z",
   "guards": {
     "action-pins": {
       "firstSeen": "2026-10-15",
@@ -41,10 +41,15 @@
       "lastRefused": "2026-11-03",
       "refusals": 12
     },
+    "comment-total": {
+      "firstSeen": "2026-12-17",
+      "lastRefused": null,
+      "refusals": 0
+    },
     "comments": {
       "firstSeen": "2026-12-04",
-      "lastRefused": "2026-12-10",
-      "refusals": 1
+      "lastRefused": "2026-12-17",
+      "refusals": 3
     },
     "context-budget": {
       "firstSeen": "2026-10-15",
@@ -106,6 +111,16 @@
       "lastRefused": null,
       "refusals": 0
     },
+    "focus-rings": {
+      "firstSeen": "2026-12-17",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "font-faces": {
+      "firstSeen": "2026-12-17",
+      "lastRefused": null,
+      "refusals": 0
+    },
     "form-controls": {
       "firstSeen": "2026-10-15",
       "lastRefused": null,
@@ -131,10 +146,20 @@
       "lastRefused": null,
       "refusals": 0
     },
+    "import-cycles": {
+      "firstSeen": "2026-12-17",
+      "lastRefused": null,
+      "refusals": 0
+    },
     "intl-providers": {
       "firstSeen": "2026-10-15",
       "lastRefused": "2026-11-08",
       "refusals": 2
+    },
+    "label-maps": {
+      "firstSeen": "2026-12-17",
+      "lastRefused": null,
+      "refusals": 0
     },
     "loading-skeletons": {
       "firstSeen": "2026-10-15",
@@ -171,10 +196,25 @@
       "lastRefused": null,
       "refusals": 0
     },
+    "offline-manifest-bundle": {
+      "firstSeen": "2026-12-17",
+      "lastRefused": null,
+      "refusals": 0
+    },
     "page-length": {
       "firstSeen": "2026-10-15",
       "lastRefused": "2026-12-10",
       "refusals": 136
+    },
+    "palette": {
+      "firstSeen": "2026-12-17",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "raw-messages": {
+      "firstSeen": "2026-12-17",
+      "lastRefused": null,
+      "refusals": 0
     },
     "route-coverage": {
       "firstSeen": "2026-10-15",
@@ -183,6 +223,11 @@
     },
     "scroll-preservation": {
       "firstSeen": "2026-10-15",
+      "lastRefused": null,
+      "refusals": 0
+    },
+    "search-expressions": {
+      "firstSeen": "2026-12-17",
       "lastRefused": null,
       "refusals": 0
     },
@@ -200,6 +245,11 @@
       "firstSeen": "2026-10-15",
       "lastRefused": "2026-12-04",
       "refusals": 17
+    },
+    "stylesheet": {
+      "firstSeen": "2026-12-17",
+      "lastRefused": null,
+      "refusals": 0
     },
     "text": {
       "firstSeen": "2026-10-15",
