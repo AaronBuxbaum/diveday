@@ -51,6 +51,9 @@ Use test-mode fixtures only. Do not run the setup against live accounts as part 
   `held_checkouts`, and its amount is billed in the first close after its evidence is recorded; only
   a held checkout is carried, so free-period money in a closed month is never billed later
   (H-20261220-bill-held-receipts-later). Resolve source evidence; do not substitute the quote.
+- Each statement records the UTC instants it covers (`covers_from`, `covers_to`), and the next
+  month starts where the last one ended. After a shop changes its time zone between two closes, a
+  receipt near the month boundary is billed exactly once, and later closes still run.
 - A statement still unreported past the meter's 34-day window, with nothing ever sent for it, is
   billed once as a one-off invoice. One with an earlier send attempt is logged as
   `pricing_close.historical_invoice_required` for a person, since the meter may already hold part.

@@ -118,6 +118,8 @@ describe("pricingByPlan", () => {
     await db.insert(pricingVolumeStatements).values({
       shopId: paying,
       month: "2031-06-01",
+      coversFrom: new Date("2031-06-01T00:00:00Z"),
+      coversTo: new Date("2031-07-01T00:00:00Z"),
       volumeCents: 150_000,
       basisPoints: 300,
       feeCents: 4_500,
@@ -127,6 +129,8 @@ describe("pricingByPlan", () => {
       {
         shopId: yen,
         month: "2031-05-01",
+        coversFrom: new Date("2031-05-01T00:00:00Z"),
+        coversTo: new Date("2031-06-01T00:00:00Z"),
         currency: "jpy",
         volumeCents: 60_000,
         basisPoints: 300,
@@ -136,6 +140,8 @@ describe("pricingByPlan", () => {
       {
         shopId: yen,
         month: "2031-06-01",
+        coversFrom: new Date("2031-06-01T00:00:00Z"),
+        coversTo: new Date("2031-07-01T00:00:00Z"),
         currency: "jpy",
         volumeCents: 40_000,
         basisPoints: 300,

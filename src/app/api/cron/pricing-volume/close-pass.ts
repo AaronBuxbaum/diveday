@@ -24,7 +24,7 @@ import { billableFrom } from "@/lib/money/billing/standing";
 import type { CheckoutProvider } from "@/lib/money/payments/checkout";
 import { log } from "@/lib/platform/log";
 import { addMonths, type MonthRef, monthKey } from "@/lib/time/calendar";
-import { shopMonthBounds, utcToWallTime } from "@/lib/time/zoned";
+import { utcToWallTime } from "@/lib/time/zoned";
 
 export type PricingClosePassSummary = {
   /** Percent-plan shops whose last month was read: a live subscription, or one that ended in it. */
@@ -121,7 +121,6 @@ export async function closePercentMonths(
         lastMonth,
         shop.timezone,
       )) {
-        const bounds = shopMonthBounds(month, shop.timezone);
         try {
           const statement = await closePricingMonth(db, {
             currency,
@@ -166,7 +165,7 @@ export async function closePercentMonths(
           }
 
           if (!live) {
-            if (endedAt && endedAt <= bounds.from) {
+            if (endedAt && endedAt <= statement.coversFrom) {
               summary.failed += 1;
               log("pricing_close.ended_subscription_adjustment", "warn", logged);
               continue;
@@ -188,7 +187,7 @@ export async function closePercentMonths(
             continue;
           }
 
-          if (now.getTime() - bounds.to.getTime() > METER_WINDOW_MS) {
+          if (now.getTime() - statement.coversTo.getTime() > METER_WINDOW_MS) {
             if (statement.firstReportAttemptAt) {
               summary.failed += 1;
               log("pricing_close.historical_invoice_required", "warn", logged);
@@ -217,8 +216,8 @@ export async function closePercentMonths(
               priceId,
               currency: statement.currency,
               customerId,
-              from: bounds.from,
-              to: bounds.to,
+              from: statement.coversFrom,
+              to: statement.coversTo,
             });
             if (held.status !== "ok") {
               summary.failed += 1;
@@ -244,7 +243,7 @@ export async function closePercentMonths(
             valueCents: statement.feeCents,
             currency: statement.currency,
             identifier: statement.stripeMeterIdentifier,
-            timestamp: new Date(bounds.to.getTime() - 60_000),
+            timestamp: new Date(statement.coversTo.getTime() - 60_000),
           });
           if (outcome.status !== "ok") {
             summary.failed += 1;

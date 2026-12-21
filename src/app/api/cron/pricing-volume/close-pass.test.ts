@@ -349,6 +349,32 @@ describe("closePercentMonths", () => {
     expect((await latestPricingStatement(db, shopId))?.reportedAt).toEqual(stripe.state.now);
   });
 
+  it("asks the meter about the month the statement closed after the shop moves its time zone", async () => {
+    const db = await unseededTestDb();
+    const shopId = await percentShop(db);
+    const stripe = fakeStripe();
+    const run = (now: Date) => {
+      stripe.state.now = now;
+      return closePercentMonths(db, {
+        now,
+        config: ON,
+        provider: stripe.provider,
+        percent: PERCENT,
+      });
+    };
+    stripe.state.lose = 1;
+    await run(new Date("2031-07-02T14:08:00Z"));
+    await db.update(shops).set({ timezone: "Pacific/Auckland" }).where(eq(shops.id, shopId));
+    expect(await run(new Date("2031-07-03T14:09:00Z"))).toMatchObject({ reconciled: 1 });
+    expect(stripe.events).toHaveLength(1);
+    expect(stripe.provider.meterValueReported).toHaveBeenCalledWith(
+      expect.objectContaining({
+        from: new Date("2031-06-01T00:00:00Z"),
+        to: new Date("2031-07-01T00:00:00Z"),
+      }),
+    );
+  });
+
   it("re-sends within the hours after a lost answer, where Stripe dedupes the identifier", async () => {
     const db = await unseededTestDb();
     await percentShop(db);

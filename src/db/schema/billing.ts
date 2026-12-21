@@ -117,6 +117,8 @@ export const pricingVolumeStatements = pgTable(
       .notNull()
       .references(() => shops.id),
     month: date("month", { mode: "string" }).notNull(),
+    coversFrom: timestamp("covers_from", { withTimezone: true }).notNull(),
+    coversTo: timestamp("covers_to", { withTimezone: true }).notNull(),
     currency: currencyCode("currency").notNull().default("usd"),
     /** Retained for original-rate credits. */
     collections: jsonb("collections")
