@@ -114,7 +114,7 @@ describe("checkoutTrialEnd", () => {
 describe("stripeBillingProvider", () => {
   it("mints one customer per shop, idempotently, tagged with the shop", async () => {
     const fetchMock = fakeFetch(200, { id: "cus_123" });
-    const provider = stripeBillingProvider(CONFIG, fetchMock as never);
+    const provider = stripeBillingProvider(CONFIG, fetchMock);
     const result = await provider.createCustomer({
       shopId: "shop-1",
       shopName: "Blue Mantis",
@@ -131,7 +131,7 @@ describe("stripeBillingProvider", () => {
 
   it("keys a customer by its parameters too, so a changed name is a new request, not a reused key", async () => {
     const fetchMock = fakeFetch(200, { id: "cus_123" });
-    const provider = stripeBillingProvider(CONFIG, fetchMock as never);
+    const provider = stripeBillingProvider(CONFIG, fetchMock);
     const key = async (shopName: string) => {
       await provider.createCustomer({ shopId: "shop-1", shopName, email: null });
       const init = fetchMock.mock.calls.at(-1)?.[1];
@@ -144,7 +144,7 @@ describe("stripeBillingProvider", () => {
 
   it("opens a subscription Checkout for the one price, bound to the shop and its customer", async () => {
     const fetchMock = fakeFetch(200, { id: "cs_1", url: "https://checkout.stripe.com/c/pay/cs_1" });
-    const provider = stripeBillingProvider(CONFIG, fetchMock as never);
+    const provider = stripeBillingProvider(CONFIG, fetchMock);
     const end = new Date("2027-04-02T04:00:00.000Z");
     const result = await provider.createCheckoutSession({
       shopId: "shop-1",
@@ -174,7 +174,7 @@ describe("stripeBillingProvider", () => {
     // Unkeyed, a press whose answer timed out and was pressed again opened a
     // second live session for one subscription (layer B security review).
     const fetchMock = fakeFetch(200, { id: "cs_1", url: "https://checkout.stripe.com/c/pay/cs_1" });
-    const provider = stripeBillingProvider(CONFIG, fetchMock as never);
+    const provider = stripeBillingProvider(CONFIG, fetchMock);
     const key = async (overrides: { replaces?: string | null; firstChargeAt?: Date | null }) => {
       await provider.createCheckoutSession({
         shopId: "shop-1",
@@ -205,7 +205,7 @@ describe("stripeBillingProvider", () => {
         async (_url: string | URL | Request, _init?: RequestInit) =>
           new Response(JSON.stringify(bodies.shift()), { status: 200 }),
       );
-      return { fetchMock, provider: stripeBillingProvider(CONFIG, fetchMock as never) };
+      return { fetchMock, provider: stripeBillingProvider(CONFIG, fetchMock) };
     };
     const open = answers({ status: "open" }, { status: "expired" });
     expect(await open.provider.settleCheckoutSession("cs_1")).toEqual({
@@ -236,7 +236,7 @@ describe("stripeBillingProvider", () => {
 
   it("opens the Portal on its cancel confirmation when asked to cancel", async () => {
     const fetchMock = fakeFetch(200, { url: "https://billing.stripe.com/p/session/1" });
-    const provider = stripeBillingProvider(CONFIG, fetchMock as never);
+    const provider = stripeBillingProvider(CONFIG, fetchMock);
     await provider.createPortalSession({
       customerId: "cus_123",
       returnUrl: "https://dive.day/back",
@@ -248,24 +248,24 @@ describe("stripeBillingProvider", () => {
   });
 
   it("answers failed, never throws, on a refusal, a network error, a non-https URL or a strange body", async () => {
-    const refused = stripeBillingProvider(CONFIG, fakeFetch(402, { error: {} }) as never);
+    const refused = stripeBillingProvider(CONFIG, fakeFetch(402, { error: {} }));
     expect(await refused.createCustomer({ shopId: "s", shopName: "n", email: null })).toEqual({
       status: "failed",
     });
-    const offline = stripeBillingProvider(CONFIG, (async () => {
+    const offline = stripeBillingProvider(CONFIG, async () => {
       throw new Error("offline");
-    }) as never);
+    });
     expect(await offline.createPortalSession({ customerId: "c", returnUrl: "https://x" })).toEqual({
       status: "failed",
     });
     const plain = stripeBillingProvider(
       CONFIG,
-      fakeFetch(200, { url: "http://billing.stripe.com/p/1" }) as never,
+      fakeFetch(200, { url: "http://billing.stripe.com/p/1" }),
     );
     expect(await plain.createPortalSession({ customerId: "c", returnUrl: "https://x" })).toEqual({
       status: "failed",
     });
-    const odd = stripeBillingProvider(CONFIG, fakeFetch(200, { url: "not a url" }) as never);
+    const odd = stripeBillingProvider(CONFIG, fakeFetch(200, { url: "not a url" }));
     expect(
       await odd.createCheckoutSession({
         shopId: "s",
@@ -435,7 +435,7 @@ describe("configured pricing in Stripe", () => {
         ? new Response(JSON.stringify({ id: "price_monthly", product: "prod_diveday" }))
         : new Response(JSON.stringify({ id: "cs_1", url: "https://checkout.stripe.com/c/1" })),
     );
-    const provider = stripeBillingProvider(CONFIG, fetchMock as never);
+    const provider = stripeBillingProvider(CONFIG, fetchMock);
     const request = {
       shopId: "shop-1",
       lines: [
@@ -473,7 +473,7 @@ describe("configured pricing in Stripe", () => {
         ? new Response(JSON.stringify({ id: "price_monthly", product: "prod_diveday" }))
         : new Response(JSON.stringify({ id: "cs_eur", url: "https://checkout.stripe.com/c/eur" })),
     );
-    const provider = stripeBillingProvider(CONFIG, fetchMock as never);
+    const provider = stripeBillingProvider(CONFIG, fetchMock);
     const sale = checkoutSale(
       { plan: "percent_of_volume", monthlyCents: 0, basisPoints: 100 },
       CONFIG,
@@ -506,7 +506,7 @@ describe("configured pricing in Stripe", () => {
 
   it("reports a month's fee to the meter, keyed by its identifier", async () => {
     const fetchMock = fakeFetch(200, { identifier: "diveday-fee-s-2026-09" });
-    const provider = stripeBillingProvider(CONFIG, fetchMock as never);
+    const provider = stripeBillingProvider(CONFIG, fetchMock);
     const at = new Date("2026-09-30T23:59:00.000Z");
     expect(
       await provider.reportMeterEvent({
@@ -536,7 +536,7 @@ describe("configured pricing in Stripe", () => {
   it("reports yen as whole yen, and rupiah in Stripe's hundredths", async () => {
     const sent = async (currency: "jpy" | "idr") => {
       const fetchMock = fakeFetch(200, {});
-      await stripeBillingProvider(CONFIG, fetchMock as never).reportMeterEvent({
+      await stripeBillingProvider(CONFIG, fetchMock).reportMeterEvent({
         eventName: "diveday_fee_cents",
         customerId: "cus_1",
         valueCents: 1_500,
@@ -564,12 +564,12 @@ describe("configured pricing in Stripe", () => {
     };
     const dup = stripeBillingProvider(
       CONFIG,
-      fakeFetch(400, { error: { code: "duplicate_meter_event" } }) as never,
+      fakeFetch(400, { error: { code: "duplicate_meter_event" } }),
     );
     expect(await dup.reportMeterEvent(event)).toEqual({ status: "ok", value: "already_reported" });
     const other = stripeBillingProvider(
       CONFIG,
-      fakeFetch(400, { error: { code: "resource_already_exists" } }) as never,
+      fakeFetch(400, { error: { code: "resource_already_exists" } }),
     );
     expect(await other.reportMeterEvent(event)).toEqual({ status: "failed" });
   });
@@ -584,7 +584,7 @@ describe("configured pricing in Stripe", () => {
         JSON.stringify({ data: [{ aggregated_value: 1_000 }, { aggregated_value: 2_000 }] }),
       );
     });
-    const provider = stripeBillingProvider(CONFIG, fetchMock as never);
+    const provider = stripeBillingProvider(CONFIG, fetchMock);
     expect(
       await provider.meterValueReported({
         priceId: "price_metered",
@@ -601,7 +601,7 @@ describe("configured pricing in Stripe", () => {
       start_time: String(Date.parse("2031-06-01T00:00:00Z") / 1000),
       end_time: String(Date.parse("2031-07-01T00:00:00Z") / 1000),
     });
-    const broken = stripeBillingProvider(CONFIG, fakeFetch(500, {}) as never);
+    const broken = stripeBillingProvider(CONFIG, fakeFetch(500, {}));
     expect(
       await broken.meterValueReported({
         priceId: "price_metered_2",
@@ -632,7 +632,7 @@ describe("configured pricing in Stripe", () => {
       }
       return new Response(JSON.stringify({ id: "in_1" }));
     });
-    const provider = stripeBillingProvider(CONFIG, fetchMock as never);
+    const provider = stripeBillingProvider(CONFIG, fetchMock);
     const input = {
       customerId: "cus_1",
       amountCents: 3_000,
@@ -689,7 +689,7 @@ describe("configured pricing in Stripe", () => {
         ),
       );
     });
-    const provider = stripeBillingProvider(CONFIG, fetchMock as never);
+    const provider = stripeBillingProvider(CONFIG, fetchMock);
     expect(
       await provider.invoiceFinalMonth({
         customerId: "cus_1",
@@ -715,7 +715,7 @@ describe("configured pricing in Stripe", () => {
       posts.push(String(url));
       return new Response(JSON.stringify({ error: { code: "x" } }), { status: 500 });
     });
-    const provider = stripeBillingProvider(CONFIG, fetchMock as never);
+    const provider = stripeBillingProvider(CONFIG, fetchMock);
     expect(
       await provider.invoiceFinalMonth({
         customerId: "cus_1",
@@ -738,7 +738,7 @@ describe("configured pricing in Stripe", () => {
               JSON.stringify({ id: String(url).endsWith("invoiceitems") ? "ii" : "in" }),
             ),
       );
-      await stripeBillingProvider(CONFIG, fetchMock as never).invoiceFinalMonth({
+      await stripeBillingProvider(CONFIG, fetchMock).invoiceFinalMonth({
         customerId: "cus_1",
         amountCents,
         currency,
@@ -759,7 +759,7 @@ describe("configured pricing in Stripe", () => {
         : new Response(JSON.stringify({ data: [{ aggregated_value: 1_500_000 }] })),
     );
     expect(
-      await stripeBillingProvider(CONFIG, fetchMock as never).meterValueReported({
+      await stripeBillingProvider(CONFIG, fetchMock).meterValueReported({
         priceId: "price_metered_idr",
         currency: "idr",
         customerId: "cus_1",
@@ -780,12 +780,12 @@ describe("configured pricing in Stripe", () => {
     };
     const dup = stripeBillingProvider(
       CONFIG,
-      fakeFetch(400, { error: { code: "duplicate_meter_event" } }) as never,
+      fakeFetch(400, { error: { code: "duplicate_meter_event" } }),
     );
     expect(await dup.reportMeterEvent(event)).toEqual({ status: "ok", value: "already_reported" });
-    const bad = stripeBillingProvider(CONFIG, fakeFetch(400, { error: { code: "x" } }) as never);
+    const bad = stripeBillingProvider(CONFIG, fakeFetch(400, { error: { code: "x" } }));
     expect(await bad.reportMeterEvent(event)).toEqual({ status: "failed" });
-    const neg = stripeBillingProvider(CONFIG, fakeFetch(200, {}) as never);
+    const neg = stripeBillingProvider(CONFIG, fakeFetch(200, {}));
     expect(await neg.reportMeterEvent({ ...event, valueCents: -1 })).toEqual({ status: "failed" });
   });
 });
