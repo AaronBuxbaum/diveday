@@ -40,7 +40,7 @@ function row(at: string, pending: AgencyCheckableCard, aboard = false): TodayAct
       personId: pending.personId,
       fullName: pending.fullName,
       tripId: `trip-${at}`,
-      tripTitle: "Two-Tank Reef",
+      tripTitle: "Two-Tank Reef · 8:00 AM",
       startsAt: new Date(at),
       blockers: [{ code: "certification_pending" }],
       aboard,

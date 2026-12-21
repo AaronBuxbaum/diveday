@@ -110,6 +110,7 @@ describe("the month's crew tile", () => {
 it("includes all yearly figures and links the lists that have entries", () => {
   const figures = tiles(
     month({
+      boatsBack: 1,
       openRollCalls: [{}] as SafetyMonth["openRollCalls"],
       noCrewDepartures: [{}] as SafetyMonth["noCrewDepartures"],
     }),
