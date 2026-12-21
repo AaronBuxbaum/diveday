@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
-import type { Booking } from "@/db/schema";
+import type { Booking, WaiverRecord } from "@/db/schema";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { CountedAboardBlocked } from "@/lib/boarding/roll-call-readiness";
-import { aRosterEntry } from "@/test/roster";
+import { aPerson } from "@/test/diver-profile";
+import { aReadinessRow } from "@/test/readiness-row";
+import { aBooking, aRosterEntry } from "@/test/roster";
+import { aWaiverRecord } from "@/test/waiver-record";
 import {
   groupRoster,
   PAYMENT_STATUSES_ALL,
@@ -48,28 +51,36 @@ function seat(
   });
 }
 
-function readiness(status: "ready" | "blocked", depthAdvisory: unknown = null): ReadinessRow {
-  return {
+const signedRelease = aWaiverRecord({ id: "w", signedAt: new Date("2026-08-20T15:00:00Z") });
+const heldRelease = aWaiverRecord({
+  ...signedRelease,
+  status: "medical_review",
+  medicalReviewRequired: true,
+});
+
+function readiness(
+  status: "ready" | "blocked",
+  depthAdvisory: ReadinessRow["advisories"][number] | null = null,
+  release: WaiverRecord = signedRelease,
+): ReadinessRow {
+  return aReadinessRow({
     readiness: {
       status,
       blockers: status === "blocked" ? [{ code: "certification_missing", params: undefined }] : [],
     },
+    bookingWaiver: release,
+    waiver: release,
     paymentStatus: "paid",
-    paymentProvider: null,
     advisories: depthAdvisory ? [depthAdvisory] : [],
-  } as unknown as ReadinessRow;
+  });
 }
 
-const signed = {
-  waiver: {
-    id: "w",
-    status: "completed",
-    completedAt: new Date("2026-08-20T15:00:00Z"),
-    signatureMethod: "digital",
-    expiresAt: new Date("2027-08-20T15:00:00Z"),
-    medicalAnswers: null,
-  },
-} as unknown as WaiverRow;
+const waiverRow = (waiver: WaiverRecord): WaiverRow => ({
+  booking: aBooking(),
+  person: aPerson(),
+  waiver,
+});
+const signed = waiverRow(signedRelease);
 
 const deep = {
   code: "depth_exceeds_ceiling",
@@ -128,23 +139,11 @@ describe("groupRoster", () => {
   });
 
   it("holds a signed waiver under medical review in Still to clear, with no tap to offer", () => {
-    // The medical answers flagged something a physician has not yet cleared:
-    // the seat is cleared to dive by readiness, but the desk is not done with it.
-    const rows = rowsFor([seat("a")], { a: readiness("ready") });
-    rows.waiverByBooking = new Map([
-      [
-        "a",
-        {
-          ...signed,
-          waiver: {
-            ...(signed as { waiver: object }).waiver,
-            status: "medical_review",
-            medicalClearedAt: null,
-            medicalClearanceDeclinedAt: null,
-          },
-        } as unknown as WaiverRow,
-      ],
-    ]) as WaiverByBooking;
+    // Readiness reads "ready" only to isolate the desk guard: a diver with this
+    // release would read blocked, but a physician has not cleared it yet.
+    const rows = rowsFor([seat("a")], { a: readiness("ready", null, heldRelease) });
+    rows.waiverByBooking = new Map([["a", waiverRow(heldRelease)]]);
+    expect(rows.readinessByBooking.get("a")?.seatWaiver.standing).toBe("medical_review");
     const groups = groupRoster({
       t,
       rows,

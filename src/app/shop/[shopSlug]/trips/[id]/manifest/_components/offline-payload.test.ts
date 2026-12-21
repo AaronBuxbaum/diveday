@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/safety/emergency-reference";
 import { diver, t } from "./diver-roll-call-test-fixtures";
 import { tripManifest } from "./manifest-page-test-fixtures";
 import { offlineManifestPayload } from "./offline-payload";
@@ -18,10 +19,10 @@ describe("offlineManifestPayload", () => {
         slug: "blue-mantis",
         name: "Blue Mantis",
         timezone: "America/New_York",
-        emergencyReference: null as never,
+        emergencyReference: EMPTY_EMERGENCY_REFERENCE,
       },
-      checklistItems: [{ id: "radio", label: "Radio check" }] as never,
-      checklistChecks: new Map() as never,
+      checklistItems: [{ id: "radio", label: "Radio check", sortOrder: 0 }],
+      checklistChecks: new Map(),
       boatSafety: null,
       meetingWindows: undefined,
       snags: [],
@@ -56,10 +57,10 @@ describe("offlineManifestPayload", () => {
         slug: "blue-mantis",
         name: "Blue Mantis",
         timezone: "America/New_York",
-        emergencyReference: null as never,
+        emergencyReference: EMPTY_EMERGENCY_REFERENCE,
       },
-      checklistItems: [{ id: "radio", label: "Radio check" }] as never,
-      checklistChecks: new Map() as never,
+      checklistItems: [{ id: "radio", label: "Radio check", sortOrder: 0 }],
+      checklistChecks: new Map(),
       boatSafety: null,
       meetingWindows: undefined,
       snags: [
@@ -107,10 +108,10 @@ describe("offlineManifestPayload", () => {
         slug: "blue-mantis",
         name: "Blue Mantis",
         timezone: "America/New_York",
-        emergencyReference: null as never,
+        emergencyReference: EMPTY_EMERGENCY_REFERENCE,
       },
-      checklistItems: [] as never,
-      checklistChecks: new Map() as never,
+      checklistItems: [],
+      checklistChecks: new Map(),
       boatSafety: null,
       meetingWindows: undefined,
       snags: [],

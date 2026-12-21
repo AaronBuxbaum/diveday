@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@/test/fake-next-server";
 import "@/test/fake-i18n-request";
 import { getDb } from "@/db/client";
-import type { Course, Shop } from "@/db/schema";
 import { diverTranslator } from "@/i18n/messages";
 import { NotFound } from "@/test/harness";
 
@@ -21,31 +20,34 @@ vi.mock("@/features/platform/shops-cached", () => ({ shopBySlugCached: vi.fn() }
 import { shopBySlugCached } from "@/features/platform/shops-cached";
 import { getCourseBySlug } from "@/features/training/courses/store";
 import { navigateTo } from "@/test/client-navigation";
+import { EMPTY_DB } from "@/test/sentinel-db";
+import { aShop } from "@/test/shop";
+import { aCourse } from "@/test/trip";
 import { default as CourseMedicalQuestionsPage } from "./page";
 
 beforeEach(() => navigateTo("/s/blue-mantis/courses/discover-scuba/medical-questions"));
 
 const t = diverTranslator("en-US");
-const shop = {
+const shop = aShop({
   id: "shop-1",
   slug: "blue-mantis",
   name: "Blue Mantis",
   defaultLocale: "en-US",
   coursesEnabled: true,
   jurisdiction: "rstc",
-} as Shop;
-const course = {
+});
+const course = aCourse({
   id: "course-1",
   slug: "discover-scuba",
   title: "Discover Scuba Diving",
   isActive: true,
-} as Course;
+});
 
 const params = Promise.resolve({ shopSlug: "blue-mantis", slug: "discover-scuba" });
 
 beforeEach(() => {
-  vi.mocked(shopBySlugCached).mockResolvedValue(shop as never);
-  vi.mocked(getCourseBySlug).mockResolvedValue(course as never);
+  vi.mocked(shopBySlugCached).mockResolvedValue(shop);
+  vi.mocked(getCourseBySlug).mockResolvedValue(course);
 });
 afterEach(cleanup);
 
@@ -81,16 +83,16 @@ describe("the course's medical questions page", () => {
   });
 
   it("is not found for a hidden course", async () => {
-    vi.mocked(getCourseBySlug).mockResolvedValue({ ...course, isActive: false } as never);
+    vi.mocked(getCourseBySlug).mockResolvedValue({ ...course, isActive: false });
     await expect(CourseMedicalQuestionsPage({ params })).rejects.toBeInstanceOf(NotFound);
   });
 
   it("is not found for a course that does not exist", async () => {
-    vi.mocked(getCourseBySlug).mockResolvedValue(null as never);
+    vi.mocked(getCourseBySlug).mockResolvedValue(null);
     await expect(CourseMedicalQuestionsPage({ params })).rejects.toBeInstanceOf(NotFound);
   });
 });
 
 beforeEach(() => {
-  vi.mocked(getDb).mockResolvedValue({} as never);
+  vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
 });

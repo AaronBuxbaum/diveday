@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@/test/fake-analytics";
 import { redirectedTo as landingOf } from "@/test/harness";
+import { aReadyPageData } from "@/test/ready-page";
+import { EMPTY_DB } from "@/test/sentinel-db";
 import "@/test/fake-rate-limit";
 import "@/test/fake-request-ip";
 
@@ -40,13 +42,13 @@ beforeEach(() => {
   vi.mocked(checkRateLimit).mockResolvedValue({ allowed: true, retryAfterMs: 0 });
   vi.mocked(contextFor).mockResolvedValue({
     ok: true,
-    db: {} as never,
+    db: EMPTY_DB,
     bookingId: BOOKING_ID,
     ownLocale: null,
     delivered: true,
-    data: { canAddSeat: true, identityHeld: false, shop: { id: "shop-1" } } as never,
+    data: aReadyPageData({ canAddSeat: true }),
   });
-  vi.mocked(addPartySeat).mockResolvedValue({ ok: true } as never);
+  vi.mocked(addPartySeat).mockResolvedValue({ ok: true, bookingId: "milo" });
 });
 
 afterEach(() => {

@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { aTrip } from "@/test/trip";
+import { aCourse, aTrip } from "@/test/trip";
+import { aTripRequirement } from "@/test/trip-requirement";
 import { RequirementsSection } from "./RequirementsSection";
-import type { Requirement, SiteRequirement, Trip } from "./types";
+import type { SiteRequirement, Trip } from "./types";
 
 afterEach(cleanup);
 
@@ -15,20 +16,17 @@ const tripRow = (course: Trip["course"] = null) =>
     diveSite: { id: "site-1", name: "Molasses Reef" },
   });
 
-const requirement = {
+const requirement = aTripRequirement({
   requiresWaiver: true,
-  requiresPayment: false,
   minimumCertificationLevel: "open_water",
-  requiredSpecialties: [],
-  requiresNitrox: false,
-} as unknown as Requirement;
+});
 
 /** A gate that, on the seeded two-site day, comes from the *second* tank. */
-const deepGate = {
+const deepGate: SiteRequirement = {
   minimumCertificationLevel: "advanced_open_water",
   requiredSpecialties: ["deep"],
   requiresNitrox: false,
-} as unknown as SiteRequirement;
+};
 
 const noop = () => {};
 
@@ -85,7 +83,7 @@ describe("RequirementsSection — which site the extra gate is attributed to", (
     render(
       <RequirementsSection
         action={noop}
-        trip={tripRow({ id: "course-1", title: "Deep Diver", slug: "deep-diver" } as never)}
+        trip={tripRow(aCourse({ id: "course-1", title: "Deep Diver", slug: "deep-diver" }))}
         requirement={requirement}
         siteRequirement={deepGate}
         siteNames={["Molasses Reef", "Spiegel Grove"]}
@@ -121,7 +119,7 @@ describe("RequirementsSection — a default level (issue #3872)", () => {
       <RequirementsSection
         action={noop}
         trip={tripRow()}
-        requirement={{ ...requirement, minimumCertificationIsDefault } as Requirement}
+        requirement={{ ...requirement, minimumCertificationIsDefault }}
         siteRequirement={null}
         siteNames={[]}
         locale="en-US"
@@ -145,7 +143,7 @@ describe("RequirementsSection, keeping Open Water", () => {
       <RequirementsSection
         action={noop}
         trip={tripRow()}
-        requirement={{ ...requirement, minimumCertificationIsDefault } as unknown as Requirement}
+        requirement={{ ...requirement, minimumCertificationIsDefault }}
         siteRequirement={null}
         siteNames={[]}
         locale="en-US"

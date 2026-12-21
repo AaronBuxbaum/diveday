@@ -2,18 +2,20 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { buildTripManifest } from "@/lib/boarding/manifests";
-import { diver, t } from "./diver-roll-call-test-fixtures";
+import { boardedAt, diver, t } from "./diver-roll-call-test-fixtures";
 import { crewMember, tripManifest } from "./manifest-page-test-fixtures";
 import { PrintedSoulsOnBoard } from "./PrintedSoulsOnBoard";
 
 afterEach(cleanup);
+
+const OTHER_BOAT = { tripId: "other", title: "Spiegel Grove two-tank" };
 
 describe("PrintedSoulsOnBoard", () => {
   it("prints on paper only, and qualifies the count when another boat claims a crew member", () => {
     const { container } = render(
       <PrintedSoulsOnBoard
         manifest={tripManifest({
-          crew: [crewMember({ clashes: [{ tripId: "other" }] as never })],
+          crew: [crewMember({ clashes: [OTHER_BOAT] })],
         })}
         vesselName={null}
         t={t}
@@ -26,7 +28,7 @@ describe("PrintedSoulsOnBoard", () => {
   it("never offers the overlap as a reason after a dive, or once the crew member is tapped", () => {
     // Adversarial review: a divemaster also rostered elsewhere and
     // marked not back aboard after dive 2 sat under "confirm who sails".
-    const clash = crewMember({ clashes: [{ tripId: "other" }] as never });
+    const clash = crewMember({ clashes: [OTHER_BOAT] });
     const sentence = t("manifest.soulsOnBoardCrewToConfirm", { count: 1 });
     const afterDive = render(
       <PrintedSoulsOnBoard
@@ -41,7 +43,7 @@ describe("PrintedSoulsOnBoard", () => {
     const tapped = render(
       <PrintedSoulsOnBoard
         manifest={tripManifest({
-          crew: [{ ...clash, rollCall: { state: "boarded" } } as never],
+          crew: [{ ...clash, rollCall: boardedAt() }],
         })}
         vesselName={null}
         isDeparture
@@ -82,7 +84,7 @@ describe("the printed souls-on-board figure", () => {
         diver({ bookingId: "00000000-0000-4000-8000-000000000001", participantType: "diver" }),
         diver({ bookingId: "00000000-0000-4000-8000-000000000002", participantType: "snorkeler" }),
         diver({ bookingId: "00000000-0000-4000-8000-000000000003", participantType: "rider" }),
-      ] as never,
+      ],
     });
     const { container } = render(
       <PrintedSoulsOnBoard manifest={manifest} vesselName={null} t={t} />,

@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@/test/fake-analytics";
 import { redirectedTo as landingOf } from "@/test/harness";
+import { EMPTY_DB } from "@/test/sentinel-db";
+import { aShop } from "@/test/shop";
 import "@/test/fake-rate-limit";
 import "@/test/fake-request-ip";
 
@@ -46,7 +48,7 @@ beforeEach(() => {
   vi.mocked(checkRateLimit).mockResolvedValue({ allowed: true, retryAfterMs: 0 });
   vi.mocked(strandedContextFor).mockResolvedValue({
     ok: true,
-    db: {} as never,
+    db: EMPTY_DB,
     bookingId: BOOKING_ID,
     shopId: "shop-1",
   });
@@ -54,11 +56,9 @@ beforeEach(() => {
     state: "open",
     offer: { tripId: OFFERED, title: "Two-Tank Reef", startsAt: STARTS_AT },
   });
-  vi.mocked(getShopById).mockResolvedValue({
-    id: "shop-1",
-    defaultLocale: "es-ES",
-    timezone: "America/New_York",
-  } as never);
+  vi.mocked(getShopById).mockResolvedValue(
+    aShop({ id: "shop-1", defaultLocale: "es-ES", timezone: "America/New_York" }),
+  );
   vi.mocked(recordMoveAsk).mockResolvedValue({ status: "recorded", id: "m1" });
 });
 
