@@ -13,7 +13,11 @@ import { stageStripProps } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_comp
 import { boatSafetySection } from "@/i18n/boat-safety-labels";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { TripManifest } from "@/lib/boarding/manifest-types";
-import { buildTripManifest, type RollCallCheckpoint } from "@/lib/boarding/manifests";
+import {
+  buildTripManifest,
+  type RollCallCheckpoint,
+  type RollCallRecord,
+} from "@/lib/boarding/manifests";
 import { emergencyReferenceForDeparture } from "@/lib/safety/emergency-reference";
 import { aTripManifest } from "@/test/manifest";
 import { aShop } from "@/test/shop";
@@ -65,6 +69,12 @@ function deckActions(rollCall: DeckRollCallAction, crewRollCall: DeckRollCallAct
   };
 }
 
+function boardedAtTheDock<T extends { rollCall?: RollCallRecord }>(person: T): T {
+  return person.rollCall
+    ? { ...person, rollCall: { ...person.rollCall, state: "boarded", evidenceConflict: false } }
+    : person;
+}
+
 export function aDeckView({
   divers,
   crew = [],
@@ -91,7 +101,12 @@ export function aDeckView({
   const departureManifest =
     checkpoint === "departure"
       ? manifest
-      : buildTripManifest({ trip, checkpoint: "departure", divers, crew });
+      : buildTripManifest({
+          trip,
+          checkpoint: "departure",
+          divers: divers.map(boardedAtTheDock),
+          crew: crew.map(boardedAtTheDock),
+        });
   const completeManifests = checkpoint === "departure" ? [manifest] : [departureManifest, manifest];
   const isDeparture = checkpoint === "departure";
   const actions = deckActions(rollCall, crewRollCall);

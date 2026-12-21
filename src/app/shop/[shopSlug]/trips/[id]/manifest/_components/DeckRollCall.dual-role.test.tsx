@@ -12,12 +12,12 @@ afterEach(cleanup);
 
 const CONFLICTING_DOCK_REPORTS: RollCallCausalContext = {
   meetingDay: 0,
-  observedEvidenceIds: [],
+  observedEvidenceIds: ["server:dock-boarded", "server:dock-not_boarded"],
   conflict: true,
   orderingUnknown: true,
   unknownMeetingDay: false,
   evidence: (["boarded", "not_boarded"] as const).map((status) => ({
-    id: `dock-${status}`,
+    id: `server:dock-${status}`,
     status,
     recordedByName: "Keiko Tanaka",
     occurredAt: "2026-09-11T12:22:00.000Z",
