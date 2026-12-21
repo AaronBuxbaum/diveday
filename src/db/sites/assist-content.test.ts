@@ -81,7 +81,7 @@ function failing() {
 describe("the Monday read", () => {
   const sections = [
     { kind: "waivers", divers: 3, departures: 2, url: "https://diveday.test/shop/x/waivers" },
-  ] as unknown as WeeklyDigestEmailSection[];
+  ] satisfies WeeklyDigestEmailSection[];
   const input = () => ({
     shopId: ctx.shop.id,
     weekOf: "2026-10-19",

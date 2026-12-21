@@ -89,9 +89,7 @@ describe("runShopBackup medical-answers audit", () => {
     const { db, shop } = ctx;
     const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
     const diverId = await answeredDiver("audit.backup@example.com");
-    const fetchImpl = vi.fn(
-      async () => new Response(null, { status: 200 }),
-    ) as unknown as typeof fetch;
+    const fetchImpl = vi.fn(async () => new Response(null, { status: 200 }));
 
     const result = await runShopBackup(db, {
       ...base(),
@@ -114,7 +112,7 @@ describe("runShopBackup medical-answers audit", () => {
       ...base(),
       shopId: shop.id,
       readerPersonId: randomUUID(),
-      fetchImpl: fetchImpl as unknown as typeof fetch,
+      fetchImpl: fetchImpl,
     });
 
     expect(result).toMatchObject({ status: "failed", errorCode: "bundle_failed" });
@@ -159,9 +157,7 @@ describe("runShopBackup scheduled medical-answers audit (issue 3871)", () => {
   it("writes one shop line per run and one diver line the first time only", async () => {
     const { db, shop } = ctx;
     const diverId = await answeredDiver("audit.scheduled@example.com");
-    const fetchImpl = vi.fn(
-      async () => new Response(null, { status: 200 }),
-    ) as unknown as typeof fetch;
+    const fetchImpl = vi.fn(async () => new Response(null, { status: 200 }));
 
     const first = await runShopBackup(db, {
       ...base(),
@@ -209,9 +205,7 @@ describe("runShopBackup scheduled medical-answers audit (issue 3871)", () => {
   it("writes nothing when the upload fails, and the line names the delivery that landed", async () => {
     const { db, shop } = ctx;
     await answeredDiver("audit.refused@example.com");
-    const refused = vi.fn(
-      async () => new Response(null, { status: 403 }),
-    ) as unknown as typeof fetch;
+    const refused = vi.fn(async () => new Response(null, { status: 403 }));
     const failed = await runShopBackup(db, {
       ...base(),
       trigger: "scheduled",
@@ -222,9 +216,7 @@ describe("runShopBackup scheduled medical-answers audit (issue 3871)", () => {
     expect(failed.status).not.toBe("delivered");
     expect(await scheduledLines(shop.id)).toEqual([]);
 
-    const fetchImpl = vi.fn(
-      async () => new Response(null, { status: 200 }),
-    ) as unknown as typeof fetch;
+    const fetchImpl = vi.fn(async () => new Response(null, { status: 200 }));
     const landed = await runShopBackup(db, {
       ...base(),
       trigger: "scheduled",
@@ -244,9 +236,7 @@ describe("runShopBackup scheduled medical-answers audit (issue 3871)", () => {
     const { db, shop } = ctx;
     const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
     await answeredDiver("audit.manual.only@example.com");
-    const fetchImpl = vi.fn(
-      async () => new Response(null, { status: 200 }),
-    ) as unknown as typeof fetch;
+    const fetchImpl = vi.fn(async () => new Response(null, { status: 200 }));
     await runShopBackup(db, { ...base(), shopId: shop.id, readerPersonId: owner, fetchImpl });
     expect(await scheduledLines(shop.id)).toEqual([]);
   });

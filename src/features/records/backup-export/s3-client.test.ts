@@ -3,6 +3,7 @@ import { type AddressInfo, createServer as createTcpServer, type LookupFunction 
 import { describe, expect, it, vi } from "vitest";
 import type { ResolvedAddress } from "@/features/platform/net/public-address";
 import { fetchOverNode, publicOnlyFetch } from "@/features/platform/net/public-fetch";
+import { firstFetchCall } from "@/test/fetch-calls";
 import { backupEndpointRefusal } from "./destination-store";
 import { encodeS3KeyPath, putS3Object, s3ObjectUrl, signS3Request } from "./s3-client";
 
@@ -105,7 +106,7 @@ describe("encodeS3KeyPath", () => {
 });
 
 function fakeFetch(status: number) {
-  return vi.fn(async () => new Response(null, { status }));
+  return vi.fn<typeof fetch>(async () => new Response(null, { status }));
 }
 
 const PUT_INPUT = {
@@ -125,7 +126,7 @@ describe("putS3Object", () => {
     const result = await putS3Object({ ...PUT_INPUT, fetchImpl });
 
     expect(result).toEqual({ ok: true });
-    const [url, init] = fetchImpl.mock.calls[0] as unknown as [URL, RequestInit];
+    const { url, init } = firstFetchCall(fetchImpl);
     expect(url.toString()).toBe(
       "https://backups.example.com/shop-backups/diveday/diveday-backup-blue-mantis-2026-W32.zip",
     );
@@ -143,7 +144,7 @@ describe("putS3Object", () => {
   it("tolerates a trailing slash on the endpoint", async () => {
     const fetchImpl = fakeFetch(200);
     await putS3Object({ ...PUT_INPUT, endpoint: "https://backups.example.com/", fetchImpl });
-    const [url] = fetchImpl.mock.calls[0] as unknown as [URL];
+    const { url } = firstFetchCall(fetchImpl);
     expect(url.toString()).toBe(
       "https://backups.example.com/shop-backups/diveday/diveday-backup-blue-mantis-2026-W32.zip",
     );
@@ -164,13 +165,13 @@ describe("putS3Object", () => {
     // An owner-configured endpoint that answers 307 could otherwise bounce
     // the signed PUT (body included) at an internal address the private-host
     // check refused up front.
-    const fetchImpl = vi.fn(
+    const fetchImpl = vi.fn<typeof fetch>(
       async () => new Response(null, { status: 307, headers: { location: "https://10.0.0.5/" } }),
     );
     const result = await putS3Object({ ...PUT_INPUT, fetchImpl });
     expect(result).toEqual({ ok: false, errorCode: "upload_rejected" });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
-    const [, init] = fetchImpl.mock.calls[0] as unknown as [URL, RequestInit];
+    const { init } = firstFetchCall(fetchImpl);
     expect(init.redirect).toBe("manual");
   });
 
@@ -191,7 +192,7 @@ describe("putS3Object", () => {
     );
     const result = await putS3Object({
       ...PUT_INPUT,
-      fetchImpl: fetchImpl as unknown as typeof fetch,
+      fetchImpl: fetchImpl,
       timeoutMs: 5,
     });
     expect(result).toEqual({ ok: false, errorCode: "network_unreachable" });
@@ -255,7 +256,7 @@ describe("putS3Object — virtual-hosted addressing", () => {
       bucket: "diveday-backups",
       key: "exports/2026-08-12/blue-mantis.zip",
       addressing: "virtual-hosted",
-      fetchImpl: fetchImpl as unknown as typeof fetch,
+      fetchImpl: fetchImpl,
     });
 
     expect(result).toEqual({ ok: true });

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
+import { fakeImageResponse } from "@/test/fake-image-response";
 import "@/test/harness";
 
 vi.mock("next/og", () => ({
@@ -67,9 +68,11 @@ describe("Morning Report share card", () => {
       ],
       next: null,
     });
-    const card = (await MorningReportImage({
-      params: Promise.resolve({ shopSlug: "blue-mantis" }),
-    })) as unknown as { body: unknown };
+    const card = fakeImageResponse(
+      await MorningReportImage({
+        params: Promise.resolve({ shopSlug: "blue-mantis" }),
+      }),
+    );
     const text = textOf(card.body).join(" | ").replace(/\s/gu, " ");
     expect(text).toContain("Thu, Dec 3, 10:30");
     expect(text).toMatch(/EST/);

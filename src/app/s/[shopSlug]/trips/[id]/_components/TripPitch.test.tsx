@@ -51,7 +51,7 @@ function briefing(overrides: DiveBriefingOverrides = {}): DiveBriefing {
 }
 
 const CREW: PublicCrewMember[] = [
-  { firstName: "Yara", tripRole: "divemaster", languages: ["en"] } as unknown as PublicCrewMember,
+  { personId: "person-1", firstName: "Yara", tripRole: "divemaster", languages: ["en"] },
 ];
 
 /** A day with everything the pitch can carry: ten species, prose and a consenting crew. */

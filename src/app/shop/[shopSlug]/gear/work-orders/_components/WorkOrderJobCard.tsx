@@ -17,6 +17,17 @@ import { WORK_ORDER_TEXT_LIMITS } from "@/lib/gear/work-orders";
 import { formatCalendarDate } from "@/lib/time/calendar-date";
 import { saveWorkOrderAction } from "../actions";
 
+export type JobCardWorkOrder = Pick<
+  WorkOrder,
+  | "id"
+  | "status"
+  | "reportedProblem"
+  | "promisedOn"
+  | "technicianPersonId"
+  | "technicianNotes"
+  | "workPerformed"
+>;
+
 /**
  * **The job**: problem, promise date, technician, bench notes, and customer line save atomically in
  * one form.
@@ -32,7 +43,7 @@ export function WorkOrderJobCard({
   t,
   draftNote,
 }: {
-  workOrder: WorkOrder;
+  workOrder: JobCardWorkOrder;
   /** The shop's own unit: nobody "reports" a problem with it, staff found one. */
   unit: boolean;
   staff: { person: { id: string; fullName: string } }[];

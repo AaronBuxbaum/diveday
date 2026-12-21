@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
+import { fakeImageResponse } from "@/test/fake-image-response";
 import "@/test/harness";
 
 vi.mock("next/og", () => ({
@@ -23,17 +24,17 @@ vi.mock("@/features/public-site/og-rasterizer", () => ({
 
 import ScheduleOpenGraphImage from "./opengraph-image";
 
-type Card = { options: { headers?: Record<string, string> } };
-
 describe("shop Open Graph image", () => {
   // Under Next's default `max-age=0`, every crawler fetch would read the shop, fetch its logo and
   // rasterize.
   it("lets the CDN hold the shop's card for an hour", async () => {
     vi.mocked(getDb).mockResolvedValue({} as never);
     mocks.getShopBySlug.mockResolvedValue({ id: "shop-1", name: "Blue Mantis", logoUrl: null });
-    const card = (await ScheduleOpenGraphImage({
-      params: Promise.resolve({ shopSlug: "blue-mantis" }),
-    })) as unknown as Card;
+    const card = fakeImageResponse(
+      await ScheduleOpenGraphImage({
+        params: Promise.resolve({ shopSlug: "blue-mantis" }),
+      }),
+    );
     expect(card.options.headers?.["cache-control"]).toBe(
       "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400",
     );
@@ -43,9 +44,11 @@ describe("shop Open Graph image", () => {
     // A slug nobody owns today may be a shop's tomorrow.
     vi.mocked(getDb).mockResolvedValue({} as never);
     mocks.getShopBySlug.mockResolvedValue(undefined);
-    const card = (await ScheduleOpenGraphImage({
-      params: Promise.resolve({ shopSlug: "nobody-yet" }),
-    })) as unknown as Card;
+    const card = fakeImageResponse(
+      await ScheduleOpenGraphImage({
+        params: Promise.resolve({ shopSlug: "nobody-yet" }),
+      }),
+    );
     expect(card.options.headers?.["cache-control"]).toBe(
       "public, max-age=60, s-maxage=300, stale-while-revalidate=3600",
     );

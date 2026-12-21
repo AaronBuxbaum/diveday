@@ -24,12 +24,16 @@ export type YearCardCopy = {
   facts: { key: string; value: string; label: string }[];
 };
 
+export type YearCardYear = {
+  strip: Pick<ShopYearSummary["strip"][number], "day" | "fill">[];
+};
+
 export function YearCard({
   year,
   copy,
   brandColor,
 }: {
-  year: ShopYearSummary;
+  year: YearCardYear;
   copy: YearCardCopy;
   /** The shop's `#rrggbb`, or null for DiveDay's own lagoon. */
   brandColor: string | null;
@@ -107,8 +111,8 @@ export function YearCard({
  * The strip at card size: the same fifty-odd columns of seven the year page draws, in the ink at
  * four strengths rather than in the lagoon.
  */
-function YearCardStrip({ year, palette }: { year: ShopYearSummary; palette: YearCardPalette }) {
-  const columns: ShopYearSummary["strip"][] = [];
+function YearCardStrip({ year, palette }: { year: YearCardYear; palette: YearCardPalette }) {
+  const columns: YearCardYear["strip"][] = [];
   for (let index = 0; index < year.strip.length; index += 7) {
     columns.push(year.strip.slice(index, index + 7));
   }

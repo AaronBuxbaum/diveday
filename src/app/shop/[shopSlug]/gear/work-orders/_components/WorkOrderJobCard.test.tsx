@@ -1,14 +1,13 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { WorkOrder } from "@/db/schema";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { WorkOrderJobCard } from "./WorkOrderJobCard";
+import { type JobCardWorkOrder, WorkOrderJobCard } from "./WorkOrderJobCard";
 
 vi.mock("../actions", () => ({ saveWorkOrderAction: vi.fn() }));
 afterEach(cleanup);
 const t = staffTranslator("en-US");
-const job = {
+const job: JobCardWorkOrder = {
   id: "wo-1",
   status: "picked_up",
   reportedProblem: "Fogged display",
@@ -16,7 +15,7 @@ const job = {
   technicianPersonId: null,
   technicianNotes: "Bench observation",
   workPerformed: "Replaced seal",
-} as unknown as WorkOrder;
+};
 const props = {
   workOrder: job,
   unit: false,

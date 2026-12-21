@@ -167,12 +167,12 @@ describe("prepareContactImport with an assist", () => {
     const prepared = prepareContactImport(EXPORT.replace("Name,", "Kunde,"), {
       headers: { Kunde: "full_name", "E-Post": "email", Cust: "date_of_birth" },
       levels: {},
-    } as unknown as Parameters<typeof prepareContactImport>[1]);
+    } satisfies Parameters<typeof prepareContactImport>[1]);
     expect(prepared.fatal?.code).toBe("no_name_column");
     const named = prepareContactImport(EXPORT, {
       headers: { "E-Post": "email", Cust: "date_of_birth" },
       levels: {},
-    } as unknown as Parameters<typeof prepareContactImport>[1]);
+    } satisfies Parameters<typeof prepareContactImport>[1]);
     expect(named.mapping.filter((entry) => entry.assisted)).toEqual([]);
     expect(named.rows.every((row) => row.email === null && row.dateOfBirth === null)).toBe(true);
   });

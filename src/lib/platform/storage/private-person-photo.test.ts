@@ -1,5 +1,6 @@
 import sharp from "sharp";
 import { describe, expect, it, vi } from "vitest";
+import { firstFetchCall } from "@/test/fetch-calls";
 import { allocatePrivatePersonPhoto, uploadPrivatePersonPhoto } from "./private-person-photo";
 
 const env = {
@@ -33,7 +34,7 @@ describe("private person photo storage", () => {
     if (!url) throw new Error("allocation failed");
     const bytes = await fixture();
     expect((await sharp(bytes).metadata()).exif).toBeDefined();
-    const fetchImpl = vi.fn(async () => new Response(null, { status: 200 }));
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response(null, { status: 200 }));
     expect(
       await uploadPrivatePersonPhoto(
         url,
@@ -41,7 +42,7 @@ describe("private person photo storage", () => {
         { env, fetchImpl },
       ),
     ).toBe("stored");
-    const [target, options] = fetchImpl.mock.calls[0] as unknown as [URL, RequestInit];
+    const { url: target, init: options } = firstFetchCall(fetchImpl);
     expect(target.toString()).toBe(url);
     expect(target.toString()).not.toContain("Private");
     expect(options.signal).toBeInstanceOf(AbortSignal);

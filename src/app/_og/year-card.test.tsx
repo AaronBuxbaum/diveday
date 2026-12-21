@@ -1,19 +1,18 @@
 import { ImageResponse } from "next/og";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
-import type { ShopYearSummary } from "@/features/reports/shop-year";
 import { yearCardPalette } from "@/features/reports/year-card";
 import { contrastRatio } from "@/lib/shop-setup/brand";
-import { YEAR_CARD_SIZE, YearCard } from "./year-card";
+import { YEAR_CARD_SIZE, YearCard, type YearCardYear } from "./year-card";
 
-const year = {
+const year: YearCardYear = {
   strip: [
     { day: null, fill: 0 },
     { day: "2026-01-01", fill: 1 },
     { day: "2026-01-02", fill: 2 },
     { day: "2026-01-03", fill: 3 },
   ],
-} as unknown as ShopYearSummary;
+};
 
 const copy = {
   shopName: "Bright Water Dive Co.",

@@ -1,19 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { boatClashText, tripCrewNotes } from "./trip-crew-notes";
+import { boatClashText, type TripCrewNotesCrew, tripCrewNotes } from "./trip-crew-notes";
 
 const t = staffTranslator("en-US");
 
-type Crew = Parameters<typeof tripCrewNotes>[0]["crew"];
-
-function crew(over: Partial<Crew> = {}): Crew {
+function crew(over: Partial<TripCrewNotesCrew> = {}): TripCrewNotesCrew {
   return {
     crewGap: { code: "none" },
     ratioGap: { code: "none" },
     languageBriefings: { uncovered: [], covered: [] },
     lapsedCrew: [],
     ...over,
-  } as unknown as Crew;
+  };
 }
 
 describe("tripCrewNotes", () => {
