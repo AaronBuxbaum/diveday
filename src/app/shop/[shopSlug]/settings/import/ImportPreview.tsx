@@ -1,31 +1,83 @@
+"use client";
+
 import { ShopStat } from "@/components/ShopPageHeader";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { byPlace } from "@/components/ui/by-place";
 import { FormStatus } from "@/components/ui/form";
 import { Table, TBody, Td, THead, Th } from "@/components/ui/table";
-import { fill, pluralForm } from "@/i18n/fill";
-import type { ImportIssue, ManualImportMapping, PreparedImport } from "@/lib/records/import";
+import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
+import type {
+  ImportIssue,
+  ImportIssueCode,
+  ManualImportMapping,
+  PreparedImport,
+} from "@/lib/records/import";
 import { formatCalendarDate } from "@/lib/time/calendar-date";
-import type { ImportActionState } from "./actions";
-import type { ImportWizardCopy } from "./import-wizard-copy";
+import type { ImportActionErrorCode, ImportActionState } from "./actions";
 
-/** One issue's template, choosing the plural form where the sentence counts something. */
-function issueTemplate(template: string | { one: string; other: string }, count?: number): string {
-  return typeof template === "string" ? template : pluralForm(count ?? 0, template);
-}
+const ISSUE_KEYS: Record<ImportIssueCode, StaffMessageKey> = {
+  email_invalid: "settings.import.issues.emailInvalid",
+  card_marked_unverified: "settings.import.issues.cardMarkedUnverified",
+  specialty_not_gated: "settings.import.issues.specialtyNotGated",
+  specialty_no_card_number: "settings.import.issues.specialtyNoCardNumber",
+  specialty_imported_verified: "settings.import.issues.specialtyImportedVerified",
+  specialty_imported_pending: "settings.import.issues.specialtyImportedPending",
+  agency_unrecognized: "settings.import.issues.agencyUnrecognized",
+  level_names_specialty: "settings.import.issues.levelNamesSpecialty",
+  level_is_technical: "settings.import.issues.levelIsTechnical",
+  level_not_gated: "settings.import.issues.levelNotGated",
+  level_no_card_number: "settings.import.issues.levelNoCardNumber",
+  cert_imported_verified: "settings.import.issues.certImportedVerified",
+  cert_imported_pending: "settings.import.issues.certImportedPending",
+  nitrox_imported_verified: "settings.import.issues.nitroxImportedVerified",
+  nitrox_imported_pending: "settings.import.issues.nitroxImportedPending",
+  nitrox_no_card_number: "settings.import.issues.nitroxNoCardNumber",
+  waiver_date_invalid: "settings.import.issues.waiverDateInvalid",
+  waiver_date_future: "settings.import.issues.waiverDateFuture",
+  waiver_imported: "settings.import.issues.waiverImported",
+  dob_invalid: "settings.import.issues.dobInvalid",
+  visit_date_unreadable: "settings.import.issues.visitDateUnreadable",
+  visit_no_reference: "settings.import.issues.visitNoReference",
+  visit_no_date: "settings.import.issues.visitNoDate",
+  payment_history_date_unreadable: "settings.import.issues.paymentHistoryDateUnreadable",
+  payment_history_no_date: "settings.import.issues.paymentHistoryNoDate",
+  no_name: "settings.import.issues.noName",
+  manual_identity_conflict: "settings.import.issues.manualIdentityConflict",
+  merged_duplicate: "settings.import.issues.mergedDuplicate",
+  no_email_new_record: "settings.import.issues.noEmailNewRecord",
+  size_too_long: "settings.import.issues.sizeTooLong",
+};
+
+export const ERROR_KEYS: Record<ImportActionErrorCode, StaffMessageKey> = {
+  not_owner_or_manager: "settings.import.errors.notOwnerOrManager",
+  csv_required: "settings.import.errors.csvRequired",
+  invalid_mapping: "settings.import.errors.invalidMapping",
+  no_importable_rows: "settings.import.errors.noImportableRows",
+  file_too_large: "settings.import.errors.fileTooLarge",
+  file_empty: "settings.import.errors.fileEmpty",
+  too_many_columns: "settings.import.errors.tooManyColumns",
+  too_many_rows: "settings.import.errors.tooManyRows",
+  cell_too_long_header: "settings.import.errors.cellTooLongHeader",
+  cell_too_long_row: "settings.import.errors.cellTooLongRow",
+  no_name_column: "settings.import.errors.noNameColumn",
+};
 
 /**
  * One issue's placeholder values, with `field` resolved from the `ImportField` code to the column
  * label this staffer is already reading on the mapping table above.
  */
 function issueValues(
-  copy: ImportWizardCopy,
+  t: StaffTranslator,
   params: ImportIssue["params"],
-): Record<string, string | number | undefined> {
+): Record<string, string | number> {
   if (!params) return {};
   const { field, ...rest } = params;
-  return field ? { ...rest, field: copy.fieldLabels[field] } : rest;
+  const values = field
+    ? { ...rest, field: t(`settings.import.wizard.fieldLabels.${field}`) }
+    : rest;
+  return values as Record<string, string | number>;
 }
 
 export const PREVIEW_LIMIT = 60;
@@ -45,14 +97,14 @@ export function ImportPreview({
   outcomes,
   previewRows,
   hiddenRows,
-  copy,
+  sourceSystem,
   showResult,
   formAction,
   csvText,
   manual,
   requestId,
   state,
-  assist,
+  assistJson,
   locale,
 }: {
   prepared: PreparedImport;
@@ -65,22 +117,18 @@ export function ImportPreview({
     | undefined;
   previewRows: PreparedImport["rows"];
   hiddenRows: number;
-  copy: ImportWizardCopy;
+  sourceSystem: string;
   showResult: boolean;
   formAction: (formData: FormData) => void;
   csvText: string;
   manual: ManualImportMapping;
   requestId: string;
   state: ImportActionState;
-  /**
-   * Claude's mapping for the columns the importer could not read (the
-   * `import` assist), as JSON for the confirm to post back, where the server
-   * re-reads it; and the words that mark what it suggested.
-   */
-  assist: { json: string; suggested: string; pendingCards: string } | undefined;
+  assistJson: string | undefined;
   /** The reader's locale, for the dates of bookings after today. */
   locale: string;
 }) {
+  const t = useStaffTranslations();
   const { conflictCount, importableCount } = previewImportCounts(prepared, outcomes);
   const anyAssisted = prepared.mapping.some((entry) => entry.assisted);
   // The count is the importer's own total; the rows are only for the list.
@@ -91,66 +139,53 @@ export function ImportPreview({
   const unlistedAfterToday = afterTodayCount - listedAfterToday.length;
   return (
     <div className="mt-6">
-      <ImportIdentityConflictNotice count={conflictCount} copy={copy} />
+      <ImportIdentityConflictNotice count={conflictCount} />
       <div className="flex flex-wrap gap-2">
         {prepared.mapping.map((entry) => (
           <span
             key={entry.field}
             className="inline-flex items-baseline gap-1.5 rounded-full bg-surface-sunken px-3 py-1 text-xs"
-            title={fill(copy.columnTitle, { header: entry.header })}
+            title={t("settings.import.wizard.columnTitle", { header: entry.header })}
           >
             <span className="font-medium text-foreground">
-              {entry.assisted && assist
-                ? fill(assist.suggested, { field: copy.fieldLabels[entry.field] })
-                : copy.fieldLabels[entry.field]}
+              {entry.assisted && assistJson
+                ? t("assistsFront.import.suggested", {
+                    field: t(`settings.import.wizard.fieldLabels.${entry.field}`),
+                  })
+                : t(`settings.import.wizard.fieldLabels.${entry.field}`)}
             </span>
             <span className="font-mono text-muted">{entry.header}</span>
           </span>
         ))}
       </div>
 
-      {anyAssisted && assist ? (
-        <p className="mt-3 text-sm text-muted">{assist.pendingCards}</p>
+      {anyAssisted && assistJson ? (
+        <p className="mt-3 text-sm text-muted">{t("assistsFront.import.pendingCards")}</p>
       ) : null}
       {prepared.ignoredMedicalColumns.length > 0 ? (
         <p className="mt-3 text-sm text-warning">
-          {fill(copy.ignoredMedicalColumns, {
+          {t("settings.import.wizard.ignoredMedicalColumns", {
             columns: prepared.ignoredMedicalColumns.join(", "),
           })}
         </p>
       ) : null}
       {prepared.totals.withWaiver > 0 ? (
         <p className="mt-3 text-sm text-warning">
-          {fill(
-            pluralForm(prepared.totals.withWaiver, {
-              one: copy.waiverRowsNoticeOne,
-              other: copy.waiverRowsNoticeOther,
-            }),
-            { count: prepared.totals.withWaiver },
-          )}
+          {t("settings.import.wizard.waiverRowsNotice", { count: prepared.totals.withWaiver })}
         </p>
       ) : null}
       {prepared.totals.withVisit > 0 ? (
         <p className="mt-3 text-sm text-muted">
-          {fill(
-            pluralForm(prepared.totals.withVisit, {
-              one: copy.visitRowsNoticeOne,
-              other: copy.visitRowsNoticeOther,
-            }),
-            { count: prepared.totals.withVisit },
-          )}
+          {t("settings.import.wizard.visitRowsNotice", { count: prepared.totals.withVisit })}
         </p>
       ) : null}
       {afterTodayCount > 0 ? (
         <div className="mt-3 text-sm">
           <p id="import-bookings-after-today" className="text-warning">
-            {fill(
-              pluralForm(afterTodayCount, {
-                one: copy.bookingsAfterTodayOne,
-                other: copy.bookingsAfterTodayOther,
-              }),
-              { count: afterTodayCount, system: copy.sourceSystem },
-            )}
+            {t("settings.import.wizard.bookingsAfterToday", {
+              count: afterTodayCount,
+              system: sourceSystem,
+            })}
           </p>
           <ul aria-labelledby="import-bookings-after-today" className="mt-1 space-y-0.5 text-muted">
             {listedAfterToday.map((row) => (
@@ -169,61 +204,31 @@ export function ImportPreview({
           </ul>
           {unlistedAfterToday > 0 ? (
             <p className="mt-1 text-muted">
-              {fill(copy.bookingsAfterTodayMore, { count: unlistedAfterToday })}
+              {t("settings.import.wizard.bookingsAfterTodayMore", { count: unlistedAfterToday })}
             </p>
           ) : null}
         </div>
       ) : null}
       {prepared.totals.withPaymentHistory > 0 ? (
         <p className="mt-3 text-sm text-warning">
-          {fill(
-            pluralForm(prepared.totals.withPaymentHistory, {
-              one: copy.paymentHistoryRowsNoticeOne,
-              other: copy.paymentHistoryRowsNoticeOther,
-            }),
-            { count: prepared.totals.withPaymentHistory },
-          )}
+          {t("settings.import.wizard.paymentHistoryRowsNotice", {
+            count: prepared.totals.withPaymentHistory,
+          })}
         </p>
       ) : null}
       {prepared.unmappedColumns.length > 0 ? (
         <p className="mt-1 text-xs text-muted">
-          {fill(copy.unmappedColumns, { columns: prepared.unmappedColumns.join(", ") })}
+          {t("settings.import.wizard.unmappedColumns", {
+            columns: prepared.unmappedColumns.join(", "),
+          })}
         </p>
       ) : null}
 
-      <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[
-          { label: copy.stats.diversInFile, value: prepared.totals.importable },
-          // A certification export lists one row per card, so rows that add cards to a diver an
-          // earlier row brought in are the norm, not duplicates to explain away.
-          { label: copy.stats.extraCardRows, value: prepared.totals.merged },
-          { label: copy.stats.skipped, value: prepared.totals.skipped },
-          { label: copy.stats.cards, value: prepared.totals.withCard },
-          // "Specialties", not "Specialty cards": a two-line label grows
-          // the whole row's label band (ShopStat lines the numbers up
-          // across it), so the short word keeps the row one line tall.
-          { label: copy.stats.specialties, value: prepared.totals.withSpecialty },
-          { label: copy.stats.nitroxCards, value: prepared.totals.withNitrox },
-          { label: copy.stats.waivers, value: prepared.totals.withWaiver },
-          { label: copy.stats.pastVisits, value: prepared.totals.withVisit },
-          { label: copy.stats.paymentHistory, value: prepared.totals.withPaymentHistory },
-          ...(prepared.totals.withNotes > 0
-            ? [{ label: copy.stats.internalNotes, value: prepared.totals.withNotes }]
-            : []),
-        ].map((stat) => (
-          // `inset`: these tiles sit inside the wizard's own card, so they
-          // take the sunken tile rather than stacking card on card.
-          <ShopStat
-            key={stat.label}
-            variant="inset"
-            definition
-            label={stat.label}
-            value={stat.value}
-          />
-        ))}
-      </dl>
+      <ImportTotals totals={prepared.totals} />
 
-      <p className="mt-4 text-sm font-medium text-muted sm:hidden">{copy.previewSwipeHint}</p>
+      <p className="mt-4 text-sm font-medium text-muted sm:hidden">
+        {t("settings.import.wizard.previewSwipeHint")}
+      </p>
       <Table
         flush
         // Six equal tracks would give the row number as much room as the notes, folding a note
@@ -233,13 +238,13 @@ export function ImportPreview({
       >
         <THead>
           <Th numeric className="w-14">
-            {copy.table.rowNumber}
+            {t("settings.import.wizard.table.rowNumber")}
           </Th>
-          <Th>{copy.table.name}</Th>
-          <Th width="12rem">{copy.table.email}</Th>
-          <Th width="10rem">{copy.table.card}</Th>
-          <Th width="8rem">{copy.table.waiver}</Th>
-          <Th>{copy.table.notes}</Th>
+          <Th>{t("settings.import.wizard.table.name")}</Th>
+          <Th width="12rem">{t("settings.import.wizard.table.email")}</Th>
+          <Th width="10rem">{t("settings.import.wizard.table.card")}</Th>
+          <Th width="8rem">{t("settings.import.wizard.table.waiver")}</Th>
+          <Th>{t("settings.import.wizard.table.notes")}</Th>
         </THead>
         <TBody>
           {previewRows.map((row) => (
@@ -252,61 +257,66 @@ export function ImportPreview({
               <Td>
                 <RowMatchOutcome
                   outcome={outcomes?.find((entry) => entry.rowNumber === row.rowNumber)}
-                  copy={copy}
                 />
-                {row.fullName || <span className="text-danger">{copy.table.noName}</span>}
+                {row.fullName || (
+                  <span className="text-danger">{t("settings.import.wizard.table.noName")}</span>
+                )}
                 {row.action === "skip" ? (
                   <span className="ms-2 whitespace-nowrap rounded bg-danger-tint px-1.5 py-0.5 text-xs text-danger">
-                    {copy.table.skippedBadge}
+                    {t("settings.import.wizard.table.skippedBadge")}
                   </span>
                 ) : null}
                 {row.action === "merge" ? (
                   <span className="ms-2 inline-block whitespace-nowrap rounded bg-surface-sunken px-1.5 py-0.5 text-xs text-muted">
-                    {fill(copy.table.mergedBadge, { row: row.mergedIntoRow ?? "" })}
+                    {t("settings.import.wizard.table.mergedBadge", {
+                      row: row.mergedIntoRow ?? "",
+                    })}
                   </span>
                 ) : null}
               </Td>
-              <Td muted>{row.email ?? copy.table.emptyValue}</Td>
+              <Td muted>{row.email ?? t("settings.import.wizard.table.emptyValue")}</Td>
               <Td muted>
                 {row.cert || row.specialties.length > 0 ? (
                   <span className="flex flex-col gap-0.5">
                     {row.cert ? (
                       <span className="whitespace-nowrap">
-                        {fill(copy.table.certLine, {
+                        {t("settings.import.wizard.table.certLine", {
                           level: row.cert.level.replaceAll("_", " "),
                           status:
                             row.cert.status === "verified"
-                              ? copy.table.certImported
-                              : copy.table.certForReview,
+                              ? t("settings.import.wizard.table.certImported")
+                              : t("settings.import.wizard.table.certForReview"),
                         })}
                       </span>
                     ) : null}
                     {row.specialties.map((card) => (
                       <span key={card.specialty} className="whitespace-nowrap">
-                        {fill(copy.table.specialtyLine, {
+                        {t("settings.import.wizard.table.specialtyLine", {
                           specialty: card.specialty,
                           status:
                             card.status === "verified"
-                              ? copy.table.certImported
-                              : copy.table.certForReview,
+                              ? t("settings.import.wizard.table.certImported")
+                              : t("settings.import.wizard.table.certForReview"),
                         })}
                       </span>
                     ))}
                   </span>
                 ) : (
-                  copy.table.emptyValue
+                  t("settings.import.wizard.table.emptyValue")
                 )}
               </Td>
               <Td muted>
                 {row.waiver ? (
-                  <span className="whitespace-nowrap">{copy.table.waiverAcceptedImported}</span>
+                  <span className="whitespace-nowrap">
+                    {t("settings.import.wizard.table.waiverAcceptedImported")}
+                  </span>
                 ) : (
-                  copy.table.emptyValue
+                  t("settings.import.wizard.table.emptyValue")
                 )}
               </Td>
               <Td>
                 {row.issues.length === 0 && !row.notes ? (
-                  <span className="text-muted">{copy.table.emptyValue}</span>
+                  <span className="text-muted">{t("settings.import.wizard.table.emptyValue")}</span>
                 ) : (
                   <div className="space-y-1">
                     {row.notes ? (
@@ -318,10 +328,7 @@ export function ImportPreview({
                       <ul className="space-y-0.5">
                         {byPlace(row.issues, (issue) => (
                           <li className={`text-xs ${issueTone[issue.level]}`}>
-                            {fill(
-                              issueTemplate(copy.issues[issue.code], issue.params?.count),
-                              issueValues(copy, issue.params),
-                            )}
+                            {t(ISSUE_KEYS[issue.code], issueValues(t, issue.params))}
                           </li>
                         ))}
                       </ul>
@@ -335,13 +342,10 @@ export function ImportPreview({
       </Table>
       {hiddenRows > 0 ? (
         <p className="mt-2 text-xs text-muted">
-          {fill(
-            pluralForm(PREVIEW_LIMIT, {
-              one: copy.hiddenRowsNoticeOne,
-              other: copy.hiddenRowsNoticeOther,
-            }),
-            { limit: PREVIEW_LIMIT, total: prepared.rows.length },
-          )}
+          {t("settings.import.wizard.hiddenRowsNotice", {
+            limit: PREVIEW_LIMIT,
+            total: prepared.rows.length,
+          })}
         </p>
       ) : null}
 
@@ -355,14 +359,67 @@ export function ImportPreview({
           csvText={csvText}
           manual={manual}
           requestId={requestId}
-          assist={assist}
+          assistJson={assistJson}
           anyAssisted={anyAssisted}
           importableCount={importableCount}
-          copy={copy}
           state={state}
         />
       ) : null}
     </div>
+  );
+}
+
+function ImportTotals({ totals }: { totals: PreparedImport["totals"] }) {
+  const t = useStaffTranslations();
+  return (
+    <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      {[
+        {
+          label: t("settings.import.wizard.stats.diversInFile"),
+          value: totals.importable,
+        },
+        // A certification export lists one row per card, so rows that add cards to a diver an
+        // earlier row brought in are the norm, not duplicates to explain away.
+        { label: t("settings.import.wizard.stats.extraCardRows"), value: totals.merged },
+        { label: t("settings.import.wizard.stats.skipped"), value: totals.skipped },
+        { label: t("settings.import.wizard.stats.cards"), value: totals.withCard },
+        // "Specialties", not "Specialty cards": a two-line label grows
+        // the whole row's label band (ShopStat lines the numbers up
+        // across it), so the short word keeps the row one line tall.
+        {
+          label: t("settings.import.wizard.stats.specialties"),
+          value: totals.withSpecialty,
+        },
+        {
+          label: t("settings.import.wizard.stats.nitroxCards"),
+          value: totals.withNitrox,
+        },
+        { label: t("settings.import.wizard.stats.waivers"), value: totals.withWaiver },
+        { label: t("settings.import.wizard.stats.pastVisits"), value: totals.withVisit },
+        {
+          label: t("settings.import.wizard.stats.paymentHistory"),
+          value: totals.withPaymentHistory,
+        },
+        ...(totals.withNotes > 0
+          ? [
+              {
+                label: t("settings.import.wizard.stats.internalNotes"),
+                value: totals.withNotes,
+              },
+            ]
+          : []),
+      ].map((stat) => (
+        // `inset`: these tiles sit inside the wizard's own card, so they
+        // take the sunken tile rather than stacking card on card.
+        <ShopStat
+          key={stat.label}
+          variant="inset"
+          definition
+          label={stat.label}
+          value={stat.value}
+        />
+      ))}
+    </dl>
   );
 }
 
@@ -371,22 +428,21 @@ function ImportConfirmForm({
   csvText,
   manual,
   requestId,
-  assist,
+  assistJson,
   anyAssisted,
   importableCount,
-  copy,
   state,
 }: {
   formAction: (formData: FormData) => void;
   csvText: string;
   manual: ManualImportMapping;
   requestId: string;
-  assist: { json: string; suggested: string; pendingCards: string } | undefined;
+  assistJson: string | undefined;
   anyAssisted: boolean;
   importableCount: number;
-  copy: ImportWizardCopy;
   state: ImportActionState;
 }) {
+  const t = useStaffTranslations();
   return (
     <form action={formAction} className="mt-5 flex flex-wrap items-center gap-3">
       <input type="hidden" name="csv" value={csvText} />
@@ -394,37 +450,26 @@ function ImportConfirmForm({
       {Object.keys(manual).length > 0 ? (
         <input type="hidden" name="manual" value={JSON.stringify(manual)} />
       ) : null}
-      {assist && anyAssisted ? <input type="hidden" name="assist" value={assist.json} /> : null}
+      {assistJson && anyAssisted ? <input type="hidden" name="assist" value={assistJson} /> : null}
       <SubmitButton
-        pendingLabel={copy.submitting}
+        pendingLabel={t("words.busy.importing")}
         disabled={importableCount === 0}
         className={buttonClass()}
       >
-        {fill(
-          pluralForm(importableCount, {
-            one: copy.submitOne,
-            other: copy.submitOther,
-          }),
-          { count: importableCount },
-        )}
+        {t("settings.import.wizard.submit", { count: importableCount })}
       </SubmitButton>
       <FormStatus tone="danger">
-        {state.status === "error" ? fill(copy.errors[state.code], state.params ?? {}) : undefined}
+        {state.status === "error" ? t(ERROR_KEYS[state.code], state.params ?? {}) : undefined}
       </FormStatus>
     </form>
   );
 }
 
-function ImportIdentityConflictNotice({ count, copy }: { count: number; copy: ImportWizardCopy }) {
+function ImportIdentityConflictNotice({ count }: { count: number }) {
+  const t = useStaffTranslations();
   return count > 0 ? (
     <p className="mb-3 text-sm">
-      {fill(
-        pluralForm(count, {
-          one: copy.result.identityConflictsOne,
-          other: copy.result.identityConflictsOther,
-        }),
-        { count },
-      )}
+      {t("settings.import.wizard.result.identityConflicts", { count })}
     </p>
   ) : null;
 }
@@ -445,22 +490,25 @@ function previewImportCounts(
 
 function RowMatchOutcome({
   outcome,
-  copy,
 }: {
   outcome:
     | {
-        outcome: keyof ImportWizardCopy["outcomes"];
+        outcome: "create" | "update" | "merge" | "skip" | "conflict";
         visitOutcome?: "add" | "existing" | "duplicate" | "skip";
       }
     | undefined;
-  copy: ImportWizardCopy;
 }) {
+  const t = useStaffTranslations();
   if (!outcome) return null;
   return (
     <>
-      <p className="text-xs text-muted">{copy.outcomes[outcome.outcome]}</p>
+      <p className="text-xs text-muted">
+        {t(`settings.import.wizard.outcomes.${outcome.outcome}`)}
+      </p>
       {outcome.visitOutcome ? (
-        <p className="text-xs text-muted">{copy.visitOutcomes?.[outcome.visitOutcome]}</p>
+        <p className="text-xs text-muted">
+          {t(`settings.import.wizard.visitOutcomes.${outcome.visitOutcome}`)}
+        </p>
       ) : null}
     </>
   );

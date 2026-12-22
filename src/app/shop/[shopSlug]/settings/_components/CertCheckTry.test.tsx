@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { STAFF_MESSAGES } from "@/i18n/staff-messages";
 import { MIN_EXTENSION_VERSION } from "@/lib/certifications/cert-check-extension";
-import { CertCheckTry, type CertCheckTryCopy } from "./CertCheckTry";
+import { renderStaff } from "@/test/staff-intl";
+import { CertCheckTry } from "./CertCheckTry";
 
 vi.mock("@/components/useCertCheckExtension", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/components/useCertCheckExtension")>()),
@@ -24,28 +26,9 @@ const { sendCertCheckTryReportAction } = await import("@/app/actions/agency-chec
  * extension's own answers, and one tap that sends versions and outcomes,
  * never a person, to DiveDay.
  */
-const COPY: CertCheckTryCopy = {
-  run: "Run the checks",
-  running: "Running…",
-  samples: "Sample lookups",
-  padi: "PADI Pros’ Site",
-  passed: "Passed",
-  failed: "Failed",
-  notListed: "Not in this copy",
-  signedIn: "Signed in",
-  signedOut: "Signed out",
-  noTab: "No PADI tab open",
-  noAnswer: "No answer",
-  noAccess: "Not allowed on PADI’s site",
-  allowSite:
-    "Chrome keeps the extension off {agency}’s site. Turn it on in Extensions, DiveDay certification check, Details, Site access.",
-  failedNext: "Send this to DiveDay below.",
-  padiOff:
-    "PADI checks are off for this shop. An owner or manager can turn them on in Settings, Features.",
-  send: "Send to DiveDay",
-  sending: "Sending…",
-  sent: "Sent. Thanks.",
-  sendFailed: "Couldn’t send it. Try again.",
+const COPY = {
+  ...STAFF_MESSAGES["en-US"].settings.certChecks,
+  padiOff: STAFF_MESSAGES["en-US"].shared.padiChecksOff,
 };
 const AGENCIES = [
   { key: "ssi", name: "SSI" },
@@ -62,7 +45,7 @@ afterEach(() => {
 describe("CertCheckTry", () => {
   it("runs nothing on a copy older than DiveDay needs", () => {
     document.documentElement.setAttribute("data-diveday-cert-check", "1.2.0");
-    render(<CertCheckTry agencies={AGENCIES} copy={COPY} padiOn />);
+    renderStaff(<CertCheckTry agencies={AGENCIES} padiOn />);
     expect(screen.getByRole("button", { name: "Run the checks" })).toBeDisabled();
   });
 
@@ -88,7 +71,7 @@ describe("CertCheckTry", () => {
     );
     vi.mocked(requestPadiSession).mockResolvedValue("signed_in");
     vi.mocked(sendCertCheckTryReportAction).mockResolvedValue({ ok: true });
-    render(<CertCheckTry agencies={AGENCIES} copy={COPY} padiOn />);
+    renderStaff(<CertCheckTry agencies={AGENCIES} padiOn />);
 
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Run the checks" }));
@@ -134,7 +117,7 @@ describe("CertCheckTry", () => {
     document.documentElement.setAttribute("data-diveday-cert-check", VERSION);
     vi.mocked(requestExtensionHello).mockResolvedValue(null);
     vi.mocked(sendCertCheckTryReportAction).mockResolvedValue({ ok: false });
-    render(<CertCheckTry agencies={AGENCIES} copy={COPY} padiOn />);
+    renderStaff(<CertCheckTry agencies={AGENCIES} padiOn />);
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Run the checks" }));
     });
@@ -148,7 +131,7 @@ describe("CertCheckTry", () => {
     vi.mocked(requestExtensionHello).mockResolvedValue(null);
     vi.mocked(requestDryRun).mockClear();
     vi.mocked(requestPadiSession).mockClear();
-    render(<CertCheckTry agencies={AGENCIES} copy={COPY} padiOn />);
+    renderStaff(<CertCheckTry agencies={AGENCIES} padiOn />);
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Run the checks" }));
     });
@@ -175,7 +158,7 @@ describe("CertCheckTry", () => {
       missing: agency === "gue" ? ["number"] : [],
     }));
     vi.mocked(requestPadiSession).mockResolvedValue("no_access");
-    render(<CertCheckTry agencies={AGENCIES} copy={COPY} padiOn />);
+    renderStaff(<CertCheckTry agencies={AGENCIES} padiOn />);
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Run the checks" }));
     });
@@ -195,7 +178,7 @@ describe("CertCheckTry", () => {
 
   it("says the shop's PADI checks are off beside the PADI step", () => {
     document.documentElement.setAttribute("data-diveday-cert-check", VERSION);
-    render(<CertCheckTry agencies={AGENCIES} copy={COPY} padiOn={false} />);
+    renderStaff(<CertCheckTry agencies={AGENCIES} padiOn={false} />);
     expect(screen.getByText(COPY.padiOff)).toBeVisible();
   });
 });

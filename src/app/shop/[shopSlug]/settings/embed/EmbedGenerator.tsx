@@ -5,6 +5,9 @@ import { buttonClass } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";
 import { controlClass, Field, FieldGrid } from "@/components/ui/form";
 import { segmentClass, segmentedTrackClass } from "@/components/ui/segmented";
+import { localeEndonym } from "@/i18n/language-labels";
+import type { DiverLocale } from "@/i18n/settings";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import {
   DEFAULT_EMBED_OPTIONS,
   EMBED_KINDS,
@@ -19,44 +22,6 @@ import {
 } from "@/lib/public-site/embed-snippets";
 import { EmbedKindChoices } from "./EmbedKindChoices";
 import { SnippetField } from "./SnippetField";
-
-export type EmbedGeneratorCopy = {
-  what: string;
-  moreFormats: string;
-  sharingFormats: string;
-  showRequired: string;
-  kinds: Record<EmbedKind, string>;
-  kindHints: Record<EmbedKind, string>;
-  shows: string;
-  showEverything: string;
-  showDeparture: string;
-  showAllCourses: string;
-  look: string;
-  lookSite: string;
-  lookLight: string;
-  lookNote: string;
-  language: string;
-  languageAuto: string;
-  languages: Record<string, string>;
-  preview: string;
-  openPreview: string;
-  platform: string;
-  platforms: Record<Platform, string>;
-  platformNotes: Record<Platform, string>;
-  snippet: string;
-  code: string;
-  buttonText: string;
-  partnerName: string;
-  optional: string;
-  partnerPlaceholder: string;
-  partnerLink: string;
-  partnerLinkField: string;
-  qrAlt: string;
-  qrDownload: string;
-  copy: string;
-  copied: string;
-  copyFailed: string;
-};
 
 const FRAMED = new Set<EmbedKind>(["calendar", "grid", "departure", "courses", "reviews"]);
 
@@ -78,7 +43,6 @@ export function EmbedGenerator({
   courses,
   locales,
   previewHost,
-  copy,
 }: {
   origin: string;
   shopSlug: string;
@@ -91,15 +55,15 @@ export function EmbedGenerator({
   trips: readonly { id: string; label: string }[];
   /** The shop's active courses, by slug, for the courses widget. */
   courses: readonly { id: string; label: string }[];
-  locales: readonly string[];
+  locales: readonly DiverLocale[];
   /**
    * What the preview frame is told about "the host page" when the look is the
    * site's: the shop's own storefront colour and face, since the generator has
    * no host page to read, so the default look is the one shown.
    */
   previewHost: { brand: string | null; font: string | null };
-  copy: EmbedGeneratorCopy;
 }) {
+  const t = useStaffTranslations();
   const [kind, setKind] = useState<EmbedKind>("calendar");
   const [show, setShow] = useState<string>("");
   const [look, setLook] = useState<EmbedLook>("site");
@@ -110,7 +74,7 @@ export function EmbedGenerator({
   // Which frame has finished loading.
   const [loadedFrame, setLoadedFrame] = useState<string | null>(null);
   const previewFrameRef = useRef<HTMLIFrameElement>(null);
-  const ids = { kind: useId(), look: useId(), platform: useId(), language: useId() };
+  const ids = { kind: useId(), look: useId(), language: useId() };
 
   const options = { look, lang, show: show || null };
   // The QR code can point at one boat too — the counter's code for tonight's
@@ -132,7 +96,9 @@ export function EmbedGenerator({
   const snippet =
     kind === "qr" || kind === "partner" || showMissing
       ? null
-      : embedSnippet(origin, shopSlug, kind, options, { button: copy.buttonText });
+      : embedSnippet(origin, shopSlug, kind, options, {
+          button: t("settings.embed.bookButton.buttonText"),
+        });
   const partnerUrl = partnerLinkUrl(origin, shopSlug, partner || "partner");
   // The preview frames this app on the host the staffer is on (`www.`), while `origin` is the
   // canonical apex the snippet must carry; an absolute apex URL is a frame-src violation.
@@ -191,7 +157,7 @@ export function EmbedGenerator({
 
   return (
     <div className="space-y-10">
-      <SectionCard padding="lg" title={copy.what}>
+      <SectionCard padding="lg" title={t("settings.embed.what")}>
         <div className="@container">
           <div className="grid gap-6 @4xl:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
             <div className="space-y-5">
@@ -199,7 +165,6 @@ export function EmbedGenerator({
                 kind={kind}
                 kinds={kinds}
                 name={ids.kind}
-                copy={copy}
                 onChange={(next) => {
                   // Trip ids and course slugs share a selector; crossing the boundary clears it.
                   if ((next === "courses") !== (kind === "courses")) setShow("");
@@ -208,7 +173,10 @@ export function EmbedGenerator({
               />
 
               {needsShow ? (
-                <Field label={copy.shows} description={showMissing ? copy.showRequired : undefined}>
+                <Field
+                  label={t("settings.embed.shows")}
+                  description={showMissing ? t("settings.embed.showRequired") : undefined}
+                >
                   <select
                     value={show}
                     onChange={(event) => setShow(event.target.value)}
@@ -217,10 +185,10 @@ export function EmbedGenerator({
                   >
                     <option value="">
                       {kind === "departure"
-                        ? copy.showDeparture
+                        ? t("settings.embed.showDeparture")
                         : kind === "courses"
-                          ? copy.showAllCourses
-                          : copy.showEverything}
+                          ? t("settings.embed.showAllCourses")
+                          : t("settings.embed.showEverything")}
                     </option>
                     {choices.map((choice) => (
                       <option key={choice.id} value={choice.id}>
@@ -232,12 +200,15 @@ export function EmbedGenerator({
               ) : null}
 
               {kind === "partner" ? (
-                <Field label={copy.partnerName} hint={copy.optional}>
+                <Field
+                  label={t("settings.embed.partnerName")}
+                  hint={t("settings.main.optionalHint")}
+                >
                   <input
                     type="text"
                     value={partner}
                     onChange={(event) => setPartner(event.target.value)}
-                    placeholder={copy.partnerPlaceholder}
+                    placeholder={t("settings.embed.partnerPlaceholder")}
                     maxLength={60}
                     className={controlClass}
                   />
@@ -249,7 +220,11 @@ export function EmbedGenerator({
                 // select cut "Follow the visitor's browser" at "br"; the 54px Look track also stood
                 // beside the 44px select.
                 <FieldGrid columns={1}>
-                  <Field label={copy.look} hint={look === "site" ? copy.lookNote : undefined} group>
+                  <Field
+                    label={t("settings.embed.look")}
+                    hint={look === "site" ? t("settings.embed.lookNote") : undefined}
+                    group
+                  >
                     <div className={`${segmentedTrackClass}`}>
                       {(["site", "light"] as const).map((value) => (
                         <label
@@ -266,22 +241,24 @@ export function EmbedGenerator({
                             onChange={() => setLook(value)}
                             className="sr-only"
                           />
-                          {value === "site" ? copy.lookSite : copy.lookLight}
+                          {value === "site"
+                            ? t("settings.embed.lookSite")
+                            : t("settings.embed.lookLight")}
                         </label>
                       ))}
                     </div>
                   </Field>
-                  <Field label={copy.language} htmlFor={ids.language}>
+                  <Field label={t("settings.embed.language")} htmlFor={ids.language}>
                     <select
                       id={ids.language}
                       value={lang}
                       onChange={(event) => setLang(event.target.value)}
                       className={`${controlClass}`}
                     >
-                      <option value="auto">{copy.languageAuto}</option>
+                      <option value="auto">{t("settings.embed.languageAuto")}</option>
                       {locales.map((locale) => (
                         <option key={locale} value={locale}>
-                          {copy.languages[locale] ?? locale}
+                          {localeEndonym(locale)}
                         </option>
                       ))}
                     </select>
@@ -293,7 +270,7 @@ export function EmbedGenerator({
             {!showMissing ? (
               <div className="@container">
                 <p className={`mb-2 text-sm font-medium ${previewDrawn ? "" : "sr-only"}`}>
-                  {copy.preview}
+                  {t("settings.embed.preview")}
                 </p>
                 <div
                   className={
@@ -307,7 +284,7 @@ export function EmbedGenerator({
                       <iframe
                         ref={previewFrameRef}
                         key={frameKey}
-                        title={copy.preview}
+                        title={t("settings.embed.preview")}
                         src={frameUrl ?? undefined}
                         onLoad={() => setLoadedFrame(frameKey)}
                         className={`hidden w-full rounded-lg border-0 bg-surface @md:block ${
@@ -321,7 +298,7 @@ export function EmbedGenerator({
                           rel="noopener"
                           className={buttonClass({ variant: "secondary" })}
                         >
-                          {copy.openPreview}
+                          {t("settings.embed.openPreview")}
                         </a>
                       </div>
                     </>
@@ -330,13 +307,13 @@ export function EmbedGenerator({
                       {qr ? (
                         <>
                           {/* biome-ignore lint/performance/noImgElement: a data URL drawn in the browser */}
-                          <img src={qr} alt={copy.qrAlt} width={240} height={240} />
+                          <img src={qr} alt={t("settings.embed.qrAlt")} width={240} height={240} />
                           <a
                             href={qr}
                             download={`diveday-${shopSlug}.png`}
                             className={buttonClass({ variant: "secondary" })}
                           >
-                            {copy.qrDownload}
+                            {t("settings.embed.qrDownload")}
                           </a>
                         </>
                       ) : null}
@@ -347,7 +324,7 @@ export function EmbedGenerator({
                   ) : (
                     <div className="flex items-center justify-center py-8">
                       <a href={target} target="_blank" rel="noopener" className={buttonClass()}>
-                        {copy.buttonText}
+                        {t("settings.embed.bookButton.buttonText")}
                       </a>
                     </div>
                   )}
@@ -358,50 +335,75 @@ export function EmbedGenerator({
         </div>
       </SectionCard>
 
-      {kind === "partner" ? (
-        <SectionCard padding="lg" title={copy.partnerLink}>
-          <SnippetField
-            label={copy.partnerLinkField}
-            rows={2}
-            snippet={partnerUrl}
-            copyLabel={copy.copy}
-            copiedLabel={copy.copied}
-            failedLabel={copy.copyFailed}
-          />
-        </SectionCard>
-      ) : !snippet ? null : (
-        <SectionCard padding="lg" title={copy.snippet}>
-          <div className="mb-4 flex flex-wrap gap-2">
-            {PLATFORMS.map((p) => (
-              <label
-                key={p}
-                className={`inline-flex min-h-11 cursor-pointer items-center rounded-full border px-3 text-sm font-medium has-[:focus-visible]:focus-ring ${
-                  platform === p ? "border-primary bg-primary-tint" : "border-border bg-surface"
-                }`}
-              >
-                <input
-                  type="radio"
-                  name={`${ids.platform}-platform`}
-                  value={p}
-                  checked={platform === p}
-                  onChange={() => setPlatform(p)}
-                  className="sr-only"
-                />
-                {copy.platforms[p]}
-              </label>
-            ))}
-          </div>
-          <p className="mb-4 text-sm text-muted">{copy.platformNotes[platform]}</p>
-          <SnippetField
-            label={copy.code}
-            rows={3}
-            snippet={snippet}
-            copyLabel={copy.copy}
-            copiedLabel={copy.copied}
-            failedLabel={copy.copyFailed}
-          />
-        </SectionCard>
-      )}
+      <SnippetCards
+        partnerUrl={kind === "partner" ? partnerUrl : null}
+        snippet={snippet}
+        platform={platform}
+        onPlatformChange={setPlatform}
+      />
     </div>
+  );
+}
+
+function SnippetCards({
+  partnerUrl,
+  snippet,
+  platform,
+  onPlatformChange,
+}: {
+  partnerUrl: string | null;
+  snippet: string | null;
+  platform: Platform;
+  onPlatformChange: (platform: Platform) => void;
+}) {
+  const t = useStaffTranslations();
+  const groupName = useId();
+  if (partnerUrl !== null) {
+    return (
+      <SectionCard padding="lg" title={t("settings.embed.partnerLink")}>
+        <SnippetField
+          label={t("settings.embed.partnerLinkField")}
+          rows={2}
+          snippet={partnerUrl}
+          copyLabel={t("settings.embed.snippetField.copy")}
+          copiedLabel={t("words.did.copied")}
+          failedLabel={t("settings.embed.snippetField.failed")}
+        />
+      </SectionCard>
+    );
+  }
+  if (!snippet) return null;
+  return (
+    <SectionCard padding="lg" title={t("settings.embed.snippet")}>
+      <div className="mb-4 flex flex-wrap gap-2">
+        {PLATFORMS.map((p) => (
+          <label
+            key={p}
+            className={`inline-flex min-h-11 cursor-pointer items-center rounded-full border px-3 text-sm font-medium has-[:focus-visible]:focus-ring ${
+              platform === p ? "border-primary bg-primary-tint" : "border-border bg-surface"
+            }`}
+          >
+            <input
+              type="radio"
+              name={`${groupName}-platform`}
+              value={p}
+              checked={platform === p}
+              onChange={() => onPlatformChange(p)}
+              className="sr-only"
+            />
+            {t(`settings.embed.platforms.${p}.name`)}
+          </label>
+        ))}
+      </div>
+      <p className="mb-4 text-sm text-muted">{t(`settings.embed.platforms.${platform}.note`)}</p>
+      <SnippetField
+        label={t("settings.embed.code")}
+        rows={3}
+        snippet={snippet}
+        copyLabel={t("settings.embed.snippetField.copy")}
+        copiedLabel={t("words.did.copied")}
+        failedLabel={t("settings.embed.snippetField.failed")}
+      />
+    </SectionCard>
   );
 }

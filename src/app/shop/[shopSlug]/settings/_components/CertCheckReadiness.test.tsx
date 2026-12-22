@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { STAFF_MESSAGES } from "@/i18n/staff-messages";
 import { MIN_EXTENSION_VERSION } from "@/lib/certifications/cert-check-extension";
+import { renderStaff } from "@/test/staff-intl";
 import {
-  type CertCheckReadinessCopy,
   CertCheckReadinessFixes,
   CertCheckReadinessLine,
   CertCheckReadinessProvider,
@@ -19,27 +20,7 @@ const { requestExtensionHello, requestPadiSession } = await import(
   "@/components/useCertCheckExtension"
 );
 
-const COPY: CertCheckReadinessCopy = {
-  added: "Added to this browser ({version})",
-  notAdded: "Not added",
-  outdated: "Update the extension: this browser has {version}, DiveDay needs {minimum}.",
-  readyFor: "Ready for {agencies}",
-  notReady: "Not ready for any agency",
-  padiLine: "PADI: {state}",
-  padiStates: {
-    signed_in: "signed in",
-    signed_out: "signed out",
-    no_tab: "no Pros’ Site tab open",
-    no_access: "not allowed",
-    off: "off",
-  },
-  silent: "The extension didn’t answer. Reload this page.",
-  allowSite: "Chrome keeps the extension off {agency}’s site.",
-  padiSignIn: "Sign in to the PADI Pros’ Site in this browser to check PADI cards.",
-  padiOpen: "Open the Pros’ Site",
-  updateSteps: "To update now, open Extensions, turn on Developer mode and press Update.",
-  install: "Add to Chrome",
-};
+const COPY = STAFF_MESSAGES["en-US"].settings.main.certCheck;
 const AGENCIES = [
   { key: "naui", name: "NAUI" },
   { key: "sdi", name: "SDI" },
@@ -48,7 +29,7 @@ const AGENCIES = [
 
 function Row({ padiOn = true }: { padiOn?: boolean }) {
   return (
-    <CertCheckReadinessProvider agencies={AGENCIES} padiOn={padiOn} copy={COPY}>
+    <CertCheckReadinessProvider agencies={AGENCIES} padiOn={padiOn}>
       <p data-testid="line">
         <CertCheckReadinessLine />
       </p>
@@ -66,14 +47,14 @@ afterEach(() => {
 
 describe("the Card checks row", () => {
   it("says Not added, and asks the extension nothing, when it is not here", () => {
-    render(<Row />);
+    renderStaff(<Row />);
     expect(screen.getByTestId("line")).toHaveTextContent("Not added");
     expect(requestExtensionHello).not.toHaveBeenCalled();
   });
 
   it("says how to update an outdated copy", () => {
     document.documentElement.setAttribute("data-diveday-cert-check", "1.2.0");
-    render(<Row />);
+    renderStaff(<Row />);
     expect(screen.getByTestId("line")).toHaveTextContent(
       `Update the extension: this browser has 1.2.0, DiveDay needs ${MIN_EXTENSION_VERSION}.`,
     );
@@ -90,10 +71,10 @@ describe("the Card checks row", () => {
     });
     vi.mocked(requestPadiSession).mockResolvedValue("signed_out");
     await act(async () => {
-      render(<Row />);
+      renderStaff(<Row />);
     });
     expect(screen.getByTestId("line")).toHaveTextContent("Ready for NAUI, GUE · PADI: signed out");
-    expect(screen.getByText("Chrome keeps the extension off SDI’s site.")).toBeVisible();
+    expect(screen.getByText(/^Chrome keeps the extension off SDI’s site\./)).toBeVisible();
     expect(screen.getByRole("link", { name: "Open the Pros’ Site" })).toHaveAttribute(
       "href",
       "https://pro.padi.com/",
@@ -109,7 +90,7 @@ describe("the Card checks row", () => {
       blocked: [],
     });
     await act(async () => {
-      render(<Row padiOn={false} />);
+      renderStaff(<Row padiOn={false} />);
     });
     expect(screen.getByTestId("line")).toHaveTextContent("Ready for NAUI, SDI, GUE · PADI: off");
     expect(requestPadiSession).not.toHaveBeenCalled();
@@ -120,7 +101,7 @@ describe("the Card checks row", () => {
     document.documentElement.setAttribute("data-diveday-cert-check", MIN_EXTENSION_VERSION);
     vi.mocked(requestExtensionHello).mockResolvedValue(null);
     await act(async () => {
-      render(<Row />);
+      renderStaff(<Row />);
     });
     expect(screen.getByTestId("line")).toHaveTextContent(COPY.silent);
   });

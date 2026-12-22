@@ -4,6 +4,7 @@ import { useActionState, useId, useRef, useState, useTransition } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field, FieldGrid } from "@/components/ui/form";
 import { useDebouncedCall } from "@/components/use-debounced-call";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import {
   isLookupWorthy,
   MAX_ADDRESS_QUERY_LENGTH,
@@ -11,28 +12,6 @@ import {
   type ShopAddressFields,
 } from "@/lib/shop-setup/address-lookup";
 import { saveAddressAction, suggestAddressAction } from "./shop-actions";
-
-/** Every word this component renders, resolved server-side. */
-export type AddressSearchCopy = {
-  searchLabel: string;
-  optional: string;
-  searchPlaceholder: string;
-  searching: string;
-  saving: string;
-  noMatches: string;
-  lookupFailed: string;
-  /** The hour's billed-request budget is spent — temporary, not broken. */
-  lookupResting: string;
-  /** No geocoder credentials: the one honest thing the card can say. */
-  notConfigured: string;
-  suggestionsLabel: string;
-  /** Heading over the address currently saved. */
-  currentLabel: string;
-  /** Stated in place of the address when the shop has none. */
-  noneSet: string;
-  removeLabel: string;
-  removing: string;
-};
 
 /** How long to wait after the last keystroke before spending a billed request. */
 const DEBOUNCE_MS = 400;
@@ -86,12 +65,11 @@ function setField(form: HTMLFormElement, name: string, value: string) {
 export function AddressSearch({
   initial,
   enabled,
-  copy,
 }: {
   initial: ShopAddressFields;
   enabled: boolean;
-  copy: AddressSearchCopy;
 }) {
+  const t = useStaffTranslations();
   // The saved address, held locally so the picked one is on screen during the round-trip.
   const [address, setAddress] = useState(initial);
   const [query, setQuery] = useState("");
@@ -224,15 +202,15 @@ export function AddressSearch({
   const lines = addressLines(address);
   const message =
     saving === "picking" || saving === "removing"
-      ? copy.saving
+      ? t("words.busy.saving")
       : isPending
-        ? copy.searching
+        ? t("settings.main.address.searching")
         : status === "none"
-          ? copy.noMatches
+          ? t("settings.main.address.noMatches")
           : status === "resting"
-            ? copy.lookupResting
+            ? t("settings.main.address.lookupResting")
             : status === "failed"
-              ? copy.lookupFailed
+              ? t("settings.main.address.lookupFailed")
               : "";
 
   return (
@@ -245,7 +223,10 @@ export function AddressSearch({
       {enabled ? (
         <div>
           <FieldGrid>
-            <Field label={copy.searchLabel} hint={copy.optional}>
+            <Field
+              label={t("settings.main.address.searchLabel")}
+              hint={t("settings.main.optionalHint")}
+            >
               <div className="relative">
                 <input
                   type="text"
@@ -259,7 +240,7 @@ export function AddressSearch({
                   value={query}
                   onChange={(event) => onQueryChange(event.target.value)}
                   onKeyDown={onKeyDown}
-                  placeholder={copy.searchPlaceholder}
+                  placeholder={t("settings.main.address.searchPlaceholder")}
                   className={controlClass}
                 />
                 {suggestions.length > 0 ? (
@@ -270,7 +251,7 @@ export function AddressSearch({
                   <div
                     id={listId}
                     role="listbox"
-                    aria-label={copy.suggestionsLabel}
+                    aria-label={t("settings.main.address.suggestionsLabel")}
                     className="absolute z-20 mt-1 w-full overflow-hidden rounded-lg border border-border bg-surface shadow-lg"
                   >
                     {suggestions.map((suggestion, index) => (
@@ -310,11 +291,11 @@ export function AddressSearch({
       ) : (
         // Not an error and not a dead box: a deployment with no geocoder
         // credentials is the ordinary local and self-hosted case.
-        <p className="text-sm text-muted">{copy.notConfigured}</p>
+        <p className="text-sm text-muted">{t("settings.main.address.notConfigured")}</p>
       )}
 
       <div>
-        <h4 className="text-sm font-medium">{copy.currentLabel}</h4>
+        <h4 className="text-sm font-medium">{t("settings.main.address.currentLabel")}</h4>
         {lines.length > 0 ? (
           <address className="mt-1 text-sm text-muted not-italic">
             {lines.map((line) => (
@@ -324,7 +305,7 @@ export function AddressSearch({
             ))}
           </address>
         ) : (
-          <p className="mt-1 text-sm text-muted">{copy.noneSet}</p>
+          <p className="mt-1 text-sm text-muted">{t("settings.main.address.noneSet")}</p>
         )}
         {isSet(address) ? (
           <button
@@ -341,7 +322,7 @@ export function AddressSearch({
               className: "mt-1",
             })}
           >
-            {saving === "removing" ? copy.removing : copy.removeLabel}
+            {saving === "removing" ? t("words.busy.removing") : t("settings.main.address.remove")}
           </button>
         ) : null}
       </div>
