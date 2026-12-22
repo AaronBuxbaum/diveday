@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { REMINDER_ACTION_CODES } from "@/lib/boarding/readiness-summary";
 import {
   emailAddressSchema,
   localeSchema,
@@ -14,7 +15,6 @@ export const SHOP_CANCELLATION_PAYMENT_STORIES = [
 ] as const;
 export type ShopCancellationPaymentStory = (typeof SHOP_CANCELLATION_PAYMENT_STORIES)[number];
 
-/** A reminder is a state, one sentence and a link; `open` counts what the diver still has to finish. */
 const tripReminderFields = {
   bookingId: z.uuid(),
   shopId: z.uuid(),
@@ -24,8 +24,6 @@ const tripReminderFields = {
   tripTitle: tripTitleSchema,
   startsAt: z.date(),
   timezone: z.string().trim().min(1).max(100),
-  /** What the diver still has to finish, not counting the medical review (its own flag). */
-  open: z.number().int().min(0).max(40),
   /** The shop's dock call: the 24-hour sentence names the time to be at the dock, not the departure. */
   dockCallMinutes: z.number().int().min(5).max(180).optional(),
   /** A medical answer waits on a doctor's sign-off; the sentence says so in place of the count. */
@@ -43,10 +41,16 @@ const tripReminderFields = {
 export const tripReminder7dSchema = z.object({
   kind: z.literal("trip_reminder_7d"),
   ...tripReminderFields,
+  /** What the diver still has to finish, not counting the medical review (its own flag). */
+  open: z.number().int().min(0).max(40),
 });
 export const tripReminder24hSchema = z.object({
   kind: z.literal("trip_reminder_24h"),
   ...tripReminderFields,
+  diverName: z.string().trim().min(1).max(120).optional(),
+  outstanding: z.array(z.enum(REMINDER_ACTION_CODES)).max(40),
+  meetingPoint: meetingPointSchema.optional(),
+  forecast: z.string().trim().min(1).max(2_000).optional(),
   tripId: z.uuid().optional(),
   personId: z.uuid().optional(),
   flySafeExposureId: z.uuid().optional(),
