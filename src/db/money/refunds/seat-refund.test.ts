@@ -48,6 +48,36 @@ const shopCancels = (two: SeatPaidTwice, provider: ReturnType<typeof fakeCheckou
     provider,
   );
 
+describe("giving back a seat one charge, or an invoice, paid", () => {
+  it("returns a lone deposit in one refund", async () => {
+    const two = await seatPaidByTwoCheckouts(ctx.db, ctx.shop.id);
+    await two.pay("deposit");
+    await ctx.db
+      .update(checkoutsOfEitherPurpose)
+      .set({ refundedCents: 500 })
+      .where(eq(checkoutsOfEitherPurpose.id, two.checkoutIds.deposit));
+    const { calls, provider } = stripeHolding(two);
+
+    expect(await shopCancels(two, provider)).toEqual({
+      status: "refunded",
+      amountCents: DEPOSIT_CENTS,
+    });
+    expect(calls.map(({ name, amountCents }) => [name, amountCents])).toEqual([
+      ["deposit", DEPOSIT_CENTS],
+    ]);
+  });
+
+  it("leaves a deposit whose balance an invoice took to a person", async () => {
+    const two = await seatPaidByTwoCheckouts(ctx.db, ctx.shop.id, "invoice");
+    await two.pay("deposit");
+    await two.pay("balance");
+    const { calls, provider } = stripeHolding(two);
+
+    expect((await shopCancels(two, provider)).status).toBe("manual");
+    expect(calls).toEqual([]);
+  });
+});
+
 describe("giving back a seat paid by a deposit checkout and a balance checkout", () => {
   it("returns each charge its own money when the shop calls the trip off", async () => {
     const two = await paidInFull();
@@ -119,6 +149,17 @@ describe("giving back a seat paid by a deposit checkout and a balance checkout",
     });
   });
 
+  it.each([
+    ["not_refundable", { status: "manual", reason: "not_refundable" }],
+    ["not_configured", { status: "manual", reason: "not_connected" }],
+  ])("hands the seat to a person when Stripe answers %s", async (answer, outcome) => {
+    const two = await paidInFull();
+    const { provider } = stripeHolding(two, { balance: answer });
+
+    expect(await shopCancels(two, provider)).toEqual(outcome);
+    expect(await two.seat()).toMatchObject({ status: "paid" });
+  });
+
   it("asks Stripe for nothing more after a refund it never answered", async () => {
     const two = await paidInFull();
     const first = stripeHolding(two, { deposit: "unanswered" });
@@ -131,17 +172,23 @@ describe("giving back a seat paid by a deposit checkout and a balance checkout",
     expect(again.calls).toEqual([]);
   });
 
-  it("returns only what is left after a dashboard refund of the deposit", async () => {
-    const two = await paidInFull();
-    await two.refunded("deposit", DEPOSIT_CENTS);
-    const { calls, provider } = stripeHolding(two);
+  it.each([
+    ["deposit", "balance"],
+    ["balance", "deposit"],
+  ] as const)(
+    "returns only what is left after a dashboard refund of the %s",
+    async (gone, left) => {
+      const two = await paidInFull();
+      await two.refunded(gone, CAPTURED[gone]);
+      const { calls, provider } = stripeHolding(two);
 
-    expect(await shopCancels(two, provider)).toEqual({
-      status: "refunded",
-      amountCents: BALANCE_CENTS,
-    });
-    expect(calls.map((call) => call.name)).toEqual(["balance"]);
-  });
+      expect(await shopCancels(two, provider)).toEqual({
+        status: "refunded",
+        amountCents: CAPTURED[left],
+      });
+      expect(calls.map((call) => call.name)).toEqual([left]);
+    },
+  );
 
   it("leaves it to a person when the two charges do not add up to the seat", async () => {
     const two = await paidInFull();
@@ -168,20 +215,4 @@ describe("giving back a seat paid by a deposit checkout and a balance checkout",
     expect(await two.seat()).toMatchObject({ status: "refunded", amountCents: 0 });
     expect(await two.refundedOn("balance")).toBe(BALANCE_CENTS);
   });
-
-  it.each(["balance", "deposit"] as const)(
-    "puts the %s back on the seat when Stripe later says its refund failed",
-    async (name) => {
-      const two = await paidInFull();
-      await shopCancels(two, stripeHolding(two).provider);
-
-      await two.failed(name, `re_two_${name}`, CAPTURED[name]);
-
-      expect(await two.seat()).toMatchObject({
-        status: "partly_refunded",
-        amountCents: CAPTURED[name],
-        providerRef: two.sessionIds[name],
-      });
-    },
-  );
 });

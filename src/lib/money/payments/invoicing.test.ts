@@ -86,6 +86,7 @@ describe("stripe invoicing provider", () => {
     }
     expect(fetchImpl.mock.calls[0][0]).toBe("https://api.stripe.com/v1/customers");
     expect(fetchImpl.mock.calls[1][0]).toBe("https://api.stripe.com/v1/invoiceitems");
+    expect(String(fetchImpl.mock.calls[1][1].body)).not.toContain("tax_behavior");
     expect(fetchImpl.mock.calls[3][0]).toBe("https://api.stripe.com/v1/invoices");
     expect(fetchImpl.mock.calls[4][0]).toBe("https://api.stripe.com/v1/invoices/in_1/finalize");
     expect(fetchImpl.mock.calls[5][0]).toBe("https://api.stripe.com/v1/invoices/in_1/send");

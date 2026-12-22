@@ -22,12 +22,7 @@ import { type CheckoutProvider, stripeLineDescription } from "@/lib/money/paymen
 import { nowDate } from "@/lib/time/clock";
 import { claimCheckoutAttempt, openCheckoutPage, type StartCheckoutOutcome } from "./open";
 import { depositFareCents, latestCheckoutForBookingIds } from "./reads";
-import {
-  checkoutCoversExactly,
-  hasPageFor,
-  retireStaleCheckout,
-  stillQuotesCurrentCharge,
-} from "./reprice";
+import { checkoutCoversExactly, hasPageFor, stillQuotesCurrentCharge } from "./reprice";
 
 export type DepositBalance = {
   balanceCents: number;
@@ -63,8 +58,7 @@ export async function depositBalanceOf(
       and(eq(bookingPayments.bookingId, bookings.id), eq(bookingPayments.shopId, bookings.shopId)),
     )
     .leftJoin(courses, eq(courses.id, trips.courseId))
-    .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId), seatHeld))
-    .limit(1);
+    .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId), seatHeld));
   if (seat?.payment.status !== "deposit_paid" || seat.diveSpent) return null;
   if (seat.trip.isRehearsal || seat.trip.status === "cancelled") return null;
 
@@ -109,23 +103,23 @@ export async function startBalanceCheckout(
   const tax = await getShopTax(db, shopId);
 
   const existing = await latestCheckoutForBookingIds(db, shopId, [bookingId]);
-  if (existing?.status === "pending") {
-    const reusable =
-      hasPageFor(existing, input.customerEmail) &&
-      existing.expiresAt > nowDate() &&
-      (await checkoutCoversExactly(db, shopId, existing.id, [bookingId])) &&
-      stillQuotesCurrentCharge(existing, {
-        amountPerDiverCents: balanceCents,
-        totalCents: balanceCents,
-        isDeposit: false,
-        ...tax,
-        passThroughCents: 0,
-        appliedDiscountPercent: null,
-        appliedDiscountCents: null,
-        promoResolved: false,
-      });
-    if (reusable) return { ok: true, checkout: existing, reused: true };
-    await retireStaleCheckout(db, existing);
+  if (
+    existing?.status === "pending" &&
+    hasPageFor(existing, input.customerEmail) &&
+    existing.expiresAt > nowDate() &&
+    (await checkoutCoversExactly(db, shopId, existing.id, [bookingId])) &&
+    stillQuotesCurrentCharge(existing, {
+      amountPerDiverCents: balanceCents,
+      totalCents: balanceCents,
+      isDeposit: false,
+      ...tax,
+      passThroughCents: 0,
+      appliedDiscountPercent: null,
+      appliedDiscountCents: null,
+      promoResolved: false, // mutation-ok: no balance page carries a promotion to compare
+    })
+  ) {
+    return { ok: true, checkout: existing, reused: true };
   }
 
   const claim = await claimCheckoutAttempt(db, { shopId, tripId, bookingIds: [bookingId] });

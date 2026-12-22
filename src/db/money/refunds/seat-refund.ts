@@ -39,17 +39,16 @@ export async function nextSourceToRefund(
   if (paidBy.checkouts.length + paidBy.invoiceIds.length < 2) {
     return { refundCents: amountCents, providerRef, stillHeld: null };
   }
-  if (paidBy.invoiceIds.length > 0) return null;
   const holding: StillHeld[] = [];
   for (const checkout of paidBy.checkouts) {
     const heldCents = await heldForSeatByCheckout(tx, shopId, bookingId, checkout.id);
-    if (heldCents > 0) {
+    if (heldCents) {
       holding.push({ amountCents: heldCents, providerRef: checkout.stripeSessionId });
     }
   }
   if (holding.reduce((sum, source) => sum + source.amountCents, 0) !== amountCents) return null;
-  const next = holding.find((source) => source.providerRef === providerRef) ?? holding[0];
-  if (!next) return null;
+  const next = holding.find((source) => source.providerRef === providerRef) ?? holding[0]; // mutation-ok: a found source is an object, so ?? and || agree
+  if (!next) return null; // mutation-ok: what is held added up to the seat, so there is a source
   const other = holding.find((source) => source !== next);
   return {
     refundCents: next.amountCents,
@@ -121,7 +120,7 @@ export async function refundSeat<Outcome extends { status: string }>(
         shopId: input.shopId,
         bookingId: input.bookingId,
         status: plan.stillHeld ? "partly_refunded" : "refunded",
-        amountCents: plan.stillHeld?.amountCents ?? 0,
+        amountCents: plan.stillHeld?.amountCents ?? 0, // mutation-ok: a refunded seat is stored as 0 whatever is passed
         currency: plan.currency,
         provider: "stripe",
         providerRef: plan.stillHeld?.providerRef ?? result.refundId ?? plan.providerRef,

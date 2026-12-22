@@ -1,35 +1,84 @@
-import { expect, it } from "vitest";
+import { eq } from "drizzle-orm";
+import { beforeEach, describe, expect, it } from "vitest";
 import {
   heldForSeatByCheckout,
+  markCheckoutPaidBySessionId,
   recordCheckoutPaymentIntent,
   recordCheckoutStripeCustomer,
+  startBookingCheckout,
 } from "@/db/money/checkouts";
+import {
+  checkoutContextFor,
+  REEF_PRICE_CENTS,
+  startInput,
+} from "@/db/money/checkouts.test-support";
+import { checkoutsOfEitherPurpose } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
-import { DEPOSIT_CENTS, seatPaidByTwoCheckouts } from "@/test/seat-paid-by-two-checkouts";
+import { fakeCheckout } from "@/test/fakes";
+import { capturedTotalCents, seatAsks } from "./reads";
 
-const ctx = fileScopedShopContext();
-const NOBODY = "00000000-0000-4000-8000-000000000000";
+const checkoutContext = checkoutContextFor(fileScopedShopContext());
 
-it("holds a checkout's money only for the seat and the shop it was paid for", async () => {
-  const two = await seatPaidByTwoCheckouts(ctx.db, ctx.shop.id);
-  await two.pay("deposit");
-  const { deposit } = two.checkoutIds;
+let ctx: Awaited<ReturnType<typeof checkoutContext>>;
+let checkout: typeof checkoutsOfEitherPurpose.$inferSelect;
+let seat: string;
 
-  expect(await heldForSeatByCheckout(ctx.db, two.shopId, two.bookingId, deposit)).toBe(
-    DEPOSIT_CENTS,
+beforeEach(async () => {
+  ctx = await checkoutContext();
+  seat = ctx.bookingIds[0] as string;
+  const started = await startBookingCheckout(
+    ctx.db,
+    startInput(ctx.shop.id, ctx.reef.id, ctx.bookingIds),
+    fakeCheckout(),
   );
-  expect(await heldForSeatByCheckout(ctx.db, two.shopId, NOBODY, deposit)).toBe(0);
-  expect(await heldForSeatByCheckout(ctx.db, NOBODY, two.bookingId, deposit)).toBe(0);
+  if (!started.ok) throw new Error(started.reason);
+  checkout = started.checkout;
+  await markCheckoutPaidBySessionId(ctx.db, checkout.stripeSessionId);
 });
 
-it("records no blank Stripe customer or payment", async () => {
-  const two = await seatPaidByTwoCheckouts(ctx.db, ctx.shop.id);
-  const stripeSessionId = two.sessionIds.deposit;
+describe("what a checkout still holds for a seat", () => {
+  const held = (shopId = ctx.shop.id, bookingId = seat) =>
+    heldForSeatByCheckout(ctx.db, shopId, bookingId, checkout.id);
+  const refunded = (refundedCents: number) =>
+    ctx.db
+      .update(checkoutsOfEitherPurpose)
+      .set({ refundedCents })
+      .where(eq(checkoutsOfEitherPurpose.id, checkout.id));
 
-  expect(
-    await recordCheckoutStripeCustomer(ctx.db, { stripeSessionId, stripeCustomerId: " " }),
-  ).toBe(false);
-  expect(await recordCheckoutPaymentIntent(ctx.db, { stripeSessionId, paymentIntentId: " " })).toBe(
+  it("is the seat's own share, and nothing for a seat or a shop it never served", async () => {
+    expect(await held()).toBe(REEF_PRICE_CENTS);
+    expect(await held(ctx.shop.id, crypto.randomUUID())).toBe(0);
+    expect(await held(crypto.randomUUID())).toBe(0);
+  });
+
+  it("is never more than the charge has left after refunds", async () => {
+    await refunded(checkout.totalCents - 500);
+    expect(await held()).toBe(500);
+    await refunded(checkout.totalCents);
+    expect(await held()).toBe(0);
+  });
+});
+
+it("asks nothing for a seat whose fare was free, and the party price where none was kept", () => {
+  const row = { bookingId: seat, gearCents: 200, passThroughCents: 30 };
+  const asked = (tripCents: number | null) =>
+    seatAsks({ amountPerDiverCents: 9_000 }, [{ ...row, tripCents }])[0]?.askedCents;
+  expect(asked(0)).toBe(230);
+  expect(asked(null)).toBe(9_230);
+});
+
+it("counts the tax added on top when Stripe gave no total", () => {
+  const taxed = { ...checkout, settledTotalCents: null, taxEnabled: true, taxInclusive: false };
+  expect(capturedTotalCents({ ...taxed, taxCents: 700 })).toBe(checkout.totalCents + 700);
+});
+
+it("records no blank Stripe id", async () => {
+  const { stripeSessionId } = checkout;
+  const { db } = ctx;
+  expect(await recordCheckoutStripeCustomer(db, { stripeSessionId, stripeCustomerId: " " })).toBe(
+    false,
+  );
+  expect(await recordCheckoutPaymentIntent(db, { stripeSessionId, paymentIntentId: " " })).toBe(
     false,
   );
 });

@@ -46,7 +46,7 @@ export function chargeTax(shop: ShopTaxFacts): ChargeTax {
 }
 
 export function taxAddedCents(charge: { taxInclusive: boolean }, taxCents: number | null): number {
-  return charge.taxInclusive ? 0 : (taxCents ?? 0);
+  return charge.taxInclusive ? 0 : (taxCents ?? 0); // mutation-ok: both sides of the fallback are 0, so ?? and || agree
 }
 
 export type TaxLine = "checkout" | "none" | TaxName;

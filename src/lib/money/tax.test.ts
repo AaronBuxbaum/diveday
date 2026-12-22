@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { chargeTax, shopPricesIncludeTax, taxAddedCents, taxLineFor } from "./tax";
+import { chargeTax, includedTaxName, shopPricesIncludeTax, taxAddedCents, taxLineFor } from "./tax";
 
 const shop = { taxEnabled: true, pricesIncludeTax: null, addressCountry: "ES", currency: "eur" };
+
+it("names only a tax that is inside the price", () => {
+  expect(includedTaxName("vat")).toBe("vat");
+  expect(includedTaxName("tax")).toBe("tax");
+  expect(includedTaxName("checkout")).toBeNull();
+  expect(includedTaxName("none")).toBeNull();
+});
 
 describe("shopPricesIncludeTax", () => {
   it.each([

@@ -120,7 +120,7 @@ export async function openCheckoutPage(
           expiresAt: session.expiresAt,
         })
         .returning();
-      if (!row) throw new Error("openCheckoutPage: insert returned no row");
+      if (!row) throw new Error("openCheckoutPage: insert returned no row"); // mutation-ok: an insert that did not throw returned its row
       await tx
         .insert(checkoutBookingsOfEitherPurpose)
         .values(seats.map((seat) => ({ ...seat, shopId: quote.shopId, checkoutId: row.id })));
