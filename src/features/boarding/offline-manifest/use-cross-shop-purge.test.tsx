@@ -199,6 +199,23 @@ describe("useCrossShopPurge", () => {
     expect(props.onTripPurged).toHaveBeenCalledTimes(1);
   });
 
+  it("repaints nothing when the view goes away while the list is still being re-read", async () => {
+    let release: (saved: OfflineManifestEnvelope[]) => void = () => {};
+    list.mockImplementation(
+      () =>
+        new Promise<OfflineManifestEnvelope[]>((resolve) => {
+          release = resolve;
+        }),
+    );
+    const { props, unmount } = setup("", "blue-mantis");
+    await waitFor(() => expect(list).toHaveBeenCalled());
+    unmount();
+    await act(async () => release([envelope("trip-1", "Morning Two-Tank")]));
+    expect(props.setList).not.toHaveBeenCalled();
+    expect(props.onListPurged).not.toHaveBeenCalled();
+    expect(props.refreshDiscarded).not.toHaveBeenCalled();
+  });
+
   it("runs another round on every reconnect", async () => {
     list.mockResolvedValue([]);
     const { props } = setup("", "blue-mantis");
