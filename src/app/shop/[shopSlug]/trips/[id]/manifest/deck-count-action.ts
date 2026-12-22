@@ -20,22 +20,23 @@ export const recordDeckCountAction = defineAnswer({
   bound: manifestCheckpoint,
   takes: "state",
   input: z.object({ counted: formValue() }),
+  failed: {
+    action: "deck_count",
+    severity: "safety",
+    answer: (): DeckCountResult => ({ ok: false, reason: "error" }),
+  },
   async run(ctx, input, { tripId, checkpoint }): Promise<DeckCountResult> {
     const counted = parseDeckCount(input.counted);
     if (counted === null) return { ok: false, reason: "invalid" };
-    try {
-      const outcome = await recordDeckCount(ctx.db, {
-        shopId: ctx.shopId,
-        tripId,
-        checkpoint,
-        counted,
-        recordedByPersonId: ctx.personId,
-      });
-      if (!outcome.ok) {
-        return { ok: false, reason: outcome.reason === "count_invalid" ? "invalid" : "error" };
-      }
-    } catch {
-      return { ok: false, reason: "error" };
+    const outcome = await recordDeckCount(ctx.db, {
+      shopId: ctx.shopId,
+      tripId,
+      checkpoint,
+      counted,
+      recordedByPersonId: ctx.personId,
+    });
+    if (!outcome.ok) {
+      return { ok: false, reason: outcome.reason === "count_invalid" ? "invalid" : "error" };
     }
     ctx.revalidate(ctx.path("trips", tripId, "manifest"));
     return { ok: true };

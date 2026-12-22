@@ -63,6 +63,7 @@ export const prepareReturningDiverMemories = defineTokenAnswer({
     unnamed: () => go("/"),
   }),
   closed: () => [],
+  failed: { action: "returning_diver_prepare", answer: () => [] },
   run: async ([scope, slots]): Promise<
     Array<{
       deviceToken: string;
@@ -75,44 +76,40 @@ export const prepareReturningDiverMemories = defineTokenAnswer({
     }>
   > => {
     if (!Array.isArray(slots) || slots.length > MAX_DEVICE_SLOTS_PER_REQUEST) return [];
-    try {
-      const unique = new Map<string, string | null>();
-      for (const slot of slots) {
-        if (
-          typeof slot?.token === "string" &&
-          RETURNING_DIVER_DEVICE_TOKEN_PATTERN.test(slot.token) &&
-          validGeneration(slot.generation)
-        ) {
-          unique.set(slot.token, slot.generation);
-        }
+    const unique = new Map<string, string | null>();
+    for (const slot of slots) {
+      if (
+        typeof slot?.token === "string" &&
+        RETURNING_DIVER_DEVICE_TOKEN_PATTERN.test(slot.token) &&
+        validGeneration(slot.generation)
+      ) {
+        unique.set(slot.token, slot.generation);
       }
-      const db = await getDb();
-      const expectedShopId = await resolveScopeShopId(db, scope);
-      if (!expectedShopId) return [];
-      const results = await Promise.all(
-        [...unique].map(async ([deviceToken, deviceGeneration]) => {
-          const memory = await readReturningDiverReceipt(db, {
-            deviceToken,
-            deviceGeneration,
-            expectedShopId,
-          });
-          return memory && (scope.kind !== "shop" || memory.shopSlug === scope.shopSlug)
-            ? {
-                deviceToken,
-                receiptId: memory.receiptId,
-                receiptOrder: memory.receiptOrder,
-                deviceGeneration: memory.deviceGeneration,
-                shopSlug: memory.shopSlug,
-                diver: memory.diver,
-                expiresAt: memory.memoryExpiresAt,
-              }
-            : null;
-        }),
-      );
-      return results.filter((result): result is NonNullable<typeof result> => result !== null);
-    } catch {
-      return [];
     }
+    const db = await getDb();
+    const expectedShopId = await resolveScopeShopId(db, scope);
+    if (!expectedShopId) return [];
+    const results = await Promise.all(
+      [...unique].map(async ([deviceToken, deviceGeneration]) => {
+        const memory = await readReturningDiverReceipt(db, {
+          deviceToken,
+          deviceGeneration,
+          expectedShopId,
+        });
+        return memory && (scope.kind !== "shop" || memory.shopSlug === scope.shopSlug)
+          ? {
+              deviceToken,
+              receiptId: memory.receiptId,
+              receiptOrder: memory.receiptOrder,
+              deviceGeneration: memory.deviceGeneration,
+              shopSlug: memory.shopSlug,
+              diver: memory.diver,
+              expiresAt: memory.memoryExpiresAt,
+            }
+          : null;
+      }),
+    );
+    return results.filter((result): result is NonNullable<typeof result> => result !== null);
   },
 });
 
@@ -123,6 +120,7 @@ export const acknowledgeReturningDiverMemory = defineTokenAnswer({
     { limits: "nothing-to-guard", unnamed: () => go("/") },
   ),
   closed: () => false,
+  failed: { action: "returning_diver_acknowledge", answer: () => false },
   run: async ([scope, deviceToken, expectedReceiptId, deviceGeneration]): Promise<boolean> => {
     if (
       !RETURNING_DIVER_DEVICE_TOKEN_PATTERN.test(deviceToken) ||
@@ -130,19 +128,15 @@ export const acknowledgeReturningDiverMemory = defineTokenAnswer({
       !validGeneration(deviceGeneration)
     )
       return false;
-    try {
-      const db = await getDb();
-      const expectedShopId = await resolveScopeShopId(db, scope);
-      if (!expectedShopId) return false;
-      return await acknowledgeReturningDiverReceipt(db, {
-        deviceToken,
-        expectedReceiptId,
-        deviceGeneration,
-        expectedShopId,
-      });
-    } catch {
-      return false;
-    }
+    const db = await getDb();
+    const expectedShopId = await resolveScopeShopId(db, scope);
+    if (!expectedShopId) return false;
+    return await acknowledgeReturningDiverReceipt(db, {
+      deviceToken,
+      expectedReceiptId,
+      deviceGeneration,
+      expectedShopId,
+    });
   },
 });
 
@@ -158,19 +152,16 @@ export const revokeClearedReturningDiverReceipt = defineTokenAnswer({
     { limits: "nothing-to-guard", unnamed: () => go("/") },
   ),
   closed: () => false,
+  failed: { action: "returning_diver_revoke", answer: () => false },
   run: async ([shopSlug, deviceToken, previousDeviceGeneration, nextDeviceGeneration]) => {
-    try {
-      const db = await getDb();
-      const expectedShopId = await shopIdBySlug(db, shopSlug);
-      if (!expectedShopId) return false;
-      return await revokeReturningDiverReceipt(db, {
-        deviceToken,
-        expectedShopId,
-        previousDeviceGeneration,
-        nextDeviceGeneration,
-      });
-    } catch {
-      return false;
-    }
+    const db = await getDb();
+    const expectedShopId = await shopIdBySlug(db, shopSlug);
+    if (!expectedShopId) return false;
+    return await revokeReturningDiverReceipt(db, {
+      deviceToken,
+      expectedShopId,
+      previousDeviceGeneration,
+      nextDeviceGeneration,
+    });
   },
 });

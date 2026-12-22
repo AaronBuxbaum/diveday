@@ -120,6 +120,7 @@ export const RULE_FILES = {
     "redirectInTry",
     "redirectSlugs",
     "serverExport",
+    "silentCatch",
     "tripActionGates",
     "medicalAlertsHand",
     "seatsOnSale",
