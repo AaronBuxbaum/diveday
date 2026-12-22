@@ -1,8 +1,6 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { canPerson } from "@/db/accounts/authz";
-import { getDb } from "@/db/client";
-import { requireStaffSession } from "@/features/accounts/session";
+import { staffCallbackRoute } from "@/features/platform/staff-callback-route";
 import { publicAppUrl } from "@/lib/messages/notifications";
 import {
   connectProviderFromEnvironment,
@@ -10,51 +8,37 @@ import {
   stripeConnectCallbackUrl,
 } from "@/lib/money/payments/connect";
 import { runtimeMode } from "@/lib/platform/runtime-mode";
-import { type NoticeArg, noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 
 /**
  * Kicks off Standard Stripe Connect OAuth: a random state nonce goes into a
  * short-lived httpOnly cookie and as the OAuth `state` param, so the callback
  * can reject a forged redirect (docs ADR 20260719-stripe-connect-orders).
  */
-export async function GET(request: Request) {
-  const session = await requireStaffSession();
-  const landOnSettings = <Code extends string>(notice: NoticeArg<Code>) =>
-    NextResponse.redirect(
-      new URL(noticeUrl(shopPath(session.user.shopSlug, "settings"), notice), request.url),
-    );
+export const GET = staffCallbackRoute({
+  allow: "managePaymentSettings",
+  refusal: "not-authorized",
+  landing: ["settings"],
+  run: async ({ land }) => {
+    const appHost = publicAppUrl();
+    if (!appHost) {
+      return land("not-configured");
+    }
 
-  // Connecting the shop's Stripe account is a payment setting — owner/manager
-  // only (H-20260724-staff-role-reach, ADR 20260724-role-authorization), re-checked against live roles.
-  const canPayments = await canPerson(
-    await getDb(),
-    session.user.shopId,
-    session.user.personId,
-    "managePaymentSettings",
-  );
-  if (!canPayments) {
-    return landOnSettings("not-authorized");
-  }
+    const provider = connectProviderFromEnvironment();
+    const redirectUri = stripeConnectCallbackUrl(appHost);
+    const state = crypto.randomUUID();
+    const authorizeUrl = provider.authorizeUrl({ redirectUri, state });
+    if (!authorizeUrl) {
+      return land("not-configured");
+    }
 
-  const appHost = publicAppUrl();
-  if (!appHost) {
-    return landOnSettings("not-configured");
-  }
-
-  const provider = connectProviderFromEnvironment();
-  const redirectUri = stripeConnectCallbackUrl(appHost);
-  const state = crypto.randomUUID();
-  const authorizeUrl = provider.authorizeUrl({ redirectUri, state });
-  if (!authorizeUrl) {
-    return landOnSettings("not-configured");
-  }
-
-  const cookieStore = await cookies();
-  cookieStore.set(STRIPE_CONNECT_STATE_COOKIE, state, {
-    httpOnly: true,
-    secure: runtimeMode().secureCookies,
-    sameSite: "lax",
-    maxAge: 600,
-  });
-  return NextResponse.redirect(authorizeUrl);
-}
+    const cookieStore = await cookies();
+    cookieStore.set(STRIPE_CONNECT_STATE_COOKIE, state, {
+      httpOnly: true,
+      secure: runtimeMode().secureCookies,
+      sameSite: "lax",
+      maxAge: 600,
+    });
+    return NextResponse.redirect(authorizeUrl);
+  },
+});

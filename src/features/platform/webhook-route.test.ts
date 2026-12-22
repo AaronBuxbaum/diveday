@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/features/platform/webhook-refusal", () => ({ logWebhookRefusal: vi.fn() }));
 
 const { logWebhookRefusal } = await import("@/features/platform/webhook-refusal");
-const { WebhookRefusal, webhookRoute } = await import("./webhook-route");
+const { WebhookRefusal, webhookHandshakeRoute, webhookRoute } = await import("./webhook-route");
 
 const run = vi.fn(async (event: string) => new Response(event, { status: 200 }));
 const verify = vi.fn(({ payload, headers }: { payload: string; headers: Headers }) =>
@@ -59,4 +59,27 @@ describe("webhookRoute", () => {
     expect(run).toHaveBeenCalledExactlyOnceWith(payload);
     expect(logWebhookRefusal).not.toHaveBeenCalled();
   });
+});
+
+describe("webhookHandshakeRoute", () => {
+  const GET = webhookHandshakeRoute({
+    challenge: (params) => (params.get("token") === "good" ? params.get("challenge") : null),
+  });
+  const ask = (query: string) => GET(new Request(`http://localhost/api/webhooks/x?${query}`));
+
+  it("echoes a verified challenge as plain text", async () => {
+    const response = await ask("token=good&challenge=%3Cb%3E42");
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("text/plain");
+    expect(await response.text()).toBe("<b>42");
+  });
+
+  it.each(["token=bad&challenge=42", "token=good", ""])(
+    "answers %s with a bodiless 403",
+    async (query) => {
+      const response = await ask(query);
+      expect(response.status).toBe(403);
+      expect(await response.text()).toBe("");
+    },
+  );
 });

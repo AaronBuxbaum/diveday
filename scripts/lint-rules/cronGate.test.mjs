@@ -17,7 +17,7 @@ describe("cronGate", () => {
     ],
     [
       "a gate named only in a string",
-      'const NOTE = "requireCronSecret(request)";\nexport const GET = () => new Response(NOTE);',
+      'const NOTE = "cronRoute(request)";\nexport const GET = () => new Response(NOTE);',
     ],
   ])("refuses %s", (_name, body) => {
     expect(lint(body)).toHaveLength(1);
@@ -46,24 +46,18 @@ describe("cronGate", () => {
     expect(lint(body).length).toBeGreaterThan(0);
   });
 
-  it.each([
-    ["cronRoute", GATED],
-    [
-      "requireCronSecret",
-      `import { requireCronSecret } from "@/features/platform/cron-auth";
+  it("refuses a route that asks for the secret itself, outside the door", () => {
+    const body = `import { requireCronSecret } from "@/features/platform/cron-auth";
 export async function GET(request) {
   const denied = requireCronSecret(request);
   if (denied) return denied;
   return new Response(null);
-}`,
-    ],
-    [
-      "a gate reached through a namespace",
-      `import * as gate from "@/features/platform/cron-route";
-export const GET = gate.cronRoute({ name: "x", run: async () => ({}) });`,
-    ],
-  ])("leaves a route gated by %s alone", (_name, body) => {
-    expect(lint(body)).toEqual([]);
+}`;
+    expect(lint(body)).toEqual([`${FILE}:2`]);
+  });
+
+  it("leaves a route gated by cronRoute alone", () => {
+    expect(lint(GATED)).toEqual([]);
   });
 
   it("covers nested routes and leaves tests and other routes alone", () => {

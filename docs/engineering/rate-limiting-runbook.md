@@ -42,13 +42,13 @@ cannot see it.
 | Booking | same file, `bookSpot` | IP | `RATE_LIMITS.booking` (30/hour) |
 | Booking-confirmation actions (rental fit, pay, "sign your waiver now") | same file, `confirmContextFor` | IP, checked before token verification | `RATE_LIMITS.capabilityAction` (60/hour) |
 | Last-minute-list join | `src/app/s/[shopSlug]/actions.ts` | IP, **and** the address any certification claim is *about* | `RATE_LIMITS.lastMinuteListJoin` (10/hour) + `RATE_LIMITS.declarationByPerson` (5/hour) |
-| Buying a dive package online | `src/app/s/[shopSlug]/packages/actions.ts` | IP **and** the shop plus the email typed | `RATE_LIMITS.packagePurchaseByIp` (10/hour) + `RATE_LIMITS.packagePurchaseByEmail` (5/hour) |
+| Buying a dive package online | `src/app/s/[shopSlug]/packages/actions.ts` | IP, **then** the shop slug plus the email typed (only once the IP is allowed) | `RATE_LIMITS.packagePurchaseByIp` (10/hour) + `RATE_LIMITS.packagePurchaseByEmail` (5/hour) |
 | Course inquiry | `src/app/actions/inquiry.ts` | IP | `RATE_LIMITS.courseInquiry` (10/hour) |
 | Course inquiry's acknowledgment to the diver | `src/app/actions/inquiry.ts` | recipient address, across every shop | `RATE_LIMITS.courseInquiryAck` (2/day) — drops the send, never the request |
 | Self-registration (the counter QR) | `src/app/s/[shopSlug]/register/actions.ts` | IP | `RATE_LIMITS.selfRegisterByIp` (10/hour) |
-| Self-registration (the counter QR) | `src/app/s/[shopSlug]/register/actions.ts` | shop | `RATE_LIMITS.selfRegisterByShop` (120/hour) |
+| Self-registration (the counter QR) | `src/app/s/[shopSlug]/register/actions.ts` | shop, spent only once the IP is allowed | `RATE_LIMITS.selfRegisterByShop` (120/hour) |
 | Self-registration's card photo (Claude reads it into the card boxes) | `src/app/s/[shopSlug]/register/card-photo-action.ts` | IP, checked first, fail-closed | `RATE_LIMITS.cardScanByIp` (10/hour) — answers nothing, the diver types the card |
-| Self-registration's card photo | `src/app/s/[shopSlug]/register/card-photo-action.ts` | shop id, fail-closed | `RATE_LIMITS.cardScanByShop` (40/day) — a slice of the monthly Claude cap the public can spend |
+| Self-registration's card photo | `src/app/s/[shopSlug]/register/card-photo-action.ts` | shop slug, spent only once the IP is allowed, fail-closed | `RATE_LIMITS.cardScanByShop` (40/day) — a slice of the monthly Claude cap the public can spend |
 | Self-registration's waiver mail | `src/app/s/[shopSlug]/register/actions.ts` | recipient address | `RATE_LIMITS.selfRegisterEmailByRecipient` (3/hour) — drops the send, never the registration |
 | Self-registration's waiver text (phone-only registrant) | `src/app/s/[shopSlug]/register/actions.ts` | recipient number in E.164, across every shop | `RATE_LIMITS.selfRegisterTextByRecipient` (3/hour) — drops the send, never the registration |
 | Self-registration's waiver texts, shop-wide | `src/app/s/[shopSlug]/register/actions.ts` | shop, per day | `RATE_LIMITS.selfRegisterTextByShop` (40/day) — drops the send, never the registration, and logs `self_registration.release_skipped` at warn with outcome `shop_text_cap`. Before either bucket, the anonymous path texts only a number in the shop's own country and never from a demo shop: its calling code and, for a `+1` shop, a number the phone metadata places in that country, so a US or Canadian shop never texts the Caribbean, Pacific-territory, premium 900 or toll-free ranges (`anonymousTextRecipient`, `src/features/people/self-registration-delivery.ts`; `homeNumberingArea`, `src/features/messages/phone-line-type.ts`; refused as `foreign_number` or `foreign_area_code`) |
@@ -126,6 +126,13 @@ Five notes the table can't carry:
   and restrict destination countries in AWS End User Messaging SMS (a
   protect configuration that allows only the countries live shops are in) so
   a pumping run against a staff path stops at the account, not the bill.
+
+An action on a shop's public pages does not check by hand: its `publicDoor` names the limits and
+spends them before `run` (`src/features/platform/token-action.ts`,
+`src/features/platform/action-limits.ts`), so a refused form costs a try too. Limits are spent
+together, except one marked `spend: "once-others-allow"`, which keeps one address from draining a
+budget it shares with others. A limit that only drops a send, such as `courseInquiryAck`, stays
+where the send is decided.
 
 Every capability-token check happens **before** the token is verified, so it
 throttles brute-force token guessing and not only replay of a link already

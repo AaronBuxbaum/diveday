@@ -1,8 +1,10 @@
+import { redirect } from "next/navigation";
 import { canPerson } from "@/db/accounts/authz";
 import { type AppDb, getDb } from "@/db/client";
 import { getShopById } from "@/db/shop-setup/shops";
-import { requireStaffSession } from "@/features/accounts/session";
+import { requireStaffSession, type ShopSurfaceOptions } from "@/features/accounts/session";
 import type { Permission } from "@/lib/accounts/authz";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 
 export type StaffRouteShop = NonNullable<Awaited<ReturnType<typeof getShopById>>>;
 
@@ -10,7 +12,9 @@ export type StaffRouteSession = Awaited<ReturnType<typeof requireStaffSession>>;
 
 type ShopParams = { readonly shopSlug: string };
 
-export type StaffRouteContext<Params extends ShopParams> = {
+type NoShopParams = { readonly shopSlug?: undefined };
+
+export type StaffRouteContext<Params extends ShopParams | NoShopParams> = {
   readonly request: Request;
   readonly params: Params;
   readonly db: AppDb;
@@ -18,21 +22,33 @@ export type StaffRouteContext<Params extends ShopParams> = {
   readonly session: StaffRouteSession;
 };
 
+type NoticeRefusal = NonNullable<ShopSurfaceOptions["refusal"]>;
+
 type Capability =
   | { readonly allow?: undefined; readonly refusal?: undefined }
-  | { readonly allow: Permission; readonly refusal: string };
+  | { readonly allow: Permission; readonly refusal: string | NoticeRefusal };
 
-export type StaffShopRouteSpec<Params extends ShopParams> = Capability & {
-  readonly before?: (request: Request, params: Params) => Response | undefined;
-  readonly run: (ctx: StaffRouteContext<Params>) => Promise<Response>;
-};
+type ShopFrom<Params> = Params extends ShopParams
+  ? { readonly shopFrom?: undefined }
+  : { readonly shopFrom: "session" };
 
-export type StaffShopRoute<Params extends ShopParams> = (
+export type StaffShopRouteSpec<Params extends ShopParams | NoShopParams> = Capability &
+  ShopFrom<Params> & {
+    readonly before?: (request: Request, params: Params) => Response | undefined;
+    readonly run: (ctx: StaffRouteContext<Params>) => Promise<Response>;
+  };
+
+export type StaffShopRoute<Params extends ShopParams | NoShopParams> = (
   request: Request,
   context: { params: Promise<Params> },
 ) => Promise<Response>;
 
-export function staffShopRoute<Params extends ShopParams = ShopParams>(
+function refuse(shop: StaffRouteShop, refusal: string | NoticeRefusal): Response {
+  if (typeof refusal === "string") return new Response(refusal, { status: 403 });
+  redirect(noticeUrl(shopPath(shop.slug, ...(refusal.landing ?? [])), refusal.notice));
+}
+
+export function staffShopRoute<Params extends ShopParams | NoShopParams = ShopParams>(
   spec: StaffShopRouteSpec<Params>,
 ): StaffShopRoute<Params> {
   return async (request, context) => {
@@ -42,9 +58,10 @@ export function staffShopRoute<Params extends ShopParams = ShopParams>(
     const session = await requireStaffSession();
     const db = await getDb();
     const shop = await getShopById(db, session.user.shopId);
-    if (!shop || shop.slug !== params.shopSlug) return new Response("Not found", { status: 404 });
+    const namesAnotherShop = spec.shopFrom !== "session" && shop?.slug !== params.shopSlug;
+    if (!shop || namesAnotherShop) return new Response("Not found", { status: 404 });
     if (spec.allow && !(await canPerson(db, shop.id, session.user.personId, spec.allow))) {
-      return new Response(spec.refusal, { status: 403 });
+      return refuse(shop, spec.refusal);
     }
     return spec.run({ request, params, db, shop, session });
   };

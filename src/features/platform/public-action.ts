@@ -1,21 +1,7 @@
 import { z } from "zod";
+import { type ActionLimits, withinLimits } from "@/features/platform/action-limits";
 import { type FormParse, parseForm, parseValue } from "@/features/platform/form-parse";
 import { leave, type TokenLanding } from "@/features/platform/token-action";
-import { checkRateLimit, type RateLimitConfig, rateLimitKey } from "@/lib/platform/rate-limit";
-import { clientIp } from "@/lib/platform/request-ip";
-
-export type PublicLimit<Input> = {
-  readonly bucket: string;
-  readonly config: RateLimitConfig;
-  readonly per: "address" | ((input: Input) => string);
-};
-
-type Limits<Input, Answer> =
-  | {
-      readonly limits: readonly [PublicLimit<Input>, ...PublicLimit<Input>[]];
-      readonly limited: (request: PublicRequest) => Answer | Promise<Answer>;
-    }
-  | { readonly limits: "spent-by-auth-endpoint" | "nothing-to-guard"; readonly limited?: never };
 
 export type PublicRequest = { readonly form: FormData };
 
@@ -24,7 +10,11 @@ export type RefusedInput = PublicRequest & {
   readonly messages: readonly string[];
 };
 
-type PublicSpec<Schema extends z.ZodType, Answer> = Limits<z.output<Schema>, Answer> & {
+type PublicSpec<Schema extends z.ZodType, Answer> = ActionLimits<
+  z.output<Schema>,
+  PublicRequest,
+  Answer
+> & {
   readonly input?: Schema;
   readonly invalid?: (refused: RefusedInput) => Answer | Promise<Answer>;
   readonly run: (input: z.output<Schema>, request: PublicRequest) => Promise<Answer>;
@@ -41,28 +31,13 @@ export type PublicAnswerAction<Answer, T extends Takes, Schema extends z.ZodType
     ? (previous: unknown, formData: FormData) => Promise<Answer>
     : (formData?: FormData) => Promise<Answer>;
 
-async function withinLimits<Input>(
-  limits: "spent-by-auth-endpoint" | "nothing-to-guard" | readonly PublicLimit<Input>[],
-  parsed: FormParse<Input>,
-): Promise<boolean> {
-  if (typeof limits === "string") return true;
-  const address = await clientIp();
-  const spent = await Promise.all(
-    limits.map(async ({ bucket, config, per }) => {
-      if (per === "address") return checkRateLimit(rateLimitKey(bucket, address), config);
-      if (!parsed.ok) return { allowed: true };
-      return checkRateLimit(rateLimitKey(bucket, per(parsed.data)), config);
-    }),
-  );
-  return spent.every((limit) => limit.allowed);
-}
-
 async function answerPublic<Schema extends z.ZodType, Answer>(
   spec: PublicSpec<Schema, Answer>,
   parsed: FormParse<z.output<Schema>>,
   form: FormData,
 ): Promise<Answer> {
-  if (!(await withinLimits(spec.limits, parsed)) && spec.limited) return spec.limited({ form });
+  const allowed = await withinLimits(spec.limits, parsed.ok ? { named: parsed.data } : null);
+  if (!allowed && spec.limited) return spec.limited({ form });
   if (parsed.ok) return spec.run(parsed.data, { form });
   if (!spec.invalid) throw new Error(`form refused: ${parsed.fields.join(", ")}`);
   return spec.invalid({ form, fields: parsed.fields, messages: parsed.messages });
