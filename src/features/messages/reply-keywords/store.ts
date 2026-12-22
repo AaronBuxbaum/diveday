@@ -34,6 +34,7 @@ import { log } from "@/lib/platform/log";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips/trips";
 
+import { tripLastRemindedByText } from "./reminder-thread";
 import {
   CONFIRMATION_WINDOW_MS,
   confirmationCode,
@@ -163,6 +164,20 @@ async function bookingFromThread(
     )
     .limit(1);
   return row?.bookingId ?? null;
+}
+
+async function threadedCandidate(
+  db: AppDb,
+  shopId: string,
+  message: typeof inboundMessages.$inferSelect,
+  candidates: CandidateBooking[],
+): Promise<CandidateBooking | undefined> {
+  if (message.channel === "sms" && !message.inReplyToDeliveryId) {
+    const remindedTripId = await tripLastRemindedByText(db, shopId, message);
+    return candidates.find((booking) => booking.tripId === remindedTripId);
+  }
+  const threaded = await bookingFromThread(db, shopId, message.inReplyToDeliveryId);
+  return candidates.find((booking) => booking.bookingId === threaded);
 }
 
 /** Whether this diver has asked to cancel recently enough that a code is still live. */
@@ -473,9 +488,8 @@ async function handleCancelRequest(
 
   let subject = candidates[0];
   if (candidates.length > 1) {
-    // Never guess between two departures: with no thread to read, hand over.
-    const threaded = await bookingFromThread(db, shopId, message.inReplyToDeliveryId);
-    const fromThread = candidates.find((booking) => booking.bookingId === threaded);
+    // Never guess between two departures: with no thread or reminder to read, hand over.
+    const fromThread = await threadedCandidate(db, shopId, message, candidates);
     if (!fromThread) {
       await stampIntent(db, shopId, message.id, "cancel");
       await answer({ code: "ambiguous" }, false);
