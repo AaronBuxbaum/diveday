@@ -66,17 +66,6 @@ export function WantedPiece({
         }
       : null,
   ].filter((group) => group !== null);
-  // Use the same localized refusal messages for manual picks and proposals.
-  const pickRefusals = {
-    unit_unavailable: t("gear.prep.notice.unitUnavailable"),
-    unit_out_of_service: t("gear.prep.notice.unitOutOfService"),
-    not_wanted: t("gear.prep.notice.notWanted"),
-    already_holds_kind: t("gear.prep.notice.alreadyHoldsKind", {
-      kindLabel,
-    }),
-    identity_held: t("gear.prep.notice.identityHeld"),
-    needs_care: t("gear.prep.notice.unitNeedsCare"),
-  };
   const picker = (
     <RentalUnitPicker
       id={selectId}
@@ -85,14 +74,7 @@ export function WantedPiece({
       defaultValue={preselect}
       assign={assignGearUnit}
       groups={groups}
-      copy={{
-        pickUnit: t("gear.prep.pickUnit"),
-        assigning: t("gear.prep.assigning"),
-        refusals: pickRefusals,
-        refusalFallback: t("gear.prep.notice.assignFailed"),
-        needsCareConfirm: t("gear.prep.notice.unitNeedsCare"),
-        assignAnyway: t("gear.prep.assignAnyway"),
-      }}
+      kindLabel={kindLabel}
     />
   );
   return (
@@ -106,19 +88,7 @@ export function WantedPiece({
         ) : (
           // Keep the picker and proposal within the piece's tile width.
           <div className="w-full min-w-0">
-            <ProposedUnit
-              proposed={proposal !== undefined}
-              copy={
-                proposal
-                  ? {
-                      line: t("gear.prep.proposal.unit", {
-                        unit: unitLine(t, proposal, wantsNitrox),
-                      }),
-                      reveal: t("gear.prep.proposal.change"),
-                    }
-                  : { line: t("gear.prep.proposal.none"), reveal: t("gear.prep.proposal.pick") }
-              }
-            >
+            <ProposedUnit unit={proposal ? unitLine(t, proposal, wantsNitrox) : undefined}>
               {picker}
             </ProposedUnit>
           </div>

@@ -5,6 +5,7 @@ import { AutoOpenDetails } from "@/components/AutoOpenDetails";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field, FormStatus } from "@/components/ui/form";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import type { SeatMove } from "./roster-model";
 
 /** Presentation only: a deliberate destination; the action still checks eligibility and capacity. */
@@ -12,7 +13,6 @@ export function MoveSeatControl({
   bookingId,
   targets,
   action,
-  copy,
   carriedChartersNote,
   partyNote,
   partySeats = 1,
@@ -23,15 +23,6 @@ export function MoveSeatControl({
   bookingId: string;
   targets: readonly (SeatMove["targets"][number] & { availability: string })[];
   action: SeatMove["action"];
-  copy: {
-    trigger: string;
-    label: string;
-    note: string;
-    choose: string;
-    pending: string;
-    submit: string;
-    cancel: string;
-  };
   carriedChartersNote?: string;
   /** Said on a party lead's form, which moves the whole party and posts `party=1`. */
   partyNote?: string;
@@ -44,6 +35,7 @@ export function MoveSeatControl({
   dismiss?: ReactNode;
 }) {
   const [selected, setSelected] = useState("");
+  const t = useStaffTranslations();
   const groups = new Map<string, (typeof targets)[number][]>();
   for (const target of targets) {
     const day = groups.get(target.localDay) ?? [];
@@ -58,7 +50,11 @@ export function MoveSeatControl({
       <input type="hidden" name="bookingId" value={bookingId} />
       {partyNote ? <input type="hidden" name="party" value="1" /> : null}
       <FormStatus className="text-base">{refusal}</FormStatus>
-      <Field label={copy.label} description={copy.note} htmlFor={`move-seat-${bookingId}`}>
+      <Field
+        label={t("trips.roster.moveSeatTo")}
+        description={t("trips.roster.moveSeatNote")}
+        htmlFor={`move-seat-${bookingId}`}
+      >
         <select
           id={`move-seat-${bookingId}`}
           name="toTripId"
@@ -67,7 +63,7 @@ export function MoveSeatControl({
           onChange={(event) => setSelected(event.currentTarget.value)}
           className={controlClass}
         >
-          <option value="">{copy.choose}</option>
+          <option value="">{t("trips.roster.moveSeatChoose")}</option>
           {[...groups].map(([day, entries]) => (
             <optgroup key={day} label={entries[0].dayLabel}>
               {entries.map((target) => (
@@ -85,11 +81,11 @@ export function MoveSeatControl({
       ) : null}
       <div className="flex flex-wrap gap-3">
         <SubmitButton
-          pendingLabel={copy.pending}
+          pendingLabel={t("trips.roster.moveSeatPending")}
           disabled={!usableChoice}
           className={buttonClass({ variant: "secondary", size: "sm" })}
         >
-          {copy.submit}
+          {t("trips.roster.moveSeatSubmit")}
         </SubmitButton>
         {dismiss ?? (
           <button
@@ -104,7 +100,7 @@ export function MoveSeatControl({
               }
             }}
           >
-            {copy.cancel}
+            {t("words.dismiss.neverMind")}
           </button>
         )}
       </div>
@@ -126,7 +122,7 @@ export function MoveSeatControl({
           className: "list-none [&::-webkit-details-marker]:hidden",
         })}
       >
-        {copy.trigger}
+        {t("trips.roster.moveSeat")}
       </summary>
       {form}
     </AutoOpenDetails>

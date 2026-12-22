@@ -15,6 +15,7 @@ import {
   tankFillLabel,
 } from "@/i18n/gear-labels";
 import { requestLocale } from "@/i18n/request";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
 import { reservationPhase } from "@/lib/gear/gear";
 import { PACKET_PAPER } from "@/lib/platform/print-sheets";
@@ -35,6 +36,20 @@ import {
 } from "../actions";
 import { payableInvoiceUrl, RentalTicketPayment } from "./_components/RentalTicketPayment";
 import { TankGas, TankGasCorrections } from "./_components/TankGas";
+
+const RETURN_WORDS = [
+  "gear.prep.returnAllGood",
+  "gear.prep.returnFitAdjusted",
+  "gear.prep.returnServiceConcern",
+  "gear.prep.returnCancelConcern",
+  "gear.prep.returnNoteLabel",
+  "gear.prep.returnNotePlaceholder",
+  "gear.prep.returnPullToBench",
+  "gear.prep.backUnit",
+  "gear.prep.backProblem",
+  "gear.prep.backNoteLabel",
+  "gear.prep.backNotePlaceholder",
+] as const;
 
 /** `counted`: the sentence names `?count=`, and without a readable one says nothing. */
 const NOTICES: Record<string, { tone: NoticeTone; key: StaffMessageKey; counted?: true }> = {
@@ -211,40 +226,34 @@ export async function CounterRentalTicketPageBody({
             </div>
           ) : null}
           {out.length > 0 ? (
-            <GearReturnPane
-              fields={{ ticketId: ticket.ticketId }}
-              action={returnCounterRentalAction}
-              labels={{
-                allGood: t("gear.prep.returnAllGood"),
-                fitAdjusted: t("gear.prep.returnFitAdjusted"),
-                serviceConcern: t("gear.prep.returnServiceConcern"),
-                cancelConcern: t("gear.prep.returnCancelConcern"),
-                noteLabel: t("gear.prep.returnNoteLabel"),
-                notePlaceholder: t("gear.prep.returnNotePlaceholder"),
-              }}
-              bench={{
-                legend: t("gear.prep.returnPullToBench"),
-                units: out.map((unit) => ({ id: unit.gearItemId, label: unit.label })),
-              }}
-            >
-              {/* Optional, and the only count the dive clock gets for a
-                  counter rental: blank counts nothing (ADR 20260815-minimal-gear-register). */}
-              <Field
-                label={t("counterRentals.ticket.divesLabel")}
-                className="max-w-48"
-                hint={t("gear.form.optionalHint")}
+            <StaffIntlProvider locale={locale} timeZone={shop.timezone} namespaces={RETURN_WORDS}>
+              <GearReturnPane
+                fields={{ ticketId: ticket.ticketId }}
+                action={returnCounterRentalAction}
+                returning="set"
+                bench={{
+                  units: out.map((unit) => ({ id: unit.gearItemId, label: unit.label })),
+                }}
               >
-                <input
-                  type="number"
-                  name="dives"
-                  min={0}
-                  max={200}
-                  step={1}
-                  inputMode="numeric"
-                  className={controlClass}
-                />
-              </Field>
-            </GearReturnPane>
+                {/* Optional, and the only count the dive clock gets for a
+                  counter rental: blank counts nothing (ADR 20260815-minimal-gear-register). */}
+                <Field
+                  label={t("counterRentals.ticket.divesLabel")}
+                  className="max-w-48"
+                  hint={t("gear.form.optionalHint")}
+                >
+                  <input
+                    type="number"
+                    name="dives"
+                    min={0}
+                    max={200}
+                    step={1}
+                    inputMode="numeric"
+                    className={controlClass}
+                  />
+                </Field>
+              </GearReturnPane>
+            </StaffIntlProvider>
           ) : null}
         </>
       }

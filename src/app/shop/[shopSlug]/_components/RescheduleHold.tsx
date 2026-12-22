@@ -9,21 +9,7 @@ import {
 } from "@/app/actions/held-sends";
 import { type HeldTicket, SendHold } from "@/components/SendHold";
 import { buttonClass } from "@/components/ui/button";
-import { rescheduleCountLine } from "./reschedule-hold-copy";
-
-export type RescheduleHoldCopy = {
-  /** Count-free progress while a reschedule notice is being sent. */
-  telling: string;
-  /** Locale the plural forms below are chosen in. */
-  locale: string;
-  /** "Told {count} divers the new time." templates, singular and other. */
-  told: { one: string; other: string };
-  /** "{count} divers could not be reached…" templates, singular and other. */
-  someMissed: { one: string; other: string };
-  notTold: string;
-  tellThem: string;
-  undo: string;
-};
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 
 /**
  * **The divers hear that the departure moved**. The move already held the notice
@@ -33,7 +19,7 @@ export type RescheduleHoldCopy = {
 export type RescheduleNoticeSnapshot = {
   ticket: HeldTicket;
   tripId: string;
-  copy: RescheduleHoldCopy;
+  placeOnly: boolean;
 };
 
 export function RescheduleHold({
@@ -46,8 +32,9 @@ export function RescheduleHold({
   const [notice] = useState(initialNotice);
   const [result, setResult] = useState<string | null>(null);
   const [gone, setGone] = useState(false);
+  const t = useStaffTranslations();
   if (!notice) return null;
-  const { ticket, tripId, copy } = notice;
+  const { ticket, tripId, placeOnly } = notice;
   if (result) {
     return (
       <p role="status" className="text-sm">
@@ -70,9 +57,13 @@ export function RescheduleHold({
       onOutcome={(outcome) => {
         if (outcome.kind !== "trip_rescheduled") return;
         const lines = [
-          outcome.told > 0 ? rescheduleCountLine(copy.told, outcome.told, copy.locale) : null,
+          outcome.told > 0
+            ? t(placeOnly ? "shared.rescheduleHold.toldPlace" : "shared.rescheduleHold.told", {
+                count: outcome.told,
+              })
+            : null,
           outcome.failed > 0
-            ? rescheduleCountLine(copy.someMissed, outcome.failed, copy.locale)
+            ? t("shared.rescheduleHold.someMissed", { count: outcome.failed })
             : null,
         ].filter(Boolean);
         // Nobody left to tell by the time it drained (every seat cancelled or
@@ -80,14 +71,21 @@ export function RescheduleHold({
         if (lines.length === 0) setGone(true);
         else setResult(lines.join(" "));
       }}
-      copy={{ sendingNow: copy.telling, undo: copy.undo }}
+      copy={{
+        sendingNow: t(
+          placeOnly ? "shared.rescheduleHold.tellingPlace" : "shared.rescheduleHold.telling",
+        ),
+        undo: t("shared.sendHold.undo"),
+      }}
       className="flex flex-wrap items-center gap-3"
     >
       <input type="hidden" name="holdKind" value="trip_rescheduled" />
       <input type="hidden" name="tripId" value={tripId} />
-      <span className="text-sm">{copy.notTold}</span>
+      <span className="text-sm">
+        {t(placeOnly ? "shared.rescheduleHold.notToldPlace" : "shared.rescheduleHold.notTold")}
+      </span>
       <button type="submit" className={buttonClass({ variant: "secondary", size: "sm" })}>
-        {copy.tellThem}
+        {t("shared.rescheduleHold.tellThem")}
       </button>
     </SendHold>
   );

@@ -51,6 +51,7 @@ export function PrepBody({
   prep,
   t,
   locale,
+  timeZone,
   shopSlug,
   tripId,
   rentalItems,
@@ -70,6 +71,7 @@ export function PrepBody({
   prep: TripPrep;
   t: StaffTranslator;
   locale: string;
+  timeZone: string;
   shopSlug: string;
   tripId: string;
   /**
@@ -120,6 +122,7 @@ export function PrepBody({
     prep,
     t,
     locale,
+    timeZone,
     shopSlug,
     tripId,
     idPrefix,
@@ -179,7 +182,14 @@ export function PrepBody({
           ) : null}
           {home ? banner : null}
           {home && !paper ? (
-            <PrepBackFromBoat units={backFromBoat} tripId={tripId} t={t} idPrefix={idPrefix} />
+            <PrepBackFromBoat
+              units={backFromBoat}
+              tripId={tripId}
+              t={t}
+              locale={locale}
+              timeZone={timeZone}
+              idPrefix={idPrefix}
+            />
           ) : null}
           {cancelled ? (
             // Said, not merely absent: a staffer who knows the list lives here must not read the

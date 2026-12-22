@@ -12,6 +12,7 @@ import { SectionCard } from "@/components/ui/card";
 import { ChoiceRow } from "@/components/ui/form";
 import { type DayBlowoutDepartureRow, getDayBlowoutPage } from "@/db/trips/blowouts";
 import { requestLocale } from "@/i18n/request";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
 import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
 import { uuidParam } from "@/lib/platform/uuid";
@@ -31,14 +32,12 @@ import type { StaffPageBodyProps } from "../../../../_components/declare-staff-p
 import { blowoutPath } from "../../../../trips/[id]/_components/blowout/blowout-path";
 import {
   NonBoatAlternativesPicker,
-  type NonBoatPickerCopy,
   type NonBoatPickerOption,
 } from "../../../../trips/[id]/_components/blowout/NonBoatAlternativesPicker";
-import {
-  nonBoatPickerCopy,
-  nonBoatPickerOptions,
-} from "../../../../trips/[id]/_components/blowout/non-boat-picker-copy";
+import { nonBoatPickerOptions } from "../../../../trips/[id]/_components/blowout/non-boat-picker-copy";
 import { callDayBlowoutAction } from "./actions";
+
+const ALTERNATIVE_WORDS = ["blowout.alternatives"] as const;
 
 const NOTICES: Record<string, { tone: "success" | "danger" | "warning"; key: StaffMessageKey }> = {
   "day-called": { tone: "success", key: "blowout.notices.dayCalled" },
@@ -153,7 +152,8 @@ export async function DayBlowoutPageBody({
         {reviewed ? (
           <ReviewStep
             alternativeOptions={alternativeOptions}
-            alternativeCopy={nonBoatPickerCopy(t)}
+            locale={locale}
+            timeZone={shop.timezone}
             rows={departures.filter((row) => reviewed.includes(row.id))}
             describe={describe}
             action={callDayBlowoutAction.bind(null, date)}
@@ -253,7 +253,8 @@ export async function DayBlowoutPageBody({
 /** The second step: exactly what will be cancelled, and the one button that does it. */
 function ReviewStep({
   alternativeOptions,
-  alternativeCopy,
+  locale,
+  timeZone,
   rows,
   describe,
   action,
@@ -261,7 +262,8 @@ function ReviewStep({
   t,
 }: {
   alternativeOptions: NonBoatPickerOption[];
-  alternativeCopy: NonBoatPickerCopy;
+  locale: string;
+  timeZone: string;
   rows: DayBlowoutDepartureRow[];
   describe: (row: DayBlowoutDepartureRow) => ReactNode;
   action: (formData: FormData) => Promise<void>;
@@ -281,7 +283,9 @@ function ReviewStep({
         ))}
       </ul>
       <div className="mt-5">
-        <NonBoatAlternativesPicker options={alternativeOptions} copy={alternativeCopy} />
+        <StaffIntlProvider locale={locale} timeZone={timeZone} namespaces={ALTERNATIVE_WORDS}>
+          <NonBoatAlternativesPicker options={alternativeOptions} />
+        </StaffIntlProvider>
       </div>
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <SubmitButton

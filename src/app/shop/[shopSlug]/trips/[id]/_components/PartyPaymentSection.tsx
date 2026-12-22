@@ -1,12 +1,13 @@
 import { PriceField } from "@/components/PriceField";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
+import { forgivingCopy } from "@/components/ui/forgiving-copy";
 import { ChoiceFieldset, ChoicePill } from "@/components/ui/form";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { minorToMajor } from "@/lib/money/money";
 import { MANUAL_PAYMENT_METHODS } from "@/lib/money/payment-marks";
 import { formatMoneyCents } from "@/lib/time/format";
-import type { PaymentStatusControlCopy } from "./PaymentStatusControl";
+import { PAYMENT_METHOD_WORDS } from "./payment-words";
 import type { PartyPreview } from "./roster-model";
 
 /**
@@ -26,7 +27,6 @@ export function PartyPaymentSection({
   party,
   previewAction,
   confirmAction,
-  copy,
   t,
 }: {
   bookingId: string;
@@ -39,7 +39,6 @@ export function PartyPaymentSection({
   };
   previewAction: (formData: FormData) => void;
   confirmAction: (formData: FormData) => void;
-  copy: PaymentStatusControlCopy;
   t: StaffTranslator;
 }) {
   const { preview } = party;
@@ -55,13 +54,16 @@ export function PartyPaymentSection({
         <input type="hidden" name="bookingId" value={bookingId} />
         <PriceField
           name="amount"
-          label={copy.amountLabel}
+          label={t("trips.roster.paymentAmountLabel")}
           cents={preview?.amountCents ?? null}
           currency={party.currency}
           locale={party.locale}
-          copy={copy.forgiving}
+          copy={forgivingCopy(t)}
         />
-        <ChoiceFieldset legend={copy.methodLabel} bodyClassName="flex flex-wrap gap-2">
+        <ChoiceFieldset
+          legend={t("trips.roster.paymentMethodLabel")}
+          bodyClassName="flex flex-wrap gap-2"
+        >
           {MANUAL_PAYMENT_METHODS.map((method) => (
             <ChoicePill
               key={method}
@@ -71,7 +73,7 @@ export function PartyPaymentSection({
               required
               defaultChecked={preview?.method === method}
             >
-              {copy.methods[method]}
+              {t(PAYMENT_METHOD_WORDS[method])}
             </ChoicePill>
           ))}
         </ChoiceFieldset>
@@ -101,7 +103,7 @@ export function PartyPaymentSection({
           <p className="text-sm font-medium">
             {t("trips.roster.partyPay.splitHeading", {
               amount: formatMoneyCents(preview.amountCents, party.currency, party.locale),
-              method: copy.methods[preview.method],
+              method: preview.method,
             })}
           </p>
           <ul className="grid gap-1 text-sm">

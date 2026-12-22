@@ -10,7 +10,7 @@
   "src/app/shop/[shopSlug]/trips/[id]/_arrivals/ArrivalTap.tsx": "d4f7a12d755a61a9",
   "src/app/shop/[shopSlug]/trips/[id]/_arrivals/CounterInstrument.tsx": "4c4a11da7655fa81",
   "src/app/shop/[shopSlug]/trips/[id]/_components/GuestFixList.tsx": "a4ab035dc9fc9b9b",
-  "src/app/shop/[shopSlug]/trips/[id]/_components/RosterSection.tsx": "11419aba49024b2a",
+  "src/app/shop/[shopSlug]/trips/[id]/_components/RosterSection.tsx": "48d1e36bd3b85ff9",
   "src/app/shop/[shopSlug]/trips/[id]/manifest/_components/CheckpointSwitch.tsx": "b6a586ebbc2cb259",
   "src/app/shop/[shopSlug]/trips/[id]/manifest/_components/HeadCount.tsx": "23e7c7008598b513",
   "src/components/IdentityCheck.tsx": "ffe5d54d12eb3329",

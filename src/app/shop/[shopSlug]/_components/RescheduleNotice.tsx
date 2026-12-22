@@ -2,10 +2,11 @@ import { z } from "zod";
 import { getDb } from "@/db/client";
 import { pendingHeldSend } from "@/db/messages/held-sends";
 import { heldRescheduleIsPlaceOnly } from "@/db/trips/trip-rescheduled";
-import type { StaffTranslator } from "@/i18n/staff-messages";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import { nowMs } from "@/lib/time/clock";
 import { RescheduleHold, type RescheduleNoticeSnapshot } from "./RescheduleHold";
-import { rescheduleHoldCopy } from "./reschedule-hold-copy";
+
+const RESCHEDULE_WORDS = ["shared.rescheduleHold", "shared.sendHold.undo"] as const;
 
 /** The reschedule notice a move just held, read back from the `?held=` the move redirected with. */
 export type RescheduleNoticeProps = {
@@ -14,9 +15,11 @@ export type RescheduleNoticeProps = {
   tell: string | undefined;
   /** On a trip page, the trip the hold must be for. */
   tripId?: string;
-  t: StaffTranslator;
   locale: string;
+  timeZone: string;
 };
+
+type RescheduleAsk = Omit<RescheduleNoticeProps, "locale" | "timeZone">;
 
 /** Read the one pending row that can authorize a visible reschedule action. */
 export async function resolveRescheduleNoticeSnapshot({
@@ -24,9 +27,7 @@ export async function resolveRescheduleNoticeSnapshot({
   heldId,
   tell,
   tripId,
-  t,
-  locale,
-}: RescheduleNoticeProps): Promise<RescheduleNoticeSnapshot | null> {
+}: RescheduleAsk): Promise<RescheduleNoticeSnapshot | null> {
   const id = z.uuid().safeParse(heldId);
   const count = z.coerce.number().int().min(1).max(500).safeParse(tell);
   if (!id.success || !count.success) return null;
@@ -41,7 +42,7 @@ export async function resolveRescheduleNoticeSnapshot({
         holdMs: Math.max(0, row.runAt.getTime() - nowMs()),
       },
       tripId: row.payload.tripId,
-      copy: rescheduleHoldCopy(t, locale, placeOnly),
+      placeOnly,
     };
   }
   return null;
@@ -50,9 +51,15 @@ export async function resolveRescheduleNoticeSnapshot({
 export async function RescheduleNotice(props: RescheduleNoticeProps) {
   const initialNotice = await resolveRescheduleNoticeSnapshot(props);
   return (
-    <RescheduleHold
-      key={JSON.stringify([props.shopId, props.heldId, props.tripId ?? null])}
-      initialNotice={initialNotice}
-    />
+    <StaffIntlProvider
+      locale={props.locale}
+      timeZone={props.timeZone}
+      namespaces={RESCHEDULE_WORDS}
+    >
+      <RescheduleHold
+        key={JSON.stringify([props.shopId, props.heldId, props.tripId ?? null])}
+        initialNotice={initialNotice}
+      />
+    </StaffIntlProvider>
   );
 }

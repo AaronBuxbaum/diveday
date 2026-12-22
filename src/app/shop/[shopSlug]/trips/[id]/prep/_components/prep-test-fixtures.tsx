@@ -253,6 +253,7 @@ export function renderPrep(
 ) {
   return render(
     <PrepBody
+      timeZone="America/New_York"
       prep={prep}
       t={t}
       locale={DEFAULT_DIVER_LOCALE}
@@ -316,6 +317,7 @@ export function viewOf(
     prep,
     t,
     locale: DEFAULT_DIVER_LOCALE,
+    timeZone: "America/New_York",
     shopSlug: "blue-mantis",
     tripId: "t1",
     idPrefix: undefined,

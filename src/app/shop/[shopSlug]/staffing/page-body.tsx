@@ -14,7 +14,7 @@ import { shiftWeek, WEEK_PARAM, weekStartOf } from "@/lib/crew-and-boats/week-bo
 import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
 import { formatCalendarDateRange } from "@/lib/time/format";
 import type { StaffPageBodyProps } from "../_components/declare-staff-page";
-import { ScheduleViews, scheduleViewsCopy } from "../schedule/_components/ScheduleViews";
+import { ScheduleViews } from "../schedule/_components/ScheduleViews";
 import { CrewPageHeader } from "./_components/CrewPageHeader";
 import { SchedulePicker } from "./_components/SchedulePicker";
 import { StaffingMyWeek } from "./_components/StaffingMyWeek";
@@ -158,7 +158,7 @@ export async function StaffingPageBody({
         crewSchedule
         current={plan ? "plan" : "crew"}
         week={weekStart}
-        copy={scheduleViewsCopy(t)}
+        t={t}
       />
 
       {pageNotice ? (

@@ -58,7 +58,7 @@
     "stripLabel": "The year’s days",
     "stripQuiet": "No departures",
     "stripFull": "85–100% occupied",
-    "stripDay": "{day} · {divers, number} divers on {boats, number} boats",
+    "stripDay": "{day} · {divers, plural, one {# diver} other {# divers}} on {boats, plural, one {# boat} other {# boats}}",
     "stripQuietDay": "{day} · no boats",
     "numbersLabel": "The year’s numbers",
     "figures": {

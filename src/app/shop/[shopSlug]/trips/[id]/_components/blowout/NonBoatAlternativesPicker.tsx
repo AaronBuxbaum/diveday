@@ -2,29 +2,28 @@
 
 import { useState } from "react";
 import { ChoiceFieldset, ChoiceRow } from "@/components/ui/form";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { BLOWOUT_MAX_OFFERS } from "@/lib/trips/blowout";
 
 export type NonBoatPickerOption = { id: string; title: string; when: string; kind: string };
-export type NonBoatPickerCopy = { title: string; legend: string; help: string; limit: string };
 
 /** Nothing is selected by default. These are preference links, never a reservation. */
 export function NonBoatAlternativesPicker({
   options,
-  copy,
 }: {
   options: readonly NonBoatPickerOption[];
-  copy: NonBoatPickerCopy;
 }) {
   const [selected, setSelected] = useState<readonly string[]>([]);
+  const t = useStaffTranslations();
   if (!options.length) return null;
   return (
     <details className="mb-5">
       <summary className="flex min-h-11 cursor-pointer items-center text-base font-medium text-primary">
-        {copy.title}
+        {t("blowout.alternatives.title")}
       </summary>
-      <p className="mt-2 text-sm text-muted">{copy.help}</p>
+      <p className="mt-2 text-sm text-muted">{t("blowout.alternatives.help")}</p>
       <ChoiceFieldset
-        legend={copy.legend}
+        legend={t("blowout.alternatives.legend")}
         className="mt-3"
         bodyClassName="mt-2 divide-y divide-border"
       >
@@ -52,7 +51,7 @@ export function NonBoatAlternativesPicker({
         ))}
       </ChoiceFieldset>
       {selected.length >= BLOWOUT_MAX_OFFERS ? (
-        <p className="mt-2 text-sm text-muted">{copy.limit}</p>
+        <p className="mt-2 text-sm text-muted">{t("blowout.alternatives.limit")}</p>
       ) : null}
     </details>
   );

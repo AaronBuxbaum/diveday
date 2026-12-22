@@ -1,15 +1,14 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { renderStaff } from "@/test/staff-intl";
 import { NonBoatAlternativesPicker } from "./NonBoatAlternativesPicker";
 
 afterEach(cleanup);
 
 const copy = {
-  title: "Priority alternatives",
-  legend: "Existing departures",
-  help: "No places are reserved.",
-  limit: "Three selected.",
+  title: "Prioritize shore or pool departures (optional)",
+  limit: "Three selected. Clear a choice to select another.",
 };
 const options = [1, 2, 3, 4].map((number) => ({
   id: String(number),
@@ -20,7 +19,7 @@ const options = [1, 2, 3, 4].map((number) => ({
 
 describe("non-boat alternative selection", () => {
   it("starts unselected and caps preference choices without blocking cancellation", () => {
-    const { container } = render(<NonBoatAlternativesPicker options={options} copy={copy} />);
+    const { container } = renderStaff(<NonBoatAlternativesPicker options={options} />);
     fireEvent.click(screen.getByText(copy.title));
     const checkboxes = screen.getAllByRole("checkbox");
     expect(checkboxes.every((box) => !(box as HTMLInputElement).checked)).toBe(true);
@@ -34,7 +33,7 @@ describe("non-boat alternative selection", () => {
     expect(checkboxes[3]).not.toBeDisabled();
   });
   it("does not add an empty optional chooser", () => {
-    const { container } = render(<NonBoatAlternativesPicker options={[]} copy={copy} />);
+    const { container } = renderStaff(<NonBoatAlternativesPicker options={[]} />);
     expect(container).toBeEmptyDOMElement();
   });
 });

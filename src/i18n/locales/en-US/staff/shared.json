@@ -678,12 +678,9 @@
     "undo": "Undo"
   },
   "rescheduleHold": {
-    "toldOne": "Told {count} diver the new time.",
-    "toldOther": "Told {count} divers the new time.",
-    "toldPlaceOne": "Told {count} diver the new meeting point.",
-    "toldPlaceOther": "Told {count} divers the new meeting point.",
-    "someMissedOne": "{count} diver could not be reached by email or text.",
-    "someMissedOther": "{count} divers could not be reached by email or text.",
+    "told": "{count, plural, one {Told {count} diver the new time.} other {Told {count} divers the new time.}}",
+    "toldPlace": "{count, plural, one {Told {count} diver the new meeting point.} other {Told {count} divers the new meeting point.}}",
+    "someMissed": "{count, plural, one {{count} diver could not be reached by email or text.} other {{count} divers could not be reached by email or text.}}",
     "telling": "Telling divers the new time…",
     "notTold": "Not told. The divers still have the old time.",
     "tellingPlace": "Telling divers the new meeting point…",
@@ -693,10 +690,8 @@
   "conditionsHold": {
     "tellingHold": "Telling divers about the hold…",
     "tellingGoing": "Telling divers it’s on…",
-    "toldHoldOne": "Told {count} diver about the hold.",
-    "toldHoldOther": "Told {count} divers about the hold.",
-    "toldGoingOne": "Told {count} diver it’s on.",
-    "toldGoingOther": "Told {count} divers it’s on.",
+    "toldHold": "{count, plural, one {Told {count} diver about the hold.} other {Told {count} divers about the hold.}}",
+    "toldGoing": "{count, plural, one {Told {count} diver it’s on.} other {Told {count} divers it’s on.}}",
     "notTold": "Not told."
   },
   "formDraft": {

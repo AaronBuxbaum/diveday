@@ -5,11 +5,10 @@ import { formatReportMoney, type MonthlyReport } from "@/features/reports/report
 import type { ShopYearCell, ShopYearSummary } from "@/features/reports/shop-year";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { shopPath } from "@/lib/platform/staff-notices";
-import { formatCalendarDate } from "@/lib/time/calendar-date";
 import { formatMonthDay, monthNames, shortMonthNames } from "@/lib/time/format";
 import { type MonthFigure, MonthFigures } from "./MonthFigures";
 import { StripLegend } from "./StripLegend";
-import { YearStrip, type YearStripCopy } from "./YearStrip";
+import { YearStrip } from "./YearStrip";
 
 /**
  * **The shop's year**: the log read from far enough
@@ -149,7 +148,7 @@ export function YearReport({
           <YearStrip
             cells={year.strip}
             months={monthMarkers}
-            copy={stripCopy(t, locale, year.firstDay)}
+            words={{ t, locale, firstDay: year.firstDay }}
           />
           <StripLegend t={t} />
         </section>
@@ -213,27 +212,6 @@ export function YearReport({
       </div>
     </>
   );
-}
-
-/** The words on the strip's days, the year's and the month's alike. */
-export function stripCopy(t: StaffTranslator, locale: string, firstDay: string): YearStripCopy {
-  return {
-    monthsLabel: t("reports.chooseMonth"),
-    day: (cell: ShopYearCell) =>
-      cell.isFuture
-        ? t("reports.year.stripFutureDay", {
-            day: formatCalendarDate(cell.day ?? firstDay, locale),
-          })
-        : cell.boats > 0
-          ? t("reports.year.stripDay", {
-              day: formatCalendarDate(cell.day ?? firstDay, locale),
-              divers: cell.divers,
-              boats: cell.boats,
-            })
-          : t("reports.year.stripQuietDay", {
-              day: formatCalendarDate(cell.day ?? firstDay, locale),
-            }),
-  };
 }
 
 /** One site and the times the shop dived it, with the bar beside the number. */

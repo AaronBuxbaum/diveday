@@ -92,6 +92,7 @@ export async function TripPrepPageBody({
       prep={prep}
       t={t}
       locale={locale}
+      timeZone={shop.timezone}
       shopSlug={shopSlug}
       tripId={tripId}
       rentalItems={shop.rentalItems}

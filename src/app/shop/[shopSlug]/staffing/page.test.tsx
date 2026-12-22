@@ -50,7 +50,6 @@ vi.mock("./_components/StaffingWeek", () => ({
 vi.mock("./_components/CrewPageHeader", () => ({ CrewPageHeader: () => null }));
 vi.mock("../schedule/_components/ScheduleViews", () => ({
   ScheduleViews: () => null,
-  scheduleViewsCopy: () => ({}),
 }));
 
 const { default: StaffingPage } = await import("./page");

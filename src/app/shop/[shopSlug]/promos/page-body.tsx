@@ -324,11 +324,7 @@ export async function PromosPageBody({
             scheduled: t(GROUP_KEYS.scheduled),
             ended: t(GROUP_KEYS.ended),
           }}
-          copy={{
-            copyLabel: t("promos.copyCode"),
-            copiedLabel: t("words.did.copied"),
-            failedLabel: t("promos.copyCodeFailed"),
-          }}
+          t={t}
         />
       )}
       {codesOn ? (

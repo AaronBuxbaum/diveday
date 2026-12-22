@@ -4,8 +4,8 @@ import { createContext, useActionState, useContext, useState } from "react";
 import { undoAction } from "@/app/actions/undo";
 import { UndoToast } from "@/components/UndoToast";
 import { FormStatus } from "@/components/ui/form";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { type ConservationActionResult, recordConservationAction } from "../conservation-actions";
-import type { ConservationCopy } from "./ConservationForm";
 
 const Context = createContext<{
   result: ConservationActionResult | null;
@@ -15,14 +15,13 @@ const Context = createContext<{
 /** The delete's inverse outlives the row removed by the server refresh. */
 export function ConservationActions({
   tripId,
-  copy,
   children,
 }: {
   tripId: string;
-  copy: ConservationCopy;
   children: React.ReactNode;
 }) {
   const [undoing, setUndoing] = useState(false);
+  const t = useStaffTranslations();
   const [result, action] = useActionState(
     async (previous: ConservationActionResult | null, form: FormData) => {
       const next = await recordConservationAction(tripId, previous, form);
@@ -36,7 +35,7 @@ export function ConservationActions({
       {result?.ok && result.undo && !undoing ? (
         <UndoToast
           placement="inline"
-          message={copy.deleted}
+          message={t("trips.conservation.deleted")}
           action={async (form) => {
             setUndoing(true);
             await undoAction(form);
@@ -47,13 +46,13 @@ export function ConservationActions({
             undoRecord: result.undo.id,
             undoRevision: String(result.undo.revision),
           }}
-          pendingLabel={copy.pending}
-          undoLabel={copy.undo}
-          dismissLabel={copy.dismiss}
+          pendingLabel={t("words.busy.saving")}
+          undoLabel={t("shared.undoToast.undo")}
+          dismissLabel={t("shared.undoToast.dismiss")}
         />
       ) : null}
       {result && !result.ok ? (
-        <FormStatus tone="danger">{copy.errors[result.reason]}</FormStatus>
+        <FormStatus tone="danger">{t(`trips.conservation.errors.${result.reason}`)}</FormStatus>
       ) : null}
       {children}
     </Context.Provider>

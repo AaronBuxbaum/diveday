@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { renderStaff } from "@/test/staff-intl";
 import type { AssignGearUnitResult } from "../actions";
 import { RentalUnitPicker } from "./RentalUnitPicker";
 
@@ -13,25 +14,13 @@ type Assign = (input: {
 
 afterEach(cleanup);
 
-const COPY = {
-  pickUnit: "Pick a unit…",
-  assigning: "Assigning…",
-  refusals: {
-    unit_unavailable: "Somebody got that unit first. Pick another.",
-    unit_out_of_service: "That unit is off the wall for service.",
-  },
-  refusalFallback: "That pick didn’t take. Try another unit.",
-  needsCareConfirm: "That unit’s service is overdue or flagged.",
-  assignAnyway: "Assign anyway",
-};
-
 const GROUPS = [
   { key: "exact", label: "Size L", options: [{ id: "unit-2", label: "BCD #2 · L" }] },
   { key: "rest", label: "Other sizes free", options: [{ id: "unit-1", label: "BCD #1 · M" }] },
 ];
 
 function renderPicker(assign: Assign, defaultValue = "") {
-  render(
+  renderStaff(
     <>
       <label htmlFor="assign-1">Wetsuit</label>
       <RentalUnitPicker
@@ -41,7 +30,7 @@ function renderPicker(assign: Assign, defaultValue = "") {
         groups={GROUPS}
         defaultValue={defaultValue}
         assign={assign}
-        copy={COPY}
+        kindLabel="wetsuit"
       />
     </>,
   );

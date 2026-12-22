@@ -12,11 +12,7 @@ import { displayStoredPhone } from "@/lib/people/forgiving-fields";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { formatMoneyScanned, formatShortDate } from "@/lib/time/format";
 import type { CourseInquiryExperience } from "@/lib/training/course-inquiry";
-import {
-  type RequestQuoteField,
-  type RequestReplyCopy,
-  RequestReplyForm,
-} from "./RequestReplyForm";
+import { type RequestQuoteField, RequestReplyForm } from "./RequestReplyForm";
 
 /**
  * Where a diver is up to, in staff words. `src/db` returns the code and this
@@ -96,7 +92,7 @@ export function RequestLedgerRow({
    */
   reply?: {
     action: (formData: FormData) => void;
-    copy: RequestReplyCopy;
+    destination: string;
     quote?: RequestQuoteField;
     error?: string;
   };
@@ -249,9 +245,10 @@ export function RequestLedgerRow({
             <RequestReplyForm
               requestId={request.id}
               action={reply.action}
-              copy={reply.copy}
+              destination={reply.destination}
               quote={reply.quote}
               error={reply.error}
+              t={t}
             />
           ) : null}
           {openDeparture ? (

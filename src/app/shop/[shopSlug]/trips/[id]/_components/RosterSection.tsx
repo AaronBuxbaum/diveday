@@ -30,7 +30,6 @@ import {
   type RosterRows,
   type RosterSlots,
   type RosterTrip,
-  rosterPaymentStatusCopy,
   waiverControls,
 } from "./roster-model";
 import type { RosterEntry } from "./types";
@@ -125,7 +124,6 @@ export function RosterSection({
     readyBelow: !record && phase === "ready" ? passDoors(trip, rows, t) : undefined,
     sharedAdvisoryTexts: groups.sharedAdvisoryTexts,
     waiverControls: controls,
-    paymentStatusCopy: rosterPaymentStatusCopy(t),
     refundEligible: trip.cancellationDeadline !== null && trip.cancellationDeadline > nowDate(),
     // Today, in the shop's own zone: the guardian rule measures the diver's age
     // on the day the release is *signed*, which for a paper release recorded

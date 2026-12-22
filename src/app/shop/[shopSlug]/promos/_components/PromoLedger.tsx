@@ -3,6 +3,7 @@ import { Copyable } from "@/components/Copyable";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { byPlace } from "@/components/ui/by-place";
 import { LedgerGroup, LedgerRow } from "@/components/ui/ledger";
+import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { PromoLedgerGroup } from "@/lib/money/promo-codes";
 
 /**
@@ -73,14 +74,13 @@ export function groupPromoRows(rows: readonly PromoCodeRow[]): PromoCodeLedgerGr
 export function PromoCodeLedger({
   rows,
   labels,
-  copy,
+  t,
   className = "",
 }: {
   rows: readonly PromoCodeRow[];
   /** The shelf words, from the staff bundle. */
   labels: Record<PromoLedgerGroup, string>;
-  /** The copy-to-clipboard control's three words. */
-  copy: { copyLabel: string; copiedLabel: string; failedLabel: string };
+  t: StaffTranslator;
   className?: string;
 }) {
   return (
@@ -101,9 +101,9 @@ export function PromoCodeLedger({
                         layout="inline"
                         className="flex h-6 items-center"
                         value={row.code}
-                        copyLabel={copy.copyLabel}
-                        copiedLabel={copy.copiedLabel}
-                        failedLabel={copy.failedLabel}
+                        copyLabel={t("promos.copyCode")}
+                        copiedLabel={t("words.did.copied")}
+                        failedLabel={t("promos.copyCodeFailed")}
                       />
                       <span className="text-sm font-medium text-primary tabular-nums">
                         {row.discount}

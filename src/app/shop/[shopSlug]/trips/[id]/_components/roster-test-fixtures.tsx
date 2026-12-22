@@ -3,6 +3,7 @@ import { fireEvent, render } from "@testing-library/react";
 import type { AboardHold } from "@/db/boarding/aboard-at-sea";
 import type { SameNameHeldSeat } from "@/db/bookings/bookings";
 import type { SameNamePerson } from "@/features/people/identity-repoint";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import { DIVER_LOCALES } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { signingDate } from "@/lib/people/guardian";
@@ -11,12 +12,7 @@ import { PAPER_WAIVER_IDLE } from "@/lib/waivers/paper-waiver-form";
 import type { FixListPhase, TripFix } from "./guest-fix-rows";
 import type { RosterRowContext } from "./RosterRow";
 import { type RosterArrival, RosterSection } from "./RosterSection";
-import {
-  type RosterRecord,
-  rosterPaymentStatusCopy,
-  type SeatMove,
-  waiverControls,
-} from "./roster-model";
+import { type RosterRecord, type SeatMove, waiverControls } from "./roster-model";
 import { type RosterSeat, rosterSeat } from "./roster-seat";
 import type {
   NitroxByBooking,
@@ -250,7 +246,15 @@ function rosterProps({
 
 export function renderRoster(options: RosterFixtureOptions) {
   window.history.replaceState(null, "", window.location.pathname + window.location.search);
-  const rendered = render(<RosterSection {...rosterProps(options)} />);
+  const rendered = render(
+    <StaffIntlProvider
+      locale={DIVER_LOCALES[0]}
+      timeZone="America/New_York"
+      namespaces={["trips.roster", "words.dismiss", "shared.forgiving"]}
+    >
+      <RosterSection {...rosterProps(options)} />
+    </StaffIntlProvider>,
+  );
   if (!options.record && options.selectedBookingId !== null) {
     const id = options.selectedBookingId ?? options.roster[0]?.booking.id;
     const button = id ? rendered.container.querySelector(`[data-guest-open="${id}"]`) : null;
@@ -287,7 +291,6 @@ export function seatFacts(
     record: Boolean(slots.record),
     sharedAdvisoryTexts: new Set(),
     waiverControls: waiverControls(t),
-    paymentStatusCopy: rosterPaymentStatusCopy(t),
     refundEligible: false,
     signedToday: signingDate(nowDate(), trip.shopTimezone),
     offersCreateOrder: trip.paymentsConnected && trip.canManageOrders,

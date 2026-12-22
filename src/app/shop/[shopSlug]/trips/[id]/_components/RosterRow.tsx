@@ -8,7 +8,6 @@ import { READINESS_BLOCKERS } from "@/lib/boarding/readiness";
 import type { CountedAboardBlocked } from "@/lib/boarding/roll-call-readiness";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import { OpenedGuest } from "./OpenedGuest";
-import type { PaymentStatusControlCopy } from "./PaymentStatusControl";
 import { RosterRecordBlocked } from "./RosterRecordBlocked";
 import type {
   RosterActions,
@@ -51,7 +50,6 @@ export type RosterRowContext = {
   /** Depth sentences much of the boat shares, said once in the group band. */
   sharedAdvisoryTexts: ReadonlySet<string>;
   waiverControls: WaiverControls;
-  paymentStatusCopy: PaymentStatusControlCopy;
   refundEligible: boolean;
   /** Today in the shop's zone — when a paper release recorded here is signed. */
   signedToday: CalendarDate;

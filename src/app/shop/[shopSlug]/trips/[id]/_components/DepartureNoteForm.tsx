@@ -3,38 +3,18 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { releaseHeldSendAction, undoHeldSendAction } from "@/app/actions/held-sends";
-import { SendHold, type SendHoldCopy } from "@/components/SendHold";
+import { SendHold } from "@/components/SendHold";
 import { buttonClass } from "@/components/ui/button";
 import { Field, FieldActions, FormStatus, textareaClassFor } from "@/components/ui/form";
-import { fill } from "@/i18n/fill";
+import { sayWords, sendLimitWords } from "@/i18n/shared-sentences";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import {
   DEPARTURE_NOTE_MAX,
+  DEPARTURE_NOTES_PER_DEPARTURE,
   departureNoteProblem,
   foldDepartureNote,
 } from "@/lib/trips/departure-notes";
 import type { HoldDepartureNoteResult } from "../departure-note-actions";
-
-type DepartureNoteRefusalCopy = {
-  empty: string;
-  too_long: string;
-  cancelled: string;
-  past: string;
-  limit: string;
-  no_recipients: string;
-  rate_limited: string;
-  other: string;
-};
-
-export type DepartureNoteFormCopy = {
-  label: string;
-  /** A template: `{left}` characters left. */
-  left: string;
-  submit: string;
-  /** A template: `{delivered}` of `{recipients}`. */
-  sent: string;
-  refusals: DepartureNoteRefusalCopy;
-  sendHold: SendHoldCopy;
-};
 
 /** Carries a refused hold's reason from the action's result to `onHoldError`. */
 class HoldRefused extends Error {
@@ -43,10 +23,25 @@ class HoldRefused extends Error {
   }
 }
 
-function refusalText(copy: DepartureNoteFormCopy, reason: string): string {
-  return Object.hasOwn(copy.refusals, reason)
-    ? copy.refusals[reason as keyof DepartureNoteRefusalCopy]
-    : copy.refusals.other;
+const REFUSAL_KEYS = {
+  empty: "desk.departureNote.refusals.empty",
+  too_long: "desk.departureNote.refusals.tooLong",
+  cancelled: "desk.departureNote.refusals.cancelled",
+  past: "desk.departureNote.refusals.past",
+  no_recipients: "desk.departureNote.refusals.noRecipients",
+  other: "desk.departureNote.refusals.other",
+} as const;
+
+function refusalText(t: ReturnType<typeof useStaffTranslations>, reason: string): string {
+  if (reason === "limit") {
+    return t("desk.departureNote.refusals.limit", { max: DEPARTURE_NOTES_PER_DEPARTURE });
+  }
+  if (reason === "rate_limited") return sayWords(t, sendLimitWords("notes"));
+  return t(
+    Object.hasOwn(REFUSAL_KEYS, reason)
+      ? REFUSAL_KEYS[reason as keyof typeof REFUSAL_KEYS]
+      : REFUSAL_KEYS.other,
+  );
 }
 
 /**
@@ -56,12 +51,11 @@ function refusalText(copy: DepartureNoteFormCopy, reason: string): string {
  */
 export function DepartureNoteForm({
   hold,
-  copy,
 }: {
   hold: (formData: FormData) => Promise<HoldDepartureNoteResult>;
-  copy: DepartureNoteFormCopy;
 }) {
   const router = useRouter();
+  const t = useStaffTranslations();
   const [body, setBody] = useState("");
   const [status, setStatus] = useState<{ tone: "success" | "danger"; text: string } | null>(null);
   const problem = body.trim() === "" ? null : departureNoteProblem(body);
@@ -78,7 +72,7 @@ export function DepartureNoteForm({
       onHoldError={(error) =>
         setStatus({
           tone: "danger",
-          text: refusalText(copy, error instanceof HoldRefused ? error.reason : "other"),
+          text: refusalText(t, error instanceof HoldRefused ? error.reason : "other"),
         })
       }
       undo={undoHeldSendAction}
@@ -89,22 +83,26 @@ export function DepartureNoteForm({
           setBody("");
           setStatus({
             tone: "success",
-            text: fill(copy.sent, {
+            text: t("desk.departureNote.sent", {
               delivered: outcome.outcome.delivered,
               recipients: outcome.outcome.recipients,
             }),
           });
         } else {
-          setStatus({ tone: "danger", text: refusalText(copy, outcome.outcome.reason) });
+          setStatus({ tone: "danger", text: refusalText(t, outcome.outcome.reason) });
         }
         router.refresh();
       }}
-      copy={copy.sendHold}
+      copy={{ sendingNow: t("words.busy.sending"), undo: t("shared.sendHold.undo") }}
       className="space-y-3"
     >
       <Field
-        label={copy.label}
-        aside={<span className="text-xs text-muted tabular-nums">{fill(copy.left, { left })}</span>}
+        label={t("desk.departureNote.label")}
+        aside={
+          <span className="text-xs text-muted tabular-nums">
+            {t("desk.departureNote.left", { left })}
+          </span>
+        }
       >
         <textarea
           rows={2}
@@ -124,10 +122,10 @@ export function DepartureNoteForm({
           disabled={problem !== null}
           className={buttonClass({ variant: "secondary" })}
         >
-          {copy.submit}
+          {t("desk.departureNote.submit")}
         </button>
         {problem ? (
-          <FormStatus tone="danger">{refusalText(copy, problem)}</FormStatus>
+          <FormStatus tone="danger">{refusalText(t, problem)}</FormStatus>
         ) : status ? (
           <FormStatus tone={status.tone}>{status.text}</FormStatus>
         ) : null}
