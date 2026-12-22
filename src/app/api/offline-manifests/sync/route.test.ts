@@ -36,10 +36,7 @@ const fileCtx = fileScopedShopContext();
 // which confuses `vi.mocked()`'s overload resolution — type the mock
 // directly as the narrow shape this route actually calls.
 
-const authModule = (await import("@/db/accounts/auth")) as unknown as {
-  auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
-};
-const auth = authModule.auth;
+const { auth } = await import("@/db/accounts/auth");
 
 import { POST } from "./route";
 

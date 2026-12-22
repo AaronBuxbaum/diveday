@@ -7,6 +7,7 @@ import { getShopById } from "@/db/shop-setup/shops";
 import { requireStaffSession } from "@/features/accounts/session";
 import { signInAtFakeGate, signOutAtFakeGate } from "@/test/fake-session";
 import "@/test/harness";
+import { SENTINEL_DB as DB } from "@/test/sentinel-db";
 import { redirectedTo } from "@/test/staff-session";
 import { type StaffShopRoute, staffShopRoute } from "./staff-shop-route";
 
@@ -15,7 +16,6 @@ vi.mock("@/db/shop-setup/shops", () => ({
 }));
 vi.mock("@/db/accounts/authz", () => ({ canPerson: vi.fn(async () => true) }));
 
-const DB = { db: "pool" };
 const URL_ = "http://localhost/shop/blue-mantis/reports/download";
 
 function call(
@@ -29,7 +29,7 @@ const run = vi.fn(async () => new Response("ran", { status: 200 }));
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.mocked(getDb).mockResolvedValue(DB as never);
+  vi.mocked(getDb).mockResolvedValue(DB);
   signInAtFakeGate("owner", { personId: "person-1", shop: { id: "shop-1", slug: "blue-mantis" } });
 });
 
@@ -74,7 +74,7 @@ describe("staffShopRoute", () => {
   });
 
   it("is a 404 when the session's shop row is gone", async () => {
-    vi.mocked(getShopById).mockResolvedValueOnce(null as never);
+    vi.mocked(getShopById).mockResolvedValueOnce(null);
     const route = staffShopRoute({ run });
 
     expect((await call(route)).status).toBe(404);

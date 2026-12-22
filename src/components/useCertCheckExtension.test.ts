@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { AgencyCheckQuery } from "@/lib/certifications/agency-check";
 import {
   CHECK_REQUEST_TYPE,
   CHECK_RESULT_TYPE,
@@ -65,7 +67,13 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const query = { agency: "padi", cardNumber: "12345", lastName: "Reef", birthDate: null } as never;
+const query: AgencyCheckQuery = {
+  agency: "padi",
+  firstName: "Lena",
+  cardNumber: "12345",
+  lastName: "Reef",
+  birthDate: null,
+};
 
 describe("requestAgencyPage", () => {
   it("says hello first, then hands the check over", async () => {

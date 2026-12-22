@@ -1,5 +1,9 @@
 import { beforeEach, expect, it, vi } from "vitest";
+import type { DiveDaySession } from "@/db/accounts/auth";
 import { signRosterConfirmation } from "@/features/boarding/offline-manifest-snapshots";
+import { EMPTY_DB } from "@/test/sentinel-db";
+import { aShop } from "@/test/shop";
+import { staffSession } from "@/test/staff-session";
 
 vi.mock("@/app/api/offline-manifests/staff-context", () => ({
   authorizeOfflineManifestStaff: vi.fn(),
@@ -32,13 +36,19 @@ const request = (value: unknown) =>
     body: JSON.stringify({ checkpoint: "departure", readCompletedAt, ...(value as object) }),
   });
 
+const staffer = (liveSessionId?: string): DiveDaySession["user"] => ({
+  ...staffSession({ shopId, shopSlug: "reef-divers", personId: "staff-1" }).user,
+  sessionId: liveSessionId,
+});
+
 beforeEach(() => {
   vi.mocked(getShopOfflineErasureEpoch).mockResolvedValue(4);
   vi.mocked(authorizeOfflineManifestStaff).mockResolvedValue({
     ok: true,
-    shop: { id: shopId },
-    user: { sessionId },
-  } as never);
+    db: EMPTY_DB,
+    shop: aShop({ id: shopId }),
+    user: staffer(sessionId),
+  });
 });
 
 it("refuses a rendered roster if an erasure occurred before confirmation", async () => {
@@ -109,9 +119,10 @@ it("refuses a different or absent completed read time", async () => {
 it("refuses a different session in the same shop", async () => {
   vi.mocked(authorizeOfflineManifestStaff).mockResolvedValue({
     ok: true,
-    shop: { id: shopId },
-    user: { sessionId: "session-two" },
-  } as never);
+    db: EMPTY_DB,
+    shop: aShop({ id: shopId }),
+    user: staffer("session-two"),
+  });
   expect((await POST(request({ nonce, proof, renderId }), { params })).status).toBe(403);
 });
 
@@ -119,7 +130,7 @@ it("does not accept an old proof after session revocation", async () => {
   vi.mocked(authorizeOfflineManifestStaff).mockResolvedValue({
     ok: false,
     response: new Response(null, { status: 401 }),
-  } as never);
+  });
   expect((await POST(request({ nonce, proof, renderId }), { params })).status).toBe(401);
 });
 
@@ -134,9 +145,10 @@ it("refuses tampered challenges and missing session identity", async () => {
   ).toBe(403);
   vi.mocked(authorizeOfflineManifestStaff).mockResolvedValue({
     ok: true,
-    shop: { id: shopId },
-    user: {},
-  } as never);
+    db: EMPTY_DB,
+    shop: aShop({ id: shopId }),
+    user: staffer(),
+  });
   expect((await POST(request({ nonce, proof, renderId }), { params })).status).toBe(403);
 });
 

@@ -1,18 +1,17 @@
 // @vitest-environment jsdom
+
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { aStaffMember } from "@/test/staff-member";
 import type { StaffList } from "./types";
 import { useCrewRoster } from "./use-crew-roster";
 
 afterEach(cleanup);
 
-const staff = [
-  { person: { id: "dana", fullName: "Dana Reef" }, roles: ["divemaster"] },
-  {
-    person: { id: "omar", fullName: "Omar Keel", staffPhotoPath: "/omar.webp" },
-    roles: ["captain"],
-  },
-] as unknown as StaffList;
+const staff: StaffList = [
+  aStaffMember({ id: "dana", fullName: "Dana Reef" }, ["divemaster"]),
+  aStaffMember({ id: "omar", fullName: "Omar Keel", staffPhotoPath: "/omar.webp" }, ["captain"]),
+];
 const crewRoles = { dana: null };
 const crewOfDana = ["dana"];
 

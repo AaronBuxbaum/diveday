@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
+
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
+import { aStaffMember } from "@/test/staff-member";
 import { CrewSection, type CrewSectionCopy } from "./CrewSection";
 import type { StaffList } from "./types";
 
@@ -36,9 +38,9 @@ const COPY: CrewSectionCopy = {
 };
 
 const staff: StaffList = [
-  { person: { id: "dana", fullName: "Dana Reyes" }, roles: ["instructor"] },
-  { person: { id: "marcus", fullName: "Marcus Webb" }, roles: ["divemaster"] },
-] as unknown as StaffList;
+  aStaffMember({ id: "dana", fullName: "Dana Reyes" }, ["instructor"]),
+  aStaffMember({ id: "marcus", fullName: "Marcus Webb" }, ["divemaster"]),
+];
 const crewOfDana = ["dana"];
 const noRoles = {};
 

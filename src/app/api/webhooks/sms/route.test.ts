@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import "@/test/harness";
+import { SENTINEL_DB as FAKE_DB } from "@/test/sentinel-db";
 
 vi.mock("@/db/messages/notification-deliveries", () => ({ applyProviderEmailEvent: vi.fn() }));
 vi.mock("@/db/messages/sms-opt-outs", () => ({ recordSmsKeyword: vi.fn() }));
@@ -29,8 +30,6 @@ import { handleSmsKeyword } from "@/features/messages/sms-webhook/keyword-reply"
 import { answerLateByText } from "@/features/messages/sms-webhook/late-answer";
 import { verifySnsMessage } from "@/features/messages/sns-webhook/rules";
 import { POST } from "./route";
-
-const FAKE_DB = { fake: "db" };
 
 function webhookRequest() {
   return new Request("http://localhost/api/webhooks/sms", { method: "POST", body: "{}" });
@@ -65,7 +64,7 @@ beforeEach(() => {
     "SMS_SNS_TOPIC_ARN",
     "arn:aws:sns:us-east-1:123456789012:diveday-sms-delivery-receipts",
   );
-  vi.mocked(getDb).mockResolvedValue(FAKE_DB as never);
+  vi.mocked(getDb).mockResolvedValue(FAKE_DB);
   vi.mocked(applyProviderEmailEvent).mockReset().mockResolvedValue("applied");
   vi.mocked(recordSmsKeyword).mockReset();
   vi.mocked(markPhoneRunningLate).mockReset().mockResolvedValue({ status: "closed" });

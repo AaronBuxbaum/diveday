@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import "@/test/harness";
+import { EMPTY_DB } from "@/test/sentinel-db";
 
 vi.mock("@/features/people/person-photo", () => ({ getDiverPhotoForCapability: vi.fn() }));
 vi.mock("@/lib/platform/storage", () => ({
@@ -49,5 +50,5 @@ describe("diver photo preview", () => {
 });
 
 beforeEach(() => {
-  vi.mocked(getDb).mockResolvedValue({} as never);
+  vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
 });

@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { agencyCheckAgencyCopy } from "@/app/shop/[shopSlug]/_components/agency-check/agency-check-copy";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { callArgs } from "@/test/mock-calls";
 import { AgencyCheck } from "./AgencyCheck";
 import "@/test/client-navigation";
 
@@ -128,7 +129,8 @@ describe("AgencyCheck when the agency's page cannot be read", () => {
     // Domain review R7 (operational): the link takes the button's place.
     expect(screen.queryByRole("button", { name: "Check with SSI" })).toBeNull();
     expect(action).not.toHaveBeenCalled();
-    const [[posted]] = vi.mocked(reportAgencyCheckPageAction).mock.calls as unknown as [[FormData]];
+    const [posted] = callArgs(vi.mocked(reportAgencyCheckPageAction));
+    if (!posted) throw new Error("no form was posted");
     expect(Object.fromEntries(posted.entries())).toEqual({
       agency: "ssi",
       reason: "captcha",

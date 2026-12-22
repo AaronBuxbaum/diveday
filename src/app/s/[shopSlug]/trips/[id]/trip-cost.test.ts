@@ -66,7 +66,7 @@ async function tripPageReads(db: AppDb, shopSlug: string, tripId: string) {
     interestId: undefined,
     handoffToken: null,
     payDue: false,
-    session: Promise.resolve(null) as never,
+    session: Promise.resolve(null),
     now: nowDate(),
   });
   if (!page.trip) throw new Error("no trip");

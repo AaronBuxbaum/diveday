@@ -4,7 +4,6 @@ import "@/test/harness";
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { DiveDaySession } from "@/db/accounts/auth";
 import { getTripManifests } from "@/db/boarding/manifests";
 import { bookings, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
 import { meetingWindowsByTrip } from "@/db/trips/trip-meeting-windows";
@@ -29,9 +28,7 @@ import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
 
-const authModule = (await import("@/db/accounts/auth")) as unknown as {
-  auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
-};
+const auth = vi.mocked((await import("@/db/accounts/auth")).auth);
 
 import { POST } from "./route";
 
@@ -46,7 +43,7 @@ describe("a page save that lands after a newer copy (dock-operator review, issue
   it("keeps the newer copy with the walk-up diver, and refuses the older read's claim", async () => {
     const { db, shop } = ctx;
     const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-    authModule.auth.mockResolvedValue({
+    auth.mockResolvedValue({
       user: {
         personId: owner,
         shopId: shop.id,

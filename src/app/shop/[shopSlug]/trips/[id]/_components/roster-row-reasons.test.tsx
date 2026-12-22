@@ -3,6 +3,7 @@
 import { cleanup, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { aSpecialtyCard } from "@/test/cards";
+import { aRentalFit } from "@/test/diver-profile";
 import { aReadinessRow, type ReadinessRow } from "@/test/readiness-row";
 import { rowReasonLines } from "./roster-row-reasons";
 import {
@@ -26,36 +27,18 @@ afterEach(cleanup);
  */
 describe("a diver in a drysuit with no drysuit card", () => {
   const diver = entry("d", "Ines Kowalski");
-  const drysuitFit = (rentsDrysuit: boolean, divesDry = rentsDrysuit) =>
+  const drysuitFit = (rentsDrysuit: boolean, divesDry = rentsDrysuit): RentalFitByBooking =>
     new Map([
       [
         "d",
-        {
+        aRentalFit({
           rentsDrysuit,
           divesDry,
           drysuitSize: rentsDrysuit ? "ML" : null,
-          rentsBcd: false,
-          rentsRegulator: false,
-          rentsWetsuit: false,
-          rentsMask: false,
-          rentsFins: false,
-          rentsWeights: false,
-          rentsDiveComputer: false,
-          rentsGopro: false,
-          rentsHood: false,
-          rentsGloves: false,
-          rentsTorch: false,
-          rentsSmb: false,
-          bcdSize: null,
-          wetsuitSize: null,
-          bootSize: null,
-          finSize: null,
-          weightPreference: null,
-          needsStaffFitAt: null,
-          needsStaffFitNote: null,
-        },
+          fitStatedAt: new Date("2026-08-01T09:00:00Z"),
+        }),
       ],
-    ]) as unknown as RentalFitByBooking;
+    ]);
 
   const withCards = (cards: ReadinessRow["specialtyCertifications"]) =>
     new Map([["d", aReadinessRow({ ...readinessRow("ready"), specialtyCertifications: cards })]]);

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
 import { readyCopyKeepUntil } from "@/lib/boarding/ready-offline";
+import { tripArrivalSnapshot } from "@/lib/trips/trip-change-events";
 import { buildReadySnapshot, type ReadySnapshotFacts } from "./ready-snapshot";
 
 const GENERATED_AT = Date.UTC(2026, 10, 1, 12, 0);
@@ -227,8 +228,10 @@ describe("buildReadySnapshot", () => {
     });
 
     it("carries the planned sites, the bring list, what changed and the fly-safe time", () => {
+      const { trip } = facts();
       const { saved } = plainSnapshot(
         facts({
+          trip: { ...trip, meetingPointLabel: "North pier" },
           sites: ["Palancar Reef", "Palancar Reef", "Columbia"],
           packing: { personal: ["mask"], bring: ["Reef-safe sunscreen"] },
           changes: [
@@ -238,15 +241,19 @@ describe("buildReadySnapshot", () => {
               kind: "meeting_point",
               source: "shop",
               occurredAt: new Date(Date.UTC(2026, 10, 1, 9, 0)),
-              beforeValue: {},
-              afterValue: { meetingPointLabel: "North pier" },
-            } as never,
+              beforeValue: tripArrivalSnapshot({ arrivalLandmark: "Blue awning" }),
+              afterValue: tripArrivalSnapshot({
+                meetingPointLabel: "North pier",
+                arrivalLandmark: "Blue awning",
+              }),
+              seq: 1,
+            },
           ],
           flySafe: {
-            reason: "single",
-            from: new Date(Date.UTC(2026, 10, 3, 17, 0)),
-            hours: 18,
-          } as never,
+            reason: "dives_planned",
+            from: new Date(Date.UTC(2026, 10, 3, 18, 0)),
+            hours: 24,
+          },
         }),
       );
       expect(saved).toContain("Planned sites");
@@ -254,9 +261,11 @@ describe("buildReadySnapshot", () => {
       expect(saved).toContain("Columbia");
       expect(saved).toContain("Reef-safe sunscreen");
       expect(saved).toContain("What changed");
-      expect(saved).toContain("North pier");
+      expect(saved).toContain(
+        "Meeting point: North pier (Changed by the shop on Nov 1, 4:00 AM EST)",
+      );
       expect(saved).toContain("Flying home soon?");
-      expect(saved).toContain("18 hours");
+      expect(saved).toContain("24 hours");
     });
 
     it("voices the open items in the page's language", () => {

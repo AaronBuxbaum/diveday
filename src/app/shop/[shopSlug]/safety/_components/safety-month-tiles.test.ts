@@ -10,6 +10,7 @@ function month(crew: Partial<SafetyMonth>): SafetyMonth {
   return {
     rollCallsClosed: 3,
     departuresBack: 3,
+    boatsBack: 3,
     boardedAtDock: 8,
     unmarkedAtDock: 0,
     certOverrides: 0,
@@ -24,7 +25,7 @@ function month(crew: Partial<SafetyMonth>): SafetyMonth {
     noCrewDepartures: [],
     noCrewOnRecord: false,
     ...crew,
-  } as unknown as SafetyMonth;
+  };
 }
 
 function tiles(safety: SafetyMonth, staffingHref: string | null = "/shop/blue-mantis/staffing") {
@@ -76,6 +77,7 @@ describe("the month's crew tile", () => {
   it("does not claim that unavailable history is credentialed", () => {
     const tile = crewTile(
       month({
+        boatsBack: 2,
         crewSailings: 2,
         unknownCredentialSailings: 2,
         crewCredentialStates: [{ personId: "a", credentialed: false }],
@@ -109,6 +111,8 @@ describe("the month's crew tile", () => {
 it("includes all yearly figures and links the lists that have entries", () => {
   const figures = tiles(
     month({
+      boatsBack: 1,
+      rollCallsClosed: 2,
       openRollCalls: [{}] as SafetyMonth["openRollCalls"],
       noCrewDepartures: [{}] as SafetyMonth["noCrewDepartures"],
     }),

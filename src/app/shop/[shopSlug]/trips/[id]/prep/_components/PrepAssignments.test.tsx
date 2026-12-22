@@ -229,7 +229,7 @@ describe("an assigned unit that needs care", () => {
     serviceConcern: boolean;
     status?: "in_service" | "needs_service";
     serviceNote?: string | null;
-  }) {
+  }): TripPrep {
     const base = prepFor();
     return {
       ...base,
@@ -251,9 +251,10 @@ describe("an assigned unit that needs care", () => {
               checkedOutAt: null,
               status: "in_service",
               serviceNote: null,
+              thicknessMm: null,
               ...unit,
             },
-          ] as never,
+          ],
           wanted: [],
           handedOver: false,
           needsStaffFit: null,

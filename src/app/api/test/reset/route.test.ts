@@ -1,6 +1,8 @@
 import type { SQL } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { callArgs } from "@/test/mock-calls";
+import { SENTINEL_DB } from "@/test/sentinel-db";
+import { aShop } from "@/test/shop";
 import "@/test/harness";
 import { PgDialect } from "drizzle-orm/pg-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -21,7 +23,9 @@ import { POST } from "./route";
 
 // `execute` is what the route reclaims dead tuples through; a bare object would make that call
 // throw into the route's own catch and the assertion below would pass for the wrong reason.
-const FAKE_DB = { fake: "db", execute: vi.fn<(query: SQL) => Promise<void>>() };
+const FAKE_DB = Object.assign({}, SENTINEL_DB, {
+  execute: vi.fn<(query: SQL) => Promise<void>>(),
+});
 const secret = "e2e-test-secret";
 
 /** The statement the route reclaimed dead tuples with. */
@@ -39,11 +43,11 @@ function resetRequest(authorization?: string) {
 beforeEach(() => {
   vi.stubEnv("DATABASE_URL", "");
   vi.stubEnv("DIVEDAY_E2E_SECRET", secret);
-  FAKE_DB.execute.mockReset().mockResolvedValue(undefined as never);
-  vi.mocked(getDb).mockResolvedValue(FAKE_DB as never);
+  FAKE_DB.execute.mockReset().mockResolvedValue();
+  vi.mocked(getDb).mockResolvedValue(FAKE_DB);
   vi.mocked(getShopBySlug)
     .mockReset()
-    .mockResolvedValue({ id: "shop_1", isDemo: true } as never);
+    .mockResolvedValue(aShop({ id: "shop_1", isDemo: true }));
   vi.mocked(resetDemoFromSnapshot)
     .mockReset()
     .mockResolvedValue({ mode: "snapshot", wrote: ["bookings", "trips"] });
@@ -141,7 +145,7 @@ describe("POST /api/test/reset — auth gate (specialist-optimization-audit-2026
   });
 
   it("leaves a shop that is not a demo alone", async () => {
-    vi.mocked(getShopBySlug).mockResolvedValue({ id: "shop_1", isDemo: false } as never);
+    vi.mocked(getShopBySlug).mockResolvedValue(aShop({ id: "shop_1", isDemo: false }));
     const response = await POST(resetRequest(`Bearer ${secret}`));
     expect(response.status).toBe(200);
     expect(resetDemoFromSnapshot).not.toHaveBeenCalled();

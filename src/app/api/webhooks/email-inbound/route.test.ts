@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import "@/test/harness";
+import { SENTINEL_DB as FAKE_DB } from "@/test/sentinel-db";
 
 vi.mock("@/db/messages/inbound-messages", () => ({
   recordInboundMessage: vi.fn(),
@@ -47,7 +48,6 @@ const { verifySnsMessage, confirmSnsSubscription } = sns;
 
 import { POST } from "./route";
 
-const FAKE_DB = { fake: "db" };
 const TOPIC = "arn:aws:sns:us-east-1:123456789012:diveday-ses-inbound-mail";
 const TOKEN = "3f2504e0-4f89-41d3-9a0c-0305e82c3301";
 const SHOP_ID = "3f2504e0-4f89-41d3-9a0c-0305e82c3302";
@@ -115,9 +115,7 @@ const read = vi.fn();
 beforeEach(() => {
   vi.stubEnv("EMAIL_INBOUND_SNS_TOPIC_ARN", TOPIC);
   vi.stubEnv("EMAIL_INBOUND_DOMAIN", "inbound.ses.dive.day");
-  vi.mocked(getDb)
-    .mockReset()
-    .mockResolvedValue(FAKE_DB as never);
+  vi.mocked(getDb).mockReset().mockResolvedValue(FAKE_DB);
   vi.mocked(recordInboundMessage)
     .mockReset()
     .mockResolvedValue({ status: "recorded", id: "im1", personId: "p1" });

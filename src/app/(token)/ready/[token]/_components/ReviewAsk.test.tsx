@@ -42,7 +42,12 @@ describe("ReviewAsk", () => {
       <ReviewAsk
         t={t}
         notice={{ tone: "success", key: "reviews.savedPublished" }}
-        ownReview={{ rating: 4, comment: "Great crew" } as never}
+        ownReview={{
+          rating: 4,
+          comment: "Great crew",
+          crewThanks: null,
+          crewThanksChoice: null,
+        }}
         crewChoices={[]}
         stepsBack={false}
         action={noop}
@@ -78,7 +83,12 @@ describe("ReviewAsk", () => {
       <ReviewAsk
         t={t}
         notice={undefined}
-        ownReview={{ rating: 5, crewThanks: null, crewThanksChoice: "b".repeat(22) } as never}
+        ownReview={{
+          rating: 5,
+          comment: null,
+          crewThanks: null,
+          crewThanksChoice: "b".repeat(22),
+        }}
         crewChoices={crewChoices}
         stepsBack={false}
         action={noop}

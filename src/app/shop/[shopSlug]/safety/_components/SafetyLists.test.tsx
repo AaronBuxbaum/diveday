@@ -6,7 +6,19 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import { SafetyLists } from "./SafetyLists";
 
 const t = staffTranslator("en-US");
-const month = {
+const month: SafetyMonth = {
+  departuresBack: 3,
+  rollCallsClosed: 2,
+  boardedAtDock: 12,
+  unmarkedAtDock: 0,
+  certOverrides: 0,
+  crewSailings: 2,
+  crewCredentialStates: [{ personId: "p1", credentialed: false }],
+  unrecordedSailings: 2,
+  checkedSailings: 0,
+  unknownCredentialSailings: 0,
+  noCrewOnRecord: false,
+  boatsBack: 3,
   openRollCalls: [
     {
       tripId: "t1",
@@ -20,8 +32,8 @@ const month = {
   ],
   lapsedSailings: [],
   unrecordedCrew: [{ personId: "p1", name: "Zoe Zed", sailings: 2 }],
-} as unknown as SafetyMonth;
-const incidents = [
+};
+const incidents: IncidentReportLine[] = [
   {
     id: "i1",
     tripId: "t1",
@@ -30,9 +42,10 @@ const incidents = [
     kind: null,
     severity: null,
     at: new Date("2026-10-03T15:00:00Z"),
+    occurredAt: new Date("2026-10-03T15:00:00Z"),
     createdByName: "Ana",
   },
-] as unknown as IncidentReportLine[];
+];
 
 function render(paper: boolean) {
   return renderToStaticMarkup(

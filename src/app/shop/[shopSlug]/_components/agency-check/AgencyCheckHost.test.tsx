@@ -9,6 +9,7 @@ import type {
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { AgencyCheckableCard } from "@/lib/certifications/agency-check-queue";
 import { router } from "@/test/client-navigation";
+import { callArgs } from "@/test/mock-calls";
 import { AgencyCheckAll } from "./AgencyCheckAll";
 import { AgencyCheckHost, AgencyListedOffersSlot, agencyCheckCardsToRun } from "./AgencyCheckHost";
 import { AgencyCheckRow } from "./AgencyCheckRow";
@@ -108,16 +109,15 @@ function withExtension() {
   document.documentElement.setAttribute("data-diveday-cert-check", "1.8.0");
 }
 
+type HostProps = Parameters<typeof AgencyCheckHost>[0];
+type AddListedAction = NonNullable<HostProps["addListedAction"]>;
+
 /** A departure of these cards, one row per diver, under one host. */
 function renderDeparture(
   cards: AgencyCheckableCard[],
   answer: (personId: string, formData: FormData) => AgencyCheckResult | Promise<AgencyCheckResult>,
   options: {
-    addListed?: (
-      personId: string,
-      previous: AgencyListedAddResult,
-      formData: FormData,
-    ) => Promise<AgencyListedAddResult>;
+    addListed?: AddListedAction;
     offersAt?: "row" | "slot";
   } = {},
 ) {
@@ -566,9 +566,7 @@ describe("the other cards a match's page lists", () => {
     const held = new Promise<void>((resolve) => {
       release = resolve;
     });
-    const addListed = vi.fn(
-      async (): Promise<AgencyListedAddResult> => ({ ok: true, added: ["deep"] }),
-    );
+    const addListed = vi.fn<AddListedAction>(async () => ({ ok: true, added: ["deep"] }));
     renderDeparture(
       [card(1), card(2)],
       async (personId) => {
@@ -605,7 +603,7 @@ describe("the other cards a match's page lists", () => {
       fireEvent.click(offer.getByRole("button", { name: "Add" }));
     });
     expect(addListed).toHaveBeenCalledTimes(1);
-    const [personId, , form] = addListed.mock.calls[0] as unknown as [string, null, FormData];
+    const [personId, , form] = callArgs(addListed);
     expect(personId).toBe("person-1");
     expect(form.get("certificationId")).toBe("card-1");
     expect(form.get("pageText")).toBe("page for Number1");
@@ -682,14 +680,12 @@ describe("AgencyCheckRow with a nitrox card beside a level card", () => {
   it("words each button by its card, and posts the table with the check and the Undo", async () => {
     withExtension();
     vi.mocked(requestAgencyPage).mockResolvedValue({ ok: true, pageText: "page" });
-    const action = vi.fn(
-      async (): Promise<AgencyCheckResult> => ({
-        ok: true,
-        verdict: "match",
-        effect: "certified",
-        undo: { certificationId: "card-nitrox" },
-      }),
-    );
+    const action = vi.fn<HostProps["action"]>(async () => ({
+      ok: true,
+      verdict: "match",
+      effect: "certified",
+      undo: { certificationId: "card-nitrox" },
+    }));
     render(
       <AgencyCheckHost action={action} copies={copies} pauseMs={0} locale="en-US" timeZone="UTC">
         <AgencyCheckRow personId="person-1" cards={[level, nitrox]} />
@@ -700,7 +696,7 @@ describe("AgencyCheckRow with a nitrox card beside a level card", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Check Nitrox with NAUI" }));
     });
-    const [, , posted] = action.mock.calls[0] as unknown as [string, unknown, FormData];
+    const [, , posted] = callArgs(action);
     expect(posted.get("certificationId")).toBe("card-nitrox");
     expect(posted.get("cardType")).toBe("nitrox");
 
@@ -708,7 +704,7 @@ describe("AgencyCheckRow with a nitrox card beside a level card", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Check with NAUI" }));
     });
-    const [, , levelPosted] = action.mock.calls[1] as unknown as [string, unknown, FormData];
+    const [, , levelPosted] = callArgs(action, 1);
     expect(levelPosted.has("cardType")).toBe(false);
   });
 });

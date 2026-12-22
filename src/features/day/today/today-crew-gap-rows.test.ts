@@ -14,20 +14,20 @@ import { shopClock } from "@/features/day/shop-clock";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { aBoardCourse, anUpcomingTrip } from "@/test/upcoming-trip";
 import type { TodayAction } from "./today";
 import { pushCrewGapRows } from "./today-crew-gap-rows";
 import { getTodayWork } from "./today-reader";
 import { NOW, rowsContext } from "./today-rows-test-fixtures";
 
-const trip = {
+const trip = anUpcomingTrip({
   id: "trip-1",
   title: "Two-Tank Reef",
   startsAt: new Date(NOW.getTime() + 24 * 3_600_000),
-  course: null,
+  endsAt: new Date(NOW.getTime() + 28 * 3_600_000),
   booked: 8,
   bookedDivers: 8,
-  selfGuided: false,
-} as never;
+});
 const where = {
   trip,
   when: "8:00 AM",
@@ -53,7 +53,7 @@ describe("pushCrewGapRows", () => {
     const actions: TodayAction[] = [];
     pushCrewGapRows(actions, rowsContext({ courseCrewCounts: new Map() }), {
       ...where,
-      trip: { ...(trip as object), selfGuided: true } as never,
+      trip: { ...trip, selfGuided: true },
     });
     expect(actions).toEqual([]);
   });
@@ -63,18 +63,20 @@ describe("pushCrewGapRows", () => {
     const intro = { agency: "PADI", minimumCertificationLevel: null, isIntroCourse: true };
     const crew = { instructorCount: 1, assistantCount: 0 };
     const one = { ...crew, lapsed: [], roster: crew };
-    const detail = (diveMode: string, booked: number) => {
+    const detail = (diveMode: "boat" | "pool", booked: number) => {
       const actions: TodayAction[] = [];
+      const course = aBoardCourse(intro);
       const session = {
-        ...(trip as object),
-        course: intro,
+        ...trip,
+        courseId: course.id,
+        course,
         diveMode,
         booked,
         bookedDivers: booked,
       };
       pushCrewGapRows(actions, rowsContext({ courseCrewCounts: new Map([["trip-1", one]]) }), {
         ...where,
-        trip: session as never,
+        trip: session,
       });
       return actions.find((row) => row.kind === "instructor_missing")?.detail;
     };

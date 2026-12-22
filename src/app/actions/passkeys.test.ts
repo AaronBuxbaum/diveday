@@ -4,6 +4,7 @@ import { signInAtFakeGate } from "@/test/fake-session";
 import { requestWith } from "@/test/harness";
 import "@/test/fake-rate-limit";
 import "@/test/fake-request-ip";
+import { SENTINEL_DB } from "@/test/sentinel-db";
 
 vi.mock("@/lib/accounts/pending-sign-in", () => ({
   readPendingHandle: vi.fn(() => "handle"),
@@ -70,5 +71,5 @@ beforeEach(() => {
     userAccountId: "account-1",
     sessionId: "session-1",
   });
-  vi.mocked(getDb).mockResolvedValue({ db: "handle" } as never);
+  vi.mocked(getDb).mockResolvedValue(SENTINEL_DB);
 });

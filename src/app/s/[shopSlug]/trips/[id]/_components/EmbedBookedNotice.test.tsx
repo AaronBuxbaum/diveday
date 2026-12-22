@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
+
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { aPerson } from "@/test/diver-profile";
 import { renderDiver } from "@/test/intl";
+import { aBooking } from "@/test/roster";
 import { aShop } from "@/test/shop";
 import { aTrip } from "@/test/trip";
 import { EmbedBookedNotice } from "./EmbedBookedNotice";
@@ -28,10 +31,10 @@ const trip = aTrip({
   plannedDives: 2,
 });
 
-const confirmed = {
-  booking: { id: "booking-1", wantsNitrox: false },
-  person: { id: "person-1", fullName: "Ingrid Vogel", email: null },
-} as unknown as Confirmed;
+const confirmed: Confirmed = {
+  booking: aBooking(),
+  person: aPerson({ fullName: "Ingrid Vogel" }),
+};
 
 const readyRoute = "/ready/c1.AAAAAAAAAAAAAAAAAAAAAA.tag";
 

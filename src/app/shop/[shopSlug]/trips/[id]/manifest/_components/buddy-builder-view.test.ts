@@ -15,6 +15,12 @@ const manifest = tripManifest({
   crew: [crewMember()],
 });
 
+const teammate = (bookingId: string, fullName: string) => ({
+  kind: "diver" as const,
+  bookingId,
+  fullName,
+});
+
 const NAMES = new Map([
   ["b-1", "Ana Ruiz"],
   ["b-2", "Ben Okafor"],
@@ -226,9 +232,9 @@ describe("buddyBuilderView", () => {
     const { buddyTeamLabel } = view();
     expect(buddyTeamLabel([])).toBeNull();
     const label = buddyTeamLabel([
-      { teamId: "a", others: [{ fullName: "Ana Ruiz" }, { fullName: "Ben Okafor" }] },
-      { teamId: "b", others: [{ fullName: "Ana Ruiz" }] },
-    ] as never);
+      { teamId: "a", others: [teammate("b-1", "Ana Ruiz"), teammate("b-2", "Ben Okafor")] },
+      { teamId: "b", others: [teammate("b-1", "Ana Ruiz")] },
+    ]);
     expect(label).toBe(t("shared.buddyTeam.with", { names: "Ana Ruiz and Ben Okafor" }));
   });
 

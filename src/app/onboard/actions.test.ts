@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { request } from "@/test/harness-state";
+import { unreachableDb } from "@/test/staff-session";
 import "@/test/fake-next-server";
-import { getDb } from "@/db/client";
+import { type AppDb, getDb } from "@/db/client";
 import { authApi } from "@/test/fake-sign-in";
 import "@/test/harness";
 
@@ -23,7 +25,6 @@ import "@/test/harness";
 // The first day the form's two optional fields describe.
 vi.mock("@/features/shop-setup/first-day/store", () => ({ createFirstDay: vi.fn() }));
 
-import { cookies } from "next/headers";
 import { recordSetupRequest } from "@/features/reports/funnel";
 import { createFirstDay } from "@/features/shop-setup/first-day/store";
 import { issueSetupLink } from "@/features/shop-setup/setup-links";
@@ -32,12 +33,10 @@ import { SETUP_LINK_COOKIE } from "@/lib/shop-setup/setup-links";
 import { unseededTestDb } from "@/test/db";
 import "@/test/fake-rate-limit";
 import "@/test/fake-request-ip";
-import { onboardAction } from "./actions";
-
-type cookieJar = typeof import("@/test/next-headers").cookieJar;
 
 import { eq } from "drizzle-orm";
 import { peopleWithRemoved, shops, userAccounts } from "@/db/schema";
+import { onboardAction } from "./actions";
 
 /**
  * Shaped like a minted token (43 base64url characters), so the action judges it as a link and gets
@@ -73,7 +72,7 @@ async function submittedError(ownerEmail: string): Promise<string> {
 beforeEach(() => {
   vi.mocked(getDb)
     .mockReset()
-    .mockResolvedValue(undefined as never);
+    .mockResolvedValue(unreachableDb<AppDb>("no database is wired up here"));
   // The pass-through cases below deliberately reach a db handle that isn't there and bounce with
   // `create_failed`; that is the assertion, and its logged stack is noise.
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -107,7 +106,7 @@ describe("onboardAction without a setup link", () => {
   });
 
   it("does not echo a value that is not a token when the rate limit bounces the request", async () => {
-    vi.mocked(checkRateLimit).mockResolvedValueOnce({ allowed: false } as never);
+    vi.mocked(checkRateLimit).mockResolvedValueOnce({ allowed: false, retryAfterMs: 1000 });
     const form = onboardForm("owner@no-key.example");
     form.set("setup", "attacker-chosen-value");
     expect(await redirectTarget(form)).toBe("/onboard");
@@ -128,7 +127,7 @@ describe("onboardAction without a setup link", () => {
     expect(params.has("ownerEmail")).toBe(false);
     expect(params.get("ownerName")).toBe("Marisol Vega");
 
-    const jar = (await cookies()) as unknown as ReturnType<cookieJar>;
+    const jar = request.cookies;
     expect(jar.get(SETUP_LINK_COOKIE)?.value).toBe(SHAPED_TOKEN);
     expect(jar.options[SETUP_LINK_COOKIE]).toMatchObject({
       httpOnly: true,

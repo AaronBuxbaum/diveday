@@ -2,7 +2,6 @@ import { eq, sql } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import "@/test/harness";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
-import type { DiveDaySession } from "@/db/accounts/auth";
 import { getTripManifest } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
 import { rollCallEventsBothSubjects, tripsWithDeleted } from "@/db/schema";
@@ -31,9 +30,7 @@ import { buildOfflineManifestCopies } from "./index";
  */
 beforeAll(() => vi.stubEnv("DIVEDAY_OFFLINE_ROLL_CALL_WITNESS", "1"));
 afterAll(() => vi.unstubAllEnvs());
-const { auth } = (await import("@/db/accounts/auth")) as unknown as {
-  auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
-};
+const auth = vi.mocked((await import("@/db/accounts/auth")).auth);
 
 import { POST } from "@/app/api/offline-manifests/sync/route";
 

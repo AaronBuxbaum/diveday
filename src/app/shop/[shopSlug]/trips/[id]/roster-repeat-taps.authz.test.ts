@@ -123,7 +123,10 @@ describe("removing a paid diver twice", () => {
       .where(eq(bookings.status, "booked"))
       .limit(1);
     const bookingId = await paidBookingId(db, shop.id, tripId);
-    vi.mocked(refundBookingOnCancellation).mockResolvedValue({ status: "refunded" } as never);
+    vi.mocked(refundBookingOnCancellation).mockResolvedValue({
+      status: "refunded",
+      amountCents: 12_000,
+    });
     vi.mocked(trackEvent).mockClear();
     await signInAsPerson(owner);
     const post = () => {

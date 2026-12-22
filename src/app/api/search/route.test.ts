@@ -18,10 +18,7 @@ const ctx = fileScopedShopContext();
 // `requestLocale` reads `next/headers`' `headers()`, which only resolves inside a real Next request
 // scope — absent here since the route is invoked directly.
 
-const authModule = (await import("@/db/accounts/auth")) as unknown as {
-  auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
-};
-const auth = authModule.auth;
+const { auth } = await import("@/db/accounts/auth");
 
 import { GET } from "./route";
 

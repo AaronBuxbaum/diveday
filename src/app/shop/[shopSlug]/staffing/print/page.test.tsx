@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EMPTY_DB } from "@/test/sentinel-db";
 import "@/test/fake-i18n-request";
 import { getDb } from "@/db/client";
-import type { StaffingView } from "@/features/crew-and-boats/staffing/store";
 import { signInAtFakeGate } from "@/test/fake-session";
 import { redirectedTo } from "@/test/harness";
 import StaffingPrintPage from "./page";
@@ -61,6 +60,9 @@ beforeEach(() => {
         shifts: [
           {
             id: "shift-1",
+            shopId: "shop-1",
+            personId: PERSON_ID,
+            createdAt: new Date("2026-10-01T12:00:00Z"),
             startsAt: new Date("2026-10-29T11:00:00Z"),
             endsAt: new Date("2026-10-29T19:00:00Z"),
             note: null,
@@ -71,7 +73,7 @@ beforeEach(() => {
     ],
     crewGaps: { departures: 0, needCrew: 0 },
     gapTrips: [],
-  } as unknown as StaffingView);
+  });
   awayRead.mockResolvedValue({ blocks: [], canManageStaffAccounts: true });
 });
 

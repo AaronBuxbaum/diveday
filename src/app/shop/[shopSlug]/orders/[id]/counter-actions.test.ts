@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
+import { aCounterPaidOrder } from "@/test/diver-money";
 import "@/test/fake-analytics";
 import { orders, peopleWithRemoved, personRoles, shops } from "@/db/schema";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
@@ -89,7 +90,7 @@ describe("record payment on a demo shop", () => {
       const { shop, personId, orderId, back } = await as({ demo: true });
       vi.mocked(recordDemoPaymentOnOpenOrder).mockResolvedValueOnce({
         ok: true,
-        order: { id: orderId } as never,
+        order: aCounterPaidOrder({ id: orderId, shopId: shop.id, collection }),
       });
       const held = await holdCounterPaymentAction(form({ orderId, collection }));
       expect(held).toMatchObject({ ok: true, collection });

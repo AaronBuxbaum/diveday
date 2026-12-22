@@ -2,6 +2,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
+import { EMPTY_DB as db } from "@/test/sentinel-db";
 
 vi.mock("@/features/trips/series-next", () => ({
   nextPublicTripInSeries: vi.fn(async () => null),
@@ -12,7 +13,6 @@ const { cancelledNotice } = await import("./CancelledNotice");
 const { ForgetReadyCopy } = await import("./ForgetReadyCopy");
 
 const t = diverTranslator("en-US");
-const db = {} as never;
 
 afterEach(cleanup);
 

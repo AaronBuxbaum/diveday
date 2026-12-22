@@ -1,6 +1,8 @@
 // @vitest-environment node
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { shopByIdCached } from "@/db/shop-setup/shops";
+import type { ImportSummary } from "@/features/records/import";
 import { commitContactImport } from "@/features/records/import/store";
 import { signInAtFakeGate } from "@/test/fake-session";
 import { EMPTY_DB } from "@/test/sentinel-db";
@@ -60,9 +62,35 @@ describe("the contacts importer's today", () => {
     "Hana Kobayashi,hana@example.com,2026-10-23,Two-tank Molasses Reef,FH-1",
   ].join("\n");
 
+  const NOTHING_IMPORTED: ImportSummary = {
+    peopleCreated: 0,
+    peopleUpdated: 0,
+    rowsMerged: 0,
+    cardsAdded: 0,
+    cardsSkippedExisting: 0,
+    specialtyAdded: 0,
+    specialtySkippedExisting: 0,
+    cardsHeldByAnotherDiver: 0,
+    nitroxAdded: 0,
+    nitroxSkippedExisting: 0,
+    waiversAdded: 0,
+    waiversSkippedExisting: 0,
+    waiversSkippedMedicalHold: 0,
+    waiversSkippedNoTemplate: 0,
+    waiverDocumentsFailed: 0,
+    receiptDocumentsFailed: 0,
+    visitsAdded: 0,
+    visitsSkippedExisting: 0,
+    paymentHistoryAdded: 0,
+    paymentHistorySkippedExisting: 0,
+    notesAdded: 0,
+    sizesDeclined: 0,
+    rowsSkipped: 0,
+  };
+
   beforeEach(() => {
     vi.stubEnv("DIVEDAY_CLOCK", "2026-10-22T20:00:00Z");
-    vi.mocked(commitContactImport).mockResolvedValue({} as never);
+    vi.mocked(commitContactImport).mockResolvedValue(NOTHING_IMPORTED);
   });
   afterEach(() => vi.unstubAllEnvs());
 

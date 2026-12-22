@@ -9,7 +9,9 @@ import {
   flaggedMedicalPrompts,
   RSTC_QUESTIONNAIRE,
 } from "@/lib/waivers/medical";
+import { aRentalFit } from "@/test/diver-profile";
 import { aReadinessRow } from "@/test/readiness-row";
+import { aWaiverRecord } from "@/test/waiver-record";
 import { rowIdentity } from "./roster-row-identity";
 import {
   deepRow,
@@ -33,51 +35,29 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
   })();
   const flaggedPrompt = flaggedMedicalPrompts(flaggedAnswers)[0] as string;
 
-  const heldWaiver = {
-    waiver: {
-      id: "w-hold",
-      status: "medical_review",
-      completedAt: null,
-      medicalClearedAt: null,
-      medicalClearanceDeclinedAt: null,
-      signatureMethod: "digital",
-      expiresAt: new Date("2027-08-20T15:00:00Z"),
-      medicalAnswers: flaggedAnswers,
-    },
-  } as unknown as WaiverByBooking extends Map<string, infer V> ? V : never;
+  const heldRelease = aWaiverRecord({
+    id: "w-hold",
+    status: "medical_review",
+    medicalAnswers: flaggedAnswers,
+  });
+  const heldWaiver = aReadinessRow({ waiver: heldRelease, bookingWaiver: heldRelease });
 
   const matched = entry("u", "Marisol Vega", {
     dateOfBirth: "2012-05-04",
     emergencyContactName: "Pilar Vega",
     emergencyContactPhone: "+34 600 111 222",
   });
-  const rentalFit = new Map([
+  const rentalFit: RentalFitByBooking = new Map([
     [
       "u",
-      {
+      aRentalFit({
         rentsWetsuit: true,
         wetsuitSize: "5 mm / M",
         bootSize: "42",
-        rentsBcd: false,
-        rentsRegulator: false,
-        rentsMask: false,
-        rentsFins: false,
-        rentsWeights: false,
-        rentsDiveComputer: false,
-        rentsGopro: false,
-        rentsDrysuit: false,
-        rentsHood: false,
-        rentsGloves: false,
-        rentsTorch: false,
-        rentsSmb: false,
-        bcdSize: null,
-        finSize: null,
-        weightPreference: null,
-        needsStaffFitAt: null,
-        needsStaffFitNote: null,
-      },
+        fitStatedAt: new Date("2026-08-01T09:00:00Z"),
+      }),
     ],
-  ]) as unknown as RentalFitByBooking;
+  ]);
 
   const unconfirmed = new Map([
     ["u", readinessRow("blocked", [{ code: "identity_unconfirmed", params: undefined }])],

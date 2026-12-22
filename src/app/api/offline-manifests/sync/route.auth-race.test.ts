@@ -2,7 +2,6 @@ import { eq, sql } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import "@/test/harness";
 import { beforeEach, expect, it, vi } from "vitest";
-import type { DiveDaySession } from "@/db/accounts/auth";
 import { getTripManifest } from "@/db/boarding/manifests";
 import {
   bookingArrivalEvents,
@@ -18,9 +17,7 @@ import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
-const { auth } = (await import("@/db/accounts/auth")) as unknown as {
-  auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
-};
+const auth = vi.mocked((await import("@/db/accounts/auth")).auth);
 
 import { POST } from "./route";
 

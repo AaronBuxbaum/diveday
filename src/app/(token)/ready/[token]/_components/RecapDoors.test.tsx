@@ -123,7 +123,7 @@ describe("a quiet door", () => {
 
 describe("the photo door's limit", () => {
   it("offers no picker once the shop's limit is reached", () => {
-    const photos = [{ id: "p1", imageUrl: "/blob/p1.jpg", caption: null }] as never;
+    const photos = [{ id: "p1", imageUrl: "/blob/p1.jpg", caption: null }];
     render(
       <ul>
         <PhotoDoor
@@ -169,7 +169,7 @@ describe("the tip door", () => {
   });
 
   it("keeps a paid tip's thanks after the shop disconnects its payments", () => {
-    tipDoor({ canTip: false, tip: { status: "paid", amountCents: 2000 } as never });
+    tipDoor({ canTip: false, tip: { status: "paid", amountCents: 2000, checkoutUrl: null } });
     expect(screen.getByText("recap.tipPaid(Blue Mantis Divers)")).toBeTruthy();
     expect(document.querySelector("form")).toBeNull();
   });

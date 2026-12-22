@@ -5,6 +5,7 @@ import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/
 import { orders, shops } from "@/db/schema";
 import { setShopTaxEnabled } from "@/db/shop-setup/shops.test-support";
 import { fileScopedShopContext } from "@/test/db";
+import { anOrder } from "@/test/diver-money";
 import {
   redirectedTo,
   SEEDED_CAPTAIN_EMAIL,
@@ -191,7 +192,10 @@ describe("the integrations outbox after raising an invoice", () => {
     expect(dispatchIntegrationsAfterResponse).not.toHaveBeenCalled();
 
     const orderId = "00000000-0000-4000-8000-0000000000c1";
-    vi.mocked(createOrder).mockResolvedValueOnce({ ok: true, order: { id: orderId } } as never);
+    vi.mocked(createOrder).mockResolvedValueOnce({
+      ok: true,
+      order: anOrder({ id: orderId, shopId: shop.id, personId: customer }),
+    });
     expect(await redirectedTo(() => createOrderAction(invoiceFor(customer)))).toBe(
       `/shop/${shop.slug}/orders/${orderId}`,
     );

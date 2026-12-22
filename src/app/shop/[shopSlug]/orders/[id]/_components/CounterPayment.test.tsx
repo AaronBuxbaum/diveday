@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
+
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { router } from "@/test/client-navigation";
+import { aCounterPaidOrder } from "@/test/diver-money";
 import { RecordPaymentForm } from "./CounterPayment";
 
 // The forms post to server actions whose modules reach the database.
@@ -96,7 +98,10 @@ describe("RecordPaymentForm", () => {
       outcome: {
         kind: "counter_payment",
         demo: true,
-        outcome: { ok: true, order: { id: ORDER_ID } as never },
+        outcome: {
+          ok: true,
+          order: aCounterPaidOrder({ id: ORDER_ID, collection: "card_machine" }),
+        },
         redirectTo: "/shop/x/orders/1?notice=payment-recorded-demo",
       },
     });

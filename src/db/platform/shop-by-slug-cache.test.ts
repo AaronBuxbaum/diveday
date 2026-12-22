@@ -108,7 +108,7 @@ describe("the shipped reader has the shape the measurement covers", () => {
     // transaction handle or serve a pool-read row to a caller that must see
     // its own transaction's snapshot.
     expect(READER_LINES).toContain(
-      "export async function getShopBySlug(db: AppDb, slug: string) {",
+      "export async function getShopBySlug(db: AppDb, slug: string): Promise<Shop | null> {",
     );
     expect(READER_LINES).not.toMatch(/cache\(\s*getShopBySlug/);
     expect(READER_LINES).not.toMatch(/cache\(async \([^)]*\bdb\b[^)]*\)/);

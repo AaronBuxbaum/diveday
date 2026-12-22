@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { callArgs } from "@/test/mock-calls";
 import { fetchVercelSpend } from "./vercel";
 
 /**
@@ -47,10 +48,11 @@ describe("fetchVercelSpend — credentials", () => {
 
 describe("fetchVercelSpend — the request", () => {
   it("bounds the query to the current UTC calendar month and sends the bearer token", async () => {
-    const fetcher = vi.fn(async () => jsonl({ BilledCost: 1 }));
+    const fetcher = vi.fn<typeof fetch>(async () => jsonl({ BilledCost: 1 }));
     await fetchVercelSpend({ env, fetcher: fetcher, now });
 
-    const [url, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
+    const [url, init] = callArgs(fetcher);
+    if (!init) throw new Error("the request carried no options");
     expect(url).toContain("https://api.vercel.com/v1/billing/charges?");
     expect(url).toContain("teamId=team_x");
     expect(url).toContain("from=2026-08-01");

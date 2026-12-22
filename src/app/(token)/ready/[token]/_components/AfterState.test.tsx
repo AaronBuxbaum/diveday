@@ -774,7 +774,7 @@ describe("a diver already booked on a later boat", () => {
       <AfterState
         context={props({
           bookedNext: held,
-          nextDeparture: { title: "Night dive", when: "Fri, Oct 23" } as never,
+          nextDeparture: { title: "Night dive", when: "Fri, Oct 23" },
         })}
       />,
     );

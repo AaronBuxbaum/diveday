@@ -384,7 +384,7 @@ describe("the card and the rows it pins over", () => {
               timezone: "America/New_York",
               notesByBooking: new Map(),
               rollCallAction: vi.fn(async () => ({ ok: true }) as const),
-              addPrivateNoteAction: vi.fn(async () => undefined) as never,
+              addPrivateNoteAction: vi.fn(async () => undefined),
               rollCallButtonCopy: () => ({
                 errorRefusal: "Try again",
                 blockedMessage: "Still blocked",

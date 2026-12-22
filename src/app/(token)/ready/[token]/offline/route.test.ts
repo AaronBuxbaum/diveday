@@ -5,6 +5,7 @@ import { RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { checkRateLimit, refuseRateLimit } from "@/test/fake-rate-limit";
 import { CALLER_IP } from "@/test/fake-request-ip";
 import "@/test/harness";
+import { EMPTY_DB } from "@/test/sentinel-db";
 
 const verifyBookingCapability = vi.fn();
 const getReadyPageData = vi.fn();
@@ -229,5 +230,5 @@ it.each([true, false])(
 );
 
 beforeEach(() => {
-  vi.mocked(getDb).mockResolvedValue({} as never);
+  vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
 });

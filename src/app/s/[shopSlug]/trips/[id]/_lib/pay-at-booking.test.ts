@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { EMPTY_DB as db } from "@/test/sentinel-db";
 
 const account = vi.hoisted(() => ({ row: null as unknown, origin: "https://diveday.test" }));
 
@@ -14,7 +15,6 @@ const { payAtBookingFor } = await import("./pay-at-booking");
 
 const SHOP = { id: "shop-1", passThroughFee: null };
 const PRICED = { priceCents: 12_000, course: null };
-const db = {} as never;
 
 beforeEach(() => {
   account.row = { chargesEnabled: true };

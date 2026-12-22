@@ -13,7 +13,7 @@ describe("knownDiverFactLines", () => {
       [
         { kind: "waiver", keptAt },
         { kind: "contact", name: "Asha Sharma" },
-      ] as never,
+      ],
       t,
       where,
     );
@@ -35,15 +35,17 @@ describe("knownDiverPanelFor", () => {
   });
 
   it("carries the diver, their facts and the gear they took last time", () => {
-    const lastGear = { kinds: ["bcd" as const], nitrox: true };
+    const lastGear = { rentedKinds: ["bcd" as const], nitrox: true };
     const panel = knownDiverPanelFor(
       {
+        bookingId: "booking-1",
+        personId: "person-1",
         fullName: "Ana Ruiz",
         email: "ana@example.com",
         phone: null,
         facts: [{ kind: "waiver", keptAt }],
         lastGear,
-      } as never,
+      },
       t,
       input,
     );

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { reseedShopMoneyInCurrency } from "@/db/shop-setup/shops.test-support";
 import { fileScopedShopContext } from "@/test/db";
+import { callArgs } from "@/test/mock-calls";
 import {
   applyStripeAccountStatus,
   canAcceptPayments,
@@ -427,15 +428,15 @@ describe("the demo and the live platform key", () => {
     const { db, shop } = await shopContext();
     liveDeploymentWithDemo();
     await connected(db, shop.id, DEMO_ACCOUNT);
-    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ data: [] })));
-    const lookup = paymentSourceLookupFromEnvironment(process.env, fetchImpl as never, {
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response(JSON.stringify({ data: [] })));
+    const lookup = paymentSourceLookupFromEnvironment(process.env, fetchImpl, {
       livemode: false,
       db: async () => db,
     });
 
     expect(await lookup.findSource(DEMO_ACCOUNT, "pi_demo")).toEqual({ status: "none" });
-    const [, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
-    expect(init.headers).toMatchObject({ Authorization: `Bearer ${DEMO_KEY}` });
+    const [, init] = callArgs(fetchImpl);
+    expect(init?.headers).toMatchObject({ Authorization: `Bearer ${DEMO_KEY}` });
     vi.unstubAllEnvs();
   });
 

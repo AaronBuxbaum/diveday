@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
+
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { INSET_NOTE_BOX, INSET_NOTE_CLASS } from "@/components/ui/card";
+import { aStaffMember } from "@/test/staff-member";
 import { CrewSection, type CrewSectionCopy } from "./CrewSection";
 import type { StaffList } from "./types";
 
@@ -171,12 +173,7 @@ describe("CrewSection's empty states", () => {
 });
 
 function staffMember(id: string, fullName: string, roles: string[] = ["instructor"]) {
-  return {
-    // CrewSection only ever reads `person.id`/`person.fullName` off this —
-    // the full `people` row shape isn't exercised here.
-    person: { id, fullName } as unknown as StaffList[number]["person"],
-    roles,
-  } satisfies StaffList[number];
+  return aStaffMember({ id, fullName }, roles);
 }
 
 it("shows the assigned crew portrait beside the name and keeps a name-only fallback", () => {

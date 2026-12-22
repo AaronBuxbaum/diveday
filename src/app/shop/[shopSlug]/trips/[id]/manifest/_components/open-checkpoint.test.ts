@@ -50,7 +50,7 @@ describe("openCheckpoint", () => {
     const held = diver({
       identityClaim: { bookedAs: "Maria" },
       emergencyContactName: "Matched Person",
-    } as never);
+    });
     const page = opened(
       openCheckpoint(
         [tripManifest({ checkpoint: "departure", divers: [held] })],

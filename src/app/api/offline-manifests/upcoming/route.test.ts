@@ -38,10 +38,7 @@ const ctx = fileScopedShopContext();
 // directly. An empty header set negotiates down to the shop's default
 // locale, same as a real request that sends no Accept-Language.
 
-const authModule = (await import("@/db/accounts/auth")) as unknown as {
-  auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
-};
-const auth = authModule.auth;
+const { auth } = await import("@/db/accounts/auth");
 
 import { GET } from "./route";
 

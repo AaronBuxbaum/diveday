@@ -4,6 +4,7 @@ import { getDb } from "@/db/client";
 import { requireStaffSession } from "@/features/accounts/session";
 import { signInAtFakeGate } from "@/test/fake-session";
 import { redirectedTo } from "@/test/harness";
+import { SENTINEL_DB } from "@/test/sentinel-db";
 
 const mocks = vi.hoisted(() => ({ read: vi.fn(), shop: vi.fn() }));
 vi.mock("@/db/shop-setup/shops", () => ({ shopByIdCached: mocks.shop }));
@@ -12,7 +13,7 @@ vi.mock("@/db/sites/dive-sites", () => ({ getGlobalDiveSiteTemplate: mocks.read 
 import { catalogPinDetailsAction } from "./catalog-pin-actions";
 
 beforeEach(() => {
-  vi.mocked(getDb).mockResolvedValue("db" as never);
+  vi.mocked(getDb).mockResolvedValue(SENTINEL_DB);
   vi.clearAllMocks();
   signInAtFakeGate("captain", { personId: "p", shop: { id: "s", slug: "demo" } });
   mocks.shop.mockResolvedValue({ id: "s", defaultLocale: "en-US", depthUnit: "m" });
@@ -25,7 +26,7 @@ describe("catalog detail action", () => {
   it("gates the shop live before the current published template read", async () => {
     const result = await catalogPinDetailsAction("reef");
     expect(requireStaffSession).toHaveBeenCalledOnce();
-    expect(mocks.read).toHaveBeenCalledExactlyOnceWith("db", "reef");
+    expect(mocks.read).toHaveBeenCalledExactlyOnceWith(SENTINEL_DB, "reef");
     expect(result?.description).toHaveLength(360);
     expect(Object.keys(result ?? {})).toEqual(["details", "description"]);
   });
