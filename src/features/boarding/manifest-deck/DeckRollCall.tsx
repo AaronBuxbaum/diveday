@@ -21,7 +21,7 @@ import {
 import { DeckDiverRow } from "./DiverRollCall";
 import { offlineDiverRowFacts } from "./diver-row-facts";
 import { PendingRollCallWarning } from "./PendingRollCallWarning";
-import type { OfflineStatement } from "./queue-roll-call";
+import { type OfflineStatement, refusedRollCallTaps } from "./queue-roll-call";
 import type { OfflineTripView } from "./trip-view";
 
 function receiptEvidenceId(state: OfflineTripView["localStates"][number]): string | undefined {
@@ -95,13 +95,13 @@ function SavedPersonButton({
   label: string;
   disabled: boolean;
 }) {
-  const { record, toast } = useDeckRecord(controls);
+  const { deck, record, toast } = useDeckRecord(controls);
   const [pending, setPending] = useState(false);
   return (
     <>
       <button
         type="button"
-        disabled={disabled || pending}
+        disabled={disabled || pending || deck?.held === true}
         aria-busy={pending}
         className={buttonClass({ size: "deck", className: "w-full" })}
         onClick={async (event) => {
@@ -138,12 +138,15 @@ function UndoButton({
 }) {
   const { deck, record, toast } = useDeckRecord(controls);
   const [pending, setPending] = useState(false);
+  const brief = deck?.briefUndo === true;
+  const resting = brief ? controls.t("shared.undoToast.undo") : label;
   return (
     <>
       <button
         type="button"
         disabled={disabled || pending}
         aria-busy={pending}
+        aria-label={brief ? label : undefined}
         className={buttonClass({ variant: "link", size: "boat" })}
         onClick={async (event) => {
           if (wasMultiTouch()) {
@@ -158,7 +161,7 @@ function UndoButton({
           }
         }}
       >
-        {pending ? controls.t("words.busy.saving") : label}
+        {pending ? controls.t("words.busy.saving") : resting}
       </button>
       {toast}
     </>
@@ -387,6 +390,7 @@ export function DeckRollCall({
       complete={view.rollCallComplete}
       timeZone={timeZone}
       locale={controls.locale}
+      refusedTaps={controls.refusedTaps || refusedRollCallTaps(view.envelope.events)}
       isDeparture={view.isDeparture}
       status={
         <>

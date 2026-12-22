@@ -940,9 +940,7 @@ export async function openDeckPerson(page: Page, name: string, locale = "en-US")
   const person = page.locator('[data-deck-screen="person"]').filter({ visible: true });
   if (await person.getByRole("heading", { name, exact: true }).count()) return;
   await page.getByRole("button", { name: t("manifest.deck.find"), exact: true }).click();
-  const list = page.locator('[data-deck-screen="find"]');
-  await list.getByRole("searchbox").fill("");
-  await list.getByRole("button", { name, exact: true }).click();
+  await page.locator("#deck-flow ul").getByRole("button", { name, exact: true }).click();
   await expect(person.getByRole("heading", { name, exact: true })).toBeVisible();
 }
 

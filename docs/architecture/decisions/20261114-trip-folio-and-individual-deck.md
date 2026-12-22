@@ -9,8 +9,8 @@
 
 ## Context
 
-The owner found the Trip roster busy and difficult to use. Several designs were evaluated; the
-accepted direction combines guest folios with a routine boat workflow that fits one phone screen.
+The owner found the Trip roster busy. The accepted direction combines guest folios with a routine
+boat workflow that fits one phone screen.
 The owner explicitly rejected every multi-person recording action, including named groups, and
 approved optional buddy planning that does not organize Deck. [Implementation issue #4527](https://github.com/AaronBuxbaum/diveday/issues/4527)
 records the scope and acceptance.
@@ -23,8 +23,10 @@ their existing authority. Record is ordinary trip history with separately author
 Open Deck enters the focused boat experience explicitly.
 
 Deck records exactly one named person per action, including crew and riders. It displays that
-person's receipt before a separate Next action. Selecting, skipping, starting or advancing creates
-no evidence. Progress is derived; there is no count input, group confirmation or everyone-aboard
+person's receipt, then opens the next person by itself (amended 2026-12-22, #5012). Undo stays on
+a line above them, and their record button waits 600 ms so a double tap records nobody. The Deck
+stays put on a report, on open details or on a focused receipt control. Selecting, skipping,
+starting or advancing creates no evidence. Progress is derived; there is no count input, group confirmation or everyone-aboard
 operation. Routine states fit one small phone screen with a large primary action. The list, history,
 observation timing and less frequent operations open on request; serious unresolved reports stay
 visible and take priority.
@@ -51,8 +53,7 @@ not its history. It never determines readiness, capacity or roll-call completion
 
 ## Consequences
 
-Existing domain machinery remains authoritative while its presentation changes substantially.
+Existing domain machinery remains authoritative.
 Browser and visual tests must exercise the new journeys; wet-hand and sunlight usability still
-require actual hardware evaluation. Revisit the composition if field work exposes navigation
-friction, preserving individual intent and evidence. The switch and UI are reversible; recorded
+require actual hardware evaluation. The switch and UI are reversible; recorded
 history remains append-only.

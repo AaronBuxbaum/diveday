@@ -1,5 +1,6 @@
 import { DEMO_TODAY_TRIP_ID } from "../src/db/seed/identifiers";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { focusReceiptSoItStays } from "./deck-receipt";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { offlineCopySaved, openCounterFor, openDeckPerson, openGuestFolio } from "./helpers";
 import { seedFacts } from "./shop-facts";
@@ -68,7 +69,7 @@ for (const scheme of ["light", "dark"] as const) {
             exact: true,
           })
           .click();
-        await expect(page.locator('[data-deck-screen="receipt"]')).toBeVisible();
+        await focusReceiptSoItStays(page);
         await afterRecord;
         await capture(page, "trip-deck-receipt", scheme);
       });
@@ -105,7 +106,7 @@ for (const scheme of ["light", "dark"] as const) {
               exact: true,
             })
             .click();
-          await expect(page.locator('[data-deck-screen="receipt"]')).toBeVisible();
+          await focusReceiptSoItStays(page);
           await capture(page, "trip-deck-offline-receipt", scheme);
         });
       });

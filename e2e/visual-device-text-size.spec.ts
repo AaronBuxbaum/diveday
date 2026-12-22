@@ -4,6 +4,7 @@ import { DEMO_TODAY_TRIP_ID } from "../src/db/seed/identifiers";
 import { DEMO_SHOP_BRAND } from "../src/db/seed/shop-brand";
 import { DEMO_TODAY_TRIP_TITLE } from "../src/db/seed/trips";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { deckReceipt } from "./deck-receipt";
 import { exposeDeviceBody, fragmentedWords } from "./device-text-size-fixture";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
@@ -130,11 +131,7 @@ test.describe("light mode largest device body after-dive warnings", () => {
         exact: true,
       })
       .click();
-    await expect(
-      page
-        .locator('[data-deck-screen="receipt"]')
-        .getByRole("heading", { name: state.crewName, exact: true }),
-    ).toBeVisible();
+    await expect(deckReceipt(page, state.crewName)).toBeVisible();
     await page.goto(`${path}?checkpoint=after_dive_1`);
     for (const name of ["Ari Vale", state.crewName]) {
       await openDeckPerson(page, name);
@@ -149,8 +146,8 @@ test.describe("light mode largest device body after-dive warnings", () => {
           exact: true,
         })
         .click();
-      const receipt = page.locator('[data-deck-screen="receipt"]');
-      await expect(receipt.getByRole("heading", { name, exact: true })).toBeVisible();
+      const receipt = page.locator("[data-deck-receipt]");
+      await expect(deckReceipt(page, name)).toBeVisible();
       await expect(
         receipt.getByText(copy("manifest.deck.savedMissing"), { exact: true }),
       ).toBeVisible();

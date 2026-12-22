@@ -5,6 +5,7 @@ import type {
   OperationalState,
   seedOperationalTrust,
 } from "../src/test/shop-facts/operational-trust";
+import { deckReceipt } from "./deck-receipt";
 import { expect, test } from "./fixtures";
 import {
   manifestRow,
@@ -86,8 +87,8 @@ async function expectReceipt(
   name: string,
   status: "savedAboard" | "savedAshore" | "savedMissing",
 ) {
-  const receipt = page.locator('[data-deck-screen="receipt"]');
-  await expect(receipt.getByRole("heading", { name, exact: true })).toBeVisible();
+  const receipt = page.locator("[data-deck-receipt]");
+  await expect(deckReceipt(page, name)).toBeVisible();
   await expect(receipt.getByText(copy(`manifest.deck.${status}`), { exact: true })).toBeVisible();
 }
 
@@ -121,8 +122,8 @@ test("offline total-person warning follows queued crew counts without refusing t
       exact: true,
     })
     .click();
-  const receipt = page.locator('[data-deck-screen="receipt"]');
-  await expect(receipt.getByRole("heading", { name: state.crewName, exact: true })).toBeVisible();
+  const receipt = page.locator("[data-deck-receipt]");
+  await expect(deckReceipt(page, state.crewName)).toBeVisible();
   await expect(receipt.getByText(copy("manifest.deck.savedAboard"), { exact: true })).toBeVisible();
   await expect(
     receipt.getByText(copy("manifest.deck.pendingReceipt"), { exact: true }),
