@@ -146,7 +146,7 @@ async function seedCrewAway(db: DbExecutor, shopId: string, personId: string): P
   });
 }
 
-/** The board every shape shares; each step reads rows earlier ones inserted, so the order is the fixture (ADR 20260803-seed-scenario-modules). */
+/** The board every shape shares; each step reads rows earlier ones inserted, so the order is the fixture (ADR 20261104-seed-is-one-context-and-named-sets). */
 async function seedTheBoard(
   db: DbExecutor,
   shopId: string,

@@ -67,7 +67,7 @@ type CloseProvider = Pick<
   "reportMeterEvent" | "meterValueReported" | "invoiceFinalMonth"
 >;
 
-/** **The percent plan's monthly close** (ADR 20261022-pricing-ab-test). */
+/** **The percent plan's monthly close** (ADR 20261108-configured-pricing). */
 export async function closePercentMonths(
   db: AppDb,
   options: {

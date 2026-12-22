@@ -31,7 +31,7 @@ import { InlineConfirm } from "@/components/ui/InlineConfirm";
  * - **No submit without a choice while signatures stand.** Both radios carry
  *   `required`, so the form is invalid until one is picked. That is the
  *   browser's own gate; `saveWaiverAction` re-checks server-side, because a
- *   POST straight at the action never met this component (ADR-0006).
+ *   POST straight at the action never met this component (ADR 20260824-migrate-staff-auth-to-better-auth).
  * - **The double tap survives on the material path only.** A wording
  *   correction costs nothing and gets no ceremony; a material publish
  *   invalidates every standing signature at once and keeps its second

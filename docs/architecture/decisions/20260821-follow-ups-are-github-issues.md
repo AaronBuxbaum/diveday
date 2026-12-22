@@ -5,7 +5,7 @@
 
 ## Context
 
-[20260808-agent-follow-up-register](20260808-agent-follow-up-register.md) put the agent inbox in
+The agent inbox used to live in
 `docs/product/follow-ups/` — one Markdown file per idea, question, risk, or deliberately-skipped
 cleanup, checked by `scripts/check-follow-ups.mjs` and aged by `pnpm gates`. It explicitly
 considered and rejected GitHub issues at the time: "the canonical process here is the repo itself

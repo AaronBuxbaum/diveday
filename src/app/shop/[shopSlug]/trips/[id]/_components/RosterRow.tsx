@@ -45,7 +45,7 @@ export type RosterRowContext = {
   recordBelow?: ReadonlyMap<string, ReactNode>;
   /**
    * Getting ready only: under a seat readiness clears, its paper pass, for the
-   * diver without a phone (the counter's own pass door stays at Check-in, ADR 20260908-one-hand).
+   * diver without a phone (the counter's own pass door stays at Check-in).
    */
   readyBelow?: ReadonlyMap<string, ReactNode>;
   /** Depth sentences much of the boat shares, said once in the group band. */

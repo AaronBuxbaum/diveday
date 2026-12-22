@@ -3,16 +3,16 @@
 - **Status:** Accepted
 - **Date:** 2026-08-04
 
-Supersedes [20260804-buddy-pairs](20260804-buddy-pairs.md), whose "a pair is exactly two bookings"
+Replaces the first buddy design, whose "a pair is exactly two bookings"
 rule and delete-on-unpair storage this decision replaces.
 
 ## Context
 
-[20260804-buddy-pairs](20260804-buddy-pairs.md) shipped buddy pairing on the manifest with three
+Buddy pairing first shipped on the manifest with three
 constraints that operators have since contradicted:
 
 1. **A pair is exactly two.** Real boats dive in threes and fours, and a divemaster commonly leads a
-   group rather than buddying one person. The original ADR's answer to a trio — "pair the strongest
+   group rather than buddying one person. The first design's answer to a trio — "pair the strongest
    two, buddy the third with a divemaster" — was unrecordable in the very model that recommended it.
 2. **Both members hold a booking.** Crew hold no booking (see the glossary's **Crew roll-call event**),
    so a diver deliberately placed with a divemaster printed on the incident export identically to a
@@ -87,5 +87,4 @@ and to compute no verdict about it.
 
 Issue #2735: the table is renamed `buddy_team_members` in one migration (pre-pilot, H-20260815-no-legacy), the
 writers move to `src/db/boarding/buddy-teams.ts`, the demo scenario to `src/db/seed/buddy-teams.ts`, and the
-export file to `buddy_teams.csv`. The superseded
-[20260804-buddy-pairs](20260804-buddy-pairs.md) is the only place "buddy pair" is left as a name.
+export file to `buddy_teams.csv`.

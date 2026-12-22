@@ -21,8 +21,7 @@ export type BoatTagLanding =
   | { kind: "none_today"; shopSlug: string; boatName: string };
 
 /**
- * Where a boat's tag sends this person today (ADR 20260804-day-closeout's
- * shop day: the shop's own calendar day, never the server's), by meeting day
+ * Where a boat's tag sends this person today, by meeting day
  * so a course's day two counts. A departure someone may still be out from
  * wins over the clock: an after-dive count still open, a seat recorded not
  * back aboard, or an at-sea tap. Cancelled departures are not on the water,

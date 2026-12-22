@@ -1,14 +1,6 @@
 # 20260803-instant-opt-out-placement — Declare `instant = false` once per subtree, plus once per genuinely-blocking page segment
 
-- **Status:** Superseded by [20260804-instant-navigation](20260804-instant-navigation.md) — which
-  did the thing this record named as the only real way out ("each is removable only by giving that
-  page a real `<Suspense>` boundary"). Rule 2 below is gone: a page no longer keeps `instant = false`
-  for an unwrapped request-scoped read; it gets a `loading.tsx` and declares `instant = true`. Rule 1
-  survives verbatim, as does the two-jobs reading of `instant-config.js` this record established and
-  the 2026-08-04 amendment holding `waivers/layout.tsx` and `trips/[id]/layout.tsx` unchanged.
-  Rule 1's first example is stale as of 2026-09-08: `src/app/shop/[shopSlug]/layout.tsx` is now a
-  synchronous App Shell and declares no `instant` at all — see 20260804's amendment of that date.
-  Rule 1 itself is unaffected; it says where an opt-out goes *if* one is needed.
+- **Status:** Accepted for rule 1 and the two-jobs reading of `instant-config.js`. Rule 2 is replaced by [20260804-instant-navigation](20260804-instant-navigation.md): a page gets a `loading.tsx` and declares `instant = true`. Rule 1's first example is stale: `src/app/shop/[shopSlug]/layout.tsx` declares no `instant`.
 - **Date:** 2026-08-03
 
 ## Context

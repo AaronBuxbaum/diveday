@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-04
-- **Amends:** [20260804-instant-navigation](20260804-instant-navigation.md)'s rejected alternative (a shared skeleton primitive); [20260827-first-light](20260827-first-light.md) decision 1 (`EntryShellSkeleton` is now `<EntryShell pending>`); [20260908-one-hand](20260908-one-hand.md)'s skeleton row (the primitive is `ui/pending.tsx`, not `ui/skeleton.tsx`)
+- **Amends:** [20260804-instant-navigation](20260804-instant-navigation.md)'s rejected alternative (a shared skeleton primitive); [20260827-first-light](20260827-first-light.md) decision 1 (`EntryShellSkeleton` is now `<EntryShell pending>`)
 
 ## Context
 

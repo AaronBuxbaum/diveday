@@ -29,7 +29,7 @@ They are not neighbours that happen to sit near each other. They are the same th
   you what a backup contains; the backup history tells you whether the download you would otherwise
   have to remember to click is already happening.
 
-[20260804-day-closeout](20260804-day-closeout.md) states the bar a route has to clear to exist: a
+A route has to clear one bar to exist: a
 **different question**, its **own mutation**, and its **own moment**. Backups clears exactly one of
 the three, and only barely — its mutations configure the delivery of the other page's artifact.
 

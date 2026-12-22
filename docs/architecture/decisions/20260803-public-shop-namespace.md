@@ -13,7 +13,7 @@ growing set of `$`-anchored patterns with reserved-segment carve-outs so a cours
 could not impersonate a staff page.
 
 That allowlist bought four recurring costs, recorded as deferred task 153 in
-[ux-personas-20260730-findings.md](../../product/archive/ux-personas-20260730-findings.md):
+ux-personas-20260730-findings.md:
 
 1. **Dual-mode pages.** One URL rendered the diver's catalog or the staff roster depending on the
    session. `courses/page.tsx`, `courses/paths/page.tsx`, and `courses/paths/[pathSlug]/page.tsx`

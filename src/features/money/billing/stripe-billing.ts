@@ -25,7 +25,7 @@ export type BillingConfig = {
   webhookSecret: string;
   /**
    * Today's flat monthly price (`price_…`). Its product is also what every
-   * other monthly fee is sold on (ADR 20261022-pricing-ab-test).
+   * other monthly fee is sold on (ADR 20261108-configured-pricing).
    */
   priceId: string;
 };
@@ -65,7 +65,7 @@ export function billingConfigFromEnvironment(
 
 /**
  * One meter, a metered price per currency at one Stripe minor unit a unit: changing the rate needs
- * no Stripe change (ADR 20261022-pricing-ab-test, H-20261220-percent-fee-in-shop-currency).
+ * no Stripe change (ADR 20261108-configured-pricing, H-20261220-percent-fee-in-shop-currency).
  */
 export type PercentBillingConfig = {
   meterEventName: string;

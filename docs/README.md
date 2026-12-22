@@ -74,13 +74,6 @@ writing code, and update them **in the same PR** as the change that invalidates 
 | [engineering/incident-response-runbook.md](engineering/incident-response-runbook.md) | Severity ladder, first five minutes, Vercel instant rollback, Neon restore, uptime monitoring, and the comms template | severity definitions, the rollback/restore procedure, monitored targets, or the alert recipient changes |
 | [engineering/cert-check-extension-runbook.md](engineering/cert-check-extension-runbook.md) | Validating the cert-check browser extension: what is proven without an agency sign-in, the public-lookup session anyone can run, the PADI session with a pilot shop's Pro, reading a pilot's report, the exits from beta, and Chrome Web Store publishing | the extension's protocol, an agency's page, the beta criteria, or the store listing changes |
 
-## Historical research and archived worklists
-
-[product/archive/README.md](product/archive/README.md) maps the November 10 reconciliation to its
-live issues. Dated assessments, completed feature plans, the old persona backlog and the previous
-roadmap are preserved there for rationale and unpromoted ideas. They are not a second queue or a
-current inventory of missing features. The earlier July/August archives remain in the same folder.
-
 ## Rules
 
 - Docs are for the next agent with zero context. Short, imperative, concrete. No filler.

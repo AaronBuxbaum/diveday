@@ -35,7 +35,7 @@ import { ciFiles, isWorkflow } from "./workflow-files.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-/** The Node major this project runs on and supports (ADR 20261112-node-26-is-the-floor, which supersedes 20260903-node-24-is-the-floor). */
+/** The Node major this project runs on and supports (ADR 20261112-node-26-is-the-floor). */
 export const NODE_MAJOR = 26;
 
 /**

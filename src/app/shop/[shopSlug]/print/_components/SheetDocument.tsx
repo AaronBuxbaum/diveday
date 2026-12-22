@@ -12,8 +12,7 @@ import {
 import type { BrandDisplayFontCode } from "@/lib/shop-setup/brand";
 
 /**
- * **The page a sheet is printed from** — ADR 20260908-one-hand, decision 6,
- * lever X.
+ * **The page a sheet is printed from**.
  *
  * Three things, and deliberately nothing else:
  *

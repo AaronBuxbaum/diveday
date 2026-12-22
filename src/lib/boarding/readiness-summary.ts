@@ -143,7 +143,7 @@ export function buildDiverChecklist(
 
 /**
  * Codes for pre-trip preparation the diver can do, resolved by the reminder composer through
- * `src/i18n/reminder-labels.ts` (ADR 20260731-notification-locale); `reminderActionCodeSchema` derives
+ * `src/i18n/reminder-labels.ts` (ADR 20260731-per-person-notification-locale); `reminderActionCodeSchema` derives
  * from this array. Safe to name because a reminder carries no waiver token, only a freshly minted
  * `readinessUrl`; any waiver link added to a reminder must also be minted fresh.
  */

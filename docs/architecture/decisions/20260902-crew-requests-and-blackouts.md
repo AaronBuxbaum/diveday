@@ -74,8 +74,8 @@ assignment itself goes through `changeTripCrew` (`src/db/trips/trips-crew.ts`), 
 ratio, the course rules and the roll-call-history guard already live.
 
 If the decision wrote a `trip_assignments` row directly it would be a **second, weaker path onto a
-boat** — the exact shape ADR 20260803-not-ready-is-a-view and ADR 20260804-day-closeout's "no second
-detector" refuse. A request is a request; the roster is still the one thing that crews a departure.
+boat** — the exact shape ADR 20260803-not-ready-is-a-view and the "no second
+detector" rule refuse. A request is a request; the roster is still the one thing that crews a departure.
 
 ### 4. Who may write what
 

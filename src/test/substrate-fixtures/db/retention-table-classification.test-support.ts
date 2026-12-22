@@ -182,7 +182,7 @@ export const OUTSIDE_RETENTION: readonly string[] = [
   // A refund Stripe reported failed after accepting it, owed until refunded again: books, not a
   // trail.
   "stripe_refund_failures",
-  "pricing_volume_statements", // a percent-plan shop's closed month, the books behind a fee (ADR 20261022-pricing-ab-test)
+  "pricing_volume_statements", // a percent-plan shop's closed month, the books behind a fee (ADR 20261108-configured-pricing)
   "dive_package_entitlements",
   "package_gifts", // which paid package order's dives went to whom, and when its email went
   // Credentials that live and die with the thing they open: revoked, spent, or

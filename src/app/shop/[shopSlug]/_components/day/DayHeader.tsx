@@ -3,8 +3,7 @@ import { buttonClass } from "@/components/ui/button";
 import { PAGE_TITLE_CLASS } from "@/components/ui/typography";
 
 /**
- * **The top of the day** — ADR 20261001-logbook, decision 4, which retires the sky band ADR
- * 20260919-one-idea's slice 23a put here.
+ * **The top of the day** — ADR 20261001-logbook, decision 4, which retired the sky band.
  */
 export function DayHeader({
   weekday,

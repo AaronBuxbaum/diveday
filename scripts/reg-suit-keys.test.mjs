@@ -59,7 +59,7 @@ describe("resolveRegSuitKeys", () => {
     ).toThrow(/full PR head sha/);
   });
 
-  // The whole of the change in ADR 20260919-stack-ci-cancels-superseded-layers,
+  // The whole of the change in ADR 20261003-every-stack-layer-runs-ci,
   // in one assertion. A stacked layer used to be keyed to the layer below's
   // head, which only the layer below's own run could publish — so the layer
   // above waited on it, and every middle layer had to spend six jobs to keep

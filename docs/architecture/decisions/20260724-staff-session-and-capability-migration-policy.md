@@ -5,7 +5,7 @@
 
 ## Context
 
-[The 2026-07-23 codebase review](../../product/archive/codebase-review-20260723.md)'s
+The 2026-07-23 codebase review's
 "Human-owned decisions" section named two risks a smaller model must not decide alone: (2) staff
 mutations trust role-bearing JWT state until the next sign-in, with no stated tolerated
 disable/demotion delay; (3) whether the CR-002/CR-003 move from permanent readiness links to

@@ -108,7 +108,7 @@ export const startBillingCheckoutAction = defineAction({
       return land(portal.value);
     }
 
-    // What Checkout sells (ADR 20261022-pricing-ab-test, H-20261220-percent-fee-in-shop-currency).
+    // What Checkout sells (ADR 20261108-configured-pricing, H-20261220-percent-fee-in-shop-currency).
     const config = billingConfigFromEnvironment();
     const terms = shopPricing(row, pricingConfig());
     const sale = config

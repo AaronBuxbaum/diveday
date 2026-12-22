@@ -52,7 +52,7 @@ export const OUTSIDE_CLOSURE_REASONS: Record<string, string> = {
   stripe_payouts:
     "the shop’s own money leaving its Connect account for its bank: one row per Stripe payout, its amount, fees and the days it covers. No diver is named on a payout; the payments it settles are censused on their orders",
   shop_subscriptions:
-    "what the shop pays DiveDay: Stripe ids on DiveDay’s own account, a status, a few dates and the plan’s numbers (ADR 20261022-pricing-ab-test). The business is the customer, never a diver",
+    "what the shop pays DiveDay: Stripe ids on DiveDay’s own account, a status, a few dates and the plan’s numbers (ADR 20261108-configured-pricing). The business is the customer, never a diver",
   pricing_volume_statements: "a closed month’s volume, rate and fee, as shop_subscriptions",
   collection_entries:
     "immutable shop billing evidence: native-currency amounts, method codes and source ids, with numeric settlement facts but no names, addresses or free text (ADR 20261110-recorded-collections-own-billing)",

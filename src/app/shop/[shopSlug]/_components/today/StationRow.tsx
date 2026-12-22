@@ -197,8 +197,7 @@ export function StationRow({
       label={t("today.gear.fitConfirmKeep")}
       pendingLabel={t("today.gear.fitConfirmSaving")}
     />
-  ) : // **Nothing at all: the row's own tap is its only door** (ADR
-  // 20260911-clear-the-deck, the floor's first row).
+  ) : // **Nothing at all: the row's own tap is its only door**.
   null;
 
   // A row that performs its own fix inline is deliberately not a door: the

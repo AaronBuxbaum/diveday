@@ -3,11 +3,9 @@
 - **Status:** Accepted
 - **Date:** 2026-07-20
 
-Supersedes [20260718-notification-delivery-status](20260718-notification-delivery-status.md).
-
 ## Context
 
-[20260718-notification-delivery-status](20260718-notification-delivery-status.md) stored only the
+The first design stored only the
 latest delivery state per booking and notification kind and explicitly rejected persisting a full
 attempt history as "unnecessary for the immediate visibility requirement." Staff retry then became a
 real requirement: an owner who sees a failed booking confirmation needs to re-send it and needs the

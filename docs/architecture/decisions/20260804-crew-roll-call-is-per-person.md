@@ -2,8 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-08-04
-- **Supersedes:** [20260802-crew-roll-call-attestation](20260802-crew-roll-call-attestation.md);
-  amends decision 3, 4 and 5 of
+- **Amends:** decision 3, 4 and 5 of
   [20260803-per-person-crew-roll-call](20260803-per-person-crew-roll-call.md)
 
 ## Context
@@ -11,7 +10,7 @@
 Roll-call completeness has carried **two** crew halves since
 [20260803-per-person-crew-roll-call](20260803-per-person-crew-roll-call.md): a result for every crew
 member the trip names, *and* a typed count of bodies aboard, attested by a named human. The count
-came first ([20260802-crew-roll-call-attestation](20260802-crew-roll-call-attestation.md)) as the
+came first as the
 interim slice DOM-H1 asked for, when `roll_call_events` had no subject column a crew member could
 occupy. The per-person model arrived a day later and 20260803 kept the count beside it, on one
 argument: the count is the only thing that can speak for **a hand nobody rostered**, and for a trip

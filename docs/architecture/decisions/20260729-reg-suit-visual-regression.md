@@ -2,11 +2,10 @@
 
 - **Status:** Accepted
 - **Date:** 2026-07-29
-- **Supersedes:** 20260729-backstop-visual-regression
 
 ## Context
 
-We previously migrated from Playwright's `toHaveScreenshot()` to BackstopJS for visual regression testing (ADR `20260729-backstop-visual-regression`). However, BackstopJS was too slow, serializing visual comparisons within each scenario shard, and requiring complex scenario definitions. While Playwright raw screenshot assertions are fast, committing reference PNGs to the repository increases git repository bloat. We want a lightweight visual regression solution that does not require a hosted dashboard service (like Argos or Percy), keeps snapshot files out of the repository, but remains fully pullable/inspectable by MCP servers or AI agents using standard S3 storage.
+We previously migrated from Playwright's `toHaveScreenshot()` to BackstopJS for visual regression testing. However, BackstopJS was too slow, serializing visual comparisons within each scenario shard, and requiring complex scenario definitions. While Playwright raw screenshot assertions are fast, committing reference PNGs to the repository increases git repository bloat. We want a lightweight visual regression solution that does not require a hosted dashboard service (like Argos or Percy), keeps snapshot files out of the repository, but remains fully pullable/inspectable by MCP servers or AI agents using standard S3 storage.
 
 ## Decision
 

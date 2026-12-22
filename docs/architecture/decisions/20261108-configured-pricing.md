@@ -2,7 +2,6 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-08
-- **Supersedes:** [20261022-pricing-ab-test](20261022-pricing-ab-test.md)
 
 ## Context
 
@@ -21,6 +20,9 @@ with copy matching the configured components, instead of a pricing experiment.
   and card-receipts base remain unchanged.
 - Percentage means eligible card receipts collected through DiveDay, after refunds, excluding
   tips, tax, pass-through fees, cash and imported history. It does not mean all shop income.
+- A daily cron writes each percentage shop's monthly statement once and reports its fee to a Stripe
+  meter (`diveday-fee-<shop>-<yyyy-mm>`), reading it before re-sending. A closed statement is never
+  recomputed; a late refund nets the next month.
 - Keep subscriber snapshots and explicit shop deals. Unsubscribed shops without an override use
   the configured offer. Changing environment values never rewrites an active subscription.
 - Public pricing, Billing, metadata and related claims describe the components actually charged.

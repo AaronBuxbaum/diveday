@@ -362,8 +362,7 @@ for (const scheme of ["light", "dark"] as const) {
       });
 
       /**
-       * **The days somebody asked for, under their week** (ADR 20260919-one-idea). The seeded interests sit
-       * twelve and thirteen days out, addressed by `?week=` rather than the pager.
+       * **Asked-for days, under their week**: seeded 12 and 13 days out, reached by `?week=`.
        */
       test(`the week draws the days somebody asked for (${scheme})`, async ({ page }) => {
         // Derived from the frozen clock, Monday-first like the board.

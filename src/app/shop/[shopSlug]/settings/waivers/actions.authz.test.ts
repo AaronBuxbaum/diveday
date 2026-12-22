@@ -23,7 +23,7 @@ const ctx = fileScopedShopContext();
  * 20260724-role-authorization) and the page doesn't exist for anyone else
  * (20260724-role-gated-surfaces-hide-not-explain) — but a page that redirects is
  * not a gate, and until this action moved out of its inline `"use server"`
- * closure there was no way to post at it without the page (ADR-0006).
+ * closure there was no way to post at it without the page (ADR 20260824-migrate-staff-auth-to-better-auth).
  *
  * `recordWaiverTemplate` has no re-check of its own: it writes the version it is
  * handed. The gate line in `./actions.ts` is the only thing between a captain
@@ -251,7 +251,7 @@ describe("publishing a waiver template", () => {
    *
    * The surface asks with a radio pair the form is invalid without
    * (`_components/PublishRelease.tsx`), but a form gate is a render-time gate:
-   * a POST straight at the action never met it (ADR-0006). Publishing the
+   * a POST straight at the action never met it (ADR 20260824-migrate-staff-auth-to-better-auth). Publishing the
    * wrong materiality is not a cosmetic error — it decides whether the whole
    * shop signs again — so the action refuses a submission that names neither,
    * rather than defaulting to one of them on the shop's behalf.

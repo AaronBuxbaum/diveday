@@ -3,7 +3,7 @@ import type { DiverTranslator } from "@/i18n/messages";
 import { formatMonthDay, monthNames } from "@/lib/time/format";
 import type { YearCardCopy } from "./year-card";
 
-/** Every word on the year card, in one place (ADR 20260908-one-hand, decision 6, lever T). */
+/** Every word on the year card, in one place. */
 export function yearCardCopy({
   shopName,
   year,

@@ -1,7 +1,7 @@
 import { expect, READ_ONLY, signedInAsOwner, test } from "./fixtures";
 
 /**
- * **The shop's year** (ADR 20260908-one-hand, decision 6, lever T): Reports
+ * **The shop's year**: Reports
  * gains a second reading of itself, and the card leaves the shop as one image.
  * Read-only, on the shared blue-mantis fixture.
  */
@@ -41,8 +41,7 @@ test.describe("the year on Reports", () => {
 
     // **The year's money is its own row** (fourth UX review, item 25): net
     // revenue, tax and tips for the owner, apart from the four figures, which
-    // stay the card's (divers, boats and sites, never money: ADR
-    // 20260908-one-hand). The export menu downloads the year on screen.
+    // stay the card's (divers, boats and sites, never money). The export menu downloads the year on screen.
     await expect(figures.getByText("Net revenue")).toHaveCount(0);
     const money = page.getByRole("region", { name: "The year’s money" });
     await expect(money.getByText("Tax collected")).toBeVisible();

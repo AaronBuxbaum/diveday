@@ -22,7 +22,7 @@
     "e2e": 9929,
     "scripts": 9221,
     "src": 426,
-    "src/app": 30636,
+    "src/app": 30635,
     "src/components": 8437,
     "src/db": 29148,
     "src/features": 21595,
@@ -353,7 +353,7 @@
         }
       }
     ],
-    "src/app/(token)": 21271,
+    "src/app/(token)": 21270,
     "src/app/s": 19344
   },
   "voice": {

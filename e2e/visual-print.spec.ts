@@ -387,7 +387,7 @@ test.describe("print", () => {
     await capturePrint(page, "signed-waiver");
   });
 
-  // **The shop's own paper** (ADR 20260908-one-hand, decision 6, lever X). The
+  // **The shop's own paper**. The
   // pass exists only to come out of a printer, so the print rendering *is* the
   // artifact: a fixed box in millimetres, a band in the shop's colour, and a
   // fold line carrying the day it was printed.

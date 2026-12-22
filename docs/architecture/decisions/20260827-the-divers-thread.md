@@ -86,7 +86,7 @@ emails line and the per-row "Done" states collapse
 into their steps. Party seats, self-cancel and the shop card keep their places at the foot.
 Recency, the note and hotel pickup fold into Day-of details. *(Amended 2026-10-03: a
 support-needs question also folded in here; it was removed at the owner's request during the Divers
-page cleanup, and ADR 20260827-support-needs-are-a-record-about-the-dive is deprecated.)*
+page cleanup.)*
 
 ### 4. After the dive, the same link (the after-state)
 

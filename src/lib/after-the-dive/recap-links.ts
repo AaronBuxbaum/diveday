@@ -16,8 +16,7 @@ import { DAY_MS, nowMs } from "@/lib/time/clock";
  * `authSecret`, or a dedicated `RECAP_LINK_SECRET` when set) and every payload
  * carries its own issued-at time, rejected past `RECAP_TOKEN_MAX_AGE_MS` — so
  * `AUTH_SECRET` can rotate without silently killing every outstanding recap
- * link, and a leaked link doesn't work forever (security review finding,
- * docs/product/archive/specialist-optimization-audit-20260731.md §5).
+ * link, and a leaked link doesn't work forever.
  *
  * **Revocable by epoch**: the payload also carries the booking's
  * `recap_link_epoch`, and the link opens only while the booking still holds
