@@ -327,6 +327,7 @@ describe("saving details after changing the assigned boat", () => {
     const { db, shop, trip } = await onCertifiedBoat();
     const replacement = await createBoat(db, shop.id, "Twelve seats", 12);
     await db.update(boats).set({ certifiedPassengers: 12 }).where(eq(boats.id, replacement.id));
+    await db.update(tripsWithDeleted).set({ capacity: 8 }).where(eq(tripsWithDeleted.id, trip.id));
     const form = detailsForm(trip, shop.timezone, 0);
     form.set("boatId", replacement.id);
     expect(
@@ -336,7 +337,7 @@ describe("saving details after changing the assigned boat", () => {
       .select({ boatId: tripsWithDeleted.boatId, capacity: tripsWithDeleted.capacity })
       .from(tripsWithDeleted)
       .where(eq(tripsWithDeleted.id, trip.id));
-    expect(saved).toEqual({ boatId: replacement.id, capacity: 6 });
+    expect(saved).toEqual({ boatId: replacement.id, capacity: 8 });
   });
 
   it("refuses against the selected boat’s certificate and keeps the old boat", async () => {
@@ -359,6 +360,7 @@ describe("saving details after changing the assigned boat", () => {
 
   it("clears the boat when the shop has only one dive mode", async () => {
     const { db, shop, trip } = await onCertifiedBoat();
+    await db.update(tripsWithDeleted).set({ capacity: 8 }).where(eq(tripsWithDeleted.id, trip.id));
     const form = detailsForm(trip, shop.timezone, 0);
     form.set("boatId", "");
     expect(
@@ -368,7 +370,7 @@ describe("saving details after changing the assigned boat", () => {
       .select({ boatId: tripsWithDeleted.boatId, capacity: tripsWithDeleted.capacity })
       .from(tripsWithDeleted)
       .where(eq(tripsWithDeleted.id, trip.id));
-    expect(saved).toEqual({ boatId: null, capacity: 6 });
+    expect(saved).toEqual({ boatId: null, capacity: 8 });
   });
 });
 

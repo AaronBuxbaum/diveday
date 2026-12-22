@@ -45,7 +45,7 @@ export async function YourDays({
   const action = openYourDayAction.bind(null, token);
 
   return (
-    <SectionCard padding="lg" title={t("yourDays.heading", { shopName })}>
+    <SectionCard padding="lg" className="mt-10" title={t("yourDays.heading", { shopName })}>
       {upcoming.length > 0 ? (
         <>
           <h3 className="text-base font-semibold">{t("yourDays.comingUp")}</h3>

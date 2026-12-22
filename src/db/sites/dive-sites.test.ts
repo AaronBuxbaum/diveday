@@ -10,6 +10,7 @@ import {
   diveSiteLibrarySize,
   editDiveSite,
   editDiveSiteForForm,
+  getDiveSite,
   getDiveSiteTemplateUpdate,
   groupSiteLibrary,
   importGlobalDiveSiteTemplate,
@@ -370,8 +371,10 @@ describe("dive-site library", () => {
     const { db, shop } = ctx;
     const site = await createDiveSite(db, { shopId: shop.id, name: "Archive Point" });
 
+    expect(await getDiveSite(db, "00000000-0000-0000-0000-000000000000", site.id)).toBeNull();
     expect(await deleteDiveSite(db, shop.id, site.id)).toBe(true);
     expect((await listDiveSites(db, shop.id)).some((entry) => entry.id === site.id)).toBe(false);
+    expect(await getDiveSite(db, shop.id, site.id)).toBeNull();
   });
 });
 

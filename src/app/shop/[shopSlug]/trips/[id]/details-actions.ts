@@ -16,7 +16,6 @@ import { getShopById } from "@/db/shop-setup/shops";
 import { tripDetailsAreEditable } from "@/db/trips/trip-editability";
 import { holdRescheduleNotice } from "@/db/trips/trip-rescheduled";
 import {
-  editTrip,
   editTripSection,
   getTripWithBooked,
   listTripScheduleDays,
@@ -411,12 +410,14 @@ async function saveDepartureDetails(
     minimumDecisionHours: details.patch.minimumDecisionHours,
     dives,
   };
-  if (section && !formData.has("lensId")) delete patch.lensId;
-  const outcome = section
-    ? await editTripSection(dbi, s.user.shopId, tripId, departureSectionPatch(section, patch), {
-        captureRescheduleStart: true,
-      })
-    : await editTrip(dbi, s.user.shopId, tripId, patch, { captureRescheduleStart: true });
+  if (!formData.has("lensId")) delete patch.lensId;
+  const outcome = await editTripSection(
+    dbi,
+    s.user.shopId,
+    tripId,
+    departureSectionPatch(section, patch),
+    { captureRescheduleStart: true },
+  );
   if (!outcome.ok) {
     await photo.discardUpload();
     redirectUpdateRefusal(back, outcome, section);
@@ -435,7 +436,7 @@ async function saveDepartureDetails(
   // **A retime tells the divers**, the same held send the board's move takes, and says where too
   // when the meeting point moved in the same save.
   const placeMoved =
-    (!section || section === "meeting") &&
+    section === "meeting" &&
     !!tripNow &&
     meetingPointMoved(
       meetingPointOfRows(shopNow, tripNow),
@@ -457,7 +458,7 @@ async function saveDepartureDetails(
           actorPersonId: s.user.personId,
         })
       : null;
-  // The save sent any fly-safe corrections it owed (`editTrip`); one
+  // The save sent any fly-safe corrections it owed (`editTripSection`); one
   // that reached nobody, or threw, is said here, never as a failed save.
   const flySafe = outcome.flySafe;
   const savedNotice =
@@ -469,7 +470,7 @@ async function saveDepartureDetails(
   return land(back, savedNotice, {
     extra: {
       view: "edit",
-      ...(section ? { form: section } : {}),
+      form: section,
       ...(notice ? { held: notice.id, tell: notice.told } : {}),
       ...(savedNotice === "saved-fly-safe-unreached" && flySafe && flySafe !== "failed"
         ? { count: flySafe.unreached.length }
@@ -482,7 +483,7 @@ async function saveDepartureDetails(
 function redirectDetailsRefusal(
   back: string,
   details: Extract<ReturnType<typeof tripDetailsPatch>, { ok: false }>,
-  section?: DepartureDetailsSection,
+  section: DepartureDetailsSection,
 ): never {
   if (details.reason === "end_before_start")
     redirect(noticeUrl(back, "end-before-start", { form: section }));
@@ -512,7 +513,7 @@ const arrivalPhotoForm = z.object({ arrivalPhoto: formValue(), removeArrivalPhot
 async function arrivalPhotoChange(
   formData: FormData,
   back: string,
-  section?: DepartureDetailsSection,
+  section: DepartureDetailsSection,
 ) {
   let uploadedUrl: string | undefined;
   const { arrivalPhoto, removeArrivalPhoto: remove } = readForm(arrivalPhotoForm, formData);
@@ -535,11 +536,11 @@ async function arrivalPhotoChange(
   };
 }
 
-/** `editTrip`'s refusal, as its notice. */
+/** `editTripSection`'s refusal, as its notice. */
 function redirectUpdateRefusal(
   back: string,
   outcome: Extract<UpdateTripOutcome, { ok: false }>,
-  section?: DepartureDetailsSection,
+  section: DepartureDetailsSection,
 ): never {
   // Two of the three refusals carry a number into the banner ("4 divers are already booked"), which
   // is why this is a ladder over a plain table lookup — but the code itself comes from one.
