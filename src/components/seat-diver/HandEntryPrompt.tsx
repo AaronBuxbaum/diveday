@@ -12,16 +12,11 @@ export function HandEntryPrompt({
   body,
   actionLabel,
   href = "#hand-entry",
-  secondary,
-  className = "",
 }: {
   heading: string;
   body: string;
   actionLabel: string;
   href?: string;
-  /** A quieter second door beside the first, for a surface with two honest ways in. */
-  secondary?: { label: string; href: string };
-  className?: string;
 }) {
   return (
     <EmptyState
@@ -33,14 +28,8 @@ export function HandEntryPrompt({
           <Link href={href} className={buttonClass({ variant: "primary", size: "sm" })}>
             {actionLabel}
           </Link>
-          {secondary ? (
-            <Link href={secondary.href} className={buttonClass({ variant: "ghost", size: "sm" })}>
-              {secondary.label}
-            </Link>
-          ) : null}
         </div>
       }
-      className={className}
     />
   );
 }

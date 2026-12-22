@@ -266,7 +266,6 @@
       "drysuit": "Cold: a 7 mm semi-dry with hood and gloves, or a drysuit if you dive one."
     },
     "dockDayRhythm": "Your dock-day rhythm",
-    "dockDayLabel": "Day {number}",
     "meetingPointWithAddress": "{label} — {address}",
     "diveNumber": "Dive {number}",
     "siteToBeConfirmed": "Site to be confirmed",

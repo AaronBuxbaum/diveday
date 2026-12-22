@@ -42,27 +42,11 @@ export function DiverFormStatus({
  * notice whose section this staffer's role means the page never rendered (a refund refusal for
  * someone who cannot see the refund control at all).
  */
-export function NoticeBanner({
-  notice,
-  shopSlug,
-  locale,
-}: {
-  notice?: DiverNotice;
-  shopSlug?: string;
-  locale?: string;
-}) {
+export function NoticeBanner({ notice }: { notice?: DiverNotice }) {
   if (!notice || notice.silent) return null;
   return (
     <ShopNotice tone={notice.tone} role={noticeRole(notice.tone)} className="mt-6">
       {notice.text}
-      {notice.link && shopSlug ? (
-        <>
-          {" "}
-          <Link href={notice.link.href(shopSlug)} className="underline underline-offset-2">
-            {staffTranslator(locale)(notice.link.key)}
-          </Link>
-        </>
-      ) : null}
     </ShopNotice>
   );
 }

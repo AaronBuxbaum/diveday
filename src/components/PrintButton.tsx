@@ -9,22 +9,12 @@ import { buttonClass } from "@/components/ui/button";
  * bordered button a document's own toolbar carries. `className` adds placement, such as staying off a phone row
  * the door would otherwise wrap.
  */
-export function PrintButton({
-  label,
-  quiet = false,
-  className = "",
-}: {
-  label: string;
-  quiet?: boolean;
-  className?: string;
-}) {
+export function PrintButton({ label }: { label: string }) {
   return (
     <button
       type="button"
       onClick={() => window.print()}
-      className={buttonClass(
-        quiet ? { variant: "ghost", size: "sm", className } : { variant: "secondary", className },
-      )}
+      className={buttonClass({ variant: "secondary" })}
     >
       {label}
     </button>

@@ -21,7 +21,6 @@ export function AssistFillButton({
   label,
   pendingLabel,
   emptyLabel,
-  className,
 }: {
   /** The server action: the form's text in, field values out, or null. */
   draft: (form: Record<string, string>) => Promise<Record<string, string> | null>;
@@ -29,7 +28,6 @@ export function AssistFillButton({
   pendingLabel: string;
   /** Said beside the button when the answer came back empty. */
   emptyLabel?: string;
-  className?: string;
 }) {
   const [pending, startTransition] = useTransition();
   const [empty, setEmpty] = useState(false);
@@ -57,7 +55,7 @@ export function AssistFillButton({
         onClick={run}
         disabled={pending}
         aria-busy={pending || undefined}
-        className={buttonClass({ variant: "ghost", size: "sm", busy: pending, className })}
+        className={buttonClass({ variant: "ghost", size: "sm", busy: pending })}
       >
         {pending ? pendingLabel : label}
       </button>

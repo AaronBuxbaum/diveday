@@ -84,7 +84,6 @@ export function MeetingDaysField({
   defaultLaterDates = [],
   defaultLaterHours = [],
   disabled = false,
-  namedDates = MAX_MEETING_DAY_GAP_DAYS > 1,
   className,
 }: {
   copy: MeetingDaysCopy;
@@ -97,8 +96,6 @@ export function MeetingDaysField({
   defaultLaterHours?: readonly MeetingDayHours[];
   /** The add panel's collapsed state: nothing submitted, nothing required. */
   disabled?: boolean;
-  /** Offer a date box per later day. Defaults to whether a gap is allowed at all. */
-  namedDates?: boolean;
   className?: string;
 }) {
   const countRef = useRef<HTMLInputElement>(null);
@@ -182,7 +179,7 @@ export function MeetingDaysField({
           className={`${controlClass} tabular-nums max-w-40`}
         />
       </Field>
-      {namedDates && later > 0 && firstDate ? (
+      {MAX_MEETING_DAY_GAP_DAYS > 1 && later > 0 && firstDate ? (
         <div className="mt-4 space-y-4">
           {byPlace(laterOffsets, (offset, index) => (
             <div className="grid gap-4 sm:grid-cols-3">

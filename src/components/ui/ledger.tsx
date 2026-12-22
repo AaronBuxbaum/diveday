@@ -155,13 +155,10 @@ const KIND_TONE_INK = {
 export function RowKind({
   word,
   tone,
-  count,
   className = "",
 }: {
   word: string;
   tone: LedgerRowKindTone;
-  /** A tally inside the label ("Waiver · 3"), so it never reads as a stray digit; only positive. */
-  count?: number;
   className?: string;
 }) {
   return (
@@ -169,14 +166,6 @@ export function RowKind({
       className={`inline-flex shrink-0 items-center gap-1.5 text-sm font-medium ${KIND_TONE_INK[tone]} ${className}`.trim()}
     >
       {word}
-      {count === undefined || !Number.isFinite(count) || count <= 0 ? null : (
-        <>
-          <span aria-hidden="true" className="font-normal opacity-60">
-            ·
-          </span>
-          <span className="tabular-nums">{count}</span>
-        </>
-      )}
     </span>
   );
 }
@@ -370,33 +359,22 @@ function doorPlacement(
  */
 export function InsetGroup({
   label,
-  meta,
   as = "p",
   bodyAs = "div",
-  id,
   className = "",
-  labelClassName = "",
   children,
 }: {
   label?: ReactNode;
-  meta?: ReactNode;
   as?: GroupLabelElement;
   /** `"ul"` where each row is one record; configuration rows stay `"div"`. */
   bodyAs?: "div" | "ul";
-  id?: string;
   className?: string;
-  labelClassName?: string;
   children: ReactNode;
 }) {
   return (
     <div className={className || undefined}>
       {label != null ? (
-        <GroupLabel
-          as={as}
-          id={id}
-          meta={meta}
-          className={labelClassName ? `mb-3 ${labelClassName}` : "mb-3"}
-        >
+        <GroupLabel as={as} className="mb-3">
           {label}
         </GroupLabel>
       ) : null}

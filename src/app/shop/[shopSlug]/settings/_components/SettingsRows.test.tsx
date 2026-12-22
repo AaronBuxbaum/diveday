@@ -11,14 +11,8 @@ afterEach(cleanup);
 
 const DOOR = "/shop/blue-mantis/settings/team";
 
-function doorRow(external = false) {
-  const { container } = render(
-    <SettingsDoorRow
-      href={external ? "mailto:help@example.com" : DOOR}
-      heading="Team"
-      external={external}
-    />,
-  );
+function doorRow() {
+  const { container } = render(<SettingsDoorRow href={DOOR} heading="Team" />);
   return container.firstElementChild as HTMLElement;
 }
 
@@ -123,17 +117,15 @@ describe("one focus ring, whichever kind of row", () => {
    * while a door kept the global ring on its link text: a keyboard reader tabbing down the hub saw
    * a row-wide band on "Tax" and a 36×19px square round the word "Team" on the next row.
    */
-  for (const external of [false, true]) {
-    it(`rings a door row's overlay inside the row, not its words${external ? " (external link)" : ""}`, () => {
-      doorRow(external);
-      expect(screen.getByRole("link", { name: "Team" })).toHaveClass(
-        "after:absolute",
-        "after:inset-0",
-        "focus-visible:outline-none",
-        "focus-visible:after:focus-ring-inset",
-      );
-    });
-  }
+  it("rings a door row's overlay inside the row, not its words", () => {
+    doorRow();
+    expect(screen.getByRole("link", { name: "Team" })).toHaveClass(
+      "after:absolute",
+      "after:inset-0",
+      "focus-visible:outline-none",
+      "focus-visible:after:focus-ring-inset",
+    );
+  });
 
   it("bends a door row's ring into the group's corners at either end, as a summary's does", () => {
     // `InsetGroup` clips at its 20px corner; a square ring at the group's first

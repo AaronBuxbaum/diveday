@@ -111,7 +111,6 @@ export function DisclosureRow({
   heading,
   value,
   open,
-  className = "",
   children,
 }: {
   /** On the `<details>`; `AutoOpenDetails` opens it, since the native reveal opens only ancestors. */
@@ -120,16 +119,10 @@ export function DisclosureRow({
   /** Saved facts, readable while the editor is closed. */
   value?: ReactNode;
   open?: boolean;
-  className?: string;
   children: ReactNode;
 }) {
   return (
-    <AutoOpenDetails
-      id={id}
-      openOnHash={id}
-      open={open}
-      className={`group/row scroll-mt-24 ${className}`.trim()}
-    >
+    <AutoOpenDetails id={id} openOnHash={id} open={open} className="group/row scroll-mt-24">
       <summary className={SUMMARY_CLASS}>
         {/* A heading in a `<summary>` is flattened by some screen readers; kept, as in `SettingsRows`. */}
         {value != null ? (
@@ -162,7 +155,6 @@ export function CompactDisclosureRow({
   value,
   open,
   holdOpen,
-  onToggle,
   className = "",
   bodyClassName = "mt-3",
   children,
@@ -173,8 +165,6 @@ export function CompactDisclosureRow({
   open?: boolean;
   /** Opens and never shuts, for a notice already gone from the URL; replaces `open`. */
   holdOpen?: boolean;
-  /** For a body that should wait until opened (`CounterQrCard`'s ~50 KB encoder). */
-  onToggle?: (open: boolean) => void;
   className?: string;
   bodyClassName?: string;
   children: ReactNode;
@@ -204,12 +194,7 @@ export function CompactDisclosureRow({
     );
   }
   return (
-    <details
-      id={id}
-      open={open}
-      onToggle={onToggle ? (event) => onToggle(event.currentTarget.open) : undefined}
-      className={rowClass}
-    >
+    <details id={id} open={open} className={rowClass}>
       {body}
     </details>
   );

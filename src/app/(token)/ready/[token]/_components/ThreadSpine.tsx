@@ -163,7 +163,6 @@ export function threadSpineSteps(
 export function ThreadSpine({
   steps,
   heading,
-  className = "",
 }: {
   steps: ThreadSpineStep[];
   /**
@@ -171,12 +170,11 @@ export function ThreadSpine({
    * pickup?", "I could use a hand") that otherwise sat under the page's H1 with nothing between.
    */
   heading?: string;
-  className?: string;
 }) {
   return (
     <>
       {heading ? <h2 className="sr-only">{heading}</h2> : null}
-      <ol className={`mt-6 ${className}`.trim()}>
+      <ol className="mt-6">
         {steps.map((step) => (
           // `data-thread-step` is the spine's own hook: an e2e spec scopes to a
           // step by id through `page.locator`, which is the reach a `data-`

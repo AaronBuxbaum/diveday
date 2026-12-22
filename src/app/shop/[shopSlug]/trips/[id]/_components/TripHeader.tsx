@@ -53,8 +53,6 @@ export function TripHeader({
   rollCall,
   addGuest,
   reportIncident,
-  locale,
-  timeZone,
   t,
 }: {
   trip: { title: string; startsAt: Date; endsAt: Date };
@@ -70,8 +68,6 @@ export function TripHeader({
   addGuest: boolean;
   /** This viewer may start an incident report here (`mayStartTripIncidentReport`); the write re-checks. */
   reportIncident: boolean;
-  locale: string;
-  timeZone: string;
   t: StaffTranslator;
 }) {
   const root = shopPath(shopSlug, "trips", tripId);
@@ -79,8 +75,6 @@ export function TripHeader({
   return (
     <TripPageHeader
       trip={trip}
-      locale={locale}
-      timeZone={timeZone}
       facts={facts}
       // The page's own `space-y` spaces it; a margin here would override that gap.
       className=""

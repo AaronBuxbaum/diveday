@@ -116,23 +116,6 @@ describe("RowMenu", () => {
   });
 });
 
-it("preserves an unfinished editor when keepMounted is requested", async () => {
-  render(
-    <RowMenu label="Actions" keepMounted>
-      <input aria-label="Draft" defaultValue="" />
-    </RowMenu>,
-  );
-  const trigger = screen.getByRole("button", { name: "Actions" });
-  expect(screen.queryByRole("textbox", { name: "Draft" })).toBeNull();
-  await userEvent.click(trigger);
-  await userEvent.type(screen.getByRole("textbox", { name: "Draft" }), "Unsent response");
-  await userEvent.keyboard("{Escape}");
-  expect(screen.queryByRole("textbox", { name: "Draft" })).toBeNull();
-  expect(trigger).toHaveFocus();
-  await userEvent.click(trigger);
-  expect(screen.getByRole("textbox", { name: "Draft" })).toHaveValue("Unsent response");
-});
-
 it("repositions and bounds an editor that grows asynchronously near the phone bar", async () => {
   let resized = () => {};
   let height = 40;
@@ -154,7 +137,7 @@ it("repositions and bounds an editor that grows asynchronously near the phone ba
   document.documentElement.style.setProperty("--tabbar-h", "64px");
   try {
     render(
-      <RowMenu label="Actions" keepMounted>
+      <RowMenu label="Actions">
         <textarea aria-label="Draft" />
       </RowMenu>,
     );

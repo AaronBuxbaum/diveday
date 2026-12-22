@@ -185,7 +185,6 @@ export function SettingsRow({
 export function SettingsDoorRow({
   href,
   heading,
-  external,
   note,
   state,
 }: {
@@ -193,8 +192,6 @@ export function SettingsDoorRow({
   heading: string;
   /** The connection's state word, a pill beside the caret. */
   state?: { text: string; tone: "neutral" | "warning" };
-  /** A `mailto:`/`https:` destination rather than an app route. */
-  external?: boolean;
   /** An errand behind the door, in a line under the heading (the fleet's missing radio identity). */
   note?: string;
 }) {

@@ -46,7 +46,6 @@ export function RowMenu({
   open: controlledOpen,
   onOpenChange,
   onClosed,
-  keepMounted = false,
   children,
 }: {
   /** The "⋯" button's accessible name, naming the row it belongs to. */
@@ -60,8 +59,6 @@ export function RowMenu({
   onOpenChange?: (open: boolean) => void;
   /** Called whenever the list shuts, however it shut — to reset a panel's view. */
   onClosed?: () => void;
-  /** Preserve an unfinished editor when its menu is dismissed. */
-  keepMounted?: boolean;
   children: ReactNode | ((close: () => void) => ReactNode);
 }) {
   const [internalOpen, setInternalOpen] = useState(false);
@@ -182,7 +179,7 @@ export function RowMenu({
           <DiveDayIcon name="more" className="size-4" />
         )}
       </button>
-      {open || keepMounted ? (
+      {open ? (
         <div
           hidden={!open}
           ref={panelRef}

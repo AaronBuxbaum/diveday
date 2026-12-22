@@ -180,15 +180,12 @@ export function WaiverStateRow({
   t,
   state,
   detail,
-  actions,
   as: Tag = "li",
 }: {
   t: StaffTranslator;
   state: WaiverRowState;
   /** "signed Wed, Aug 26 · release v4" — or the failure sentence. Pre-formatted. */
   detail?: ReactNode;
-  /** The send routes, disclosed. */
-  actions?: ReactNode;
   as?: "li" | "div";
 }) {
   const tone = waiverRowStateTone(state);
@@ -201,7 +198,6 @@ export function WaiverStateRow({
         </p>
         {sentence ? <p className="mt-1 text-sm text-muted">{sentence}</p> : null}
       </div>
-      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
     </Tag>
   );
 }

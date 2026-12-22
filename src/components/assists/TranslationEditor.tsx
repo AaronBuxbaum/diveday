@@ -38,7 +38,6 @@ export function TranslationEditor({
   translatedFrom,
   stale,
   maxLength,
-  rows = 3,
   save,
   draft,
   copy,
@@ -49,7 +48,6 @@ export function TranslationEditor({
   translatedFrom: string;
   stale: boolean;
   maxLength: number;
-  rows?: 2 | 3 | 4;
   save: (
     prev: { status?: "saved" | "error" | "stale" },
     formData: FormData,
@@ -81,10 +79,10 @@ export function TranslationEditor({
           id={boxId}
           name="text"
           lang="es"
-          rows={rows}
+          rows={3}
           maxLength={maxLength}
           defaultValue={defaultValue}
-          className={textareaClassFor(rows)}
+          className={textareaClassFor(3)}
           onInput={(event) => {
             if (!event.nativeEvent.isTrusted) return;
             const from = document.getElementById(fromId);

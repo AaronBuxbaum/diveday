@@ -26,7 +26,6 @@ export function PrivateNoteForm({
   resetKey,
   copy,
   rows = 3,
-  className = "",
 }: {
   action: PrivateNoteAction;
   hiddenFields?: Readonly<Record<string, string>>;
@@ -34,10 +33,9 @@ export function PrivateNoteForm({
   copy: PrivateNoteFormCopy;
   /** The box's fewest lines; it grows past them with its text. */
   rows?: TextareaRows;
-  className?: string;
 }) {
   return (
-    <form key={resetKey} action={action} className={`grid gap-3 ${className}`}>
+    <form key={resetKey} action={action} className="grid gap-3">
       {Object.entries(hiddenFields ?? {}).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}

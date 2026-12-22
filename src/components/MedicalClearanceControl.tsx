@@ -54,7 +54,6 @@ export function MedicalClearanceControl({
   action,
   copy,
   className = "mt-2",
-  variant = "secondary",
   defaultOpen = false,
   today,
   diverFormRecordId = null,
@@ -69,7 +68,6 @@ export function MedicalClearanceControl({
    */
   today: string;
   className?: string;
-  variant?: "link" | "secondary" | "ghost";
   /** Open on mount — for a refusal landing back on the form that produced it. */
   defaultOpen?: boolean;
   /**
@@ -92,9 +90,8 @@ export function MedicalClearanceControl({
         type="button"
         onClick={() => setOpen(true)}
         className={buttonClass({
-          variant,
+          variant: "secondary",
           size: "sm",
-          flush: variant === "link",
           className: `gap-2 ${className}`,
         })}
       >

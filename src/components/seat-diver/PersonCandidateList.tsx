@@ -68,11 +68,9 @@ export type PersonCandidateContext = {
 export function PersonCandidateList({
   context,
   rowClassName = "",
-  className = "",
 }: {
   context: PersonCandidateContext;
   rowClassName?: string;
-  className?: string;
 }) {
   const {
     candidates,
@@ -88,7 +86,7 @@ export function PersonCandidateList({
     noEmailOnFile,
   } = context;
   return (
-    <ul className={className || undefined}>
+    <ul>
       {candidates.map((candidate) => {
         const { person } = candidate;
         return (
