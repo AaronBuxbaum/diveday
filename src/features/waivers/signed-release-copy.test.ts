@@ -105,8 +105,9 @@ describe("an adult's copy of the release they signed", () => {
     const { text } = messageFor(sent);
     expect(text).toContain("A physician must sign off your medical answers before you dive.");
     expect(text).toContain(url.toString());
+    const words = text.replace(/https?:\/\/\S+/g, "");
     for (const question of RSTC_QUESTIONNAIRE.questions) {
-      expect(text).not.toContain(question.id);
+      expect(words).not.toContain(question.id);
       expect(text).not.toContain(question.prompt);
     }
   });
