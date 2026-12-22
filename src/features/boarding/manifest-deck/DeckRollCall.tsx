@@ -17,6 +17,7 @@ import {
   OfflineDeckReference,
   OfflineDeckSafety,
   OfflineStorageNotice,
+  OtherPhonesLater,
 } from "./DeckNotices";
 import { DeckDiverRow } from "./DiverRollCall";
 import { offlineDiverRowFacts } from "./diver-row-facts";
@@ -396,6 +397,7 @@ export function DeckRollCall({
         <>
           {page?.status}
           <OfflineDeckSafety view={view} controls={controls} />
+          {page ? <OtherPhonesLater view={view} t={t} /> : null}
         </>
       }
       delivery={page ? undefined : <OfflineDeckDelivery view={view} controls={controls} />}

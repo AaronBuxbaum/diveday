@@ -41,6 +41,8 @@ The paper packet keeps its own server-drawn rows. Paper has no controls.
 - **Draw the tap at once and correct it later** — a green row for a diver DiveDay refused is a false
   statement about a person
 - **Always wait for DiveDay** — a hanging marina connection stops the count
+- **Phones that trade marks with no signal** — one phone runs the roll call for now (Aaron, issue
+  #5016)
 
 ## Consequences
 
