@@ -56,6 +56,14 @@ export function offlineRollCallInput(
   };
 }
 
+export function refusedRollCallTaps(events: readonly OfflineRollCallEvent[]): Set<string> {
+  return new Set(
+    events
+      .filter((event) => event.syncStatus === "rejected" || event.reviewRequired)
+      .map((event) => event.clientEventId),
+  );
+}
+
 export type PhoneRollCallOutcome =
   | { ok: true; event: OfflineRollCallEvent; waiting: number }
   | { ok: false; reason: "no_copy" | "not_allowed" | "error" };

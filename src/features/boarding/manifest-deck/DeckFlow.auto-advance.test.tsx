@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { controls, view } from "@/features/boarding/offline-manifest/section-fixtures.test-support";
+import type { OfflineRollCallEvent } from "@/lib/boarding/offline-manifests";
 import type { OfflineTripControls } from "./controls";
 import { DOUBLE_TAP_GUARD_MS, RECEIPT_MS } from "./DeckFlow";
 import { DeckRollCall } from "./DeckRollCall";
@@ -91,6 +92,38 @@ describe("moving on after a receipt", () => {
     ]);
     expect(person()).toBe("Priya Shah");
     expect(document.querySelector("[data-deck-receipt]")).toBeNull();
+  });
+});
+
+describe("a tap DiveDay refuses later", () => {
+  it.each([
+    ["after the Deck moved on", RECEIPT_MS, "Marcus Reed"],
+    ["while its receipt shows", 0, "Priya Shah"],
+  ])("takes the receipt off the saved copy too, %s", async (_, wait, standing) => {
+    const current = view();
+    const ctx = { ...controls(), record: recording() };
+    const deck = (events: OfflineRollCallEvent[]) => (
+      <DeckRollCall
+        view={{ ...current, envelope: { ...current.envelope, events } }}
+        controls={ctx}
+        details={null}
+      />
+    );
+    const { rerender } = render(deck([]));
+    fireEvent.click(screen.getByRole("button", { name: "Start roll call" }));
+    await tap("Record Priya Shah aboard");
+    await pass(wait);
+    expect(document.querySelector("[data-deck-receipt]")).toHaveTextContent("Priya Shah");
+    const refused = {
+      clientEventId: "priya-event",
+      syncStatus: "rejected",
+      rejectionReason: "not_ready",
+    } as OfflineRollCallEvent;
+    rerender(deck([refused]));
+    expect(document.querySelector("[data-deck-receipt]")).toBeNull();
+    expect(deckScreen()).toBe("person");
+    await pass(60_000);
+    expect(person()).toBe(standing);
   });
 });
 

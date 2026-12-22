@@ -22,7 +22,7 @@ import { DeckDiverRow } from "./DiverRollCall";
 import { deckCopy } from "./deck-copy";
 import { offlineDiverRowFacts } from "./diver-row-facts";
 import { PendingRollCallWarning } from "./PendingRollCallWarning";
-import type { OfflineStatement } from "./queue-roll-call";
+import { type OfflineStatement, refusedRollCallTaps } from "./queue-roll-call";
 import type { OfflineTripView } from "./trip-view";
 
 function receiptEvidenceId(state: OfflineTripView["localStates"][number]): string | undefined {
@@ -391,6 +391,7 @@ export function DeckRollCall({
       complete={view.rollCallComplete}
       timeZone={timeZone}
       locale={controls.locale}
+      refusedTaps={controls.refusedTaps ?? refusedRollCallTaps(view.envelope.events)}
       isDeparture={view.isDeparture}
       status={
         <>
