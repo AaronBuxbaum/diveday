@@ -6,9 +6,9 @@ import { buttonClass } from "@/components/ui/button";
 import { MENU_PANEL, menuRowClass } from "@/components/ui/menu";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { useMenuDismissal } from "@/components/useMenuDismissal";
-import { fill } from "@/i18n/fill";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { isSoldOut, seatFill } from "@/lib/trips/week-seats";
-import type { RowActionKind, WeekBoardCopy, WeekDeparture, WeekSeats } from "./WeekBoard";
+import type { RowActionKind, WeekDeparture, WeekSeats } from "./WeekBoard";
 import { ConflictFlag, FLAG_CLASS, RollCallFlag } from "./week-flags";
 import { WEEK_ROW_BOX_CLASS } from "./week-geometry";
 
@@ -24,7 +24,6 @@ function RowActions({
   onChoose,
   onClose,
   registerToggle,
-  copy,
   className,
 }: {
   departure: WeekDeparture;
@@ -34,21 +33,30 @@ function RowActions({
   /** Closes this list, and only this list; referentially stable. */
   onClose: () => void;
   registerToggle: (key: string) => (el: HTMLButtonElement | null) => void;
-  copy: Pick<
-    WeekBoardCopy,
-    "rowActionsAria" | "move" | "moveAria" | "copy" | "copyAria" | "remove" | "removeAria"
-  >;
   className: string;
 }) {
+  const t = useStaffTranslations();
   const key = `menu:${departure.tripId}`;
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   useMenuDismissal({ open, close: onClose, inside: [rootRef], returnFocus: triggerRef });
   const register = registerToggle(key);
   const items: { kind: RowActionKind; label: string; aria: string }[] = [
-    { kind: "move", label: copy.move, aria: copy.moveAria },
-    { kind: "copy", label: copy.copy, aria: copy.copyAria },
-    { kind: "remove", label: copy.remove, aria: copy.removeAria },
+    {
+      kind: "move",
+      label: t("schedule.builder.move"),
+      aria: t("schedule.builder.moveAria", { ref: departure.ref }),
+    },
+    {
+      kind: "copy",
+      label: t("schedule.builder.copy"),
+      aria: t("schedule.builder.copyAria", { ref: departure.ref }),
+    },
+    {
+      kind: "remove",
+      label: t("schedule.builder.remove"),
+      aria: t("schedule.builder.removeAria", { ref: departure.ref }),
+    },
   ];
   return (
     // `data-row-menu` is the copy-free hook a spec asks "is this list open?" with.
@@ -61,7 +69,7 @@ function RowActions({
         }}
         onClick={() => onToggle(key)}
         aria-expanded={open}
-        aria-label={fill(copy.rowActionsAria, { ref: departure.ref })}
+        aria-label={t("schedule.builder.rowActionsAria", { ref: departure.ref })}
         className={buttonClass({ variant: "ghost", size: "icon-sm" })}
       >
         <DiveDayIcon name="more" className="size-4" />
@@ -79,7 +87,7 @@ function RowActions({
               // list they opened, and Escape hands it back to the "⋯".
               ref={index === 0 ? focusOnMount : undefined}
               onClick={() => onChoose(item.kind, departure.tripId)}
-              aria-label={fill(item.aria, { ref: departure.ref })}
+              aria-label={item.aria}
               className={menuRowClass(item.kind === "remove" ? "danger" : "quiet", {
                 gutter: false,
               })}
@@ -98,23 +106,16 @@ function focusOnMount(el: HTMLElement | null) {
 }
 
 /** The quieter toned mark, and only while the departure can still be booked. */
-function PriceFlag({
-  departure,
-  shopSlug,
-  copy,
-}: {
-  departure: WeekDeparture;
-  shopSlug: string;
-  copy: { noPriceSet: string; noPriceSetAria: string };
-}) {
+function PriceFlag({ departure, shopSlug }: { departure: WeekDeparture; shopSlug: string }) {
+  const t = useStaffTranslations();
   return (
     <Link
       href={`/shop/${shopSlug}/trips/${departure.tripId}?view=edit#details`}
-      aria-label={fill(copy.noPriceSetAria, { ref: departure.ref })}
+      aria-label={t("schedule.builder.noPriceSetAria", { ref: departure.ref })}
       className={`${FLAG_CLASS} text-warning-strong`}
     >
       <DiveDayIcon name="warning" className="size-3.5" />
-      {copy.noPriceSet}
+      {t("schedule.builder.noPriceSet")}
     </Link>
   );
 }
@@ -157,7 +158,6 @@ export type WeekBoatBoard = {
   onChoose: (kind: RowActionKind, tripId: string) => void;
   onCloseMenu: () => void;
   registerToggle: (key: string) => (el: HTMLButtonElement | null) => void;
-  copy: WeekBoardCopy;
 };
 
 /** One departure on a day's row — a boat, or a multi-day course on the day it starts. */
@@ -186,6 +186,7 @@ export function WeekBoat({
    */
   crewLine: { names: string } | null;
 }) {
+  const t = useStaffTranslations();
   const {
     hasUsualCrew,
     shopSlug,
@@ -195,7 +196,6 @@ export function WeekBoat({
     onChoose,
     onCloseMenu,
     registerToggle,
-    copy,
   } = board;
   const sailed = departure.status === "sailed";
   const actions = canConfigure && !sailed;
@@ -239,11 +239,13 @@ export function WeekBoat({
           {crewLine ? (
             <p className={`mt-0.5 text-sm ${hasUsualCrew ? "" : "text-muted"}`}>
               {crewLine.names ? (
-                `${copy.crewLabel} ${crewLine.names}`
+                `${t("schedule.builder.crewLabel")} ${crewLine.names}`
               ) : (
                 <>
-                  {copy.crewLabel}{" "}
-                  <span className="font-medium text-warning">{copy.crewNobodyYet}</span>
+                  {t("schedule.builder.crewLabel")}{" "}
+                  <span className="font-medium text-warning">
+                    {t("schedule.builder.crewNobodyYet")}
+                  </span>
                 </>
               )}
             </p>
@@ -258,16 +260,15 @@ export function WeekBoat({
             <RollCallFlag
               departure={{ ...departure, rollCallOpen: departure.rollCallOpen }}
               shopSlug={shopSlug}
-              copy={copy}
             />
           ) : departure.conflicts ? (
-            <ConflictFlag departure={departure} shopSlug={shopSlug} copy={copy} />
+            <ConflictFlag departure={departure} shopSlug={shopSlug} />
           ) : departure.rehearsal ? (
             <Badge size="sm" className="mt-1">
-              {copy.rehearsal}
+              {t("trips.rehearsal.label")}
             </Badge>
           ) : departure.unpriced && !sailed ? (
-            <PriceFlag departure={departure} shopSlug={shopSlug} copy={copy} />
+            <PriceFlag departure={departure} shopSlug={shopSlug} />
           ) : null}
         </div>
         <div className="col-start-2 row-start-1 md:col-start-3">
@@ -281,7 +282,6 @@ export function WeekBoat({
             onChoose={onChoose}
             onClose={onCloseMenu}
             registerToggle={registerToggle}
-            copy={copy}
             // The "⋯" overhangs the 32px line by its excess (44 − 2 × 6).
             className="col-start-3 row-start-1 -my-1.5 -me-2 md:col-start-4"
           />

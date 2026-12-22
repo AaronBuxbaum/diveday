@@ -1,4 +1,4 @@
-import { RepeatFields } from "@/components/RepeatFields";
+import { RepeatFields } from "@/app/shop/[shopSlug]/_components/RepeatFields";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { ChoiceRow, FormStatus } from "@/components/ui/form";
@@ -130,20 +130,7 @@ export function SeriesCadenceEditor({
         <RepeatFields
           startDate={anchorDate}
           initial={{ intervalWeeks, weekdays: weekdaysIn(weekdays), endsOn }}
-          copy={{
-            howOftenLabel: t("schedule.builder.howOftenLabel"),
-            doesntRepeat: t("schedule.builder.doesntRepeat"),
-            everyWeek: t("schedule.builder.everyWeek"),
-            every2Weeks: t("schedule.builder.every2Weeks"),
-            every4Weeks: t("schedule.builder.every4Weeks"),
-            repeatsOnLabel: t("schedule.builder.repeatsOnLabel"),
-            everyDay: t("schedule.builder.everyDay"),
-            endsLabel: t("schedule.builder.endsLabel"),
-            endsNever: t("schedule.builder.endsNever"),
-            endsOnChoice: t("schedule.builder.endsOnChoice"),
-            endsOnLabel: t("schedule.builder.endsOnLabel"),
-            weekdayNames,
-          }}
+          weekdayNames={weekdayNames}
         />
         <SubmitButton
           pendingLabel={t("words.busy.saving")}

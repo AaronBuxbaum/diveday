@@ -80,6 +80,7 @@ One file per guard in [repo-checks/](repo-checks/); a failing guard in `pnpm che
 - [comments](repo-checks/comments.md)
 - [comment-total](repo-checks/comment-total.md)
 - [effects](repo-checks/effects.md)
+- [copy-types](repo-checks/copy-types.md)
 - [route-doors](repo-checks/route-doors.md)
 - [form-controls](repo-checks/form-controls.md)
 - [voice](repo-checks/voice.md)

@@ -9,8 +9,9 @@ For `src/i18n/`; the rules themselves are in `.claude/rules/i18n.md`.
   `diver.json` stays the diver's chrome (issue #2773); staff messages in
   `locales/<locale>/staff/<namespace>.json` — one file per area, composed by `staff-messages.ts`
   (ADR 20260807-per-area-staff-bundles). A new area is a new file plus one import there, so parallel
-  branches stop colliding in one 3,500-line bundle. `staffTranslator` is **server-side only** —
-  staff Client Components take words as props.
+  branches stop colliding in one 3,500-line bundle. `staffTranslator` is **server-side only**;
+  a staff Client Component reads the same keys through `useStaffTranslations()` under a
+  `StaffIntlProvider` ([copy-types](copy-types.md)).
 - **Every key lands in every locale in the same change.** There is no "translate it later": a key
   missing from one locale fails `pnpm check:locale`, which also refuses a literal locale in the
   app. Deleting a key means all three edits at once: the call site, `en-US`, and `es-ES`.
@@ -24,7 +25,8 @@ For `src/i18n/`; the rules themselves are in `.claude/rules/i18n.md`.
   canonical link (ADR 20260812-reader-chosen-language).
 - **Provider coverage**: any diver Client Component that reads copy needs `DiverIntlProvider` above
   it, with a `namespaces` list that is not short; `scripts/check-intl-providers.mjs` fails
-  otherwise, because the failure mode is a blank client-only 200.
+  otherwise, because the failure mode is a blank client-only 200. The same guard holds every key a
+  `useStaffTranslations()` file names to the paths its `StaffIntlProvider` lists.
 - **Voice**: no message bundle reads as machine-written — a prose em-dash, an intensifier
   (*actually*, *genuinely*, *simply*), a "Here's how" lead-in, a "not just X" contrast or a "No X.
   No Y." run fails `pnpm check:voice`, per locale. So does a British spelling in English
