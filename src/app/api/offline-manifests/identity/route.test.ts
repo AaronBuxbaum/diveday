@@ -82,6 +82,8 @@ async function makeStaff(
   return person.id;
 }
 
+const whoami = () => new Request("http://localhost/api/offline-manifests/identity");
+
 beforeEach(() => {
   vi.mocked(auth).mockReset();
   vi.mocked(getDb).mockReset();
@@ -92,7 +94,7 @@ describe("GET /api/offline-manifests/identity", () => {
     const { shop, personId } = await staffContext();
     vi.mocked(auth).mockResolvedValue(sessionFor(shop.id, personId));
 
-    const response = await GET();
+    const response = await GET(whoami());
     expect(response.status).toBe(200);
     // Exact equality, not a property check: this is the whole contract. A
     // future field added here ships to a shared boat tablet, which is what the
@@ -108,7 +110,7 @@ describe("GET /api/offline-manifests/identity", () => {
     const { shop, personId } = await staffContext();
     vi.mocked(auth).mockResolvedValue(sessionFor(shop.id, personId));
 
-    const response = await GET();
+    const response = await GET(whoami());
     const body = (await response.json()) as Record<string, unknown>;
 
     // Two top-level keys would be one too many: a sibling `tripCount` is a
@@ -164,7 +166,7 @@ describe("GET /api/offline-manifests/identity", () => {
     const { shop, personId } = await staffContext();
     vi.mocked(auth).mockResolvedValue(sessionFor(shop.id, personId, ["diver"]));
 
-    const response = await GET();
+    const response = await GET(whoami());
     expect(response.status).toBe(401);
     expect(await response.json()).not.toHaveProperty("shop");
     // Refused before the database, because the token itself never claimed
@@ -176,7 +178,7 @@ describe("GET /api/offline-manifests/identity", () => {
     const { shop, personId } = await staffContext();
     vi.mocked(auth).mockResolvedValue(sessionFor(shop.id, personId, []));
 
-    const response = await GET();
+    const response = await GET(whoami());
     expect(response.status).toBe(401);
   });
 
@@ -198,7 +200,7 @@ describe("GET /api/offline-manifests/identity", () => {
       sessionFor(otherShop.id, otherStaff, ["captain"], "blue-mantis"),
     );
 
-    const response = await GET();
+    const response = await GET(whoami());
     expect(await response.json()).toEqual({ shop: { slug: "reef-runners" } });
     expect(otherShop.id).not.toBe(shop.id);
   });
@@ -216,7 +218,7 @@ describe("GET /api/offline-manifests/identity", () => {
     const { db, shop, personId } = await staffContext();
     vi.mocked(auth).mockResolvedValue(sessionFor("00000000-0000-4000-8000-000000000000", personId));
 
-    const response = await GET();
+    const response = await GET(whoami());
     expect(response.status).toBe(404);
     expect(await response.json()).not.toHaveProperty("shop");
     // The person genuinely is live staff — of a different shop. The 404 is
@@ -231,13 +233,13 @@ describe("GET /api/offline-manifests/identity", () => {
     // directions of the bug this route exists to prevent, at once.
     const { db, shop, personId } = await staffContext();
     vi.mocked(auth).mockResolvedValue(sessionFor(shop.id, personId));
-    expect((await GET()).headers.get("Cache-Control")).toBe("private, no-store");
+    expect((await GET(whoami())).headers.get("Cache-Control")).toBe("private, no-store");
 
     vi.mocked(auth).mockResolvedValue(null);
-    expect((await GET()).headers.get("Cache-Control")).toBe("private, no-store");
+    expect((await GET(whoami())).headers.get("Cache-Control")).toBe("private, no-store");
 
     vi.mocked(auth).mockResolvedValue(sessionFor("00000000-0000-4000-8000-000000000000", personId));
-    expect((await GET()).headers.get("Cache-Control")).toBe("private, no-store");
+    expect((await GET(whoami())).headers.get("Cache-Control")).toBe("private, no-store");
 
     // The live-roles refusal is a fourth branch out of this handler and needs
     // the header just as much: it is still an authenticated, per-session answer,
@@ -245,7 +247,7 @@ describe("GET /api/offline-manifests/identity", () => {
     // refusal they did not earn.
     const stripped = await makeStaff(db, shop.id, []);
     vi.mocked(auth).mockResolvedValue(sessionFor(shop.id, stripped, ["captain"]));
-    const refusal = await GET();
+    const refusal = await GET(whoami());
     expect(refusal.status).toBe(401);
     expect(refusal.headers.get("Cache-Control")).toBe("private, no-store");
   });
@@ -271,7 +273,7 @@ describe("GET /api/offline-manifests/identity", () => {
       const stripped = await makeStaff(db, shop.id, []);
       vi.mocked(auth).mockResolvedValue(sessionFor(shop.id, stripped, ["captain"]));
 
-      const response = await GET();
+      const response = await GET(whoami());
       expect(response.status).toBe(401);
       expect(await response.json()).not.toHaveProperty("shop");
     });
@@ -281,7 +283,7 @@ describe("GET /api/offline-manifests/identity", () => {
       const demoted = await makeStaff(db, shop.id, ["diver"]);
       vi.mocked(auth).mockResolvedValue(sessionFor(shop.id, demoted, ["owner"]));
 
-      const response = await GET();
+      const response = await GET(whoami());
       expect(response.status).toBe(401);
     });
 
@@ -292,7 +294,7 @@ describe("GET /api/offline-manifests/identity", () => {
 
       for (const person of [disabled, deleted]) {
         vi.mocked(auth).mockResolvedValue(sessionFor(shop.id, person, ["captain"]));
-        expect((await GET()).status).toBe(401);
+        expect((await GET(whoami())).status).toBe(401);
       }
     });
 
@@ -310,7 +312,7 @@ describe("GET /api/offline-manifests/identity", () => {
 
       vi.mocked(auth).mockResolvedValue(sessionFor(shop.id, foreign, ["owner"]));
 
-      const response = await GET();
+      const response = await GET(whoami());
       expect(response.status).toBe(401);
       expect(await response.json()).not.toHaveProperty("shop");
     });
@@ -321,10 +323,10 @@ describe("GET /api/offline-manifests/identity", () => {
       const { db, shop } = await staffContext();
       const person = await makeStaff(db, shop.id, []);
       vi.mocked(auth).mockResolvedValue(sessionFor(shop.id, person, ["captain"]));
-      expect((await GET()).status).toBe(401);
+      expect((await GET(whoami())).status).toBe(401);
 
       await db.insert(personRoles).values({ personId: person, role: "captain" });
-      const response = await GET();
+      const response = await GET(whoami());
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual({ shop: { slug: "blue-mantis" } });
     });
@@ -336,10 +338,10 @@ describe("GET /api/offline-manifests/identity", () => {
       const person = await makeStaff(db, shop.id, ["captain"]);
       const session = sessionFor(shop.id, person, ["captain"]);
       vi.mocked(auth).mockResolvedValue(session);
-      expect((await GET()).status).toBe(200);
+      expect((await GET(whoami())).status).toBe(200);
 
       await db.delete(personRoles).where(eq(personRoles.personId, person));
-      expect((await GET()).status).toBe(401);
+      expect((await GET(whoami())).status).toBe(401);
     });
   });
 });

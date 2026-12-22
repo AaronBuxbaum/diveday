@@ -1,10 +1,7 @@
-import { NextResponse } from "next/server";
+import { beaconRoute } from "@/features/platform/beacon-route";
 import { parseCspReports } from "@/features/platform/csp-reports";
-import { flushLogs } from "@/features/platform/log-shipping";
 import { log } from "@/lib/platform/log";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
-import { clientIp } from "@/lib/platform/request-ip";
-import { utf8ByteLength } from "@/lib/platform/text";
+import { RATE_LIMITS } from "@/lib/platform/rate-limit";
 
 /**
  * Where a browser posts what the Content-Security-Policy blocked.
@@ -29,41 +26,13 @@ const MAX_BODY_BYTES = 16_384;
 /** One posted body can carry a batch; this bounds what one caller can write. */
 const MAX_REPORTS_PER_BODY = 20;
 
-export async function POST(request: Request): Promise<NextResponse> {
-  const ip = await clientIp();
-  const limit = await checkRateLimit(rateLimitKey("csp-report", ip), RATE_LIMITS.cspReport);
-  if (!limit.allowed) return new NextResponse(null, { status: 204 });
-
-  // A stated `Content-Length` past the cap is refused before the body is ever read, so an oversized
-  // POST costs nothing beyond the header.
-  const declaredLength = Number(request.headers.get("content-length") ?? "");
-  if (Number.isFinite(declaredLength) && declaredLength > MAX_BODY_BYTES) {
-    return new NextResponse(null, { status: 204 });
-  }
-
-  const raw = await request.text().catch(() => "");
-  if (raw.length === 0 || utf8ByteLength(raw) > MAX_BODY_BYTES) {
-    return new NextResponse(null, { status: 204 });
-  }
-
-  let parsedJson: unknown;
-  try {
-    parsedJson = JSON.parse(raw);
-  } catch {
-    return new NextResponse(null, { status: 204 });
-  }
-
-  const violations = parseCspReports(parsedJson).slice(0, MAX_REPORTS_PER_BODY);
-  if (violations.length === 0) return new NextResponse(null, { status: 204 });
-
-  for (const violation of violations) {
-    log("security.csp_violation", "warn", { ...violation });
-  }
-
-  // Same reasoning as the vitals beacon: the page sending this is often on its
-  // way out, so awaiting the flush is what stops a single visit's reports
-  // depending on the instance surviving long enough to be asked again.
-  await flushLogs();
-
-  return new NextResponse(null, { status: 204 });
-}
+export const POST = beaconRoute({
+  bucket: "csp-report",
+  limit: RATE_LIMITS.cspReport,
+  maxBytes: MAX_BODY_BYTES,
+  record: (body) => {
+    for (const violation of parseCspReports(body).slice(0, MAX_REPORTS_PER_BODY)) {
+      log("security.csp_violation", "warn", { ...violation });
+    }
+  },
+});

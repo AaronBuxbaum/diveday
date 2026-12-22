@@ -1,4 +1,4 @@
-import { isLiveShopStaff, requireShopSurface } from "@/features/accounts/session";
+import { staffShopRoute } from "@/features/platform/staff-shop-route";
 import { previewWeeklyDigest } from "@/features/reports/weekly-digest";
 import {
   messageFor,
@@ -14,40 +14,35 @@ import {
  * Route Handler rather than a page because the answer is a whole HTML document, chrome and all,
  * which is what an inbox would render.
  */
-export async function GET(
-  _request: Request,
-  { params }: { params: Promise<{ shopSlug: string }> },
-) {
-  const { shopSlug } = await params;
-  const { db, shop, session } = await requireShopSurface(shopSlug);
-  if (!(await isLiveShopStaff(db, shop.id, session))) return new Response(null, { status: 404 });
-
-  // Every link in the email is built from the configured origin, never the request's: a Host-header
-  // origin is how a link gets pointed at someone else's server.
-  const origin = publicAppUrl();
-  if (!origin) return new Response(null, { status: 503 });
-  const preview = await previewWeeklyDigest(db, {
-    shop,
-    personId: session.user.personId,
-    origin,
-  });
-  const html = preview
-    ? messageFor(preview).html
-    : wrapEmailHtml(
-        weeklyDigestQuietWeekEmail({
-          locale: recipientLocale(null, shop.defaultLocale),
-          shopName: shop.name,
-        }).html,
-        { shopName: shop.name, locale: recipientLocale(null, shop.defaultLocale) },
-      );
-  return new Response(html, {
-    headers: {
-      "content-type": "text/html; charset=utf-8",
-      "cache-control": "private, no-store",
-      // The email's own markup, shown as a page: nothing in it needs a script.
-      "content-security-policy":
-        "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:",
-      "x-robots-tag": "noindex",
-    },
-  });
-}
+export const GET = staffShopRoute({
+  run: async ({ db, shop, session }) => {
+    // Every link in the email is built from the configured origin, never the request's: a Host-header
+    // origin is how a link gets pointed at someone else's server.
+    const origin = publicAppUrl();
+    if (!origin) return new Response(null, { status: 503 });
+    const preview = await previewWeeklyDigest(db, {
+      shop,
+      personId: session.user.personId,
+      origin,
+    });
+    const html = preview
+      ? messageFor(preview).html
+      : wrapEmailHtml(
+          weeklyDigestQuietWeekEmail({
+            locale: recipientLocale(null, shop.defaultLocale),
+            shopName: shop.name,
+          }).html,
+          { shopName: shop.name, locale: recipientLocale(null, shop.defaultLocale) },
+        );
+    return new Response(html, {
+      headers: {
+        "content-type": "text/html; charset=utf-8",
+        "cache-control": "private, no-store",
+        // The email's own markup, shown as a page: nothing in it needs a script.
+        "content-security-policy":
+          "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:",
+        "x-robots-tag": "noindex",
+      },
+    });
+  },
+});

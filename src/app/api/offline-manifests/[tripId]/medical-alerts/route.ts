@@ -1,14 +1,7 @@
-import { auth } from "@/db/accounts/auth";
-import { getDb } from "@/db/client";
 import { medicalAlertsForOfflineSave } from "@/db/safety/medical-alerts";
-import { getShopById } from "@/db/shop-setup/shops";
-import { isCrossSiteHeaders } from "@/features/platform/same-origin";
-import { isStaff } from "@/lib/accounts/authz";
+import { STAFF_API_NO_STORE, staffApiRoute } from "@/features/platform/staff-api-route";
 import { speaksRollCallProtocol } from "@/lib/boarding/roll-call-protocol";
 import { uuidParam } from "@/lib/platform/uuid";
-
-/** Per-session and medical: never held by any cache. */
-const NO_STORE = { "Cache-Control": "private, no-store" } as const;
 
 /**
  * **The medical alerts' words for one departure's offline copy** (H-20261023-medical-alert-for-the
@@ -29,33 +22,29 @@ const NO_STORE = { "Cache-Control": "private, no-store" } as const;
  * (`isCrossSiteHeaders`): a route handler gets no server-action origin check.
  * Every refusal says nothing about whether an alert exists.
  */
-export async function POST(request: Request, { params }: { params: Promise<{ tripId: string }> }) {
-  if (isCrossSiteHeaders(request.headers)) {
-    return Response.json({ error: "forbidden" }, { status: 403, headers: NO_STORE });
-  }
-  const session = await auth();
-  if (!session?.user || !isStaff(session.user.roles)) {
-    return Response.json({ error: "authentication_required" }, { status: 401, headers: NO_STORE });
-  }
-  if (!speaksRollCallProtocol(request))
-    return Response.json({ error: "offline_update_required" }, { status: 426, headers: NO_STORE });
-  const tripId = uuidParam((await params).tripId);
-  if (!tripId) return Response.json({ error: "not_found" }, { status: 404, headers: NO_STORE });
-  const db = await getDb();
-  const shop = await getShopById(db, session.user.shopId);
-  if (!shop) return Response.json({ error: "not_found" }, { status: 404, headers: NO_STORE });
-  // Live roles and the live roster, re-read there: the session's roles are
-  // whatever the token was stamped with.
-  const handed = await medicalAlertsForOfflineSave(db, {
-    shopId: shop.id,
-    tripId,
-    readerId: session.user.personId,
-  });
-  if (!handed.ok) {
-    return Response.json(
-      { error: handed.reason },
-      { status: handed.reason === "not_found" ? 404 : 403, headers: NO_STORE },
-    );
-  }
-  return Response.json(handed.body, { headers: NO_STORE });
-}
+export const POST = staffApiRoute<{ tripId: string }>({
+  run: async ({ request, params, db, shop, user }) => {
+    if (!speaksRollCallProtocol(request))
+      return Response.json(
+        { error: "offline_update_required" },
+        { status: 426, headers: STAFF_API_NO_STORE },
+      );
+    const tripId = uuidParam(params.tripId);
+    if (!tripId)
+      return Response.json({ error: "not_found" }, { status: 404, headers: STAFF_API_NO_STORE });
+    // Live roles and the live roster, re-read there: the session's roles are
+    // whatever the token was stamped with.
+    const handed = await medicalAlertsForOfflineSave(db, {
+      shopId: shop.id,
+      tripId,
+      readerId: user.personId,
+    });
+    if (!handed.ok) {
+      return Response.json(
+        { error: handed.reason },
+        { status: handed.reason === "not_found" ? 404 : 403, headers: STAFF_API_NO_STORE },
+      );
+    }
+    return Response.json(handed.body, { headers: STAFF_API_NO_STORE });
+  },
+});

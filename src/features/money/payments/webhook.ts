@@ -63,6 +63,8 @@ function signedTimestamp(header: string): number | null {
   return Number.parseInt(stamps[0] ?? "", 10);
 }
 
+export const STRIPE_MAX_BODY_BYTES = 1024 * 1024;
+
 /**
  * The signature is the SDK's (`Stripe.webhooks.constructEvent`, HMAC over the
  * raw body, constant-time compare). The window is ours: the SDK refuses an

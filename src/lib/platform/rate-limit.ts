@@ -282,6 +282,8 @@ export const RATE_LIMITS = {
   booking: perHour(30),
   /** Any capability-token write; looser because a boat's Wi-Fi shares one IP across divers. */
   capabilityAction: perHour(60),
+  capabilityDownload: perHour(300),
+  calendarFeed: perHour(120),
   /** Every phone on the shop's Wi-Fi shares one address; each code then spends `capabilityAction`. */
   counterAddress: perHour(600),
   /** Its own bucket, so autosave never spends the signature's budget. */
@@ -303,6 +305,7 @@ export const RATE_LIMITS = {
   webVitalsBeacon: perHour(300),
   /** Zero per page view once the policy is right, so tighter than the vitals beacon. */
   cspReport: perHour(120),
+  walletDeviceLog: perHour(60),
   /** One log line each; two failures in a row stop a "Check all". */
   agencyCheckReportByPerson: perHour(30),
   agencyCheckReportByShop: perHour(120),

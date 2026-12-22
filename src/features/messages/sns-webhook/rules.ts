@@ -1,5 +1,6 @@
 import { createVerify } from "node:crypto";
 import { z } from "zod";
+import { readCappedText } from "@/features/platform/capped-text";
 import { HOUR_MS, MINUTE_MS, nowMs } from "@/lib/time/clock";
 
 /**
@@ -31,37 +32,7 @@ type Fetch = typeof fetch;
  * certificate is smaller still. Both are read through this cap rather than a
  * bare `.text()`.
  */
-const MAX_BODY_BYTES = 262_144; // 256 KiB
-
-async function readTextWithLimit(
-  body: ReadableStream<Uint8Array> | null,
-  limitBytes: number,
-): Promise<string | null> {
-  if (!body) return "";
-  const reader = body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  try {
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      total += value.byteLength;
-      if (total > limitBytes) {
-        await reader.cancel();
-        return null;
-      }
-      chunks.push(value);
-    }
-  } catch {
-    return null;
-  }
-  return Buffer.concat(chunks.map((chunk) => Buffer.from(chunk))).toString("utf8");
-}
-
-/** Reads a `Request` body through the same size cap the SNS/SES machinery uses. */
-export async function readWebhookPayload(request: Request): Promise<string | null> {
-  return readTextWithLimit(request.body, MAX_BODY_BYTES);
-}
+export const SNS_MAX_BODY_BYTES = 262_144; // 256 KiB
 
 const snsMessageSchema = z.object({
   Type: z.enum(["Notification", "SubscriptionConfirmation", "UnsubscribeConfirmation"]),
@@ -162,7 +133,7 @@ async function fetchSigningCertificate(url: string, fetchImpl: Fetch): Promise<s
     // handed to it, not wherever a redirect might point next.
     const response = await fetchImpl(url, { redirect: "manual" });
     if (!response.ok) return null;
-    const body = await readTextWithLimit(response.body, MAX_BODY_BYTES);
+    const body = await readCappedText(response.body, SNS_MAX_BODY_BYTES);
     return body?.trim() ? body : null;
   } catch {
     return null;
