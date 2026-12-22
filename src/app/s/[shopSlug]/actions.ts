@@ -6,6 +6,7 @@ import { askAnytime } from "@/db/bookings/interests";
 import { getDb } from "@/db/client";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { sendFindMyBookingLinks } from "@/features/bookings/find-my-booking";
+import { recovered } from "@/features/platform/action-failure";
 import { blankAsAbsent, parseForm } from "@/features/platform/form-parse";
 import { defineTokenAnswer, publicDoor } from "@/features/platform/token-action";
 import { requestTranslator } from "@/i18n/request";
@@ -126,10 +127,11 @@ async function answerFindMyBooking(
 
   // Always scheduled, matched or not, throttled or not — only what happens
   // inside varies, and that happens after the response is already sent.
-  after(() => {
-    if (send && shop && origin) {
-      sendFindMyBookingLinks(dbi, { shopId: shop.id, email, origin }).catch(() => {});
-    }
+  after(async () => {
+    if (!send || !shop || !origin) return;
+    await recovered({ action: "find_my_booking_links", shopId: shop.id }, undefined, () =>
+      sendFindMyBookingLinks(dbi, { shopId: shop.id, email, origin }),
+    );
   });
   return { success: true };
 }

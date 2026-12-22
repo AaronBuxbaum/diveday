@@ -11,6 +11,7 @@ import {
   previewComputerFiles,
   restoreComputerDive,
 } from "@/features/after-the-dive/computer-dives";
+import { recovered } from "@/features/platform/action-failure";
 import { type ActionContext, defineAnswer } from "@/features/platform/server-action";
 import { uuidParam } from "@/lib/platform/uuid";
 import { diverBound } from "../action-helpers";
@@ -23,6 +24,10 @@ async function context(ctx: ActionContext, personId: string) {
     db: ctx.db,
     scope: { shopId: ctx.shopId, actorPersonId: ctx.personId, personId },
   };
+}
+
+function refusable<Done>(action: string, shopId: string, work: () => Promise<Done>) {
+  return recovered({ action, severity: "warn", shopId }, { ok: false as const }, work);
 }
 
 async function readFiles(data: FormData) {
@@ -54,14 +59,12 @@ export const previewAction = defineAnswer({
   run: async (ctx, _input, personId) => {
     const data = ctx.form;
     const { db, scope } = await context(ctx, personId);
-    try {
+    return refusable("computer_dives_preview", ctx.shopId, async () => {
       return {
         ok: true as const,
         value: await previewComputerFiles(db, scope, await readFiles(data), readOptions(data)),
       };
-    } catch {
-      return { ok: false as const };
-    }
+    });
   },
 });
 
@@ -71,7 +74,7 @@ export const commitAction = defineAnswer({
   run: async (ctx, _input, personId) => {
     const data = ctx.form;
     const { db, scope } = await context(ctx, personId);
-    try {
+    return refusable("computer_dives_commit", ctx.shopId, async () => {
       const selectedKeys = data
         .getAll("selected")
         .filter((value): value is string => typeof value === "string");
@@ -96,9 +99,7 @@ export const commitAction = defineAnswer({
       });
       ctx.revalidate(ctx.path("divers", personId, "computer-dives"));
       return { ok: true as const, value };
-    } catch {
-      return { ok: false as const };
-    }
+    });
   },
 });
 
@@ -112,7 +113,7 @@ export const changeAction = defineAnswer({
   }),
   run: async (ctx, _input, { personId, id, intent, note }) => {
     const { db, scope } = await context(ctx, personId);
-    try {
+    return refusable("computer_dives_change", ctx.shopId, async () => {
       if (!uuidParam(id)) throw new Error("not_found");
       if (intent === "note") await annotateComputerDive(db, scope, id, note);
       else if (intent === "delete") await deleteComputerDive(db, scope, id);
@@ -120,9 +121,7 @@ export const changeAction = defineAnswer({
       else throw new Error("invalid_selection");
       ctx.revalidate(ctx.path("divers", personId, "computer-dives"));
       return { ok: true as const };
-    } catch {
-      return { ok: false as const };
-    }
+    });
   },
 });
 
@@ -131,11 +130,9 @@ export const exportAction = defineAnswer({
   bound: diverBound,
   run: async (ctx, _input, personId) => {
     const { db, scope } = await context(ctx, personId);
-    try {
+    return refusable("computer_dives_export", ctx.shopId, async () => {
       return { ok: true as const, value: await exportComputerDives(db, scope) };
-    } catch {
-      return { ok: false as const };
-    }
+    });
   },
 });
 
@@ -144,10 +141,8 @@ export const exportCsvAction = defineAnswer({
   bound: diverBound,
   run: async (ctx, _input, personId) => {
     const { db, scope } = await context(ctx, personId);
-    try {
+    return refusable("computer_dives_export_csv", ctx.shopId, async () => {
       return { ok: true as const, value: await exportComputerDiveSummaryCsv(db, scope) };
-    } catch {
-      return { ok: false as const };
-    }
+    });
   },
 });

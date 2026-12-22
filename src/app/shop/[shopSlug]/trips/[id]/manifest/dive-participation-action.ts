@@ -22,21 +22,18 @@ export const recordDiveParticipationAction = defineAnswer({
     participation: single(z.enum(DIVE_PARTICIPATIONS)),
   }),
   invalid: () => ({ ok: false }),
+  failed: { action: "dive_participation", answer: () => ({ ok: false }) },
   async run(ctx, input, { tripId, checkpoint }): Promise<{ ok: boolean }> {
     if (checkpoint === "departure") return { ok: false };
-    try {
-      const outcome = await recordDiveParticipation(ctx.db, {
-        shopId: ctx.shopId,
-        tripId,
-        bookingId: input.bookingId,
-        diveNumber: rollCallCheckpointOrdinal(checkpoint),
-        participation: input.participation,
-        recordedByPersonId: ctx.personId,
-      });
-      if (!outcome.ok) return { ok: false };
-    } catch {
-      return { ok: false };
-    }
+    const outcome = await recordDiveParticipation(ctx.db, {
+      shopId: ctx.shopId,
+      tripId,
+      bookingId: input.bookingId,
+      diveNumber: rollCallCheckpointOrdinal(checkpoint),
+      participation: input.participation,
+      recordedByPersonId: ctx.personId,
+    });
+    if (!outcome.ok) return { ok: false };
     ctx.revalidate(ctx.path("trips", tripId, "manifest"));
     return { ok: true };
   },

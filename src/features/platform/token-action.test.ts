@@ -281,3 +281,20 @@ describe("throttledLinkDoor", () => {
     expect(await redirectedTo(() => action("abc"))).toBe("/link/abc?error=rate");
   });
 });
+
+describe("a link's answer that says what a failure answers", () => {
+  it("answers it and records the action, with no token in the line", async () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const action = defineTokenAnswer({
+      door,
+      failed: { action: "own_photo", answer: () => "failed" },
+      run: async (): Promise<string> => Promise.reject(new Error("token live")),
+    });
+    await expect(action("live")).resolves.toBe("failed");
+    expect(errors).toHaveBeenCalledOnce();
+    const line = String(errors.mock.calls[0]?.[0]);
+    expect(JSON.parse(line)).toMatchObject({ event: "action.failed", action: "own_photo" });
+    expect(line).not.toContain("live");
+    errors.mockRestore();
+  });
+});

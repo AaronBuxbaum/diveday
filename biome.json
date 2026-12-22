@@ -277,7 +277,7 @@
     },
     {
       "includes": ["src/**/*.ts", "src/**/*.tsx", "!**/*.test.ts", "!**/*.test.tsx"],
-      "plugins": ["./scripts/lint-rules/serverExport.grit"]
+      "plugins": ["./scripts/lint-rules/serverExport.grit", "./scripts/lint-rules/silentCatch.grit"]
     },
     {
       "includes": ["src/**/*.tsx", "!**/*.test.tsx"],

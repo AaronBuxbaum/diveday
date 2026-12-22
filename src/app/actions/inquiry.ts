@@ -6,6 +6,7 @@ import { askForDate } from "@/db/bookings/interests";
 import { getDb } from "@/db/client";
 import { sendNotification } from "@/db/messages/notifications";
 import { getShopBySlug } from "@/db/shop-setup/shops";
+import { recovered } from "@/features/platform/action-failure";
 import { blankAsAbsent, formValue, parseForm } from "@/features/platform/form-parse";
 import { defineTokenAnswer, publicDoor } from "@/features/platform/token-action";
 import { getCourseBySlug } from "@/features/training/courses";
@@ -138,26 +139,28 @@ async function submitInquiry(
   const contactEmail = deliverableShopContactEmail(shop);
   if (contactEmail) {
     after(async () => {
-      await sendNotification(await getDb(), {
-        kind: "interest_received",
-        interestId: record.id,
-        shopId: shop.id,
-        to: contactEmail,
-        locale: toDiverLocale(shop.defaultLocale),
-        shopName: shop.name,
-        // Classroom context comes from the scoped live activity, never a posted title.
-        courseTitle: course?.title ?? activity?.title ?? (interest as string),
-        inquirerName: name,
-        inquirerEmail: email,
-        inquirerPhone: phone,
-        experience,
-        timing,
-        preferredDate,
-        alternateDate,
-        dateFlexible,
-        divers,
-        message,
-      }).catch(() => ({ status: "failed" as const }));
+      await recovered("inquiry_shop_email", null, async () =>
+        sendNotification(await getDb(), {
+          kind: "interest_received",
+          interestId: record.id,
+          shopId: shop.id,
+          to: contactEmail,
+          locale: toDiverLocale(shop.defaultLocale),
+          shopName: shop.name,
+          // Classroom context comes from the scoped live activity, never a posted title.
+          courseTitle: course?.title ?? activity?.title ?? (interest as string),
+          inquirerName: name,
+          inquirerEmail: email,
+          inquirerPhone: phone,
+          experience,
+          timing,
+          preferredDate,
+          alternateDate,
+          dateFlexible,
+          divers,
+          message,
+        }),
+      );
     });
   }
 
@@ -173,27 +176,29 @@ async function submitInquiry(
   ) {
     const locale = await requestLocale(shop.defaultLocale);
     after(async () => {
-      await sendNotification(await getDb(), {
-        kind: "interest_received_ack",
-        interestId: record.id,
-        shopId: shop.id,
-        to: email,
-        locale,
-        shopName: shop.name,
-        timezone: shop.timezone,
-        ...(course ? { courseTitle: course.title } : {}),
-        ...(preferredDate ? { preferredDate } : {}),
-        ...(alternateDate ? { alternateDate } : {}),
-        ...(shop.contactPhone ? { shopPhone: shop.contactPhone } : {}),
-        ...(shop.deskHoursConfirmedAt
-          ? {
-              deskHours: {
-                opensMinute: shop.deskOpensMinute,
-                closesMinute: shop.deskClosesMinute,
-              },
-            }
-          : {}),
-      }).catch(() => ({ status: "failed" as const }));
+      await recovered("inquiry_diver_email", null, async () =>
+        sendNotification(await getDb(), {
+          kind: "interest_received_ack",
+          interestId: record.id,
+          shopId: shop.id,
+          to: email,
+          locale,
+          shopName: shop.name,
+          timezone: shop.timezone,
+          ...(course ? { courseTitle: course.title } : {}),
+          ...(preferredDate ? { preferredDate } : {}),
+          ...(alternateDate ? { alternateDate } : {}),
+          ...(shop.contactPhone ? { shopPhone: shop.contactPhone } : {}),
+          ...(shop.deskHoursConfirmedAt
+            ? {
+                deskHours: {
+                  opensMinute: shop.deskOpensMinute,
+                  closesMinute: shop.deskClosesMinute,
+                },
+              }
+            : {}),
+        }),
+      );
     });
   }
 

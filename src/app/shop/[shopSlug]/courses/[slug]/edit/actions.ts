@@ -26,6 +26,7 @@ import {
 import { toIncludedRentalKinds } from "@/lib/gear/rentals";
 import { majorToMinor, maxPriceMajor, toShopCurrency } from "@/lib/money/money";
 import { MAX_NEW_GALLERY_IMAGES_PER_SUBMISSION } from "@/lib/platform/image-limits";
+import { safeJson } from "@/lib/platform/safe-json";
 import { noticeUrl } from "@/lib/platform/staff-notices";
 import { storeCourseImage } from "@/lib/platform/storage";
 import { publicCoursePath } from "@/lib/public-site/public-routes";
@@ -224,12 +225,8 @@ async function persistCourseContent(input: {
   const addedGallery = gallery
     .map((image) => image.url)
     .filter((url): url is string => Boolean(url));
-  let imageUrls: string[];
-  try {
-    imageUrls = splitCourseImageUrls([...keptGallery, ...addedGallery].join("\n"));
-  } catch {
-    redirect(`${base}?error=images`);
-  }
+  const imageUrls = splitCourseImageUrls([...keptGallery, ...addedGallery].join("\n"));
+  if (imageUrls === null) redirect(`${base}?error=images`);
 
   // On the wire the captions still arrive as two same-length lists (one hidden
   // input per existing photo's URL, one text input for its caption) rather than
@@ -250,31 +247,16 @@ async function persistCourseContent(input: {
   // starts blank rather than carrying over the previous photo's caption.
   const heroImageAlt = hero.url || removeHero ? "" : extras.heroImageAlt;
 
-  let scheduleDays: ReturnType<typeof sanitizeScheduleDays>;
-  try {
-    scheduleDays = sanitizeScheduleDays(JSON.parse(value.scheduleDaysJson));
-  } catch {
-    scheduleDays = null;
-  }
+  const scheduleDays = sanitizeScheduleDays(safeJson(value.scheduleDaysJson));
   if (scheduleDays === null) redirect(`${base}?error=invalid&field=scheduleDaysJson`);
 
-  let faqs: ReturnType<typeof sanitizeFaqs>;
-  try {
-    faqs = sanitizeFaqs(JSON.parse(value.faqsJson));
-  } catch {
-    faqs = null;
-  }
+  const faqs = sanitizeFaqs(safeJson(value.faqsJson));
   if (faqs === null) redirect(`${base}?error=faq-incomplete&field=faqsJson`);
 
   // What students work through before day 1 (ADR 20261008-course-learning-materials).
   let learningMaterials = readLearningMaterials(course.learningMaterials);
   if (value.learningMaterialsJson !== undefined) {
-    let materials: ReturnType<typeof sanitizeLearningMaterials>;
-    try {
-      materials = sanitizeLearningMaterials(JSON.parse(value.learningMaterialsJson));
-    } catch {
-      materials = { ok: false, reason: "invalid" };
-    }
+    const materials = sanitizeLearningMaterials(safeJson(value.learningMaterialsJson));
     if (!materials.ok) {
       redirect(
         `${base}?error=${materials.reason === "link" ? "materials-link" : "materials-incomplete"}&field=learningMaterialsJson`,
