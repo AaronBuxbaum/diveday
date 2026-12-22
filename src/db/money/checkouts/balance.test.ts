@@ -9,7 +9,12 @@ import {
 import { checkoutContextFor, startInput } from "@/db/money/checkouts.test-support";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import { setShopStripeAccountStatus } from "@/db/money/stripe-accounts";
-import { bookings, checkoutsOfEitherPurpose, tripsWithDeleted } from "@/db/schema";
+import {
+  bookings,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
+  tripsWithDeleted,
+} from "@/db/schema";
 import type { CheckoutProvider } from "@/lib/money/payments/checkout";
 import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
@@ -109,6 +114,33 @@ describe("what a seat owes after its deposit", () => {
     expect(await owed(ctx.db, ctx.shop.id, seat)).toBe(PRICE - 6_000);
   });
 
+  it("is nothing once the desk took the whole fare as a deposit", async () => {
+    await setBookingPayment(ctx.db, {
+      shopId: ctx.shop.id,
+      bookingId: seat,
+      status: "deposit_paid",
+      amountCents: PRICE,
+      currency: "usd",
+    });
+    expect(await owed(ctx.db, ctx.shop.id, seat)).toBeNull();
+  });
+
+  it("is unknown once cash was taken beside a card deposit", async () => {
+    await payDeposit();
+    const card = await getBookingPayment(ctx.db, ctx.shop.id, seat);
+    await setBookingPayment(ctx.db, {
+      shopId: ctx.shop.id,
+      bookingId: seat,
+      status: "deposit_paid",
+      amountCents: DEPOSIT + 1_000,
+      manualHeldCents: 1_000,
+      currency: "usd",
+      provider: "mixed",
+      providerRef: card?.providerRef ?? null,
+    });
+    expect(await owed(ctx.db, ctx.shop.id, seat)).toBeNull();
+  });
+
   it("is unknown for a hand-marked deposit of no recorded amount", async () => {
     await setBookingPayment(ctx.db, {
       shopId: ctx.shop.id,
@@ -180,6 +212,34 @@ describe("paying the rest online", () => {
       .from(checkoutsOfEitherPurpose)
       .where(eq(checkoutsOfEitherPurpose.id, first.checkout.id));
     expect(retired?.status).toBe("expired");
+  });
+
+  it("asks Stripe for the fare alone, with no gear or fee on the seat", async () => {
+    await payDeposit(4_000);
+    const started = await startBalanceCheckout(ctx.db, input(), stripe().provider);
+    if (!started.ok) throw new Error(started.reason);
+    const seats = await ctx.db
+      .select()
+      .from(checkoutBookingsOfEitherPurpose)
+      .where(eq(checkoutBookingsOfEitherPurpose.checkoutId, started.checkout.id));
+    expect(seats).toMatchObject([
+      { bookingId: seat, tripCents: BALANCE, gearCents: 0, passThroughCents: 0 },
+    ]);
+  });
+
+  it.each([
+    ["Stripe has expired", () => ({ status: "expired" as const })],
+    ["runs out this instant", () => ({ expiresAt: nowDate() })],
+  ])("does not hand back a page that %s", async (_why, ended) => {
+    await payDeposit();
+    const first = await startBalanceCheckout(ctx.db, input(), stripe().provider);
+    if (!first.ok) throw new Error(first.reason);
+    await ctx.db
+      .update(checkoutsOfEitherPurpose)
+      .set(ended())
+      .where(eq(checkoutsOfEitherPurpose.id, first.checkout.id));
+    const second = await startBalanceCheckout(ctx.db, input(), stripe().provider);
+    expect(second).toMatchObject({ ok: true, reused: false });
   });
 
   it("opens one page when two taps race", async () => {

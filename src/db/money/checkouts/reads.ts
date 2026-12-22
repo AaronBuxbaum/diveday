@@ -175,8 +175,9 @@ export async function heldForSeatByCheckout(
   const [first] = seats;
   if (!first) return 0;
   const capturedCents = capturedTotalCents(first.checkout);
-  const share = allocateSettledTotal(seatAsks(first.checkout, seats), capturedCents).get(bookingId);
-  return Math.min(share ?? 0, Math.max(0, capturedCents - first.checkout.refundedCents));
+  const shares = allocateSettledTotal(seatAsks(first.checkout, seats), capturedCents);
+  const share = shares.get(bookingId) ?? 0; // mutation-ok: both sides of the fallback are 0, so ?? and || agree
+  return Math.min(share, Math.max(0, capturedCents - first.checkout.refundedCents));
 }
 
 /**

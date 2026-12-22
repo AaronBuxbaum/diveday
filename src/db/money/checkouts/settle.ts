@@ -177,9 +177,7 @@ export async function markCheckoutPaidBySessionId(
         ? settledTaxCents
         : null;
     // Tax on top widens the ceiling by Stripe's reported tax; without that evidence the pre-tax ceiling holds.
-    const taxCeiling = checkout.taxEnabled
-      ? taxAddedCents(checkout, reportedTaxCents ?? checkout.taxCents)
-      : 0;
+    const taxCeiling = taxAddedCents(checkout, reportedTaxCents ?? checkout.taxCents);
     const settledCeiling = checkout.totalCents + taxCeiling;
     if (reportedTaxCents !== null && reportedTaxCents > (reportedSettledCents ?? settledCeiling)) {
       log("checkout.tax_over_total", "error", {
@@ -299,7 +297,7 @@ export async function markCheckoutPaidBySessionId(
 
     const shares = seatAsks(checkout, linked);
     const allocation = allocateSettledTotal(shares, capturedTotalCents(updated));
-    const taxAllocation = allocateSettledTotal(shares, updated.taxCents ?? 0);
+    const taxAllocation = allocateSettledTotal(shares, updated.taxCents ?? 0); // mutation-ok: both sides of the fallback are 0, so ?? and || agree
     // A seat cancelled after the session opened: `setBookingPaymentIfNotFinal` re-checks under its lock
     // (ADR 20260821-the-diver-may-release-their-own-seat).
     for (const [bookingId, amountCents] of allocation) {

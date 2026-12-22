@@ -108,6 +108,17 @@ describe("paying the rest of the fare before the trip", () => {
     expect(await readyBalance()).toBeNull();
   });
 
+  it("is left out of the reminder once the shop cannot take cards", async () => {
+    await setShopStripeAccountStatus(ctx.db, "acct_test", {
+      chargesEnabled: false,
+      payoutsEnabled: false,
+      detailsSubmitted: true,
+    });
+    const reminder = await weekOutReminder();
+    expect(reminder).toMatchObject({ kind: "trip_reminder_7d" });
+    expect(reminder).not.toHaveProperty("balance");
+  });
+
   it("is in the week-out reminder, and gone from it once paid", async () => {
     expect(await weekOutReminder()).toMatchObject({
       kind: "trip_reminder_7d",
