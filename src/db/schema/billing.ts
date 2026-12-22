@@ -28,7 +28,7 @@ export const stripeSubscriptionStatus = pgEnum(
   STRIPE_SUBSCRIPTION_STATUSES,
 );
 
-/** ADR 20261022-pricing-ab-test. */
+/** ADR 20261108-configured-pricing. */
 export const pricingPlan = pgEnum("pricing_plan", PRICING_PLANS);
 
 export const pricingPlanSource = pgEnum("pricing_plan_source", PRICING_PLAN_SOURCES);
@@ -68,7 +68,7 @@ export const shopSubscriptions = pgTable(
      */
     subscribedAt: timestamp("subscribed_at", { withTimezone: true }),
     /**
-     * The plan (ADR 20261022-pricing-ab-test); read only through `effectivePricing`.
+     * The plan (ADR 20261108-configured-pricing); read only through `effectivePricing`.
      */
     pricingPlan: pricingPlan("pricing_plan"),
     pricingPlanSource: pricingPlanSource("pricing_plan_source"),
@@ -105,7 +105,7 @@ export const shopSubscriptions = pgTable(
 );
 
 /**
- * **One closed month of a percent-plan shop** (ADR 20261022-pricing-ab-test), written by the
+ * **One closed month of a percent-plan shop** (ADR 20261108-configured-pricing), written by the
  * monthly cron. The unique `(shop_id, month)` makes it idempotent, and a retry reports the same
  * `stripe_meter_identifier`. `month` is the first day, shop-local.
  */

@@ -59,52 +59,30 @@ describe("the ADR word cap", () => {
 });
 
 describe("the generated index", () => {
-  const known = new Set(["20260801-old", "20260901-new"]);
-
-  it("reads title, status and the successor named in the status line", () => {
-    expect(
-      adrSummary(
-        "20260801-old.md",
-        adr("20260801-old", {
-          status: "Superseded on 2026-09-20 by [20260901-new](20260901-new.md)",
-        }),
-        known,
-      ),
-    ).toEqual({
+  it("reads title and status", () => {
+    expect(adrSummary("20260801-old.md", adr("20260801-old"))).toEqual({
       id: "20260801-old",
       title: "Use a thing",
-      status: "Superseded",
-      supersededBy: "20260901-new",
+      status: "Accepted",
     });
-    expect(
-      adrSummary("x.md", adr("x", { status: "Superseded by 20260901-new" }), known).supersededBy,
-    ).toBe("20260901-new");
-    expect(adrSummary("x.md", adr("x"), known).supersededBy).toBe("");
   });
 
   it("writes one row per ADR", () => {
     const table = indexTable([
-      { id: "0001-a", title: "A | B", status: "Accepted", supersededBy: "" },
-      { id: "0002-b", title: "B", status: "Superseded", supersededBy: "0003-c" },
+      { id: "0001-a", title: "A | B", status: "Accepted" },
       {
         id: "0003-c",
         title: "Use full-stack Next.js with no separate backend",
         status: "Accepted",
-        supersededBy: "",
       },
-      { id: "0004-d", title: "D", status: "Proposed", supersededBy: "" },
-      { id: "0005-e", title: "E", status: "Deprecated", supersededBy: "" },
-      { id: "0006-f", title: "F", status: "Rejected", supersededBy: "" },
+      { id: "0004-d", title: "D", status: "Proposed" },
     ]);
     expect(table.split("\n")).toEqual([
       "| ADR | Decision |",
       "| --- | --- |",
       "| 0001-a | A \\| B |",
-      "| 0002-b | ~~B~~ → 0003-c |",
       "| 0003-c | Use full-stack Next.js with no… |",
       "| 0004-d | D (proposed) |",
-      "| 0005-e | ~~E~~ (deprecated) |",
-      "| 0006-f | ~~F~~ (rejected) |",
     ]);
   });
 });

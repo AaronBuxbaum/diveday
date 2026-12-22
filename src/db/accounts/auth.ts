@@ -375,7 +375,7 @@ export function createAuth(db: DbExecutor) {
         // the whole point of the cache is letting src/proxy.ts read
         // personId/shopId/shopSlug/roles without a DB round trip. 5
         // minutes (the default) is already tighter than the "next sign-in"
-        // staleness window ADR-0006 accepted for JWTs, so this is a strict
+        // staleness window ADR 20260824-migrate-staff-auth-to-better-auth accepted for JWTs, so this is a strict
         // improvement, not a regression.
         strategy: "jwe",
       },

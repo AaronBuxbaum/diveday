@@ -58,7 +58,7 @@ import {
  *   page is the reader doing triage the design should have done (principle 8).
  *
  * These are **course inquiries** (ADR
- * 20260814-a-date-request-is-a-course-inquiry): a request for a departure to
+ * 20261017-one-interest-with-a-scope): a request for a departure to
  * exist. Never the wait list, which answers "tell me when a seat frees", and
  * never the last-minute deal list.
  */

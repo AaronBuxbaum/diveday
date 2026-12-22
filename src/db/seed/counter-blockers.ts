@@ -24,7 +24,7 @@ import { at, nextCreatedAt } from "./clock";
  * Constraints this scenario has to keep:
  *
  * - **Its own departure, never a diver added to a seeded boat** (ADR
- *   20260803-seed-scenario-modules). `cert-gates.ts` needs each of its four
+ *   20261104-seed-is-one-context-and-named-sets). `cert-gates.ts` needs each of its four
  *   boats to refuse for *exactly one* reason; raising a gate there to stack
  *   blockers would break it.
  * - **Tomorrow**, so it falls inside the counter's arrivals window

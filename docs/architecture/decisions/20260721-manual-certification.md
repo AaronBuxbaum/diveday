@@ -5,7 +5,7 @@
 
 ## Context
 
-[20260718-agency-cert-verification](20260718-agency-cert-verification.md) added an assistive provider
+An earlier change added an assistive provider
 seam (`src/lib/cert-verification/`) that POSTed a C-card to its issuing agency's gateway and, on a
 confirmed match, promoted the card pending→verified. That seam never had a real gateway to call: PADI,
 SSI, and NAUI expose no usable public C-card verification API, and standing one up was a per-agency,

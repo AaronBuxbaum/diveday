@@ -28,8 +28,7 @@ export const calendarDateSchema = z.string().refine(isValidCalendarDate);
 /**
  * The language this message is written in: the recipient's own recorded locale
  * when DiveDay has one, otherwise the shop's `default_locale` (docs ADR
- * 20260731-per-person-notification-locale, superseding
- * 20260731-notification-locale). Every `Notification` kind carries one except
+ * 20260731-per-person-notification-locale). Every `Notification` kind carries one except
  * an `operator_alert`, which lands in the founder's own inbox rather than a
  * shop's or diver's. Callers pick the value with {@link recipientLocale}.
  */

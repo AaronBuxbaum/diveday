@@ -2,11 +2,10 @@
 
 - **Status:** Accepted
 - **Date:** 2026-08-21
-- **Supersedes:** [20260820-shop-handles-plan-changes](20260820-shop-handles-plan-changes.md)
 
 ## Context
 
-[20260820-shop-handles-plan-changes](20260820-shop-handles-plan-changes.md) took the whole "Need to
+An earlier change took the whole "Need to
 change your plans?" section off `/ready` — a trip picker, a cancel button, a refund preview, and the
 prose around them — and with it both diver-facing mutations. It was the right shape of decision on
 the wrong scope: the section was a third of the page's markup and read as two irreversible controls

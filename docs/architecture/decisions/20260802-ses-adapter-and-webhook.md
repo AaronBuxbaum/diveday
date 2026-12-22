@@ -1,12 +1,10 @@
 # 20260802-ses-adapter-and-webhook — Write the SES adapter with the AWS SDK, and its SNS webhook
 
-- **Status:** Superseded by [20260803-ses-sole-email-provider](20260803-ses-sole-email-provider.md)
+- **Status:** Accepted, except the opt-in `EMAIL_PROVIDER=ses` flag, replaced by [20260803-ses-sole-email-provider](20260803-ses-sole-email-provider.md)
 - **Date:** 2026-08-02
 
-> The SES adapter, its SNS webhook, and the SigV4/SDK/hand-rolled-verification reasoning below all
-> still stand as written. What's superseded is narrower: the opt-in `EMAIL_PROVIDER=ses` flag and
-> "defaults to Resend" design — SES is now the sole, unconditional provider and Resend has been
-> removed entirely.
+> The SES adapter, its SNS webhook, and the SigV4/SDK/hand-rolled-verification reasoning below are
+> binding. SES is the sole, unconditional provider; Resend is removed.
 
 ## Context
 
@@ -14,7 +12,7 @@
 AWS-side SES/SNS infrastructure and named two pieces of follow-up code explicitly out of scope:
 writing the SES adapter behind `notify()` (deciding how requests get signed) and a webhook route
 consuming `SesEventNotificationsTopicArn`. This record covers both, completing that ADR's plan.
-Resend and Twilio (`20260718-resend-transactional-email`, `20260721-sms-whatsapp-notifications`) are
+Resend and Twilio are
 both fetch-based with no SDK, on the reasoning that a two-field authenticated POST doesn't need one.
 SES breaks that pattern: its API requires AWS SigV4 request signing, a non-trivial HMAC-chain
 algorithm over the full canonical request. Getting it wrong doesn't throw a clear error — it silently

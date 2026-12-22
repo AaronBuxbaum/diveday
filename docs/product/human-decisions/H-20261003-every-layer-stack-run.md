@@ -5,7 +5,7 @@
 
 ## Decision or approval needed
 
-**Does every layer of a stack run CI?** Since ADR 20260919-stack-ci-cancels-superseded-layers a stack's middle layers ran nothing and had in-flight runs cancelled when a layer opened above them, so a middle layer's green meant "nothing ran".
+**Does every layer of a stack run CI?** Since 2026-09-19 a stack's middle layers ran nothing and had in-flight runs cancelled when a layer opened above them, so a middle layer's green meant "nothing ran".
 
 ## Minimum outcome to record
 

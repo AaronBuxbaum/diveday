@@ -37,8 +37,7 @@ questions (deposits, cancellation, refunds, tax); this ADR only settles the *mec
   `${APP_HOST}/api/stripe/connect/callback` once in the platform's Connect OAuth settings.
 - **No new SDK dependency.** Every Stripe call — OAuth token exchange, account status, customer,
   invoice items, invoice, webhook signature verification — goes over `fetch` against Stripe's REST
-  API, the same pattern as the existing checkout seam and the Resend notification seam
-  ([20260718-resend-transactional-email](20260718-resend-transactional-email.md)). Once a shop has
+  API, the same pattern as the existing checkout seam and the notification seam. Once a shop has
   authorized the platform via OAuth, the platform's own `STRIPE_SECRET_KEY` can act on that shop's
   behalf by sending a `Stripe-Account: <stripe_user_id>` header — no per-shop secret to store.
 - **Orders are the local, provider-neutral record; Stripe Invoices are the payment surface.** A new

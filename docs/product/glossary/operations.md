@@ -75,8 +75,7 @@
   a missing mark time reads loud, issue #2925), and never on a past day's record; a person recorded not back
   aboard, diver or crew, reads `unreconciled` wherever the boat is. There is **no act of closing the day**: a "Close the day" button that recorded who closed
   it (`day_closeouts`) and a leftovers list with per-row Dismiss were removed on 2026-10-05,
-  because nothing read the record and the leftovers repeated Needs you (ADR 20260804-day-closeout,
-  withdrawn).
+  because nothing read the record and the leftovers repeated Needs you.
   The evening's **"All boats are home"** line is narrower than the close itself, and deliberately:
   it needs every departure of the shop day settled, every one of them reading `all_home`, **and**
   every *assigned* crew member accounted for at the closing checkpoint — the manifest's own
@@ -2366,7 +2365,7 @@
   allowance, $10 a month across every minted demo, kept in `claude_demo_spend` so a reaped
   demo's spend still counts; Blue Mantis keeps a real shop's cap (Aaron, 2026-10-23). Onboarding a shop at `/onboard` — which only the owner's setup link opens, since every shop is set up by hand (ADR 20260925-shops-are-set-up-by-hand) — creates a real shop that is *not* demo mode and is
   **never seeded** — it starts empty, with no playground banner or destructive reset (ADR
-  20260724-per-visitor-demo-shops, superseding 20260718-production-demo-seed). There is no trial:
+  20260724-per-visitor-demo-shops). There is no trial:
   a shop is free with no card, and DiveDay keeps only the configured share of payments taken in
   DiveDay (ADR [20261124-free-shops-no-trial](../../architecture/decisions/20261124-free-shops-no-trial.md)).
   Nothing gates on **billing standing**; once billing is turned on, the owner adds a card on

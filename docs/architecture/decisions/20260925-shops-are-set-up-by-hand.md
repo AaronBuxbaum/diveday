@@ -7,8 +7,7 @@
 ## Context
 
 Until now any visitor could create a real shop and owner login at `/onboard`, and the homepage
-led there through a "Try it with your boats" hero (ADR 20260908-one-hand, decision 6, possibility
-Y). The owner decided on 2026-09-25 that, for now, every shop is set up by the owner directly and a
+led there through a "Try it with your boats" hero. The owner decided on 2026-09-25 that, for now, every shop is set up by the owner directly and a
 prospective shop reaches out to get set up instead. `/onboard`'s action is still the only code
 that creates a real shop, its owner and their login ([20260726-staff-invite-accounts](20260726-staff-invite-accounts.md)),
 so the question is how to keep that one path working for the owner while shutting it for

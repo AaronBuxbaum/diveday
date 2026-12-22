@@ -3,7 +3,7 @@ import { Fragment } from "react";
 import type { ShopYearCell, ShopYearFill } from "@/features/reports/shop-year";
 
 /**
- * **The year as fifty-odd weeks of days** (ADR 20260908-one-hand, decision 6, lever T) — one square
+ * **The year as fifty-odd weeks of days** — one square
  * per day, seven rows deep, the water deepening with how full that day's boats were, today
  * outlined, with future days shown as outlined calendar context.
  */

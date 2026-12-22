@@ -118,4 +118,25 @@ describe("check-design-canvases", () => {
     );
     expect(stderr).toContain("every slice is shipped or dropped, so Status may no longer be Live");
   });
+
+  it("excuses only a Superseded canvas whose own record is gone", () => {
+    const retired = (status) => {
+      const files = canvas({
+        "src/Silent.tsx": "export {};\n",
+        [`${CANVAS}/README.md`]: readme({ status, rows: [["1", "shipped", "`src/Silent.tsx`"]] }),
+      });
+      return files;
+    };
+    const held = "slice 1 shipped into src/Silent.tsx, which does not mention";
+
+    expect(run(retired("Superseded")).stderr).toContain(held);
+
+    const shipped = retired("Shipped");
+    delete shipped[ADR];
+    expect(run(shipped).stderr).toContain("names ADR 20261010-one-hand, which does not exist");
+
+    const gone = retired("Superseded");
+    delete gone[ADR];
+    expect(run(gone).stderr).toBe("");
+  });
 });

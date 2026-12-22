@@ -130,7 +130,7 @@ departure-log door are unchanged underneath. This is the concept-model table's "
 shop's day" row, first half, delivered by design; the Check-in fold remains a separate, open call.
 
 **Amended 2026-10-05:** the closing block is gone. The owner asked what "Close the day" was for; the
-recorded close was read by nothing (ADR 20260804-day-closeout, withdrawn) and the leftovers group
+recorded close was read by nothing and the leftovers group
 repeated the Needs-you rows standing above it, so both were removed and their tables dropped. The
 evening is now the settled stations and the day's takings, and the `/close-out` redirect is gone.
 
@@ -273,7 +273,7 @@ collisions (two boats, one boat, none) are the board's whole question.
 ## Consequences
 
 - **Slices** (sequenced in
-  [roadmap.md](../../product/archive/roadmap-20261110.md#6-clearwater--the-surface-language-design-complete),
+  the roadmap,
   tracked in the canvas README): (a) the language mechanics — flat-at-rest, the ledger/group
   primitives, one chip, ramp cleanup; (b) one chrome spec; (c) the home as the day's spine;
   (d) the home's evening reading; (e) the week board; (f) the orders day ledger; (g) settings rail

@@ -97,7 +97,7 @@ export async function consumeHandoffFromForm(
   }
 }
 
-/** **The buddy seat** (ADR 20260908-one-hand): record which diver's recap link brought this one. */
+/** **The buddy seat**: record which diver's recap link brought this one. */
 export async function creditBuddyReferral(
   dbi: Awaited<ReturnType<typeof getDb>>,
   input: { shopId: string; shopSlug: string; bookingId: string },

@@ -315,7 +315,7 @@ const nextConfig: NextConfig = {
       ? { cpus: 1, staticGenerationMaxConcurrency: 1 }
       : {}),
     // Next's 1 MB default is below the 5 MB the storage seam and its UI promise
-    // (docs/architecture/decisions/20260718-card-image-storage.md and friends).
+    // (docs/architecture/decisions/20260723-upload-transport-limit.md).
     // 16 MB covers the worst single Server Action body this app sends today: the
     // course editor's hero photo (5 MB) plus MAX_NEW_GALLERY_IMAGES_PER_SUBMISSION
     // (src/lib/platform/image-limits.ts) new gallery photos at 5 MB each, plus multipart

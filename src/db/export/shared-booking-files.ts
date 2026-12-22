@@ -74,8 +74,7 @@ export const BOOKINGS_CSV = sharedFile<ShopRow<"bookingRows">>({
     // CSV cell either — `csvCell`'s formula guard covers the one
     // reachable shape, a leading `-`.
     { header: "referral_source", in: "shop", value: (row) => row.referralSource },
-    // **Which diver's link brought this one** (the buddy seat, ADR
-    // 20260908-one-hand, decision 6, lever W). A plain fact about the
+    // **Which diver's link brought this one** (the buddy seat). A plain fact about the
     // seat, in exactly the class `party_lead_booking_id` and
     // `referral_source` above are in, so it travels with it rather
     // than in a file of its own.

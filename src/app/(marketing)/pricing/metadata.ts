@@ -26,7 +26,7 @@ const flatMetadata: Metadata = {
 };
 
 /**
- * The percentage offer’s metadata (ADR 20261022-pricing-ab-test): the monthly-only offer’s
+ * The percentage offer’s metadata (ADR 20261108-configured-pricing): the monthly-only offer’s
  * "one flat price" and "no cut of your bookings" are not true of it, so it
  * says what both arms share and names no figure, like the monthly-only offer’s.
  */

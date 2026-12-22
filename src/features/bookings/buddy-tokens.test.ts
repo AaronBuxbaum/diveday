@@ -9,9 +9,7 @@ import {
 import { bookingIdFromBuddyReferral, buddyReferralId } from "./buddy-tokens";
 
 /**
- * **The buddy seat's id** (ADR 20260908-one-hand, decision 6, lever W).
- *
- * Non-secret and it must stay that way — it is printed in a recap and pasted
+ * **The buddy seat's id** is non-secret and it must stay that way — it is printed in a recap and pasted
  * into a group chat. What it has to do is resolve to exactly one booking, and
  * what it must never do is resolve to a booking nobody linked from: an
  * unsigned id would let anyone hand back a UUID and be counted.

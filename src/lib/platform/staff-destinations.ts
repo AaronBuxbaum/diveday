@@ -28,7 +28,7 @@ export const STAFF_DESTINATION_BADGE_TONES: Record<StaffDestinationBadge, "prima
   blockers: "danger",
 };
 
-/** The sections of the shop (ADR 20261001-logbook, after 20260919-one-idea): every destination belongs to exactly one. */
+/** The sections of the shop (ADR 20261001-logbook): every destination belongs to exactly one. */
 export type StaffSection =
   | "today"
   | "schedule"

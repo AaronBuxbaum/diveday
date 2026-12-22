@@ -14,7 +14,7 @@ import { closePercentMonths } from "./close-pass";
 export const maxDuration = 300;
 
 /**
- * **The percent plan's monthly close** (ADR 20261022-pricing-ab-test): last month's statement for
+ * **The percent plan's monthly close** (ADR 20261108-configured-pricing): last month's statement for
  * each percent-plan shop, and its fee reported to Stripe's meter (`closePercentMonths`).
  */
 export const GET = cronRoute({

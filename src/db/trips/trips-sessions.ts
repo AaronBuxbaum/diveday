@@ -97,8 +97,7 @@ export type CourseSessionScope = "storefront" | "shop";
  * Built for the storefront's courses shelf (Harbor — ADR
  * 20260901-diveday-reimagined: the board draws "Starts Sep 7" under a card),
  * and read by the staff roster too, which is why the scope is stated rather
- * than assumed (ADR 20260919-one-idea, decision I · Tide, slice 23g — "a
- * course is sessions on days").
+ * than assumed.
  */
 export async function nextSessionStartByCourse(
   db: AppDb,
