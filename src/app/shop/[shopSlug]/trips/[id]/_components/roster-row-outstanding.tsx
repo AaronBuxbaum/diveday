@@ -43,7 +43,6 @@ export type RowOutstandingInput = Pick<
   | "t"
   | "arrival"
   | "WAIVER_CONTROLS"
-  | "paymentStatusCopy"
   | "refundEligible"
   | "shopSlug"
   | "shopTimezone"
@@ -152,7 +151,6 @@ function paymentRemedyFor(seat: RowOutstandingInput, folio: boolean) {
     t,
     locale,
     shopTimezone,
-    paymentStatusCopy,
     partyPay,
     previewPartyPaymentAction,
     markPartyPaidAction,
@@ -177,7 +175,6 @@ function paymentRemedyFor(seat: RowOutstandingInput, folio: boolean) {
               })
             : null
         }
-        copy={paymentStatusCopy}
       />
       {partyPay ? (
         <PartyPaymentSection
@@ -185,7 +182,6 @@ function paymentRemedyFor(seat: RowOutstandingInput, folio: boolean) {
           party={partyPay}
           previewAction={previewPartyPaymentAction}
           confirmAction={markPartyPaidAction}
-          copy={paymentStatusCopy}
           t={t}
         />
       ) : null}

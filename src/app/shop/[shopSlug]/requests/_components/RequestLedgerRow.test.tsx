@@ -288,13 +288,6 @@ describe("a private charter request", () => {
   });
 
   it("asks for the price above the words, in the shop's currency, only when given a quote box", () => {
-    const copy = {
-      open: "Write a reply",
-      label: "Your reply",
-      destination: "",
-      send: "Send",
-      sending: "",
-    };
     const { container } = render(
       <ul>
         <RequestLedgerRow
@@ -306,7 +299,7 @@ describe("a private charter request", () => {
           markDoneAction={() => {}}
           reply={{
             action: () => {},
-            copy,
+            destination: "",
             quote: {
               label: "Price for the whole boat",
               hint: "Goes first.",

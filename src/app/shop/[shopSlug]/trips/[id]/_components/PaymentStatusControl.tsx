@@ -4,9 +4,9 @@ import { useOptimistic, useState } from "react";
 import { PriceField } from "@/components/PriceField";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
-import type { ForgivingCopy } from "@/components/ui/ForgivingInput";
+import { forgivingCopy } from "@/components/ui/forgiving-copy";
 import { ChoicePill, controlClass, Field, FieldGrid } from "@/components/ui/form";
-import { fill } from "@/i18n/fill";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { minorToMajor } from "@/lib/money/money";
 import {
   handMarkOverPriceCents,
@@ -30,24 +30,21 @@ export type PaymentStatus =
   | "waived"
   | "refunded";
 
-/** Every word this client component renders, resolved on the server — see the
- * note in src/i18n/staff-messages.ts. */
-export type PaymentStatusControlCopy = {
-  prefix: string;
-  /** The select's accessible name ("Payment status"). */
-  label: string;
-  statuses: Record<PaymentStatus, string>;
-  update: string;
-  updating: string;
-  /** The Paid mark's two questions (batch 6 item 1): how much, and how. */
-  amountLabel: string;
-  refundAmountLabel: string;
-  refundHint: string;
-  methodLabel: string;
-  methods: Record<ManualPaymentMethodCode, string>;
-  overPrice: string;
-  forgiving: ForgivingCopy;
-};
+/** Each status's name, in the order the select lists them: money states read low-to-high. */
+export const PAYMENT_STATUS_WORDS = {
+  unpaid: "trips.roster.paymentUnpaid",
+  deposit_paid: "trips.roster.paymentDepositPaid",
+  paid: "trips.roster.paymentPaid",
+  waived: "trips.roster.paymentWaived",
+  partly_refunded: "trips.roster.paymentPartlyRefunded",
+  refunded: "trips.roster.paymentRefunded",
+} as const satisfies Record<PaymentStatus, string>;
+
+export const PAYMENT_METHOD_WORDS = {
+  cash: "trips.roster.paymentMethodCash",
+  card: "trips.roster.paymentMethodCard",
+  other: "trips.roster.paymentMethodOther",
+} as const satisfies Record<ManualPaymentMethodCode, string>;
 
 /** The statuses a hand mark attaches money to; picking one opens the Paid mark. */
 const MONEY_STATUSES: readonly PaymentStatus[] = ["paid", "deposit_paid"];
@@ -96,7 +93,6 @@ export function PaymentStatusControl({
   packageNote = null,
   allowedStatuses,
   mark,
-  copy,
   summarizeStatus = true,
 }: {
   bookingId: string;
@@ -122,9 +118,9 @@ export function PaymentStatusControl({
    */
   packageNote?: string | null;
   mark: PaymentMarkDefaults;
-  copy: PaymentStatusControlCopy;
 }) {
   const [optimisticStatus, setOptimisticStatus] = useOptimistic(status);
+  const t = useStaffTranslations();
   // The picked status, so the Paid mark opens the moment Paid is chosen rather
   // than after a round trip. Only a change *into* a money status asks: the
   // seat's own status re-submitted is a tap that changes nothing.
@@ -159,7 +155,7 @@ export function PaymentStatusControl({
         <span className="text-sm text-muted">
           {summarizeStatus ? (
             <>
-              {copy.prefix} {copy.statuses[optimisticStatus]}
+              {t("trips.roster.paymentPrefix")} {t(PAYMENT_STATUS_WORDS[optimisticStatus])}
             </>
           ) : null}
           {sourceNote ? <span className="text-muted"> · {sourceNote}</span> : null}
@@ -177,7 +173,7 @@ export function PaymentStatusControl({
         <span className="w-fit">
           <select
             name={isHandMarkStatus(picked) ? "status" : undefined}
-            aria-label={copy.label}
+            aria-label={t("trips.roster.paymentStatusLabel")}
             value={picked}
             onChange={(event) => setPicked(event.target.value as PaymentStatus)}
             className={controlClass}
@@ -186,9 +182,9 @@ export function PaymentStatusControl({
                 when this staffer could not have set it. Without that, a captain
                 opening a booking an owner had waived would find the select
                 showing the *first* option instead — and one tap of Update would
-                silently move a free seat to unpaid. Order comes from the copy
+                silently move a free seat to unpaid. Order comes from the word
                 map, so the list reads the same for everyone who sees it. */}
-            {(Object.keys(copy.statuses) as PaymentStatus[])
+            {(Object.keys(PAYMENT_STATUS_WORDS) as PaymentStatus[])
               .filter(
                 (value) =>
                   value === status ||
@@ -203,16 +199,16 @@ export function PaymentStatusControl({
               )
               .map((value) => (
                 <option key={value} value={value} disabled={!isHandMarkStatus(value)}>
-                  {copy.statuses[value]}
+                  {t(PAYMENT_STATUS_WORDS[value])}
                 </option>
               ))}
           </select>
         </span>
         <SubmitButton
-          pendingLabel={copy.updating}
+          pendingLabel={t("trips.roster.paymentUpdating")}
           className={buttonClass({ variant: "secondary" })}
         >
-          {copy.update}
+          {t("trips.roster.paymentUpdate")}
         </SubmitButton>
       </span>
       {/* **The Paid mark** (batch 6 item 1): how much changed hands and how,
@@ -222,12 +218,12 @@ export function PaymentStatusControl({
         <div className="basis-full" data-testid="external-refund-mark">
           <PriceField
             name="refundAmount"
-            label={copy.refundAmountLabel}
-            hint={copy.refundHint}
+            label={t("trips.roster.paymentRefundAmountLabel")}
+            hint={t("trips.roster.paymentRefundHint")}
             cents={mark.manualHeldCents ?? 0}
             currency={mark.currency}
             locale={mark.locale}
-            copy={copy.forgiving}
+            copy={forgivingCopy(t)}
           />
         </div>
       ) : null}
@@ -235,15 +231,15 @@ export function PaymentStatusControl({
         <FieldGrid columns={2} className="basis-full" data-testid="payment-mark">
           <PriceField
             name="amount"
-            label={copy.amountLabel}
+            label={t("trips.roster.paymentAmountLabel")}
             hint={mark.balanceHint ?? undefined}
             cents={markCents}
             currency={mark.currency}
             locale={mark.locale}
-            copy={copy.forgiving}
+            copy={forgivingCopy(t)}
             onCanonicalChange={setTypedMajor}
           />
-          <Field group label={copy.methodLabel} required>
+          <Field group label={t("trips.roster.paymentMethodLabel")} required>
             <div className="flex flex-wrap gap-2">
               {MANUAL_PAYMENT_METHODS.map((method) => (
                 <ChoicePill
@@ -257,14 +253,14 @@ export function PaymentStatusControl({
                   required
                   defaultChecked={mark.retry?.method === method}
                 >
-                  {copy.methods[method]}
+                  {t(PAYMENT_METHOD_WORDS[method])}
                 </ChoicePill>
               ))}
             </div>
           </Field>
           {overPriceCents === null ? null : (
             <p className="text-sm text-warning-strong" data-testid="payment-over-price">
-              {fill(copy.overPrice, {
+              {t("trips.roster.paymentOverPrice", {
                 amount: formatMoneyCents(overPriceCents, mark.currency, mark.locale),
               })}
             </p>

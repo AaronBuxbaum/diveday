@@ -2,10 +2,17 @@ import { canPerson } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { requireStaffSession } from "@/features/accounts/session";
 import { readBookkeeper } from "@/features/money/bookkeeper";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { saveBookkeeperAction } from "../bookkeeper-actions";
 import { BookkeeperForm } from "./BookkeeperForm";
 import { bookkeeperStatusLine } from "./bookkeeper-status";
+
+const BOOKKEEPER_WORDS = [
+  "reports.bookkeeper",
+  "settings.main.optionalHint",
+  "words.busy.saving",
+] as const;
 
 /**
  * **The bookkeeper's address, under the month's downloads**: where the three files go on the 2nd.
@@ -43,23 +50,13 @@ export async function MonthEndSection({
       aria-label={t("reports.bookkeeper.label")}
       className="mt-6 scroll-mt-24"
     >
-      <BookkeeperForm
-        action={saveBookkeeperAction}
-        current={bookkeeper?.email ?? null}
-        status={status}
-        copy={{
-          label: t("reports.bookkeeper.label"),
-          description: t("reports.bookkeeper.description"),
-          optional: t("settings.main.optionalHint"),
-          save: t("reports.bookkeeper.save"),
-          saving: t("words.busy.saving"),
-          saved: t("reports.bookkeeper.saved"),
-          cleared: t("reports.bookkeeper.cleared"),
-          invalid: t("reports.bookkeeper.invalid"),
-          confirmationSent: t("reports.bookkeeper.confirmationSent"),
-          confirmationNotSent: t("reports.bookkeeper.confirmationNotSent"),
-        }}
-      />
+      <StaffIntlProvider locale={locale} timeZone={timeZone} namespaces={BOOKKEEPER_WORDS}>
+        <BookkeeperForm
+          action={saveBookkeeperAction}
+          current={bookkeeper?.email ?? null}
+          status={status}
+        />
+      </StaffIntlProvider>
     </section>
   );
 }

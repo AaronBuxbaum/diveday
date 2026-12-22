@@ -40,8 +40,8 @@ export async function DetailsEditor({
               heldId={held}
               tell={tell}
               tripId={context.trip.id}
-              t={t}
               locale={context.locale}
+              timeZone={context.timeZone}
             />
           </div>
         ) : null}

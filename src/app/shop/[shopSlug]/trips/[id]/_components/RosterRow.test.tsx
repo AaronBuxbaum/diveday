@@ -1,15 +1,16 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { PAPER_WAIVER_IDLE } from "@/lib/waivers/paper-waiver-form";
 import { seatWaiverStanding } from "@/lib/waivers/waivers";
 import { aReadinessRow } from "@/test/readiness-row";
 import { aRosterEntry } from "@/test/roster";
+import { renderStaff } from "@/test/staff-intl";
 import { aWaiverRecord } from "@/test/waiver-record";
 import { RosterRow, type RosterRowContext } from "./RosterRow";
-import { rosterPaymentStatusCopy, rosterSeatWaiver, waiverControls } from "./roster-model";
+import { rosterSeatWaiver, waiverControls } from "./roster-model";
 import type {
   NitroxByBooking,
   ReadinessByBooking,
@@ -116,7 +117,6 @@ function contextFor(status: "ready" | "blocked"): RosterRowContext {
     record: false,
     sharedAdvisoryTexts: new Set(),
     waiverControls: waiverControls(t),
-    paymentStatusCopy: rosterPaymentStatusCopy(t),
     refundEligible: false,
     signedToday: "2026-08-28",
     offersCreateOrder: false,
@@ -152,7 +152,7 @@ describe("RosterRow", () => {
         },
       ],
     ]);
-    render(
+    renderStaff(
       <ul>
         <RosterRow entry={seat} settled={false} context={context} />
       </ul>,
@@ -183,7 +183,7 @@ describe("RosterRow", () => {
         },
       ],
     ]);
-    render(
+    renderStaff(
       <ul>
         <RosterRow entry={seat} settled={false} context={context} />
       </ul>,
@@ -198,7 +198,7 @@ describe("RosterRow", () => {
   });
 
   it("draws one seat as a deep-linkable list item under its diver's name", () => {
-    const { container } = render(
+    const { container } = renderStaff(
       <ul>
         <RosterRow entry={seat} settled={false} context={contextFor("blocked")} />
       </ul>,
@@ -208,7 +208,7 @@ describe("RosterRow", () => {
   });
 
   it("wears the drawn mark when filed under a settled group", () => {
-    const { container } = render(
+    const { container } = renderStaff(
       <ul>
         <RosterRow entry={seat} settled context={contextFor("ready")} />
       </ul>,
@@ -221,7 +221,7 @@ describe("RosterRow", () => {
    * chased.
    */
   it("in the record, names the diver and asks for nothing", () => {
-    render(
+    renderStaff(
       <ul>
         <RosterRow
           entry={seat}
@@ -235,7 +235,7 @@ describe("RosterRow", () => {
   });
 
   it("outside the record, still says Blocked", () => {
-    render(
+    renderStaff(
       <ul>
         <RosterRow entry={seat} settled={false} context={contextFor("blocked")} />
       </ul>,
@@ -269,7 +269,7 @@ describe("RosterRow learning materials", () => {
     container.querySelector<HTMLInputElement>('#booking-b-1 input[name="done"]')?.value;
 
   it("says who has not finished, and offers to mark it done", () => {
-    const { container } = render(
+    const { container } = renderStaff(
       <ul>
         <RosterRow entry={withTick(null)} settled={false} context={courseContext()} />
       </ul>,
@@ -283,7 +283,7 @@ describe("RosterRow learning materials", () => {
   });
 
   it("names the day it was ticked, and the same form takes it back", () => {
-    const { container } = render(
+    const { container } = renderStaff(
       <ul>
         <RosterRow
           entry={withTick(new Date("2026-08-20T15:00:00Z"))}
@@ -300,7 +300,7 @@ describe("RosterRow learning materials", () => {
 
   it("names who ticked it, read from the person's tick on any departure", () => {
     const context = courseContext();
-    const { container } = render(
+    const { container } = renderStaff(
       <ul>
         <RosterRow
           entry={withTick(null)}
@@ -326,7 +326,7 @@ describe("RosterRow learning materials", () => {
   });
 
   it("drops the capsule once the session has ended, and keeps the tick", () => {
-    const { container } = render(
+    const { container } = renderStaff(
       <ul>
         <RosterRow
           entry={withTick(null)}
@@ -340,7 +340,7 @@ describe("RosterRow learning materials", () => {
   });
 
   it("notes a missing tick beside Certify without blocking it", () => {
-    render(
+    renderStaff(
       <ul>
         <RosterRow entry={withTick(null)} settled={false} context={courseContext()} />
       </ul>,
@@ -353,7 +353,7 @@ describe("RosterRow learning materials", () => {
   });
 
   it("says nothing beside Certify once the materials are done", () => {
-    const { container } = render(
+    const { container } = renderStaff(
       <ul>
         <RosterRow
           entry={withTick(new Date("2026-08-20T15:00:00Z"))}
@@ -367,7 +367,7 @@ describe("RosterRow learning materials", () => {
 
   it("draws nothing for a course with no materials", () => {
     const base = contextFor("ready");
-    const { container } = render(
+    const { container } = renderStaff(
       <ul>
         <RosterRow entry={withTick(null)} settled={false} context={base} />
       </ul>,
@@ -417,7 +417,7 @@ describe("RosterRow party payment", () => {
   }
 
   it("is offered on the lead's seat with the party's total", () => {
-    render(
+    renderStaff(
       <ul>
         <RosterRow entry={seat} settled={false} context={partyContext({})} />
       </ul>,
@@ -429,7 +429,7 @@ describe("RosterRow party payment", () => {
   });
 
   it("is not offered on a party member's own seat", () => {
-    render(
+    renderStaff(
       <ul>
         <RosterRow entry={friend} settled={false} context={partyContext({})} />
       </ul>,
@@ -438,7 +438,7 @@ describe("RosterRow party payment", () => {
   });
 
   it("is not offered when only one seat owes, or when a seat that owes was paid online", () => {
-    const { rerender } = render(
+    const { rerender } = renderStaff(
       <ul>
         <RosterRow entry={seat} settled={false} context={partyContext({ friendOwes: null })} />
       </ul>,
@@ -485,7 +485,7 @@ describe("blockers and information", () => {
         ]) as WaiverByBooking;
       return context;
     };
-    const { rerender } = render(
+    const { rerender } = renderStaff(
       <RosterRow entry={seat} settled={false} context={waiverContext("waiver_not_sent")} />,
     );
     fireEvent.click(screen.getByRole("button", { name: t("trips.roster.waiverSend") }));
@@ -521,13 +521,13 @@ describe("blockers and information", () => {
     context.rows.waiverByBooking = new Map([
       ["b-1", { waiver: { status: "pending" } }],
     ]) as WaiverByBooking;
-    render(<RosterRow entry={unreachable} settled={false} context={context} />);
+    renderStaff(<RosterRow entry={unreachable} settled={false} context={context} />);
     expect(screen.getByText(t("trips.roster.waiverNothingSent"))).toBeVisible();
     // Its control sends (and so hands over the link to copy); it never says "sent".
     expect(screen.getByRole("button", { name: t("trips.roster.waiverSend") })).toBeVisible();
     expect(screen.queryByText(t("trips.roster.waiverSent"))).toBeNull();
     cleanup();
-    render(<RosterRow entry={seat} settled={false} context={context} />);
+    renderStaff(<RosterRow entry={seat} settled={false} context={context} />);
     expect(screen.queryByText(t("trips.roster.waiverNothingSent"))).toBeNull();
     expect(screen.getByText(t("trips.roster.waiverSent"))).toBeVisible();
   });
@@ -551,11 +551,11 @@ describe("blockers and information", () => {
       ...seat,
       person: { ...seat.person, email: null, phone: null },
     };
-    render(<RosterRow entry={unreachable} settled={false} context={unsent()} />);
+    renderStaff(<RosterRow entry={unreachable} settled={false} context={unsent()} />);
     const counter = screen.getByRole("link", { name: t("trips.partyWaiverQueue.counter") });
     expect(counter.getAttribute("href")).toMatch(/\/party\/b-1\/waivers$/);
     cleanup();
-    render(<RosterRow entry={seat} settled={false} context={unsent()} />);
+    renderStaff(<RosterRow entry={seat} settled={false} context={unsent()} />);
     expect(screen.queryByRole("link", { name: t("trips.partyWaiverQueue.counter") })).toBeNull();
     cleanup();
     // Referred at the counter: the way back to the queue, where the desk
@@ -583,7 +583,7 @@ describe("blockers and information", () => {
         { waiver: { status: "medical_review", completedAt: new Date("2026-08-28T10:00:00Z") } },
       ],
     ]) as WaiverByBooking;
-    render(<RosterRow entry={unreachable} settled={false} context={referred} />);
+    renderStaff(<RosterRow entry={unreachable} settled={false} context={referred} />);
     expect(
       screen.getByRole("link", { name: t("trips.partyWaiverQueue.counter") }).getAttribute("href"),
     ).toMatch(/\/party\/b-1\/waivers$/);
@@ -610,17 +610,17 @@ describe("blockers and information", () => {
       },
     };
     // No SMS at the shop, or the number sent STOP: not in the textable set.
-    render(<RosterRow entry={phoneOnly} settled={false} context={context} />);
+    renderStaff(<RosterRow entry={phoneOnly} settled={false} context={context} />);
     expect(
       screen.getByRole("link", { name: t("trips.partyWaiverQueue.counter") }).getAttribute("href"),
     ).toMatch(/\/party\/b-1\/waivers$/);
     cleanup();
     context.rows.textableBookings = new Set(["b-1"]);
-    render(<RosterRow entry={phoneOnly} settled={false} context={context} />);
+    renderStaff(<RosterRow entry={phoneOnly} settled={false} context={context} />);
     expect(screen.queryByRole("link", { name: t("trips.partyWaiverQueue.counter") })).toBeNull();
   });
   it("keeps a certification remedy beside the blocker outside the guest-details fold", () => {
-    const { container } = render(
+    const { container } = renderStaff(
       <ul>
         <RosterRow entry={seat} settled={false} context={contextFor("blocked")} />
       </ul>,
@@ -640,7 +640,7 @@ describe("blockers and information", () => {
       ...seat,
       person: { ...seat.person, emergencyContactName: null, emergencyContactPhone: null },
     };
-    render(
+    renderStaff(
       <ul>
         <RosterRow entry={contactMissing} settled={false} context={context} />
       </ul>,
@@ -667,7 +667,7 @@ describe("compact arrivals (issue 3141)", () => {
       below: new Map([["b-1", <p key="late">Running late since 7:10</p>]]),
       boarded: new Set(),
     };
-    render(<RosterRow entry={seat} settled context={context} />);
+    renderStaff(<RosterRow entry={seat} settled context={context} />);
     expect(screen.getByText("Running late since 7:10").closest("details")).toBeNull();
     expect(screen.getByRole("button", { name: "Check in" }).closest("details")).toBeNull();
   });

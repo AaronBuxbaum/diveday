@@ -316,7 +316,7 @@ for (const scheme of ["light", "dark"] as const) {
         await band.getByRole("button", { name: staffCopy("trips.pasteList.read") }).click();
         await band
           .getByTestId("paste-list-preview")
-          .getByRole("button", { name: staffCopy("trips.pasteList.seatOther", { count: 3 }) })
+          .getByRole("button", { name: staffCopy("trips.pasteList.seat", { count: 3 }) })
           .click();
         await band
           .getByTestId("paste-list-result")

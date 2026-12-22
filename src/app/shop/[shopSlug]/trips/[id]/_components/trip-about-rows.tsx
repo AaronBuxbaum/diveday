@@ -487,7 +487,7 @@ function departureDefinitionRows(context: TripAboutRowsContext) {
                 shopId={shop.id}
                 tripId={tripId}
                 heldId={held.id}
-                t={t}
+                timeZone={shop.timezone}
                 locale={locale}
               />
             </div>
@@ -545,14 +545,7 @@ function crewMoveFormFor(context: TripAboutRowsContext) {
         label: `${formatTimeTz(target.startsAt, locale, shop.timezone)} · ${target.title}`,
       }))}
       action={moveTripCrewAction.bind(null, tripId)}
-      copy={{
-        trigger: t("trips.crew.move.trigger"),
-        who: t("trips.crew.move.who"),
-        to: t("trips.crew.move.to"),
-        choose: t("trips.crew.move.choose"),
-        submit: t("trips.crew.move.submit"),
-        pending: t("trips.crew.move.pending"),
-      }}
+      t={t}
     />
   );
 }

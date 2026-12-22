@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { TripPrep } from "@/features/trips/trip-prep/store";
 import type { GearServiceState } from "@/lib/gear/gear";
+import { renderStaff } from "@/test/staff-intl";
 import { prepFor, t, viewOf } from "./prep-test-fixtures";
 import { WantedPiece } from "./WantedPiece";
 
@@ -37,7 +38,7 @@ function prepWith(free: ReturnType<typeof unit>[], proposed?: ReturnType<typeof 
 }
 
 function renderPiece(prep: TripPrep, size: string | null = "L") {
-  return render(
+  return renderStaff(
     <dl>
       <WantedPiece view={viewOf(prep)} bookingId="b1" item={{ kind: "bcd", size }} />
     </dl>,
@@ -83,7 +84,7 @@ describe("WantedPiece", () => {
       proposals: new Map(),
     });
     const renderReg = (wantsNitrox: boolean) =>
-      render(
+      renderStaff(
         <dl>
           <WantedPiece
             view={viewOf(regPrep())}

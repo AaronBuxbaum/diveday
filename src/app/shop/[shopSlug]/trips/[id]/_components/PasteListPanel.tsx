@@ -11,7 +11,7 @@ import {
   FormStatus,
   textareaClassFor,
 } from "@/components/ui/form";
-import { fill, pluralForm } from "@/i18n/fill";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import type { PasteListState } from "../paste-list-actions";
 
 /** The words a refused seat shows, by what refused it. */
@@ -31,57 +31,6 @@ const REFUSAL_WORD: Record<string, PasteRefusalWord> = {
   busy: "busy",
 };
 
-/** A sentence with a count in it: `{count}` filled, one form or the other. */
-type Counted = { one: string; other: string };
-
-export type PasteListCopy = {
-  listLabel: string;
-  listDescription: string;
-  chooseFile: string;
-  fileUnreadable: string;
-  read: string;
-  reading: string;
-  refused: Record<
-    | "empty"
-    | "too_large"
-    | "too_many_columns"
-    | "too_many_rows"
-    | "cell_too_long"
-    | "no_names"
-    | "invalid",
-    string
-  >;
-  /** "12 people to add". */
-  toAdd: Counted;
-  skipped: Counted;
-  duplicates: Counted;
-  /** The on-file choice's name for a reader: `{name}`. */
-  whoLabel: string;
-  newPerson: string;
-  /** `{name}`, and `{name}` with `{contact}`. */
-  onFile: string;
-  onFileWith: string;
-  droppedEmail: string;
-  droppedPhone: string;
-  /** Said above the add button: everybody on the list is about to be contacted. */
-  linksGo: string;
-  seat: Counted;
-  seating: string;
-  startOver: string;
-  added: Counted;
-  notAdded: Counted;
-  reached: Record<"email" | "sms" | "whatsapp", string>;
-  nothingSent: string;
-  held: string;
-  refusal: Record<PasteRefusalWord, string>;
-  /** Closes the result and the add band, and draws the guest list again. */
-  done: string;
-};
-
-function count(forms: Counted, value: number, locale: string): string {
-  return fill(pluralForm(value, forms, locale), { count: value });
-}
-
 /** The page's address with the add band closed (`?add=1` off), the guest list refetched. */
 export function withoutAddBand(href: string): string {
   const url = new URL(href);
@@ -98,24 +47,21 @@ type Action = (state: PasteListState | undefined, formData: FormData) => Promise
  */
 export function PasteListPanel({
   action,
-  copy,
-  locale,
   choiceField,
+  maxRows,
 }: {
   action: Action;
-  copy: PasteListCopy;
-  locale: string;
   /** The field each person's choice posts under, once per person in list order. */
   choiceField: string;
+  maxRows: number;
 }) {
   const [round, setRound] = useState(0);
   return (
     <PasteListRound
       key={round}
       action={action}
-      copy={copy}
-      locale={locale}
       choiceField={choiceField}
+      maxRows={maxRows}
       restart={() => setRound((value) => value + 1)}
     />
   );
@@ -123,28 +69,27 @@ export function PasteListPanel({
 
 function PasteListRound({
   action,
-  copy,
-  locale,
   choiceField,
+  maxRows,
   restart,
 }: {
   action: Action;
-  copy: PasteListCopy;
-  locale: string;
   choiceField: string;
+  maxRows: number;
   restart: () => void;
 }) {
   const router = useRouter();
   const [state, formAction] = useActionState(action, undefined);
   const [text, setText] = useState("");
   const [fileFailed, setFileFailed] = useState(false);
+  const t = useStaffTranslations();
 
   if (state?.step === "seated") {
     const seated = state.outcomes.filter((outcome) => outcome.ok);
     const refused = state.outcomes.filter((outcome) => !outcome.ok);
     return (
       <div className="flex flex-col gap-4" data-testid="paste-list-result">
-        <p className="font-semibold">{count(copy.added, seated.length, locale)}</p>
+        <p className="font-semibold">{t("trips.pasteList.added", { count: seated.length })}</p>
         {seated.length > 0 ? (
           <ul className="flex flex-col gap-1 text-sm">
             {seated.map((outcome) => (
@@ -153,10 +98,12 @@ function PasteListRound({
                 <span className="text-muted">
                   {" · "}
                   {outcome.held
-                    ? copy.held
+                    ? t("trips.pasteList.held")
                     : outcome.reached.length > 0
-                      ? outcome.reached.map((channel) => copy.reached[channel]).join(", ")
-                      : copy.nothingSent}
+                      ? outcome.reached
+                          .map((channel) => t(`trips.pasteList.reached.${channel}`))
+                          .join(", ")
+                      : t("trips.pasteList.nothingSent")}
                 </span>
               </li>
             ))}
@@ -164,7 +111,9 @@ function PasteListRound({
         ) : null}
         {refused.length > 0 ? (
           <>
-            <p className="font-semibold">{count(copy.notAdded, refused.length, locale)}</p>
+            <p className="font-semibold">
+              {t("trips.pasteList.notAdded", { count: refused.length })}
+            </p>
             <ul className="flex flex-col gap-1 text-sm" data-testid="paste-list-refused">
               {refused.map((outcome) => (
                 <li key={outcome.row}>
@@ -173,7 +122,9 @@ function PasteListRound({
                     {" · "}
                     {outcome.ok
                       ? null
-                      : copy.refusal[REFUSAL_WORD[outcome.reason] ?? "unavailable"]}
+                      : t(
+                          `trips.pasteList.refusal.${REFUSAL_WORD[outcome.reason] ?? "unavailable"}`,
+                        )}
                   </span>
                 </li>
               ))}
@@ -189,7 +140,7 @@ function PasteListRound({
               router.replace(withoutAddBand(window.location.href), { scroll: false });
             }}
           >
-            {copy.done}
+            {t("trips.pasteList.done")}
           </button>
         </FieldActions>
       </div>
@@ -202,10 +153,14 @@ function PasteListRound({
         <input type="hidden" name="step" value="seat" />
         <input type="hidden" name="list" value={state.text} />
         <div className="text-sm">
-          <p className="font-semibold">{count(copy.toAdd, state.rows.length, locale)}</p>
+          <p className="font-semibold">
+            {t("trips.pasteList.toAdd", { count: state.rows.length })}
+          </p>
           {state.skipped.length > 0 ? (
             <>
-              <p className="text-muted">{count(copy.skipped, state.skipped.length, locale)}</p>
+              <p className="text-muted">
+                {t("trips.pasteList.skipped", { count: state.skipped.length })}
+              </p>
               <ul className="text-muted" data-testid="paste-list-skipped">
                 {state.skipped.map((skip) => (
                   <li key={skip.row} className="break-words">
@@ -216,7 +171,9 @@ function PasteListRound({
             </>
           ) : null}
           {state.duplicates > 0 ? (
-            <p className="text-muted">{count(copy.duplicates, state.duplicates, locale)}</p>
+            <p className="text-muted">
+              {t("trips.pasteList.duplicates", { count: state.duplicates })}
+            </p>
           ) : null}
         </div>
         <ul className="flex flex-col divide-y divide-border rounded-lg border border-border">
@@ -233,47 +190,47 @@ function PasteListRound({
                   </p>
                 ) : null}
                 {row.dropped.includes("email") ? (
-                  <p className="text-sm text-muted">{copy.droppedEmail}</p>
+                  <p className="text-sm text-muted">{t("trips.pasteList.droppedEmail")}</p>
                 ) : null}
                 {row.dropped.includes("phone") ? (
-                  <p className="text-sm text-muted">{copy.droppedPhone}</p>
+                  <p className="text-sm text-muted">{t("trips.pasteList.droppedPhone")}</p>
                 ) : null}
               </div>
               {row.candidates.length > 0 ? (
                 <select
                   name={choiceField}
                   defaultValue={row.choice}
-                  aria-label={fill(copy.whoLabel, { name: row.fullName })}
+                  aria-label={t("trips.pasteList.whoLabel", { name: row.fullName })}
                   className={`${controlClass} sm:max-w-xs`}
                 >
-                  <option value="new">{copy.newPerson}</option>
+                  <option value="new">{t("trips.pasteList.newPerson")}</option>
                   {row.candidates.map((candidate) => (
                     <option key={candidate.id} value={candidate.id}>
                       {candidate.email || candidate.phone
-                        ? fill(copy.onFileWith, {
+                        ? t("trips.pasteList.onFileWith", {
                             name: candidate.fullName,
-                            contact: candidate.email ?? candidate.phone ?? undefined,
+                            contact: candidate.email ?? candidate.phone ?? "",
                           })
-                        : fill(copy.onFile, { name: candidate.fullName })}
+                        : t("trips.pasteList.onFile", { name: candidate.fullName })}
                     </option>
                   ))}
                 </select>
               ) : (
                 <>
                   <input type="hidden" name={choiceField} value="new" />
-                  <p className="text-sm text-muted">{copy.newPerson}</p>
+                  <p className="text-sm text-muted">{t("trips.pasteList.newPerson")}</p>
                 </>
               )}
             </li>
           ))}
         </ul>
-        <p className="text-sm text-muted">{copy.linksGo}</p>
+        <p className="text-sm text-muted">{t("trips.pasteList.linksGo")}</p>
         <FieldActions>
-          <SubmitButton pendingLabel={copy.seating} className={buttonClass()}>
-            {count(copy.seat, state.rows.length, locale)}
+          <SubmitButton pendingLabel={t("words.busy.adding")} className={buttonClass()}>
+            {t("trips.pasteList.seat", { count: state.rows.length })}
           </SubmitButton>
           <button type="button" className={buttonClass({ variant: "secondary" })} onClick={restart}>
-            {copy.startOver}
+            {t("trips.pasteList.startOver")}
           </button>
         </FieldActions>
       </form>
@@ -294,13 +251,18 @@ function PasteListRound({
     <form action={formAction} className="flex flex-col gap-4" data-testid="paste-list-form">
       <FormStatus tone="danger">
         {fileFailed
-          ? copy.fileUnreadable
+          ? t("trips.pasteList.fileUnreadable")
           : state?.step === "refused"
-            ? copy.refused[state.reason]
+            ? state.reason === "too_many_rows"
+              ? t("trips.pasteList.refused.too_many_rows", { limit: maxRows })
+              : t(`trips.pasteList.refused.${state.reason}`)
             : undefined}
       </FormStatus>
       <input type="hidden" name="step" value="read" />
-      <Field label={copy.listLabel} description={copy.listDescription}>
+      <Field
+        label={t("trips.pasteList.listLabel")}
+        description={t("trips.pasteList.listDescription")}
+      >
         <textarea
           name="list"
           required
@@ -312,11 +274,11 @@ function PasteListRound({
         />
       </Field>
       <FieldActions>
-        <SubmitButton pendingLabel={copy.reading} className={buttonClass()}>
-          {copy.read}
+        <SubmitButton pendingLabel={t("trips.pasteList.reading")} className={buttonClass()}>
+          {t("trips.pasteList.read")}
         </SubmitButton>
         <label className={buttonClass({ variant: "secondary", className: "cursor-pointer" })}>
-          {copy.chooseFile}
+          {t("trips.pasteList.chooseFile")}
           <input
             type="file"
             accept=".csv,.tsv,.txt,text/csv,text/plain,text/tab-separated-values"

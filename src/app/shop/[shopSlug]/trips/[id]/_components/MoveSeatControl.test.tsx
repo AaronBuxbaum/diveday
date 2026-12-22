@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { renderStaff } from "@/test/staff-intl";
 import { MoveSeatControl } from "./MoveSeatControl";
 
 afterEach(cleanup);
@@ -46,7 +47,7 @@ const targets = [
   },
 ];
 function setup() {
-  render(<MoveSeatControl bookingId="guest" targets={targets} action={vi.fn()} copy={copy} />);
+  renderStaff(<MoveSeatControl bookingId="guest" targets={targets} action={vi.fn()} />);
   const trigger = screen.getByText(copy.trigger);
   const details = trigger.closest("details");
   if (!details) throw new Error("missing move disclosure");
@@ -76,12 +77,11 @@ describe("deliberate seat destinations", () => {
     expect(screen.getByRole("button", { name: copy.submit })).toBeEnabled();
   });
   it("reopens the actual move with its server refusal and no preselected retry", () => {
-    render(
+    renderStaff(
       <MoveSeatControl
         bookingId="guest"
         targets={targets}
         action={vi.fn()}
-        copy={copy}
         refusal="Destination is now full"
       />,
     );
@@ -101,14 +101,13 @@ describe("deliberate seat destinations", () => {
   });
 
   it("moves a party as one: says so, posts the flag, and offers only departures with room for all", () => {
-    const { container } = render(
+    const { container } = renderStaff(
       <MoveSeatControl
         bookingId="lead"
         targets={targets.map((target) =>
           target.id === "next-day" ? { ...target, seatsLeft: 4 } : target,
         )}
         action={vi.fn()}
-        copy={copy}
         partySeats={3}
         partyNote="This seat leads a party of 3."
       />,
@@ -125,8 +124,8 @@ describe("deliberate seat destinations", () => {
   });
 
   it("posts no party flag for a seat that leads nobody", () => {
-    const { container } = render(
-      <MoveSeatControl bookingId="solo" targets={targets} action={vi.fn()} copy={copy} />,
+    const { container } = renderStaff(
+      <MoveSeatControl bookingId="solo" targets={targets} action={vi.fn()} />,
     );
     expect(container.querySelector('input[name="party"]')).toBeNull();
   });

@@ -2,6 +2,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
+import type { StaffTranslator } from "@/i18n/staff-messages";
 import {
   groupDeviceTag,
   groupSessions,
@@ -21,24 +22,6 @@ export type AccountSessionDisplayRow = {
   ipAddress: string | null;
 };
 
-export type AccountSessionsLabels = {
-  thisDevice: string;
-  /** A device row standing for several sessions, one of them this one. */
-  includesThisDevice: string;
-  /** "Browser: {browser}", whole from the bundle so the translator owns the punctuation. */
-  browserLine: (browser: string) => string;
-  /** "Network: {network}", likewise. */
-  networkLine: (network: string) => string;
-  unknownDevice: string;
-  unknownIp: string;
-  revoke: string;
-  revoking: string;
-  /** "{count} sessions · last seen {when}", for one device's group. */
-  group: (count: number, lastSeenAt: Date) => string;
-  showSessions: string;
-  showAll: string;
-};
-
 type RevokeAction = (formData: FormData) => void | Promise<void>;
 
 const SUMMARY_CLASS =
@@ -50,11 +33,13 @@ const SUMMARY_CLASS =
  */
 export function AccountSessionsList({
   rows,
-  labels,
+  t,
+  formatWhen,
   revokeAction,
 }: {
   rows: readonly AccountSessionDisplayRow[];
-  labels: AccountSessionsLabels;
+  t: StaffTranslator;
+  formatWhen: (lastSeenAt: Date) => string;
   revokeAction: RevokeAction;
 }) {
   const groups = groupSessions(rows);
@@ -66,7 +51,8 @@ export function AccountSessionsList({
         <SessionGroupRow
           key={group.deviceLabel}
           group={group}
-          labels={labels}
+          t={t}
+          formatWhen={formatWhen}
           revokeAction={revokeAction}
         />
       ))}
@@ -78,7 +64,7 @@ export function AccountSessionsList({
       {rest.length > 0 ? (
         <details className="group/all border-t border-border">
           <summary className={SUMMARY_CLASS}>
-            {labels.showAll}
+            {t("settings.security.sessions.showAll")}
             <DisclosureCaret className="group-open/all:rotate-90" />
           </summary>
           {list(rest)}
@@ -90,11 +76,13 @@ export function AccountSessionsList({
 
 function SessionGroupRow({
   group,
-  labels,
+  t,
+  formatWhen,
   revokeAction,
 }: {
   group: SessionGroup<AccountSessionDisplayRow>;
-  labels: AccountSessionsLabels;
+  t: StaffTranslator;
+  formatWhen: (lastSeenAt: Date) => string;
   revokeAction: RevokeAction;
 }) {
   const tag = groupDeviceTag(group);
@@ -102,12 +90,17 @@ function SessionGroupRow({
     <li className="py-3">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <span className="font-medium">{group.deviceLabel}</span>
-        {tag ? <Badge tone="success">{labels[tag]}</Badge> : null}
+        {tag ? <Badge tone="success">{t(`settings.security.sessions.${tag}`)}</Badge> : null}
       </div>
-      <p className="text-sm text-muted">{labels.group(group.sessions.length, group.lastSeenAt)}</p>
+      <p className="text-sm text-muted">
+        {t("settings.security.sessions.group", {
+          count: group.sessions.length,
+          when: formatWhen(group.lastSeenAt),
+        })}
+      </p>
       <details className="group/sessions">
         <summary className={SUMMARY_CLASS}>
-          {labels.showSessions}
+          {t("settings.security.sessions.showSessions")}
           <DisclosureCaret className="group-open/sessions:rotate-90" />
         </summary>
         <ul className="space-y-3 pb-2">
@@ -121,22 +114,30 @@ function SessionGroupRow({
                   <span>{row.lastSeen}</span>
                   {row.isCurrent ? (
                     <Badge tone="success" size="sm">
-                      {labels.thisDevice}
+                      {t("settings.security.sessions.thisDevice")}
                     </Badge>
                   ) : null}
                 </p>
                 <div className="space-y-1 break-all text-muted">
-                  <p>{labels.browserLine(row.userAgent ?? labels.unknownDevice)}</p>
-                  <p>{labels.networkLine(row.ipAddress ?? labels.unknownIp)}</p>
+                  <p>
+                    {t("settings.security.browserLine", {
+                      browser: row.userAgent ?? t("settings.security.unknownDevice"),
+                    })}
+                  </p>
+                  <p>
+                    {t("settings.security.networkLine", {
+                      network: row.ipAddress ?? t("settings.security.unknownIp"),
+                    })}
+                  </p>
                 </div>
               </div>
               <form action={revokeAction} className="shrink-0">
                 <input type="hidden" name="sessionId" value={row.id} />
                 <SubmitButton
-                  pendingLabel={labels.revoking}
+                  pendingLabel={t("settings.security.revoking")}
                   className={buttonClass({ variant: "ghost", size: "sm", flush: true })}
                 >
-                  {labels.revoke}
+                  {t("settings.security.revoke")}
                 </SubmitButton>
               </form>
             </li>

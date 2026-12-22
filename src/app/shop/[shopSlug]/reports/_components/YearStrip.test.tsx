@@ -2,6 +2,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { summarizeShopYear } from "@/features/reports/shop-year";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { YearStrip } from "./YearStrip";
 
 afterEach(cleanup);
@@ -22,10 +23,7 @@ const YEAR = summarizeShopYear({
   sites: [],
 });
 
-const COPY = {
-  day: (cell: { day: string | null }) => String(cell.day),
-  monthsLabel: "Choose month",
-};
+const WORDS = { t: staffTranslator("en-US"), locale: "en-US", firstDay: "2026-01-01" };
 
 const MONTHS = [
   { key: "2026-01", label: "Jan", column: 1, href: "/shop/blue-mantis/reports?month=2026-01" },
@@ -36,7 +34,7 @@ const MONTHS = [
 const inStrip = (link: HTMLElement) => link.closest("ul") === null;
 
 function renderStrip(months: Parameters<typeof YearStrip>[0]["months"] = []) {
-  return render(<YearStrip cells={YEAR.strip} months={months} copy={COPY} />);
+  return render(<YearStrip cells={YEAR.strip} months={months} words={WORDS} />);
 }
 
 describe("YearStrip", () => {
@@ -52,7 +50,7 @@ describe("YearStrip", () => {
     );
     expect(outlined).toHaveLength(1);
     const [today] = outlined;
-    expect(today).toHaveAttribute("title", "2026-02-10");
+    expect(today).toHaveAttribute("title", "Feb\u00a010, 2026 · 8 divers on 1 boats");
     expect(today).toHaveClass("outline-2", "-outline-offset-2");
     expect(today).toHaveClass("max-sm:outline-1", "max-sm:-outline-offset-1");
     // Never an offset that pushes the ring out into the gutter.
@@ -118,7 +116,9 @@ describe("YearStrip", () => {
       boats: [],
       sites: [],
     });
-    const { container } = render(<YearStrip cells={month.strip} copy={COPY} row={{ days: 30 }} />);
+    const { container } = render(
+      <YearStrip cells={month.strip} words={WORDS} row={{ days: 30 }} />,
+    );
     const grid = container.firstElementChild as HTMLElement;
     // Compare CSS semantics, not the DOM serializer's spelling of zero lengths.
     expect(grid).toHaveStyle({ gridTemplateColumns: "repeat(30, minmax(0, 1fr))" });
@@ -126,7 +126,11 @@ describe("YearStrip", () => {
     // April 1 (a Wednesday) to today, every one a day: padding is the weeks' shape only.
     const squares = [...grid.querySelectorAll("span")];
     expect(squares.map((square) => square.getAttribute("title"))).toEqual(
-      Array.from({ length: 30 }, (_, index) => `2026-04-${String(index + 1).padStart(2, "0")}`),
+      Array.from({ length: 30 }, (_, index) => {
+        if (index < 9) return `Apr\u00a0${index + 1}, 2026 · no boats`;
+        if (index === 9) return "Apr\u00a010, 2026 · 8 divers on 1 boats";
+        return `Apr\u00a0${index + 1}, 2026 · upcoming day`;
+      }),
     );
     expect(screen.queryByRole("navigation")).toBeNull();
   });

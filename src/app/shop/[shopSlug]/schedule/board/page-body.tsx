@@ -15,7 +15,7 @@ import { toDateInputValue, utcToWallTime } from "@/lib/time/zoned";
 import { serviceWindowFrom } from "@/lib/trips/service-window";
 import type { StaffPageBodyProps } from "../../_components/declare-staff-page";
 import { resolveRescheduleNoticeSnapshot } from "../../_components/RescheduleNotice";
-import { ScheduleViews, scheduleViewsCopy } from "../_components/ScheduleViews";
+import { ScheduleViews } from "../_components/ScheduleViews";
 import { BoardPageShell } from "./_components/BoardPageShell";
 import type { BoardSearchParams } from "./_components/board-search-params";
 import { boardWeekView } from "./_components/board-week-view";
@@ -41,6 +41,8 @@ import {
   loadTideWindowAction,
   loadWeekdayPatternAction,
 } from "./loader-actions";
+
+const RESCHEDULE_WORDS = ["shared.rescheduleHold", "shared.sendHold.undo"] as const;
 
 const BUILDER_WORDS = [
   "schedule.builder",
@@ -146,8 +148,6 @@ export async function ScheduleBoardPageBody({
           shopId: shop.id,
           heldId: held,
           tell,
-          t: st,
-          locale,
         })
       : null;
   const gearNotice = builder === "moved" ? verifiedGearMoveNotice(query.result, shop.id, st) : null;
@@ -241,16 +241,18 @@ export async function ScheduleBoardPageBody({
         crewSchedule={shop.crewScheduleEnabled}
         current="week"
         week={weekStartIso}
-        copy={scheduleViewsCopy(st)}
+        t={st}
       />
 
-      <ScheduleBoardNoticeView
-        notice={builderNotice}
-        initialNotice={rescheduleNotice}
-        gearMessage={gearNotice?.message}
-        resultId={gearNotice?.id}
-        resultKey={actionResultKey}
-      />
+      <StaffIntlProvider locale={locale} timeZone={tz} namespaces={RESCHEDULE_WORDS}>
+        <ScheduleBoardNoticeView
+          notice={builderNotice}
+          initialNotice={rescheduleNotice}
+          gearMessage={gearNotice?.message}
+          resultId={gearNotice?.id}
+          resultKey={actionResultKey}
+        />
+      </StaffIntlProvider>
 
       {!hasUpcoming ? (
         <EmptyState

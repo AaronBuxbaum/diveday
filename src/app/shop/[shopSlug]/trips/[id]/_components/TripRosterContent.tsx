@@ -13,6 +13,7 @@ import { groupLabelClass } from "@/components/ui/group-label";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import type { TripGuests } from "@/features/trips/trip-guests";
 import { activityLine } from "@/i18n/activity-labels";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
 import { cancellationDeadline } from "@/lib/money/deposits";
 import { currencySymbol, toShopCurrency } from "@/lib/money/money";
@@ -46,6 +47,35 @@ import { TrainingPlanWithDepth } from "./TrainingPlanWithDepth";
 import { FOOT_ROW_BODY, FOOT_ROW_SUMMARY } from "./TripAboutSection";
 import { TripNoticeBanner } from "./TripNoticeBanner";
 import { whoWantsInGroupsOf } from "./who-wants-in-rows";
+
+const ROSTER_WORDS = [
+  "trips.roster.moveSeat",
+  "trips.roster.moveSeatTo",
+  "trips.roster.moveSeatNote",
+  "trips.roster.moveSeatChoose",
+  "trips.roster.moveSeatPending",
+  "trips.roster.moveSeatSubmit",
+  "words.dismiss.neverMind",
+  "trips.roster.paymentPrefix",
+  "trips.roster.paymentStatusLabel",
+  "trips.roster.paymentUnpaid",
+  "trips.roster.paymentDepositPaid",
+  "trips.roster.paymentPaid",
+  "trips.roster.paymentWaived",
+  "trips.roster.paymentPartlyRefunded",
+  "trips.roster.paymentRefunded",
+  "trips.roster.paymentUpdate",
+  "trips.roster.paymentUpdating",
+  "trips.roster.paymentAmountLabel",
+  "trips.roster.paymentRefundAmountLabel",
+  "trips.roster.paymentRefundHint",
+  "trips.roster.paymentMethodLabel",
+  "trips.roster.paymentMethodCash",
+  "trips.roster.paymentMethodCard",
+  "trips.roster.paymentMethodOther",
+  "trips.roster.paymentOverPrice",
+  "shared.forgiving",
+] as const;
 
 type FormAction = (formData: FormData) => void | Promise<void>;
 type PasteListAction = (
@@ -238,113 +268,117 @@ export function TripRosterContent({ context }: { context: TripRosterContentConte
   const whoWantsInGroups = whoWantsInGroupsOf({ guests, t, locale, timezone });
   const addStatus = noticeForForm(context.tripNotice, "add-diver");
   const rosterSection = (
-    <RosterSection
-      trip={{
-        shopSlug,
-        rehearsal: trip.isRehearsal,
-        exceedsNoDecoLimits: trip.exceedsNoDecoLimits,
-        divingCrew: Boolean(
-          inWaterCrew && inWaterCrew.instructorCount + inWaterCrew.assistantCount > 0,
-        ),
-        shopTimezone: timezone,
-        locale,
-        tripId: trip.id,
-        booked: trip.booked,
-        capacity: trip.sellableCapacity,
-        tripDate: tripDateIso,
-        requiresPayment: Boolean(requirement?.requiresPayment),
-        paymentsConnected,
-        cancellationDeadline: cancellationDeadline(trip),
-        mayWriteOffPayment,
-        canManageOrders,
-        shopRentalItems,
-        splitAsksDateOfBirth: guests.splitAsksDateOfBirth,
-        certifyDefaultLevel: guests.certifyDefaultLevel,
-        courseHasMaterials: guests.courseHasMaterials,
-        courseSteps: guests.courseSteps,
-        elearningCodes: guests.elearningCodes,
-        courseMaterialsOpen: guests.courseMaterialsOpen,
-      }}
-      rows={{
-        roster,
-        readinessByBooking,
-        waiverByBooking,
-        textableBookings: guests.textableBookings,
-        ...guests.fixListFacts,
-        rentalFitByBooking,
-        nitroxByBooking,
-        notesByBooking,
-        courseNextStepByBooking,
-        elearningQueryByBooking: guests.elearningQueryByBooking,
-        elearningChecksOff: guests.elearningChecksOff,
-        agencyCheckCardsByPerson: guests.agencyCheckCardsByPerson,
-        issuedCardByPerson: guests.issuedCardByPerson,
-        courseMaterialsDoneByPerson: guests.courseMaterialsDoneByPerson,
-        courseProgressByPerson: guests.courseProgressByPerson,
-        sameNameHeldSeats: guests.sameNameHeldSeats,
-        aboardAtSea: guests.aboardAtSea,
-        sameNamePeople: guests.sameNamePeople,
-        dependentCharters: guests.dependentCharters,
-        trainingMarks: guests.trainingMarks,
-        heldSeatLastDiveDay: guests.heldSeatLastDiveDay,
-        packageDivesByBooking: guests.packageDivesByBooking,
-        paymentMarksByBooking: guests.paymentMarksByBooking,
-        keepOpenBookingId,
-        paymentMarkRetry,
-        partyPreview,
-        namesakeRefusedBookingId,
-        participantTypeCertBookingId,
-      }}
-      actions={{
-        markRosterWaiverInPersonAction: actions.markRosterWaiverInPersonAction,
-        markPaymentAction: actions.markPaymentAction,
-        previewPartyPaymentAction: actions.previewPartyPaymentAction,
-        markPartyPaidAction: actions.markPartyPaidAction,
-        removeBookingAction: actions.removeBookingAction,
-        moveSeat,
-        setParticipantTypeAction: actions.setParticipantTypeAction,
-        confirmIdentityAction: actions.confirmDiverIdentityAction,
-        splitIdentityAction: actions.splitDiverIdentityAction,
-        repointIdentityAction: actions.repointDiverIdentityAction,
-        sendNewWaiverAction: actions.sendNewWaiverAction,
-        addNoteAction: actions.addInternalNoteAction,
-        deleteNoteAction: actions.deleteInternalNoteAction,
-        saveEmergencyContactAction: actions.saveRosterEmergencyContactAction,
-        certifyDiverAction: guests.certifies ? actions.certifyDiverAction : undefined,
-        saveCourseNextStepAction: actions.saveCourseNextStepAction,
-        markCardProcessedAction: actions.markCardProcessedAction,
-        setCourseMaterialsDoneAction: guests.courseHasMaterials
-          ? actions.setCourseMaterialsDoneAction
-          : undefined,
-        setCourseStepDoneAction:
-          guests.courseSteps.length > 0 ? actions.setCourseStepDoneAction : undefined,
-        setElearningCodeAction: elearningCodesOffered(guests, actions),
-        elearningCheckAction: guests.courseHasMaterials ? actions.elearningCheckAction : undefined,
-        referralStudentAction: actions.referralStudentAction,
-        // A finished departure is its record: nothing on it is checked.
-        agencyCheckAction: record ? undefined : actions.agencyCheckAction,
-        agencyListedAction: record ? undefined : actions.agencyListedAction,
-        // A course form signed on paper (ADR 20261008-course-forms).
-        recordPaperCourseFormAction: recordPaperCourseFormAction.bind(null, trip.id),
-        // A training dive on a charter.
-        markTrainingDiveAction: record ? undefined : actions.markTrainingDiveAction,
-        clearTrainingDiveAction: record ? undefined : actions.clearTrainingDiveAction,
-        updatePickupAction: offersHotelPickup ? actions.updateBookingPickupAction : undefined,
-        // Only a departure that serves lunch aboard asks for a lunch note.
-        updateDietaryNoteAction: trip.lunchAboard
-          ? actions.updateBookingDietaryNoteAction
-          : undefined,
-      }}
-      slots={{
-        arrival,
-        record,
-        phase: context.phase,
-        tripFixes: context.tripFixes,
-        afterReady: context.afterReady,
-        // The list's own door to the add form, gone while that form is open.
-        addGuestHref: acceptsDivers && !context.addBand?.open ? context.addGuestHref : null,
-      }}
-    />
+    <StaffIntlProvider locale={locale} timeZone={timezone} namespaces={ROSTER_WORDS}>
+      <RosterSection
+        trip={{
+          shopSlug,
+          rehearsal: trip.isRehearsal,
+          exceedsNoDecoLimits: trip.exceedsNoDecoLimits,
+          divingCrew: Boolean(
+            inWaterCrew && inWaterCrew.instructorCount + inWaterCrew.assistantCount > 0,
+          ),
+          shopTimezone: timezone,
+          locale,
+          tripId: trip.id,
+          booked: trip.booked,
+          capacity: trip.sellableCapacity,
+          tripDate: tripDateIso,
+          requiresPayment: Boolean(requirement?.requiresPayment),
+          paymentsConnected,
+          cancellationDeadline: cancellationDeadline(trip),
+          mayWriteOffPayment,
+          canManageOrders,
+          shopRentalItems,
+          splitAsksDateOfBirth: guests.splitAsksDateOfBirth,
+          certifyDefaultLevel: guests.certifyDefaultLevel,
+          courseHasMaterials: guests.courseHasMaterials,
+          courseSteps: guests.courseSteps,
+          elearningCodes: guests.elearningCodes,
+          courseMaterialsOpen: guests.courseMaterialsOpen,
+        }}
+        rows={{
+          roster,
+          readinessByBooking,
+          waiverByBooking,
+          textableBookings: guests.textableBookings,
+          ...guests.fixListFacts,
+          rentalFitByBooking,
+          nitroxByBooking,
+          notesByBooking,
+          courseNextStepByBooking,
+          elearningQueryByBooking: guests.elearningQueryByBooking,
+          elearningChecksOff: guests.elearningChecksOff,
+          agencyCheckCardsByPerson: guests.agencyCheckCardsByPerson,
+          issuedCardByPerson: guests.issuedCardByPerson,
+          courseMaterialsDoneByPerson: guests.courseMaterialsDoneByPerson,
+          courseProgressByPerson: guests.courseProgressByPerson,
+          sameNameHeldSeats: guests.sameNameHeldSeats,
+          aboardAtSea: guests.aboardAtSea,
+          sameNamePeople: guests.sameNamePeople,
+          dependentCharters: guests.dependentCharters,
+          trainingMarks: guests.trainingMarks,
+          heldSeatLastDiveDay: guests.heldSeatLastDiveDay,
+          packageDivesByBooking: guests.packageDivesByBooking,
+          paymentMarksByBooking: guests.paymentMarksByBooking,
+          keepOpenBookingId,
+          paymentMarkRetry,
+          partyPreview,
+          namesakeRefusedBookingId,
+          participantTypeCertBookingId,
+        }}
+        actions={{
+          markRosterWaiverInPersonAction: actions.markRosterWaiverInPersonAction,
+          markPaymentAction: actions.markPaymentAction,
+          previewPartyPaymentAction: actions.previewPartyPaymentAction,
+          markPartyPaidAction: actions.markPartyPaidAction,
+          removeBookingAction: actions.removeBookingAction,
+          moveSeat,
+          setParticipantTypeAction: actions.setParticipantTypeAction,
+          confirmIdentityAction: actions.confirmDiverIdentityAction,
+          splitIdentityAction: actions.splitDiverIdentityAction,
+          repointIdentityAction: actions.repointDiverIdentityAction,
+          sendNewWaiverAction: actions.sendNewWaiverAction,
+          addNoteAction: actions.addInternalNoteAction,
+          deleteNoteAction: actions.deleteInternalNoteAction,
+          saveEmergencyContactAction: actions.saveRosterEmergencyContactAction,
+          certifyDiverAction: guests.certifies ? actions.certifyDiverAction : undefined,
+          saveCourseNextStepAction: actions.saveCourseNextStepAction,
+          markCardProcessedAction: actions.markCardProcessedAction,
+          setCourseMaterialsDoneAction: guests.courseHasMaterials
+            ? actions.setCourseMaterialsDoneAction
+            : undefined,
+          setCourseStepDoneAction:
+            guests.courseSteps.length > 0 ? actions.setCourseStepDoneAction : undefined,
+          setElearningCodeAction: elearningCodesOffered(guests, actions),
+          elearningCheckAction: guests.courseHasMaterials
+            ? actions.elearningCheckAction
+            : undefined,
+          referralStudentAction: actions.referralStudentAction,
+          // A finished departure is its record: nothing on it is checked.
+          agencyCheckAction: record ? undefined : actions.agencyCheckAction,
+          agencyListedAction: record ? undefined : actions.agencyListedAction,
+          // A course form signed on paper (ADR 20261008-course-forms).
+          recordPaperCourseFormAction: recordPaperCourseFormAction.bind(null, trip.id),
+          // A training dive on a charter.
+          markTrainingDiveAction: record ? undefined : actions.markTrainingDiveAction,
+          clearTrainingDiveAction: record ? undefined : actions.clearTrainingDiveAction,
+          updatePickupAction: offersHotelPickup ? actions.updateBookingPickupAction : undefined,
+          // Only a departure that serves lunch aboard asks for a lunch note.
+          updateDietaryNoteAction: trip.lunchAboard
+            ? actions.updateBookingDietaryNoteAction
+            : undefined,
+        }}
+        slots={{
+          arrival,
+          record,
+          phase: context.phase,
+          tripFixes: context.tripFixes,
+          afterReady: context.afterReady,
+          // The list's own door to the add form, gone while that form is open.
+          addGuestHref: acceptsDivers && !context.addBand?.open ? context.addGuestHref : null,
+        }}
+      />
+    </StaffIntlProvider>
   );
 
   // Filling answers in the desk's order: who is on the trip, then how to fill it.
@@ -635,7 +669,7 @@ function AddDiverGroup({ context }: { context: TripRosterContentContext }) {
         }}
       />
       {!isFull(seatsOnSale(trip)) && !seatRequest ? (
-        <PasteListSection action={actions.pasteListAction} locale={locale} />
+        <PasteListSection action={actions.pasteListAction} locale={locale} timeZone={timezone} />
       ) : null}
     </div>
   );

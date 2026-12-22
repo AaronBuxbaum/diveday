@@ -4,16 +4,8 @@ import { buttonClass } from "@/components/ui/button";
 import { SummaryCaret } from "@/components/ui/disclosure";
 import type { ForgivingCopy } from "@/components/ui/ForgivingInput";
 import { Field, textareaClassFor } from "@/components/ui/form";
+import type { StaffTranslator } from "@/i18n/staff-messages";
 import { INTEREST_REPLY_MAX } from "@/lib/bookings/interest-reply-limit";
-
-export type RequestReplyCopy = {
-  open: string;
-  label: string;
-  /** Where it goes, already worded: "Goes to priya@example.com by email." */
-  destination: string;
-  send: string;
-  sending: string;
-};
 
 /**
  * The whole-boat price a reply to a private charter carries,
@@ -33,25 +25,27 @@ export type RequestQuoteField = {
 export function RequestReplyForm({
   requestId,
   action,
-  copy,
+  destination,
   quote,
   error,
+  t,
 }: {
   requestId: string;
   /** Posts `requestId` and `body` (`replyToRequestAction`). */
   action: (formData: FormData) => void;
-  copy: RequestReplyCopy;
+  destination: string;
   /** Present only on a charter request: a price box above the words. */
   quote: RequestQuoteField | undefined;
   /** Why the last reply on this row did not go, when it is this row the notice names. */
   error: string | undefined;
+  t: StaffTranslator;
 }) {
   const fieldId = `reply-${requestId}`;
   return (
     <details className="group/reply mt-2" open={error ? true : undefined}>
       <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-primary [&::-webkit-details-marker]:hidden">
         <SummaryCaret className="group-open/reply:rotate-90" />
-        {copy.open}
+        {t("requests.replyForm.open")}
       </summary>
       <form action={action} className="mt-1 flex flex-col gap-2">
         <input type="hidden" name="requestId" value={requestId} />
@@ -67,7 +61,12 @@ export function RequestReplyForm({
             copy={quote.copy}
           />
         ) : null}
-        <Field label={copy.label} htmlFor={fieldId} description={copy.destination} error={error}>
+        <Field
+          label={t("requests.replyForm.label")}
+          htmlFor={fieldId}
+          description={destination}
+          error={error}
+        >
           <textarea
             id={fieldId}
             name="body"
@@ -79,10 +78,10 @@ export function RequestReplyForm({
         </Field>
         <div>
           <SubmitButton
-            pendingLabel={copy.sending}
+            pendingLabel={t("words.busy.sending")}
             className={buttonClass({ variant: "secondary", size: "sm" })}
           >
-            {copy.send}
+            {t("requests.replyForm.send")}
           </SubmitButton>
         </div>
       </form>

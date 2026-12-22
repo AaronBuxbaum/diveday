@@ -6,12 +6,12 @@ import { aPerson } from "@/test/diver-profile";
 import { aReadinessRow } from "@/test/readiness-row";
 import { aBooking, aRosterEntry } from "@/test/roster";
 import { aWaiverRecord } from "@/test/waiver-record";
+import { PAYMENT_STATUS_WORDS } from "./PaymentStatusControl";
 import {
   groupRoster,
   PAYMENT_STATUSES_ALL,
   PAYMENT_STATUSES_RECORDING_ONLY,
   type RosterArrival,
-  rosterPaymentStatusCopy,
   seatMoveForRow,
   waiverControls,
 } from "./roster-model";
@@ -476,7 +476,7 @@ describe("the roster's worded controls", () => {
   });
 
   it("keeps the payment select's order and withholds the write-offs from recording", () => {
-    expect(Object.keys(rosterPaymentStatusCopy(t).statuses)).toEqual([
+    expect(Object.keys(PAYMENT_STATUS_WORDS)).toEqual([
       "unpaid",
       "deposit_paid",
       "paid",

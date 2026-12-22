@@ -1,31 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { PaymentStatusControl, type PaymentStatusControlCopy } from "./PaymentStatusControl";
+import { renderStaff } from "@/test/staff-intl";
+import { PaymentStatusControl } from "./PaymentStatusControl";
 
 afterEach(cleanup);
-
-const COPY: PaymentStatusControlCopy = {
-  prefix: "Payment:",
-  label: "Payment status",
-  statuses: {
-    unpaid: "Unpaid",
-    deposit_paid: "Deposit paid",
-    paid: "Paid",
-    partly_refunded: "Partly refunded",
-    waived: "Waived",
-    refunded: "Refunded",
-  },
-  update: "Update",
-  updating: "Updating…",
-  amountLabel: "Amount taken",
-  refundAmountLabel: "External amount returned now",
-  refundHint: "Record money already returned",
-  methodLabel: "Paid by",
-  methods: { cash: "Cash", card: "Card", other: "Other" },
-  overPrice: "{amount} more than the seat’s price.",
-  forgiving: { typedAs: "Typed as {raw}" },
-};
 
 const MARK = { amountCents: 12_000, currency: "usd", locale: "en-US" };
 
@@ -39,7 +18,7 @@ const MARK = { amountCents: 12_000, currency: "usd", locale: "en-US" };
  */
 describe("PaymentStatusControl control row", () => {
   it("draws the status select and its Update button at md", () => {
-    render(
+    renderStaff(
       <PaymentStatusControl
         bookingId="booking-1"
         status="unpaid"
@@ -48,7 +27,6 @@ describe("PaymentStatusControl control row", () => {
         sourceNote={null}
         refundNote={null}
         mark={MARK}
-        copy={COPY}
       />,
     );
     const select = screen.getByRole("combobox", { name: "Payment status" });
@@ -69,7 +47,7 @@ describe("PaymentStatusControl control row", () => {
    * together and the label wraps above it.
    */
   it("keeps the status select and Update in one group of their own inside the row", () => {
-    const { container } = render(
+    const { container } = renderStaff(
       <PaymentStatusControl
         bookingId="booking-1"
         status="unpaid"
@@ -78,7 +56,6 @@ describe("PaymentStatusControl control row", () => {
         sourceNote={null}
         refundNote={null}
         mark={MARK}
-        copy={COPY}
       />,
     );
     const form = container.querySelector("form");
@@ -96,7 +73,7 @@ describe("PaymentStatusControl control row", () => {
 
 describe("recording external refunds", () => {
   it("offers a return amount only for external money, even while online money is still held", () => {
-    render(
+    renderStaff(
       <PaymentStatusControl
         bookingId="b1"
         status="paid"
@@ -105,24 +82,19 @@ describe("recording external refunds", () => {
         refundNote={null}
         allowedStatuses={["paid", "refunded"]}
         mark={{ ...MARK, manualHeldCents: 7_000, handMarkRefused: true }}
-        copy={{
-          ...COPY,
-          refundAmountLabel: "External amount returned now",
-          refundHint: "Record money already returned",
-        }}
       />,
     );
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "refunded" } });
     expect(screen.getByRole("textbox", { name: /External amount returned now/ })).toHaveValue(
       "$70",
     );
-    expect(screen.queryByLabelText(COPY.amountLabel)).toBeNull();
+    expect(screen.queryByLabelText("Amount taken")).toBeNull();
   });
 });
 
 describe("PaymentStatusControl Paid mark", () => {
   it("asks how much and how the moment Paid is picked, opening on the seat's balance", () => {
-    render(
+    renderStaff(
       <PaymentStatusControl
         bookingId="booking-1"
         status="unpaid"
@@ -131,7 +103,6 @@ describe("PaymentStatusControl Paid mark", () => {
         sourceNote={null}
         refundNote={null}
         mark={MARK}
-        copy={COPY}
       />,
     );
     expect(screen.queryByTestId("payment-mark")).toBeNull();
@@ -151,7 +122,7 @@ describe("PaymentStatusControl Paid mark", () => {
   });
 
   it("reopens holding the status, amount and method of a mark the server refused", () => {
-    render(
+    renderStaff(
       <PaymentStatusControl
         bookingId="booking-1"
         status="unpaid"
@@ -160,7 +131,6 @@ describe("PaymentStatusControl Paid mark", () => {
         sourceNote={null}
         refundNote={null}
         mark={{ ...MARK, retry: { status: "deposit_paid", amountCents: 4_550, method: "card" } }}
-        copy={COPY}
       />,
     );
     expect(screen.getByRole("combobox", { name: "Payment status" })).toHaveValue("deposit_paid");
@@ -172,7 +142,7 @@ describe("PaymentStatusControl Paid mark", () => {
   });
 
   it("keeps the balance and an unpicked method when the refusal had neither", () => {
-    render(
+    renderStaff(
       <PaymentStatusControl
         bookingId="booking-1"
         status="unpaid"
@@ -181,7 +151,6 @@ describe("PaymentStatusControl Paid mark", () => {
         sourceNote={null}
         refundNote={null}
         mark={{ ...MARK, retry: { status: "paid", amountCents: null, method: null } }}
-        copy={COPY}
       />,
     );
     expect(screen.getByTestId("payment-mark").querySelector('input[name="amount"]')).toHaveValue(
@@ -193,7 +162,7 @@ describe("PaymentStatusControl Paid mark", () => {
   });
 
   it("asks nothing when the seat's own status is re-submitted, or a non-money status is picked", () => {
-    render(
+    renderStaff(
       <PaymentStatusControl
         bookingId="booking-1"
         status="paid"
@@ -202,7 +171,6 @@ describe("PaymentStatusControl Paid mark", () => {
         sourceNote={null}
         refundNote={null}
         mark={MARK}
-        copy={COPY}
       />,
     );
     expect(screen.queryByTestId("payment-mark")).toBeNull();
@@ -215,7 +183,7 @@ describe("PaymentStatusControl Paid mark", () => {
 
 describe("PaymentStatusControl on a part-refunded seat", () => {
   it("shows the seat's own status selected, and posts no status for it", () => {
-    render(
+    renderStaff(
       <PaymentStatusControl
         bookingId="booking-1"
         status="partly_refunded"
@@ -224,7 +192,6 @@ describe("PaymentStatusControl on a part-refunded seat", () => {
         sourceNote={null}
         refundNote={null}
         mark={MARK}
-        copy={COPY}
       />,
     );
     const select = screen.getByRole<HTMLSelectElement>("combobox", { name: "Payment status" });
@@ -239,7 +206,7 @@ describe("PaymentStatusControl on a part-refunded seat", () => {
 
 describe("PaymentStatusControl on a seat whose money came through DiveDay", () => {
   it("offers only the seat's own status, since a hand mark would lose the payment's pointer", () => {
-    render(
+    renderStaff(
       <PaymentStatusControl
         bookingId="booking-1"
         status="paid"
@@ -248,7 +215,6 @@ describe("PaymentStatusControl on a seat whose money came through DiveDay", () =
         sourceNote="Paid online"
         refundNote={null}
         mark={{ ...MARK, handMarkRefused: true }}
-        copy={COPY}
       />,
     );
     const options = screen.getAllByRole("option").map((option) => option.textContent);
@@ -256,7 +222,7 @@ describe("PaymentStatusControl on a seat whose money came through DiveDay", () =
   });
 
   it("names the balance beside the amount on a deposit-paid seat", () => {
-    render(
+    renderStaff(
       <PaymentStatusControl
         bookingId="booking-1"
         status="deposit_paid"
@@ -265,7 +231,6 @@ describe("PaymentStatusControl on a seat whose money came through DiveDay", () =
         sourceNote={null}
         refundNote={null}
         mark={{ ...MARK, amountCents: 7_000, balanceHint: "Balance owed: $70.00" }}
-        copy={COPY}
       />,
     );
     fireEvent.change(screen.getByRole("combobox", { name: "Payment status" }), {

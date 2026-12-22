@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Fragment } from "react";
 import type { ShopYearCell, ShopYearFill } from "@/features/reports/shop-year";
+import type { StaffTranslator } from "@/i18n/staff-messages";
+import { formatCalendarDate } from "@/lib/time/calendar-date";
 
 /**
  * **The year as fifty-odd weeks of days** — one square
@@ -16,23 +18,19 @@ export const FILL_CLASS: Record<ShopYearFill, string> = {
   3: "bg-primary",
 };
 
-export type YearStripCopy = {
-  /** "Jul 4 · 44 divers on 3 boats" — hover, never read aloud. */
-  day: (cell: ShopYearCell) => string;
-  /** The name of the row of month links. */
-  monthsLabel: string;
-};
+/** What a square's hover text is worded from. */
+type DayWords = { t: StaffTranslator; locale: string; firstDay: string };
 
 export function YearStrip({
   cells,
   months = [],
-  copy,
+  words,
   row,
 }: {
   cells: ShopYearCell[];
   /** The month markers above the strip: a label, the column it starts in (1-based), and its report. */
   months?: { key: string; label: string; column: number; href: string }[];
-  copy: YearStripCopy;
+  words: DayWords;
   /** One row of days instead of weeks: the month's strip. */
   row?: { days: number };
 }) {
@@ -44,7 +42,7 @@ export function YearStrip({
         aria-hidden="true"
       >
         {cells.map((cell) =>
-          cell.day === null ? null : <DaySquare key={cell.day} cell={cell} copy={copy} />,
+          cell.day === null ? null : <DaySquare key={cell.day} cell={cell} words={words} />,
         )}
       </div>
     );
@@ -53,7 +51,7 @@ export function YearStrip({
   const columns = { gridTemplateColumns: `repeat(${weeks}, minmax(0, 1fr))` };
   return (
     <div>
-      <nav aria-label={copy.monthsLabel}>
+      <nav aria-label={words.t("reports.chooseMonth")}>
         <ul className="-mx-4 mb-1 flex gap-2 overflow-x-auto px-4 py-1.5 sm:hidden">
           {months.map((month) => (
             <li key={month.key} className="shrink-0">
@@ -102,7 +100,7 @@ export function YearStrip({
             // biome-ignore lint/suspicious/noArrayIndexKey: padding squares have no identity but their position.
             <span key={`pad-${index}`} className="aspect-square" />
           ) : (
-            <DaySquare key={cell.day} cell={cell} copy={copy} />
+            <DaySquare key={cell.day} cell={cell} words={words} />
           ),
         )}
       </div>
@@ -110,11 +108,18 @@ export function YearStrip({
   );
 }
 
+function dayTitle(cell: ShopYearCell, { t, locale, firstDay }: DayWords): string {
+  const day = formatCalendarDate(cell.day ?? firstDay, locale);
+  if (cell.isFuture) return t("reports.year.stripFutureDay", { day });
+  if (cell.boats === 0) return t("reports.year.stripQuietDay", { day });
+  return t("reports.year.stripDay", { day, divers: cell.divers, boats: cell.boats });
+}
+
 /** One day's square. */
-function DaySquare({ cell, copy }: { cell: ShopYearCell; copy: YearStripCopy }) {
+function DaySquare({ cell, words }: { cell: ShopYearCell; words: DayWords }) {
   return (
     <span
-      title={copy.day(cell)}
+      title={dayTitle(cell, words)}
       className={`aspect-square rounded-[2px] ${cell.isFuture ? "border border-dashed border-border" : FILL_CLASS[cell.fill]} ${
         cell.isToday
           ? "outline-2 -outline-offset-2 outline-foreground max-sm:outline-1 max-sm:-outline-offset-1"

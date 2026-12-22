@@ -1,61 +1,16 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { router } from "@/test/client-navigation";
+import { renderStaff } from "@/test/staff-intl";
 import type { PasteListState } from "../paste-list-actions";
-import { type PasteListCopy, PasteListPanel, withoutAddBand } from "./PasteListPanel";
+import { PasteListPanel, withoutAddBand } from "./PasteListPanel";
 
 /**
  * **Paste a list** ("Try it Saturday", item 1), the panel: read, preview with
  * a per-row on-file choice, add, and a result that names who was not added.
  */
-
-const counted = (word: string) => ({ one: `{count} ${word}`, other: `{count} ${word}s` });
-const COPY: PasteListCopy = {
-  listLabel: "List",
-  listDescription: "One a line",
-  chooseFile: "Choose a CSV file",
-  fileUnreadable: "Unreadable",
-  read: "Read the list",
-  reading: "Reading",
-  refused: {
-    empty: "Nothing to read",
-    too_large: "Too large",
-    too_many_columns: "Too wide",
-    too_many_rows: "Too long",
-    cell_too_long: "Cell too long",
-    no_names: "No names",
-    invalid: "Changed",
-  },
-  toAdd: counted("to add"),
-  skipped: counted("skipped"),
-  duplicates: counted("repeat"),
-  whoLabel: "Who {name} is",
-  newPerson: "New person",
-  onFile: "{name}, on file",
-  onFileWith: "{name}, on file ({contact})",
-  droppedEmail: "Email left off",
-  droppedPhone: "Phone left off",
-  linksGo: "Each gets a ready link",
-  seat: { one: "Add {count} person", other: "Add {count} people" },
-  seating: "Adding",
-  startOver: "Start over",
-  added: { one: "{count} person added", other: "{count} people added" },
-  notAdded: { one: "{count} not added", other: "{count} not added" },
-  reached: { email: "email sent", sms: "text sent", whatsapp: "WhatsApp sent" },
-  nothingSent: "nothing sent",
-  held: "held",
-  refusal: {
-    full: "the boat is full",
-    already: "already on this trip",
-    cards: "cards",
-    course: "course",
-    busy: "busy",
-    unavailable: "unavailable",
-  },
-  done: "Done",
-};
 
 const ON_FILE = "44444444-4444-4444-8444-444444444444";
 
@@ -93,7 +48,7 @@ afterEach(cleanup);
 function panel(
   action: (state: PasteListState | undefined, data: FormData) => Promise<PasteListState>,
 ) {
-  render(<PasteListPanel action={action} copy={COPY} locale="en-US" choiceField="choice" />);
+  renderStaff(<PasteListPanel action={action} choiceField="choice" maxRows={200} />);
 }
 
 describe("PasteListPanel", () => {
@@ -119,17 +74,19 @@ describe("PasteListPanel", () => {
           } satisfies PasteListState);
     });
     panel(action);
-    await userEvent.type(screen.getByLabelText("List"), "Ana López");
+    await userEvent.type(screen.getByLabelText("Names, emails, and phone numbers"), "Ana López");
     await userEvent.click(screen.getByRole("button", { name: "Read the list" }));
 
-    expect(await screen.findByText("2 to adds")).toBeTruthy();
+    expect(await screen.findByText("2 people to add")).toBeTruthy();
     // What was left out is shown as it was pasted, so staff can see nobody was lost.
-    expect(screen.getByText("2 skippeds")).toBeTruthy();
+    expect(screen.getByText("2 rows without a name left out")).toBeTruthy();
     expect(screen.getByText("12")).toBeTruthy();
     expect(screen.getByText("---")).toBeTruthy();
     // Staff are told the list will be contacted before they add it.
-    expect(screen.getByText("Each gets a ready link")).toBeTruthy();
-    expect(screen.getByText("Phone left off")).toBeTruthy();
+    expect(
+      screen.getByText("Everyone with an email or phone gets their ready link by email or text."),
+    ).toBeTruthy();
+    expect(screen.getByText("Phone left off: it isn’t a number")).toBeTruthy();
     const who = screen.getByRole("combobox", { name: "Who Ana López is" }) as HTMLSelectElement;
     expect(who.value).toBe(ON_FILE);
     expect(
@@ -163,7 +120,9 @@ describe("PasteListPanel", () => {
     const input = screen.getByLabelText("Choose a CSV file") as HTMLInputElement;
     await userEvent.upload(input, file);
     await waitFor(() =>
-      expect((screen.getByLabelText("List") as HTMLTextAreaElement).value).toContain("Ana López"),
+      expect(
+        (screen.getByLabelText("Names, emails, and phone numbers") as HTMLTextAreaElement).value,
+      ).toContain("Ana López"),
     );
   });
 });

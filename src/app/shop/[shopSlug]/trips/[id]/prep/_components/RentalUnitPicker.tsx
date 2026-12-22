@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { ErrorToast } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass } from "@/components/ui/form";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import type { AssignGearUnitResult } from "../actions";
 
 /** One unit a diver could take, already filtered to what is free for the window. */
@@ -22,20 +23,14 @@ export interface RentalUnitGroup {
   options: RentalUnitOption[];
 }
 
-export interface RentalUnitPickerCopy {
-  /** The empty option, shown until a unit is picked. */
-  pickUnit: string;
-  /** Said on the row while the pick is in flight. */
-  assigning: string;
-  /** One sentence per refusal the write can answer with, keyed by its code. */
-  refusals: Record<string, string>;
-  /** The fallback, for a reason this build has no sentence for. */
-  refusalFallback: string;
-  /** Said when a hand-picked life-support unit needs care (`needs_care_confirm`). */
-  needsCareConfirm: string;
-  /** The one control that assigns that unit all the same. */
-  assignAnyway: string;
-}
+const REFUSAL_KEYS = {
+  unit_unavailable: "gear.prep.notice.unitUnavailable",
+  unit_out_of_service: "gear.prep.notice.unitOutOfService",
+  not_wanted: "gear.prep.notice.notWanted",
+  already_holds_kind: "gear.prep.notice.alreadyHoldsKind",
+  identity_held: "gear.prep.notice.identityHeld",
+  needs_care: "gear.prep.notice.unitNeedsCare",
+} as const;
 
 /** Commits each pick immediately. */
 export function RentalUnitPicker({
@@ -45,7 +40,7 @@ export function RentalUnitPicker({
   groups,
   defaultValue,
   assign,
-  copy,
+  kindLabel,
 }: {
   id: string;
   tripId: string;
@@ -60,7 +55,7 @@ export function RentalUnitPicker({
     gearItemId: string;
     assignAnyway?: boolean;
   }) => Promise<AssignGearUnitResult>;
-  copy: RentalUnitPickerCopy;
+  kindLabel: string;
 }) {
   const [value, setValue] = useState(defaultValue);
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -68,6 +63,7 @@ export function RentalUnitPicker({
   const [confirming, setConfirming] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const previous = useRef(defaultValue);
+  const t = useStaffTranslations();
 
   function pick(next: string, assignAnyway = false) {
     if (!next || next === previous.current) return;
@@ -89,11 +85,14 @@ export function RentalUnitPicker({
       // A hand-picked BCD, regulator or computer that needs care is asked
       // about rather than refused: the dock decides, in so many words
       if (result.reason === "needs_care_confirm") {
-        setRefusal(copy.needsCareConfirm);
+        setRefusal(t("gear.prep.notice.unitNeedsCare"));
         setConfirming(next);
         return;
       }
-      setRefusal(copy.refusals[result.reason] ?? copy.refusalFallback);
+      const key = Object.hasOwn(REFUSAL_KEYS, result.reason)
+        ? REFUSAL_KEYS[result.reason as keyof typeof REFUSAL_KEYS]
+        : "gear.prep.notice.assignFailed";
+      setRefusal(t(key, { kindLabel }));
     });
   }
 
@@ -110,7 +109,7 @@ export function RentalUnitPicker({
       >
         {value ? null : (
           <option value="" disabled>
-            {copy.pickUnit}
+            {t("gear.prep.pickUnit")}
           </option>
         )}
         {groups.map((group) => (
@@ -125,7 +124,7 @@ export function RentalUnitPicker({
       </select>
       {isPending ? (
         <p className="mt-1 text-xs text-muted" aria-live="polite">
-          {copy.assigning}
+          {t("gear.prep.assigning")}
         </p>
       ) : null}
       {refusal ? <ErrorToast message={refusal} tone="warning" /> : null}
@@ -135,7 +134,7 @@ export function RentalUnitPicker({
           onClick={() => pick(confirming, true)}
           className={buttonClass({ variant: "secondary", size: "sm", className: "mt-2" })}
         >
-          {copy.assignAnyway}
+          {t("gear.prep.assignAnyway")}
         </button>
       ) : null}
     </>

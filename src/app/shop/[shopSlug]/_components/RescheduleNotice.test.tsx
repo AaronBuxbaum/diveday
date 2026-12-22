@@ -30,16 +30,17 @@ const props = {
   shopId: "shop-a",
   heldId: HELD,
   tell: "2",
-  t: staffTranslator("en-US"),
   locale: "en-US",
+  timeZone: "America/New_York",
 };
+const t = staffTranslator("en-US");
 const row = {
   id: HELD,
   runAt: new Date(nowMs() + 8_000),
   payload: { kind: "trip_rescheduled", tripId: "trip-a" },
 };
-const notTold = props.t("shared.rescheduleHold.notTold");
-const tellThem = props.t("shared.rescheduleHold.tellThem");
+const notTold = t("shared.rescheduleHold.notTold");
+const tellThem = t("shared.rescheduleHold.tellThem");
 
 beforeEach(() => {
   vi.mocked(getDb).mockResolvedValue(EMPTY_DB);

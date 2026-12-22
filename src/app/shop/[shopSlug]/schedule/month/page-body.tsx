@@ -12,7 +12,7 @@ import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { utcToWallTime } from "@/lib/time/zoned";
 import type { StaffPageBodyProps } from "../../_components/declare-staff-page";
-import { ScheduleViews, scheduleViewsCopy } from "../_components/ScheduleViews";
+import { ScheduleViews } from "../_components/ScheduleViews";
 import { MonthBoard } from "./_components/MonthBoard";
 
 /**
@@ -77,7 +77,7 @@ export async function ScheduleMonthPageBody({
         crewSchedule={shop.crewScheduleEnabled}
         current="month"
         week={`${monthKey(month)}-01`}
-        copy={scheduleViewsCopy(t)}
+        t={t}
       />
       {weeks.flat().every((day) => day.departures.length === 0) ? (
         <EmptyState title={t("schedule.month.empty")} className="mt-8" />

@@ -9,6 +9,7 @@ export type PrepView = {
   prep: TripPrep;
   t: StaffTranslator;
   locale: string;
+  timeZone: string;
   shopSlug: string;
   tripId: string;
   idPrefix: string | undefined;

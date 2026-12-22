@@ -4,7 +4,6 @@ import { type ShopYearSummary, summarizeShopYear } from "@/features/reports/shop
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { isoDate, type MonthRef } from "@/lib/time/calendar";
 import { StripLegend } from "./StripLegend";
-import { stripCopy } from "./YearReport";
 import { YearStrip } from "./YearStrip";
 
 export async function readMonthDays(
@@ -47,7 +46,7 @@ export function MonthDays({
       <YearStrip
         cells={summary.strip}
         row={{ days }}
-        copy={stripCopy(t, locale, summary.firstDay)}
+        words={{ t, locale, firstDay: summary.firstDay }}
       />
       <StripLegend t={t} />
     </section>

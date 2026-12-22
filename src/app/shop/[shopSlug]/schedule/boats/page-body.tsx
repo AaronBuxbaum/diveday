@@ -18,7 +18,7 @@ import {
 import { nowDate } from "@/lib/time/clock";
 import { formatTime } from "@/lib/time/format";
 import type { StaffPageBodyProps } from "../../_components/declare-staff-page";
-import { ScheduleViews, scheduleViewsCopy } from "../_components/ScheduleViews";
+import { ScheduleViews } from "../_components/ScheduleViews";
 
 /**
  * **One day across every boat**. Each boat's departures for the shop's day, with a
@@ -90,7 +90,7 @@ export async function BoatsDayPageBody({
         shopSlug={shopSlug}
         crewSchedule={shop.crewScheduleEnabled}
         current="boats"
-        copy={scheduleViewsCopy(t)}
+        t={t}
       />
       {day.departures.length === 0 ? (
         <EmptyState title={t("schedule.boats.empty")} className="mt-8" />
