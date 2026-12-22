@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { verifyBookingCapability } from "@/db/bookings/booking-capabilities";
 import { bookingCapabilities, bookings, peopleWithRemoved } from "@/db/schema/index";
@@ -117,6 +117,10 @@ describe("an adult's copy of the release they signed", () => {
       .update(bookings)
       .set({ participantType: "rider", bookedAs: "rider" })
       .where(eq(bookings.id, ctx.booking.id));
+    await ctx.db
+      .update(bookings)
+      .set({ status: "cancelled" })
+      .where(and(eq(bookings.personId, ctx.person.id), ne(bookings.id, ctx.booking.id)));
     const { sent } = await send(ctx, await sign(ctx, { referred: true }));
     if (sent?.kind !== "signed_release_copy") throw new Error("wrong kind sent");
     expect(messageFor(sent).text).not.toContain("A physician must sign off");

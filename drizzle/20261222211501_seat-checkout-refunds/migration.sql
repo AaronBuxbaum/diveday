@@ -1,0 +1,2 @@
+ALTER TABLE "booking_checkout_bookings" ADD COLUMN "refunded_to_seat_cents" integer DEFAULT 0 NOT NULL;--> statement-breakpoint
+ALTER TABLE "booking_checkout_bookings" ADD CONSTRAINT "booking_checkout_bookings_refunded_to_seat_nonnegative" CHECK ("refunded_to_seat_cents" >= 0);

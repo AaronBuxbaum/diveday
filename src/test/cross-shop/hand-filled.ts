@@ -111,6 +111,33 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
     "money/checkouts/reads.ts:heldForSeatByCheckout",
     (p) => [p.shop.id, p.values.checkoutBookingId, p.values.checkoutId],
   ],
+  [
+    "money/checkouts/reads.ts:shareNotReturnedToSeat",
+    (p) => [p.shop.id, p.values.checkoutBookingId, p.values.checkoutId],
+  ],
+  [
+    "money/checkouts/reads.ts:countRefundToSeat",
+    (p) => [
+      {
+        shopId: p.shop.id,
+        bookingId: p.values.checkoutBookingId,
+        checkoutId: p.values.checkoutId,
+      },
+      100,
+    ],
+  ],
+  [
+    "money/checkouts/reads.ts:capRefundsToSeats",
+    (p) => [{ shopId: p.shop.id, id: p.values.checkoutId }, 0],
+  ],
+  [
+    "money/seat-checkouts.ts:seatHeldFromCheckout",
+    (p) => [
+      p.shop.id,
+      p.values.checkoutBookingId,
+      { id: p.values.checkoutId, stripeSessionId: "cs_swept" },
+    ],
+  ],
   ...WAIVER_RECORDS_HAND_FILLED,
   [
     "waivers/waivers-requests.ts:refusalHoldsSend",
