@@ -131,7 +131,7 @@ describe("buyPackageAction", () => {
       purchaseForm({ packageId: pkg.id, name: "Ola", email: "ola@example.com" }),
     );
     const keys = vi.mocked(checkRateLimit).mock.calls.map(([key]) => key);
-    expect(keys).toContain(rateLimitKey("package-purchase-email", shop.id, "ola@example.com"));
+    expect(keys).toContain(rateLimitKey("package-purchase-email", `${shop.slug}:ola@example.com`));
     expect(keys).not.toContain(rateLimitKey("package-purchase-email", "ola@example.com"));
   });
 

@@ -1,6 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
+import { type ActionLimits, withinLimits } from "@/features/platform/action-limits";
 import { type FormParse, parseForm } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { checkRateLimit, type RateLimitConfig, rateLimitKey } from "@/lib/platform/rate-limit";
@@ -39,14 +40,42 @@ export type TokenDoor<Bound extends z.ZodType, Opened> = {
   readonly unnamed?: (raw: unknown) => TokenLanding;
 };
 
-/** For a page that verifies nothing first: the action's own lookup decides what the value names. */
-export function publicDoor<Bound extends z.ZodType>(
+type ActionDoor<Bound extends z.ZodType, Opened, Answer> = Omit<
+  TokenDoor<Bound, Opened>,
+  "open"
+> & {
+  readonly open: (
+    bound: z.output<Bound>,
+    form: FormData,
+  ) => Promise<DoorOpening<Opened> | { readonly ok: false; readonly answer: Answer }>;
+};
+
+/** For a page that verifies nothing first: it names its limits and spends them, and the action's own lookup decides what the value names. */
+export function publicDoor<Bound extends z.ZodType, Answer = never>(
   bound: Bound,
-): TokenDoor<Bound, z.output<Bound>> {
-  return { bound, open: async (value) => ({ ok: true, opened: value }) };
+  {
+    unnamed,
+    ...spec
+  }: ActionLimits<TokenRequest<Bound>, TokenRequest<Bound>, Answer> & {
+    readonly unnamed?: () => TokenLanding;
+  },
+): ActionDoor<Bound, z.output<Bound>, Answer> {
+  return {
+    bound,
+    unnamed,
+    open: async (value, form) => {
+      const request = { bound: value, form };
+      const allowed = await withinLimits(spec.limits, { named: request });
+      if (!allowed && spec.limited) return { ok: false, answer: await spec.limited(request) };
+      return { ok: true, opened: value };
+    },
+  };
 }
 
-export const linkDoor: TokenDoor<z.ZodString, string> = publicDoor(z.string());
+export const linkDoor: TokenDoor<z.ZodString, string> = {
+  bound: z.string(),
+  open: async (token) => ({ ok: true, opened: token }),
+};
 
 /** An address over budget lands on `refused` before the token is looked up. */
 export function throttledLinkDoor(
@@ -72,7 +101,7 @@ type TokenRequest<Bound extends z.ZodType> = {
 };
 
 type TokenSpec<Bound extends z.ZodType, Opened, Schema extends z.ZodType, Answer> = {
-  readonly door: TokenDoor<Bound, Opened>;
+  readonly door: ActionDoor<Bound, Opened, NoInfer<Answer>>;
   readonly input?: Schema;
   /** Absent, a refusal throws as `readForm` does. */
   readonly invalid?: (
@@ -102,14 +131,15 @@ export type TokenAnswerAction<Answer, Bound extends z.ZodType, T extends Takes> 
   ? (...args: [...BoundArgs<Bound>, previous: unknown, formData: FormData]) => Promise<Answer>
   : (...args: [...BoundArgs<Bound>, formData?: FormData]) => Promise<Answer>;
 
-type Opening<Bound extends z.ZodType, Opened> =
+type Opening<Bound extends z.ZodType, Opened, Answer> =
   | { ok: true; opened: Opened; request: TokenRequest<Bound>; parsed: FormParse<unknown> }
-  | { ok: false; landing: TokenLanding };
+  | { ok: false; landing: TokenLanding }
+  | { ok: false; answer: Answer };
 
-async function openDoor<Bound extends z.ZodType, Opened>(
-  spec: TokenSpec<Bound, Opened, z.ZodType, unknown>,
+async function openDoor<Bound extends z.ZodType, Opened, Schema extends z.ZodType, Answer>(
+  spec: TokenSpec<Bound, Opened, Schema, Answer>,
   args: unknown[],
-): Promise<Opening<Bound, Opened>> {
+): Promise<Opening<Bound, Opened, Answer>> {
   const bound = spec.door.bound;
   const raw = bound instanceof z.ZodTuple ? args.slice(0, bound.def.items.length) : args[0];
   const read = bound.safeParse(raw);
@@ -117,10 +147,10 @@ async function openDoor<Bound extends z.ZodType, Opened>(
     if (!spec.door.unnamed) notFound();
     return { ok: false, landing: spec.door.unnamed(raw) };
   }
-  const opening = await spec.door.open(read.data);
-  if (!opening.ok) return opening;
   const last = args.at(-1);
   const form = last instanceof FormData ? last : new FormData();
+  const opening = await spec.door.open(read.data, form);
+  if (!opening.ok) return opening;
   const parsed = spec.input ? parseForm(spec.input, form) : { ok: true as const, data: {} };
   return { ok: true, opened: opening.opened, request: { bound: read.data, form }, parsed };
 }
@@ -131,8 +161,8 @@ export function defineTokenAction<
   Schema extends z.ZodType = z.ZodObject<Record<string, never>>,
 >(spec: TokenSpec<Bound, Opened, Schema, TokenLanding>): TokenAction<Bound> {
   const action = async (...args: unknown[]): Promise<never> => {
-    const opening = await openDoor(spec as TokenSpec<Bound, Opened, z.ZodType, unknown>, args);
-    if (!opening.ok) return leave(opening.landing);
+    const opening = await openDoor(spec, args);
+    if (!opening.ok) return leave("answer" in opening ? opening.answer : opening.landing);
     const { opened, request, parsed } = opening;
     if (!parsed.ok) {
       if (!spec.invalid) throw new Error(`form refused: ${parsed.fields.join(", ")}`);
@@ -156,8 +186,11 @@ export function defineTokenAnswer<
   },
 ): TokenAnswerAction<Answer, Bound, T> {
   const action = async (...args: unknown[]): Promise<Answer> => {
-    const opening = await openDoor(spec as TokenSpec<Bound, Opened, z.ZodType, unknown>, args);
-    if (!opening.ok) return spec.closed ? spec.closed(opening.landing) : leave(opening.landing);
+    const opening = await openDoor(spec, args);
+    if (!opening.ok) {
+      if ("answer" in opening) return opening.answer;
+      return spec.closed ? spec.closed(opening.landing) : leave(opening.landing);
+    }
     const { opened, request, parsed } = opening;
     if (!parsed.ok) {
       if (!spec.invalid) throw new Error(`form refused: ${parsed.fields.join(", ")}`);

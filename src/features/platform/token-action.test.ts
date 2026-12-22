@@ -3,9 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { refuseRateLimit } from "@/test/fake-rate-limit";
+import { rateLimitKey } from "@/lib/platform/rate-limit";
+import { checkRateLimit, checkRateLimitFailClosed, refuseRateLimit } from "@/test/fake-rate-limit";
+import { CALLER_IP } from "@/test/fake-request-ip";
 import { NotFound, redirectedTo } from "@/test/harness";
-import "@/test/fake-request-ip";
 
 import {
   type TokenDoor as Door,
@@ -13,6 +14,7 @@ import {
   defineTokenAnswer,
   go,
   leave,
+  publicDoor,
   throttledLinkDoor,
 } from "./token-action";
 
@@ -44,7 +46,7 @@ describe("defineTokenAction", () => {
     const to = await redirectedTo(() => action("live", form({ n: "fit" })));
 
     expect(to).toBe("/ready/live?saved=fit");
-    expect(open).toHaveBeenCalledWith("live");
+    expect(open).toHaveBeenCalledWith("live", expect.any(FormData));
     expect(run).toHaveBeenCalledWith(
       { bookingId: "booking-1", token: "live" },
       { n: "fit" },
@@ -176,6 +178,87 @@ describe("leave", () => {
       await redirectedTo(async () => leave(go("/waivers/t?error=signed", { revalidate: ["/a"] }))),
     ).toBe("/waivers/t?error=signed");
     expect(revalidatePath).toHaveBeenCalledWith("/a");
+  });
+});
+
+describe("publicDoor", () => {
+  const config = { capacity: 1, refillPerMs: 1 };
+  const run = vi.fn(async (slug: string) => `ran ${slug}`);
+  const ask = defineTokenAnswer({
+    door: publicDoor(z.string(), {
+      limits: [
+        { bucket: "by-address", config, per: "address" },
+        {
+          bucket: "by-email",
+          config,
+          per: ({ bound, form: posted }) =>
+            posted.has("email") ? `${bound}:${posted.get("email")}` : null,
+        },
+        {
+          bucket: "by-shop",
+          config,
+          per: ({ bound }) => bound,
+          spend: "once-others-allow",
+          failClosed: true,
+        },
+      ],
+      limited: ({ bound, form: posted }) => `slow down ${bound} ${posted.get("email")}`,
+    }),
+    run,
+  });
+  const BY_ADDRESS = rateLimitKey("by-address", CALLER_IP);
+  const BY_EMAIL = rateLimitKey("by-email", "reef:a@b.co");
+  const BY_SHOP = rateLimitKey("by-shop", "reef");
+
+  it("spends every limit it names, then runs", async () => {
+    expect(await ask("reef", form({ email: "a@b.co" }))).toBe("ran reef");
+    expect(checkRateLimit.mock.calls).toEqual([
+      [BY_ADDRESS, config],
+      [BY_EMAIL, config],
+    ]);
+    expect(checkRateLimitFailClosed.mock.calls).toEqual([[BY_SHOP, config]]);
+  });
+
+  it.each([BY_ADDRESS, BY_EMAIL])(
+    "answers in place on one refusal, sparing the limit kept for allowed callers",
+    async (spent) => {
+      checkRateLimit.mockImplementation(async (key) => ({
+        allowed: key !== spent,
+        retryAfterMs: 0,
+      }));
+      expect(await ask("reef", form({ email: "a@b.co" }))).toBe("slow down reef a@b.co");
+      expect(checkRateLimit).toHaveBeenCalledTimes(2);
+      expect(checkRateLimitFailClosed).not.toHaveBeenCalled();
+      expect(run).not.toHaveBeenCalled();
+    },
+  );
+
+  it("skips a limit that names nobody", async () => {
+    expect(await ask("reef", form({}))).toBe("ran reef");
+    expect(checkRateLimit.mock.calls).toEqual([[BY_ADDRESS, config]]);
+  });
+
+  it("lands an action over its limit where limited says", async () => {
+    refuseRateLimit();
+    const act = defineTokenAction({
+      door: publicDoor(z.string(), {
+        limits: [{ bucket: "by-address", config, per: "address" }],
+        limited: ({ bound }) => go(`/s/${bound}?slow=1`),
+      }),
+      run: async () => go("/never"),
+    });
+    expect(await redirectedTo(() => act("reef"))).toBe("/s/reef?slow=1");
+  });
+
+  it("cannot be written without its limits, or a limit without its answer", () => {
+    // @ts-expect-error
+    expect(() => publicDoor(z.string())).toThrow();
+    // @ts-expect-error
+    publicDoor(z.string(), {});
+    // @ts-expect-error
+    publicDoor(z.string(), { limits: [{ bucket: "by-address", config, per: "address" }] });
+    // @ts-expect-error
+    publicDoor(z.string(), { limits: [], limited: () => null });
   });
 });
 

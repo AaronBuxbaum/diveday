@@ -8,7 +8,7 @@ import { publicSchedulePath } from "@/lib/public-site/public-routes";
 
 /** Sign out of one shop's pages and land on its schedule (ADR 20261125-diver-sign-in). */
 export const signOutDiverAction = defineTokenAction({
-  door: publicDoor(z.string()),
+  door: publicDoor(z.string(), { limits: "nothing-to-guard" }),
   run: async (shopSlug) => {
     await signOutDiver(await getDb(), shopSlug);
     return go(publicSchedulePath(shopSlug));

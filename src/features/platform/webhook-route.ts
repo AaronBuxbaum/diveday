@@ -18,6 +18,18 @@ export type WebhookRouteSpec<Verified> = {
 
 export type WebhookRoute = (request: Request) => Promise<Response>;
 
+export type WebhookHandshakeSpec = {
+  readonly challenge: (params: URLSearchParams) => string | null;
+};
+
+export function webhookHandshakeRoute(spec: WebhookHandshakeSpec): WebhookRoute {
+  return async (request) => {
+    const challenge = spec.challenge(new URL(request.url).searchParams);
+    if (!challenge) return new Response(null, { status: 403 });
+    return new Response(challenge, { status: 200, headers: { "Content-Type": "text/plain" } });
+  };
+}
+
 export function webhookRoute<Verified>(spec: WebhookRouteSpec<Verified>): WebhookRoute {
   const refuse = (reason: string) => {
     logWebhookRefusal(spec.webhook, reason);
