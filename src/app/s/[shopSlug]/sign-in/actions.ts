@@ -6,35 +6,47 @@ import { getDb } from "@/db/client";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { sendDiverSignInMail } from "@/features/accounts/diver-sign-in";
 import { defineTokenAction, go, publicDoor } from "@/features/platform/token-action";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
-import { clientIp } from "@/lib/platform/request-ip";
+import { RATE_LIMITS } from "@/lib/platform/rate-limit";
 import { publicSignInPath } from "@/lib/public-site/public-routes";
+
+function typedEmail(form: FormData): string | null {
+  const parsed = z.string().trim().email().max(150).safeParse(form.get("email"));
+  return parsed.success ? parsed.data.toLowerCase() : null;
+}
+
+const sentPage = (shopSlug: string) => go(`${publicSignInPath(shopSlug)}?sent=1`);
 
 /** Asks for a diver's sign-in link (ADR 20261125-diver-sign-in). */
 export const requestDiverSignIn = defineTokenAction({
-  door: publicDoor(z.string()),
-  run: async (shopSlug, _input, { form: formData }) => {
-    const parsed = z.string().trim().email().max(150).safeParse(formData.get("email"));
-    const sentPath = `${publicSignInPath(shopSlug)}?sent=1`;
-    if (!parsed.success) return go(sentPath);
-    const email = parsed.data.toLowerCase();
-    const ip = await clientIp();
-    const limits = await Promise.all([
-      checkRateLimit(rateLimitKey("diver-sign-in-ip", ip), RATE_LIMITS.passwordResetRequestByIp),
-      checkRateLimit(
-        rateLimitKey("diver-sign-in-email", `${shopSlug}:${email}`),
-        RATE_LIMITS.passwordResetRequestByEmail,
-      ),
-    ]);
+  door: publicDoor(z.string(), {
+    limits: [
+      {
+        bucket: "diver-sign-in-ip",
+        config: RATE_LIMITS.passwordResetRequestByIp,
+        per: "address",
+      },
+      {
+        bucket: "diver-sign-in-email",
+        config: RATE_LIMITS.passwordResetRequestByEmail,
+        per: ({ bound: shopSlug, form }) => {
+          const email = typedEmail(form);
+          return email && `${shopSlug}:${email}`;
+        },
+      },
+    ],
     // A refusal is answered like a send: a stranger typing someone's address
     // over and over learns nothing, and mails nobody.
-    if (limits.every((limit) => limit.allowed)) {
+    limited: ({ bound: shopSlug }) => sentPage(shopSlug),
+  }),
+  run: async (shopSlug, _input, { form }) => {
+    const email = typedEmail(form);
+    if (email) {
       after(async () => {
         const db = await getDb();
         const shop = await getShopBySlug(db, shopSlug);
         if (shop) await sendDiverSignInMail(db, { shop, email });
       });
     }
-    return go(sentPath);
+    return sentPage(shopSlug);
   },
 });

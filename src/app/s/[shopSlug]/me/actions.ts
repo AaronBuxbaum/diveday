@@ -16,7 +16,7 @@ const contactForm = z.object({
 
 /** The signed-in diver corrects their phone and emergency contact; the session names whose. */
 export const saveDiverContactAction = defineTokenAction({
-  door: publicDoor(z.string()),
+  door: publicDoor(z.string(), { limits: "nothing-to-guard" }),
   run: async (shopSlug, _input, { form: formData }) => {
     const db = await getDb();
     const shop = await getShopBySlug(db, shopSlug);

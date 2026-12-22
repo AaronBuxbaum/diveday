@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { publicRoute } from "@/features/platform/public-route";
 import { readEnv } from "@/lib/platform/env";
 
 /**
@@ -75,16 +76,19 @@ const NO_STORE = { "Cache-Control": "no-store" } as const;
  * forever against nothing; `observability.test.ts` reads this file and fails
  * when the string is gone.
  */
-export async function GET() {
-  // The check must observe *this* request, not a build-time snapshot of it. With `cacheComponents`
-  // enabled a GET route handler is prerendered unless it touches runtime data, and a probe answered
-  // from the build output would report that the deployment was alive at the moment it was compiled
-  // — green forever, including while it is down.
-  await connection();
+export const GET = publicRoute({
+  openBecause: "an uptime monitor that holds a credential goes quiet when it rotates",
+  run: async () => {
+    // The check must observe *this* request, not a build-time snapshot of it. With `cacheComponents`
+    // enabled a GET route handler is prerendered unless it touches runtime data, and a probe answered
+    // from the build output would report that the deployment was alive at the moment it was compiled
+    // — green forever, including while it is down.
+    await connection();
 
-  // Vercel sets this on the deployment; anything else (local, a self-hosted
-  // runner) simply has no build identity to report.
-  const commit = (readEnv("VERCEL_GIT_COMMIT_SHA") ?? "unknown").slice(0, 7);
+    // Vercel sets this on the deployment; anything else (local, a self-hosted
+    // runner) simply has no build identity to report.
+    const commit = (readEnv("VERCEL_GIT_COMMIT_SHA") ?? "unknown").slice(0, 7);
 
-  return Response.json({ status: "ok", commit }, { headers: NO_STORE });
-}
+    return Response.json({ status: "ok", commit }, { headers: NO_STORE });
+  },
+});
