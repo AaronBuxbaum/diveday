@@ -7,6 +7,7 @@ import {
   markManifestReadStale,
   requestManifestReread,
   resetManifestRereadBudget,
+  startOwedManifestReread,
 } from "@/components/manifest-stale-generation";
 import {
   beginOfflineTenantVerificationRound,
@@ -314,6 +315,7 @@ export function useOfflineManifestSync(
           return;
         }
         if (!claimed) throw new Error(copy.saveErrorFallback);
+        if (currentPayload.readAt) startOwedManifestReread(tripId);
         const envelope = await saveOfflineManifest(claimed, { tenantRound });
         if (readKey) savedReads.add(readKey);
         if (!setSaved(envelope, savedAtStart)) return;

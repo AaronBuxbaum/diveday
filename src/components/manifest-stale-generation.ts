@@ -88,6 +88,11 @@ export function resetManifestRereadBudget(tripId: string): void {
   staleAttempts.delete(tripId);
 }
 
+export function startOwedManifestReread(tripId: string): void {
+  resetManifestRereadBudget(tripId);
+  drain(tripId);
+}
+
 export function subscribeManifestReread(tripId: string, owner: () => boolean): () => void {
   const candidates = owners.get(tripId) ?? new Set();
   if (candidates.size === 0) resetManifestRereadBudget(tripId);
