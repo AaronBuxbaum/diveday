@@ -63,6 +63,7 @@
     "stories": "node scripts/check-stories.mjs --report",
     "check:e2e-hygiene": "node scripts/check-e2e-hygiene.mjs",
     "check:route-doors": "node scripts/check-route-doors.mjs",
+    "check:action-doors": "node scripts/check-action-doors.mjs",
     "check:route-coverage": "node scripts/check-route-coverage.mjs",
     "check:loading-skeletons": "node scripts/check-loading-skeletons.mjs",
     "check:notice-codes": "node scripts/check-notice-codes.mjs",

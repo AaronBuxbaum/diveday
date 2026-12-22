@@ -10,9 +10,9 @@ import {
   type StartField,
 } from "@/features/groups/group-forms";
 import { startGroupList } from "@/features/groups/group-list";
+import { definePublicAnswer } from "@/features/platform/public-action";
 import { requestLocale } from "@/i18n/request";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
-import { clientIp } from "@/lib/platform/request-ip";
+import { RATE_LIMITS } from "@/lib/platform/rate-limit";
 
 export type GroupStartState = {
   errors?: Partial<Record<StartField, GroupFieldError>>;
@@ -20,26 +20,27 @@ export type GroupStartState = {
   values?: Partial<Record<StartField, string>>;
 };
 
-/** Makes a trip leader's group list and emails them its link. */
-export async function startGroupListAction(
-  _prev: GroupStartState,
-  formData: FormData,
-): Promise<GroupStartState> {
-  const values = Object.fromEntries(
+function typed(form: FormData): Record<StartField, string> {
+  return Object.fromEntries(
     START_FIELDS.map((field) => {
-      const value = formData.get(field);
+      const value = form.get(field);
       return [field, typeof value === "string" ? value.slice(0, 400) : ""];
     }),
   ) as Record<StartField, string>;
-  const allowed = await checkRateLimit(
-    rateLimitKey("group-list-start", await clientIp()),
-    RATE_LIMITS.groupListStartByIp,
-  );
-  if (!allowed.allowed) return { rateLimited: true, values };
-  const parsed = parseStartForm(values);
-  if (!parsed.ok) return { errors: parsed.errors, values };
-  const db = await getDb();
-  const started = await startGroupList(db, { ...parsed.data, locale: await requestLocale() });
-  after(started.sendLeaderMail);
-  redirect("/groups/sent");
 }
+
+/** Makes a trip leader's group list and emails them its link. */
+export const startGroupListAction = definePublicAnswer({
+  takes: "state",
+  limits: [{ bucket: "group-list-start", config: RATE_LIMITS.groupListStartByIp, per: "address" }],
+  limited: ({ form }): GroupStartState => ({ rateLimited: true, values: typed(form) }),
+  run: async (_input, { form }): Promise<GroupStartState> => {
+    const values = typed(form);
+    const parsed = parseStartForm(values);
+    if (!parsed.ok) return { errors: parsed.errors, values };
+    const db = await getDb();
+    const started = await startGroupList(db, { ...parsed.data, locale: await requestLocale() });
+    after(started.sendLeaderMail);
+    redirect("/groups/sent");
+  },
+});

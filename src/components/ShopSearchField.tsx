@@ -5,7 +5,6 @@ import type { StaffDestinationGates } from "@/lib/platform/staff-destinations";
 import type { ShopSwitchesOn } from "@/lib/shop-setup/shop-features";
 import { commandPaletteCopy } from "./command-palette-props";
 import { LazyCommandPalette } from "./search/LazyCommandPalette";
-import { signOutAction } from "./sign-out-action";
 
 /**
  * **The ⌘K search as a field of its own**, for a page that stands outside the
@@ -21,6 +20,7 @@ export function ShopSearchField({
   switches,
   locale,
   setLocale,
+  signOut,
   createDiverAction,
 }: {
   shopSlug: string;
@@ -28,6 +28,7 @@ export function ShopSearchField({
   switches: ShopSwitchesOn;
   locale: string;
   setLocale: (locale: string) => Promise<void>;
+  signOut: () => Promise<void>;
   createDiverAction: (formData: FormData) => Promise<void>;
 }) {
   const t = staffTranslator(locale);
@@ -40,7 +41,7 @@ export function ShopSearchField({
       locale={locale}
       languages={DIVER_LOCALES.map((value) => ({ locale: value, label: localeEndonym(value) }))}
       setLocaleAction={setLocale}
-      signOutAction={signOutAction}
+      signOutAction={signOut}
       createDiverAction={createDiverAction}
       copy={commandPaletteCopy(t)}
     />
