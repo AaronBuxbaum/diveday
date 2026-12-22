@@ -615,3 +615,9 @@ card; optional number entry stays available. Reminder composition retains that b
 instruction. The boarding blocker remains `certification_self_declared`, and the row stays pending
 until staff record the required card sighting. This changes online preparation, never the evidence
 needed to board.
+
+## Amendment 2026-12-22 — an agency check may certify a claimed level
+
+A card sighting is no longer the only door: an agency check of a claimed level certifies it too
+(#5045, [20261008-cert-check-extension](20261008-cert-check-extension.md)). Nitrox and specialty
+claims still need the sighting.

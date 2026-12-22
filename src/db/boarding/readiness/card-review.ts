@@ -59,9 +59,14 @@ export async function reviewCertification(
     /**
      * The review is the agency's own lookup page naming this diver at this
      * level (H-20261008-cert-check-extension), read by `judgeAgencyPage`. Stamps `agencyCheckedAt`; a
-     * still-unsighted self-declaration is never certified this way.
+     * still-unsighted self-declaration also needs `matchedClaim`.
      */
     agencyChecked?: boolean;
+    matchedClaim?: {
+      agency: CertificationAgency;
+      level: CertificationLevel;
+      number: string | null;
+    };
   },
 ): Promise<
   { ok: true; certification: Certification } | { ok: false; reason: CertificationReviewRefusal }
@@ -98,11 +103,10 @@ export async function reviewCertification(
     .limit(1);
   if (!existing) return { ok: false, reason: "not_found" };
 
-  const sighting = isUnsightedSelfDeclaration(existing) ? input.sighting : undefined;
-  if (
-    isUnsightedSelfDeclaration(existing) &&
-    (input.agencyChecked || !sighting?.identifier.trim())
-  ) {
+  const claim = isUnsightedSelfDeclaration(existing);
+  const matched = claim && input.agencyChecked ? input.matchedClaim : undefined;
+  const sighting = claim && !input.agencyChecked ? input.sighting : undefined;
+  if (claim && !matched && !sighting?.identifier.trim()) {
     // Also enforced by `cards_identifier_present_unless_unsighted`
     // in the database, which would reject the update outright. This refusal
     // exists so the surface can say *what to do* instead of surfacing a
@@ -137,6 +141,7 @@ export async function reviewCertification(
               level: sighting.level,
             }
           : undefined),
+        ...(matched?.number?.trim() ? { identifier: matched.number.trim() } : undefined),
       })
       .where(
         and(
@@ -144,6 +149,13 @@ export async function reviewCertification(
           eq(cards.id, input.certificationId),
           eq(cards.shopId, input.shopId),
           isNull(cards.deletedAt),
+          ...(matched
+            ? [
+                eq(cards.status, "pending"),
+                eq(cards.agency, matched.agency),
+                eq(cards.level, matched.level),
+              ]
+            : []),
         ),
       )
       .returning()
@@ -220,7 +232,7 @@ export async function reverseCertificationReview(
     )
     .limit(1);
   if (!existing) return { ok: false, reason: "not_found" };
-  const target = unreviewedCardState(existing);
+  const target = unreviewedCardState(existing, input);
   if (!target.ok) return target;
   const refusal = cardUndoRefusal(existing, input.reviewedAt, {
     reversingAgencyCheck: input.reversingAgencyCheck,
@@ -234,6 +246,7 @@ export async function reverseCertificationReview(
       reviewedAt: null,
       reviewedByPersonId: null,
       agencyCheckedAt: null,
+      ...(existing.selfDeclaredAt ? { identifier: null } : undefined),
     })
     .where(
       and(

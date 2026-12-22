@@ -26,8 +26,7 @@ import { notificationGreeting } from "./greeting";
  * - `home`: the after-dive recap, `trip_recap`, which greets and thanks.
  * - `fly_safe_correction`: the one line correcting a fly-safe wait, `fly_safe_correction`.
  *
- * One `notification_kind` value per state keeps the once-per-booking dedup rows exact, so a
- * state is a kind, not a field.
+ * A state is a kind, not a field: that keeps the once-per-booking dedup rows exact.
  */
 export type DiverStateEmailInput = {
   locale: DiverLocale;
