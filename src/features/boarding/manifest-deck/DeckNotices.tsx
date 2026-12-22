@@ -180,9 +180,15 @@ export function OfflineDeckDelivery({
       </p>
       {
         // mutation-ok: an empty paragraph draws nothing a reader sees
-        pending ? <p>{pending}</p> : null
+        pending ? (
+          <p>
+            {pending}{" "}
+            <span className="text-sm text-muted [@media(max-height:640px)]:in-data-[deck-screen=receipt]:hidden">
+              {t("manifest.deck.otherPhonesLater")}
+            </span>
+          </p>
+        ) : null
       }
-      <OtherPhonesLater view={view} t={t} />
       {controls.servedWithoutAnswer && controls.liveOffer ? (
         <div className="flex flex-wrap items-center gap-3">
           <p className="text-sm font-medium">{t("shared.offlineManifest.single.liveAnswering")}</p>

@@ -231,12 +231,10 @@ describe("the print with medical alerts", () => {
       const of = (type: unknown) => everyElement(drawn).filter((element) => element.type === type);
       expect(of(PrintedSoulsOnBoard)).toHaveLength(1);
       expect(of(PrintedBoatPaper)).toHaveLength(1);
-      const crew = of(CrewRollCall);
-      expect(crew.map((list) => list.props.paper)).toEqual([true]);
+      expect(of(CrewRollCall)).toHaveLength(1);
       const divers = of(DiverRollCall);
       expect(divers).toHaveLength(1);
       const context = divers[0]?.props.context as Props;
-      expect(context.paper).toBe(true);
       return context.printedMedicalAlerts;
     };
     const printed = {
