@@ -11,43 +11,45 @@ import {
   scanCard,
 } from "@/features/certifications/cert-scan";
 import { shopBySlugCached } from "@/features/platform/shops-cached";
-import { defineTokenAnswer, publicDoor } from "@/features/platform/token-action";
+import { defineTokenAnswer, go, publicDoor } from "@/features/platform/token-action";
 import { diverTranslator } from "@/i18n/messages";
 import { SELF_DECLARED_AGENCIES, SELF_DECLARED_LEVELS } from "@/lib/people/self-registration";
-import { checkRateLimitFailClosed, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
-import { clientIp } from "@/lib/platform/request-ip";
+import { RATE_LIMITS } from "@/lib/platform/rate-limit";
+
+const cardImage = z
+  .object({ data: z.unknown(), mediaType: z.unknown() })
+  .transform(({ data, mediaType }) => parseCardImage(data, mediaType))
+  .refine((image) => image !== null);
 
 /** **The walk-up form's card photo** (`certscan`). */
 export const readCardPhotoAtShopAction = defineTokenAnswer({
-  door: publicDoor(
-    z.tuple([z.string(), z.object({ data: z.unknown(), mediaType: z.unknown() }).nullish()]),
-  ),
+  // Every pass is a paid call on the shop's own cap, so both buckets fail
+  // closed: a store outage reads no card, and the diver types it as before.
+  door: publicDoor(z.tuple([z.string(), cardImage]), {
+    limits: [
+      {
+        bucket: "card-scan-ip",
+        config: RATE_LIMITS.cardScanByIp,
+        per: "address",
+        failClosed: true,
+      },
+      // A daily slice of the shop's monthly cap, keyed on the shop itself: the
+      // public can never spend more of the staff's budget than this.
+      {
+        bucket: "card-scan-shop",
+        config: RATE_LIMITS.cardScanByShop,
+        per: ({ bound: [shopSlug] }) => shopSlug,
+        spend: "once-others-allow",
+        failClosed: true,
+      },
+    ],
+    limited: () => null,
+    unnamed: () => go("/"),
+  }),
+  closed: () => null,
   run: async ([shopSlug, image]): Promise<Record<string, string> | null> => {
-    const parsed = parseCardImage(image?.data, image?.mediaType);
-    if (!parsed) return null;
-    // Every pass is a paid call on the shop's own cap, so both buckets fail
-    // closed: a store outage reads no card, and the diver types it as before.
-    const ip = await clientIp();
-    if (
-      !(await checkRateLimitFailClosed(rateLimitKey("card-scan-ip", ip), RATE_LIMITS.cardScanByIp))
-        .allowed
-    ) {
-      return null;
-    }
     const shop = await shopBySlugCached(shopSlug);
-    if (!shop?.selfRegistrationEnabled) return null;
-    // A daily slice of the shop's monthly cap, keyed on the shop itself: the
-    // public can never spend more of the staff's budget than this.
-    if (
-      !(
-        await checkRateLimitFailClosed(
-          rateLimitKey("card-scan-shop", shop.id),
-          RATE_LIMITS.cardScanByShop,
-        )
-      ).allowed
-    ) {
-      return null;
-    }
+    if (!image || !shop?.selfRegistrationEnabled) return null;
     const db = await getDb();
     // The card options in the shop's own language: the model reads the card's
     // words against these labels, and the shop's language is the likeliest match.
@@ -62,7 +64,7 @@ export const readCardPhotoAtShopAction = defineTokenAnswer({
       runAssist(db, {
         shopId: shop.id,
         feature: CERT_SCAN_FEATURE,
-        call: certScanCall(parsed, options, model),
+        call: certScanCall(image, options, model),
       }),
     );
     const fields = certScanFields(value);
