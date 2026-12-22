@@ -4,6 +4,7 @@ import { z } from "zod";
 import { sendStaffReply, sendWhatsAppReopen } from "@/db/messages/staff-reply";
 import { recordDraftUse } from "@/features/ai/draft-use";
 import { editDiver, isDiverRemoved } from "@/features/people/divers";
+import { recovered } from "@/features/platform/action-failure";
 import { text } from "@/features/platform/form-parse";
 import { defineAction, land } from "@/features/platform/server-action";
 import { emergencyContactNameSchema, emergencyContactPhoneSchema } from "@/lib/messages/contact";
@@ -125,12 +126,14 @@ export const replyToDiverAction = defineAction({
     });
     if (result.status === "sent") {
       // A measurement, never a reason to show a sent reply as failed.
-      await recordDraftUse(db, {
-        shopId: staff.user.shopId,
-        replyId: result.replyId,
-        draft: form.assistDraft,
-        sent: form.body,
-      }).catch(() => null);
+      await recovered("reply_draft_use", null, () =>
+        recordDraftUse(db, {
+          shopId: staff.user.shopId,
+          replyId: result.replyId,
+          draft: form.assistDraft,
+          sent: form.body,
+        }),
+      );
     }
     // `noticeUrl` kebabs the code, so a domain reason spelt snake_case needs no translation here.
     const notice = result.status === "sent" ? "reply-sent" : `reply-${result.reason}`;

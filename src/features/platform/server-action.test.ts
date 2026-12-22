@@ -1,6 +1,7 @@
 // @vitest-environment node
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { requireStaffSession } from "@/features/accounts/session";
@@ -441,4 +442,53 @@ describe("land", () => {
 
 beforeEach(() => {
   vi.mocked(getDb).mockResolvedValue(SENTINEL_DB);
+});
+
+describe("an answer that says what a failure answers", () => {
+  const TRIP = "00000000-0000-4000-8000-0000000000aa";
+  const errors = vi.spyOn(console, "error");
+  const failing = (run: () => Promise<string>, gate: "staff" | [ActionGate] = "staff") =>
+    defineAnswer({
+      gate,
+      bound: z.object({ tripId: z.string() }),
+      failed: { action: "roll_call", severity: "safety", answer: () => "try again" },
+      run,
+    });
+  const broken = async () => Promise.reject(new Error("Ana Reyes"));
+
+  beforeEach(() => {
+    errors.mockReset().mockImplementation(() => {});
+  });
+
+  it("answers it and records the action, shop and trip, never the error's words", async () => {
+    await expect(failing(broken)({ tripId: TRIP })).resolves.toBe("try again");
+    expect(errors).toHaveBeenCalledOnce();
+    const line = String(errors.mock.calls[0]?.[0]);
+    expect(JSON.parse(line)).toMatchObject({
+      event: "safety_action.failed",
+      action: "roll_call",
+      shopId: SHOP.shopId,
+      tripId: TRIP,
+      errorName: "Error",
+    });
+    expect(line).not.toContain("Ana");
+  });
+
+  it("logs no trip id the browser made up", async () => {
+    await failing(broken)({ tripId: "Ana Reyes" });
+    expect(JSON.parse(String(errors.mock.calls[0]?.[0]))).not.toHaveProperty("tripId");
+  });
+
+  it("lets run's redirect and a gate's refusal through, unrecorded", async () => {
+    const leaving = failing(async () => redirect("/shop/reef"));
+    expect(await redirectedTo(() => leaving({ tripId: TRIP }))).toBe("/shop/reef");
+    const shut = failing(broken, [GATE_SHUT]);
+    expect(await redirectedTo(() => shut({ tripId: TRIP }))).toContain("settings-not-authorized");
+    expect(errors).not.toHaveBeenCalled();
+  });
+
+  it("still throws where the declaration names no failure", async () => {
+    const action = defineAnswer({ gate: "staff", run: broken });
+    await expect(action()).rejects.toThrow("Ana Reyes");
+  });
 });

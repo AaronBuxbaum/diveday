@@ -1,6 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
+import { answerOrRecord } from "@/features/platform/action-failure";
 import { type ActionLimits, withinLimits } from "@/features/platform/action-limits";
 import { type FormParse, parseForm } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
@@ -183,6 +184,7 @@ export function defineTokenAnswer<
   spec: TokenSpec<Bound, Opened, Schema, Answer> & {
     readonly takes?: T;
     readonly closed?: (landing: TokenLanding) => Answer;
+    readonly failed?: { readonly action: string; readonly answer: () => Answer };
   },
 ): TokenAnswerAction<Answer, Bound, T> {
   const action = async (...args: unknown[]): Promise<Answer> => {
@@ -196,7 +198,8 @@ export function defineTokenAnswer<
       if (!spec.invalid) throw new Error(`form refused: ${parsed.fields.join(", ")}`);
       return spec.invalid(opened, parsed.fields, request);
     }
-    return spec.run(opened, parsed.data as z.output<Schema>, request);
+    const work = () => spec.run(opened, parsed.data as z.output<Schema>, request);
+    return spec.failed ? answerOrRecord(spec.failed.action, work, spec.failed.answer) : work();
   };
   return action as TokenAnswerAction<Answer, Bound, T>;
 }

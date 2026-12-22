@@ -5,6 +5,7 @@ import { z } from "zod";
 import { reserveGearUnit } from "@/db/gear/gear";
 import { getShopById } from "@/db/shop-setup/shops";
 import { getTripWithBooked } from "@/db/trips/trips";
+import { recordActionFailure } from "@/features/platform/action-failure";
 import { defineAnswer } from "@/features/platform/server-action";
 import { screenGearPicks } from "@/features/trips/trip-prep";
 import { tripReservationWindow } from "@/lib/gear/gear";
@@ -101,8 +102,12 @@ export const confirmProposedGearUnits = defineAnswer({
           });
           if (outcome.ok) assigned += 1;
           else refused += 1;
-        } catch {
+        } catch (error) {
           // One pick's failure is that row's to show, not the other twenty's.
+          await recordActionFailure("gear_pick_reserve", error, {
+            shopId: shop.id,
+            tripId: parsed.data.tripId,
+          });
           refused += 1;
         }
       }

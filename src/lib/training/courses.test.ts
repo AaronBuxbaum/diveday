@@ -283,13 +283,13 @@ describe("splitCourseImageUrls", () => {
   });
 
   it("rejects anything that is not a link", () => {
-    expect(() => splitCourseImageUrls("open-water.jpg")).toThrow();
-    expect(() => splitCourseImageUrls("javascript:alert(1)")).toThrow();
+    expect(splitCourseImageUrls("open-water.jpg")).toBeNull();
+    expect(splitCourseImageUrls("javascript:alert(1)")).toBeNull();
   });
 
   it("caps the gallery", () => {
     const many = Array.from({ length: 9 }, (_, index) => `/course-${index}.jpg`).join("\n");
-    expect(() => splitCourseImageUrls(many)).toThrow();
+    expect(splitCourseImageUrls(many)).toBeNull();
   });
 });
 
