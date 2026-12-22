@@ -4,6 +4,7 @@ import { DEMO_TODAY_TRIP_ID } from "../src/db/seed/identifiers";
 import { DEMO_SHOP_BRAND } from "../src/db/seed/shop-brand";
 import { DEMO_TODAY_TRIP_TITLE } from "../src/db/seed/trips";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { deckReceipt } from "./deck-receipt";
 import { exposeDeviceBody, fragmentedWords } from "./device-text-size-fixture";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
@@ -13,6 +14,7 @@ import {
   openManifestPerson,
   openTripFromBoard,
   openTripTab,
+  personPanel,
 } from "./helpers";
 import { INSTALL_SAFARI_UA } from "./home-screen-install-helper";
 import { seedFacts } from "./shop-facts";
@@ -88,16 +90,15 @@ test.describe("light mode largest device body staff navigation", () => {
   });
 });
 
-test.describe("light mode largest device body person sheet", () => {
+test.describe("light mode largest device body person", () => {
   signedInAsOwner();
   test.use({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
-  test("the person name and close action at a simulated 53px device body", async ({ page }) => {
+  test("the open person at a simulated 53px device body", async ({ page }) => {
     await exposeDeviceBody(page, 53);
     await page.goto("/shop/blue-mantis/schedule/board");
     await openTripFromBoard(page, DEMO_TODAY_TRIP_TITLE);
     await openTripTab(page, "Manifest");
     await openManifestPerson(await manifestRow(page, "Priya Sharma"));
-    await expect(page.getByRole("dialog", { name: "Priya Sharma", exact: true })).toBeVisible();
     await capture(page, "person-sheet-device-body-53", "light");
   });
 });
@@ -130,30 +131,26 @@ test.describe("light mode largest device body after-dive warnings", () => {
         exact: true,
       })
       .click();
-    await expect(
-      page
-        .locator('[data-deck-screen="receipt"]')
-        .getByRole("heading", { name: state.crewName, exact: true }),
-    ).toBeVisible();
+    await expect(deckReceipt(page, state.crewName)).toBeVisible();
     await page.goto(`${path}?checkpoint=after_dive_1`);
     for (const name of ["Ari Vale", state.crewName]) {
       await openDeckPerson(page, name);
       await page
         .getByRole("button", { name: copy("manifest.deck.exception"), exact: true })
         .click();
-      await page
-        .getByRole("button", { name: copy("manifest.openPersonDetails", { name }), exact: true })
+      const panel = personPanel(page);
+      await openManifestPerson(panel);
+      await panel
+        .getByRole("button", {
+          name: copy("shared.offlineManifest.single.markNotBackAboard"),
+          exact: true,
+        })
         .click();
-      const dialog = page.getByRole("dialog");
-      await dialog
-        .getByRole("button", { name: copy("manifest.markNotBackAboard"), exact: true })
-        .click();
-      const receipt = page.locator('[data-deck-screen="receipt"]');
-      await expect(receipt.getByRole("heading", { name, exact: true })).toBeVisible();
+      const receipt = page.locator("[data-deck-receipt]");
+      await expect(deckReceipt(page, name)).toBeVisible();
       await expect(
         receipt.getByText(copy("manifest.deck.savedMissing"), { exact: true }),
       ).toBeVisible();
-      await expect(dialog).toHaveCount(0);
     }
     await page.getByRole("button", { name: copy("manifest.deck.attention"), exact: true }).click();
     const panel = page.locator("[data-roll-call-panel]");

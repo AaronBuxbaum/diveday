@@ -11,6 +11,7 @@ import {
   openRosterDetails,
   openTripFromBoard,
   openTripTab,
+  personPanel,
   rosterRow,
   waiverRequestLinkAfterSend,
 } from "./helpers";
@@ -346,7 +347,7 @@ test("a diver's medical alert for the crew is signed, flagged on the manifest an
     manifestEntry.getByText(staff("manifest.medicalAlertChip"), { exact: true }),
   ).toBeVisible();
   await openManifestPerson(manifestEntry);
-  const sheet = page.getByRole("dialog");
+  const sheet = personPanel(page);
   await expect(sheet.getByText(ALERT)).toHaveCount(0);
 
   // The diver's own record opens onto the release they just signed.

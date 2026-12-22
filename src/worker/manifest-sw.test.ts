@@ -9,6 +9,7 @@ import {
   beginOfflineTenantVerificationRound,
   listOfflineManifests,
   purgeOfflineManifestsExceptShop,
+  saveMissingMedicalAlertWords,
   saveOfflineManifest,
   syncOfflineManifest,
   wipeOfflineMedicalAlerts,
@@ -27,6 +28,7 @@ vi.mock("@/features/boarding/offline", () => ({
   beginOfflineTenantVerificationRound: vi.fn().mockResolvedValue(1),
   listOfflineManifests: vi.fn(),
   purgeOfflineManifestsExceptShop: vi.fn(),
+  saveMissingMedicalAlertWords: vi.fn(),
   saveOfflineManifest: vi.fn(),
   syncOfflineManifest: vi.fn(),
   wipeOfflineMedicalAlerts: vi.fn(),
@@ -384,6 +386,24 @@ describe("refreshSavedManifests (the push event)", () => {
       keepMedicalAlertWords: false,
       tenantRound: 1,
     });
+  });
+
+  it("asks for a boat's alert words only when this viewer may hold them", async () => {
+    const boats = ["trip-1", "trip-2"].map((id) => tripPayload(id, "blue-mantis"));
+    vi.mocked(saveOfflineManifest).mockImplementation(async ({ manifests }) =>
+      envelope(manifests[0]?.trip.id ?? "", "blue-mantis"),
+    );
+    routeFetch({
+      upcoming: () =>
+        Response.json({
+          shop: { slug: "blue-mantis", name: "blue-mantis", timezone: "America/New_York" },
+          payloads: boats,
+          mayHoldMedicalAlertWords: { "trip-1": true, "trip-2": false },
+        }),
+    });
+    await firePush();
+    expect(saveMissingMedicalAlertWords).toHaveBeenCalledTimes(1);
+    expect(saveMissingMedicalAlertWords).toHaveBeenCalledWith(envelope("trip-1", "blue-mantis"), 1);
   });
 
   it.each([

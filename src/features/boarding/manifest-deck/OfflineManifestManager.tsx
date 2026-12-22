@@ -7,6 +7,7 @@ import { cardSummaryClass, sectionCardClass } from "@/components/ui/card";
 import { SummaryCaret } from "@/components/ui/disclosure";
 import { GroupLabel } from "@/components/ui/group-label";
 import { fill, pluralForm } from "@/i18n/fill";
+import { toDiverLocale } from "@/i18n/settings";
 import {
   type OfflineChecklistEvent,
   type OfflineManifestPayload,
@@ -15,9 +16,11 @@ import {
   rejectedOfflineEventCount,
   sendableOfflineEventCount,
 } from "@/lib/boarding/offline-manifests";
+import { bookingsNeedingMedicalAlertWords } from "@/lib/boarding/offline-medical-alerts";
 import { nowMs } from "@/lib/time/clock";
 import { formatDateTimeTz } from "@/lib/time/format";
 import { useDeckMutation } from "./DeckFlow";
+import { LiveDeckWords } from "./LiveDeck";
 import { OfflineFreshnessPill } from "./OfflineFreshnessPill";
 import { type OfflineManifestSyncCopy, useOfflineManifestSync } from "./use-offline-manifest-sync";
 
@@ -90,6 +93,9 @@ export function OfflineManifestManager({
     return () => clearTimeout(timer);
   }, [expiresAt]);
 
+  const holdsMedicalAlerts =
+    saved?.medicalAlertsSavedBy !== undefined &&
+    bookingsNeedingMedicalAlertWords(saved.snapshot.manifests).length === 0;
   const pending = saved ? sendableOfflineEventCount(saved) : 0;
   const rejected = saved ? rejectedOfflineEventCount(saved) : 0;
   const noteEvents = saved ? [...saved.events, ...saved.checklistEvents] : [];
@@ -274,6 +280,15 @@ export function OfflineManifestManager({
                       rejected: String(rejected),
                     })}
                   </p>
+                ) : null}
+                {holdsMedicalAlerts ? (
+                  <LiveDeckWords locale={toDiverLocale(locale)}>
+                    {(t) => (
+                      <p className="mt-1 text-xs text-muted">
+                        {t("manifest.medicalAlertsOnThisPhone")}
+                      </p>
+                    )}
+                  </LiveDeckWords>
                 ) : null}
               </div>
               <div className="flex flex-col gap-3 sm:min-w-52">

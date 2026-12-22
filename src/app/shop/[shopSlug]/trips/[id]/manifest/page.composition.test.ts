@@ -9,24 +9,19 @@ import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { redirectedTo } from "@/test/staff-session";
 import { TripPacket } from "../_components/packet/TripPacket";
-import { RollCallButton } from "../_components/RollCallButton";
 import { BoatTabPaper } from "./_components/BoatTabPaper";
 import { CancelledRollCallBanner } from "./_components/CancelledRollCallBanner";
-import { CrewRollCall } from "./_components/CrewRollCall";
 import { DeckCountPanel } from "./_components/DeckCount";
 import { DeckRollCall } from "./_components/DeckRollCall";
-import { DiverRollCall } from "./_components/DiverRollCall";
 import { DockDesk } from "./_components/DockDesk";
 import { ManifestPaper } from "./_components/ManifestPaper";
 import {
   type Context,
   type Element,
   elementsOf,
-  everyElement,
   expand,
   manifestPage,
   ownerSurface,
-  type Props,
 } from "./page.test-support";
 
 const ctx = fileScopedShopContext();
@@ -168,39 +163,35 @@ describe("a stale checkpoint in the URL", () => {
   });
 });
 
-function recordsOn(deck: Element) {
+function liveDeckOf(deck: Element) {
   const drawn = DeckRollCall(deck.props as Parameters<typeof DeckRollCall>[0]) as Element;
-  const people = drawn.props.people as Array<{ role: string; record: unknown }>;
-  const t = staffTranslator("en-US");
-  const notCounted = t("manifest.deck.notCounted");
-  return people.map((person) => ({
-    role: person.role,
-    buttons: elementsOf(person.record, RollCallButton).length,
-    notCounted: everyElement(person.record).some(
-      (element) => element.props.children === notCounted,
-    ),
-  }));
+  const live = drawn.props.live as { closed: boolean; people: Record<string, unknown> };
+  const { manifest } = deck.props.view as {
+    manifest: { divers: { bookingId: string }[]; crew: { id: string }[] };
+  };
+  return {
+    closed: live.closed,
+    people: Object.keys(live.people).sort(),
+    everyone: [
+      ...manifest.divers.map((diver) => diver.bookingId),
+      ...manifest.crew.map((member) => member.id),
+    ].sort(),
+  };
 }
 
 async function rollCallFaces(tripId: string) {
   const page = await manifestPage(ctx, tripId);
   const screen = expand(page, PAPER);
   const deck = one(page, DeckRollCall);
-  const view = deck.props.view as { cancelled: unknown; rollCall: Record<string, Props> };
+  const view = deck.props.view as { cancelled: unknown };
   const packet = await packetPaper(tripId);
-  const lists = [screen, packet].flatMap((tree) => [
-    ...elementsOf(tree, DiverRollCall).map((list) => (list.props.context as Props).rollCallClosed),
-    ...elementsOf(tree, CrewRollCall).map((list) => list.props.rollCallClosed),
-  ]);
   return {
     viewCancelled: view.cancelled,
-    viewLists: [view.rollCall.divers?.rollCallClosed, view.rollCall.crew?.rollCallClosed],
     banners: [screen, packet].flatMap((tree) =>
       elementsOf(tree, CancelledRollCallBanner).map((banner) => banner.props.state),
     ),
-    lists,
     countPanels: elementsOf(page, DeckCountPanel).length,
-    records: recordsOn(deck),
+    deck: liveDeckOf(deck),
   };
 }
 
@@ -213,28 +204,15 @@ describe("a cancelled departure's roll call", () => {
 
     expect(open.viewCancelled).toBeNull();
     expect(closed.viewCancelled).toBe("closed");
-    expect(open.viewLists).toEqual([false, false]);
-    expect(closed.viewLists).toEqual([true, true]);
     expect(open.banners).toEqual([null, null, null]);
     expect(closed.banners).toEqual(["closed", "closed", "closed"]);
-    expect(open.lists).toEqual([false, false, false, false]);
-    expect(closed.lists).toEqual([true, true, true, true]);
     expect(open.countPanels).toBe(1);
     expect(closed.countPanels).toBe(0);
 
-    const guest = staffTranslator("en-US")("manifest.deck.guest");
-    const crew = staffTranslator("en-US")("manifest.deck.crew");
-    const roles = closed.records.map((record) => record.role);
-    expect(roles).toContain(guest);
-    expect(roles).toContain(crew);
-    expect(open.records.map((record) => record.role)).toEqual(roles);
-    for (const record of closed.records) {
-      expect(record).toEqual({ role: record.role, buttons: 0, notCounted: true });
-    }
-    for (const record of open.records) expect(record.notCounted).toBe(false);
-    expect(
-      open.records.filter((record) => record.role === crew).every((record) => record.buttons === 1),
-    ).toBe(true);
+    expect(open.deck.closed).toBe(false);
+    expect(closed.deck).toEqual({ ...open.deck, closed: true });
+    expect(closed.deck.people).toEqual(closed.deck.everyone);
+    expect(closed.deck.people.length).toBeGreaterThan(2);
   });
 
   it("keeps every control when the count had begun before the cancel", async () => {
@@ -259,12 +237,9 @@ describe("a cancelled departure's roll call", () => {
     const counting = await rollCallFaces(tripId);
 
     expect(counting.viewCancelled).toBe("still_counting");
-    expect(counting.viewLists).toEqual([false, false]);
     expect(counting.banners).toEqual(["still_counting", "still_counting", "still_counting"]);
-    expect(counting.lists).toEqual([false, false, false, false]);
     expect(counting.countPanels).toBe(open.countPanels);
-    expect(counting.records.length).toBeGreaterThan(0);
-    expect(counting.records).toEqual(open.records);
-    expect(counting.records.some((record) => record.buttons > 0)).toBe(true);
+    expect(counting.deck).toEqual(open.deck);
+    expect(counting.deck.closed).toBe(false);
   });
 });

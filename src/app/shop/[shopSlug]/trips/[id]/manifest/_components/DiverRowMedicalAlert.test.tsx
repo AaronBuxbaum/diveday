@@ -43,7 +43,6 @@ function renderPanel(
       })}
       diver={row}
       state={diverRowState(row, "departure", true, "America/New_York")}
-      sharedAdvisoryTexts={new Set()}
       bookingNotes={[]}
     />,
   );
@@ -367,7 +366,6 @@ describe("the manifest printed with the medical alerts", () => {
     return render(
       <DiverRollCall
         context={diverContext({
-          paper: true,
           checkpoint: "departure",
           isDeparture: true,
           timezone: "America/New_York",
@@ -404,7 +402,6 @@ describe("the manifest printed with the medical alerts", () => {
     const { container } = render(
       <DiverRollCall
         context={diverContext({
-          paper: true,
           checkpoint: "departure",
           isDeparture: true,
           timezone: "America/New_York",
@@ -462,7 +459,6 @@ describe("the manifest printed with the medical alerts", () => {
     const { container } = render(
       <DiverRollCall
         context={diverContext({
-          paper: true,
           checkpoint: "departure",
           isDeparture: true,
           divers: [diver({ bookingId: "b-1", medicalAlert: true, identityWithheld: true })],

@@ -26,7 +26,7 @@ import type { DbExecutor } from "@/db/client";
 import { recordDiverActivity } from "@/db/platform/operations";
 import { unshownOrder } from "@/db/platform/query-helpers";
 import { activityEvents, bookings, people, trips, waiverRecords } from "@/db/schema";
-import type { OfflineMedicalAlertsResponse } from "@/lib/boarding/offline-manifests";
+import type { OfflineMedicalAlertsResponse } from "@/lib/boarding/offline-medical-alerts";
 import { MINUTE_MS, nowDate, nowMs } from "@/lib/time/clock";
 
 /** One readiness row as far as this module reads it. */
@@ -84,7 +84,7 @@ export async function medicalAlertsForTrip(
   db: DbExecutor,
   shopId: string,
   tripId: string,
-): Promise<Map<string, { personId: string; text: string }>> {
+): Promise<Map<string, { personId: string; text: string; release: string }>> {
   const releaseByBooking = standingReleaseByBooking(await listTripReadiness(db, shopId, tripId));
   const recordIds = [...new Set(releaseByBooking.values())];
   if (recordIds.length === 0) return new Map();
@@ -103,10 +103,11 @@ export async function medicalAlertsForTrip(
       ),
     );
   const byRecord = new Map(rows.map((row) => [row.id, row] as const));
-  const alerts = new Map<string, { personId: string; text: string }>();
+  const alerts = new Map<string, { personId: string; text: string; release: string }>();
   for (const [bookingId, recordId] of releaseByBooking) {
     const row = byRecord.get(recordId);
-    if (row?.text) alerts.set(bookingId, { personId: row.personId, text: row.text });
+    if (row?.text)
+      alerts.set(bookingId, { personId: row.personId, text: row.text, release: row.id });
   }
   return alerts;
 }
@@ -274,7 +275,7 @@ export async function medicalAlertPrefill(
 }
 
 /**
- * **Hands one departure's medical alert words to an explicit offline save**
+ * **Hands medical alert words to a permitted reader's offline copy**, for the seats that copy lacks
  * (H-20261023-medical-alert-for-the amendment; `POST /api/offline-manifests/[tripId]/medical-alerts`).
  * `not_found` for a departure that is not this shop's live one; `forbidden`
  * unless `canPersonReadMedicalAlertOnTrip` admits the reader now. Otherwise
@@ -284,7 +285,7 @@ export async function medicalAlertPrefill(
  */
 export async function medicalAlertsForOfflineSave(
   db: DbExecutor,
-  input: { shopId: string; tripId: string; readerId: string },
+  input: { shopId: string; tripId: string; readerId: string; bookingIds: readonly string[] },
 ): Promise<
   | { ok: true; body: OfflineMedicalAlertsResponse }
   | { ok: false; reason: "not_found" | "forbidden" }
@@ -304,8 +305,9 @@ export async function medicalAlertsForOfflineSave(
     .where(and(eq(people.id, input.readerId), eq(people.shopId, input.shopId)))
     .limit(1);
   if (!reader) return { ok: false, reason: "forbidden" };
-  const texts: Record<string, string> = {};
+  const words: OfflineMedicalAlertsResponse["words"] = {};
   for (const [bookingId, alert] of await medicalAlertsForTrip(db, input.shopId, trip.id)) {
+    if (!input.bookingIds.includes(bookingId)) continue;
     const recorded = await recordMedicalAlertTrailLine(db, {
       shopId: input.shopId,
       personId: alert.personId,
@@ -313,12 +315,12 @@ export async function medicalAlertsForOfflineSave(
       code: "medical_alert_saved_offline",
       departureId: trip.id,
     });
-    if (recorded) texts[bookingId] = alert.text;
+    if (recorded) words[bookingId] = { text: alert.text, release: alert.release };
   }
   return {
     ok: true,
     body: {
-      texts,
+      words,
       savedBy: { personId: input.readerId, name: reader.name, savedAt: nowDate().toISOString() },
     },
   };

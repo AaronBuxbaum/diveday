@@ -870,11 +870,11 @@
     "refreshNowLabel": "Refresh now",
     "openOfflineRollCall": "Open offline roll call",
     "pushHeading": "Alerts on this phone",
-    "pushBody": "A ping, even with the screen off, when a departure you crew changes or someone on it needs you. Owners hear about every departure. A ping can be missed, so check the saved copy before you leave the dock.",
+    "pushBody": "A ping, even with the screen off, when a departure you crew changes or someone on it needs you. Owners and managers hear about every departure. A ping can be missed, so check the saved copy before you leave the dock.",
     "pushEnable": "Turn on alerts",
     "pushEnabling": "Turning on…",
     "pushDisable": "Turn off alerts",
-    "pushOn": "On for every departure you crew.",
+    "pushOn": "Alerts are on.",
     "pushUnsupported": "This browser can’t send notifications to a sleeping phone. The manifest still refreshes whenever this page is open.",
     "pushHomeScreenHint": "On iPhone and iPad, add DiveDay to your Home Screen first. Safari only allows this for installed apps.",
     "pushDenied": "Notifications are blocked for DiveDay in this browser’s settings. Allow them there, then try again.",
@@ -882,12 +882,6 @@
     "pushNotificationTitle": "Manifest updated",
     "pushNotificationBody": "Open the manifest to save the current list to this phone.",
     "reconcileSignIn": "You’re signed out. Sign in again to send the roll call saved on this phone."
-  },
-  "rollCall": {
-    "errorRefusal": "That didn’t save. Recheck your connection or tap again.",
-    "stillBlocked": "Diver is still blocked. <tripLink>Open Trip to resolve the blocker</tripLink>, then try again.",
-    "boatFull": "Boat full. See the desk.",
-    "undoSuperseded": "The mark changed before it could be undone. Check the row."
   },
   "guests": {
     "demandSignal": "Unmet demand",

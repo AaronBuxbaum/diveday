@@ -12,11 +12,13 @@ import {
   openDeckDetails,
   openDeckPerson,
   openIfClosed,
+  openManifestPerson,
   openRosterNotes,
   openRosterRow,
   openTripAboutRow,
   openTripActivity,
   openTripTab,
+  personPanel,
   requireCourseForm,
   scheduleCrewedOpenWaterSession,
   seatFromRoster,
@@ -157,27 +159,19 @@ export function registerDepartureExpandedAuditCaptures(capture: AuditCapture, fl
       });
     });
 
-    test("a crew roll-call row opens the crew-specific person sheet", async ({ page }) => {
+    test("a crew roll-call row opens onto the crew member", async ({ page }) => {
       await reefManifest(page);
       await openDeckPerson(page, "Keiko Tanaka");
       await page
         .getByRole("button", { name: staff("manifest.deck.exception"), exact: true })
         .click();
-      const trigger = page.getByRole("button", {
-        name: staff("manifest.openPersonDetails", { name: "Keiko Tanaka" }),
-        exact: true,
-      });
-      await expect(trigger).toHaveAttribute("data-hydrated", "true");
-      const sheet = page.getByRole("dialog");
-      const openSheet = async () => {
-        if (!(await sheet.isVisible())) await trigger.click();
-        await expect(
-          sheet.getByRole("heading", { name: "Keiko Tanaka", exact: true }),
-        ).toBeVisible();
-        await expect(sheet.getByText(/^Crew ·/)).toBeVisible();
+      const row = personPanel(page);
+      const openRow = async () => {
+        await openManifestPerson(row);
+        await expect(row.getByRole("heading", { name: "Keiko Tanaka", exact: true })).toBeVisible();
       };
-      await openSheet();
-      await capture(page, "manifest-crew-person-sheet", "light", { beforeShot: openSheet });
+      await openRow();
+      await capture(page, "manifest-crew-person-sheet", "light", { beforeShot: openRow });
     });
 
     test("certifying a student exposes the agency award picker", async ({ page }) => {

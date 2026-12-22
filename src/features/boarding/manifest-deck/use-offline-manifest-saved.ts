@@ -7,6 +7,7 @@ import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 export function useOfflineManifestSaved(
   tripId: string,
   onReload: (envelope: OfflineManifestEnvelope | null, externalSync: boolean) => void,
+  followOwnWrites = false,
 ) {
   const [savedState, setSavedState] = useState<OfflineManifestEnvelope | null>(null);
   // mutation-ok: only a change of revision is read, never its value
@@ -64,7 +65,10 @@ export function useOfflineManifestSaved(
       reload();
     };
     const unsubscribe = subscribeOfflineManifestChanges((changedTripId, source) => {
-      if (changedTripId === tripId && source.origin === "other-context-broadcast") {
+      if (
+        changedTripId === tripId &&
+        (followOwnWrites || source.origin === "other-context-broadcast")
+      ) {
         if (source.reason === "sync") externalSync = true;
         invalidateAndReload();
       }
@@ -81,7 +85,7 @@ export function useOfflineManifestSaved(
       window.removeEventListener("focus", invalidateAndReload);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [tripId, setSaved]);
+  }, [tripId, setSaved, followOwnWrites]);
 
   return { saved, setSaved, savedRevision };
 }

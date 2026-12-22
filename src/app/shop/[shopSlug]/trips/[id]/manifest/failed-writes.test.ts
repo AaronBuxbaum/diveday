@@ -54,6 +54,7 @@ const tripId = "00000000-0000-4000-8000-0000000000aa";
 const trip = { tripId };
 const checkpoint = { tripId, checkpoint: "after_dive_1" } as const;
 const tryAgain = { ok: false, reason: "error" };
+const keptOnThePhone = { ok: false, reason: "unanswered" };
 
 function form(fields: Record<string, string>): FormData {
   const data = new FormData();
@@ -80,13 +81,13 @@ describe("a manifest write that throws", () => {
       "roll_call",
       "safety_action.failed",
       () => rollCallAction(checkpoint, null, form({ bookingId: ID, status: "boarded" })),
-      tryAgain,
+      keptOnThePhone,
     ],
     [
       "crew_roll_call",
       "safety_action.failed",
       () => crewRollCallAction(checkpoint, null, form({ personId: ID, status: "boarded" })),
-      tryAgain,
+      keptOnThePhone,
     ],
     [
       "deck_count",

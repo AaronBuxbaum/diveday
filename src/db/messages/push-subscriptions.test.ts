@@ -1,6 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { peopleWithRemoved, pushSubscriptions, shops, tripAssignments } from "@/db/schema";
+import {
+  peopleWithRemoved,
+  personRoles,
+  pushSubscriptions,
+  shops,
+  tripAssignments,
+} from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { listShopStaff } from "@/features/accounts/staff-accounts";
 import { fileScopedShopContext } from "@/test/db";
@@ -23,12 +29,14 @@ beforeEach(() => {
   vi.unstubAllEnvs();
 });
 
-/** A seeded departure and an active non-owner staffer crewing it. */
+/** A seeded departure and an active staffer, neither owner nor manager, crewing it. */
 async function context() {
   const { db, shop } = ctx;
   const [trip, other] = await upcomingTripsWithCounts(db, shop.id);
   const staffer = (await listShopStaff(db, shop.id)).find(
-    (member) => member.accountStatus === "active" && !member.roles.includes("owner"),
+    (member) =>
+      member.accountStatus === "active" &&
+      !member.roles.some((role) => role === "owner" || role === "manager"),
   );
   if (!trip || !other || !staffer) throw new Error("expected two seeded trips and a staffer");
   await db
@@ -109,6 +117,21 @@ describe("claimDuePushTargets", () => {
     await recordPushDevice(db, device);
     const claimed = await claimDuePushTargets(db, shop.id, other.id, other.startsAt);
     expect(claimed.map((target) => target.endpoint)).not.toContain(ENDPOINT);
+  });
+
+  it("follows every departure for a manager who crews none, until they stop being one", async () => {
+    const { db, shop, other, personId, device } = await context();
+    await db.delete(tripAssignments).where(eq(tripAssignments.personId, personId));
+    await db.insert(personRoles).values({ personId, role: "manager" });
+    await recordPushDevice(db, device);
+    const claimAt = (now: Date) => claimDuePushTargets(db, shop.id, other.id, now);
+    expect((await claimAt(other.startsAt)).map((target) => target.endpoint)).toContain(ENDPOINT);
+
+    await db
+      .delete(personRoles)
+      .where(and(eq(personRoles.personId, personId), eq(personRoles.role, "manager")));
+    const afterWindow = new Date(other.startsAt.getTime() + COALESCE_WINDOW_MS + 1);
+    expect((await claimAt(afterWindow)).map((target) => target.endpoint)).not.toContain(ENDPOINT);
   });
 
   it("never claims another shop's devices", async () => {

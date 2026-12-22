@@ -101,7 +101,7 @@ future agents start from context, not from scratch:
 | --- | --- | --- |
 | E-signature approach | M3 | In-house typed consent now; vendor adapter later ([20260718](decisions/20260718-waiver-signature-retention.md)) |
 | Payments | M7 | Stripe Connect (Standard), settled: [20260719](decisions/20260719-stripe-connect-orders.md) |
-| Phone-to-phone manifest sync | none yet | QR-paired WebRTC, proposed and unbuilt |
+| Phone-to-phone manifest sync | none | rejected: one phone runs the roll call ([20261222](decisions/20261222-one-local-first-deck.md)) |
 
 ## Cross-cutting rules
 

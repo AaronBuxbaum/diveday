@@ -8,7 +8,7 @@
  *
  * Touch only: a mouse, a pen and a keyboard press are never refused.
  *
- * Two ways in: `RollCallButton` checks `wasMultiTouch()` on its own press,
+ * Two ways in: the Deck's buttons check `wasMultiTouch()` on their own press,
  * and a surface marked `data-roll-call-surface` (the offline manifest, whose
  * marks are plain buttons) has every click inside it dropped at the document,
  * in the capture phase, before React sees it.

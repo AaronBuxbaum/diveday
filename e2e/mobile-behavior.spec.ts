@@ -6,6 +6,7 @@ import {
   type OfflineManifestUpcomingResponse,
 } from "../src/lib/boarding/offline-manifests";
 import { ROLL_CALL_PROTOCOL_HEADERS } from "../src/lib/boarding/roll-call-protocol";
+import { deckReceipt } from "./deck-receipt";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   offlineCopySaved,
@@ -271,11 +272,11 @@ test.describe("touch manifest", () => {
         exact: true,
       })
       .tap();
-    const receipt = page.locator('[data-deck-screen="receipt"]');
+    const receipt = page.locator("[data-deck-receipt]");
     await expect(
       receipt.getByText(staff("manifest.deck.pendingReceipt"), { exact: true }),
     ).toBeVisible();
-    await expect(page.getByText(staff("trips.rollCall.errorRefusal"))).toHaveCount(0);
+    await expect(page.getByText(staff("manifest.tapRefused.error"))).toHaveCount(0);
     await context.setOffline(false);
     await expect
       .poll(async () => {
@@ -319,10 +320,8 @@ test.describe("touch manifest", () => {
         exact: true,
       })
       .tap();
-    const receipt = page.locator('[data-deck-screen="receipt"]');
-    await expect(
-      receipt.getByRole("heading", { name: person.fullName, exact: true }),
-    ).toBeVisible();
+    const receipt = page.locator("[data-deck-receipt]");
+    await expect(deckReceipt(page, person.fullName)).toBeVisible();
     await expect(receipt).toContainText(staff("manifest.deck.savedAboard"));
     await expect(
       receipt.getByText(staff("manifest.deck.pendingReceipt"), { exact: true }),

@@ -1,39 +1,11 @@
 import { HapticsToggle } from "@/components/HapticsToggle";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { PhoneAlerts } from "../../../../_components/PhoneAlerts";
-import { MedicalAlertOfflineSave } from "./MedicalAlertOfflineSave";
 
-/**
- * **What this phone does**, inside the offline copy's disclosure: carry the
- * medical alerts' words for a reader allowed them (H-20261023-medical-alert-for-the amendment), wake for
- * a refresh, and buzz. Per-device, not facts about the departure.
- */
-export function ManifestDeviceSettings({
-  tripId,
-  t,
-  reader,
-}: {
-  tripId: string;
-  t: StaffTranslator;
-  /** `readManifestPage`'s reader: whether to offer the medical alerts' explicit save. */
-  reader?: { mayCarryMedicalAlertsOffline?: boolean };
-}) {
+/** What this phone does: wake for a refresh, and buzz. Per-device, not facts about the departure. */
+export function ManifestDeviceSettings({ t }: { t: StaffTranslator }) {
   return (
     <div className="grid gap-5">
-      {reader?.mayCarryMedicalAlertsOffline ? (
-        <MedicalAlertOfflineSave
-          tripId={tripId}
-          copy={{
-            heading: t("manifest.medicalAlertSaveHeading"),
-            body: t("manifest.medicalAlertSaveBody"),
-            button: t("manifest.medicalAlertSaveButton"),
-            saving: t("manifest.medicalAlertSaving"),
-            done: t.raw("manifest.medicalAlertSaveDone"),
-            noCopy: t("manifest.medicalAlertSaveNoCopy"),
-            failed: t("manifest.medicalAlertSaveFailed"),
-          }}
-        />
-      ) : null}
       {/* Push is an optional device capability. The empty guard keeps a
         browser without notification support from leaving a blank inset
         behind while the device settings below keep their place. */}

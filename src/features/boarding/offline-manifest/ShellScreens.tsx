@@ -2,9 +2,8 @@ import type { ReactNode } from "react";
 import { DiveDayIcon } from "@/components/DiveDayIcon";
 import { ShopPageHeader } from "@/components/ShopPageHeader";
 import { Bone, Pending } from "@/components/ui/pending";
+import { OFFLINE_NOTICE_CLASS, StatusMessage } from "@/features/boarding/manifest-deck";
 import type { OfflineManifestTranslator } from "@/i18n/offline-manifest-messages";
-import { OFFLINE_NOTICE_CLASS } from "./offline-notice";
-import { StatusMessage } from "./StatusMessage";
 
 // mutation-ok: how many placeholder rows the shape draws, nothing more
 const PLACEHOLDER_ROWS = [0, 1, 2];

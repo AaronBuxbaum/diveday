@@ -2,11 +2,11 @@
 
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
+import { offlineTripView } from "@/features/boarding/manifest-deck/trip-view";
 import type { RollCallCausalContext } from "@/lib/boarding/roll-call-causality";
 import { withSavedEnvelope, withSavedMark } from "@/test/saved-roll-call-evidence";
 import { controls, savedCopy } from "./section-fixtures.test-support";
 import { OfflineTripScreen } from "./TripScreen";
-import { offlineTripView } from "./trip-view";
 
 afterEach(cleanup);
 

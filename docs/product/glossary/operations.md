@@ -1203,7 +1203,7 @@
   the address off the shop (H-20261014-stale-roll-call-recipients, `src/lib/safety/shore-alert-contact.ts`, `src/features/safety/shore-alert-tokens.ts`).
 - **Alerts on this phone** (following a departure) — a staffer's one switch per device per shop,
   on Me → Email and in the manifest's "On this phone" group. The device then **follows** every
-  departure its person crews, and an owner's follows every departure, read from the roster when a
+  departure its person crews, and an owner's or a manager's follows every departure, read from the roster when a
   push goes; the stale roll call, the missing-diver report, a manifest change, a diver running late
   and a day-of help request push the followers. `src/db/messages/push-subscriptions.ts`, ADR
   20261204-staff-alerts-follow-the-person.
@@ -1972,10 +1972,10 @@
   diver's trail (at most one per reader, diver and departure in ten minutes) before it returns the
   text. No page carries the words in its render or payload. Anyone else is told who can read it and
   to ask one of them. The **offline copy** carries the fact for everyone; the words reach a device
-  only when a permitted reader taps "Save the medical alerts for offline" on that departure, which
+  only through a permitted reader's own background save (departures of the next 48 hours), which
   writes `medical_alert_saved_offline` per diver on the server. The copy records who saved them,
   signing out or another person signing in on the device wipes them, and a crew member taken off
-  the boat later keeps that copy until it expires. Opening the copy at sea writes nothing. On the
+  the boat later loses the words at the next refresh with signal. Opening the copy at sea writes nothing. On the
   signed record the words are owner and manager only; a held seat shows neither. Active shop staff
   can print the departure packet with medical alerts. It prints under its own title with each diver's
   words under their row, the not-reviewed line once above them, the row numbers and names that

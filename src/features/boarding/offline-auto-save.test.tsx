@@ -6,6 +6,7 @@ import {
   beginOfflineTenantVerificationRound,
   primeOfflineManifestShell,
   purgeOfflineManifestsExceptShop,
+  saveMissingMedicalAlertWords,
   saveOfflineManifest,
   wipeOfflineMedicalAlerts,
 } from "@/features/boarding/offline";
@@ -24,6 +25,7 @@ vi.mock("@/features/boarding/offline", () => ({
   beginOfflineTenantVerificationRound: vi.fn().mockResolvedValue(1),
   primeOfflineManifestShell: vi.fn(),
   purgeOfflineManifestsExceptShop: vi.fn(),
+  saveMissingMedicalAlertWords: vi.fn(),
   saveOfflineManifest: vi.fn(),
   wipeOfflineMedicalAlerts: vi.fn(),
 }));
@@ -380,6 +382,8 @@ describe("OfflineManifestAutoSave", () => {
     );
     // Taken off the boat (false), or not named at all: the words go.
     expect(Object.fromEntries(keep)).toEqual({ "trip-1": true, "trip-2": false, "trip-3": false });
+    await waitFor(() => expect(saveMissingMedicalAlertWords).toHaveBeenCalledTimes(1));
+    expect(saveMissingMedicalAlertWords).toHaveBeenCalledWith(anOfflineManifestEnvelope(), 1);
   });
 
   describe("hidden tabs and other tabs", () => {

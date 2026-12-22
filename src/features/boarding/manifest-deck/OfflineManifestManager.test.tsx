@@ -10,11 +10,13 @@ import {
   syncOfflineManifest,
 } from "@/features/boarding/offline";
 import { identityResponse } from "@/features/boarding/offline-manifest/view-fixtures.test-support";
+import { staffTranslator } from "@/i18n/staff-messages";
 import type {
   OfflineManifestEnvelope,
   OfflineManifestPayload,
 } from "@/lib/boarding/offline-manifests";
 import { nowMs } from "@/lib/time/clock";
+import { loadLiveDeckWords } from "@/test/live-deck-words";
 import {
   MANIFEST_TRIP_FACTS,
   SOLD_AS_DIVER,
@@ -621,4 +623,33 @@ describe("OfflineManifestManager", () => {
     expect(await screen.findByText("Expired copy")).toBeVisible();
     expect(screen.queryByText("Recently saved copy")).toBeNull();
   });
+
+  it.each([
+    ["holds every alert's words", { release: "r1", text: "asthma", textRelease: "r1" }, true],
+    ["still lacks a re-signed alert", { release: "r2", text: "asthma", textRelease: "r1" }, false],
+  ])(
+    "says the medical alerts are on this phone only when the copy %s",
+    async (_case, medicalAlert, shown) => {
+      setOnline(false);
+      const saved = envelope();
+      saved.medicalAlertsSavedBy = {
+        personId: "44444444-4444-4444-4444-444444444444",
+        name: "Sal",
+        savedAt: "2026-08-01T08:00:00.000Z",
+      };
+      saved.snapshot.manifests = saved.snapshot.manifests.map((manifest) => ({
+        ...manifest,
+        divers: manifest.divers.map((diver) => ({ ...diver, medicalAlert })),
+      }));
+      vi.mocked(loadOfflineManifest).mockResolvedValue(saved);
+      await loadLiveDeckWords();
+      render(<OfflineManifestManager payload={payload} locale="en-US" copy={copy} />);
+      expect(await screen.findByText("Recently saved copy")).toBeInTheDocument();
+      const line = screen.queryByText(
+        staffTranslator("en-US")("manifest.medicalAlertsOnThisPhone"),
+      );
+      if (shown) expect(line).toBeInTheDocument();
+      else expect(line).toBeNull();
+    },
+  );
 });

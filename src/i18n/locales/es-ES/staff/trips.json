@@ -870,11 +870,11 @@
     "refreshNowLabel": "Actualizar ahora",
     "openOfflineRollCall": "Abrir pase de lista sin conexión",
     "pushHeading": "Avisos en este teléfono",
-    "pushBody": "Un aviso, incluso con la pantalla apagada, cuando cambia una salida en la que trabajas o alguien a bordo te necesita. Los propietarios reciben avisos de todas las salidas. Un aviso puede perderse, así que verifica la copia guardada antes de dejar el muelle.",
+    "pushBody": "Un aviso, incluso con la pantalla apagada, cuando cambia una salida en la que trabajas o alguien a bordo te necesita. Los propietarios y gerentes reciben avisos de todas las salidas. Un aviso puede perderse, así que verifica la copia guardada antes de dejar el muelle.",
     "pushEnable": "Activar avisos",
     "pushEnabling": "Activando…",
     "pushDisable": "Desactivar avisos",
-    "pushOn": "Activados para cada salida en la que trabajas.",
+    "pushOn": "Los avisos están activados.",
     "pushUnsupported": "Este navegador no puede enviar avisos a un teléfono en reposo. El manifiesto se sigue actualizando siempre que esta página esté abierta.",
     "pushHomeScreenHint": "En iPhone y iPad, primero agrega DiveDay a tu pantalla de inicio: Safari solo lo permite en apps instaladas.",
     "pushDenied": "Los avisos están bloqueados para DiveDay en la configuración de este navegador. Permítelos ahí y vuelve a intentarlo.",
@@ -882,12 +882,6 @@
     "pushNotificationTitle": "Manifiesto actualizado",
     "pushNotificationBody": "Abre el manifiesto para guardar la lista actual en este teléfono.",
     "reconcileSignIn": "Cerraste sesión. Vuelve a iniciarla para enviar la lista guardada en este teléfono."
-  },
-  "rollCall": {
-    "errorRefusal": "Eso no se guardó. Revisa tu conexión o vuelve a tocar.",
-    "stillBlocked": "El buceador sigue bloqueado. <tripLink>Abre Salida para resolver el bloqueo</tripLink> y vuelve a intentarlo.",
-    "boatFull": "Barco lleno. Pasa por el mostrador.",
-    "undoSuperseded": "La marca cambió antes de poder deshacerla. Revisa la fila."
   },
   "guests": {
     "demandSignal": "Demanda no cubierta",

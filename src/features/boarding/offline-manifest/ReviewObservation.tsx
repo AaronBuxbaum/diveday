@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ErrorToast } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
 import { radioClass, radioRingClass } from "@/components/ui/form";
+import type { OfflineTripControls } from "@/features/boarding/manifest-deck";
 import {
   completeOfflineRollCallConfirmation,
   discardOfflineRollCallReview,
@@ -13,7 +14,6 @@ import type {
   OfflineManifestPayload,
   OfflineRollCallEvent,
 } from "@/lib/boarding/offline-manifests";
-import type { OfflineTripControls } from "./controls";
 import { ReviewRoster } from "./ReviewRoster";
 import { readReviewContext } from "./read-review-context";
 
