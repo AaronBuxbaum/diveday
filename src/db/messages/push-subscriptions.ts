@@ -29,7 +29,7 @@ import { pushIsLive } from "@/lib/trips/departure-clock";
  * **Staff alerts on a phone** (ADR 20260804-manifest-web-push, amended by
  * 20261204-staff-alerts-follow-the-person). A staffer turns alerts on once per
  * device per shop; the device then follows every departure its person crews,
- * and an owner's device follows every departure. Who follows a departure is
+ * and an owner's or a manager's device follows every departure. Who follows a departure is
  * read at send time from the roster, so a crew change moves the alerts with it.
  *
  * **Coalescing** lives here, in SQL: at most one manifest-changed push per
@@ -166,7 +166,7 @@ export async function confirmPushDevice(
  * The devices following a departure: a live departure that is not a
  * rehearsal, alerts on, the person live in this shop
  * with an active login and a staff role now, and either crewing this departure
- * or an owner. A subscription outlives a demotion or a disabled login, and a
+ * or an owner or manager. A subscription outlives a demotion or a disabled login, and a
  * push about who is unaccounted for is not news for someone who has left.
  */
 function followersOf(db: AppDb, shopId: string, tripId: string) {
@@ -210,7 +210,7 @@ function followersOf(db: AppDb, shopId: string, tripId: string) {
     ),
     holdsRole(STAFF_ROLES),
     or(
-      holdsRole(["owner"]),
+      holdsRole(["owner", "manager"]),
       exists(
         db
           .select({ one: sql`1` })
@@ -433,8 +433,8 @@ export async function pushManifestChanged(
  * owner's email beside it. Words are resolved per device in its owner's
  * locale, never in the service worker. Returns how many sends went.
  *
- * Only to the departure's followers (`followersOf`): its crew and the owners,
- * while they are still staff here.
+ * Only to the departure's followers (`followersOf`): its crew, the owners and the
+ * managers, while they are still staff here.
  */
 export async function pushTripAlert(
   db: AppDb,
