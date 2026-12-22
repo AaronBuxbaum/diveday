@@ -1,10 +1,10 @@
-import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { upsertExecutedDive } from "@/db/after-the-dive/executed-dives";
 import { crewSubject } from "@/db/boarding/roll-call-subject";
-import { people, tripAssignments } from "@/db/schema";
+import { tripAssignments } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { recordDiveNotMade, undoDiveNotMade } from "@/db/trips/dive-not-made";
+import { listStaff } from "@/db/trips/trips";
 import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
@@ -279,12 +279,16 @@ describe("who a crew count is about", () => {
   async function crewedBoat() {
     const made = await boat({ endedHoursAgo: 3 });
     const { db, shop } = ctx;
-    const hands = await db.select({ id: people.id }).from(people).where(eq(people.shopId, shop.id));
-    const [out, ashore] = hands.map((hand) => hand.id).filter((id) => id !== made.staffId);
-    if (!out || !ashore) throw new Error("the seed needs two more people for a crew");
-    await db
-      .insert(tripAssignments)
-      .values([out, ashore].map((personId) => ({ shopId: shop.id, tripId: made.trip.id, personId })));
+    const [out, ashore] = (await listStaff(db, shop.id))
+      .map((member) => member.person.id)
+      .filter((id) => id !== made.staffId);
+    if (!out || !ashore) throw new Error("the seed needs two more staff for a crew");
+    const crew = [out, ashore].map((personId) => ({
+      shopId: shop.id,
+      tripId: made.trip.id,
+      personId,
+    }));
+    await db.insert(tripAssignments).values(crew);
     for (const id of made.bookingIds) {
       await made.say(id, "after_dive_1", "boarded");
       await made.say(id, "after_dive_2", "boarded");
