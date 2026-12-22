@@ -30,11 +30,11 @@ export function RequirementFields({
   leading,
 }: {
   t: StaffTranslator;
-  requirement?: Requirement | null;
+  requirement: Requirement | null | undefined;
   /** The level preselected when there is no stored requirement. */
   defaultLevel: string;
   labels: { level: string; noLevel: string; nitrox: string };
-  legend?: string;
+  legend: string | undefined;
   legendClassName?: string;
   leading?: ReactNode;
 }) {

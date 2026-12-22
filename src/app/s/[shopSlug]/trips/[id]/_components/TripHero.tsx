@@ -29,7 +29,7 @@ export function TripHero({
   shopSlug,
   coverPhoto,
   minimumSeats,
-  run = null,
+  run,
   t,
 }: {
   shop: HeaderProps["shop"] & { timezone: string };
@@ -41,7 +41,7 @@ export function TripHero({
   coverPhoto: string | null;
   minimumSeats: MinimumSeatsState;
   /** The run this departure is one of, or null. */
-  run?: PublicRun | null;
+  run: PublicRun | null;
   t: DiverTranslator;
 }) {
   const tripId = trip.id;

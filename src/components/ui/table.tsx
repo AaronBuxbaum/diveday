@@ -208,7 +208,7 @@ export function Td({
    */
   clip?: boolean;
   className?: string;
-  children?: React.ReactNode;
+  children: React.ReactNode;
 }) {
   return (
     <td

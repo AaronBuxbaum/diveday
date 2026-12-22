@@ -19,7 +19,7 @@ export function BoardHeaderActions({
   st: StaffTranslator;
   shopSlug: string;
   canConfigure: boolean;
-  week?: string;
+  week: string | undefined;
 }) {
   return (
     <>

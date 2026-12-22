@@ -22,7 +22,7 @@ export async function diversTabState(
     /** The crew's latest tap, whatever its age (`latestTripStage`). */
     stage: StageReading;
     cancelled: boolean;
-    meetingWindows?: readonly MeetingWindow[];
+    meetingWindows: readonly MeetingWindow[];
   },
 ): Promise<
   Awaited<ReturnType<typeof readDepartureStage>> & {

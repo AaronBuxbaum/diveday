@@ -81,7 +81,7 @@ export function CertificationCardRow({
   actions,
   actionsId,
   rowId,
-  as: Tag = "li",
+  as: Tag,
 }: {
   t: StaffTranslator;
   /** The card in words — "PADI Open Water". Composed by the caller. */
@@ -113,7 +113,7 @@ export function CertificationCardRow({
    * card, never on whichever unchecked card happens to render first.
    */
   rowId?: string;
-  as?: "li" | "div";
+  as: "li" | "div";
 }) {
   const badge = CERTIFICATION_ROW_STATE_BADGE[state];
   const marker = imported
@@ -180,13 +180,13 @@ export function WaiverStateRow({
   t,
   state,
   detail,
-  as: Tag = "li",
+  as: Tag,
 }: {
   t: StaffTranslator;
   state: WaiverRowState;
   /** "signed Wed, Aug 26 · release v4" — or the failure sentence. Pre-formatted. */
   detail?: ReactNode;
-  as?: "li" | "div";
+  as: "li" | "div";
 }) {
   const tone = waiverRowStateTone(state);
   const sentence = detail ?? (state === "failed" ? t("divers.stats.waiverFailed") : null);

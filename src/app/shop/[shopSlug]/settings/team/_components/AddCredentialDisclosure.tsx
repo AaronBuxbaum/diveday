@@ -13,7 +13,7 @@ export function AddCredentialDisclosure({
   t,
 }: {
   staff: readonly StaffMember[];
-  credentialFor?: string;
+  credentialFor: string | undefined;
   t: StaffTranslator;
 }) {
   const credentialPerson =

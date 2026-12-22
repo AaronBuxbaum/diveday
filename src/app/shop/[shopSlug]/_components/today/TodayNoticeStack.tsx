@@ -17,7 +17,7 @@ export function TodayNoticeStack({
   created?: string;
   seriesCount: number;
   firstBookableMoment: boolean;
-  reset?: string;
+  reset: string | undefined;
   email?: string;
   authNoticeKey?: StaffMessageKey | StaffWords;
   eveningNotice?: { key: StaffMessageKey; tone: NoticeTone };

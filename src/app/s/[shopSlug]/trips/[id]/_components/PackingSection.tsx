@@ -44,7 +44,7 @@ function timelineStepKey(step: DockDayStep, diveMode: DiveMode): DiverMessageKey
   return `trip.timeline.${step}` as DiverMessageKey;
 }
 
-function StepIcon({ step, className }: { step: DockDayStep; className?: string }) {
+function StepIcon({ step, className }: { step: DockDayStep; className: string }) {
   switch (step) {
     case "arrive":
       return (
@@ -219,7 +219,7 @@ export function PackingLists({
 }: {
   shop: Shop;
   trip: Trip;
-  rentalFit?: RentalFit;
+  rentalFit: RentalFit | undefined;
   holdsCertification: boolean;
   locale: string;
 }) {

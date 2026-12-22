@@ -17,7 +17,7 @@ export function TodayOrientation({
 }: {
   shopSlug: string;
   orientationRole: NonNullable<ReturnType<typeof orientationRoleFor>>;
-  nextDepartureTripId?: string;
+  nextDepartureTripId: string | undefined;
   hasWorkToShow: boolean;
   t: StaffTranslator;
 }) {

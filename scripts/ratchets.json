@@ -344,8 +344,16 @@
   },
   "surface-size": {
     "//": "Non-test source lines under each diver surface. Written by `node scripts/check-page-length.mjs --write`. Each number may only go down unless `--absorb` records why — see scripts/check-page-length.mjs.",
-    "src/app/(token)": 21252,
-    "src/app/s": 19302
+    "//absorbed": [
+      {
+        "why": "two lines where a prop made required keeps undefined and the formatter breaks its type",
+        "files": {
+          "src/app/s": "19302 -> 19304"
+        }
+      }
+    ],
+    "src/app/(token)": 21248,
+    "src/app/s": 19304
   },
   "voice": {
     "//": "Voice tells — a machine-written mannerism, or a straight apostrophe or double quote where the house ’ and “ ” belong — still in a message bundle or a route's metadata block, per file. Written by `node scripts/check-voice.mjs --write`. This number may only go down — see scripts/check-voice.mjs.",

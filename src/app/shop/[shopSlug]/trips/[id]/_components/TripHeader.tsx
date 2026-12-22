@@ -21,9 +21,9 @@ export function tripFacts({
   timeZone,
 }: {
   trip: { startsAt: Date };
-  daySpan?: string;
-  boatName?: string | null;
-  meetingPlace?: string | null;
+  daySpan: string | undefined;
+  boatName: string | null | undefined;
+  meetingPlace: string | null;
   locale: string;
   timeZone: string;
 }): string[] {

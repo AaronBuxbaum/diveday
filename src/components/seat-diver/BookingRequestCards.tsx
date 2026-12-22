@@ -34,8 +34,8 @@ export function BookingRequestContext({
   subject: string;
   sourceHref: string;
   sourceLabel: string;
-  personHref?: string;
-  personLabel?: string;
+  personHref: string | undefined;
+  personLabel: string | undefined;
   /** Puts the request down: the URL that drops it. */
   doneHref?: string;
   doneLabel?: string;

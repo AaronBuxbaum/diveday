@@ -25,7 +25,7 @@ export function RosterGroupBand({
   id?: string;
   label: ReactNode;
   /** Right-aligned quiet facts, when the group has one. */
-  children?: ReactNode;
+  children: ReactNode;
 }) {
   return (
     <div id={id} className={`${BAND} scroll-mt-24 ${GROUP_RULE}`}>

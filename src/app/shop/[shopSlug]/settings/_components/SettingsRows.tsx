@@ -44,12 +44,12 @@ function RowSummary({
   anchorId,
 }: {
   heading: string;
-  value?: ReactNode;
-  valuePlacement?: SettingsValuePlacement;
+  value: ReactNode;
+  valuePlacement: SettingsValuePlacement | undefined;
   /** Fragment target on the heading itself — *inside* the `<details>`, so a
    * hard navigation's reveal algorithm opens the row on its way to it, and so
    * the rail's scroll-spy has one measurable element per section. */
-  anchorId?: string;
+  anchorId: string | undefined;
 }) {
   // A heading nested in a `<summary>` (implicit `button` role) is flattened by some screen readers'
   // heading navigation — a known trade, kept because the whole row must be the disclosure control

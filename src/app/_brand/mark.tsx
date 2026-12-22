@@ -2,7 +2,7 @@ import { MARK_CORAL, MARK_FOAM, MARK_GROUND } from "./colors";
 
 /** **The bubble-trail mark, at any size, for the bitmaps a browser asks for.** */
 
-export function BubbleMark({ size, maskable = false }: { size: number; maskable?: boolean }) {
+export function BubbleMark({ size, maskable }: { size: number; maskable: boolean }) {
   // **Android's safe zone is the inner 80% of the diameter of a circle inscribed in the icon**, so
   // a maskable icon has to assume everything outside that is cropped away by whatever shape the
   // launcher uses.

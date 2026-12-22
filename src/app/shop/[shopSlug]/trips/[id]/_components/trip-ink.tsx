@@ -76,7 +76,7 @@ export function FactCells({ label, value, detail, action }: Omit<Fact, "key" | "
  * **One fact list**: a muted label in a fixed left column, the value beside it, an optional quiet
  * action at the row's end, a hairline between rows.
  */
-export function FactList({ facts, inset = false }: { facts: readonly Fact[]; inset?: boolean }) {
+export function FactList({ facts, inset }: { facts: readonly Fact[]; inset: boolean }) {
   return (
     <div className="divide-y divide-border">
       {facts.map(({ key, id, ...fact }) => (
@@ -117,7 +117,7 @@ export function TripCard({
   className?: string;
   /** `data-*` hooks the specs read. */
   data?: Record<`data-${string}`, string>;
-  children?: ReactNode;
+  children: ReactNode;
 }) {
   return (
     <section
@@ -153,7 +153,7 @@ export function NamesLine({
   data,
 }: {
   label: ReactNode;
-  names?: ReactNode;
+  names: ReactNode;
   lead?: ReactNode;
   action?: ReactNode;
   /** The words open a list: the button's state and what it does. */

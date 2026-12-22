@@ -53,7 +53,7 @@ export function TranslationEditor({
     formData: FormData,
   ) => Promise<{ status?: "saved" | "error" | "stale" }>;
   /** Absent while assists are dark: the box still takes typed Spanish. */
-  draft?: () => Promise<Record<string, string> | null>;
+  draft: (() => Promise<Record<string, string> | null>) | undefined;
   copy: TranslationEditorCopy;
 }) {
   const [state, action] = useActionState(save, {});

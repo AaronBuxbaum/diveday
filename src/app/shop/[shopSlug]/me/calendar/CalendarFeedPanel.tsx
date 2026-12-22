@@ -41,12 +41,12 @@ function ActionButton({
 export function CalendarFeedPanel({
   view,
   subscribed,
-  createVariant = "primary",
+  createVariant,
 }: {
   view: FeedScopeView;
   subscribed: boolean;
   /** Two panels share this screen, so the create button's weight is the caller's. */
-  createVariant?: "primary" | "secondary" | "link";
+  createVariant: "primary" | "secondary" | "link";
 }) {
   const t = useStaffTranslations("calendar");
   const w = useStaffTranslations("words");

@@ -81,12 +81,12 @@ export function RosterSection({
   trip,
   rows,
   actions,
-  slots = {},
+  slots,
 }: {
   trip: RosterTrip;
   rows: RosterRows;
   actions: RosterActions;
-  slots?: RosterSlots;
+  slots: RosterSlots;
 }) {
   const { locale, shopTimezone } = trip;
   const { arrival, record, phase = "listed", tripFixes, afterReady, addGuestHref } = slots;

@@ -156,7 +156,7 @@ function CredentialRow({
   t: StaffTranslator;
   reviewAction: (formData: FormData) => void | Promise<void>;
   deleteAction: (formData: FormData) => void | Promise<void>;
-  editAction?: (formData: FormData) => void | Promise<void>;
+  editAction: ((formData: FormData) => void | Promise<void>) | undefined;
   personId: string;
 }) {
   return (

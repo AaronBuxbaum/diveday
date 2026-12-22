@@ -11,12 +11,12 @@ export function HandEntryPrompt({
   heading,
   body,
   actionLabel,
-  href = "#hand-entry",
+  href,
 }: {
   heading: string;
   body: string;
   actionLabel: string;
-  href?: string;
+  href: string;
 }) {
   return (
     <EmptyState

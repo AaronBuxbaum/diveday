@@ -403,7 +403,7 @@ export function ReadyBookedPage({
     ticket?: BookedTicket;
   };
   locale: DiverLocale;
-  dateActions?: ReactNode;
+  dateActions: ReactNode;
   children: ReactNode;
 }) {
   const t = diverTranslator(locale);
@@ -467,7 +467,7 @@ function ReadyThreadMasthead({
   walletUrl?: string;
   locale: string;
   t: DiverTranslator;
-  dateActions?: ReactNode;
+  dateActions: ReactNode;
 }) {
   return (
     <ReadyMastheadMeta
@@ -491,7 +491,7 @@ export function ReadyThreadPage({
   data: ReadyPageData & { walletUrl?: string };
   locale: DiverLocale;
   t: DiverTranslator;
-  dateActions?: ReactNode;
+  dateActions: ReactNode;
   children: ReactNode;
 }) {
   return (

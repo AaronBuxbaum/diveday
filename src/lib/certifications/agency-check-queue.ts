@@ -176,7 +176,7 @@ export async function runAgencyCheckQueue<
   onStart?: (card: Card, done: number) => void;
   /** Called as each card settles, with how many have finished including it. */
   onSettle?: (card: Card, outcome: AgencyCheckOutcome, done: number) => void;
-  cancelled?: () => boolean;
+  cancelled: () => boolean;
 }): Promise<AgencyCheckQueueSummary<Card>> {
   const cards = agencyCheckQueueCards(input.cards);
   const pauseMs = input.pauseMs ?? AGENCY_CHECK_QUEUE_PAUSE_MS;
@@ -193,7 +193,7 @@ export async function runAgencyCheckQueue<
   ): AgencyCheckQueueSummary<Card> => ({ checked, certified, confirmed, stopped, cancelled, left });
   let sent = 0;
   for (const card of cards) {
-    if (input.cancelled?.()) return summary(null, true);
+    if (input.cancelled()) return summary(null, true);
     const leaving = leftFor(card);
     if (leaving) {
       leaving.skipped += 1;
@@ -201,7 +201,7 @@ export async function runAgencyCheckQueue<
     }
     if (sent > 0) {
       await input.pause(pauseMs);
-      if (input.cancelled?.()) return summary(null, true);
+      if (input.cancelled()) return summary(null, true);
     }
     sent += 1;
     input.onStart?.(card, checked);

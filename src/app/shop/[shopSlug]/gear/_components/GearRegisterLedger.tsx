@@ -345,7 +345,7 @@ function whereFact({
   locale,
   timeZone,
   todayLocal,
-  groupedUncollected = false,
+  groupedUncollected,
 }: {
   reservation: GearRowReservation;
   group: GearRegisterGroupName;
@@ -353,7 +353,7 @@ function whereFact({
   locale: string;
   timeZone: string;
   todayLocal: CalendarDate;
-  groupedUncollected?: boolean;
+  groupedUncollected: boolean;
 }): RowFact | null {
   const name = reservation.personName;
   const dueOn = formatCalendarDate(reservation.reservedUntil, locale);

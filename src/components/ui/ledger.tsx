@@ -155,11 +155,11 @@ const KIND_TONE_INK = {
 export function RowKind({
   word,
   tone,
-  className = "",
+  className,
 }: {
   word: string;
   tone: LedgerRowKindTone;
-  className?: string;
+  className: string;
 }) {
   return (
     <span

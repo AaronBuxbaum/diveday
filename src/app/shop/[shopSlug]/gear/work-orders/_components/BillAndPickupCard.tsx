@@ -112,7 +112,7 @@ export async function BillAndPickupCard({
   totalCents: number;
   viewerPersonId: string;
   /** The raw `?notice=` code; this card answers its own. */
-  notice?: string;
+  notice: string | undefined;
   locale: string;
   t: StaffTranslator;
 }) {

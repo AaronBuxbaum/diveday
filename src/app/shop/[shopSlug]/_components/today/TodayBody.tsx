@@ -104,13 +104,13 @@ export async function TodayBody({
   db: ShopSurface["db"];
   shop: ShopSurface["shop"];
   shopSlug: string;
-  created?: string;
+  created: string | undefined;
   seriesCount: number;
-  reset?: string;
-  email?: string;
-  notice?: string;
+  reset: string | undefined;
+  email: string | undefined;
+  notice: string | undefined;
   /** A departure whose recap note was just saved; re-opens that station's editor. */
-  noted?: string;
+  noted: string | undefined;
   /** What the desk typed into the arrival lookup; `""` for none. */
   arrivalQuery: string;
 }) {

@@ -90,7 +90,7 @@ export function DiveRecord({
 > & {
   trip: AfterStateProps["trip"];
   /** Where the log entry's CSV and UDDF files are served from; null off the recap page. */
-  logFilePath?: string | null;
+  logFilePath: string | null | undefined;
 }) {
   const milestone = visitMilestone(visitCount);
   const stampText = milestone

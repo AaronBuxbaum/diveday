@@ -67,10 +67,10 @@ export type PersonCandidateContext = {
  */
 export function PersonCandidateList({
   context,
-  rowClassName = "",
+  rowClassName,
 }: {
   context: PersonCandidateContext;
-  rowClassName?: string;
+  rowClassName: string;
 }) {
   const {
     candidates,
