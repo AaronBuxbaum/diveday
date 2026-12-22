@@ -1,10 +1,15 @@
 #!/usr/bin/env node
 // Runs the repo safeguard checks concurrently and reports every failure in one pass.
 //
-// Spawns each `node scripts/check-*.mjs` directly, waits for all of them, prints one block per
-// check, and exits non-zero if any failed.
+// This replaces a serial `pnpm check:x && pnpm check:y && ...` chain: that form pays a
+// pnpm-plus-node startup per check and stops at the first failure, hiding any later
+// failures a session would otherwise want to see and fix in the same pass. This script
+// spawns `node scripts/check-*.mjs` directly (skipping the pnpm wrapper), waits for all
+// of them, and prints a clean per-check block for each — success line or full failure
+// output — then exits non-zero if any check failed.
 //
-// The list it spawns is `GUARDS` in scripts/rules-registry.mjs, the one index of the repo's written rules;
+// Does not modify any of the underlying check-*.mjs scripts; it only spawns them. The list it
+// spawns is `GUARDS` in scripts/rules-registry.mjs, the one index of the repo's written rules;
 // `--list` prints that index (every guard and rule test, the sentence it holds, its holder).
 
 import { appendFileSync, existsSync, writeFileSync } from "node:fs";
