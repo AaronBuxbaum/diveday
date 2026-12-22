@@ -1,9 +1,19 @@
+import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import {
+  capRefundsToSeats,
+  countRefundToSeat,
   heldForSeatByCheckout,
   recordCheckoutPaymentIntent,
   recordCheckoutStripeCustomer,
+  shareNotReturnedToSeat,
 } from "@/db/money/checkouts";
+import { checkoutContextFor } from "@/db/money/checkouts.test-support";
+import {
+  payPartyDeposit,
+  SEAT_DEPOSIT_CENTS,
+} from "@/db/money/refunds/shared-deposit.test-support";
+import { checkoutsOfEitherPurpose } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { DEPOSIT_CENTS, seatPaidByTwoCheckouts } from "@/test/seat-paid-by-two-checkouts";
 
@@ -32,4 +42,42 @@ it("records no blank Stripe customer or payment", async () => {
   expect(await recordCheckoutPaymentIntent(ctx.db, { stripeSessionId, paymentIntentId: " " })).toBe(
     false,
   );
+});
+
+it("keeps a seat's returned share apart from what the shared checkout still holds", async () => {
+  const party = await checkoutContextFor(ctx)();
+  const shopId = party.shop.id;
+  const [pat, sam] = party.bookingIds as [string, string];
+  const checkoutId = await payPartyDeposit(ctx.db, {
+    shopId,
+    tripId: party.reef.id,
+    bookingIds: party.bookingIds,
+    name: "ledger",
+  });
+  const share = (bookingId: string) =>
+    shareNotReturnedToSeat(ctx.db, shopId, bookingId, checkoutId);
+  const held = (bookingId: string) => heldForSeatByCheckout(ctx.db, shopId, bookingId, checkoutId);
+  const refundedOnCheckout = (refundedCents: number) =>
+    ctx.db
+      .update(checkoutsOfEitherPurpose)
+      .set({ refundedCents })
+      .where(eq(checkoutsOfEitherPurpose.id, checkoutId));
+
+  expect(await share(NOBODY)).toBe(0);
+
+  await countRefundToSeat(ctx.db, { shopId, bookingId: sam, checkoutId }, 2_000);
+  await refundedOnCheckout(2_000);
+  expect([await share(sam), await held(sam)]).toEqual([3_000, 3_000]);
+  expect([await share(pat), await held(pat)]).toEqual([SEAT_DEPOSIT_CENTS, SEAT_DEPOSIT_CENTS]);
+
+  await countRefundToSeat(ctx.db, { shopId, bookingId: sam, checkoutId }, 3_000);
+  await refundedOnCheckout(9_000);
+  expect([await share(sam), await held(sam)]).toEqual([0, 0]);
+  expect([await share(pat), await held(pat)]).toEqual([SEAT_DEPOSIT_CENTS, 1_000]);
+
+  await refundedOnCheckout(2 * SEAT_DEPOSIT_CENTS);
+  expect(await held(pat)).toBe(0);
+
+  expect(await capRefundsToSeats(ctx.db, { shopId, id: checkoutId }, 1_000)).toBe(2);
+  expect(await share(sam)).toBe(4_000);
 });

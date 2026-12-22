@@ -97,15 +97,12 @@ export function buildDiverChecklist(
   }
 
   // Also on blocker presence: the engine composes the site's gates even when the trip leaves them blank.
-  const gated = new Set<Exclude<ChecklistCategory, "setup">>();
+  const gated = new Set<ChecklistCategory>(byCategory.keys());
   if (requirement.requiresWaiver) gated.add("waiver");
   const cardAsked = isDiver(participantType) ? requirement : NO_REQUIREMENT;
   if (!requirementDemandsNothing(cardAsked)) gated.add("certification");
   const paymentFree = statedFree && !isDiver(participantType);
   if (requirement.requiresPayment && !paymentFree) gated.add("payment");
-  for (const category of byCategory.keys()) {
-    if (category !== "setup") gated.add(category);
-  }
 
   const DONE_DETAIL_CODE: Record<Exclude<ChecklistCategory, "setup">, ChecklistDetailCode> = {
     waiver: "waiver_done",

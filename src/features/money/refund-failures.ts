@@ -341,6 +341,7 @@ async function reverseOnCheckout(
     const bookingId = paidAfterClose
       ? null
       : await restoreRefundedSeat(tx, current, coveredIds, input.refund.id);
+    // mutation-ok: a null booking matches no row, and the call inside is drilled
     if (bookingId) {
       await countRefundToSeat(
         tx,
