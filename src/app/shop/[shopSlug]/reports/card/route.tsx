@@ -13,7 +13,7 @@ import { isoDate, monthLabel, parseMonthKey } from "@/lib/time/calendar";
 import { nowDate } from "@/lib/time/clock";
 
 /**
- * **Print the card** (ADR 20260908-one-hand, decision 6, lever T) — the shop's selected month or
+ * **Print the card** — the shop's selected month or
  * year as one 3:2 image.
  */
 export const GET = staffShopRoute({

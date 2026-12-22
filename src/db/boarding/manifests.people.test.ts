@@ -268,7 +268,7 @@ describe("age and birthdays are measured on the day of the dive", () => {
  * column is a `notNull` `bookingId` — has no id it could even record them
  * against. The interim slice is a per-checkpoint attested count that keeps the
  * checkpoint from reading complete. See ADR
- * 20260802-crew-roll-call-attestation.
+ * 20260804-crew-roll-call-is-per-person.
  */
 describe("crew emergency contacts (in-memory PGlite)", () => {
   it("carries each crew member's emergency contact off their person record", async () => {

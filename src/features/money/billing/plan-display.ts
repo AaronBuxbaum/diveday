@@ -5,7 +5,7 @@ import { cachedFormatter } from "@/lib/time/intl-cache";
 
 /**
  * A plan's numbers as the figures copy interpolates (ADR
- * 20261022-pricing-ab-test). Figures only, never sentences: the words around
+ * 20261108-configured-pricing). Figures only, never sentences: the words around
  * them are bundle strings, which take these as ICU parameters.
  *
  * Today's flat price renders as `earlyAccessPrice.price`, the published

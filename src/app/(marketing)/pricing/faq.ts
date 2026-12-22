@@ -5,7 +5,7 @@ import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
 import { continuityPromise, earlyAccessPrice } from "@/lib/public-site/marketing";
 
 /**
- * The pricing card's figure and cadence for an offer (ADR 20261022-pricing-ab-test): the
+ * The pricing card's figure and cadence for an offer (ADR 20261108-configured-pricing): the
  * monthly-only offer’s canonical price and cadence, or the percentage offer’s rate with its
  * base-fee line.
  */

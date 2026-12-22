@@ -48,7 +48,7 @@ export default async function PricingPage() {
 
 /**
  * Cached per negotiated locale (DIVER_LOCALES — two entries) and per offer:
- * the configured offer and its numbers (ADR 20261022-pricing-ab-test), so a changed
+ * the configured offer and its numbers (ADR 20261108-configured-pricing), so a changed
  * `PRICING_*` value is a new cache entry. No session-scoped content.
  */
 async function PricingBody({ locale, offer }: { locale: DiverLocale; offer: PlanTerms }) {

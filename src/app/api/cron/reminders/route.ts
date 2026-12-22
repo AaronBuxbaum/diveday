@@ -132,8 +132,7 @@ export const GET = cronRoute({
     const demoShopsCounts = resultOf(demoShops);
 
     // The per-tick observability line: one entry per scan's own summary counts, already computed
-    // above for the response body (docs product/ archive/specialist-optimization-audit-20260731.md
-    // §7).
+    // above for the response body.
     return {
       scansFailed: failedScans.length,
       failedScans: failedScans.length > 0 ? failedScans.join(",") : undefined,

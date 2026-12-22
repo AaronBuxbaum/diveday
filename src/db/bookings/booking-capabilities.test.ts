@@ -490,7 +490,7 @@ describe("mintBookingCapabilities (#2488: the party panel's links, no second rea
   });
 });
 
-describe("resolveRevokedBookingCapability (self-cancel confirmation, docs ADR 20260727-diver-self-service-cancel)", () => {
+describe("resolveRevokedBookingCapability (self-cancel confirmation, docs ADR 20260821-the-diver-may-release-their-own-seat)", () => {
   it("still resolves a token that canceling the booking just revoked", async () => {
     const { db, shop, open } = await seededContext();
     const bookingId = await bookVisitor(db, shop.id, open.id);

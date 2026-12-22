@@ -1,7 +1,7 @@
 // Every relative Markdown link in the docs resolves to a file, and every `#anchor` to a heading in it.
 // Every backticked `src/`, `scripts/` or `e2e/` path in a living doc names something in the tree:
 // a doc that describes deleted code answers "is X shipped?" with a wrong yes. Records of a past
-// moment (ADRs, archives, dated canvases and audits, human decisions) keep the paths they had. A worker's build spec and a follow-up list never live in docs/.
+// moment (ADRs, dated canvases and audits, human decisions) keep the paths they had. A worker's build spec and a follow-up list never live in docs/.
 
 import { access, readdir, readFile } from "node:fs/promises";
 import path from "node:path";
@@ -68,7 +68,7 @@ function anchorsIn(contents) {
 
 /** Docs that record a moment: their paths are history, not claims about today's tree. */
 const RECORD =
-  /^docs\/(?:architecture\/decisions|design\/canvases|engineering\/audits|product\/human-decisions)\/|(?:^|\/)archive\//;
+  /^docs\/(?:architecture\/decisions|design\/canvases|engineering\/audits|product\/human-decisions)\//;
 const codePath = /`((?:src|scripts|e2e)\/[^`\s]+)`/g;
 /** A placeholder, a glob or an elision is a pattern, not a path. */
 const pattern = /[*<>{}…$]|\.\.\./;

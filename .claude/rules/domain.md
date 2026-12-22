@@ -17,9 +17,8 @@ Today, notifications, offline manifests, auth). What they do not say:
 
 - **Codes and deals** both resolve in `bookSpot`, and Stripe owns the arithmetic.
 - **Today and the close-out are a feature**, `src/features/day/today` (issue #2756): they read every
-  other module, so nothing in `src/lib`, `src/db` or `src/i18n` imports them (held: architecture). Closing the day is a
-  recorded act, never a gate, and the open head counts have one detector, `src/features/boarding/roll-call-gaps.ts`
-  (ADR 20260804-day-closeout). What a substrate module needs from Today is a small file below it:
+  other module, so nothing in `src/lib`, `src/db` or `src/i18n` imports them (held: architecture). The open head counts
+  have one detector, `src/features/boarding/roll-call-gaps.ts`. What a substrate module needs from Today is a small file below it:
   `today-kinds.ts`, `today-urgency.ts`, `today-job.ts`, `roll-call-gaps.ts`, `closeout-kinds.ts`,
   `blockers.ts`, `seat-sailed.ts`, `shop-day.ts`; import those, not the queue.
 - **Offline manifests**: two `no-store` routes read through the response types in

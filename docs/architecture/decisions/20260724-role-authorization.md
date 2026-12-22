@@ -25,7 +25,7 @@ already establish the pattern this decision extends.
 
 Add five role predicates to `src/lib/accounts/authz.ts`, each guarding one surface, and enforce each in
 **both** layers the codebase already uses: the page that renders the surface and the server
-action(s) that mutate it, never one alone (ADR-0006). The UI additionally hides the control from
+action(s) that mutate it, never one alone ([20260824-migrate-staff-auth-to-better-auth](20260824-migrate-staff-auth-to-better-auth.md)). The UI additionally hides the control from
 roles that lack it, so a crew member is never shown a button they would be bounced from — but
 hiding is presentation, not a security layer.
 
@@ -80,7 +80,7 @@ flagged the first cut as one notch too wide.
 - **A general permission matrix / RBAC table in the database.** Overkill for six fixed roles and
   five surfaces, and it would move the policy out of typed code (where `pnpm typecheck` proves every
   surface is covered) into data. Predicate functions keep the rules greppable and unit-tested.
-- **Route guard only.** Rejected by ADR-0006 — the proxy/route layer is never the sole gate; a
+- **Route guard only.** Rejected by [20260824-migrate-staff-auth-to-better-auth](20260824-migrate-staff-auth-to-better-auth.md) — the proxy/route layer is never the sole gate; a
   server action reachable by a crafted POST must re-check. Both layers, always.
 - **Hide the UI only.** Hiding is a courtesy, not a control: the action must refuse regardless of
   what the client rendered.

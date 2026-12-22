@@ -8,7 +8,7 @@ import { globalDiveSites, globalDiveSiteVersions } from "@/db/schema";
  * templates" page offers.
  *
  * Its own scenario module rather than a block inside `dive-sites.ts`
- * (ADR 20260803-seed-scenario-modules), because these rows are not the demo
+ * (ADR 20261104-seed-is-one-context-and-named-sets), because these rows are not the demo
  * shop's: `global_dive_sites` is DiveDay's own dataset, shared by every shop in
  * the database, and it is seeded once whether or not a demo shop exists. Wiring
  * it into the shop seed is how it came to hold exactly one site.

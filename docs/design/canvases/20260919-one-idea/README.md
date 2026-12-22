@@ -2,7 +2,6 @@
 
 - **Status:** Superseded by ADR 20261001-logbook (H-20261001-staff-app-restart, decided 2026-10-01), which replaced the time-based bar with a nav of sections and the diver sheet with the diver's record. It was Live under **H-20260919-physical-thing-diveday-day: I · Tide**, decided 2026-09-19; read the table below for what shipped and what the restart removed.
 - **Date:** 2026-09-19
-- **ADR:** [20260919-one-idea](../../../architecture/decisions/20260919-one-idea.md)
 - **Published:** https://claude.ai/artifact/8oUihSuV75uRbj8DrJ9EpU (round 3 first, with rounds 2 and 1 below it for the record; the superseded canvas's own page stays at its URL)
 - **Supersedes:** [Nothing to explain](../20260918-nothing-to-explain/README.md) (2026-09-18, rounds 1–2), whose floor and round-2 surface stand and whose three directions and call (H-20260918-three-directions-inset-b) are withdrawn
 
@@ -168,8 +167,8 @@ are not the same size, and two needed nothing:
   day's rhythm, **not** configuration". It never lived behind that name either: Settings carries a
   `SettingsDoorRow` for the site library, the waiver template, promo codes, the team and the
   calendar feed, and none for the fleet, so on a morning with nothing overdue the register was
-  reachable by the search alone — the finding ADR 20260813-more-is-the-shops-other-door retired an
-  earlier nav on. It is `place: "day"` now, beside `divers`, `checkIn`, `walkIn` and `inbox`, which
+  reachable by the search alone — the finding that retired an
+  earlier nav. It is `place: "day"` now, beside `divers`, `checkIn`, `walkIn` and `inbox`, which
   are whole lists too and are the day's for the same reason. A wetsuit goes out at eight and is
   chased at four.
 - **reviews** needed nothing, and that is the finding rather than an absence of one. `place:

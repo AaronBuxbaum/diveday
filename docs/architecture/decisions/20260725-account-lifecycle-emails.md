@@ -5,8 +5,8 @@
 
 ## Context
 
-ADR-0006 accepted password reset/verification as deferred ("ours to build when shops onboard").
-The `/onboard` self-serve flow ([20260718](20260718-demo-mode.md) predates it, but shops have
+The first auth decision accepted password reset/verification as deferred ("ours to build when shops onboard").
+The `/onboard` self-serve flow (shops have
 been signing themselves up for a while with no welcome email, no way to confirm the address they
 typed is real, and no way back in if they forget their password — email support is the only
 recourse today. Meanwhile `docs/engineering/resend-email-runbook.md` and

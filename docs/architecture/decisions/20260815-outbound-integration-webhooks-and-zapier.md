@@ -1,21 +1,7 @@
 # 20260815-outbound-integration-webhooks-and-zapier — Emit signed webhooks and a Zapier trigger app; never consume another system's API
 
-- **Status:** Superseded by [20260827-shop-authorized-provider-connectors](20260827-shop-authorized-provider-connectors.md)
+- **Status:** Accepted for the transport: signed webhooks, at-least-once delivery with backoff and a dead-letter log, one-time OAuth state, token-scoped reads and a private Zapier integration. Its "never consume another system's API" constraint is replaced by [20260827-shop-authorized-provider-connectors](20260827-shop-authorized-provider-connectors.md).
 - **Date:** 2026-08-15
-
-**Superseded 2026-08-27 on its one-directional constraint only.** The transport decisions below —
-HMAC-signed webhooks, at-least-once delivery with backoff and a dead-letter log, one-time OAuth
-state, token-scoped reads, and a private (never publicly listed) Zapier integration — all stand and
-are what shipped. What the successor reverses is "never consume another system's API": DiveDay may
-call a provider's API when a shop has authorized it, on private apps only. The content here is left
-as written, including the constraint that is no longer true, so the reasoning that was correct in
-August stays readable.
-
-**Proposed, deliberately.** This is [roadmap §1](../../product/archive/roadmap-20261110.md#1-data-portability-follow-ons-the-wedge)'s
-"read API + webhooks," which the roadmap already marks **ADR required**. Accepting it is a
-product-owner decision; this record exists so implementation starts from a settled shape instead
-of improvising the transport layer under deadline. [20260815-pos-order-emission-completeness](20260815-pos-order-emission-completeness.md)
-depends on this ADR's event catalog and adds no infrastructure of its own.
 
 ## Context
 

@@ -2,14 +2,13 @@
 
 - **Status:** Accepted 2026-10-03 — **H-20261003-every-layer-stack-run** (Aaron Buxbaum, in session: "remove the handling we added in the past to skip CI for "middle" PRs of a stack and just have it always run")
 - **Date:** 2026-10-03
-- **Supersedes:** [20260919-stack-ci-cancels-superseded-layers](20260919-stack-ci-cancels-superseded-layers.md) (the skip and the cancel; its visual-baseline key stays)
-- **Amends:** [20260821-stacked-pull-requests](20260821-stacked-pull-requests.md), [20260907-a-runner-registers-the-stack](20260907-a-runner-registers-the-stack.md)
+- **Amends:** [20260821-stacked-pull-requests](20260821-stacked-pull-requests.md)
 
 ## Context
 
 Work in this repository is built as GitHub stacks of pull requests, never as independent pull requests cut from `main` side by side (AGENTS.md's *Parallel work*, the **stacked-prs** skill, and the owner's restatement on 2026-10-03).
 
-Since ADR [20260827-stack-ci-skips-the-middle-layers](20260827-stack-ci-skips-the-middle-layers.md), and more so since [20260919-stack-ci-cancels-superseded-layers](20260919-stack-ci-cancels-superseded-layers.md), a stack's middle layers ran nothing: every job in `ci.yml` carried a condition on `github.event.pull_request.stack`, and `scripts/stack-cancel.mjs` cancelled a layer's in-flight run the moment a new layer opened above it. The price, stated in both ADRs, was that a middle layer's green meant "nothing ran", and a layer merged out of order landed without its gate. Every reader of a stack had to remember which layers were real.
+Since 2026-08-27, and more so since 2026-09-19, a stack's middle layers ran nothing: every job in `ci.yml` carried a condition on `github.event.pull_request.stack`, and `scripts/stack-cancel.mjs` cancelled a layer's in-flight run the moment a new layer opened above it. The price, accepted each time, was that a middle layer's green meant "nothing ran", and a layer merged out of order landed without its gate. Every reader of a stack had to remember which layers were real.
 
 The owner asked for that handling to be removed so CI always runs.
 
@@ -29,7 +28,7 @@ The owner asked for that handling to be removed so CI always runs.
 
 ## Consequences
 
-- A stack costs a full gate per layer per push again, which is the cost ADR 20260827-stack-ci-priority first measured. The owner chose that over unrun layers.
+- A stack costs a full gate per layer per push again, which is the cost first measured on 2026-08-27. The owner chose that over unrun layers.
 - A green check on any layer means that layer was tested, so a stack can be merged a layer at a time or atomically without losing a gate.
 - A superseded run on the layer below is no longer cancelled when a layer opens above it; per-ref concurrency still cancels a run superseded by a push to the same branch.
 - `stack.yml` holds no grant that can destroy work.

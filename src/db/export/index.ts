@@ -468,7 +468,7 @@ async function loadShopExportContext(tx: AppTransaction, shopId: string) {
   const paymentByBooking = new Map(paymentEventRows.map((row) => [row.bookingId, row]));
 
   // The diver's link that brought a seat, folded into bookings.csv beside
-  // `party_lead_booking_id` (ADR 20260908-one-hand, decision 6, lever W).
+  // `party_lead_booking_id`.
   const buddyReferralByBooking = new Map(
     (await tx.select().from(bookingReferrals).where(eq(bookingReferrals.shopId, shopId))).map(
       (row) => [row.bookingId, row.referredByBookingId],

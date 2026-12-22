@@ -2,7 +2,6 @@
 
 - **Status:** Accepted 2026-11-05 — Aaron Buxbaum, in session: "I'm totally okay with gh stack sync's approach. We can change our rule."
 - **Date:** 2026-11-05
-- **Supersedes:** [20260907-a-runner-registers-the-stack](20260907-a-runner-registers-the-stack.md)
 - **Amends:** [20260821-stacked-pull-requests](20260821-stacked-pull-requests.md), [20261003-every-stack-layer-runs-ci](20261003-every-stack-layer-runs-ci.md)
 
 ## Context

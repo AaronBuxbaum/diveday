@@ -8,7 +8,7 @@
 JSON-LD already exists on the marketing pages (`SoftwareApplication` on `/`, `FAQPage` on
 `/pricing`), but not on the pages that are actually the product's public surface: a shop's schedule,
 one departure, and a course. The FareHarbor gap audit
-([fareharbor-feature-gaps-20260726.md](../../product/archive/fareharbor-feature-gaps-20260726.md))
+(the FareHarbor gap review)
 called this "cheap, no-risk SEO win once the embed/standalone-page question above is settled
 (structured data belongs on whichever URL is canonical)."
 
@@ -74,8 +74,7 @@ would be strange to fix the machine-readable half and leave every departure titl
   the failure mode.
 - **A sitemap** — out of scope here, and genuinely useful; it belongs with the read-API/webhooks work
   in the roadmap rather than bolted onto this. *(Update: `src/app/sitemap.ts` now publishes exactly
-  the shop-schedule and course pages this ADR gives structured data to — see the SEO & growth work
-  in docs/product/archive/specialist-optimization-audit-20260731.md.)*
+  the shop-schedule and course pages this ADR gives structured data to — see the SEO & growth work.)*
 
 ## Consequences
 

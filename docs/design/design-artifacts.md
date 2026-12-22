@@ -90,6 +90,7 @@ quietly:
   doc-comment obligation below is enforced rather than merely asked for, and code and design are
   joined by something greppable rather than by intent.
 - A canvas whose slices are all `shipped` or `dropped` may not still call itself `Live`.
+- A `Superseded` canvas owes no ADR: the record it argued is deleted with the decision.
 
 That last rule is what stops the most likely end state: a design fully built, its canvas still
 advertising itself as current, and a future session treating a finished picture as an open

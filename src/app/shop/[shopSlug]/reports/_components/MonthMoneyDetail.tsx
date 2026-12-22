@@ -53,7 +53,7 @@ export function MonthDetailLines({
       ) : null}
 
       {/* **Where the month's seats came from, when they came from a
-          person** (ADR 20260908-one-hand, decision 6, lever W). A quiet
+          person**. A quiet
           line on the pattern the partner line above already set. */}
       {report.buddyReferredSeats > 0 ? (
         <p className="mt-1 text-sm text-muted sm:text-end tabular-nums">

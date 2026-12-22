@@ -30,8 +30,7 @@ const stripeEventSchema = z.object({
    * fixture that omits it still parses. The webhook route cross-checks it
    * against which of `STRIPE_WEBHOOK_SECRET`/`STRIPE_TEST_WEBHOOK_SECRET`
    * actually verified the signature, so a correctly-signed test-mode event
-   * can never mutate live payment state (security review finding, docs
-   * product/archive/specialist-optimization-audit-20260731.md §5).
+   * can never mutate live payment state (security review finding).
    */
   livemode: z.boolean().optional(),
   data: z.object({ object: z.record(z.string(), z.unknown()) }),

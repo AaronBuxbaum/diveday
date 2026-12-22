@@ -21,7 +21,7 @@ const ctx = fileScopedShopContext();
  * order it becomes and the discount codes that set what a trip costs (H-20260724-staff-role-reach,
  * ADR 20260724-role-authorization). The Orders index keeps its add panel shut for anyone else
  * before it renders a field, but a page that refuses is not a gate: a form post
- * from a captain's browser reaches `createOrderAction` all the same (ADR-0006).
+ * from a captain's browser reaches `createOrderAction` all the same (ADR 20260824-migrate-staff-auth-to-better-auth).
  *
  * These run the real action against a real seeded shop and pin both halves: the
  * refusal notice, *and* that no order row appeared. There is a second gate

@@ -1,8 +1,7 @@
 # One hand — why DiveDay feels like four products, and four ways to make it one
 
-- **Status:** Live (its ADR is Proposed, pending H-20260908-four-directions-makes-diveday; rounds 2 and 3 drawn 2026-09-09 and round 4 on 2026-09-10, each on the owner's read of the last; round 4's seven slices, 20n–20t, shipped 2026-09-10 as one stack of seven pull requests — the rows below name what each landed in)
+- **Status:** Superseded by ADR [20261001-logbook](../../../architecture/decisions/20261001-logbook.md). The rows below keep what each shipped slice landed in
 - **Date:** 2026-09-08
-- **ADR:** [20260908-one-hand](../../../architecture/decisions/20260908-one-hand.md)
 - **Published:** https://claude.ai/code/artifact/cfd0c597-1a70-4990-a171-4548ebae401f
 
 The thirteenth design canvas. The owner's brief on 2026-09-08: the app is not consistent in voice,

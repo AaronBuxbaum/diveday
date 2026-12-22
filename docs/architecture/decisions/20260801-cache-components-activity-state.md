@@ -1,20 +1,7 @@
 # 20260801-cache-components-activity-state — Audit `/shop/**` staff surfaces for `cacheComponents`'s `<Activity>` state preservation
 
-- **Status:** Superseded (commit 100fcf8, 2026-08-01) — `cacheComponents: true` was reverted the
-  same day. CI on PR #286 failed 22+ pre-existing e2e specs across unrelated surfaces (sign-in,
-  divers, dive-sites, export, manifest, booking, courses, waivers): Activity's `display:none`
-  route retention (below) is real and matches this ADR's analysis, but Playwright's
-  `getByLabel`/`getByText` locators don't reliably filter it out, so the *existing* e2e suite —
-  written before Activity existed — breaks broadly. Migrating that suite to be Activity-aware
-  (Next ships a dedicated `@next/playwright` `instant()` helper and an "optimizer" skill for this)
-  is substantial, dedicated work — a bigger architectural commitment than the "cache 7 marketing
-  pages" task that turned the flag on ever asked for. The staff-surface findings and fixes below
-  remain in the tree (they're good defensive state handling on their own merits) and are active
-  again: `cacheComponents: true` is back on, per the migration plan this ADR called for —
-  20260801-cache-components-e2e-activity-migration.md, now Accepted and landed. That ADR's
-  Outcome section also settled the `getByLabel`/`getByText` discrepancy this ADR's status line
-  flagged from the original CI failure: both were real, plus `getByRole`, contrary to Next's own
-  docs — the e2e fixture now patches all three the same way.
+- **Status:** Accepted 2026-08-01. The flag was reverted the same day and turned back on with [20260801-cache-components-e2e-activity-migration](20260801-cache-components-e2e-activity-migration.md); the findings and fixes below are live.
+- **Amendment (2026-12-10):** fixes 3, 4 and 5 no longer use an effect. `ScheduleBuilder` and `ImportWizard` key their body on `useRouter().bfcacheId` (fresh on a push or replace, kept on Back and Forward), the builder derives its `?add=` panel from the URL, and `CrewSection` draws the crew from the server's props and keys its refusal on the trip id. `CheckpointGapGuard`, `OfflineCheckpointNav` and `PaperWaiverControl` are keyed the same way. Fix 1 (`InlineConfirm`) still uses the `usePathname()` effect.
 - **Amendment (2026-12-10):** fixes 3, 4 and 5 no longer use an effect. `ScheduleBuilder` and
   `ImportWizard` key their body on `useRouter().bfcacheId` (fresh on a push or replace, kept on
   Back and Forward), the builder derives its `?add=` panel from the URL, and `CrewSection` draws

@@ -58,7 +58,7 @@ export const metadata: Metadata = {
  * `/pricing`; this page points there instead. A terms page quoting a stale
  * figure is a worse problem than a terms page that does not quote one.
  *
- * The percent plan's clause (ADR 20261022-pricing-ab-test) does quote
+ * The percent plan's clause (ADR 20261108-configured-pricing) does quote
  * the public rate when one is configured. Other percentage agreements keep
  * their agreed rates rather than inheriting a later public offer.
  * It also covers a shop’s agreed percentage deal when the public offer is monthly-only.

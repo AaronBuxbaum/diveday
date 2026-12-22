@@ -12,7 +12,7 @@ import { StripLegend } from "./StripLegend";
 import { YearStrip, type YearStripCopy } from "./YearStrip";
 
 /**
- * **The shop's year** (ADR 20260908-one-hand, decision 6, lever T): the log read from far enough
+ * **The shop's year**: the log read from far enough
  * away. The printed card this data draws leaves the shop, so the figure a shop would least like a
  * stranger to read is absent from the read itself rather than filtered out at the last surface —
  * see `getShopYear` in `src/features/reports/reporting/store.ts`.

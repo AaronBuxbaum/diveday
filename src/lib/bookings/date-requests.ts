@@ -203,8 +203,7 @@ export function groupDateRequests<T>(
  * the 4th" ends in a departure on the 4th rather than a note somewhere.
  *
  * Here rather than beside the Requests page's own row, because the week's
- * "Asked for" section offers the same act (ADR 20260919-one-idea, slice 23f)
- * and two surfaces building this URL by hand is how one of them comes to open
+ * "Asked for" section offers the same act, and two surfaces building this URL by hand is how one of them comes to open
  * the builder on the wrong day or drop the interests.
  */
 export function addDepartureHref(

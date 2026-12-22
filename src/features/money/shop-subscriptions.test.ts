@@ -478,7 +478,7 @@ describe("setShopFreeTerm", () => {
   });
 });
 
-describe("the pricing plan (ADR 20261022-pricing-ab-test)", () => {
+describe("the pricing plan (ADR 20261108-configured-pricing)", () => {
   const ON = { monthlyCents: 9900, basisPoints: 300 };
 
   async function slugOf(db: AppDb, shopId: string): Promise<string> {

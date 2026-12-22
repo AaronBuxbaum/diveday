@@ -83,8 +83,7 @@ export const POST = webhookRoute({
     // The only observability this endpoint has: one line per delivery naming the
     // event id/type/connected account, and one more per outcome below —
     // including a `null`/refused handler result, which is otherwise a silent
-    // 200 with no trace anywhere (docs product/archive/
-    // specialist-optimization-audit-20260731.md §7).
+    // 200 with no trace anywhere.
     log("stripe_webhook.event_received", "info", {
       eventId: event.id,
       eventType: event.type,

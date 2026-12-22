@@ -249,8 +249,7 @@ export async function buildArrivalDesk({
           sendFailedLabel={t("checkIn.sendFailed")}
         />,
       );
-      // **The paper pass, on the arrived and cleared row and nowhere else** (ADR 20260908-one-hand,
-      // decision 6, lever X): for the diver at the desk with no phone, the moment just after their
+      // **The paper pass, on the arrived and cleared row and nowhere else**: for the diver at the desk with no phone, the moment just after their
       // name is ticked.
       if (ready) {
         below.set(

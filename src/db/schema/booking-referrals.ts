@@ -4,8 +4,7 @@ import { appNowTimestamp, sameShopKey } from "./columns";
 import { shops } from "./core";
 
 /**
- * **Which diver's link brought this seat** (ADR 20260908-one-hand, decision 6,
- * lever W: the buddy seat).
+ * **Which diver's link brought this seat**.
  *
  * Why, at length: `docs/engineering/code-notes/db-schema-bookings.md`, "bookingReferrals".
  */

@@ -41,8 +41,7 @@ the day isn't wasted:
 - **Seeded, realistic trip** with a blocked diver and a stale-readiness case already in place
   (rehearsed beforehand as part of V-04's dry run).
 - **The printed fallback** in hand — the print/PDF manifest is part of the script, not an
-  afterthought ([manifest-live-first ADR](../../architecture/decisions/20260718-manifest-live-first.md),
-  [offline snapshots ADR](../../architecture/decisions/20260718-offline-manifest-snapshots.md)).
+  afterthought ([offline snapshots ADR](../../architecture/decisions/20260718-offline-manifest-snapshots.md)).
 - **Recording plan:** screen recording on-device, photos of the phone in glare, notes template
   matching the V-02 evidence list (freshness shown, reconciliation results, findings).
 - **The stop rule** already understood: what the crew does when the device copy is missing,
@@ -78,7 +77,7 @@ shop's counter staff:
 Per course the shop actually sells: prerequisites and proof, instructor ratios, DSD/intro rules
 (the no-C-card path), age minimums and junior handling, medical triggers, refresher policy (the
 "refresher due" framing — see the
-[certification-expiry ADR](../../architecture/decisions/20260723-certification-expiry-date-only.md)),
+[certification-expiry ADR](../../architecture/decisions/20260821-a-card-does-not-expire.md)),
 and the exception process (who may waive what, recorded how).
 
 ## H-20260730-nitrox-fill-station-procedure / V-05 — nitrox (only when a shop fills)

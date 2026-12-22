@@ -55,12 +55,14 @@ describe("check-adrs", () => {
   it("accepts a status that begins with a known word, and refuses one that does not", () => {
     expect(
       run({
-        "20261010-a.md": adr("20261010-a — A", { status: "Superseded by 20261011-b" }),
+        "20261010-a.md": adr("20261010-a — A", { status: "Accepted, amended 2026-11-05" }),
       }).status,
     ).toBe(0);
-    expect(run({ "20261010-a.md": adr("20261010-a — A", { status: "Draft" }) }).stderr).toContain(
-      "status must begin with Proposed, Accepted, Deprecated, Superseded",
-    );
+    for (const status of ["Draft", "Superseded by 20261011-b", "Deprecated"]) {
+      expect(run({ "20261010-a.md": adr("20261010-a — A", { status }) }).stderr).toContain(
+        "status must begin with Proposed, Accepted; delete a superseded or withdrawn record",
+      );
+    }
   });
 
   it("refuses a date that is not ISO", () => {
