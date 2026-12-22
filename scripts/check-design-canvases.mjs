@@ -24,7 +24,7 @@ import process from "node:process";
  *   product moves. Authority expires per slice, so that table is the only record of which surfaces
  *   the canvas may still speak for; the rules it is held to are beside the code that reads it below.
  *
- * A Superseded canvas owes no ADR: it was deleted with its decision. Nothing here reads the
+ * A Superseded canvas whose record is deleted owes no ADR. Nothing here reads the
  * artboards: a picture is not checkable, which is why the ADR and not the canvas is normative.
  */
 
@@ -89,9 +89,11 @@ for (const canvas of canvases) {
   }
 
   const adr = readme.match(/architecture\/decisions\/([0-9a-z-]+)\.md/)?.[1];
-  const retired = status?.startsWith("Superseded");
+  const retired =
+    status?.startsWith("Superseded") &&
+    !(await stat(path.join(DECISIONS, `${canvas}.md`)).catch(() => null));
   if (retired) {
-    // Its record may be deleted with the decision it argued, so there is no ADR to hold code to.
+    // Its record was deleted with the decision it argued, so there is no ADR to hold code to.
   } else if (!adr) {
     failures.push(`${label}/README.md: must link the ADR whose decisions these pictures argue`);
   } else {
