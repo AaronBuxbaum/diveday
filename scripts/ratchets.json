@@ -421,7 +421,6 @@
     "src/db/trips/trips-series.ts": 1496,
     "src/db/waivers/waiver-issue.ts": 1202,
     "src/db/waivers/waivers-completion.ts": 1204,
-    "src/features/bookings/seat-claims/store.ts": 902,
     "src/features/people/divers/store.test.ts": 2768,
     "src/lib/boarding/offline-manifests.ts": 1189,
     "src/lib/waivers/waivers.ts": 1299
@@ -503,9 +502,15 @@
         "files": {
           "src/app/(token)": "21245 -> 21304"
         }
+      },
+      {
+        "why": "The diver's page can take the rest of a deposit fare: a button, its action and its test (#5107)",
+        "files": {
+          "src/app/(token)": "21304 -> 21339"
+        }
       }
     ],
-    "src/app/(token)": 21304,
+    "src/app/(token)": 21339,
     "src/app/s": 19304
   },
   "voice": {
