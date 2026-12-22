@@ -2,7 +2,6 @@
 
 - **Status:** Accepted
 - **Date:** 2026-10-17
-- **Supersedes:** [20260814-a-date-request-is-a-course-inquiry](20260814-a-date-request-is-a-course-inquiry.md) and [20260816-trip-invitations-are-outreach](20260816-trip-invitations-are-outreach.md)
 - **Amends:** [20260719-trip-waitlist](20260719-trip-waitlist.md) (party rule stands), [20260727-last-minute-fill-promos](20260727-last-minute-fill-promos.md) (the list half), [20260827-the-departure-is-two-working-surfaces](20260827-the-departure-is-two-working-surfaces.md) (the groups under Divers), [20260902-sender-standards-for-ses](20260902-sender-standards-for-ses.md) (mail class, H-20261005-one-interest-table-names), [20261005-optional-shop-features](20261005-optional-shop-features.md) (the switches gate scopes)
 
 ## Context

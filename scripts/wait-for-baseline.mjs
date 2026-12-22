@@ -25,7 +25,7 @@
 // fork point from the default branch, which `main`'s own run published long
 // ago, so there is nothing left to wait for: every key this script is handed
 // is either already in the bucket or never coming (ADR
-// 20260919-stack-ci-cancels-superseded-layers). The walk below is what remains,
+// 20261003-every-stack-layer-runs-ci). The walk below is what remains,
 // and it was always the half that ran on every event.
 //
 // Two rules, in order of importance:

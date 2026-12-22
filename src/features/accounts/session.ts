@@ -21,7 +21,7 @@ import {
 /**
  * Server-side staff gate for /shop surfaces. The proxy already blocks these
  * routes at the edge; this is the inner layer that server code must still
- * call (ADR-0006).
+ * call (ADR 20260824-migrate-staff-auth-to-better-auth).
  *
  * **Every call re-reads the account live**, not only the H-20260724-staff-role-reach
  * role-specific gates. Sessions are better-auth database sessions

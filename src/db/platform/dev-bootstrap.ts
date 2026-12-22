@@ -41,9 +41,7 @@ export async function isDemoShopSeeded(db: DbExecutor): Promise<boolean> {
 }
 
 /**
- * Cold-start seed/backfill fast path (audit: docs/product/archive/
- * specialist-optimization-audit-20260731.md §7 "Trim production cold-start
- * work"). Every cold start used to unconditionally open a transaction, take
+ * Cold-start seed/backfill fast path. Every cold start used to unconditionally open a transaction, take
  * a cross-process advisory lock, and run three scans of seed/index.ts's checks —
  * on a long-lived, already-seeded database (the overwhelmingly common case
  * once the demo shop exists) that work is pure waste repeated on every new

@@ -73,7 +73,7 @@ export type FirstRunChecklistCopy = {
 /**
  * The fix on the **one** step that cannot be the row itself: Stripe's, whose anchor has to do a
  * full navigation (see its row below). Every other open step ends in nothing at all — the row is
- * the door, and `LedgerRow` draws that chevron itself (ADR 20260911-clear-the-deck).
+ * the door, and `LedgerRow` draws that chevron itself.
  */
 function StepDoorLabel({ label }: { label: string }) {
   return (
@@ -123,8 +123,7 @@ function ChecklistStep({
           >
             {actionLabel}
           </Link>
-        ) : // **Nothing: the row is the door** (ADR 20260911-clear-the-deck,
-        // the floor's first row).
+        ) : // **Nothing: the row is the door**.
         null
       }
       {...door}

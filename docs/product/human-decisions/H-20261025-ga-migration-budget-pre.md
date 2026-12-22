@@ -23,6 +23,6 @@ One scheduled hardening sprint at each GA, or opportunistic upgrades — and the
 
 ## Unblocks / follow-up
 
-A scheduled check watching the four GA dates is the buildable half; see [roadmap P2](../archive/roadmap-20261110.md#p2--when-parallelism-or-scale-proves-the-need).
+A scheduled check watching the four GA dates is the buildable half.
 
 Part of the [human decision log](README.md#decision-register).

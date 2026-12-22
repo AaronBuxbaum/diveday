@@ -4,7 +4,7 @@ import type { JsonLdObject } from "@/lib/public-site/structured-data";
 
 /**
  * The home page's `SoftwareApplication` graph, for the configured offer (ADR
- * 20261022-pricing-ab-test).
+ * 20261108-configured-pricing).
  */
 export function homeSoftwareJsonLd(offer: PlanTerms): JsonLdObject {
   return {

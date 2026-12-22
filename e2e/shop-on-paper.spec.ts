@@ -14,7 +14,7 @@ const showCopy = staffTranslator("en-US")("print.sheet.pass.show");
 test.describe.configure({ timeout: 60_000 });
 
 /**
- * **The shop on paper** — ADR 20260908-one-hand, decision 6, lever X.
+ * **The shop on paper**.
  *
  * The paper pass, printed at the counter for a diver without a phone. What is
  * worth driving in a browser is the part no unit test can reach: that the

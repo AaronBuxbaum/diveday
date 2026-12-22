@@ -1,9 +1,8 @@
 # UX personas — the standing eval frame
 
 Fifteen personas plus two cross-cutting lenses, distilled from the 2026-07-30 frontend review
-(archived at [archive/ux-personas-20260730-findings.md](archive/ux-personas-20260730-findings.md))
 into evergreen guidance. Use this doc to evaluate *new* UX work — "how does this land for Nadia?"
-— not to look up what was already fixed. The original [story backlog](archive/story-backlog-20261110.md) is historical. Current follow-on
+— not to look up what was already fixed. Current follow-on
 work lives in scoped GitHub issues, each naming the persona it serves.
 
 **What each persona can do** is written as numbered stories in [stories/](stories/README.md), each
@@ -246,7 +245,5 @@ feature to an already-overloaded route.
 
 ---
 
-*This document supersedes the persona narratives in the archived 2026-07-30 review
-([archive/ux-personas-20260730-findings.md](archive/ux-personas-20260730-findings.md)), rewritten
-as standing guidance rather than a dated bug list. Update it only when a persona's actual needs or
+*This is standing guidance, not a dated bug list. Update it only when a persona's actual needs or
 context change — new findings against these personas belong in scoped GitHub issues, not here.*

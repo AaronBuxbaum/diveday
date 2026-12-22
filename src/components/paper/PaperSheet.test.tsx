@@ -5,8 +5,7 @@ import { PAPER_PASS_PAPER, PRINT_SHEET_BOX_MM } from "@/lib/platform/print-sheet
 import { PaperSheet, SheetMark } from "./PaperSheet";
 
 /**
- * What every sheet composes, whatever is printed on it (ADR 20260908-one-hand,
- * decision 6, lever X).
+ * What every sheet composes, whatever is printed on it.
  */
 
 afterEach(cleanup);

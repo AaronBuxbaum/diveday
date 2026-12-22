@@ -20,8 +20,7 @@ includes(
 // **The phone's way to a destination is the search now**, so the rule moved
 // with the surface rather than leaving with it. This needled the phone dock's
 // tab labels at 16px, on the grounds that a destination label is a control's
-// own label; the dock went with the nav of nouns (ADR 20260919-one-idea, slice
-// 23b) and the palette's field is what a thumb types into instead. 16px is
+// own label; the dock went with the nav of nouns and the palette's field is what a thumb types into instead. 16px is
 // also what keeps iOS from zooming the page when the field takes focus, which
 // on a search a staffer opens one-handed is the difference between finding a
 // diver and losing your place.

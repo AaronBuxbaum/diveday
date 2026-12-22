@@ -460,7 +460,7 @@ describe("the stage chip (slice 16c)", () => {
 });
 
 /**
- * **The door** — ADR 20260911-clear-the-deck §1, the floor's first row: *a row's own tap is its
+ * **The door** — *a row's own tap is its
  * only door; a trailing verb, where one exists, is the fix and nothing else.*
  */
 describe("a row that is only a door", () => {
@@ -542,8 +542,7 @@ describe("a row that is only a door", () => {
 });
 
 /**
- * **What today made** — the evening's one money reading (ADR 20260919-one-idea, decision I · Tide:
- * "money is what the day made").
+ * **What today made** — the evening's one money reading.
  */
 describe("what today made", () => {
   const takings = (over: Partial<DayTakingsReading> = {}): DayTakingsReading => ({

@@ -1008,8 +1008,7 @@ as a row of links.
 ## The rungs, as they ship
 
 The system sheet of [ADR 20260901-diveday-reimagined](../architecture/decisions/20260901-diveday-reimagined.md)
-set the parts' sizes on 2026-09-02, and Tide's surface
-([ADR 20260919-one-idea](../architecture/decisions/20260919-one-idea.md), decision I) re-cut the
+set the parts' sizes on 2026-09-02, and Tide's surface re-cut the
 radii on 2026-09-19. They are these now:
 
 - **Radius**, Tide's ladder: control 12 (`rounded-lg`, `--radius`) · inset 12 (`rounded-inset`,
@@ -1176,7 +1175,7 @@ concept.
 Dropdown panels are one column, one item per row, `whitespace-nowrap`. A multi-column menu wraps
 short labels onto two lines and strands the odd item of an odd-length group in a column of its own,
 which reads as a layout bug rather than a menu. The "More" menu in `ShopNavLinks.tsx` that taught
-this left with the nav of nouns (ADR 20260919-one-idea, slice 23b). The two menus in the staff
+this left with the nav of nouns. The two menus in the staff
 chrome now are the phone tab bar's More menu in `src/components/ShopSectionNav.tsx` (the sections
 the four tabs leave out, read from `src/lib/platform/staff-destinations.ts`) and
 `src/components/ShopIdentityMenu.tsx` (calendar feed, language and sign-out). Both are one column.

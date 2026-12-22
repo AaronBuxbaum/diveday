@@ -5,8 +5,7 @@
 
 ## Context
 
-[20260919-stack-ci-cancels-superseded-layers](20260919-stack-ci-cancels-superseded-layers.md) keyed
-every stacked layer's visual baseline to the stack's fork point from `main`, so no layer waited on
+Until then every stacked layer's visual baseline was keyed to the stack's fork point from `main`, so no layer waited on
 another. Its cost showed on 2026-10-12: with nineteen layers open, each upper layer reported about
 926 changed captures, most of them other layers' work (747 of one layer's 776 were a banner copy
 edit two layers down). Sessions spent millions of tokens working out which layer moved which

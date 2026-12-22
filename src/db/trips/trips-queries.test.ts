@@ -674,7 +674,7 @@ describe("listShopDayDepartures", () => {
  * The storefront's shelf may only promise a date a diver can turn up to, so it
  * skips private sessions; the shop's own roster must see them, because a course
  * booked out to one family is scheduled and its staff must not read "Not
- * scheduled" on the morning it runs (ADR 20260919-one-idea, slice 23g).
+ * scheduled" on the morning it runs.
  *
  * The scope had no test at all until this — the public filter was a bare
  * `eq(trips.isPrivate, false)` justified only in prose, so reusing the reader

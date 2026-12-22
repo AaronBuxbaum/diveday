@@ -5,8 +5,7 @@ evening close-out. Today reads every other module: readiness, roll call, crew, g
 messages, reviews, the forecast. That is why it sits above them as a feature instead of in
 `src/db` and `src/lib`.
 
-Decision records: [20260720-today-work-queue](../../../../docs/architecture/decisions/20260720-today-work-queue.md),
-[20260804-day-closeout](../../../../docs/architecture/decisions/20260804-day-closeout.md).
+Decision records: [20260720-today-work-queue](../../../../docs/architecture/decisions/20260720-today-work-queue.md).
 Module shape: [20260730-feature-module-contracts](../../../../docs/architecture/decisions/20260730-feature-module-contracts.md).
 
 ## Owns
@@ -50,7 +49,6 @@ index.
 
 ## Invariants
 
-- **One detector** (ADR 20260804-day-closeout): Today, the close-out and the board read the same
+- **One detector**: Today, the close-out and the board read the same
   roll-call gaps, never a second opinion of them.
-- **Closing the day is a recorded act, never a gate.**
 - **Codes, not sentences**: the readers return codes and `Copy`; the page words them.

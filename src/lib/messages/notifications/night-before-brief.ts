@@ -14,7 +14,7 @@ import { cachedListFormat } from "@/lib/time/intl-cache";
  * conditions, the packing list, the dock-call time — into a warm, plain-language
  * brief. The DB layer (`src/features/messages/reminders.ts`) gathers the inputs; this file lays
  * them out into text, in the recipient shop's locale (docs ADR
- * 20260731-notification-locale — this and `email.ts` are the terminal renderer
+ * 20260731-per-person-notification-locale — this and `email.ts` are the terminal renderer
  * for their content, so unlike most of `src/lib` they resolve their own words
  * rather than handing back a code for `src/app` to translate).
  */

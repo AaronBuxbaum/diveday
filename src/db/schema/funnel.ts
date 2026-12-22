@@ -51,7 +51,7 @@ export const setupRequests = pgTable(
     receiptProviderMessageId: varchar("receipt_provider_message_id", { length: 256 }),
     receiptErrorCode: text("receipt_error_code").$type<SetupReceiptError>(),
     /**
-     * The pricing arm shown (ADR 20261022-pricing-ab-test), from the `dd_pricing` cookie; null while
+     * The pricing arm shown (ADR 20261108-configured-pricing), from the `dd_pricing` cookie; null while
      * the test is off.
      */
     pricingPlan: pricingPlan("pricing_plan"),

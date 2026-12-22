@@ -307,7 +307,7 @@ export async function markCheckoutPaidBySessionId(
     const allocation = allocateSettledTotal(shares, attributableCents);
     const taxAllocation = allocateSettledTotal(shares, updated.taxCents ?? 0);
     // A seat cancelled after the session opened: `setBookingPaymentIfNotFinal` re-checks under its lock
-    // (ADR 20260727-diver-self-service-cancel).
+    // (ADR 20260821-the-diver-may-release-their-own-seat).
     for (const [bookingId, amountCents] of allocation) {
       await tx
         .update(checkoutBookingsOfEitherPurpose)

@@ -25,7 +25,7 @@ service until something other than the web app needs one ([ADR-0001](decisions/0
 | Claude assists | Anthropic API via `@anthropic-ai/sdk` behind `src/lib/ai/claude/`, run through `runAssist` in `src/features/ai/assists/store.ts`; dark without a key | [20261018 Claude assists](decisions/20261018-claude-assists.md) |
 | Lint/format | Biome | [0002](decisions/0002-toolchain.md) |
 | Unit tests | Vitest + Testing Library, MSW for real fetch boundaries; coverage-v8 floors on the safety files, fast-check rule tests, breakage drills on changed money and safety lines | [0002](decisions/0002-toolchain.md), [20260719 MSW scope](decisions/20260719-msw-offline-sync-only.md), [20261015 coverage floors](decisions/20261015-coverage-and-mutation-testing.md), [20261122 breakage drills](decisions/20261122-diff-mutation-testing.md), [20261122 property tests](decisions/20261122-property-tests-with-fast-check.md) |
-| E2E tests | Playwright flows + reg-suit visual regression (the axe scans were removed 2026-10-24) | [0002](decisions/0002-toolchain.md), [20260729 reg-suit](decisions/20260729-reg-suit-visual-regression.md), [20260719 MSW scope](decisions/20260719-msw-offline-sync-only.md), [20260801 axe scans](decisions/20260801-axe-core-playwright-a11y-scans.md) |
+| E2E tests | Playwright flows + reg-suit visual regression | [0002](decisions/0002-toolchain.md), [20260729 reg-suit](decisions/20260729-reg-suit-visual-regression.md), [20260719 MSW scope](decisions/20260719-msw-offline-sync-only.md) |
 | Package manager | pnpm | [0002](decisions/0002-toolchain.md) |
 
 ⚠️ Next.js 16 differs from most training data — read the guides in `node_modules/next/dist/docs/`
@@ -90,7 +90,7 @@ obvious cleanup targets and are not — do not re-litigate them without new evid
   instances remain available for tests that need them. See [testing](../engineering/testing.md).
 - **The `src/lib` dive-site helpers stay split** (`dive-site-media` / `-map` / `-landmarks`) —
   small, live, single-purpose; consolidating them is churn without payoff.
-- **Superseded ADRs are retained**, never deleted — see [decisions/README.md](decisions/README.md).
+- **A superseded ADR is deleted in the change that supersedes it** (git keeps the text) — see [decisions/README.md](decisions/README.md).
 
 ## Deferred decisions
 
@@ -101,7 +101,7 @@ future agents start from context, not from scratch:
 | --- | --- | --- |
 | E-signature approach | M3 | In-house typed consent now; vendor adapter later ([20260718](decisions/20260718-waiver-signature-retention.md)) |
 | Payments | M7 | Stripe Connect (Standard), settled: [20260719](decisions/20260719-stripe-connect-orders.md) |
-| Phone-to-phone manifest sync | none | rejected: one phone runs the roll call ([20260727](decisions/20260727-p2p-manifest-sync-i4pf0w.md)) |
+| Phone-to-phone manifest sync | none | rejected: one phone runs the roll call ([20261222](decisions/20261222-one-local-first-deck.md)) |
 
 ## Cross-cutting rules
 

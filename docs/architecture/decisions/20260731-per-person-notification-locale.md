@@ -5,7 +5,7 @@
 
 ## Context
 
-[20260731-notification-locale](20260731-notification-locale.md) localized every transactional email
+An earlier change localized every transactional email
 and SMS DiveDay sends, and picked **the shop's `default_locale`** as the language for all of them.
 Its reasoning was sound at the time and is worth quoting rather than paraphrasing: "DiveDay stores
 no per-person language preference, so the shop's own locale is the only signal available at send
@@ -96,7 +96,7 @@ the pre-existing behaviour.
 
 ## Alternatives considered
 
-- **Leave it as the shop's locale (the status quo, 20260731-notification-locale).** Rejected on the
+- **Leave it as the shop's locale (the status quo).** Rejected on the
   evidence its own consequence section asked for: the premise "the shop's locale is the only signal
   available" stops being true the moment a column exists, and Ingrid is a real, common case rather
   than an edge one. Every shop with international divers has this problem, and it is invisible to
@@ -120,10 +120,9 @@ the pre-existing behaviour.
 
 ## Consequences
 
-- [20260731-notification-locale](20260731-notification-locale.md) is superseded by this record. Its
-  localization work — the `Notification.locale` field, `diverTranslator` in `email.ts`, the
+- The earlier localization work — the `Notification.locale` field, `diverTranslator` in `email.ts`, the
   `REMINDER_ACTION` code list, `Intl.ListFormat`, the
-  English-only `new_account_alert` — all stands unchanged. Only its "the shop's locale is the only
+  English-only `new_account_alert` — all stands unchanged: `email.ts`, `reminders.ts` and `night-before-brief.ts` resolve their own words through `diverTranslator` because nothing downstream renders an email or a text, the one exception to "`src/lib` and `src/db` return codes". Only its "the shop's locale is the only
   signal" premise is replaced.
 - A diver's language is now personal data on `people`, alongside their email, phone, and emergency
   contact. It is covered by the same soft-delete, shop scoping, and export rules as the rest of that

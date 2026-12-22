@@ -27,7 +27,7 @@ import { at, nextCreatedAt } from "./clock";
  * Constraints this scenario has to keep:
  *
  * - **Its own departure, never a diver added to a seeded boat** (ADR
- *   20260803-seed-scenario-modules). The other fixtures pin exact seat counts
+ *   20261104-seed-is-one-context-and-named-sets). The other fixtures pin exact seat counts
  *   and exact blocker stacks; borrowing one of their boats would break them.
  * - **Short, not due.** Four days out with a 48-hour window leaves the decision
  *   two days ahead of the fleet's frozen clock, so the demo shows the working

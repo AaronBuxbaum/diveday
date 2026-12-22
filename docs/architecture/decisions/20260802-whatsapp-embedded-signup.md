@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-08-02
-- **Supersedes:** [20260802-whatsapp-cloud-api-per-shop](20260802-whatsapp-cloud-api-per-shop.md)
+- **Amends:** [20260802-whatsapp-cloud-api-per-shop](20260802-whatsapp-cloud-api-per-shop.md) (onboarding)
 
 ## Context
 

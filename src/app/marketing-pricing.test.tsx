@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { requestWith } from "@/test/harness";
 
 /**
- * The marketing pages outside `/pricing` for the configured offer (ADR 20261022-pricing-ab-test):
+ * The marketing pages outside `/pricing` for the configured offer (ADR 20261108-configured-pricing):
  * `/about`, `/product`, a feature page, the switching hub and a switching guide, and the home
  * page's structured data.
  */

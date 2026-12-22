@@ -7,7 +7,7 @@ import type { DiverMessageKey, DiverTranslator } from "./messages";
  * never earlier. Consumed by both the reminder email
  * (`src/lib/messages/notifications/email.ts`) and the reminder SMS (`src/features/messages/reminders.ts`),
  * so the same imperative reads identically in both channels (docs ADR
- * 20260731-notification-locale).
+ * 20260731-per-person-notification-locale).
  */
 const REMINDER_ACTION_KEYS: Record<ReminderActionCode, DiverMessageKey> = {
   waiver_pending: "notifications.reminderAction.waiverPending",

@@ -10,8 +10,8 @@ sell courses from a real page — hero photography, a day-by-day plan, what the 
 FAQ, and a way to book. Competitors ship this; we could not depict any of it.
 
 Two questions had to be settled together. How structured is the content — a page builder, or named
-fields? And where do the photos live, given that 20260719-card-photo-only deliberately removed
-free-form image URLs from the certification forms?
+fields? And where do the photos live, given that the certification forms deliberately take
+no free-form image URLs?
 
 ## Decision
 
@@ -48,7 +48,7 @@ free-form image URLs from the certification forms?
 - **Course media reuses the storage seam with its own key prefix.** `storeCourseImage` sits beside
   `storeCardImage` in `src/lib/platform/storage/`, sharing validation (≤5 MB, JPG/PNG/WebP/HEIC) and writing
   under `courses/` rather than `cards/`.
-- **Course pages may carry image URLs; cards still may not.** 20260719-card-photo-only stands for
+- **Course pages may carry image URLs; cards still may not.** [20260804-card-evidence-is-the-number](20260804-card-evidence-is-the-number.md) stands for
   certification evidence. Marketing photos are not evidence: a template ships bundled art as a
   root-relative path, and a shop that already hosts its photography should not have to re-upload it.
   `splitCourseImageUrls` therefore accepts a `/path` or an HTTP(S) link and rejects everything else.

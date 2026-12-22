@@ -7,8 +7,7 @@ import { formatTime } from "@/lib/time/format";
 
 /**
  * **What today made** — the evening's one money reading, above the closing
- * block (ADR 20260919-one-idea, decision I · Tide: "a boat is a moment on the day … and money is
- * what the day made").
+ * block.
  *
  * **A reading, not an act, and that is why it sits here.** `ClosingBlock`'s
  * charter is two things and nothing else — the leftovers, each with its own

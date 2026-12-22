@@ -45,7 +45,7 @@ export function isCallOutcome(value: unknown): value is CallOutcome {
  *   when a seat frees, which is the only thing a wait-list entry is for.
  * - `interest` — `interests_scope_columns` refuses a date interest
  *   that names neither a course nor an interest (ADR
- *   20260814-a-date-request-is-a-course-inquiry).
+ *   20261017-one-interest-with-a-scope).
  */
 export type CallRequirement = "departure" | "email" | "interest";
 

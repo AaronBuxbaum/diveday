@@ -90,7 +90,7 @@ describe("pushDepartureRows", () => {
     const prep = actions[0];
     expect(prep?.detail).toBe("Missing a rental size.");
     expect(prep?.actionLabel).toBe("Open prep list");
-    // The packing list reads on the departure (ADR 20260919-one-idea, slice 23c).
+    // The packing list reads on the departure.
     expect(prep?.href).toBe("/shop/blue-mantis/trips/t1/prep#packing-list");
     expect(actions[1]?.detail).toBe("Not asked about kit.");
     // Two divers with no contact share one row naming both.

@@ -226,8 +226,7 @@ export function buildThreadSteps(input: {
   coral moment is the waiver page's completed state (decision 6), and one moment does not fire
   twice.
 - Day-of details absorbs recency, note and hotel pickup (a support-needs question was removed
-  2026-10-03 at the owner's request — ADR 20260827-support-needs-are-a-record-about-the-dive is
-  deprecated); **the step counts, and settles when the recency question is answered** (pickup and
+  2026-10-03 at the owner's request); **the step counts, and settles when the recency question is answered** (pickup and
   note stay optional within it and never gate settling), so
   the figure can always fill. Packing renders in the prep state from booking onward (today's
   behavior); the dock-call line leads the page from 00:00 shop-time on the trip's start date

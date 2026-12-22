@@ -345,7 +345,7 @@ function storedPricing(row: ShopSubscriptionRow | null): StoredPricing | null {
   };
 }
 
-/** The plan and numbers this shop is on now (ADR 20261022-pricing-ab-test). */
+/** The plan and numbers this shop is on now (ADR 20261108-configured-pricing). */
 export function shopPricing(row: ShopSubscriptionRow | null, config: PricingConfig): PlanTerms {
   return effectivePricing({
     stored: storedPricing(row),

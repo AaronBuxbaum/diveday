@@ -5,7 +5,7 @@ import type { SetupCurrentSystem } from "@/lib/shop-setup/setup-requests";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import type { NotificationEmail } from "./email";
 
-// i18n-exempt-file: the terminal email renderer words its own text per recipient locale (ADR 20260731-notification-locale); values are escaped.
+// i18n-exempt-file: the terminal email renderer words its own text per recipient locale (ADR 20260731-per-person-notification-locale); values are escaped.
 
 type NewAccountAlertEmailInput = {
   ownerName: string;
@@ -18,7 +18,7 @@ type NewAccountAlertEmailInput = {
 /**
  * Internal — lands in the founder's alert inbox, not a diver's or shop's, so
  * it stays English on purpose rather than following the shop's locale (docs
- * ADR 20260731-notification-locale): there is no shop-owner or diver
+ * ADR 20260731-per-person-notification-locale): there is no shop-owner or diver
  * recipient here to speak to in their own language.
  */
 export function newAccountAlertEmail(input: NewAccountAlertEmailInput): NotificationEmail {

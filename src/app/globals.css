@@ -932,8 +932,7 @@ body {
  * `--dock-clearance` lived here: 56px of tab row, a hairline, and the device's
  * home-indicator inset, held off the foot of every staff page, every sticky
  * form action row and every fixed toast, and zeroed again at `lg` and on the
- * live manifest. The dock left with the nav of nouns (ADR 20260919-one-idea,
- * slice 23b), and a variable nothing sits above is a band of dead space at the
+ * live manifest. The dock left with the nav of nouns, and a variable nothing sits above is a band of dead space at the
  * bottom of every phone screen in the shop — so it left too, along with the
  * `var(--dock-clearance, 0rem)` each of those three surfaces asked it for.
  */
@@ -1391,7 +1390,7 @@ select:not([multiple]):not([size]):dir(rtl) {
 }
 
 /*
- * **Paper is one face** — ADR 20260908-one-hand, decision 6, lever X; issue
+ * **Paper is one face** — issue
  * #2745.
  *
  * Every document the app prints is a `PaperSheet` behind `SheetDocument`: the

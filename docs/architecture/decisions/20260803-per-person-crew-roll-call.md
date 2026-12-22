@@ -8,8 +8,7 @@
 
 ## Context
 
-[20260802-crew-roll-call-attestation](20260802-crew-roll-call-attestation.md) shipped the interim
-slice DOM-H1 called for: a per-checkpoint **count** of crew aboard that stops a checkpoint reading
+The interim slice DOM-H1 called for shipped first: a per-checkpoint **count** of crew aboard that stops a checkpoint reading
 complete with a divemaster still down. It says plainly what it is not — "a count, not a per-person
 roll call" — and names the follow-on: *"this table stays as the count-level record and a per-person
 subject model is added beside it; that work needs DOM-M3 first."*

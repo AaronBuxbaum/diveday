@@ -13,7 +13,7 @@ For `src/db/` and `drizzle/`; the rules themselves are in `.claude/rules/db.md`.
   or `@/db/seed`; edit the sibling.
 - **Demo/seed data**: a new `src/db/seed/<scenario>.ts` plus one line in `src/db/seed/index.ts`'s
   orchestrator — never wedge rows into an existing scenario, which is how that file became the
-  repo's top conflict magnet (ADR 20260803-seed-scenario-modules). Do **not** seed a failure state
+  repo's top conflict magnet (ADR 20261104-seed-is-one-context-and-named-sets). Do **not** seed a failure state
   into blue-mantis (see the e2e rules: trouble states are seeded through
   a fact on `/api/test/shop`); `src/db/seed/front-desk.ts` says so at the row it deliberately
   seeds `succeeded`.

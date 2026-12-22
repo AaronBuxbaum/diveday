@@ -86,7 +86,7 @@ async function pay(db: AppDb, shopId: string, bookingId: string, amountCents: nu
 }
 
 /**
- * **The shop's year** (ADR 20260908-one-hand, decision 6, lever T). Built on a
+ * **The shop's year**. Built on a
  * shop of its own rather than the demo fixture: the year is a read over
  * *every* departure a shop ever ran, so a seeded back-fill would make "the
  * quietest month" and "since May" answers about the fixture rather than about
