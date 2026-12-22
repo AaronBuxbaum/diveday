@@ -208,15 +208,9 @@ export function SettingsDoorRow({
       <div className="relative flex min-h-14 items-center justify-between gap-4 px-4 py-3 transition-brand hover:bg-surface-sunken sm:px-5">
         <div className="min-w-0">
           <h3 className="text-base">
-            {external ? (
-              <a href={href} className={linkClass}>
-                {heading}
-              </a>
-            ) : (
-              <Link href={href} className={linkClass}>
-                {heading}
-              </Link>
-            )}
+            <Link href={href} className={linkClass}>
+              {heading}
+            </Link>
           </h3>
           {note ? <p className="text-sm text-warning-strong">{note}</p> : null}
         </div>

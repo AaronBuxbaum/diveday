@@ -52,6 +52,47 @@
   },
   "overrides": [
     {
+      "includes": ["src/**/*.ts", "src/**/*.tsx"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "external": "A browser global of this name exists, so a removed or misspelt variable type-checks and then throws on the server. Declare it, or write window.external.",
+                  "name": "A browser global of this name exists, so a removed or misspelt variable type-checks and then throws on the server. Declare it, or write window.name.",
+                  "status": "A browser global of this name exists, so a removed or misspelt variable type-checks and then throws on the server. Declare it, or write window.status.",
+                  "event": "A browser global of this name exists, so a removed or misspelt variable type-checks and then throws on the server. Declare it, or write window.event.",
+                  "length": "A browser global of this name exists, so a removed or misspelt variable type-checks and then throws on the server. Declare it, or write window.length.",
+                  "top": "A browser global of this name exists, so a removed or misspelt variable type-checks and then throws on the server. Declare it, or write window.top.",
+                  "parent": "A browser global of this name exists, so a removed or misspelt variable type-checks and then throws on the server. Declare it, or write window.parent.",
+                  "self": "A browser global of this name exists, so a removed or misspelt variable type-checks and then throws on the server. Declare it, or write window.self.",
+                  "origin": "A browser global of this name exists, so a removed or misspelt variable type-checks and then throws on the server. Declare it, or write window.origin.",
+                  "open": "A browser global of this name exists, so a removed or misspelt variable type-checks and then throws on the server. Declare it, or write window.open.",
+                  "close": "A browser global of this name exists, so a removed or misspelt variable type-checks and then throws on the server. Declare it, or write window.close.",
+                  "closed": "A browser global of this name exists, so a removed or misspelt variable type-checks and then throws on the server. Declare it, or write window.closed.",
+                  "frames": "A browser global of this name exists, so a removed or misspelt variable type-checks and then throws on the server. Declare it, or write window.frames.",
+                  "screen": "A browser global of this name exists, so a removed or misspelt variable type-checks and then throws on the server. Declare it, or write window.screen.",
+                  "history": "A browser global of this name exists, so a removed or misspelt variable type-checks and then throws on the server. Declare it, or write window.history.",
+                  "find": "A browser global of this name exists, so a removed or misspelt variable type-checks and then throws on the server. Declare it, or write window.find.",
+                  "print": "A browser global of this name exists, so a removed or misspelt variable type-checks and then throws on the server. Declare it, or write window.print.",
+                  "stop": "A browser global of this name exists, so a removed or misspelt variable type-checks and then throws on the server. Declare it, or write window.stop.",
+                  "focus": "A browser global of this name exists, so a removed or misspelt variable type-checks and then throws on the server. Declare it, or write window.focus.",
+                  "blur": "A browser global of this name exists, so a removed or misspelt variable type-checks and then throws on the server. Declare it, or write window.blur.",
+                  "scroll": "A browser global of this name exists, so a removed or misspelt variable type-checks and then throws on the server. Declare it, or write window.scroll.",
+                  "orientation": "A browser global of this name exists, so a removed or misspelt variable type-checks and then throws on the server. Declare it, or write window.orientation.",
+                  "toolbar": "A browser global of this name exists, so a removed or misspelt variable type-checks and then throws on the server. Declare it, or write window.toolbar.",
+                  "menubar": "A browser global of this name exists, so a removed or misspelt variable type-checks and then throws on the server. Declare it, or write window.menubar.",
+                  "statusbar": "A browser global of this name exists, so a removed or misspelt variable type-checks and then throws on the server. Declare it, or write window.statusbar."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       "includes": [
         "extension/background.js",
         "extension/lookup-reply.js",
