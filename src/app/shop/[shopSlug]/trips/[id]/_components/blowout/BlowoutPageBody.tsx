@@ -8,6 +8,7 @@ import { buttonClass } from "@/components/ui/button";
 import { getBlowoutPage } from "@/db/trips/blowouts";
 import { requireShopSurface } from "@/features/accounts/session";
 import { requestLocale } from "@/i18n/request";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
 import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
 import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
@@ -22,9 +23,11 @@ import {
 import { BlowoutConfirmation } from "./BlowoutConfirmation";
 import { ClassroomRecovery } from "./ClassroomRecovery";
 import { HeldRefundsCard } from "./HeldRefundsCard";
-import { nonBoatPickerCopy, nonBoatPickerOptions } from "./non-boat-picker-copy";
+import { nonBoatPickerOptions } from "./non-boat-picker-copy";
 import { RecoveryGroups } from "./RecoveryGroups";
 import { blowoutTitleKey } from "./title";
+
+const ALTERNATIVE_WORDS = ["blowout.alternatives"] as const;
 
 export const BLOWOUT_NOTICES: Record<string, { tone: "success" | "danger"; key: StaffMessageKey }> =
   {
@@ -99,31 +102,34 @@ export async function BlowoutPageBody({
   if (!blowout) {
     const departed = trip.startsAt <= nowDate();
     return (
-      <BlowoutConfirmation
-        header={header}
-        notice={
-          banner ? <StaffNoticeBanner tone={banner.tone}>{t(banner.key)}</StaffNoticeBanner> : null
-        }
-        trip={trip}
-        departed={departed}
-        mayRefund={mayRefund}
-        dayHref={
-          !departed && canCallDay
-            ? shopPath(
-                shopSlug,
-                "schedule",
-                "blowout",
-                "day",
-                calendarDateInTimezone(trip.startsAt, shop.timezone),
-              )
-            : null
-        }
-        roster={roster}
-        alternativeOptions={nonBoatPickerOptions(nonBoatOffers, locale, shop.timezone, t)}
-        alternativeCopy={nonBoatPickerCopy(t)}
-        call={callBlowoutAction.bind(null, tripId)}
-        t={t}
-      />
+      <StaffIntlProvider locale={locale} timeZone={shop.timezone} namespaces={ALTERNATIVE_WORDS}>
+        <BlowoutConfirmation
+          header={header}
+          notice={
+            banner ? (
+              <StaffNoticeBanner tone={banner.tone}>{t(banner.key)}</StaffNoticeBanner>
+            ) : null
+          }
+          trip={trip}
+          departed={departed}
+          mayRefund={mayRefund}
+          dayHref={
+            !departed && canCallDay
+              ? shopPath(
+                  shopSlug,
+                  "schedule",
+                  "blowout",
+                  "day",
+                  calendarDateInTimezone(trip.startsAt, shop.timezone),
+                )
+              : null
+          }
+          roster={roster}
+          alternativeOptions={nonBoatPickerOptions(nonBoatOffers, locale, shop.timezone, t)}
+          call={callBlowoutAction.bind(null, tripId)}
+          t={t}
+        />
+      </StaffIntlProvider>
     );
   }
 

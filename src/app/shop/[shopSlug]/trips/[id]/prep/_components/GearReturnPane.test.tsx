@@ -1,22 +1,13 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { renderStaff } from "@/test/staff-intl";
 import { GearReturnPane } from "./GearReturnPane";
 
 afterEach(cleanup);
 
-const LABELS = {
-  allGood: "All good",
-  fitAdjusted: "Fit adjusted",
-  serviceConcern: "Service concern",
-  cancelConcern: "Cancel",
-  noteLabel: "What to tell the technician",
-  notePlaceholder: "Torn strap",
-};
-
 const BENCH = {
-  legend: "Pull for service",
   units: [
     { id: "11111111-1111-4111-8111-111111111111", label: "Reg #4" },
     { id: "22222222-2222-4222-8222-222222222222", label: "BCD #9" },
@@ -24,11 +15,11 @@ const BENCH = {
 };
 
 function renderPane(bench?: typeof BENCH) {
-  render(
+  renderStaff(
     <GearReturnPane
       fields={{ tripId: "t1", bookingId: "b1" }}
       action={async () => {}}
-      labels={LABELS}
+      returning="set"
       bench={bench}
     />,
   );
@@ -112,11 +103,11 @@ describe("GearReturnPane's open concern", () => {
 describe("GearReturnPane's answers", () => {
   function renderWithSpy() {
     const action = vi.fn(async (_data: FormData) => {});
-    render(
+    renderStaff(
       <GearReturnPane
         fields={{ tripId: "t1", bookingId: "b1" }}
         action={action}
-        labels={LABELS}
+        returning="set"
         bench={BENCH}
       />,
     );

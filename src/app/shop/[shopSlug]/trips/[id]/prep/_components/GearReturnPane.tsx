@@ -4,31 +4,22 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { ChoiceFieldset, ChoiceRow, controlClass, Field } from "@/components/ui/form";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 
 /** Return one rental set with one outcome. */
 export function GearReturnPane({
   fields,
   action,
-  labels,
+  returning,
   bench,
   children,
 }: {
   fields: Record<string, string>;
   children?: ReactNode;
-  bench:
-    | { legend: string; units: { id: string; label: string; defaultChecked?: boolean }[] }
-    | undefined;
+  bench: { units: { id: string; label: string; defaultChecked?: boolean }[] } | undefined;
   action: (formData: FormData) => Promise<void>;
-  labels: {
-    allGood: string;
-    /** Absent, the pane offers no fit answer: one unit off the boat. */
-    fitAdjusted?: string;
-    serviceConcern: string;
-    /** Closes an open concern, discarding its note and ticks. */
-    cancelConcern: string;
-    noteLabel: string;
-    notePlaceholder: string;
-  };
+  /** A rental set, or one unit off the boat (which has no fit answer). */
+  returning: "set" | "unit";
 }) {
   const [concernOpen, setConcernOpen] = useState(false);
   const noteRef = useRef<HTMLInputElement>(null);
@@ -36,6 +27,23 @@ export function GearReturnPane({
   // Focus follows the act: into the note when the concern opens (its opener
   // is gone), back to the opener when it is cancelled. Skipped on first render.
   const opened = useRef(false);
+  const t = useStaffTranslations();
+  const labels =
+    returning === "set"
+      ? {
+          allGood: t("gear.prep.returnAllGood"),
+          fitAdjusted: t("gear.prep.returnFitAdjusted"),
+          serviceConcern: t("gear.prep.returnServiceConcern"),
+          noteLabel: t("gear.prep.returnNoteLabel"),
+          notePlaceholder: t("gear.prep.returnNotePlaceholder"),
+        }
+      : {
+          allGood: t("gear.prep.backUnit"),
+          fitAdjusted: null,
+          serviceConcern: t("gear.prep.backProblem"),
+          noteLabel: t("gear.prep.backNoteLabel"),
+          notePlaceholder: t("gear.prep.backNotePlaceholder"),
+        };
   useEffect(() => {
     if (concernOpen) {
       opened.current = true;
@@ -96,7 +104,10 @@ export function GearReturnPane({
             />
           </Field>
           {bench && bench.units.length > 0 ? (
-            <ChoiceFieldset legend={bench.legend} bodyClassName="flex flex-col gap-1">
+            <ChoiceFieldset
+              legend={t("gear.prep.returnPullToBench")}
+              bodyClassName="flex flex-col gap-1"
+            >
               {bench.units.map((unit) => (
                 <ChoiceRow
                   key={unit.id}
@@ -125,7 +136,7 @@ export function GearReturnPane({
               onClick={() => setConcernOpen(false)}
               className={buttonClass({ variant: "ghost", size: "sm" })}
             >
-              {labels.cancelConcern}
+              {t("gear.prep.returnCancelConcern")}
             </button>
           </div>
         </div>

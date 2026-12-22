@@ -1,23 +1,13 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { type AccountSessionDisplayRow, AccountSessionsList } from "./AccountSessionsList";
 
 afterEach(cleanup);
 
-const labels = {
-  thisDevice: "This device",
-  includesThisDevice: "Includes this device",
-  browserLine: (browser: string) => `Browser: ${browser}`,
-  networkLine: (network: string) => `Network: ${network}`,
-  unknownDevice: "Unknown device",
-  unknownIp: "Unknown network",
-  revoke: "Revoke",
-  revoking: "Revoking…",
-  group: (count: number) => `${count} sessions`,
-  showSessions: "Show sessions",
-  showAll: "Show all",
-};
+const t = staffTranslator("en-US");
+const formatWhen = () => "Oct 1";
 
 function row(
   id: string,
@@ -45,7 +35,12 @@ describe("active account sessions", () => {
       row("phone", "Safari · iOS", 2, true),
     ];
     const { container } = render(
-      <AccountSessionsList rows={rows} labels={labels} revokeAction={vi.fn(async () => {})} />,
+      <AccountSessionsList
+        rows={rows}
+        t={t}
+        formatWhen={formatWhen}
+        revokeAction={vi.fn(async () => {})}
+      />,
     );
 
     const groups = container.querySelectorAll("li.py-3");
@@ -65,7 +60,8 @@ describe("active account sessions", () => {
     const { container } = render(
       <AccountSessionsList
         rows={[row("today", "Chrome · Linux", 1, true), row("yesterday", "Chrome · Linux", 2)]}
-        labels={labels}
+        t={t}
+        formatWhen={formatWhen}
         revokeAction={vi.fn(async () => {})}
       />,
     );
@@ -81,7 +77,8 @@ describe("active account sessions", () => {
     const { container } = render(
       <AccountSessionsList
         rows={devices.map((name, index) => row(name, `${name} · Linux`, index + 1))}
-        labels={labels}
+        t={t}
+        formatWhen={formatWhen}
         revokeAction={vi.fn(async () => {})}
       />,
     );
@@ -101,7 +98,8 @@ describe("active account sessions", () => {
           row("known", "Chrome · Windows", 3),
           { ...row("unknown", "Unknown device", 4), userAgent: null, ipAddress: null },
         ]}
-        labels={labels}
+        t={t}
+        formatWhen={formatWhen}
         revokeAction={vi.fn(async () => {})}
       />,
     );

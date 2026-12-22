@@ -10,20 +10,6 @@ const SCHEDULE_VIEWS = ["week", "month", "boats", "crew", "plan"] as const;
 
 export type ScheduleView = (typeof SCHEDULE_VIEWS)[number];
 
-export type ScheduleViewsCopy = { label: string } & Record<ScheduleView, string>;
-
-/** Every view's name, in the reader's language. */
-export function scheduleViewsCopy(t: StaffTranslator): ScheduleViewsCopy {
-  return {
-    label: t("schedule.views.label"),
-    week: t("schedule.views.week"),
-    month: t("schedule.views.month"),
-    boats: t("schedule.views.boats"),
-    crew: t("schedule.views.crew"),
-    plan: t("schedule.views.plan"),
-  };
-}
-
 function scheduleViewHref(shopSlug: string, view: ScheduleView, week?: string): string {
   if (view === "boats") return `/shop/${shopSlug}/schedule/boats`;
   // The month holding the week on screen.
@@ -44,7 +30,7 @@ export function ScheduleViews({
   crewSchedule,
   current,
   week,
-  copy,
+  t,
 }: {
   shopSlug: string;
   /** Whether the shop keeps a crew schedule (`shops.crew_schedule_enabled`). */
@@ -52,7 +38,7 @@ export function ScheduleViews({
   current: ScheduleView;
   /** The week on screen, carried to the other view. */
   week?: string;
-  copy: ScheduleViewsCopy;
+  t: StaffTranslator;
 }) {
   // Without a crew schedule the crew and shifts views do not exist.
   const shown = SCHEDULE_VIEWS.filter(
@@ -60,12 +46,12 @@ export function ScheduleViews({
   );
   return (
     <SectionTabs
-      label={copy.label}
+      label={t("schedule.views.label")}
       current={current}
       tabs={shown.map((view) => ({
         id: view,
         href: scheduleViewHref(shopSlug, view, week),
-        label: copy[view],
+        label: t(`schedule.views.${view}`),
       }))}
     />
   );

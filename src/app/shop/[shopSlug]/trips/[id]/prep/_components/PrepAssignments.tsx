@@ -6,6 +6,7 @@ import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import { proposalKey } from "@/features/gear/gear-proposals";
 import { gearItemKindLabel } from "@/i18n/gear-labels";
 import { rentalFitLineText } from "@/i18n/rental-labels";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { formatCalendarDate } from "@/lib/time/calendar-date";
 import { cachedListFormat } from "@/lib/time/intl-cache";
@@ -31,9 +32,28 @@ import {
 import type { PrepView } from "./prep-view";
 import { WantedPiece } from "./WantedPiece";
 
+const ASSIGNMENT_WORDS = [
+  "gear.prep.proposal",
+  "gear.prep.notice",
+  "gear.prep.pickUnit",
+  "gear.prep.assigning",
+  "gear.prep.assignAnyway",
+  "gear.prep.returnAllGood",
+  "gear.prep.returnFitAdjusted",
+  "gear.prep.returnServiceConcern",
+  "gear.prep.returnCancelConcern",
+  "gear.prep.returnNoteLabel",
+  "gear.prep.returnNotePlaceholder",
+  "gear.prep.returnPullToBench",
+  "gear.prep.backUnit",
+  "gear.prep.backProblem",
+  "gear.prep.backNoteLabel",
+  "gear.prep.backNotePlaceholder",
+] as const;
+
 /** Which tagged unit each renting diver takes, and the set going out and coming home. */
 export function PrepAssignments({ view }: { view: PrepView }) {
-  const { prep, t, locale, shopSlug, tripId, idPrefix, cancelled, sailed, home } = view;
+  const { prep, t, locale, timeZone, shopSlug, tripId, idPrefix, cancelled, sailed, home } = view;
   const { assignmentRows, loadOut, proposals } = prep;
   /** Proposed units in roster order; they become reservations only on confirmation, which is unavailable after cancellation or sailing. */
   const proposalPicks =
@@ -48,194 +68,183 @@ export function PrepAssignments({ view }: { view: PrepView }) {
   // Keep the summary and confirmation button on the same proposal count.
   const counts = assignmentCounts(assignmentRows, proposalPicks);
   return (
-    <section aria-labelledby={scopedId(idPrefix, "assignments-heading")}>
-      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
-        <div className="min-w-0">
-          <h2
-            id={scopedId(idPrefix, "assignments-heading")}
-            tabIndex={-1}
-            className={`scroll-mt-28 ${SECTION_TITLE_CLASS}`}
-          >
-            {t("gear.prep.heading")}
-          </h2>
-          {loadOut ? (
-            <p className="mt-1 text-sm text-muted">
-              {counts.missing > 0 && !cancelled && !sailed ? (
-                <span className="font-medium text-foreground">
-                  {t("gear.prep.cartDiversWaiting", { divers: counts.diversWaiting })}
-                </span>
-              ) : (
-                t("gear.prep.cartLineAssigned", {
-                  assigned: counts.assigned,
-                  needed: counts.needed,
-                })
-              )}
-              {[
-                counts.missing > 0 && !cancelled && !sailed && counts.proposed > 0
-                  ? t("gear.prep.cartProposed", { proposed: counts.proposed })
-                  : null,
-                loadOut.serviceFlagged > 0
-                  ? t("gear.prep.cartServiceFlagged", { count: loadOut.serviceFlagged })
-                  : null,
-              ]
-                .filter((line) => line !== null)
-                .map((line) => ` · ${line}`)
-                .join("")}
-            </p>
+    <StaffIntlProvider locale={locale} timeZone={timeZone} namespaces={ASSIGNMENT_WORDS}>
+      <section aria-labelledby={scopedId(idPrefix, "assignments-heading")}>
+        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+          <div className="min-w-0">
+            <h2
+              id={scopedId(idPrefix, "assignments-heading")}
+              tabIndex={-1}
+              className={`scroll-mt-28 ${SECTION_TITLE_CLASS}`}
+            >
+              {t("gear.prep.heading")}
+            </h2>
+            {loadOut ? (
+              <p className="mt-1 text-sm text-muted">
+                {counts.missing > 0 && !cancelled && !sailed ? (
+                  <span className="font-medium text-foreground">
+                    {t("gear.prep.cartDiversWaiting", { divers: counts.diversWaiting })}
+                  </span>
+                ) : (
+                  t("gear.prep.cartLineAssigned", {
+                    assigned: counts.assigned,
+                    needed: counts.needed,
+                  })
+                )}
+                {[
+                  counts.missing > 0 && !cancelled && !sailed && counts.proposed > 0
+                    ? t("gear.prep.cartProposed", { proposed: counts.proposed })
+                    : null,
+                  loadOut.serviceFlagged > 0
+                    ? t("gear.prep.cartServiceFlagged", { count: loadOut.serviceFlagged })
+                    : null,
+                ]
+                  .filter((line) => line !== null)
+                  .map((line) => ` · ${line}`)
+                  .join("")}
+              </p>
+            ) : null}
+          </div>
+          {counts.proposed > 0 ? (
+            <ConfirmProposals
+              className="min-w-0 max-w-full"
+              tripId={tripId}
+              picks={proposalPicks}
+              confirm={confirmProposedGearUnits}
+              count={counts.proposed}
+            />
           ) : null}
         </div>
-        {counts.proposed > 0 ? (
-          <ConfirmProposals
-            className="min-w-0 max-w-full"
-            tripId={tripId}
-            picks={proposalPicks}
-            confirm={confirmProposedGearUnits}
-            copy={{
-              action: t("gear.prep.proposal.assignAll", { count: counts.proposed }),
-              pending: t("gear.prep.assigning"),
-              refused: t("gear.prep.proposal.someRefused"),
-              failed: t("gear.prep.notice.assignFailed"),
-            }}
-          />
-        ) : null}
-      </div>
-      <ul
-        className={sectionCardClass({
-          padding: "none",
-          className: "mt-4 divide-y divide-border overflow-hidden",
-        })}
-      >
-        {assignmentRows.map(
-          ({ diver, assigned, wanted, needsStaffFit, handedOver, counterHeld }) => (
-            <li key={diver.bookingId} className="px-4 py-3 sm:px-5">
-              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                <p className="font-medium">{diver.fullName}</p>
-                <div className="flex items-center gap-x-1">
-                  {assigned.length > 0 ? (
-                    <Link
-                      href={`${shopPath(shopSlug, "trips", tripId, "prep")}?diver=${diver.bookingId}`}
-                      className={buttonClass({
-                        variant: "ghost",
-                        size: "sm",
-                        flush: true,
-                        className: "-my-2.5 focus-visible:focus-ring-inset",
-                      })}
-                    >
-                      {t("gear.prep.ticketDoor")}
-                    </Link>
-                  ) : null}
-                  {assigned.length > 0 && !handedOver && !home ? (
-                    <form action={checkOutTripGearSetAction} className="-my-2">
-                      <input type="hidden" name="tripId" value={tripId} />
-                      <input type="hidden" name="bookingId" value={diver.bookingId} />
-                      <SubmitButton
-                        pendingLabel={t("gear.prep.handingOver")}
-                        className={buttonClass({ variant: "secondary", size: "sm" })}
+        <ul
+          className={sectionCardClass({
+            padding: "none",
+            className: "mt-4 divide-y divide-border overflow-hidden",
+          })}
+        >
+          {assignmentRows.map(
+            ({ diver, assigned, wanted, needsStaffFit, handedOver, counterHeld }) => (
+              <li key={diver.bookingId} className="px-4 py-3 sm:px-5">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                  <p className="font-medium">{diver.fullName}</p>
+                  <div className="flex items-center gap-x-1">
+                    {assigned.length > 0 ? (
+                      <Link
+                        href={`${shopPath(shopSlug, "trips", tripId, "prep")}?diver=${diver.bookingId}`}
+                        className={buttonClass({
+                          variant: "ghost",
+                          size: "sm",
+                          flush: true,
+                          className: "-my-2.5 focus-visible:focus-ring-inset",
+                        })}
                       >
-                        {t("gear.prep.handOver")}
-                      </SubmitButton>
-                    </form>
-                  ) : null}
+                        {t("gear.prep.ticketDoor")}
+                      </Link>
+                    ) : null}
+                    {assigned.length > 0 && !handedOver && !home ? (
+                      <form action={checkOutTripGearSetAction} className="-my-2">
+                        <input type="hidden" name="tripId" value={tripId} />
+                        <input type="hidden" name="bookingId" value={diver.bookingId} />
+                        <SubmitButton
+                          pendingLabel={t("gear.prep.handingOver")}
+                          className={buttonClass({ variant: "secondary", size: "sm" })}
+                        >
+                          {t("gear.prep.handOver")}
+                        </SubmitButton>
+                      </form>
+                    ) : null}
+                  </div>
                 </div>
-              </div>
-              <FoldBelowLg
-                summary={
-                  assignmentRowIsSettled(t, {
-                    assigned,
-                    wanted,
-                    needsStaffFit,
-                    handedOver,
-                    counterHeld,
-                  })
-                    ? t("gear.prep.allAssigned", { count: assigned.length })
-                    : null
-                }
-              >
-                {needsStaffFit ? (
-                  <p className="mt-1 text-sm font-medium text-warning-strong">
-                    {rentalFitLineText(t, locale, {
-                      state: "needs_staff_fit",
-                      note: needsStaffFit.note,
-                    })}
-                  </p>
-                ) : null}
-                {counterHeld.length > 0 ? (
-                  <p className="mt-1 text-sm text-warning-strong">
-                    {counterHeldLine(t, locale, counterHeld)}
-                  </p>
-                ) : null}
-                <dl className={kitGridClass}>
-                  {assigned.map((assignment) => (
-                    <div key={assignment.reservationId} className={kitLineSettledClass}>
-                      <AssignedUnitTerm t={t} assignment={assignment} />
-                      <dd className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                        <AssignedUnitWords
-                          t={t}
-                          assignment={assignment}
-                          wetsuitThicknessMm={prep.trip.wetsuitThicknessMm}
-                        />
-                        {assignment.checkedOutAt ? (
-                          <span className="text-muted">{t("gear.prep.outLabel")}</span>
-                        ) : (
-                          <form action={releaseGearUnitAction}>
-                            <input type="hidden" name="tripId" value={tripId} />
-                            <input
-                              type="hidden"
-                              name="reservationId"
-                              value={assignment.reservationId}
-                            />
-                            <SubmitButton
-                              pendingLabel={t("gear.unit.where.releasing")}
-                              className={buttonClass({ variant: "ghost", size: "sm" })}
-                            >
-                              {t("gear.unit.where.release")}
-                            </SubmitButton>
-                          </form>
-                        )}
-                      </dd>
-                    </div>
-                  ))}
-                  {!home && assigned.some((assignment) => assignment.checkedOutAt !== null) ? (
-                    <GearReturnPane
-                      fields={{ tripId, bookingId: diver.bookingId }}
-                      action={returnTripGearSetAction}
-                      labels={{
-                        allGood: t("gear.prep.returnAllGood"),
-                        fitAdjusted: t("gear.prep.returnFitAdjusted"),
-                        serviceConcern: t("gear.prep.returnServiceConcern"),
-                        cancelConcern: t("gear.prep.returnCancelConcern"),
-                        noteLabel: t("gear.prep.returnNoteLabel"),
-                        notePlaceholder: t("gear.prep.returnNotePlaceholder"),
-                      }}
-                      bench={{
-                        legend: t("gear.prep.returnPullToBench"),
-                        units: assigned
-                          .filter((assignment) => assignment.checkedOutAt !== null)
-                          .map((assignment) => ({
-                            id: assignment.gearItemId,
-                            label: assignment.label,
-                          })),
-                      }}
-                    />
+                <FoldBelowLg
+                  summary={
+                    assignmentRowIsSettled(t, {
+                      assigned,
+                      wanted,
+                      needsStaffFit,
+                      handedOver,
+                      counterHeld,
+                    })
+                      ? t("gear.prep.allAssigned", { count: assigned.length })
+                      : null
+                  }
+                >
+                  {needsStaffFit ? (
+                    <p className="mt-1 text-sm font-medium text-warning-strong">
+                      {rentalFitLineText(t, locale, {
+                        state: "needs_staff_fit",
+                        note: needsStaffFit.note,
+                      })}
+                    </p>
                   ) : null}
-                  {cancelled
-                    ? null
-                    : wanted.map((item) => (
-                        <WantedPiece
-                          key={item.kind}
-                          view={view}
-                          bookingId={diver.bookingId}
-                          wantsNitrox={nitroxTanksApproved(diver)}
-                          item={item}
-                        />
-                      ))}
-                </dl>
-              </FoldBelowLg>
-            </li>
-          ),
-        )}
-      </ul>
-    </section>
+                  {counterHeld.length > 0 ? (
+                    <p className="mt-1 text-sm text-warning-strong">
+                      {counterHeldLine(t, locale, counterHeld)}
+                    </p>
+                  ) : null}
+                  <dl className={kitGridClass}>
+                    {assigned.map((assignment) => (
+                      <div key={assignment.reservationId} className={kitLineSettledClass}>
+                        <AssignedUnitTerm t={t} assignment={assignment} />
+                        <dd className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                          <AssignedUnitWords
+                            t={t}
+                            assignment={assignment}
+                            wetsuitThicknessMm={prep.trip.wetsuitThicknessMm}
+                          />
+                          {assignment.checkedOutAt ? (
+                            <span className="text-muted">{t("gear.prep.outLabel")}</span>
+                          ) : (
+                            <form action={releaseGearUnitAction}>
+                              <input type="hidden" name="tripId" value={tripId} />
+                              <input
+                                type="hidden"
+                                name="reservationId"
+                                value={assignment.reservationId}
+                              />
+                              <SubmitButton
+                                pendingLabel={t("gear.unit.where.releasing")}
+                                className={buttonClass({ variant: "ghost", size: "sm" })}
+                              >
+                                {t("gear.unit.where.release")}
+                              </SubmitButton>
+                            </form>
+                          )}
+                        </dd>
+                      </div>
+                    ))}
+                    {!home && assigned.some((assignment) => assignment.checkedOutAt !== null) ? (
+                      <GearReturnPane
+                        fields={{ tripId, bookingId: diver.bookingId }}
+                        action={returnTripGearSetAction}
+                        returning="set"
+                        bench={{
+                          units: assigned
+                            .filter((assignment) => assignment.checkedOutAt !== null)
+                            .map((assignment) => ({
+                              id: assignment.gearItemId,
+                              label: assignment.label,
+                            })),
+                        }}
+                      />
+                    ) : null}
+                    {cancelled
+                      ? null
+                      : wanted.map((item) => (
+                          <WantedPiece
+                            key={item.kind}
+                            view={view}
+                            bookingId={diver.bookingId}
+                            wantsNitrox={nitroxTanksApproved(diver)}
+                            item={item}
+                          />
+                        ))}
+                  </dl>
+                </FoldBelowLg>
+              </li>
+            ),
+          )}
+        </ul>
+      </section>
+    </StaffIntlProvider>
   );
 }
 

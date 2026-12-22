@@ -296,23 +296,8 @@ export async function SecurityPageBody({
           <AccountSessionsList
             rows={sessionRows}
             revokeAction={revokeSessionAction}
-            labels={{
-              thisDevice: t("settings.security.sessions.thisDevice"),
-              includesThisDevice: t("settings.security.sessions.includesThisDevice"),
-              browserLine: (browser) => t("settings.security.browserLine", { browser }),
-              networkLine: (network) => t("settings.security.networkLine", { network }),
-              unknownDevice: t("settings.security.unknownDevice"),
-              unknownIp: t("settings.security.unknownIp"),
-              revoke: t("settings.security.revoke"),
-              revoking: t("settings.security.revoking"),
-              group: (count, lastSeenAt) =>
-                t("settings.security.sessions.group", {
-                  count,
-                  when: formatRelativeDay(lastSeenAt, now, locale, shop.timezone),
-                }),
-              showSessions: t("settings.security.sessions.showSessions"),
-              showAll: t("settings.security.sessions.showAll"),
-            }}
+            t={t}
+            formatWhen={(lastSeenAt) => formatRelativeDay(lastSeenAt, now, locale, shop.timezone)}
           />
           <form action={revokeAllSessionsAction} className="mt-4">
             <SubmitButton

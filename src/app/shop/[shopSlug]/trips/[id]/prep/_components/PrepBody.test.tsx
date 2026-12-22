@@ -29,6 +29,7 @@ afterEach(cleanup);
 function renderBody(cancelled: boolean) {
   return render(
     <PrepBody
+      timeZone="America/New_York"
       prep={prepFor()}
       t={t}
       locale="en-US"
@@ -76,6 +77,7 @@ describe("an empty departure on the departure page", () => {
     empty.checklist = buildDivePrepChecklist({ divers: [], plannedDives: 2, divingCrew: [] });
     const { container } = render(
       <PrepBody
+        timeZone="America/New_York"
         prep={empty}
         t={t}
         locale="en-US"

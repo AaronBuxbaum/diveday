@@ -4,27 +4,20 @@ import { type ReactNode, useState, useTransition } from "react";
 import { ErrorToast } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
 import { useHydrated } from "@/components/use-hydrated";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import type { ConfirmProposalsResult } from "../proposal-actions";
-
-export interface ProposedUnitCopy {
-  /** Proposal wording must not imply a reservation; otherwise say no unit yet. */
-  line: string;
-  /** "Change", or "Pick" where nothing is proposed. */
-  reveal: string;
-}
 
 /** A proposal names a suggested unit but reserves nothing; Change reveals its picker. */
 export function ProposedUnit({
-  copy,
-  proposed = true,
+  unit,
   children,
 }: {
-  copy: ProposedUnitCopy;
-  /** False when there is no proposed unit; the line is muted. */
-  proposed?: boolean;
+  /** The proposed unit's line, or undefined when nothing is proposed (the row is muted). */
+  unit: string | undefined;
   children: ReactNode;
 }) {
   const [changing, setChanging] = useState(false);
+  const t = useStaffTranslations();
   // Keep client-only controls inert until hydration completes.
   const hydrated = useHydrated();
 
@@ -34,9 +27,11 @@ export function ProposedUnit({
     <div data-hydrated={hydrated ? "true" : undefined}>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <span
-          className={`min-w-0 flex-1 basis-20 break-words ${proposed ? "font-medium" : "text-muted"}`}
+          className={`min-w-0 flex-1 basis-20 break-words ${unit === undefined ? "text-muted" : "font-medium"}`}
         >
-          {copy.line}
+          {unit === undefined
+            ? t("gear.prep.proposal.none")
+            : t("gear.prep.proposal.unit", { unit })}
         </span>
         <button
           type="button"
@@ -48,7 +43,7 @@ export function ProposedUnit({
             className: "min-w-12 max-w-full whitespace-normal break-words",
           })}
         >
-          {copy.reveal}
+          {t(unit === undefined ? "gear.prep.proposal.pick" : "gear.prep.proposal.change")}
         </button>
       </div>
     </div>
@@ -60,7 +55,7 @@ export function ConfirmProposals({
   tripId,
   picks,
   confirm,
-  copy,
+  count,
   className = "",
 }: {
   tripId: string;
@@ -69,19 +64,14 @@ export function ConfirmProposals({
     tripId: string;
     picks: { bookingId: string; gearItemId: string }[];
   }) => Promise<ConfirmProposalsResult>;
-  copy: {
-    action: string;
-    pending: string;
-    /** Said when any pick was refused; those rows stay open below. */
-    refused: string;
-    failed: string;
-  };
+  count: number;
   /** Placement from the section's header row. */
   className?: string;
 }) {
   const [message, setMessage] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const hydrated = useHydrated();
+  const t = useStaffTranslations();
   return (
     <div
       className={`flex min-w-0 max-w-full flex-wrap items-center gap-x-3 gap-y-1 ${className}`}
@@ -94,13 +84,13 @@ export function ConfirmProposals({
           setMessage(null);
           startTransition(async () => {
             const result = await confirm({ tripId, picks });
-            if (!result.ok) setMessage(copy.failed);
-            else if (result.refused > 0) setMessage(copy.refused);
+            if (!result.ok) setMessage(t("gear.prep.notice.assignFailed"));
+            else if (result.refused > 0) setMessage(t("gear.prep.proposal.someRefused"));
           });
         }}
         className={buttonClass({ className: "max-w-full whitespace-normal break-words" })}
       >
-        {isPending ? copy.pending : copy.action}
+        {isPending ? t("gear.prep.assigning") : t("gear.prep.proposal.assignAll", { count })}
       </button>
       {message ? <ErrorToast message={message} tone="warning" /> : null}
     </div>

@@ -3,7 +3,6 @@ import type {
   AgencyCheckHostAction,
   AgencyListedHostAction,
 } from "@/app/shop/[shopSlug]/_components/agency-check/AgencyCheckHost";
-import { forgivingCopy } from "@/components/ui/forgiving-copy";
 import type { AboardHold } from "@/db/boarding/aboard-at-sea";
 import type { SameNameHeldSeat } from "@/db/bookings/bookings";
 import type { listBookingNotes } from "@/db/platform/operations";
@@ -39,7 +38,7 @@ import {
 } from "@/lib/waivers/waivers";
 import type { ElearningCheckResult } from "../elearning-actions";
 import type { FixListPhase, TripFix } from "./guest-fix-rows";
-import type { PaymentStatus, PaymentStatusControlCopy } from "./PaymentStatusControl";
+import type { PaymentStatus } from "./PaymentStatusControl";
 import { type NotCountedAfterDiveGroup, recordGroups } from "./record-groups";
 import { SHARED_FACT_MIN } from "./shared-facts";
 import type {
@@ -550,37 +549,6 @@ export function waiverControls(
       } satisfies WaiverControl,
     ]),
   ) as WaiverControls;
-}
-
-/** The payment control's words. */
-export function rosterPaymentStatusCopy(t: StaffTranslator): PaymentStatusControlCopy {
-  return {
-    prefix: t("trips.roster.paymentPrefix"),
-    label: t("trips.roster.paymentStatusLabel"),
-    statuses: {
-      unpaid: t("trips.roster.paymentUnpaid"),
-      deposit_paid: t("trips.roster.paymentDepositPaid"),
-      paid: t("trips.roster.paymentPaid"),
-      waived: t("trips.roster.paymentWaived"),
-      // Between `waived` and `refunded` because this object's key order is the select's option
-      // order (`PaymentStatusControl`), and the money states read low-to-high.
-      partly_refunded: t("trips.roster.paymentPartlyRefunded"),
-      refunded: t("trips.roster.paymentRefunded"),
-    },
-    update: t("trips.roster.paymentUpdate"),
-    updating: t("trips.roster.paymentUpdating"),
-    amountLabel: t("trips.roster.paymentAmountLabel"),
-    refundAmountLabel: t("trips.roster.paymentRefundAmountLabel"),
-    refundHint: t("trips.roster.paymentRefundHint"),
-    methodLabel: t("trips.roster.paymentMethodLabel"),
-    methods: {
-      cash: t("trips.roster.paymentMethodCash"),
-      card: t("trips.roster.paymentMethodCard"),
-      other: t("trips.roster.paymentMethodOther"),
-    },
-    overPrice: t.raw("trips.roster.paymentOverPrice"),
-    forgiving: forgivingCopy(t),
-  };
 }
 
 /** **Which group every seat files under**, and the facts the bands say once. */

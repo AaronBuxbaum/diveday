@@ -3,19 +3,11 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { PartyPaymentSection } from "./PartyPaymentSection";
-import type { PaymentStatusControlCopy } from "./PaymentStatusControl";
 import type { PartyPreview } from "./roster-model";
 
 afterEach(cleanup);
 
 const t = staffTranslator("en-US");
-
-const COPY = {
-  amountLabel: "Amount taken",
-  methodLabel: "Paid by",
-  methods: { cash: "Cash", card: "Card", other: "Other" },
-  forgiving: { typedAs: "Typed as {raw}" },
-} as unknown as PaymentStatusControlCopy;
 
 const PARTY = { seatCount: 3, owed: "$360.00", currency: "usd", locale: "en-US" };
 
@@ -38,7 +30,6 @@ function section(preview: PartyPreview | null) {
       party={{ ...PARTY, preview }}
       previewAction={vi.fn()}
       confirmAction={vi.fn()}
-      copy={COPY}
       t={t}
     />,
   );
