@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { getShopById } from "@/db/shop-setup/shops";
 import { signInAtFakeGate, signOutAtFakeGate } from "@/test/fake-session";
-import { NotFound, redirectedTo } from "@/test/harness";
+import { redirectedTo } from "@/test/harness";
 import { EMPTY_DB } from "@/test/sentinel-db";
 import { aShop } from "@/test/shop";
 import { GET } from "./route";
@@ -15,6 +15,8 @@ vi.mock("@/db/shop-setup/shops", () => ({ getShopById: vi.fn() }));
 const signInStaffer = () =>
   signInAtFakeGate("captain", { personId: "person-1", shop: { id: "shop-1", slug: "stale-slug" } });
 
+const open = () => GET(new Request("https://dive.day/shop"), { params: Promise.resolve({}) });
+
 beforeEach(() => {
   vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
   vi.mocked(getShopById).mockReset();
@@ -25,7 +27,7 @@ describe("GET /shop", () => {
     signInStaffer();
     vi.mocked(getShopById).mockResolvedValue(aShop({ slug: "reef-life" }));
 
-    const response = await GET();
+    const response = await open();
 
     // Temporary: where `/shop` leads depends on who is asking.
     expect(response.status).toBe(307);
@@ -41,7 +43,7 @@ describe("GET /shop", () => {
     signInStaffer();
     vi.mocked(getShopById).mockResolvedValue(aShop({ slug: "a?b#c" }));
 
-    const response = await GET();
+    const response = await open();
 
     expect(response.headers.get("Location")).toBe("/shop/a%3Fb%23c");
   });
@@ -49,7 +51,7 @@ describe("GET /shop", () => {
   it("leaves anyone who is not live staff to the session gate's own refusal", async () => {
     signOutAtFakeGate();
 
-    expect(await redirectedTo(GET)).toBe("/sign-in");
+    expect(await redirectedTo(open)).toBe("/sign-in");
     expect(getShopById).not.toHaveBeenCalled();
   });
 
@@ -57,6 +59,6 @@ describe("GET /shop", () => {
     signInStaffer();
     vi.mocked(getShopById).mockResolvedValue(null);
 
-    await expect(GET()).rejects.toBeInstanceOf(NotFound);
+    expect((await open()).status).toBe(404);
   });
 });

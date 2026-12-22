@@ -13,7 +13,11 @@ import {
   verifyWhatsAppSignature,
   whatsAppChallengeResponse,
 } from "@/features/messages/whatsapp-webhook";
-import { WebhookRefusal, webhookRoute } from "@/features/platform/webhook-route";
+import {
+  WebhookRefusal,
+  webhookHandshakeRoute,
+  webhookRoute,
+} from "@/features/platform/webhook-route";
 import { readEnv } from "@/lib/platform/env";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
@@ -30,17 +34,10 @@ import { nowDate } from "@/lib/time/clock";
 const WHATSAPP_MAX_BODY_BYTES = 3 * 1024 * 1024;
 
 /** The subscription handshake. */
-export async function GET(request: Request) {
-  const challenge = whatsAppChallengeResponse(
-    new URL(request.url).searchParams,
-    readEnv("META_WHATSAPP_WEBHOOK_VERIFY_TOKEN"),
-  );
-  if (!challenge) return new Response(null, { status: 403 });
-  return new Response(challenge, {
-    status: 200,
-    headers: { "Content-Type": "text/plain" },
-  });
-}
+export const GET = webhookHandshakeRoute({
+  challenge: (params) =>
+    whatsAppChallengeResponse(params, readEnv("META_WHATSAPP_WEBHOOK_VERIFY_TOKEN")),
+});
 
 /**
  * Delivery outcomes, and what divers write back (ADR 20260907-two-way-inbox).
