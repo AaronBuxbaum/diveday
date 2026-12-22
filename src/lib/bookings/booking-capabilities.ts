@@ -47,6 +47,10 @@ export function readinessWaiverLinkPath(token: string): string {
   return `${readinessLinkPath(token)}/waiver`;
 }
 
+export function doctorFormLinkPath(token: string): string {
+  return `${readinessWaiverLinkPath(token)}/doctor`;
+}
+
 /**
  * The course forms a student still owes, on the same `readiness` capability
  * (ADR 20261008-course-forms): the forms belong to the enrollment the token

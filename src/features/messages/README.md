@@ -49,6 +49,7 @@ One row per `notificationSchema` kind (`src/lib/messages/notifications/kinds.ts`
 | `booking_confirmation` | diver | yes | | queue | booking, per confirmation | |
 | `waiver_request` | diver | yes | | queue | waiver record | |
 | `guardian_release_copy` | guardian | | | | waiver record | |
+| `signed_release_copy` | adult signer | | | | waiver record | |
 | `readiness_link` | diver | | | queue | booking and link expiry | |
 | `booking_handoff` | diver | | | queue | booking and link expiry | |
 | `seat_offer` | diver on the waitlist | | | queue | interest and offer | |

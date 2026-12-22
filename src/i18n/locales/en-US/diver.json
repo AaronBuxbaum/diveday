@@ -4705,6 +4705,13 @@
       "note": "This is your record of it. If anything about it looks wrong, contact the shop.",
       "noteMedicalReview": "This is your record of it. {shopName} still needs a physician’s sign-off on the health answers before {diverName} can dive, and will be in touch about it."
     },
+    "signedReleaseCopy": {
+      "subject": "Your signed release: {shopName}",
+      "body": "You signed {releaseTitle}, version {releaseVersion}, for {shopName} on {signedAt}. This is your copy.",
+      "medical": "A physician must sign off your medical answers before you dive. Make the appointment now and take the form with you.",
+      "medicalForm": "Open the form for your doctor",
+      "medicalAsk": "Ask {shopName} for the form."
+    },
     "waiverRequest": {
       "subject": "Complete your waiver for {tripTitle}",
       "genericSubject": "Complete your waiver",

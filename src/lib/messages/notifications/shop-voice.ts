@@ -25,6 +25,7 @@ export function shopVoiceOf(notification: Notification): string | null {
     case "booking_confirmation":
     case "waiver_request":
     case "guardian_release_copy":
+    case "signed_release_copy":
     case "readiness_link":
     case "booking_handoff":
     case "diver_sign_in_request":

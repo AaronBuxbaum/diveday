@@ -131,6 +131,43 @@ export function guardianReleaseCopyEmail(input: GuardianReleaseCopyEmailInput): 
   };
 }
 
+export function signedReleaseCopyEmail(input: {
+  locale: DiverLocale;
+  diverName: string;
+  shopName: string;
+  releaseTitle: string;
+  releaseVersion: number;
+  releaseBody: string;
+  signedAt: Date;
+  timezone: string;
+  medicalReviewPending: boolean;
+  doctorFormUrl?: string;
+}): NotificationEmail {
+  const t = diverTranslator(input.locale);
+  const greeting = notificationGreeting(t, input.diverName);
+  const body = t("notifications.signedReleaseCopy.body", {
+    shopName: input.shopName,
+    releaseTitle: input.releaseTitle,
+    releaseVersion: input.releaseVersion,
+    signedAt: formatDateTimeTz(input.signedAt, input.locale, input.timezone),
+  });
+  const medical = input.medicalReviewPending ? t("notifications.signedReleaseCopy.medical") : null;
+  const formLabel = t("notifications.signedReleaseCopy.medicalForm");
+  const ask = t("notifications.signedReleaseCopy.medicalAsk", { shopName: input.shopName });
+  const form = input.doctorFormUrl
+    ? {
+        text: `${formLabel}:\n${input.doctorFormUrl}`,
+        html: emailButton(input.doctorFormUrl, formLabel),
+      }
+    : { text: ask, html: `<p>${escapeHtml(ask)}</p>` };
+  const paragraphs = input.releaseBody.trim().split(/\n{2,}/);
+  return {
+    subject: t("notifications.signedReleaseCopy.subject", { shopName: input.shopName }),
+    text: `${greeting.text}\n\n${medical ? `${medical}\n\n${form.text}\n\n` : ""}${body}\n\n${input.releaseBody.trim()}\n`,
+    html: `<p>${greeting.html}</p>${medical ? `<p><strong>${escapeHtml(medical)}</strong></p>${form.html}` : ""}<p>${escapeHtml(body)}</p><hr><div>${paragraphs.map((paragraph) => `<p>${escapeHtml(paragraph).replaceAll("\n", "<br>")}</p>`).join("")}</div>`,
+  };
+}
+
 /**
  * **The diver's replacement trip-prep link**, asked for from the dead page
  * their old one now shows.
