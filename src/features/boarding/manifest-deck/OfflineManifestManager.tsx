@@ -7,6 +7,7 @@ import { cardSummaryClass, sectionCardClass } from "@/components/ui/card";
 import { SummaryCaret } from "@/components/ui/disclosure";
 import { GroupLabel } from "@/components/ui/group-label";
 import { fill, pluralForm } from "@/i18n/fill";
+import { toDiverLocale } from "@/i18n/settings";
 import {
   type OfflineChecklistEvent,
   type OfflineManifestPayload,
@@ -19,6 +20,7 @@ import { bookingsNeedingMedicalAlertWords } from "@/lib/boarding/offline-medical
 import { nowMs } from "@/lib/time/clock";
 import { formatDateTimeTz } from "@/lib/time/format";
 import { useDeckMutation } from "./DeckFlow";
+import { LiveDeckWords } from "./LiveDeck";
 import { OfflineFreshnessPill } from "./OfflineFreshnessPill";
 import { type OfflineManifestSyncCopy, useOfflineManifestSync } from "./use-offline-manifest-sync";
 
@@ -49,7 +51,6 @@ export interface OfflineManifestManagerCopy extends OfflineManifestSyncCopy {
   pendingSummaryOne: string;
   pendingSummaryOther: string;
   savedSummary: string;
-  medicalAlertsOnThisPhone: string;
   refreshingLabel: string;
   refreshNowLabel: string;
   openOfflineRollCall: string;
@@ -281,7 +282,13 @@ export function OfflineManifestManager({
                   </p>
                 ) : null}
                 {holdsMedicalAlerts ? (
-                  <p className="mt-1 text-xs text-muted">{copy.medicalAlertsOnThisPhone}</p>
+                  <LiveDeckWords locale={toDiverLocale(locale)}>
+                    {(t) => (
+                      <p className="mt-1 text-xs text-muted">
+                        {t("manifest.medicalAlertsOnThisPhone")}
+                      </p>
+                    )}
+                  </LiveDeckWords>
                 ) : null}
               </div>
               <div className="flex flex-col gap-3 sm:min-w-52">
