@@ -31,11 +31,7 @@ export async function resolvePaymentReceipt(
   bookingId: string,
   /** This request is Stripe's own return, so an open session is worth asking about. */
   returnedFromCheckout: boolean,
-  /**
-   * The full per-diver fare, for the balance still owed after a deposit. Null
-   * on an unpriced departure, which then quotes no balance rather than
-   * guessing one.
-   */
+  /** The full per-diver fare; null on an unpriced departure, which quotes no balance. */
   fullPriceCents: number | null,
   maySeeCreditBalance: boolean,
   loaded: Pick<ReadyPageData, "payment" | "depositBalanceCents" | "payableBalanceCents">,
