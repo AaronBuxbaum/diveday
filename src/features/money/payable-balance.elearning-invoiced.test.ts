@@ -38,7 +38,6 @@ it("does not ask a student online for the e-learning the desk has already invoic
   if (!deposit.ok) throw new Error(deposit.reason);
   await markCheckoutPaidBySessionId(ctx.db, deposit.checkout.stripeSessionId, undefined, DEPOSIT);
   advanceClock();
-  // Control: with nothing invoiced, the balance is tuition plus e-learning, less the deposit.
   expect((await getReadyPageData(ctx.db, seat))?.payableBalanceCents).toBe(
     TUITION + E_LEARNING - DEPOSIT,
   );
@@ -66,6 +65,5 @@ it("does not ask a student online for the e-learning the desk has already invoic
   expect(invoiced).toMatchObject({ ok: true });
 
   const online = (await getReadyPageData(ctx.db, seat))?.payableBalanceCents ?? 0;
-  // Deposit + the open invoice + what the page asks for must never pass the course's price.
   expect(DEPOSIT + E_LEARNING + online).toBeLessThanOrEqual(TUITION + E_LEARNING);
 });
