@@ -3,14 +3,10 @@
 import { createContext, useActionState, useContext, useRef } from "react";
 import { SubmitButton } from "@/components/SubmitButton";
 import { FormStatus } from "@/components/ui/form";
-import { fill, pluralForm } from "@/i18n/fill";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { type BulkPublishResult, publishReviewsAction } from "../actions";
 
-/**
- * **Clear the whole worklist in one act** (ADR 20260827-people-not-lists, decision 3). Staff client
- * components take their words as props — they cannot translate (ADR
- * 20260730-staff-copy-localization).
- */
+/** **Clear the whole worklist in one act** (ADR 20260827-people-not-lists, decision 3). */
 const PublishAllContext = createContext<{
   result: BulkPublishResult;
   occurrence: number;
@@ -64,40 +60,21 @@ export function PublishAllButton({
   );
 }
 
-/** The words this control reports with, translated on the server ahead of it. */
-export type BulkPublishCopy = {
-  /** `{count}` templates, fetched with `t.raw` — the count is only known client-side. */
-  publishedManyOne: string;
-  publishedManyOther: string;
-  error: string;
-};
-
 /** What the last pass did. */
-export function PublishAllStatus({
-  copy,
-  className,
-}: {
-  copy: BulkPublishCopy;
-  className: string;
-}) {
+export function PublishAllStatus({ className }: { className: string }) {
+  const t = useStaffTranslations();
   const { result, occurrence } = usePublishAll();
   if (!result) return <FormStatus className={className} />;
   if (result.ok) {
     return (
       <FormStatus tone="success" className={className} occurrenceKey={occurrence}>
-        {fill(
-          pluralForm(result.published, {
-            one: copy.publishedManyOne,
-            other: copy.publishedManyOther,
-          }),
-          { count: result.published },
-        )}
+        {t("reviews.notice.publishedMany", { count: result.published })}
       </FormStatus>
     );
   }
   return (
     <FormStatus tone="danger" className={className}>
-      {copy.error}
+      {t("reviews.notice.error")}
     </FormStatus>
   );
 }

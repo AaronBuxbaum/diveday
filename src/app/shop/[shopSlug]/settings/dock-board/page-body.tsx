@@ -1,6 +1,7 @@
 import { SectionCard } from "@/components/ui/card";
 import { dockBoardLink } from "@/features/boarding/dock-board";
 import { requestLocale } from "@/i18n/request";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { publicConditionsPath } from "@/lib/public-site/public-routes";
 import { nowDate } from "@/lib/time/clock";
@@ -48,22 +49,25 @@ export async function DockBoardSettingsPageBody({
               </span>
             ) : null}
           </p>
-          <DockBoardPanel
-            on={link !== null}
-            words={{
-              make: t("dock.boardMake"),
-              remake: t("dock.boardRemake"),
-              remakeHint: t("dock.boardRemakeHint"),
-              turnOff: t("dock.boardTurnOff"),
-              busy: t("words.busy.saving"),
-              linkLabel: t("dock.boardLinkLabel"),
-              linkOnce: t("dock.boardLinkOnce"),
-              open: t("dock.boardOpen"),
-              copy: t("dock.boardCopy"),
-              copied: t("words.did.copied"),
-              copyFailed: t("dock.boardCopyFailed"),
-            }}
-          />
+          <StaffIntlProvider
+            locale={locale}
+            timeZone={shop.timezone}
+            namespaces={[
+              "dock.boardMake",
+              "dock.boardRemake",
+              "dock.boardRemakeHint",
+              "dock.boardTurnOff",
+              "dock.boardLinkLabel",
+              "dock.boardLinkOnce",
+              "dock.boardOpen",
+              "dock.boardCopy",
+              "dock.boardCopyFailed",
+              "words.busy.saving",
+              "words.did.copied",
+            ]}
+          >
+            <DockBoardPanel on={link !== null} />
+          </StaffIntlProvider>
         </section>
         {shop.morningReportEnabled ? (
           <SectionCard as="section" padding="lg" className="space-y-1">

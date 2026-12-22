@@ -5,20 +5,10 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { releaseHeldSendAction, undoHeldSendAction } from "@/app/actions/held-sends";
 import { type HeldTicket, SendHold } from "@/components/SendHold";
 import { buttonClass } from "@/components/ui/button";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { type HoldCounterPaymentResult, settledCounterPaymentHrefAction } from "../counter-actions";
 
 type HeldCollection = "cash" | "card_machine";
-
-export type CounterPaymentHoldCopy = {
-  /** "Record payment", the group's one label. */
-  label: string;
-  cash: string;
-  cardMachine: string;
-  /** "Recording $340.00 cash", said for the whole hold, beside Undo. */
-  heldCash: string;
-  heldCardMachine: string;
-  undo: string;
-};
 
 /** Carries a refused hold out of `hold` without a thrown error reaching the page. */
 class HoldRefused extends Error {}
@@ -57,7 +47,7 @@ function sendLeave(url: string, heldId: string): void {
 export function CounterPaymentHold({
   orderId,
   hold,
-  copy,
+  amount,
   roomCharge,
   initialHold,
   leaveUrl,
@@ -65,7 +55,7 @@ export function CounterPaymentHold({
 }: {
   orderId: string;
   hold: (formData: FormData) => Promise<HoldCounterPaymentResult>;
-  copy: CounterPaymentHoldCopy;
+  amount: string;
   /** The room-charge form, drawn by the server; hidden while a hold drains. */
   roomCharge?: ReactNode;
   /** A hold already draining on this order when the page rendered (a reload). */
@@ -75,6 +65,7 @@ export function CounterPaymentHold({
   /** The order page with the "Too late to undo" notice. */
   tooLateHref: string;
 }) {
+  const t = useStaffTranslations();
   const router = useRouter();
   const [held, setHeld] = useState<HeldCollection | null>(initialHold?.collection ?? null);
   // The hold this screen still owns: set by the tap (or the reload), cleared
@@ -118,7 +109,7 @@ export function CounterPaymentHold({
       className="m-0 flex min-w-0 flex-wrap items-center gap-2 border-0 p-0"
     >
       <span id={labelId} className={held ? "sr-only" : "w-full text-sm font-medium sm:w-auto"}>
-        {copy.label}
+        {t("orders.detail.recordPayment.label")}
       </span>
       <SendHold
         hold={async (formData) => {
@@ -160,8 +151,11 @@ export function CounterPaymentHold({
           else router.refresh();
         }}
         copy={{
-          sendingNow: held === "card_machine" ? copy.heldCardMachine : copy.heldCash,
-          undo: copy.undo,
+          sendingNow:
+            held === "card_machine"
+              ? t("orders.detail.recordPayment.heldCardMachine", { amount })
+              : t("orders.detail.recordPayment.heldCash", { amount }),
+          undo: t("shared.sendHold.undo"),
         }}
         initialTicket={initialHold?.ticket ?? null}
         className="flex flex-wrap items-center gap-2"
@@ -173,7 +167,7 @@ export function CounterPaymentHold({
           value="cash"
           className={buttonClass({ variant: "secondary" })}
         >
-          {copy.cash}
+          {t("orders.collection.cash")}
         </button>
         <button
           type="submit"
@@ -181,7 +175,7 @@ export function CounterPaymentHold({
           value="card_machine"
           className={buttonClass({ variant: "secondary" })}
         >
-          {copy.cardMachine}
+          {t("orders.collection.card_machine")}
         </button>
       </SendHold>
       {held ? null : roomCharge}

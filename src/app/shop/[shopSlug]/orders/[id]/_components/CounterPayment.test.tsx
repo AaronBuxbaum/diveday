@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { router } from "@/test/client-navigation";
 import { aCounterPaidOrder } from "@/test/diver-money";
+import { renderStaff } from "@/test/staff-intl";
 import { RecordPaymentForm } from "./CounterPayment";
 
 // The forms post to server actions whose modules reach the database.
@@ -45,14 +46,14 @@ const urls = { leaveUrl: LEAVE, tooLateHref: TOO_LATE };
  */
 describe("RecordPaymentForm", () => {
   it("offers cash, the card machine and a room charge on a real shop", () => {
-    render(<RecordPaymentForm orderId={ORDER_ID} amount="$340.00" t={t} {...urls} />);
+    renderStaff(<RecordPaymentForm orderId={ORDER_ID} amount="$340.00" t={t} {...urls} />);
     expect(screen.getByRole("button", { name: "Cash" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Card machine" })).toBeEnabled();
     expect(screen.getByText(t("orders.detail.recordPayment.roomCharge"))).toBeInTheDocument();
   });
 
   it("offers only cash and the card machine on a demo shop, both live", () => {
-    render(
+    renderStaff(
       <RecordPaymentForm orderId={ORDER_ID} amount="$340.00" t={t} roomCharge={false} {...urls} />,
     );
     expect(screen.getByRole("button", { name: "Cash" })).toHaveAttribute("value", "cash");
@@ -70,7 +71,7 @@ describe("RecordPaymentForm", () => {
       collection: "cash",
     });
     vi.mocked(undoHeldSendAction).mockResolvedValueOnce(true);
-    render(<RecordPaymentForm orderId={ORDER_ID} amount="$340.00" t={t} {...urls} />);
+    renderStaff(<RecordPaymentForm orderId={ORDER_ID} amount="$340.00" t={t} {...urls} />);
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Cash" }));
     });
@@ -105,7 +106,7 @@ describe("RecordPaymentForm", () => {
         redirectTo: "/shop/x/orders/1?notice=payment-recorded-demo",
       },
     });
-    render(
+    renderStaff(
       <RecordPaymentForm
         orderId={ORDER_ID}
         amount="$340.00"
@@ -135,7 +136,7 @@ describe("RecordPaymentForm", () => {
       ok: false,
       redirectTo: "/step-up",
     });
-    render(<RecordPaymentForm orderId={ORDER_ID} amount="$340.00" t={t} {...urls} />);
+    renderStaff(<RecordPaymentForm orderId={ORDER_ID} amount="$340.00" t={t} {...urls} />);
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Card machine" }));
     });
@@ -151,7 +152,7 @@ describe("RecordPaymentForm", () => {
     });
     // The hold had already run out on the server: the payment is recorded.
     vi.mocked(undoHeldSendAction).mockResolvedValueOnce(false);
-    render(<RecordPaymentForm orderId={ORDER_ID} amount="$340.00" t={t} {...urls} />);
+    renderStaff(<RecordPaymentForm orderId={ORDER_ID} amount="$340.00" t={t} {...urls} />);
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Cash" }));
     });
@@ -170,7 +171,7 @@ describe("RecordPaymentForm", () => {
       vi.mocked(settledCounterPaymentHrefAction).mockResolvedValue(href);
       const fetch = vi.fn(async () => new Response(null, { status: 204 }));
       vi.stubGlobal("fetch", fetch);
-      render(
+      renderStaff(
         <RecordPaymentForm
           orderId={ORDER_ID}
           amount="$340.00"
@@ -201,7 +202,7 @@ describe("RecordPaymentForm", () => {
       async (_url: string, _init?: RequestInit) => new Response(null, { status: 204 }),
     );
     vi.stubGlobal("fetch", fetch);
-    const { unmount } = render(
+    const { unmount } = renderStaff(
       <RecordPaymentForm
         orderId={ORDER_ID}
         amount="$340.00"
@@ -227,7 +228,7 @@ describe("RecordPaymentForm", () => {
   it("records the hold when a navigation inside the app unmounts the row", async () => {
     const fetch = vi.fn(async () => new Response(null, { status: 204 }));
     vi.stubGlobal("fetch", fetch);
-    const { unmount } = render(
+    const { unmount } = renderStaff(
       <RecordPaymentForm
         orderId={ORDER_ID}
         amount="$340.00"
