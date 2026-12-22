@@ -264,10 +264,22 @@ describe("handleSmsKeyword: C, M and the code by text, as on WhatsApp", () => {
       expect(await f.textC()).toBe("ambiguous");
     });
 
-    it("hands over when both reminders went at once", async () => {
+    it.each([
+      [0, "ambiguous"],
+      [5, "ambiguous"],
+      [6, "awaiting_confirmation"],
+    ] as const)("with reminders %i minutes apart answers %s", async (minutes, outcome) => {
       const f = await twoSeats();
-      await f.reminded(f.bookingId, 2);
+      await f.reminded(f.bookingId, 2 + minutes / 60);
       await f.reminded(f.otherBookingId, 2);
+      expect(await f.textC()).toBe(outcome);
+    });
+
+    it("hands over when one departure was texted twice since the other's, minutes apart", async () => {
+      const f = await twoSeats();
+      await f.reminded(f.bookingId, 2 + 3 / 60);
+      await f.reminded(f.otherBookingId, 2 + 1 / 60);
+      await f.reminded(f.otherBookingId, 2, { kind: "trip_reminder_24h" });
       expect(await f.textC()).toBe("ambiguous");
     });
 

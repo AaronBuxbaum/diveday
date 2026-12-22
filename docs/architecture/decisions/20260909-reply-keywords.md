@@ -174,6 +174,7 @@ typed, which a `C` can never release) leaves it off and stays within three parts
 carries no thread, so for a diver with two departures at one shop the last reminder texted to that
 phone from that shop, inside its own lead window, stands in for one (Aaron, 2026-12-20). The reply
 names the departure in full and releases nothing until its code comes back. With no such reminder,
-two sent at the same instant, or a last reminder for a departure the diver can no longer cancel,
-the answer stays "ambiguous".
+two departures' reminders sent within five minutes of each other (one reminder run texts both boats
+of a weekend moments apart), or a last reminder for a departure the diver can no longer cancel, the
+answer stays "ambiguous".
 

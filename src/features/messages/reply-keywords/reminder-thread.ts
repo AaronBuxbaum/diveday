@@ -1,11 +1,13 @@
-import { and, desc, eq, gte, isNull, lte, or } from "drizzle-orm";
+import { and, desc, eq, gte, isNull, lte, max, or } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import type { inboundMessages } from "@/db/schema/index";
 import { bookings, notificationDeliveries, people } from "@/db/schema/index";
 import { TRIP_REMINDER_CADENCES } from "@/lib/messages/reminders";
-import { HOUR_MS } from "@/lib/time/clock";
+import { HOUR_MS, MINUTE_MS } from "@/lib/time/clock";
 
-/** The departure the last reminder texted to this phone was about; null when two went at once. */
+const SAME_RUN_MS = 5 * MINUTE_MS;
+
+/** The departure the last reminder texted to this phone was about; null when two went close together. */
 export async function tripLastRemindedByText(
   db: AppDb,
   shopId: string,
@@ -21,8 +23,9 @@ export async function tripLastRemindedByText(
       ),
     ),
   );
+  const lastSentAt = max(notificationDeliveries.attemptedAt);
   const [latest, before] = await db
-    .select({ tripId: bookings.tripId, sentAt: notificationDeliveries.attemptedAt })
+    .select({ tripId: bookings.tripId, sentAt: lastSentAt })
     .from(notificationDeliveries)
     .innerJoin(
       bookings,
@@ -43,9 +46,11 @@ export async function tripLastRemindedByText(
         or(eq(people.id, message.personId), eq(people.phone, message.fromAddress)),
       ),
     )
-    .groupBy(bookings.tripId, notificationDeliveries.attemptedAt)
-    .orderBy(desc(notificationDeliveries.attemptedAt), bookings.tripId)
+    .groupBy(bookings.tripId)
+    .orderBy(desc(lastSentAt), bookings.tripId)
     .limit(2);
-  if (!latest) return null;
-  return before?.sentAt.getTime() === latest.sentAt.getTime() ? null : latest.tripId;
+  if (!latest?.sentAt) return null;
+  const sentTogether =
+    before?.sentAt && latest.sentAt.getTime() - before.sentAt.getTime() <= SAME_RUN_MS;
+  return sentTogether ? null : latest.tripId;
 }
