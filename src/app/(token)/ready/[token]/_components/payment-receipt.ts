@@ -5,6 +5,7 @@ import {
   refreshCheckoutFromStripe,
 } from "@/db/money/checkouts";
 import { getBookingPayment } from "@/db/money/payments";
+import type { ReadyPageData } from "@/features/boarding/ready";
 import { tripCreditReceipt } from "@/features/money/trip-credit";
 
 /**
@@ -36,8 +37,8 @@ export async function resolvePaymentReceipt(
    * guessing one.
    */
   fullPriceCents: number | null,
-  maySeeCreditBalance = false,
-  payableBalanceCents: number | null = null,
+  maySeeCreditBalance: boolean,
+  loaded: Pick<ReadyPageData, "payment" | "depositBalanceCents" | "payableBalanceCents">,
 ): Promise<PaymentReceipt> {
   const receipt = async (
     settled: Awaited<ReturnType<typeof getBookingPayment>>,
@@ -63,7 +64,8 @@ export async function resolvePaymentReceipt(
         : null;
     }
     const known = isDeposit
-      ? (payableBalanceCents ?? (await depositBalanceOf(db, shopId, bookingId))?.balanceCents)
+      ? (loaded.depositBalanceCents ??
+        (await depositBalanceOf(db, shopId, bookingId))?.balanceCents)
       : undefined;
     return {
       amountCents: settled.amountCents ?? null,
@@ -73,11 +75,11 @@ export async function resolvePaymentReceipt(
         isDeposit && fullPriceCents !== null
           ? (known ?? Math.max(0, fullPriceCents - (settled.amountCents ?? 0)))
           : 0,
-      balancePayableHere: isDeposit && payableBalanceCents !== null,
+      balancePayableHere: isDeposit && loaded.payableBalanceCents !== null,
     };
   };
 
-  const settled = await getBookingPayment(db, shopId, bookingId);
+  const settled = loaded.payment;
   if (settled?.status === "paid") return receipt(settled);
   if (settled?.status === "waived" || !returnedFromCheckout) return receipt(settled);
 

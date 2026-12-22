@@ -292,6 +292,20 @@ async function targetsIn(
            order by ${seedOrder(table, "x", columns)} limit 1`,
       ),
     );
+  const depositBookingId = await first(
+    db,
+    sql.raw(`select b.id::text as v from bookings b
+         join booking_payments p on p.booking_id = b.id join trips t on t.id = b.trip_id
+         where b.shop_id = '${shopId}' and b.status = 'booked' and p.status = 'deposit_paid'
+           and p.provider is null and t.status = 'scheduled' and t.deleted_at is null
+         order by ${seedOrder("bookings", "b", columns)} limit 1`),
+  );
+  const checkoutId = await any("booking_checkouts");
+  const checkoutBookingId = await first(
+    db,
+    sql`select booking_id::text as v from booking_checkout_bookings
+          where checkout_id = ${checkoutId ?? null} order by booking_id limit 1`,
+  );
   const siteIds = await many(
     db,
     sql.raw(`select x.id::text as v from dive_sites x where x.shop_id = '${shopId}'
@@ -328,7 +342,9 @@ async function targetsIn(
     ),
     noteId: await any("internal_notes"),
     promoId: await any("deals"),
-    checkoutId: await any("booking_checkouts"),
+    checkoutId,
+    checkoutBookingId,
+    depositBookingId,
     messageId: await any("inbound_messages"),
     credentialId: await any("staff_credentials"),
     itemId: await any("pre_departure_checklist_items"),
