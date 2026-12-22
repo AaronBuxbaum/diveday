@@ -19,6 +19,7 @@ import {
   startIncidentReport,
   startMissingDiverReport,
 } from "@/db/safety/incident-reports";
+import { recovered } from "@/features/platform/action-failure";
 import { formValue } from "@/features/platform/form-parse";
 import {
   type ActionContext,
@@ -160,10 +161,14 @@ async function missingDiverWords(ctx: ActionContext) {
   return staffTranslator(await requestLocale((await ctx.shop()).defaultLocale));
 }
 
-function missingDiverFailure(which: "failed" | "alertFailed" | "foundFailed") {
-  return async (ctx: ActionContext): Promise<MissingReportState> => ({
-    message: (await missingDiverWords(ctx))(`incidents.missingDiver.${which}`),
-  });
+function missingDiverWrite<Done>(
+  action: string,
+  { shopId }: ActionContext,
+  tripId: string,
+  write: () => Promise<Done>,
+) {
+  const failed = { ok: false, reason: "failed" } as const;
+  return recovered({ action, severity: "safety", shopId, tripId }, failed, write);
 }
 
 /** A row's posted subject: a diver's seat or a crew member, or null when neither is a uuid. */
@@ -186,22 +191,20 @@ export const startMissingDiverReportAction = defineAnswer({
   bound: tripBound,
   takes: "state",
   input: missingDiverForm,
-  failed: {
-    action: "missing_diver_report",
-    severity: "safety",
-    answer: missingDiverFailure("failed"),
-  },
   async run(ctx, form, { tripId }): Promise<MissingReportState> {
     const t = await missingDiverWords(ctx);
     const subject = postedSubject(form);
     if (!uuidParam(tripId) || !subject) return { message: t("incidents.missingDiver.notMissing") };
-    const result = await startMissingDiverReport(ctx.db, {
-      shopId: ctx.shopId,
-      tripId,
-      subject,
-      actorPersonId: ctx.personId,
-    });
+    const result = await missingDiverWrite("missing_diver_report", ctx, tripId, () =>
+      startMissingDiverReport(ctx.db, {
+        shopId: ctx.shopId,
+        tripId,
+        subject,
+        actorPersonId: ctx.personId,
+      }),
+    );
     if (!result.ok) {
+      if (result.reason === "failed") return { message: t("incidents.missingDiver.failed") };
       if (result.reason === "already_started") {
         return {
           message: t("incidents.missingDiver.alreadyStarted", { name: result.startedByName }),
@@ -236,22 +239,20 @@ export const raiseMissingDiverAlertAction = defineAnswer({
   bound: tripBound,
   takes: "state",
   input: missingDiverForm,
-  failed: {
-    action: "missing_diver_alert",
-    severity: "safety",
-    answer: missingDiverFailure("alertFailed"),
-  },
   async run(ctx, form, { tripId }): Promise<MissingReportState> {
     const t = await missingDiverWords(ctx);
     const subject = postedSubject(form);
     if (!uuidParam(tripId) || !subject) return { message: t("incidents.missingDiver.notMissing") };
-    const result = await raiseMissingDiverAlert(ctx.db, {
-      shopId: ctx.shopId,
-      tripId,
-      subject,
-      actorPersonId: ctx.personId,
-    });
+    const result = await missingDiverWrite("missing_diver_alert", ctx, tripId, () =>
+      raiseMissingDiverAlert(ctx.db, {
+        shopId: ctx.shopId,
+        tripId,
+        subject,
+        actorPersonId: ctx.personId,
+      }),
+    );
     if (!result.ok) {
+      if (result.reason === "failed") return { message: t("incidents.missingDiver.alertFailed") };
       if (result.reason === "not_missing")
         return { message: t("incidents.missingDiver.notMissing") };
       return { message: t("incidents.missingDiver.notAllowed") };
@@ -282,22 +283,20 @@ export const markMissingSubjectFoundAction = defineAnswer({
   bound: tripBound,
   takes: "state",
   input: missingDiverForm,
-  failed: {
-    action: "missing_diver_found",
-    severity: "safety",
-    answer: missingDiverFailure("foundFailed"),
-  },
   async run(ctx, form, { tripId }): Promise<MissingReportState> {
     const t = await missingDiverWords(ctx);
     const subject = postedSubject(form);
     if (!uuidParam(tripId) || !subject) return { message: t("incidents.missingDiver.notAlerted") };
-    const result = await markMissingSubjectFound(ctx.db, {
-      shopId: ctx.shopId,
-      tripId,
-      subject,
-      actorPersonId: ctx.personId,
-    });
+    const result = await missingDiverWrite("missing_diver_found", ctx, tripId, () =>
+      markMissingSubjectFound(ctx.db, {
+        shopId: ctx.shopId,
+        tripId,
+        subject,
+        actorPersonId: ctx.personId,
+      }),
+    );
     if (!result.ok) {
+      if (result.reason === "failed") return { message: t("incidents.missingDiver.foundFailed") };
       if (result.reason === "still_missing") {
         return { message: t("incidents.missingDiver.stillMissing") };
       }

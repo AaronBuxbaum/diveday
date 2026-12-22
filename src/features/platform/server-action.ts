@@ -234,7 +234,7 @@ export type AnswerSpec<
   readonly takes?: T;
   /** Absent, a refusal throws as `readForm` does. */
   readonly invalid?: (ctx: ActionContext, refused: InvalidForm, bound: BoundValue<Bound>) => Answer;
-  readonly failed?: FailedAnswer<Answer, ActionContext>;
+  readonly failed?: FailedAnswer<Answer>;
   readonly run: (
     ctx: ContextFor<Asks, Weighs>,
     input: z.infer<Schema>,
@@ -242,9 +242,9 @@ export type AnswerSpec<
   ) => Promise<Answer>;
 };
 
-export type FailedAnswer<Answer, Context> = Pick<FailureOptions, "severity"> & {
+export type FailedAnswer<Answer> = Pick<FailureOptions, "severity"> & {
   readonly action: string;
-  readonly answer: (ctx: Context) => Answer | Promise<Answer>;
+  readonly answer: () => Answer;
 };
 
 function boundTripId(bound: unknown): string | undefined {
@@ -284,7 +284,7 @@ export function defineAnswer<
     const work = () => run(ctx, parsed.data, bound);
     const { failed } = spec;
     const answer = failed
-      ? await answerOrRecord(failed.action, work, () => failed.answer(ctx), {
+      ? await answerOrRecord(failed.action, work, failed.answer, {
           severity: failed.severity,
           shopId: ctx.shopId,
           tripId: boundTripId(bound),

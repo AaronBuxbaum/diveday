@@ -487,6 +487,15 @@ describe("an answer that says what a failure answers", () => {
     expect(errors).not.toHaveBeenCalled();
   });
 
+  it("takes no failure answer that waits on anything", () => {
+    defineAnswer({
+      gate: "staff",
+      // @ts-expect-error what broke `run` may be the database, so the answer cannot be a promise
+      failed: { action: "roll_call", answer: async () => "try again" },
+      run: async () => "saved",
+    });
+  });
+
   it("still throws where the declaration names no failure", async () => {
     const action = defineAnswer({ gate: "staff", run: broken });
     await expect(action()).rejects.toThrow("Ana Reyes");

@@ -47,7 +47,7 @@ export async function recordActionFailure(
 export async function answerOrRecord<Answer>(
   action: string,
   work: () => Promise<Answer>,
-  otherwise: () => Answer | Promise<Answer>,
+  otherwise: () => Answer,
   options?: FailureOptions,
 ): Promise<Answer> {
   try {

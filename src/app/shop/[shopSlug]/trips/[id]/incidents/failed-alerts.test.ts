@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
+import { shopByIdCached } from "@/db/shop-setup/shops";
 import { signInAtFakeGate } from "@/test/fake-session";
 import { SENTINEL_DB } from "@/test/sentinel-db";
 import "@/test/harness";
@@ -24,7 +25,7 @@ vi.mock("@/db/safety/incident-reports", async (importOriginal) => ({
 }));
 vi.mock("@/db/shop-setup/shops", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/db/shop-setup/shops")>()),
-  shopByIdCached: vi.fn(async () => ({ id: "shop", defaultLocale: "en-US" })),
+  shopByIdCached: vi.fn(),
 }));
 
 const SHOP_ID = "00000000-0000-4000-8000-000000000001";
@@ -35,6 +36,10 @@ const errors = vi.spyOn(console, "error");
 beforeEach(() => {
   errors.mockReset().mockImplementation(() => {});
   vi.mocked(getDb).mockResolvedValue(SENTINEL_DB);
+  vi.mocked(shopByIdCached)
+    .mockReset()
+    .mockResolvedValueOnce({ id: "shop", defaultLocale: "en-US" } as never)
+    .mockRejectedValue(new Error("the shop read also fails after the write"));
   signInAtFakeGate("captain", {
     personId: "00000000-0000-4000-8000-0000000000c1",
     shop: { id: SHOP_ID, slug: "blue-mantis" },
@@ -46,18 +51,21 @@ describe("a missing-diver write that throws", () => {
     ["missing_diver_report", startMissingDiverReportAction, t("incidents.missingDiver.failed")],
     ["missing_diver_alert", raiseMissingDiverAlertAction, t("incidents.missingDiver.alertFailed")],
     ["missing_diver_found", markMissingSubjectFoundAction, t("incidents.missingDiver.foundFailed")],
-  ])("%s says so beside the button and leaves one safety line", async (action, tap, message) => {
-    const form = new FormData();
-    form.set("bookingId", "00000000-0000-4000-8000-0000000000b1");
-    await expect(tap({ tripId }, null, form)).resolves.toEqual({ message });
-    expect(errors).toHaveBeenCalledOnce();
-    const line = String(errors.mock.calls[0]?.[0]);
-    expect(JSON.parse(line)).toMatchObject({
-      event: "safety_action.failed",
-      action,
-      shopId: SHOP_ID,
-      tripId,
-    });
-    expect(line).not.toContain("Ana");
-  });
+  ])(
+    "%s says so with the shop unreadable after the write, and leaves one safety line",
+    async (action, tap, message) => {
+      const form = new FormData();
+      form.set("bookingId", "00000000-0000-4000-8000-0000000000b1");
+      await expect(tap({ tripId }, null, form)).resolves.toEqual({ message });
+      expect(errors).toHaveBeenCalledOnce();
+      const line = String(errors.mock.calls[0]?.[0]);
+      expect(JSON.parse(line)).toMatchObject({
+        event: "safety_action.failed",
+        action,
+        shopId: SHOP_ID,
+        tripId,
+      });
+      expect(line).not.toContain("Ana");
+    },
+  );
 });
