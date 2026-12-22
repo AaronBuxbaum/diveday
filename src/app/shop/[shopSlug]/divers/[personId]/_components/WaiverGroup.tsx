@@ -312,7 +312,7 @@ export function WaiverGroup({
       personId={personId}
       t={t}
       timezone={timezone}
-      defaultOpen={Boolean(status) && status?.tone !== "success"}
+      defaultOpen={!notCleared && Boolean(status) && status?.tone !== "success"}
     />
   );
   return (

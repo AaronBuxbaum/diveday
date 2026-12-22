@@ -94,9 +94,9 @@ describe("paper recorded from the record of a diver a physician refused", () => 
   it("does not lift a hold still waiting on the physician", async () => {
     const { person, blockers } = await refusedDiver(null);
 
-    await redirectedTo(() =>
-      markWaiverInPersonAction(person.id, PAPER_WAIVER_IDLE, paper({ attested: true })),
-    );
+    expect(
+      await markWaiverInPersonAction(person.id, PAPER_WAIVER_IDLE, paper({ attested: true })),
+    ).toMatchObject({ status: "refused", refusal: "awaits_physician" });
 
     expect(await blockers()).toContain("medical_review");
   });

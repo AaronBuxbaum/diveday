@@ -38,6 +38,7 @@ import {
   WAIVER_INTEGRITY_VERSION_SIGNED,
 } from "@/lib/waivers/waiver-integrity";
 import {
+  awaitsPhysician,
   bookingRecordLapsed,
   isCleanCompletion,
   isCompletedWaiverCurrent,
@@ -49,7 +50,8 @@ import {
 import { getCurrentWaiverTemplate, shopTimezone } from "./waivers-templates";
 
 export type InPersonWaiverOutcome =
-  | { ok: true; recordId: string; alreadySigned: boolean }
+  | { ok: true; recordId: string; alreadySigned: false }
+  | { ok: true; recordId: string; alreadySigned: true; awaitsPhysician: boolean }
   | {
       ok: false;
       reason:
@@ -362,7 +364,12 @@ export async function recordInPersonWaiver(
       seat: signer.seat,
     });
     if (standing && !isStandingRefusal(standing)) {
-      return { ok: true, recordId: standing.id, alreadySigned: true };
+      return {
+        ok: true,
+        recordId: standing.id,
+        alreadySigned: true,
+        awaitsPhysician: awaitsPhysician(standing),
+      };
     }
     const evidence = inPersonAttestationProvider.capture({
       signerName: signer.fullName,
