@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { MarketingNav, MarketingNavFallback } from "@/app/_components/MarketingNav";
 import { createDiverFromSearchAction } from "@/app/actions/divers";
 import { setLocaleAction } from "@/app/actions/set-locale";
+import { signOutAction } from "@/app/actions/sign-out";
 import { PublicShopMainContent } from "@/app/s/[shopSlug]/_components/PublicShopMainContent";
 import {
   PublicShopBrand,
@@ -185,6 +186,7 @@ async function StaffNotFound({ shopSlug, locale }: { shopSlug: string; locale: L
             switches={shopSwitchesOn(shop)}
             locale={locale ?? DEFAULT_DIVER_LOCALE}
             setLocale={setLocaleAction}
+            signOut={signOutAction}
             createDiverAction={createDiverFromSearchAction}
           />
         </div>

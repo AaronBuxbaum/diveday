@@ -1,71 +1,73 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
 import { DisabledAccountError, issueAccountToken } from "@/db/accounts/account-tokens";
 import { findActiveAccountByEmail } from "@/db/accounts/user-accounts";
 import { getDb } from "@/db/client";
 import { sendNotification } from "@/db/messages/notifications";
+import { definePublicAction } from "@/features/platform/public-action";
+import { go } from "@/features/platform/token-action";
 import { toDiverLocale } from "@/i18n/settings";
 import { resetPasswordLinkPath } from "@/lib/accounts/account-tokens";
 import { publicAppUrl } from "@/lib/messages/notifications";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
-import { clientIp } from "@/lib/platform/request-ip";
+import { RATE_LIMITS } from "@/lib/platform/rate-limit";
 
-const requestSchema = z.object({ email: z.string().trim().email().max(150) });
+const requestSchema = z.object({ email: z.string().trim().email().max(150).toLowerCase() });
+
+const sent = () => go("/forgot-password?sent=1");
 
 /**
  * Always redirects to the same generic confirmation, whether the email matched an account or not —
  * a password-reset request must never become an oracle for which emails are registered (CR-013's
  * "never reveal which dimension tripped" rule, applied here to account existence).
  */
-export async function requestPasswordReset(formData: FormData) {
-  const parsed = requestSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) redirect("/forgot-password?sent=1");
-  const email = parsed.data.email.toLowerCase();
-
-  const ip = await clientIp();
-  // Parallel, not sequential: both checks happen on every request regardless of whether the email
-  // matches, so running them concurrently keeps that symmetry under the distributed store's real
-  // network latency too (see the module comment's timing-side-channel note).
-  const [byIp, byEmail] = await Promise.all([
-    checkRateLimit(rateLimitKey("password-reset-ip", ip), RATE_LIMITS.passwordResetRequestByIp),
-    checkRateLimit(
-      rateLimitKey("password-reset-email", email),
-      RATE_LIMITS.passwordResetRequestByEmail,
-    ),
-  ]);
-  if (!byIp.allowed || !byEmail.allowed) redirect("/forgot-password?sent=1");
-
-  const db = await getDb();
-  const account = await findActiveAccountByEmail(db, email);
-  const origin = publicAppUrl();
-  if (account && origin) {
-    after(async () => {
-      const issued = await issueAccountToken(db, {
-        userAccountId: account.id,
-        purpose: "password_reset",
-      }).catch((error: unknown) => {
-        // Disabled between the lookup and here: the page said "sent" either way, so send nothing.
-        if (error instanceof DisabledAccountError) return null;
-        throw error;
+export const requestPasswordReset = definePublicAction({
+  input: requestSchema,
+  invalid: sent,
+  limits: [
+    {
+      bucket: "password-reset-ip",
+      config: RATE_LIMITS.passwordResetRequestByIp,
+      per: "address",
+    },
+    {
+      bucket: "password-reset-email",
+      config: RATE_LIMITS.passwordResetRequestByEmail,
+      per: ({ email }) => email,
+    },
+  ],
+  limited: sent,
+  run: async ({ email }) => {
+    const db = await getDb();
+    const account = await findActiveAccountByEmail(db, email);
+    const origin = publicAppUrl();
+    if (account && origin) {
+      after(async () => {
+        const issued = await issueAccountToken(db, {
+          userAccountId: account.id,
+          purpose: "password_reset",
+        }).catch((error: unknown) => {
+          // Disabled between the lookup and here: the page said "sent" either way, so send nothing.
+          if (error instanceof DisabledAccountError) return null;
+          throw error;
+        });
+        if (!issued) return;
+        await sendNotification(db, {
+          kind: "password_reset_request",
+          userAccountId: account.id,
+          tokenId: issued.tokenId,
+          shopId: account.shopId,
+          to: account.email,
+          locale: toDiverLocale(account.defaultLocale),
+          ownerName: account.ownerName,
+          resetUrl: new URL(resetPasswordLinkPath(issued.token), `${origin}/`).toString(),
+          expiresAt: issued.expiresAt,
+          timezone: account.timezone,
+        }).catch(() => ({ status: "failed" as const }));
       });
-      if (!issued) return;
-      await sendNotification(db, {
-        kind: "password_reset_request",
-        userAccountId: account.id,
-        tokenId: issued.tokenId,
-        shopId: account.shopId,
-        to: account.email,
-        locale: toDiverLocale(account.defaultLocale),
-        ownerName: account.ownerName,
-        resetUrl: new URL(resetPasswordLinkPath(issued.token), `${origin}/`).toString(),
-        expiresAt: issued.expiresAt,
-        timezone: account.timezone,
-      }).catch(() => ({ status: "failed" as const }));
-    });
-  }
+    }
 
-  redirect("/forgot-password?sent=1");
-}
+    return sent();
+  },
+});

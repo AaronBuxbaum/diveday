@@ -116,6 +116,19 @@ describe("onboardAction without a setup link", () => {
     expect(await redirectTarget(form)).toBe("/onboard");
   });
 
+  it("sends a throttled address back to its form, reading no database", async () => {
+    vi.mocked(checkRateLimit).mockResolvedValueOnce({ allowed: false, retryAfterMs: 1000 });
+    expect(await submittedError("owner@throttled.example")).toBe("rate_limited");
+    expect(getDb).not.toHaveBeenCalled();
+  });
+
+  it("spends one of the hour's tries on a form with no link", async () => {
+    const form = onboardForm("owner@no-key.example");
+    form.delete("setup");
+    await redirectTarget(form);
+    expect(checkRateLimit).toHaveBeenCalledOnce();
+  });
+
   /**
    * A token in a `Location:` header is a token in every request log, proxy log and history entry
    * the bounce passes through, and an address is personal data in the same places. So the bounce

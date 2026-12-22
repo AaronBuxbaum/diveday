@@ -56,4 +56,11 @@ describe("email sign-in actions", () => {
       "/email-sign-in?error=1",
     );
   });
+  it("refuses a token that is absent or not text without trying it", async () => {
+    const file = form({});
+    file.set("token", new File(["x"], "x.txt"));
+    for (const data of [form({}), file])
+      expect(await redirectedTo(() => redeemMagicSignIn(data))).toBe("/email-sign-in?error=1");
+    expect(authApi.signInDiveDayMagicLink).not.toHaveBeenCalled();
+  });
 });

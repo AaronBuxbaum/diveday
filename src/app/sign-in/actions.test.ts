@@ -163,6 +163,18 @@ describe("authenticate", () => {
     );
   });
 
+  it("tries a code that is not text as an empty one, keeping the page", async () => {
+    const data = form({ callbackUrl: "/shop/blue-mantis/trips" });
+    data.set("totpCode", new File(["x"], "x.txt"));
+    authApi.completeDiveDaySignIn.mockResolvedValueOnce({ status: "invalid_code", shopSlug: "" });
+    expect(await redirectedTo(() => confirmSignIn(data))).toBe(
+      "/sign-in?error=invalid-code&callbackUrl=%2Fshop%2Fblue-mantis%2Ftrips",
+    );
+    expect(authApi.completeDiveDaySignIn).toHaveBeenLastCalledWith(
+      expect.objectContaining({ body: { totpCode: "" } }),
+    );
+  });
+
   it("Back cancels the pending sign-in before redirecting", async () => {
     expect(await redirectedTo(() => cancelSignIn())).toBe("/sign-in");
     expect(authApi.cancelDiveDaySignIn).toHaveBeenCalled();
