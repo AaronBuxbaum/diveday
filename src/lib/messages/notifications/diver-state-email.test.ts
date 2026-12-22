@@ -33,6 +33,19 @@ describe("diverStateEmail: week_out and tonight (the reminders)", () => {
     expect(email.html).toContain('href="https://diveday.test/ready/abc.def"');
   });
 
+  it("week_out says what is left of the fare, and where to pay it, only with a page to pay on", () => {
+    const owing = { ...base, state: "week_out", open: 0 } as const;
+    const balance = { cents: 13_000, currency: "usd" } as const;
+    const email = diverStateEmail({ ...owing, balance });
+    const line =
+      "$130.00 of your fare is left to pay. Pay it now on your trip page, or at the dock.";
+    expect(email.text).toContain(line);
+    expect(email.html).toContain(line);
+    expect(diverStateEmail({ ...owing, balance, readinessUrl: undefined }).text).not.toContain(
+      "left to pay",
+    );
+  });
+
   it("tonight names the dock call time, not the departure", () => {
     const email = diverStateEmail({
       ...base,

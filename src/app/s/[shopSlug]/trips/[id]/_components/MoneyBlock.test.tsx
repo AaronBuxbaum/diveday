@@ -187,8 +187,8 @@ describe("MoneyBlock — the deposit split", () => {
 
     // $30 × 2 now…
     expect(loudFigures()).toEqual(["$60"]);
-    // …and $65 × 2 at the dock, on the departure's own day.
-    expect(screen.getByText(/\$130 at the dock on Sat, Aug 29/)).toBeInTheDocument();
+    // …and $65 × 2 online or at the dock, on the departure's own day.
+    expect(screen.getByText(/\$130 online, or at the dock on Sat, Aug 29/)).toBeInTheDocument();
   });
 
   it("never renders a deposit line on a booking nobody is paying for yet", () => {

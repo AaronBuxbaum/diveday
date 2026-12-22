@@ -17,7 +17,7 @@ const cases: Array<{
       coursePriceCents: 60_000,
       courseELearningPriceCents: 15_000,
       paymentStatus: null,
-      paymentAmountCents: null,
+      paidTowardFareCents: null,
     },
   },
   {
@@ -29,7 +29,7 @@ const cases: Array<{
       coursePriceCents: 45_000,
       courseELearningPriceCents: 15_000,
       paymentStatus: "unpaid",
-      paymentAmountCents: null,
+      paidTowardFareCents: null,
     },
   },
   {
@@ -41,7 +41,7 @@ const cases: Array<{
       coursePriceCents: null,
       courseELearningPriceCents: 15_000,
       paymentStatus: "deposit_paid",
-      paymentAmountCents: 5_000,
+      paidTowardFareCents: 5_000,
     },
   },
   {
@@ -53,7 +53,7 @@ const cases: Array<{
       coursePriceCents: 45_000,
       courseELearningPriceCents: 15_000,
       paymentStatus: "deposit_paid",
-      paymentAmountCents: null,
+      paidTowardFareCents: null,
     },
   },
   {
@@ -65,7 +65,7 @@ const cases: Array<{
       coursePriceCents: null,
       courseELearningPriceCents: null,
       paymentStatus: null,
-      paymentAmountCents: null,
+      paidTowardFareCents: null,
     },
   },
   {
@@ -77,7 +77,7 @@ const cases: Array<{
       coursePriceCents: null,
       courseELearningPriceCents: null,
       paymentStatus: "unpaid",
-      paymentAmountCents: null,
+      paidTowardFareCents: null,
     },
   },
   ...["paid", "waived", "refunded"].map((paymentStatus) => ({
@@ -89,7 +89,7 @@ const cases: Array<{
       coursePriceCents: null,
       courseELearningPriceCents: null,
       paymentStatus,
-      paymentAmountCents: 12_000,
+      paidTowardFareCents: 12_000,
     },
   })),
   {
@@ -101,7 +101,7 @@ const cases: Array<{
       coursePriceCents: null,
       courseELearningPriceCents: null,
       paymentStatus: "deposit_paid",
-      paymentAmountCents: null,
+      paidTowardFareCents: null,
     },
   },
   {
@@ -113,7 +113,7 @@ const cases: Array<{
       coursePriceCents: null,
       courseELearningPriceCents: null,
       paymentStatus: "deposit_paid",
-      paymentAmountCents: 12_000,
+      paidTowardFareCents: 12_000,
     },
   },
   {
@@ -125,7 +125,7 @@ const cases: Array<{
       coursePriceCents: null,
       courseELearningPriceCents: null,
       paymentStatus: "",
-      paymentAmountCents: 2_000,
+      paidTowardFareCents: 2_000,
     },
   },
 ];
@@ -143,7 +143,7 @@ describe("seatBalanceOwedCentsFromJoinedRow", () => {
     const expected = seatBalanceOwedCents(
       seatListPriceCents(input.trip, course, input.participantType),
       input.paymentStatus
-        ? { status: input.paymentStatus, amountCents: input.paymentAmountCents }
+        ? { status: input.paymentStatus, amountCents: input.paidTowardFareCents }
         : null,
     );
 

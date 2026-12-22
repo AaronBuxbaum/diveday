@@ -146,7 +146,7 @@
     "payAtBookingLegend": "Pay at booking",
     "payAtBookingDescription": "Divers pay online as they book when the trip is priced and the shop takes cards.",
     "depositLabel": "Deposit per diver",
-    "depositDescription": "Charged at booking, the rest at the dock; leave it blank to charge the full fare.",
+    "depositDescription": "Charged at booking, the rest online or at the dock; leave it blank to charge the full fare.",
     "depositTitle": "Only applies when set below the trip price.",
     "cancellationWindowLabel": "Free cancellation until",
     "cancellationWindowDescription": "How many hours before departure a diver can still cancel for a refund.",

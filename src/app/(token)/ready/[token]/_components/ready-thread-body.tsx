@@ -188,6 +188,7 @@ export async function readyThreadBody({
           <PayStepBody
             token={token}
             payable={payable}
+            balancePayable={paymentReceipt?.balancePayableHere}
             depositBalanceLine={paid.depositBalanceLine}
             packageBreakdown={packageBreakdown}
             actionButton={actionButton}

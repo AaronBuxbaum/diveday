@@ -23,6 +23,7 @@
 import { and, eq, gte, ilike, inArray, isNull, lt, ne, or, type SQL, sql } from "drizzle-orm";
 import { seatBalanceOwedCentsFromJoinedRow } from "@/db/bookings/seat-balance";
 import type { DbExecutor } from "@/db/client";
+import { paidTowardFareCents } from "@/db/money/checkouts";
 import { personNameMatch } from "@/db/people/person-search";
 import {
   bookingPayments,
@@ -313,6 +314,7 @@ export async function owedSeatsAfterSailing(
       courseELearningPriceCents: courses.eLearningPriceCents,
       paymentStatus: bookingPayments.status,
       paymentAmountCents: bookingPayments.amountCents,
+      paidTowardFareCents,
     })
     .from(bookings)
     .innerJoin(

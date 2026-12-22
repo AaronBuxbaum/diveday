@@ -25,6 +25,7 @@ type Receipt = {
   currency: string;
   isDeposit: boolean;
   balanceDueCents: number;
+  balancePayableHere: boolean;
 } | null;
 
 /**
@@ -77,16 +78,23 @@ export function payStepLines(
           : paid,
     depositBalanceLine:
       receipt?.isDeposit && receipt.balanceDueCents > 0
-        ? [
-            t("booking.paymentDepositBalance", {
-              balance: money(receipt.balanceDueCents, receipt.currency),
-            }),
-            deskPaymentSentence(t, deskPayment),
-          ]
-            .filter(Boolean)
-            .join(" ")
+        ? depositBalanceLine(t, money(receipt.balanceDueCents, receipt.currency), {
+            payableHere: receipt.balancePayableHere,
+            deskPayment,
+          })
         : null,
   };
+}
+
+function depositBalanceLine(
+  t: DiverTranslator,
+  balance: string,
+  how: { payableHere: boolean; deskPayment: DeskPayment | null },
+): string {
+  if (how.payableHere) return t("booking.paymentDepositBalancePayable", { balance });
+  return [t("booking.paymentDepositBalance", { balance }), deskPaymentSentence(t, how.deskPayment)]
+    .filter(Boolean)
+    .join(" ");
 }
 
 /** Whether the Pay step asks for money here: the diver can pay, and the step's item is owed. */

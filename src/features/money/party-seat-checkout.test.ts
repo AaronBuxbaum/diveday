@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { addPartySeat, cancelBooking, createBooking } from "@/db/bookings/bookings";
 import { markCheckoutPaidBySessionId, startBookingCheckout } from "@/db/money/checkouts";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
-import { bookings } from "@/db/schema/index";
+import { bookings, tripsWithDeleted } from "@/db/schema/index";
 import { editTrip } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { getReadyPageData } from "@/features/boarding/ready";
@@ -69,6 +69,7 @@ function input(
     successUrl: "https://diveday.example/ready/t?pay=seat-paid",
     cancelUrl: "https://diveday.example/ready/t?pay=cancelled",
     describeLine: ({ tripTitle }: { tripTitle: string }) => tripTitle,
+    describeBalance: ({ tripTitle }: { tripTitle: string }) => `Balance ${tripTitle}`,
   };
 }
 
@@ -230,6 +231,31 @@ describe("startPartySeatCheckout", () => {
 
     const owed = await listPaidAfterCloseCheckouts(f.db, f.shop.id);
     expect(owed.map((o) => o.checkoutId)).toEqual([party.checkout.id]);
+  });
+
+  it("charges the seat only what its deposit left, once the lead paid that deposit", async () => {
+    const f = await leadWithSeat();
+    await f.db
+      .update(tripsWithDeleted)
+      .set({ depositCents: 5_000 })
+      .where(eq(tripsWithDeleted.id, f.trip.id));
+    const stripe = recordingCheckout();
+    const deposit = await startPartySeatCheckout(f.db, input(f), stripe.provider);
+    if (!deposit.ok) throw new Error(`deposit failed: ${deposit.reason}`);
+    await markCheckoutPaidBySessionId(f.db, deposit.checkout.stripeSessionId, "acct_test", 5_000);
+    const [seat] = await issuePartySeatClaims(f.db, {
+      shopId: f.shop.id,
+      leadBookingId: f.leadBookingId,
+    });
+    expect(seat).toMatchObject({ payable: true, payableBalance: true });
+
+    const rest = await startPartySeatCheckout(f.db, input(f), stripe.provider);
+
+    if (!rest.ok) throw new Error(`balance failed: ${rest.reason}`);
+    expect(rest.checkout).toMatchObject({ isDeposit: false, totalCents: 13_000 });
+    expect(stripe.requests.at(-1)?.lineItems).toEqual([
+      { description: `Balance ${f.trip.title}`, unitAmountCents: 13_000, quantity: 1 },
+    ]);
   });
 
   it("does not hand a claimer the page the lead's address was minted for (issue #2474)", async () => {

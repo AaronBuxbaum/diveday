@@ -8,6 +8,7 @@
 import { and, eq } from "drizzle-orm";
 import { seatBalanceOwedCentsFromJoinedRow } from "@/db/bookings/seat-balance";
 import type { DbExecutor } from "@/db/client";
+import { paidTowardFareCents } from "@/db/money/checkouts";
 import {
   bookingPayments,
   bookings,
@@ -51,7 +52,7 @@ export async function getOrderBookingContext(
       coursePriceCents: courses.priceCents,
       courseELearningPriceCents: courses.eLearningPriceCents,
       paymentStatus: bookingPayments.status,
-      paymentAmountCents: bookingPayments.amountCents,
+      paidTowardFareCents,
     })
     .from(bookings)
     .innerJoin(

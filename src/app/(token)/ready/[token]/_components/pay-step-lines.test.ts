@@ -10,7 +10,13 @@ import {
 
 const t = diverTranslator("en-US");
 const money = (cents: number) => `$${cents / 100}`;
-const receipt = { amountCents: 18_000, currency: "usd", isDeposit: false, balanceDueCents: 0 };
+const receipt = {
+  amountCents: 18_000,
+  currency: "usd",
+  isDeposit: false,
+  balanceDueCents: 0,
+  balancePayableHere: false,
+};
 const none = { left: 0, usedHere: 0 };
 
 describe("payStepLines", () => {
@@ -55,6 +61,18 @@ describe("payStepLines", () => {
       "card",
     ).depositBalanceLine;
     expect(line).toMatch(/\$50.* Pay by card when you arrive\.$/);
+  });
+
+  it("does not send a diver to the desk for a balance this page can take", () => {
+    const line = payStepLines(
+      t,
+      money,
+      { ...receipt, isDeposit: true, balanceDueCents: 5_000, balancePayableHere: true },
+      none,
+      "card",
+    ).depositBalanceLine;
+    expect(line).toContain("$50");
+    expect(line).not.toMatch(/when you arrive/);
   });
 });
 

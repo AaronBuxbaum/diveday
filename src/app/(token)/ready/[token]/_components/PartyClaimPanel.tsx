@@ -34,6 +34,7 @@ export type PartyClaimSeat = {
   minorNote?: "send_link" | "physician" | null;
   /** The lead may pay for this seat now (`PartySeatClaim.payable`); absent where the surface offers no payment. */
   payable?: boolean;
+  payableBalance?: boolean;
 };
 
 /**
@@ -227,7 +228,7 @@ export function PartyClaimPanel({
                   pendingLabel={t("seatClaim.payingSeat")}
                   className={buttonClass({ variant: "secondary" })}
                 >
-                  {t("seatClaim.payForSeat")}
+                  {seat.payableBalance ? t("seatClaim.payRestForSeat") : t("seatClaim.payForSeat")}
                 </SubmitButton>
                 <span className="text-sm text-muted">{t("seatClaim.payForSeatNote")}</span>
               </form>

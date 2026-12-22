@@ -2,12 +2,9 @@ import { and, eq, getViewSelectedFields, gt, inArray, isNull, or } from "drizzle
 import type { AppDb } from "@/db/client";
 import { countConsumedEntitlementsForBookings } from "@/db/money/dive-packages";
 import {
-  claimBookingsForCheckout,
   idempotencyKeyFor,
-  recordPaymentOperationStripeObject,
   releaseBookingCheckoutClaim,
   resolvePaymentOperation,
-  startPaymentOperation,
 } from "@/db/money/payment-operations";
 import { reserveDiscountUse } from "@/db/money/promo-caps";
 import {
@@ -20,15 +17,7 @@ import {
   checkoutProviderFromEnvironment,
   promotionProviderFromEnvironment,
 } from "@/db/money/stripe-providers";
-import type { BookingCheckout } from "@/db/schema";
-import {
-  bookingPayments,
-  bookings,
-  checkoutBookingsOfEitherPurpose,
-  checkoutsOfEitherPurpose,
-  courses,
-  trips,
-} from "@/db/schema";
+import { bookingPayments, bookings, courses, trips } from "@/db/schema";
 import { getShopById } from "@/db/shop-setup/shops";
 import { seatHeld } from "@/db/trips/trips-queries";
 import { groupHoldCheckoutDeadline } from "@/lib/bookings/group-holds";
@@ -41,12 +30,12 @@ import type { PromotionProvider } from "@/lib/money/payments/promotions";
 import { discountOffCents, type PromoDiscount, promoDiscountOf } from "@/lib/money/promo-codes";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
+import { claimCheckoutAttempt, openCheckoutPage, type StartCheckoutOutcome } from "./open";
 import { latestCheckoutForBookingIds } from "./reads";
 import {
   CAPPED_SESSION_LIFETIME_MS,
   checkoutCoversExactly,
   hasPageFor,
-  retireOverlappingPendingCheckouts,
   retireStaleCheckout,
   stillQuotesCurrentCharge,
 } from "./reprice";
@@ -85,21 +74,6 @@ export type CheckoutPromo = {
   discountPercent?: number | null;
   discountAmountCents?: number | null;
 };
-
-export type StartCheckoutOutcome =
-  | { ok: true; checkout: BookingCheckout; reused: boolean }
-  | {
-      ok: false;
-      reason:
-        | "not_connected"
-        | "unpriced"
-        | "invalid"
-        | "checkout_unavailable"
-        | "hold_checkout_window"
-        | "already_paid"
-        /** A capped discount has nothing left; the seats are held, and paying without it works. */
-        | "promo_used_up";
-    };
 
 async function checkoutSeats(
   db: AppDb,
@@ -301,52 +275,33 @@ export async function startBookingCheckout(
 
   if (holdExpiresAt === null) return { ok: false, reason: "hold_checkout_window" };
 
-  // Evidence committed before Stripe is called (CR-005), for reconciliation (`src/db/platform/unfinished.ts`).
-  const intent = await startPaymentOperation(db, {
-    shopId: input.shopId,
-    kind: "checkout_session",
-    tripId: input.tripId,
-  });
-
-  // Claims every booking in the party for this attempt so a second
-  // concurrent start for an overlapping party can never also reach Stripe.
-  const claimed = await claimBookingsForCheckout(db, {
-    bookingIds: input.bookingIds,
-    intentId: intent.id,
-  });
-  if (!claimed) {
-    await resolvePaymentOperation(db, intent.id, {
-      status: "failed",
-      errorMessage: "booking already has an active checkout attempt",
-    });
-    return { ok: false, reason: "checkout_unavailable" };
-  }
+  const claim = await claimCheckoutAttempt(db, input);
+  if (!claim.ok) return claim;
+  const { intentId } = claim;
 
   // A promotion never discounts the pass-through fee: computed here as a fixed amount over the discountable lines.
   const guardsPassThrough = passThroughCents > 0 && discountableCents > 0;
   // The local ledger owns a capped code's uses on every path: reserve one under the code's lock before Stripe
   // (layer-7 security review).
   let cappedSessionExpiresAt: Date | undefined = holdExpiresAt;
-  // Retire other pending pages over these seats, promo or not: two live ones would double-pay.
-  await retireOverlappingPendingCheckouts(db, input.shopId, input.bookingIds);
   if (appliedPromo) {
     const now = nowDate();
     const reservation = await reserveDiscountUse(db, {
       shopId: input.shopId,
       source: appliedPromo.source,
       promoId: appliedPromo.id,
-      intentId: intent.id,
+      intentId,
       now,
     });
     if (reservation === "used_up" || reservation === "not_reserved") {
-      await resolvePaymentOperation(db, intent.id, {
+      await resolvePaymentOperation(db, intentId, {
         status: "failed",
         errorMessage:
           reservation === "used_up"
             ? "promotion redemption cap reached"
             : "promotion reservation not held",
       });
-      await releaseBookingCheckoutClaim(db, input.bookingIds, intent.id);
+      await releaseBookingCheckoutClaim(db, input.bookingIds, intentId);
       return {
         ok: false,
         reason: reservation === "used_up" ? "promo_used_up" : "checkout_unavailable",
@@ -367,7 +322,7 @@ export async function startBookingCheckout(
           amountOffCents: discountOffCents(discountableCents, appliedPromo.promoDiscount),
           currency,
           name: appliedPromo.code,
-          idempotencyKey: idempotencyKeyFor(intent.id),
+          idempotencyKey: idempotencyKeyFor(intentId),
         })
       : null;
   if (passThroughDiscountGuard && passThroughDiscountGuard.status !== "created") {
@@ -387,8 +342,9 @@ export async function startBookingCheckout(
   const offBase = promotionCouponId ? discountableCents : totalCents;
   const discountOff = takenOff(appliedPromo?.promoDiscount ?? null, offBase);
 
-  try {
-    const session = await checkout.createCheckoutSession({
+  return openCheckoutPage(db, checkout, {
+    intentId,
+    session: {
       stripeAccountId,
       currency,
       lineItems: [
@@ -430,71 +386,30 @@ export async function startBookingCheckout(
       // list and would happily apply two.
       promotionCode: promotionCouponId ? undefined : input.promotionCode,
       taxEnabled,
-      // Deterministic per-attempt key: a retry of this same intent (a lost
-      // response, a redeployed process) converges on the one session Stripe
-      // already created instead of minting a second one (CR-005).
-      idempotencyKey: idempotencyKeyFor(intent.id),
-    });
-    if (session.status !== "created") {
-      await resolvePaymentOperation(db, intent.id, {
-        status: "failed",
-        errorMessage: session.status,
-      });
-      return { ok: false, reason: "checkout_unavailable" };
-    }
-    // Committed once Stripe confirms the session, before the local insert (CR-005).
-    await recordPaymentOperationStripeObject(db, intent.id, session.stripeSessionId);
-
-    const created = await db.transaction(async (tx) => {
-      const [row] = await tx
-        .insert(checkoutsOfEitherPurpose)
-        .values({
-          shopId: input.shopId,
-          tripId: input.tripId,
-          stripeAccountId,
-          stripeSessionId: session.stripeSessionId,
-          checkoutUrl: session.checkoutUrl,
-          customerEmail: input.customerEmail,
-          // Snapshotted: a later currency switch never reinterprets this (ADR 20260731-shop-currency).
-          currency,
-          taxEnabled,
-          // Provisional until the paid session reports tax.
-          taxCents: null,
-          amountPerDiverCents,
-          totalCents,
-          passThroughCents,
-          isDeposit: charge.isDeposit,
-          expiresAt: session.expiresAt,
-          // One deal is ever recorded: if a trip deal is what Stripe applied,
-          // the shop-wide code was not spent and has no redemption to record
-          // against it.
-          dealId: appliedPromo?.source === "trip" ? appliedPromo.id : (input.shopPromo?.id ?? null),
-          promoCode: appliedPromo?.code ?? input.shopPromo?.code ?? null,
-          appliedDiscountPercent,
-          appliedDiscountCents,
-          discountOffCents: discountOff,
-        })
-        .returning();
-      if (!row) throw new Error("startBookingCheckout: insert returned no row");
-      await tx.insert(checkoutBookingsOfEitherPurpose).values(
-        input.bookingIds.map((bookingId) => ({
-          shopId: input.shopId,
-          checkoutId: row.id,
-          bookingId,
-          tripCents: tripCentsByBooking.get(bookingId) ?? 0,
-          gearCents: gearCentsByBooking.get(bookingId) ?? 0,
-          passThroughCents: passThroughFee?.amountCents ?? 0,
-        })),
-      );
-      return row;
-    });
-    await resolvePaymentOperation(db, intent.id, { status: "succeeded" });
-
-    return { ok: true, checkout: created, reused: false };
-  } finally {
-    // The claim only kept concurrent attempts out; release it either way.
-    await releaseBookingCheckoutClaim(db, input.bookingIds, intent.id);
-  }
+    },
+    quote: {
+      shopId: input.shopId,
+      tripId: input.tripId,
+      amountPerDiverCents,
+      totalCents,
+      passThroughCents,
+      isDeposit: charge.isDeposit,
+      // One deal is ever recorded: if a trip deal is what Stripe applied,
+      // the shop-wide code was not spent and has no redemption to record
+      // against it.
+      dealId: appliedPromo?.source === "trip" ? appliedPromo.id : (input.shopPromo?.id ?? null),
+      promoCode: appliedPromo?.code ?? input.shopPromo?.code ?? null,
+      appliedDiscountPercent,
+      appliedDiscountCents,
+      discountOffCents: discountOff,
+    },
+    seats: input.bookingIds.map((bookingId) => ({
+      bookingId,
+      tripCents: tripCentsByBooking.get(bookingId) ?? 0,
+      gearCents: gearCentsByBooking.get(bookingId) ?? 0,
+      passThroughCents: passThroughFee?.amountCents ?? 0,
+    })),
+  });
 }
 
 /** The two snapshot columns: a percent as itself, a fixed amount as what it takes off, capped at the discountable lines. */

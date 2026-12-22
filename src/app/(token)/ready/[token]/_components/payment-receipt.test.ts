@@ -4,6 +4,7 @@ import { resolvePaymentReceipt } from "./payment-receipt";
 
 const db = vi.hoisted(() => ({
   getBookingPayment: vi.fn(),
+  depositBalanceOf: vi.fn(),
   tripCreditReceipt: vi.fn(),
   getLatestCheckoutForBooking: vi.fn(),
   refreshCheckoutFromStripe: vi.fn(),
@@ -12,6 +13,7 @@ const db = vi.hoisted(() => ({
 vi.mock("@/features/money/trip-credit", () => ({ tripCreditReceipt: db.tripCreditReceipt }));
 vi.mock("@/db/money/payments", () => ({ getBookingPayment: db.getBookingPayment }));
 vi.mock("@/db/money/checkouts", () => ({
+  depositBalanceOf: db.depositBalanceOf,
   getLatestCheckoutForBooking: db.getLatestCheckoutForBooking,
   refreshCheckoutFromStripe: db.refreshCheckoutFromStripe,
 }));
@@ -32,6 +34,7 @@ describe("resolvePaymentReceipt", () => {
     expect(await resolvePaymentReceipt(handle, "shop", "booking", false, 18_000)).toEqual({
       amountCents: 18_000,
       currency: "eur",
+      balancePayableHere: false,
       isDeposit: false,
       balanceDueCents: 0,
     });
@@ -70,6 +73,43 @@ describe("resolvePaymentReceipt", () => {
       isDeposit: false,
     });
     expect(db.refreshCheckoutFromStripe).toHaveBeenCalledWith(handle, "shop", "co");
+  });
+
+  it("asks Stripe about the balance on the way back from paying it", async () => {
+    db.getLatestCheckoutForBooking.mockResolvedValue({ id: "co", status: "pending" });
+    db.refreshCheckoutFromStripe.mockResolvedValue({ status: "completed" });
+    db.getBookingPayment
+      .mockResolvedValueOnce({ status: "deposit_paid", amountCents: 5_000, currency: "usd" })
+      .mockResolvedValueOnce({ status: "paid", amountCents: 18_000, currency: "usd" });
+    expect(
+      await resolvePaymentReceipt(handle, "shop", "booking", true, 18_000, false, 13_000),
+    ).toMatchObject({ amountCents: 18_000, isDeposit: false, balancePayableHere: false });
+  });
+
+  it("keeps the deposit's receipt when the balance page was left unpaid", async () => {
+    db.getLatestCheckoutForBooking.mockResolvedValue({ id: "co", status: "pending" });
+    db.refreshCheckoutFromStripe.mockResolvedValue({ status: "pending" });
+    db.getBookingPayment.mockResolvedValue({
+      status: "deposit_paid",
+      amountCents: 9_000,
+      currency: "usd",
+    });
+    expect(
+      await resolvePaymentReceipt(handle, "shop", "booking", true, 18_000, false, 13_000),
+    ).toMatchObject({ isDeposit: true, balanceDueCents: 13_000, balancePayableHere: true });
+  });
+
+  it("quotes the fare left, not the gear paid beside the deposit, when it cannot charge here", async () => {
+    db.depositBalanceOf.mockResolvedValue({ balanceCents: 13_000 });
+    db.getBookingPayment.mockResolvedValue({
+      status: "deposit_paid",
+      amountCents: 9_000,
+      currency: "usd",
+    });
+    expect(await resolvePaymentReceipt(handle, "shop", "booking", false, 18_000)).toMatchObject({
+      balanceDueCents: 13_000,
+      balancePayableHere: false,
+    });
   });
 
   it("says nothing for a waived payment, even straight off Stripe", async () => {
