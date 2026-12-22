@@ -1,84 +1,83 @@
 import { eq } from "drizzle-orm";
-import { beforeEach, describe, expect, it } from "vitest";
+import { expect, it } from "vitest";
 import {
+  capRefundsToSeats,
+  countRefundToSeat,
   heldForSeatByCheckout,
-  markCheckoutPaidBySessionId,
   recordCheckoutPaymentIntent,
   recordCheckoutStripeCustomer,
-  startBookingCheckout,
+  shareNotReturnedToSeat,
 } from "@/db/money/checkouts";
+import { checkoutContextFor } from "@/db/money/checkouts.test-support";
 import {
-  checkoutContextFor,
-  REEF_PRICE_CENTS,
-  startInput,
-} from "@/db/money/checkouts.test-support";
+  payPartyDeposit,
+  SEAT_DEPOSIT_CENTS,
+} from "@/db/money/refunds/shared-deposit.test-support";
 import { checkoutsOfEitherPurpose } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
-import { fakeCheckout } from "@/test/fakes";
-import { capturedTotalCents, seatAsks } from "./reads";
+import { DEPOSIT_CENTS, seatPaidByTwoCheckouts } from "@/test/seat-paid-by-two-checkouts";
 
-const checkoutContext = checkoutContextFor(fileScopedShopContext());
+const ctx = fileScopedShopContext();
+const NOBODY = "00000000-0000-4000-8000-000000000000";
 
-let ctx: Awaited<ReturnType<typeof checkoutContext>>;
-let checkout: typeof checkoutsOfEitherPurpose.$inferSelect;
-let seat: string;
+it("holds a checkout's money only for the seat and the shop it was paid for", async () => {
+  const two = await seatPaidByTwoCheckouts(ctx.db, ctx.shop.id);
+  await two.pay("deposit");
+  const { deposit } = two.checkoutIds;
 
-beforeEach(async () => {
-  ctx = await checkoutContext();
-  seat = ctx.bookingIds[0] as string;
-  const started = await startBookingCheckout(
-    ctx.db,
-    startInput(ctx.shop.id, ctx.reef.id, ctx.bookingIds),
-    fakeCheckout(),
+  expect(await heldForSeatByCheckout(ctx.db, two.shopId, two.bookingId, deposit)).toBe(
+    DEPOSIT_CENTS,
   );
-  if (!started.ok) throw new Error(started.reason);
-  checkout = started.checkout;
-  await markCheckoutPaidBySessionId(ctx.db, checkout.stripeSessionId);
+  expect(await heldForSeatByCheckout(ctx.db, two.shopId, NOBODY, deposit)).toBe(0);
+  expect(await heldForSeatByCheckout(ctx.db, NOBODY, two.bookingId, deposit)).toBe(0);
 });
 
-describe("what a checkout still holds for a seat", () => {
-  const held = (shopId = ctx.shop.id, bookingId = seat) =>
-    heldForSeatByCheckout(ctx.db, shopId, bookingId, checkout.id);
-  const refunded = (refundedCents: number) =>
+it("records no blank Stripe customer or payment", async () => {
+  const two = await seatPaidByTwoCheckouts(ctx.db, ctx.shop.id);
+  const stripeSessionId = two.sessionIds.deposit;
+
+  expect(
+    await recordCheckoutStripeCustomer(ctx.db, { stripeSessionId, stripeCustomerId: " " }),
+  ).toBe(false);
+  expect(await recordCheckoutPaymentIntent(ctx.db, { stripeSessionId, paymentIntentId: " " })).toBe(
+    false,
+  );
+});
+
+it("keeps a seat's returned share apart from what the shared checkout still holds", async () => {
+  const party = await checkoutContextFor(ctx)();
+  const shopId = party.shop.id;
+  const [pat, sam] = party.bookingIds as [string, string];
+  const checkoutId = await payPartyDeposit(ctx.db, {
+    shopId,
+    tripId: party.reef.id,
+    bookingIds: party.bookingIds,
+    name: "ledger",
+  });
+  const share = (bookingId: string) =>
+    shareNotReturnedToSeat(ctx.db, shopId, bookingId, checkoutId);
+  const held = (bookingId: string) => heldForSeatByCheckout(ctx.db, shopId, bookingId, checkoutId);
+  const refundedOnCheckout = (refundedCents: number) =>
     ctx.db
       .update(checkoutsOfEitherPurpose)
       .set({ refundedCents })
-      .where(eq(checkoutsOfEitherPurpose.id, checkout.id));
+      .where(eq(checkoutsOfEitherPurpose.id, checkoutId));
 
-  it("is the seat's own share, and nothing for a seat or a shop it never served", async () => {
-    expect(await held()).toBe(REEF_PRICE_CENTS);
-    expect(await held(ctx.shop.id, crypto.randomUUID())).toBe(0);
-    expect(await held(crypto.randomUUID())).toBe(0);
-  });
+  expect(await share(NOBODY)).toBe(0);
 
-  it("is never more than the charge has left after refunds", async () => {
-    await refunded(checkout.totalCents - 500);
-    expect(await held()).toBe(500);
-    await refunded(checkout.totalCents);
-    expect(await held()).toBe(0);
-  });
-});
+  await countRefundToSeat(ctx.db, { shopId, bookingId: sam, checkoutId }, 2_000);
+  await refundedOnCheckout(2_000);
+  expect([await share(sam), await held(sam)]).toEqual([3_000, 3_000]);
+  expect([await share(pat), await held(pat)]).toEqual([SEAT_DEPOSIT_CENTS, SEAT_DEPOSIT_CENTS]);
 
-it("asks nothing for a seat whose fare was free, and the party price where none was kept", () => {
-  const row = { bookingId: seat, gearCents: 200, passThroughCents: 30 };
-  const asked = (tripCents: number | null) =>
-    seatAsks({ amountPerDiverCents: 9_000 }, [{ ...row, tripCents }])[0]?.askedCents;
-  expect(asked(0)).toBe(230);
-  expect(asked(null)).toBe(9_230);
-});
+  await countRefundToSeat(ctx.db, { shopId, bookingId: sam, checkoutId }, 3_000);
+  await refundedOnCheckout(9_000);
+  expect([await share(sam), await held(sam)]).toEqual([0, 0]);
+  expect([await share(pat), await held(pat)]).toEqual([SEAT_DEPOSIT_CENTS, 1_000]);
 
-it("counts the tax added on top when Stripe gave no total", () => {
-  const taxed = { ...checkout, settledTotalCents: null, taxEnabled: true, taxInclusive: false };
-  expect(capturedTotalCents({ ...taxed, taxCents: 700 })).toBe(checkout.totalCents + 700);
-});
+  await refundedOnCheckout(2 * SEAT_DEPOSIT_CENTS);
+  expect(await held(pat)).toBe(0);
 
-it("records no blank Stripe id", async () => {
-  const { stripeSessionId } = checkout;
-  const { db } = ctx;
-  expect(await recordCheckoutStripeCustomer(db, { stripeSessionId, stripeCustomerId: " " })).toBe(
-    false,
-  );
-  expect(await recordCheckoutPaymentIntent(db, { stripeSessionId, paymentIntentId: " " })).toBe(
-    false,
-  );
+  expect(await capRefundsToSeats(ctx.db, { shopId, id: checkoutId }, 1_000)).toBe(2);
+  expect(await share(sam)).toBe(4_000);
 });

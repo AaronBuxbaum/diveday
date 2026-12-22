@@ -96,6 +96,13 @@ describe("buildDiverChecklist", () => {
     expect(items.map((item) => item.category)).toEqual(["waiver"]);
   });
 
+  it("shows no waiver line on a trip that asks for no waiver", () => {
+    const items = buildDiverChecklist(requirement({ requiresWaiver: false }), ready, {
+      participantType: "diver",
+    });
+    expect(items.map((item) => item.category)).toEqual(["certification", "payment"]);
+  });
+
   it("marks a fully ready diver's items done", () => {
     const items = buildDiverChecklist(requirement(), ready, { participantType: "diver" });
     expect(items.every((item) => item.state === "done")).toBe(true);
