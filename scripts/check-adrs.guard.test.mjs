@@ -59,7 +59,7 @@ describe("check-adrs", () => {
       }).status,
     ).toBe(0);
     expect(run({ "20261010-a.md": adr("20261010-a — A", { status: "Draft" }) }).stderr).toContain(
-      "status must begin with Proposed, Accepted, Deprecated, Superseded",
+      "status must begin with Proposed, Accepted, Deprecated, Rejected, Superseded",
     );
   });
 

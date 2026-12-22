@@ -33,7 +33,7 @@ export function adrSummary(filename, contents, known = new Set()) {
   const id = filename.replace(/\.md$/, "");
   const title = contents.match(/^#\s+\S+\s+[—-]\s+(.+)$/m)?.[1]?.trim() ?? "";
   const statusLine = contents.match(/^- \*\*Status:\*\*\s+([^\n]+)$/m)?.[1]?.trim() ?? "";
-  const status = statusLine.match(/^(Proposed|Accepted|Deprecated|Superseded)/)?.[1] ?? "";
+  const status = statusLine.match(/^(Proposed|Accepted|Deprecated|Rejected|Superseded)/)?.[1] ?? "";
   const supersededBy =
     status === "Superseded"
       ? ((statusLine.match(/\d{4}(?:\d{4})?-[a-z0-9-]+/g) ?? []).find((token) =>
@@ -60,6 +60,7 @@ function decisionCell({ title, status, supersededBy }) {
     return supersededBy ? `~~${short}~~ → ${supersededBy}` : `~~${short}~~`;
   }
   if (status === "Deprecated") return `~~${short}~~ (deprecated)`;
+  if (status === "Rejected") return `~~${short}~~ (rejected)`;
   if (status === "Proposed") return `${short} (proposed)`;
   return short;
 }

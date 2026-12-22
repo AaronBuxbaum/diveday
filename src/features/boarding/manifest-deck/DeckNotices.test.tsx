@@ -10,7 +10,7 @@ import {
 import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
 import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
 import { withSavedEnvelope } from "@/test/saved-roll-call-evidence";
-import { OfflineDeckSafety } from "./DeckNotices";
+import { OfflineDeckSafety, OtherPhonesLater } from "./DeckNotices";
 import { offlineTripView } from "./trip-view";
 
 afterEach(cleanup);
@@ -137,5 +137,38 @@ describe("the mixed-training depth check on the offline Deck", () => {
       };
     });
     expect(screen.queryByText(/intro program’s depth limit/)).not.toBeInTheDocument();
+  });
+});
+
+describe("what the other phones know", () => {
+  const { t } = controls();
+  const marked = (syncStatus: "pending" | "synced") => {
+    const copy = savedCopy();
+    copy.events = [
+      {
+        bookingId: "b1",
+        status: "boarded",
+        clientEventId: "mark-1",
+        tripId: "trip",
+        checkpoint: "departure",
+        snapshotId: copy.snapshot.snapshotId,
+        snapshotSavedAt: copy.snapshot.savedAt,
+        occurredAt: copy.snapshot.savedAt,
+        syncStatus,
+      },
+    ] as typeof copy.events;
+    const view = offlineTripView(withSavedEnvelope(copy), "departure");
+    if (!view) throw new Error("the fixture carries a manifest");
+    return view;
+  };
+
+  it("says they are behind while a mark waits on this phone", () => {
+    render(<OtherPhonesLater view={marked("pending")} t={t} />);
+    expect(screen.getByText(t("manifest.deck.otherPhonesLater"))).toBeVisible();
+  });
+
+  it("says nothing once every mark has been sent", () => {
+    const { container } = render(<OtherPhonesLater view={marked("synced")} t={t} />);
+    expect(container).toBeEmptyDOMElement();
   });
 });

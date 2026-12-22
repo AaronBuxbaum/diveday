@@ -66,7 +66,7 @@ export function exactPinProblems(packageJson, pins = EXACT_PINS) {
 
 const historicalId = /^\d{4}-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const parallelId = /^\d{8}-[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const validStatuses = new Set(["Proposed", "Accepted", "Deprecated", "Superseded"]);
+const validStatuses = new Set(["Proposed", "Accepted", "Deprecated", "Rejected", "Superseded"]);
 const requiredSections = ["Context", "Decision", "Alternatives considered", "Consequences"];
 
 /** Words in an ADR as a reader meets them: HTML comments are guidance, not the record. */

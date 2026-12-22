@@ -17,7 +17,7 @@ or feature slug so independently-created ADRs normally land in different files. 
 check validates filename/heading alignment, metadata, statuses, required sections, duplicate ids,
 the word cap, code quotes and the index below.
 
-Statuses: **Proposed**, **Accepted**, **Deprecated**, or **Superseded by <id>**. Never silently edit
+Statuses: **Proposed**, **Accepted**, **Deprecated**, **Rejected**, or **Superseded by <id>**. Never silently edit
 an accepted ADR's decision; write a new record that supersedes it.
 
 ## Quoting code

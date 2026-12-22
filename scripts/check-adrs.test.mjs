@@ -94,6 +94,7 @@ describe("the generated index", () => {
       },
       { id: "0004-d", title: "D", status: "Proposed", supersededBy: "" },
       { id: "0005-e", title: "E", status: "Deprecated", supersededBy: "" },
+      { id: "0006-f", title: "F", status: "Rejected", supersededBy: "" },
     ]);
     expect(table.split("\n")).toEqual([
       "| ADR | Decision |",
@@ -103,6 +104,7 @@ describe("the generated index", () => {
       "| 0003-c | Use full-stack Next.js with no… |",
       "| 0004-d | D (proposed) |",
       "| 0005-e | ~~E~~ (deprecated) |",
+      "| 0006-f | ~~F~~ (rejected) |",
     ]);
   });
 });
