@@ -2092,6 +2092,11 @@
   of the fare (a value at or above the price charges full). DiveDay ships no default amount — the
   value is the shop's commercial term. See
   [20260721-deposit-cancellation-policy](../../architecture/decisions/20260721-deposit-cancellation-policy.md).
+- **Prices include tax** (tax-inclusive price) — the shop's listed prices already hold the tax, so a
+  diver pays the figure they read. The default everywhere but the US and Canada, and a switch on the
+  Features page. Stripe Tax works the tax out of the price instead of adding it, and divers read
+  "incl. VAT" (or GST, or tax). It says nothing until Stripe Tax is on
+  (ADR 20260826-stripe-tax-is-opt-in-and-provider-owned).
 - **Cancellation window** — an optional count of hours before departure (`trips.cancellation_window_hours`)
   during which a diver may cancel for a refund. Shown to divers at booking and on the confirmation
   ("Free cancellation until …") and to staff as a "refund-eligible until" cue on paid seats. Off by

@@ -20,6 +20,7 @@ import { shopDayOf } from "@/lib/day/shop-day";
 import { checkoutSeatTerms } from "@/lib/money/deposits";
 import { toShopCurrency } from "@/lib/money/money";
 import { parsePassThroughFee } from "@/lib/money/pass-through-fee";
+import { taxLineFor } from "@/lib/money/tax";
 import { uuidParam } from "@/lib/platform/uuid";
 import { publicGroupRequestPath, publicTripPath } from "@/lib/public-site/public-routes";
 import type { DepthUnit } from "@/lib/sites/depth-units";
@@ -377,7 +378,7 @@ export async function TripDetailPage({
                   rentalItems: shop.rentalItems,
                   rentalPricing: shop.rentalPricing,
                   passThroughFee: parsePassThroughFee(shop.passThroughFee),
-                  taxEnabled: shop.taxEnabled,
+                  taxLine: taxLineFor(shop),
                   deskPayment: shop.deskPayment,
                   courseFeeCents,
                   eLearningFeeCents,

@@ -24,12 +24,16 @@ export function switchField(id: FeatureRowId): string {
   return `feature:${id}`;
 }
 
+export const PRICES_INCLUDE_TAX_FIELD = "pricesIncludeTax";
+
 const DIVING_FIELDS = ["hasBoatDiving", "hasShoreDiving", "hasPoolDiving"] as const;
 
 const featureForm = z.object({
   [ROWS_FIELD]: allValues(),
   ...Object.fromEntries(FEATURE_ROWS.map((row) => [switchField(row.id), checkbox()])),
-  ...Object.fromEntries(DIVING_FIELDS.map((name) => [name, checkbox()])),
+  ...Object.fromEntries(
+    [...DIVING_FIELDS, PRICES_INCLUDE_TAX_FIELD].map((name) => [name, checkbox()]),
+  ),
 });
 
 const notesForm = z.object({
@@ -77,6 +81,7 @@ export function planFeatureSave(
       }
       Object.assign(switches, { hasBoatDiving, hasShoreDiving, hasPoolDiving });
     } else {
+      if (row.id === "tax") switches.pricesIncludeTax = form[PRICES_INCLUDE_TAX_FIELD] === true;
       switches[switchColumn(row.id)] = form[switchField(row.id)] === true;
     }
   }

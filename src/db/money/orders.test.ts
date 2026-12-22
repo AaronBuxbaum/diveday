@@ -129,6 +129,33 @@ describe("orders", () => {
     expect(result.ok).toBe(true);
     expect(seen[0]?.taxEnabled).toBe(true);
     expect(seen[0]?.customerAddress).toEqual(customerAddress);
+    expect(seen[0]?.taxInclusive).toBe(false);
+  });
+
+  it("records an invoice from a shop whose prices include tax as tax-inclusive", async () => {
+    const { db, shop, entry, staff } = await orderContext();
+    await connectedShop(db, shop.id);
+    await db
+      .update(shops)
+      .set({ taxEnabled: true, addressCountry: "ES", isDemo: true })
+      .where(eq(shops.id, shop.id));
+    const result = await createOrder(
+      db,
+      {
+        shopId: shop.id,
+        personId: entry.person.id,
+        createdByPersonId: staff,
+        customerAddress: {
+          line1: "Calle Mar 1",
+          city: "Palma",
+          postalCode: "07001",
+          country: "ES",
+        },
+        lineItems,
+      },
+      fakeInvoicing(),
+    );
+    expect(result.ok && result.order.taxInclusive).toBe(true);
   });
 
   it("bills a demo shop to its own address when tax is on and none was given", async () => {

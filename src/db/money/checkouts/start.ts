@@ -11,7 +11,7 @@ import {
   canAcceptPayments,
   getShopCurrency,
   getShopStripeAccount,
-  getShopTaxEnabled,
+  getShopTax,
 } from "@/db/money/stripe-accounts";
 import {
   checkoutProviderFromEnvironment,
@@ -154,7 +154,7 @@ export async function startBookingCheckout(
   const amountPerDiverCents = charge.amountCents;
   // The shop's currency (ADR 20260731-shop-currency), minor units straight to Stripe.
   const currency = await getShopCurrency(db, input.shopId);
-  const taxEnabled = await getShopTaxEnabled(db, input.shopId);
+  const tax = await getShopTax(db, input.shopId);
 
   const consumedByBooking = await countConsumedEntitlementsForBookings(
     db,
@@ -260,7 +260,7 @@ export async function startBookingCheckout(
         amountPerDiverCents,
         totalCents,
         isDeposit: charge.isDeposit,
-        taxEnabled,
+        ...tax,
         passThroughCents,
         appliedDiscountPercent,
         appliedDiscountCents,
@@ -385,7 +385,7 @@ export async function startBookingCheckout(
       // One or the other, never both: Stripe reads a session's `discounts` as a
       // list and would happily apply two.
       promotionCode: promotionCouponId ? undefined : input.promotionCode,
-      taxEnabled,
+      ...tax,
     },
     quote: {
       shopId: input.shopId,

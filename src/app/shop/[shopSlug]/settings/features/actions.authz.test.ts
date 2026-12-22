@@ -11,6 +11,7 @@ import {
 } from "@/test/staff-session";
 import { FEATURE_ROWS, type FeatureRowGate, type FeatureRowId } from "./feature-rows";
 import {
+  PRICES_INCLUDE_TAX_FIELD,
   planFeatureSave,
   REPLY_NOTES_DRAWN_FIELD,
   REPLY_NOTES_FIELD,
@@ -48,7 +49,9 @@ function post(rows: readonly string[], on: readonly string[] = []) {
   for (const row of rows) data.append(ROWS_FIELD, row);
   for (const name of on) {
     data.set(
-      (DIVING as readonly string[]).includes(name) ? name : switchField(name as FeatureRowId),
+      ([...DIVING, PRICES_INCLUDE_TAX_FIELD] as readonly string[]).includes(name)
+        ? name
+        : switchField(name as FeatureRowId),
       "on",
     );
   }
@@ -111,6 +114,18 @@ describe("the Features page's save", () => {
         gate,
       ),
     ).toEqual(["payments", "payments", "payments", "payments", "team", "settings", "settings"]);
+  });
+
+  it("saves whether prices include tax from the tax row, and leaves it when the row was not drawn", async () => {
+    const { db, shop, owner } = await context();
+    await signInAsPerson(owner);
+    await redirectedTo(() => saveFeaturesAction(post(["tax"], ["tax", PRICES_INCLUDE_TAX_FIELD])));
+    expect(await getShopById(db, shop.id)).toMatchObject({
+      taxEnabled: true,
+      pricesIncludeTax: true,
+    });
+    await redirectedTo(() => saveFeaturesAction(post(["reviews"], ["reviews"])));
+    expect((await getShopById(db, shop.id))?.pricesIncludeTax).toBe(true);
   });
 
   it("refuses a captain whole, writing nothing", async () => {

@@ -1,6 +1,6 @@
 import { and, eq, getViewSelectedFields, inArray, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { getShopTaxEnabled } from "@/db/money/stripe-accounts";
+import { getShopTax } from "@/db/money/stripe-accounts";
 import type { BookingCheckout } from "@/db/schema";
 import {
   bookings,
@@ -22,6 +22,7 @@ type CurrentCharge = {
   totalCents: number;
   isDeposit: boolean;
   taxEnabled: boolean;
+  taxInclusive: boolean;
   passThroughCents: number;
   /** The percent this attempt would hand Stripe, or null for no percent discount. */
   appliedDiscountPercent: number | null;
@@ -87,13 +88,14 @@ function quotesCurrentTripCharge(
   existing: BookingCheckout,
   current: Pick<
     CurrentCharge,
-    "amountPerDiverCents" | "isDeposit" | "taxEnabled" | "passThroughCents"
+    "amountPerDiverCents" | "isDeposit" | "taxEnabled" | "taxInclusive" | "passThroughCents"
   >,
 ): boolean {
   return (
     existing.amountPerDiverCents === current.amountPerDiverCents &&
     existing.isDeposit === current.isDeposit &&
     existing.taxEnabled === current.taxEnabled &&
+    existing.taxInclusive === current.taxInclusive &&
     existing.passThroughCents === current.passThroughCents
   );
 }
@@ -167,7 +169,7 @@ export async function retirePendingCheckoutIfRepriced(
   const charge = checkoutCharge(tripRow.trip, tripRow.course);
   if (charge === null) return existing;
 
-  const taxEnabled = await getShopTaxEnabled(db, shopId);
+  const tax = await getShopTax(db, shopId);
   const [{ diverCount }] = await db
     .select({ diverCount: sql<number>`count(*)` })
     .from(checkoutBookingsOfEitherPurpose)
@@ -176,7 +178,7 @@ export async function retirePendingCheckoutIfRepriced(
     quotesCurrentTripCharge(existing, {
       amountPerDiverCents: charge.amountCents,
       isDeposit: charge.isDeposit,
-      taxEnabled,
+      ...tax,
       passThroughCents: passThroughTotalCents(
         parsePassThroughFee((await getShopById(db, shopId))?.passThroughFee),
         Number(diverCount ?? 0),

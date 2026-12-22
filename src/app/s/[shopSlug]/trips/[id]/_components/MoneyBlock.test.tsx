@@ -149,6 +149,12 @@ describe("MoneyBlock — the lines that do not render", () => {
     expect(screen.getByText("Tax")).toBeInTheDocument();
     expect(screen.getByText("added at checkout")).toBeInTheDocument();
   });
+
+  it("names the tax the price already holds, and never says it is added", () => {
+    renderDiver(<MoneyBlock context={props({ taxLine: "vat" })} />);
+    expect(screen.getByText("Includes VAT.")).toBeInTheDocument();
+    expect(screen.queryByText("added at checkout")).not.toBeInTheDocument();
+  });
 });
 
 /**

@@ -203,7 +203,7 @@ export async function OrderDetailPageBody({
           lineItems={order.lineItems}
           currency={order.order.currency}
           taxCents={order.order.counterReceipt?.taxCents ?? order.order.taxCents}
-          includedTax={Boolean(order.order.counterReceipt)}
+          includedTax={Boolean(order.order.counterReceipt) || order.order.taxInclusive}
           {...{ locale, t }}
         />
 

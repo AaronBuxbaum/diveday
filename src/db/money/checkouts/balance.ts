@@ -5,7 +5,7 @@ import {
   canAcceptPayments,
   getShopCurrency,
   getShopStripeAccount,
-  getShopTaxEnabled,
+  getShopTax,
 } from "@/db/money/stripe-accounts";
 import { checkoutProviderFromEnvironment } from "@/db/money/stripe-providers";
 import type { BookingPayment } from "@/db/schema";
@@ -96,7 +96,7 @@ export async function startBalanceCheckout(
   const balance = await depositBalanceOf(db, shopId, bookingId);
   if (!balance) return { ok: false, reason: "already_paid" };
   const { balanceCents, tripId } = balance;
-  const taxEnabled = await getShopTaxEnabled(db, shopId);
+  const tax = await getShopTax(db, shopId);
 
   const existing = await latestCheckoutForBookingIds(db, shopId, [bookingId]);
   if (existing?.status === "pending") {
@@ -108,7 +108,7 @@ export async function startBalanceCheckout(
         amountPerDiverCents: balanceCents,
         totalCents: balanceCents,
         isDeposit: false,
-        taxEnabled,
+        ...tax,
         passThroughCents: 0,
         appliedDiscountPercent: null,
         appliedDiscountCents: null,
@@ -135,7 +135,7 @@ export async function startBalanceCheckout(
       customerEmail: input.customerEmail,
       successUrl: input.successUrl,
       cancelUrl: input.cancelUrl,
-      taxEnabled,
+      ...tax,
     },
     quote: {
       shopId,

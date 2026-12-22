@@ -481,7 +481,7 @@ export const orders = pgTable(
     totalCents: integer("total_cents").notNull(),
     /** Shop-configured conservation/park fee charged separately per diver. */
     passThroughCents: integer("pass_through_cents").notNull().default(0),
-    /** Tax included in Stripe's total, retained separately for reporting and display. */
+    taxInclusive: boolean("tax_inclusive").notNull().default(false),
     taxCents: integer("tax_cents").notNull().default(0),
     /** Separately recorded gratuity included in the received total; excluded from fees. */
     tipCents: integer("tip_cents").notNull().default(0),
@@ -699,10 +699,7 @@ export const checkoutsOfEitherPurpose = pgTable(
      * two is set.
      */
     appliedDiscountCents: integer("applied_discount_cents"),
-    /**
-     * What this session's promotion took off the asked total, in minor units, whichever way
-     * Stripe was told; the reports read this figure. Null: no promotion.
-     */
+    /** What the promotion took off the asked total, as the reports read it; null with no promotion. */
     discountOffCents: integer("discount_off_cents"),
     currency: currencyCode("currency").notNull(),
     /** Snapshot, so a later trip re-price never rewrites what was asked. */
@@ -710,6 +707,7 @@ export const checkoutsOfEitherPurpose = pgTable(
     totalCents: integer("total_cents").notNull(),
     passThroughCents: integer("pass_through_cents").notNull().default(0),
     taxEnabled: boolean("tax_enabled").notNull().default(false),
+    taxInclusive: boolean("tax_inclusive").notNull().default(false),
     /** Null while Stripe has reported no tax. */
     taxCents: integer("tax_cents"),
     /**

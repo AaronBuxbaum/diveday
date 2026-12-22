@@ -114,6 +114,7 @@ export async function openCheckoutPage(
           // Snapshotted: a later currency switch never reinterprets this (ADR 20260731-shop-currency).
           currency: request.currency,
           taxEnabled: request.taxEnabled,
+          taxInclusive: request.taxInclusive,
           // Provisional until the paid session reports tax.
           taxCents: null,
           expiresAt: session.expiresAt,

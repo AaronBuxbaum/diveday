@@ -37,6 +37,7 @@ export function anOrder(overrides: Partial<Order> = {}): Order {
     totalCents,
     passThroughCents: 0,
     taxCents: 0,
+    taxInclusive: false,
     tipCents: 0,
     counterReceipt: null,
     ...heldAndRefunded(status, totalCents),

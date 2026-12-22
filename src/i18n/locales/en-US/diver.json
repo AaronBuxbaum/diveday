@@ -17,6 +17,7 @@
     "deadLinkHeading": "This link no longer works",
     "deadLinkNext": "Ask the shop for a fresh link.",
     "perDiver": "per diver",
+    "perDiverInclTax": "per diver, incl. {tax, select, vat {VAT} gst {GST} other {tax}}",
     "optional": "(optional)",
     "name": "Name",
     "email": "Email",
@@ -403,6 +404,7 @@
       "gear": "Rental gear",
       "tax": "Tax",
       "taxAtCheckout": "added at checkout",
+      "taxIncluded": "Includes {tax, select, vat {VAT} gst {GST} other {tax}}.",
       "dueNow": "Due now",
       "dueAtShop": "Due at the shop",
       "deskPayment": {
