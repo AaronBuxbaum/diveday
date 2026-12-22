@@ -2,8 +2,10 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { addPartySeat, cancelBooking, createBooking } from "@/db/bookings/bookings";
 import { markCheckoutPaidBySessionId, startBookingCheckout } from "@/db/money/checkouts";
+import { createOrder } from "@/db/money/orders";
+import { fakeInvoicing } from "@/db/money/orders.test-support";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
-import { bookings, tripsWithDeleted } from "@/db/schema/index";
+import { bookings, peopleWithRemoved, tripsWithDeleted } from "@/db/schema/index";
 import { editTrip } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { getReadyPageData } from "@/features/boarding/ready";
@@ -11,6 +13,7 @@ import { issuePartySeatClaims } from "@/features/bookings/seat-claims/store";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { recordingCheckout } from "@/test/fakes";
+import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { listPaidAfterCloseCheckouts } from "./checkouts-paid-after-close";
 import { startPartySeatCheckout } from "./party-seat-checkout";
 
@@ -256,6 +259,32 @@ describe("startPartySeatCheckout", () => {
     expect(stripe.requests.at(-1)?.lineItems).toEqual([
       { description: `Balance ${f.trip.title}`, unitAmountCents: 13_000, quantity: 1 },
     ]);
+
+    const [booking] = await f.db.select().from(bookings).where(eq(bookings.id, f.seatBookingId));
+    if (!booking) throw new Error("seat missing");
+    await f.db
+      .update(peopleWithRemoved)
+      .set({ email: "friend@example.com" })
+      .where(eq(peopleWithRemoved.id, booking.personId));
+    const invoiced = await createOrder(
+      f.db,
+      {
+        shopId: f.shop.id,
+        personId: booking.personId,
+        bookingId: f.seatBookingId,
+        createdByPersonId: await seededStaffPersonId(f.db, f.shop.id, SEEDED_OWNER_EMAIL),
+        lineItems: [
+          { kind: "trip_fee", description: "Balance", quantity: 1, unitAmountCents: 13_000 },
+        ],
+      },
+      fakeInvoicing(),
+    );
+    expect(invoiced).toMatchObject({ ok: true });
+    const [afterInvoice] = await issuePartySeatClaims(f.db, {
+      shopId: f.shop.id,
+      leadBookingId: f.leadBookingId,
+    });
+    expect(afterInvoice).toMatchObject({ payable: false, payableBalance: false });
   });
 
   it("does not hand a claimer the page the lead's address was minted for (issue #2474)", async () => {

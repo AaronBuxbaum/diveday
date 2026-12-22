@@ -35,6 +35,7 @@ export type DiverChecklistItem = {
   code?: ReadinessBlockerCode;
   /** Every blocker in this category on the diver, worst first: one line can be several jobs. */
   actionable: readonly ReadinessBlocker[];
+  blockers: readonly ReadinessBlocker[];
 };
 
 /** The strongest blocker in a category wins the item's state and copy. */
@@ -90,20 +91,18 @@ export function buildDiverChecklist(
         state: "waiting",
         detailCode: blocker ? blocker.code : "setup_generic",
         actionable: [],
+        blockers: setupBlockers ?? [],
       },
     ];
   }
 
   // Also on blocker presence: the engine composes the site's gates even when the trip leaves them blank.
-  const gated = new Set<Exclude<ChecklistCategory, "setup">>();
+  const gated = new Set<ChecklistCategory>(byCategory.keys());
   if (requirement.requiresWaiver) gated.add("waiver");
   const cardAsked = isDiver(participantType) ? requirement : NO_REQUIREMENT;
   if (!requirementDemandsNothing(cardAsked)) gated.add("certification");
   const paymentFree = statedFree && !isDiver(participantType);
   if (requirement.requiresPayment && !paymentFree) gated.add("payment");
-  for (const category of byCategory.keys()) {
-    if (category !== "setup") gated.add(category);
-  }
 
   const DONE_DETAIL_CODE: Record<Exclude<ChecklistCategory, "setup">, ChecklistDetailCode> = {
     waiver: "waiver_done",
@@ -125,6 +124,7 @@ export function buildDiverChecklist(
             ? "certification_training_dive"
             : DONE_DETAIL_CODE[category],
         actionable: [],
+        blockers,
       });
       continue;
     }
@@ -136,7 +136,7 @@ export function buildDiverChecklist(
       category === "certification" && actionable.length > 1
         ? "certification_multiple_needed"
         : blocker.code;
-    items.push({ category, state, detailCode, code: blocker.code, actionable });
+    items.push({ category, state, detailCode, code: blocker.code, actionable, blockers });
   }
   return items;
 }
@@ -148,9 +148,13 @@ export function buildDiverChecklist(
  * `readinessUrl`; any waiver link added to a reminder must also be minted fresh.
  */
 export const REMINDER_ACTION_CODES = [
+  "waiver_not_sent",
   "waiver_pending",
   "waiver_lapsed",
   "waiver_runs_out",
+  "waiver_seal_failed",
+  "medical_not_cleared",
+  "guardian_signature_missing",
   // Signed on the linked readiness page (ADR 20261008-course-forms).
   "course_form_unsigned",
   "course_form_guardian_missing",
@@ -172,6 +176,13 @@ function isReminderActionCode(code: ReadinessBlockerCode): code is ReminderActio
   return REMINDER_ACTIONABLE_CODES.has(code as ReminderActionCode);
 }
 
+const NAMES_THE_WAIVER: ReadonlySet<ReadinessBlockerCode> = new Set([
+  "waiver_not_sent",
+  "waiver_pending",
+  "waiver_lapsed",
+  "waiver_runs_out",
+]);
+
 export type ReminderReadiness = {
   /** What's still on the diver, as codes — resolve via `reminderActionText`. */
   outstanding: ReminderActionCode[];
@@ -184,17 +195,12 @@ export type ReminderReadiness = {
  * A fully ready diver yields nothing, so the reminder stays a nudge.
  */
 export function reminderReadiness(items: readonly DiverChecklistItem[]): ReminderReadiness {
-  const outstanding: ReminderActionCode[] = [];
-  let medicalReview = false;
-  for (const item of items) {
-    if (item.code === "medical_review") medicalReview = true;
-    if (
-      item.code &&
-      (item.state === "action" || item.code === "certification_self_declared") &&
-      isReminderActionCode(item.code)
-    ) {
-      outstanding.push(item.code);
-    }
-  }
-  return { outstanding, medicalReview };
+  const codes = items.flatMap((item) => item.blockers.map((blocker) => blocker.code));
+  const freshWaiverNamed = codes.some((code) => NAMES_THE_WAIVER.has(code));
+  return {
+    outstanding: [...new Set(codes)]
+      .filter(isReminderActionCode)
+      .filter((code) => code !== "waiver_seal_failed" || !freshWaiverNamed),
+    medicalReview: codes.includes("medical_review"),
+  };
 }

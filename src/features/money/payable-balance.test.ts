@@ -6,6 +6,8 @@ import {
   startBookingCheckout,
 } from "@/db/money/checkouts";
 import { checkoutContextFor, startInput } from "@/db/money/checkouts.test-support";
+import { createOrder } from "@/db/money/orders";
+import { fakeInvoicing } from "@/db/money/orders.test-support";
 import { setShopStripeAccountStatus } from "@/db/money/stripe-accounts";
 import {
   bookingPaymentEvents,
@@ -22,6 +24,7 @@ import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail, fakeSms, recordingCheckout } from "@/test/fakes";
+import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 const checkoutContext = checkoutContextFor(fileScopedShopContext());
 const PRICE = 18_000;
@@ -106,6 +109,29 @@ describe("paying the rest of the fare before the trip", () => {
       detailsSubmitted: true,
     });
     expect(await readyBalance()).toBeNull();
+    expect(await weekOutReminder()).not.toHaveProperty("balance");
+  });
+
+  it("is not offered while the desk's invoice for the seat is open", async () => {
+    const [booking] = await ctx.db.select().from(bookings).where(eq(bookings.id, seat));
+    if (!booking) throw new Error("seat missing");
+    const invoiced = await createOrder(
+      ctx.db,
+      {
+        shopId: ctx.shop.id,
+        personId: booking.personId,
+        bookingId: seat,
+        createdByPersonId: await seededStaffPersonId(ctx.db, ctx.shop.id, SEEDED_OWNER_EMAIL),
+        lineItems: [
+          { kind: "trip_fee", description: "Balance", quantity: 1, unitAmountCents: BALANCE },
+        ],
+      },
+      fakeInvoicing(),
+    );
+    expect(invoiced).toMatchObject({ ok: true });
+    expect(await readyBalance()).toBeNull();
+    expect((await getReadyPageData(ctx.db, seat))?.depositBalanceCents).toBe(BALANCE);
+    expect(await weekOutReminder()).not.toHaveProperty("balance");
   });
 
   it("is in the week-out reminder, and gone from it once paid", async () => {

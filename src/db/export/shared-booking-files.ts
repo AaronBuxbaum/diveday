@@ -404,6 +404,11 @@ export const BOOKING_CHECKOUT_BOOKINGS_CSV = sharedFile<ShopRow<"checkoutBooking
     { header: "gear_cents", in: "both", value: (row) => row.gearCents },
     { header: "pass_through_cents", in: "shop", value: (row) => row.passThroughCents },
     { header: "tax_cents", in: "shop", value: (row) => row.taxCents },
+    {
+      header: "refunded_to_seat_cents",
+      in: "shop",
+      value: (row) => row.refundedToSeatCents,
+    },
   ],
   shop: {
     rows: ({ checkoutBookingRows }) => checkoutBookingRows,

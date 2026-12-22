@@ -15,6 +15,7 @@ import {
 } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordShopActivityWithin } from "@/db/day/shop-activity";
+import { countRefundToSeat } from "@/db/money/checkouts";
 import type { PaymentOperationIntent, PaymentOperationKind } from "@/db/schema";
 import { bookings, paymentOperationIntents } from "@/db/schema";
 import { seatHeld } from "@/db/trips/trips-queries";
@@ -146,7 +147,7 @@ export async function drawDownCancelledSeatHold(
   refundedCents: number,
 ): Promise<void> {
   const stillHeldCents = hold.amountCents - refundedCents;
-  await db
+  const [drawn] = await db
     .update(paymentOperationIntents)
     .set(
       stillHeldCents > 0
@@ -160,7 +161,15 @@ export async function drawDownCancelledSeatHold(
         cancelledSeatHoldWithMoney(),
         eq(paymentOperationIntents.amountCents, hold.amountCents),
       ),
-    );
+    )
+    .returning({
+      bookingId: paymentOperationIntents.bookingId,
+      checkoutId: paymentOperationIntents.checkoutId,
+    });
+  if (drawn?.bookingId && drawn.checkoutId) {
+    const { bookingId, checkoutId } = drawn;
+    await countRefundToSeat(db, { shopId, bookingId, checkoutId }, refundedCents);
+  }
 }
 
 export function immediatePaymentReconciliation(): SQL {
