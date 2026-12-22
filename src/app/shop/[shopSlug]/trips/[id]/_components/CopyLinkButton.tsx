@@ -17,7 +17,6 @@ export function CopyLinkButton({
   copiedLabel,
   failedLabel,
   flush = false,
-  variant = "ghost",
 }: {
   path: string;
   label: string;
@@ -26,8 +25,6 @@ export function CopyLinkButton({
   failedLabel: string;
   /** The button starts a line: its word sits on that line's edge. */
   flush?: boolean;
-  /** `secondary` where the copy is a row's one button (Filling's booking link). */
-  variant?: "ghost" | "secondary";
 }) {
   const [status, setStatus, flash] = useDismissAfter<"idle" | "copied" | "failed">("idle", 4000);
   const [url, setUrl] = useState(path);
@@ -54,7 +51,7 @@ export function CopyLinkButton({
       <button
         type="button"
         onClick={copy}
-        className={buttonClass({ variant, size: "sm", flush: variant === "ghost" && flush })}
+        className={buttonClass({ variant: "ghost", size: "sm", flush })}
       >
         <span aria-live="polite">{status === "copied" ? copiedLabel : label}</span>
       </button>

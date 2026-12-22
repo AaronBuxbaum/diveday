@@ -35,8 +35,6 @@ export const WORDS: StaffingWeekWords = {
   requestAria: "Ask to work {trip}",
   requesting: "Asking…",
   requested: "{person} asked",
-  cover: "{person} can’t make it",
-  requestSwaps: "Takes {person}’s place",
   approve: "Approve",
   decline: "Decline",
   deciding: "Saving…",

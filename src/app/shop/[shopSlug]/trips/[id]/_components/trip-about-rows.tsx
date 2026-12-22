@@ -3,6 +3,7 @@ import type { requireShopSurface } from "@/features/accounts/session";
 import type { listBoats } from "@/features/crew-and-boats/boats";
 import type { listTripLenses } from "@/features/trips/trip-lenses";
 import type { getTripOverview } from "@/features/trips/trip-overview";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 // `instant = true` asserts that navigating *into* this page paints
 // immediately — this segment's `loading.tsx`, with no request read above it.
 // Since the staff shell became synchronous that holds for a cold,
@@ -147,6 +148,7 @@ function departureEditor(context: TripAboutRowsContext, section: DepartureDetail
           scheduleDays.map((day) => calendarDateInTimezone(day.startsAt, shop.timezone)),
         ),
         locale,
+        timeZone: shop.timezone,
         currency: toShopCurrency(shop.currency),
         boats: shopBoats.map((boat) => ({
           id: boat.id,
@@ -340,47 +342,52 @@ function departureDefinitionRows(context: TripAboutRowsContext) {
       /* Who's aboard is manifest accuracy (glossary): open to all staff. */
       editor: (
         <>
-          <CrewSection
-            shopSlug={shopSlug}
-            tripId={tripId}
-            staff={staff}
-            crewIds={crewIds}
-            crewRoles={Object.fromEntries(tripRoleByPerson)}
-            // Canceled departures have no live-trip staffing warnings.
-            onShiftIds={cancelled ? null : onShiftIds}
-            awayPersonIds={cancelled ? [] : crew.awayPersonIds}
-            coverPersonIds={cancelled ? [] : crew.coverPersonIds}
-            clashes={liveClashes}
-            crewGapCode={cancelled ? "none" : crewGap.code}
-            bookingInstructorPresent={crew.rosterInWaterCrew.instructorCount > 0}
-            updateCrewAction={updateTripCrewAction}
-            copy={{
-              heading: t("trips.crew.heading"),
-              courseNeedsInstructor: t("trips.crew.courseNeedsInstructor"),
-              overRatioWarning,
-              underTargetNote: cancelled ? null : underTargetNote,
-              languageGapNote: cancelled ? null : languageGapNote,
-              ratingLapsedNote: cancelled ? null : ratingLapsedNote,
-              noStaff: t("trips.crew.noCrew"),
-              notAssignedYet: t("trips.crew.notAssignedYet"),
-              awayWarning: t("trips.crew.awayWarning"),
-              coverWarning: t("trips.crew.coverWarning"),
-              assignLabel: t("trips.crew.assignLabel"),
-              assignOption: t("trips.crew.assignOption"),
-              unassignAria: t.raw("trips.crew.unassignAria"),
-              assignFailed: t("trips.crew.assignFailed"),
-              // `t.raw`: `{name}` is whoever the staffer just picked (src/i18n/fill.ts).
-              assignClash: t.raw("trips.crew.assignClash"),
-              // `t.raw`: `{departure}` is the other boat's own title (src/i18n/fill.ts).
-              clash: t.raw("trips.crew.clash"),
-              roleAria: t.raw("trips.crew.roleAria"),
-              roleUnspecified: t("trips.crew.roleUnspecified"),
-              roleOptions: crewRoleOptions(t),
-              onShift: t("trips.crew.onShift"),
-              notOnShift: t("trips.crew.notOnShift"),
-              manageShifts: shop.crewScheduleEnabled ? t("trips.crew.manageShifts") : null,
-            }}
-          />
+          <StaffIntlProvider
+            locale={locale}
+            timeZone={shop.timezone}
+            namespaces={["trips.crew.coverWarning"]}
+          >
+            <CrewSection
+              shopSlug={shopSlug}
+              tripId={tripId}
+              staff={staff}
+              crewIds={crewIds}
+              crewRoles={Object.fromEntries(tripRoleByPerson)}
+              // Canceled departures have no live-trip staffing warnings.
+              onShiftIds={cancelled ? null : onShiftIds}
+              awayPersonIds={cancelled ? [] : crew.awayPersonIds}
+              coverPersonIds={cancelled ? [] : crew.coverPersonIds}
+              clashes={liveClashes}
+              crewGapCode={cancelled ? "none" : crewGap.code}
+              bookingInstructorPresent={crew.rosterInWaterCrew.instructorCount > 0}
+              updateCrewAction={updateTripCrewAction}
+              copy={{
+                heading: t("trips.crew.heading"),
+                courseNeedsInstructor: t("trips.crew.courseNeedsInstructor"),
+                overRatioWarning,
+                underTargetNote: cancelled ? null : underTargetNote,
+                languageGapNote: cancelled ? null : languageGapNote,
+                ratingLapsedNote: cancelled ? null : ratingLapsedNote,
+                noStaff: t("trips.crew.noCrew"),
+                notAssignedYet: t("trips.crew.notAssignedYet"),
+                awayWarning: t("trips.crew.awayWarning"),
+                assignLabel: t("trips.crew.assignLabel"),
+                assignOption: t("trips.crew.assignOption"),
+                unassignAria: t.raw("trips.crew.unassignAria"),
+                assignFailed: t("trips.crew.assignFailed"),
+                // `t.raw`: `{name}` is whoever the staffer just picked (src/i18n/fill.ts).
+                assignClash: t.raw("trips.crew.assignClash"),
+                // `t.raw`: `{departure}` is the other boat's own title (src/i18n/fill.ts).
+                clash: t.raw("trips.crew.clash"),
+                roleAria: t.raw("trips.crew.roleAria"),
+                roleUnspecified: t("trips.crew.roleUnspecified"),
+                roleOptions: crewRoleOptions(t),
+                onShift: t("trips.crew.onShift"),
+                notOnShift: t("trips.crew.notOnShift"),
+                manageShifts: shop.crewScheduleEnabled ? t("trips.crew.manageShifts") : null,
+              }}
+            />
+          </StaffIntlProvider>
           {crewMoveFormFor(context)}
           <CrewAwayWorkingList tripId={tripId} people={crew.awayWorking} t={t} />
         </>

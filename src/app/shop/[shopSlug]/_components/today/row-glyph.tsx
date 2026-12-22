@@ -63,7 +63,13 @@ export function quietIcon(kind: TodayAction["kind"]): RowIconName | undefined {
 }
 
 /** A row's leading mark: the status shape when something is wrong, the category drawing when not. */
-export function RowGlyph({ tone, icon }: { tone: LedgerRowKindTone; icon?: RowIconName }) {
+export function RowGlyph({
+  tone,
+  icon,
+}: {
+  tone: LedgerRowKindTone;
+  icon: RowIconName | undefined;
+}) {
   if (tone === "neutral") {
     const className = `size-5 shrink-0 ${ROW_GLYPH_INK.neutral}`;
     return icon === "boat" ? (

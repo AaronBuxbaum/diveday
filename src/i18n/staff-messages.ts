@@ -11,8 +11,8 @@ import { DEFAULT_DIVER_LOCALE, type DiverLocale, toDiverLocale } from "./setting
  *
  * **Server by default, a provider by exception** (ADR 20260811-staff-copy-provider). A Server
  * Component words things with `staffTranslator`. A staff Client Component reads
- * `useStaffTranslations(namespace)` under a `StaffIntlProvider` that carries only the namespaces
- * it names, mounted somewhere under `src/app/shop`; `pnpm check:architecture` refuses the
+ * `useStaffTranslations()`, with the same full keys, under a `StaffIntlProvider` that carries only
+ * the parts of the bundle it names, mounted somewhere under `src/app/shop`; `pnpm check:architecture` refuses the
  * provider and the hook anywhere else, so staff copy still never reaches an anonymous diver's
  * JavaScript. `useTranslations()` itself types against the diver `AppConfig.Messages`, so the
  * hook is the one place that cast lives.

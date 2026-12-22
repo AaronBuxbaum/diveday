@@ -11,7 +11,7 @@ export function ManifestRosterCommit({
 }: {
   tripId: string;
   renderId: string;
-  renderToken?: string;
+  renderToken: string | undefined;
   checkpoint: string;
 }) {
   useLayoutEffect(() => {

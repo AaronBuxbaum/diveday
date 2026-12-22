@@ -37,12 +37,10 @@ export function ProfileForm({
   shop,
   t,
   locale,
-  className = "",
 }: {
   shop: SettingsShop;
   t: StaffTranslator;
   locale: string;
-  className?: string;
 }) {
   // A shop's colour is checked at render, never on save: the hint says when
   // it had to be darkened so the owner learns here, not on the storefront.
@@ -56,12 +54,7 @@ export function ProfileForm({
     tooBigSuffix: t("shared.imageInput.tooBigSuffix", { maxMb: MAX_IMAGE_MB }),
   };
   return (
-    <FieldGrid
-      as="form"
-      action={saveProfileAction}
-      columns={1}
-      className={`device-text-profile ${className}`}
-    >
+    <FieldGrid as="form" action={saveProfileAction} columns={1} className="device-text-profile">
       <Field label={t("settings.main.profile.welcomeText")} hint={t("settings.main.optionalHint")}>
         <textarea
           name="welcomeText"

@@ -943,17 +943,6 @@ export async function getTripSeriesById(db: AppDb, shopId: string, seriesId: str
   return row ?? null;
 }
 
-/** The furthest-out instance of a series — the template a new date is copied from. */
-export async function getLatestSeriesInstance(db: AppDb, shopId: string, seriesId: string) {
-  const [row] = await db
-    .select()
-    .from(trips)
-    .where(and(eq(trips.seriesId, seriesId), eq(trips.shopId, shopId)))
-    .orderBy(desc(trips.startsAt), asc(trips.title), asc(trips.id))
-    .limit(1);
-  return row ?? null;
-}
-
 /** An upcoming date no longer on the cadence; `booked` is why cancelling is offered, not done. */
 export type OffCadenceSeriesTrip = {
   id: string;

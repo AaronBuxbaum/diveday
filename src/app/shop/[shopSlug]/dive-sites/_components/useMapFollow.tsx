@@ -74,7 +74,7 @@ export function FilterByMapSwitch({
   onToggle: (next: boolean) => void;
   label: string;
   /** How many sites are in view, said only while the switch is on. */
-  count?: string;
+  count: string;
 }) {
   return (
     // Above Leaflet's own panes and controls, which stack up to 1000.

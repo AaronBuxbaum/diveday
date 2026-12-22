@@ -209,7 +209,6 @@
   "src/features/boarding/manifest-deck/DeckFlow.tsx": 96.9,
   "src/features/boarding/manifest-deck/OfflineFreshnessPill.tsx": 100,
   "src/features/boarding/manifest-deck/OfflineManifestManager.tsx": 98.8,
-  "src/features/boarding/manifest-deck/deck-copy.ts": 100,
   "src/features/boarding/manifest-deck/queue-roll-call.ts": 100,
   "src/features/boarding/manifest-deck/use-offline-manifest-saved.ts": 100,
   "src/features/boarding/manifest-deck/use-offline-manifest-sync.ts": 68.92,

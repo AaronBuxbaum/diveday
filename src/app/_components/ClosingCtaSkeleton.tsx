@@ -15,7 +15,7 @@ export function closingCtaBoxClass(measure: ClosingCtaMeasure): string {
   return `mx-auto w-full ${CLOSING_CTA_MEASURE[measure]} px-6 py-20 lg:py-24`;
 }
 
-export function ClosingCtaSkeleton({ measure = "shell" }: { measure?: ClosingCtaMeasure }) {
+export function ClosingCtaSkeleton({ measure }: { measure: ClosingCtaMeasure }) {
   const bar = "rounded bg-surface-sunken";
   return (
     <section className="border-t border-border bg-surface">

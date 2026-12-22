@@ -34,7 +34,7 @@ export function LanguageChoices({
   choices: readonly LanguageChoice[];
   setLocale: (locale: string) => Promise<void>;
   /** Let a menu or dialog close itself once the choice is on its way. */
-  onChosen?: () => void;
+  onChosen: () => void;
 }) {
   const [pending, startTransition] = useTransition();
   return (
@@ -57,7 +57,7 @@ export function LanguageChoices({
               if (active) return;
               startTransition(async () => {
                 await setLocale(choice.locale);
-                onChosen?.();
+                onChosen();
               });
             }}
             className={menuRowClass(active ? "current" : "quiet")}

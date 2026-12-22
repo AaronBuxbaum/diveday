@@ -161,7 +161,7 @@ export function RollCallCell({
 }: {
   t: StaffTranslator;
   /** The checkpoint's name, said above the result when the table stacks on a phone. */
-  label?: string;
+  label: string;
   result: IncidentRollCallResult;
   dateTime: (isoString: string) => string;
 }) {

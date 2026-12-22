@@ -122,13 +122,7 @@ export function CaptainPhoneFrame({
  * list renders on `/`, on every feature page and on the switching and pricing
  * pages, and none of them may spell a note inline.
  */
-export function MarginNotes({
-  notes,
-  className = "",
-}: {
-  notes: readonly string[];
-  className?: string;
-}) {
+export function MarginNotes({ notes, className }: { notes: readonly string[]; className: string }) {
   return (
     <div className={`space-y-3 text-sm leading-6 text-muted ${className}`}>
       {notes.map((note) => (

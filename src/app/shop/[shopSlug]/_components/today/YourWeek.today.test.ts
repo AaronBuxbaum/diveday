@@ -28,6 +28,7 @@ it("offers a captain Can't make it on a boat leaving later today, never on one t
     locale: "en-US",
     now,
     diversPerDivemaster: shop.diversPerDivemaster,
+    listedTripIds: [],
   });
   expect(week?.props.lines.map((line: { title: string }) => line.title)).toEqual([
     "Leaves in a minute",

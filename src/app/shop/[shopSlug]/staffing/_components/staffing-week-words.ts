@@ -34,8 +34,6 @@ export function staffingWeekWords(t: StaffTranslator, week?: StaffWeek) {
     requestAria: t.raw("staffing.week.requestAria"),
     requesting: t("staffing.week.requesting"),
     requested: t.raw("staffing.week.requested"),
-    cover: t.raw("staffing.week.cover"),
-    requestSwaps: t.raw("staffing.week.requestSwaps"),
     approve: t("staffing.week.approve"),
     decline: t("staffing.week.decline"),
     deciding: t("words.busy.saving"),

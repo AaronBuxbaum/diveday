@@ -14,7 +14,6 @@ vi.mock("@/lib/boarding/background-flush", () => ({ requestBackgroundFlush: vi.f
 
 const t = offlineManifestTranslator("en-US");
 const tripId = payload.manifests[0].trip.id;
-const nora = payload.manifests[0].divers[0].bookingId;
 
 beforeAll(loadLiveDeckWords);
 beforeEach(async () => {
@@ -39,12 +38,6 @@ function live(rollCall: RollCallAction, over: Partial<Parameters<typeof LiveDeck
       live={{ closed: false, people: {} }}
       contexts={{}}
       actions={{ rollCall, crewRollCall: rollCall }}
-      refusals={{
-        error: "Not recorded. Try again.",
-        superseded: "Someone else counted this diver.",
-        boatFull: "The boat is full.",
-        blocked: { [nora]: "Nora still needs a waiver." },
-      }}
       page={{ checkpoint: "Before departure", status: null, homeNotice: null, exit: null }}
       details={null}
       {...over}

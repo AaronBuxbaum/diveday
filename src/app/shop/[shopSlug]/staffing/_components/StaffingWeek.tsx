@@ -16,6 +16,7 @@ import {
 } from "@/features/crew-and-boats/staffing-week";
 import { awayDatesText } from "@/i18n/away-labels";
 import { fill } from "@/i18n/fill";
+import { staffTranslator } from "@/i18n/staff-messages";
 import type { AvailabilityBlock } from "@/lib/crew-and-boats/crew-requests";
 import { formatTimeRangeTz } from "@/lib/time/format";
 import { CrewPortrait } from "./CrewPortrait";
@@ -218,7 +219,7 @@ function GapChip({
       {gap.ratingLapsed && !gap.ratingUnverified ? (
         <span className={ink}>{words.ratingLapsed}</span>
       ) : null}
-      <GapCoverLines cover={gap.cover} words={words} className={ink} />
+      <GapCoverLines cover={gap.cover} locale={locale} className={ink} />
       {gap.requests.map((request) => (
         <span key={request.id} className="flex flex-col gap-1 border-t border-border/60 pt-1">
           <span className="font-medium text-muted">
@@ -236,6 +237,7 @@ function GapChip({
               layout="compact"
               requestId={request.id}
               cover={request.takesPlaceOf}
+              locale={locale}
               words={words}
               decideRequestAction={decideRequestAction}
             />
@@ -278,16 +280,17 @@ function GapChip({
 
 function GapCoverLines({
   cover,
-  words,
+  locale,
   className,
 }: {
   cover: readonly GapCover[];
-  words: StaffingWeekWords;
+  locale: string;
   className: string;
 }) {
+  const t = staffTranslator(locale);
   return cover.map((person) => (
     <span key={person.personId} className={`block ${className}`}>
-      {fill(words.cover, { person: person.fullName })}
+      {t("staffing.week.cover", { person: person.fullName })}
     </span>
   ));
 }
@@ -300,12 +303,14 @@ function DecideRequestForms({
   layout,
   requestId,
   cover,
+  locale,
   words,
   decideRequestAction,
 }: {
   layout: "compact" | "expanded";
   requestId: string;
   cover: GapCover | undefined;
+  locale: string;
   words: StaffingWeekWords;
   decideRequestAction: (formData: FormData) => void;
 }) {
@@ -317,7 +322,9 @@ function DecideRequestForms({
   return (
     <>
       {cover ? (
-        <span className="block">{fill(words.requestSwaps, { person: cover.fullName })}</span>
+        <span className="block">
+          {staffTranslator(locale)("staffing.week.requestSwaps", { person: cover.fullName })}
+        </span>
       ) : null}
       <span className={wrapperClass}>
         <form action={decideRequestAction} className={formClass}>
@@ -414,7 +421,7 @@ export function StaffingWeek({
   requestAction: (formData: FormData) => void;
   decideRequestAction: (formData: FormData) => void;
   /** The raw `?day=`: the day opened under the phone calendar. */
-  dayParam?: string;
+  dayParam: string | undefined;
   /** The person scope control, on the pager's row so the week selector sits where every tab's does. */
   picker?: ReactNode;
 }) {
@@ -609,7 +616,7 @@ export function StaffingWeek({
                         ) : null}
                         <GapCoverLines
                           cover={gap.cover}
-                          words={words}
+                          locale={locale}
                           className="text-base text-warning-strong"
                         />
                         {gap.requests.map((request) => (
@@ -631,6 +638,7 @@ export function StaffingWeek({
                                 layout="expanded"
                                 requestId={request.id}
                                 cover={request.takesPlaceOf}
+                                locale={locale}
                                 words={words}
                                 decideRequestAction={decideRequestAction}
                               />

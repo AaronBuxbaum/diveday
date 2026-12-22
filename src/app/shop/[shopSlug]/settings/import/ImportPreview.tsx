@@ -56,26 +56,28 @@ export function ImportPreview({
   locale,
 }: {
   prepared: PreparedImport;
-  outcomes?: {
-    rowNumber: number;
-    outcome: "create" | "update" | "merge" | "skip" | "conflict";
-    visitOutcome?: "add" | "existing" | "duplicate" | "skip";
-  }[];
+  outcomes:
+    | {
+        rowNumber: number;
+        outcome: "create" | "update" | "merge" | "skip" | "conflict";
+        visitOutcome?: "add" | "existing" | "duplicate" | "skip";
+      }[]
+    | undefined;
   previewRows: PreparedImport["rows"];
   hiddenRows: number;
   copy: ImportWizardCopy;
   showResult: boolean;
   formAction: (formData: FormData) => void;
   csvText: string;
-  manual?: ManualImportMapping;
-  requestId?: string;
+  manual: ManualImportMapping;
+  requestId: string;
   state: ImportActionState;
   /**
    * Claude's mapping for the columns the importer could not read (the
    * `import` assist), as JSON for the confirm to post back, where the server
    * re-reads it; and the words that mark what it suggested.
    */
-  assist?: { json: string; suggested: string; pendingCards: string };
+  assist: { json: string; suggested: string; pendingCards: string } | undefined;
   /** The reader's locale, for the dates of bookings after today. */
   locale: string;
 }) {
@@ -377,9 +379,9 @@ function ImportConfirmForm({
 }: {
   formAction: (formData: FormData) => void;
   csvText: string;
-  manual?: ManualImportMapping;
-  requestId?: string;
-  assist?: { json: string; suggested: string; pendingCards: string };
+  manual: ManualImportMapping;
+  requestId: string;
+  assist: { json: string; suggested: string; pendingCards: string } | undefined;
   anyAssisted: boolean;
   importableCount: number;
   copy: ImportWizardCopy;
@@ -389,7 +391,7 @@ function ImportConfirmForm({
     <form action={formAction} className="mt-5 flex flex-wrap items-center gap-3">
       <input type="hidden" name="csv" value={csvText} />
       <input type="hidden" name="requestId" value={requestId} />
-      {manual && Object.keys(manual).length > 0 ? (
+      {Object.keys(manual).length > 0 ? (
         <input type="hidden" name="manual" value={JSON.stringify(manual)} />
       ) : null}
       {assist && anyAssisted ? <input type="hidden" name="assist" value={assist.json} /> : null}
@@ -445,10 +447,12 @@ function RowMatchOutcome({
   outcome,
   copy,
 }: {
-  outcome?: {
-    outcome: keyof ImportWizardCopy["outcomes"];
-    visitOutcome?: "add" | "existing" | "duplicate" | "skip";
-  };
+  outcome:
+    | {
+        outcome: keyof ImportWizardCopy["outcomes"];
+        visitOutcome?: "add" | "existing" | "duplicate" | "skip";
+      }
+    | undefined;
   copy: ImportWizardCopy;
 }) {
   if (!outcome) return null;

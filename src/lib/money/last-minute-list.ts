@@ -37,8 +37,8 @@ export function generateLastMinutePromoCode(discountPercent: number): string {
  * in minor units above zero.
  */
 export function lastMinuteDealDiscount(input: {
-  discountPercent?: number | null;
-  discountAmountCents?: number | null;
+  discountPercent: number | null;
+  discountAmountCents: number | null;
 }): PromoDiscount | null {
   const percent = input.discountPercent ?? null;
   const amount = input.discountAmountCents ?? null;

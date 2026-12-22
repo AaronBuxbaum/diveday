@@ -59,7 +59,7 @@ export function DiverFile({
   t: StaffTranslator;
   now: Date;
   removed: boolean;
-  edit?: string;
+  edit: string | undefined;
   /** The page's `?notice=`, resolved once; each group takes its own. */
   notice: DiverNotice | undefined;
   /** The three notices the page already split out for its own reasons. */
@@ -73,7 +73,7 @@ export function DiverFile({
   activityPage: Awaited<ReturnType<typeof pagedDiverActivity>>;
   lastDive: LastKnownDive;
   computerDiveCount: number;
-  creditGroup?: ReactNode;
+  creditGroup: ReactNode;
 }) {
   return (
     <div>

@@ -30,7 +30,7 @@ export async function YourWeek({
   locale,
   now,
   diversPerDivemaster,
-  listedTripIds = [],
+  listedTripIds,
 }: {
   db: AppDb;
   shopId: string;
@@ -41,7 +41,7 @@ export async function YourWeek({
   now: Date;
   diversPerDivemaster: number;
   /** Departures the page already lists for this reader ("Your sessions"), said once. */
-  listedTripIds?: readonly string[];
+  listedTripIds: readonly string[];
 }) {
   const from = now;
   const wall = utcToWallTime(shopDayBounds(now, timeZone).to, timeZone);

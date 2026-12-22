@@ -17,7 +17,7 @@ export function PaletteSearchField({
   inputRef: Ref<HTMLInputElement>;
   pending: boolean;
   listId: string;
-  activeId?: string;
+  activeId: string | undefined;
   copy: Pick<CommandPaletteCopy, "comboboxAriaLabel" | "placeholder" | "close">;
   query: string;
   onQueryChange: (query: string) => void;

@@ -215,7 +215,6 @@ export async function storePlatformBackupCensus(input: {
   config: PlatformBackupConfig;
   census: PlatformBackupCensus;
   now: Date;
-  fetchImpl?: typeof fetch;
 }): Promise<{ ok: true; objectKey: string } | { ok: false; errorCode: BackupUploadErrorCode }> {
   const objectKey = platformBackupCensusKey(backupRunDate(input.now), input.census);
   const uploaded = await putS3Object({
@@ -244,7 +243,6 @@ export async function storePlatformBackupCensus(input: {
       secretAccessKey: input.config.secretAccessKey,
     },
     now: input.now,
-    fetchImpl: input.fetchImpl,
   });
   return uploaded.ok ? { ok: true, objectKey } : { ok: false, errorCode: uploaded.errorCode };
 }

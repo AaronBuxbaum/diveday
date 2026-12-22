@@ -67,7 +67,7 @@ export function StaffRow({
   /** The shop's own zone, so a consent stamp reads as the day the shop lived. */
   timezone: string;
   t: StaffTranslator;
-  year?: CrewYear;
+  year: CrewYear | undefined;
 }) {
   const isDisabled = member.accountStatus === "disabled";
   const status = member.accountStatus === "active" ? null : statusBadge(t)[member.accountStatus];

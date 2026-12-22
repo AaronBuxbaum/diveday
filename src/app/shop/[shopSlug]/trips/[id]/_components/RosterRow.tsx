@@ -65,8 +65,8 @@ export type RosterRowContext = {
  * says "Ready" in words, which is what lets seven rows stop repeating it (ADR
  * 20260827-the-departure-is-two-working-surfaces; emoji never — decision 5).
  */
-function ReadyMark({ className = "" }: { className?: string }) {
-  return <StatusMark variant="success" size="md" className={className} />;
+function ReadyMark() {
+  return <StatusMark variant="success" size="md" />;
 }
 
 /**

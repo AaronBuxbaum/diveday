@@ -25,6 +25,7 @@ const t = offlineManifestTranslator("en-US");
 const tripId = payload.manifests[0].trip.id;
 const nora = payload.manifests[0].divers[0].bookingId;
 const sal = payload.manifests[0].crew[0].id;
+const stillBlocked = t.markup("manifest.tapRefused.stillBlocked", { tripLink: (words) => words });
 
 beforeAll(loadLiveDeckWords);
 beforeEach(async () => {
@@ -53,12 +54,6 @@ function live(rollCall: RollCallAction, over: Partial<Parameters<typeof LiveDeck
       live={{ closed: false, people: {} }}
       contexts={{}}
       actions={{ rollCall, crewRollCall: rollCall }}
-      refusals={{
-        error: "Not recorded. Try again.",
-        superseded: "Someone else counted this diver.",
-        boatFull: "The boat is full.",
-        blocked: { [nora]: "Nora still needs a waiver." },
-      }}
       page={{ checkpoint: "Before departure", status: null, homeNotice: null, exit: null }}
       details={null}
       {...over}
@@ -133,10 +128,10 @@ describe("the live Deck", () => {
   });
 
   it.each([
-    ["not_ready", "Nora still needs a waiver."],
-    ["boat_full", "The boat is full."],
-    ["superseded", "Someone else counted this diver."],
-    ["error", "Not recorded. Try again."],
+    ["not_ready", stillBlocked],
+    ["boat_full", t("manifest.tapRefused.boatFull")],
+    ["superseded", t("manifest.tapRefused.superseded")],
+    ["error", t("manifest.tapRefused.error")],
   ] as const)("stays on the person and says why on a %s refusal", async (reason, words) => {
     render(live(refused(reason)));
     openNora();
@@ -214,6 +209,17 @@ describe("the live Deck", () => {
     expect(screen.getByText("One diver to look at")).toBeVisible();
   });
 
+  it("links a still-blocked refusal to that diver's own place on the Trip page", async () => {
+    render(live(refused("not_ready")));
+    openNora();
+    await click("Record Nora Quinn aboard");
+    const alert = await screen.findByRole("alert");
+    expect(alert.querySelector("a")).toHaveAttribute(
+      "href",
+      `/shop/${payload.shop.slug}/trips/${tripId}#booking-${nora}`,
+    );
+  });
+
   it("takes no counts on a closed departure", () => {
     const action = refused("error");
     render(live(action, { live: { closed: true, people: {} } }));
@@ -261,7 +267,7 @@ describe("the live Deck", () => {
     expect(screen.queryByRole("alert")).toBeNull();
     vibrate.mockClear();
     await act(async () => answer({ ok: false, reason: "boat_full" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("The boat is full.");
+    expect(await screen.findByRole("alert")).toHaveTextContent(t("manifest.tapRefused.boatFull"));
     expect(vibrate.mock.calls).toEqual([[[40, 40, 40]]]);
     Reflect.deleteProperty(navigator, "vibrate");
   });
@@ -438,6 +444,6 @@ describe("the live Deck", () => {
     render(live(refused("error")));
     openNora();
     await click("Record Nora Quinn aboard");
-    expect(await screen.findByRole("alert")).toHaveTextContent("Nora still needs a waiver.");
+    expect(await screen.findByRole("alert")).toHaveTextContent(stillBlocked);
   });
 });

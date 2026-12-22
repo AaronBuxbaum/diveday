@@ -45,7 +45,6 @@ export {
   countBlockedDiversNextBoatDay,
   getShopDayDepartures,
   nextOfTodaysDepartures,
-  todayNextDepartureTripId,
   todaysDepartures,
 } from "./today-departure-reads";
 export type { CrewedSessionSummary } from "./today-departure-summaries";

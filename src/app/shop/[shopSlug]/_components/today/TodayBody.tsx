@@ -95,7 +95,6 @@ export async function TodayBody({
   shopSlug,
   created,
   seriesCount,
-  reset,
   email,
   notice,
   noted,
@@ -105,13 +104,12 @@ export async function TodayBody({
   db: ShopSurface["db"];
   shop: ShopSurface["shop"];
   shopSlug: string;
-  created?: string;
+  created: string | undefined;
   seriesCount: number;
-  reset?: string;
-  email?: string;
-  notice?: string;
+  email: string | undefined;
+  notice: string | undefined;
   /** A departure whose recap note was just saved; re-opens that station's editor. */
-  noted?: string;
+  noted: string | undefined;
   /** What the desk typed into the arrival lookup; `""` for none. */
   arrivalQuery: string;
 }) {
@@ -327,7 +325,6 @@ export async function TodayBody({
         created={created}
         seriesCount={seriesCount}
         firstBookableMoment={firstBookableMoment}
-        reset={reset}
         email={email}
         authNoticeKey={authNoticeKey}
         eveningNotice={noticeFromParam(notice, EVENING_NOTICES)}

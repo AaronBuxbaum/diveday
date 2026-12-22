@@ -30,7 +30,6 @@ export function RentalsForm({
   t,
   locale,
   droppedFits = 0,
-  className = "",
 }: {
   shop: SettingsShop;
   t: StaffTranslator;
@@ -40,7 +39,6 @@ export function RentalsForm({
    * (`countFitsAskingForDroppedItems`).
    */
   droppedFits?: number;
-  className?: string;
 }) {
   const offeredKinds = new Set(toRentableKinds(shop.rentalItems));
   const currency = toShopCurrency(shop.currency);
@@ -58,7 +56,7 @@ export function RentalsForm({
     />
   );
   return (
-    <form action={saveRentalsAction} className={className}>
+    <form action={saveRentalsAction}>
       <p className="text-sm text-muted">{t("settings.main.rentals.priceRule")}</p>
       <table className="mt-4 w-full text-sm">
         <caption className="sr-only">{t("settings.main.rentals.caption")}</caption>

@@ -81,9 +81,9 @@ export function GuestFixList({
   sections: FixListSection[];
   guests: FixListGuest[];
   /** Above the groups: the desk's bar at Check-in. */
-  top?: ReactNode;
-  addGuest?: { href: string; label: string } | null;
-  initialOpenId?: string;
+  top: ReactNode;
+  addGuest: { href: string; label: string } | null;
+  initialOpenId: string | undefined;
   copy: { close: string };
 }) {
   const known = new Set(guests.map((guest) => guest.id));

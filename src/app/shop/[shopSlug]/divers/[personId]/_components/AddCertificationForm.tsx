@@ -20,14 +20,14 @@ export function AddCertificationForm({
   t,
   personId,
   groupStatus,
-  canAssist = false,
+  canAssist,
 }: {
   t: StaffTranslator;
   personId: string;
   /** The group's own outcome, unless a card-number refusal already sits on its box. */
-  groupStatus?: DiverNotice;
+  groupStatus: DiverNotice | undefined;
   /** Claude can read a card photo into the form (`certscan`); off while assists are dark. */
-  canAssist?: boolean;
+  canAssist: boolean;
 }) {
   return (
     <>

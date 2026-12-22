@@ -20,7 +20,6 @@ import {
   OtherPhonesLater,
 } from "./DeckNotices";
 import { DeckDiverRow } from "./DiverRollCall";
-import { deckCopy } from "./deck-copy";
 import { offlineDiverRowFacts } from "./diver-row-facts";
 import { PendingRollCallWarning } from "./PendingRollCallWarning";
 import { type OfflineStatement, refusedRollCallTaps } from "./queue-roll-call";
@@ -376,7 +375,7 @@ export function DeckRollCall({
     <DeckFlow
       key={`${view.manifest.trip.id}:${view.checkpoint}:${controls.selectedMeetingDay}`}
       people={people}
-      copy={deckCopy(t)}
+      t={t}
       exit={page?.exit}
       checkpoint={
         page?.checkpoint || (

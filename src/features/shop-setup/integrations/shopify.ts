@@ -143,7 +143,7 @@ async function shopifyGraphql(
     credentials: ShopifyCredentials;
     apiVersion: string;
     query: string;
-    variables?: Record<string, unknown>;
+    variables: Record<string, unknown>;
   },
   fetchImpl: typeof fetch = fetch,
 ): Promise<{ status: "ok"; data: Record<string, unknown> } | { status: "failed"; code: string }> {
@@ -156,7 +156,7 @@ async function shopifyGraphql(
         "content-type": "application/json",
         "x-shopify-access-token": input.credentials.accessToken,
       },
-      body: JSON.stringify({ query: input.query, variables: input.variables ?? {} }),
+      body: JSON.stringify({ query: input.query, variables: input.variables }),
     },
   ).catch(() => null);
   if (!response) return { status: "failed", code: "shopify_api_unavailable" };

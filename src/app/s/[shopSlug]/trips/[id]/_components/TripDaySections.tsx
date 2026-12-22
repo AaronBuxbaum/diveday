@@ -29,7 +29,7 @@ export function TripItinerary({
   embed,
   children,
   ...plan
-}: ComponentProps<typeof TripDayPlan> & { embed: boolean; children?: ReactNode }) {
+}: ComponentProps<typeof TripDayPlan> & { embed: boolean; children: ReactNode }) {
   return (
     <div className={embed ? "space-y-4" : "mt-10 space-y-4 lg:mt-0 lg:col-start-1 lg:row-start-2"}>
       <TripDayPlan {...plan} content={embed ? "full" : "itinerary"} />

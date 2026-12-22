@@ -23,13 +23,8 @@ export type SegmentedControlItem = {
   href: string;
 };
 
-const sizes = {
-  /** The width floor protects short labels such as SDI. */
-  md: "min-h-11 min-w-11 px-2.5 text-sm",
-  boat: "min-h-14 min-w-14 px-5 text-base",
-} as const;
-
-export type SegmentedControlSize = keyof typeof sizes;
+/** The width floor protects short labels such as SDI. */
+const SIZE_CLASS = "min-h-11 min-w-11 px-2.5 text-sm";
 
 /**
  * The columns a track needs, or `null` while every option fits on one line at the widest one's
@@ -71,7 +66,6 @@ export function SegmentedControl({
   ariaLabel,
   items,
   currentKey,
-  size = "md",
   fill = false,
   currentIsLink = false,
   ariaCurrentValue = "page",
@@ -82,7 +76,6 @@ export function SegmentedControl({
   items: readonly SegmentedControlItem[];
   /** Null marks nothing current. */
   currentKey: string | null;
-  size?: SegmentedControlSize;
   fill?: boolean;
   /** For options that are views of the same page rather than routes. */
   currentIsLink?: boolean;
@@ -247,7 +240,7 @@ export function SegmentedControl({
       />
       {items.map((item) => {
         const active = item.key === currentKey;
-        const cls = `relative inline-flex pressable items-center justify-center whitespace-nowrap ${sizes[size]} ${segmentClass(
+        const cls = `relative inline-flex pressable items-center justify-center whitespace-nowrap ${SIZE_CLASS} ${segmentClass(
           {
             selected: active,
             raised: !pillReady,

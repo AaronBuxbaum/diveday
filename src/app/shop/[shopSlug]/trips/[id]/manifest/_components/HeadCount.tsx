@@ -48,7 +48,6 @@ export function HeadCount({
   overCertificate = null,
   overTotalPersons = null,
   statusLine = null,
-  className = "",
 }: {
   /** Divers with an *aboard* result at this checkpoint. */
   aboard: number;
@@ -85,14 +84,13 @@ export function HeadCount({
    * accounted for" — as the count's own last row.
    */
   statusLine?: string | null;
-  className?: string;
 }) {
   const over = overCertificate !== null || overTotalPersons !== null;
   // Bounded for the pixels only: an empty glass stands at zero rather than
   // dividing by it, and the water cannot rise past the brim.
   const fraction = out > 0 ? Math.min(1, Math.max(0, aboard / out)) : 0;
   return (
-    <div className={`flex flex-wrap items-center gap-3 ${className}`.trim()}>
+    <div className="flex flex-wrap items-center gap-3">
       <div
         role="progressbar"
         aria-label={t("manifest.progressAriaLabel")}

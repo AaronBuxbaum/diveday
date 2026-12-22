@@ -87,7 +87,6 @@ export function offSeason({
   firstDeparture,
   reopensOn = null,
   timeZone,
-  quietDays = OFF_SEASON_QUIET_DAYS,
 }: {
   now: Date;
   firstDeparture: Date | null;
@@ -95,10 +94,10 @@ export function offSeason({
   reopensOn?: CalendarDate | null;
   /** The shop's zone, which decides whether `reopensOn` is still ahead. */
   timeZone: string;
-  quietDays?: number;
 }): OffSeason {
   const quiet =
-    firstDeparture === null || firstDeparture.getTime() - now.getTime() > quietDays * DAY_MS;
+    firstDeparture === null ||
+    firstDeparture.getTime() - now.getTime() > OFF_SEASON_QUIET_DAYS * DAY_MS;
   const typed =
     quiet &&
     reopensOn !== null &&

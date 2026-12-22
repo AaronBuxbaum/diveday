@@ -29,7 +29,7 @@ export function useCrossShopPurge({
   onTenantVerified,
   onTripPurged,
   refreshDiscarded,
-  tenantChangeRevision = 0,
+  tenantChangeRevision,
 }: {
   tripId: string;
   tenantSlugRef: MutableRefObject<string | null>;
@@ -41,7 +41,7 @@ export function useCrossShopPurge({
   onTenantVerified: (currentShopSlug: string) => void;
   onTripPurged: () => void;
   refreshDiscarded: () => void;
-  tenantChangeRevision?: number;
+  tenantChangeRevision: number;
 }) {
   const latestTenantChangeRevision = useRef(tenantChangeRevision);
   const latestPurgeRound = useRef(0);
