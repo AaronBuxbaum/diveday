@@ -391,7 +391,7 @@ export function DeckRollCall({
       complete={view.rollCallComplete}
       timeZone={timeZone}
       locale={controls.locale}
-      refusedTaps={controls.refusedTaps ?? refusedRollCallTaps(view.envelope.events)}
+      refusedTaps={controls.refusedTaps || refusedRollCallTaps(view.envelope.events)}
       isDeparture={view.isDeparture}
       status={
         <>
