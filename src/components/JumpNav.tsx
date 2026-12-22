@@ -9,13 +9,13 @@ import { buttonClass } from "@/components/ui/button";
 export function JumpNav({
   ariaLabel,
   items,
-  className = "",
+  className,
 }: {
   ariaLabel: string;
   /** Destinations in page order: the `#id` to jump to and its resolved label. */
   items: readonly { id: string; label: string }[];
   /** Top margin only — the row owns its own rule, padding, and bottom spacing. */
-  className?: string;
+  className: string;
 }) {
   return (
     // Align the first label with the page title. Keep 44px targets and inset

@@ -34,7 +34,7 @@ export async function recapEditorsFor({
   db: AppDb;
   shop: { id: string; timezone: string; sightingsEnabled: boolean; diverPhotosEnabled: boolean };
   closeout: { departures: readonly Departure[] };
-  noted?: string;
+  noted: string | undefined;
   now: Date;
   locale: string;
   t: StaffTranslator;

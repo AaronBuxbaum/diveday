@@ -10,18 +10,11 @@ export function ShareReviewButton({
   comment,
   cta,
   copiedLabel,
-  className = "",
 }: {
   reviewUrl: string;
   comment: string | null;
   cta: string;
   copiedLabel: string;
-  /**
-   * The door's own geometry. Slice 7d moved this control out of a block of
-   * its own and into the after-state's run of quiet doors, where the margin
-   * it used to bake in belongs to the row rather than to the button.
-   */
-  className?: string;
 }) {
   const [copied, setCopied] = useState(false);
 
@@ -40,7 +33,7 @@ export function ShareReviewButton({
       target="_blank"
       rel="noopener"
       onClick={handleClick}
-      className={buttonClass({ className })}
+      className={buttonClass()}
     >
       {copied ? copiedLabel : cta}
     </a>

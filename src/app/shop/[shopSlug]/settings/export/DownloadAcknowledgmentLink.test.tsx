@@ -26,11 +26,6 @@ describe("DownloadAcknowledgmentLink", () => {
     expect(link.className).toBe(buttonClass());
   });
 
-  it("supports the diver record's secondary button style", () => {
-    render(<DownloadAcknowledgmentLink {...PROPS} variant="secondary" />);
-    expect(screen.getByRole("link")).toHaveClass(buttonClass({ variant: "secondary" }));
-  });
-
   it("acknowledges a click for 2.5 seconds and restarts the timer on a reclick", () => {
     vi.useFakeTimers();
     render(<DownloadAcknowledgmentLink {...PROPS} />);

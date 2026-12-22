@@ -63,9 +63,7 @@ export function definePublicAnswer<
   Answer,
   Schema extends z.ZodType = NoInput,
   T extends Takes = "form",
->(
-  spec: PublicSpec<Schema, Answer> & { readonly takes?: T },
-): PublicAnswerAction<Answer, T, Schema> {
+>(spec: PublicSpec<Schema, Answer> & { readonly takes: T }): PublicAnswerAction<Answer, T, Schema> {
   const action = async (...args: unknown[]): Promise<Answer> => {
     const last = args.at(-1);
     const form = last instanceof FormData ? last : new FormData();

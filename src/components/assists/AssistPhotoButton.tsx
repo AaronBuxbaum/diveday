@@ -44,7 +44,7 @@ export function AssistPhotoButton({
   label: string;
   pendingLabel: string;
   /** Said beside the button when the read came back empty. */
-  emptyLabel?: string;
+  emptyLabel: string;
   className?: string;
 }) {
   const [pending, startTransition] = useTransition();

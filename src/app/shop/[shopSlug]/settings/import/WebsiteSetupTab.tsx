@@ -17,7 +17,7 @@ export async function WebsiteSetupTab({
   shop: { id: string; slug: string; timezone: string; currency: string };
   t: StaffTranslator;
   locale: string;
-  notice?: string;
+  notice: string | undefined;
 }) {
   const [setup, courses] = await Promise.all([
     readWebsiteSetup(db, shop.id),

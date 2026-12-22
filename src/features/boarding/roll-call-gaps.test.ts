@@ -4,6 +4,7 @@ import { crewSubject } from "@/db/boarding/roll-call-subject";
 import { tripAssignments } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { recordDiveNotMade, undoDiveNotMade } from "@/db/trips/dive-not-made";
+import { listStaff } from "@/db/trips/trips";
 import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
@@ -271,6 +272,63 @@ describe("a dive recorded not made", () => {
 
     await crewMark("after_dive_1", "not_boarded", 95);
     expect(await gaps()).toMatchObject([{ reason: "missing_crew", diveNumber: 1 }]);
+  });
+});
+
+describe("who a crew count is about", () => {
+  async function crewedBoat() {
+    const made = await boat({ endedHoursAgo: 3 });
+    const { db, shop } = ctx;
+    const [out, ashore] = (await listStaff(db, shop.id))
+      .map((member) => member.person.id)
+      .filter((id) => id !== made.staffId);
+    if (!out || !ashore) throw new Error("the seed needs two more staff for a crew");
+    const crew = [out, ashore].map((personId) => ({
+      shopId: shop.id,
+      tripId: made.trip.id,
+      personId,
+    }));
+    await db.insert(tripAssignments).values(crew);
+    for (const id of made.bookingIds) {
+      await made.say(id, "after_dive_1", "boarded");
+      await made.say(id, "after_dive_2", "boarded");
+    }
+    const crewMark = (
+      personId: string,
+      checkpoint: RollCallCheckpoint,
+      status: "boarded" | "not_boarded",
+      minute: number,
+    ) =>
+      seedRollCallEvidence(db, {
+        shopId: shop.id,
+        tripId: made.trip.id,
+        ...crewSubject(personId),
+        recordedByPersonId: made.staffId,
+        status,
+        checkpoint,
+        source: "live",
+        occurredAt: new Date(made.trip.startsAt.getTime() + minute * 60_000),
+      });
+    return { ...made, out, ashore, crewMark };
+  }
+
+  it("counts no crew member who stayed ashore", async () => {
+    const { out, ashore, crewMark, gaps } = await crewedBoat();
+    await crewMark(out, "departure", "boarded", 2);
+    await crewMark(ashore, "departure", "not_boarded", 3);
+
+    expect(await gaps()).toMatchObject([{ reason: "crew_uncounted", total: 1, uncounted: 1 }]);
+  });
+
+  it("does not also list a crew member recorded not back as never counted on a later dive", async () => {
+    const { out, crewMark, gaps } = await crewedBoat();
+    await crewMark(out, "departure", "boarded", 2);
+    await crewMark(out, "after_dive_1", "not_boarded", 90);
+
+    const [found] = await gaps();
+
+    expect(found).toMatchObject({ reason: "missing_crew", diveNumber: 1 });
+    expect([...(found?.notCountedAfterDive?.keys() ?? [])]).toEqual([]);
   });
 });
 

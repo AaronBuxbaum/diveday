@@ -11,7 +11,7 @@ export function AddUnitControl({
   title,
   children,
 }: {
-  className?: string;
+  className: string;
   /** Server-decided: a refusal from this form to show. */
   initialOpen: boolean;
   title: string;

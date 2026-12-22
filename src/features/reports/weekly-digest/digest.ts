@@ -523,7 +523,7 @@ function digestNotification(input: {
   weeks: DigestWeeks;
   sections: WeeklyDigestEmailSection[];
   preparedAt: string;
-  read?: { section: string; text: string }[];
+  read: { section: string; text: string }[];
   origin: string;
   turnOffUrl: string;
 }): Notification {
@@ -544,7 +544,7 @@ function digestNotification(input: {
     thisWeekFrom: weeks.thisWeek.from,
     thisWeekTo: weeks.thisWeek.to,
     sections: input.sections,
-    ...(input.read && input.read.length > 0 ? { read: input.read } : {}),
+    ...(input.read.length > 0 ? { read: input.read } : {}),
     settingsUrl: `${input.origin}${weeklyDigestSettingsPath(shop.slug)}`,
     turnOffUrl: input.turnOffUrl,
   };

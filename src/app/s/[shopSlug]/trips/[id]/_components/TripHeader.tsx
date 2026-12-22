@@ -43,13 +43,13 @@ export function TripHeader({
   meetingDays,
   locale,
   embed,
-  showMeetingPoint = true,
-  runLine = null,
+  showMeetingPoint,
+  runLine,
 }: {
   shop: Shop;
   trip: Trip;
   /** Exact meeting details are a booked-diver benefit. */
-  showMeetingPoint?: boolean;
+  showMeetingPoint: boolean;
   /**
    * Every day this departure meets on, in order. One entry is an ordinary single-day trip; more is
    * an Open Water weekend or a liveaboard, and until now the diver was never told: the hero printed
@@ -73,7 +73,7 @@ export function TripHeader({
    * A repeating departure's run, already worded: "Runs every Saturday · next Sat, Oct 24", so a
    * regular sees the habit under the date.
    */
-  runLine?: string | null;
+  runLine: string | null;
 }) {
   // Every figure in the hero is a list price, so it follows the shop's own
   // currency (docs ADR 20260731-shop-currency) — never a hardcoded "usd".

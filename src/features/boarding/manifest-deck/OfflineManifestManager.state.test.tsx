@@ -11,7 +11,6 @@ import type {
   OfflineRollCallEvent,
 } from "@/lib/boarding/offline-manifests";
 import { DeckFlow } from "./DeckFlow";
-import { deckCopy } from "./deck-copy";
 import { OfflineManifestManager } from "./OfflineManifestManager";
 
 const sync = vi.hoisted(() => ({ state: {} as Record<string, unknown> }));
@@ -85,7 +84,7 @@ function inDeck(details: ReactNode) {
   return (
     <DeckFlow
       people={[]}
-      copy={deckCopy(t)}
+      t={t}
       checkpoint="Departure"
       progress="0 of 0"
       complete={false}

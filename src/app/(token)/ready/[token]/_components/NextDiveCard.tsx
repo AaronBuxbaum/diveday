@@ -35,7 +35,7 @@ export function NextDiveCard({
    * The booking page with this diver's handoff on it (ADR 20260906-before-you-ask, decision 3), so
    * the door remembers who opened it.
    */
-  href?: string | null;
+  href: string | null;
   /** Null renders nothing — an empty board is not a heading over an absence. */
   pick: NextDivePick | null;
   /** The departure's day, already worded in the shop's zone. */

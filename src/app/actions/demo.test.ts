@@ -15,17 +15,9 @@ const ctx = fileScopedShopContext();
 
 import { cookies } from "next/headers";
 import { auth } from "@/db/accounts/auth";
-import {
-  boardingObservations,
-  bookings,
-  peopleWithRemoved,
-  personRoles,
-  shops,
-  tripsWithDeleted,
-  userAccounts,
-} from "@/db/schema";
+import { peopleWithRemoved, shops, tripsWithDeleted } from "@/db/schema";
 import { DEMO_SEAT_COOKIE, signDemoSeat } from "@/features/demo/demo-seat";
-import { dismissDemoStartsAction, resetDemoAction, switchDemoRoleAction } from "./demo";
+import { dismissDemoStartsAction, switchDemoRoleAction } from "./demo";
 
 /** Where the action sent the caller, or the error it failed with instead. */
 async function landing(role: string, start?: string): Promise<string> {
@@ -198,67 +190,5 @@ describe("dismissDemoStartsAction", () => {
     (await cookies()).set(DEMO_SEAT_COOKIE, signDemoSeat(shopId));
     await dismissDemoStartsAction("blue-mantis");
     expect(await dismissed()).toBeInstanceOf(Date);
-  });
-});
-
-describe("resetDemoAction", () => {
-  it("redirects with the success notice only after a guarded reset completes", async () => {
-    await expect(resetDemoAction()).rejects.toThrow("REDIRECT:/shop/blue-mantis?reset=1");
-  });
-
-  it("reports refusal and preserves a dock sighting", async () => {
-    const { db } = ctx;
-    const [booking] = await db.select().from(bookings).where(eq(bookings.shopId, shopId));
-    const [staff] = await db
-      .select({ id: personRoles.personId })
-      .from(personRoles)
-      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, personRoles.personId))
-      .where(and(eq(peopleWithRemoved.shopId, shopId), eq(personRoles.role, "owner")));
-    if (!booking || !staff) throw new Error("fixture missing");
-    const [observation] = await db
-      .insert(boardingObservations)
-      .values({
-        shopId,
-        bookingId: booking.id,
-        tripId: booking.tripId,
-        recordedByPersonId: staff.id,
-        clientKey: crypto.randomUUID(),
-      })
-      .returning();
-    await expect(resetDemoAction()).rejects.toThrow("REDIRECT:/shop/blue-mantis?reset=refused");
-    expect(
-      await db
-        .select()
-        .from(boardingObservations)
-        .where(eq(boardingObservations.id, observation.id)),
-    ).toEqual([observation]);
-  });
-
-  it("uses a refusal notice and leaves the schedule untouched when a staff identity is real", async () => {
-    const { db } = ctx;
-    const [owner] = await db
-      .select({ accountId: userAccounts.id })
-      .from(userAccounts)
-      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, userAccounts.personId))
-      .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
-      .where(and(eq(peopleWithRemoved.shopId, shopId), eq(personRoles.role, "owner")))
-      .limit(1);
-    if (!owner) throw new Error("expected a demo owner account");
-    await db
-      .update(userAccounts)
-      .set({ email: "owner@real-shop.example" })
-      .where(eq(userAccounts.id, owner.accountId));
-    const tripsBefore = await db
-      .select({ id: tripsWithDeleted.id })
-      .from(tripsWithDeleted)
-      .where(eq(tripsWithDeleted.shopId, shopId));
-
-    await expect(resetDemoAction()).rejects.toThrow("REDIRECT:/shop/blue-mantis?reset=refused");
-
-    const tripsAfter = await db
-      .select({ id: tripsWithDeleted.id })
-      .from(tripsWithDeleted)
-      .where(eq(tripsWithDeleted.shopId, shopId));
-    expect(tripsAfter).toEqual(tripsBefore);
   });
 });

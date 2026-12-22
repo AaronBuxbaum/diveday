@@ -7,7 +7,6 @@ import { readsTranslations, readTranslations } from "@/db/shop-setup/shop-text-t
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import {
   sourceDigest,
-  TRANSLATION_MAX_LENGTH,
   type TranslatableKind,
   translationBoxId,
 } from "@/lib/ai/assists/shop-translate";
@@ -70,15 +69,15 @@ export function ShopTextTranslation({
   box,
   canAssist,
   t,
-  maxLength = TRANSLATION_MAX_LENGTH,
+  maxLength,
   label,
 }: {
   box: TranslationBox | null;
   canAssist: boolean;
   t: StaffTranslator;
-  maxLength?: number;
+  maxLength: number;
   /** When the page has more than one box, which one this is. */
-  label?: string;
+  label: string;
 }) {
   if (!box) return null;
   const { kind, id, field } = box;

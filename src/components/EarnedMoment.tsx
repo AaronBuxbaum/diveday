@@ -89,25 +89,17 @@ export function EarnedMomentLine({
  * panel's title (K-52, TOKEN-2-07). The test reads both rungs from card.tsx,
  * so neither can drift.
  */
-const INSET = {
-  moment: "p-5 sm:p-6",
-  card: "p-4 sm:p-5",
-} as const;
+const INSET = "p-5 sm:p-6";
 
 /** A picture across the panel's top edge: the inset's own padding, taken back. */
-const MEDIA_BLEED = {
-  moment: "-mx-5 -mt-5 mb-4 sm:-mx-6 sm:-mt-6 sm:mb-5",
-  card: "-mx-4 -mt-4 mb-4 sm:-mx-5 sm:-mt-5",
-} as const;
+const MEDIA_BLEED = "-mx-5 -mt-5 mb-4 sm:-mx-6 sm:-mt-6 sm:mb-5";
 
 export function EarnedMoment({
   eyebrow,
   title,
   children,
-  className = "",
   as: Heading = "h2",
   titleClassName = "",
-  inset = "moment",
   media,
 }: {
   eyebrow?: string;
@@ -118,9 +110,6 @@ export function EarnedMoment({
   media?: React.ReactNode;
   title: React.ReactNode;
   children?: React.ReactNode;
-  className?: string;
-  /** `card` where the moment heads a column of `md` cards, so their titles share an edge. */
-  inset?: keyof typeof INSET;
   /** `font-brand-display` on the recap, where the greeting is in the shop's face. */
   titleClassName?: string;
   /**
@@ -135,9 +124,9 @@ export function EarnedMoment({
     // `INSET` is a SectionCard rung (`sectionCardClass`), so the moment's text
     // starts on the same x as the cards stacked under it.
     <section
-      className={`rise-in rounded-panel border border-accent/40 bg-accent/10 ${INSET[inset]}${media ? " overflow-hidden" : ""} ${className}`.trim()}
+      className={`rise-in rounded-panel border border-accent/40 bg-accent/10 ${INSET}${media ? " overflow-hidden" : ""}`.trim()}
     >
-      {media ? <div className={MEDIA_BLEED[inset]}>{media}</div> : null}
+      {media ? <div className={MEDIA_BLEED}>{media}</div> : null}
       {/* The 4px between eyebrow and heading belongs to the eyebrow: on the
           heading it pushed a lone title 2px below the panel's centre. */}
       {eyebrow ? <p className={`mb-1 ${EYEBROW_CLASS}`}>{eyebrow}</p> : null}

@@ -470,11 +470,11 @@ function TankFillField({
   words: Pick<CartWords, "fillLabel" | "fillOptions" | "fillRetained">;
   nitroxFillMethod: NitroxFillMethod;
   canUseNitrox: boolean;
-  retainedFill?: string;
+  retainedFill: string | undefined;
   rawFill: string;
   value: string;
   onChange: (value: string) => void;
-  error?: string;
+  error: string | undefined;
 }) {
   const field = (
     <Field

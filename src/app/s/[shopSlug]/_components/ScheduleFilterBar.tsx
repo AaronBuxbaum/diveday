@@ -11,7 +11,7 @@ type Lens = { id: string; slug: string; name: string };
  */
 export function ScheduleFilterBar({
   month,
-  partySize = null,
+  partySize,
   lenses,
   activeLens,
   lensHref,
@@ -22,7 +22,7 @@ export function ScheduleFilterBar({
   t,
 }: {
   month: string | null;
-  partySize?: number | null;
+  partySize: number | null;
   lenses: readonly Lens[];
   activeLens: Lens | undefined | null;
   lensHref: (slug: string | null) => string;

@@ -387,7 +387,7 @@ export function StaffingWeek({
   requestAction: (formData: FormData) => void;
   decideRequestAction: (formData: FormData) => void;
   /** The raw `?day=`: the day opened under the phone calendar. */
-  dayParam?: string;
+  dayParam: string | undefined;
   /** The person scope control, on the pager's row so the week selector sits where every tab's does. */
   picker?: ReactNode;
 }) {

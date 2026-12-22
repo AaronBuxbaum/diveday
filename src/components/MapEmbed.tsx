@@ -21,7 +21,7 @@ export function MapEmbed({
   latitude,
   longitude,
   zoom,
-  className = "",
+  className,
   children,
 }: {
   title: string;
@@ -30,9 +30,9 @@ export function MapEmbed({
   /** The stored route zoom; the frame is fitted to the site's box at it. */
   zoom: number;
   /** Sizing and shape for the visible window, credit band included. */
-  className?: string;
+  className: string;
   /** Overlays drawn over the map — the route SVG, a click surface. */
-  children?: ReactNode;
+  children: ReactNode;
 }) {
   // `bg-surface-sunken` is the ground under the map: the tiles
   // paint over it once loaded, and until then, or for good where the host is

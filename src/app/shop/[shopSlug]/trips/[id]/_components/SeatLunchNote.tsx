@@ -21,7 +21,7 @@ export function SeatLunchNote({
 }: {
   booking: RosterEntry["booking"];
   t: StaffTranslator;
-  updateAction?: (formData: FormData) => void;
+  updateAction: ((formData: FormData) => void) | undefined;
   /** One row of the opened guest's facts list (`GuestFact`). */
   row?: boolean;
 }) {

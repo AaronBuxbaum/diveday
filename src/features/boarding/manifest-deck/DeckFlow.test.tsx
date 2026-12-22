@@ -4,10 +4,9 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
 import { DeckFlow, type DeckPerson, useDeckMutation } from "./DeckFlow";
-import { deckCopy } from "./deck-copy";
 
 afterEach(cleanup);
-const copy = deckCopy(offlineManifestTranslator("en-US"));
+const t = offlineManifestTranslator("en-US");
 
 function RecordButton({ id, name, onRecord }: { id: string; name: string; onRecord: () => void }) {
   const deck = useDeckMutation();
@@ -38,7 +37,7 @@ function setup({ attention = false, withHomeNotice = false } = {}) {
   render(
     <DeckFlow
       people={people}
-      copy={copy}
+      t={t}
       checkpoint="After dive 1"
       progress="0 of 2"
       complete={false}
@@ -59,7 +58,7 @@ describe("Deck individual recording", () => {
     fireEvent.click(screen.getByRole("button", { name: "Record Maya Ruiz aboard" }));
     expect(screen.queryByText("Pending roll-call warning")).toBeNull();
     expect(screen.getByRole("button", { name: "Next person" })).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: copy.home }));
+    fireEvent.click(screen.getByRole("button", { name: t("manifest.deck.home") }));
     expect(screen.getByText("Pending roll-call warning")).toBeVisible();
   });
   it("Start, skip, Find and selecting a person never submit evidence", () => {

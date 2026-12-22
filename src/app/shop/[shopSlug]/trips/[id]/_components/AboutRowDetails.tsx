@@ -41,7 +41,7 @@ export function AboutRowDetails({
 }: {
   id: string;
   label: string;
-  open?: boolean;
+  open: boolean | undefined;
   className?: string;
   children: ReactNode;
 }) {

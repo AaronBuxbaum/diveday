@@ -34,7 +34,7 @@ export function InboxRowActs({
   seats: readonly InboxSeat[];
   lateSeats: readonly InboxSeat[];
   severalLate: boolean;
-  lateAction?: (formData: FormData) => Promise<void>;
+  lateAction: ((formData: FormData) => Promise<void>) | undefined;
   deleteAction: (formData: FormData) => Promise<void>;
   doneAction: (formData: FormData) => Promise<void>;
   done: boolean;

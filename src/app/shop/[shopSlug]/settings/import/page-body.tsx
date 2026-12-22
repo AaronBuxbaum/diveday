@@ -139,7 +139,7 @@ function diversTab({
   timeZone: string;
   /** The switching guide the shop arrived from (a guide's button, or the first-run step). */
   guide: { slug: string; competitor: string } | null;
-  assist?: ImportWizardAssist;
+  assist: ImportWizardAssist | undefined;
 }) {
   // A switching guide's import button, or the checklist step opened from the set-up request's
   // answer, says which system the shop is leaving. Only a registered guide's name is ever shown.

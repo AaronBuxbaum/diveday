@@ -23,6 +23,7 @@ vi.mock("@/lib/boarding/background-flush", () => ({ requestBackgroundFlush: vi.f
 const t = offlineManifestTranslator("en-US");
 const tripId = payload.manifests[0].trip.id;
 const nora = payload.manifests[0].divers[0].bookingId;
+const stillBlocked = t.markup("manifest.tapRefused.stillBlocked", { tripLink: (words) => words });
 
 beforeAll(loadLiveDeckWords);
 beforeEach(async () => {
@@ -51,12 +52,6 @@ function live(rollCall: RollCallAction, over: Partial<Parameters<typeof LiveDeck
       live={{ closed: false, people: {} }}
       contexts={{}}
       actions={{ rollCall, crewRollCall: rollCall }}
-      refusals={{
-        error: "Not recorded. Try again.",
-        superseded: "Someone else counted this diver.",
-        boatFull: "The boat is full.",
-        blocked: { [nora]: "Nora still needs a waiver." },
-      }}
       page={{ checkpoint: "Before departure", status: null, homeNotice: null, exit: null }}
       details={null}
       {...over}
@@ -129,10 +124,10 @@ describe("the live Deck", () => {
   });
 
   it.each([
-    ["not_ready", "Nora still needs a waiver."],
-    ["boat_full", "The boat is full."],
-    ["superseded", "Someone else counted this diver."],
-    ["error", "Not recorded. Try again."],
+    ["not_ready", stillBlocked],
+    ["boat_full", t("manifest.tapRefused.boatFull")],
+    ["superseded", t("manifest.tapRefused.superseded")],
+    ["error", t("manifest.tapRefused.error")],
   ] as const)("stays on the person and says why on a %s refusal", async (reason, words) => {
     render(live(refused(reason)));
     openNora();
@@ -141,6 +136,17 @@ describe("the live Deck", () => {
     expect(screen.getByRole("heading", { name: "Nora Quinn" })).toBeVisible();
     expect(screen.queryByRole("button", { name: t("manifest.deck.next") })).toBeNull();
     expect((await loadOfflineManifest(tripId))?.events).toEqual([]);
+  });
+
+  it("links a still-blocked refusal to that diver's own place on the Trip page", async () => {
+    render(live(refused("not_ready")));
+    openNora();
+    await click("Record Nora Quinn aboard");
+    const alert = await screen.findByRole("alert");
+    expect(alert.querySelector("a")).toHaveAttribute(
+      "href",
+      `/shop/${payload.shop.slug}/trips/${tripId}#booking-${nora}`,
+    );
   });
 
   it("takes no counts on a closed departure", () => {
@@ -240,6 +246,6 @@ describe("the live Deck", () => {
     render(live(refused("error")));
     openNora();
     await click("Record Nora Quinn aboard");
-    expect(await screen.findByRole("alert")).toHaveTextContent("Nora still needs a waiver.");
+    expect(await screen.findByRole("alert")).toHaveTextContent(stillBlocked);
   });
 });

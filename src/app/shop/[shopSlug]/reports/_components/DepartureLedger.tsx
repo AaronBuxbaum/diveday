@@ -133,8 +133,8 @@ export function departureLedgerRows({
   }[];
   crewCounts: ReadonlyMap<string, number>;
   /** Each departure's net, read off the month's own trips (item 26). */
-  netByTrip?: ReadonlyMap<string, number>;
-  money?: (cents: number) => string;
+  netByTrip: ReadonlyMap<string, number>;
+  money: (cents: number) => string;
   shopSlug: string;
   locale: string;
   timeZone: string;
@@ -147,7 +147,7 @@ export function departureLedgerRows({
     date: formatShortDate(trip.startsAt, locale, timeZone),
     seats: t("reports.row.seats", { booked: trip.activeBookings, capacity: trip.capacity }),
     crew: t("reports.row.crew", { count: crewCounts.get(trip.tripId) ?? 0 }),
-    ...(netByTrip && money ? { net: money(netByTrip.get(trip.tripId) ?? 0) } : {}),
+    net: money(netByTrip.get(trip.tripId) ?? 0),
     // A departure nobody booked has no waivers to collect, so it says nothing about them.
     waivers:
       trip.activeBookings > 0

@@ -43,7 +43,6 @@ export function ScheduleFilters({
   hideAboveFilter,
   copy,
   chips = null,
-  monthRail = null,
 }: {
   month: string | null;
   partySize?: number | null;
@@ -57,8 +56,6 @@ export function ScheduleFilters({
   copy: ScheduleFiltersCopy;
   /** The shop's lens chips, which lead the row. */
   chips?: ReactNode;
-  /** The month link, at the row's end. */
-  monthRail?: ReactNode;
 }) {
   const panelId = useId();
   const formRef = useRef<HTMLFormElement>(null);
@@ -109,7 +106,6 @@ export function ScheduleFilters({
         {!open && activeSummary ? (
           <span className="min-w-0 text-sm text-muted sm:hidden">{activeSummary}</span>
         ) : null}
-        {monthRail ? <div className="ms-auto">{monthRail}</div> : null}
       </div>
       <div id={panelId} hidden={!open} className="mt-3">
         <div className="mt-3 flex flex-wrap items-end gap-3 max-sm:flex-col max-sm:items-stretch">

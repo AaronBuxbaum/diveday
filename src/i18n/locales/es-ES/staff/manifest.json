@@ -21,6 +21,12 @@
     "homeNotCounted": "Se marcó En puerto con {count, plural, one {# persona sin contar} other {# personas sin contar}}",
     "crewNotCountedAfterDive": "Tripulación sin contar tras la inmersión {dive}: {names}"
   },
+  "tapRefused": {
+    "error": "Eso no se guardó. Revisa tu conexión o vuelve a tocar.",
+    "stillBlocked": "El buceador sigue bloqueado. <tripLink>Abre Salida para resolver el bloqueo</tripLink> y vuelve a intentarlo.",
+    "boatFull": "Barco lleno. Pasa por el mostrador.",
+    "superseded": "La marca cambió antes de poder deshacerla. Revisa la fila."
+  },
   "cancelledRollCallClosed": "Esta salida está cancelada y no se ha contado a nadie a bordo, así que el pase de lista está cerrado. Si hay alguien a bordo, reactiva la salida para contarlo.",
   "cancelledRollCallStillCounting": "Esta salida está cancelada. El pase de lista sigue abierto porque el conteo ya había empezado.",
   "rosterReadCompletedAt": "lista de participantes revisada por última vez {date}",
@@ -425,7 +431,6 @@
     "physicalHint": "Solo presencia física. Los requisitos para embarcar siguen pendientes.",
     "observe": "Hora de observación",
     "now": "Hora actual",
-    "observed": "Observación: {time}",
     "missing": "Los avisos de persona desaparecida o en conflicto siguen abiertos",
     "notCounted": "Sin contar",
     "savedAboard": "Presencia a bordo registrada",

@@ -137,8 +137,6 @@ export async function TripPrepPageBody({
           rollCall="more"
           addGuest={false}
           reportIncident={view.mayReportIncident}
-          locale={locale}
-          timeZone={shop.timezone}
           t={t}
         />
         <TripPhaseStrip

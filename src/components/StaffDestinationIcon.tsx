@@ -2,7 +2,7 @@
 // no words; the accessible name comes from the destination-label record the
 // rendering surface resolves from the staff bundle.
 import type { ReactNode } from "react";
-import { DiveDayGlyph, trimmedViewBox } from "@/components/DiveDayIcon";
+import { DiveDayGlyph } from "@/components/DiveDayIcon";
 import type { StaffDestinationId } from "@/lib/platform/staff-destinations";
 
 /**
@@ -287,41 +287,18 @@ const ICON_PATHS: Record<StaffDestinationId, ReactNode> = {
   ),
 };
 
-/**
- * A destination glyph's ink across its box, for the ones a caller may draw
- * `trim`med; `TRIM_X` in `DiveDayIcon.tsx` says why, and holds the shared
- * marks' entries.
- */
-const STAFF_TRIM_X = {
-  // The pin's teardrop: its arc and both curves reach x 5 and x 19.
-  diveSites: [5, 19],
-} as const satisfies Partial<Record<StaffDestinationId, readonly [number, number]>>;
-
-type TrimmableDestination = keyof typeof STAFF_TRIM_X;
-
 /** A staff destination's drawing, in the family `DiveDayGlyph` draws. */
 export function StaffDestinationIcon<I extends StaffDestinationId>({
   id,
   className = "size-6",
   strokeWidth = 1.8,
-  trim,
 }: {
   id: I;
   className?: string;
   strokeWidth?: number;
-  /** Crop to the ink across, as `DiveDayIcon`'s `trim`; only on a measured glyph. */
-  trim?: [I] extends [TrimmableDestination] ? boolean : never;
 }) {
   return (
-    <DiveDayGlyph
-      viewBox={
-        trim && id in STAFF_TRIM_X
-          ? trimmedViewBox(STAFF_TRIM_X[id as TrimmableDestination], strokeWidth)
-          : undefined
-      }
-      stroke={strokeWidth}
-      className={className}
-    >
+    <DiveDayGlyph stroke={strokeWidth} className={className}>
       {ICON_PATHS[id]}
     </DiveDayGlyph>
   );
