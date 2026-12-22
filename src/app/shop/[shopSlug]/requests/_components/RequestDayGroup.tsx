@@ -1,6 +1,4 @@
-import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
-import { buttonClass } from "@/components/ui/button";
 import { GroupLabel } from "@/components/ui/group-label";
 import type { RequestAdvice } from "@/features/bookings/request-advisor";
 import type { StaffTranslator } from "@/i18n/staff-messages";
@@ -48,7 +46,6 @@ export function RequestDayGroup({
   id,
   label,
   advice = [],
-  onBoard = [],
   planning,
   children,
 }: {
@@ -56,11 +53,6 @@ export function RequestDayGroup({
   /** The date and the counts, as one line — the group owns them, not the rows. */
   label: string;
   advice?: readonly RequestAdviceLine[];
-  /**
-   * Departures already on the board for this day, each a link to its
-   * `#who-wants-in` (ADR 20261017-one-interest-with-a-scope).
-   */
-  onBoard?: readonly { href: string; label: string }[];
   planning?: ReactNode;
   children: ReactNode;
 }) {
@@ -84,20 +76,6 @@ export function RequestDayGroup({
             </Fragment>
           ))}
         </p>
-      ) : null}
-      {onBoard.length > 0 ? (
-        <ul className="mt-2 text-sm tabular-nums">
-          {onBoard.map((departure) => (
-            <li key={departure.href}>
-              <Link
-                href={departure.href}
-                className={buttonClass({ variant: "link", size: "sm", flush: true })}
-              >
-                {departure.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
       ) : null}
       {planning}
       <ul className="mt-2">{children}</ul>

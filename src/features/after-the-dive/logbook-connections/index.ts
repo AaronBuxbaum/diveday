@@ -12,6 +12,5 @@ export type {
 export { LogbookProviderError } from "./provider";
 export {
   logbookProvider,
-  logbookProviderCapabilities,
   requireLogbookDataContract,
 } from "./registry";

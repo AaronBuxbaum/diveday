@@ -10,11 +10,13 @@ import {
   syncOfflineManifest,
 } from "@/features/boarding/offline";
 import { identityResponse } from "@/features/boarding/offline-manifest/view-fixtures.test-support";
+import { staffTranslator } from "@/i18n/staff-messages";
 import type {
   OfflineManifestEnvelope,
   OfflineManifestPayload,
 } from "@/lib/boarding/offline-manifests";
 import { nowMs } from "@/lib/time/clock";
+import { loadLiveDeckWords } from "@/test/live-deck-words";
 import {
   MANIFEST_TRIP_FACTS,
   SOLD_AS_DIVER,
@@ -65,7 +67,6 @@ const copy: OfflineManifestManagerCopy = {
   pendingSummaryOne: "1 offline change pending",
   pendingSummaryOther: "{count} offline changes pending",
   savedSummary: "Saved {date} · {pending} waiting to send · {rejected} need a look",
-  medicalAlertsOnThisPhone: "Medical alerts are saved here too.",
   refreshingLabel: "Refreshing…",
   refreshNowLabel: "Refresh now",
   groupHeading: "On this phone",
@@ -641,9 +642,12 @@ describe("OfflineManifestManager", () => {
         divers: manifest.divers.map((diver) => ({ ...diver, medicalAlert })),
       }));
       vi.mocked(loadOfflineManifest).mockResolvedValue(saved);
+      await loadLiveDeckWords();
       render(<OfflineManifestManager payload={payload} locale="en-US" copy={copy} />);
       expect(await screen.findByText("Recently saved copy")).toBeInTheDocument();
-      const line = screen.queryByText("Medical alerts are saved here too.");
+      const line = screen.queryByText(
+        staffTranslator("en-US")("manifest.medicalAlertsOnThisPhone"),
+      );
       if (shown) expect(line).toBeInTheDocument();
       else expect(line).toBeNull();
     },

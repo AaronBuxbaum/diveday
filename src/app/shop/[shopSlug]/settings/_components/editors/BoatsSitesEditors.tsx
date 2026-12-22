@@ -91,7 +91,6 @@ export function EmergencyReferenceForm({
   locale,
   consentByName = null,
   alertOpen = false,
-  className = "",
 }: {
   shop: SettingsShop;
   t: StaffTranslator;
@@ -101,7 +100,6 @@ export function EmergencyReferenceForm({
   consentByName?: string | null;
   /** A refused alert-address save must reveal the editor that needs attention. */
   alertOpen?: boolean;
-  className?: string;
 }) {
   const consentAt = shop.shoreAlertConsentAt;
   const confirmedAt = shop.shoreAlertConfirmedAt;
@@ -152,7 +150,7 @@ export function EmergencyReferenceForm({
   );
   return (
     <>
-      <form action={saveEmergencyReferenceAction} className={`space-y-6 ${className}`.trim()}>
+      <form action={saveEmergencyReferenceAction} className="space-y-6">
         {/* Every existing editor remains in this one form even when closed:
             saving one contact must not erase the others or their alert consent. */}
         <DisclosureRowList>

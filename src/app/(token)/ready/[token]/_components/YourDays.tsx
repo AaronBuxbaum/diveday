@@ -23,13 +23,11 @@ export async function YourDays({
   ready: { db, token, bookingId, data, delivered },
   locale,
   t,
-  className = "mt-10",
 }: {
   /** This page's own reads: the booking it opened and what was read for it. */
   ready: { db: AppDb; token: string; bookingId: string; data: ReadyPageHead; delivered: boolean };
   locale: DiverLocale;
   t: DiverTranslator;
-  className?: string;
 }) {
   const shopId = data.shop.id;
   const shopName = data.detail.shop.name;
@@ -47,7 +45,7 @@ export async function YourDays({
   const action = openYourDayAction.bind(null, token);
 
   return (
-    <SectionCard padding="lg" className={className} title={t("yourDays.heading", { shopName })}>
+    <SectionCard padding="lg" className="mt-10" title={t("yourDays.heading", { shopName })}>
       {upcoming.length > 0 ? (
         <>
           <h3 className="text-base font-semibold">{t("yourDays.comingUp")}</h3>

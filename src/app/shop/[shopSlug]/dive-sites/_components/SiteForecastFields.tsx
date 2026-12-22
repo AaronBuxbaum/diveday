@@ -21,8 +21,8 @@ export function SiteForecastFields({
 }: {
   t: StaffTranslator;
   depthUnit: DepthUnit;
-  values?: SiteFieldValues;
-  tideStation?: TideStationEcho | null;
+  values: SiteFieldValues | undefined;
+  tideStation: TideStationEcho | null | undefined;
 }) {
   // The first line is NOAA's own answer to the id, so a wrong one is legible as a wrong *place*;
   // the second is advice about a station implausibly far from the coordinates two fields up, worded

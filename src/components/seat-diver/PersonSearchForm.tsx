@@ -35,18 +35,14 @@ import { SearchField } from "@/components/ui/search-field";
  */
 export function PersonSearchForm({
   query,
-  queryName = "diverq",
   hiddenFields,
   label,
   placeholder,
   addDiverHref,
   addDiverLabel,
-  className = "",
 }: {
   /** The server's own query — see the `key` below for why it is not just a default. */
   query: string;
-  /** The URL key for this search when a page has more than one picker. */
-  queryName?: string;
   /** Extra state a GET reload must carry, e.g. the walk-in's chosen `tripId`. */
   hiddenFields?: Record<string, string>;
   /** The accessible name. Rendered `sr-only` — the placeholder is the visible hint. */
@@ -55,10 +51,9 @@ export function PersonSearchForm({
   /** Optional link to add a new diver directly */
   addDiverHref?: string;
   addDiverLabel?: string;
-  className?: string;
 }) {
   return (
-    <QueryForm className={`flex flex-wrap items-center gap-2 ${className}`}>
+    <QueryForm className="flex flex-wrap items-center gap-2">
       {Object.entries(hiddenFields ?? {}).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
@@ -67,8 +62,8 @@ export function PersonSearchForm({
           ("Name, ema"). One button now, and the box still gets its own line on
           a phone. */}
       <SearchField
-        id={`${queryName}-search`}
-        name={queryName}
+        id="diverq-search"
+        name="diverq"
         label={label}
         // Keyed on the server's own query so the box can never disagree with
         // it. `defaultValue` applies at mount only, so without this the typed

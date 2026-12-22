@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { MeetingDaysField } from "@/app/shop/[shopSlug]/_components/MeetingDaysField";
+import { TripDiveFields } from "@/app/shop/[shopSlug]/_components/TripDiveFields";
 import { ImageFileInput } from "@/components/ImageFileInput";
 import { RemovablePhoto } from "@/components/RemovablePhoto";
 import { SubmitButton } from "@/components/SubmitButton";
-import { TripDiveFields } from "@/components/TripDiveFields";
 import { buttonClass } from "@/components/ui/button";
 import { SummaryCaret } from "@/components/ui/disclosure";
 import {
@@ -16,6 +16,7 @@ import {
   legendClass,
   textareaClassFor,
 } from "@/components/ui/form";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
 import { WETSUIT_THICKNESS_MM } from "@/lib/gear/gear";
 import { offeredRentableItems } from "@/lib/gear/rentals";
@@ -73,6 +74,7 @@ export type DetailsSectionContext = {
   /** The shop's rental catalog: renting wetsuits makes the day's thickness worth asking. */
   rentalItems: readonly string[];
   locale: string;
+  timeZone: string;
   /** The shop's currency — what the numbers in these price boxes mean. */
   currency: string;
   /** Claude's Draft button for the description, inside this form; absent while dark. */
@@ -91,7 +93,7 @@ function TitleAndDescription({
   t,
 }: {
   trip: Trip;
-  assist?: ReactNode;
+  assist: ReactNode;
   t: StaffTranslator;
 }) {
   return (
@@ -275,6 +277,7 @@ export function DetailsSection({
     laterDates,
     laterHours,
     locale,
+    timeZone,
     currency,
     boats,
     lenses,
@@ -316,42 +319,26 @@ export function DetailsSection({
       {section === "meeting" ? <MeetingPointFields trip={trip} t={t} /> : null}
       {section === "plan" ? (
         <>
-          <TripDiveFields
-            id="dives"
-            frameClassName=""
-            advancedLabel={t("trips.details.diveDetails")}
-            diveSites={diveSiteList.map((site) => ({ id: site.id, name: site.name }))}
-            initialCount={trip.plannedDives}
-            maxDives={maxPlannedDives(trip.courseId !== null)}
-            initialDives={tripDiveList.map(({ dive }) => ({
-              title: dive.title,
-              diveSiteId: dive.diveSiteId,
-              description: dive.description,
-              travelMinutes: dive.travelMinutes,
-            }))}
-            copy={{
-              heading: t("shared.tripDiveFields.heading"),
-              description: t.raw("shared.tripDiveFields.description"),
-              twoTankTrip: t("shared.tripDiveFields.twoTankTrip"),
-              diveCountTripOne: t.raw("shared.tripDiveFields.diveCountTripOne"),
-              diveCountTripOther: t.raw("shared.tripDiveFields.diveCountTripOther"),
-              numberOfDivesLabel: t("shared.tripDiveFields.numberOfDivesLabel"),
-              diveOptionOne: t.raw("shared.tripDiveFields.diveOptionOne"),
-              diveOptionOther: t.raw("shared.tripDiveFields.diveOptionOther"),
-              diveLegend: t.raw("shared.tripDiveFields.diveLegend"),
-              nameLabel: t("shared.tripDiveFields.nameLabel"),
-              optionalHint: t("shared.tripDiveFields.optionalHint"),
-              namePlaceholderFirst: t("shared.tripDiveFields.namePlaceholderFirst"),
-              namePlaceholderOther: t("shared.tripDiveFields.namePlaceholderOther"),
-              diveSiteLabel: t("shared.tripDiveFields.diveSiteLabel"),
-              noSiteChosen: t("shared.tripDiveFields.noSiteChosen"),
-              travelLabelFirst: t("shared.tripDiveFields.travelLabelFirst"),
-              travelLabelOther: t("shared.tripDiveFields.travelLabelOther"),
-              travelHint: t("shared.tripDiveFields.travelHint"),
-              diverFacingDetailsLabel: t("shared.tripDiveFields.diverFacingDetailsLabel"),
-              footerNote: t("shared.tripDiveFields.footerNote"),
-            }}
-          />
+          <StaffIntlProvider
+            locale={locale}
+            timeZone={timeZone}
+            namespaces={["shared.tripDiveFields"]}
+          >
+            <TripDiveFields
+              id="dives"
+              frameClassName=""
+              advancedLabel={t("trips.details.diveDetails")}
+              diveSites={diveSiteList.map((site) => ({ id: site.id, name: site.name }))}
+              initialCount={trip.plannedDives}
+              maxDives={maxPlannedDives(trip.courseId !== null)}
+              initialDives={tripDiveList.map(({ dive }) => ({
+                title: dive.title,
+                diveSiteId: dive.diveSiteId,
+                description: dive.description,
+                travelMinutes: dive.travelMinutes,
+              }))}
+            />
+          </StaffIntlProvider>
           <WetsuitThicknessField
             rentalItems={context.rentalItems}
             t={t}
@@ -383,19 +370,24 @@ export function DetailsSection({
               />
             </Field>
           </FieldGrid>
-          <MeetingDaysField
-            copy={{
-              daysLabel: t("trips.details.dayCountLabel"),
-              dayLabel: t.raw("schedule.builder.meetingDayLabel"),
-              dayStartLabel: t.raw("schedule.builder.meetingDayStartLabel"),
-              dayEndLabel: t.raw("schedule.builder.meetingDayEndLabel"),
-            }}
-            minDays={MIN_TRIP_DAYS}
-            maxDays={MAX_TRIP_DAYS}
-            defaultCount={dayCount}
-            defaultLaterDates={laterDates}
-            defaultLaterHours={laterHours}
-          />
+          <StaffIntlProvider
+            locale={locale}
+            timeZone={timeZone}
+            namespaces={[
+              "schedule.builder.meetingDayLabel",
+              "schedule.builder.meetingDayStartLabel",
+              "schedule.builder.meetingDayEndLabel",
+            ]}
+          >
+            <MeetingDaysField
+              label={t("trips.details.dayCountLabel")}
+              minDays={MIN_TRIP_DAYS}
+              maxDays={MAX_TRIP_DAYS}
+              defaultCount={dayCount}
+              defaultLaterDates={laterDates}
+              defaultLaterHours={laterHours}
+            />
+          </StaffIntlProvider>
         </>
       ) : null}
       {section === "booking" ? (

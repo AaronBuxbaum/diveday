@@ -42,7 +42,7 @@ export function DayAdd({
   dayLabel: string;
   selfId: string;
   /** Present for a manager, who may write for anyone. */
-  people?: { id: string; name: string }[];
+  people: { id: string; name: string }[] | undefined;
   createShift: (formData: FormData) => void;
   saveAway: (formData: FormData) => void;
   words: DayAddWords;

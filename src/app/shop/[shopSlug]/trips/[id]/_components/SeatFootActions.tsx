@@ -15,7 +15,7 @@ export function SeatFootActions({
   shopSlug,
   offersCreateOrder,
   removeBookingAction,
-  aboardAtSea = null,
+  aboardAtSea,
   moveSeat,
   carriedChartersNote,
   removeConfirm,
@@ -30,14 +30,14 @@ export function SeatFootActions({
    * The boat carried this seat or may be carrying it (H-20261015-aboard-diver-removal-at), and why:
    * Remove opens on why it will not, and there is nothing to confirm.
    */
-  aboardAtSea?: AboardHold | null;
+  aboardAtSea: AboardHold | null;
   /** Absent when the seat cannot move, or there is no other departure. */
-  moveSeat?: SeatMove;
+  moveSeat: SeatMove | undefined;
   /**
    * On a course seat, the charter seats sold only on this course, said before Remove and in the
    * move. Absent when there are none.
    */
-  carriedChartersNote?: string;
+  carriedChartersNote: string | undefined;
   /** What Remove does with the seat's money (`removeConfirmText`). */
   removeConfirm: string;
 }) {

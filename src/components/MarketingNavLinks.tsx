@@ -10,11 +10,11 @@ import { useMenuDismissalEvents } from "@/components/useMenuDismissal";
 export function MarketingNavLinks({
   links,
   menuLabel,
-  pending = false,
+  pending,
 }: {
   links: readonly { href: string; label: string }[];
   menuLabel: string;
-  pending?: boolean;
+  pending: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [hydrated, setHydrated] = useState(false);

@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import {
@@ -10,7 +10,7 @@ import {
   legendClass,
   textareaClassFor,
 } from "@/components/ui/form";
-import { fill, pluralForm } from "@/i18n/fill";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { DOCK_DAY_LIMITS } from "@/lib/sites/diver-planning";
 import { MAX_COURSE_DIVES, MAX_TRIP_DIVES } from "@/lib/trips/trip-dive-limits";
 
@@ -22,36 +22,12 @@ type InitialDive = {
   travelMinutes: number | null;
 };
 
-export type TripDiveFieldsCopy = {
-  heading: string;
-  description: string;
-  twoTankTrip: string;
-  diveCountTripOne: string;
-  diveCountTripOther: string;
-  numberOfDivesLabel: string;
-  diveOptionOne: string;
-  diveOptionOther: string;
-  diveLegend: string;
-  nameLabel: string;
-  optionalHint: string;
-  namePlaceholderFirst: string;
-  namePlaceholderOther: string;
-  diveSiteLabel: string;
-  noSiteChosen: string;
-  travelLabelFirst: string;
-  travelLabelOther: string;
-  travelHint: string;
-  diverFacingDetailsLabel: string;
-  footerNote: string;
-};
-
 export function TripDiveFields({
   diveSites,
   initialCount = 2,
   count: controlledCount,
   maxDives = MAX_TRIP_DIVES,
   initialDives = [],
-  copy,
   disabled = false,
   onCountChange,
   onFirstDiveSiteChange,
@@ -67,7 +43,6 @@ export function TripDiveFields({
   /** A course session may plan one more dive than an ordinary departure. */
   maxDives?: 4 | 5;
   initialDives?: InitialDive[];
-  copy: TripDiveFieldsCopy;
   /**
    * Renders every control inert *and out of the form's submission*. A caller
    * that keeps this block mounted while it is off screen (the schedule board's
@@ -101,12 +76,13 @@ export function TripDiveFields({
   /** An anchor for a link straight to the dive count (the manifest's "Change the plan"). */
   id?: string;
 }) {
+  const t = useStaffTranslations();
   const [ownCount, setOwnCount] = useState(Math.min(MAX_COURSE_DIVES, Math.max(1, initialCount)));
   const count = Math.min(maxDives, Math.max(1, controlledCount ?? ownCount));
   // Keep previously shown uncontrolled fields mounted so switching away from a
   // five-dive course does not discard its draft; hidden fields cannot submit.
   const [mostShown, setMostShown] = useState(count);
-  useEffect(() => setMostShown((shown) => Math.max(shown, count)), [count]);
+  if (count > mostShown) setMostShown(count);
 
   return (
     <section
@@ -119,24 +95,18 @@ export function TripDiveFields({
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h2 className="font-semibold">{copy.heading}</h2>
+          <h2 className="font-semibold">{t("shared.tripDiveFields.heading")}</h2>
           <p className="mt-1 max-w-xl text-sm text-muted">
-            {fill(copy.description, {
+            {t("shared.tripDiveFields.description", {
               tripShape:
                 count === 2
-                  ? copy.twoTankTrip
-                  : fill(
-                      pluralForm(count, {
-                        one: copy.diveCountTripOne,
-                        other: copy.diveCountTripOther,
-                      }),
-                      { count },
-                    ),
+                  ? t("shared.tripDiveFields.twoTankTrip")
+                  : t("shared.tripDiveFields.diveCountTrip", { count }),
             })}
           </p>
         </div>
         <FieldGrid columns={1} className="shrink-0 sm:w-36">
-          <Field label={copy.numberOfDivesLabel}>
+          <Field label={t("shared.tripDiveFields.numberOfDivesLabel")}>
             <select
               name="plannedDives"
               value={count}
@@ -150,7 +120,7 @@ export function TripDiveFields({
             >
               {Array.from({ length: maxDives }, (_, index) => index + 1).map((value) => (
                 <option key={value} value={value}>
-                  {fill(value === 1 ? copy.diveOptionOne : copy.diveOptionOther, { count: value })}
+                  {t("shared.tripDiveFields.diveOption", { count: value })}
                 </option>
               ))}
             </select>
@@ -164,13 +134,20 @@ export function TripDiveFields({
           const number = index + 1;
           const nameField = (
             <>
-              <Field label={copy.nameLabel} hint={copy.optionalHint}>
+              <Field
+                label={t("shared.tripDiveFields.nameLabel")}
+                hint={t("shared.tripDiveFields.optionalHint")}
+              >
                 <input
                   name={`dive-${number}-title`}
                   type="text"
                   maxLength={120}
                   defaultValue={initial?.title ?? ""}
-                  placeholder={number === 1 ? copy.namePlaceholderFirst : copy.namePlaceholderOther}
+                  placeholder={
+                    number === 1
+                      ? t("shared.tripDiveFields.namePlaceholderFirst")
+                      : t("shared.tripDiveFields.namePlaceholderOther")
+                  }
                   className={controlClass}
                 />
               </Field>
@@ -179,8 +156,8 @@ export function TripDiveFields({
           const siteField = (
             <>
               <Field
-                label={copy.diveSiteLabel}
-                hint={copy.optionalHint}
+                label={t("shared.tripDiveFields.diveSiteLabel")}
+                hint={t("shared.tripDiveFields.optionalHint")}
                 description={number === 1 ? firstDiveSiteDescription : undefined}
               >
                 <select
@@ -193,7 +170,7 @@ export function TripDiveFields({
                   }
                   className={controlClass}
                 >
-                  <option value="">{copy.noSiteChosen}</option>
+                  <option value="">{t("shared.tripDiveFields.noSiteChosen")}</option>
                   {diveSites.map((site) => (
                     <option key={site.id} value={site.id}>
                       {site.name}
@@ -212,8 +189,12 @@ export function TripDiveFields({
                     blank it stays on the shop's own ride-out figure, which is
                     what every departure read before this box existed. */}
               <Field
-                label={number === 1 ? copy.travelLabelFirst : copy.travelLabelOther}
-                hint={copy.travelHint}
+                label={
+                  number === 1
+                    ? t("shared.tripDiveFields.travelLabelFirst")
+                    : t("shared.tripDiveFields.travelLabelOther")
+                }
+                hint={t("shared.tripDiveFields.travelHint")}
               >
                 <input
                   name={`dive-${number}-travelMinutes`}
@@ -227,8 +208,8 @@ export function TripDiveFields({
                 />
               </Field>
               <Field
-                label={copy.diverFacingDetailsLabel}
-                hint={copy.optionalHint}
+                label={t("shared.tripDiveFields.diverFacingDetailsLabel")}
+                hint={t("shared.tripDiveFields.optionalHint")}
                 className="sm:col-span-2"
               >
                 <textarea
@@ -249,7 +230,7 @@ export function TripDiveFields({
               className="rounded-inset border border-border bg-surface p-4"
             >
               <legend className={`${legendClass} text-sm font-semibold text-primary`}>
-                {fill(copy.diveLegend, { number })}
+                {t("shared.tripDiveFields.diveLegend", { number })}
               </legend>
               {advancedLabel ? (
                 <>
@@ -281,7 +262,7 @@ export function TripDiveFields({
           );
         })}
       </div>
-      <p className="mt-3 text-xs text-muted">{copy.footerNote}</p>
+      <p className="mt-3 text-xs text-muted">{t("shared.tripDiveFields.footerNote")}</p>
     </section>
   );
 }

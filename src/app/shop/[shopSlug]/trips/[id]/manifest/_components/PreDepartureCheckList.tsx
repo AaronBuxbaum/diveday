@@ -61,7 +61,7 @@ function PreDepartureCheckRow({
   item: PreDepartureCheckListItem;
   copy: PreDepartureCheckListCopy;
   /** Present when the departure has a boat: a note has a next crew to reach. */
-  snagActions?: SnagActions;
+  snagActions: SnagActions | undefined;
 }) {
   const { result, formAction, isPending, attempts } = useCountedAction(action, null);
   const checked = item.checkedByLine !== undefined;
@@ -138,10 +138,10 @@ function CarriedSnags({
   copy,
   snagActions,
 }: {
-  idPrefix?: string;
+  idPrefix: string | undefined;
   carried: readonly SnagViewItem[];
   copy: PreDepartureCheckListCopy;
-  snagActions?: SnagActions;
+  snagActions: SnagActions | undefined;
 }) {
   return (
     <section

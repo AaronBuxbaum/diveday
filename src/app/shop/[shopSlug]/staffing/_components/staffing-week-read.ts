@@ -29,7 +29,7 @@ export async function readStaffingWeek({
   /** The raw `?week=` value. */
   week: string | undefined;
   t: StaffTranslator;
-  person?: string;
+  person: string | undefined;
 }) {
   // Through the clock, not `new Date()`, and through the *shop's* zone, not the host's: this one
   // value decides which week the page opens on, which column is Today, and which days are already

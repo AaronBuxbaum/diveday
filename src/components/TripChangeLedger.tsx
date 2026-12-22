@@ -19,20 +19,18 @@ export function TripChangeLedger({
   locale,
   timeZone,
   revealArrivalDetails = true,
-  className = "",
 }: {
   events: readonly TripChangeEvent[];
   locale: string;
   timeZone: string;
   /** Public pages keep the event but omit exact arrival values. */
   revealArrivalDetails?: boolean;
-  className?: string;
 }) {
   const t = diverTranslator(locale);
   const entries = tripChangeEntries(events, locale, revealArrivalDetails);
   if (entries.length === 0) return null;
   return (
-    <SectionCard title={t("trip.changeLedgerHeading")} className={className}>
+    <SectionCard title={t("trip.changeLedgerHeading")}>
       <ol className="flex flex-col gap-4">
         {entries.map(({ text, occurredAt, source, id }) => (
           <li key={id}>

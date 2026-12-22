@@ -34,8 +34,8 @@ export function BookingRequestContext({
   subject: string;
   sourceHref: string;
   sourceLabel: string;
-  personHref?: string;
-  personLabel?: string;
+  personHref: string | undefined;
+  personLabel: string | undefined;
   /** Puts the request down: the URL that drops it. */
   doneHref?: string;
   doneLabel?: string;
@@ -72,20 +72,18 @@ export function BookingRequestContext({
 /** Requests matched to the departure or departures currently on screen. */
 export function RelevantBookingRequests({
   title,
-  description,
   items,
   openLabel,
   className = "",
 }: {
   title: string;
-  description?: string;
   items: BookingRequestCardItem[];
   openLabel: string;
   className?: string;
 }) {
   if (items.length === 0) return null;
   return (
-    <SectionCard title={title} description={description} className={className} padding="lg">
+    <SectionCard title={title} className={className} padding="lg">
       <ul className="grid gap-2">
         {/* A row never wraps: the words take the width and wrap themselves,
             so the door stays at the row's right on every row instead of

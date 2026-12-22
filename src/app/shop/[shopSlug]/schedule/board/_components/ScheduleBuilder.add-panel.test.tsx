@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { rendersFlush } from "@/test/button-flush";
 import { navigateTo, router } from "@/test/client-navigation";
+import { renderStaff } from "@/test/staff-intl";
 import { ScheduleBuilder, type ScheduleBuilderContext } from "./ScheduleBuilder";
 import {
   actions,
   baseTrip,
-  COPY,
   type FixtureDay,
   loadMovePreflight,
   loadOptions,
@@ -17,6 +17,7 @@ import {
   PRICE,
   resetScheduleBuilderFixtures,
   weekFrom,
+  words,
 } from "./schedule-builder-test-fixtures";
 
 beforeEach(() => navigateTo("/shop/blue-mantis/schedule/board"));
@@ -33,7 +34,7 @@ describe("ScheduleBuilder add panel: price, and options fetched on open", () => 
   ];
 
   function renderBuilder() {
-    return render(
+    return renderStaff(
       <ScheduleBuilder
         context={{
           shopSlug: "blue-mantis",
@@ -45,7 +46,7 @@ describe("ScheduleBuilder add panel: price, and options fetched on open", () => 
           defaultDateIso: "2026-08-01",
           canConfigure: true,
           locale: "en-US",
-          copy: COPY,
+          timeZoneLabel: "ET",
           more: MORE,
           initialCourse: null,
           openAdd: "quick",
@@ -159,7 +160,7 @@ describe("ScheduleBuilder add panel: the tide at the chosen site", () => {
   const loadTideWindow = vi.fn(async (_input: unknown): Promise<string | null> => TIDE);
 
   function renderBuilder() {
-    return render(
+    return renderStaff(
       <ScheduleBuilder
         context={{
           shopSlug: "blue-mantis",
@@ -172,7 +173,7 @@ describe("ScheduleBuilder add panel: the tide at the chosen site", () => {
           defaultDateIso: "2026-08-01",
           canConfigure: true,
           locale: "en-US",
-          copy: COPY,
+          timeZoneLabel: "ET",
           more: MORE,
           initialCourse: null,
           openAdd: "quick",
@@ -250,7 +251,7 @@ describe("ScheduleBuilder add panel: the weekday pattern", () => {
   const loadPattern = vi.fn(async (_dateIso: string) => pattern);
 
   function renderBuilder(extra: Partial<ScheduleBuilderContext> = {}) {
-    return render(
+    return renderStaff(
       <ScheduleBuilder
         context={{
           shopSlug: "blue-mantis",
@@ -263,7 +264,7 @@ describe("ScheduleBuilder add panel: the weekday pattern", () => {
           defaultDateIso: "2026-08-01",
           canConfigure: true,
           locale: "en-US",
-          copy: COPY,
+          timeZoneLabel: "ET",
           more: MORE,
           initialCourse: null,
           openAdd: "quick",
@@ -288,7 +289,7 @@ describe("ScheduleBuilder add panel: the weekday pattern", () => {
     expect(screen.getByLabelText("Departs")).toHaveValue("7:00 AM");
     expect(container.querySelector('input[name="startTime"]')).toHaveValue("07:00");
     expect(container.querySelector('select[name="diveSiteId"]')).toHaveValue("site-1");
-    expect(screen.getByLabelText(COPY.seats)).toHaveValue(10);
+    expect(screen.getByLabelText(words("schedule.builder.seats"))).toHaveValue(10);
     expect(screen.getByLabelText(/Price per diver/)).toHaveValue(95);
 
     // The crew ride along as hidden fields, one per chip, and one line names them.
@@ -322,14 +323,14 @@ describe("ScheduleBuilder add panel: the weekday pattern", () => {
     renderBuilder({ loadPattern: () => delayed });
     const title = await screen.findByLabelText("What is it");
     await userEvent.type(title, "My trip");
-    await userEvent.clear(screen.getByLabelText(COPY.seats));
-    await userEvent.type(screen.getByLabelText(COPY.seats), "6");
+    await userEvent.clear(screen.getByLabelText(words("schedule.builder.seats")));
+    await userEvent.type(screen.getByLabelText(words("schedule.builder.seats")), "6");
     await act(async () => {
       resolvePattern(pattern);
       await delayed;
     });
     expect(title).toHaveValue("My trip");
-    expect(screen.getByLabelText(COPY.seats)).toHaveValue(6);
+    expect(screen.getByLabelText(words("schedule.builder.seats"))).toHaveValue(6);
     expect(screen.queryByText(/Filled from your last/)).not.toBeInTheDocument();
   });
 
@@ -392,7 +393,7 @@ describe("ScheduleBuilder top add panel opened by link (?add=)", () => {
     actions,
     defaultDateIso: "2026-08-01",
     canConfigure: true,
-    copy: COPY,
+    timeZoneLabel: "ET",
     more: MORE,
     initialCourse: null,
     loadMovePreflight,
@@ -400,7 +401,7 @@ describe("ScheduleBuilder top add panel opened by link (?add=)", () => {
   } as const;
 
   it("opens when the openAdd prop changes after mount, so the header link works twice", async () => {
-    const { rerender } = render(
+    const { rerender } = renderStaff(
       <ScheduleBuilder
         context={{
           ...props,
@@ -408,7 +409,9 @@ describe("ScheduleBuilder top add panel opened by link (?add=)", () => {
         }}
       />,
     );
-    expect(screen.queryByPlaceholderText(COPY.titlePlaceholder)).not.toBeInTheDocument();
+    expect(
+      screen.queryByPlaceholderText(words("schedule.builder.titlePlaceholder")),
+    ).not.toBeInTheDocument();
 
     rerender(
       <ScheduleBuilder
@@ -418,11 +421,13 @@ describe("ScheduleBuilder top add panel opened by link (?add=)", () => {
         }}
       />,
     );
-    expect(screen.getByPlaceholderText(COPY.titlePlaceholder)).toBeInTheDocument();
+    expect(
+      screen.getByPlaceholderText(words("schedule.builder.titlePlaceholder")),
+    ).toBeInTheDocument();
   });
 
   it("stays open through a StrictMode double-invoke, so a cross-route link lands on the form", () => {
-    render(
+    renderStaff(
       <StrictMode>
         <ScheduleBuilder
           context={{
@@ -432,12 +437,14 @@ describe("ScheduleBuilder top add panel opened by link (?add=)", () => {
         />
       </StrictMode>,
     );
-    expect(screen.getByPlaceholderText(COPY.titlePlaceholder)).toBeInTheDocument();
+    expect(
+      screen.getByPlaceholderText(words("schedule.builder.titlePlaceholder")),
+    ).toBeInTheDocument();
   });
 
   it("clears the opening params on Cancel, keeping the rest of the URL", async () => {
     navigateTo("/shop/blue-mantis/schedule/board", "add=1&after=cursor-2");
-    render(
+    renderStaff(
       <ScheduleBuilder
         context={{
           ...props,
@@ -445,10 +452,14 @@ describe("ScheduleBuilder top add panel opened by link (?add=)", () => {
         }}
       />,
     );
-    expect(screen.getByPlaceholderText(COPY.titlePlaceholder)).toBeInTheDocument();
+    expect(
+      screen.getByPlaceholderText(words("schedule.builder.titlePlaceholder")),
+    ).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(screen.queryByPlaceholderText(COPY.titlePlaceholder)).not.toBeInTheDocument();
+    expect(
+      screen.queryByPlaceholderText(words("schedule.builder.titlePlaceholder")),
+    ).not.toBeInTheDocument();
     expect(router.replace).toHaveBeenCalledWith("/shop/blue-mantis/schedule/board?after=cursor-2", {
       scroll: false,
     });
@@ -465,7 +476,7 @@ describe("ScheduleBuilder panel focus management (accessibility audit §3)", () 
         trips: [],
       },
     ];
-    render(
+    renderStaff(
       <ScheduleBuilder
         context={{
           shopSlug: "blue-mantis",
@@ -477,7 +488,7 @@ describe("ScheduleBuilder panel focus management (accessibility audit §3)", () 
           defaultDateIso: "2026-08-01",
           canConfigure: true,
           locale: "en-US",
-          copy: COPY,
+          timeZoneLabel: "ET",
           more: MORE,
           initialCourse: null,
           openAdd: "closed",
@@ -492,7 +503,7 @@ describe("ScheduleBuilder panel focus management (accessibility audit §3)", () 
 
   it("returns to the selected week when the add panel is cancelled", async () => {
     navigateTo("/shop/blue-mantis/schedule/board", "add=1&week=2026-07-27");
-    render(
+    renderStaff(
       <ScheduleBuilder
         context={{
           shopSlug: "blue-mantis",
@@ -503,7 +514,7 @@ describe("ScheduleBuilder panel focus management (accessibility audit §3)", () 
           defaultDateIso: "2026-08-01",
           canConfigure: true,
           locale: "en-US",
-          copy: COPY,
+          timeZoneLabel: "ET",
           more: MORE,
           initialCourse: null,
           openAdd: "quick",
@@ -529,7 +540,7 @@ describe("ScheduleBuilder panel focus management (accessibility audit §3)", () 
         trips: [baseTrip()],
       },
     ];
-    render(
+    renderStaff(
       <ScheduleBuilder
         context={{
           shopSlug: "blue-mantis",
@@ -541,7 +552,7 @@ describe("ScheduleBuilder panel focus management (accessibility audit §3)", () 
           defaultDateIso: "2026-08-01",
           canConfigure: true,
           locale: "en-US",
-          copy: COPY,
+          timeZoneLabel: "ET",
           more: MORE,
           initialCourse: null,
           openAdd: "closed",
@@ -552,12 +563,12 @@ describe("ScheduleBuilder panel focus management (accessibility audit §3)", () 
     const trigger = screen.getByRole("button", { name: /^Move, copy, or remove Two-Tank Reef/ });
     await userEvent.click(trigger);
     await userEvent.click(screen.getByRole("button", { name: /^Move Two-Tank Reef/ }));
-    expect(screen.getByLabelText(COPY.newDate)).toHaveFocus();
+    expect(screen.getByLabelText(words("schedule.builder.newDate"))).toHaveFocus();
 
     // The Move item lives inside the now-closed menu, so Cancel hands focus to
     // the control that is actually still on screen: the row's "⋯" trigger.
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(screen.queryByLabelText(COPY.newDate)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(words("schedule.builder.newDate"))).not.toBeInTheDocument();
     expect(trigger).toHaveFocus();
   });
 });

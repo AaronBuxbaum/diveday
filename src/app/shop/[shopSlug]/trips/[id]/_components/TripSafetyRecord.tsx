@@ -18,7 +18,7 @@ export function TripSafetyRecord({
   exceedsNoDecoLimits: boolean;
   flySafeTold: number;
   t: StaffTranslator;
-  status?: FormNotice;
+  status: FormNotice | undefined;
 }) {
   return (
     <form action={correctDiveSafetyRecord.bind(null, tripId)} className="space-y-4">

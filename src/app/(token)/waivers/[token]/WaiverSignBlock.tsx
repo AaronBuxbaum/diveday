@@ -39,7 +39,7 @@ export function WaiverSignBlock({
    * A counter code's time left and its saving on each step, in place of
    * "Save and finish later": a counter code has no later.
    */
-  counter?: ReactNode;
+  counter: ReactNode;
   t: DiverTranslator;
 }) {
   const sign = (

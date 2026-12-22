@@ -14,15 +14,7 @@ const PANEL_WIDTH = 288;
  * A hint opened on hover, focus or tap; the description stays in the DOM for `aria-describedby`.
  * Portalled and clamped to the viewport, away from transformed `<details>` ancestors.
  */
-export function InfoHint({
-  label,
-  detail,
-  className = "",
-}: {
-  label: string;
-  detail: string;
-  className?: string;
-}) {
+export function InfoHint({ label, detail }: { label: string; detail: string }) {
   const id = useId();
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -84,7 +76,7 @@ export function InfoHint({
   );
 
   return (
-    <span className={`inline-flex align-middle ${className}`}>
+    <span className="inline-flex align-middle">
       <button
         ref={triggerRef}
         type="button"

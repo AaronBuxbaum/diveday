@@ -99,7 +99,7 @@ type SendAbandonedReason =
 /** The one line that says a notification is gone for good: ids and codes only, never addresses or payloads. */
 export function logSendAbandoned(context: {
   reason: SendAbandonedReason;
-  shopId?: string;
+  shopId: string | undefined;
   kind?: Notification["kind"];
   errorCode?: string | null;
   attempts?: number;

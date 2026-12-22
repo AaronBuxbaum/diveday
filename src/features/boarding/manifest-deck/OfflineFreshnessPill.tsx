@@ -17,18 +17,16 @@ export const freshnessInkClass: Record<OfflineManifestFreshness, string> = {
 /** The "how old is this saved copy" pill, wherever an offline manifest surfaces. */
 export function OfflineFreshnessPill({
   freshness,
-  className = "",
   children,
 }: {
   freshness: OfflineManifestFreshness;
-  className?: string;
   children: React.ReactNode;
 }) {
   return (
     <span
       className={`inline-flex min-h-9 items-center rounded-full border px-3 py-1.5 text-sm font-bold ${
         freshnessToneClass[freshness]
-      }${className ? ` ${className}` : ""}`}
+      }`}
     >
       {children}
     </span>

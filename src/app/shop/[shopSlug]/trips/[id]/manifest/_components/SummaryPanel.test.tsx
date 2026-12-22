@@ -3,7 +3,6 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { DeckFlow } from "@/features/boarding/manifest-deck/DeckFlow";
-import { deckCopy } from "@/features/boarding/manifest-deck/deck-copy";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { TripManifest } from "@/lib/boarding/manifest-types";
 import { SummaryPanel } from "./SummaryPanel";
@@ -518,7 +517,7 @@ describe("a missing person's chip opens them on the roll call", () => {
     render(
       <DeckFlow
         people={people}
-        copy={deckCopy(t)}
+        t={t}
         checkpoint="After dive 1"
         progress="1 of 3"
         complete={false}
@@ -539,7 +538,7 @@ describe("a missing person's chip opens them on the roll call", () => {
         }
       />,
     );
-    fireEvent.click(screen.getAllByRole("button", { name: deckCopy(t).review })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: t("manifest.deck.review") })[0]);
     return screen.getByRole("list", { name: "Who is not back aboard" });
   }
 

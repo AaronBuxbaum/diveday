@@ -7,6 +7,7 @@ import { cardSummaryClass, sectionCardClass } from "@/components/ui/card";
 import { SummaryCaret } from "@/components/ui/disclosure";
 import { GroupLabel } from "@/components/ui/group-label";
 import { fill, pluralForm } from "@/i18n/fill";
+import { toDiverLocale } from "@/i18n/settings";
 import {
   type OfflineChecklistEvent,
   type OfflineManifestPayload,
@@ -18,8 +19,8 @@ import {
 import { bookingsNeedingMedicalAlertWords } from "@/lib/boarding/offline-medical-alerts";
 import { nowMs } from "@/lib/time/clock";
 import { formatDateTimeTz } from "@/lib/time/format";
-import { scopedId } from "@/lib/trips/element-id";
 import { useDeckMutation } from "./DeckFlow";
+import { LiveDeckWords } from "./LiveDeck";
 import { OfflineFreshnessPill } from "./OfflineFreshnessPill";
 import { type OfflineManifestSyncCopy, useOfflineManifestSync } from "./use-offline-manifest-sync";
 
@@ -50,7 +51,6 @@ export interface OfflineManifestManagerCopy extends OfflineManifestSyncCopy {
   pendingSummaryOne: string;
   pendingSummaryOther: string;
   savedSummary: string;
-  medicalAlertsOnThisPhone: string;
   refreshingLabel: string;
   refreshNowLabel: string;
   openOfflineRollCall: string;
@@ -62,11 +62,9 @@ export function OfflineManifestManager({
   payload,
   locale,
   copy,
-  idPrefix,
   children,
 }: {
   payload: OfflineManifestPayload;
-  idPrefix?: string;
   /** Negotiated request locale, never hard-coded. */
   locale: string;
   copy: OfflineManifestManagerCopy;
@@ -215,7 +213,7 @@ export function OfflineManifestManager({
       <section
         data-offline-copy={settled || !tripId ? "settled" : "pending"}
         className={sectionCardClass({ padding: "none" })}
-        aria-labelledby={scopedId(idPrefix, "offline-heading")}
+        aria-labelledby="offline-heading"
       >
         <details className="group/phone">
           {/* Its first line is the 36px chip row, so the caret and label boxes are that tall. */}
@@ -224,7 +222,7 @@ export function OfflineManifestManager({
             <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
               <GroupLabel
                 as="h2"
-                id={scopedId(idPrefix, "offline-heading")}
+                id="offline-heading"
                 className="flex min-h-9 items-center group-hover/summary:underline"
               >
                 {copy.groupHeading}
@@ -284,7 +282,13 @@ export function OfflineManifestManager({
                   </p>
                 ) : null}
                 {holdsMedicalAlerts ? (
-                  <p className="mt-1 text-xs text-muted">{copy.medicalAlertsOnThisPhone}</p>
+                  <LiveDeckWords locale={toDiverLocale(locale)}>
+                    {(t) => (
+                      <p className="mt-1 text-xs text-muted">
+                        {t("manifest.medicalAlertsOnThisPhone")}
+                      </p>
+                    )}
+                  </LiveDeckWords>
                 ) : null}
               </div>
               <div className="flex flex-col gap-3 sm:min-w-52">

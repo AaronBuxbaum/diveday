@@ -25,8 +25,8 @@ export function CoursePitchPricingSections({
   locale: string;
   t: StaffTranslator;
   /** Claude's Draft button for the summary, inside the save form; absent while dark. */
-  summaryAssist?: ReactNode;
-  summaryTranslation?: ReactNode;
+  summaryAssist: ReactNode;
+  summaryTranslation: ReactNode;
 }) {
   return (
     <>

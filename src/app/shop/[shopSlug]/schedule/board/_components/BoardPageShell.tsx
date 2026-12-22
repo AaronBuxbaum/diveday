@@ -16,7 +16,7 @@ export function BoardPageShell({
   hasUpcoming: boolean;
   canConfigure: boolean;
   shopSlug: string;
-  returnWeek?: string;
+  returnWeek: string | undefined;
   st: StaffTranslator;
   children: ReactNode;
 }) {

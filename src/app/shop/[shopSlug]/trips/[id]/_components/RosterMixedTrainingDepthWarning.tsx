@@ -9,13 +9,13 @@ export function RosterMixedTrainingDepthWarning({
   roster,
   t,
 }: {
-  marks?: ReadonlyMap<string, TrainingMarkRosterSeat>;
+  marks: ReadonlyMap<string, TrainingMarkRosterSeat>;
   roster: TripGuests["roster"];
   t: StaffTranslator;
 }) {
   const courses = roster.flatMap(({ booking }) => {
     if (booking.identityUnconfirmedAt) return [];
-    const mark = marks?.get(booking.id)?.mark;
+    const mark = marks.get(booking.id)?.mark;
     return mark?.valid ? [mark] : [];
   });
   return <MixedTrainingDepthWarning show={mixedTrainingDepthAdvisory(courses)} t={t} />;

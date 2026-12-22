@@ -56,7 +56,7 @@ export function PublicShopHeader({
   shop: { slug: string; name: string; logoUrl?: string | null };
   navAriaLabel: string;
   navItems: readonly PublicShopNavItem[];
-  recoveryLabel?: string;
+  recoveryLabel: string | undefined;
   recoveryHref?: string;
   /**
    * The diver's own door (ADR 20261125-diver-sign-in): Sign in, or My profile

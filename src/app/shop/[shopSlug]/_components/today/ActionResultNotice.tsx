@@ -12,7 +12,7 @@ export function ActionResultNotice({
   status: "idle" | "sent" | "error";
   sentMessage: string;
   /** Required when `status` is "error" — the caller maps its reason code. */
-  errorMessage?: string;
+  errorMessage: string | undefined;
 }) {
   if (status === "idle") return null;
   return (

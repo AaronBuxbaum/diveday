@@ -134,7 +134,7 @@ function oneLine(value: string): string {
 export function shopQuestionProblem(question: {
   kind: ShopQuestionKind;
   prompt: string;
-  options?: readonly string[];
+  options: readonly string[] | undefined;
 }): ShopQuestionsRefusal | null {
   if (CONTROL_CHARACTER.test(question.prompt)) return "control_character";
   const prompt = oneLine(question.prompt);

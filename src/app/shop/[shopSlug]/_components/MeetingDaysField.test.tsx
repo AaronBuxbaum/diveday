@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { renderStaff } from "@/test/staff-intl";
 import { MeetingDaysField } from "./MeetingDaysField";
 
 afterEach(cleanup);
@@ -9,25 +10,17 @@ afterEach(cleanup);
  * **A date and hours per later day**. Today and the roll call read a departure's meeting days, so
  * the boxes are offered by default; a gap between days is a date changed here.
  */
-const copy = {
-  daysLabel: "Days",
-  daysDescription: "",
-  dayLabel: "Day {number}",
-  dayStartLabel: "Day {number} departs",
-  dayEndLabel: "Day {number} returns",
-};
-
 function renderField(props: {
   defaultCount: number;
   defaultLaterDates?: string[];
   defaultLaterHours?: { start: string; end: string }[];
 }) {
-  return render(
+  return renderStaff(
     <form>
       <input name="date" type="date" defaultValue="2026-10-03" />
       <input name="startTime" type="time" defaultValue="08:00" />
       <input name="endTime" type="time" defaultValue="16:00" />
-      <MeetingDaysField copy={copy} minDays={1} maxDays={14} {...props} />
+      <MeetingDaysField label="Days" minDays={1} maxDays={14} {...props} />
     </form>,
   );
 }

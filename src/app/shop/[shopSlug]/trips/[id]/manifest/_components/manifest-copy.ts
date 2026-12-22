@@ -64,7 +64,6 @@ export function offlineManifestManagerCopy(t: StaffTranslator): OfflineManifestM
     pendingSummaryOne: t("trips.offlineManifestManager.pendingSummaryOne"),
     pendingSummaryOther: t.raw("trips.offlineManifestManager.pendingSummaryOther"),
     savedSummary: t.raw("trips.offlineManifestManager.savedSummary"),
-    medicalAlertsOnThisPhone: t("manifest.medicalAlertsOnThisPhone"),
     refreshingLabel: t("trips.offlineManifestManager.refreshingLabel"),
     refreshNowLabel: t("trips.offlineManifestManager.refreshNowLabel"),
     openOfflineRollCall: t("trips.offlineManifestManager.openOfflineRollCall"),

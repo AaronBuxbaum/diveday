@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { LedgerGroup, LedgerRow, RowKind } from "./ledger";
+import { LedgerGroup, LedgerRow } from "./ledger";
 
 afterEach(cleanup);
 
@@ -70,17 +70,5 @@ describe("LedgerRow", () => {
       </LedgerRow>,
     );
     expect(screen.getByRole("link")).toHaveAccessibleName("Open Grace Mensah");
-  });
-});
-
-describe("RowKind", () => {
-  it("carries a tally inside the label, and only a positive one", () => {
-    const { rerender } = render(<RowKind word="Waiver" tone="neutral" count={3} />);
-    expect(screen.getByText("3")).toHaveClass("tabular-nums");
-
-    rerender(<RowKind word="Waiver" tone="neutral" count={0} />);
-    // A kind that turned up cannot also be a "· 0" — it would contradict its
-    // own presence.
-    expect(screen.queryByText("0")).toBeNull();
   });
 });

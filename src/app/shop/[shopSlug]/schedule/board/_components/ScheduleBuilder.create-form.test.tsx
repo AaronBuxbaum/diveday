@@ -1,15 +1,14 @@
 // @vitest-environment jsdom
-import { render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { fill } from "@/i18n/fill";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { rendersFlush } from "@/test/button-flush";
 import { navigateTo } from "@/test/client-navigation";
+import { renderStaff } from "@/test/staff-intl";
 import { ScheduleBuilder, type ScheduleBuilderContext } from "./ScheduleBuilder";
 import {
   actions,
-  COPY,
   type FixtureDay,
   loadMovePreflight,
   loadOptions,
@@ -17,6 +16,7 @@ import {
   PRICE,
   resetScheduleBuilderFixtures,
   weekFrom,
+  words,
 } from "./schedule-builder-test-fixtures";
 
 beforeEach(() => navigateTo("/shop/blue-mantis/schedule/board"));
@@ -33,7 +33,7 @@ describe("ScheduleBuilder add panel: one form, two depths (ADR 20260806-one-trip
   ];
 
   function renderBuilder(overrides: Partial<ScheduleBuilderContext> = {}) {
-    return render(
+    return renderStaff(
       <ScheduleBuilder
         context={{
           shopSlug: "blue-mantis",
@@ -45,7 +45,7 @@ describe("ScheduleBuilder add panel: one form, two depths (ADR 20260806-one-trip
           defaultDateIso: "2026-08-01",
           canConfigure: true,
           locale: "en-US",
-          copy: COPY,
+          timeZoneLabel: "ET",
           more: MORE,
           initialCourse: null,
           openAdd: "quick",
@@ -67,7 +67,7 @@ describe("ScheduleBuilder add panel: one form, two depths (ADR 20260806-one-trip
 
     // Collapsed: the questions the board is for are live, the rest inert.
     expect(screen.getByLabelText("What is it")).toBeEnabled();
-    expect(screen.getByLabelText(COPY.seats)).toBeEnabled();
+    expect(screen.getByLabelText(words("schedule.builder.seats"))).toBeEnabled();
     expect(screen.getByLabelText("Dives")).toBeEnabled();
     expect(screen.getByLabelText(/^Description/)).toBeDisabled();
     expect(screen.getByLabelText("How many days")).toBeDisabled();
@@ -216,7 +216,7 @@ describe("ScheduleBuilder add panel: one form, two depths (ADR 20260806-one-trip
     const frame = (element: Element | null) => element?.getAttribute("class");
     const pay = screen.getByRole("group", { name: "Pay at booking" });
     const repeat = screen.getByRole("group", { name: "Repeat" });
-    const divePlan = screen.getByRole("heading", { name: "The dive plan" }).closest("section");
+    const divePlan = screen.getByRole("heading", { name: "Dive plan" }).closest("section");
 
     expect(frame(pay)).toContain("rounded-lg");
     expect(frame(divePlan)).toBe(frame(pay));
@@ -326,17 +326,8 @@ describe("ScheduleBuilder add panel: one form, two depths (ADR 20260806-one-trip
 });
 
 /**
- * The request-plan panel is the one place on the board where staff copy is
- * composed on the *client* from a template the server handed over unformatted.
- * That boundary is where issue #606 lived: `boats.requestPlanCrewSuggestion`
- * carried an ICU plural, the page fetched it with `st()` — which formats — and
- * so raised a `FORMATTING_ERROR` on every board render outside production,
- * while production swallowed the error and printed the ICU source to the shop.
- *
- * These tests therefore take their copy from the **real** bundles through a
- * real `staffTranslator`, not from the `COPY` fixture above: a fixture cannot
- * throw the way the page did, and cannot leak a template the fixture doesn't
- * carry. Both locales, and both sides of the plural.
+ * The request-plan panel composes its counts on the client. Issue #606 lived here: an ICU plural
+ * reached the shop as source. Both locales, and both sides of the plural.
  */
 describe("ScheduleBuilder request plan: copy composed on the client", () => {
   const days: FixtureDay[] = [
@@ -348,36 +339,8 @@ describe("ScheduleBuilder request plan: copy composed on the client", () => {
     },
   ];
 
-  /** The half of the copy map `page.tsx` builds for this panel, built the same way. */
-  function requestPlanCopy(locale: string) {
-    const st = staffTranslator(locale);
-    return {
-      requestPlanHeading: st("schedule.builder.requestPlanHeading"),
-      requestPlanDescription: st("schedule.builder.requestPlanDescription"),
-      requestPlanRecommendation: st.raw("schedule.builder.requestPlanRecommendation"),
-      requestPlanRecommendationDiversOne: st.raw(
-        "schedule.builder.requestPlanRecommendationDiversOne",
-      ),
-      requestPlanRecommendationDiversOther: st.raw(
-        "schedule.builder.requestPlanRecommendationDiversOther",
-      ),
-      requestPlanRecommendationCapacity: st.raw(
-        "schedule.builder.requestPlanRecommendationCapacity",
-      ),
-      requestPlanDiversOne: st.raw("schedule.builder.requestPlanDiversOne"),
-      requestPlanDiversOther: st.raw("schedule.builder.requestPlanDiversOther"),
-      requestPlanPersonOne: st.raw("schedule.builder.requestPlanPersonOne"),
-      requestPlanPersonOther: st.raw("schedule.builder.requestPlanPersonOther"),
-      requestPlanBoatRecommendationOne: st.raw("boats.requestPlanBoatRecommendationOne"),
-      requestPlanBoatRecommendationOther: st.raw("boats.requestPlanBoatRecommendationOther"),
-      requestPlanBoatExceeded: st("boats.requestPlanBoatExceeded"),
-      requestPlanCrewSuggestionOne: st.raw("boats.requestPlanCrewSuggestionOne"),
-      requestPlanCrewSuggestionOther: st.raw("boats.requestPlanCrewSuggestionOther"),
-    };
-  }
-
   function renderPlan(locale: string, divemasters: number, divers: number) {
-    return render(
+    return renderStaff(
       <ScheduleBuilder
         context={{
           shopSlug: "blue-mantis",
@@ -389,7 +352,7 @@ describe("ScheduleBuilder request plan: copy composed on the client", () => {
           actions,
           defaultDateIso: "2026-08-01",
           canConfigure: true,
-          copy: { ...COPY, ...requestPlanCopy(locale) },
+          timeZoneLabel: "ET",
           more: MORE,
           initialCourse: null,
           openAdd: "expanded",
@@ -406,6 +369,7 @@ describe("ScheduleBuilder request plan: copy composed on the client", () => {
           },
         }}
       />,
+      locale,
     );
   }
 
@@ -461,8 +425,10 @@ describe("ScheduleBuilder request plan: copy composed on the client", () => {
   for (const locale of ["en-US", "es-ES"] as const) {
     for (const capacity of [0, 1, 2, 1000]) {
       it(`preserves the suggested capacity sentence in ${locale} at ${capacity}`, () => {
-        const template = requestPlanCopy(locale).requestPlanRecommendationCapacity;
-        const rendered = fill(template, { capacity });
+        const rendered = staffTranslator(locale)(
+          "schedule.builder.requestPlanRecommendationCapacity",
+          { capacity },
+        );
         const expected =
           locale === "en-US"
             ? `Suggested starting passenger places: ${capacity}.`

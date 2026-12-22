@@ -40,11 +40,11 @@ function CopyLink({
   link: WaiverFallbackLink;
   copy: WaiverSendCopy;
   /** True when the staffer's tap *was* "copy the link" — see `Copyable`. */
-  autoCopy?: boolean;
+  autoCopy: boolean;
   /** Where a booked seat's "Send by text" posts; absent where it cannot. */
-  resend?: ResendTarget;
+  resend: ResendTarget | undefined;
   /** Today: a seat no text can reach links to its counter queue. */
-  offerCounter?: boolean;
+  offerCounter: boolean;
 }) {
   const path = waiverLinkPath(link);
   // A booked seat has no link to hand over (ADR 20261105-waiver-folds-into- the-thread): its name,
@@ -159,9 +159,9 @@ function LinkGroups({
   copy: WaiverSendCopy;
   /** Which button produced these — the two channel-named reasons read off it. */
   channel: WaiverSendChannel;
-  autoCopy?: boolean;
-  resend?: ResendTarget;
-  offerCounter?: boolean;
+  autoCopy: boolean;
+  resend: ResendTarget | undefined;
+  offerCounter: boolean;
 }) {
   const groups: Record<WaiverFallbackLink["reason"], WaiverFallbackLink[]> = {
     link_only: links.filter((link) => link.reason === "link_only"),
@@ -223,7 +223,7 @@ function ResultNotice({
 }: {
   state: WaiverSendState;
   copy: WaiverSendCopy;
-  resend?: ResendTarget;
+  resend: ResendTarget | undefined;
 }) {
   if (state.status !== "done") return null;
   const nothing =

@@ -883,12 +883,6 @@
     "pushNotificationBody": "Open the manifest to save the current list to this phone.",
     "reconcileSignIn": "You’re signed out. Sign in again to send the roll call saved on this phone."
   },
-  "rollCall": {
-    "errorRefusal": "That didn’t save. Recheck your connection or tap again.",
-    "stillBlocked": "Diver is still blocked. <tripLink>Open Trip to resolve the blocker</tripLink>, then try again.",
-    "boatFull": "Boat full. See the desk.",
-    "undoSuperseded": "The mark changed before it could be undone. Check the row."
-  },
   "guests": {
     "demandSignal": "Unmet demand",
     "demandHeading": "This departure could support more capacity",

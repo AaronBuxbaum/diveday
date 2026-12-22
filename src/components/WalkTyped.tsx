@@ -10,7 +10,7 @@ const WALK_TYPE_CHAR_MS = 40;
  * arrive left to right (`data-walk-type`, `globals.css`), starting `delay` ms into the beat; in
  * every other phase, and for a reader without the player, it is the finished text.
  */
-export function WalkTyped({ text, delay = 0 }: { text: string; delay?: number }) {
+export function WalkTyped({ text, delay }: { text: string; delay: number }) {
   // Words with the spaces that follow them, so the spaces still wrap.
   const words = [...text.matchAll(/(\S+)(\s*)/g)].map((m) => [m[1] ?? "", m[2] ?? ""] as const);
   let place = 0;
@@ -91,17 +91,15 @@ export function WalkSelect({
   placeholder,
   value,
   at,
-  className,
 }: {
   label: string;
   placeholder: string;
   value: string;
   at: number;
-  className?: string;
 }) {
   const delay = { "--late-delay": `${at}ms` } as CSSProperties;
   return (
-    <div className={className}>
+    <div>
       <p className="text-xs font-medium text-muted">{label}</p>
       <div className="relative mt-1 flex min-h-9 items-center rounded-lg border border-border bg-surface px-3 text-sm">
         <span data-walk-gone="" style={delay} className="text-muted">

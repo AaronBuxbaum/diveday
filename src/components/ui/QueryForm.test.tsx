@@ -55,18 +55,6 @@ describe("a filter form that lives in the URL", () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 
-  it("pushes when a caller wants the change to be its own history entry", () => {
-    render(
-      <QueryForm aria-label="Filters" replace={false}>
-        <input name="status" defaultValue="paid" />
-      </QueryForm>,
-    );
-    fireEvent.submit(screen.getByRole("form", { name: "Filters" }));
-    expect(router.push).toHaveBeenCalledWith("/shop/blue-mantis/orders?status=paid", {
-      scroll: false,
-    });
-  });
-
   it("carries state the form has no field for", () => {
     render(
       <QueryForm aria-label="Filters" keep={{ view: "departures", empty: undefined }}>

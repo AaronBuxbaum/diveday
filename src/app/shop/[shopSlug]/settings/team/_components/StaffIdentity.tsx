@@ -13,7 +13,7 @@ export function StaffIdentity({
   timezone,
 }: {
   member: StaffMember;
-  year?: CrewYear;
+  year: CrewYear | undefined;
   t: StaffTranslator;
   locale: string;
   timezone: string;

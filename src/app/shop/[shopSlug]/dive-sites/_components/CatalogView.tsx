@@ -47,9 +47,9 @@ export async function CatalogView({
   db: AppDb;
   t: StaffTranslator;
   diverT: DiverTranslator;
-  page?: string;
+  page: string | undefined;
   /** A template to open in full before deciding — `?view=catalog&template=<slug>`. */
-  slug?: string;
+  slug: string | undefined;
   /** The search and chips, as the library reads them. */
   query: string;
   filters: SiteListFilters;

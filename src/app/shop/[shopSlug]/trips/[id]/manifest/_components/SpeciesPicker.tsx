@@ -28,7 +28,7 @@ export function SpeciesPicker({
   options: ReadonlyArray<Option>;
   /** The site's guide species: the chips offered before anything is searched. */
   guide: ReadonlyArray<Option>;
-  row?: ExecutedDive;
+  row: ExecutedDive | undefined;
   labels: ExecutedDiveLabels;
 }) {
   const [species, setSpecies] = useState<Species[]>(() => {

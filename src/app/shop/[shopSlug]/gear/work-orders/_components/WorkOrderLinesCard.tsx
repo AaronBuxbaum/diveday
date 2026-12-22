@@ -33,7 +33,7 @@ export function WorkOrderLinesCard({
 }: {
   workOrderId: string;
   scope: string;
-  notice?: string;
+  notice: string | undefined;
   editFeedback?: LineEditFeedback;
   lines: WorkOrderLine[];
   totalCents: number;

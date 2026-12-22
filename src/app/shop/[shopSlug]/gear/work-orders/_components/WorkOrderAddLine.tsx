@@ -17,7 +17,7 @@ export function WorkOrderAddLine({
   scope,
   children,
 }: {
-  notice?: string;
+  notice: string | undefined;
   label: string;
   scope: string;
   children: ReactNode;
@@ -60,7 +60,7 @@ function LineOutcome({
   door,
   scope,
 }: {
-  notice?: string;
+  notice: string | undefined;
   door: RefObject<HTMLDetailsElement | null>;
   scope: string;
 }) {

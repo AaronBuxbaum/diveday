@@ -184,21 +184,19 @@ export function SiteMark({
   size = "md",
   ground = "tint",
   coral = true,
-  className = "",
 }: {
   mark: ReefDrawingCode;
   size?: SiteMarkSize;
   ground?: SiteMarkGround;
   /** Whether this drawing carries the surface's one warm detail. */
   coral?: boolean;
-  className?: string;
 }) {
   const sizes = SITE_MARK_SIZES[size];
   return (
     <span
       aria-hidden="true"
       data-site-mark={mark}
-      className={`inline-flex shrink-0 items-center justify-center ${SITE_MARK_GROUNDS[ground]} ${sizes.tile} ${className}`.trim()}
+      className={`inline-flex shrink-0 items-center justify-center ${SITE_MARK_GROUNDS[ground]} ${sizes.tile}`.trim()}
     >
       <svg
         aria-hidden="true"

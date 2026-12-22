@@ -278,7 +278,7 @@ const TRIM_X = {
 export type TrimmableIconName = keyof typeof TRIM_X;
 
 /** The box cropped to a glyph's ink across, stroke included, at the full 24-unit height. */
-export function trimmedViewBox([from, to]: readonly [number, number], stroke: number) {
+function trimmedViewBox([from, to]: readonly [number, number], stroke: number) {
   const round = (value: number) => Number(value.toFixed(3));
   return `${round(from - stroke / 2)} 0 ${round(to - from + stroke)} 24`;
 }

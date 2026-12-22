@@ -3,7 +3,7 @@
  * thin on the long sweeps and heavier on the downstrokes, rather than set in a typeface, because a
  * script font does not look real.
  */
-export function FounderSignature({ className }: { className?: string }) {
+export function FounderSignature({ className }: { className: string }) {
   return (
     <svg aria-hidden="true" viewBox="0 0 740 200" fill="currentColor" className={className}>
       <path
