@@ -28,6 +28,7 @@ const NO_CREW: Overview["crew"] = {
   clashes: [],
   awayWorking: [],
   awayPersonIds: [],
+  coverPersonIds: [],
 };
 const overview = (over: Partial<Overview> = {}): Overview => ({
   pulseNeeded: true,

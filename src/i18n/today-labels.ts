@@ -261,6 +261,10 @@ export function crewAwayDetailText(
     .join(" ");
 }
 
+export function coverNeededDetailText(t: StaffTranslator, names: readonly string[]): string {
+  return names.map((name) => t("today.detail.coverNeeded", { name })).join(" ");
+}
+
 /**
  * The same fact once the boat has left (H-20260916-may-one-hull-carry): one sentence per
  * other departure saying who went out aboard while also rostered there, then

@@ -24,6 +24,8 @@ function draw(sessions: CrewedSessionSummary[], locale = "en-US") {
       shopSlug="blue-mantis"
       timeZone="America/New_York"
       locale={locale}
+      now={new Date("2026-10-17T13:00:00.000Z")}
+      canAskForCover
     />,
   );
 }
@@ -70,5 +72,17 @@ describe("YourSessions", () => {
   it("renders nothing for a reader who teaches nothing this week", () => {
     const { container } = draw([]);
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("offers Can't make it on a session still ahead, and says they are on it until swapped", () => {
+    draw([session(), session({ tripId: "s2", title: "Wreck course", coverAsked: true })]);
+    expect(screen.getByRole("button", { name: /^Can’t make Scuba Refresher/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "I can make Wreck course" })).toBeInTheDocument();
+    expect(screen.getByText(/You’re still on this boat until an owner or manager/)).toBeVisible();
+  });
+
+  it("offers nothing on a session that has started", () => {
+    draw([session({ startsAt: new Date("2026-10-17T12:00:00.000Z") })]);
+    expect(screen.queryByRole("button")).toBeNull();
   });
 });

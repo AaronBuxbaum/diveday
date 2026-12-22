@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { controls, view } from "@/features/boarding/offline-manifest/section-fixtures.test-support";
 import type { OfflineRollCallEvent } from "@/lib/boarding/offline-manifests";
 import type { OfflineTripControls } from "./controls";
-import { DOUBLE_TAP_GUARD_MS, RECEIPT_MS } from "./DeckFlow";
+import { RECEIPT_MS } from "./DeckFlow";
 import { DeckRollCall } from "./DeckRollCall";
 
 beforeEach(() => {
@@ -42,7 +42,7 @@ describe("moving on after a receipt", () => {
   it("shows the receipt, then opens the next person and records nobody", async () => {
     const { record } = open();
     await tap("Record Priya Shah aboard");
-    await pass(RECEIPT_MS - 1);
+    await pass(1_199);
     expect(deckScreen()).toBe("receipt");
     expect(person()).toBe("Priya Shah");
     await pass(1);
@@ -58,7 +58,7 @@ describe("moving on after a receipt", () => {
     await tap("Record Priya Shah aboard");
     await pass(RECEIPT_MS);
     await tap("Record Marcus Reed aboard");
-    await pass(DOUBLE_TAP_GUARD_MS - 1);
+    await pass(599);
     expect(screen.getByRole("button", { name: "Record Marcus Reed aboard" })).toBeDisabled();
     await tap("Record Marcus Reed aboard");
     expect(record).toHaveBeenCalledTimes(1);
@@ -157,6 +157,52 @@ describe("staying on the receipt", () => {
     await tap("Record Priya Shah aboard");
     await pass(60_000);
     expect(deckScreen()).toBe("receipt");
+  });
+});
+
+describe("the last receipt, once the Deck moved on", () => {
+  const last = () => document.querySelector("[data-deck-receipt]")?.textContent;
+
+  it("stays above the next person with a short Undo that names whose record it is", async () => {
+    open();
+    await tap("Record Priya Shah aboard");
+    await pass(RECEIPT_MS);
+    expect(person()).toBe("Marcus Reed");
+    expect(last()).toContain("Priya Shah");
+    expect(screen.getByRole("button", { name: "Undo Priya Shah’s record" })).toHaveTextContent(
+      /^Undo$/,
+    );
+  });
+
+  it("goes while the crew looks for somebody or stands on that same person", async () => {
+    open();
+    await tap("Record Priya Shah aboard");
+    await pass(RECEIPT_MS);
+    await tap("Find a person");
+    expect(last()).toBeUndefined();
+    await tap("Priya Shah");
+    expect(last()).toBeUndefined();
+  });
+
+  it("goes once the record is undone", async () => {
+    const { t } = open();
+    await tap("Record Priya Shah aboard");
+    await tap("Undo Priya Shah’s record");
+    expect(deckScreen()).toBe("person");
+    await tap(t("manifest.deck.later"));
+    expect(person()).toBe("Marcus Reed");
+    expect(last()).toBeUndefined();
+  });
+
+  it("stays on the first screen after the last person", async () => {
+    const current = view();
+    current.manifest.divers.splice(1);
+    current.crewWithKeys = [];
+    open(recording(), current);
+    await tap("Record Priya Shah aboard");
+    await pass(RECEIPT_MS);
+    expect(deckScreen()).toBe("home");
+    expect(last()).toContain("Priya Shah");
   });
 });
 

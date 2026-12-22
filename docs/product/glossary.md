@@ -343,6 +343,7 @@ word in a message bundle fails `pnpm check:repo`. The Spanish reasoning is
 - Milestone stamp
 - Minor unit
 - Monday email
+- Needs cover
 - Needs you
 - Night-before brief
 - No roll call taken

@@ -409,7 +409,7 @@ export function offlineEventInCopy(
 ): boolean {
   if (event.syncStatus !== "applied" || event.syncedAtRevision === undefined) return false;
   const issuedAs = snapshot.readAt && snapshot.readAt.snapshotRevision + 1;
-  const revision = issuedAs ?? offlineSnapshotTokenClaims(snapshot.erasureEpochToken)?.revision;
+  const revision = issuedAs || offlineSnapshotTokenClaims(snapshot.erasureEpochToken)?.revision;
   return revision !== undefined && revision >= event.syncedAtRevision + 2;
 }
 
@@ -892,7 +892,7 @@ function offlineMedicalAlert(diver: TripManifest["divers"][number]): {
 } {
   if (!diver.medicalAlert || diver.identityWithheld) return {};
   return {
-    medicalAlert: diver.medicalAlertRelease ? { release: diver.medicalAlertRelease } : {},
+    medicalAlert: { release: diver.medicalAlertRelease },
   };
 }
 

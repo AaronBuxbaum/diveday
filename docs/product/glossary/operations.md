@@ -353,6 +353,11 @@
   optional note is read only by the person and by owners and managers (issue #2673); everyone else
   sees the dates. A rostered crew member away on a day a departure meets raises Today's `crew_away`
   row and reads "to be confirmed" on the diver pages (`crewAwayByTrip`, `src/features/crew-and-boats/crew-away.ts`).
+- **Needs cover** — a rostered crew member said "Can't make it" on their own week
+  (`trip_assignments.cover_asked_at`, ADR 20260902-crew-requests-and-blackouts). They stay on the
+  boat until an owner or manager approves a request from somebody who can do their job on it
+  (`canTakePlaceOf`), which swaps the two in one step (`swapTripCrew`). Anybody else approved is
+  added, and the boat still needs cover. It raises Today's `cover_needed` row and opens the departure to requests.
 - **Working it anyway** — a staffer saying an away crew member is working one departure all the
   same (`crew_away_acknowledgements`, issue #2678), tapped on Today's `crew_away` row. Per crew
   assignment, and only while the person is away on a day the departure meets; never said by the
@@ -2431,8 +2436,8 @@
   crew dock time (the shop's crew lead, or an earlier shift of their own still running at it); with
   no crew lead set and no earlier shift it reads "Divers at the dock 6:30 AM · leaves 7:00 AM",
   because the divers' call is not the crew's (`crewCallAt` in `src/lib/boarding/dock-call.ts`). A call on
-  an earlier day than the departure names its own weekday. The window is tomorrow and the six days after it in the shop's zone;
-  today's boat is already badged on the spine, including one that has already sailed. Shown to any
+  an earlier day than the departure names its own weekday. The window is what is left of today and the seven days after it in the shop's zone;
+  today's boat is badged on the spine too, and one that has left is only there. Shown to any
   reader with a crew assignment, whatever their role, at a shop that plans its crew
   (`shops.crew_schedule_enabled`), less the sessions "Your sessions" already lists (fourth review
   item 14); absent for a reader rostered on nothing. Read in `src/features/crew-and-boats/crew-week.ts`, drawn by

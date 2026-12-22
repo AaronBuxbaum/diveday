@@ -132,6 +132,25 @@ describe("the medical alerts' words on a device copy", () => {
     ]);
   });
 
+  describe("a later save that brings no words for a diver", () => {
+    const CAPTAIN = { ...DIVEMASTER, personId: "77777777-7777-7777-7777-777777777777" };
+
+    it("keeps the words the same person already saved", async () => {
+      await saveOfflineManifest(payloadFor(TRIP));
+      await saveOfflineMedicalAlerts(TRIP, { [ALERTED]: WORDS }, DIVEMASTER);
+      const saved = await saveOfflineMedicalAlerts(TRIP, {}, DIVEMASTER);
+      expect(words(saved)?.[0]?.text).toBe(ALERT);
+    });
+
+    it("drops the words another person saved", async () => {
+      await saveOfflineManifest(payloadFor(TRIP));
+      await saveOfflineMedicalAlerts(TRIP, { [ALERTED]: WORDS }, DIVEMASTER);
+      const saved = await saveOfflineMedicalAlerts(TRIP, {}, CAPTAIN);
+      expect(words(saved)?.[0]).toEqual({ release: RELEASE });
+      expect(saved?.medicalAlertsSavedBy).toBeUndefined();
+    });
+  });
+
   it("has nothing to put words on before the copy exists", async () => {
     expect(await saveOfflineMedicalAlerts(TRIP, { [ALERTED]: WORDS }, DIVEMASTER)).toBeNull();
     expect(await loadOfflineManifest(TRIP)).toBeNull();
@@ -159,7 +178,6 @@ describe("the medical alerts' words on a device copy", () => {
   it("drops the saved words on a background refresh once the viewer may no longer hold them (security review 2, L3)", async () => {
     await saveOfflineManifest(payloadFor(TRIP));
     await saveOfflineMedicalAlerts(TRIP, { [ALERTED]: WORDS }, DIVEMASTER);
-    // Still on the crew: the refresh keeps them.
     const crewing = { payloads: [], mayHoldMedicalAlertWords: { [TRIP]: true } };
     const kept = await saveOfflineManifest(payloadFor(TRIP), {
       keepMedicalAlertWords: offlineManifestMayHoldMedicalAlertWords(crewing, TRIP),
@@ -222,7 +240,6 @@ describe("the medical alerts' words on a device copy", () => {
     expect(JSON.stringify(copies)).not.toContain("EpiPen");
     for (const copy of copies) {
       expect(copy.medicalAlertsSavedBy).toBeUndefined();
-      // The fact stays, so the chip still shows.
       expect(words(copy)).toEqual([{ release: RELEASE }, undefined]);
       expect(copy.snapshot.manifests[0]?.divers[0]?.emergencyContactPhone).toBe("+1-305-555-0100");
     }
@@ -252,7 +269,6 @@ describe("the medical alerts' words on a device copy", () => {
   it("is what signing out runs (`forgetThisDevice`, both sign-out doors and the sign-in page)", async () => {
     await saveOfflineManifest(payloadFor(TRIP));
     await saveOfflineMedicalAlerts(TRIP, { [ALERTED]: WORDS }, DIVEMASTER);
-    // Awaitable (security review 2, L4): both sign-out doors wait for it.
     await forgetThisDevice();
     expect((await loadOfflineManifest(TRIP))?.medicalAlertsSavedBy).toBeUndefined();
     expect(JSON.stringify(await loadOfflineManifest(TRIP))).not.toContain("EpiPen");

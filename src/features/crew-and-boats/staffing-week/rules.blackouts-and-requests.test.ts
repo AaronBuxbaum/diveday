@@ -311,4 +311,40 @@ describe("blackouts and requests", () => {
     // session is still short.
     expect(place("over_intro_ratio", askOn({ state: "approved" }))).toBe(false);
   });
+
+  it("gives an approval somebody's place only when the asker can do that job", () => {
+    const captain = {
+      personId: "rae",
+      fullName: "Rae Cole",
+      tripRole: "captain" as const,
+      shopRoles: ["captain"],
+    };
+    const guide = {
+      personId: "kit",
+      fullName: "Kit Ono",
+      tripRole: "divemaster" as const,
+      shopRoles: ["divemaster"],
+    };
+    const place = (
+      gap: StaffGapCode,
+      roles: string[],
+      inWaterRole: CrewAssignmentRequest["inWaterRole"],
+    ) => {
+      const ask = askOn({ inWaterRole });
+      return staffWeek({
+        people: [{ ...KEIKO, personId: ask.personId, roles }],
+        gaps: [{ ...GAP, gap, cover: [captain, guide] }],
+        weekStart: MONDAY,
+        timeZone: TZ,
+        today: THURSDAY,
+        now: BEFORE,
+        requests: [ask],
+      }).gapDays.flatMap((day) => day.gaps)[0]?.requests[0]?.takesPlaceOf?.personId;
+    };
+    expect(place("cover_needed", ["captain"], "none")).toBe("rae");
+    expect(place("cover_needed", ["divemaster"], "certified_assistant")).toBe("kit");
+    expect(place("no_instructor", ["captain"], "none")).toBe("rae");
+    expect(place("no_instructor", ["instructor", "captain"], "instructor")).toBeUndefined();
+    expect(place("cover_needed", ["staff"], "none")).toBeUndefined();
+  });
 });

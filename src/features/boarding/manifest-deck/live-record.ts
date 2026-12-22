@@ -11,7 +11,7 @@ import type { OfflineRecordReceipt } from "./controls";
 import { type OfflineStatement, queueRollCallOnPhone } from "./queue-roll-call";
 import type { RollCallAction, RollCallResult } from "./roll-call-answer";
 
-export const LIVE_ANSWER_MS = 6000;
+const LIVE_ANSWER_MS = 6000;
 
 export type LiveRefusal = Extract<RollCallResult, { ok: false }>["reason"];
 
@@ -47,7 +47,7 @@ export function liveRollCallForm(tap: LiveTap): FormData {
   if (context) {
     set("observedEvidenceIds", JSON.stringify(tap.observedEvidenceIds));
     set("meetingDay", String(context.meetingDay));
-    if (context.liveRecountProof) set("liveRecountProof", JSON.stringify(context.liveRecountProof));
+    set("liveRecountProof", JSON.stringify(context.liveRecountProof));
   }
   set("reconcilesEvidence", String(statement.reconcilesEvidence === true));
   if (statement.status !== "cleared") set("observedAt", tap.observedAt);
@@ -111,6 +111,7 @@ export async function recordLiveTap(tap: LiveTap, heard: HeardLater): Promise<Ke
       });
   const receipt: OfflineRecordReceipt = {
     ok: true,
+    // mutation-ok: a typed time is a full instant, never an empty string
     observedAt: kept?.ok ? kept.event.occurredAt : (tap.observedAt ?? nowDate().toISOString()),
     eventId: clientEventId,
     pending: true,
@@ -147,8 +148,8 @@ export async function recordLiveTap(tap: LiveTap, heard: HeardLater): Promise<Ke
     return receipt;
   }
   if (answer?.ok)
-    return { ...receipt, observedAt: answer.observedAt ?? receipt.observedAt, pending: false };
-  const reason = answer?.reason ?? "error";
+    return { ...receipt, observedAt: answer.observedAt || receipt.observedAt, pending: false };
+  const reason = answer?.reason || "error";
   if (reason !== "unanswered") return { ok: false, reason };
   if (kept?.ok) {
     void requestBackgroundFlush();

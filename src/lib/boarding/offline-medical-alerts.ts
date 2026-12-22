@@ -17,11 +17,11 @@ export function withMedicalAlertWords(
     divers: manifest.divers.map((diver) => {
       if (!diver.medicalAlert) return diver;
       const { release } = diver.medicalAlert;
-      const saved = Object.hasOwn(words, diver.bookingId) ? words[diver.bookingId] : undefined;
+      const saved = words[diver.bookingId];
       return {
         ...diver,
         medicalAlert: {
-          ...(release ? { release } : {}),
+          release,
           ...(saved?.text ? { text: saved.text, textRelease: saved.release } : {}),
         },
       };
@@ -36,7 +36,7 @@ export function medicalAlertWordsOf(
   for (const manifest of manifests) {
     for (const { bookingId, medicalAlert } of manifest.divers) {
       if (medicalAlert?.text)
-        words[bookingId] = { text: medicalAlert.text, release: medicalAlert.textRelease ?? "" };
+        words[bookingId] = { text: medicalAlert.text, release: medicalAlert.textRelease || "" };
     }
   }
   return words;

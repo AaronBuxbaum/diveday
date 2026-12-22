@@ -95,6 +95,7 @@ export type CrewedSessionSummary = {
   booked: number;
   ready: number;
   blocked: number;
+  coverAsked?: boolean;
   /** The reader's own days away this session meets on (`crewAwayByTrip`); optional, so absent reads as not away. */
   away?: AvailabilityBlock[];
 };

@@ -45,7 +45,7 @@ export function DeckDiverRow({
     statusLine,
   } = offlineDiverRowFacts(diver, index, view, controls);
   const live = controls.live?.people[diver.bookingId];
-  const closed = expired || controls.live?.closed === true;
+  const closed = expired || controls.live?.closed;
   const warningDate = (day: string) => formatCalendarDate(day, locale);
   return (
     <li
@@ -146,7 +146,7 @@ export function DeckDiverRow({
             )}
           </span>
         </summary>
-        {live?.facts ?? (
+        {live?.facts || (
           <div className="mb-1 grid gap-2 rounded-inset border border-border/70 bg-surface-sunken/50 p-3 text-base">
             {/* Never judges whether the team is split. */}
             {diver.buddyTeamNames && diver.buddyTeamNames.length > 0 ? (

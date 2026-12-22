@@ -12,8 +12,9 @@ import {
   isSameCalendarDay,
 } from "@/lib/time/format";
 import { addCalendarDays, shopDayBounds, utcToWallTime, wallTimeToUtc } from "@/lib/time/zoned";
+import { CantMakeItControl, CoverAskedLine } from "./CantMakeItControl";
 
-/** Tomorrow and the six days after it: the week a crew member checks the night before. */
+/** What is left of today, then the seven days after it. */
 const WEEK_DAYS = 7;
 
 /**
@@ -42,8 +43,8 @@ export async function YourWeek({
   /** Departures the page already lists for this reader ("Your sessions"), said once. */
   listedTripIds: readonly string[];
 }) {
-  const from = shopDayBounds(now, timeZone).to;
-  const wall = utcToWallTime(from, timeZone);
+  const from = now;
+  const wall = utcToWallTime(shopDayBounds(now, timeZone).to, timeZone);
   const to = wallTimeToUtc(addCalendarDays({ ...wall, hour: 0, minute: 0 }, WEEK_DAYS), timeZone);
   const lines = await crewWeekFor(db, {
     shopId,
@@ -108,6 +109,15 @@ export function YourWeekList({
               key={line.tripId}
               href={`/shop/${shopSlug}/trips/${line.tripId}`}
               linkLabel={t("today.yourWeek.openTrip", { title: line.title })}
+              stacked
+              trailing={
+                <CantMakeItControl
+                  tripId={line.tripId}
+                  title={line.title}
+                  asked={line.coverAsked}
+                  t={t}
+                />
+              }
             >
               <div className="min-w-0">
                 <p className="font-medium break-words">
@@ -116,7 +126,8 @@ export function YourWeekList({
                 <p className="mt-0.5 text-sm text-muted tabular-nums">
                   {`${formatShortDate(line.startsAt, locale, timeZone)}\u00a0· ${when}\u00a0· ${role}`}
                 </p>
-                {line.gap ? (
+                {line.coverAsked ? <CoverAskedLine t={t} /> : null}
+                {line.gap && !(line.coverAsked && line.gap === "cover_needed") ? (
                   <p
                     className={`mt-1 text-sm font-medium ${
                       GAP_TONE[line.gap] === "warning" ? "text-warning-strong" : "text-muted"

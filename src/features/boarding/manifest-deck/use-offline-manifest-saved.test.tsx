@@ -64,6 +64,22 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+describe("useOfflineManifestSaved on opening", () => {
+  it("reads this phone's copy at once when no screen around it does", async () => {
+    const mine = copyFor("trip-1");
+    load.mockResolvedValue(mine);
+    const { result } = renderHook(() => useOfflineManifestSaved("trip-1", vi.fn(), true));
+    await settle();
+    expect(result.current.saved).toBe(mine);
+  });
+
+  it("leaves the first read to the screen that manages the copy", async () => {
+    mount();
+    await settle();
+    expect(load).not.toHaveBeenCalled();
+  });
+});
+
 describe("useOfflineManifestSaved's own writes", () => {
   it("shows a copy of this trip and refuses another trip's", () => {
     const { result } = mount();

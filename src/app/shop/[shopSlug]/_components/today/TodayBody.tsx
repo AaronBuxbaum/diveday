@@ -81,6 +81,7 @@ const EVENING_NOTICES: EveningNoticeMap = {
   "crew-photo-failed": { key: "closeout.notice.crewPhotoFailed", tone: "danger" },
   // Where the owner-only departure log lands everyone else.
   "log-not-authorized": { key: "incidentExport.ownerOnlyNotice", tone: "neutral" },
+  "cover-closed": { key: "staffing.notice.coverClosed", tone: "warning" },
   invalid: { key: "closeout.notice.invalid", tone: "danger" },
   // Telling this reader that the person id they reached is not in their own
   // shop is not a cross-tenant oracle: it confirms membership nowhere else.
@@ -396,6 +397,8 @@ export async function TodayBody({
                   sessions={crewedSessions}
                   shopSlug={shopSlug}
                   timeZone={shop.timezone}
+                  now={now}
+                  canAskForCover={shop.crewScheduleEnabled}
                 />
               ) : null,
             // **The spine's leading group, on the one morning it exists** (ADR

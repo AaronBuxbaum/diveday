@@ -72,7 +72,7 @@ export function DeckCrewRows({
             // Hoisted so the guard narrows it for both handlers.
             const crewPersonId = member.id;
             const live = controls.live?.people[crewPersonId];
-            const closed = expired || !crewPersonId || controls.live?.closed === true;
+            const closed = expired || !crewPersonId || controls.live?.closed;
             const crewRowState = rollCallRowState(checkpoint, member.state);
             const missingCrew = crewRowState.notBackAboard;
             const crewTone = rollCallRecordedTone(crewRowState);

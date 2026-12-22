@@ -389,10 +389,8 @@ function buddyErrorCode(reason: BuddyTeamRefusal): string {
 /** A roll-call tap that did not stick, for any reason the crew cannot act on. */
 const rollCallError = (): RollCallResult => ({ ok: false, reason: "error" });
 
-/** The write threw, so nobody knows whether it landed: the phone keeps the tap and sends it again. */
 const rollCallUnanswered = (): RollCallResult => ({ ok: false, reason: "unanswered" });
 
-/** Read after the tap committed, for `offlineEventInCopy`; without it the tap still stands. */
 async function revisionAfterTap(
   ctx: ActionContext,
   tripId: string,

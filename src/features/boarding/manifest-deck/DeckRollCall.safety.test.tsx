@@ -91,6 +91,28 @@ it("shows the pending count once and omits redundant normal saved-copy prose", (
   expect(screen.getByText(ctx.t("manifest.deck.copyCaveat"))).toBeVisible();
 });
 
+it("says the other phones are behind once, in the waiting line, on a saved copy", () => {
+  const copy = savedCopy();
+  copy.events = [
+    {
+      bookingId: "b-priya",
+      status: "boarded",
+      clientEventId: "mark-1",
+      tripId: "trip-1",
+      checkpoint: "departure",
+      snapshotId: copy.snapshot.snapshotId,
+      snapshotSavedAt: copy.snapshot.savedAt,
+      occurredAt: copy.snapshot.savedAt,
+      syncStatus: "pending",
+    },
+  ];
+  const view = offlineTripView(withSavedEnvelope(copy), "departure");
+  if (!view) throw new Error("expected saved departure");
+  const ctx = controls();
+  render(<DeckRollCall view={view} controls={ctx} details={null} />);
+  expect(screen.getAllByText(ctx.t("manifest.deck.otherPhonesLater"))).toHaveLength(1);
+});
+
 it("preserves unanswered, stale and actual device-failure notices", () => {
   const view = { ...derived(() => {}), freshness: "stale" as const };
   const ctx = {

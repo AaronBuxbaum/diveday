@@ -21,6 +21,7 @@ import {
   sortStationRows,
   spineJobCount,
   type TodayAction,
+  weekBoatsNeedingCover,
   weekCrewAway,
 } from "@/features/day/today";
 import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
@@ -651,6 +652,7 @@ export function DaySpine({ context }: { context: DaySpineContext }) {
               panelClass={HORIZON_PANEL_CLASS}
               jobs={spine.week.jobs}
               crewAway={weekCrewAway(spine.week.rows)}
+              needCover={weekBoatsNeedingCover(spine.week.rows)}
               t={t}
             >
               <StationRows rows={spine.week.rows} controls={controls} />

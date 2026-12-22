@@ -22,6 +22,7 @@ export type CrewWeekLine = {
    * shares (`getStaffingView`'s `gapTrips`), or null when nothing is short.
    */
   gap: StaffGapCode | null;
+  coverAsked: boolean;
   /**
    * When to be at the dock, and whose time it is: the shop's crew
    * time (H-20261022-crew-arrive-before-divers), else the divers' dock call, unless a shift of this person's
@@ -64,6 +65,7 @@ export async function crewWeekFor(
       startsAt: trips.startsAt,
       boatName: boats.name,
       tripRole: tripAssignments.tripRole,
+      coverAskedAt: tripAssignments.coverAskedAt,
     })
     .from(trips)
     .innerJoin(
@@ -109,8 +111,9 @@ export async function crewWeekFor(
       ),
   ]);
   const gaps = new Map(gapTrips.map((trip) => [trip.tripId, trip.gap]));
-  return rows.map((row) => ({
+  return rows.map(({ coverAskedAt, ...row }) => ({
     ...row,
+    coverAsked: coverAskedAt !== null,
     gap: gaps.get(row.tripId) ?? null,
     crewCall: crewCallAt(
       row.startsAt,

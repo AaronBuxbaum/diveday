@@ -22,7 +22,7 @@ trip_series_skips.csv 1 rows 07cb44cb77d674e3 [series_id,series_title,occurrence
 trip_schedule_days.csv 83 rows 30589d0e6e9b85e7 [trip_id,trip_title,day_number,starts_at,ends_at]
 trip_dives.csv 251 rows 42d5f0cfeed5dd77 [trip_id,trip_title,dive_number,title,dive_site_id,dive_site_name,description,travel_minutes]
 trip_requirements.csv 122 rows 2f4d5df6036f637f [trip_id,trip_title,trip_starts_at,requires_waiver,minimum_certification_level,minimum_certification_is_default,required_specialties,requires_nitrox,requires_payment,updated_at]
-trip_assignments.csv 285 rows 2ea8ece9817467f0 [trip_id,trip_title,trip_starts_at,person_id,person_name,roles,trip_role,assigned_by_person_id,assigned_by_name,training_plan_instructor_person_id,training_plan_by_person_id,training_plan_at]
+trip_assignments.csv 285 rows 5fc9360be1cd7b06 [trip_id,trip_title,trip_starts_at,person_id,person_name,roles,trip_role,assigned_by_person_id,assigned_by_name,training_plan_instructor_person_id,training_plan_by_person_id,training_plan_at,cover_asked_at]
 staff_shifts.csv 325 rows 554f303637682571 [id,person_id,person_name,starts_at,ends_at,note,created_by_person_id,created_by_name,created_at]
 crew_availability_blocks.csv 12 rows 7728dd01293e388b [id,person_id,person_name,starts_on,ends_on,note,status,decided_by_person_id,decided_at,decision_note,created_by_person_id,created_by_name,created_at]
 crew_away_acknowledgements.csv 0 rows 3241465faae3b7ea [id,trip_id,trip_title,person_id,person_name,acknowledged_by_person_id,acknowledged_by_name,created_at,deleted_at,cleared_by_person_id,cleared_by_name]

@@ -10,7 +10,11 @@ import {
   crewRequestRefusal,
   overlappingBlocks,
 } from "@/lib/crew-and-boats/crew-requests";
-import type { InWaterCrewCount } from "@/lib/crew-and-boats/crew-roles";
+import {
+  canTakePlaceOf,
+  type InWaterCrewCount,
+  type TripCrewAssignment,
+} from "@/lib/crew-and-boats/crew-roles";
 import { weekDates } from "@/lib/crew-and-boats/week-board";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import {
@@ -91,7 +95,8 @@ export type StaffGapCode =
   // training dive or sign anybody off. One row, both facts.
   | "uncrewed_course"
   | "uncrewed_departure"
-  | "crew_below_target";
+  | "crew_below_target"
+  | "cover_needed";
 
 /**
  * How loudly a gap is drawn — Today's own tone for the same code
@@ -111,6 +116,7 @@ export const GAP_TONE: Record<StaffGapCode, "warning" | "neutral"> = {
   over_ratio_instructor: "warning",
   uncrewed_course: "warning",
   uncrewed_departure: "warning",
+  cover_needed: "warning",
   crew_below_target: "neutral",
 };
 
@@ -199,6 +205,19 @@ export function crewGapFor(input: {
   return decided(ratioGap.code === "none" ? null : "crew_below_target");
 }
 
+export function gapWithCover(gap: StaffGapCode | null, askedForCover: number): StaffGapCode | null {
+  return askedForCover > 0 && (gap === null || gap === "crew_below_target") ? "cover_needed" : gap;
+}
+
+function placeTakenBy(
+  request: CrewAssignmentRequest,
+  gap: WeekGap,
+  roles: readonly string[],
+): GapCover | undefined {
+  const fillsTheOtherGap = gap.gap !== "cover_needed" && request.inWaterRole !== "none";
+  return fillsTheOtherGap ? undefined : gap.cover?.find((asker) => canTakePlaceOf(asker, roles));
+}
+
 /** The gap codes only another instructor's seat closes. */
 function onlyAnInstructorCloses(code: StaffGapCode): boolean {
   return code === "over_intro_ratio" || code === "over_ratio_instructor";
@@ -234,7 +253,10 @@ export type WeekGap = {
    */
   ratingLapsed?: boolean;
   ratingUnverified?: boolean;
+  cover?: readonly GapCover[];
 };
+
+export type GapCover = TripCrewAssignment & { personId: string; fullName: string };
 
 /** Another departure the same person crews at the same hours as this one. */
 type CrewClash = { tripId: string; title: string };
@@ -356,6 +378,7 @@ export type PlacedGap = PlacedTrip & {
    */
   ratingLapsed: boolean;
   ratingUnverified?: boolean;
+  cover: readonly GapCover[];
   requests: readonly PlacedGapRequest[];
   viewerMayRequest: boolean;
   /**
@@ -381,6 +404,7 @@ export type PlacedGap = PlacedTrip & {
 type PlacedGapRequest = CrewAssignmentRequest & {
   /** Pending, on an intro-ratio gap, from somebody who is not an instructor. */
   askWontClose: boolean;
+  takesPlaceOf?: GapCover;
 };
 
 /** One person's week, before it is placed into days. */
@@ -635,6 +659,7 @@ export function staffWeek(input: {
     isPast: date < input.today,
   }));
 
+  const rolesByPerson = new Map(input.people.map((person) => [person.personId, person.roles]));
   const people: StaffWeekPerson[] = input.people.map((person) => {
     const shiftsByDay = new Map<CalendarDate, WeekShift[]>();
     for (const shift of person.shifts) {
@@ -734,6 +759,7 @@ export function staffWeek(input: {
         gap: gap.gap,
         ratingLapsed: gap.ratingLapsed ?? false,
         ...(gap.ratingUnverified ? { ratingUnverified: true } : {}),
+        cover: gap.cover ?? [],
         // The same fact the reader's own line states, said to the person who
         // can act on it: a pending ask from somebody who is not an instructor
         // does not move an intro session's instructor-to-student cap. Only
@@ -745,6 +771,7 @@ export function staffWeek(input: {
             request.state === "pending" &&
             onlyAnInstructorCloses(gap.gap) &&
             request.inWaterRole !== "instructor",
+          takesPlaceOf: placeTakenBy(request, gap, rolesByPerson.get(request.personId) ?? []),
         })),
         viewerMayRequest,
         viewerAskWontClose,

@@ -150,6 +150,7 @@ describe("the supervision count reads recorded ratings (issue #1853)", () => {
       instructorCount: 1,
       assistantCount: 0,
       roster: { instructorCount: 1, assistantCount: 0 },
+      cover: [],
       lapsed: [],
     });
 
@@ -161,6 +162,7 @@ describe("the supervision count reads recorded ratings (issue #1853)", () => {
       instructorCount: 0,
       assistantCount: 0,
       roster: { instructorCount: 1, assistantCount: 0 },
+      cover: [],
       lapsed: [{ personId: keiko, fullName: "Keiko Tanaka", lost: "instructor" }],
     });
   });
@@ -251,6 +253,7 @@ describe("the supervision count reads recorded ratings (issue #1853)", () => {
       instructorCount: 2,
       assistantCount: 0,
       roster: { instructorCount: 2, assistantCount: 0 },
+      cover: [],
       lapsed: [],
     });
   });
@@ -268,6 +271,7 @@ describe("the supervision count reads recorded ratings (issue #1853)", () => {
       instructorCount: 1,
       assistantCount: 0,
       roster: { instructorCount: 2, assistantCount: 0 },
+      cover: [],
       lapsed: [{ personId: lapsed, fullName: "Bo Lapsed", lost: "instructor" }],
     });
   });

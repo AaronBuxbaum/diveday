@@ -15,6 +15,8 @@ export type {
 export {
   crewGapFor,
   GAP_TONE,
+  type GapCover,
+  gapWithCover,
   personWeekTotals,
   staffWeek,
 } from "./rules";

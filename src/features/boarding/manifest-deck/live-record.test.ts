@@ -13,13 +13,7 @@ import { requestBackgroundFlush } from "@/lib/boarding/background-flush";
 import type { OfflineRollCallEvent } from "@/lib/boarding/offline-manifests";
 import { callArgs } from "@/test/mock-calls";
 import { withRefreshedSyncFrame } from "@/test/offline-sync-frame";
-import {
-  LIVE_ANSWER_MS,
-  type LiveTap,
-  liveObservedEvidence,
-  liveRollCallForm,
-  recordLiveTap,
-} from "./live-record";
+import { type LiveTap, liveObservedEvidence, liveRollCallForm, recordLiveTap } from "./live-record";
 import type { RollCallAction, RollCallResult } from "./roll-call-answer";
 
 vi.mock("@/lib/boarding/background-flush", () => ({ requestBackgroundFlush: vi.fn() }));
@@ -117,6 +111,31 @@ describe("a tap DiveDay answers", () => {
     },
   );
 
+  it("reads an answer that says nothing as an error", async () => {
+    expect(await recordLiveTap(tap(answering(null)), heard)).toEqual({
+      ok: false,
+      reason: "error",
+    });
+  });
+
+  it("waits as long as it takes on a phone that could not keep the tap", async () => {
+    let settle: (value: RollCallResult) => void = () => {};
+    const { promise: asked, resolve: heardAsk } = Promise.withResolvers<void>();
+    const action: RollCallAction = () => {
+      heardAsk();
+      return new Promise((resolve) => {
+        settle = resolve;
+      });
+    };
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const outcome = recordLiveTap(tap(action), heard);
+    await asked;
+    vi.advanceTimersByTime(60_000);
+    vi.useRealTimers();
+    settle({ ok: false, reason: "boat_full" });
+    expect(await outcome).toEqual({ ok: false, reason: "boat_full" });
+  });
+
   it("still records on a phone that holds no copy of the trip", async () => {
     const action = answering({ ok: true, eventId: "server-1", status: "boarded" });
     expect(await recordLiveTap(tap(action), heard)).toMatchObject({ ok: true, pending: false });
@@ -170,17 +189,22 @@ describe("a tap DiveDay answers late", () => {
   async function late(answer: RollCallResult) {
     await saveOfflineManifest(payload);
     let settle: (value: RollCallResult) => void = () => {};
-    const asked = vi.fn();
+    const { promise: asked, resolve: heardAsk } = Promise.withResolvers<void>();
     const action: RollCallAction = () => {
-      asked();
+      heardAsk();
       return new Promise((resolve) => {
         settle = resolve;
       });
     };
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const outcome = recordLiveTap(tap(action), heard);
-    await vi.waitFor(() => expect(asked).toHaveBeenCalled());
-    vi.advanceTimersByTime(LIVE_ANSWER_MS);
+    const moved = vi.fn();
+    void outcome.then(moved);
+    await asked;
+    vi.advanceTimersByTime(5_999);
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(moved).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
     const receipt = await outcome;
     vi.useRealTimers();
     settle(answer);
