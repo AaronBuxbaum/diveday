@@ -8,6 +8,7 @@ import { issueAccountToken } from "@/db/accounts/account-tokens";
 import { getAuth } from "@/db/accounts/auth";
 import { getDb } from "@/db/client";
 import { sendNotification } from "@/db/messages/notifications";
+import { recovered } from "@/features/platform/action-failure";
 import { readForm } from "@/features/platform/form-parse";
 import { definePublicAction } from "@/features/platform/public-action";
 import { go, type TokenLanding } from "@/features/platform/token-action";
@@ -202,30 +203,34 @@ export const onboardAction = definePublicAction({
             });
             return null;
           });
-          await sendNotification(db, {
-            kind: "welcome",
-            userAccountId: accountId,
-            shopId,
-            to: ownerEmail.toLowerCase(),
-            locale,
-            ownerName,
-            shopName,
-            signInUrl: new URL("/sign-in", `${origin}/`).toString(),
-          }).catch(() => ({ status: "failed" as const }));
-          if (issued) {
-            await sendNotification(db, {
-              kind: "address_confirmation",
-              purpose: "account",
+          await recovered("welcome_email", null, () =>
+            sendNotification(db, {
+              kind: "welcome",
               userAccountId: accountId,
-              tokenId: issued.tokenId,
               shopId,
               to: ownerEmail.toLowerCase(),
               locale,
               ownerName,
-              confirmUrl: new URL(verifyAccountLinkPath(issued.token), `${origin}/`).toString(),
-              expiresAt: issued.expiresAt,
-              timezone,
-            }).catch(() => ({ status: "failed" as const }));
+              shopName,
+              signInUrl: new URL("/sign-in", `${origin}/`).toString(),
+            }),
+          );
+          if (issued) {
+            await recovered("address_confirmation_email", null, () =>
+              sendNotification(db, {
+                kind: "address_confirmation",
+                purpose: "account",
+                userAccountId: accountId,
+                tokenId: issued.tokenId,
+                shopId,
+                to: ownerEmail.toLowerCase(),
+                locale,
+                ownerName,
+                confirmUrl: new URL(verifyAccountLinkPath(issued.token), `${origin}/`).toString(),
+                expiresAt: issued.expiresAt,
+                timezone,
+              }),
+            );
           }
         });
       }

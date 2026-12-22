@@ -3,13 +3,18 @@ import type { DiveDaySession } from "@/db/accounts/auth";
 import { cookieJar } from "./next-headers";
 
 export class Redirected extends Error {
+  readonly digest: string;
+
   constructor(readonly to: string) {
     super(`REDIRECT:${to}`);
     this.name = "Redirected";
+    this.digest = `NEXT_REDIRECT;replace;${to};307;`;
   }
 }
 
 export class NotFound extends Error {
+  readonly digest = "NEXT_HTTP_ERROR_FALLBACK;404";
+
   constructor() {
     super("NOT_FOUND");
     this.name = "NotFound";

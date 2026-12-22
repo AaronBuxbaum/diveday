@@ -25,6 +25,7 @@ import {
   setStaffLanguages,
   setStaffRoles,
 } from "@/features/accounts/staff-accounts";
+import { recovered } from "@/features/platform/action-failure";
 import { formValue, text } from "@/features/platform/form-parse";
 import { defineAction, land, reasonNotice } from "@/features/platform/server-action";
 import { toDiverLocale } from "@/i18n/settings";
@@ -125,22 +126,24 @@ async function sendInviteEmail(input: {
   });
   if (!issued) return;
   after(async () => {
-    await sendNotification(await getDb(), {
-      kind: "staff_invite",
-      userAccountId: input.userAccountId,
-      tokenId: issued.tokenId,
-      shopId: input.shopId,
-      to: input.to,
-      locale: toDiverLocale(input.locale),
-      inviteeName: input.inviteeName,
-      shopName: input.shopName,
-      inviterName: input.inviterName,
-      // In the invitee's language, the one the rest of the email is written in.
-      roleLabels: staffRoleLabels(staffTranslator(input.locale), input.roles),
-      inviteUrl: new URL(inviteLinkPath(issued.token), `${origin}/`).toString(),
-      expiresAt: issued.expiresAt,
-      timezone: input.timezone,
-    }).catch(() => ({ status: "failed" as const }));
+    await recovered("staff_invite_email", null, async () =>
+      sendNotification(await getDb(), {
+        kind: "staff_invite",
+        userAccountId: input.userAccountId,
+        tokenId: issued.tokenId,
+        shopId: input.shopId,
+        to: input.to,
+        locale: toDiverLocale(input.locale),
+        inviteeName: input.inviteeName,
+        shopName: input.shopName,
+        inviterName: input.inviterName,
+        // In the invitee's language, the one the rest of the email is written in.
+        roleLabels: staffRoleLabels(staffTranslator(input.locale), input.roles),
+        inviteUrl: new URL(inviteLinkPath(issued.token), `${origin}/`).toString(),
+        expiresAt: issued.expiresAt,
+        timezone: input.timezone,
+      }),
+    );
   });
 }
 
