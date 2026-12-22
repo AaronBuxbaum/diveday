@@ -12,6 +12,7 @@ import {
   ORDER_STATUSES,
 } from "@/features/money/orders-index";
 import { requestLocale } from "@/i18n/request";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { ORDER_STATUS_TABLE } from "@/lib/money/order-status";
 import { noticeFromParam } from "@/lib/platform/staff-notices";
@@ -21,7 +22,8 @@ import type { StaffPageBodyProps } from "../_components/declare-staff-page";
 import { StaffListPagination } from "../_components/StaffListPagination";
 import { StaffSectionTabs } from "../_components/StaffSectionTabs";
 import { ImportedHistoryTable } from "./_components/ImportedHistoryTable";
-import { newOrderDoorFor, OrdersAddPanel } from "./_components/NewOrderPanel";
+import { newOrderDoorFor } from "./_components/NewOrderPanel";
+import { OrdersAddPanel } from "./_components/OrdersAddPanel";
 import { InvoiceDoor, OrdersHeader } from "./_components/OrdersHeader";
 import { OrdersLedger } from "./_components/OrdersLedger";
 import { OrdersSeatLines } from "./_components/OrdersSeatLines";
@@ -37,6 +39,8 @@ import { orderLedgerDays } from "./_lib/order-ledger-days";
 import { ORDERS_INDEX_NOTICES as NOTICES } from "./_lib/orders-index-notices";
 import type { OrdersSearch } from "./_lib/orders-search";
 import { type OrdersHrefOverrides, orderIndexFilter, ordersIndexHref } from "./order-index-filter";
+
+const TOOLBAR_WORDS = ["orders.index.filters", "orders.index.pagination.total"] as const;
 
 /** The day ledger groups orders with the date, count and currency-specific
  * subtotal in each header; imported history remains a separate disclosure. */
@@ -206,36 +210,26 @@ export async function OrdersIndexPageBody({
       {canExportOrders ? <OwedLine db={db} shop={shop} locale={locale} t={t} /> : null}
 
       {showToolbar ? (
-        <OrdersToolbar
-          q={trimmedQuery ?? ""}
-          status={statusFilter ?? ""}
-          range={selectedRange}
-          from={from ?? ""}
-          to={to ?? ""}
-          personId={personFilter}
-          tripId={tripFilter}
-          clearHref={hasFilters ? clearHref : undefined}
-          copy={{
-            searchLabel: t("orders.index.filters.searchLabel"),
-            searchPlaceholder: t("orders.index.filters.searchPlaceholder"),
-            statusLabel: t("orders.index.filters.statusLabel"),
-            statusAll: t("orders.index.filters.statusAll"),
-            statuses: ORDER_STATUSES.map((value) => ({
+        <StaffIntlProvider locale={locale} timeZone={shop.timezone} namespaces={TOOLBAR_WORDS}>
+          <OrdersToolbar
+            q={trimmedQuery ?? ""}
+            status={statusFilter ?? ""}
+            range={selectedRange}
+            from={from ?? ""}
+            to={to ?? ""}
+            personId={personFilter}
+            tripId={tripFilter}
+            clearHref={hasFilters ? clearHref : undefined}
+            statuses={ORDER_STATUSES.map((value) => ({
               value,
               label: ORDER_STATUS_TABLE[value]?.labelKey
                 ? t(ORDER_STATUS_TABLE[value].labelKey)
                 : value,
-            })),
-            rangeLabel: t("orders.index.filters.rangeLabel"),
-            rangeRecent: t("orders.index.filters.rangeRecent", { days: ORDER_DEFAULT_RANGE_DAYS }),
-            rangeAll: t("orders.index.filters.rangeAll"),
-            rangeCustom: t("orders.index.filters.rangeCustom"),
-            fromLabel: t("orders.index.filters.fromLabel"),
-            toLabel: t("orders.index.filters.toLabel"),
-            clear: t("orders.index.filters.clear"),
-            count: t("orders.index.pagination.total", { count: orderPage.total }),
-          }}
-        />
+            }))}
+            recentDays={ORDER_DEFAULT_RANGE_DAYS}
+            total={orderPage.total}
+          />
+        </StaffIntlProvider>
       ) : null}
 
       {personFilter && filteredPersonName ? (

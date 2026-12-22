@@ -1,4 +1,4 @@
-import { staffingGapWords } from "@/app/shop/[shopSlug]/staffing/_components/gap-words";
+import { STAFF_GAP_KEYS } from "@/app/shop/[shopSlug]/staffing/_components/gap-keys";
 import { LedgerGroup, LedgerRow } from "@/components/ui/ledger";
 import type { AppDb } from "@/db/client";
 import { type CrewWeekLine, crewWeekFor } from "@/features/crew-and-boats/crew-week";
@@ -75,7 +75,6 @@ export function YourWeekList({
   locale: string;
   t: StaffTranslator;
 }) {
-  const gapWords = staffingGapWords(t);
   return (
     <LedgerGroup
       as="h2"
@@ -123,7 +122,7 @@ export function YourWeekList({
                       GAP_TONE[line.gap] === "warning" ? "text-warning-strong" : "text-muted"
                     }`}
                   >
-                    {gapWords[line.gap]}
+                    {t(STAFF_GAP_KEYS[line.gap])}
                   </p>
                 ) : null}
               </div>

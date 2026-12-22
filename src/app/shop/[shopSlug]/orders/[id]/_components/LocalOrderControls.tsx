@@ -27,21 +27,6 @@ export function LocalOrderControls({
         totalCents={order.totalCents}
         currency={order.currency}
         step={currencyFractionDigits(order.currency) === 0 ? "1" : "0.01"}
-        words={{
-          method: t("orders.localDue.method"),
-          tax: t("orders.purchase.tax"),
-          tip: t("orders.purchase.tip"),
-          reference: t("orders.localDue.reference"),
-          hint: t("orders.localDue.taxHint"),
-          optional: t("orders.new.noteHint"),
-          submit: t("orders.localDue.record"),
-          busy: t("words.busy.recording"),
-          invalid: t("orders.localDue.invalid"),
-          methods: (["cash", "card_machine", "bank_transfer", "other"] as const).map((value) => ({
-            value,
-            label: t(`orders.collection.${value}`),
-          })),
-        }}
       />
       {canManage ? (
         <form action={voidLocalOrderAction} className="mt-4">

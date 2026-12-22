@@ -1,7 +1,6 @@
 import type { PlacedTrip } from "@/features/crew-and-boats/staffing-week";
-import { fill } from "@/i18n/fill";
+import type { StaffTranslator } from "@/i18n/staff-messages";
 import { formatTime, formatTimeRange, formatWeekday } from "@/lib/time/format";
-import type { StaffingWeekWords } from "./StaffingWeek";
 
 /**
  * **What a departure's window is on this column's day.** The day it starts it
@@ -11,7 +10,7 @@ import type { StaffingWeekWords } from "./StaffingWeek";
  */
 export function windowOnThisDay(
   trip: PlacedTrip,
-  words: StaffingWeekWords,
+  t: StaffTranslator,
   locale: string,
   timeZone: string,
   shape: "range" | "start",
@@ -19,8 +18,8 @@ export function windowOnThisDay(
   if (trip.continuesFrom !== null) {
     const day = formatWeekday(trip.startsAt, locale, timeZone);
     return trip.endsThisDay
-      ? fill(words.continuedUntil, { time: formatTime(trip.endsAt, locale, timeZone), day })
-      : fill(words.continuedFrom, { day });
+      ? t("staffing.week.continuedUntil", { time: formatTime(trip.endsAt, locale, timeZone), day })
+      : t("staffing.week.continuedFrom", { day });
   }
   return shape === "range"
     ? formatTimeRange(trip.startsAt, trip.endsAt, locale, timeZone)

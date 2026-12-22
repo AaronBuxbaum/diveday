@@ -6,6 +6,7 @@ import { keptTypedKey } from "@/components/kept-typed-scope";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { ChoiceFieldset, controlClass, Field, FormStatus } from "@/components/ui/form";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { majorToMinor } from "@/lib/money/money";
 import { MAX_LINE_ITEMS_PER_ORDER } from "@/lib/money/order-limits";
 import { nowMs } from "@/lib/time/clock";
@@ -13,21 +14,6 @@ import { formatMoneyCents } from "@/lib/time/format";
 import type { InvoiceRow } from "../_lib/order-form";
 import { INVOICE_FORM, readRetainedInvoice, retainInvoice } from "../_lib/retained-invoice";
 
-export type InvoiceEditorWords = {
-  legend: string;
-  item: string;
-  kind: string;
-  description: string;
-  descriptionPlaceholder: string;
-  quantity: string;
-  unitPrice: string;
-  add: string;
-  remove: string;
-  removeAria: string;
-  subtotal: string;
-  submit: string;
-  sending: string;
-};
 const blankRow = (): InvoiceRow => ({
   kind: "other",
   description: "",
@@ -48,7 +34,6 @@ export function OrderEditor({
   scope,
   restore,
   notice,
-  words,
 }: {
   defaults: InvoiceRow[];
   bookingId: string | null;
@@ -60,8 +45,8 @@ export function OrderEditor({
   scope: string;
   restore: boolean;
   notice?: string;
-  words: InvoiceEditorWords;
 }) {
+  const t = useStaffTranslations();
   const anchor = useRef<HTMLSpanElement>(null);
   const attemptField = useRef<HTMLInputElement>(null);
   const nextId = useRef(Math.max(defaults.length, 1));
@@ -163,16 +148,16 @@ export function OrderEditor({
       <input type="hidden" name="invoiceTarget" value={target} />
       <input type="hidden" name="bookingId" value={linkedBooking} />
       <input type="hidden" name="lineItemCount" value={rows.length} />
-      <ChoiceFieldset legend={words.legend} bodyClassName="flex flex-col gap-4">
+      <ChoiceFieldset legend={t("orders.new.lineItemsLegend")} bodyClassName="flex flex-col gap-4">
         {rows.map((row, index) => (
           <fieldset
             key={row.id}
             data-invoice-row={row.id}
-            aria-label={words.item.replace("#", String(index + 1))}
+            aria-label={t("orders.new.lineItemGroup", { number: index + 1 })}
             className="min-w-0 rounded-lg border border-border p-4"
           >
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-[7rem_minmax(0,1fr)_5rem_7rem]">
-              <Field label={words.kind}>
+              <Field label={t("orders.new.lineItemKindLabel")}>
                 <select
                   name={`kind-${index}`}
                   value={row.kind}
@@ -186,19 +171,19 @@ export function OrderEditor({
                   ))}
                 </select>
               </Field>
-              <Field label={words.description}>
+              <Field label={t("orders.new.lineItemDescriptionLabel")}>
                 <input
                   type="text"
                   name={`description-${index}`}
                   required
                   value={row.description}
                   onChange={(event) => change(row.id, "description", event.currentTarget.value)}
-                  placeholder={words.descriptionPlaceholder}
+                  placeholder={t("orders.new.lineItemDescriptionPlaceholder")}
                   maxLength={200}
                   className={controlClass}
                 />
               </Field>
-              <Field label={words.quantity}>
+              <Field label={t("orders.new.quantityLabel")}>
                 <input
                   type="number"
                   name={`quantity-${index}`}
@@ -211,7 +196,7 @@ export function OrderEditor({
                   className={controlClass}
                 />
               </Field>
-              <Field label={words.unitPrice}>
+              <Field label={t("orders.new.unitPriceLabel", { currency: currency.toUpperCase() })}>
                 <input
                   type="number"
                   name={`unitAmount-${index}`}
@@ -228,7 +213,7 @@ export function OrderEditor({
             {rows.length > 1 ? (
               <button
                 type="button"
-                aria-label={words.removeAria.replace("#", String(index + 1))}
+                aria-label={t("orders.new.removeItemAria", { number: index + 1 })}
                 className={buttonClass({ variant: "link", size: "sm", className: "mt-2" })}
                 onClick={() => {
                   const remaining = rows.filter((item) => item.id !== row.id);
@@ -236,7 +221,7 @@ export function OrderEditor({
                   setRows(remaining);
                 }}
               >
-                {words.remove}
+                {t("orders.new.removeItem")}
               </button>
             ) : null}
           </fieldset>
@@ -251,15 +236,15 @@ export function OrderEditor({
             setRows((previous) => [...previous, { ...blankRow(), id }]);
           }}
         >
-          {words.add}
+          {t("orders.new.addItem")}
         </button>
       </ChoiceFieldset>
       <div className="flex flex-wrap items-center gap-3">
         <p className="me-auto tabular-nums" aria-live="polite">
-          {words.subtotal} <strong>{formatMoneyCents(subtotal, currency, locale)}</strong>
+          {t("orders.new.subtotal")} <strong>{formatMoneyCents(subtotal, currency, locale)}</strong>
         </p>
-        <SubmitButton pendingLabel={words.sending} className={buttonClass()}>
-          {words.submit}
+        <SubmitButton pendingLabel={t("words.busy.sending")} className={buttonClass()}>
+          {t("orders.new.submit")}
         </SubmitButton>
         <FormStatus tone="danger">{notice}</FormStatus>
       </div>

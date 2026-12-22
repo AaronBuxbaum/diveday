@@ -313,7 +313,7 @@ test("a weekend's held reviews can be cleared in one pass, not one button at a t
   await clearAll.click();
 
   await expect(page.getByRole("heading", { level: 1, name: "Inbox" })).toBeVisible();
-  const outcome = page.getByText(staff("reviews.notice.publishedManyOther", { count }));
+  const outcome = page.getByText(staff("reviews.notice.publishedMany", { count }));
   await expect(outcome).toBeVisible();
   // Nothing is waiting any more, so the group and the act it carried are both
   // gone — which is exactly the case that used to swallow this sentence whole.

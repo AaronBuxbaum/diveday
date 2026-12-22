@@ -4,6 +4,7 @@ import { useState } from "react";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass } from "@/components/ui/form";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 
 type ReviewAction = (formData: FormData) => void | Promise<void>;
 
@@ -11,24 +12,15 @@ export function ReviewHideForm({
   reviewId,
   action,
   reasons,
-  reasonLabel,
-  reasonPlaceholder,
-  noteLabel,
-  hideLabel,
-  savingLabel,
   className = "mt-3",
 }: {
   reviewId: string;
   action: ReviewAction;
   reasons: readonly { value: string; label: string }[];
-  reasonLabel: string;
-  reasonPlaceholder: string;
-  noteLabel: string;
-  hideLabel: string;
-  savingLabel: string;
   /** The row's slot decides how wide the picker gets; the form only stacks it. */
   className?: string;
 }) {
+  const t = useStaffTranslations();
   const [reason, setReason] = useState("");
 
   return (
@@ -36,7 +28,7 @@ export function ReviewHideForm({
       <input type="hidden" name="reviewId" value={reviewId} />
       <input type="hidden" name="publish" value="false" />
       <label className="text-xs font-medium text-muted" htmlFor={`reason-${reviewId}`}>
-        {reasonLabel}
+        {t("reviews.hideReasonLabel")}
       </label>
       <select
         id={`reason-${reviewId}`}
@@ -47,7 +39,7 @@ export function ReviewHideForm({
         className={controlClass}
       >
         <option value="" disabled>
-          {reasonPlaceholder}
+          {t("reviews.hideReasonPlaceholder")}
         </option>
         {reasons.map((option) => (
           <option key={option.value} value={option.value}>
@@ -61,12 +53,15 @@ export function ReviewHideForm({
           type="text"
           maxLength={200}
           required
-          aria-label={noteLabel}
+          aria-label={t("reviews.hideNoteLabel")}
           className={controlClass}
         />
       ) : null}
-      <SubmitButton pendingLabel={savingLabel} className={buttonClass({ variant: "secondary" })}>
-        {hideLabel}
+      <SubmitButton
+        pendingLabel={t("words.busy.saving")}
+        className={buttonClass({ variant: "secondary" })}
+      >
+        {t("reviews.hideConfirm")}
       </SubmitButton>
     </form>
   );

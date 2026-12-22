@@ -272,7 +272,7 @@ describe("StaffingWeek", () => {
       requestedAt: new Date("2026-08-20T00:00:00.000Z"),
       ...overrides,
     });
-    const sentence = "Approving this one won’t close the gap. Only an instructor adds seats.";
+    const sentence = "Approving this one adds no seats to this session. Only an instructor does.";
 
     const divemaster = renderWeek({
       gaps: [{ ...GAP, gap: "over_intro_ratio" }],
@@ -403,8 +403,8 @@ describe("StaffingWeek standing crew clash", () => {
     // One clash, one line: the two chips sit side by side in the same day, so the earlier boat
     // names the later one and the later one does not say it back.
     for (const branch of [grid, list]) {
-      expect(within(branch).getByText("Also rostered on Spiegel Grove")).toBeVisible();
-      expect(within(branch).queryByText("Also rostered on Reef drift")).toBeNull();
+      expect(within(branch).getByText("Also scheduled on Spiegel Grove")).toBeVisible();
+      expect(within(branch).queryByText("Also scheduled on Reef drift")).toBeNull();
     }
   });
 
@@ -417,7 +417,7 @@ describe("StaffingWeek standing crew clash", () => {
     const { container } = renderWeek({ people: [{ ...KEIKO, crewingTrips: [DRIFT, WRECK] }] });
     const { list } = branches(container);
 
-    const link = within(list).getByText("Also rostered on Spiegel Grove").closest("a");
+    const link = within(list).getByText("Also scheduled on Spiegel Grove").closest("a");
     expect(link).toHaveAttribute("href", "/shop/blue-mantis/trips/trip-drift?view=edit#crew");
     expect(within(list).queryByRole("alert")).toBeNull();
     expect(within(list).queryByRole("status")).toBeNull();
@@ -432,7 +432,7 @@ describe("StaffingWeek standing crew clash", () => {
     const { grid, list } = branches(container);
 
     for (const branch of [grid, list]) {
-      expect(within(branch).queryByText(/^Also rostered on /)).toBeNull();
+      expect(within(branch).queryByText(/^Also scheduled on /)).toBeNull();
       // The chips themselves are both there — the absence above is about the
       // warning, not about a week that failed to render.
       expect(within(branch).getAllByText(/Reef drift/).length).toBeGreaterThan(0);
@@ -646,7 +646,7 @@ describe("StaffingWeek geometry", () => {
     const lineOf = (words: HTMLElement) => words.parentElement as HTMLElement;
     const chipLines = [
       ...within(grid)
-        .getAllByText(/^Also rostered on /)
+        .getAllByText(/^Also scheduled on /)
         .map(lineOf),
       ...within(grid)
         .getAllByText(/^Away /)
@@ -654,7 +654,7 @@ describe("StaffingWeek geometry", () => {
       grid.querySelector<HTMLElement>(".bg-warning-tint > span") as HTMLElement,
     ];
     const listLines = within(list)
-      .getAllByText(/^Also rostered on /)
+      .getAllByText(/^Also scheduled on /)
       .map(lineOf);
     // One clash line (said once, under the earlier boat), two away lines and
     // the gap's; one clash line in the list.

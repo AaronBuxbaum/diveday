@@ -5,19 +5,9 @@ import { keptTypedKey } from "@/components/kept-typed-scope";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field } from "@/components/ui/form";
 import type { OrderableCustomer } from "@/db/money/orders";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { MINUTE_MS, nowMs } from "@/lib/time/clock";
 import { searchOrderCustomersAction } from "../customer-search-actions";
-
-export type CustomerPickerWords = {
-  label: string;
-  placeholder: string;
-  /** Said on the box when the form is sent with nobody chosen. */
-  choose: string;
-  change: string;
-  noMatches: string;
-  /** More people match than are shown: keep typing. */
-  more: string;
-};
 
 /** A refusal comes back in a second; a chosen customer older than this is a different visit. */
 const KEPT_FOR_MS = 10 * MINUTE_MS;
@@ -59,7 +49,7 @@ export function CustomerPicker({
   required = false,
   description,
   onChange,
-  words,
+  walkIn = false,
   keep,
 }: {
   name: string;
@@ -68,13 +58,17 @@ export function CustomerPicker({
   required?: boolean;
   description?: string;
   onChange?: (personId: string) => void;
-  words: CustomerPickerWords;
+  walkIn?: boolean;
   /**
    * Keeps the chosen person for this tab so a refusal of the form still shows
    * who was chosen: the form's scope, and whether this page is that refusal.
    */
   keep?: { scope: string; restore: boolean };
 }) {
+  const t = useStaffTranslations();
+  const chooseMessage = walkIn
+    ? t("orders.localDue.payerRequired")
+    : t("orders.new.chooseCustomer");
   const [chosen, setChosen] = useState<OrderableCustomer | null>(initial);
   const [query, setQuery] = useState("");
   const [answer, setAnswer] = useState<{
@@ -122,8 +116,8 @@ export function CustomerPicker({
 
   // A required picker refuses the send while nobody is chosen, on the box.
   useEffect(() => {
-    box.current?.setCustomValidity(required && !chosen ? words.choose : "");
-  }, [required, chosen, words.choose]);
+    box.current?.setCustomValidity(required && !chosen ? chooseMessage : "");
+  }, [required, chosen, chooseMessage]);
 
   function choose(customer: OrderableCustomer | null) {
     setChosen(customer);
@@ -138,7 +132,7 @@ export function CustomerPicker({
     <div>
       <input type="hidden" name={name} value={chosen?.id ?? emptyValue} />
       {chosen ? (
-        <Field label={words.label} description={description} group>
+        <Field label={t("orders.new.customerLabel")} description={description} group>
           <div className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1">
             <span className="font-medium">{chosen.fullName}</span>
             {chosen.email ? <span className="text-sm text-muted">{chosen.email}</span> : null}
@@ -147,19 +141,21 @@ export function CustomerPicker({
               className={buttonClass({ variant: "link", flush: "padded" })}
               onClick={() => choose(null)}
             >
-              {words.change}
+              {t("orders.new.changeCustomer")}
             </button>
           </div>
         </Field>
       ) : (
-        <Field label={words.label} description={description}>
+        <Field label={t("orders.new.customerLabel")} description={description}>
           <input
             ref={box}
             type="search"
             autoComplete="off"
             spellCheck={false}
             maxLength={100}
-            placeholder={words.placeholder}
+            placeholder={
+              walkIn ? t("orders.purchase.walkInPlaceholder") : t("orders.new.customerPlaceholder")
+            }
             aria-controls={resultsId}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
@@ -170,7 +166,7 @@ export function CustomerPicker({
       {!chosen && answer && answer.query === query.trim() ? (
         <div id={resultsId} aria-live="polite" className="mt-2">
           {answer.customers.length === 0 ? (
-            <p className="text-sm text-muted">{words.noMatches}</p>
+            <p className="text-sm text-muted">{t("orders.new.noCustomerMatches")}</p>
           ) : (
             <ul className="divide-y divide-border rounded-lg border border-border">
               {answer.customers.map((customer) => (
@@ -189,7 +185,9 @@ export function CustomerPicker({
               ))}
             </ul>
           )}
-          {answer.more ? <p className="mt-2 text-sm text-muted">{words.more}</p> : null}
+          {answer.more ? (
+            <p className="mt-2 text-sm text-muted">{t("orders.new.moreCustomerMatches")}</p>
+          ) : null}
         </div>
       ) : null}
     </div>

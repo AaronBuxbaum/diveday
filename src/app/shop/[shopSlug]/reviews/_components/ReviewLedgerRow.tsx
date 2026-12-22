@@ -7,7 +7,7 @@ import type { ReviewModerationReason, StaffReview } from "@/features/after-the-d
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
 import { formatDateTimeTz, formatShortDate } from "@/lib/time/format";
 import { ReviewReply } from "./ReviewReply";
-import { ReviewRowActions, type ReviewRowCopy } from "./ReviewRowActions";
+import { ReviewRowActions } from "./ReviewRowActions";
 import type { ReviewReplyContext } from "./review-reply-context";
 
 /**
@@ -31,7 +31,6 @@ export function ReviewLedgerRow({
   t,
   reasonKeys,
   reasons,
-  copy,
   reply,
   flags = [],
 }: {
@@ -43,8 +42,7 @@ export function ReviewLedgerRow({
   t: StaffTranslator;
   reasonKeys: ReviewReasonWords;
   reasons: readonly { value: string; label: string }[];
-  copy: ReviewRowCopy;
-  /** The shop's reply: who may write one, and its words. Without it the row offers none. */
+  /** The shop's reply: who may write one, signed as whom. Without it the row offers none. */
   reply?: ReviewReplyContext;
   /** What to read twice before publishing (the `review-flags` assist), as words. */
   flags?: readonly string[];
@@ -63,7 +61,6 @@ export function ReviewLedgerRow({
       canStandout={review.isPublished && Boolean(review.comment)}
       crewThanks={review.crewThanksFor ? { ruling: review.crewThanksRuling } : null}
       reasons={reasons}
-      copy={copy}
       moreLabel={t("reviews.rowMoreSrLabel", { name: review.diverName })}
     />
   );
@@ -174,7 +171,7 @@ export function ReviewLedgerRow({
             reviewId={review.id}
             reply={review.replyBody}
             canReply={reply.canReply}
-            copy={reply.copy}
+            shopName={reply.shopName}
           />
         ) : null}
       </div>
