@@ -27,6 +27,8 @@ test("Wallet is dark by default and offers a signed departure when test credenti
     return;
   }
   await expect(wallet).toBeVisible();
+  await page.goto(new URL(page.url()).pathname);
+  await expect(wallet).toBeVisible();
   const href = await wallet.getAttribute("href");
   expect(href).toBeTruthy();
   const selected = await page.request.get(href ?? "", {

@@ -193,11 +193,11 @@ test.describe("contact import", () => {
     ).toBeVisible();
     await photograph(page, "operations-import-diagnostics");
     await page
-      .getByRole("button", { name: t("settings.import.wizard.submitOne"), exact: true })
+      .getByRole("button", { name: t("settings.import.wizard.submit", { count: 1 }), exact: true })
       .click();
     const result = t("settings.import.wizard.result.summary", {
-      addedPart: t("settings.import.wizard.result.summaryAddedOne", { added: 1 }),
-      updatedPart: t("settings.import.wizard.result.summaryUpdatedOther", { updated: 0 }),
+      addedPart: t("settings.import.wizard.result.summaryAdded", { added: 1 }),
+      updatedPart: t("settings.import.wizard.result.summaryUpdated", { updated: 0 }),
     });
     await expect(page.getByText(result, { exact: true })).toBeVisible();
     await input.setInputFiles({
@@ -213,7 +213,10 @@ test.describe("contact import", () => {
     ).toBeVisible();
     await expect(page.getByText(result, { exact: true })).toHaveCount(0);
     await expect(
-      page.getByRole("button", { name: t("settings.import.wizard.submitOne"), exact: true }),
+      page.getByRole("button", {
+        name: t("settings.import.wizard.submit", { count: 1 }),
+        exact: true,
+      }),
     ).toBeEnabled();
     await page.goto(`/shop/${privateShop.slug}/settings/import?what=gear`);
     await page.locator('input[type="file"]').setInputFiles({

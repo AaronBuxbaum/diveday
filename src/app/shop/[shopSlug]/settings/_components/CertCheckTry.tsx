@@ -12,7 +12,7 @@ import {
   requestPadiSession,
   useCertCheckExtensionPresence,
 } from "@/components/useCertCheckExtension";
-import { fill } from "@/i18n/fill";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import {
   dryRunPassed,
   type ExtensionDryRun,
@@ -21,32 +21,6 @@ import {
   type PadiSession,
 } from "@/lib/certifications/cert-check-extension";
 import { nowDate } from "@/lib/time/clock";
-
-export type CertCheckTryCopy = {
-  run: string;
-  running: string;
-  samples: string;
-  padi: string;
-  passed: string;
-  failed: string;
-  notListed: string;
-  signedIn: string;
-  signedOut: string;
-  noTab: string;
-  noAnswer: string;
-  /** PADI's hosts are kept off the extension in this browser. */
-  noAccess: string;
-  /** A template: `{agency}`. The next step when Chrome keeps the extension off that agency's site. */
-  allowSite: string;
-  /** The next step beside any other failed sample: send what the steps came to. */
-  failedNext: string;
-  /** The shop's PADI switch is off. */
-  padiOff: string;
-  send: string;
-  sending: string;
-  sent: string;
-  sendFailed: string;
-};
 
 /** What one sample lookup came to: run, not in this copy, or not sent because the extension did not answer. */
 type SampleOutcome = { run: ExtensionDryRun } | { notListed: true } | { noAnswer: true };
@@ -118,15 +92,14 @@ function Step({ heading, children }: { heading: string; children: React.ReactNod
  */
 export function CertCheckTry({
   agencies,
-  copy,
   padiOn,
 }: {
   /** The agencies with a sample page, by key, with their names. PADI has none. */
   agencies: readonly { key: string; name: string }[];
-  copy: CertCheckTryCopy;
   /** This shop's "PADI checks (beta)" switch (H-20261014-padi-divechek). */
   padiOn: boolean;
 }) {
+  const t = useStaffTranslations();
   const presence = useCertCheckExtensionPresence();
   const [running, setRunning] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
@@ -162,10 +135,10 @@ export function CertCheckTry({
 
   const badge = (tone: BadgeTone, text: string) => <Badge tone={tone}>{text}</Badge>;
   const padiText: Record<PadiSession, string> = {
-    signed_in: copy.signedIn,
-    signed_out: copy.signedOut,
-    no_tab: copy.noTab,
-    no_access: copy.noAccess,
+    signed_in: t("settings.certChecks.signedIn"),
+    signed_out: t("settings.certChecks.signedOut"),
+    no_tab: t("settings.certChecks.noTab"),
+    no_access: t("settings.certChecks.noAccess"),
   };
   const next = (text: string) => <p className="basis-full text-muted">{text}</p>;
 
@@ -178,29 +151,29 @@ export function CertCheckTry({
         aria-busy={running}
         className={buttonClass({ variant: "secondary" })}
       >
-        {running ? copy.running : copy.run}
+        {running ? t("settings.certChecks.running") : t("settings.certChecks.run")}
       </button>
       <ul className="mt-4 divide-y divide-border">
-        <Step heading={copy.samples}>
-          <ul className="space-y-2" aria-label={copy.samples}>
+        <Step heading={t("settings.certChecks.samples")}>
+          <ul className="space-y-2" aria-label={t("settings.certChecks.samples")}>
             {agencies.map((agency) => {
               const outcome = session?.samples[agency.key];
               return (
                 <li key={agency.key} className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <span className="min-w-16 font-medium">{agency.name}</span>
                   {!outcome ? null : "notListed" in outcome ? (
-                    badge("neutral", copy.notListed)
+                    badge("neutral", t("settings.certChecks.notListed"))
                   ) : "noAnswer" in outcome ? (
-                    badge("warning", copy.noAnswer)
+                    badge("warning", t("settings.certChecks.noAnswer"))
                   ) : dryRunPassed(outcome.run) ? (
-                    badge("success", copy.passed)
+                    badge("success", t("settings.certChecks.passed"))
                   ) : (
                     <>
-                      {badge("danger", copy.failed)}
+                      {badge("danger", t("settings.certChecks.failed"))}
                       {next(
                         outcome.run.ok && !outcome.run.hostAccess
-                          ? fill(copy.allowSite, { agency: agency.name })
-                          : copy.failedNext,
+                          ? t("settings.certChecks.allowSite", { agency: agency.name })
+                          : t("settings.certChecks.failedNext"),
                       )}
                     </>
                   )}
@@ -209,8 +182,8 @@ export function CertCheckTry({
             })}
           </ul>
         </Step>
-        <Step heading={copy.padi}>
-          {padiOn ? null : <p className="mb-2 text-muted">{copy.padiOff}</p>}
+        <Step heading={t("settings.certChecks.padi")}>
+          {padiOn ? null : <p className="mb-2 text-muted">{t("shared.padiChecksOff")}</p>}
           {session ? (
             session.padi ? (
               <>
@@ -223,11 +196,11 @@ export function CertCheckTry({
                   padiText[session.padi],
                 )}
                 {session.padi === "no_access"
-                  ? next(fill(copy.allowSite, { agency: "PADI" }))
+                  ? next(t("settings.certChecks.allowSite", { agency: "PADI" }))
                   : null}
               </>
             ) : (
-              badge("warning", copy.noAnswer)
+              badge("warning", t("settings.certChecks.noAnswer"))
             )
           ) : null}
         </Step>
@@ -235,7 +208,7 @@ export function CertCheckTry({
       {session ? (
         <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
           {sent === "sent" ? (
-            <span className="text-success-strong">{copy.sent}</span>
+            <span className="text-success-strong">{t("settings.certChecks.sent")}</span>
           ) : (
             <button
               type="button"
@@ -244,10 +217,12 @@ export function CertCheckTry({
               aria-busy={sent === "sending"}
               className={buttonClass({ variant: "secondary", size: "sm" })}
             >
-              {sent === "sending" ? copy.sending : copy.send}
+              {sent === "sending" ? t("words.busy.sending") : t("settings.certChecks.send")}
             </button>
           )}
-          {sent === "failed" ? <FormStatus tone="danger">{copy.sendFailed}</FormStatus> : null}
+          {sent === "failed" ? (
+            <FormStatus tone="danger">{t("settings.certChecks.sendFailed")}</FormStatus>
+          ) : null}
         </div>
       ) : null}
     </div>

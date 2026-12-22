@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { renderStaff } from "@/test/staff-intl";
 import { StaffingMyWeek } from "./StaffingMyWeek";
 import { KEIKO, renderWeek, THURSDAY } from "./staffing-week-test-fixtures";
 
@@ -64,7 +65,7 @@ describe("your week on the Shifts tab", () => {
     decisionNote,
   });
   const render_ = (blocks: ReturnType<typeof away>[] = [], approvalRequired = false) =>
-    render(
+    renderStaff(
       <StaffingMyWeek
         days={days}
         shifts={[shift]}

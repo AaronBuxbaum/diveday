@@ -5,12 +5,13 @@ import {
   type StaffWeek,
 } from "@/features/crew-and-boats/staffing-week";
 import { awayDatesText } from "@/i18n/away-labels";
-import { fill } from "@/i18n/fill";
+import type { StaffTranslator } from "@/i18n/staff-messages";
+import { STAFF_GAP_KEYS } from "./gap-keys";
+import { personTotalsLine } from "./person-totals";
 import { PersonFace } from "./StaffingWeek";
 import { weekDayFaces } from "./staffing-day-faces";
 import { ShiftFace } from "./staffing-shift-face";
 import { WarningLine } from "./staffing-warning-line";
-import type { GapWords, StaffingWeekWords } from "./staffing-week-types";
 import { windowOnThisDay } from "./window-on-this-day";
 
 /**
@@ -33,8 +34,7 @@ import { windowOnThisDay } from "./window-on-this-day";
  */
 export function StaffingRotaSheet({
   week,
-  gapWords,
-  words,
+  t,
   locale,
   timeZone,
   shopName,
@@ -42,8 +42,7 @@ export function StaffingRotaSheet({
   timeZoneLabel,
 }: {
   week: StaffWeek;
-  gapWords: GapWords;
-  words: StaffingWeekWords;
+  t: StaffTranslator;
   locale: string;
   timeZone: string;
   shopName: string;
@@ -57,7 +56,7 @@ export function StaffingRotaSheet({
       <thead>
         <tr className="border-b border-border-strong">
           <th scope="col" className="w-28 py-2 pe-2 text-start align-bottom font-normal">
-            <span className="sr-only">{words.person}</span>
+            <span className="sr-only">{t("staffing.week.person")}</span>
             <span data-crew-print-context className="block">
               <span className="block font-semibold">{shopName}</span>
               <span className="mt-0.5 block tabular-nums">{rangeLabel}</span>
@@ -84,19 +83,12 @@ export function StaffingRotaSheet({
         {week.hasGaps ? (
           <tr className="border-b border-border">
             <th scope="row" className="py-2 pe-2 text-start align-top font-semibold">
-              {words.needsCrew}
+              {t("staffing.week.needsCrew")}
             </th>
             {week.gapDays.map((cell) => (
               <td key={cell.date} className={DAY_CELL}>
                 {cell.gaps.map((gap) => (
-                  <GapFact
-                    key={gap.tripId}
-                    gap={gap}
-                    gapWords={gapWords}
-                    words={words}
-                    locale={locale}
-                    timeZone={timeZone}
-                  />
+                  <GapFact key={gap.tripId} gap={gap} t={t} locale={locale} timeZone={timeZone} />
                 ))}
               </td>
             ))}
@@ -105,7 +97,7 @@ export function StaffingRotaSheet({
         {week.people.map((person) => (
           <tr key={person.personId} className="border-b border-border">
             <th scope="row" className="py-2 pe-2 text-start align-top font-normal">
-              <PersonFace print person={person} totals={words.personTotals?.[person.personId]} />
+              <PersonFace print person={person} totals={personTotalsLine(person, t)} />
             </th>
             {person.days.map((cell, index) => (
               <td key={cell.date} className={DAY_CELL}>
@@ -123,14 +115,14 @@ export function StaffingRotaSheet({
                   <CrewFact
                     key={trip.tripId}
                     trip={trip}
-                    words={words}
+                    t={t}
                     locale={locale}
                     timeZone={timeZone}
                   />
                 ))}
                 {cell.away.map((block) => (
                   <span key={block.id} className="block font-semibold text-muted">
-                    {words.away}
+                    {t("staffing.week.away")}
                   </span>
                 ))}
               </td>
@@ -147,30 +139,30 @@ const DAY_CELL = "space-y-1.5 border-s border-border px-1.5 py-2 align-top break
 /** A departure this person crews that day: its window and name, and any clash. */
 function CrewFact({
   trip,
-  words,
+  t,
   locale,
   timeZone,
 }: {
   trip: PlacedTrip;
-  words: StaffingWeekWords;
+  t: StaffTranslator;
   locale: string;
   timeZone: string;
 }) {
   return (
     <span className="block border-s-2 border-border-strong ps-1.5">
-      <span className="sr-only">{words.crewing}: </span>
+      <span className="sr-only">{t("staffing.week.crewing")}: </span>
       <span className="block font-semibold tabular-nums">
-        {windowOnThisDay(trip, words, locale, timeZone, "range")}
+        {windowOnThisDay(trip, t, locale, timeZone, "range")}
       </span>
       <span className="block font-medium">{trip.title}</span>
       {trip.clashes.map((clash) => (
         <WarningLine key={clash.tripId} size="xs">
-          {fill(words.crewClash, { departure: clash.title })}
+          {t("staffing.week.crewClash", { departure: clash.title })}
         </WarningLine>
       ))}
       {trip.awayBlocks.length > 0 ? (
         <WarningLine size="xs">
-          {fill(words.awayConflict, { dates: awayDatesText(trip.awayBlocks, locale) })}
+          {t("staffing.week.awayConflict", { dates: awayDatesText(trip.awayBlocks, locale) })}
         </WarningLine>
       ) : null}
     </span>
@@ -180,14 +172,12 @@ function CrewFact({
 /** A departure short of crew: when, which, why, and who has asked for it. */
 function GapFact({
   gap,
-  gapWords,
-  words,
+  t,
   locale,
   timeZone,
 }: {
   gap: PlacedGap;
-  gapWords: GapWords;
-  words: StaffingWeekWords;
+  t: StaffTranslator;
   locale: string;
   timeZone: string;
 }) {
@@ -195,7 +185,7 @@ function GapFact({
   const ink = loud ? "text-warning-strong" : "text-muted";
   const departure = (
     <>
-      <span className="tabular-nums">{windowOnThisDay(gap, words, locale, timeZone, "start")}</span>{" "}
+      <span className="tabular-nums">{windowOnThisDay(gap, t, locale, timeZone, "start")}</span>{" "}
       {gap.title}
     </>
   );
@@ -207,17 +197,21 @@ function GapFact({
         <span className={`block font-semibold ${ink}`}>{departure}</span>
       )}
       <span className={`block ${ink}`}>
-        {gap.ratingUnverified ? words.ratingUnverified : gapWords[gap.gap]}
+        {gap.ratingUnverified
+          ? t("today.actionKind.crewRatingUnverified")
+          : t(STAFF_GAP_KEYS[gap.gap])}
       </span>
       {gap.ratingLapsed && !gap.ratingUnverified ? (
-        <span className={`block ${ink}`}>{words.ratingLapsed}</span>
+        <span className={`block ${ink}`}>{t("staffing.week.ratingLapsed")}</span>
       ) : null}
       {gap.requests.map((request) => (
         <span key={request.id} className="block text-muted">
           {request.state === "pending"
-            ? fill(words.requested, { person: request.personName })
+            ? t("staffing.week.requested", { person: request.personName })
             : `${request.personName} · ${
-                request.state === "approved" ? words.requestApproved : words.requestDeclined
+                request.state === "approved"
+                  ? t("staffing.week.requestApproved")
+                  : t("staffing.week.requestDeclined")
               }`}
         </span>
       ))}

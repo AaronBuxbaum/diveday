@@ -5,25 +5,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, DateField, Field, FieldActions, FieldGrid } from "@/components/ui/form";
 import { segmentClass, segmentedTrackClass } from "@/components/ui/segmented";
-
-export type DayAddWords = {
-  add: string;
-  addTo: string;
-  tabShift: string;
-  tabDayOff: string;
-  person: string;
-  starts: string;
-  ends: string;
-  from: string;
-  to: string;
-  note: string;
-  optional: string;
-  notePlaceholder: string;
-  submitShift: string;
-  submitDayOff: string;
-  saving: string;
-  needsOk: string | null;
-};
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 
 /**
  * **The one way to add**, on the day it is for: a small "Add" that opens a shift form or a days-off
@@ -36,7 +18,7 @@ export function DayAdd({
   people,
   createShift,
   saveAway,
-  words,
+  approvalRequired,
 }: {
   date: string;
   dayLabel: string;
@@ -45,11 +27,12 @@ export function DayAdd({
   people: { id: string; name: string }[] | undefined;
   createShift: (formData: FormData) => void;
   saveAway: (formData: FormData) => void;
-  words: DayAddWords;
+  approvalRequired: boolean;
 }) {
+  const t = useStaffTranslations();
   const [mode, setMode] = useState<"shift" | "off">("shift");
   const person = people ? (
-    <Field label={words.person}>
+    <Field label={t("staffing.addShift.person")}>
       <select name="personId" required defaultValue={selfId} className={controlClass}>
         {people.map((member) => (
           <option key={member.id} value={member.id}>
@@ -64,10 +47,10 @@ export function DayAdd({
   return (
     <details className="group/add">
       <summary
-        aria-label={words.addTo.replace("{day}", dayLabel)}
+        aria-label={t("staffing.mine.addTo", { day: dayLabel })}
         className={`${buttonClass({ variant: "ghost", size: "md" })} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
       >
-        {words.add}
+        {t("staffing.mine.add")}
       </summary>
       <div className="mt-3 flex flex-col gap-4 rounded-lg bg-surface-sunken p-3 sm:p-4">
         <div className={`${segmentedTrackClass} w-fit`}>
@@ -79,7 +62,7 @@ export function DayAdd({
               onClick={() => setMode(id)}
               className={`min-h-11 px-4 text-sm ${segmentClass({ selected: mode === id })}`}
             >
-              {id === "shift" ? words.tabShift : words.tabDayOff}
+              {id === "shift" ? t("staffing.mine.tabShift") : t("staffing.mine.tabDayOff")}
             </button>
           ))}
         </div>
@@ -87,47 +70,49 @@ export function DayAdd({
           <FieldGrid as="form" action={createShift} columns={2}>
             {person}
             <input type="hidden" name="date" value={date} />
-            <Field label={words.starts}>
+            <Field label={t("staffing.addShift.starts")}>
               <DateField name="startTime" type="time" required defaultValue="07:00" />
             </Field>
-            <Field label={words.ends}>
+            <Field label={t("staffing.addShift.ends")}>
               <DateField name="endTime" type="time" required defaultValue="15:00" />
             </Field>
-            <Field label={words.note} hint={words.optional}>
+            <Field label={t("staffing.addShift.note")} hint={t("staffing.optionalHint")}>
               <input
                 name="note"
                 maxLength={120}
                 className={controlClass}
-                placeholder={words.notePlaceholder}
+                placeholder={t("staffing.addShift.notePlaceholder")}
               />
             </Field>
             <FieldActions>
-              <SubmitButton pendingLabel={words.saving} className={buttonClass()}>
-                {words.submitShift}
+              <SubmitButton pendingLabel={t("words.busy.saving")} className={buttonClass()}>
+                {t("staffing.addShift.submit")}
               </SubmitButton>
             </FieldActions>
           </FieldGrid>
         ) : (
           <FieldGrid as="form" action={saveAway} columns={2}>
             {person}
-            <Field label={words.from}>
+            <Field label={t("staffing.away.from")}>
               <DateField name="startsOn" required defaultValue={date} />
             </Field>
-            <Field label={words.to}>
+            <Field label={t("staffing.away.to")}>
               <DateField name="endsOn" required defaultValue={date} />
             </Field>
-            <Field label={words.note} hint={words.optional}>
+            <Field label={t("staffing.addShift.note")} hint={t("staffing.optionalHint")}>
               <input
                 name="note"
                 maxLength={120}
                 className={controlClass}
-                placeholder={words.notePlaceholder}
+                placeholder={t("staffing.addShift.notePlaceholder")}
               />
             </Field>
-            {words.needsOk ? <p className="text-sm text-muted">{words.needsOk}</p> : null}
+            {approvalRequired ? (
+              <p className="text-sm text-muted">{t("staffing.mine.needsOk")}</p>
+            ) : null}
             <FieldActions>
-              <SubmitButton pendingLabel={words.saving} className={buttonClass()}>
-                {words.submitDayOff}
+              <SubmitButton pendingLabel={t("words.busy.saving")} className={buttonClass()}>
+                {t("staffing.away.save")}
               </SubmitButton>
             </FieldActions>
           </FieldGrid>

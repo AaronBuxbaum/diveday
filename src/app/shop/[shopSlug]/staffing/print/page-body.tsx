@@ -11,10 +11,8 @@ import { SheetDocument } from "../../print/_components/SheetDocument";
 import { sheetAttribution } from "../../print/_components/ShopSheet";
 import { formatPaperDateTime } from "../../trips/[id]/_components/DeparturePaperIdentity";
 import { PacketSheet } from "../../trips/[id]/_components/packet/TripPacket";
-import { staffingGapWords } from "../_components/gap-words";
 import { StaffingRotaSheet } from "../_components/StaffingRotaSheet";
 import { readStaffingWeek } from "../_components/staffing-week-read";
-import { staffingWeekWords } from "../_components/staffing-week-words";
 
 /**
  * **The crew week as a sheet**: the rota a shop pins to its
@@ -69,8 +67,7 @@ export async function StaffingPrintPageBody({
         ) : (
           <StaffingRotaSheet
             week={week}
-            gapWords={staffingGapWords(t)}
-            words={staffingWeekWords(t, week)}
+            t={t}
             locale={locale}
             timeZone={shop.timezone}
             shopName={shop.name}

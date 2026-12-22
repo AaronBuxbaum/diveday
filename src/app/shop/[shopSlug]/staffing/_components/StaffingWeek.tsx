@@ -15,8 +15,7 @@ import {
   type WeekShift,
 } from "@/features/crew-and-boats/staffing-week";
 import { awayDatesText } from "@/i18n/away-labels";
-import { fill } from "@/i18n/fill";
-import { staffTranslator } from "@/i18n/staff-messages";
+import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { AvailabilityBlock } from "@/lib/crew-and-boats/crew-requests";
 import { formatTimeRangeTz } from "@/lib/time/format";
 import { CrewPortrait } from "./CrewPortrait";
@@ -25,10 +24,12 @@ import { StaffingPersonalRows } from "./StaffingPersonalRows";
 import { StaffingWeekHeader } from "./StaffingWeekHeader";
 import { StaffingWeekStrip } from "./StaffingWeekStrip";
 import { weekDayFaces } from "./staffing-day-faces";
-import type { GapWords, StaffingWeekLinks, StaffingWeekWords } from "./staffing-week-types";
+import type { StaffingWeekLinks } from "./staffing-week-types";
 
-export type { GapWords, StaffingWeekLinks, StaffingWeekWords } from "./staffing-week-types";
+export type { StaffingWeekLinks } from "./staffing-week-types";
 
+import { STAFF_GAP_KEYS } from "./gap-keys";
+import { personTotalsLine } from "./person-totals";
 import { mobileDepartureGroups } from "./staffing-mobile-groups";
 import { ShiftFace } from "./staffing-shift-face";
 import { WarningLine } from "./staffing-warning-line";
@@ -80,7 +81,7 @@ function ShiftChip({
   timeZone,
   isPast,
   canManage,
-  words,
+  t,
   deleteShiftAction,
 }: {
   shift: WeekShift;
@@ -90,7 +91,7 @@ function ShiftChip({
   timeZone: string;
   isPast: boolean;
   canManage: boolean;
-  words: StaffingWeekWords;
+  t: StaffTranslator;
   deleteShiftAction: (formData: FormData) => void;
 }) {
   const face = <ShiftFace shift={shift} locale={locale} timeZone={timeZone} isPast={isPast} />;
@@ -98,7 +99,7 @@ function ShiftChip({
   return (
     <details className="group/shift w-full">
       <summary
-        aria-label={fill(words.shiftAria, { person: personName, day: dayLabel })}
+        aria-label={t("staffing.week.shiftAria", { person: personName, day: dayLabel })}
         className={`${chipClass("shift")} cursor-pointer list-none transition-colors [&::-webkit-details-marker]:hidden ${CHIP_HOVER.shift}`}
       >
         {face}
@@ -110,10 +111,10 @@ function ShiftChip({
         <form action={deleteShiftAction}>
           <input type="hidden" name="shiftId" value={shift.id} />
           <SubmitButton
-            pendingLabel={words.removing}
+            pendingLabel={t("words.busy.removing")}
             className={buttonClass({ variant: "ghost", size: "md", flush: true })}
           >
-            {words.remove}
+            {t("staffing.working.remove")}
           </SubmitButton>
         </form>
       </div>
@@ -127,34 +128,34 @@ function CrewChip({
   shopSlug,
   locale,
   timeZone,
-  words,
+  t,
 }: {
   trip: PlacedTrip;
   shopSlug: string;
   locale: string;
   timeZone: string;
-  words: StaffingWeekWords;
+  t: StaffTranslator;
 }) {
   return (
     <Link
       href={tripHref(shopSlug, trip.tripId)}
       className={`${chipClass("crew")} transition-colors ${CHIP_HOVER.crew}`}
     >
-      <span className="sr-only">{words.crewing}: </span>
+      <span className="sr-only">{t("staffing.week.crewing")}: </span>
       <span className="font-semibold tabular-nums">
-        {windowOnThisDay(trip, words, locale, timeZone, "range")}
+        {windowOnThisDay(trip, t, locale, timeZone, "range")}
       </span>
       <span className="font-medium" title={trip.title}>
         {trip.title}
       </span>
       {trip.clashes.map((clash) => (
         <WarningLine key={clash.tripId} size="xs" className="mt-0.5">
-          {fill(words.crewClash, { departure: clash.title })}
+          {t("staffing.week.crewClash", { departure: clash.title })}
         </WarningLine>
       ))}
       {trip.awayBlocks.length > 0 ? (
         <WarningLine size="xs" className="mt-0.5">
-          {fill(words.awayConflict, { dates: awayDatesText(trip.awayBlocks, locale) })}
+          {t("staffing.week.awayConflict", { dates: awayDatesText(trip.awayBlocks, locale) })}
         </WarningLine>
       ) : null}
     </Link>
@@ -162,10 +163,10 @@ function CrewChip({
 }
 
 /** Away is a quiet fact; an overlapping crew assignment carries the warning. */
-function AwayChip({ block, words }: { block: AvailabilityBlock; words: StaffingWeekWords }) {
+function AwayChip({ block, t }: { block: AvailabilityBlock; t: StaffTranslator }) {
   return (
     <span className={chipClass("away")}>
-      <span className="font-semibold">{words.away}</span>
+      <span className="font-semibold">{t("staffing.week.away")}</span>
       {block.note ? <span className="font-medium">{block.note}</span> : null}
     </span>
   );
@@ -177,8 +178,7 @@ function GapChip({
   shopSlug,
   locale,
   timeZone,
-  gapWords,
-  words,
+  t,
   canManage,
   canDecide,
   requestAction,
@@ -188,8 +188,7 @@ function GapChip({
   shopSlug: string;
   locale: string;
   timeZone: string;
-  gapWords: GapWords;
-  words: StaffingWeekWords;
+  t: StaffTranslator;
   /** Whose act this cell offers — see {@link gapAct}. */
   canManage: boolean;
   canDecide: boolean;
@@ -202,7 +201,7 @@ function GapChip({
   // In the compact cell, show the departure start to identify the boat.
   const departure = (
     <>
-      <span className="tabular-nums">{windowOnThisDay(gap, words, locale, timeZone, "start")}</span>{" "}
+      <span className="tabular-nums">{windowOnThisDay(gap, t, locale, timeZone, "start")}</span>{" "}
       {gap.title}
     </>
   );
@@ -214,31 +213,34 @@ function GapChip({
         <span className={`font-semibold ${ink}`}>{departure}</span>
       )}
       <span className={ink}>
-        {gap.ratingUnverified ? words.ratingUnverified : gapWords[gap.gap]}
+        {gap.ratingUnverified
+          ? t("today.actionKind.crewRatingUnverified")
+          : t(STAFF_GAP_KEYS[gap.gap])}
       </span>
       {gap.ratingLapsed && !gap.ratingUnverified ? (
-        <span className={ink}>{words.ratingLapsed}</span>
+        <span className={ink}>{t("staffing.week.ratingLapsed")}</span>
       ) : null}
-      <GapCoverLines cover={gap.cover} locale={locale} className={ink} />
+      <GapCoverLines cover={gap.cover} t={t} className={ink} />
       {gap.requests.map((request) => (
         <span key={request.id} className="flex flex-col gap-1 border-t border-border/60 pt-1">
           <span className="font-medium text-muted">
             {request.state === "pending"
-              ? fill(words.requested, { person: request.personName })
+              ? t("staffing.week.requested", { person: request.personName })
               : `${request.personName} · ${
-                  request.state === "approved" ? words.requestApproved : words.requestDeclined
+                  request.state === "approved"
+                    ? t("staffing.week.requestApproved")
+                    : t("staffing.week.requestDeclined")
                 }`}
           </span>
           {canDecide && request.askWontClose ? (
-            <span className="text-warning-strong">{words.requestWontClose}</span>
+            <span className="text-warning-strong">{t("staffing.week.requestWontClose")}</span>
           ) : null}
           {canDecide && request.state === "pending" ? (
             <DecideRequestForms
               layout="compact"
               requestId={request.id}
               cover={request.takesPlaceOf}
-              locale={locale}
-              words={words}
+              t={t}
               decideRequestAction={decideRequestAction}
             />
           ) : null}
@@ -250,10 +252,10 @@ function GapChip({
             // Keep the assignment target comfortably tappable.
             <Link
               href={tripHref(shopSlug, gap.tripId)}
-              aria-label={fill(words.assignAria, { trip: gap.title })}
+              aria-label={t("staffing.week.assignAria", { trip: gap.title })}
               className={buttonClass({ variant: "link", size: "md", flush: true })}
             >
-              {words.assign}
+              {t("staffing.week.assign")}
               <DiveDayIcon name="chevron-right" className="size-3.5" />
             </Link>
           ) : (
@@ -261,18 +263,18 @@ function GapChip({
             <form action={requestAction}>
               <input type="hidden" name="tripId" value={gap.tripId} />
               <SubmitButton
-                pendingLabel={words.requesting}
-                ariaLabel={fill(words.requestAria, { trip: gap.title })}
+                pendingLabel={t("staffing.week.requesting")}
+                ariaLabel={t("staffing.week.requestAria", { trip: gap.title })}
                 className={buttonClass({ variant: "link", size: "md", flush: true })}
               >
-                {words.request}
+                {t("staffing.week.request")}
               </SubmitButton>
             </form>
           )}
         </span>
       )}
       {gap.viewerAskWontClose ? (
-        <span className="text-warning-strong">{words.askWontClose}</span>
+        <span className="text-warning-strong">{t("staffing.week.askWontClose")}</span>
       ) : null}
     </div>
   );
@@ -280,14 +282,13 @@ function GapChip({
 
 function GapCoverLines({
   cover,
-  locale,
+  t,
   className,
 }: {
   cover: readonly GapCover[];
-  locale: string;
+  t: StaffTranslator;
   className: string;
 }) {
-  const t = staffTranslator(locale);
   return cover.map((person) => (
     <span key={person.personId} className={`block ${className}`}>
       {t("staffing.week.cover", { person: person.fullName })}
@@ -303,15 +304,13 @@ function DecideRequestForms({
   layout,
   requestId,
   cover,
-  locale,
-  words,
+  t,
   decideRequestAction,
 }: {
   layout: "compact" | "expanded";
   requestId: string;
   cover: GapCover | undefined;
-  locale: string;
-  words: StaffingWeekWords;
+  t: StaffTranslator;
   decideRequestAction: (formData: FormData) => void;
 }) {
   const compact = layout === "compact";
@@ -322,24 +321,22 @@ function DecideRequestForms({
   return (
     <>
       {cover ? (
-        <span className="block">
-          {staffTranslator(locale)("staffing.week.requestSwaps", { person: cover.fullName })}
-        </span>
+        <span className="block">{t("staffing.week.requestSwaps", { person: cover.fullName })}</span>
       ) : null}
       <span className={wrapperClass}>
         <form action={decideRequestAction} className={formClass}>
           <input type="hidden" name="requestId" value={requestId} />
           <input type="hidden" name="decision" value="approved" />
           {cover ? <input type="hidden" name="coverPersonId" value={cover.personId} /> : null}
-          <SubmitButton pendingLabel={words.deciding} className={approveClass}>
-            {words.approve}
+          <SubmitButton pendingLabel={t("words.busy.saving")} className={approveClass}>
+            {t("staffing.week.approve")}
           </SubmitButton>
         </form>
         <form action={decideRequestAction} className={formClass}>
           <input type="hidden" name="requestId" value={requestId} />
           <input type="hidden" name="decision" value="declined" />
-          <SubmitButton pendingLabel={words.deciding} className={declineClass}>
-            {words.decline}
+          <SubmitButton pendingLabel={t("words.busy.saving")} className={declineClass}>
+            {t("staffing.week.decline")}
           </SubmitButton>
         </form>
       </span>
@@ -393,8 +390,7 @@ export const weekTailRowClass = `${ledgerRowRoomClass} border-b border-border`;
 
 export function StaffingWeek({
   week,
-  gapWords,
-  words,
+  t,
   links,
   locale,
   timeZone,
@@ -408,8 +404,7 @@ export function StaffingWeek({
   picker,
 }: {
   week: StaffWeek;
-  gapWords: GapWords;
-  words: StaffingWeekWords;
+  t: StaffTranslator;
   links: StaffingWeekLinks;
   locale: string;
   timeZone: string;
@@ -461,26 +456,30 @@ export function StaffingWeek({
   const weekIsEmpty = perDay.every(({ rows, gaps }) => rows.length === 0 && gaps.length === 0);
 
   return (
-    <section aria-label={words.ariaLabel}>
+    <section aria-label={t("staffing.week.ariaLabel")}>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <WeekPager
           rangeLabel={links.rangeLabel}
           previousHref={links.previousHref}
           nextHref={links.nextHref}
           thisWeekHref={links.thisWeekHref}
-          words={words}
+          words={{
+            previous: t("staffing.week.previous"),
+            next: t("staffing.week.next"),
+            thisWeek: t("staffing.week.thisWeek"),
+          }}
         />
         {picker}
       </div>
 
       <table className="mt-4 hidden w-full xl:block">
-        <StaffingWeekHeader days={dayFaces} words={words} grid={WEEK_GRID} />
+        <StaffingWeekHeader days={dayFaces} t={t} grid={WEEK_GRID} />
 
         <tbody className="block">
           {week.hasGaps ? (
             <tr className={WEEK_GRID.row}>
               <th scope="row" className={`${WEEK_GRID.person} text-start font-normal`}>
-                <p className="text-sm font-semibold text-muted">{words.needsCrew}</p>
+                <p className="text-sm font-semibold text-muted">{t("staffing.week.needsCrew")}</p>
               </th>
               {week.gapDays.map((cell) => (
                 <td key={cell.date} className={WEEK_GRID.day}>
@@ -491,8 +490,7 @@ export function StaffingWeek({
                       shopSlug={shopSlug}
                       locale={locale}
                       timeZone={timeZone}
-                      gapWords={gapWords}
-                      words={words}
+                      t={t}
                       canManage={canManage}
                       canDecide={canDecide}
                       requestAction={requestAction}
@@ -506,7 +504,7 @@ export function StaffingWeek({
           {week.people.map((person) => (
             <tr key={person.personId} className={WEEK_GRID.row}>
               <th scope="row" className={`${WEEK_GRID.person} text-start font-normal`}>
-                <PersonFace person={person} totals={words.personTotals?.[person.personId]} />
+                <PersonFace person={person} totals={personTotalsLine(person, t)} />
               </th>
               {person.days.map((cell, index) => {
                 const day = week.days[index];
@@ -525,7 +523,7 @@ export function StaffingWeek({
                         timeZone={timeZone}
                         isPast={day?.isPast ?? false}
                         canManage={canManage}
-                        words={words}
+                        t={t}
                         deleteShiftAction={deleteShiftAction}
                       />
                     ))}
@@ -536,11 +534,11 @@ export function StaffingWeek({
                         shopSlug={shopSlug}
                         locale={locale}
                         timeZone={timeZone}
-                        words={words}
+                        t={t}
                       />
                     ))}
                     {cell.away.map((block) => (
-                      <AwayChip key={block.id} block={block} words={words} />
+                      <AwayChip key={block.id} block={block} t={t} />
                     ))}
                   </td>
                 );
@@ -557,7 +555,7 @@ export function StaffingWeek({
         days={perDay.map(({ strip }) => strip)}
         selected={open?.day.date ?? ""}
         hrefPrefix={links.dayHrefPrefix}
-        words={words}
+        t={t}
       />
       <div className="mt-6 xl:hidden">
         {listDays.map(({ day, rows, departures }) => {
@@ -565,23 +563,27 @@ export function StaffingWeek({
             <div key={day.date} className="mt-6 first:mt-0">
               <GroupLabel as="h2" tone={day.isToday ? "primary" : "muted"}>
                 {day.label}
-                {day.isToday ? ` · ${words.today}` : ""}
+                {day.isToday ? ` · ${t("staffing.week.today")}` : ""}
               </GroupLabel>
               <ul className="mt-2">
                 {departures.map(({ key, trip, gap, crew }) => (
                   <LedgerRow
                     key={key}
-                    kind={gap ? { word: words.needsCrew, tone: GAP_TONE[gap.gap] } : undefined}
+                    kind={
+                      gap
+                        ? { word: t("staffing.week.needsCrew"), tone: GAP_TONE[gap.gap] }
+                        : undefined
+                    }
                     stacked
                     // Keep mobile gap actions in parity with the desktop grid.
                     trailing={
                       gap && gapAct(gap, canManage) === "assign" ? (
                         <Link
                           href={tripHref(shopSlug, gap.tripId)}
-                          aria-label={fill(words.assignAria, { trip: gap.title })}
+                          aria-label={t("staffing.week.assignAria", { trip: gap.title })}
                           className={buttonClass({ variant: "link", size: "md" })}
                         >
-                          {words.assign}
+                          {t("staffing.week.assign")}
                         </Link>
                       ) : null
                     }
@@ -590,9 +592,9 @@ export function StaffingWeek({
                       href={tripHref(shopSlug, trip.tripId)}
                       className="flex min-h-11 flex-col justify-center text-base font-medium text-primary hover:underline"
                     >
-                      <span className="sr-only">{words.crewing}: </span>
+                      <span className="sr-only">{t("staffing.week.crewing")}: </span>
                       <span className="tabular-nums">
-                        {windowOnThisDay(trip, words, locale, timeZone, "range")}{" "}
+                        {windowOnThisDay(trip, t, locale, timeZone, "range")}{" "}
                       </span>
                       <span>{trip.title}</span>
                     </Link>
@@ -603,7 +605,9 @@ export function StaffingWeek({
                             GAP_TONE[gap.gap] === "warning" ? "text-warning-strong" : "text-muted"
                           }`}
                         >
-                          {gap.ratingUnverified ? words.ratingUnverified : gapWords[gap.gap]}
+                          {gap.ratingUnverified
+                            ? t("today.actionKind.crewRatingUnverified")
+                            : t(STAFF_GAP_KEYS[gap.gap])}
                         </p>
                         {gap.ratingLapsed && !gap.ratingUnverified ? (
                           <p
@@ -611,26 +615,26 @@ export function StaffingWeek({
                               GAP_TONE[gap.gap] === "warning" ? "text-warning-strong" : "text-muted"
                             }`}
                           >
-                            {words.ratingLapsed}
+                            {t("staffing.week.ratingLapsed")}
                           </p>
                         ) : null}
                         <GapCoverLines
                           cover={gap.cover}
-                          locale={locale}
+                          t={t}
                           className="text-base text-warning-strong"
                         />
                         {gap.requests.map((request) => (
                           <div key={request.id} className="mt-1 text-base text-muted">
                             {request.state === "pending"
-                              ? fill(words.requested, { person: request.personName })
+                              ? t("staffing.week.requested", { person: request.personName })
                               : `${request.personName} · ${
                                   request.state === "approved"
-                                    ? words.requestApproved
-                                    : words.requestDeclined
+                                    ? t("staffing.week.requestApproved")
+                                    : t("staffing.week.requestDeclined")
                                 }`}
                             {canDecide && request.askWontClose ? (
                               <span className="block text-warning-strong">
-                                {words.requestWontClose}
+                                {t("staffing.week.requestWontClose")}
                               </span>
                             ) : null}
                             {canDecide && request.state === "pending" ? (
@@ -638,8 +642,7 @@ export function StaffingWeek({
                                 layout="expanded"
                                 requestId={request.id}
                                 cover={request.takesPlaceOf}
-                                locale={locale}
-                                words={words}
+                                t={t}
                                 decideRequestAction={decideRequestAction}
                               />
                             ) : null}
@@ -649,23 +652,25 @@ export function StaffingWeek({
                           <form action={requestAction} className="mt-1">
                             <input type="hidden" name="tripId" value={gap.tripId} />
                             <SubmitButton
-                              pendingLabel={words.requesting}
-                              ariaLabel={fill(words.requestAria, { trip: gap.title })}
+                              pendingLabel={t("staffing.week.requesting")}
+                              ariaLabel={t("staffing.week.requestAria", { trip: gap.title })}
                               className={buttonClass({ variant: "link", size: "sm" })}
                             >
-                              {words.request}
+                              {t("staffing.week.request")}
                             </SubmitButton>
                           </form>
                         ) : null}
                         {gap.viewerAskWontClose ? (
-                          <p className="mt-1 text-base text-warning-strong">{words.askWontClose}</p>
+                          <p className="mt-1 text-base text-warning-strong">
+                            {t("staffing.week.askWontClose")}
+                          </p>
                         ) : null}
                       </>
                     ) : null}
                     <StaffingDepartureCrew
                       crew={crew}
                       href={tripHref(shopSlug, trip.tripId)}
-                      words={words}
+                      t={t}
                       locale={locale}
                     />
                   </LedgerRow>
@@ -673,7 +678,7 @@ export function StaffingWeek({
                 <StaffingPersonalRows
                   rows={rows}
                   day={day}
-                  words={words}
+                  t={t}
                   canManage={canManage}
                   locale={locale}
                   timeZone={timeZone}
@@ -685,7 +690,9 @@ export function StaffingWeek({
         })}
         {listDays.length === 0 ? (
           <LedgerRow as="div">
-            <p className="text-base text-muted">{weekIsEmpty ? words.empty : words.emptyDay}</p>
+            <p className="text-base text-muted">
+              {weekIsEmpty ? t("staffing.week.empty") : t("staffing.week.emptyDay")}
+            </p>
           </LedgerRow>
         ) : null}
       </div>

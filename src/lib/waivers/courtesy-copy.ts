@@ -4,7 +4,6 @@ import type { MedicalQuestionnaire } from "./medical";
 
 export type ReleaseParagraph = { position: number; english: string; courtesy: string | null };
 
-/** **English binds.** A paragraph gets a twin only where it is word for word one DiveDay wrote. */
 export function releaseParagraphs(
   body: string,
   { locale, shopName }: { locale: DiverLocale; shopName: string },
