@@ -33,7 +33,7 @@ import { seedStaffPortraits } from "./staff-portraits";
 import { seedStaffProfiles } from "./staff-profiles";
 
 /**
- * Demo data: the Blue Mantis shop in Key Largo, dated relative to now (ADR 20260718-production-demo-seed).
+ * Demo data: the Blue Mantis shop in Key Largo, dated relative to now (ADR 20260724-per-visitor-demo-shops).
  * This file seeds the stable half (shop, staff, logins); `./schedule.ts` runs `THE_DAY`, whose order is the data:
  * steps read rows earlier ones inserted, and visual baselines are pixel-keyed to it. Add a scenario as a new
  * `seed-*.ts` module plus one `THE_DAY` entry (ADR 20261104-seed-is-one-context-and-named-sets).
@@ -64,7 +64,7 @@ export const MINTED_DEMO_BRAND: Partial<typeof shops.$inferInsert> = {
   logoUrl: `/dive-sites/${encodeURIComponent("Sand Key Light 2005.jpg")}`,
 };
 
-/** Seed the canonical demo in a named shape (`SEED_SHAPES`); the stable half survives a reset (ADR 20260718-demo-mode). */
+/** Seed the canonical demo in a named shape (`SEED_SHAPES`); the stable half survives a reset. */
 export async function seedDemo(db: DbExecutor, shape: SeedShape): Promise<void> {
   const [shop] = await db
     .insert(shops)

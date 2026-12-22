@@ -61,8 +61,7 @@ a person who came back on their own the second time.
 
 ## bookingReferrals
 
-**Which diver's link brought this seat** (ADR 20260908-one-hand, decision 6,
-lever W: the buddy seat).
+**Which diver's link brought this seat** (the buddy seat).
 
 The recap's "Bring a buddy next time" is a link to the shop carrying a
 non-secret id derived from the recapping diver's own booking

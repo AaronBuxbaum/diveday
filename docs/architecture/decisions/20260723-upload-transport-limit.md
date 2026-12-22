@@ -5,11 +5,10 @@
 
 ## Context
 
-[The 2026-07-23 codebase review](../../product/archive/codebase-review-20260723.md) (CR-011)
+The 2026-07-23 codebase review (CR-011)
 found that every upload surface — card/specialty capture, course hero and gallery photos, recap
 photos — validates and promises a 5 MB image (`MAX_CARD_IMAGE_BYTES` and siblings in
-`src/lib/platform/storage/index.ts`, and matching UI copy going back to
-[20260718-card-image-storage](20260718-card-image-storage.md)), but every one of them is proxied
+`src/lib/platform/storage/index.ts`, and matching UI copy), but every one of them is proxied
 through a Next.js Server Action, whose request body Next caps at 1 MB by default. A single 5 MB
 photo already exceeds that; the course editor's gallery input (`multiple`, up to eight photos) can
 submit several 5 MB files in one request, amplifying the mismatch further.
@@ -34,7 +33,7 @@ publicly reachable callback URL to function. It was set aside for now rather tha
 - **CR-011 is a transport-alignment ticket, not a rearchitecture.** Building the first
   client-interactive upload pattern in the app, safely, is a bigger and separately-reviewable slice
   of work than fixing the 1 MB/5 MB mismatch the review actually flagged.
-- [20260718-card-image-storage](20260718-card-image-storage.md) already named this exact trade-off
+- The upload seam's first design already named this exact trade-off
   and deliberately deferred it ("revisit if we need multipart, resumable, or client-side uploads") —
   this ADR is that revisit, and the conclusion is: not yet, but the trigger (the gallery's multi-file
   amplification) is now on record for whoever picks it up next.
@@ -115,7 +114,7 @@ tenant-isolation or authorization regression, confirmed every client-side check 
 check is correctly ordered (before any upload attempt) and scoped (new files only). Its one
 substantive note was on the recap-endpoint tradeoff two bullets up: **this paragraph is that
 tracked dependency**, not just a narrative mention — CR-013 ("Put abuse controls on public write
-boundaries," `docs/product/archive/codebase-review-20260723.md`) is the ticket responsible for
+boundaries," the 2026-07-23 codebase review) is the ticket responsible for
 closing it, and whoever picks up CR-013 should read this ADR first. The reviewer also suggested a
 cheaper interim mitigation worth recording rather than building under this ticket's scope: move
 `uploadRecapPhotoAction` off the shared Server Action body limit entirely by rewriting it as its

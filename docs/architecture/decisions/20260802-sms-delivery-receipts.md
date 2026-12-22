@@ -1,12 +1,12 @@
 # 20260802-sms-delivery-receipts — Route SNS SMS delivery receipts through CloudWatch, a forwarder, and an SNS topic
 
-- **Status:** Superseded by 20260802-sms-delivery-receipts-in-cloudformation
+- **Status:** Accepted, except the manual CLI step, replaced by [20260802-sms-delivery-receipts-in-cloudformation](20260802-sms-delivery-receipts-in-cloudformation.md)
 - **Date:** 2026-08-02
 
 ## Context
 
 Email and WhatsApp both know what happened to a message after it was accepted.
-[20260718-notification-delivery-status](20260718-notification-delivery-status.md) established the
+[20260720-notification-attempt-history](20260720-notification-attempt-history.md) established the
 shape — a provider event applied to the `notification_deliveries` row by provider message id — and
 `/api/webhooks/resend`, `/api/webhooks/ses`, and now `/api/webhooks/whatsapp` all feed it.
 

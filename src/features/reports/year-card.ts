@@ -8,9 +8,7 @@ import {
 } from "@/lib/shop-setup/brand";
 
 /**
- * **The year card's palette** (ADR 20260908-one-hand, decision 6, lever T).
- *
- * The card is a 3:2 image the shop sends to its crew, its landlord and its
+ * **The year card's palette**: the card is a 3:2 image the shop sends to its crew, its landlord and its
  * marina, and — with the shop's yes — the one proof DiveDay's homepage carries.
  * Satori renders it into a bitmap without a stylesheet, so semantic tokens
  * cannot reach it. The static palette and its contrast checks live together in

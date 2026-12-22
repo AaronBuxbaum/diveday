@@ -9,7 +9,7 @@
 
 ## Minimum outcome to record
 
-Direction, cut list, theme, and whether diver pages are redesigned now. **Decided 2026-10-01 (Aaron Buxbaum, in session): "do the recommended moves"** — all four recommendations. Recorded as ADR [20261001-logbook](../../architecture/decisions/20261001-logbook.md), which supersedes 20260919-one-idea (H-20260919-physical-thing-diveday-day).
+Direction, cut list, theme, and whether diver pages are redesigned now. **Decided 2026-10-01 (Aaron Buxbaum, in session): "do the recommended moves"** — all four recommendations. Recorded as ADR [20261001-logbook](../../architecture/decisions/20261001-logbook.md), which supersedes the build from H-20260919-physical-thing-diveday-day.
 
 ## Unblocks / follow-up
 

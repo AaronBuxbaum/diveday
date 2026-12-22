@@ -105,5 +105,4 @@ same day inside `/reports`.
 It is an assembly over `summarizeMonth`, never a second derivation: the
 caller hands it the output of `getMonthlyReport` over the shop's own day
 (`shopDayBounds`), which is the month's query with narrower bounds. See
-issue #1930, and ADR 20260919-one-idea's decision I · Tide — "money is what
-the day made".
+issue #1930: money is what the day made.

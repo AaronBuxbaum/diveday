@@ -31,7 +31,7 @@ crewing could not crew.**
 
 This is the shape [20260803-not-ready-is-a-view](20260803-not-ready-is-a-view.md) already ruled on
 (a surface that re-renders another surface's evidence is a view or a summary, never a parallel
-table) and the rule [20260804-day-closeout](20260804-day-closeout.md) states as *no second
+table) and the rule of *no second
 detector* (close-out composes Today's own readers rather than detecting anything itself).
 
 ## Decision

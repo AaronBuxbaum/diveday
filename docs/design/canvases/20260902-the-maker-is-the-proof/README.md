@@ -1,8 +1,7 @@
 # The maker is the proof — the marketing pages, one big loop
 
-- **Status:** Live (its ADR is Proposed; two decisions wait on H-20260725-founder-background-go-back)
+- **Status:** Superseded on 2026-12-20 by H-20261006-about-say-whose-voice: the about page took a first-person founder voice
 - **Date:** 2026-09-02
-- **ADR:** [20260902-the-maker-is-the-proof](../../../architecture/decisions/20260902-the-maker-is-the-proof.md)
 - **Published:** https://claude.ai/code/artifact/e9622fd1-7bf9-4097-b104-d48c6b7ccb2e
 
 The eighth design canvas, and the first about the marketing pages. The owner's brief: take a big

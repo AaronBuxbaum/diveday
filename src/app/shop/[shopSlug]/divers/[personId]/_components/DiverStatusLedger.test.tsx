@@ -121,7 +121,7 @@ describe("an open item", () => {
   /**
    * **Away from the record, a fragment is a dead link.** Three of the four fixes name a control
    * further down the diver's own page, which is right there and wrong anywhere else — and the day's
-   * diver sheet (ADR 20260919-one-idea, slice 23e) renders these very rows over a page that has no
+   * diver sheet renders these very rows over a page that has no
    * `#edit-details` on it.
    */
   it("makes its fix a navigation when it is rendered away from the record", () => {

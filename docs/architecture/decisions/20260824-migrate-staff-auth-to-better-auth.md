@@ -2,7 +2,6 @@
 
 - **Status:** Accepted
 - **Date:** 2026-08-24
-- **Supersedes:** 0006-auth
 
 ## Context
 
@@ -13,7 +12,7 @@ Better Auth. Vercel acquired Better Auth in July 2026. We are pinned to `next-au
 which makes this the cheapest point in the project's life to move — every month past the first
 pilot shop turns this from a schema decision into a credential migration with a rollback plan.
 
-ADR-0006's binding constraint stands unchanged: agents must be able to develop and e2e-test auth
+The binding constraint from the first auth decision stands: agents must be able to develop and e2e-test auth
 with zero external services — no vendor dashboards, no network callbacks into sandboxes. AWS
 Cognito was considered and rejected on exactly this ground (see Alternatives) — it would put a
 live network dependency on every dev boot and e2e run, which is the same failure mode Clerk was
@@ -45,6 +44,9 @@ Postgres/PGlite this app already runs. No new infrastructure.
   an OAuth provider inherits those columns already in place — including `password`, which is Better
   Auth's own place for a credentials hash and must stay empty while `src/db/certifications/credentials.ts` reads
   `user_accounts.hashed_password`.
+- **Route protection is two-layered.** `src/proxy.ts` gates `/shop/**`, and server code re-checks
+  with `requireStaffSession()` (`src/lib/accounts/authz.ts`). The proxy is the outer wall, never the
+  only gate, and hiding a control is never the only check.
 - **Credential verification stays ours.** A custom Better Auth plugin
   (`diveDayCredentialsPlugin`, `src/db/accounts/auth.ts`) ports the old Credentials provider's
   `authorize()` body unchanged — rate limiting, the account-enumeration timing defense
@@ -85,9 +87,9 @@ Postgres/PGlite this app already runs. No new infrastructure.
 - **AWS Cognito** — DiveDay already runs on AWS (SES, SNS, CloudWatch), but a User Pool requires
   live network reachability for every sign-in call, with no offline/local mode analogous to
   PGlite. Every dev sandbox and all 38 e2e specs would gain a hard external dependency — the
-  exact failure mode ADR-0006 rejected Clerk for.
+  exact failure mode Clerk was rejected for.
 - **Clerk / Auth0** — paid vendor, network-dependent dev, lock-in agents can't self-serve around.
-  Already rejected in ADR-0006; nothing changed.
+  Already rejected once; nothing changed.
 - **Supabase Auth / Keycloak / SuperTokens** — each assumes adopting a platform or running
   extra infrastructure (a JVM service, a separate core service) for one credentials provider
   with no OAuth. Disproportionate.
@@ -98,12 +100,12 @@ Postgres/PGlite this app already runs. No new infrastructure.
 ## Consequences
 
 - **DB-backed sessions replace JWTs.** Sign-out now actually revokes (deletes/expires a row)
-  rather than waiting out a token's lifetime — a strict improvement over ADR-0006's accepted
+  rather than waiting out a token's lifetime — a strict improvement over the JWT design's accepted
   "role changes take effect on next sign-in" limitation, not a regression. The tradeoff is a DB
   read on session refresh where a JWT needed none; Better Auth's `cookieCache` (5-minute default,
   `jwe`-encrypted) keeps the common case cookie-only.
 - **The edge proxy is now explicitly advisory**, matching what it always should have been
-  (ADR-0006: "the proxy is the outer wall, never the only one"). A cold cookie cache means a
+  ("the proxy is the outer wall, never the only one"). A cold cookie cache means a
   signed-in staffer's very next hop skips the edge's nice-to-have redirects and falls through to
   the authoritative server-side check instead of being denied — never the reverse.
 - **New dependency surface**: `better-auth` (MIT) replaces `next-auth`. `bcryptjs`, `zod`, and

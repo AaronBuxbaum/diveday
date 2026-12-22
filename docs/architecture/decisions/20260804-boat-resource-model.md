@@ -25,8 +25,8 @@ DiveDay has no boat entity: **a trip *is* the boat-day**. Capacity lives on the 
 (`src/db/bookings/bookings/`), and every scheduled trip is publicly for sale — there is no visibility
 concept. Two deferred roadmap items block on this one gap, and the roadmap instructs that they be
 designed together
-([roadmap §4](../../product/archive/roadmap-20261110.md#4-multi-boat--multi-shop-configuration),
-[Private / buyout charters](../../product/archive/roadmap-20261110.md#private--buyout-charters)):
+(roadmap §4,
+Private / buyout charters):
 a shop running several boats cannot see or avoid same-hull collisions, and a group cannot buy out
 a departure (quote → deposit → withdrawn from public sale).
 

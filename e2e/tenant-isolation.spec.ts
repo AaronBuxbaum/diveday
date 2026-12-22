@@ -178,8 +178,7 @@ test("a second shop's owner reaches none of Blue Mantis's staff surfaces", async
   const spoofedHome = await page.request.get("/shop/blue-mantis");
   const spoofedHomeBody = await spoofedHome.text();
   expect(spoofedHomeBody).toContain("We couldn’t find that page");
-  // The home's own `<h1>` — the date it is showing, since ADR
-  // 20260919-one-idea's decision I · Tide — is rendered by the home's body and
+  // The home's own `<h1>` — the date it is showing — is rendered by the home's body and
   // by nothing else, whichever shop it is for, so its absence is the page
   // having been refused rather than merely covered. The refusal's own heading
   // is a sentence, which this shape does not match.

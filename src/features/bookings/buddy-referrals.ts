@@ -6,8 +6,7 @@ import { seatNotCancelled } from "@/db/trips/trips";
 import { bookingIdFromBuddyReferral } from "@/features/bookings/buddy-tokens";
 
 /**
- * Resolve a buddy id that arrived with a booking, and count those seats (ADR 20260908-one-hand, decision 6, lever W).
- * Ignoring junk is the contract: a bad id books an unreferred seat and writes no row.
+ * Resolve and count a booking's buddy id. A bad id books an unreferred seat and writes no row.
  */
 
 /** The id must verify, be this shop's seat, and not be this diver's own link: people are compared, not bookings, so a regular tapping their own recap link is not a friend. */

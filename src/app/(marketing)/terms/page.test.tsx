@@ -2,7 +2,7 @@ import { isValidElement, type ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { requestWith } from "@/test/harness";
 
-/** /terms's percent-plan clause (ADR 20261022-pricing-ab-test). */
+/** /terms's percent-plan clause (ADR 20261108-configured-pricing). */
 
 const { default: TermsPage } = await import("./page");
 const { default: PrivacyPage } = await import("../privacy/page");

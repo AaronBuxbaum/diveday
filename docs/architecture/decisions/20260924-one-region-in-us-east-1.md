@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-09-24
-- **Supersedes:** [20260910-one-region-in-us-east-2](20260910-one-region-in-us-east-2.md) — the region; its stack split stands
+- **Amends:** [20260910-one-region-in-us-east-2](20260910-one-region-in-us-east-2.md) — the region; its stack split stands
 
 ## Context
 

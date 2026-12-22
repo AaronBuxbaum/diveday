@@ -5,7 +5,7 @@
 
 ## Context
 
-[20260907-xero-beside-quickbooks](20260907-xero-beside-quickbooks.md) added Xero as a fourth
+DiveDay added Xero on 2026-09-07 as a fourth
 connector beside QuickBooks, with its own adapter, callback route, settings card, two env keys and
 delivery tests. Both do the same job, pushing each paid order as a sale and each refund as a refund
 record, and nothing about them is shared code, so carrying two doubles what an accounting change
@@ -26,6 +26,9 @@ Xero, and keep the way back short because Xero may return (issue #2818).
 - **Runbook:** revoke DiveDay in Xero connected apps; delete `XERO_*` from Vercel.
 - **QuickBooks, Shopify and Zapier are unchanged.** Their shared tables and the provider-agnostic
   dispatcher stay as they were.
+- **A void takes the sale back** (issue #2309): QuickBooks takes `order.voided`, queued in the
+  transaction that voids the order, and voids its sales receipt in place. An order it never booked
+  is left alone, and a sale whose void is already queued is never booked.
 - **A shop that wants Xero before it returns** uses the Zapier hook, as before 2026-09-07.
 
 ## Alternatives considered

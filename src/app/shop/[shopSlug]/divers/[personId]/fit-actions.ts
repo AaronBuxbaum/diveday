@@ -104,7 +104,7 @@ export const setNeedsStaffFitAction = defineAction({
     const parsed = needsStaffFitSchema.safeParse(Object.fromEntries(ctx.form));
     if (!parsed.success) return land(backTo(base, "invalid", "fit"));
     const needed = parsed.data.needed === "on";
-    // Hiding the button is the page layer; this is the server layer ADR-0006 asks for.
+    // Hiding the button is the page layer; this is the server layer ADR 20260824-migrate-staff-auth-to-better-auth asks for.
     if (!needed && !can(roles, "overrideGearRequest")) {
       return land(backTo(base, "not-authorized-fit", "fit"));
     }

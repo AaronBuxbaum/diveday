@@ -43,7 +43,7 @@ and push again, and file what it missed.
 
 **On a stacked pull request, read that comment on every layer.** A layer's baseline is its fork
 point from `main`, like any branch's (`scripts/reg-suit-keys.mjs`, ADR
-20260919-stack-ci-cancels-superseded-layers), so its diff carries every surface the layers below it
+20261003-every-stack-layer-runs-ci), so its diff carries every surface the layers below it
 changed as well as its own. Name the layer each inherited diff came from before approving it. That
 is the decided key, not a fallback: do not try to point reg-suit at the layer below.
 

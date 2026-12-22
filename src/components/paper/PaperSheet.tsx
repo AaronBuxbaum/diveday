@@ -6,10 +6,7 @@ import {
 } from "@/lib/platform/print-sheets";
 
 /**
- * **One sheet of the shop's paper** — ADR 20260908-one-hand, decision 6,
- * lever X.
- *
- * The band, the body and the fold line, at a fixed size in millimetres.
+ * **One sheet of the shop's paper**: the band, the body and the fold line, at a fixed size in millimetres.
  *
  * Two things it owns:
  *

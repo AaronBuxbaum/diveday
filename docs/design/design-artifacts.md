@@ -90,6 +90,8 @@ quietly:
   doc-comment obligation below is enforced rather than merely asked for, and code and design are
   joined by something greppable rather than by intent.
 - A canvas whose slices are all `shipped` or `dropped` may not still call itself `Live`.
+- A `Superseded` canvas whose own record (`decisions/<canvas-folder>.md`) is deleted owes no ADR; one
+  whose record still exists is held like any other.
 
 That last rule is what stops the most likely end state: a design fully built, its canvas still
 advertising itself as current, and a future session treating a finished picture as an open
@@ -270,5 +272,6 @@ Publish that page with its images. It is a reading copy, not an editor payload: 
 the source, and a session that has the skill re-seeds from them to the same URL.
 
 `pnpm check:design-canvases` (inside `pnpm check:repo`) holds the mechanical half of this document:
-every canvas directory has a README, that README names an ADR that exists and carries a status word,
+every canvas directory has a README carrying a status word, that README names an ADR that exists
+(unless the canvas is `Superseded` and its own record is deleted),
 the artboards are named correctly, and no build output has been committed.

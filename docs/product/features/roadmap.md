@@ -28,12 +28,8 @@ may be as large or as breaking as it needs to be. Keep public claims within
 - **Decisions already made:** the [human decision log](../human-decisions/README.md). A policy
   outcome and its rationale live there, not in an issue.
 - **Ideas:** filed as issues with the `idea` label, which keeps them out of the triage inbox and
-  the work queue until you relabel one. The old brainstorm is archived in
-  [brainstorm-20261110.md](../archive/brainstorm-20261110.md); how the Claude assists work is in
+  the work queue until you relabel one. How the Claude assists work is in
   [claude-assists.md](../../engineering/claude-assists.md).
-- **Earlier candidate subsystems, sequencing and measures:** the
-  [roadmap snapshot](../archive/roadmap-20261110.md). Its entries are history, not approved work.
-  Search the tracker and shipped history before promoting one.
 
 These tickets track work; they do not grant legal, credential, financial or deployment authority.
 
@@ -44,8 +40,7 @@ recommendation is not approval. Reuse an existing issue, or file a narrowly scop
 when it is not yet ready to work) with acceptance and verification. Follow
 [the issue workflow](../../agents/issue-tracker.md).
 
-The old persona story backlog and participant-type plan are [archived](../archive/README.md):
-participant types shipped, and the old minimum-age proposal was superseded by the recorded
+Participant types shipped. Minimum age is settled by the recorded
 [minimum-age policy](../human-decisions/H-20260724-minimum-age-gate-fail.md) and
 [birth-date decision](../human-decisions/H-20260730-minimum-age-gate-data.md). Do not reopen either
 from an old missing-feature description.

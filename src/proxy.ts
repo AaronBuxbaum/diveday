@@ -61,7 +61,7 @@ const STAFF_SHAPED_OFFLINE_MANIFEST_PATH = /^\/shop\/[^/]+\/offline-manifest\/?$
 
 /**
  * Route protection at the edge, for redirect convenience only: server code
- * re-checks via requireStaffSession() (ADR-0006). Why, at length:
+ * re-checks via requireStaffSession() (ADR 20260824-migrate-staff-auth-to-better-auth). Why, at length:
  * `docs/engineering/code-notes/proxy.md`, "authGateResponse".
  */
 async function authGateResponse(req: NextRequest): Promise<Response | undefined> {
@@ -118,7 +118,7 @@ function requestHeaders(req: NextRequest, overrides: Record<string, string>): He
 const WHATSAPP_SETTINGS_PATH = /^\/shop\/[^/]+\/settings\/whatsapp(\/|$)/;
 
 /**
- * **The buddy seat** (ADR 20260908-one-hand): remember which diver's recap
+ * **The buddy seat**: remember which diver's recap
  * link this visitor arrived on, under the same guards as
  * `rememberPartnerReferral`. The id is signed, because it names a booking.
  */

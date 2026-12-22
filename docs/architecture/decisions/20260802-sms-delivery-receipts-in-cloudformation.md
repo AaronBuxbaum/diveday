@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-08-02
-- **Supersedes:** [20260802-sms-delivery-receipts](20260802-sms-delivery-receipts.md)
+- **Amends:** [20260802-sms-delivery-receipts](20260802-sms-delivery-receipts.md) (the CLI step)
 
 ## Context
 

@@ -70,7 +70,7 @@ type StoryEntry = {
  * first is yes.
  *
  * The record offers it. The sheet laid over the day does not: it is a reading
- * whose one door is the record (ADR 20260919-one-idea, slice 23e), and an
+ * whose one door is the record, and an
  * invoice link is a second exit that takes the day off the screen to open a
  * form somewhere else entirely, the exact trade the sheet exists to refuse.
  *

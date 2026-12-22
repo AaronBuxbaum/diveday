@@ -158,7 +158,7 @@ describe("the Billing page once billing is on", () => {
   });
 });
 
-describe("the Billing page's plan (ADR 20261022-pricing-ab-test)", () => {
+describe("the Billing page's plan (ADR 20261108-configured-pricing)", () => {
   const percentShop = async (db: AppDb, shopId: string) => {
     await notDemo(db, shopId);
     await db.insert(shopSubscriptions).values({

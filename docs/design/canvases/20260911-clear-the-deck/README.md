@@ -1,8 +1,7 @@
 # Clear the deck — six ways to make DiveDay smaller
 
-- **Status:** Live (its ADR is Proposed, pending H-20260911-six-consolidations-makes-diveday; rounds 2, 3, 4 and 5 drawn 2026-09-11, each on the owner's read of the round before; nothing has shipped from it)
+- **Status:** Superseded by ADR [20261001-logbook](../../../architecture/decisions/20261001-logbook.md); nothing shipped from it
 - **Date:** 2026-09-11
-- **ADR:** [20260911-clear-the-deck](../../../architecture/decisions/20260911-clear-the-deck.md)
 - **Published:** https://claude.ai/code/artifact/d79e2f2e-a6b7-4692-8f32-c67dc5651bb9
 
 The fourteenth design canvas. The owner's brief on 2026-09-11: the design system is ugly and has

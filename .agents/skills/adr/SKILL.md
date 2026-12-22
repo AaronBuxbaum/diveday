@@ -24,6 +24,7 @@ file — write it.
 3. Nothing to index: `node scripts/adr-index.mjs` prints the list when you want it.
 4. If the stack changed, update the table in `docs/architecture/overview.md`; if this resolves
    a deferred decision, remove it from that table.
-5. Superseding? New ADR states "Supersedes NNNN"; edit the old one's status line to
-   "Superseded by MMMM" — never rewrite its content.
+5. Superseding? Delete the old record in the same change, move into the new one anything that
+   still binds, and repoint every link to it (`pnpm check:adrs` refuses a superseded status). A
+   record only partly replaced stays; its status line says which part.
 6. Commit the ADR in the same PR as the change it justifies.

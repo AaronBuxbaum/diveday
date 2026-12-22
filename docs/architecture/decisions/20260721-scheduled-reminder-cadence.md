@@ -6,7 +6,7 @@
 ## Context
 
 The one-tap manual sends (booking confirmation, waiver link, wait-list invite) were built as the
-manual bridge the [UX audit](../../product/archive/ux-audit-20260721.md) said to ship ahead of the H-20260724-channel-sends-booking-waiver
+manual bridge the UX audit said to ship ahead of the H-20260724-channel-sends-booking-waiver
 policy decision, which explicitly deferred *auto-notification cadences* until the policy row was
 chosen and a cron/queue mechanism ADR existed — "no timer exists in the app today, by design."
 H-20260724-channel-sends-booking-waiver's owner has now chosen to automate the pre-trip reminder cadence. This ADR supplies both the
@@ -29,7 +29,7 @@ cadence rules and the missing scheduling mechanism.
   scans active bookings on scheduled trips inside the widest cadence lead, computes the due reminder
   per booking from what has already been delivered, and sends it — email as the tracked channel, a
   courtesy SMS on top when the diver has a textable phone
-  ([20260721-sms-whatsapp-notifications](20260721-sms-whatsapp-notifications.md)), or SMS as the
+  ([20260802-sns-sms-adapter](20260802-sns-sms-adapter.md)), or SMS as the
   tracked channel for a phone-only diver. Re-running only sends what is newly due.
 - **An external scheduler drives the clock; the app still holds no timer.** `GET /api/cron/reminders`
   is the entry point, guarded by a required `CRON_SECRET` bearer token (503 when unset, so a

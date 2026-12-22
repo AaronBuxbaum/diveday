@@ -107,7 +107,7 @@ describe("the chrome bar", () => {
    * hairline plus the device's home-indicator inset, that `lg` and the live
    * manifest each zeroed it, and that the zeroing stayed anchored to the staff
    * layout rather than to `.boat-mode` globally. The dock left with the nav of
-   * nouns (ADR 20260919-one-idea, slice 23b), and a reserved band with nothing
+   * nouns, and a reserved band with nothing
    * standing in it is dead space at the foot of every phone screen in the
    * shop. What is worth pinning now is the absence.
    */

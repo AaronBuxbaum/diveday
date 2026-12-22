@@ -17,8 +17,7 @@ For `src/lib/` and `src/features/`; the rules themselves are in `.claude/rules/d
   `bookSpot`; Stripe owns the arithmetic.
 - **The Today work queue**: `src/features/day/today/today.ts` / `src/features/day/today/today-reader.ts`. `assembleDaySpine` re-files what
   `getTodayWork` ranked; no second detector. The end-of-day close-out composes from Today's own
-  readers (`src/features/day/today/closeout.ts`, `src/features/day/today/closeout-reader.ts`) — never a second detector; closing is a
-  recorded act, never a gate (ADR 20260804-day-closeout).
+  readers (`src/features/day/today/closeout.ts`, `src/features/day/today/closeout-reader.ts`) — never a second detector.
 - **Notifications**: `src/lib/messages/notifications/` (SES email, SNS SMS, Meta Cloud API WhatsApp);
   `courtesy.ts` picks WhatsApp-or-SMS; delivery/retry state in `src/db/messages/notifications/`. A shop's
   own WhatsApp sender: `whatsapp-signup.ts`, tokens sealed by `src/lib/platform/secret-box.ts`.

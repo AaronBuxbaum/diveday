@@ -41,7 +41,7 @@ import { readStaffGates } from "./_lib/staff-gates";
 /**
  * **The Trip page as The Clock** (ADR 20261117-trip-page-clock): the header, the five-phase strip,
  * one sentence, then one phase's panel, picked by `?phase=` or, absent it, the phase the trip is in
- * now; `?view=edit` is Edit trip. Preserves the trip identity from 20260919-one-idea.
+ * now; `?view=edit` is Edit trip.
  */
 export async function ManageTripPageBody({
   surface: { session, db, shop },

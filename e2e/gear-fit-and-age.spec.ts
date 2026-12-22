@@ -129,7 +129,7 @@ test.describe("staff", () => {
 });
 
 /**
- * Both layers of ADR-0006 for the H-20260724-initial-gear-policy-sizing gate: what the deck crew's screen
+ * Both layers of ADR 20260824-migrate-staff-auth-to-better-auth for the H-20260724-initial-gear-policy-sizing gate: what the deck crew's screen
  * offers, and what the server does when the screen is bypassed. The second is
  * the one that matters — hiding a button is not authorization.
  */

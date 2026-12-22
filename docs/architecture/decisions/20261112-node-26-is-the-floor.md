@@ -2,7 +2,6 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-12
-- **Supersedes:** 20260903-node-24-is-the-floor
 
 ## Context
 

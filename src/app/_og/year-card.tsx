@@ -7,7 +7,7 @@ import {
 } from "@/features/reports/year-card";
 
 /**
- * **The shop's year as one 3:2 image** (ADR 20260908-one-hand, decision 6, lever T) — the pass's
+ * **The shop's year as one 3:2 image** — the pass's
  * shape at card size, in the shop's colour, with the year's sentence, three facts and the strip of
  * days. Drawn by the staff act on the year page ("Print the card").
  */

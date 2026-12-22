@@ -54,4 +54,4 @@ scratch.
 
 ## Extension, 2026-11-08
 
-[Concept leaves](20261108-concept-leaves.md) adds focused graph helpers; layer direction remains.
+[Feature areas](20261121-feature-areas.md) adds focused graph helpers; layer direction remains.
