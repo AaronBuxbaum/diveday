@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 import { CARD_STYLE, OG_COLORS, OG_WORDMARK, ogFooter } from "@/app/_og/card";
+import { publicRoute } from "@/features/platform/public-route";
 import { allowSvgRasterization } from "@/features/public-site/og-rasterizer";
 import { LINK_CARD_SIZE } from "@/lib/public-site/site-metadata";
 
@@ -11,36 +12,39 @@ import { LINK_CARD_SIZE } from "@/lib/public-site/site-metadata";
  * `src/app/_og/card.test.tsx` holds this file to the same chrome obligations as the three
  * `opengraph-image.tsx` cards, and refuses a root metadata module that renders an image.
  */
-export async function GET() {
-  // Before any ImageResponse is built: Next's image optimizer disables libvips' SVG loader
-  // process-wide, which is what @vercel/og rasterizes through.
-  await allowSvgRasterization();
+export const GET = publicRoute({
+  openBecause: "a link-preview crawler signs in nowhere, and the card names no shop",
+  run: async () => {
+    // Before any ImageResponse is built: Next's image optimizer disables libvips' SVG loader
+    // process-wide, which is what @vercel/og rasterizes through.
+    await allowSvgRasterization();
 
-  return new ImageResponse(
-    <div style={CARD_STYLE}>
-      {OG_WORDMARK}
+    return new ImageResponse(
+      <div style={CARD_STYLE}>
+        {OG_WORDMARK}
 
-      <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-        <div
-          style={{
-            display: "flex",
-            fontSize: 76,
-            fontWeight: 600,
-            lineHeight: 1.1,
-            letterSpacing: "-0.04em",
-            maxWidth: 980,
-          }}
-        >
-          Who's booked, who's cleared, who's on the boat — one answer, all day.
+        <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+          <div
+            style={{
+              display: "flex",
+              fontSize: 76,
+              fontWeight: 600,
+              lineHeight: 1.1,
+              letterSpacing: "-0.04em",
+              maxWidth: 980,
+            }}
+          >
+            Who's booked, who's cleared, who's on the boat — one answer, all day.
+          </div>
+
+          <div style={{ display: "flex", fontSize: 34, color: OG_COLORS.muted }}>
+            Bookings · Waivers · Cert checks · Trip prep · The boat
+          </div>
         </div>
 
-        <div style={{ display: "flex", fontSize: 34, color: OG_COLORS.muted }}>
-          Bookings · Waivers · Cert checks · Trip prep · The boat
-        </div>
-      </div>
-
-      {ogFooter()}
-    </div>,
-    LINK_CARD_SIZE,
-  );
-}
+        {ogFooter()}
+      </div>,
+      LINK_CARD_SIZE,
+    );
+  },
+});

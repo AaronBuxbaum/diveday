@@ -1,3 +1,4 @@
+import { publicRoute } from "@/features/platform/public-route";
 import { renderRobotsTxt } from "@/features/public-site/robots";
 import { publicAppUrl } from "@/lib/messages/notifications";
 
@@ -6,12 +7,15 @@ import { publicAppUrl } from "@/lib/messages/notifications";
  * convention — the convention has no slot for the one comment line that points an agent at
  * `/llms.txt`.
  */
-export function GET() {
-  const origin = publicAppUrl() ?? "http://localhost:3000";
-  return new Response(renderRobotsTxt(origin), {
-    headers: {
-      "Content-Type": "text/plain; charset=utf-8",
-      "Cache-Control": "public, max-age=3600",
-    },
-  });
-}
+export const GET = publicRoute({
+  openBecause: "every crawler reads it before anything else",
+  run: () => {
+    const origin = publicAppUrl() ?? "http://localhost:3000";
+    return new Response(renderRobotsTxt(origin), {
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "public, max-age=3600",
+      },
+    });
+  },
+});

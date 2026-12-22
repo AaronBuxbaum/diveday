@@ -8,10 +8,10 @@ belongs in another area.
 ## Owns
 
 - Requests and actions: `server-action.ts` (`defineAction`, `land`, the one way a staff mutation is
-  written), `token-action.ts` (`defineTokenAction`, behind a link or on a shop's public pages), `public-action.ts` (`definePublicAction`, with no session and no shop), `staff-shop-route.ts` (`staffShopRoute`, the one way a staff route handler is written), `staff-api-route.ts` (`staffApiRoute`, the door for a staff JSON or file API that answers a status, never a redirect), `staff-callback-route.ts` (`staffCallbackRoute`, the same door for an OAuth callback that lands on a settings page), `form-parse.ts`, `form-drafts.ts`, `navigation.ts`, `render-connection.ts`,
+  written), `token-action.ts` (`defineTokenAction`, behind a link or on a shop's public pages), `public-action.ts` (`definePublicAction`, with no session and no shop), `staff-shop-route.ts` (`staffShopRoute`, the one way a staff route handler is written; `shopFrom: "session"` for `/shop`, whose URL names no shop), `staff-api-route.ts` (`staffApiRoute`, the door for a staff JSON or file API that answers a status, never a redirect), `staff-callback-route.ts` (`staffCallbackRoute`, the same door for an OAuth start or callback that lands on a settings page), `diver-route.ts` (`diverRoute`, a signed-in diver on one shop's pages), `public-route.ts` (`publicRoute`, open to everyone, saying why), `form-parse.ts`, `form-drafts.ts`, `navigation.ts`, `render-connection.ts`,
   `same-origin.ts`, `settle-with-limit.ts`, `undo.ts`, `undo-subjects.ts`, `search.ts`.
 - Security: `content-security-policy.ts`, `security-headers.ts`, `csp-reports.ts`, `cron-auth.ts`,
-  `cron-route.ts`, `webhook-route.ts` (`webhookRoute`), `beacon-route.ts` (`beaconRoute`), `token-route.ts` (`tokenRoute`), `capped-text.ts`, `webhook-events.ts`, `webhook-refusal.ts`, `sealed-secret-samples.ts`.
+  `cron-route.ts`, `webhook-route.ts` (`webhookRoute`, `webhookHandshakeRoute`), `beacon-route.ts` (`beaconRoute`), `token-route.ts` (`tokenRoute`), `capped-text.ts`, `webhook-events.ts`, `webhook-refusal.ts`, `sealed-secret-samples.ts`.
 - Observability: `sentry-server.ts`, `sentry-browser.ts`, `sentry-dsn.ts`, `log-shipping/`,
   `health.ts`, `platform-status.ts`, `db-failure.ts`, `usage/`, `usage-alert-ledger.ts`.
 - Caching, storage and network: `runtime-cache.ts`, `shops-cached.ts`, `shop-tick/`, `storage/`,
@@ -27,8 +27,14 @@ belongs in another area.
   so which one tripped never shows; a refused limit is answered before refused input, and only then `run`.
   An action with no limit of its own says who spends it (`spent-by-auth-endpoint`) or that there is `nothing-to-guard`.
 - `staffShopRoute` answers a route's `before` refusal, then the session, then a 404 unless the URL's
-  `shopSlug` is the session's shop's slug, then a 403 for a missing `allow` capability, and only
-  then `run`.
+  `shopSlug` is the session's shop's slug, then the `refusal` for a missing `allow` capability (words are a 403, a
+  notice is a redirect inside the shop), and only then `run`.
+- `cronRoute` checks the bearer secret, then a route's `prepare`, whose `Response` is the answer with no Sentry check-in
+  (a dark deployment, a by-hand rerun), and only then checks in and calls `run`. `signals` names the log codes, Sentry
+  tag and error body where a route's differ from the ones its `id` derives.
+- `diverRoute` answers 404 for a slug that is no shop, then a 303 to that shop's sign-in without a live diver session
+  there, and only then `run`.
+- `webhookHandshakeRoute` echoes a verified challenge as plain text and answers a bodiless 403 to anything else.
 - `staffApiRoute` answers a route's `before` refusal, then a 403 for a write from another site, then a 401
   before any database work, then a 404 for a gone shop, then the live roles or the `allow` capability,
   and only then `run`; every refusal is `private, no-store`.

@@ -2,11 +2,9 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { filesUnder } from "./files-under.mjs";
-import { bankCounts, ratchetFlags, readCounts } from "./ratchet.mjs";
 
-/** Every handler a `route.ts` under `src/app` exports is made by a named door, or is banked as one that has none. */
+/** Every handler a `route.ts` under `src/app` exports is made by a named door. */
 const ROOT = process.cwd();
-const GUARD = "route-doors";
 const APP = "src/app";
 
 export const DOORS = {
@@ -15,20 +13,35 @@ export const DOORS = {
   staffShopRoute: "@/features/platform/staff-shop-route",
   staffCallbackRoute: "@/features/platform/staff-callback-route",
   tokenRoute: "@/features/platform/token-route",
+  diverRoute: "@/features/platform/diver-route",
   webhookRoute: "@/features/platform/webhook-route",
+  webhookHandshakeRoute: "@/features/platform/webhook-route",
   snsWebhookRoute: "@/features/messages/sns-webhook",
   beaconRoute: "@/features/platform/beacon-route",
   appleWalletRoute: "@/features/boarding/wallet-pass",
+  publicRoute: "@/features/platform/public-route",
   defineTestRoute: "@/features/platform/e2e-test-routes",
 };
+
+export const PUBLIC_HANDLERS = [
+  "GET src/app/api/health/route.ts",
+  "GET src/app/link-card/route.tsx",
+  "GET src/app/llms.txt/route.ts",
+  "GET src/app/robots.txt/route.ts",
+  "GET src/app/s/[shopSlug]/availability.json/route.ts",
+  "GET src/app/s/[shopSlug]/trips/[id]/calendar/route.ts",
+];
 
 const METHODS = "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS";
 const EXPORT = /^export\s+(?!type\b|interface\b)[^;]*?(?=[({<;]|$)/gm;
 const METHOD = new RegExp(`\\b(?:${METHODS})\\b`, "g");
 const MADE = new RegExp(`^export\\s+const\\s+(?:${METHODS})\\s*=\\s*(\\w+)$`);
 const LISTED = /^export\s*(?:\*[^;]*|(?:const\s*)?\{[^}]*\})/gm;
+const PUBLIC = new RegExp(`^export\\s+const\\s+(${METHODS})\\s*=\\s*publicRoute\\b(.*)`, "s");
+const SAYS_WHY = /^\(\{\s*openBecause:\s*"[^"]*\w[^"]*"/;
+const NEVER_PUBLIC = /^src\/app\/(?:shop|api\/cron)\//;
 const FIX =
-  "Open the handler with the door that fits: staffApiRoute, staffShopRoute, tokenRoute, webhookRoute, beaconRoute or cronRoute (src/features/platform/README.md). A route that is open to everyone on purpose is banked with --absorb and its reason";
+  "Open the handler with the door that fits: staffApiRoute, staffShopRoute, diverRoute, tokenRoute, webhookRoute, beaconRoute or cronRoute (src/features/platform/README.md). A route that is open to everyone on purpose says why, publicRoute({ openBecause, run }), and joins PUBLIC_HANDLERS in scripts/check-route-doors.mjs";
 
 function importsDoor(source, name) {
   const module = DOORS[name];
@@ -51,63 +64,63 @@ export function handlersWithNoDoor(source) {
   return undoored;
 }
 
-export function compareDoors(counts, allowed) {
-  return Object.entries(counts)
-    .filter(([file, count]) => count > (allowed[file] ?? 0))
-    .map(
-      ([file, count]) =>
-        `${file}: ${count} handler(s) with no door, ${allowed[file] ?? 0} banked. ${FIX}.`,
-    );
+function publicHandlers(source) {
+  return source
+    .split(/^(?=export\b)/m)
+    .map((statement) => PUBLIC.exec(statement))
+    .filter(Boolean)
+    .map(([, method, call]) => ({ method, saysWhy: SAYS_WHY.test(call) }));
 }
 
-async function countAll() {
+export function publicRouteProblems(sources, listed = PUBLIC_HANDLERS) {
+  const problems = [];
+  const found = new Set();
+  for (const [file, source] of Object.entries(sources)) {
+    for (const { method, saysWhy } of publicHandlers(source)) {
+      const handler = `${method} ${file}`;
+      found.add(handler);
+      if (NEVER_PUBLIC.test(file.replace(/\/\([^)/]+\)(?=\/)/g, "")))
+        problems.push(
+          `${handler}: /shop/** is staff and /api/cron/** is the dispatcher's, never open to everyone. Use a staff door or cronRoute.`,
+        );
+      else if (!listed.includes(handler))
+        problems.push(
+          `${handler}: open to everyone and not on the list. Give it a door that checks who is asking, or add it to PUBLIC_HANDLERS in scripts/check-route-doors.mjs and to its test's count.`,
+        );
+      if (!saysWhy)
+        problems.push(
+          `${handler}: publicRoute opens with openBecause, a plain string that says why everyone may read it.`,
+        );
+    }
+  }
+  for (const handler of listed)
+    if (!found.has(handler))
+      problems.push(
+        `${handler}: listed as open to everyone and is not. Take it off PUBLIC_HANDLERS.`,
+      );
+  return problems;
+}
+
+async function main() {
   const files = await filesUnder(
     APP,
     (directory) => readdir(path.join(ROOT, directory), { withFileTypes: true }),
     (relative) => /^route\.tsx?$/.test(path.basename(relative)),
   );
-  const counts = {};
+  const problems = [];
+  const sources = {};
   for (const found of files) {
-    const count = handlersWithNoDoor(await readFile(path.join(ROOT, found), "utf8")).length;
-    if (count > 0) counts[found.split(path.sep).join("/")] = count;
+    const file = found.split(path.sep).join("/");
+    sources[file] = await readFile(path.join(ROOT, found), "utf8");
+    const undoored = handlersWithNoDoor(sources[file]);
+    if (undoored.length > 0) problems.push(`${file}: ${undoored.join(", ")} has no door. ${FIX}.`);
   }
-  return { counts, routes: files.length };
-}
-
-async function main() {
-  const { counts, routes } = await countAll();
-  const { counts: allowed, exists } = await readCounts(ROOT, GUARD);
-  const { write, absorb } = ratchetFlags();
-  if (write || absorb !== null) {
-    process.exit(
-      await bankCounts({
-        root: ROOT,
-        guard: GUARD,
-        counts,
-        allowed,
-        exists,
-        note: "Exported handlers no named door made, per route file under src/app. Written by `node scripts/check-route-doors.mjs --write`. The list may only shrink; see scripts/check-route-doors.mjs.",
-        refusal: FIX,
-        absorb,
-        summary: (files, total) => `${total} handlers in ${files} route files name no door`,
-      }),
-    );
-  }
-  const problems = compareDoors(counts, allowed);
-  const paid = Object.entries(allowed).filter(([file, count]) => (counts[file] ?? 0) < count);
-  problems.push(
-    ...paid.map(
-      ([file]) =>
-        `${file}: banked with no door and has one now. Bank it: node scripts/check-route-doors.mjs --write.`,
-    ),
-  );
+  problems.push(...publicRouteProblems(sources));
   if (problems.length > 0) {
     console.error(`route-doors:\n${problems.map((problem) => `- ${problem}`).join("\n")}`);
     process.exit(1);
   }
-  console.log(
-    `route-doors: ${routes} route files, ${Object.keys(counts).length} banked with no named door`,
-  );
+  console.log(`route-doors: ${files.length} route files, every handler made by a named door`);
 }
 
 if (import.meta.main) await main();

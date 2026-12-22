@@ -1,7 +1,5 @@
-import { NextResponse } from "next/server";
 import { getDb } from "@/db/client";
-import { requireCronSecret } from "@/features/platform/cron-auth";
-import { flushLogs } from "@/features/platform/log-shipping";
+import { cronRoute } from "@/features/platform/cron-route";
 import { sentry } from "@/features/platform/sentry-server";
 import {
   backupRunDate,
@@ -15,7 +13,6 @@ import {
 import { toDiverLocale } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { publicAppUrl } from "@/lib/messages/notifications";
-import { readEnv } from "@/lib/platform/env";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 
@@ -27,22 +24,6 @@ export const maxDuration = 300;
 
 /** Stop starting new shops once this much of the slot is gone. */
 const SOFT_DEADLINE_MS = 240_000;
-
-/** Its own Sentry monitor: a missed platform backup is a different incident from a missed shop one. */
-const CRON_MONITOR_SLUG =
-  readEnv("SENTRY_PLATFORM_BACKUP_CRON_MONITOR_SLUG") || "diveday-platform-backup";
-
-/**
- * Generous `checkinMargin` for the same reason as the shop-owned pass -- a weekly backup running
- * hours late is not an incident -- and `maxRuntime` above `maxDuration` so a platform-killed run
- * reads as timed-out rather than still running.
- */
-const CRON_MONITOR_CONFIG = {
-  schedule: { type: "crontab", value: "7 5 * * 1" },
-  checkinMargin: 240,
-  maxRuntime: 10,
-  timezone: "Etc/UTC",
-} as const;
 
 /**
  * The weekly DiveDay-side logical export (ADR 20260812-platform-backup-runner,
@@ -73,26 +54,28 @@ const CRON_MONITOR_CONFIG = {
  * the Sentry check-in so an unauthorized probe can never tell the monitor the
  * backup happened.
  */
-export async function GET(request: Request) {
-  const refusal = requireCronSecret(request);
-  if (refusal) return refusal;
-
+export const GET = cronRoute({
+  id: "platform-backup",
+  // A weekly backup running hours late is not an incident; `maxRuntime` sits above `maxDuration`.
+  crontab: "7 5 * * 1",
+  checkinMargin: 240,
+  maxRuntime: 10,
+  signals: {
+    complete: null,
+    failed: "cron_platform_backup.pass_failed",
+    sentryScan: "platform_backup_bootstrap",
+    unavailable: "backup_unavailable",
+  },
   // Before the check-in: a deployment with no uploader credential has no platform backup, and
   // saying "ok" to the monitor would be a lie that reads as a healthy weekly backup forever. 501
   // rather than 503 -- this is "not configured to do this at all", not "temporarily unable".
-  const config = platformBackupConfigFromEnvironment();
-  if (!config) {
+  prepare: () => {
+    const config = platformBackupConfigFromEnvironment();
+    if (config) return config;
     log("cron_platform_backup.not_configured", "warn", {});
-    await flushLogs();
-    return NextResponse.json({ error: "not_configured" }, { status: 501 });
-  }
-
-  const checkInId = await sentry.captureCheckIn(
-    { monitorSlug: CRON_MONITOR_SLUG, status: "in_progress" },
-    CRON_MONITOR_CONFIG,
-  );
-
-  try {
+    return Response.json({ error: "not_configured" }, { status: 501 });
+  },
+  run: async (request, config) => {
     const db = await getDb();
     const now = nowDate();
     const runDate = backupRunDate(now);
@@ -200,30 +183,10 @@ export async function GET(request: Request) {
           .join(",") || undefined,
     });
 
-    await sentry.captureCheckIn({
-      checkInId,
-      monitorSlug: CRON_MONITOR_SLUG,
-      status: failed > 0 || skipped > 0 ? "error" : "ok",
-    });
-
-    // A partial pass answers 500 so the scheduler's log agrees with Sentry that this run was not
-    // clean.
-    return NextResponse.json(
-      { runDate, shops: shops.length, stored, failed, skipped, outcomes },
-      { status: failed > 0 || skipped > 0 ? 500 : 200 },
-    );
-  } catch (error) {
-    // Only reachable before the loop or between shops -- `getDb()` failing, or
-    // the shop listing itself. The check-in still has to be closed out.
-    await sentry.captureException(error, {
-      tags: { cron_scan: "platform_backup_bootstrap" },
-    });
-    log("cron_platform_backup.pass_failed", "error", { scan: "bootstrap" });
-    await sentry.captureCheckIn({ checkInId, monitorSlug: CRON_MONITOR_SLUG, status: "error" });
-    return NextResponse.json({ error: "backup_unavailable" }, { status: 503 });
-  } finally {
-    // A pass's log line is the record of what was stored, so it is shipped
-    // before the response rather than after it (ADR 20260806-cloudwatch-log-shipping).
-    await flushLogs();
-  }
-}
+    return { runDate, shops: shops.length, stored, failed, skipped, outcomes };
+  },
+  // A partial pass answers 500 so the scheduler's log agrees with Sentry that this run was not
+  // clean.
+  healthy: (summary) => summary.failed === 0 && summary.skipped === 0,
+  unhealthyStatus: 500,
+});

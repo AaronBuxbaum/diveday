@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 import { NextResponse } from "next/server";
 import { YEAR_CARD_SIZE, YearCard } from "@/app/_og/year-card";
 import { yearCardCopy } from "@/app/_og/year-card-copy";
-import { requireShopSurface } from "@/features/accounts/session";
+import { staffShopRoute } from "@/features/platform/staff-shop-route";
 import { allowSvgRasterization } from "@/features/public-site/og-rasterizer";
 import { getShopYear } from "@/features/reports/reporting";
 import { summarizeShopYear } from "@/features/reports/shop-year";
@@ -16,55 +16,54 @@ import { nowDate } from "@/lib/time/clock";
  * **Print the card** (ADR 20260908-one-hand, decision 6, lever T) — the shop's selected month or
  * year as one 3:2 image.
  */
-export async function GET(request: Request, { params }: { params: Promise<{ shopSlug: string }> }) {
-  const { shopSlug } = await params;
-  const { db, shop } = await requireShopSurface(shopSlug, {
-    allow: "viewShopReports",
-    refusal: { notice: "reports-not-authorized" },
-  });
-  const now = nowDate();
-  // `?year=` prints a past year the page's year switch opened; four digits and no later than this
-  // year, or this year.
-  const search = new URL(request.url).searchParams;
-  const asked = search.get("year");
-  const monthParam = search.get("month");
-  const month = monthParam === null ? null : parseMonthKey(monthParam);
-  if (monthParam !== null && !month) {
-    return new NextResponse(null, { status: 400, headers: { "Cache-Control": "no-store" } });
-  }
-  const seasonStart = { month: shop.seasonStartMonth, day: shop.seasonStartDay };
-  const thisYear = currentShopSeason(now, shop.timezone, seasonStart).year;
-  const requested = asked && /^\d{4}$/.test(asked) ? Number(asked) : thisYear;
-  const year = summarizeShopYear(
-    await getShopYear(db, shop.id, {
-      timeZone: shop.timezone,
-      now,
-      ...(month
-        ? {
-            startsOn: isoDate(month.year, month.month, 1),
-            endsOn: isoDate(
-              month.year,
-              month.month,
-              new Date(Date.UTC(month.year, month.month, 0)).getUTCDate(),
-            ),
-          }
-        : shopSeasonOf(requested <= thisYear ? requested : thisYear, seasonStart)),
-    }),
-  );
-  if (!year.hasActivity) {
-    return new NextResponse(null, { status: 404, headers: { "Cache-Control": "no-store" } });
-  }
-  const locale = await requestLocale(shop.defaultLocale);
-  const copy = yearCardCopy({ shopName: shop.name, year, t: diverTranslator(locale), locale });
-  // Before any ImageResponse is built: Next's image optimizer disables libvips' SVG loader
-  // process-wide, which is what satori rasterizes through.
-  await allowSvgRasterization();
-  return new ImageResponse(
-    <YearCard
-      year={year}
-      brandColor={shop.brandColor}
-      copy={month ? { ...copy, range: monthLabel(month, locale) } : copy}
-    />,
-    YEAR_CARD_SIZE,
-  );
-}
+export const GET = staffShopRoute({
+  allow: "viewShopReports",
+  refusal: { notice: "reports-not-authorized" },
+  run: async ({ request, db, shop }) => {
+    const now = nowDate();
+    // `?year=` prints a past year the page's year switch opened; four digits and no later than this
+    // year, or this year.
+    const search = new URL(request.url).searchParams;
+    const asked = search.get("year");
+    const monthParam = search.get("month");
+    const month = monthParam === null ? null : parseMonthKey(monthParam);
+    if (monthParam !== null && !month) {
+      return new NextResponse(null, { status: 400, headers: { "Cache-Control": "no-store" } });
+    }
+    const seasonStart = { month: shop.seasonStartMonth, day: shop.seasonStartDay };
+    const thisYear = currentShopSeason(now, shop.timezone, seasonStart).year;
+    const requested = asked && /^\d{4}$/.test(asked) ? Number(asked) : thisYear;
+    const year = summarizeShopYear(
+      await getShopYear(db, shop.id, {
+        timeZone: shop.timezone,
+        now,
+        ...(month
+          ? {
+              startsOn: isoDate(month.year, month.month, 1),
+              endsOn: isoDate(
+                month.year,
+                month.month,
+                new Date(Date.UTC(month.year, month.month, 0)).getUTCDate(),
+              ),
+            }
+          : shopSeasonOf(requested <= thisYear ? requested : thisYear, seasonStart)),
+      }),
+    );
+    if (!year.hasActivity) {
+      return new NextResponse(null, { status: 404, headers: { "Cache-Control": "no-store" } });
+    }
+    const locale = await requestLocale(shop.defaultLocale);
+    const copy = yearCardCopy({ shopName: shop.name, year, t: diverTranslator(locale), locale });
+    // Before any ImageResponse is built: Next's image optimizer disables libvips' SVG loader
+    // process-wide, which is what satori rasterizes through.
+    await allowSvgRasterization();
+    return new ImageResponse(
+      <YearCard
+        year={year}
+        brandColor={shop.brandColor}
+        copy={month ? { ...copy, range: monthLabel(month, locale) } : copy}
+      />,
+      YEAR_CARD_SIZE,
+    );
+  },
+});

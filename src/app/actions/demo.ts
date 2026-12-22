@@ -32,12 +32,11 @@ import { isQuietDemoDevice, QUIET_DEMO_COOKIE } from "@/features/demo/quiet-demo
 import { formValue } from "@/features/platform/form-parse";
 import { definePublicAction } from "@/features/platform/public-action";
 import { defineAnswer } from "@/features/platform/server-action";
-import { defineTokenAnswer, go, publicDoor } from "@/features/platform/token-action";
+import { defineTokenAnswer, go, leave, publicDoor } from "@/features/platform/token-action";
 import { DEMO_BYPASS_PASSWORD } from "@/lib/demo/demo-bypass";
 import { demoLandingFrom, demoLandingPath } from "@/lib/demo/demo-landings";
 import { DEMO_ROLE_IDS, type DemoRoleId } from "@/lib/demo/demo-roles";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
-import { clientIp } from "@/lib/platform/request-ip";
+import { RATE_LIMITS } from "@/lib/platform/rate-limit";
 import { runtimeMode } from "@/lib/platform/runtime-mode";
 import { publicSchedulePath } from "@/lib/public-site/public-routes";
 import { eventSource } from "@/lib/reports/funnel";
@@ -312,7 +311,7 @@ export const resetDemoAction = defineAnswer({
 
 /** Closes the demo banner's "Start here" strip for good. */
 export const dismissDemoStartsAction = defineTokenAnswer({
-  door: publicDoor(z.string()),
+  door: publicDoor(z.string(), { limits: "nothing-to-guard" }),
   run: async (shopSlug): Promise<void> => {
     const db = await getDb();
     const shop = await getShopBySlug(db, shopSlug);
@@ -322,18 +321,14 @@ export const dismissDemoStartsAction = defineTokenAnswer({
 
 /** Switch the active session to a different demo role. */
 export const switchDemoRoleAction = defineTokenAnswer({
-  door: publicDoor(z.tuple([z.string(), z.string(), z.string().optional()])),
+  door: publicDoor(z.tuple([z.string(), z.string(), z.string().optional()]), {
+    limits: [{ bucket: "demo-switch", config: RATE_LIMITS.demoSwitch, per: "address" }],
+    limited: () => leave(go("/")),
+  }),
   run: ([role, shopSlug, start]) => switchDemoRole(role, shopSlug, start),
 });
 
 async function switchDemoRole(role: string, shopSlug: string, start?: string): Promise<void> {
-  // The slug is the caller's word, and every demo slug is three dictionary words: throttle per IP
-  // before it is looked up, so the space cannot be walked.
-  const ip = await clientIp();
-  if (!(await checkRateLimit(rateLimitKey("demo-switch", ip), RATE_LIMITS.demoSwitch)).allowed) {
-    redirect("/");
-  }
-
   const db = await getDb();
   const shop = await getShopBySlug(db, shopSlug);
   if (!shop?.isDemo) redirect("/");
