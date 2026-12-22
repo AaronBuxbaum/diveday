@@ -12,11 +12,11 @@ import {
   handMarkOverPriceCents,
   isHandMarkStatus,
   MANUAL_PAYMENT_METHODS,
-  type ManualPaymentMethodCode,
   type MarkRetry,
 } from "@/lib/money/payment-marks";
 import { paymentTransitionAllowed } from "@/lib/money/payment-transition";
 import { formatMoneyCents } from "@/lib/time/format";
+import { PAYMENT_METHOD_WORDS, PAYMENT_STATUS_WORDS } from "./payment-words";
 
 /**
  * Every value the column can hold — which is not the same as every value this control may *set*
@@ -29,22 +29,6 @@ export type PaymentStatus =
   | "partly_refunded"
   | "waived"
   | "refunded";
-
-/** Each status's name, in the order the select lists them: money states read low-to-high. */
-export const PAYMENT_STATUS_WORDS = {
-  unpaid: "trips.roster.paymentUnpaid",
-  deposit_paid: "trips.roster.paymentDepositPaid",
-  paid: "trips.roster.paymentPaid",
-  waived: "trips.roster.paymentWaived",
-  partly_refunded: "trips.roster.paymentPartlyRefunded",
-  refunded: "trips.roster.paymentRefunded",
-} as const satisfies Record<PaymentStatus, string>;
-
-export const PAYMENT_METHOD_WORDS = {
-  cash: "trips.roster.paymentMethodCash",
-  card: "trips.roster.paymentMethodCard",
-  other: "trips.roster.paymentMethodOther",
-} as const satisfies Record<ManualPaymentMethodCode, string>;
 
 /** The statuses a hand mark attaches money to; picking one opens the Paid mark. */
 const MONEY_STATUSES: readonly PaymentStatus[] = ["paid", "deposit_paid"];

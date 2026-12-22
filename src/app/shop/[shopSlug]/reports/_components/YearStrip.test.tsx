@@ -50,7 +50,7 @@ describe("YearStrip", () => {
     );
     expect(outlined).toHaveLength(1);
     const [today] = outlined;
-    expect(today).toHaveAttribute("title", "Feb\u00a010, 2026 · 8 divers on 1 boats");
+    expect(today).toHaveAttribute("title", "Feb\u00a010, 2026 · 8 divers on 1 boat");
     expect(today).toHaveClass("outline-2", "-outline-offset-2");
     expect(today).toHaveClass("max-sm:outline-1", "max-sm:-outline-offset-1");
     // Never an offset that pushes the ring out into the gutter.
@@ -128,7 +128,7 @@ describe("YearStrip", () => {
     expect(squares.map((square) => square.getAttribute("title"))).toEqual(
       Array.from({ length: 30 }, (_, index) => {
         if (index < 9) return `Apr\u00a0${index + 1}, 2026 · no boats`;
-        if (index === 9) return "Apr\u00a010, 2026 · 8 divers on 1 boats";
+        if (index === 9) return "Apr\u00a010, 2026 · 8 divers on 1 boat";
         return `Apr\u00a0${index + 1}, 2026 · upcoming day`;
       }),
     );

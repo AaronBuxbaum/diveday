@@ -7,7 +7,7 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 import { minorToMajor } from "@/lib/money/money";
 import { MANUAL_PAYMENT_METHODS } from "@/lib/money/payment-marks";
 import { formatMoneyCents } from "@/lib/time/format";
-import { PAYMENT_METHOD_WORDS } from "./PaymentStatusControl";
+import { PAYMENT_METHOD_WORDS } from "./payment-words";
 import type { PartyPreview } from "./roster-model";
 
 /**
@@ -103,7 +103,7 @@ export function PartyPaymentSection({
           <p className="text-sm font-medium">
             {t("trips.roster.partyPay.splitHeading", {
               amount: formatMoneyCents(preview.amountCents, party.currency, party.locale),
-              method: t(PAYMENT_METHOD_WORDS[preview.method]),
+              method: preview.method,
             })}
           </p>
           <ul className="grid gap-1 text-sm">

@@ -14,11 +14,12 @@ const edge = vi.hoisted(() => ({
   undo: vi.fn(),
   release: vi.fn(),
   hold: vi.fn(),
+  placeOnly: vi.fn(),
 }));
 // Server-rendered notice data and actions are the component's external edges;
 // query authorization and action gates retain their real database tests.
 vi.mock("@/db/messages/held-sends", () => ({ pendingHeldSend: edge.row }));
-vi.mock("@/db/trips/trip-rescheduled", () => ({ heldRescheduleIsPlaceOnly: async () => false }));
+vi.mock("@/db/trips/trip-rescheduled", () => ({ heldRescheduleIsPlaceOnly: edge.placeOnly }));
 vi.mock("@/app/actions/held-sends", () => ({
   holdSendAction: edge.hold,
   undoHeldSendAction: edge.undo,
@@ -46,6 +47,7 @@ beforeEach(() => {
   vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
   vi.useFakeTimers();
   edge.row.mockResolvedValue(row);
+  edge.placeOnly.mockResolvedValue(false);
   edge.undo.mockResolvedValue(true);
   edge.release.mockResolvedValue({ status: "gone" });
 });
@@ -140,4 +142,12 @@ it("reholds only the trip captured from the verified row after confirmed Undo", 
   const form = edge.hold.mock.calls[0]?.[0];
   expect(form?.get("tripId")).toBe("trip-a");
   expect(form?.get("holdKind")).toBe("trip_rescheduled");
+});
+
+it("speaks of the meeting point, not the time, when only the place moved", async () => {
+  edge.placeOnly.mockResolvedValue(true);
+  render(await RescheduleNotice(props));
+  expect(screen.getByText(t("shared.rescheduleHold.tellingPlace"))).toBeVisible();
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Undo" })));
+  expect(screen.getByText(t("shared.rescheduleHold.notToldPlace"))).toBeVisible();
 });

@@ -88,7 +88,7 @@ describe("recording external refunds", () => {
     expect(screen.getByRole("textbox", { name: /External amount returned now/ })).toHaveValue(
       "$70",
     );
-    expect(screen.queryByLabelText("Amount taken")).toBeNull();
+    expect(screen.queryByTestId("payment-mark")).toBeNull();
   });
 });
 

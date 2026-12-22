@@ -6,7 +6,7 @@ import { aPerson } from "@/test/diver-profile";
 import { aReadinessRow } from "@/test/readiness-row";
 import { aBooking, aRosterEntry } from "@/test/roster";
 import { aWaiverRecord } from "@/test/waiver-record";
-import { PAYMENT_STATUS_WORDS } from "./PaymentStatusControl";
+import { PAYMENT_STATUS_WORDS } from "./payment-words";
 import {
   groupRoster,
   PAYMENT_STATUSES_ALL,
