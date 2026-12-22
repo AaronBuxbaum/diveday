@@ -1,10 +1,9 @@
 import { sectionCardClass } from "@/components/ui/card";
 import { StatusMark } from "@/components/ui/StatusMark";
 import { useClearConfirmation } from "@/components/useClearConfirmation";
+import type { OfflineTripControls, OfflineTripView } from "@/features/boarding/manifest-deck";
 import { latestOfflineChecklistCheck } from "@/lib/boarding/offline-manifests";
 import type { PreDepartureCheckStatus } from "@/lib/boarding/pre-departure-check";
-import type { OfflineTripControls } from "./controls";
-import type { OfflineTripView } from "./trip-view";
 
 /** The boat's open snags as saved, read-only: an answer waits for the dock. */
 export function OfflineSnags({ view }: { view: OfflineTripView }) {

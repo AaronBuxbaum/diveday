@@ -1,7 +1,6 @@
 import { sectionCardClass } from "@/components/ui/card";
 import { StatusMark } from "@/components/ui/StatusMark";
-import type { OfflineTripControls } from "./controls";
-import type { OfflineTripView } from "./trip-view";
+import type { OfflineTripControls, OfflineTripView } from "@/features/boarding/manifest-deck";
 
 /**
  * The desk with no signal (ADR 20260907-the-counter-survives-offline): each seat's arrival tap, working

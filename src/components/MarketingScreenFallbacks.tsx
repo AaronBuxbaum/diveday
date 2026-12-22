@@ -85,7 +85,7 @@ function ChecklistRow({
  *
  * @mirrors src/app/shop/[shopSlug]/trips/[id]/manifest/_components/HeadCount.tsx
  * @mirrors src/app/shop/[shopSlug]/trips/[id]/manifest/_components/CheckpointSwitch.tsx
- * @mirrors src/app/shop/[shopSlug]/trips/[id]/manifest/_components/DiverRollCallRow.tsx
+ * @mirrors src/features/boarding/manifest-deck/DiverRollCall.tsx
  * @mirrors src/components/RollCallMark.tsx
  * @mirrors src/components/row-tones.ts
  */
@@ -165,7 +165,6 @@ export function CaptainRollCallFallback({
                       {String(index + 1).padStart(2, "0")}
                     </span>
                     <p className="min-w-0 flex-1 text-sm font-semibold">{name}</p>
-                    <DiveDayIcon name="chevron-right" className="size-4 shrink-0 text-muted" />
                     <span
                       data-tap-target={isAboard ? undefined : ""}
                       data-walk-pop={isAboard && bothBack ? "" : undefined}

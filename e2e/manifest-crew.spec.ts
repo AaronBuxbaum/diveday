@@ -22,6 +22,7 @@ import {
   openTripAbout,
   openTripFromBoard,
   openTripTab,
+  personPanel,
   tripIdFromUrl,
   waiverRequestLinkAfterSend,
 } from "./helpers";
@@ -292,7 +293,7 @@ test("a departure's crew opens a diver's medical alert, and the read is on their
     const row = await manifestRow(viewer, DEMO_MEDICAL_ALERT_DIVER);
     await expect(row.getByText(staff("manifest.medicalAlertChip"), { exact: true })).toBeVisible();
     await openManifestPerson(row);
-    const sheet = viewer.getByRole("dialog");
+    const sheet = personPanel(viewer);
     await expect(
       sheet.getByRole("heading", { name: staff("manifest.medicalAlertHeading") }),
     ).toBeVisible();
@@ -453,7 +454,7 @@ test("an instructor off the crew opens a medical alert in an emergency today, an
       entry.getByText(staff("manifest.medicalAlertChip"), { exact: true }),
     ).toBeVisible();
     await openManifestPerson(entry);
-    const sheet = instructor.getByRole("dialog");
+    const sheet = personPanel(instructor);
     // Refused by the crew rule: who can read it, and the emergency door.
     await expect(sheet.getByText(staff("manifest.medicalAlertReaders"))).toBeVisible();
     await expect(

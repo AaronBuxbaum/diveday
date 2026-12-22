@@ -14,6 +14,7 @@ export function deckCopy(
     details: t("manifest.deck.details"),
     exception: t("manifest.deck.exception"),
     pendingReceipt: t("manifest.deck.pendingReceipt"),
+    sentReceipt: t("manifest.deck.sentReceipt"),
     complete: t("manifest.deck.complete"),
     attention: t("manifest.deck.attention"),
     review: t("manifest.deck.review"),

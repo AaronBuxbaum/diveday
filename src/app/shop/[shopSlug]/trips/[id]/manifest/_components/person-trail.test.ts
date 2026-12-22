@@ -4,7 +4,7 @@ import type { TripManifest } from "@/lib/boarding/manifest-types";
 import type { RollCallRecord } from "@/lib/boarding/manifests";
 import { formatTime } from "@/lib/time/format";
 import { aManifestCrewMember, aManifestDiver, aTripManifest } from "@/test/manifest";
-import type { PersonTrailEntry } from "./PersonSheet";
+import type { PersonTrailEntry } from "./person-trail";
 import { personTrailIndex, personTrailWithCurrentRecord } from "./person-trail";
 
 const t = staffTranslator("en-US");

@@ -3,9 +3,7 @@ import { PrivateNoteForm } from "@/components/PrivateNoteForm";
 import { Badge } from "@/components/ui/badge";
 import { StatusMark } from "@/components/ui/StatusMark";
 import { MedicalAlertReveal } from "@/features/boarding/medical-alert-reveal";
-import { depthWarningText } from "@/i18n/depth-labels";
 import { presenceText } from "@/i18n/presence-labels";
-import { depthAdvisoryIn } from "@/lib/boarding/findings";
 import type { TripManifest } from "@/lib/boarding/manifest-types";
 import { isDiver } from "@/lib/bookings/participant-types";
 import { shopPath } from "@/lib/platform/staff-notices";
@@ -14,55 +12,34 @@ import { DiverFacts, diverBlockerText } from "./DiverFacts";
 import type { DiverRollCallContext } from "./diver-roll-call-context";
 import type { DiverRowState } from "./diver-row-state";
 import { medicalAlertView } from "./medical-alert-view";
-import { MissingDiverControls } from "./missing-diver-controls";
-import {
-  ROW_DISCLOSURE_PANEL_CLASS,
-  RollCallBackAboardControl,
-  RollCallExceptionControl,
-} from "./RollCallControls";
+import { ROW_DISCLOSURE_PANEL_CLASS } from "./roll-call-rows";
 import { type ManifestNote, StaffNotes } from "./StaffNotes";
 
-/**
- * **The person sheet's panel** — everything the rail does not need this second, one tap away
- * (decision 2): the blockers and their one fix at the dock, a depth advisory the shared strip does
- * not already name, the contact facts, the quiet pills, the staff notes and the note form, and the
- * two deliberate roll-call steps that may never sit on the row (decision 3).
- */
+/** Everything the page knows about one diver beyond their status: the dock's blockers and their fix, contact, gear and notes. */
 export function DiverRowPanel({
   context,
   diver,
   state,
-  sharedAdvisoryTexts,
   bookingNotes,
 }: {
   context: DiverRollCallContext;
   diver: TripManifest["divers"][number];
   state: DiverRowState;
-  /** The advisories the strip above the list already states by name. */
-  sharedAdvisoryTexts: ReadonlySet<string>;
   bookingNotes: ReadonlyArray<ManifestNote>;
 }) {
   const {
-    checkpoint,
-    isDeparture,
     shopSlug,
     tripId,
     locale,
     timezone,
-    rollCallAction,
     addPrivateNoteAction,
-    missingDiver,
-    rollCallButtonCopy,
     rollCallClosed,
     showMedicalAlert,
     emergencyShowMedicalAlert,
     emergencyText,
     t,
   } = context;
-  const { rc, rowState, blockedAtDock, capsuleKind, medicalHoldInPanel } = state;
-  const depthAdvisory = depthAdvisoryIn(diver.advisories);
-  // No box round the whole panel any more: the emergency contact alone sits in the card, and the
-  // one roll-call step stands at the sheet's foot, outside it.
+  const { blockedAtDock, capsuleKind, medicalHoldInPanel } = state;
   return (
     <div>
       {/* Blockers, and their one fix, at the dock only. After a
@@ -125,16 +102,6 @@ export function DiverRowPanel({
             })}
         </ul>
       ) : null}
-      {/* A diver whose advisory the strip above does not already
-        state by name keeps the full sentence — here, where the
-        plan for dive two is read during the surface interval.
-        Warning tone, never a gate (H-20260724-certification-levels-agency-rules). */}
-      {depthAdvisory && !sharedAdvisoryTexts.has(depthWarningText(t, depthAdvisory)) ? (
-        <p className="mb-3 flex gap-2 rounded-lg bg-warning-tint px-3 py-2 text-base text-warning-strong">
-          <StatusMark variant="warning" size="md" />
-          <span>{depthWarningText(t, depthAdvisory)}</span>
-        </p>
-      ) : null}
       {/* **The diver's medical alert for the crew** (H-20261023-medical-alert-for-the),
         above the contact facts it sits beside in an emergency: the words
         behind a recorded tap for the owner, a manager and crew a manager put
@@ -162,7 +129,7 @@ export function DiverRowPanel({
         timezone={timezone}
         columns={1}
         contactClassName={ROW_DISCLOSURE_PANEL_CLASS}
-        textDraft={context.paper ? undefined : emergencyText}
+        textDraft={emergencyText}
         waiverHref={(record) =>
           shopPath(shopSlug, "divers", record.personId, "waivers", record.recordId)
         }
@@ -206,10 +173,7 @@ export function DiverRowPanel({
         a note beside the count, never part of it. Not at the dock, not on
         paper, not for a rider or snorkeler, and not on a closed cancelled
         departure. */}
-      {context.diveParticipation &&
-      !context.paper &&
-      !rollCallClosed &&
-      isDiver(diver.participantType) ? (
+      {context.diveParticipation && !rollCallClosed && isDiver(diver.participantType) ? (
         <DiveParticipationControl
           bookingId={diver.bookingId}
           participation={context.diveParticipation.bySeat(diver.bookingId)}
@@ -242,48 +206,6 @@ export function DiverRowPanel({
           }}
         />
       </div>
-      {/* Both directions out of a stated "not back aboard", at
-        the same cost: "Mark back aboard" here, and the
-        retraction on the settled control below it. Neither is
-        on the row (ADR 20260815-offline-can-unsay-a-missing-diver
-        — retracting a mark may never be harder than making
-        one, and asserting aboard over a missing mark is not a
-        thumb-under-a-list act). */}
-      {rowState.notBackAboard && !rollCallClosed ? (
-        <RollCallBackAboardControl
-          kind="diver"
-          subjectId={diver.bookingId}
-          checkpoint={checkpoint}
-          subjectName={diver.fullName}
-          action={rollCallAction}
-          copy={rollCallButtonCopy(diver.bookingId)}
-          t={t}
-        />
-      ) : null}
-      {/* **The owners told now, and the report, from the row that raised
-        it**: the alert and the
-        one report for this missing diver while marked not back aboard, and
-        Found once marked back. Only for those who may start a report. */}
-      <MissingDiverControls
-        actions={missingDiver}
-        notBackAboard={rowState.notBackAboard}
-        subject={{ field: "bookingId", id: diver.bookingId }}
-        name={diver.fullName}
-        checkpoint={checkpoint}
-        t={t}
-      />
-      {rollCallClosed ? null : (
-        <RollCallExceptionControl
-          kind="diver"
-          subjectId={diver.bookingId}
-          checkpoint={checkpoint}
-          isDeparture={isDeparture}
-          rollCall={rc}
-          action={rollCallAction}
-          copy={rollCallButtonCopy(diver.bookingId)}
-          t={t}
-        />
-      )}
     </div>
   );
 }

@@ -1,0 +1,215 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { type ReactNode, useMemo, useState } from "react";
+import { vibrate } from "@/components/haptics";
+import { RollCallTouchCue } from "@/components/RollCallTouchCue";
+import { ErrorToast, SAFETY_TOAST_MS } from "@/components/Toast";
+import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
+import { toDiverLocale } from "@/i18n/settings";
+import { type RollCallCheckpoint, rollCallNoteAllowed } from "@/lib/boarding/manifests";
+import {
+  OFFLINE_MANIFEST_RECORD_VERSION,
+  type OfflineManifestEnvelope,
+  type OfflineManifestPayload,
+  sendableOfflineRollCallEvents,
+} from "@/lib/boarding/offline-manifests";
+import { offlineCausalContext } from "@/lib/boarding/roll-call-offline-causality";
+import { hasRollCallConflict, RollCallConflicts } from "./CausalConflicts";
+import type { LiveRollCall, OfflineTripControls } from "./controls";
+import { DeckRollCall } from "./DeckRollCall";
+import {
+  type LiveRefusal,
+  type LiveRollCallContext,
+  liveObservedEvidence,
+  recordLiveTap,
+} from "./live-record";
+import type { RollCallAction } from "./roll-call-answer";
+import { offlineTripView } from "./trip-view";
+import { useOfflineManifestSaved } from "./use-offline-manifest-saved";
+
+export type LiveRefusalCopy = {
+  error: string;
+  superseded: string;
+  boatFull: string;
+  blocked: Readonly<Record<string, ReactNode>>;
+};
+
+const NEVER = "9999-12-31T00:00:00.000Z";
+const READS_NOTHING = () => {};
+
+function refusalWords(copy: LiveRefusalCopy, id: string, reason: LiveRefusal): ReactNode {
+  if (reason === "superseded") return copy.superseded;
+  if (reason === "boat_full") return copy.boatFull;
+  if (reason === "not_ready") return copy.blocked[id] ?? copy.error;
+  return copy.error;
+}
+
+/** The page's own rows under this phone's taps: a tap still being answered is never drawn as standing. */
+function liveEnvelope(
+  payload: OfflineManifestPayload,
+  readAt: string,
+  saved: OfflineManifestEnvelope | null,
+  sending: ReadonlySet<string>,
+): OfflineManifestEnvelope {
+  const events = saved?.events ?? [];
+  const waiting = new Set(sendableOfflineRollCallEvents(events));
+  return {
+    snapshot: {
+      ...payload,
+      version: OFFLINE_MANIFEST_RECORD_VERSION,
+      snapshotId: payload.snapshotId ?? "",
+      savedAt: readAt,
+      expiresAt: NEVER,
+    },
+    events: events.filter(
+      (event) =>
+        !sending.has(event.clientEventId) && (event.syncStatus === "applied" || waiting.has(event)),
+    ),
+    checklistEvents: [],
+    arrivalEvents: [],
+  };
+}
+
+/** The saved copy's own screen, drawn from the server's rows (ADR 20261222-one-local-first-deck). */
+export function LiveDeck({
+  payload,
+  readAt,
+  checkpoint,
+  locale,
+  live,
+  contexts,
+  actions,
+  refusals,
+  page,
+  attention,
+  details,
+}: {
+  payload: OfflineManifestPayload;
+  readAt: string;
+  checkpoint: RollCallCheckpoint;
+  locale: string;
+  live: LiveRollCall;
+  contexts: Readonly<Record<string, LiveRollCallContext | undefined>>;
+  actions: { rollCall: RollCallAction; crewRollCall: RollCallAction };
+  refusals: LiveRefusalCopy;
+  page: { checkpoint: ReactNode; status: ReactNode; homeNotice: ReactNode; exit: ReactNode };
+  attention?: ReactNode;
+  details: ReactNode;
+}) {
+  const router = useRouter();
+  const diverLocale = toDiverLocale(locale);
+  const t = useMemo(() => offlineManifestTranslator(diverLocale), [diverLocale]);
+  const tripId = payload.manifests[0]?.trip.id ?? "";
+  const { saved } = useOfflineManifestSaved(tripId, READS_NOTHING, true);
+  const [sending, setSending] = useState<ReadonlySet<string>>(new Set());
+  const [busyBooking, setBusyBooking] = useState<string | null>(null);
+  const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
+  const [late, setLate] = useState<{ count: number; message: ReactNode }>({
+    count: 0,
+    message: null,
+  });
+  const envelope = liveEnvelope(payload, readAt, saved, sending);
+  const view = offlineTripView(envelope, checkpoint);
+  if (!view) return null;
+
+  const record: OfflineTripControls["record"] = async (subject, statement, standing) => {
+    const id = "bookingId" in subject ? subject.bookingId : subject.crewPersonId;
+    const note = rollCallNoteAllowed(checkpoint, statement.status, standing)
+      ? noteDrafts[id]?.trim() || undefined
+      : undefined;
+    const clientEventId = crypto.randomUUID();
+    const context = contexts[id];
+    const seen = offlineCausalContext(envelope.snapshot, envelope.events, subject, checkpoint);
+    const startedAt = performance.now();
+    setBusyBooking(id);
+    setSending((ids) => new Set(ids).add(clientEventId));
+    try {
+      const kept = await recordLiveTap(
+        {
+          tripId,
+          shopSlug: payload.shop.slug,
+          checkpoint,
+          subject,
+          statement,
+          note,
+          clientEventId,
+          observedAt: statement.occurredAt,
+          observedEvidenceIds: liveObservedEvidence(seen.observedEvidenceIds, statement),
+          context,
+          action: "bookingId" in subject ? actions.rollCall : actions.crewRollCall,
+        },
+        {
+          refusedLate: (reason) => {
+            vibrate([40, 40, 40]);
+            setLate((value) => ({
+              count: value.count + 1,
+              message: refusalWords(refusals, id, reason),
+            }));
+          },
+          sentTogether: () => router.refresh(),
+        },
+      );
+      if (!kept.ok) return { ok: false, message: refusalWords(refusals, id, kept.reason) };
+      if (note) setNoteDrafts(({ [id]: _sent, ...rest }) => rest);
+      return kept;
+    } finally {
+      setSending((ids) => new Set([...ids].filter((item) => item !== clientEventId)));
+      setBusyBooking((busy) => (busy === id ? null : busy));
+      window.dispatchEvent(
+        new CustomEvent("diveday:mutation-settled", {
+          detail: {
+            action: "bookingId" in subject ? "roll-call-diver" : "roll-call-crew",
+            durationMs: Math.max(0, performance.now() - startedAt),
+          },
+        }),
+      );
+    }
+  };
+
+  const controls: OfflineTripControls = {
+    t,
+    locale: diverLocale,
+    live,
+    message: "",
+    servedWithoutAnswer: false,
+    copyCaveat: "online",
+    liveOffer: null,
+    setCheckpoint: () => {},
+    busyBooking,
+    busyChecklistItem: null,
+    busyArrival: null,
+    noteDrafts,
+    setNoteDrafts,
+    record,
+    recordChecklistCheck: async () => {},
+    recordArrival: async () => {},
+  };
+  const conflict = hasRollCallConflict(view);
+  return (
+    <>
+      <DeckRollCall
+        view={view}
+        controls={controls}
+        page={page}
+        attention={
+          attention || conflict ? (
+            <>
+              {attention}
+              <RollCallConflicts view={view} controls={controls} />
+            </>
+          ) : undefined
+        }
+        details={details}
+      />
+      {late.count > 0 ? (
+        <ErrorToast
+          occurrenceKey={late.count}
+          durationMs={SAFETY_TOAST_MS}
+          message={late.message}
+        />
+      ) : null}
+      <RollCallTouchCue message={t("manifest.touchRefused")} />
+    </>
+  );
+}

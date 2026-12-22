@@ -16,9 +16,7 @@ afterEach(cleanup);
  */
 describe("the roll call on paper", () => {
   it("draws the name as a line, not a button, at its own height", () => {
-    const { container } = render(
-      <DiverRollCall context={diverContext({ divers: [diver()], paper: true })} />,
-    );
+    const { container } = render(<DiverRollCall context={diverContext({ divers: [diver()] })} />);
     expect(container.querySelector("button")).toBeNull();
     const name = within(container).getByText("Meera Iyer");
     const line = name.closest("li > div > div") as HTMLElement;

@@ -568,7 +568,7 @@
         "!src/components/Toast.tsx",
         "!src/components/ui/form.tsx",
         "!src/components/ui/InlineConfirm.tsx",
-        "!src/features/boarding/offline-manifest/shared.tsx",
+        "!src/features/boarding/manifest-deck/shared.tsx",
         "!src/features/boarding/offline-manifest/CheckpointNav.tsx",
         "!src/features/boarding/manifest-deck/OfflineManifestManager.tsx",
         "!src/app/shop/\\[shopSlug\\]/trips/\\[id\\]/manifest/_components/CheckpointGapGuard.tsx",

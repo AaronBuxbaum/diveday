@@ -15,8 +15,9 @@ manifest and roll call, offline copies of it, and the reasons someone cannot boa
   `manifest-boat-safety.ts` (the boat section the live manifest and the offline copy both show).
 - Offline manifests: `offline-manifest-snapshots/` (the server's saved copies), `offline/` (the
   device's encrypted store: storage, queue, review, the service worker's shell),
-  `offline-manifest/` (the offline viewer), `manifest-deck/` (the deck roll call and the save-to-phone
-  panel the live manifest and the viewer share), `offline-auto-save.tsx` (the shop layout's background
+  `offline-manifest/` (the offline viewer), `manifest-deck/` (the one Deck: rows, undo, exceptions and
+  conflicts for the live manifest and the viewer, the live page's record-on-this-phone-then-send in
+  `manifest-deck/live-record.ts`, and the save-to-phone panel), `offline-auto-save.tsx` (the shop layout's background
   save) and `on-this-phone-chip.tsx`. Each is its own door because a server page that imports a door
   ships every client screen behind it.
 - The medical alert reveal: `medical-alert-reveal.tsx` (the live words, or the saved copy's offline).

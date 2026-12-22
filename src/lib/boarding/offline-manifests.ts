@@ -400,17 +400,17 @@ export function offlineSnapshotTokenClaims(
 }
 
 /**
- * Whether the saved copy already holds DiveDay's answer to this tap, so the tap stops being read
- * ahead of it. No clock decides: the copy must be two or more snapshot revisions past the sync
- * answer, since a refresh and a sync can cross.
+ * Whether the saved copy already holds DiveDay's answer to this tap. No clock decides: the copy must
+ * be two or more snapshot revisions past the sync answer, since a refresh and a sync can cross.
  */
 export function offlineEventInCopy(
-  snapshot: Pick<OfflineManifestSnapshot, "erasureEpochToken">,
+  snapshot: Pick<OfflineManifestSnapshot, "erasureEpochToken" | "readAt">,
   event: { syncStatus: "pending" | "applied" | "rejected"; syncedAtRevision?: number },
 ): boolean {
   if (event.syncStatus !== "applied" || event.syncedAtRevision === undefined) return false;
-  const copy = offlineSnapshotTokenClaims(snapshot.erasureEpochToken);
-  return copy !== null && copy.revision >= event.syncedAtRevision + 2;
+  const issuedAs = snapshot.readAt && snapshot.readAt.snapshotRevision + 1;
+  const revision = issuedAs ?? offlineSnapshotTokenClaims(snapshot.erasureEpochToken)?.revision;
+  return revision !== undefined && revision >= event.syncedAtRevision + 2;
 }
 
 export type OfflineManifestEnvelope = {

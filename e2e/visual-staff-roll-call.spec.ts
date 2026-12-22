@@ -17,6 +17,7 @@ import {
   openTripFromBoard,
   openTripPhase,
   openTripTab,
+  personPanel,
   rosterRow,
   seededTripId,
 } from "./helpers";
@@ -123,9 +124,7 @@ for (const scheme of ["light", "dark"] as const) {
         // lives in the person's panel, never on the row.
         const missingRow = await manifestRow(page, "Diego Alvarez");
         await openManifestPerson(missingRow);
-        const markNotBack = page
-          .getByRole("dialog")
-          .getByRole("button", { name: "Mark not back aboard" });
+        const markNotBack = personPanel(page).getByRole("button", { name: "Mark not back aboard" });
         await markNotBack.evaluate((button) => button.scrollIntoView({ block: "center" }));
         await markNotBack.click();
         await expect(page.locator('[data-deck-screen="receipt"]')).toContainText(
@@ -133,17 +132,12 @@ for (const scheme of ["light", "dark"] as const) {
         );
         await openManifestPerson(await manifestRow(page, "Diego Alvarez"));
         // The panel the alarm leaves open carries "Start a missing diver report" for the owner.
-        const startReport = page
-          .getByRole("dialog")
-          .getByRole("button", { name: /^Start a missing diver report — / });
+        const startReport = personPanel(page).getByRole("button", {
+          name: /^Start a missing diver report — /,
+        });
         await startReport.evaluate((button) => button.scrollIntoView({ block: "center" }));
         await page.mouse.move(0, 0);
         await capture(page, "manifest-not-back-aboard-panel", scheme);
-        // Closed again: the capture is about the list's pinned danger line and red row, not a contact card.
-        await page
-          .getByRole("dialog")
-          .getByRole("button", { name: "Close person details" })
-          .click();
         await page
           .getByRole("button", { name: staffCopy("manifest.deck.attention"), exact: true })
           .click();
@@ -276,9 +270,9 @@ for (const scheme of ["light", "dark"] as const) {
         await offlineCopySaved(page);
         const row = await manifestRow(page, "Tom Okafor");
         await openManifestPerson(row);
-        // Painted before the shot. Scoped to the dialog: the print-only copy of the facts carries the heading too.
-        await expect(page.getByRole("dialog").getByText("Emergency contact")).toBeVisible();
-        await expect(page.getByRole("dialog").getByRole("textbox", { name: "Note" })).toBeVisible();
+        // Painted before the shot. Scoped to the row: the print-only copy of the facts carries the heading too.
+        await expect(personPanel(page).getByText("Emergency contact")).toBeVisible();
+        await expect(personPanel(page).getByLabel("Add a note only staff can see")).toBeVisible();
         // The click leaves the pointer on the summary, which would bank a hover underline.
         await page.mouse.move(0, 0);
         await capture(page, "manifest-person-panel", scheme);
@@ -325,8 +319,7 @@ for (const scheme of ["light", "dark"] as const) {
         await tomConfirmed;
         await openManifestPerson(await manifestRow(page, "Lena Fischer"));
         const lenaConfirmed = liveRosterConfirmation(page, { tripId, checkpoint: "after_dive_1" });
-        await page
-          .getByRole("dialog")
+        await personPanel(page)
           .getByRole("button", { name: "Mark not back aboard", exact: true })
           .click();
         await expect(page.locator('[data-deck-screen="receipt"]')).toContainText(

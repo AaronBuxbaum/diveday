@@ -1,9 +1,9 @@
 import { type Dispatch, type MutableRefObject, useEffect, useMemo, useState } from "react";
+import type { CopyCaveat } from "@/features/boarding/manifest-deck";
 import {
   type OfflineManifestEnvelope,
   offlineFallbackReason,
 } from "@/lib/boarding/offline-manifests";
-import type { CopyCaveat } from "./controls";
 import type { SavedCopyAction } from "./saved-copy";
 import { useDeviceOnline } from "./use-device-online";
 import type { SelectedTripStorageState } from "./use-selected-trip-storage";

@@ -30,6 +30,8 @@ const causalRollCallFields = {
     .enum(["true", "false"])
     .optional()
     .transform((value) => value === "true"),
+  retractsEventId: retractsEventIdSchema,
+  retractsClientEventId: retractsEventIdSchema,
 };
 
 const liveRecountProof = z.preprocess(
@@ -66,7 +68,6 @@ export const rollCallSchema = z.object({
    * a departure event the surface never offered a box for.
    */
   note: z.string().trim().max(ROLL_CALL_NOTE_MAX).optional(),
-  retractsEventId: retractsEventIdSchema,
 });
 
 export const crewRollCallSchema = z.object({
@@ -76,5 +77,4 @@ export const crewRollCallSchema = z.object({
   status: z.enum(ROLL_CALL_EVENT_STATUSES),
   /** The same, for the other half of the head count. */
   note: z.string().trim().max(ROLL_CALL_NOTE_MAX).optional(),
-  retractsEventId: retractsEventIdSchema,
 });

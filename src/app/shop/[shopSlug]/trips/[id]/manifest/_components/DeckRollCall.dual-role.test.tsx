@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { RollCallCausalContext } from "@/lib/boarding/roll-call-causality";
-import { aDeckView, type DeckRollCallAction } from "@/test/deck-view";
+import { aDeckPayload, aDeckView, type DeckRollCallAction } from "@/test/deck-view";
+import "@/test/client-navigation";
 import { callArgs } from "@/test/mock-calls";
 import { DeckRollCall } from "./DeckRollCall";
 import type { DiverRollCallContext } from "./diver-roll-call-context";
@@ -73,6 +74,7 @@ function dualRole(state: "boarded" | "missing" | "awaiting" | "conflict" = "boar
   render(
     DeckRollCall({
       view,
+      payload: aDeckPayload(view),
       checkpoint: checkpoint === "departure" ? "Before departure" : "After dive 1",
       details: null,
       buddiesEnabled: true,
@@ -107,25 +109,25 @@ it("records guest and crew roles in separate scalar submissions with separate re
   await act(async () =>
     fireEvent.click(screen.getByRole("button", { name: "Record Shared Person aboard" })),
   );
-  expect(guestAction).toHaveBeenCalledTimes(1);
+  await waitFor(() => expect(guestAction).toHaveBeenCalledTimes(1));
   expect(crewAction).not.toHaveBeenCalled();
   const [, guest] = callArgs(guestAction);
   expect(guest.get("bookingId")).toBe("seat-0");
   expect(guest.get("status")).toBe("boarded");
   expect(guest.has("personId")).toBe(false);
-  expect(screen.getByText("Aboard recorded")).toBeVisible();
+  expect(await screen.findByText("Aboard recorded")).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Find a person" }));
   fireEvent.click(screen.getByRole("button", { name: "Shared Person · Crew" }));
   await act(async () =>
     fireEvent.click(screen.getByRole("button", { name: "Record Shared Person aboard" })),
   );
+  await waitFor(() => expect(crewAction).toHaveBeenCalledTimes(1));
   expect(guestAction).toHaveBeenCalledTimes(1);
-  expect(crewAction).toHaveBeenCalledTimes(1);
   const [, member] = callArgs(crewAction);
   expect(member.get("personId")).toBe("person-0");
   expect(member.get("status")).toBe("boarded");
   expect(member.has("bookingId")).toBe(false);
-  expect(screen.getByText("Aboard recorded")).toBeVisible();
+  expect(await screen.findByText("Aboard recorded")).toBeVisible();
 });
 
 it.each(["Guest", "Crew"] as const)(
@@ -139,7 +141,7 @@ it.each(["Guest", "Crew"] as const)(
     await act(async () =>
       fireEvent.click(screen.getByRole("button", { name: "Record Shared Person aboard" })),
     );
-    expect(action).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(action).toHaveBeenCalledTimes(1));
     expect(other).not.toHaveBeenCalled();
     const posted = action.mock.calls[0]?.[1];
     expect(posted?.get("status")).toBe("boarded");

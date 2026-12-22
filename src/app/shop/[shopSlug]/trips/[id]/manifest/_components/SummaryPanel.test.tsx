@@ -1,14 +1,11 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { DeckFlow } from "@/features/boarding/manifest-deck/DeckFlow";
 import { deckCopy } from "@/features/boarding/manifest-deck/deck-copy";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { TripManifest } from "@/lib/boarding/manifest-types";
-import { SOLD_AS_DIVER } from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
-import { DiverRollCall } from "./DiverRollCall";
-import { rollCallScrollMargin } from "./RollCallControls";
 import { SummaryPanel } from "./SummaryPanel";
 
 /**
@@ -316,103 +313,6 @@ describe("a seat the counter released is not a head to count", () => {
     expect(screen.getByRole("progressbar").getAttribute("aria-valuetext")).toBe(
       "7 of 7 divers aboard",
     );
-  });
-});
-
-describe("the card and the rows it pins over", () => {
-  function diver(bookingId: string, fullName: string): TripManifest["divers"][number] {
-    return {
-      ...SOLD_AS_DIVER,
-      bookingId,
-      fullName,
-      email: null,
-      emergencyContactName: "Asha Iyer",
-      emergencyContactPhone: "+1-305-555-0231",
-      readiness: { status: "ready", blockers: [] },
-      rentalFit: { state: "own_kit" },
-      nitroxRequested: false,
-      checkedIn: false,
-      buddyTeam: null,
-      buddyAlert: null,
-      rollCall: undefined,
-    } as TripManifest["divers"][number];
-  }
-
-  /**
-   * **And the jump lands below the card, however tall the card grows**
-   * (pixel-craft class 9). The card publishes its measured height on the
-   * column it pins in, the same column the rows sit in, and every row's
-   * scroll margin reads it. Asserted as that relationship, because jsdom has
-   * no layout: the stubbed observer stands in for the phone's 426px card.
-   */
-  it("hands the rows the card's measured height, on the column they share", () => {
-    const observed: Array<(entries: Array<Partial<ResizeObserverEntry>>) => void> = [];
-    vi.stubGlobal(
-      "ResizeObserver",
-      class {
-        constructor(callback: (entries: Array<Partial<ResizeObserverEntry>>) => void) {
-          observed.push(callback);
-        }
-        observe() {}
-        unobserve() {}
-        disconnect() {}
-      },
-    );
-    try {
-      const { container } = render(
-        <div data-testid="column">
-          <SummaryPanel
-            checkpoint="after_dive_1"
-            isDeparture={false}
-            rollCallComplete={false}
-            completeness={completeness()}
-            summary={summary()}
-            separatedTeams={0}
-            notBackAboardDivers={[{ bookingId: "b-3", fullName: "Priya Sharma" }]}
-            notBackAboardCrew={[]}
-            t={t}
-          />
-          <DiverRollCall
-            context={{
-              divers: [diver("b-1", "Ana Ruiz"), diver("b-3", "Priya Sharma")],
-              crew: [],
-              checkpoint: "after_dive_1",
-              isDeparture: false,
-              shopSlug: "blue-mantis",
-              tripId: "00000000-0000-4000-8000-0000000000ff",
-              locale: "en-US",
-              timezone: "America/New_York",
-              notesByBooking: new Map(),
-              rollCallAction: vi.fn(async () => ({ ok: true }) as const),
-              addPrivateNoteAction: vi.fn(async () => undefined),
-              rollCallButtonCopy: () => ({
-                errorRefusal: "Try again",
-                blockedMessage: "Still blocked",
-              }),
-              buddyTeamLabel: () => null,
-              t,
-            }}
-          />
-        </div>,
-      );
-      const column = screen.getByTestId("column");
-      const card = screen.getByRole("region", { name: "After dive 1" });
-      // Still the column's own child: a wrapper would un-pin the card (see
-      // `SummaryPanel`), and it would publish the height where no row reads it.
-      expect(card.parentElement).toBe(column);
-      expect(card).toHaveClass("sticky", "top-(--chrome-h)");
-
-      expect(observed).toHaveLength(1);
-      observed[0]?.([{ target: card, borderBoxSize: [{ blockSize: 425.4, inlineSize: 350 }] }]);
-      expect(column.style.getPropertyValue("--roll-call-panel-h")).toBe("426px");
-      const rows = [...container.querySelectorAll<HTMLElement>("li[id^='diver-row-']")];
-      expect(rows).toHaveLength(2);
-      for (const row of rows) {
-        expect(row).toHaveClass(...rollCallScrollMargin(false).split(" "));
-      }
-    } finally {
-      vi.unstubAllGlobals();
-    }
   });
 });
 

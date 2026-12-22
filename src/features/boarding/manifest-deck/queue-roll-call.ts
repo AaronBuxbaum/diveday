@@ -4,9 +4,10 @@ import {
   OfflineManifestError,
 } from "@/features/boarding/offline";
 import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
-import type {
-  OfflineManifestEnvelope,
-  OfflineRollCallEvent,
+import {
+  type OfflineManifestEnvelope,
+  type OfflineRollCallEvent,
+  sendableOfflineRollCallEvents,
 } from "@/lib/boarding/offline-manifests";
 import { offlineCausalContext } from "@/lib/boarding/roll-call-offline-causality";
 
@@ -14,11 +15,14 @@ import { offlineCausalContext } from "@/lib/boarding/roll-call-offline-causality
 export type OfflineStatement = Pick<
   OfflineRollCallEvent,
   "status" | "retractsClientEventId" | "reconcilesEvidence" | "physicalPresenceOnly"
-> & { occurredAt?: string };
+> & {
+  occurredAt?: string;
+  retractsEventId?: string;
+};
 
 type Subject = { bookingId: string } | { crewPersonId: string };
 
-/** One roll-call tap queued against the saved copy; the offline Deck and the live Deck's fallback both build it here. */
+/** One roll-call tap queued against the saved copy. */
 export function offlineRollCallInput(
   envelope: OfflineManifestEnvelope,
   subject: Subject,
@@ -53,10 +57,10 @@ export function offlineRollCallInput(
 }
 
 export type PhoneRollCallOutcome =
-  | { ok: true; event: OfflineRollCallEvent }
+  | { ok: true; event: OfflineRollCallEvent; waiting: number }
   | { ok: false; reason: "no_copy" | "not_allowed" | "error" };
 
-/** The live Deck's fallback when a tap cannot reach DiveDay: the same event, queued through the same store rules. */
+/** Every live tap is kept here before it is sent (ADR 20261222-one-local-first-deck). */
 export async function queueRollCallOnPhone({
   tripId,
   checkpoint,
@@ -64,24 +68,28 @@ export async function queueRollCallOnPhone({
   statement,
   note,
   clientEventId,
+  observedEvidenceIds,
 }: {
   tripId: string;
   checkpoint: RollCallCheckpoint;
   subject: Subject;
-  statement: OfflineStatement;
+  statement: Omit<OfflineStatement, "retractsEventId">;
   note?: string;
-  /** So a tap whose reply was lost is not a second event. */
-  clientEventId?: string;
+  clientEventId: string;
+  observedEvidenceIds: string[];
 }): Promise<PhoneRollCallOutcome> {
   try {
     const envelope = await loadOfflineManifest(tripId);
     if (!envelope) return { ok: false, reason: "no_copy" };
     const next = await appendOfflineRollCall(tripId, {
       ...offlineRollCallInput(envelope, subject, statement, checkpoint, note),
-      ...(clientEventId ? { clientEventId } : {}),
+      clientEventId,
+      observedEvidenceIds,
     });
     const event = next.events.at(-1);
-    return event ? { ok: true, event } : { ok: false, reason: "error" };
+    return event
+      ? { ok: true, event, waiting: sendableOfflineRollCallEvents(next.events).length }
+      : { ok: false, reason: "error" };
   } catch (error) {
     if (error instanceof OfflineManifestError) {
       if (error.code === "unavailable") return { ok: false, reason: "no_copy" };

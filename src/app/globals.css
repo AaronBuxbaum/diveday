@@ -58,23 +58,6 @@ html[data-device-text-size] [data-person-row-trigger] {
   }
 }
 
-/* Keep the existing close target clear of the title when enlarged type no
-   longer fits beside it. Both stay in the sheet's normal reading/scroll flow. */
-html[data-device-text-size] [data-person-sheet] {
-  container: person-sheet / inline-size;
-}
-@container person-sheet (max-width: 12rem) {
-  [data-person-sheet] > header > h2 {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
-  [data-person-sheet] > header > div {
-    grid-column: 2;
-    grid-row: 1;
-    justify-self: end;
-  }
-}
-
 /* Applied only when the head probe actually enlarges text. Leave the ordinary
    composition alone; scaled rem columns must not consume the whole viewport.
    ADR 20260907-in-your-hands, 19d. */
@@ -2606,7 +2589,7 @@ select:not([multiple]):not([size]):dir(rtl) {
 }
 
 /* The inverse of fade-in, for a scrim/backdrop layer closing (Modal,
-   CommandPalette, PersonSheet) — issue #832. Nothing on a fade needs a transform; opacity alone reverses. */
+   CommandPalette) — issue #832. Nothing on a fade needs a transform; opacity alone reverses. */
 @keyframes fade-out {
   from {
     opacity: 1;

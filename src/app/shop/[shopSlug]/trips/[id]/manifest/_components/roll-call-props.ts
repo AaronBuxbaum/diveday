@@ -3,19 +3,15 @@ import type { TripManifest } from "@/lib/boarding/manifest-types";
 import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
 import { rollCallCheckpointOrdinal } from "@/lib/boarding/roll-call";
 import type { bindManifestActions } from "./bound-actions";
-import type { CrewRollCall } from "./CrewRollCall";
+import type { CrewRollCallContext } from "./CrewRollCall";
 import type { DiverRollCallContext } from "./diver-roll-call-context";
 import { departureCaptain } from "./emergency-text";
-import type { rollCallCopies } from "./roll-call-copy";
 
 type ManifestActions = ReturnType<typeof bindManifestActions>;
-type CrewRollCallProps = Parameters<typeof CrewRollCall>[0];
 
 /**
- * **One set of props per roll-call list**, read by the live manifest and by
- * the packet's paper alike (B03). Built once so the two can never disagree
- * about who is listed, what was recorded, or whether the roll call is closed:
- * the paper adds `paper` and nothing else.
+ * One set of facts per roll-call list, read by the live Deck and by the packet's paper alike, so the
+ * two can never disagree about who is listed or what was recorded.
  */
 export function manifestRollCallProps({
   manifest,
@@ -23,7 +19,6 @@ export function manifestRollCallProps({
   isDeparture,
   rollCallClosed,
   actions,
-  copies,
   ...shared
 }: {
   idPrefix: string | undefined;
@@ -38,16 +33,14 @@ export function manifestRollCallProps({
   todayTrailBySubject: DiverRollCallContext["todayTrailByBooking"];
   rollCallClosed: boolean;
   actions: ManifestActions;
-  copies: ReturnType<typeof rollCallCopies>;
   buddyTeamLabel: DiverRollCallContext["buddyTeamLabel"];
   /** The shop's name, for the drafted emergency text. */
   shopName: string;
   /** The newest participation note per seat and dive. */
   diveParticipation: ReadonlyMap<string, ReadonlyMap<number, DiveParticipation>>;
   t: DiverRollCallContext["t"];
-}): { divers: DiverRollCallContext; crew: CrewRollCallProps } {
+}): { divers: DiverRollCallContext; crew: CrewRollCallContext } {
   const { idPrefix, shopSlug, tripId, locale, timezone, buddyTeamLabel, t } = shared;
-  // The paper sets `paper` on top of these and never draws the link.
   const emergencyText = {
     shopName: shared.shopName,
     tripTitle: manifest.trip.title,
@@ -70,7 +63,6 @@ export function manifestRollCallProps({
       timezone,
       notesByBooking: shared.notesByBooking,
       todayTrailByBooking: shared.todayTrailBySubject,
-      rollCallAction: actions.rollCall,
       rollCallClosed,
       addPrivateNoteAction: actions.addPrivateNote,
       // After a dive only: the note is about that dive, and the dock has none.
@@ -84,7 +76,6 @@ export function manifestRollCallProps({
             action: actions.recordDiveParticipation,
           },
       missingDiver: actions.missingDiver,
-      rollCallButtonCopy: copies.rollCallButtonCopy,
       buddyTeamLabel,
       // The medical-alert reads, and the words a "Print with medical alerts"
       // packet carries (`TripPacket`).
@@ -98,14 +89,9 @@ export function manifestRollCallProps({
       divers: manifest.divers,
       checkpoint,
       isDeparture,
-      shopSlug,
-      tripId,
       locale,
       timezone,
       todayTrailBySubject: shared.todayTrailBySubject,
-      crewRollCallAction: actions.crewRollCall,
-      rollCallClosed,
-      crewRollCallButtonCopy: copies.crewRollCallButtonCopy,
       missingDiver: actions.missingDiver,
       buddyTeamLabel,
       emergencyText,

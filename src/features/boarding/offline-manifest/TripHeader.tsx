@@ -1,12 +1,13 @@
 import { ConnectivityStatus } from "@/components/ConnectivityStatus";
 import { ShopPageHeader } from "@/components/ShopPageHeader";
 import { useOnline } from "@/components/use-online";
-import { OfflineFreshnessPill } from "@/features/boarding/manifest-deck";
-import type { OfflineTripControls } from "./controls";
+import type { OfflineTripControls, OfflineTripView } from "@/features/boarding/manifest-deck";
+import {
+  OFFLINE_NOTICE_CLASS,
+  OfflineFreshnessPill,
+  StatusMessage,
+} from "@/features/boarding/manifest-deck";
 import { offlineHeaderChip } from "./header-chip";
-import { OFFLINE_NOTICE_CLASS } from "./offline-notice";
-import { StatusMessage } from "./StatusMessage";
-import type { OfflineTripView } from "./trip-view";
 
 export function OfflineTripHeader({
   view,

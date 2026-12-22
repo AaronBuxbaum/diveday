@@ -7,7 +7,10 @@ import { withoutComments } from "./source-tree.mjs";
 
 const GUARD = "offline-manifest-bundle";
 export const VIEW = "src/features/boarding/offline-manifest/OfflineManifestView.tsx";
-export const VIEW_SECTIONS = "src/features/boarding/offline-manifest";
+export const VIEW_SECTIONS = [
+  "src/features/boarding/offline-manifest",
+  "src/features/boarding/manifest-deck",
+];
 export const MODULE = "src/i18n/offline-manifest-messages.ts";
 export const FALLBACK = "src/i18n/message-fallback.ts";
 export const STAFF_NAMESPACES = "src/i18n/locales/en-US/staff";
@@ -78,7 +81,7 @@ export function bundleProblems({ viewFiles, read, exists, known }) {
   ].sort();
   if (viewKeys.join(",") !== [...SHIPPED].sort().join(","))
     problems.push(
-      `${VIEW_SECTIONS}: the view's own files read ${viewKeys.join(", ") || "no namespace"}, expected ${SHIPPED.join(", ")}.`,
+      `${VIEW_SECTIONS.join(" and ")}: the view's own files read ${viewKeys.join(", ") || "no namespace"}, expected ${SHIPPED.join(", ")}.`,
     );
   for (const file of viewFiles) {
     const source = read(file);
@@ -112,9 +115,11 @@ function main() {
   const root = process.cwd();
   const read = (file) => readFileSync(path.join(root, file), "utf8");
   const exists = (file) => existsSync(path.join(root, file));
-  const sections = readdirSync(path.join(root, VIEW_SECTIONS))
-    .filter((file) => isViewFile(file))
-    .map((file) => `${VIEW_SECTIONS}/${file}`);
+  const sections = VIEW_SECTIONS.flatMap((folder) =>
+    readdirSync(path.join(root, folder))
+      .filter((file) => isViewFile(file))
+      .map((file) => `${folder}/${file}`),
+  );
   const known = readdirSync(path.join(root, STAFF_NAMESPACES))
     .filter((file) => file.endsWith(".json"))
     .map((file) => file.replace(/\.json$/, ""));

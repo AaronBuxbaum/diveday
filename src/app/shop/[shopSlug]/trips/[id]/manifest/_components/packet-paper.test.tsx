@@ -48,7 +48,6 @@ describe("the manifest's divers on the packet's paper", () => {
           isDeparture: true,
           timezone: "America/New_York",
           divers,
-          paper: true,
           printedMedicalAlerts: {
             texts: new Map([["b-1", ALERT]]),
             printedBy: "Dana Owner",
@@ -227,15 +226,11 @@ describe("the crew on the packet's paper", () => {
       <CrewRollCall
         crew={crew}
         checkpoint="departure"
+        divers={[]}
         isDeparture
-        shopSlug="blue-mantis"
-        tripId="00000000-0000-4000-8000-0000000000ff"
         locale="en-US"
         timezone="America/New_York"
-        crewRollCallAction={vi.fn(async () => ({ ok: true }) as const)}
-        crewRollCallButtonCopy={{ errorRefusal: "Try again", blockedMessage: "Blocked" }}
         buddyTeamLabel={() => null}
-        paper
         t={t}
       />,
     );
@@ -256,7 +251,6 @@ describe("the crew on the packet's paper", () => {
     expect(rows[0]).toHaveTextContent("Keiko Tanaka");
     expect(rows[1]).toHaveTextContent("Sal Moretti");
     expect(rows[1]).toHaveTextContent(/Boarded.*Yusra Idrissi/);
-    expect(container).not.toHaveTextContent(t("manifest.manageCrewOnTrip"));
     expect(controls(container)).toHaveLength(0);
   });
 

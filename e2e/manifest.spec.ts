@@ -13,6 +13,7 @@ import {
   openOnThisPhone,
   openTripFromBoard,
   openTripTab,
+  personPanel,
 } from "./helpers";
 import { IDENTITY_ROUTE, rewriteSavedOfflineRecord, savedOfflineRecordFor } from "./visual-harness";
 
@@ -136,15 +137,12 @@ test("live manifest retains blocked divers and records an explicit not-boarded r
   await openDeckDetails(page);
   priyaRow = await manifestRow(page, "Priya Sharma");
   await openManifestPerson(priyaRow);
-  await page.getByRole("dialog").getByLabel("Add a note only staff can see").fill(SIT_OUT_NOTE);
+  await personPanel(page).getByLabel("Add a note only staff can see").fill(SIT_OUT_NOTE);
   const manifestUrl = page.url();
-  await page.getByRole("dialog").getByRole("button", { name: "Add private note" }).click();
-  await expect(page.getByRole("dialog").getByText(SIT_OUT_NOTE)).toBeVisible();
+  await personPanel(page).getByRole("button", { name: "Add private note" }).click();
+  await expect(personPanel(page).getByText(SIT_OUT_NOTE)).toBeVisible();
   await expect(page).toHaveURL(manifestUrl);
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "Mark not boarded", exact: true })
-    .click();
+  await personPanel(page).getByRole("button", { name: "Mark not boarded", exact: true }).click();
   const receipt = page.locator('[data-deck-screen="receipt"]');
   await expect(receipt.getByRole("heading", { name: "Priya Sharma", exact: true })).toBeVisible();
   await expect(
@@ -155,10 +153,7 @@ test("live manifest retains blocked divers and records an explicit not-boarded r
   ).toBeVisible();
   const tomRow = await manifestRow(page, "Tom Okafor");
   await openManifestPerson(tomRow);
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "Mark not boarded", exact: true })
-    .click();
+  await personPanel(page).getByRole("button", { name: "Mark not boarded", exact: true }).click();
   await expect(receipt.getByRole("heading", { name: "Tom Okafor", exact: true })).toBeVisible();
   await expect(
     receipt.getByText(staff("manifest.deck.savedAshore"), { exact: true }),
@@ -315,13 +310,11 @@ test("a checkpoint with every diver counted stays open until the crew are called
   const firstDiverRow = await manifestRow(page, firstName);
   await openManifestPerson(firstDiverRow);
   const observation = "Surfaced 200 m north, picked up by Reef Runner at 14:31.";
-  await page
-    .getByRole("dialog")
+  await personPanel(page)
     .getByRole("textbox", { name: "What happened (optional)" })
     .first()
     .fill(observation);
-  await page
-    .getByRole("dialog")
+  await personPanel(page)
     .getByRole("button", { name: "Mark not back aboard", exact: true })
     .click();
   await expect(page.locator('[data-deck-screen="receipt"]')).toContainText(
@@ -332,26 +325,25 @@ test("a checkpoint with every diver counted stays open until the crew are called
   const progressPanel = page.locator('section[aria-labelledby="roll-call-progress-heading"]');
   await expect(progressPanel.getByText(/1 person is not back aboard/)).toBeVisible();
   const missingList = progressPanel.getByRole("list", { name: "Who is not back aboard" });
-  // Each name opens that person on the roll call, sheet open (`DeckPersonChip`).
+  // Each name opens that person on the roll call, row open (`DeckPersonChip`).
   await expect(missingList.getByRole("button")).toHaveCount(1);
   await expect(missingList.getByRole("button", { name: firstName, exact: true })).toBeVisible();
 
   await openManifestPerson(await manifestRow(page, firstName));
-  const firstDiverDialog = page.getByRole("dialog");
+  const firstDiverDialog = personPanel(page);
   const startMissingReport = firstDiverDialog.getByRole("button", {
     name: /^Start a missing diver report — /,
   });
   await expect(startMissingReport).toBeVisible();
-  await expect(firstDiverDialog.getByText(observation, { exact: true })).toBeVisible();
+  await expect(firstDiverDialog.getByText(observation, { exact: true }).first()).toBeVisible();
   // Withdraw the diver statement, then record a crew emergency while the guest remains uncalled.
   await firstDiverDialog.getByRole("button", { name: "Not back aboard", exact: true }).click();
   await expect(page.locator('[data-deck-screen="person"]')).toBeVisible();
   await expect(startMissingReport).toHaveCount(0);
   await openDeckPerson(page, crew[0]);
   await page.getByRole("button", { name: staff("manifest.deck.exception"), exact: true }).click();
-  await openManifestPerson(page.locator("li[id^='crew-row-']").filter({ hasText: crew[0] }));
-  await page
-    .getByRole("dialog")
+  await openManifestPerson(personPanel(page));
+  await personPanel(page)
     .getByRole("button", { name: "Mark not back aboard", exact: true })
     .click();
   await expect(page.locator('[data-deck-screen="receipt"]')).toContainText(
@@ -365,9 +357,8 @@ test("a checkpoint with every diver counted stays open until the crew are called
 
   await openDeckPerson(page, crew[0]);
   await page.getByRole("button", { name: staff("manifest.deck.exception"), exact: true }).click();
-  await openManifestPerson(page.locator("li[id^='crew-row-']").filter({ hasText: crew[0] }));
-  await page
-    .getByRole("dialog")
+  await openManifestPerson(personPanel(page));
+  await personPanel(page)
     .getByRole("button", { name: /^Start a missing diver report — / })
     .click();
   await expect(page).toHaveURL(
@@ -412,7 +403,7 @@ test("resolving a blocker from the manifest lands on that diver, under the block
   // blocker is ashore work, not something the rail needs standing on the row).
   const blockedRow = await manifestRow(page, "Priya Sharma");
   await openManifestPerson(blockedRow);
-  const resolve = page.getByRole("dialog").getByRole("link", { name: /Resolve/i });
+  const resolve = personPanel(page).getByRole("link", { name: /Resolve/i });
   await expect(resolve).toBeVisible();
   const href = await resolve.getAttribute("href");
   const bookingAnchor = href?.split("#")[1];

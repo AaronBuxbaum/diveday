@@ -7,6 +7,7 @@ import {
   manifestRow,
   openDeckDetails,
   openDeckPerson,
+  openManifestPerson,
   openTripFromBoard,
   openTripTab,
 } from "./helpers";
@@ -227,36 +228,28 @@ test.describe("53px body capability input on the working manifest", () => {
     ).toBeLessThanOrEqual(1);
   });
 
-  test("keeps a person's name and close action readable through repeated detail openings", async ({
-    page,
-  }) => {
+  test("keeps a person's name readable through repeated detail openings", async ({ page }) => {
     await exposeDeviceBody(page, 53);
     await page.goto("/shop/blue-mantis/schedule/board");
     await openTripFromBoard(page, DEMO_TODAY_TRIP_TITLE);
     await openTripTab(page, "Manifest");
     await expect(page.locator('[data-deck-screen="home"]')).toBeVisible();
-    const trigger = (await manifestRow(page, "Priya Sharma")).locator(
-      'button[aria-haspopup="dialog"]',
-    );
+    const row = await manifestRow(page, "Priya Sharma");
     const url = page.url();
-    await trigger.click();
-    const dialog = page.getByRole("dialog", { name: "Priya Sharma", exact: true });
-    await expect(dialog).toBeVisible();
-    const geometry = await dialog
-      .getByRole("heading", { level: 2, name: "Priya Sharma", exact: true })
-      .evaluate((element) => ({
-        width: element.getBoundingClientRect().width,
-        font: Number.parseFloat(getComputedStyle(element).fontSize),
-      }));
+    await openManifestPerson(row);
+    const heading = row.getByRole("heading", { name: "Priya Sharma", exact: true });
+    const geometry = await heading.evaluate((element) => ({
+      width: element.getBoundingClientRect().width,
+      font: Number.parseFloat(getComputedStyle(element).fontSize),
+    }));
     expect(geometry.width).toBeGreaterThanOrEqual(geometry.font * 3);
-    await dialog.getByRole("button", { name: "Close person details", exact: true }).click();
-    await expect(dialog).toHaveCount(0);
-    await expect(trigger).toBeFocused();
-    await trigger.click();
-    await expect(dialog).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(dialog).toHaveCount(0);
-    await expect(trigger).toBeFocused();
+    const facts = row.locator("details").first();
+    const summary = facts.locator("> summary");
+    await summary.press("Enter");
+    await expect(facts).not.toHaveAttribute("open");
+    await expect(summary).toBeFocused();
+    await summary.press("Enter");
+    await expect(facts).toHaveAttribute("open");
     expect(page.url()).toBe(url);
   });
 });
@@ -406,8 +399,6 @@ test.describe("ordinary root with a reduced zoom viewport", () => {
     await page.goto(
       `/shop/${privateShop.slug}/trips/${fact.tripId}/manifest?checkpoint=after_dive_1`,
     );
-    const nameColumn = (await manifestRow(page, "Ari Vale")).locator("[data-person-row-name]");
-    await expect(nameColumn).not.toHaveCSS("flex-basis", "100%");
     const panel = page.locator("[data-roll-call-panel]");
     const review = async () => {
       await page.getByRole("button", { name: "Needs attention", exact: true }).click();

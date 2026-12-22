@@ -1,5 +1,4 @@
-import type { OfflineTripControls } from "./controls";
-import type { OfflineTripView } from "./trip-view";
+import type { OfflineTripControls, OfflineTripView } from "@/features/boarding/manifest-deck";
 
 /** Keep refused arrivals visible even when their seat is no longer on the counter. */
 export function OfflineArrivalRefusals({

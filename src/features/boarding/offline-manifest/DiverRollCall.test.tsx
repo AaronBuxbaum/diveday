@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import type { OfflineTripControls } from "@/features/boarding/manifest-deck/controls";
+import { DeckDiverRow } from "@/features/boarding/manifest-deck/DiverRollCall";
+import { type OfflineTripView, offlineTripView } from "@/features/boarding/manifest-deck/trip-view";
 import { OfflineCounter } from "./Counter";
-import type { OfflineTripControls } from "./controls";
-import { OfflineDiverRow } from "./DiverRollCall";
 import { controls, savedCopy, view } from "./section-fixtures.test-support";
-import { type OfflineTripView, offlineTripView } from "./trip-view";
 
 afterEach(cleanup);
 
@@ -20,7 +20,7 @@ function OfflineDiverRollCall({
   return (
     <ul>
       {view.manifest.divers.map((diver, index) => (
-        <OfflineDiverRow
+        <DeckDiverRow
           key={diver.bookingId}
           diver={diver}
           index={index}
@@ -32,7 +32,7 @@ function OfflineDiverRollCall({
   );
 }
 
-describe("OfflineDiverRow", () => {
+describe("DeckDiverRow", () => {
   it("keeps every saved blocker at the counter, at the dock and after boarding", () => {
     const copy = savedCopy();
     const [diver] = copy.snapshot.manifests[0]?.divers ?? [];

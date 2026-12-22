@@ -1,7 +1,6 @@
 "use server";
 
 import { z } from "zod";
-import type { RollCallResult } from "@/app/shop/[shopSlug]/trips/[id]/_components/RollCallButton";
 import { type ExecutedDiveRefusal, upsertExecutedDive } from "@/db/after-the-dive/executed-dives";
 import {
   addBuddyTeamMember,
@@ -19,6 +18,8 @@ import { addInternalNote } from "@/db/platform/operations";
 import { shopHasFeatureOn } from "@/db/shop-setup/shop-switches";
 import { getShopById } from "@/db/shop-setup/shops";
 import { markTripCaughtUp } from "@/db/trips/trip-read-marks";
+import type { RollCallResult } from "@/features/boarding/manifest-deck";
+import { latestOfflineManifestSnapshotRevisions } from "@/features/boarding/offline-manifest-snapshots";
 import { answerSnag, noteSnag } from "@/features/crew-and-boats/boat-snags";
 import { allValues, single } from "@/features/platform/form-parse";
 import {
@@ -391,6 +392,22 @@ function buddyErrorCode(reason: BuddyTeamRefusal): string {
 /** A roll-call tap that did not stick, for any reason the crew cannot act on. */
 const rollCallError = (): RollCallResult => ({ ok: false, reason: "error" });
 
+/** The write threw, so nobody knows whether it landed: the phone keeps the tap and sends it again. */
+const rollCallUnanswered = (): RollCallResult => ({ ok: false, reason: "unanswered" });
+
+/** Read after the tap committed, for `offlineEventInCopy`; without it the tap still stands. */
+async function revisionAfterTap(
+  ctx: ActionContext,
+  tripId: string,
+): Promise<{ snapshotRevision?: number }> {
+  try {
+    const latest = await latestOfflineManifestSnapshotRevisions(ctx.db, ctx.shopId, [tripId]);
+    return { snapshotRevision: latest[tripId] };
+  } catch {
+    return {};
+  }
+}
+
 export const rollCallAction = defineAnswer({
   gate: "staff",
   bound: manifestCheckpoint,
@@ -400,8 +417,6 @@ export const rollCallAction = defineAnswer({
   async run(ctx, data, { tripId, checkpoint }): Promise<RollCallResult> {
     const occurredAt = data.observedAt ? new Date(data.observedAt) : nowDate();
     let receipt: { eventId: string; observedAt?: string; status: typeof data.status };
-    // A throw or dropped connection returns the worded rollback rather than
-    // rejecting the action, which would silently revert the card on flaky Wi-Fi.
     try {
       const outcome = await recordRollCall(ctx.db, {
         shopId: ctx.shopId,
@@ -414,6 +429,7 @@ export const rollCallAction = defineAnswer({
         occurredAt,
         note: data.note,
         retractsEventId: data.retractsEventId,
+        retractsClientEventId: data.retractsClientEventId,
         clientEventId: data.clientEventId,
         observedEvidenceIds: data.observedEvidenceIds,
         meetingDay: data.meetingDay,
@@ -436,11 +452,11 @@ export const rollCallAction = defineAnswer({
         ...(!outcome.duplicate ? { observedAt: occurredAt.toISOString() } : {}),
       };
     } catch {
-      return rollCallError();
+      return rollCallUnanswered();
     }
     // Settle the card in place instead of a full-page redirect per tap.
     ctx.revalidate(manifestPath(ctx, tripId));
-    return { ok: true, ...receipt };
+    return { ok: true, ...receipt, ...(await revisionAfterTap(ctx, tripId)) };
   },
 });
 
@@ -651,6 +667,7 @@ export const crewRollCallAction = defineAnswer({
         occurredAt,
         note: data.note,
         retractsEventId: data.retractsEventId,
+        retractsClientEventId: data.retractsClientEventId,
         clientEventId: data.clientEventId,
         observedEvidenceIds: data.observedEvidenceIds,
         meetingDay: data.meetingDay,
@@ -669,10 +686,10 @@ export const crewRollCallAction = defineAnswer({
         ...(!outcome.duplicate ? { observedAt: occurredAt.toISOString() } : {}),
       };
     } catch {
-      return rollCallError();
+      return rollCallUnanswered();
     }
     ctx.revalidate(manifestPath(ctx, tripId));
-    return { ok: true, ...receipt };
+    return { ok: true, ...receipt, ...(await revisionAfterTap(ctx, tripId)) };
   },
 });
 

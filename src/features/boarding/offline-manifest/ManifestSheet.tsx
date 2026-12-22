@@ -6,6 +6,14 @@ import { AutoPrint } from "@/components/paper/AutoPrint";
 import { PaperSheet, SheetMark } from "@/components/paper/PaperSheet";
 import { buttonClass } from "@/components/ui/button";
 import { ITEM_TITLE_CLASS } from "@/components/ui/typography";
+import type { OfflineTripView } from "@/features/boarding/manifest-deck";
+import {
+  buddyNamesList,
+  COPY_CAVEAT_KEY,
+  type OfflineTripControls,
+  offlineDiverFactLines,
+  offlineDiverRowFacts,
+} from "@/features/boarding/manifest-deck";
 import { rollCallCheckpointText, rollCallLabelText } from "@/i18n/manifest-labels";
 import { staffSoulsOnBoardLine } from "@/i18n/staff-participant-labels";
 import {
@@ -20,10 +28,6 @@ import {
 import { PACKET_PAPER, storefrontAddress } from "@/lib/platform/print-sheets";
 import { nowDate } from "@/lib/time/clock";
 import { formatDateTimeTz } from "@/lib/time/format";
-import { COPY_CAVEAT_KEY, type OfflineTripControls } from "./controls";
-import { offlineDiverFactLines, offlineDiverRowFacts } from "./diver-row-facts";
-import { buddyNamesList } from "./shared";
-import type { OfflineTripView } from "./trip-view";
 
 /** The copy carries no brand colour, so the sheet wears DiveDay's own. */
 

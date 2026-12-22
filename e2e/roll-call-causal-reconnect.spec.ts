@@ -10,6 +10,7 @@ import {
   openDeckDetails,
   openDeckPerson,
   openManifestPerson,
+  personPanel,
 } from "./helpers";
 import { E2E_FROZEN_CLOCK } from "./servers";
 
@@ -65,12 +66,6 @@ async function openEvidence(page: Page) {
   }
   await page.getByRole("button", { name: staff("manifest.deck.attention"), exact: true }).click();
   await expect(page.locator('[data-deck-screen="attention"]')).toBeVisible();
-}
-
-async function crewDetails(page: Page, name: string) {
-  await openDeckPerson(page, name);
-  await page.getByRole("button", { name: staff("manifest.deck.exception"), exact: true }).click();
-  return page.locator("li[id^='crew-row-']").filter({ hasText: name });
 }
 
 async function savedDetails(page: Page, name: string, role: "diver" | "crew") {
@@ -136,11 +131,7 @@ for (const role of ["diver", "crew"] as const) {
           (async () => {
             await openDeckPerson(live, personName);
             if (situation === "fast aboard") {
-              const liveRow =
-                role === "diver"
-                  ? await manifestRow(live, personName)
-                  : await crewDetails(live, personName);
-              await openManifestPerson(liveRow);
+              await openManifestPerson(await manifestRow(live, personName));
             }
           })(),
           (async () => {
@@ -164,8 +155,7 @@ for (const role of ["diver", "crew"] as const) {
           await Promise.all([
             recordNamed(page, personName),
             (async () => {
-              await live
-                .getByRole("dialog")
+              await personPanel(live)
                 .getByRole("button", { name: "Mark not back aboard", exact: true })
                 .click();
               await expect(live.locator('[data-deck-screen="receipt"]')).toContainText(

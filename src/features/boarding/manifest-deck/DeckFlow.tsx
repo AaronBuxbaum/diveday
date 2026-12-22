@@ -18,7 +18,6 @@ export type DeckPerson = {
   attention?: boolean;
   requiresReview?: boolean;
   status?: string;
-  observed?: string;
   eventId?: string;
   pending?: boolean;
   record: ReactNode;
@@ -37,6 +36,7 @@ export type DeckCopy = {
   details: string;
   exception: string;
   pendingReceipt: string;
+  sentReceipt: string;
   complete: string;
   attention: string;
   review: string;
@@ -53,12 +53,11 @@ type DeckMutation = {
   saved: (
     id: string,
     status: string,
-    receipt?: { observedAt?: string; pending?: boolean; eventId?: string; evidenceId?: string },
+    receipt?: { observedAt?: string; pending?: boolean; eventId?: string },
   ) => void;
   setBusy: (busy: boolean) => void;
   observedAt?: string;
   eventId?: string;
-  evidenceId?: string;
   setDeviceNotice: (message: string | null) => void;
 };
 const DeckMutationContext = createContext<DeckMutation | null>(null);
@@ -308,7 +307,6 @@ export function DeckFlow({
     observedAt?: string;
     pending?: boolean;
     eventId?: string;
-    evidenceId?: string;
   } | null>(null);
   const [deviceNotice, setDeviceNotice] = useState<string | null>(null);
   const detailsRef = useRef<HTMLDetailsElement>(null);
@@ -342,7 +340,6 @@ export function DeckFlow({
         setBusy,
         observedAt,
         eventId: receipt?.id === selected ? receipt.eventId : undefined,
-        evidenceId: receipt?.id === selected ? receipt.evidenceId : undefined,
         setDeviceNotice,
       }}
     >
@@ -453,19 +450,26 @@ export function DeckFlow({
               />
               {screen === "receipt" ? (
                 <>
-                  <p className={`mt-2 ${ITEM_TITLE_CLASS}`} role="status">
-                    {receipt?.status === "boarded"
-                      ? copy.savedAboard
-                      : isDeparture
-                        ? copy.savedAshore
-                        : copy.savedMissing}
-                  </p>
-                  {receipt?.id === person.id &&
-                  (receipt.eventId && receipt.eventId === person.eventId
-                    ? person.pending
-                    : receipt.pending) ? (
-                    <p className="mt-1 text-base">{copy.pendingReceipt}</p>
-                  ) : null}
+                  <div className="mt-2 flex flex-wrap items-baseline gap-x-3">
+                    <p className={ITEM_TITLE_CLASS} role="status">
+                      {receipt?.status === "boarded"
+                        ? copy.savedAboard
+                        : isDeparture
+                          ? copy.savedAshore
+                          : copy.savedMissing}
+                    </p>
+                    {receipt?.id === person.id ? (
+                      <p className="text-base">
+                        {(
+                          receipt.eventId && receipt.eventId === person.eventId
+                            ? person.pending
+                            : receipt.pending
+                        )
+                          ? copy.pendingReceipt
+                          : copy.sentReceipt}
+                      </p>
+                    ) : null}
+                  </div>
                   {receipt?.id === person.id && receipt.observedAt ? (
                     <p className="mt-1 text-sm">
                       {copy.observed}:{" "}
@@ -473,8 +477,6 @@ export function DeckFlow({
                         {formatDateTimeTz(new Date(receipt.observedAt), locale, timeZone)}
                       </time>
                     </p>
-                  ) : receipt?.eventId && receipt.eventId === person.eventId && person.observed ? (
-                    <p className="mt-1 text-sm">{person.observed}</p>
                   ) : null}
                   {person.requiresReview ? (
                     <button

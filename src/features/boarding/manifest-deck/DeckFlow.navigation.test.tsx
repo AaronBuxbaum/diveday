@@ -15,7 +15,7 @@ import { deckCopy } from "./deck-copy";
 afterEach(cleanup);
 const copy = deckCopy(offlineManifestTranslator("en-US"));
 
-type Receipt = { observedAt?: string; pending?: boolean; eventId?: string; evidenceId?: string };
+type Receipt = { observedAt?: string; pending?: boolean; eventId?: string };
 
 /** A record button that reports a saved statement, and shows what the Deck hands it. */
 function Recorder({ id, status, receipt }: { id: string; status: string; receipt?: Receipt }) {
@@ -32,7 +32,7 @@ function Recorder({ id, status, receipt }: { id: string; status: string; receipt
         Warn {id}
       </button>
       <output aria-label={`deck facts for ${id}`}>
-        {`${deck?.observedAt ?? "-"}|${deck?.eventId ?? "-"}|${deck?.evidenceId ?? "-"}`}
+        {`${deck?.observedAt ?? "-"}|${deck?.eventId ?? "-"}`}
       </output>
     </>
   );
@@ -314,9 +314,11 @@ describe("what a recorder tells the Deck", () => {
     const { unmount } = saveFor([withSaving("boarded", { pending: true }), jordan()]);
     click("Save maya boarded");
     expect(screen.getByText(copy.pendingReceipt)).toBeVisible();
+    expect(screen.queryByText(copy.sentReceipt)).toBeNull();
     unmount();
     saveFor([withSaving("boarded", { pending: false }), jordan()]);
     click("Save maya boarded");
+    expect(screen.getByText(copy.sentReceipt)).toBeVisible();
     expect(screen.queryByText(copy.pendingReceipt)).toBeNull();
   });
 
@@ -339,42 +341,16 @@ describe("what a recorder tells the Deck", () => {
     expect(document.querySelector('time[datetime="2026-08-01T13:05:00.000Z"]')).not.toBeNull();
   });
 
-  it("borrows the person's observed line only for the same saved event", () => {
-    const { unmount } = saveFor([
-      withSaving(
-        "boarded",
-        { eventId: "event-1" },
-        { eventId: "event-1", observed: "Seen at 9:05" },
-      ),
-      jordan(),
-    ]);
-    click("Save maya boarded");
-    expect(screen.getByText("Seen at 9:05")).toBeVisible();
-    unmount();
-    saveFor([
-      withSaving(
-        "boarded",
-        { eventId: "event-2" },
-        { eventId: "event-1", observed: "Seen at 9:05" },
-      ),
-      jordan(),
-    ]);
-    click("Save maya boarded");
-    expect(screen.queryByText("Seen at 9:05")).toBeNull();
-  });
-
   it("hands the saved event back only while its person is open", () => {
-    saveFor([withSaving("boarded", { eventId: "event-1", evidenceId: "evidence-1" }), jordan()]);
+    saveFor([withSaving("boarded", { eventId: "event-1" }), jordan()]);
     click("Save maya boarded");
     click(copy.next);
     expect(shown()).toBe("Jordan Lee");
-    expect(screen.getByRole("status", { name: "deck facts for jordan" })).toHaveTextContent(
-      "-|-|-",
-    );
+    expect(screen.getByRole("status", { name: "deck facts for jordan" })).toHaveTextContent("-|-");
     click(copy.find);
     click("Maya Ruiz");
     expect(screen.getByRole("status", { name: "deck facts for maya" })).toHaveTextContent(
-      "-|event-1|evidence-1",
+      "-|event-1",
     );
   });
 
@@ -411,7 +387,7 @@ describe("an observation time", () => {
     setObservation("2026-08-01T09:05");
     expect(screen.getByText(`${copy.observe}: 2026-08-01 09:05 · America/New_York`)).toBeVisible();
     expect(screen.getByRole("status", { name: "deck facts for maya" })).toHaveTextContent(
-      "2026-08-01T13:05:00.000Z|-|-",
+      "2026-08-01T13:05:00.000Z|-",
     );
   });
 
@@ -427,6 +403,6 @@ describe("an observation time", () => {
     setObservation("2026-08-01T09:05");
     click(copy.now);
     expect(screen.queryByText(/2026-08-01 09:05/)).toBeNull();
-    expect(screen.getByRole("status", { name: "deck facts for maya" })).toHaveTextContent("-|-|-");
+    expect(screen.getByRole("status", { name: "deck facts for maya" })).toHaveTextContent("-|-");
   });
 });
