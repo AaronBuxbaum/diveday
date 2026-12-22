@@ -157,10 +157,54 @@ for (const [locale, guidance] of [
   });
 }
 
+const ROW_PROBLEMS = [
+  "assignment_missing_person",
+  "assignment_missing_dates",
+  "invalid_assignment_start",
+  "invalid_assignment_end",
+  "assignment_end_before_start",
+  "missing_label",
+  "invalid_purchase_date",
+  "invalid_service_date",
+  "invalid_due_date",
+  "invalid_due_dives",
+  "dives_need_date",
+  "service_already_recorded",
+  "assignment_unmatched_or_invalid",
+  "assignment_already_recorded",
+  "missing_name",
+  "invalid_latitude",
+  "invalid_longitude",
+  "invalid_max_depth",
+  "invalid_min_depth",
+  "invalid_bottom_time",
+  "invalid_route_zoom",
+  "invalid_route_points",
+  "route_without_zoom",
+  "invalid_landmarks",
+  "invalid_image_urls",
+  "too_many_images",
+  "unknown_difficulty",
+  "unknown_tide_preference",
+  "foreign_image_url",
+  "invalid_deleted_at",
+  "invalid_closure",
+  "duplicate_in_file",
+  "name_taken",
+  "not_written",
+  "site_not_restored",
+  "missing_dive_site_id",
+  "unknown_species",
+  "invalid_position",
+  "duplicate_species",
+  "too_many_species",
+] as const;
+
 for (const locale of ["en-US", "es-ES"] as const) {
   it(`renders guidance for every supported diagnostic in ${locale}`, async () => {
     const words = STAFF_MESSAGES[locale].gear.import.existing;
-    const issues = Object.keys(words.issues);
+    const issues = [...ROW_PROBLEMS];
+    expect(Object.keys(words.issues).sort()).toEqual([...ROW_PROBLEMS].sort());
     vi.mocked(reviewExistingImportAction).mockResolvedValue({
       rows: [[{ rowNumber: 2, outcome: "skip", issues }]],
     });

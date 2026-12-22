@@ -32,6 +32,13 @@ describe("the import wizard's counted copy", () => {
       });
     }
 
+    for (const count of [1, 3]) {
+      it(`keeps the card counts in the result sentence in ${locale} at ${count}`, () => {
+        const cards = "2 certifications and 1 nitrox card";
+        expect(t("settings.import.wizard.result.cardsLine", { count, cards })).toContain(cards);
+      });
+    }
+
     for (const count of [0, 1, 2, 1000]) {
       it(`says how many bookings are after today, and where they were sold, in ${locale} at ${count}`, () => {
         const booking = t("settings.import.wizard.bookingsAfterToday", {
