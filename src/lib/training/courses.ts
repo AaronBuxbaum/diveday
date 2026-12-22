@@ -404,20 +404,13 @@ export function resolveImageAlt(caption: string | null | undefined, fallback: st
 const MAX_COURSE_IMAGES = 8;
 
 /** Gallery links, one per line; root-relative paths allowed for bundled template art. */
-export function splitCourseImageUrls(value: string): string[] {
+export function splitCourseImageUrls(value: string): string[] | null {
   const urls = [...new Set(parseLines(value))];
-  if (urls.length > MAX_COURSE_IMAGES) throw new Error("Choose up to eight images.");
+  if (urls.length > MAX_COURSE_IMAGES) return null;
   for (const url of urls) {
     if (url.startsWith("/")) continue;
-    let parsed: URL;
-    try {
-      parsed = new URL(url);
-    } catch {
-      throw new Error("Each image must be a complete HTTP(S) link or a /path.");
-    }
-    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
-      throw new Error("Each image must be a complete HTTP(S) link or a /path.");
-    }
+    const protocol = URL.parse(url)?.protocol;
+    if (protocol !== "https:" && protocol !== "http:") return null;
   }
   return urls;
 }

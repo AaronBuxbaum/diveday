@@ -12,6 +12,7 @@ export type OwnPhotoState = { outcome: "saved" | "invalid" | "failed" | "rate_li
 export const saveOwnPhotoAction = defineTokenAnswer({
   door: readyAnswerDoor,
   takes: "state",
+  failed: { action: "own_photo", answer: (): OwnPhotoState => ({ outcome: "failed" }) },
   run: async (context, _input, { form: formData }): Promise<OwnPhotoState> => {
     if (!context.ok) return { outcome: context.reason };
     const { token } = context;
@@ -25,23 +26,19 @@ export const saveOwnPhotoAction = defineTokenAnswer({
     ) {
       return { outcome: "invalid" };
     }
-    try {
-      const file =
-        !remove && selected instanceof File
-          ? {
-              filename: selected.name,
-              contentType: selected.type,
-              bytes: await selected.arrayBuffer(),
-            }
-          : null;
-      const outcome = await changePrivatePersonPhoto(context.db, {
-        actor: { kind: "readiness", token },
-        file,
-      });
-      if (outcome === "saved") revalidatePath(`/ready/${token}`);
-      return { outcome };
-    } catch {
-      return { outcome: "failed" };
-    }
+    const file =
+      !remove && selected instanceof File
+        ? {
+            filename: selected.name,
+            contentType: selected.type,
+            bytes: await selected.arrayBuffer(),
+          }
+        : null;
+    const outcome = await changePrivatePersonPhoto(context.db, {
+      actor: { kind: "readiness", token },
+      file,
+    });
+    if (outcome === "saved") revalidatePath(`/ready/${token}`);
+    return { outcome };
   },
 });

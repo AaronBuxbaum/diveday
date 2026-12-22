@@ -10,6 +10,7 @@ import {
   type ShopSurfaceGate,
   type ShopSurfaceOptions,
 } from "@/features/accounts/session";
+import { answerOrRecord, type FailureOptions } from "@/features/platform/action-failure";
 import { parseForm, parseValue } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import {
@@ -19,6 +20,7 @@ import {
   noticeUrl,
   shopPath,
 } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 
 /**
  * One declared server action. `defineAction` builds it from:
@@ -232,12 +234,23 @@ export type AnswerSpec<
   readonly takes?: T;
   /** Absent, a refusal throws as `readForm` does. */
   readonly invalid?: (ctx: ActionContext, refused: InvalidForm, bound: BoundValue<Bound>) => Answer;
+  readonly failed?: FailedAnswer<Answer>;
   readonly run: (
     ctx: ContextFor<Asks, Weighs>,
     input: z.infer<Schema>,
     bound: BoundValue<Bound>,
   ) => Promise<Answer>;
 };
+
+export type FailedAnswer<Answer> = Pick<FailureOptions, "severity"> & {
+  readonly action: string;
+  readonly answer: () => Answer;
+};
+
+function boundTripId(bound: unknown): string | undefined {
+  if (typeof bound !== "object" || bound === null || !("tripId" in bound)) return undefined;
+  return typeof bound.tripId === "string" ? (uuidParam(bound.tripId) ?? undefined) : undefined;
+}
 
 /** Same pipeline as {@link defineAction}, `run` returning what the control shows. Session and gate refusals still throw. */
 export function defineAnswer<
@@ -268,7 +281,15 @@ export function defineAnswer<
       return answer;
     }
     const run = spec.run as (...a: unknown[]) => Promise<Answer>;
-    const answer = await run(ctx, parsed.data, bound);
+    const work = () => run(ctx, parsed.data, bound);
+    const { failed } = spec;
+    const answer = failed
+      ? await answerOrRecord(failed.action, work, failed.answer, {
+          severity: failed.severity,
+          shopId: ctx.shopId,
+          tripId: boundTripId(bound),
+        })
+      : await work();
     flush(ctx);
     return answer;
   };
