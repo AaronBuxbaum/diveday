@@ -68,7 +68,7 @@ const violations = [];
 
 for (const { file, segments: routeSegments, handler } of [...pages, ...handlers]) {
   const segments = routeSegments.filter(
-    (segment) => ID_SEGMENT.test(segment) && segment !== PHOTO_FILE_NAME_SEGMENT,
+    (segment) => ID_SEGMENT.test(segment) && !(handler && segment === PHOTO_FILE_NAME_SEGMENT),
   );
   if (segments.length === 0) continue;
 

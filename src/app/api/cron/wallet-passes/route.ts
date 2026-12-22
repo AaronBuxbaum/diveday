@@ -15,7 +15,7 @@ export const GET = cronRoute({
   maxRuntime: 2,
   signals: {
     complete: null,
-    failed: null,
+    failed: "cron_wallet_passes.scan_failed",
     sentryScan: "wallet_passes",
     unavailable: "wallet_unavailable",
   },

@@ -63,6 +63,13 @@ describe("check-uuid-segments", () => {
     },
   );
 
+  it("refuses a page under [assetId], which only a route handler reads as a file name", () => {
+    const file = "src/app/x/[assetId]/page.tsx";
+    const { status, stderr } = run({ [file]: "const { assetId } = await params;\n" });
+    expect(status).toBe(1);
+    expect(stderr).toContain(`${file}: [assetId] reaches a query unguarded`);
+  });
+
   it("leaves segments that are not ids, routes that read no param, and asset names, alone", () => {
     expect(
       run({

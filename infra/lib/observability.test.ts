@@ -79,18 +79,29 @@ async function sourceFiles(directory: string): Promise<string[]> {
   return found.flat();
 }
 
-const CRON_ROUTE_ID = /\bcronRoute\(\{\s*id:\s*"([a-z0-9-]+)"/g;
-const CRON_SIGNALS = /\bsignals:\s*\{[^}]*\bfailed:\s*(?:"([a-z0-9_.]+)"|null)/;
+async function shippedSources(): Promise<string[]> {
+  const files = (await sourceFiles(path.join(process.cwd(), "src"))).filter(
+    (file) => !/\.test\.tsx?$/.test(file),
+  );
+  return Promise.all(files.map((file) => readFile(file, "utf8")));
+}
 
-function cronFailureCode(source: string, id: string): string | null {
-  const signals = CRON_SIGNALS.exec(source);
-  return signals ? (signals[1] ?? null) : `cron_${id.replaceAll("-", "_")}.scan_failed`;
+const CRON_ROUTE_ID = /\bcronRoute\(\{\s*id:\s*"([a-z0-9-]+)"/g;
+const CRON_SIGNALS = /\bsignals:/;
+const CRON_SIGNALS_FAILED = /\bsignals:\s*\{[^}]*\bfailed:\s*"([a-z0-9_.]+)"/;
+
+function cronFailureCode(source: string, id: string): string {
+  const name = `cron_${id.replaceAll("-", "_")}`;
+  if (!CRON_SIGNALS.test(source)) return `${name}.scan_failed`;
+  const failed = CRON_SIGNALS_FAILED.exec(source)?.[1];
+  if (!failed?.startsWith(`${name}.`))
+    throw new Error(`cron ${id}: signals.failed names a ${name}.* code the alarm can count`);
+  return failed;
 }
 
 /** Every event code `log()` is actually called with, read off the app source. */
 async function emittedEventCodes(): Promise<Set<string>> {
-  const files = await sourceFiles(path.join(process.cwd(), "src"));
-  const contents = await Promise.all(files.map((file) => readFile(file, "utf8")));
+  const contents = await shippedSources();
   const codes = new Set<string>();
   for (const source of contents) {
     for (const match of source.matchAll(/\blog\(\s*"([a-z0-9_.]+)"/g)) {
@@ -106,8 +117,7 @@ async function emittedEventCodes(): Promise<Set<string>> {
     for (const match of source.matchAll(CRON_ROUTE_ID)) {
       const name = `cron_${(match[1] as string).replaceAll("-", "_")}`;
       if (!CRON_SIGNALS.test(source)) codes.add(`${name}.scan_complete`);
-      const failed = cronFailureCode(source, match[1] as string);
-      if (failed) codes.add(failed);
+      codes.add(cronFailureCode(source, match[1] as string));
     }
   }
   return codes;
@@ -115,18 +125,28 @@ async function emittedEventCodes(): Promise<Set<string>> {
 
 /** The failure code every `cronRoute({ id })` call in the app source logs. */
 async function cronRouteFailureCodes(): Promise<string[]> {
-  const files = (await sourceFiles(path.join(process.cwd(), "src"))).filter(
-    (file) => !/\.test\.tsx?$/.test(file),
-  );
-  const contents = await Promise.all(files.map((file) => readFile(file, "utf8")));
+  const contents = await shippedSources();
   return contents.flatMap((source) =>
-    [...source.matchAll(CRON_ROUTE_ID)].flatMap(
-      (match) => cronFailureCode(source, match[1] as string) ?? [],
-    ),
+    [...source.matchAll(CRON_ROUTE_ID)].map((match) => cronFailureCode(source, match[1] as string)),
   );
 }
 
 describe("the log-signal registry", () => {
+  it("reads one failure code for every deployed cron", async () => {
+    const { crons } = JSON.parse(
+      await readFile(path.join(process.cwd(), "config/crons.json"), "utf8"),
+    ) as { crons: unknown[] };
+    expect(await cronRouteFailureCodes()).toHaveLength(crons.length);
+  });
+
+  it.each(["null", "undefined", "FAILED", '"cron_usage.scan_failed"'])(
+    "refuses a cron whose signals.failed is %s",
+    (failed) => {
+      const source = `cronRoute({ id: "wallet-passes", signals: { complete: null, failed: ${failed} } })`;
+      expect(() => cronFailureCode(source, "wallet-passes")).toThrow("signals.failed");
+    },
+  );
+
   it("lists the failure code of every cronRoute in the cron pass alarm", async () => {
     const signal = LOG_SIGNALS.find((row) => row.metricName === "CronPassFailures");
     const codes = await cronRouteFailureCodes();

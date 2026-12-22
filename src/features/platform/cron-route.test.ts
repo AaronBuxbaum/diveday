@@ -253,7 +253,7 @@ describe("cronRoute outcome", () => {
     },
   );
 
-  it("reports under the signals a route names, and logs nothing for a null one", async () => {
+  it("reports under the signals a route names, and no completion line for a null one", async () => {
     const failure = new Error("provider down");
     const run = vi.fn().mockResolvedValueOnce({}).mockRejectedValue(failure);
     const GET = cronRoute({

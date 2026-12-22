@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   checkIn: vi.fn(),
   capture: vi.fn(),
   flush: vi.fn(),
+  log: vi.fn(),
 }));
 vi.mock("@/features/boarding/wallet-pass", () => ({
   configuredWalletPlatforms: mocks.platforms,
@@ -19,6 +20,7 @@ vi.mock("@/features/boarding/wallet-pass", () => ({
 vi.mock("@/features/platform/sentry-server", () => ({
   sentry: { captureCheckIn: mocks.checkIn, captureException: mocks.capture },
 }));
+vi.mock("@/lib/platform/log", () => ({ log: mocks.log }));
 vi.mock("@/features/platform/log-shipping", () => ({ flushLogs: mocks.flush }));
 
 import { GET, maxDuration } from "./route";
@@ -89,6 +91,11 @@ describe("the native Wallet pass", () => {
     const response = await GET(request());
     expect(response.status).toBe(503);
     expect(await response.json()).toEqual({ error: "wallet_unavailable" });
+    expect(mocks.log).toHaveBeenCalledExactlyOnceWith("cron_wallet_passes.scan_failed", "error", {
+      scan: "wallet-passes",
+      errorName: "Error",
+      errorCode: undefined,
+    });
     // The real error reaches Sentry, tagged; only the response body stays coded.
     expect(mocks.capture).toHaveBeenCalledWith(failure, { tags: { cron_scan: "wallet_passes" } });
     expect(mocks.checkIn).toHaveBeenLastCalledWith({

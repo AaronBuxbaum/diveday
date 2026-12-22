@@ -19,4 +19,4 @@
 
 What each door checks, in order, is in `src/features/platform/README.md`.
 
-There is no list of exceptions. A route that has to be open to everyone is `publicRoute({ openBecause, run })`: it checks nothing, and the reason is in the route and in the diff that adds it. `/api/health` is one because a monitor should hold no credential, and it must never touch the database (ADR 20260919-health-check-does-not-wake-the-database).
+A route that has to be open to everyone is `publicRoute({ openBecause, run })`. It checks nothing, so the guard holds it four ways: the handler is on `PUBLIC_HANDLERS` in `scripts/check-route-doors.mjs`, `openBecause` is a plain string with words in it, nothing under `/shop/**` or `/api/cron/**` may be public, and a listed handler that is no longer public comes off. The guard's test pins the length of the list, so adding one changes an expected answer, which `scripts/check-referee-edits.mjs` sends to a rules review. `/api/health` is one because a monitor should hold no credential, and it must never touch the database (ADR 20260919-health-check-does-not-wake-the-database).

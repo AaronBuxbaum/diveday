@@ -7,7 +7,7 @@ import { log } from "@/lib/platform/log";
 
 export type CronSignals = {
   readonly complete: string | null;
-  readonly failed: string | null;
+  readonly failed: string;
   readonly sentryScan: string;
   readonly unavailable: string;
 };
@@ -131,13 +131,11 @@ export function cronRoute<Summary, Id extends string, Prepared = undefined>(
         tags: { cron_scan: signals.sentryScan },
       });
       // Never the message: it can quote a diver.
-      if (signals.failed) {
-        log(signals.failed, "error", {
-          scan: id,
-          errorName: errorClassToken(error),
-          errorCode: errorCodeToken(error),
-        });
-      }
+      log(signals.failed, "error", {
+        scan: id,
+        errorName: errorClassToken(error),
+        errorCode: errorCodeToken(error),
+      });
       await sentry.captureCheckIn({ checkInId, monitorSlug, status: "error" });
       return Response.json({ error: signals.unavailable }, { status: 503 });
     } finally {
