@@ -68,7 +68,7 @@ schedule builder, date requests, site briefings, bearer-token routes). What they
   `noticeForForm`, brought on screen by `StatusInView`.
 - **Copy comes from a message bundle, in every locale at once**: `pnpm check:copy`,
   `pnpm check:locale`; a diver Client Component needs `DiverIntlProvider` above it
-  (`scripts/check-intl-providers.mjs`). Waiver and medical wording stays English (H-20260730-jurisdiction-waiver-text-medical, H-20260724-current-typed-name-explicit).
+  (`scripts/check-intl-providers.mjs`). Waiver and medical text is signed in English, with a courtesy copy beside it (H-20260730-jurisdiction-waiver-text-medical, H-20260724-current-typed-name-explicit).
 - **Every sentence earns its place, or it is deleted**: the **copy-restraint** skill; an
   accessibility trade goes in [docs/design/accessibility-tradeoffs.md](../../docs/design/accessibility-tradeoffs.md).
 - **A new feature a shop could run without gets a Features switch (default on), or a `core`

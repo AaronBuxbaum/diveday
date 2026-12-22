@@ -136,7 +136,9 @@ those previous values are gone. Reverting the status alone would leave a
 pending row wearing a sighted number with none of the marks that say a diver
 typed it, which is precisely the laundering `selfDeclaredAt` exists to
 prevent. Those reviews are taken back by deleting the card, which is
-reversible and says what it did.
+reversible and says what it did. The exception is an agency check of a claimed
+level: it rewrites nothing but the number the page showed, so its own Undo
+makes the row a claim again.
 
 Structural rather than over a row type, like the two predicates above, so all
 three certification tables go through one definition.

@@ -4,6 +4,7 @@ import { FIGURE_LARGE_CLASS } from "@/components/ui/typography";
 import { type DiverTranslator, diverTranslator } from "@/i18n/messages";
 import { offeredParticipantTypes, participantPriceCents } from "@/lib/bookings/participant-types";
 import { toShopCurrency } from "@/lib/money/money";
+import { includedTaxName, type ShopTaxFacts, taxLineFor } from "@/lib/money/tax";
 import { publicCoursePath } from "@/lib/public-site/public-routes";
 import { formatMoneyScanned, formatShortDate, formatTimeRangeTz } from "@/lib/time/format";
 import { perDiverBookingPriceCents } from "@/lib/training/courses";
@@ -37,6 +38,11 @@ export function otherSeatPriceLines(
  * The masthead answers exactly what a diver arrives with — when is it, what is it, how much — with
  * type scale and space, not a stack of same-weight muted lines.
  */
+export function perDiverWords(shop: ShopTaxFacts, t: DiverTranslator): string {
+  const tax = includedTaxName(taxLineFor(shop));
+  return tax ? t("common.perDiverInclTax", { tax }) : t("common.perDiver");
+}
+
 export function TripHeader({
   shop,
   trip,
@@ -171,7 +177,7 @@ export function TripHeader({
               <span className={FIGURE_LARGE_CLASS}>
                 {formatMoneyScanned(perDiverPriceCents, currency, locale)}
               </span>
-              <span className="text-sm text-muted">{t("common.perDiver")}</span>
+              <span className="text-sm text-muted">{perDiverWords(shop, t)}</span>
             </p>
           ) : null}
           {otherSeatPrices.length > 0 ? (

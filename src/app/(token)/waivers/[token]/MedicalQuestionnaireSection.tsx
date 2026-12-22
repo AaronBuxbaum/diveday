@@ -13,11 +13,13 @@ import { SectionHeading } from "./SectionHeading";
  */
 export function MedicalQuestionnaireSection({
   questionnaire,
+  courtesy,
   draftResponses,
   primaryQuestionCount,
   t,
 }: {
   questionnaire: MedicalQuestionnaire;
+  courtesy: Readonly<Record<string, string>> | null;
   draftResponses: Readonly<Record<string, boolean>> | undefined;
   primaryQuestionCount: number;
   t: DiverTranslator;
@@ -38,8 +40,12 @@ export function MedicalQuestionnaireSection({
               it becomes true. The wording itself is
               unchanged and still on file in `RSTC_QUESTIONNAIRE.intro`; only
               where the diver meets it has moved. */}
+        {courtesy ? (
+          <p className="mt-3 text-sm font-medium text-muted">{t("waiver.courtesyLabel")}</p>
+        ) : null}
         <MedicalQuestionnaireFields
           questionnaire={questionnaire}
+          courtesy={courtesy}
           initialResponses={draftResponses}
           copy={{
             yesLabel: t("waiver.answerYes"),

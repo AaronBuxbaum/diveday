@@ -99,6 +99,7 @@ word in a message bundle fails `pnpm check:repo`. The Spanish reasoning is
 - Requirement
 - Self-declared certification
 - Shop-issued certification
+- Signed release copy
 - Site maximum depth
 - Specialties
 - Target diver:divemaster ratio
@@ -372,6 +373,7 @@ word in a message bundle fails `pnpm check:repo`. The Spanish reasoning is
 - Pre-departure checklist
 - Predicted conditions
 - Prerequisite note
+- Prices include tax
 - Private session / private course
 - Progression order
 - Radio identity

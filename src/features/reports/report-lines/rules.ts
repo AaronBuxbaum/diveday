@@ -87,10 +87,17 @@ const clampRatio = (ratio: number): number =>
 /**
  * What an invoice kept of each line. `amount_paid_cents` is already net of
  * refunds and `total_cents` carries the tax on the same lines, so their ratio
- * scales a pre-tax line to its kept pre-tax share.
+ * scales a pre-tax line to its kept pre-tax share. Lines that hold the tax give it back first.
  */
-export function orderKeptRatio(order: { amountPaidCents: number; totalCents: number }): number {
-  return order.totalCents > 0 ? clampRatio(order.amountPaidCents / order.totalCents) : 0;
+export function orderKeptRatio(order: {
+  amountPaidCents: number;
+  totalCents: number;
+  taxInclusive: boolean;
+  taxCents: number;
+}): number {
+  if (order.totalCents <= 0) return 0;
+  const kept = order.amountPaidCents - (order.taxInclusive ? order.taxCents : 0);
+  return clampRatio(kept / order.totalCents);
 }
 
 /**

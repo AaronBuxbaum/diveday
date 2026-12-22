@@ -90,6 +90,23 @@ export const guardianReleaseCopySchema = z.object({
   medicalReviewPending: z.boolean().optional(),
 });
 
+export const signedReleaseCopySchema = z.object({
+  kind: z.literal("signed_release_copy"),
+  waiverRecordId: z.uuid(),
+  shopId: z.uuid(),
+  to: emailAddressSchema,
+  locale: localeSchema,
+  diverName: z.string().trim().min(1).max(120),
+  shopName: z.string().trim().min(1).max(120),
+  releaseTitle: z.string().trim().min(1).max(200),
+  releaseVersion: z.number().int(),
+  releaseBody: z.string().min(1),
+  signedAt: z.date(),
+  timezone: z.string().trim().min(1).max(100),
+  medicalReviewPending: z.boolean(),
+  doctorFormUrl: z.url().max(2_000).optional(),
+});
+
 /**
  * The door remembers who opened it (ADR 20260906-before-you-ask; H-20260906-diveday-fill-already-knows):
  * a booking-page link with standing facts folded, to a typed address matching a diver on file; one an hour per booking.

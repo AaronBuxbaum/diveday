@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { canPerson } from "@/db/accounts/authz";
 import { createOrder, type NewOrderLineItem } from "@/db/money/orders";
-import { getShopCurrency, getShopTaxEnabled } from "@/db/money/stripe-accounts";
+import { getShopCurrency, getShopTax } from "@/db/money/stripe-accounts";
 import { orderLineItemKind } from "@/db/schema";
 import { customerAddressFromForm } from "@/features/money/payments";
 import { formValue, text, trimmedText } from "@/features/platform/form-parse";
@@ -88,7 +88,7 @@ export const createOrderAction = defineAction({
     // shop currency's minor unit. The multiplier is the currency's own, never a literal 100 — ¥5000
     // typed is 5000 stored, not 500000 (docs ADR 20260731-shop-currency).
     const currency = await getShopCurrency(db, session.user.shopId);
-    const taxEnabled = await getShopTaxEnabled(db, session.user.shopId);
+    const { taxEnabled } = await getShopTax(db, session.user.shopId);
     // Parsed, but **not refused here**.
     const customerAddress: InvoiceCustomerAddress | undefined = taxEnabled
       ? customerAddressFromForm(formData)

@@ -1,0 +1,201 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "75c553c4-64c4-4842-873b-70c063eb6f57",
+  "prevIds": [
+    "b144bd04-6b0f-4649-b168-a35169cc4e94"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_view",
+      "statementTarget": [
+        "view",
+        "public",
+        "fare_checkouts"
+      ],
+      "writes": [
+        "s|view|public.fare_checkouts",
+        "n|view|public.fare_checkouts",
+        "e|view|public.fare_checkouts",
+        "n|rel|public.fare_checkouts",
+        "n|type|public.fare_checkouts"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_view",
+      "statementTarget": [
+        "view",
+        "public",
+        "tip_checkouts"
+      ],
+      "writes": [
+        "s|view|public.tip_checkouts",
+        "n|view|public.tip_checkouts",
+        "e|view|public.tip_checkouts",
+        "n|rel|public.tip_checkouts",
+        "n|type|public.tip_checkouts"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "shops",
+        "prices_include_tax"
+      ],
+      "writes": [
+        "s|col|public.shops.prices_include_tax",
+        "n|col|public.shops.prices_include_tax",
+        "e|col|public.shops.prices_include_tax"
+      ],
+      "reads": [
+        "n|tbl|public.shops",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "booking_checkouts",
+        "tax_inclusive"
+      ],
+      "writes": [
+        "s|col|public.booking_checkouts.tax_inclusive",
+        "n|col|public.booking_checkouts.tax_inclusive",
+        "e|col|public.booking_checkouts.tax_inclusive"
+      ],
+      "reads": [
+        "n|tbl|public.booking_checkouts",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "tax_inclusive"
+      ],
+      "writes": [
+        "s|col|public.orders.tax_inclusive",
+        "n|col|public.orders.tax_inclusive",
+        "e|col|public.orders.tax_inclusive"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_view",
+      "statementTarget": [
+        "view",
+        "public",
+        "fare_checkouts"
+      ],
+      "writes": [
+        "s|view|public.fare_checkouts",
+        "n|view|public.fare_checkouts",
+        "e|view|public.fare_checkouts",
+        "n|rel|public.fare_checkouts",
+        "n|type|public.fare_checkouts"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_view",
+      "statementTarget": [
+        "view",
+        "public",
+        "tip_checkouts"
+      ],
+      "writes": [
+        "s|view|public.tip_checkouts",
+        "n|view|public.tip_checkouts",
+        "e|view|public.tip_checkouts",
+        "n|rel|public.tip_checkouts",
+        "n|type|public.tip_checkouts"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shops",
+        "name": "prices_include_tax",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "booking_checkouts",
+        "name": "tax_inclusive",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "tax_inclusive",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "views\u0000[\"public\",\"fare_checkouts\"]",
+      "set": {
+        "definition": "select \"id\", \"shop_id\", \"trip_id\", \"status\", \"purpose\", \"stripe_account_id\", \"stripe_session_id\", \"stripe_customer_id\", \"checkout_url\", \"customer_email\", \"abandoned_recovery_sent_at\", \"deal_id\", \"promo_code\", \"applied_discount_percent\", \"applied_discount_cents\", \"discount_off_cents\", \"currency\", \"amount_per_diver_cents\", \"total_cents\", \"pass_through_cents\", \"tax_enabled\", \"tax_inclusive\", \"tax_cents\", \"settled_total_cents\", \"collection_needs_review\", \"is_deposit\", \"expires_at\", \"completed_at\", \"async_payment_failed_at\", \"stripe_payment_intent_id\", \"refunded_cents\", \"paid_after_close_at\", \"paid_after_close_cents\", \"created_at\" from \"booking_checkouts\" where \"booking_checkouts\".\"purpose\" = 'fare'"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "views\u0000[\"public\",\"tip_checkouts\"]",
+      "set": {
+        "definition": "select \"id\", \"shop_id\", \"trip_id\", \"status\", \"purpose\", \"stripe_account_id\", \"stripe_session_id\", \"stripe_customer_id\", \"checkout_url\", \"customer_email\", \"abandoned_recovery_sent_at\", \"deal_id\", \"promo_code\", \"applied_discount_percent\", \"applied_discount_cents\", \"discount_off_cents\", \"currency\", \"amount_per_diver_cents\", \"total_cents\", \"pass_through_cents\", \"tax_enabled\", \"tax_inclusive\", \"tax_cents\", \"settled_total_cents\", \"collection_needs_review\", \"is_deposit\", \"expires_at\", \"completed_at\", \"async_payment_failed_at\", \"stripe_payment_intent_id\", \"refunded_cents\", \"paid_after_close_at\", \"paid_after_close_cents\", \"created_at\" from \"booking_checkouts\" where \"booking_checkouts\".\"purpose\" = 'tip'"
+      }
+    }
+  ]
+}

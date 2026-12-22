@@ -538,6 +538,20 @@ describe("the agency check, with the extension", () => {
     });
   });
 
+  it("offers a diver's own claim both the agency check and the sighting form", () => {
+    withExtension(() => {
+      const claim = { selfDeclaredAt: new Date("2026-10-01T00:00:00Z"), identifier: null };
+      renderGroup(
+        aDiverProfile({
+          certifications: [pending("naui", claim)],
+          person: { dateOfBirth: "1990-04-12" },
+        }),
+      );
+      expect(screen.getByRole("button", { name: "Check with NAUI" })).toBeInTheDocument();
+      expect(document.querySelector('[name="identifier"], [id*="sighted"]')).not.toBeNull();
+    });
+  });
+
   it("checks a PADI card with DiveChek when the diver's birth date is on file", () => {
     withExtension(() => {
       const profile = aDiverProfile({

@@ -83,8 +83,8 @@ export type CreateCheckoutSessionRequest = {
    * refuses anything under 30 minutes out.
    */
   expiresAt?: Date;
-  /** Opt-in Stripe Tax. When enabled, every line is tax-exclusive. */
   taxEnabled?: boolean;
+  taxInclusive?: boolean;
 };
 
 export type CheckoutSessionSnapshot = {
@@ -297,7 +297,10 @@ function stripeCheckoutProvider(config: StripeKeySource, fetchImpl: Fetch): Chec
             String(toStripeAmount(line.unitAmountCents, request.currency)),
           );
           if (request.taxEnabled) {
-            form.set(`line_items[${index}][price_data][tax_behavior]`, "exclusive");
+            form.set(
+              `line_items[${index}][price_data][tax_behavior]`,
+              request.taxInclusive ? "inclusive" : "exclusive",
+            );
           }
           form.set(`line_items[${index}][quantity]`, String(line.quantity));
         });

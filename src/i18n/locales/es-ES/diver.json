@@ -17,6 +17,7 @@
     "deadLinkHeading": "Este enlace ya no funciona",
     "deadLinkNext": "Pide al centro un enlace nuevo.",
     "perDiver": "por buceador",
+    "perDiverInclTax": "por buceador, {tax, select, vat {IVA incluido} gst {GST incluido} other {impuestos incluidos}}",
     "optional": "(opcional)",
     "name": "Nombre",
     "email": "Correo electrónico",
@@ -403,6 +404,7 @@
       "gear": "Equipo de alquiler",
       "tax": "Impuesto",
       "taxAtCheckout": "se suma al pagar",
+      "taxIncluded": "{tax, select, vat {IVA incluido} gst {GST incluido} other {Impuestos incluidos}}.",
       "dueNow": "A pagar ahora",
       "dueAtShop": "A pagar en el centro",
       "deskPayment": {
@@ -410,7 +412,7 @@
         "cash": "Paga en efectivo al llegar.",
         "card_and_cash": "Paga con tarjeta o en efectivo al llegar."
       },
-      "balanceAtDock": "{balance} en el muelle el {when}",
+      "balanceAtDock": "{balance} en línea, o en el muelle el {when}",
       "snorkelerFare": "{price} × {count, plural, one {# persona de snorkel} other {# personas de snorkel}}",
       "riderFare": "{price} × {count, plural, one {# acompañante} other {# acompañantes}}"
     },
@@ -458,6 +460,7 @@
     "ticketBookedWith": "Reservado con {shopName}",
     "ticketFileName": "billete-de-buceo",
     "paymentDepositBalance": "Tu plaza está asegurada. Los {balance} restantes se pagan en el muelle.",
+    "paymentDepositBalancePayable": "Tu plaza está asegurada. Paga aquí los {balance} que faltan o hazlo en el muelle.",
     "paymentStillOpen": "Tu plaza está a salvo y el pago sigue abierto",
     "codeUsedUp": "Ese código ya se ha agotado. Tu plaza está a salvo y puedes pagar el precio completo desde tu página de preparación.",
     "trackReadiness": "Sigue todos los pasos en tu página de preparación →",
@@ -1075,6 +1078,7 @@
     "signWaiver": "Firmar tu exención",
     "freshWaiverLink": "Firmar una exención nueva",
     "payForTrip": "Pagar esta salida",
+    "payTheRest": "Pagar el resto ahora",
     "cancelledSeatReleased": "Tu plaza en {trip} ya no está reservada. Si te sorprende, ponte en contacto con {shop}.",
     "cancelledPartyKept": "{names} {count, plural, one {conserva su plaza} other {conservan sus plazas}} en {trip}.",
     "cancelledSeeSchedule": "Ver las próximas salidas",
@@ -1392,7 +1396,9 @@
     "signatureNote": "Tu nombre escrito, tu conformidad y la hora de finalización se guardan con esta versión exacta de la exención.",
     "saveForLater": "Guardar y terminar después",
     "signButton": "Firmar exención",
-    "englishOnlyNotice": "Esta exención y el cuestionario médico solo están disponibles en inglés por ahora. Si no te sientes cómodo leyendo textos legales o médicos en inglés, ven con alguien que pueda ayudarte a leerlo, o consulta antes con el centro: no firmes nada que no entiendas.",
+    "courtesyLabel": "Traducción de cortesía; firmas el texto en inglés.",
+    "courtesyNotice": "Firmas el texto en inglés. La traducción debajo de cada parte está para ayudarte a leerlo. Si algo no te queda claro, pregunta al centro antes de firmar.",
+    "courtesyMedicalOnlyNotice": "Firmas el texto en inglés. Las preguntas médicas tienen una traducción de cortesía, pero hay partes de esta exención que son palabras del propio centro y solo están en inglés. Ven con alguien que pueda ayudarte a leerlas o consulta antes con el centro. No firmes nada que no entiendas.",
     "guardianHeading": "Madre, padre o tutor legal",
     "guardianIntro": "{name} es menor de 18 años, así que su madre, padre o tutor legal también firma esta exención.",
     "guardianName": "Nombre completo del tutor",
@@ -1444,6 +1450,7 @@
   "checkoutLine": {
     "deposit": "Depósito — {tripTitle}",
     "full": "{tripTitle}",
+    "balance": "Resto — {tripTitle}",
     "gear": "Equipo de alquiler",
     "gearForDiver": "Equipo de alquiler — {name}",
     "nitrox": "Cargas de nitrox",
@@ -1509,6 +1516,7 @@
     "minorPhysician": "Las respuestas médicas de {name} necesitan el visto bueno de un médico. El centro te dirá qué necesita.",
     "claimedNeedsWaiver": "Pídele que termine su exención desde su propio enlace.",
     "payForSeat": "Pagar esta plaza",
+    "payRestForSeat": "Pagar el resto de esta plaza",
     "payingSeat": "Abriendo el pago…",
     "payForSeatNote": "Paga ahora en línea. La plaza sigue siendo suya para reclamar.",
     "seatPaidNotice": "Pago recibido por su plaza. Lo estamos confirmando con tu centro. No tienes que hacer nada más.",
@@ -4489,18 +4497,18 @@
       "waiverLink": "Firmar tu exención",
       "packingHeading": "Trae",
       "moneyOnline": "Tu plaza: {amount}, con tarjeta en línea.",
-      "moneyDeposit": "Tu plaza: {deposit} con tarjeta en línea y {balance} en el muelle el {date}.",
+      "moneyDeposit": "Tu plaza: {deposit} con tarjeta en línea y {balance} en línea o en el muelle el {date}.",
       "moneyAtShop": "Tu plaza: {amount}, a pagar en el centro.",
       "moneyPartyOnline": "{seats, plural, one {# plaza} other {# plazas}}: {amount}, con tarjeta en línea.",
-      "moneyPartyDeposit": "{seats, plural, one {# plaza} other {# plazas}}: {deposit} con tarjeta en línea y {balance} en el muelle el {date}.",
+      "moneyPartyDeposit": "{seats, plural, one {# plaza} other {# plazas}}: {deposit} con tarjeta en línea y {balance} en línea o en el muelle el {date}.",
       "moneyPartyAtShop": "{seats, plural, one {# plaza} other {# plazas}}: {amount}, a pagar en el centro.",
       "course": {
         "subject": "Inscripción confirmada: {tripTitle}",
         "arriveNote": "Llega {minutes, plural, one {# minuto} other {# minutos}} antes. Nosotros nos encargamos del resto.",
         "waiverStep": "Primero, firma tu exención. {shopName} la necesita antes de tu primer día.",
         "seeWhatsLeft": "Consulta lo que te falta antes de tu primer día",
-        "moneyDeposit": "Tu plaza: {deposit} con tarjeta en línea y {balance} en el centro el {date}.",
-        "moneyPartyDeposit": "{seats, plural, one {# plaza} other {# plazas}}: {deposit} con tarjeta en línea y {balance} en el centro el {date}."
+        "moneyDeposit": "Tu plaza: {deposit} con tarjeta en línea y {balance} en línea o en el centro el {date}.",
+        "moneyPartyDeposit": "{seats, plural, one {# plaza} other {# plazas}}: {deposit} con tarjeta en línea y {balance} en línea o en el centro el {date}."
       },
       "partyPaid": "{seats, plural, one {Pagado con tarjeta: {amount}.} other {Pagado con tarjeta por # plazas: {amount}.}}"
     },
@@ -4548,13 +4556,15 @@
       "weekBody": "{tripTitle} sale el {when}{medical, select, yes {, y un médico debe aprobar tus respuestas médicas antes de que bucees.} other {{open, plural, =0 {.} one {, y te queda # cosa por resolver.} other {, y te quedan # cosas por resolver.}}}}",
       "weekSubjectCourse": "Tu curso empieza esta semana: {tripTitle}",
       "weekBodyCourse": "{tripTitle} empieza el {when}{medical, select, yes {, y un médico debe aprobar tus respuestas médicas antes de que bucees.} other {{open, plural, =0 {.} one {, y te queda # cosa por resolver.} other {, y te quedan # cosas por resolver.}}}}",
+      "weekBalance": "Te faltan {balance} por pagar. Págalos ahora en la página de tu viaje o en el muelle.",
       "dockNote": "Preséntate en el muelle {dock} antes.",
       "daySubject": "{day, select, today {Sales hoy} other {Sales mañana}}: {tripTitle}",
-      "dayBody": "{tripTitle} sale {day, select, today {hoy} other {mañana}}; preséntate en el muelle a las {when}{medical, select, yes {, y un médico debe aprobar tus respuestas médicas antes de que bucees.} other {{open, plural, =0 {.} one {, y te queda # cosa por resolver.} other {, y te quedan # cosas por resolver.}}}}",
+      "dayBody": "{tripTitle} sale {day, select, today {hoy} other {mañana}}; preséntate en el muelle a las {when}.",
       "daySubjectCourse": "{day, select, today {Tu curso empieza hoy} other {Tu curso empieza mañana}}: {tripTitle}",
-      "dayBodyCourse": "{tripTitle} empieza {day, select, today {hoy} other {mañana}} a las {when}{medical, select, yes {, y un médico debe aprobar tus respuestas médicas antes de que bucees.} other {{open, plural, =0 {.} one {, y te queda # cosa por resolver.} other {, y te quedan # cosas por resolver.}}}}",
+      "dayBodyCourse": "{tripTitle} empieza {day, select, today {hoy} other {mañana}} a las {when}.",
       "flySafe": "Planea volar como mínimo {count, plural, one {# hora} other {# horas}} después de tu última inmersión, y más si haces paradas de descompresión.",
-      "flySafeAskCrew": "Consulta con la tripulación cuánto tiempo debes esperar antes de volar."
+      "flySafeAskCrew": "Consulta con la tripulación cuánto tiempo debes esperar antes de volar.",
+      "medicalReview": "Consigue el visto bueno de un médico para tus respuestas médicas"
     },
     "courseMaterials": {
       "code": "Tu código de eLearning: {code}",
@@ -4703,6 +4713,13 @@
       "body": "Firmaste como madre, padre o tutor legal la exención de responsabilidad de {shopName} para {diverName} el {signedAt}. La exención es {releaseTitle}, versión {releaseVersion}.",
       "note": "Este es tu comprobante. Si algo no cuadra, contacta con el centro.",
       "noteMedicalReview": "Este es tu comprobante. {shopName} todavía necesita el visto bueno de un médico sobre las respuestas de salud antes de que {diverName} pueda bucear, y se pondrá en contacto contigo."
+    },
+    "signedReleaseCopy": {
+      "subject": "Tu exención firmada: {shopName}",
+      "body": "Firmaste {releaseTitle}, versión {releaseVersion}, para {shopName} el {signedAt}. Esta es tu copia.",
+      "medical": "Un médico debe aprobar tus respuestas médicas antes de que bucees. Pide la cita ahora y lleva el formulario.",
+      "medicalForm": "Abre el formulario para tu médico",
+      "medicalAsk": "Pide el formulario a {shopName}."
     },
     "waiverRequest": {
       "subject": "Completa tu exención para {tripTitle}",

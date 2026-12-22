@@ -20,6 +20,7 @@ import {
 import { notRehearsal, seatHeld } from "@/db/trips/trips";
 import { shopClock } from "@/features/day/shop-clock";
 import type { ReminderLinks } from "@/features/messages/reminder-links";
+import { payableBalanceCents } from "@/features/money/payable-balance";
 import { courseMaterialsDoneByPerson } from "@/features/training/course-materials";
 import type { ReadinessResult } from "@/lib/boarding/readiness";
 import { buildDiverChecklist, reminderReadiness } from "@/lib/boarding/readiness-summary";
@@ -126,7 +127,6 @@ function checklistFor(
  */
 async function nightBeforeFlySafe(
   db: AppDb,
-  kind: ReminderKind,
   seat: {
     booking: { participantType: ParticipantType };
     person: { id: string };
@@ -139,7 +139,6 @@ async function nightBeforeFlySafe(
   personId?: string;
   flySafeExposureId?: string;
 }> {
-  if (kind !== "trip_reminder_24h") return {};
   const flySafeHours = await readReminderFlySafeHours(db, {
     shop: { id: seat.shop.id },
     person: { id: seat.person.id },
@@ -178,6 +177,16 @@ async function reminderClockAndCorrections(db: AppDb, options: SendDueRemindersO
   const emailProvider = notificationProviderForDb(options.emailProvider);
   await retryOwedFlySafeCorrections(db, { now, emailProvider });
   return { now, emailProvider };
+}
+
+async function balanceToPay(
+  db: AppDb,
+  shop: Pick<typeof shops.$inferSelect, "id" | "currency">,
+  booking: Parameters<typeof payableBalanceCents>[2],
+  email: string,
+) {
+  const cents = await payableBalanceCents(db, shop.id, booking, email);
+  return cents === null ? {} : { balance: { cents, currency: shop.currency } };
 }
 
 /**
@@ -446,7 +455,20 @@ export async function sendDueReminders(
         locale,
         whatsAppBody,
         notification: {
-          kind: cadence.kind,
+          ...(isDay
+            ? {
+                kind: "trip_reminder_24h",
+                diverName: person.fullName,
+                outstanding,
+                meetingPoint,
+                ...(forecast ? { forecast } : {}),
+                ...(await nightBeforeFlySafe(db, { booking, person, trip, shop })),
+              }
+            : {
+                kind: "trip_reminder_7d",
+                open: outstanding.length + (materialsDue.length > 0 ? 1 : 0),
+                ...(await balanceToPay(db, shop, booking, person.email)),
+              }),
           bookingId: booking.id,
           shopId: shop.id,
           to: person.email,
@@ -455,14 +477,11 @@ export async function sendDueReminders(
           tripTitle: trip.title,
           startsAt: trip.startsAt,
           timezone: shop.timezone,
-          // The medical review has its own sentence.
-          open: outstanding.length + (materialsDue.length > 0 ? 1 : 0),
           dockCallMinutes: shop.dockCallMinutes,
           ...(medicalReview ? { medicalReview: true } : {}),
           readinessUrl,
           ...(inboundEmailOn ? { replyKeywords: true } : {}),
           ...(student ? { courseSession: true } : {}),
-          ...(await nightBeforeFlySafe(db, cadence.kind, { booking, person, trip, shop })),
         },
       });
     } else if (phone) {

@@ -343,10 +343,11 @@ async function reverseOnCheckout(
     if (!paidAfterClose && !bookingId && coveredIds.length === 1 && coveredIds[0]) {
       const seat = await getBookingPayment(tx, current.shopId, coveredIds[0]);
       const paidBy = await sourcesThatPaidSeat(tx, current.shopId, coveredIds[0]);
+      const gaveBackBoth = seat?.status === "refunded" && paidBy.checkouts.length > 1;
       if (
         seat &&
         (seat.provider === "mixed" || seat.provider === "stripe") &&
-        paidAlongsidePointer(paidBy, current.id, seat.providerRef)
+        (paidAlongsidePointer(paidBy, current.id, seat.providerRef) || gaveBackBoth)
       ) {
         await setBookingPayment(tx, {
           shopId: current.shopId,
@@ -356,7 +357,7 @@ async function reverseOnCheckout(
           method: seat.method,
           currency: seat.currency,
           provider: seat.manualHeldCents > 0 ? "mixed" : "stripe",
-          providerRef: seat.providerRef,
+          providerRef: gaveBackBoth ? current.stripeSessionId : seat.providerRef,
           operation: "refund_failed",
         });
       }

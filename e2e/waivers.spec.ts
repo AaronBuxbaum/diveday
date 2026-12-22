@@ -16,7 +16,7 @@ import {
 const yesReassuranceCopy = diverTranslator("en-US")("waiver.yesReassurance");
 const errorMedicalCopy = diverTranslator("en-US")("waiver.errorMedical");
 const errorContactPairCopy = diverTranslator("en-US")("waiver.errorContactPair");
-const englishOnlyEsCopy = diverTranslator("es-ES")("waiver.englishOnlyNotice");
+const courtesyEsCopy = diverTranslator("es-ES")("waiver.courtesyNotice");
 const followUpsOpenCopy = diverTranslator("en-US")("waiver.outcomeFollowUpsOpen");
 
 const medicalReviewCopy = staffTranslator("en-US")("shared.readiness.blockers.medicalReview");
@@ -437,7 +437,7 @@ test("a non-English visitor sees a notice that the waiver text itself stays in E
   await visitorPage.goto(`${new URL(page.url()).origin}${waiverHref}`);
   await expect(
     visitorPage
-      .getByText(englishOnlyEsCopy, {
+      .getByText(courtesyEsCopy, {
         exact: false,
       })
       .filter({ visible: true }),

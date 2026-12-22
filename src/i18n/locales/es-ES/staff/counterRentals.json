@@ -134,6 +134,7 @@
       "cardMachine": "Terminal de pago",
       "invoice": "Factura",
       "tax": "Impuestos",
+      "includedTax": "Impuestos incluidos",
       "total": "Importe total",
       "scan": "Escanea para pagar con tarjeta",
       "open": "Abrir página de pago"

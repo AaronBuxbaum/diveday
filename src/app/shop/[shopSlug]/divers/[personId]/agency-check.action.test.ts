@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import "@/test/fake-analytics";
+import { reviewCertification } from "@/db/boarding/readiness";
 import { recordSelfDeclaredCards } from "@/db/certifications/self-declared-cards";
 import type { AppDb } from "@/db/client";
 import { reviewNitroxCertification, unreviewNitroxCertification } from "@/db/gear/nitrox";
@@ -104,6 +105,112 @@ describe("agencyCheckAction", () => {
     expect(row?.agencyCheckedAt).toBeInstanceOf(Date);
     expect(row?.reviewedByPersonId).toBe(owner);
     expect(row?.reviewNote).toContain("Advanced Scuba Diver");
+  });
+
+  describe("a diver's own claim", () => {
+    async function claimed(
+      values: {
+        agency?: "naui" | "gue" | "ssi" | "cmas";
+        identifier?: string;
+        level?: "instructor";
+      } = {},
+    ) {
+      const seat = await context();
+      const { db, shop, personId } = seat;
+      await recordSelfDeclaredCards(db, {
+        shopId: shop.id,
+        personId,
+        level: "advanced_open_water",
+        ...values,
+      });
+      const [claim] = await db
+        .select()
+        .from(cards)
+        .where(and(eq(cards.personId, personId), eq(cards.kind, "level")));
+      if (!claim) throw new Error("no claim was written");
+      return { ...seat, claim };
+    }
+
+    it("is certified by the agency's page, and its Undo makes it a claim again", async () => {
+      const { db, personId, owner, claim } = await claimed({ agency: "naui", identifier: "N-777" });
+      expect(await agencyCheckAction(personId, null, check(claim.id, NAUI_PAGE))).toMatchObject({
+        verdict: "match",
+        effect: "certified",
+      });
+      const certified = await cardRow(db, claim.id);
+      expect(certified).toMatchObject({
+        status: "verified",
+        agency: "naui",
+        level: "advanced_open_water",
+        reviewedByPersonId: owner,
+        identifier: null,
+        declaredIdentifier: "N-777",
+      });
+      expect(certified?.agencyCheckedAt).toBeInstanceOf(Date);
+
+      expect(await agencyCheckAction(personId, null, check(claim.id, null, "undo"))).toEqual({
+        ok: true,
+        verdict: "undone",
+      });
+      expect(await cardRow(db, claim.id)).toEqual(claim);
+    });
+
+    it("keeps the number the diver typed only when the page shows it", async () => {
+      const { db, personId, claim } = await claimed({ agency: "naui", identifier: "N-777" });
+      await agencyCheckAction(personId, null, check(claim.id, `${NAUI_PAGE} N-777`));
+      expect((await cardRow(db, claim.id))?.identifier).toBe("N-777");
+      await agencyCheckAction(personId, null, check(claim.id, null, "undo"));
+      expect((await cardRow(db, claim.id))?.identifier).toBeNull();
+    });
+
+    it.each([
+      ["another diver's birth date", NAUI_PAGE.replace("1990-04-12", "1991-04-12")],
+      ["a lower level", NAUI_PAGE.replace("Advanced Scuba Diver", "Scuba Diver")],
+      ["the claimed number and no birth date", "Lena Ortiz\nN-777\nAdvanced Scuba Diver"],
+    ])("stays a claim on %s", async (_name, page) => {
+      const { db, personId, claim } = await claimed({ agency: "naui", identifier: "N-777" });
+      const result = await agencyCheckAction(personId, null, check(claim.id, page));
+      expect(result).toMatchObject({ ok: true });
+      expect(result).not.toMatchObject({ verdict: "match" });
+      expect(await cardRow(db, claim.id)).toMatchObject({
+        status: "pending",
+        agencyCheckedAt: null,
+        reviewedAt: null,
+      });
+    });
+
+    it.each([
+      ["with no agency", {}],
+      ["at an agency that searches by number", { agency: "gue", identifier: "12345" }],
+      ["at SSI, whose page DiveDay never reads", { agency: "ssi" }],
+      ["to a professional rating", { agency: "naui", level: "instructor" }],
+    ] as const)("keeps the sighting form %s", async (_name, values) => {
+      const { db, personId, claim } = await claimed(values);
+      expect(await agencyCheckAction(personId, null, check(claim.id, NAUI_PAGE))).toEqual({
+        ok: false,
+        reason: "invalid",
+      });
+      expect((await cardRow(db, claim.id))?.status).toBe("pending");
+    });
+
+    it("is not certified at a level the page was not judged for", async () => {
+      const { db, shop, owner, claim } = await claimed({ agency: "naui" });
+      const review = (matchedClaim?: Parameters<typeof reviewCertification>[1]["matchedClaim"]) =>
+        reviewCertification(db, {
+          shopId: shop.id,
+          certificationId: claim.id,
+          status: "verified",
+          reviewedByPersonId: owner,
+          agencyChecked: true,
+          matchedClaim,
+        });
+      expect(await review()).toEqual({ ok: false, reason: "card_sighting_required" });
+      expect(await review({ agency: "naui", level: "open_water", number: null })).toEqual({
+        ok: false,
+        reason: "not_found",
+      });
+      expect((await cardRow(db, claim.id))?.status).toBe("pending");
+    });
   });
 
   /**

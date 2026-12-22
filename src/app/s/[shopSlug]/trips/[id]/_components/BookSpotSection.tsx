@@ -22,6 +22,7 @@ import { hasAnyRentalPricing, type LastGear, type RentalPricing } from "@/lib/ge
 import type { DeskPayment } from "@/lib/money/desk-payment";
 import type { ShopCurrency } from "@/lib/money/money";
 import type { PassThroughFee } from "@/lib/money/pass-through-fee";
+import type { TaxLine } from "@/lib/money/tax";
 import { formatDateTimeTz, formatMoneyScanned } from "@/lib/time/format";
 import { capacityLabel, initialBookingPartySize, MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips/trips";
 import { BookingGearFields } from "./BookingGearFields";
@@ -69,7 +70,7 @@ export type BookSpotSectionContext = {
   /**
    * Whether Stripe Tax is on for this shop (ADR 20260826-stripe-tax-is-opt-in-and-provider-owned).
    */
-  taxEnabled?: boolean;
+  taxLine?: TaxLine;
   /** How the shop takes money at the desk, said under "Due at the shop". */
   deskPayment?: DeskPayment | null;
   /**
@@ -143,7 +144,7 @@ export function BookSpotSection({ context }: { context: BookSpotSectionContext }
     rentalItems,
     rentalPricing,
     passThroughFee,
-    taxEnabled,
+    taxLine = "none",
     deskPayment = null,
     courseFeeCents,
     eLearningFeeCents,
@@ -438,7 +439,7 @@ export function BookSpotSection({ context }: { context: BookSpotSectionContext }
               passThroughTotalCents,
               // When Stripe Tax is enabled, tax is added at checkout;
               // counter-payment bookings have no checkout tax line.
-              taxLine: taxEnabled && payAtBooking ? "checkout" : "none",
+              taxLine: taxLine === "checkout" && !payAtBooking ? "none" : taxLine,
               dueNow: payAtBooking ? "checkout" : "at_shop",
               deskPayment,
               depositCents: depositCents ?? null,

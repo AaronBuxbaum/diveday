@@ -22,12 +22,12 @@
     "e2e": 9925,
     "scripts": 9221,
     "src": 426,
-    "src/app": 29600,
+    "src/app": 29598,
     "src/components": 8290,
-    "src/db": 29127,
-    "src/features": 21524,
+    "src/db": 29121,
+    "src/features": 21523,
     "src/i18n": 2369,
-    "src/lib": 21221,
+    "src/lib": 21210,
     "src/test": 2922,
     "src/worker": 565
   },
@@ -398,14 +398,13 @@
     "src/db/platform/operations.ts": 985,
     "src/db/safety/fly-safe-correction.ts": 1162,
     "src/db/safety/incident-reports.ts": 1419,
-    "src/db/schema/payments.ts": 1134,
+    "src/db/schema/payments.ts": 1132,
     "src/db/sites/dive-sites.ts": 1429,
     "src/db/training/course-forms.ts": 1827,
     "src/db/trips/trip-rescheduled.ts": 906,
     "src/db/trips/trips-series.ts": 1496,
     "src/db/waivers/waiver-issue.ts": 1202,
     "src/db/waivers/waivers-completion.ts": 1204,
-    "src/features/bookings/seat-claims/store.ts": 902,
     "src/features/people/divers/store.test.ts": 2768,
     "src/lib/boarding/offline-manifests.ts": 1189,
     "src/lib/waivers/waivers.ts": 1299
@@ -481,10 +480,28 @@
         "files": {
           "src/app/s": "19302 -> 19304"
         }
+      },
+      {
+        "why": "Spanish courtesy copy beside the release and medical questions (#5094)",
+        "files": {
+          "src/app/(token)": "21245 -> 21304"
+        }
+      },
+      {
+        "why": "The diver's page can take the rest of a deposit fare: a button, its action and its test (#5107)",
+        "files": {
+          "src/app/(token)": "21304 -> 21339"
+        }
+      },
+      {
+        "why": "Prices that include tax say so on the trip page (#5110)",
+        "files": {
+          "src/app/s": "19304 -> 19318"
+        }
       }
     ],
-    "src/app/(token)": 21245,
-    "src/app/s": 19304
+    "src/app/(token)": 21339,
+    "src/app/s": 19318
   },
   "voice": {
     "//": "Voice tells — a machine-written mannerism, or a straight apostrophe or double quote where the house ’ and “ ” belong — still in a message bundle or a route's metadata block, per file. Written by `node scripts/check-voice.mjs --write`. This number may only go down — see scripts/check-voice.mjs.",

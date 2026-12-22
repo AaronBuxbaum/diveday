@@ -60,13 +60,13 @@ import type { ParticipantType } from "@/lib/bookings/participant-types";
 import type { TripAdmissionRefusal } from "@/lib/bookings/trip-admission";
 import { asLevelCard } from "@/lib/certifications/card-ledger";
 import { seatListPriceCents } from "@/lib/money/deposits";
-import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
 import { guardianSignatureRequired, signingDate } from "@/lib/people/guardian";
 import { personNamesMatch } from "@/lib/people/person-name";
 import { trackEvent } from "@/lib/platform/analytics";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import { isCompletedWaiverCurrent, waiverClockInstant } from "@/lib/waivers/waivers";
+import { seatPayableByLead } from "./lead-pays";
 
 /** Seat claims (ADR 20260804-seat-claim-links): each party member claims their own seat through a bearer `/claim/[token]` link. Claiming re-points the existing booking row; it never creates or frees a seat. An unclaimed seat boards as typed. */
 
@@ -492,6 +492,7 @@ export type PartySeatClaim = {
   claim: IssuedCapability | null;
   /** A seat fact only; whether the page may charge is `canPayPartySeats`. */
   payable: boolean;
+  payableBalance: boolean;
 };
 
 const partyLead = alias(bookings, "party_lead");
@@ -639,14 +640,7 @@ export async function issuePartySeatClaims(
         partySeatGoesWithLead(row.booking) &&
         row.booking.tripId === row.leadTripId &&
         !held.has(row.booking.id),
-      payable:
-        row.booking.status === "booked" &&
-        (!row.booking.groupHoldUntil || row.booking.groupHoldUntil > now) &&
-        row.booking.claimedAt === null &&
-        row.booking.tripId === row.leadTripId &&
-        seatListPriceCents(row.trip, row.course, row.booking.participantType) !== null &&
-        !isCapturedPaymentStatus(row.paymentStatus) &&
-        row.paymentStatus !== "waived",
+      ...(await seatPayableByLead(db, input.shopId, row, now)),
       claim: claims.get(row.booking.id) ?? null,
     });
   }

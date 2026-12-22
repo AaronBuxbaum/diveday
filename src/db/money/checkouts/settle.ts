@@ -19,9 +19,10 @@ import {
 import type { ShopCurrency } from "@/lib/money/money";
 import { type CheckoutProvider, sessionIsSettled } from "@/lib/money/payments/checkout";
 import { allocateSettledTotal } from "@/lib/money/payments/settlement";
+import { taxAddedCents } from "@/lib/money/tax";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
-import { attributableTotalCents, recordCheckoutStripeCustomer } from "./reads";
+import { capturedTotalCents, recordCheckoutStripeCustomer, seatAsks } from "./reads";
 
 /**
  * Lock a checkout's seats in id order before the checkout row: expiring writers hold the seat and then retire
@@ -175,8 +176,10 @@ export async function markCheckoutPaidBySessionId(
       settledTaxCents >= 0
         ? settledTaxCents
         : null;
-    // Tax widens the ceiling by Stripe's reported tax; without that evidence the pre-tax ceiling holds.
-    const taxCeiling = checkout.taxEnabled ? (reportedTaxCents ?? checkout.taxCents ?? 0) : 0;
+    // Tax on top widens the ceiling by Stripe's reported tax; without that evidence the pre-tax ceiling holds.
+    const taxCeiling = checkout.taxEnabled
+      ? taxAddedCents(checkout, reportedTaxCents ?? checkout.taxCents)
+      : 0;
     const settledCeiling = checkout.totalCents + taxCeiling;
     if (reportedTaxCents !== null && reportedTaxCents > (reportedSettledCents ?? settledCeiling)) {
       log("checkout.tax_over_total", "error", {
@@ -294,17 +297,8 @@ export async function markCheckoutPaidBySessionId(
       .from(checkoutBookingsOfEitherPurpose)
       .where(eq(checkoutBookingsOfEitherPurpose.checkoutId, checkout.id));
 
-    // What each diver paid: the settled total split in proportion to each ask (PAY-H1/H2).
-    const askedCentsFor = (tripCents: number | null, gearCents: number, passThroughCents: number) =>
-      (tripCents ?? checkout.amountPerDiverCents) + gearCents + passThroughCents;
-    // Stripe's settled total, else the most this session could have captured (PAY-M3, `attributableTotalCents`).
-    const attributableCents =
-      updated.settledTotalCents ?? attributableTotalCents(updated) + (updated.taxCents ?? 0);
-    const shares = linked.map((row) => ({
-      key: row.bookingId,
-      askedCents: askedCentsFor(row.tripCents, row.gearCents, row.passThroughCents),
-    }));
-    const allocation = allocateSettledTotal(shares, attributableCents);
+    const shares = seatAsks(checkout, linked);
+    const allocation = allocateSettledTotal(shares, capturedTotalCents(updated));
     const taxAllocation = allocateSettledTotal(shares, updated.taxCents ?? 0);
     // A seat cancelled after the session opened: `setBookingPaymentIfNotFinal` re-checks under its lock
     // (ADR 20260821-the-diver-may-release-their-own-seat).
@@ -324,7 +318,7 @@ export async function markCheckoutPaidBySessionId(
         // A deposit checkout clears the readiness gate as deposit_paid; the
         // balance is collected later (staff order or a full checkout).
         status: checkout.isDeposit ? "deposit_paid" : "paid",
-        // This diver's share of `attributableCents`, which a refund may later reverse.
+        // This diver's share of what the session captured, which a refund may later reverse.
         amountCents,
         currency: checkout.currency,
         provider: "stripe",

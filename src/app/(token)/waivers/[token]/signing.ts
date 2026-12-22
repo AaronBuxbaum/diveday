@@ -16,6 +16,7 @@ import {
 } from "@/db/waivers/waivers";
 import { formValue, parseForm } from "@/features/platform/form-parse";
 import { go, type TokenLanding } from "@/features/platform/token-action";
+import { sendSignedReleaseCopy } from "@/features/waivers/signed-release-copy";
 import { sendGuardianReleaseCopy } from "@/features/waivers/waiver-guardian-copy";
 import { requestFirstHandLocale } from "@/i18n/request";
 import {
@@ -619,16 +620,15 @@ export async function completeWaiverThrough(
     locale: await requestFirstHandLocale(),
   });
   await trackEvent({ name: "waiver_signed" });
-  // **The guardian's copy**. Deferred past the response for the
+  // **The signer's or the guardian's copy**. Deferred past the response for the
   // same reason every other courtesy send is: the family is watching for
   // their signed state, and a stalled provider must never stand between them
-  // and it. No-ops for an adult's release and for a family who gave no
-  // address, which is where that decision is made rather than here.
+  // and it. Each decides for itself which release is its own to send.
   after(async () => {
-    await sendGuardianReleaseCopy(await getDb(), {
-      shopId: record.shopId,
-      recordId: record.id,
-    }).catch(() => undefined);
+    const signed = { shopId: record.shopId, recordId: record.id };
+    const db = await getDb();
+    await sendGuardianReleaseCopy(db, signed).catch(() => undefined);
+    await sendSignedReleaseCopy(db, signed).catch(() => undefined);
   });
   return { record, status: outcome.status };
 }

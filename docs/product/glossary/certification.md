@@ -74,7 +74,9 @@
   the same permission. Anything else writes nothing and leaves the link. A match on a pending card
   says it certified it; on an imported card, that it confirmed it. Level cards only, for NAUI,
   SDI, TDI, GUE, CMAS and PADI, never divemaster or instructor (a professional rating is checked on the
-  agency's professional tool); an unsighted self-declaration still needs its sighting. The lookup carries
+  agency's professional tool); a **Self-declared certification**
+  is looked up by name and birth date alone, at NAUI, SDI, TDI, CMAS and PADI, and a match keeps the number the
+  diver typed only if the page shows it. The lookup carries
   only what the agency's form asks for: a birth date or a card number, both only for CMAS. SSI's
   manual handoff fills the name and known birth date, leaves its terms and search to the staffer,
   and never reads a result or certifies a card.
@@ -303,7 +305,7 @@
   a plain level. Deliberately *not* the same
   thing as an **Imported certification**: a CSV a shop uploaded out of its own prior system is
   materially more trustworthy than a stranger's typing, and the two provenances are separate columns
-  so nothing can blur them. Turning one into real evidence takes a **Card sighting**, below.
+  so nothing can blur them. Turning one into real evidence takes a **Card sighting**, below, or for a level an **Agency check**.
   For anonymous list payloads, `recordSelfDeclaredCards` applies anti-displacement: it writes no
   claim when the person has any live card the shop holds that is **not itself a still-unsighted
   self-declaration**. "Still unsighted" is `self_declared_at IS NOT NULL AND status = 'pending'`,
@@ -376,7 +378,7 @@
   already happened.
 - **Card sighting** — the staffer entering the agency, the card number **and the level off the card
   in their hand**. (Nothing to do with a **Sighting**, which is an animal a crew saw on a dive.)
-  It is now the one thing that turns a **Self-declared certification** into evidence, and it is the
+  With an **Agency check** of a level, it is what turns a **Self-declared certification** into evidence, and it is the
   same act as capturing a card rather than an extra attestation — which is the point: the diver's
   claim stops being what the record rests on. It asks for the **level** as well as the number,
   prefilled with the claim: the likeliest wrong claim is an overstated one, and a sighting that
@@ -713,6 +715,12 @@
   who must be **in the water** with a 10–11-year-old, and therefore has a booking, a card and a
   place on the manifest. "Is the guardian diving with the junior?" can never be answered from
   `waiver_records`, which is the exact mistake this clause exists to stop.
+- **Signed release copy** — the email an adult signer gets when they sign online: the release's title, version, signing
+  time and full text, to their own address in their language. The release text stays as signed. When a physician must
+  sign off, it says so first and links the **doctor's page** on the seat's own readiness link; a release with no seat
+  says to ask the shop for the form. It names no answer. Nothing goes to a seat's shared inbox, a seat not matched to its
+  diver, or an unclaimed seat whose address the lead typed. Never queued. `sendSignedReleaseCopy`
+  (`src/features/waivers/signed-release-copy.ts`), issue #5040. A co-signed release sends the **guardian's copy** instead.
 - **Guardian's copy** — the message a co-signing parent gets when a minor's release is completed
   online and they left an address (issue 1453, owner decision 2026-09-10). It names the shop, the
   diver, the release title and version and the day it was signed, and **carries no link of any

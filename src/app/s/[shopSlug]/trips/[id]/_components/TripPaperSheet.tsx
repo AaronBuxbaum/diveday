@@ -16,7 +16,7 @@ import type { MinimumSeatsState } from "@/lib/trips/minimum-seats";
 import { PublicPaperSheet, PaperRule as Rule } from "../../../_components/PublicPaperSheet";
 import { CourseAdmission } from "../../../courses/[slug]/_components/CourseHero";
 import { CoursePlan, courseDayPlan, type DayProfileFacts, dayRhythmLine } from "./TripDayPlan";
-import { otherSeatPriceLines } from "./TripHeader";
+import { otherSeatPriceLines, perDiverWords } from "./TripHeader";
 import { TripTerms } from "./TripTerms";
 import type { DiveBriefing, Shop, Trip, TripMeetingDay } from "./types";
 
@@ -128,7 +128,7 @@ export function TripPaperSheet({
       {trip.description ? <p className="mt-3 text-sm">{trip.description}</p> : null}
       {price !== null ? (
         <p className="mt-3 text-base font-semibold tabular-nums">
-          {formatMoneyScanned(price, currency, locale)} {t("common.perDiver")}
+          {formatMoneyScanned(price, currency, locale)} {perDiverWords(shop, t)}
         </p>
       ) : null}
       {otherPrices.length > 0 ? (

@@ -96,17 +96,23 @@ export type CardUnreviewRefusal =
  *
  * Why, at length: `docs/engineering/code-notes/lib-boarding-readiness.md`, "unreviewedCardState".
  */
-export function unreviewedCardState(card: {
-  status: "pending" | "verified";
-  reviewedAt?: Date | string | null;
-  selfDeclaredAt?: Date | string | null;
-  issuedByShopAt?: Date | string | null;
-  importedAt?: Date | string | null;
-  /** With `agency`: a listed card at an agency that numbers each card (`listedAtACardNumberingAgency`). */
-  listedFromCertificationId?: string | null;
-  agency?: string;
-}): { ok: true; status: "pending" | "verified" } | { ok: false; reason: CardUnreviewRefusal } {
-  if (card.selfDeclaredAt || card.issuedByShopAt || listedAtACardNumberingAgency(card)) {
+export function unreviewedCardState(
+  card: {
+    status: "pending" | "verified";
+    agencyCheckedAt?: Date | string | null;
+    reviewedAt?: Date | string | null;
+    selfDeclaredAt?: Date | string | null;
+    issuedByShopAt?: Date | string | null;
+    importedAt?: Date | string | null;
+    /** With `agency`: a listed card at an agency that numbers each card (`listedAtACardNumberingAgency`). */
+    listedFromCertificationId?: string | null;
+    agency?: string;
+  },
+  options: { reversingAgencyCheck?: boolean } = {},
+): { ok: true; status: "pending" | "verified" } | { ok: false; reason: CardUnreviewRefusal } {
+  const sightedClaim =
+    Boolean(card.selfDeclaredAt) && !(options.reversingAgencyCheck && card.agencyCheckedAt);
+  if (sightedClaim || card.issuedByShopAt || listedAtACardNumberingAgency(card)) {
     return { ok: false, reason: "sighted_card" };
   }
   if (!card.reviewedAt) return { ok: false, reason: "not_reviewed" };

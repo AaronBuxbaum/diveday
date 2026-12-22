@@ -46,11 +46,23 @@ describe("revenueLineForOrderItem", () => {
 });
 
 describe("orderKeptRatio", () => {
+  const keptOnTop = (amountPaidCents: number, totalCents: number) =>
+    orderKeptRatio({ amountPaidCents, totalCents, taxInclusive: false, taxCents: 1_000 });
+
+  it("takes the tax back out of lines that already held it", () => {
+    const order = { totalCents: 12_100, taxInclusive: true };
+    expect(orderKeptRatio({ ...order, amountPaidCents: 12_100, taxCents: 2_100 }) * 12_100).toBe(
+      10_000,
+    );
+    const halfRefunded = { amountPaidCents: 6_050, taxCents: 1_050 };
+    expect(orderKeptRatio({ ...order, ...halfRefunded }) * 12_100).toBe(5_000);
+  });
+
   it("is the share still held after refunds, tax included on both sides", () => {
-    expect(orderKeptRatio({ amountPaidCents: 11_000, totalCents: 11_000 })).toBe(1);
-    expect(orderKeptRatio({ amountPaidCents: 5_500, totalCents: 11_000 })).toBe(0.5);
-    expect(orderKeptRatio({ amountPaidCents: 0, totalCents: 11_000 })).toBe(0);
-    expect(orderKeptRatio({ amountPaidCents: 0, totalCents: 0 })).toBe(0);
+    expect(keptOnTop(11_000, 11_000)).toBe(1);
+    expect(keptOnTop(5_500, 11_000)).toBe(0.5);
+    expect(keptOnTop(0, 11_000)).toBe(0);
+    expect(keptOnTop(0, 0)).toBe(0);
   });
 });
 

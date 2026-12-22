@@ -1,18 +1,21 @@
 /**
- * Booking checkouts — the door. Everything outside this folder imports
- * `@/db/money/checkouts`; the siblings import each other by file.
- *
+ * Booking checkouts: import `@/db/money/checkouts` from outside; the siblings import each other by file.
  * | Sibling | What lives there |
  * | --- | --- |
- * | `start.ts` | opening a hosted checkout for a party's seats |
+ * | `start.ts`, `open.ts` | what a party's hosted checkout charges, and opening Stripe's page for it |
+ * | `balance.ts` | what a seat still owes after its deposit, and the checkout for it |
  * | `reprice.ts` | whether a pending checkout still quotes the current charge, and retiring it when not |
  * | `reads.ts` | the latest checkout for a seat, its customer and payment intent |
  * | `settle.ts` | the session's outcome from Stripe: paid, failed, expired, refreshed |
  */
 
+export { type DepositBalance, depositBalanceOf, startBalanceCheckout } from "./balance";
+export type { StartCheckoutOutcome } from "./open";
 export {
   expirePendingCheckoutsForBooking,
   getLatestCheckoutForBooking,
+  heldForSeatByCheckout,
+  paidTowardFareCents,
   recordCheckoutPaymentIntent,
   recordCheckoutStripeCustomer,
   settledPartyPayment,
@@ -25,8 +28,4 @@ export {
   recheckCollectionReview,
   refreshCheckoutFromStripe,
 } from "./settle";
-export {
-  type CheckoutPromo,
-  type StartCheckoutOutcome,
-  startBookingCheckout,
-} from "./start";
+export { type CheckoutPromo, startBookingCheckout } from "./start";

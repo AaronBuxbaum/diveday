@@ -332,6 +332,7 @@ const SENDERS: Record<string, string> = {
   "src/features/bookings/your-days.ts": HELD_AT_CHOKEPOINT,
   "src/features/boarding/readiness-link-rescue.ts": HELD_AT_CHOKEPOINT,
   "src/db/trip-invitations.ts": HELD_AT_CHOKEPOINT,
+  "src/features/waivers/signed-release-copy.ts": HELD_AT_CHOKEPOINT,
   "src/features/waivers/waiver-guardian-copy.ts": HELD_AT_CHOKEPOINT,
   "src/features/money/party-payment-receipt.ts":
     "a rehearsal starts no card checkout, so nothing settles; the email is also held at the chokepoint",

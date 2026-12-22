@@ -5,6 +5,7 @@ import { FIGURE_INLINE_CLASS } from "@/components/ui/typography";
 import type { NonDiverParticipantType } from "@/lib/bookings/participant-types";
 import type { DeskPayment } from "@/lib/money/desk-payment";
 import type { ShopCurrency } from "@/lib/money/money";
+import { includedTaxName, type TaxLine } from "@/lib/money/tax";
 import { formatMoneyScanned, formatShortDate } from "@/lib/time/format";
 
 /**
@@ -78,8 +79,7 @@ export type MoneyBlockContext = {
    */
   passThroughFeeLine: string | null;
   passThroughTotalCents: number;
-  /** `"checkout"` states that Stripe adds tax on top; `"none"` says nothing. */
-  taxLine: "checkout" | "none";
+  taxLine: TaxLine;
   dueNow: MoneyBlockDueNow;
   /**
    * How the shop takes money at the desk, said under "Due at the shop". Read only in `"at_shop"`
@@ -131,6 +131,7 @@ export function MoneyBlock({
   const t = useTranslations("booking");
   const money = (cents: number) => formatMoneyScanned(cents, currency, locale);
   if (dueNow === "none") return null;
+  const includedTax = includedTaxName(taxLine);
 
   // The deposit is a checkout mechanism.
   const deposit = dueNow === "checkout" ? depositCents : null;
@@ -245,6 +246,11 @@ export function MoneyBlock({
       </div>
       {/* A `<dd>` in its own group: a `<dl>`'s groups hold only `<dt>`/`<dd>`, and
           the sentence describes the figure above it (axe `definition-list`). */}
+      {includedTax ? (
+        <div>
+          <dd className="text-sm text-muted">{t("money.taxIncluded", { tax: includedTax })}</dd>
+        </div>
+      ) : null}
       {dueNow === "at_shop" && deskPayment ? (
         <div>
           <dd className="text-sm text-muted">{t(DESK_PAYMENT_BOOKING_KEYS[deskPayment])}</dd>
