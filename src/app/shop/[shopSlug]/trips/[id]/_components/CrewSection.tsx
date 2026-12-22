@@ -56,6 +56,7 @@ export type CrewSectionCopy = {
   onShift: string;
   notOnShift: string;
   awayWarning?: string;
+  coverWarning?: string;
   /** Null when the shop keeps no crew schedule, so there is no week to go to. */
   manageShifts: string | null;
   /** The per-trip role picker: its `{name}` aria template, its "not specified" option, and each job. */
@@ -76,6 +77,7 @@ function TripCrewSection({
   crewRoles,
   onShiftIds,
   awayPersonIds = [],
+  coverPersonIds = [],
   clashes = [],
   crewGapCode,
   bookingInstructorPresent = false,
@@ -94,6 +96,7 @@ function TripCrewSection({
    */
   onShiftIds: string[] | null;
   awayPersonIds?: readonly string[];
+  coverPersonIds?: readonly string[];
   /**
    * Assigned people also scheduled on another overlapping departure (`crewClashes`,
    * `src/db/trips/trips-crew.ts`).
@@ -202,6 +205,9 @@ function TripCrewSection({
                       <span className="font-medium">{entry.fullName}</span>
                       {away.has(entry.id) && copy.awayWarning ? (
                         <span className="font-medium text-warning-strong">{copy.awayWarning}</span>
+                      ) : null}
+                      {coverPersonIds.includes(entry.id) && copy.coverWarning ? (
+                        <span className="font-medium text-warning-strong">{copy.coverWarning}</span>
                       ) : null}
                       {onShift === null ? null : onShift.has(entry.id) ? (
                         <span className="sr-only">{copy.onShift}</span>

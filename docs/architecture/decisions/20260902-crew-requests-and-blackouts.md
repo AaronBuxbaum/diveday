@@ -77,6 +77,12 @@ If the decision wrote a `trip_assignments` row directly it would be a **second, 
 boat** — the exact shape ADR 20260803-not-ready-is-a-view and ADR 20260804-day-closeout's "no second
 detector" refuse. A request is a request; the roster is still the one thing that crews a departure.
 
+**Amended 2026-12-22 (Aaron, issue #5020): a rostered crew member can say they can't make it, and
+an approval can be a swap.** The ask is a mark on their own assignment, `cover_asked_at`; it takes
+nobody off the boat. The departure then shows on the owner's Today and takes requests like any gap.
+Approving one there runs `swapTripCrew`: both `changeTripCrew` steps with every guard, in one
+transaction, so a refusal of either leaves the crew as it was.
+
 ### 4. Who may write what
 
 - A crew member writes **their own rows**: their blackouts, their requests, their withdrawals.

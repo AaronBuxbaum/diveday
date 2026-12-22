@@ -349,6 +349,7 @@ function departureDefinitionRows(context: TripAboutRowsContext) {
             // Canceled departures have no live-trip staffing warnings.
             onShiftIds={cancelled ? null : onShiftIds}
             awayPersonIds={cancelled ? [] : crew.awayPersonIds}
+            coverPersonIds={cancelled ? [] : crew.coverPersonIds}
             clashes={liveClashes}
             crewGapCode={cancelled ? "none" : crewGap.code}
             bookingInstructorPresent={crew.rosterInWaterCrew.instructorCount > 0}
@@ -363,6 +364,7 @@ function departureDefinitionRows(context: TripAboutRowsContext) {
               noStaff: t("trips.crew.noCrew"),
               notAssignedYet: t("trips.crew.notAssignedYet"),
               awayWarning: t("trips.crew.awayWarning"),
+              coverWarning: t("trips.crew.coverWarning"),
               assignLabel: t("trips.crew.assignLabel"),
               assignOption: t("trips.crew.assignOption"),
               unassignAria: t.raw("trips.crew.unassignAria"),

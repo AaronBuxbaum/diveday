@@ -46,6 +46,8 @@ export type StaffingWeekWords = {
   requesting: string;
   /** "{person} asked" — one pending request on a gap. */
   requested: string;
+  cover: string;
+  requestSwaps: string;
   approve: string;
   decline: string;
   deciding: string;

@@ -30,6 +30,7 @@ export {
   sortStationRows,
   spineIsQuiet,
   spineJobCount,
+  weekBoatsNeedingCover,
   weekCrewAway,
 } from "./day-spine";
 export { pastDayStationNotes } from "./past-day-notes";

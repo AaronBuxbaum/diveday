@@ -8,6 +8,7 @@ import { LedgerRow, ledgerRowBoxClass, ledgerRowRoomClass } from "@/components/u
 import { WeekPager } from "@/components/ui/week-pager";
 import {
   GAP_TONE,
+  type GapCover,
   type PlacedGap,
   type PlacedTrip,
   type StaffWeek,
@@ -217,6 +218,7 @@ function GapChip({
       {gap.ratingLapsed && !gap.ratingUnverified ? (
         <span className={ink}>{words.ratingLapsed}</span>
       ) : null}
+      <GapCoverLines cover={gap.cover} words={words} className={ink} />
       {gap.requests.map((request) => (
         <span key={request.id} className="flex flex-col gap-1 border-t border-border/60 pt-1">
           <span className="font-medium text-muted">
@@ -233,6 +235,7 @@ function GapChip({
             <DecideRequestForms
               layout="compact"
               requestId={request.id}
+              cover={gap.cover[0]}
               words={words}
               decideRequestAction={decideRequestAction}
             />
@@ -273,6 +276,22 @@ function GapChip({
   );
 }
 
+function GapCoverLines({
+  cover,
+  words,
+  className,
+}: {
+  cover: readonly GapCover[];
+  words: StaffingWeekWords;
+  className: string;
+}) {
+  return cover.map((person) => (
+    <span key={person.personId} className={`block ${className}`}>
+      {fill(words.cover, { person: person.fullName })}
+    </span>
+  ));
+}
+
 /**
  * Approve and decline for one pending request: two native forms, so neither relies on submitter
  * serialization. The layouts differ only in wrapper and button styling.
@@ -280,11 +299,13 @@ function GapChip({
 function DecideRequestForms({
   layout,
   requestId,
+  cover,
   words,
   decideRequestAction,
 }: {
   layout: "compact" | "expanded";
   requestId: string;
+  cover: GapCover | undefined;
   words: StaffingWeekWords;
   decideRequestAction: (formData: FormData) => void;
 }) {
@@ -294,22 +315,28 @@ function DecideRequestForms({
   const approveClass = buttonClass({ variant: compact ? "primary" : "link", size: "sm" });
   const declineClass = buttonClass({ variant: compact ? "ghost" : "link", size: "sm" });
   return (
-    <span className={wrapperClass}>
-      <form action={decideRequestAction} className={formClass}>
-        <input type="hidden" name="requestId" value={requestId} />
-        <input type="hidden" name="decision" value="approved" />
-        <SubmitButton pendingLabel={words.deciding} className={approveClass}>
-          {words.approve}
-        </SubmitButton>
-      </form>
-      <form action={decideRequestAction} className={formClass}>
-        <input type="hidden" name="requestId" value={requestId} />
-        <input type="hidden" name="decision" value="declined" />
-        <SubmitButton pendingLabel={words.deciding} className={declineClass}>
-          {words.decline}
-        </SubmitButton>
-      </form>
-    </span>
+    <>
+      {cover ? (
+        <span className="block">{fill(words.requestSwaps, { person: cover.fullName })}</span>
+      ) : null}
+      <span className={wrapperClass}>
+        <form action={decideRequestAction} className={formClass}>
+          <input type="hidden" name="requestId" value={requestId} />
+          <input type="hidden" name="decision" value="approved" />
+          {cover ? <input type="hidden" name="coverPersonId" value={cover.personId} /> : null}
+          <SubmitButton pendingLabel={words.deciding} className={approveClass}>
+            {words.approve}
+          </SubmitButton>
+        </form>
+        <form action={decideRequestAction} className={formClass}>
+          <input type="hidden" name="requestId" value={requestId} />
+          <input type="hidden" name="decision" value="declined" />
+          <SubmitButton pendingLabel={words.deciding} className={declineClass}>
+            {words.decline}
+          </SubmitButton>
+        </form>
+      </span>
+    </>
   );
 }
 
@@ -580,6 +607,11 @@ export function StaffingWeek({
                             {words.ratingLapsed}
                           </p>
                         ) : null}
+                        <GapCoverLines
+                          cover={gap.cover}
+                          words={words}
+                          className="text-base text-warning-strong"
+                        />
                         {gap.requests.map((request) => (
                           <div key={request.id} className="mt-1 text-base text-muted">
                             {request.state === "pending"
@@ -598,6 +630,7 @@ export function StaffingWeek({
                               <DecideRequestForms
                                 layout="expanded"
                                 requestId={request.id}
+                                cover={gap.cover[0]}
                                 words={words}
                                 decideRequestAction={decideRequestAction}
                               />

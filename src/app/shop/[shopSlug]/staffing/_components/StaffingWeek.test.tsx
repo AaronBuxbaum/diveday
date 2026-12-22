@@ -309,6 +309,35 @@ describe("StaffingWeek", () => {
     expect(screen.queryByText(sentence)).toBeNull();
   });
 
+  it("names who can't make it and whose place an approval gives, to whoever may answer", () => {
+    const ask = {
+      id: "r1",
+      tripId: GAP.tripId,
+      personId: "person-2",
+      personName: "Sal Moretti",
+      inWaterRole: "certified_assistant" as const,
+      state: "pending" as const,
+      requestedAt: new Date("2026-08-20T00:00:00.000Z"),
+    };
+    const gap = {
+      ...GAP,
+      gap: "cover_needed" as const,
+      cover: [{ personId: "person-9", fullName: "Rae Cole" }],
+    };
+    const { container, unmount } = renderWeek({ gaps: [gap], requests: [ask] });
+    expect(screen.getAllByText("Needs cover").length).toBe(2);
+    expect(screen.getAllByText("Rae Cole can’t make it").length).toBe(2);
+    expect(screen.getAllByText("Takes Rae Cole’s place").length).toBe(2);
+    expect(container.querySelectorAll('input[name="coverPersonId"][value="person-9"]').length).toBe(
+      2,
+    );
+    unmount();
+
+    renderWeek({ gaps: [gap], requests: [ask], canDecide: false });
+    expect(screen.getAllByText("Rae Cole can’t make it").length).toBe(2);
+    expect(screen.queryByText("Takes Rae Cole’s place")).toBeNull();
+  });
+
   it("never puts an answer's form inside a paragraph, which the HTML parser would split", () => {
     // A <p> is closed by the parser at the first <form> in it, so the server's
     // markup and React's tree disagree, React throws the subtree away,

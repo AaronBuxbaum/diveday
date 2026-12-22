@@ -72,6 +72,7 @@ export {
   type StaffPerson,
   tripCrewByTrip,
 } from "./trips-crew-reads";
+export { swapTripCrew } from "./trips-crew-swap";
 export { livePublicTripForShop, notRehearsal } from "./trips-live";
 export {
   getTripRoster,

@@ -182,6 +182,7 @@
     "departuresLabel": "Salidas",
     "lastRollCall": "Último pase de lista · {day}",
     "needsYouCount": "{count, plural, one {# cosa} other {# cosas}}",
+    "weekNeedsCover": "{week}, {boats, plural, one {# barco necesita relevo} other {# barcos necesitan relevo}}",
     "needsYouCountCrewAway": "{count, plural, one {# cosa} other {# cosas}}, {away, plural, one {# tripulante ausente} other {# tripulantes ausentes}}",
     "needsYouCountBeforeNext": "{count, plural, one {# cosa} other {# cosas}} · {before, plural, =0 {ninguna antes de la de las {time}} other {# antes de la de las {time}}}",
     "deskFoldLabel": "{count, plural, one {# más para otras salidas y el mostrador} other {# más para otras salidas y el mostrador}}",

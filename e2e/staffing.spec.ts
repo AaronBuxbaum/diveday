@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { weekStartOf } from "@/lib/crew-and-boats/week-board";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, makeActivitySafe, signedInAs, signedInAsOwner, test } from "./fixtures";
 import {
@@ -7,8 +8,12 @@ import {
   e2eNow,
   openAddAGuest,
   openNewGuestForm,
+  openTripAbout,
+  openTripAboutRow,
   openTripFromBoard,
   seededTripId,
+  selectCrewByName,
+  tripPathByTitle,
 } from "./helpers";
 import { seedFacts } from "./shop-facts";
 
@@ -265,6 +270,69 @@ test.describe("a crew member asks to work a short-handed departure", () => {
     await expect(page.getByText("Sent. The shop will see it on the week.")).toBeVisible();
     await expect(page.getByText(/asked$/).first()).toBeVisible();
     await expect(page.getByRole("button", { name: "Approve" })).toHaveCount(0);
+  });
+});
+
+test.describe("a rostered captain can't make it", () => {
+  signedInAs("captain");
+
+  test("their word reaches the owner, who swaps in the instructor who asked", async ({
+    page,
+    browser,
+    workerBaseURL,
+    staffStorageState,
+  }) => {
+    test.setTimeout(90_000);
+    const title = `Swap Charter ${e2eNow().getTime()}`;
+    const day = daysFromNow(2);
+    const signedIn = async (role: "owner" | "instructor") => {
+      const context = await browser.newContext({
+        baseURL: workerBaseURL,
+        storageState: await staffStorageState(role),
+      });
+      return { context, page: makeActivitySafe(await context.newPage()) };
+    };
+    const owner = await signedIn("owner");
+    const instructor = await signedIn("instructor");
+    try {
+      await createTrip(owner.page, { title, date: day, departsAt: "08:00", returnsAt: "10:00" });
+      const tripPath = await tripPathByTitle(owner.page, "blue-mantis", title);
+      await owner.page.goto(tripPath);
+      await openTripAbout(owner.page);
+      await expect(owner.page.getByLabel("Assign crew")).toHaveAttribute("data-hydrated", "true");
+      await selectCrewByName(owner.page, "Sal Moretti");
+      await expect(owner.page.getByRole("button", { name: "Unassign Sal Moretti" })).toBeVisible();
+
+      await page.goto("/shop/blue-mantis");
+      await page.getByRole("button", { name: `Can’t make ${title}` }).click();
+      await expect(page.getByText(t("today.yourWeek.coverAsked"))).toBeVisible();
+      await expect(page.getByRole("button", { name: `I can make ${title}` })).toBeVisible();
+
+      await instructor.page.goto(`${STAFFING}?week=${weekStartOf(day)}`);
+      await instructor.page
+        .getByRole("button", { name: `Ask to work ${title}` })
+        .first()
+        .click();
+      await expect(instructor.page.getByText(t("staffing.notice.requestSent"))).toBeVisible();
+
+      await owner.page.goto("/shop/blue-mantis");
+      await expect(owner.page.getByText(/1 boat needs cover$/)).toBeVisible();
+      await owner.page.goto(`${STAFFING}?week=${weekStartOf(day)}`);
+      await expect(owner.page.getByText("Sal Moretti can’t make it").first()).toBeVisible();
+      await expect(owner.page.getByText("Takes Sal Moretti’s place").first()).toBeVisible();
+      await owner.page.getByRole("button", { name: "Approve" }).first().click();
+      await expect(owner.page.getByText(t("staffing.notice.requestSwapped"))).toBeVisible();
+
+      await owner.page.goto(tripPath);
+      await openTripAboutRow(owner.page, "Crew");
+      await expect(owner.page.getByRole("button", { name: /^Unassign / })).toHaveCount(1);
+      await expect(owner.page.getByRole("button", { name: "Unassign Sal Moretti" })).toHaveCount(0);
+      await page.goto("/shop/blue-mantis");
+      await expect(page.getByRole("button", { name: `I can make ${title}` })).toHaveCount(0);
+    } finally {
+      await owner.context.close();
+      await instructor.context.close();
+    }
   });
 });
 

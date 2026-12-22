@@ -81,7 +81,12 @@
     "openTrip": "Open {title}",
     "roleUnset": "On the crew",
     "atTheDock": "At the dock\u00a0{dock} · leaves\u00a0{leaves}",
-    "diversAtTheDock": "Divers at the dock\u00a0{dock} · leaves\u00a0{leaves}"
+    "diversAtTheDock": "Divers at the dock\u00a0{dock} · leaves\u00a0{leaves}",
+    "cantMakeIt": "Can’t make it",
+    "cantMakeItAria": "Can’t make {trip}",
+    "canMakeIt": "I can make it",
+    "canMakeItAria": "I can make {trip}",
+    "coverAsked": "You asked for cover. You’re still on this boat until an owner or manager swaps you."
   },
   "actionKind": {
     "roll_call_missing_diver": "Missing diver",
@@ -137,7 +142,8 @@
     "help_request": "Help request",
     "rental_fit_confirm": "Gear",
     "blocked_aboard": "Aboard",
-    "crew_away": "Crew away"
+    "crew_away": "Crew away",
+    "cover_needed": "Needs cover"
   },
   "blockerAction": {
     "setRequirements": "Set requirements",
@@ -240,6 +246,7 @@
     "missingContactGroup": "Missing emergency contact: {names}",
     "seatWanted": "{seats, plural, one {# seat} other {# seats}} open, {waiting} want in.",
     "crewAway": "{name} is away {dates}.",
+    "coverNeeded": "{name} can’t make it.",
     "rollCallAlerted": "Owners alerted: {time}.",
     "rollCallAlertedWithShore": "Owners and shore contact alerted: {time}.",
     "rollCallShoreAlerted": "Shore contact alerted: {time}.",

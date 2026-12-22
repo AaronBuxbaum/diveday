@@ -3,6 +3,7 @@ import type { CrewedSessionSummary } from "@/features/day/today";
 import { awayDatesText } from "@/i18n/away-labels";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { formatShortDate, formatTime } from "@/lib/time/format";
+import { CantMakeItControl, CoverAskedLine } from "./CantMakeItControl";
 
 /**
  * The instructor's lens over the day spine (20260721-role-aware-landing): the course sessions they
@@ -15,11 +16,15 @@ export function YourSessions({
   shopSlug,
   timeZone,
   locale,
+  now,
+  canAskForCover,
 }: {
   sessions: readonly CrewedSessionSummary[];
   shopSlug: string;
   timeZone: string;
   locale: string;
+  now: Date;
+  canAskForCover: boolean;
 }) {
   if (sessions.length === 0) return null;
   const t = staffTranslator(locale);
@@ -31,6 +36,17 @@ export function YourSessions({
             key={session.tripId}
             href={`/shop/${shopSlug}/trips/${session.tripId}`}
             linkLabel={t("today.yourSessions.openRoster")}
+            stacked
+            trailing={
+              canAskForCover && session.startsAt > now ? (
+                <CantMakeItControl
+                  tripId={session.tripId}
+                  title={session.title}
+                  asked={session.coverAsked ?? false}
+                  t={t}
+                />
+              ) : null
+            }
           >
             <div className="min-w-0">
               <p className="font-medium">{session.title}</p>
@@ -58,6 +74,7 @@ export function YourSessions({
                   </>
                 ) : null}
               </p>
+              {session.coverAsked ? <CoverAskedLine t={t} /> : null}
               {session.away && session.away.length > 0 ? (
                 <p className="mt-1 text-sm font-medium text-warning-strong">
                   {t("today.yourSessions.away", { dates: awayDatesText(session.away, locale) })}

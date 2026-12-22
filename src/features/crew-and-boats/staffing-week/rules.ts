@@ -91,7 +91,8 @@ export type StaffGapCode =
   // training dive or sign anybody off. One row, both facts.
   | "uncrewed_course"
   | "uncrewed_departure"
-  | "crew_below_target";
+  | "crew_below_target"
+  | "cover_needed";
 
 /**
  * How loudly a gap is drawn — Today's own tone for the same code
@@ -111,6 +112,7 @@ export const GAP_TONE: Record<StaffGapCode, "warning" | "neutral"> = {
   over_ratio_instructor: "warning",
   uncrewed_course: "warning",
   uncrewed_departure: "warning",
+  cover_needed: "warning",
   crew_below_target: "neutral",
 };
 
@@ -199,6 +201,10 @@ export function crewGapFor(input: {
   return decided(ratioGap.code === "none" ? null : "crew_below_target");
 }
 
+export function gapWithCover(gap: StaffGapCode | null, askedForCover: number): StaffGapCode | null {
+  return askedForCover > 0 && (gap === null || gap === "crew_below_target") ? "cover_needed" : gap;
+}
+
 /** The gap codes only another instructor's seat closes. */
 function onlyAnInstructorCloses(code: StaffGapCode): boolean {
   return code === "over_intro_ratio" || code === "over_ratio_instructor";
@@ -234,7 +240,10 @@ export type WeekGap = {
    */
   ratingLapsed?: boolean;
   ratingUnverified?: boolean;
+  cover?: readonly GapCover[];
 };
+
+export type GapCover = { personId: string; fullName: string };
 
 /** Another departure the same person crews at the same hours as this one. */
 type CrewClash = { tripId: string; title: string };
@@ -356,6 +365,7 @@ export type PlacedGap = PlacedTrip & {
    */
   ratingLapsed: boolean;
   ratingUnverified?: boolean;
+  cover: readonly GapCover[];
   requests: readonly PlacedGapRequest[];
   viewerMayRequest: boolean;
   /**
@@ -734,6 +744,7 @@ export function staffWeek(input: {
         gap: gap.gap,
         ratingLapsed: gap.ratingLapsed ?? false,
         ...(gap.ratingUnverified ? { ratingUnverified: true } : {}),
+        cover: gap.cover ?? [],
         // The same fact the reader's own line states, said to the person who
         // can act on it: a pending ask from somebody who is not an instructor
         // does not move an intro session's instructor-to-student cap. Only

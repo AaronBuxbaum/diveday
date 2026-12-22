@@ -54,6 +54,7 @@ export async function courseCrewCountsByTrip(
       personId: tripAssignments.personId,
       fullName: peopleWithRemoved.fullName,
       tripRole: tripAssignments.tripRole,
+      coverAskedAt: tripAssignments.coverAskedAt,
       role: personRoles.role,
       startsAt: trips.startsAt,
       endsAt: trips.endsAt,
@@ -128,18 +129,29 @@ export async function courseCrewCountsByTrip(
           lost: unverifiedLost,
         });
     }
-    // Names in a stable order, so the sentence that lists them does not
-    // reshuffle between loads.
+    // A stable order, so the sentence that lists them holds still.
     lapsed.sort(byNameThenId);
     unverified.sort(byNameThenId);
     counts.set(tripId, {
       ...supervision,
       roster,
       lapsed,
+      cover: askedForCover(tripRows),
       ...(unverified.length ? { unverified } : {}),
     });
   }
   return counts;
+}
+
+function askedForCover(
+  rows: readonly { personId: string; fullName: string; coverAskedAt: Date | null }[],
+): CrewCover[] {
+  const asked = new Map<string, CrewCover & { at: number }>();
+  for (const { personId, fullName, coverAskedAt } of rows)
+    if (coverAskedAt) asked.set(personId, { personId, fullName, at: coverAskedAt.getTime() });
+  return [...asked.values()]
+    .sort((a, b) => a.at - b.at || byNameThenId(a, b))
+    .map(({ personId, fullName }) => ({ personId, fullName }));
 }
 
 function byNameThenId(
@@ -149,6 +161,8 @@ function byNameThenId(
   if (a.fullName !== b.fullName) return a.fullName < b.fullName ? -1 : 1;
   return a.personId < b.personId ? -1 : a.personId > b.personId ? 1 : 0;
 }
+
+export type CrewCover = { personId: string; fullName: string };
 
 /**
  * The supervision claim for one departure: the in-water counts with every
@@ -161,6 +175,7 @@ export type SupervisionCrewCount = InWaterCrewCount & {
   roster: InWaterCrewCount;
   lapsed: { personId: string; fullName: string; lost: LapsedRung }[];
   unverified?: { personId: string; fullName: string; lost: LapsedRung }[];
+  cover: CrewCover[];
 };
 
 /** A departure nobody is rostered on: nobody in the water, nobody lapsed. */
@@ -169,4 +184,5 @@ export const NO_SUPERVISION: SupervisionCrewCount = {
   assistantCount: 0,
   roster: { instructorCount: 0, assistantCount: 0 },
   lapsed: [],
+  cover: [],
 };

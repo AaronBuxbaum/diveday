@@ -21,6 +21,7 @@ describe("YourWeekList", () => {
             boatName: "Reef Runner",
             tripRole: "captain",
             gap: "uncrewed_departure",
+            coverAsked: false,
             crewCall: null,
           },
           {
@@ -30,6 +31,7 @@ describe("YourWeekList", () => {
             boatName: null,
             tripRole: null,
             gap: null,
+            coverAsked: false,
             crewCall: null,
           },
         ]}
@@ -63,6 +65,7 @@ describe("YourWeekList", () => {
             boatName: null,
             tripRole: "divemaster",
             gap: "crew_below_target",
+            coverAsked: false,
             crewCall: null,
           },
           {
@@ -72,6 +75,7 @@ describe("YourWeekList", () => {
             boatName: null,
             tripRole: "captain",
             gap: "no_instructor",
+            coverAsked: false,
             crewCall: null,
           },
         ]}
@@ -99,6 +103,7 @@ describe("YourWeekList's dock time", () => {
     boatName: null,
     tripRole: "divemaster" as const,
     gap: null,
+    coverAsked: false,
     crewCall,
   });
   const show = (crewCall: { at: Date; source: "shift" | "crew" | "divers" }) =>

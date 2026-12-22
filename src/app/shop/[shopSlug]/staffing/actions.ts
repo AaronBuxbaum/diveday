@@ -12,7 +12,7 @@ import {
   tripRatioGapNeedsInstructor,
 } from "@/db/crew-and-boats/crew-requests";
 import { getShopById } from "@/db/shop-setup/shops";
-import { changeTripCrew } from "@/db/trips/trips";
+import { changeTripCrew, swapTripCrew } from "@/db/trips/trips";
 import { createStaffShift, deleteStaffShift } from "@/features/crew-and-boats/staffing";
 import { readForm, text } from "@/features/platform/form-parse";
 import {
@@ -97,7 +97,11 @@ export const createShiftAction = defineAction({
 const shiftIdForm = z.object({ shiftId: text() });
 const blockIdForm = z.object({ blockId: text() });
 const tripIdForm = z.object({ tripId: text() });
-const crewDecisionForm = z.object({ requestId: text(), decision: text() });
+const crewDecisionForm = z.object({
+  requestId: text(),
+  decision: text(),
+  coverPersonId: text(),
+});
 
 export const deleteShiftAction = defineAction({
   gate: "staff",
@@ -255,8 +259,12 @@ export const decideCrewRequestAction = defineAction({
     const at = weekExtra(week);
     const session = await requireStaffingManager(ctx, at);
     const path = ctx.path("staffing");
-    const { requestId, decision } = readForm(crewDecisionForm, formData);
-    if (!z.string().uuid().safeParse(requestId).success)
+    const { requestId, decision, coverPersonId } = readForm(crewDecisionForm, formData);
+    const uuid = z.string().uuid();
+    if (
+      !uuid.safeParse(requestId).success ||
+      (coverPersonId && !uuid.safeParse(coverPersonId).success)
+    )
       return land(path, reasonNotice("invalid"), { extra: at });
     if (decision !== "approved" && decision !== "declined") {
       return land(path, reasonNotice("invalid"), { extra: at });
@@ -276,13 +284,24 @@ export const decideCrewRequestAction = defineAction({
       await flushUrgentCrewNotices(db, { shopId: session.user.shopId, tripIds: [outcome.tripId] });
       return land(path, reasonNotice("request-declined"), { extra: at });
     }
-    const assigned = await changeTripCrew(
-      db,
-      session.user.shopId,
-      outcome.tripId,
-      { operation: "assign", personId: outcome.personId },
-      { actorPersonId: session.user.personId, requireScheduledShift: true },
-    );
+    const options = { actorPersonId: session.user.personId, requireScheduledShift: true };
+    const { tripId, personId } = outcome;
+    const assigned = coverPersonId
+      ? (
+          await swapTripCrew(
+            db,
+            session.user.shopId,
+            { tripId, onPersonId: personId, offPersonId: coverPersonId },
+            options,
+          )
+        ).ok
+      : await changeTripCrew(
+          db,
+          session.user.shopId,
+          tripId,
+          { operation: "assign", personId },
+          options,
+        );
     if (!assigned) {
       // The asker was approved and is still not aboard: they hear that, not the
       // approval (ADR 20261009-crew-hear-about-their-boats).
@@ -308,7 +327,13 @@ export const decideCrewRequestAction = defineAction({
     );
     return land(
       path,
-      reasonNotice(stillNeedsInstructor ? "request-approved-ratio-open" : "request-approved"),
+      reasonNotice(
+        stillNeedsInstructor
+          ? "request-approved-ratio-open"
+          : coverPersonId
+            ? "request-swapped"
+            : "request-approved",
+      ),
       { extra: at },
     );
   },

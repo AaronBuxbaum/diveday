@@ -60,6 +60,7 @@ const notices: Record<string, { tone: "success" | "danger" | "warning"; key: Sta
     tone: "warning",
     key: "staffing.notice.requestApprovedNotAssigned",
   },
+  "request-swapped": { tone: "success", key: "staffing.notice.requestSwapped" },
   // Approved, assigned, and the session is *still* over an intro ratio.
   "request-approved-ratio-open": {
     tone: "warning",

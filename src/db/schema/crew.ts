@@ -133,6 +133,7 @@ export const tripAssignments = pgTable(
     assignedByPersonId: uuid("assigned_by_person_id").references(() => peopleWithRemoved.id, {
       onDelete: "set null",
     }),
+    coverAskedAt: timestamp("cover_asked_at", { withTimezone: true }),
     /** A plan, not evidence of an underwater group. */
     trainingPlanInstructorPersonId: uuid("training_plan_instructor_person_id"),
     trainingPlanByPersonId: uuid("training_plan_by_person_id"),

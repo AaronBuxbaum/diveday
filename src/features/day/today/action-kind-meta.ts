@@ -25,6 +25,7 @@ export const ACTION_KIND_META = {
   crew_clash: { tone: "warning" },
   crew_clash_sailed: { tone: "warning" },
   // Informs, never gates (ADR 20260902-crew-requests-and-blackouts).
+  cover_needed: { tone: "warning" },
   crew_away: { tone: "warning" },
   nitrox_gate: { tone: "warning" },
   high_wind_alert: { tone: "warning" },

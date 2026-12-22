@@ -354,6 +354,10 @@
   optional note is read only by the person and by owners and managers (issue #2673); everyone else
   sees the dates. A rostered crew member away on a day a departure meets raises Today's `crew_away`
   row and reads "to be confirmed" on the diver pages (`crewAwayByTrip`, `src/features/crew-and-boats/crew-away.ts`).
+- **Needs cover** — a rostered crew member said "Can't make it" on their own week
+  (`trip_assignments.cover_asked_at`, ADR 20260902-crew-requests-and-blackouts). They stay on the
+  boat until an owner or manager approves somebody else's request, which swaps the two in one step
+  (`swapTripCrew`). It raises Today's `cover_needed` row and opens the departure to requests.
 - **Working it anyway** — a staffer saying an away crew member is working one departure all the
   same (`crew_away_acknowledgements`, issue #2678), tapped on Today's `crew_away` row. Per crew
   assignment, and only while the person is away on a day the departure meets; never said by the
