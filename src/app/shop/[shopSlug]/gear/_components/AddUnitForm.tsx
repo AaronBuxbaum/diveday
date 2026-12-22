@@ -31,12 +31,12 @@ export function AddUnitForm({
   /** `keptTypedScope`: this shop and this staffer. */
   keptScope: string;
   refused: boolean;
-  labelError?: string;
-  purchasedOnError?: string;
+  labelError: string | undefined;
+  purchasedOnError: string | undefined;
   /** The add form's own notice; `text` is null when a field already says it. */
-  status?: { tone: NoticeTone; text: string | null };
+  status: { tone: NoticeTone; text: string | null } | undefined;
   /** Changes with each notice so a repeated refusal re-fires the focus. */
-  focusKey?: string;
+  focusKey: string | undefined;
 }) {
   return (
     // The dialog pads it already; a second inset and rule here shrank every

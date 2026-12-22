@@ -49,7 +49,7 @@ export function ExpiredLink({
   token: string;
   shop: Pick<Shop, "name" | "contactEmail" | "contactPhone">;
   t: DiverTranslator;
-  sent?: string;
+  sent: string | undefined;
 }) {
   // `Object.hasOwn`, not `RESCUE_NOTICES[sent]` — `sent` is attacker-supplied
   // and a bare lookup walks the prototype (src/lib/platform/staff-notices.ts).

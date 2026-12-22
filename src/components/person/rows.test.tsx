@@ -251,18 +251,6 @@ describe("WaiverStateRow", () => {
     expect(badgeIn(container)).toBeNull();
     expect(container.innerHTML).not.toMatch(/text-warning|text-danger/);
   });
-
-  it("puts the send routes beside the state, not under a second heading", () => {
-    render(
-      <WaiverStateRow
-        as="div"
-        t={t}
-        state="none"
-        actions={<button type="button">Email waiver</button>}
-      />,
-    );
-    expect(screen.getByRole("button", { name: "Email waiver" })).toBeTruthy();
-  });
 });
 
 describe("BookingStoryRow", () => {

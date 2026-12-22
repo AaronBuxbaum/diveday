@@ -16,12 +16,10 @@ import { REVIEW_RATINGS } from "@/lib/after-the-dive/reviews";
  * nested inside its own label rather than being a sibling of the others.
  */
 export function StarRatingInput({
-  name = "rating",
   legend,
   optionLabels,
   defaultValue,
 }: {
-  name?: string;
   legend: string;
   /**
    * The accessible name for each star, already translated, keyed by rating.
@@ -61,7 +59,7 @@ export function StarRatingInput({
           >
             <input
               type="radio"
-              name={name}
+              name="rating"
               value={value}
               required
               defaultChecked={defaultValue === value}

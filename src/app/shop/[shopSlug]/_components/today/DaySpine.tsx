@@ -142,7 +142,7 @@ function UnlessWindy({
   show,
   children,
 }: {
-  wind?: Promise<readonly TodayAction[]>;
+  wind: Promise<readonly TodayAction[]> | undefined;
   show: (rows: readonly TodayAction[]) => boolean;
   children: React.ReactNode;
 }) {

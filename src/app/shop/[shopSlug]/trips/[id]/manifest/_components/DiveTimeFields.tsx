@@ -26,7 +26,7 @@ export function DiveTimeFields({
   labels,
   timesError,
 }: {
-  row?: ExecutedDive;
+  row: ExecutedDive | undefined;
   timeZone: string;
   tripDate: string;
   tripStartTime: string;

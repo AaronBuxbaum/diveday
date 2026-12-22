@@ -22,7 +22,7 @@ export function PeriodNav({
   monthHref,
   yearHref,
   title,
-  soFar = false,
+  soFar,
   prevHref,
   nextHref,
   t,
@@ -35,7 +35,7 @@ export function PeriodNav({
   /** The period's own name, already worded: "November 2026", "2026–27". */
   title: string;
   /** The period is still running. */
-  soFar?: boolean;
+  soFar: boolean;
   /** The step back, or null at the first period with anything in it. */
   prevHref: string | null;
   /** The step forward, or null at the current period. */

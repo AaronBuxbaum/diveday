@@ -70,11 +70,13 @@ export function weekLedgerRows({
   t,
 }: {
   listedTrips: UpcomingTrips;
-  facts?: {
-    now: Date;
-    shop: { depthUnit: DepthUnit; temperatureUnit?: TemperatureUnit | null };
-    sightings: ReadonlyMap<string, SiteSightings>;
-  };
+  facts:
+    | {
+        now: Date;
+        shop: { depthUnit: DepthUnit; temperatureUnit?: TemperatureUnit | null };
+        sightings: ReadonlyMap<string, SiteSightings>;
+      }
+    | undefined;
   lenses: Awaited<ReturnType<typeof listTripLenses>>;
   diveSitesByTrip: Awaited<ReturnType<typeof listedDepartureSummaries>>[0];
   requirementsByTrip: RequirementsByTrip;

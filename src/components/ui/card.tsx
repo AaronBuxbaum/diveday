@@ -26,13 +26,10 @@ export function sectionCardClass({
     .trim();
 }
 
-/** Callers supply the semantic border and fill. */
+/** Callers supply the semantic border and fill (ADR 20260901-diveday-reimagined). */
 export const TONE_PANEL_CLASS = "rounded-panel border p-4 shadow-bed sm:p-5";
 
 export const TONE_PANEL_LG_CLASS = "rounded-panel border p-5 shadow-bed sm:p-6";
-
-/** Overlays keep their own elevation (ADR 20260901-diveday-reimagined). */
-export const TONE_PANEL_IN_OVERLAY_CLASS = "rounded-panel border p-4 sm:p-5";
 
 export const INSET_NOTE_BOX = "rounded-lg px-3 py-2 text-sm";
 export const INSET_NOTE_CLASS = `${INSET_NOTE_BOX} bg-surface-sunken text-muted`;

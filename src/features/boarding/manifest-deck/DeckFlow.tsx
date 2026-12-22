@@ -6,6 +6,7 @@ import { buttonClass } from "@/components/ui/button";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import { controlClass, DateField } from "@/components/ui/form";
 import { ITEM_TITLE_CLASS, SHELL_TITLE_CLASS, SUB_TITLE_CLASS } from "@/components/ui/typography";
+import type { OfflineManifestTranslator } from "@/i18n/offline-manifest-messages";
 import { formatDateTimeTz } from "@/lib/time/format";
 import { wallTimeToUtc } from "@/lib/time/zoned";
 
@@ -23,30 +24,6 @@ export type DeckPerson = {
   record: ReactNode;
   undo?: ReactNode;
   details: ReactNode;
-};
-
-export type DeckCopy = {
-  title: string;
-  start: string;
-  next: string;
-  later: string;
-  find: string;
-  search: string;
-  home: string;
-  details: string;
-  exception: string;
-  pendingReceipt: string;
-  sentReceipt: string;
-  complete: string;
-  attention: string;
-  review: string;
-  empty: string;
-  observe: string;
-  now: string;
-  savedAboard: string;
-  savedAshore: string;
-  savedMissing: string;
-  observed: string;
 };
 
 type DeckMutation = {
@@ -86,14 +63,14 @@ export function DeckPersonChip({
 
 function DeckFind({
   people,
-  copy,
+  t,
   query,
   setQuery,
   openPerson,
   navigationClass,
 }: {
   people: DeckPerson[];
-  copy: DeckCopy;
+  t: OfflineManifestTranslator;
   query: string;
   setQuery: (value: string) => void;
   openPerson: (id: string) => void;
@@ -102,14 +79,14 @@ function DeckFind({
   return (
     <div className="py-4">
       <label htmlFor="deck-find" className="sr-only">
-        {copy.search}
+        {t("manifest.deck.search")}
       </label>
       <input
         id="deck-find"
         type="search"
         className={controlClass}
         value={query}
-        placeholder={copy.search}
+        placeholder={t("manifest.deck.search")}
         onChange={(event) => setQuery(event.target.value)}
       />
       <ul className="mt-3 divide-y divide-border">
@@ -133,19 +110,19 @@ function DeckFind({
             </li>
           ))}
       </ul>
-      {!people.length ? <p>{copy.empty}</p> : null}
+      {!people.length ? <p>{t("manifest.deck.empty")}</p> : null}
     </div>
   );
 }
 
 function DeckObservation({
-  copy,
+  t,
   timeZone,
   busy,
   value,
   onChange,
 }: {
-  copy: DeckCopy;
+  t: OfflineManifestTranslator;
   timeZone: string;
   busy: boolean;
   value: string;
@@ -154,7 +131,7 @@ function DeckObservation({
   return (
     <div>
       <label htmlFor="deck-observed-at" className="block text-sm font-semibold">
-        {copy.observe} · {timeZone}
+        {t("manifest.deck.observe")} · {timeZone}
       </label>
       <DateField
         id="deck-observed-at"
@@ -170,7 +147,7 @@ function DeckObservation({
         className={buttonClass({ variant: "link" })}
         onClick={() => onChange("")}
       >
-        {copy.now}
+        {t("manifest.deck.now")}
       </button>
     </div>
   );
@@ -193,7 +170,7 @@ function observationInstant(observation: string, timeZone: string) {
 }
 
 function DeckFooter({
-  copy,
+  t,
   busy,
   timeZone,
   observation,
@@ -202,7 +179,7 @@ function DeckFooter({
   onFind,
   onObservation,
 }: {
-  copy: DeckCopy;
+  t: OfflineManifestTranslator;
   busy: boolean;
   timeZone: string;
   observation: string;
@@ -219,16 +196,16 @@ function DeckFooter({
         className={buttonClass({ variant: "link", className: "min-h-11" })}
         onClick={onFind}
       >
-        {copy.find}
+        {t("manifest.deck.find")}
       </button>
       <details ref={detailsRef} className="group/more contents [&::details-content]:col-span-2">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-center gap-2 font-semibold [&::-webkit-details-marker]:hidden">
-          {copy.details}
+          {t("manifest.deck.details")}
           <DisclosureCaret direction="down" className="size-4 group-open/more:rotate-180" />
         </summary>
         <div className="col-span-2 mt-4 space-y-6">
           <DeckObservation
-            {...{ copy, timeZone, busy }}
+            {...{ t, timeZone, busy }}
             value={observation}
             onChange={onObservation}
           />
@@ -264,7 +241,7 @@ function DeckPersonHeading({ person, receipt }: { person: DeckPerson; receipt: b
 
 export function DeckFlow({
   people,
-  copy,
+  t,
   checkpoint,
   progress,
   complete,
@@ -279,7 +256,7 @@ export function DeckFlow({
   locale,
 }: {
   people: DeckPerson[];
-  copy: DeckCopy;
+  t: OfflineManifestTranslator;
   checkpoint: ReactNode;
   progress: string;
   complete: boolean;
@@ -355,18 +332,18 @@ export function DeckFlow({
           data-device-text-deck
           data-deck-screen={screen}
           className="mx-auto w-full max-w-xl"
-          aria-label={copy.title}
+          aria-label={t("manifest.deck.title")}
         >
           <div data-device-text-deck-header className="flex items-center justify-between gap-3">
-            <h1 className={ITEM_TITLE_CLASS} aria-label={copy.title}>
+            <h1 className={ITEM_TITLE_CLASS} aria-label={t("manifest.deck.title")}>
               <button
                 type="button"
                 disabled={busy}
-                aria-label={copy.home}
+                aria-label={t("manifest.deck.home")}
                 className={buttonClass({ variant: "link", flush: "padded" })}
                 onClick={() => setScreen("home")}
               >
-                {copy.title}
+                {t("manifest.deck.title")}
               </button>
             </h1>
             {exit}
@@ -391,7 +368,7 @@ export function DeckFlow({
           ) : null}
           {observation ? (
             <p className="mt-1 text-sm font-semibold text-warning-strong">
-              {copy.observe}: {observation.replace("T", " ")} · {timeZone}
+              {t("manifest.deck.observe")}: {observation.replace("T", " ")} · {timeZone}
             </p>
           ) : null}
           {delivery ? (
@@ -407,14 +384,14 @@ export function DeckFlow({
               className={buttonClass({ variant: "danger", className: "mt-3 w-full" })}
               onClick={() => setScreen("attention")}
             >
-              {copy.attention}
+              {t("manifest.deck.attention")}
             </button>
           ) : null}
           {screen === "home" ? (
             <div className="flex min-h-52 flex-col justify-center gap-4 py-6">
               {complete && !hasAttention ? (
                 <p className={SUB_TITLE_CLASS} role="status">
-                  {copy.complete}
+                  {t("manifest.deck.complete")}
                 </p>
               ) : null}
               {hasAttention ? (
@@ -423,7 +400,7 @@ export function DeckFlow({
                   className={primaryClass}
                   onClick={() => setScreen("attention")}
                 >
-                  {copy.review}
+                  {t("manifest.deck.review")}
                 </button>
               ) : null}
               <button
@@ -437,7 +414,7 @@ export function DeckFlow({
                   if (first) openPerson(first.id);
                 }}
               >
-                {copy.start}
+                {t("manifest.deck.start")}
               </button>
             </div>
           ) : null}
@@ -453,10 +430,10 @@ export function DeckFlow({
                   <div className="mt-2 flex flex-wrap items-baseline gap-x-3">
                     <p className={ITEM_TITLE_CLASS} role="status">
                       {receipt?.status === "boarded"
-                        ? copy.savedAboard
+                        ? t("manifest.deck.savedAboard")
                         : isDeparture
-                          ? copy.savedAshore
-                          : copy.savedMissing}
+                          ? t("manifest.deck.savedAshore")
+                          : t("manifest.deck.savedMissing")}
                     </p>
                     {receipt?.id === person.id ? (
                       <p className="text-base">
@@ -465,14 +442,14 @@ export function DeckFlow({
                             ? person.pending
                             : receipt.pending
                         )
-                          ? copy.pendingReceipt
-                          : copy.sentReceipt}
+                          ? t("manifest.deck.pendingReceipt")
+                          : t("manifest.deck.sentReceipt")}
                       </p>
                     ) : null}
                   </div>
                   {receipt?.id === person.id && receipt.observedAt ? (
                     <p className="mt-1 text-sm">
-                      {copy.observed}:{" "}
+                      {t("manifest.deck.observedLabel")}:{" "}
                       <time dateTime={receipt.observedAt}>
                         {formatDateTimeTz(new Date(receipt.observedAt), locale, timeZone)}
                       </time>
@@ -484,7 +461,7 @@ export function DeckFlow({
                       className={`${navigationClass} mt-4`}
                       onClick={() => setException(true)}
                     >
-                      {copy.review}
+                      {t("manifest.deck.review")}
                     </button>
                   ) : (
                     <div className="mt-2">{person.undo}</div>
@@ -495,7 +472,7 @@ export function DeckFlow({
                     className={`${primaryClass} mt-2`}
                     onClick={next}
                   >
-                    {copy.next}
+                    {t("manifest.deck.next")}
                   </button>
                 </>
               ) : (
@@ -511,7 +488,7 @@ export function DeckFlow({
                       className={buttonClass({ variant: "link", flush: true, className: "w-full" })}
                       onClick={() => setException((value) => !value)}
                     >
-                      {copy.exception}
+                      {t("manifest.deck.exception")}
                     </button>
                     <button
                       type="button"
@@ -519,7 +496,7 @@ export function DeckFlow({
                       className={buttonClass({ variant: "link", flush: true, className: "w-full" })}
                       onClick={next}
                     >
-                      {copy.later}
+                      {t("manifest.deck.later")}
                     </button>
                   </div>
                 </>
@@ -528,7 +505,7 @@ export function DeckFlow({
             </div>
           ) : null}
           {screen === "find" ? (
-            <DeckFind {...{ people, copy, query, setQuery, openPerson, navigationClass }} />
+            <DeckFind {...{ people, t, query, setQuery, openPerson, navigationClass }} />
           ) : null}
           {screen === "attention" ? (
             <div className="space-y-4 py-4">
@@ -552,7 +529,7 @@ export function DeckFlow({
             </div>
           ) : null}
           <DeckFooter
-            {...{ copy, busy, timeZone, observation, details }}
+            {...{ t, busy, timeZone, observation, details }}
             detailsRef={detailsRef}
             onFind={() => setScreen("find")}
             onObservation={setObservation}

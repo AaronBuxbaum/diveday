@@ -55,8 +55,8 @@ export function WorkOrderLineMenu({
   maxDescription: number;
   copy: WorkOrderLineMenuCopy;
   scope: string;
-  notice?: string;
-  refusal?: { field: "description" | "quantity" | "unitAmount"; message: string };
+  notice: string | undefined;
+  refusal: { field: "description" | "quantity" | "unitAmount"; message: string } | undefined;
 }) {
   const [editing, setEditing] = useState(Boolean(refusal));
   const [open, setOpen] = useState(Boolean(refusal));
@@ -181,7 +181,7 @@ function EditLineOutcome({
   scope,
   close,
 }: {
-  notice?: string;
+  notice: string | undefined;
   scope: string;
   close: () => void;
 }) {

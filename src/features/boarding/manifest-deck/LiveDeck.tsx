@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
 import { vibrate } from "@/components/haptics";
@@ -17,6 +18,7 @@ import {
   sendableOfflineRollCallEvents,
 } from "@/lib/boarding/offline-manifests";
 import { offlineCausalContext } from "@/lib/boarding/roll-call-offline-causality";
+import { shopPath } from "@/lib/platform/staff-notices";
 import { hasRollCallConflict, RollCallConflicts } from "./CausalConflicts";
 import type { LiveRollCall, OfflineTripControls } from "./controls";
 import { DeckRollCall } from "./DeckRollCall";
@@ -29,13 +31,6 @@ import {
 import type { RollCallAction } from "./roll-call-answer";
 import { offlineTripView } from "./trip-view";
 import { useOfflineManifestSaved } from "./use-offline-manifest-saved";
-
-export type LiveRefusalCopy = {
-  error: string;
-  superseded: string;
-  boatFull: string;
-  blocked: Readonly<Record<string, ReactNode>>;
-};
 
 type WordsProps = { children: (t: OfflineManifestTranslator) => ReactNode };
 
@@ -55,11 +50,24 @@ const WORDS = {
 const NEVER = "9999-12-31T00:00:00.000Z";
 const READS_NOTHING = () => {};
 
-function refusalWords(copy: LiveRefusalCopy, id: string, reason: LiveRefusal): ReactNode {
-  if (reason === "superseded") return copy.superseded;
-  if (reason === "boat_full") return copy.boatFull;
-  if (reason === "not_ready") return copy.blocked[id] ?? copy.error;
-  return copy.error;
+function refusalWords(
+  t: OfflineManifestTranslator,
+  payload: OfflineManifestPayload,
+  id: string,
+  reason: LiveRefusal,
+): ReactNode {
+  if (reason === "superseded") return t("manifest.tapRefused.superseded");
+  if (reason === "boat_full") return t("manifest.tapRefused.boatFull");
+  const manifest = payload.manifests[0];
+  if (reason === "not_ready" && manifest?.divers.some((diver) => diver.bookingId === id))
+    return t.rich("manifest.tapRefused.stillBlocked", {
+      tripLink: (chunks) => (
+        <Link href={`${shopPath(payload.shop.slug, "trips", manifest.trip.id)}#booking-${id}`}>
+          {chunks}
+        </Link>
+      ),
+    });
+  return t("manifest.tapRefused.error");
 }
 
 /** The page's own rows under this phone's taps: a tap still being answered is never drawn as standing. */
@@ -96,7 +104,6 @@ type LiveDeckProps = {
   live: LiveRollCall;
   contexts: Readonly<Record<string, LiveRollCallContext | undefined>>;
   actions: { rollCall: RollCallAction; crewRollCall: RollCallAction };
-  refusals: LiveRefusalCopy;
   page: { checkpoint: ReactNode; status: ReactNode; homeNotice: ReactNode; exit: ReactNode };
   attention?: ReactNode;
   details: ReactNode;
@@ -125,7 +132,6 @@ function LiveDeckIn({
   live,
   contexts,
   actions,
-  refusals,
   page,
   attention,
   details,
@@ -176,13 +182,13 @@ function LiveDeckIn({
             vibrate([40, 40, 40]);
             setLate((value) => ({
               count: value.count + 1,
-              message: refusalWords(refusals, id, reason),
+              message: refusalWords(t, payload, id, reason),
             }));
           },
           sentTogether: () => router.refresh(),
         },
       );
-      if (!kept.ok) return { ok: false, message: refusalWords(refusals, id, kept.reason) };
+      if (!kept.ok) return { ok: false, message: refusalWords(t, payload, id, kept.reason) };
       if (note) setNoteDrafts(({ [id]: _sent, ...rest }) => rest);
       return kept;
     } finally {

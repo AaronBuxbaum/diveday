@@ -5,7 +5,6 @@ import type { OfflineManifestPayload } from "@/lib/boarding/offline-manifests";
 import { nowDate } from "@/lib/time/clock";
 import { livePeople } from "./live-people";
 import type { readManifestView } from "./manifest-view";
-import { rollCallRefusals } from "./roll-call-copy";
 
 type ManifestView = Extract<Awaited<ReturnType<typeof readManifestView>>, { status: "ready" }>;
 
@@ -31,7 +30,7 @@ export function DeckRollCall({
   details: ReactNode;
 }) {
   const { manifest, rollCall, actions } = view;
-  const { t, shopSlug, tripId, locale, timezone } = rollCall.divers;
+  const { t, locale, timezone } = rollCall.divers;
   const divers = buddiesEnabled
     ? manifest.divers
     : manifest.divers.map((diver) => ({ ...diver, buddyTeam: undefined }));
@@ -57,12 +56,6 @@ export function DeckRollCall({
         ...manifest.crew.map((member) => [member.id, member.rollCallContext]),
       ])}
       actions={{ rollCall: actions.rollCall, crewRollCall: actions.crewRollCall }}
-      refusals={rollCallRefusals(
-        t,
-        shopSlug,
-        tripId,
-        manifest.divers.map((diver) => diver.bookingId),
-      )}
       page={{
         checkpoint,
         status,

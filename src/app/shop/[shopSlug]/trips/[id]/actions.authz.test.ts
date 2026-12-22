@@ -413,7 +413,6 @@ describe("removing a paid diver from the manifest", () => {
 describe("who may run each action on the trip page", () => {
   /** The dive itself and who it admits — never the crew's to change. */
   const TRIP_CONFIG = [
-    "saveDetails",
     "correctDiveSafetyRecord",
     "saveDetailsSection",
     "saveRequirementsAction",
@@ -424,7 +423,7 @@ describe("who may run each action on the trip page", () => {
     "updateSeriesCadenceAction",
     "cancelOffCadenceSeriesAction",
     // A snorkeler's and a rider's price and the divers-only limit are trip
-    // definition, beside the diver's own price in `saveDetails`.
+    // definition, beside the diver's own price in `saveDetailsSection`.
     "saveParticipantTermsAction",
   ];
 

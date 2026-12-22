@@ -22,7 +22,7 @@ export function RequestDayPlan({
   locale,
   timezone,
   crewEnabled,
-  crewAwayCountByTrip = new Map(),
+  crewAwayCountByTrip,
   t,
 }: {
   date: CalendarDate;
@@ -32,7 +32,7 @@ export function RequestDayPlan({
   locale: string;
   timezone: string;
   crewEnabled: boolean;
-  crewAwayCountByTrip?: ReadonlyMap<string, number>;
+  crewAwayCountByTrip: ReadonlyMap<string, number>;
   t: StaffTranslator;
 }) {
   const plan = summarizeRequestDay(entries);

@@ -179,7 +179,7 @@ export function ReplyFirstCtas({
   /** The close offers the demo after the reply and the call. */
   demo?: boolean;
   /** Placement only: margins. */
-  className?: string;
+  className: string;
 }) {
   const t = diverTranslator(locale);
   const mail = `mailto:${FOUNDER_EMAIL}?subject=${encodeURIComponent(t("marketing.hello.replySubject"))}`;

@@ -70,21 +70,11 @@ describe("SegmentedControl", () => {
     }
   });
 
-  it("raises the floor to 56px targets and 16px labels at boat size", () => {
-    render(
-      <SegmentedControl ariaLabel="Checkpoint" items={items} currentKey="guests" size="boat" />,
-    );
-    for (const label of ["Overview", "Guests", "Manifest"]) {
-      expect(screen.getByText(label)).toHaveClass("min-h-14", "text-base");
-    }
-  });
-
   /**
    * **The floor holds on both axes** (pixel-craft class 7). A target's floor
    * is 44px in width as well as height, and a three-letter label does not
    * reach it: on the public courses page "SDI" measured 43.4×44 and "SSI"
-   * 42.3×44 at 390px. The boat size floors its width at its own 56px height,
-   * `min-w-14`, so a short label there is a square, not a sliver.
+   * 42.3×44 at 390px.
    */
   it("floors every option's width too, so a three-letter label is still a target", () => {
     const short = [
@@ -93,9 +83,6 @@ describe("SegmentedControl", () => {
     ];
     render(<SegmentedControl ariaLabel="Agency" items={short} currentKey="sdi" />);
     for (const label of ["SDI", "SSI"]) expect(screen.getByText(label)).toHaveClass("min-w-11");
-    cleanup();
-    render(<SegmentedControl ariaLabel="Agency" items={short} currentKey="sdi" size="boat" />);
-    for (const label of ["SDI", "SSI"]) expect(screen.getByText(label)).toHaveClass("min-w-14");
   });
 
   it("never shifts layout on selection: both states share one weight and size", () => {
@@ -172,24 +159,21 @@ describe("SegmentedControl", () => {
    * and `fill-corners` on the options' hover fill, on every capture that shows
    * a trip's tabs, the manifest's checkpoints or the reports' range. The
    * derivation lives in `segmented.ts`; this pins that every part the
-   * component paints takes it, at both sizes.
+   * component paints takes it.
    */
   it("rounds the pill and every option to the track's corner less its inset", () => {
-    for (const size of ["md", "boat"] as const) {
-      render(<SegmentedControl ariaLabel="Trip" items={items} currentKey="guests" size={size} />);
-      const nav = screen.getByRole("navigation", { name: "Trip" });
-      for (const token of segmentedGridTrackClass.split(" ")) expect(nav, size).toHaveClass(token);
-      const parts = [
-        nav.querySelector('span[aria-hidden="true"]'),
-        screen.getByText("Guests"),
-        screen.getByRole("link", { name: "Overview" }),
-        screen.getByRole("link", { name: "Manifest" }),
-      ];
-      for (const part of parts) {
-        expect(part, size).toHaveClass(SEGMENT_CORNER);
-        expect(part, size).not.toHaveClass("rounded-lg");
-      }
-      cleanup();
+    render(<SegmentedControl ariaLabel="Trip" items={items} currentKey="guests" />);
+    const nav = screen.getByRole("navigation", { name: "Trip" });
+    for (const token of segmentedGridTrackClass.split(" ")) expect(nav).toHaveClass(token);
+    const parts = [
+      nav.querySelector('span[aria-hidden="true"]'),
+      screen.getByText("Guests"),
+      screen.getByRole("link", { name: "Overview" }),
+      screen.getByRole("link", { name: "Manifest" }),
+    ];
+    for (const part of parts) {
+      expect(part).toHaveClass(SEGMENT_CORNER);
+      expect(part).not.toHaveClass("rounded-lg");
     }
   });
 });

@@ -32,12 +32,10 @@ const SLOP_PX = 10;
 export function PullToRefresh({
   onRefresh,
   copy = DEFAULT_COPY,
-  className = "",
   children,
 }: {
   onRefresh: () => Promise<void>;
   copy?: PullToRefreshCopy;
-  className?: string;
   children: React.ReactNode;
 }) {
   const [pullY, setPullY] = useState(0);
@@ -115,7 +113,7 @@ export function PullToRefresh({
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={resetPull}
-      className={`relative min-h-full ${className}`}
+      className="relative min-h-full"
     >
       <div
         aria-live="polite"

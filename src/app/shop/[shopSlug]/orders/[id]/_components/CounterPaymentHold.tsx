@@ -69,7 +69,7 @@ export function CounterPaymentHold({
   /** The room-charge form, drawn by the server; hidden while a hold drains. */
   roomCharge?: ReactNode;
   /** A hold already draining on this order when the page rendered (a reload). */
-  initialHold?: { ticket: HeldTicket; collection: HeldCollection } | null;
+  initialHold: { ticket: HeldTicket; collection: HeldCollection } | null;
   /** Where the page says it is going inside a hold (`orders/[id]/leave`). */
   leaveUrl: string;
   /** The order page with the "Too late to undo" notice. */

@@ -12,12 +12,27 @@ import { ShopPageHeader } from "@/components/ShopPageHeader";
 import { sectionCardClass } from "@/components/ui/card";
 import { getSeriesPage } from "@/features/trips/trip-page";
 import { requestLocale } from "@/i18n/request";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import { repeatsRowText } from "@/i18n/series-sentences";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { formatShortDate, weekdayNames } from "@/lib/time/format";
 import type { StaffPageBodyProps } from "../../../_components/declare-staff-page";
 import { SeriesCadenceEditor, SeriesMoreActions } from "./_components/SeriesSection";
+
+const CADENCE_WORDS = [
+  "schedule.builder.howOftenLabel",
+  "schedule.builder.doesntRepeat",
+  "schedule.builder.everyWeek",
+  "schedule.builder.every2Weeks",
+  "schedule.builder.every4Weeks",
+  "schedule.builder.endsLabel",
+  "schedule.builder.endsNever",
+  "schedule.builder.endsOnChoice",
+  "schedule.builder.repeatsOnLabel",
+  "schedule.builder.everyDay",
+  "schedule.builder.endsOnLabel",
+] as const;
 
 /**
  * **A run, under Schedule** (ADR 20261117-trip-page-clock): the cadence, and the run-wide acts
@@ -56,26 +71,28 @@ export async function SeriesPageBody({
       {overview.canConfigure ? (
         <div className="mt-8 space-y-6">
           <section className={sectionCardClass({ padding: "lg" })}>
-            <SeriesCadenceEditor
-              intervalWeeks={series.intervalWeeks}
-              weekdays={series.weekdayMask}
-              endsOn={series.endsOn}
-              anchorDate={series.anchorDate}
-              offCadence={overview.offCadence.map((date) => ({
-                id: date.id,
-                title: date.title,
-                // Formatted here, where the request locale and the shop's zone
-                // both are: the panel is handed words, never instants.
-                label: formatShortDate(date.startsAt, locale, shop.timezone),
-                booked: date.booked,
-              }))}
-              weekdayNames={weekdayNames(locale)}
-              status={status?.form === "series" ? status : undefined}
-              cadenceAction={updateSeriesCadenceAction.bind(null, run)}
-              cancelOffCadenceAction={cancelOffCadenceSeriesAction.bind(null, run)}
-              refundsHeld={refundsHeld}
-              locale={locale}
-            />
+            <StaffIntlProvider locale={locale} timeZone={shop.timezone} namespaces={CADENCE_WORDS}>
+              <SeriesCadenceEditor
+                intervalWeeks={series.intervalWeeks}
+                weekdays={series.weekdayMask}
+                endsOn={series.endsOn}
+                anchorDate={series.anchorDate}
+                offCadence={overview.offCadence.map((date) => ({
+                  id: date.id,
+                  title: date.title,
+                  // Formatted here, where the request locale and the shop's zone
+                  // both are: the panel is handed words, never instants.
+                  label: formatShortDate(date.startsAt, locale, shop.timezone),
+                  booked: date.booked,
+                }))}
+                weekdayNames={weekdayNames(locale)}
+                status={status?.form === "series" ? status : undefined}
+                cadenceAction={updateSeriesCadenceAction.bind(null, run)}
+                cancelOffCadenceAction={cancelOffCadenceSeriesAction.bind(null, run)}
+                refundsHeld={refundsHeld}
+                locale={locale}
+              />
+            </StaffIntlProvider>
           </section>
           <section
             className={sectionCardClass({

@@ -2,7 +2,6 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { Badge } from "@/components/ui/badge";
 import { navigateTo } from "@/test/client-navigation";
 import { TripPageHeader, TripPageHeaderSkeleton } from "./TripPageHeader";
 
@@ -21,9 +20,7 @@ function renderHeader(actions?: ReactNode, stackActionsOnPhone = false) {
         startsAt: new Date("2026-07-21T18:30:00Z"),
         endsAt: new Date("2026-07-21T22:00:00Z"),
       }}
-      backLabel="Trip"
-      locale="en-US"
-      timeZone="America/New_York"
+      facts={["Tue, Jul 21"]}
       actions={actions}
       stackActionsOnPhone={stackActionsOnPhone}
     />,
@@ -38,7 +35,7 @@ describe("TripPageHeader", () => {
     const header = screen.getByRole("heading", { level: 1 }).parentElement;
     expect(header).toHaveClass("grid-cols-[minmax(0,1fr)_auto]", "items-center");
     const slot = screen.getByRole("button", { name: "More" }).parentElement;
-    expect(slot).toHaveClass("col-start-2", "row-start-2");
+    expect(slot).toHaveClass("col-start-2", "row-start-1");
     expect(slot).not.toHaveClass("order-last");
   });
 
@@ -51,58 +48,16 @@ describe("TripPageHeader", () => {
     expect(header).toHaveClass("grid", "sm:grid-cols-[minmax(0,1fr)_auto]");
     const slot = screen.getByRole("button", { name: "More" }).parentElement;
     expect(slot?.parentElement).toBe(header);
-    expect(slot).toHaveClass("order-last", "sm:order-none", "sm:col-start-2", "sm:row-start-2");
-    expect(slot).not.toContainElement(screen.getByRole("link", { name: "Trip" }));
+    expect(slot).toHaveClass("order-last", "sm:order-none", "sm:col-start-2", "sm:row-start-1");
     expect(title).toHaveClass("min-w-0");
-  });
-
-  /**
-   * UX audit 2026-10-07, item 39: the Boat tab hides the shell, so "‹ Schedule"
-   * was its only door and the day was two hops away.
-   */
-  it("draws one way up, the schedule, with no Today link (B53)", () => {
-    render(
-      <TripPageHeader
-        trip={{
-          title: "Two-Tank Reef",
-          startsAt: new Date("2026-07-21T18:30:00Z"),
-          endsAt: new Date("2026-07-21T22:00:00Z"),
-        }}
-        backLabel="Schedule"
-        locale="en-US"
-        timeZone="America/New_York"
-      />,
-    );
-    expect(screen.getAllByRole("link")).toHaveLength(1);
-    expect(screen.getByRole("link", { name: "Schedule" })).toHaveAttribute(
-      "href",
-      "/shop/blue-mantis/schedule/board",
-    );
-    expect(screen.queryByRole("link", { name: "Today" })).toBeNull();
-  });
-
-  it("omits the parent link when the Trip page relies on the global navigation", () => {
-    render(
-      <TripPageHeader
-        trip={{
-          title: "Two-Tank Reef",
-          startsAt: new Date("2026-07-21T18:30:00Z"),
-          endsAt: new Date("2026-07-21T22:00:00Z"),
-        }}
-        locale="en-US"
-        timeZone="America/New_York"
-      />,
-    );
-    expect(screen.queryByRole("link")).toBeNull();
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Two-Tank Reef");
   });
 
   it("gives the title the row alone when the surface has no actions", () => {
     renderHeader();
 
     const header = screen.getByRole("heading", { level: 1 }).parentElement;
-    // The way up, the title, the facts: no action slot holds a column.
-    expect(header?.children).toHaveLength(3);
+    // The title and the facts: no action slot holds a column.
+    expect(header?.children).toHaveLength(2);
   });
 
   it("keeps a surface-only action in one slot", () => {
@@ -124,10 +79,7 @@ function loadedHeader() {
         startsAt: new Date("2026-07-21T18:30:00Z"),
         endsAt: new Date("2026-07-21T22:00:00Z"),
       }}
-      backLabel="Trip"
-      locale="en-US"
-      timeZone="America/New_York"
-      badge={<Badge tone="primary">3 seats left</Badge>}
+      facts={["Tue, Jul 21"]}
     />,
   ).container;
 }
@@ -146,7 +98,6 @@ const spacing = (element: Element | null | undefined) =>
 describe("TripPageHeaderSkeleton", () => {
   it("opens with a bar in the eyebrow's 16px line", () => {
     const loaded = loadedHeader();
-    expect(screen.getByRole("link", { name: "Trip" }).closest("span.h-4")).not.toBeNull();
     const skeleton = render(<TripPageHeaderSkeleton />).container.firstElementChild;
     expect(skeleton?.firstElementChild).toHaveClass("h-4");
     expect(loaded.querySelector("header")).toHaveClass("mb-8");
@@ -163,8 +114,10 @@ describe("TripPageHeaderSkeleton", () => {
   it("draws the title's lines in the h1's own line box, spaced as the h1 is", () => {
     loadedHeader();
     const h1 = screen.getByRole("heading", { level: 1 });
-    const skeleton = render(<TripPageHeaderSkeleton titleLines={{ base: 2, sm: 1 }} />).container;
-    const title = skeleton.firstElementChild?.children[1];
+    const skeleton = render(
+      <TripPageHeaderSkeleton showBack={false} titleLines={{ base: 2, sm: 1 }} />,
+    ).container;
+    const title = skeleton.firstElementChild?.children[0];
     expect(spacing(title)).toEqual(spacing(h1));
     expect(lineType(h1).length).toBeGreaterThanOrEqual(2);
     // Two lines below `sm`, one from it: each is the h1's own line box.
@@ -179,7 +132,7 @@ describe("TripPageHeaderSkeleton", () => {
     loadedHeader();
     // With no actions, the meta row is the title's next sibling.
     const meta = screen.getByRole("heading", { level: 1 }).nextElementSibling;
-    expect(meta?.textContent).toContain("3 seats left");
+    expect(meta?.textContent).toContain("Tue, Jul 21");
     const skeleton = render(<TripPageHeaderSkeleton />).container.firstElementChild;
     const row = skeleton?.children[2];
     expect(spacing(row)).toEqual(spacing(meta));
@@ -187,10 +140,5 @@ describe("TripPageHeaderSkeleton", () => {
     expect(row?.firstElementChild).toHaveClass("h-7", "rounded-full");
     // Eyebrow, title, the meta row: nothing stands in for a description line.
     expect(skeleton?.children).toHaveLength(3);
-  });
-
-  it("leaves the pill out for a header that draws none", () => {
-    const skeleton = render(<TripPageHeaderSkeleton badge={false} />).container;
-    expect(skeleton.querySelector(".rounded-full")).toBeNull();
   });
 });

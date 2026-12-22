@@ -48,7 +48,7 @@ export function ConditionsSection({
    * The automated outlook and the tide (`ConditionsOutlook`), streamed in by the page inside its
    * own `<Suspense>` so the provider calls behind them never hold the page.
    */
-  outlook?: ReactNode;
+  outlook: ReactNode;
 }) {
   const t = staffTranslator(locale);
   // The unit belongs in the label, not as a hint beside it: a crew member

@@ -19,19 +19,19 @@ type GuestActions = { active: string | null; show: (action: string | null) => vo
 const GuestActionsContext = createContext<GuestActions>({ active: null, show: () => {} });
 
 export function GuestActionsProvider({
-  initial = null,
+  initial,
   openOnHash,
   children,
 }: {
   /** The sheet a refused action comes back to. */
-  initial?: string | null;
+  initial: string | null;
   /** A link that lands on one of these fragments opens that sheet. */
-  openOnHash?: Readonly<Record<string, string>>;
+  openOnHash: Readonly<Record<string, string>>;
   children: ReactNode;
 }) {
   const [active, setActive] = useState<string | null>(initial);
   useEffect(() => {
-    const landed = openOnHash?.[window.location.hash.slice(1)];
+    const landed = openOnHash[window.location.hash.slice(1)];
     if (landed) setActive(landed);
   }, [openOnHash]);
   const value = useMemo(() => ({ active, show: setActive }), [active]);

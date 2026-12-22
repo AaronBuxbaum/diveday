@@ -52,14 +52,14 @@ export type RentalSizeValues = {
  */
 export function RentalSizeFields({
   offers,
-  includedBoots = false,
+  includedBoots,
   rentalFit,
   suit,
   sizes,
   onSize,
 }: {
   offers: ReadonlySet<RentableItemKind>;
-  includedBoots?: boolean;
+  includedBoots: boolean;
   rentalFit: RentalFit;
   suit: SuitChoice;
   sizes: RentalSizeValues;

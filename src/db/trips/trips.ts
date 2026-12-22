@@ -101,7 +101,6 @@ export {
   tripDiveSiteSummaries,
   tripSellableSeatsSql,
   upcomingScheduleRange,
-  upcomingScheduleStats,
 } from "./trips-queries";
 export {
   editTrip,
@@ -143,7 +142,6 @@ export {
   createTripSeries,
   createTripSeriesOrRefusal,
   editSeriesCadence,
-  getLatestSeriesInstance,
   getSeriesStandingCrew,
   getTripSeriesById,
   getTripSeriesSummary,

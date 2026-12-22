@@ -24,11 +24,7 @@ function resolve(
 /** The page-level banner, rendering whatever `resolveDiverNotice` produced. */
 function renderBanner(notice?: string, gate?: string | string[], personId = PERSON) {
   return render(
-    <NoticeBanner
-      notice={resolveDiverNotice({ notice, gate, personId, locale: "en-US" })}
-      shopSlug="reef-shop"
-      locale="en-US"
-    />,
+    <NoticeBanner notice={resolveDiverNotice({ notice, gate, personId, locale: "en-US" })} />,
   );
 }
 
@@ -188,14 +184,8 @@ describe("NoticeBanner", () => {
       expect(resolve("payment-not-connected")?.form).toBe("story");
     });
 
-    it("keeps its link to the settings section that fixes it, wherever it renders", () => {
+    it("keeps its link to the settings section that fixes it, beside the door", () => {
       renderStatus("payment-not-connected");
-      expect(screen.getByRole("link", { name: "Connect payments" })).toHaveAttribute(
-        "href",
-        "/shop/reef-shop/settings#money",
-      );
-      cleanup();
-      renderBanner("payment-not-connected");
       expect(screen.getByRole("link", { name: "Connect payments" })).toHaveAttribute(
         "href",
         "/shop/reef-shop/settings#money",

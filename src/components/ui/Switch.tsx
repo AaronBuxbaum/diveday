@@ -8,14 +8,12 @@ import type { ReactNode } from "react";
  */
 export function Switch({
   checked,
-  disabled = false,
   busy = false,
   onChange,
   label,
   className = "",
 }: {
   checked: boolean;
-  disabled?: boolean;
   busy?: boolean;
   onChange: (checked: boolean) => void;
   /** Its accessible name. */
@@ -30,9 +28,8 @@ export function Switch({
         type="checkbox"
         role="switch"
         checked={checked}
-        disabled={disabled}
         aria-busy={busy || undefined}
-        aria-disabled={busy || disabled || undefined}
+        aria-disabled={busy || undefined}
         onClick={(event) => {
           if (busy) event.preventDefault();
         }}

@@ -10,7 +10,7 @@ export { DeckPersonChip } from "./DeckFlow";
 export { OfflineDeckSafety } from "./DeckNotices";
 export { DeckRollCall } from "./DeckRollCall";
 export { offlineDiverFactLines, offlineDiverRowFacts } from "./diver-row-facts";
-export { LiveDeck, type LiveRefusalCopy } from "./LiveDeck";
+export { LiveDeck } from "./LiveDeck";
 export { freshnessInkClass, OfflineFreshnessPill } from "./OfflineFreshnessPill";
 export { OfflineManifestManager, type OfflineManifestManagerCopy } from "./OfflineManifestManager";
 export { OFFLINE_NOTICE_CLASS } from "./offline-notice";

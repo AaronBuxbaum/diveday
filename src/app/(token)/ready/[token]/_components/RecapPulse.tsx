@@ -69,7 +69,7 @@ export function RecapPulse({
   /** What this diver already said, so the form opens on it. */
   ownPulse: { categories: RecapPulseCategory[]; note: string | null } | null;
   /** `?pulse=`, straight off the URL and never trusted. */
-  notice?: string;
+  notice: string | undefined;
   action: (formData: FormData) => void | Promise<void>;
 }) {
   // `noticeFromParam`, never a bare `PULSE_NOTICES[notice]`: the param is

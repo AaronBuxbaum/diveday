@@ -14,7 +14,7 @@ import { ArrivalSearch } from "./ArrivalSearch";
 export function ArrivalLookup({
   query,
   rows,
-  elsewhere = [],
+  elsewhere,
   shopSlug,
   locale,
   timeZone,
@@ -27,7 +27,7 @@ export function ArrivalLookup({
    * The shop-wide answer when nobody arriving matches (`arrivalElsewhere`): the people the query
    * names and their next seat.
    */
-  elsewhere?: readonly ArrivalElsewhere[];
+  elsewhere: readonly ArrivalElsewhere[];
   shopSlug: string;
   locale: string;
   timeZone: string;
