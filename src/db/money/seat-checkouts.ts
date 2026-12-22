@@ -171,3 +171,15 @@ export async function seatHeldFromCheckout(
   const shareCents = await shareNotReturnedToSeat(db, shopId, bookingId, checkout.id);
   return { seat, heldCents: Math.min(stripeHeldCents, shareCents) };
 }
+
+export async function stripeHeldAfterRefund(
+  db: DbExecutor,
+  shopId: string,
+  seat: Pick<BookingPayment, "bookingId" | "amountCents" | "manualHeldCents">,
+  checkoutId: string,
+  refundCents: number,
+): Promise<number> {
+  const heldCents = Math.max(0, (seat.amountCents ?? 0) - seat.manualHeldCents);
+  const elsewhere = await heldOnOtherSources(db, shopId, seat.bookingId, { checkoutId });
+  return Math.max(heldCents - refundCents, Math.min(heldCents, elsewhere.heldCents));
+}

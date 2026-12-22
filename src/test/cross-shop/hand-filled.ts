@@ -131,6 +131,15 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
     (p) => [{ shopId: p.shop.id, id: p.values.checkoutId }, 0],
   ],
   [
+    "money/seat-checkouts.ts:stripeHeldAfterRefund",
+    (p) => [
+      p.shop.id,
+      { bookingId: p.values.checkoutBookingId, amountCents: 100_000, manualHeldCents: 0 },
+      "00000000-0000-4000-8000-000000000000",
+      100_000,
+    ],
+  ],
+  [
     "money/seat-checkouts.ts:seatHeldFromCheckout",
     (p) => [
       p.shop.id,

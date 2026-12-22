@@ -1,7 +1,7 @@
 import { and, eq, gt, gte, inArray, or, sum } from "drizzle-orm";
 import { lockSeatsInOrder } from "@/db/bookings/seat-locks";
 import type { AppTransaction, DbExecutor } from "@/db/client";
-import { countRefundToSeat } from "@/db/money/checkouts";
+import { countRefundToSeat, shareNotReturnedToSeat } from "@/db/money/checkouts";
 import { recordCheckoutCollection } from "@/db/money/collection-ledger";
 import { applyStripeRefundedTotalToOrder } from "@/db/money/orders";
 import {
@@ -12,7 +12,7 @@ import {
   notAHeldSettlement,
 } from "@/db/money/payment-operations";
 import { setBookingPayment } from "@/db/money/payments";
-import { seatHeldFromCheckout } from "@/db/money/seat-checkouts";
+import { seatHeldFromCheckout, stripeHeldAfterRefund } from "@/db/money/seat-checkouts";
 import { findStripePaymentTarget } from "@/db/money/stripe-payment-targets";
 import { recordTipRefund } from "@/db/money/tip-reversals";
 import type { BookingCheckout, BookingPayment, Order } from "@/db/schema";
@@ -435,9 +435,15 @@ async function applyStripeChargeRefund(
       return { status: "checkout_unattributed" };
     }
 
-    const held = seat.amountCents ?? 0;
     const manualHeldCents = seat.provider === "mixed" ? seat.manualHeldCents : 0;
-    const stripeRemaining = Math.max(0, held - manualHeldCents - delta);
+    const stripeRemaining = await stripeHeldAfterRefund(
+      tx,
+      current.shopId,
+      { ...seat, manualHeldCents },
+      current.id,
+      delta,
+    );
+    const shareCents = await shareNotReturnedToSeat(tx, current.shopId, seat.bookingId, current.id);
     const remaining = stripeRemaining + manualHeldCents;
     await setBookingPayment(tx, {
       shopId: current.shopId,
@@ -456,7 +462,7 @@ async function applyStripeChargeRefund(
     await countRefundToSeat(
       tx,
       { shopId: current.shopId, bookingId: seat.bookingId, checkoutId: current.id },
-      delta,
+      Math.min(delta, shareCents),
     );
     await recordCheckoutCollection(tx, current.shopId, current.id);
     return { status: "checkout_refunded" };

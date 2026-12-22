@@ -9,7 +9,7 @@ import {
   heldUnattributedRefund,
 } from "@/db/money/payment-operations";
 import { setBookingPayment } from "@/db/money/payments";
-import { seatHeldFromCheckout } from "@/db/money/seat-checkouts";
+import { seatHeldFromCheckout, stripeHeldAfterRefund } from "@/db/money/seat-checkouts";
 import type { PaymentOperationIntent } from "@/db/schema";
 import { fareCheckouts } from "@/db/schema";
 import {
@@ -353,7 +353,8 @@ async function takeFromSeat(
   const { seat: payment, heldCents } = held;
   const { manualHeldCents } = payment;
   const takenCents = Math.min(heldCents, refund.amountCents);
-  const keptCents = (payment.amountCents ?? 0) - takenCents;
+  const keptCents =
+    manualHeldCents + (await stripeHeldAfterRefund(tx, shopId, payment, checkout.id, takenCents));
   await setBookingPayment(tx, {
     shopId,
     bookingId,
