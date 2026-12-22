@@ -22,7 +22,7 @@
     "e2e": 9931,
     "scripts": 9221,
     "src": 426,
-    "src/app": 30672,
+    "src/app": 30670,
     "src/components": 8437,
     "src/db": 29148,
     "src/features": 21595,
@@ -291,6 +291,23 @@
     "src/db/messages/notifications/send-actor.test.ts": 2,
     "src/features/day/staff-home.test.ts": 1
   },
+  "route-doors": {
+    "//": "Exported handlers no named door made, per route file under src/app. Written by `node scripts/check-route-doors.mjs --write`. The list may only shrink; see scripts/check-route-doors.mjs.",
+    "src/app/api/cron/platform-backup/route.ts": 1,
+    "src/app/api/cron/shop-tick/route.ts": 1,
+    "src/app/api/cron/wallet-passes/route.ts": 1,
+    "src/app/api/health/route.ts": 1,
+    "src/app/api/webhooks/whatsapp/route.ts": 1,
+    "src/app/link-card/route.tsx": 1,
+    "src/app/llms.txt/route.ts": 1,
+    "src/app/robots.txt/route.ts": 1,
+    "src/app/s/[shopSlug]/availability.json/route.ts": 1,
+    "src/app/s/[shopSlug]/me/trips/[bookingId]/route.ts": 1,
+    "src/app/s/[shopSlug]/trips/[id]/calendar/route.ts": 1,
+    "src/app/shop/[shopSlug]/reports/card/route.tsx": 1,
+    "src/app/shop/[shopSlug]/settings/connect/route.ts": 1,
+    "src/app/shop/route.ts": 1
+  },
   "source-reading-tests": {
     "//": "Tests under src that read a product source file as text, with how many reads each. Written by `node scripts/check-source-reading-tests.mjs --write`. A file may only leave the list or read less — see scripts/check-source-reading-tests.mjs.",
     "//absorbed": [
@@ -345,7 +362,7 @@
   "surface-size": {
     "//": "Non-test source lines under each diver surface. Written by `node scripts/check-page-length.mjs --write`. Each number may only go down unless `--absorb` records why — see scripts/check-page-length.mjs.",
     "src/app/(token)": 21258,
-    "src/app/s": 19373
+    "src/app/s": 19352
   },
   "voice": {
     "//": "Voice tells — a machine-written mannerism, or a straight apostrophe or double quote where the house ’ and “ ” belong — still in a message bundle or a route's metadata block, per file. Written by `node scripts/check-voice.mjs --write`. This number may only go down — see scripts/check-voice.mjs.",

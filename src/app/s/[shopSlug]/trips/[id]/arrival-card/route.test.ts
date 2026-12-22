@@ -52,7 +52,9 @@ async function bookedDiver() {
 function card(shopSlug: string, tripId: string, token?: string) {
   const query = token === undefined ? "" : `?booking=${encodeURIComponent(token)}`;
   return GET(
-    new NextRequest(`http://localhost/s/${shopSlug}/trips/${tripId}/arrival-card${query}`),
+    new NextRequest(`http://localhost/s/${shopSlug}/trips/${tripId}/arrival-card${query}`, {
+      headers: { "x-forwarded-for": CALLER_IP },
+    }),
     {
       params: Promise.resolve({ shopSlug, id: tripId }),
     },
@@ -134,13 +136,13 @@ describe("GET /s/[shopSlug]/trips/[id]/arrival-card", () => {
     expect(response.status).toBe(404);
   });
 
-  it("refuses a throttled caller with the same 404", async () => {
+  it("tells a throttled caller to wait, holding a live token or not", async () => {
     const { shop, trip, token } = await bookedDiver();
     vi.mocked(checkRateLimit).mockResolvedValue({ allowed: false, retryAfterMs: 60_000 });
 
     const response = await card(shop.slug, trip.id, token);
 
-    expect(response.status).toBe(404);
+    expect(response.status).toBe(429);
   });
 
   it("spends the shared capability budget before the token is verified", async () => {

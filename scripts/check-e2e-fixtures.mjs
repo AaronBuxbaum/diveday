@@ -1,7 +1,6 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
-import { fileURLToPath } from "node:url";
 
 /**
  * The e2e harness holds three invariants: a page a spec opens itself is Activity-safe, a test
@@ -200,7 +199,6 @@ async function main() {
   );
 }
 
-// Importable for its own test without running the whole sweep.
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
   await main();
 }
