@@ -78,6 +78,9 @@ export const markWaiverInPersonAction = defineAnswer({
     // `diver`): a namesake family is sent to the counter, where the confirmation
     // the other two surfaces offer is a thing somebody actually witnessed.
     if (!outcome.ok) return paperWaiverRefused(outcome.reason, ctx.form);
+    if (outcome.alreadySigned && outcome.awaitsPhysician) {
+      return paperWaiverRefused("awaits_physician", ctx.form);
+    }
     arrive(land(await successUrl(context, "waiver-paper-recorded", "waiver", true)));
   },
 });

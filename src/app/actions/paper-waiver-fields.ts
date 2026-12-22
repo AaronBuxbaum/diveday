@@ -103,8 +103,12 @@ function paperWaiverTypedFrom(formData: FormData): PaperWaiverTypedValues {
   };
 }
 
+type PaperWaiverRefusalReason =
+  | Extract<InPersonWaiverOutcome, { ok: false }>["reason"]
+  | "awaits_physician";
+
 /**
- * **Every way the writer can refuse, folded onto the four the form can say.**
+ * **Every way the writer can refuse, folded onto the five the form can say.**
  *
  * Total over `recordInPersonWaiver`'s reasons on purpose: a new refusal reason
  * is a type error here rather than a form that renders nothing. Eight of the
@@ -120,24 +124,24 @@ function paperWaiverTypedFrom(formData: FormData): PaperWaiverTypedValues {
  * the diver's record sends them to the counter — and that lives in
  * `paperWaiverCopy`, which is where words live.
  */
-const REFUSAL: Record<Extract<InPersonWaiverOutcome, { ok: false }>["reason"], PaperWaiverRefusal> =
-  {
-    medical_attestation_required: "medical_attestation",
-    guardian_name_matches_diver: "guardian_name",
-    identity_unconfirmed: "identity_unconfirmed",
-    booking_not_found: "error",
-    booking_unavailable: "error",
-    person_not_found: "error",
-    template_not_found: "error",
-    staff_not_found: "error",
-    invalid_signature: "error",
-    guardian_required: "error",
-    guardian_invalid: "error",
-  };
+const REFUSAL: Record<PaperWaiverRefusalReason, PaperWaiverRefusal> = {
+  medical_attestation_required: "medical_attestation",
+  guardian_name_matches_diver: "guardian_name",
+  identity_unconfirmed: "identity_unconfirmed",
+  awaits_physician: "awaits_physician",
+  booking_not_found: "error",
+  booking_unavailable: "error",
+  person_not_found: "error",
+  template_not_found: "error",
+  staff_not_found: "error",
+  invalid_signature: "error",
+  guardian_required: "error",
+  guardian_invalid: "error",
+};
 
 /** The refused state a paper-waiver action answers with, values and all. */
 export function paperWaiverRefused(
-  reason: Extract<InPersonWaiverOutcome, { ok: false }>["reason"],
+  reason: PaperWaiverRefusalReason,
   formData: FormData,
 ): PaperWaiverFormState {
   return { status: "refused", refusal: REFUSAL[reason], typed: paperWaiverTypedFrom(formData) };
