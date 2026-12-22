@@ -534,9 +534,8 @@ export async function saveOfflineManifest(
         throw new OfflineManifestError("shop_changed");
       return revoked;
     }
-    // Medical alert words (H-20261023-medical-alert-for-the): a server payload never carries them. Words an
-    // recorded save put here survive background refreshes for divers still flagged, unless
-    // `keepMedicalAlertWords` is false; sign-out removes them.
+    // Medical alert words (H-20261023-medical-alert-for-the) never come in a server payload: a recorded
+    // save's words outlive a refresh while the diver is flagged and `keepMedicalAlertWords` holds.
     const kept =
       keepMedicalAlertWords && existing?.medicalAlertsSavedBy
         ? medicalAlertWordsOf(existing.snapshot.manifests)
