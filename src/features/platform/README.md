@@ -11,7 +11,7 @@ belongs in another area.
   written), `staff-shop-route.ts` (`staffShopRoute`, the one way a staff route handler is written), `staff-callback-route.ts` (`staffCallbackRoute`, the same door for an OAuth callback that lands on a settings page), `form-parse.ts`, `form-drafts.ts`, `navigation.ts`, `render-connection.ts`,
   `same-origin.ts`, `settle-with-limit.ts`, `undo.ts`, `undo-subjects.ts`, `search.ts`.
 - Security: `content-security-policy.ts`, `security-headers.ts`, `csp-reports.ts`, `cron-auth.ts`,
-  `cron-route.ts`, `webhook-route.ts` (`webhookRoute`), `beacon-route.ts` (`beaconRoute`), `capped-text.ts`, `webhook-events.ts`, `webhook-refusal.ts`, `sealed-secret-samples.ts`.
+  `cron-route.ts`, `webhook-route.ts` (`webhookRoute`), `beacon-route.ts` (`beaconRoute`), `token-route.ts` (`tokenRoute`), `capped-text.ts`, `webhook-events.ts`, `webhook-refusal.ts`, `sealed-secret-samples.ts`.
 - Observability: `sentry-server.ts`, `sentry-browser.ts`, `sentry-dsn.ts`, `log-shipping/`,
   `health.ts`, `platform-status.ts`, `db-failure.ts`, `usage/`, `usage-alert-ledger.ts`.
 - Caching, storage and network: `runtime-cache.ts`, `shops-cached.ts`, `shop-tick/`, `storage/`,
@@ -30,6 +30,8 @@ belongs in another area.
   bodiless 503 (`not_configured`) or 400 before `run` sees anything; `snsWebhookRoute`
   (`src/features/messages/sns-webhook`) is that door for an SNS topic. `beaconRoute` spends the address's limit, then the
   cap, then the parse, and gives every refusal the answer an accepted beacon gets.
+- `tokenRoute` spends every limit the route names, then opens the token, and answers 429 or one uncached
+  404 before `run`; a token that opens nothing is never told why.
 - `staffCallbackRoute` reads the session, then a capability the route must declare, and refuses by
   redirecting to the route's `landing` page with its `refusal` notice, never a 403; only then `run`,
   which checks its own OAuth state and lands every outcome through `land`.

@@ -5,11 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import { getDb } from "@/db/client";
 import { bookings, shops, tripsWithDeleted, walletPasses } from "@/db/schema";
+import { tokenRoute } from "@/features/platform/token-route";
 import { fileScopedShopContext } from "@/test/db";
 import "@/test/harness";
 import { setRequestLocale } from "@/test/fake-i18n-request";
 import { generateWalletTestCredentials } from "@/test/wallet-credentials";
-import { appleWalletRoute, walletDepartureResponse, walletUrlForToken } from "./http";
+import { appleWalletRoute, walletDeparture, walletUrlForToken } from "./http";
 
 const ctx = fileScopedShopContext();
 const credentials = generateWalletTestCredentials();
@@ -50,6 +51,11 @@ async function capability() {
 }
 const request = (agent = "") =>
   new Request("https://test.invalid/ready/redacted/wallet", { headers: { "User-Agent": agent } });
+
+const departure = (asked: Request, token: string, platform?: "apple" | "google") =>
+  tokenRoute(walletDeparture("/ready/[token]/wallet", platform))(asked, {
+    params: Promise.resolve({ token }),
+  });
 
 const passKit = (
   kind: "register" | "unregister" | "latest" | "updated",
@@ -100,33 +106,26 @@ describe("capability-scoped Wallet routes", () => {
     vi.stubEnv("APPLE_PASS_KEY_PEM", "");
     vi.stubEnv("GOOGLE_WALLET_ISSUER_ID", "");
     expect(walletUrlForToken("private-token")).toBeUndefined();
-    expect((await walletDepartureResponse(ctx.db, request(), "private-token")).status).toBe(404);
+    expect((await departure(request(), "private-token")).status).toBe(404);
     expect((await passKit("latest", {})).status).toBe(404);
   });
   it("gates the link on configuration and the shop switch, and refuses a wrong capability", async () => {
     expect(walletUrlForToken("private-token")).toBe("/ready/private-token/wallet");
     expect(walletUrlForToken("private-token", false)).toBeUndefined();
-    expect((await walletDepartureResponse(ctx.db, request(), "wrong-token", "apple")).status).toBe(
-      404,
-    );
+    expect((await departure(request(), "wrong-token", "apple")).status).toBe(404);
     const { token } = await capability();
     await ctx.db.update(shops).set({ walletPassesEnabled: false }).where(eq(shops.id, ctx.shop.id));
-    expect((await walletDepartureResponse(ctx.db, request(), token, "apple")).status).toBe(404);
+    expect((await departure(request(), token, "apple")).status).toBe(404);
   });
   it("selects iPhone or a safe fallback and downloads a signed localized archive without leaking the capability", async () => {
     const { token, bookingId } = await capability();
-    const selected = await walletDepartureResponse(ctx.db, request("iPhone Safari"), token);
+    const selected = await departure(request("iPhone Safari"), token);
     expect(selected.status).toBe(302);
     expect(selected.headers.get("Location")).toBe(`/ready/${token}/wallet/apple`);
-    const fallback = await walletDepartureResponse(ctx.db, request("Linux"), token);
+    const fallback = await departure(request("Linux"), token);
     expect(fallback.status).toBe(200);
     expect(await fallback.text()).toContain("Agregar a Apple Wallet");
-    const downloaded = await walletDepartureResponse(
-      ctx.db,
-      request("iPhone Safari"),
-      token,
-      "apple",
-    );
+    const downloaded = await departure(request("iPhone Safari"), token, "apple");
     expect(downloaded.status).toBe(200);
     expect(downloaded.headers.get("Content-Type")).toBe("application/vnd.apple.pkpass");
     expect(downloaded.headers.get("Cache-Control")).toContain("no-store");

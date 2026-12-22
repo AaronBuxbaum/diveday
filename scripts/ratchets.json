@@ -344,7 +344,7 @@
   },
   "surface-size": {
     "//": "Non-test source lines under each diver surface. Written by `node scripts/check-page-length.mjs --write`. Each number may only go down unless `--absorb` records why — see scripts/check-page-length.mjs.",
-    "src/app/(token)": 21306,
+    "src/app/(token)": 21258,
     "src/app/s": 19373
   },
   "voice": {
