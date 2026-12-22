@@ -3,8 +3,7 @@ import { fireEvent, render } from "@testing-library/react";
 import type { AboardHold } from "@/db/boarding/aboard-at-sea";
 import type { SameNameHeldSeat } from "@/db/bookings/bookings";
 import type { SameNamePerson } from "@/features/people/identity-repoint";
-import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
-import { DEFAULT_DIVER_LOCALE, DIVER_LOCALES } from "@/i18n/settings";
+import { DIVER_LOCALES } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { signingDate } from "@/lib/people/guardian";
 import { nowDate } from "@/lib/time/clock";
@@ -251,15 +250,7 @@ function rosterProps({
 
 export function renderRoster(options: RosterFixtureOptions) {
   window.history.replaceState(null, "", window.location.pathname + window.location.search);
-  const rendered = render(
-    <StaffIntlProvider
-      locale={DEFAULT_DIVER_LOCALE}
-      timeZone="America/New_York"
-      namespaces={["today", "shared.limits", "words"]}
-    >
-      <RosterSection {...rosterProps(options)} />
-    </StaffIntlProvider>,
-  );
+  const rendered = render(<RosterSection {...rosterProps(options)} />);
   if (!options.record && options.selectedBookingId !== null) {
     const id = options.selectedBookingId ?? options.roster[0]?.booking.id;
     const button = id ? rendered.container.querySelector(`[data-guest-open="${id}"]`) : null;

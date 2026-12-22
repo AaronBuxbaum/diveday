@@ -309,6 +309,20 @@ export function RecapNoteEditor({ context }: { context: RecapNoteEditorContext }
             paused={recapAutoSendPaused}
             failed={recapFailed}
             nowMs={recapNowMs}
+            copy={{
+              waiting: t.raw("closeout.recap.waiting"),
+              due: t("closeout.recap.due"),
+              paused: t("closeout.recap.paused"),
+              failed: t("closeout.recap.failed"),
+              noScheduledReturn: t("closeout.recap.noScheduledReturn"),
+              send: t("closeout.recap.send"),
+              sending: t("closeout.recap.sending"),
+              pause: t("closeout.recap.pause"),
+              pausing: t("closeout.recap.pausing"),
+              unpause: t("closeout.recap.unpause"),
+              unpausing: t("closeout.recap.unpausing"),
+              lessThanMinute: t("closeout.recap.lessThanMinute"),
+            }}
           />
         </div>
       ) : null}

@@ -10,6 +10,7 @@ import {
   HelpRequestProvider,
   type HelpRequestRowFace,
 } from "./HelpRequestControl";
+import { helpRequestCopy } from "./help-request-copy";
 
 /**
  * A help-request row's control, its label and meeting line already in words: the label is the
@@ -83,7 +84,7 @@ export function HelpRequestSection({
   timeZone: string;
 }) {
   return (
-    <HelpRequestProvider>
+    <HelpRequestProvider copy={helpRequestCopy(t)}>
       {children}
       <HandledHelp requests={handled} t={t} locale={locale} timeZone={timeZone} />
     </HelpRequestProvider>

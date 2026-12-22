@@ -3,8 +3,15 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { TONE_PANEL_LG_CLASS } from "@/components/ui/card";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
-import type { OrientationTourCopy } from "@/i18n/orientation-labels";
-import type { StaffTranslator } from "@/i18n/staff-messages";
+
+export type RoleOrientationCardCopy = {
+  heading: string;
+  tryLabel: string;
+  dismiss: string;
+  title: string;
+  desc: string;
+  tryThis: string;
+};
 
 /**
  * A day-one hire's first-visit orientation on Today, for the seasonal hire
@@ -34,13 +41,11 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 export function RoleOrientationCard({
   tourHref,
   dismissAction,
-  tourText,
-  t,
+  copy,
 }: {
   tourHref: string;
   dismissAction: () => Promise<void>;
-  tourText: OrientationTourCopy;
-  t: StaffTranslator;
+  copy: RoleOrientationCardCopy;
 }) {
   return (
     <section
@@ -51,28 +56,26 @@ export function RoleOrientationCard({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <h2 id="role-orientation-heading" className={SECTION_TITLE_CLASS}>
-            {t("shopHome.orientation.heading")}
+            {copy.heading}
           </h2>
-          <p className="mt-4 font-medium">{tourText.title}</p>
-          <p className="mt-1 text-sm text-muted">{tourText.desc}</p>
+          <p className="mt-4 font-medium">{copy.title}</p>
+          <p className="mt-1 text-sm text-muted">{copy.desc}</p>
           <p className="mt-3 text-sm">
-            <span className="font-semibold text-foreground">
-              {t("shopHome.orientation.tryLabel")}
-            </span>{" "}
+            <span className="font-semibold text-foreground">{copy.tryLabel}</span>{" "}
             <Link href={tourHref} className="font-medium text-primary hover:underline">
-              {tourText.tryThis}
+              {copy.tryThis}
             </Link>
           </p>
         </div>
         <form action={dismissAction} className="shrink-0" data-scroll-reset="true">
           <SubmitButton
-            pendingLabel={t("shopHome.orientation.dismiss")}
+            pendingLabel={copy.dismiss}
             className={buttonClass({
               variant: "secondary",
               size: "sm",
             })}
           >
-            {t("shopHome.orientation.dismiss")}
+            {copy.dismiss}
           </SubmitButton>
         </form>
       </div>
@@ -88,30 +91,28 @@ export function RoleOrientationCard({
 export function RoleOrientationLine({
   tourHref,
   dismissAction,
-  tourText,
-  t,
+  copy,
 }: {
   tourHref: string;
   dismissAction: () => Promise<void>;
-  tourText: OrientationTourCopy;
-  t: StaffTranslator;
+  copy: Pick<RoleOrientationCardCopy, "heading" | "dismiss" | "tryThis">;
 }) {
   return (
     // "Got it" is flush: on a phone it wraps to a line of its own and its word lands on the
     // sentence's column, not 12px inside it.
     <div className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted">
       <p className="min-w-0">
-        {t("shopHome.orientation.lineHeading")}{" "}
+        {copy.heading}{" "}
         <Link href={tourHref} className="font-medium text-primary hover:underline">
-          {tourText.tryThis}
+          {copy.tryThis}
         </Link>
       </p>
       <form action={dismissAction} className="shrink-0" data-scroll-reset="true">
         <SubmitButton
-          pendingLabel={t("shopHome.orientation.dismiss")}
+          pendingLabel={copy.dismiss}
           className={buttonClass({ variant: "ghost", size: "sm", flush: true })}
         >
-          {t("shopHome.orientation.dismiss")}
+          {copy.dismiss}
         </SubmitButton>
       </form>
     </div>

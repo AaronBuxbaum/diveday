@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { navigateTo, router } from "@/test/client-navigation";
-import { renderStaff } from "@/test/staff-intl";
 import { ArrivalSearch } from "./ArrivalSearch";
 
 beforeEach(() => navigateTo("/shop/blue-mantis"));
@@ -13,14 +12,17 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-const LABEL = "Find an arriving diver";
+const copy = {
+  label: "Find an arriving diver",
+  placeholder: "Name, email, or booking ID",
+};
 
 describe("ArrivalSearch", () => {
   it("applies a typed query after a short idle period", () => {
     vi.useFakeTimers();
-    renderStaff(<ArrivalSearch query="" />);
+    render(<ArrivalSearch query="" copy={copy} />);
 
-    fireEvent.input(screen.getByRole("searchbox", { name: LABEL }), {
+    fireEvent.input(screen.getByRole("searchbox", { name: copy.label }), {
       target: { value: "not-a-real-diver" },
     });
 
@@ -35,21 +37,21 @@ describe("ArrivalSearch", () => {
   });
 
   it("clears the lookup at once when the box is emptied", () => {
-    renderStaff(<ArrivalSearch query="Nadia" />);
-    fireEvent.input(screen.getByRole("searchbox", { name: LABEL }), { target: { value: "" } });
+    render(<ArrivalSearch query="Nadia" copy={copy} />);
+    fireEvent.input(screen.getByRole("searchbox", { name: copy.label }), { target: { value: "" } });
     expect(router.replace).toHaveBeenLastCalledWith("/shop/blue-mantis", { scroll: false });
   });
 
   /** The arrival lookup opens ready for a name or scanner. */
   it("takes focus on arrival", () => {
-    renderStaff(<ArrivalSearch query="" />);
-    expect(document.activeElement).toBe(screen.getByRole("searchbox", { name: LABEL }));
+    render(<ArrivalSearch query="" copy={copy} />);
+    expect(document.activeElement).toBe(screen.getByRole("searchbox", { name: copy.label }));
   });
   it("leaves focus alone while the booking panel is open", () => {
-    renderStaff(
+    render(
       <>
         <section id="call-panel">Add a booking</section>
-        <ArrivalSearch query="" />
+        <ArrivalSearch query="" copy={copy} />
       </>,
     );
     expect(document.activeElement).toBe(document.body);
@@ -58,7 +60,7 @@ describe("ArrivalSearch", () => {
     const originalUrl = window.location.href;
     window.history.replaceState({}, "", "/shop/blue-mantis?call=1");
     try {
-      renderStaff(<ArrivalSearch query="" />);
+      render(<ArrivalSearch query="" copy={copy} />);
       expect(document.activeElement).toBe(document.body);
     } finally {
       window.history.replaceState({}, "", originalUrl);
@@ -71,7 +73,7 @@ describe("ArrivalSearch", () => {
     document.body.append(link);
     link.focus();
     try {
-      renderStaff(<ArrivalSearch query="" />);
+      render(<ArrivalSearch query="" copy={copy} />);
       expect(document.activeElement).toBe(link);
     } finally {
       link.remove();
@@ -79,7 +81,7 @@ describe("ArrivalSearch", () => {
   });
 
   it("takes over the route heading's default focus on client navigation", () => {
-    const { rerender } = renderStaff(
+    const { rerender } = render(
       <main>
         <h1 tabIndex={-1}>Today</h1>
       </main>,
@@ -88,9 +90,9 @@ describe("ArrivalSearch", () => {
     rerender(
       <main>
         <h1 tabIndex={-1}>Today</h1>
-        <ArrivalSearch query="" />
+        <ArrivalSearch query="" copy={copy} />
       </main>,
     );
-    expect(document.activeElement).toBe(screen.getByRole("searchbox", { name: LABEL }));
+    expect(document.activeElement).toBe(screen.getByRole("searchbox", { name: copy.label }));
   });
 });

@@ -2,20 +2,25 @@
 
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { staffTranslator } from "@/i18n/staff-messages";
 import { rendersFlush } from "@/test/button-flush";
-import { RoleOrientationCard, RoleOrientationLine } from "./RoleOrientationCard";
+import {
+  RoleOrientationCard,
+  type RoleOrientationCardCopy,
+  RoleOrientationLine,
+} from "./RoleOrientationCard";
 
 afterEach(() => {
   cleanup();
 });
 
-const TOUR = {
+const COPY: RoleOrientationCardCopy = {
+  heading: "New here? A few pointers for your role",
+  tryLabel: "Try:",
+  dismiss: "Got it",
   title: "You’re steering the whole shop",
   desc: "Today is your work queue.",
   tryThis: "Open Board to see this week’s departures.",
 };
-const t = staffTranslator("en-US");
 
 const dismissAction = async () => {};
 
@@ -25,8 +30,7 @@ describe("RoleOrientationCard", () => {
       <RoleOrientationCard
         tourHref="/shop/blue-mantis/schedule/board"
         dismissAction={dismissAction}
-        tourText={TOUR}
-        t={t}
+        copy={COPY}
       />,
     );
 
@@ -46,14 +50,13 @@ describe("RoleOrientationCard", () => {
 
 describe("RoleOrientationLine", () => {
   it("keeps the pointer link and the same dismissal in one line, with no card heading", () => {
-    // The busy-day form: no section heading — the queue below
+    // The busy-day form: same copy keys, no section heading — the queue below
     // it is the page's one idea, and this must never out-rank it.
     render(
       <RoleOrientationLine
         tourHref="/shop/blue-mantis/schedule/board"
         dismissAction={dismissAction}
-        tourText={TOUR}
-        t={t}
+        copy={{ heading: COPY.heading, dismiss: COPY.dismiss, tryThis: COPY.tryThis }}
       />,
     );
 

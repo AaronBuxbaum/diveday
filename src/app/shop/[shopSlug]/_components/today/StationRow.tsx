@@ -13,9 +13,13 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 import { nowDate } from "@/lib/time/clock";
 import { crewAwayRowControl } from "./CrewAwayWorkingControl";
 import { helpRequestControl } from "./help-request-row";
-import { PaymentActionControl } from "./PaymentActionControl";
+import { PaymentActionControl, type PaymentActionCopy } from "./PaymentActionControl";
+import { paymentActionCopy } from "./payment-action-copy";
 import { RentalFitKeepControl } from "./RentalFitKeepControl";
-import { ResendConfirmationControl } from "./ResendConfirmationControl";
+import {
+  ResendConfirmationControl,
+  type ResendConfirmationCopy,
+} from "./ResendConfirmationControl";
 import { quietIcon, RowGlyph } from "./row-glyph";
 import { rowKey } from "./row-key";
 import { SpineRow } from "./SpineRow";
@@ -26,7 +30,9 @@ export type RowControls = {
   shopSlug: string;
   shopName: string;
   waiverCopy: WaiverSendCopy;
+  resendCopy: ResendConfirmationCopy;
   offerCopy: OfferSeatCopy;
+  paymentCopy: PaymentActionCopy;
   /** The signed-in staffer: the "working it" tap is never offered about them. */
   readerPersonId?: string;
   t: StaffTranslator;
@@ -43,7 +49,19 @@ export function rowControls(
   return {
     ...base,
     waiverCopy: waiverSendCopy(t),
+    resendCopy: {
+      resending: t("today.resendConfirmation.resending"),
+      confirmationResent: t("today.resendConfirmation.confirmationResent"),
+      confirmationsResent: t("today.resendConfirmation.confirmationsResent"),
+      errors: {
+        invalid: t("today.resendConfirmation.errors.invalid"),
+        noEmail: t("today.resendConfirmation.errors.noEmail"),
+        notConfigured: t("today.resendConfirmation.errors.notConfigured"),
+        failed: t("today.resendConfirmation.errors.failed"),
+      },
+    },
     offerCopy: offerSeatCopy(t),
+    paymentCopy: paymentActionCopy(t),
   };
 }
 
@@ -123,7 +141,11 @@ export function StationRow({
       copy={controls.waiverCopy}
     />
   ) : action.resend ? (
-    <ResendConfirmationControl bookingIds={action.resend.bookingIds} label={action.actionLabel} />
+    <ResendConfirmationControl
+      bookingIds={action.resend.bookingIds}
+      label={action.actionLabel}
+      copy={controls.resendCopy}
+    />
   ) : action.offer ? (
     <OfferSeat
       formId={`offer-seat-${action.offer.tripId}`}
@@ -153,6 +175,7 @@ export function StationRow({
     <PaymentActionControl
       orderId={action.payment.orderId}
       hostedInvoiceUrl={action.payment.hostedInvoiceUrl ?? null}
+      copy={controls.paymentCopy}
     />
   ) : action.agencyCheck && action.agencyCheck.cards.length > 0 ? (
     // **"Check with SSI" beside a card still waiting for its check**

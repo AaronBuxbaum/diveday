@@ -20,9 +20,21 @@ export function TodayFirstBookable({
     <FirstBookableCard
       scheduleUrl={publicScheduleUrl}
       scheduleHref={publicSchedulePath(shopSlug)}
-      title={created}
-      seriesCount={seriesCount}
-      t={t}
+      copy={{
+        heading: t("shopHome.firstBookable.heading"),
+        body:
+          seriesCount > 1
+            ? t("shopHome.firstBookable.bodySeries", {
+                title: created,
+                count: seriesCount,
+              })
+            : t("shopHome.firstBookable.body", { title: created }),
+        linkLabel: t("shopHome.firstBookable.linkLabel"),
+        copy: t("shopHome.firstRun.scheduleCopy"),
+        copied: t("words.did.copied"),
+        copyFailed: t("shopHome.firstRun.scheduleCopyFailed"),
+        viewAsDiver: t("shopHome.firstBookable.viewAsDiver"),
+      }}
     />
   );
 }

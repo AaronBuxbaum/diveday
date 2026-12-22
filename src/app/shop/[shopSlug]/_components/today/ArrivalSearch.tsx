@@ -5,15 +5,19 @@ import { QueryForm } from "@/components/ui/QueryForm";
 import { SearchField } from "@/components/ui/search-field";
 import { useDebouncedCall } from "@/components/use-debounced-call";
 import { useHydrated } from "@/components/use-hydrated";
-import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { SHOP_MAIN_ID } from "../RouteFocus";
 
 /**
  * **Today's arrival lookup**: "which boat is this diver on?", for the staffer at the desk with
  * somebody in front of them and no idea which departure they booked.
  */
-export function ArrivalSearch({ query }: { query: string }) {
-  const t = useStaffTranslations();
+export function ArrivalSearch({
+  query,
+  copy,
+}: {
+  query: string;
+  copy: { label: string; placeholder: string };
+}) {
   const searchRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const search = useDebouncedCall(300);
@@ -55,9 +59,9 @@ export function ArrivalSearch({ query }: { query: string }) {
         ref={searchRef}
         id="arrival-search"
         name="q"
-        label={t("shopHome.arrivals.label")}
+        label={copy.label}
         defaultValue={query}
-        placeholder={t("shopHome.arrivals.placeholder")}
+        placeholder={copy.placeholder}
         onInput={applySearchOnInput}
         // The e2e suite waits on this before relying on clear-to-apply — the
         // deterministic signal that the handler above is live.

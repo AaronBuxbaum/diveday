@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { InvoiceResendState } from "@/app/actions/invoice-resend-types";
 
@@ -9,8 +9,7 @@ vi.mock("@/app/actions/invoices", () => ({
 }));
 
 import { resendInvoiceAction } from "@/app/actions/invoices";
-import { renderStaff } from "@/test/staff-intl";
-import { PaymentActionControl } from "./PaymentActionControl";
+import { PaymentActionControl, type PaymentActionCopy } from "./PaymentActionControl";
 
 const mockResend = vi.mocked(resendInvoiceAction);
 
@@ -19,9 +18,9 @@ afterEach(() => {
   mockResend.mockReset();
 });
 
-const WORDS = {
+const COPY: PaymentActionCopy = {
   copyLink: "Copy payment link",
-  linkCopied: "Link copied",
+  linkCopied: "Link copied.",
   copyFailed: "Couldn’t copy. Copy it from the invoice instead.",
   resendInvoice: "Resend invoice",
   resending: "Resending…",
@@ -49,48 +48,50 @@ function mockClipboard() {
 
 describe("PaymentActionControl", () => {
   it("only offers to copy a link when the booking's invoice actually has one", () => {
-    const { rerender } = renderStaff(
+    const { rerender } = render(
       <PaymentActionControl
         orderId="order-1"
         hostedInvoiceUrl="https://invoice.stripe.com/i/acct_1/in_1"
+        copy={COPY}
       />,
     );
-    expect(screen.getByRole("button", { name: WORDS.copyLink })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: COPY.copyLink })).toBeInTheDocument();
 
-    rerender(<PaymentActionControl orderId="order-1" hostedInvoiceUrl={null} />);
-    expect(screen.queryByRole("button", { name: WORDS.copyLink })).toBeNull();
+    rerender(<PaymentActionControl orderId="order-1" hostedInvoiceUrl={null} copy={COPY} />);
+    expect(screen.queryByRole("button", { name: COPY.copyLink })).toBeNull();
     // Resend invoice stays available either way — a hosted link may not exist
     // yet even though the invoice itself does.
-    expect(screen.getByRole("button", { name: WORDS.resendInvoice })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: COPY.resendInvoice })).toBeInTheDocument();
   });
 
   it("copies the diver's hosted payment link to the clipboard", async () => {
     const writeText = mockClipboard();
-    renderStaff(
+    render(
       <PaymentActionControl
         orderId="order-1"
         hostedInvoiceUrl="https://invoice.stripe.com/i/acct_1/in_1"
+        copy={COPY}
       />,
     );
 
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: WORDS.copyLink }));
+      fireEvent.click(screen.getByRole("button", { name: COPY.copyLink }));
     });
 
     expect(writeText).toHaveBeenCalledWith("https://invoice.stripe.com/i/acct_1/in_1");
-    expect(screen.getByText(WORDS.linkCopied)).toBeInTheDocument();
+    expect(screen.getByText(COPY.linkCopied)).toBeInTheDocument();
   });
 
   it("resends the invoice in place and reports success", async () => {
     mockResend.mockResolvedValue({ status: "sent" } satisfies InvoiceResendState);
-    renderStaff(<PaymentActionControl orderId="order-1" hostedInvoiceUrl={null} />);
+    render(<PaymentActionControl orderId="order-1" hostedInvoiceUrl={null} copy={COPY} />);
 
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: WORDS.resendInvoice }));
+      fireEvent.click(screen.getByRole("button", { name: COPY.resendInvoice }));
     });
 
     expect(mockResend).toHaveBeenCalledWith({ status: "idle" }, expect.any(FormData));
-    expect(screen.getByRole("status")).toHaveTextContent(WORDS.invoiceResent);
+    expect(screen.getByRole("status")).toHaveTextContent(COPY.invoiceResent);
   });
 
   it("surfaces a worded error — never a silent failure — when the resend can't go out", async () => {
@@ -98,13 +99,13 @@ describe("PaymentActionControl", () => {
       status: "error",
       reason: "failed",
     } satisfies InvoiceResendState);
-    renderStaff(<PaymentActionControl orderId="order-1" hostedInvoiceUrl={null} />);
+    render(<PaymentActionControl orderId="order-1" hostedInvoiceUrl={null} copy={COPY} />);
 
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: WORDS.resendInvoice }));
+      fireEvent.click(screen.getByRole("button", { name: COPY.resendInvoice }));
     });
 
-    expect(screen.getByRole("status")).toHaveTextContent(WORDS.errors.failed);
+    expect(screen.getByRole("status")).toHaveTextContent(COPY.errors.failed);
   });
 
   it("tells staff payments aren't connected instead of pretending the resend worked", async () => {
@@ -112,12 +113,12 @@ describe("PaymentActionControl", () => {
       status: "error",
       reason: "not_configured",
     } satisfies InvoiceResendState);
-    renderStaff(<PaymentActionControl orderId="order-1" hostedInvoiceUrl={null} />);
+    render(<PaymentActionControl orderId="order-1" hostedInvoiceUrl={null} copy={COPY} />);
 
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: WORDS.resendInvoice }));
+      fireEvent.click(screen.getByRole("button", { name: COPY.resendInvoice }));
     });
 
-    expect(screen.getByRole("status")).toHaveTextContent(WORDS.errors.notConfigured);
+    expect(screen.getByRole("status")).toHaveTextContent(COPY.errors.notConfigured);
   });
 });

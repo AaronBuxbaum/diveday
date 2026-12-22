@@ -2,22 +2,26 @@
 
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { staffTranslator } from "@/i18n/staff-messages";
 import { FirstBookableCard } from "./FirstBookableCard";
 
 afterEach(cleanup);
 
-const HEADING = "Your shop is bookable";
-const VIEW_AS_DIVER = "See it the way your divers will";
+const COPY = {
+  heading: "Two-Tank Reef is on the board",
+  body: "Divers can book it now.",
+  linkLabel: "Your public schedule",
+  copy: "Copy link",
+  copied: "Copied",
+  copyFailed: "Couldn’t copy",
+  viewAsDiver: "See it the way your divers will",
+};
 
 function renderCard() {
   return render(
     <FirstBookableCard
       scheduleUrl="https://diveday.example/s/blue-mantis"
       scheduleHref="/s/blue-mantis"
-      title="Two-Tank Reef"
-      seriesCount={1}
-      t={staffTranslator("en-US")}
+      copy={COPY}
     />,
   );
 }
@@ -26,7 +30,7 @@ describe("the first-bookable card", () => {
   /** **It stands off the spine by the spine's own gap**. */
   it("leaves the spine's 40px under it", () => {
     renderCard();
-    const card = screen.getByRole("region", { name: HEADING });
+    const card = screen.getByRole("region", { name: COPY.heading });
     expect(card).toHaveClass("mb-10");
     expect(card).not.toHaveClass("mb-6");
   });
@@ -34,7 +38,7 @@ describe("the first-bookable card", () => {
   /** **The way to the public page is a thumb's target without being a taller line**. */
   it("gives the view-as-diver link a 44px target on a 20px line", () => {
     renderCard();
-    const link = screen.getByRole("link", { name: VIEW_AS_DIVER });
+    const link = screen.getByRole("link", { name: COPY.viewAsDiver });
     expect(link).toHaveAttribute("href", "/s/blue-mantis");
     expect(link).toHaveClass("inline-flex", "min-h-11", "items-center");
     expect(link.parentElement).toHaveClass("flex", "h-5", "items-center");
@@ -43,7 +47,7 @@ describe("the first-bookable card", () => {
   /** **Its focus ring clears the link panel above it**. */
   it("stands the link's line far enough off the panel for its ring", () => {
     renderCard();
-    const line = screen.getByRole("link", { name: VIEW_AS_DIVER }).parentElement;
+    const line = screen.getByRole("link", { name: COPY.viewAsDiver }).parentElement;
     expect(line).toHaveClass("mt-5");
     expect(line).not.toHaveClass("mt-3");
   });

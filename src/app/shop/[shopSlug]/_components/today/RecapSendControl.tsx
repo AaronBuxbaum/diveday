@@ -4,7 +4,6 @@ import { useState } from "react";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { useInterval } from "@/components/use-interval";
-import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { MINUTE_MS } from "@/lib/time/clock";
 
 function remainingLabel(remainingMs: number, lessThanMinute: string): string {
@@ -16,6 +15,21 @@ function remainingLabel(remainingMs: number, lessThanMinute: string): string {
   return `${hours}h ${String(rest).padStart(2, "0")}m`;
 }
 
+export type RecapSendControlCopy = {
+  waiting: string;
+  due: string;
+  paused: string;
+  failed: string;
+  noScheduledReturn: string;
+  send: string;
+  sending: string;
+  pause: string;
+  pausing: string;
+  unpause: string;
+  unpausing: string;
+  lessThanMinute: string;
+};
+
 export function RecapSendControl({
   sendAction,
   togglePauseAction,
@@ -25,6 +39,7 @@ export function RecapSendControl({
   failed,
   nowMs,
   autoSendAtLabel,
+  copy,
 }: {
   sendAction: (formData: FormData) => void;
   togglePauseAction: (formData: FormData) => void;
@@ -36,9 +51,8 @@ export function RecapSendControl({
   nowMs: number;
   /** The exact scheduled instant shown when staff hover the live duration. */
   autoSendAtLabel?: string;
+  copy: RecapSendControlCopy;
 }) {
-  const t = useStaffTranslations();
-  const waiting = t.raw("closeout.recap.waiting") as string;
   const dueAtMs = autoSendAt ? Date.parse(autoSendAt) : null;
   const [currentMs, setCurrentMs] = useState(nowMs);
   const remainingMs = dueAtMs !== null ? dueAtMs - currentMs : null;
@@ -48,18 +62,18 @@ export function RecapSendControl({
   let statusText: string;
   let isFailed = false;
   if (!autoSendAt || dueAtMs === null) {
-    statusText = t("closeout.recap.noScheduledReturn");
+    statusText = copy.noScheduledReturn;
   } else if (failed) {
-    statusText = t("closeout.recap.failed");
+    statusText = copy.failed;
     isFailed = true;
   } else if (paused) {
-    statusText = t("closeout.recap.paused");
+    statusText = copy.paused;
   } else if (remainingMs !== null && remainingMs <= 0) {
-    statusText = t("closeout.recap.due");
+    statusText = copy.due;
   } else if (remainingMs !== null) {
-    statusText = waiting;
+    statusText = copy.waiting;
   } else {
-    statusText = t("closeout.recap.noScheduledReturn");
+    statusText = copy.noScheduledReturn;
   }
 
   const canTogglePause = autoSendAt !== null;
@@ -70,13 +84,13 @@ export function RecapSendControl({
         aria-live="polite"
         className={`text-sm ${isFailed ? "font-medium text-danger" : "text-muted"}`}
       >
-        {statusText === waiting && remainingMs !== null ? (
+        {statusText === copy.waiting && remainingMs !== null ? (
           <>
-            {waiting.split("{remaining}")[0]}
+            {copy.waiting.split("{remaining}")[0]}
             <span title={autoSendAtLabel} className="whitespace-nowrap">
-              {remainingLabel(remainingMs, t("closeout.recap.lessThanMinute"))}
+              {remainingLabel(remainingMs, copy.lessThanMinute)}
             </span>
-            {waiting.split("{remaining}").slice(1).join("{remaining}")}
+            {copy.waiting.split("{remaining}").slice(1).join("{remaining}")}
           </>
         ) : (
           statusText
@@ -88,20 +102,20 @@ export function RecapSendControl({
             <input type="hidden" name="tripId" value={tripId} />
             <input type="hidden" name="paused" value={paused ? "false" : "true"} />
             <SubmitButton
-              pendingLabel={paused ? t("closeout.recap.unpausing") : t("closeout.recap.pausing")}
+              pendingLabel={paused ? copy.unpausing : copy.pausing}
               className={buttonClass({ variant: "ghost", size: "sm" })}
             >
-              {paused ? t("closeout.recap.unpause") : t("closeout.recap.pause")}
+              {paused ? copy.unpause : copy.pause}
             </SubmitButton>
           </form>
         )}
         <form action={sendAction}>
           <input type="hidden" name="tripId" value={tripId} />
           <SubmitButton
-            pendingLabel={t("closeout.recap.sending")}
+            pendingLabel={copy.sending}
             className={buttonClass({ variant: "secondary", size: "sm" })}
           >
-            {t("closeout.recap.send")}
+            {copy.send}
           </SubmitButton>
         </form>
       </div>
