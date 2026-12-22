@@ -93,7 +93,7 @@ Holds the one door to Stripe over production `src` (`.ts`, `.tsx`, tests exclude
 
 ## cronGate
 
-Holds every cron route (`src/app/api/cron/**/route.ts`) behind the shared gate. It refuses an export in a route that calls neither `cronRoute(...)` (`src/features/platform/cron-route.ts`) nor `requireCronSecret(...)` (`src/features/platform/cron-auth.ts`), and any string, template chunk, identifier or member name that spells `authorization` in any case: the gate compares the bearer secret in constant time, and two routes once compared the header with `!==` and leaked the secret's length. A route file that exports nothing is not read for the first part. Tests: `scripts/lint-rules/cronGate.test.mjs`.
+Holds every cron route (`src/app/api/cron/**/route.ts`) behind the shared gate. It refuses an export in a route that never calls `cronRoute(...)` (`src/features/platform/cron-route.ts`), and any string, template chunk, identifier or member name that spells `authorization` in any case: the gate compares the bearer secret in constant time, and two routes once compared the header with `!==` and leaked the secret's length. A route file that exports nothing is not read for the first part. Tests: `scripts/lint-rules/cronGate.test.mjs`.
 
 ## medicalAlertsHand
 

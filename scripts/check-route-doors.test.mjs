@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { compareDoors, DOORS, handlersWithNoDoor } from "./check-route-doors.mjs";
+import {
+  DOORS,
+  handlersWithNoDoor,
+  PUBLIC_HANDLERS,
+  publicRouteProblems,
+} from "./check-route-doors.mjs";
 
 const door = 'import { tokenRoute } from "@/features/platform/token-route";\n';
 
@@ -56,14 +61,53 @@ export const DELETE = POST;
   });
 });
 
-describe("compareDoors", () => {
-  it("refuses a new route with no door and a banked route that gains one", () => {
-    const refused = compareDoors({ "a/route.ts": 1, "b/route.ts": 2 }, { "b/route.ts": 1 });
-    expect(refused).toHaveLength(2);
-    expect(refused[0]).toMatch(/^a\/route\.ts: 1 handler\(s\) with no door, 0 banked/);
+describe("publicRouteProblems", () => {
+  const listed = ["GET src/app/open/route.ts"];
+  const open = (reason, method = "GET") =>
+    `import { publicRoute } from "@/features/platform/public-route";
+export const ${method} = publicRoute({ openBecause: ${reason}, run });
+`;
+  const check = (file, source, list = listed) => publicRouteProblems({ [file]: source }, list);
+
+  it("holds the list at its size, so one more public handler edits this answer", () => {
+    expect(PUBLIC_HANDLERS).toHaveLength(6);
   });
 
-  it("lets a banked route stand", () => {
-    expect(compareDoors({ "b/route.ts": 1 }, { "b/route.ts": 1 })).toEqual([]);
+  it("accepts a listed handler that says why it is open", () => {
+    expect(check("src/app/open/route.ts", open('"every crawler reads it"'))).toEqual([]);
+  });
+
+  it("refuses a public handler that is not on the list, by file and by method", () => {
+    const why = '"every crawler reads it"';
+    expect(check("src/app/new/route.ts", open(why), [])).toEqual([
+      expect.stringMatching(/^GET src\/app\/new\/route\.ts: .*not on the list/),
+    ]);
+    const both = `${open(why)}export const POST = publicRoute({ openBecause: ${why}, run });\n`;
+    expect(check("src/app/open/route.ts", both)).toEqual([
+      expect.stringMatching(/^POST src\/app\/open\/route\.ts: .*not on the list/),
+    ]);
+  });
+
+  it.each(['""', '"  "', "reason", "`${why}`"])("refuses the reason %s", (reason) => {
+    expect(check("src/app/open/route.ts", open(reason))).toEqual([
+      expect.stringContaining("openBecause"),
+    ]);
+  });
+
+  it.each([
+    "src/app/shop/route.ts",
+    "src/app/shop/[shopSlug]/reports/card/route.tsx",
+    "src/app/(staff)/shop/[shopSlug]/x/route.ts",
+    "src/app/api/cron/usage/route.ts",
+  ])("refuses %s even when it is listed", (file) => {
+    expect(check(file, open('"it is fine"'), [`GET ${file}`])).toEqual([
+      expect.stringContaining("never open to everyone"),
+    ]);
+  });
+
+  it("refuses a listed handler that is no longer public", () => {
+    expect(check("src/app/other/route.ts", door)).toEqual([
+      expect.stringMatching(/^GET src\/app\/open\/route\.ts: .*Take it off/),
+    ]);
   });
 });

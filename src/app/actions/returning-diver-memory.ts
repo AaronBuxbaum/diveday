@@ -49,7 +49,7 @@ async function resolveScopeShopId(
 
 /** The server clock is authoritative for the local memory's 30-day deadline. */
 export const getReturningDiverServerTime = defineTokenAnswer({
-  door: publicDoor(z.void()),
+  door: publicDoor(z.void(), { limits: "nothing-to-guard" }),
   run: async (): Promise<number> => nowDate().getTime(),
 });
 
@@ -58,10 +58,10 @@ const scopeArgument = z.custom<ReturningDiverMemoryScope>();
 
 /** Resolve opt-in receipts from opaque, shop-scoped tab slots; identity stays server-bound. */
 export const prepareReturningDiverMemories = defineTokenAnswer({
-  door: {
-    ...publicDoor(z.tuple([scopeArgument, z.custom<DeviceSlots>()])),
+  door: publicDoor(z.tuple([scopeArgument, z.custom<DeviceSlots>()]), {
+    limits: "nothing-to-guard",
     unnamed: () => go("/"),
-  },
+  }),
   closed: () => [],
   run: async ([scope, slots]): Promise<
     Array<{
@@ -118,12 +118,10 @@ export const prepareReturningDiverMemories = defineTokenAnswer({
 
 /** Called only after the browser confirms its shop-scoped localStorage write. */
 export const acknowledgeReturningDiverMemory = defineTokenAnswer({
-  door: {
-    ...publicDoor(
-      z.tuple([scopeArgument, z.custom<string>(), z.custom<string>(), z.custom<string | null>()]),
-    ),
-    unnamed: () => go("/"),
-  },
+  door: publicDoor(
+    z.tuple([scopeArgument, z.custom<string>(), z.custom<string>(), z.custom<string | null>()]),
+    { limits: "nothing-to-guard", unnamed: () => go("/") },
+  ),
   closed: () => false,
   run: async ([scope, deviceToken, expectedReceiptId, deviceGeneration]): Promise<boolean> => {
     if (
@@ -150,17 +148,15 @@ export const acknowledgeReturningDiverMemory = defineTokenAnswer({
 
 /** A receipt row supplies the shop binding; callers cannot select a shop. */
 export const revokeClearedReturningDiverReceipt = defineTokenAnswer({
-  door: {
-    ...publicDoor(
-      z.tuple([
-        z.string().regex(SHOP_SLUG_SHAPE),
-        z.string().regex(RETURNING_DIVER_DEVICE_TOKEN_PATTERN),
-        deviceGeneration.nullable(),
-        deviceGeneration,
-      ]),
-    ),
-    unnamed: () => go("/"),
-  },
+  door: publicDoor(
+    z.tuple([
+      z.string().regex(SHOP_SLUG_SHAPE),
+      z.string().regex(RETURNING_DIVER_DEVICE_TOKEN_PATTERN),
+      deviceGeneration.nullable(),
+      deviceGeneration,
+    ]),
+    { limits: "nothing-to-guard", unnamed: () => go("/") },
+  ),
   closed: () => false,
   run: async ([shopSlug, deviceToken, previousDeviceGeneration, nextDeviceGeneration]) => {
     try {

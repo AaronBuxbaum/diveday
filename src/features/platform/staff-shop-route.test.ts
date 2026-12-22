@@ -92,6 +92,44 @@ describe("staffShopRoute", () => {
     expect(run).not.toHaveBeenCalled();
   });
 
+  it("sends a staffer without the capability to the notice, inside the session's shop", async () => {
+    vi.mocked(canPerson).mockResolvedValue(false);
+    const onToday = staffShopRoute({
+      allow: "viewShopReports",
+      refusal: { notice: "reports-not-authorized" },
+      run,
+    });
+    const onSettings = staffShopRoute({
+      allow: "managePaymentSettings",
+      refusal: { notice: "not-authorized", landing: ["settings"] },
+      run,
+    });
+
+    expect(await redirectedTo(() => call(onToday))).toBe(
+      "/shop/blue-mantis?notice=reports-not-authorized",
+    );
+    expect(await redirectedTo(() => call(onSettings))).toBe(
+      "/shop/blue-mantis/settings?notice=not-authorized",
+    );
+    expect(run).not.toHaveBeenCalled();
+    vi.mocked(canPerson).mockResolvedValue(true);
+  });
+
+  it("takes the session's shop when the route says its URL names none", async () => {
+    const route = staffShopRoute<Record<never, never>>({ shopFrom: "session", run });
+    const open = () => route(new Request("http://localhost/shop"), { params: Promise.resolve({}) });
+
+    expect((await open()).status).toBe(200);
+    expect(run).toHaveBeenCalledWith(
+      expect.objectContaining({ shop: { id: "shop-1", slug: "blue-mantis" } }),
+    );
+    vi.mocked(getShopById).mockResolvedValueOnce(null);
+    expect((await open()).status).toBe(404);
+    signOutAtFakeGate();
+    expect(await redirectedTo(open)).toBe("/sign-in");
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
   it("asks no capability when the route declares none", async () => {
     const route = staffShopRoute({ run });
 

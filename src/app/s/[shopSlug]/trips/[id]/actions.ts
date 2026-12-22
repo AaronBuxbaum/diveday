@@ -20,7 +20,7 @@ import { defineTokenAnswer, go, leave, publicDoor } from "@/features/platform/to
 import { recordShopMilestone } from "@/features/reports/founder-metrics";
 import { diverTranslator } from "@/i18n/messages";
 import { tripRequirementList } from "@/i18n/readiness-labels";
-import { requestFirstHandLocale, requestLocale } from "@/i18n/request";
+import { requestFirstHandLocale, requestLocale, requestTranslator } from "@/i18n/request";
 import { parsePartyTypes } from "@/lib/bookings/participant-types";
 import {
   declarationWithinPersonBudget,
@@ -31,8 +31,7 @@ import {
 import { publicAppUrl } from "@/lib/messages/notifications";
 import { diverEmailSchema } from "@/lib/people/person-fields";
 import { trackEvent } from "@/lib/platform/analytics";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
-import { clientIp } from "@/lib/platform/request-ip";
+import { RATE_LIMITS } from "@/lib/platform/rate-limit";
 import { publicTripPath } from "@/lib/public-site/public-routes";
 import { partnerFromReferralCookie, REFERRAL_COOKIE } from "@/lib/public-site/referrals";
 import { nowDate } from "@/lib/time/clock";
@@ -79,9 +78,6 @@ const tripRefSchema = z.object({
   embed: z.boolean().optional(),
 });
 
-/** The trip page's door: nothing to verify, the bound trip is looked up by each action. */
-const tripDoor = publicDoor(tripRefSchema);
-
 /**
  * What a failed booking submit hands back, so the form re-renders in place with everything still
  * typed. Success never returns: it redirects to the confirmation or Stripe.
@@ -96,7 +92,10 @@ export type BookingFormState = {
  * Server Component render after validation fails.
  */
 export const bookSpot = defineTokenAnswer({
-  door: tripDoor,
+  door: publicDoor(tripRefSchema, {
+    limits: [{ bucket: "booking", config: RATE_LIMITS.booking, per: "address" }],
+    limited: async () => ({ error: (await requestTranslator()).t("common.rateLimited") }),
+  }),
   takes: "state",
   run: async (
     { shopSlug, tripId, embed },
@@ -105,7 +104,6 @@ export const bookSpot = defineTokenAnswer({
   ): Promise<BookingFormState> => {
     const locale = await requestLocale();
     const t = diverTranslator(locale);
-    const ip = await clientIp();
     const {
       optedIn: rememberBooker,
       deviceToken,
@@ -163,10 +161,6 @@ export const bookSpot = defineTokenAnswer({
       payAtBooking,
       now: nowDate(),
     });
-
-    if (!(await checkRateLimit(rateLimitKey("booking", ip), RATE_LIMITS.booking)).allowed) {
-      return { error: t(ERROR_MESSAGE_KEYS.rate_limited) };
-    }
 
     // The partner whose link brought this visitor, read from the edge's cookie rather than a form
     // field the page could set. One cookie covers all of `/s/`, so it is matched against this shop:
@@ -400,7 +394,10 @@ export const bookSpot = defineTokenAnswer({
 
 /** Join a full departure's wait list. */
 export const joinWaitlist = defineTokenAnswer({
-  door: tripDoor,
+  door: publicDoor(tripRefSchema, {
+    limits: [{ bucket: "waitlist", config: RATE_LIMITS.waitlistJoin, per: "address" }],
+    limited: async () => ({ error: (await requestTranslator()).t("common.rateLimited") }),
+  }),
   takes: "state",
   run: async (
     { shopSlug, tripId, embed },
@@ -409,10 +406,6 @@ export const joinWaitlist = defineTokenAnswer({
   ): Promise<BookingFormState> => {
     const t = diverTranslator(await requestLocale());
     const refused = (code: ErrorCode): BookingFormState => ({ error: t(ERROR_MESSAGE_KEYS[code]) });
-    const ip = await clientIp();
-    if (!(await checkRateLimit(rateLimitKey("waitlist", ip), RATE_LIMITS.waitlistJoin)).allowed) {
-      return refused("rate_limited");
-    }
     const joiner = parseForm(waitlistForm, formData);
     // Measured as the booking form measures them, so a mistake points at its own box.
     const lead = validateBookingParty(
@@ -479,19 +472,16 @@ export const joinWaitlist = defineTokenAnswer({
  * H-20260906-diveday-fill-already-knows), sent from the lead-email blur.
  */
 export const offerHandoff = defineTokenAnswer({
-  door: publicDoor(z.tuple([tripRefSchema, z.unknown()])),
+  // Reachable by anyone, so bounded per IP: otherwise a way to make a shop mail a person on demand.
+  door: publicDoor(z.tuple([tripRefSchema.extend({ tripId: z.uuid() }), diverEmailSchema]), {
+    limits: [
+      { bucket: "booking-handoff-offer", config: RATE_LIMITS.capabilityAction, per: "address" },
+    ],
+    limited: () => {},
+    unnamed: () => go("/"),
+  }),
+  closed: () => {},
   run: async ([{ shopSlug, tripId }, email]): Promise<void> => {
-    const parsed = z
-      .object({ email: diverEmailSchema, tripId: z.uuid() })
-      .safeParse({ email, tripId });
-    if (!parsed.success) return;
-    // Reachable by anyone, so bounded per IP: otherwise a way to make a shop mail a person on demand.
-    const ip = await clientIp();
-    const limit = await checkRateLimit(
-      rateLimitKey("booking-handoff-offer", ip),
-      RATE_LIMITS.capabilityAction,
-    );
-    if (!limit.allowed) return;
     const origin = publicAppUrl();
     const locale = await requestLocale();
     // Off the request path, so a known address answers no slower than an unknown one.
@@ -502,8 +492,8 @@ export const offerHandoff = defineTokenAnswer({
         if (!shop) return;
         await offerBookingHandoffByEmail(db, {
           shopId: shop.id,
-          tripId: parsed.data.tripId,
-          email: parsed.data.email,
+          tripId,
+          email,
           origin,
           requestLocale: locale,
         });
