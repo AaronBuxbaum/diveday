@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Browser, Page } from "@playwright/test";
 import { weekStartOf } from "@/lib/crew-and-boats/week-board";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, makeActivitySafe, signedInAs, signedInAsOwner, test } from "./fixtures";
@@ -276,13 +276,19 @@ test.describe("a crew member asks to work a short-handed departure", () => {
 test.describe("a rostered captain can't make it", () => {
   signedInAs("captain");
 
-  test("their word reaches the owner, who swaps in the instructor who asked", async ({
-    page,
-    browser,
-    workerBaseURL,
-    staffStorageState,
-  }) => {
-    test.setTimeout(90_000);
+  type Crewing = {
+    page: Page;
+    browser: Browser;
+    workerBaseURL: string;
+    staffStorageState: (role: "owner" | "instructor") => Promise<string>;
+  };
+
+  /** Sal asks off, Marcus asks on, the owner approves Marcus; ends on the trip's crew. */
+  async function askOffAndApprove(
+    { page, browser, workerBaseURL, staffStorageState }: Crewing,
+    job: "roleCrew" | "roleCaptain",
+    after: (owner: Page, title: string) => Promise<void>,
+  ) {
     const title = `Swap Charter ${e2eNow().getTime()}`;
     const day = daysFromNow(2);
     const signedIn = async (role: "owner" | "instructor") => {
@@ -302,6 +308,11 @@ test.describe("a rostered captain can't make it", () => {
       await expect(owner.page.getByLabel("Assign crew")).toHaveAttribute("data-hydrated", "true");
       await selectCrewByName(owner.page, "Sal Moretti");
       await expect(owner.page.getByRole("button", { name: "Unassign Sal Moretti" })).toBeVisible();
+      const salsJob = owner.page.getByRole("combobox", {
+        name: t("trips.crew.roleAria", { name: "Sal Moretti" }),
+      });
+      await salsJob.selectOption({ label: t(`trips.crew.${job}`) });
+      await expect(salsJob).toBeEnabled();
 
       await page.goto("/shop/blue-mantis");
       await page.getByRole("button", { name: `Can’t make ${title}` }).click();
@@ -319,20 +330,56 @@ test.describe("a rostered captain can't make it", () => {
       await expect(owner.page.getByText(/1 boat needs cover$/)).toBeVisible();
       await owner.page.goto(`${STAFFING}?week=${weekStartOf(day)}`);
       await expect(owner.page.getByText("Sal Moretti can’t make it").first()).toBeVisible();
-      await expect(owner.page.getByText("Takes Sal Moretti’s place").first()).toBeVisible();
-      await owner.page.getByRole("button", { name: "Approve" }).first().click();
-      await expect(owner.page.getByText(t("staffing.notice.requestSwapped"))).toBeVisible();
-
-      await owner.page.goto(tripPath);
-      await openTripAboutRow(owner.page, "Crew");
-      await expect(owner.page.getByRole("button", { name: /^Unassign / })).toHaveCount(1);
-      await expect(owner.page.getByRole("button", { name: "Unassign Sal Moretti" })).toHaveCount(0);
-      await page.goto("/shop/blue-mantis");
-      await expect(page.getByRole("button", { name: `I can make ${title}` })).toHaveCount(0);
+      await after(owner.page, title);
     } finally {
       await owner.context.close();
       await instructor.context.close();
     }
+  }
+
+  const takesSalsPlace = t("staffing.week.requestSwaps", { person: "Sal Moretti" });
+
+  test("their word reaches the owner, who swaps in the instructor who asked", async ({
+    page,
+    browser,
+    workerBaseURL,
+    staffStorageState,
+  }) => {
+    test.setTimeout(90_000);
+    const crewing = { page, browser, workerBaseURL, staffStorageState };
+    await askOffAndApprove(crewing, "roleCrew", async (owner, title) => {
+      await expect(owner.getByText(takesSalsPlace).first()).toBeVisible();
+      await owner.getByRole("button", { name: "Approve" }).first().click();
+      await expect(owner.getByText(t("staffing.notice.requestSwapped"))).toBeVisible();
+
+      await owner.goto(await tripPathByTitle(owner, "blue-mantis", title));
+      await openTripAboutRow(owner, "Crew");
+      await expect(owner.getByRole("button", { name: /^Unassign / })).toHaveCount(1);
+      await expect(owner.getByRole("button", { name: "Unassign Sal Moretti" })).toHaveCount(0);
+      await page.goto("/shop/blue-mantis");
+      await expect(page.getByRole("button", { name: `I can make ${title}` })).toHaveCount(0);
+    });
+  });
+
+  test("an instructor who is no captain joins the boat, and it still needs cover", async ({
+    page,
+    browser,
+    workerBaseURL,
+    staffStorageState,
+  }) => {
+    test.setTimeout(90_000);
+    const crewing = { page, browser, workerBaseURL, staffStorageState };
+    await askOffAndApprove(crewing, "roleCaptain", async (owner, title) => {
+      await expect(owner.getByText(takesSalsPlace)).toHaveCount(0);
+      await owner.getByRole("button", { name: "Approve" }).first().click();
+      await expect(owner.getByText(t("staffing.notice.requestApproved"))).toBeVisible();
+      await expect(owner.getByText("Sal Moretti can’t make it").first()).toBeVisible();
+
+      await owner.goto(await tripPathByTitle(owner, "blue-mantis", title));
+      await openTripAboutRow(owner, "Crew");
+      await expect(owner.getByRole("button", { name: /^Unassign / })).toHaveCount(2);
+      await expect(owner.getByText(t("trips.crew.coverWarning"))).toBeVisible();
+    });
   });
 });
 
