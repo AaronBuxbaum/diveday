@@ -267,7 +267,6 @@ export function ReadyBookedHeader({
   t,
   dateActions,
   ticket,
-  children,
 }: {
   facts: MastheadFacts;
   /** The name the booking greets, already resolved (a held identity greets the name it booked as). */
@@ -283,8 +282,6 @@ export function ReadyBookedHeader({
   now: Date;
   t: DiverTranslator;
   dateActions?: ReactNode;
-  /** Anything that belongs under the card and above the thread. */
-  children?: ReactNode;
 }) {
   const firstName = firstNameOf(greetingName, t("ready.namelessFallback"));
   const sightingLine = ticket
@@ -348,7 +345,6 @@ export function ReadyBookedHeader({
         ) : null}
       </EarnedMoment>
       <MastheadDoors facts={facts} t={t} />
-      {children}
     </header>
   );
 }

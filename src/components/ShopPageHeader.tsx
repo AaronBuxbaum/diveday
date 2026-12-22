@@ -33,15 +33,12 @@ const EYEBROW_TAP_TARGET = tapTargetOverhangClass.up.target;
 export function EyebrowBackLink({
   href,
   children,
-  className = "",
 }: {
   href: string;
   children: ReactNode;
-  /** Layout classes land on the wrapper, which is what the parent lays out; on the link they do nothing. */
-  className?: string;
 }) {
   return (
-    <span className={`${EYEBROW_TAP_WRAPPER} ${className}`.trim()}>
+    <span className={EYEBROW_TAP_WRAPPER}>
       <Link
         href={href}
         className={`${EYEBROW_TAP_TARGET} ${EYEBROW_SHAPE} text-primary hover:underline`}
