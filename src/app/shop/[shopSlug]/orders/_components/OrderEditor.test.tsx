@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { keptTypedKey } from "@/components/kept-typed-scope";
 import { nowMs } from "@/lib/time/clock";
+import { renderStaff } from "@/test/staff-intl";
 import { invoiceTargetKey } from "../_lib/order-form";
 import { INVOICE_FORM, retainInvoice } from "../_lib/retained-invoice";
 import { ClearCreatedInvoice } from "./ClearCreatedInvoice";
@@ -15,21 +16,7 @@ afterEach(() => {
   window.sessionStorage.clear();
 });
 const scope = "test-shop.test-staffer";
-const words: ComponentProps<typeof OrderEditor>["words"] = {
-  legend: "Line items",
-  item: "Item #",
-  kind: "Kind",
-  description: "Description",
-  descriptionPlaceholder: "Item",
-  quantity: "Quantity",
-  unitPrice: "Unit price",
-  add: "Add another item",
-  remove: "Remove item",
-  removeAria: "Remove item #",
-  subtotal: "Subtotal",
-  submit: "Create and send invoice",
-  sending: "Sending",
-};
+const ADD = "Add another item";
 
 const bookingA = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const bookingB = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
@@ -77,7 +64,6 @@ function Harness({
         step={currency === "JPY" ? "1" : "0.01"}
         scope={actor}
         restore={restore}
-        words={words}
       />
     </InvoiceForm>
   );
@@ -88,7 +74,9 @@ function fillItem(number: number, description: string, price: string, quantity =
   fireEvent.change(within(item(number)).getByLabelText("Description"), {
     target: { value: description },
   });
-  fireEvent.change(within(item(number)).getByLabelText("Unit price"), { target: { value: price } });
+  fireEvent.change(within(item(number)).getByLabelText(/^Unit price \(/), {
+    target: { value: price },
+  });
   fireEvent.change(within(item(number)).getByLabelText("Quantity"), {
     target: { value: quantity },
   });
@@ -96,12 +84,12 @@ function fillItem(number: number, description: string, price: string, quantity =
 
 describe("invoice line editing", () => {
   it("starts with one line and preserves retained row controls when removing the middle", () => {
-    render(<Harness />);
+    renderStaff(<Harness />);
     expect(screen.getAllByRole("group", { name: /^Item \d/ })).toHaveLength(1);
     fillItem(1, "First", "12.50", "2");
-    fireEvent.click(screen.getByRole("button", { name: words.add }));
+    fireEvent.click(screen.getByRole("button", { name: ADD }));
     fillItem(2, "Middle", "3");
-    fireEvent.click(screen.getByRole("button", { name: words.add }));
+    fireEvent.click(screen.getByRole("button", { name: ADD }));
     fillItem(3, "Last", "4");
     const retained = within(item(3)).getByLabelText("Description");
     fireEvent.click(screen.getByRole("button", { name: "Remove item 2" }));
@@ -112,23 +100,23 @@ describe("invoice line editing", () => {
   });
 
   it("supports twenty rows and stops adding at the shared maximum", () => {
-    render(<Harness />);
+    renderStaff(<Harness />);
     for (let index = 1; index < 20; index++)
-      fireEvent.click(screen.getByRole("button", { name: words.add }));
+      fireEvent.click(screen.getByRole("button", { name: ADD }));
     expect(screen.getAllByRole("group", { name: /^Item \d/ })).toHaveLength(20);
-    expect(screen.getByRole("button", { name: words.add })).toBeDisabled();
+    expect(screen.getByRole("button", { name: ADD })).toBeDisabled();
   });
 
   it("uses currency minor units for a zero-decimal subtotal", () => {
-    render(<Harness currency="JPY" />);
+    renderStaff(<Harness currency="JPY" />);
     fillItem(1, "Tank", "5000", "2");
     expect(screen.getByText("¥10,000")).toBeVisible();
   });
 
   it("restores all twenty rows and other fields after refusal and a repeated native reset", async () => {
-    const first = render(<Harness />);
+    const first = renderStaff(<Harness />);
     for (let index = 1; index < 20; index++)
-      fireEvent.click(screen.getByRole("button", { name: words.add }));
+      fireEvent.click(screen.getByRole("button", { name: ADD }));
     for (let index = 1; index <= 20; index++)
       fillItem(index, `Complete item ${index}`, String(index));
     fireEvent.change(screen.getByLabelText("Order note"), { target: { value: "Typed note" } });
@@ -137,7 +125,7 @@ describe("invoice line editing", () => {
     });
     fireEvent.submit(screen.getByRole("form", { name: "Invoice" }));
     first.unmount();
-    render(<Harness restore />);
+    renderStaff(<Harness restore />);
     expect(within(item(20)).getByLabelText("Description")).toHaveValue("Complete item 20");
     expect(screen.getByLabelText("Billing address")).toHaveValue("12 Test Street");
     fillItem(20, "Corrected last item", "25");
@@ -158,22 +146,22 @@ describe("invoice line editing", () => {
         finish = resolve;
       });
     };
-    const view = render(<Harness action={held} />);
+    const view = renderStaff(<Harness action={held} />);
     fireEvent.change(screen.getByLabelText("Customer"), { target: { value: customerA } });
     fireEvent.change(screen.getByLabelText("Order note"), { target: { value: "Held note" } });
     fireEvent.change(screen.getByLabelText("Billing address"), {
       target: { value: "Held billing address" },
     });
     fillItem(1, "Held invoice", "12");
-    fireEvent.click(screen.getByRole("button", { name: words.add }));
+    fireEvent.click(screen.getByRole("button", { name: ADD }));
     fillItem(2, "Held rental", "5");
     fireEvent.submit(screen.getByRole("form", { name: "Invoice" }));
     expect(screen.getByLabelText("Customer")).toBeDisabled();
     expect(screen.getByLabelText("Order note")).toBeDisabled();
     expect(screen.getByLabelText("Billing address")).toBeDisabled();
     expect(within(item(1)).getByLabelText("Description")).toBeDisabled();
-    expect(within(item(2)).getByLabelText("Unit price")).toBeDisabled();
-    expect(screen.getByRole("button", { name: words.add })).toBeDisabled();
+    expect(within(item(2)).getByLabelText(/^Unit price \(/)).toBeDisabled();
+    expect(screen.getByRole("button", { name: ADD })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Remove item 1" })).toBeDisabled();
     const kept = window.sessionStorage.getItem(keptTypedKey(INVOICE_FORM, scope));
     expect(Boolean(kept && postedAttempt === JSON.parse(kept).attempt)).toBe(true);
@@ -192,7 +180,7 @@ describe("invoice line editing", () => {
   it("resets the complete form when its actual booking/customer target changes, while equivalent defaults do not erase edits", () => {
     const a = [{ kind: "other", description: "Booking A", quantity: "1", unitAmount: "10" }];
     const b = [{ kind: "other", description: "Booking B", quantity: "1", unitAmount: "20" }];
-    const view = render(<Harness bookingId={bookingA} customerId={customerA} defaults={a} />);
+    const view = renderStaff(<Harness bookingId={bookingA} customerId={customerA} defaults={a} />);
     fillItem(1, "Edited A", "12");
     fireEvent.change(screen.getByLabelText("Billing address"), {
       target: { value: "A billing address" },
@@ -210,13 +198,13 @@ describe("invoice line editing", () => {
 
   it("restores a refusal only for its matching target, including across a remount", () => {
     const defaults = [{ kind: "other", description: "Booking A", quantity: "1", unitAmount: "10" }];
-    const view = render(
+    const view = renderStaff(
       <Harness bookingId={bookingA} customerId={customerA} defaults={defaults} />,
     );
     fillItem(1, "Refused A", "15");
     fireEvent.submit(screen.getByRole("form", { name: "Invoice" }));
     view.unmount();
-    const restored = render(
+    const restored = renderStaff(
       <Harness restore bookingId={bookingA} customerId={customerA} defaults={defaults} />,
     );
     expect(within(item(1)).getByLabelText("Description")).toHaveValue("Refused A");
@@ -235,7 +223,7 @@ describe("invoice line editing", () => {
   });
 
   it("mints a new correlation for each submitted attempt and resets fields when the staff scope changes", () => {
-    const view = render(<Harness />);
+    const view = renderStaff(<Harness />);
     fillItem(1, "Pending", "12");
     fireEvent.change(screen.getByLabelText("Billing address"), {
       target: { value: "Private billing address" },
@@ -275,7 +263,7 @@ describe("invoice line editing", () => {
     const pending = draft(currentAttempt);
     window.sessionStorage.setItem(own, pending);
     window.sessionStorage.setItem(other, pending);
-    const view = render(<ClearCreatedInvoice scope={scope} receipt="1" />);
+    const view = renderStaff(<ClearCreatedInvoice scope={scope} receipt="1" />);
     expect(window.sessionStorage.getItem(own)).toBe(pending);
     view.rerender(<ClearCreatedInvoice scope={scope} receipt={oldAttempt} />);
     expect(window.sessionStorage.getItem(own)).toBe(pending);
@@ -285,7 +273,7 @@ describe("invoice line editing", () => {
     const next = draft(nextAttempt);
     window.sessionStorage.setItem(own, next);
     view.unmount();
-    render(<ClearCreatedInvoice scope={scope} receipt={currentAttempt} />);
+    renderStaff(<ClearCreatedInvoice scope={scope} receipt={currentAttempt} />);
     expect(window.sessionStorage.getItem(own)).toBe(next);
   });
 });

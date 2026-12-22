@@ -9,43 +9,10 @@ import { FormStatus } from "@/components/ui/form";
 import { ListItemActions } from "@/components/ui/list-item-actions";
 import { menuRowClass } from "@/components/ui/menu";
 import type { NoticeTone } from "@/components/ui/tone";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import type { CrewThanksRuling } from "@/lib/after-the-dive/reviews";
 import { type ReviewActionResult, reviewRowAction } from "../actions";
 import { ReviewHideForm } from "./ReviewHideForm";
-
-/**
- * Every word this control renders, translated on the server ahead of it — staff client components
- * take their words as props and never translate (ADR 20260730-staff-copy-localization).
- */
-export type ReviewRowCopy = {
-  publish: string;
-  /** The same act on a review the shop took down — "Republish", not "Publish". */
-  republish: string;
-  saving: string;
-  hide: string;
-  hideConfirm: string;
-  hideReasonLabel: string;
-  hideReasonPlaceholder: string;
-  hideNoteLabel: string;
-  holdThanks: string;
-  passThanks: string;
-  markStandout: string;
-  removeStandout: string;
-  hiddenToast: string;
-  undo: string;
-  undoPending: string;
-  dismiss: string;
-  /** The outcome sentences, by the code the action answers with. */
-  published: string;
-  standout: string;
-  standoutRemoved: string;
-  thanksHeld: string;
-  thanksPassed: string;
-  reasonRequired: string;
-  noteRequired: string;
-  noteTooLong: string;
-  error: string;
-};
 
 /** A row inside the "⋯" list: a list of acts, so no tick gutter. */
 const MENU_ROW_CLASS = `${menuRowClass("quiet", { gutter: false })} whitespace-nowrap`;
@@ -61,7 +28,7 @@ const REVIEW_SECONDARY_ACTION_CLASS = buttonClass({
 function statusOf(
   result: ReviewActionResult,
   reviewId: string,
-  copy: ReviewRowCopy,
+  t: ReturnType<typeof useStaffTranslations>,
 ): { tone: NoticeTone; text: string } | undefined {
   // One state serves the whole list, so a row reports only its own outcome.
   if (!result || result.reviewId !== reviewId) return undefined;
@@ -69,24 +36,24 @@ function statusOf(
     if (result.effect === "hidden") return undefined;
     const text =
       result.effect === "published"
-        ? copy.published
+        ? t("reviews.notice.published")
         : result.effect === "standout"
-          ? copy.standout
+          ? t("reviews.notice.standout")
           : result.effect === "thanks-held"
-            ? copy.thanksHeld
+            ? t("reviews.notice.thanksHeld")
             : result.effect === "thanks-passed"
-              ? copy.thanksPassed
-              : copy.standoutRemoved;
+              ? t("reviews.notice.thanksPassed")
+              : t("reviews.notice.standoutRemoved");
     return { tone: "success", text };
   }
   const text =
     result.reason === "reason-required"
-      ? copy.reasonRequired
+      ? t("reviews.notice.reasonRequired")
       : result.reason === "note-required"
-        ? copy.noteRequired
+        ? t("reviews.notice.noteRequired")
         : result.reason === "note-too-long"
-          ? copy.noteTooLong
-          : copy.error;
+          ? t("reviews.notice.noteTooLong")
+          : t("reviews.notice.error");
   return { tone: "danger", text };
 }
 
@@ -100,31 +67,24 @@ const ReviewRowContext = createContext<{
 } | null>(null);
 
 /**
- * Holds the rows' one outcome, and draws **the hide's land-then-undo toast** once above the lists
- * when given the words for it.
+ * Holds the rows' one outcome, and draws **the hide's land-then-undo toast** once above the lists.
  */
-export function ReviewRowProvider({
-  children,
-  copy,
-}: {
-  children: React.ReactNode;
-  /** The hide's toast words; without them no toast is drawn. */
-  copy?: ReviewRowCopy;
-}) {
+export function ReviewRowProvider({ children }: { children: React.ReactNode }) {
+  const t = useStaffTranslations();
   const [result, run] = useActionState(reviewRowAction, null);
   const undoReviewId = result?.ok && result.effect === "hidden" ? result.undoReviewId : undefined;
   return (
     <ReviewRowContext.Provider value={{ result, run }}>
-      {copy && undoReviewId ? (
+      {undoReviewId ? (
         /* Undo posts back through the same action, so putting the review back
            lands in that row's own status region rather than anywhere else. */
         <UndoToast
-          message={copy.hiddenToast}
+          message={t("reviews.notice.hiddenToast")}
           action={run}
           fields={{ reviewId: undoReviewId, publish: "true" }}
-          pendingLabel={copy.undoPending}
-          undoLabel={copy.undo}
-          dismissLabel={copy.dismiss}
+          pendingLabel={t("words.busy.undoing")}
+          undoLabel={t("shared.undoToast.undo")}
+          dismissLabel={t("shared.undoToast.dismiss")}
         />
       ) : null}
       {children}
@@ -160,7 +120,6 @@ export function ReviewRowActions({
   canStandout,
   crewThanks,
   reasons,
-  copy,
   moreLabel,
 }: {
   reviewId: string;
@@ -175,15 +134,15 @@ export function ReviewRowActions({
    */
   crewThanks: { ruling: CrewThanksRuling | null } | null;
   reasons: readonly { value: string; label: string }[];
-  copy: ReviewRowCopy;
   /**
    * The disclosure's accessible name, naming the reviewer — twenty rows of "More" is twenty
    * identical links to anybody reading the page by its landmarks.
    */
   moreLabel: string;
 }) {
+  const t = useStaffTranslations();
   const { result, run: formAction } = useReviewRow();
-  const status = statusOf(result, reviewId, copy);
+  const status = statusOf(result, reviewId, t);
   // Hiding a review, and featuring one, are both rare.
   const hasQuietActs = !isHidden || canStandout || crewThanks !== null;
   // Whether the "⋯" panel shows the hide's reason picker instead of the list.
@@ -197,16 +156,22 @@ export function ReviewRowActions({
           <form action={formAction} className="shrink-0">
             <input type="hidden" name="reviewId" value={reviewId} />
             <input type="hidden" name="publish" value="true" />
-            <SubmitButton pendingLabel={copy.saving} className={REVIEW_SECONDARY_ACTION_CLASS}>
-              {isHidden ? copy.republish : copy.publish}
+            <SubmitButton
+              pendingLabel={t("words.busy.saving")}
+              className={REVIEW_SECONDARY_ACTION_CLASS}
+            >
+              {isHidden ? t("reviews.republish") : t("reviews.publish")}
             </SubmitButton>
           </form>
         ) : null}
         {crewThanks && crewThanks.ruling === null ? (
           /* A waiting thanks reaches the crew only through this tap, so passing it on stands beside Publish, not in the menu. */
           <ThanksRulingForm reviewId={reviewId} ruling="passed" action={formAction}>
-            <SubmitButton pendingLabel={copy.saving} className={REVIEW_SECONDARY_ACTION_CLASS}>
-              {copy.passThanks}
+            <SubmitButton
+              pendingLabel={t("words.busy.saving")}
+              className={REVIEW_SECONDARY_ACTION_CLASS}
+            >
+              {t("reviews.passThanks")}
             </SubmitButton>
           </ThanksRulingForm>
         ) : null}
@@ -228,11 +193,6 @@ export function ReviewRowActions({
                   action={formAction}
                   className="p-2"
                   reasons={reasons}
-                  reasonLabel={copy.hideReasonLabel}
-                  reasonPlaceholder={copy.hideReasonPlaceholder}
-                  noteLabel={copy.hideNoteLabel}
-                  hideLabel={copy.hideConfirm}
-                  savingLabel={copy.saving}
                 />
               ) : (
                 <>
@@ -241,8 +201,11 @@ export function ReviewRowActions({
                       <input type="hidden" name="intent" value="standout" />
                       <input type="hidden" name="reviewId" value={reviewId} />
                       <input type="hidden" name="standout" value={isStandout ? "false" : "true"} />
-                      <SubmitButton pendingLabel={copy.saving} className={MENU_ROW_CLASS}>
-                        {isStandout ? copy.removeStandout : copy.markStandout}
+                      <SubmitButton
+                        pendingLabel={t("words.busy.saving")}
+                        className={MENU_ROW_CLASS}
+                      >
+                        {isStandout ? t("reviews.removeStandout") : t("reviews.markStandout")}
                       </SubmitButton>
                     </form>
                   ) : null}
@@ -253,8 +216,13 @@ export function ReviewRowActions({
                       action={formAction}
                       onSubmit={close}
                     >
-                      <SubmitButton pendingLabel={copy.saving} className={MENU_ROW_CLASS}>
-                        {crewThanks.ruling === "held" ? copy.passThanks : copy.holdThanks}
+                      <SubmitButton
+                        pendingLabel={t("words.busy.saving")}
+                        className={MENU_ROW_CLASS}
+                      >
+                        {crewThanks.ruling === "held"
+                          ? t("reviews.passThanks")
+                          : t("reviews.holdThanks")}
                       </SubmitButton>
                     </ThanksRulingForm>
                   ) : null}
@@ -264,7 +232,7 @@ export function ReviewRowActions({
                       className={MENU_ROW_CLASS}
                       onClick={() => setHiding(true)}
                     >
-                      {copy.hide}
+                      {t("reviews.hide")}
                     </button>
                   ) : null}
                 </>

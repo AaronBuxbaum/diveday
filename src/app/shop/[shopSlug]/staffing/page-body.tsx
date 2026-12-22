@@ -8,6 +8,7 @@ import { ShopNotice } from "@/components/ui/outcome";
 import { noticeRole } from "@/components/ui/tone";
 import { WeekPager } from "@/components/ui/week-pager";
 import { requestLocale } from "@/i18n/request";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
 import { shiftWeek, WEEK_PARAM, weekStartOf } from "@/lib/crew-and-boats/week-board";
 import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
@@ -15,14 +16,12 @@ import { formatCalendarDateRange } from "@/lib/time/format";
 import type { StaffPageBodyProps } from "../_components/declare-staff-page";
 import { ScheduleViews, scheduleViewsCopy } from "../schedule/_components/ScheduleViews";
 import { CrewPageHeader } from "./_components/CrewPageHeader";
-import { staffingGapWords } from "./_components/gap-words";
 import { SchedulePicker } from "./_components/SchedulePicker";
 import { StaffingMyWeek } from "./_components/StaffingMyWeek";
 import { StaffingWarnings } from "./_components/StaffingWarnings";
 import { StaffingWeek } from "./_components/StaffingWeek";
 import { weekDayFaces } from "./_components/staffing-day-faces";
 import { readStaffingWeek } from "./_components/staffing-week-read";
-import { staffingWeekWords } from "./_components/staffing-week-words";
 import { TimeOffApprovals } from "./_components/TimeOffApprovals";
 import {
   createShiftAction,
@@ -74,6 +73,16 @@ const notices: Record<string, { tone: "success" | "danger" | "warning"; key: Sta
   "invalid-range": { tone: "danger", key: "staffing.notice.invalidRange" },
 };
 
+const DAY_ADD_WORDS = [
+  "staffing.mine",
+  "staffing.addShift",
+  "staffing.away.from",
+  "staffing.away.to",
+  "staffing.away.save",
+  "staffing.optionalHint",
+  "words.busy.saving",
+] as const;
+
 export async function StaffingPageBody({
   surface: { session, db, shop },
   params: { shopSlug },
@@ -119,12 +128,9 @@ export async function StaffingPageBody({
   const notice = noticeFromParam(query.notice, notices);
   const pageNotice = notice;
 
-  const gapWords = staffingGapWords(t);
-
   const myBlocks = blocks.filter((block) => block.personId === session.user.personId);
   const myShifts =
     view.staff.find((member) => member.person.id === session.user.personId)?.shifts ?? [];
-  const weekWords = staffingWeekWords(t, week);
   const selectedValue = selectedPerson === session.user.personId ? "me" : (selectedPerson ?? "all");
   const selectionQuery = `&person=${encodeURIComponent(selectedValue)}`;
   const staffingPath = shopPath(shopSlug, "staffing");
@@ -188,7 +194,11 @@ export async function StaffingPageBody({
             previousHref={`${staffingPath}?view=plan&${WEEK_PARAM}=${shiftWeek(weekStart, -1)}`}
             nextHref={`${staffingPath}?view=plan&${WEEK_PARAM}=${shiftWeek(weekStart, 1)}`}
             thisWeekHref={weekStart === weekStartOf(today) ? null : `${staffingPath}?view=plan`}
-            words={weekWords}
+            words={{
+              previous: t("staffing.week.previous"),
+              next: t("staffing.week.next"),
+              thisWeek: t("staffing.week.thisWeek"),
+            }}
           />
           <TimeOffApprovals
             pending={pendingTimeOff}
@@ -196,28 +206,30 @@ export async function StaffingPageBody({
             t={t}
             decideAction={decideAway}
           />
-          <StaffingMyWeek
-            days={weekDayFaces(week.days, locale)}
-            shifts={myShifts}
-            blocks={myBlocks}
-            locale={locale}
-            timeZone={shop.timezone}
-            selfId={session.user.personId}
-            people={
-              canManage
-                ? view.staff.map((member) => ({
-                    id: member.person.id,
-                    name: member.person.fullName,
-                  }))
-                : undefined
-            }
-            approvalRequired={shop.timeOffApprovalEnabled && !canManage}
-            createShiftAction={createShift}
-            saveAwayAction={saveAway}
-            deleteShiftAction={deleteShift}
-            deleteAwayAction={deleteAway}
-            t={t}
-          />
+          <StaffIntlProvider locale={locale} timeZone={shop.timezone} namespaces={DAY_ADD_WORDS}>
+            <StaffingMyWeek
+              days={weekDayFaces(week.days, locale)}
+              shifts={myShifts}
+              blocks={myBlocks}
+              locale={locale}
+              timeZone={shop.timezone}
+              selfId={session.user.personId}
+              people={
+                canManage
+                  ? view.staff.map((member) => ({
+                      id: member.person.id,
+                      name: member.person.fullName,
+                    }))
+                  : undefined
+              }
+              approvalRequired={shop.timeOffApprovalEnabled && !canManage}
+              createShiftAction={createShift}
+              saveAwayAction={saveAway}
+              deleteShiftAction={deleteShift}
+              deleteAwayAction={deleteAway}
+              t={t}
+            />
+          </StaffIntlProvider>
           <StaffingWarnings shop={shop} shopSlug={shopSlug} view={view} locale={locale} />
         </>
       ) : (
@@ -227,7 +239,6 @@ export async function StaffingPageBody({
           ) : null}
           <StaffingWeek
             week={week}
-            gapWords={gapWords}
             locale={locale}
             timeZone={shop.timezone}
             shopSlug={shopSlug}
@@ -266,7 +277,7 @@ export async function StaffingPageBody({
                   ? null
                   : `${staffingPath}?person=${encodeURIComponent(selectedValue)}`,
             }}
-            words={weekWords}
+            t={t}
           />
         </>
       )}

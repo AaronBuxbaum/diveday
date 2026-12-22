@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { staffTranslator } from "@/i18n/staff-messages";
-import { type ExistingImportCopy, ExistingImportReview } from "./ExistingImportReview";
-import { existingImportCopy } from "./existing-import-copy";
+import { STAFF_MESSAGES, staffTranslator } from "@/i18n/staff-messages";
+import { renderStaff } from "@/test/staff-intl";
+import { ExistingImportReview } from "./ExistingImportReview";
 import { reviewExistingImportAction } from "./review-actions";
 import "@/test/client-navigation";
 
@@ -13,39 +13,10 @@ afterEach(() => {
   cleanup();
   vi.clearAllMocks();
 });
-const copy: ExistingImportCopy = {
-  choose: "Choose files",
-  chooseAnother: "Other files",
-  mapping: "Map columns",
-  unmapped: "Choose field",
-  review: "Check outcomes",
-  submit: "Import rows",
-  busy: "Working",
-  safety: "No reservations",
-  preview: "First 60",
-  row: "Row",
-  outcome: "Outcome",
-  correction: "Correction CSV",
-  correctionFilename: "corrections.csv",
-  failed: "Failed",
-  stale: "Not checked",
-  result: "Actual results",
-  fileType: "File contains",
-  sites: "Sites",
-  creatures: "Guides",
-  outcomes: {
-    create: "New",
-    update: "Matched",
-    duplicate: "Repeated",
-    skip: "Skipped",
-    processed: "Processed",
-  },
-  errors: {},
-  issues: { service_already_recorded: "This service is already recorded." },
-  unknownIssue: "Check this row in the correction CSV, then review it again.",
-  mappingRequired: "Map each column once",
-  counts: { unitsCreated: "Units created" },
-};
+const t = staffTranslator("en-US");
+const CHECK = t("gear.import.existing.review");
+const IMPORT_ONE = `${t("gear.import.existing.submit")} (1)`;
+const RESULT = t("gear.import.existing.result");
 const columns = { gear: ["gear_label", "service_note"] };
 function file(name: string, content: string) {
   const result = new File([content], name, { type: "text/csv" });
@@ -60,15 +31,13 @@ async function pick(upload: File) {
 
 describe("existing import review generations", () => {
   it("renders one valid header row with each mapped column heading", async () => {
-    const { container } = render(
-      <ExistingImportReview kind="gear" columns={columns} copy={copy} />,
-    );
+    const { container } = renderStaff(<ExistingImportReview kind="gear" columns={columns} />);
     await pick(file("headers.csv", "gear_label,service_note\nA,checked"));
     expect(container.querySelectorAll("thead tr tr")).toHaveLength(0);
     expect(container.querySelectorAll("thead > tr")).toHaveLength(1);
     expect(screen.getAllByRole("columnheader").map((heading) => heading.textContent)).toEqual([
-      "Row",
-      "Outcome",
+      t("gear.import.existing.row"),
+      t("gear.import.existing.outcome"),
       "gear_label",
       "service_note",
     ]);
@@ -82,17 +51,17 @@ describe("existing import review generations", () => {
         counts: { unitsCreated: 1 },
         rows: [[{ rowNumber: 2, outcome: "processed", issues: [] }]],
       });
-    render(<ExistingImportReview kind="gear" columns={columns} copy={copy} />);
+    renderStaff(<ExistingImportReview kind="gear" columns={columns} />);
     await pick(file("first.csv", "Tag,service_note\nA,=formula()"));
-    expect(screen.getByRole("button", { name: "Check outcomes" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: CHECK })).toBeDisabled();
     await userEvent.selectOptions(screen.getByLabelText("1. Tag"), "gear_label");
-    await userEvent.click(screen.getByRole("button", { name: "Check outcomes" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Import rows (1)" }));
-    await screen.findByText("Actual results");
+    await userEvent.click(screen.getByRole("button", { name: CHECK }));
+    await userEvent.click(await screen.findByRole("button", { name: IMPORT_ONE }));
+    await screen.findByText(RESULT);
     await pick(file("second.csv", "gear_label\nB"));
-    expect(screen.queryByText("Actual results")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Import rows (1)" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Check outcomes" })).toBeEnabled();
+    expect(screen.queryByText(RESULT)).toBeNull();
+    expect(screen.queryByRole("button", { name: IMPORT_ONE })).toBeNull();
+    expect(screen.getByRole("button", { name: CHECK })).toBeEnabled();
   });
   it("shows the repeated gear outcome and its evidence after reviewing the same file again", async () => {
     vi.mocked(reviewExistingImportAction)
@@ -105,19 +74,22 @@ describe("existing import review generations", () => {
       .mockResolvedValueOnce({
         rows: [[{ rowNumber: 2, outcome: "duplicate", issues: ["service_already_recorded"] }]],
       });
-    render(<ExistingImportReview kind="gear" columns={columns} copy={copy} />);
+    renderStaff(<ExistingImportReview kind="gear" columns={columns} />);
     await pick(file("service.csv", "gear_label\nCSV-REVIEW-REG"));
-    await userEvent.click(screen.getByRole("button", { name: "Check outcomes" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Import rows (1)" }));
-    await screen.findByText("Actual results");
+    await userEvent.click(screen.getByRole("button", { name: CHECK }));
+    await userEvent.click(await screen.findByRole("button", { name: IMPORT_ONE }));
+    await screen.findByText(RESULT);
     await pick(file("service.csv", "gear_label\nCSV-REVIEW-REG"));
-    expect(screen.queryByText("Actual results")).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "Check outcomes" }));
+    expect(screen.queryByText(RESULT)).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: CHECK }));
     const row = await screen.findByRole("row", { name: /CSV-REVIEW-REG/ });
     const outcome = within(row).getAllByRole("cell")[1];
     // Playwright's exact text locator includes the issue paragraph in this cell.
-    expect(outcome.textContent).toBe("RepeatedThis service is already recorded.");
-    expect(outcome).toHaveTextContent("Repeated");
+    const repeated = t("gear.import.existing.duplicate");
+    expect(outcome.textContent).toBe(
+      `${repeated}${t("gear.import.existing.issues.service_already_recorded")}`,
+    );
+    expect(outcome).toHaveTextContent(repeated);
     expect(outcome).not.toHaveTextContent("service_already_recorded");
   });
   it("ignores a late review after selecting a different file", async () => {
@@ -127,30 +99,27 @@ describe("existing import review generations", () => {
         resolve = done;
       }),
     );
-    render(<ExistingImportReview kind="gear" columns={columns} copy={copy} />);
+    renderStaff(<ExistingImportReview kind="gear" columns={columns} />);
     await pick(file("old.csv", "gear_label\nA"));
-    await userEvent.click(screen.getByRole("button", { name: "Check outcomes" }));
+    await userEvent.click(screen.getByRole("button", { name: CHECK }));
     await pick(file("new.csv", "gear_label\nB"));
     resolve({ rows: [[{ rowNumber: 2, outcome: "create", issues: [] }]] });
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Check outcomes" })).toBeEnabled(),
-    );
-    expect(screen.queryByRole("button", { name: "Import rows (1)" })).toBeNull();
+    await waitFor(() => expect(screen.getByRole("button", { name: CHECK })).toBeEnabled());
+    expect(screen.queryByRole("button", { name: IMPORT_ONE })).toBeNull();
     expect(screen.getByText("B")).toBeVisible();
   });
   it("exports only rows needing attention and makes the full preview keyboard reachable", async () => {
     vi.mocked(reviewExistingImportAction).mockResolvedValue({
       rows: [[{ rowNumber: 2, outcome: "skip", issues: ["bad_date"] }]],
     });
-    render(<ExistingImportReview kind="gear" columns={columns} copy={copy} />);
+    renderStaff(<ExistingImportReview kind="gear" columns={columns} />);
     await pick(file("errors.csv", "gear_label,service_note\n=cmd(),bad"));
-    await userEvent.click(screen.getByRole("button", { name: "Check outcomes" }));
-    const link = await screen.findByRole("link", { name: "Correction CSV" });
+    await userEvent.click(screen.getByRole("button", { name: CHECK }));
+    const link = await screen.findByRole("link", { name: t("gear.import.existing.correction") });
     expect(decodeURIComponent(link.getAttribute("href") ?? "")).toContain("'=cmd()");
-    expect(screen.getByRole("region", { name: "First 60: errors.csv" })).toHaveAttribute(
-      "tabindex",
-      "0",
-    );
+    expect(
+      screen.getByRole("region", { name: `${t("gear.import.existing.preview")}: errors.csv` }),
+    ).toHaveAttribute("tabindex", "0");
   });
 });
 
@@ -170,8 +139,8 @@ for (const [locale, guidance] of [
         ],
       ],
     });
-    const words = existingImportCopy(staffTranslator(locale), "gear");
-    render(<ExistingImportReview kind="gear" columns={columns} copy={words} />);
+    const words = STAFF_MESSAGES[locale].gear.import.existing;
+    renderStaff(<ExistingImportReview kind="gear" columns={columns} />, locale);
     await pick(file("dates.csv", "gear_label,service_note\nA,bad"));
     await userEvent.click(screen.getByRole("button", { name: words.review }));
     expect(await screen.findByText((text) => text.includes(guidance))).toBeVisible();
@@ -188,14 +157,58 @@ for (const [locale, guidance] of [
   });
 }
 
+const ROW_PROBLEMS = [
+  "assignment_missing_person",
+  "assignment_missing_dates",
+  "invalid_assignment_start",
+  "invalid_assignment_end",
+  "assignment_end_before_start",
+  "missing_label",
+  "invalid_purchase_date",
+  "invalid_service_date",
+  "invalid_due_date",
+  "invalid_due_dives",
+  "dives_need_date",
+  "service_already_recorded",
+  "assignment_unmatched_or_invalid",
+  "assignment_already_recorded",
+  "missing_name",
+  "invalid_latitude",
+  "invalid_longitude",
+  "invalid_max_depth",
+  "invalid_min_depth",
+  "invalid_bottom_time",
+  "invalid_route_zoom",
+  "invalid_route_points",
+  "route_without_zoom",
+  "invalid_landmarks",
+  "invalid_image_urls",
+  "too_many_images",
+  "unknown_difficulty",
+  "unknown_tide_preference",
+  "foreign_image_url",
+  "invalid_deleted_at",
+  "invalid_closure",
+  "duplicate_in_file",
+  "name_taken",
+  "not_written",
+  "site_not_restored",
+  "missing_dive_site_id",
+  "unknown_species",
+  "invalid_position",
+  "duplicate_species",
+  "too_many_species",
+] as const;
+
 for (const locale of ["en-US", "es-ES"] as const) {
   it(`renders guidance for every supported diagnostic in ${locale}`, async () => {
-    const words = existingImportCopy(staffTranslator(locale), "sites");
-    const issues = Object.keys(words.issues);
+    const words = STAFF_MESSAGES[locale].gear.import.existing;
+    const issues = [...ROW_PROBLEMS];
+    expect(Object.keys(words.issues).sort()).toEqual([...ROW_PROBLEMS].sort());
     vi.mocked(reviewExistingImportAction).mockResolvedValue({
       rows: [[{ rowNumber: 2, outcome: "skip", issues }]],
     });
-    render(<ExistingImportReview kind="gear" columns={columns} copy={words} />);
+    renderStaff(<ExistingImportReview kind="gear" columns={columns} />, locale);
     await pick(file("diagnostics.csv", "gear_label\nReview item"));
     await userEvent.click(screen.getByRole("button", { name: words.review }));
     const row = await screen.findByRole("row", { name: /Review item/ });

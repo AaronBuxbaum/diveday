@@ -228,7 +228,7 @@ export function registerRemainingExpandedAuditCaptures(
       });
       await page.getByRole("button", { name: "Import 1 contact" }).click();
       await page
-        .getByText(staff("settings.import.wizard.result.paymentHistoryLineOther", { count: 2 }))
+        .getByText(staff("settings.import.wizard.result.paymentHistoryLine", { count: 2 }))
         .waitFor();
       await page.goto("/shop/blue-mantis/orders");
       const history = page.getByRole("region", {

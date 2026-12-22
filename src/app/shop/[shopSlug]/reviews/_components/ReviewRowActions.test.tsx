@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { renderStaff } from "@/test/staff-intl";
 import type { ReviewActionResult } from "../actions";
-import { ReviewRowActions, type ReviewRowCopy, ReviewRowProvider } from "./ReviewRowActions";
+import { ReviewRowActions, ReviewRowProvider } from "./ReviewRowActions";
 
 /**
  * The real action is a server action; what this file is about is which component holds its result,
@@ -23,32 +24,19 @@ afterEach(cleanup);
 const A = "aaaaaaaa-1111-4222-8333-444444444444";
 const B = "bbbbbbbb-1111-4222-8333-444444444444";
 
-const copy: ReviewRowCopy = {
+const WORDS = {
   publish: "Publish",
   republish: "Republish",
-  saving: "Saving",
   hide: "Hide",
-  hideConfirm: "Hide it",
-  hideReasonLabel: "Reason",
-  hideReasonPlaceholder: "In your words",
-  hideNoteLabel: "Note",
-  holdThanks: "Keep thanks",
-  passThanks: "Pass thanks",
-  thanksHeld: "Thanks kept.",
-  thanksPassed: "Thanks passed.",
-  markStandout: "Feature",
-  removeStandout: "Unfeature",
-  hiddenToast: "Hidden.",
+  hideConfirm: "Hide this review",
+  hideReasonLabel: "Why are you taking it down?",
+  markStandout: "Mark as standout",
+  removeStandout: "Remove standout",
+  holdThanks: "Keep thanks from the crew",
+  passThanks: "Pass thanks to the crew",
+  hiddenToast: "Review hidden",
   undo: "Undo",
-  undoPending: "Undoing",
-  dismiss: "Dismiss",
-  published: "Published.",
-  standout: "Featured.",
-  standoutRemoved: "No longer featured.",
-  reasonRequired: "Pick a reason.",
-  noteRequired: "Say why.",
-  noteTooLong: "Too long.",
-  error: "That could not be updated.",
+  published: "Review published to your schedule page",
 };
 
 function bar(reviewId: string, isPublished: boolean) {
@@ -61,7 +49,6 @@ function bar(reviewId: string, isPublished: boolean) {
       crewThanks={null}
       canStandout={false}
       reasons={[{ value: "spam", label: "Spam or a test" }]}
-      copy={copy}
       moreLabel="More for Yara’s review"
     />
   );
@@ -78,7 +65,6 @@ function moderatedBar(isStandout = false) {
         crewThanks={null}
         canStandout
         reasons={[{ value: "spam", label: "Spam or a test" }]}
-        copy={copy}
         moreLabel="More for Yara’s review"
       />
     </ReviewRowProvider>
@@ -88,7 +74,7 @@ function moderatedBar(isStandout = false) {
 /** The page's shape: three independent lists a review moves between. */
 function page({ waiting, published }: { waiting: string[]; published: string[] }) {
   return (
-    <ReviewRowProvider copy={copy}>
+    <ReviewRowProvider>
       <ul>
         {waiting.map((id) => (
           <li key={id}>{bar(id, false)}</li>
@@ -119,45 +105,45 @@ function page({ waiting, published }: { waiting: string[]; published: string[] }
  */
 describe("the review row's outcome", () => {
   it("is still on screen after publishing moves the row to another list", async () => {
-    const { rerender } = render(page({ waiting: [A], published: [] }));
-    await userEvent.click(screen.getByRole("button", { name: copy.publish }));
-    expect(await screen.findByText(copy.published)).toBeInTheDocument();
+    const { rerender } = renderStaff(page({ waiting: [A], published: [] }));
+    await userEvent.click(screen.getByRole("button", { name: WORDS.publish }));
+    expect(await screen.findByText(WORDS.published)).toBeInTheDocument();
 
     // What the revalidation paints: the same review, now in the published list.
     rerender(page({ waiting: [], published: [A] }));
-    expect(screen.getByText(copy.published)).toBeInTheDocument();
+    expect(screen.getByText(WORDS.published)).toBeInTheDocument();
   });
 
   it("belongs to the row that was tapped, never to its neighbors", async () => {
-    render(page({ waiting: [A, B], published: [] }));
-    const buttons = screen.getAllByRole("button", { name: copy.publish });
+    renderStaff(page({ waiting: [A, B], published: [] }));
+    const buttons = screen.getAllByRole("button", { name: WORDS.publish });
     expect(buttons).toHaveLength(2);
     if (!buttons[1]) throw new Error("the second waiting row rendered no Publish");
     await userEvent.click(buttons[1]);
 
-    expect(await screen.findAllByText(copy.published)).toHaveLength(1);
+    expect(await screen.findAllByText(WORDS.published)).toHaveLength(1);
   });
 });
 
 describe("the review row's responsive actions", () => {
   it("keeps Hide and both standout labels on full-height menu rows", async () => {
-    const { container } = render(moderatedBar());
+    const { container } = renderStaff(moderatedBar());
     const actionLine = container.querySelector("div.w-full");
     if (!actionLine) throw new Error("the review action line did not render");
     expect(actionLine).toHaveClass("w-full", "sm:w-auto");
 
     await userEvent.click(screen.getByLabelText("More for Yara’s review"));
     for (const control of [
-      screen.getByRole("button", { name: copy.hide }),
-      screen.getByRole("button", { name: copy.markStandout }),
+      screen.getByRole("button", { name: WORDS.hide }),
+      screen.getByRole("button", { name: WORDS.markStandout }),
     ]) {
       expect(control).toHaveClass("min-h-11", "w-full", "items-center", "whitespace-nowrap");
     }
 
     cleanup();
-    render(moderatedBar(true));
+    renderStaff(moderatedBar(true));
     await userEvent.click(screen.getByLabelText("More for Yara’s review"));
-    expect(screen.getByRole("button", { name: copy.removeStandout })).toHaveClass(
+    expect(screen.getByRole("button", { name: WORDS.removeStandout })).toHaveClass(
       "min-h-11",
       "items-center",
       "whitespace-nowrap",
@@ -170,23 +156,23 @@ describe("the review row's responsive actions", () => {
    * a waiting row is on the page for — keeps its own place outside it.
    */
   it("keeps Hide and the standout toggle behind one per-row ⋯", async () => {
-    const { container } = render(moderatedBar());
+    const { container } = renderStaff(moderatedBar());
     const more = screen.getByLabelText("More for Yara’s review");
     expect(more).toHaveAttribute("aria-expanded", "false");
     // Closed, neither rare act is on the row.
-    expect(screen.queryByRole("button", { name: copy.markStandout })).toBeNull();
-    expect(screen.queryByRole("button", { name: copy.hide })).toBeNull();
+    expect(screen.queryByRole("button", { name: WORDS.markStandout })).toBeNull();
+    expect(screen.queryByRole("button", { name: WORDS.hide })).toBeNull();
 
     await userEvent.click(more);
     expect(more).toHaveAttribute("aria-expanded", "true");
     const panel = container.querySelector("[data-row-menu]");
-    expect(panel).toContainElement(screen.getByRole("button", { name: copy.markStandout }));
-    expect(panel).toContainElement(screen.getByRole("button", { name: copy.hide }));
+    expect(panel).toContainElement(screen.getByRole("button", { name: WORDS.markStandout }));
+    expect(panel).toContainElement(screen.getByRole("button", { name: WORDS.hide }));
   });
 
   /** **The ⋯ behaves like every menu in the app**. */
   it("closes on a second tap, on Escape and on a tap elsewhere", async () => {
-    render(
+    renderStaff(
       <>
         <p>elsewhere</p>
         {moderatedBar()}
@@ -211,22 +197,22 @@ describe("the review row's responsive actions", () => {
   });
 
   it("swaps the list for the reason picker in the same panel, and reopens on the list", async () => {
-    const { container } = render(moderatedBar());
+    const { container } = renderStaff(moderatedBar());
     const more = screen.getByLabelText("More for Yara’s review");
     await userEvent.click(more);
-    await userEvent.click(screen.getByRole("button", { name: copy.hide }));
+    await userEvent.click(screen.getByRole("button", { name: WORDS.hide }));
     const panel = container.querySelector("[data-row-menu]");
-    expect(panel).toContainElement(screen.getByLabelText(copy.hideReasonLabel));
-    expect(screen.queryByRole("button", { name: copy.markStandout })).toBeNull();
+    expect(panel).toContainElement(screen.getByLabelText(WORDS.hideReasonLabel));
+    expect(screen.queryByRole("button", { name: WORDS.markStandout })).toBeNull();
 
     await userEvent.keyboard("{Escape}");
     await userEvent.click(more);
-    expect(screen.getByRole("button", { name: copy.markStandout })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: WORDS.markStandout })).toBeInTheDocument();
   });
 
   /** A review the shop already took down offers neither, so it draws no ⋯. */
   it("draws no ⋯ on a hidden row", () => {
-    const { container } = render(
+    const { container } = renderStaff(
       <ReviewRowProvider>
         <ReviewRowActions
           reviewId={A}
@@ -236,13 +222,12 @@ describe("the review row's responsive actions", () => {
           crewThanks={null}
           canStandout={false}
           reasons={[{ value: "spam", label: "Spam or a test" }]}
-          copy={copy}
           moreLabel="More for Yara’s review"
         />
       </ReviewRowProvider>,
     );
     expect(container.querySelector("[aria-expanded]")).toBeNull();
-    expect(screen.getByRole("button", { name: copy.republish })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: WORDS.republish })).toBeInTheDocument();
   });
 });
 
@@ -252,19 +237,19 @@ describe("the review row's responsive actions", () => {
  */
 describe("the hide's undo toast", () => {
   it("renders above the lists, where the hidden row no longer is", async () => {
-    const { rerender } = render(page({ waiting: [], published: [A] }));
+    const { rerender } = renderStaff(page({ waiting: [], published: [A] }));
     // The rare acts wait behind the row's own disclosure, and the reason picker behind its own
     // inside that; the act is the button inside them (ADR 20260813-review-moderation-has-a-floor).
     await userEvent.click(screen.getByLabelText("More for Yara’s review"));
-    await userEvent.click(screen.getByRole("button", { name: copy.hide }));
-    await userEvent.selectOptions(screen.getByLabelText(copy.hideReasonLabel), "spam");
-    await userEvent.click(screen.getByRole("button", { name: copy.hideConfirm }));
+    await userEvent.click(screen.getByRole("button", { name: WORDS.hide }));
+    await userEvent.selectOptions(screen.getByLabelText(WORDS.hideReasonLabel), "spam");
+    await userEvent.click(screen.getByRole("button", { name: WORDS.hideConfirm }));
 
     // The revalidated page: this shop's moderated list is longer than one page,
     // so the review it just hid is not on the page at all any more.
     rerender(page({ waiting: [], published: [] }));
-    expect(screen.getByText(copy.hiddenToast)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: copy.undo })).toBeInTheDocument();
+    expect(screen.getByText(WORDS.hiddenToast)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: WORDS.undo })).toBeInTheDocument();
   });
 });
 
@@ -280,7 +265,6 @@ describe("the thanks to the crew (loop 5, row 6)", () => {
           crewThanks={{ ruling }}
           canStandout={false}
           reasons={[]}
-          copy={copy}
           moreLabel="More"
         />
       </ReviewRowProvider>
@@ -288,22 +272,22 @@ describe("the thanks to the crew (loop 5, row 6)", () => {
   }
 
   it("puts Pass thanks on the row while the thanks waits, and Keep thanks in the menu", async () => {
-    render(view(null));
-    expect(screen.getByRole("button", { name: "Pass thanks" })).toBeTruthy();
+    renderStaff(view(null));
+    expect(screen.getByRole("button", { name: WORDS.passThanks })).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "More" }));
-    expect(screen.getByRole("button", { name: "Keep thanks" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: WORDS.holdThanks })).toBeTruthy();
   });
 
   it("offers Keep thanks in the menu once passed on", async () => {
-    render(view("passed"));
-    expect(screen.queryByRole("button", { name: "Pass thanks" })).toBeNull();
+    renderStaff(view("passed"));
+    expect(screen.queryByRole("button", { name: WORDS.passThanks })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "More" }));
-    expect(screen.getByRole("button", { name: "Keep thanks" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: WORDS.holdThanks })).toBeTruthy();
   });
 
   it("offers Pass thanks in the menu once kept back", async () => {
-    render(view("held"));
+    renderStaff(view("held"));
     await userEvent.click(screen.getByRole("button", { name: "More" }));
-    expect(screen.getByRole("button", { name: "Pass thanks" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: WORDS.passThanks })).toBeTruthy();
   });
 });

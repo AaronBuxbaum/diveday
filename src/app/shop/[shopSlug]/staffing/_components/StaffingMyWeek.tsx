@@ -55,24 +55,6 @@ export function StaffingMyWeek({
   deleteAwayAction: (formData: FormData) => void;
 }) {
   const removeClass = buttonClass({ variant: "ghost", size: "md" });
-  const addWords = {
-    add: t("staffing.mine.add"),
-    addTo: t.raw("staffing.mine.addTo"),
-    tabShift: t("staffing.mine.tabShift"),
-    tabDayOff: t("staffing.mine.tabDayOff"),
-    person: t("staffing.addShift.person"),
-    starts: t("staffing.addShift.starts"),
-    ends: t("staffing.addShift.ends"),
-    from: t("staffing.away.from"),
-    to: t("staffing.away.to"),
-    note: t("staffing.addShift.note"),
-    optional: t("staffing.optionalHint"),
-    notePlaceholder: t("staffing.addShift.notePlaceholder"),
-    submitShift: t("staffing.addShift.submit"),
-    submitDayOff: t("staffing.away.save"),
-    saving: t("words.busy.saving"),
-    needsOk: approvalRequired ? t("staffing.mine.needsOk") : null,
-  };
   const weekFirst = days[0]?.date ?? "";
   return (
     <section aria-labelledby="my-week-heading" className="pt-2 pb-8">
@@ -161,7 +143,7 @@ export function StaffingMyWeek({
                   people={people}
                   createShift={createShiftAction}
                   saveAway={saveAwayAction}
-                  words={addWords}
+                  approvalRequired={approvalRequired}
                 />
               </div>
             </LedgerRow>

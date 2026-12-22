@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
@@ -16,6 +17,7 @@ const ctx = fileScopedShopContext();
 // (the db handle, better-auth, and request headers) are stubbed and nothing else.
 
 import { requireShopSurface } from "@/features/accounts/session";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { signInAsPerson } from "@/test/harness";
 import { invoiceTargetKey } from "../_lib/order-form";
@@ -173,9 +175,15 @@ describe("the invoice editor", () => {
       await renderWith(),
       OrderEditor,
     )[0];
-    expect(editor?.props.words.unitPrice).toContain("JPY");
-    expect(editor?.props.words.unitPrice).not.toContain("USD");
-    expect(editor?.props.words).not.toHaveProperty("unitPricePlaceholder");
+    if (!editor) throw new Error("the panel drew no invoice editor");
+    const html = renderToStaticMarkup(
+      <StaffIntlProvider locale="en-US" timeZone={shop.timezone} namespaces={["orders", "words"]}>
+        <OrderEditor {...editor.props} />
+      </StaffIntlProvider>,
+    );
+    expect(html).toContain("Unit price (JPY)");
+    expect(html).not.toContain("USD");
+    expect(html).not.toMatch(/name="unitAmount-0"[^>]*placeholder/);
   });
 
   it("restores a refused invoice while retaining the billing-location controls", async () => {

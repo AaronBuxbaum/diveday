@@ -97,14 +97,7 @@ export function RecordPaymentForm({
       initialHold={initialHold}
       leaveUrl={leaveUrl}
       tooLateHref={tooLateHref}
-      copy={{
-        label: t("orders.detail.recordPayment.label"),
-        cash: t("orders.collection.cash"),
-        cardMachine: t("orders.collection.card_machine"),
-        heldCash: t("orders.detail.recordPayment.heldCash", { amount }),
-        heldCardMachine: t("orders.detail.recordPayment.heldCardMachine", { amount }),
-        undo: t("shared.sendHold.undo"),
-      }}
+      amount={amount}
       roomCharge={
         roomCharge ? (
           <details className="w-full">

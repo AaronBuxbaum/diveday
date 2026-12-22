@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { StaffReview } from "@/features/after-the-dive/reviews/store";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { renderStaff } from "@/test/staff-intl";
 import { ReviewLedgerRow } from "./ReviewLedgerRow";
-import type { ReviewRowCopy } from "./ReviewRowActions";
 import { ReviewRowProvider } from "./ReviewRowActions";
 
 // The row mounts the client action bar, whose only job here is to render its
@@ -24,34 +24,6 @@ const REASON_KEYS = {
   spam: "reviews.hideReason.spam",
   other: "reviews.hideReason.other",
 } as const;
-
-const copy: ReviewRowCopy = {
-  publish: "Publish",
-  republish: "Republish",
-  saving: "Saving…",
-  hide: "Hide",
-  hideConfirm: "Hide this review",
-  hideReasonLabel: "Why are you taking it down?",
-  holdThanks: "Keep thanks",
-  passThanks: "Pass thanks",
-  thanksHeld: "Thanks kept.",
-  thanksPassed: "Thanks passed.",
-  hideReasonPlaceholder: "Choose a reason…",
-  hideNoteLabel: "What happened",
-  markStandout: "Mark as standout",
-  removeStandout: "Remove standout",
-  hiddenToast: "Review hidden.",
-  undo: "Undo",
-  undoPending: "Putting it back…",
-  dismiss: "Dismiss",
-  published: "Review published to your schedule page.",
-  standout: "Review marked as standout.",
-  standoutRemoved: "Review removed from standouts.",
-  reasonRequired: "Choose a reason before hiding a review.",
-  noteRequired: "Say what happened.",
-  noteTooLong: "That note is too long.",
-  error: "That review couldn’t be updated. Try again.",
-};
 
 const BASE: StaffReview = {
   id: "b2f8a5d0-1111-4222-8333-444444444444",
@@ -77,7 +49,7 @@ const BASE: StaffReview = {
 };
 
 function row(review: Partial<StaffReview>, group: "waiting" | "published" | "hidden" = "waiting") {
-  return render(
+  return renderStaff(
     // The row's action state lives above the three lists a review moves between, so a row rendered
     // without its provider is a row that could not exist on the page (`ReviewRowProvider`).
     <ReviewRowProvider>
@@ -91,7 +63,6 @@ function row(review: Partial<StaffReview>, group: "waiting" | "published" | "hid
           t={t}
           reasonKeys={REASON_KEYS}
           reasons={[{ value: "spam", label: "Spam or a test" }]}
-          copy={copy}
         />
       </ul>
     </ReviewRowProvider>,

@@ -177,9 +177,7 @@ for (const scheme of ["light", "dark"] as const) {
         });
         await page.getByRole("button", { name: "Import 1 contact" }).click();
         await page
-          .getByText(
-            staffCopy("settings.import.wizard.result.paymentHistoryLineOther", { count: 2 }),
-          )
+          .getByText(staffCopy("settings.import.wizard.result.paymentHistoryLine", { count: 2 }))
           .waitFor();
         await page.goto("/shop/blue-mantis/reports?month=2026-03");
         await page.getByRole("region", { name: "Unverified imported history" }).waitFor();

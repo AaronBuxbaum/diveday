@@ -24,7 +24,7 @@ export function BookingsGroup({
   canManageWaivers: boolean;
   canPayments: boolean;
 }) {
-  const { shop, shopSlug, t, banner, activeSection, notSet } = view;
+  const { shop, shopSlug, t, locale, banner, activeSection, notSet } = view;
   const packingValue =
     shop.packingList.length > 0
       ? t("settings.main.packing.value", { count: shop.packingList.length })
@@ -64,7 +64,12 @@ export function BookingsGroup({
             browser can check right now, the one step its state asks for, and the
             steps behind it under Details. Nothing to save; PADI's own opt-in is a
             row on the Features page. Not drawn on a phone, which never has it. */}
-        <CertCheckReadinessFrame t={t} padiOn={shop.padiChecksEnabled}>
+        <CertCheckReadinessFrame
+          t={t}
+          locale={locale}
+          timeZone={shop.timezone}
+          padiOn={shop.padiChecksEnabled}
+        >
           <SettingsRow
             heading={t("settings.main.certCheck.heading")}
             value={<CertCheckReadinessLine />}

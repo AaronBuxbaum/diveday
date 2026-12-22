@@ -1,7 +1,6 @@
 import { canPerson } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { assistsAvailable } from "@/features/ai/assists";
-import type { StaffTranslator } from "@/i18n/staff-messages";
 import { mapImportColumnsAction } from "./assist-actions";
 import type { ImportWizardAssist } from "./ImportWizard";
 
@@ -10,30 +9,13 @@ import type { ImportWizardAssist } from "./ImportWizard";
  * the Divers wizard (`import`), and the Website tab (`setup`), which writes settings and so also
  * asks the settings gate.
  */
-export async function importAssists(
-  db: AppDb,
-  shopId: string,
-  personId: string,
-  t: StaffTranslator,
-) {
+export async function importAssists(db: AppDb, shopId: string, personId: string) {
   const [assists, canSetUp] = await Promise.all([
     assistsAvailable(db, shopId),
     canPerson(db, shopId, personId, "manageShopSettings"),
   ]);
   const website = assists && canSetUp;
-  const wizard: ImportWizardAssist | undefined = assists
-    ? {
-        map: mapImportColumnsAction,
-        words: {
-          map: t("assistsFront.import.map"),
-          mapping: t("assistsFront.import.mapping"),
-          mapHint: t("assistsFront.import.mapHint"),
-          mapNothing: t("assistsFront.import.mapNothing"),
-          suggested: t.raw("assistsFront.import.suggested"),
-          pendingCards: t("assistsFront.import.pendingCards"),
-        },
-      }
-    : undefined;
+  const wizard: ImportWizardAssist | undefined = assists ? mapImportColumnsAction : undefined;
   return {
     website,
     wizard,
