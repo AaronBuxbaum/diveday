@@ -49,8 +49,8 @@ const seatAskedCents = sql<number>`(coalesce(${checkoutBookingsOfEitherPurpose.t
 /** What every seat of this seat's checkout was asked together. */
 const checkoutAskedCents = sql<number>`(select sum(coalesce(seat.trip_cents, ${fareCheckouts.amountPerDiverCents}) + seat.gear_cents + seat.pass_through_cents) from booking_checkout_bookings seat where seat.checkout_id = ${fareCheckouts.id})`;
 
-/** What the checkout took: Stripe's settled figure, or the asked total plus its tax. */
-const checkoutChargedCents = sql<number>`coalesce(${fareCheckouts.settledTotalCents}, ${fareCheckouts.totalCents} + coalesce(${fareCheckouts.taxCents}, 0))`;
+/** What the checkout took: Stripe's settled figure, or the asked total plus any tax added on top. */
+const checkoutChargedCents = sql<number>`coalesce(${fareCheckouts.settledTotalCents}, ${fareCheckouts.totalCents} + case when ${fareCheckouts.taxInclusive} then 0 else coalesce(${fareCheckouts.taxCents}, 0) end)`;
 
 /** `cents` split to this seat by its asked share; zero when the checkout asked nothing. */
 function seatShare(cents: SQL): SQL<number> {

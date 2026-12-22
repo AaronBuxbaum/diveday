@@ -81,8 +81,9 @@ export const shops = pgTable(
      */
     currency: currencyCode("currency").notNull().default("usd"),
     tripDefaults: jsonb("trip_defaults").$type<TripDefaults | null>(),
-    /** Off by default. */
     taxEnabled: boolean("tax_enabled").notNull().default(false),
+    /** The shop's own answer; null follows its country (`shopPricesIncludeTax`). */
+    pricesIncludeTax: boolean("prices_include_tax"),
     /** Conservation/park fee passed through per diver. */
     passThroughFee: jsonb("pass_through_fee")
       .$type<{ name: string; amountCents: number } | null>()

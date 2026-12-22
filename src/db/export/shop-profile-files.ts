@@ -1,3 +1,4 @@
+import { shopPricesIncludeTax } from "@/lib/money/tax";
 import { EXPORT_FILE_NOTES } from "@/lib/records/export";
 import type { ShopExportContext } from ".";
 import type { ExportFileSpec } from "./tables";
@@ -13,6 +14,7 @@ export const SHOP_PROFILE_FILES: ExportFileSpec<ShopExportContext>[] = [
       // Every other file's `*_cents` counts this currency's minor unit.
       "currency",
       "tax_enabled",
+      "prices_include_tax",
       "pass_through_fee",
       "medical_jurisdiction",
       "depth_unit",
@@ -182,6 +184,7 @@ export const SHOP_PROFILE_FILES: ExportFileSpec<ShopExportContext>[] = [
         shop.defaultLocale,
         shop.currency,
         shop.taxEnabled,
+        shopPricesIncludeTax(shop),
         JSON.stringify(shop.passThroughFee),
         shop.jurisdiction,
         shop.depthUnit,

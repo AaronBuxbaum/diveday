@@ -467,7 +467,7 @@ describe("BookSpotSection tax disclosure", () => {
           rentalItems: [],
           rentalPricing: EMPTY_RENTAL_PRICING,
           passThroughFee: { name: "Marine park fee", amountCents: 2_500 },
-          taxEnabled: true,
+          taxLine: "checkout",
         }}
       />,
     );

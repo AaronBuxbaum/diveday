@@ -549,6 +549,7 @@ export const ORDERS_CSV = sharedFile<ShopRow<"orderRows">>({
     { header: "total_cents", in: "both", value: (row) => row.totalCents },
     { header: "pass_through_cents", in: "shop", value: (row) => row.passThroughCents },
     { header: "tax_cents", in: "shop", value: (row) => row.taxCents },
+    { header: "tax_inclusive", in: "shop", value: (row) => row.taxInclusive },
     { header: "tip_cents", in: "both", value: (row) => row.tipCents },
     {
       header: "counter_receipt",

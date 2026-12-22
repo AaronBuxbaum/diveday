@@ -414,7 +414,7 @@
     "src/db/platform/operations.ts": 985,
     "src/db/safety/fly-safe-correction.ts": 1162,
     "src/db/safety/incident-reports.ts": 1419,
-    "src/db/schema/payments.ts": 1134,
+    "src/db/schema/payments.ts": 1132,
     "src/db/sites/dive-sites.ts": 1429,
     "src/db/training/course-forms.ts": 1827,
     "src/db/trips/trip-rescheduled.ts": 906,
@@ -508,10 +508,16 @@
         "files": {
           "src/app/(token)": "21304 -> 21339"
         }
+      },
+      {
+        "why": "Prices that include tax say so on the trip page (#5110)",
+        "files": {
+          "src/app/s": "19304 -> 19318"
+        }
       }
     ],
     "src/app/(token)": 21339,
-    "src/app/s": 19304
+    "src/app/s": 19318
   },
   "voice": {
     "//": "Voice tells — a machine-written mannerism, or a straight apostrophe or double quote where the house ’ and “ ” belong — still in a message bundle or a route's metadata block, per file. Written by `node scripts/check-voice.mjs --write`. This number may only go down — see scripts/check-voice.mjs.",

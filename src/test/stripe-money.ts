@@ -28,6 +28,7 @@ export function aBookingCheckout(overrides: Partial<BookingCheckout> = {}): Book
     totalCents: 18_000,
     passThroughCents: 0,
     taxEnabled: false,
+    taxInclusive: false,
     taxCents: null,
     settledTotalCents: status === "completed" ? 18_000 : null,
     collectionNeedsReview: false,

@@ -17,6 +17,7 @@
     "deadLinkHeading": "Este enlace ya no funciona",
     "deadLinkNext": "Pide al centro un enlace nuevo.",
     "perDiver": "por buceador",
+    "perDiverInclTax": "por buceador, {tax, select, vat {IVA incluido} gst {GST incluido} other {impuestos incluidos}}",
     "optional": "(opcional)",
     "name": "Nombre",
     "email": "Correo electrónico",
@@ -403,6 +404,7 @@
       "gear": "Equipo de alquiler",
       "tax": "Impuesto",
       "taxAtCheckout": "se suma al pagar",
+      "taxIncluded": "{tax, select, vat {IVA incluido} gst {GST incluido} other {Impuestos incluidos}}.",
       "dueNow": "A pagar ahora",
       "dueAtShop": "A pagar en el centro",
       "deskPayment": {

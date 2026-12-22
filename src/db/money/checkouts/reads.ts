@@ -10,6 +10,7 @@ import {
   fareCheckouts,
 } from "@/db/schema";
 import { allocateSettledTotal, type SettlementShare } from "@/lib/money/payments/settlement";
+import { taxAddedCents } from "@/lib/money/tax";
 
 /** The most recent checkout linked to any of these bookings. */
 export async function latestCheckoutForBookingIds(
@@ -171,7 +172,10 @@ export function seatAsks(
 
 /** Stripe's settled total, else the most this session could have captured (PAY-M3). */
 export function capturedTotalCents(checkout: BookingCheckout): number {
-  return checkout.settledTotalCents ?? attributableTotalCents(checkout) + (checkout.taxCents ?? 0);
+  return (
+    checkout.settledTotalCents ??
+    attributableTotalCents(checkout) + taxAddedCents(checkout, checkout.taxCents)
+  );
 }
 
 export async function heldForSeatByCheckout(

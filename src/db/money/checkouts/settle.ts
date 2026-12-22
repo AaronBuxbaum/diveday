@@ -19,6 +19,7 @@ import {
 import type { ShopCurrency } from "@/lib/money/money";
 import { type CheckoutProvider, sessionIsSettled } from "@/lib/money/payments/checkout";
 import { allocateSettledTotal } from "@/lib/money/payments/settlement";
+import { taxAddedCents } from "@/lib/money/tax";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import { capturedTotalCents, recordCheckoutStripeCustomer, seatAsks } from "./reads";
@@ -175,8 +176,10 @@ export async function markCheckoutPaidBySessionId(
       settledTaxCents >= 0
         ? settledTaxCents
         : null;
-    // Tax widens the ceiling by Stripe's reported tax; without that evidence the pre-tax ceiling holds.
-    const taxCeiling = checkout.taxEnabled ? (reportedTaxCents ?? checkout.taxCents ?? 0) : 0;
+    // Tax on top widens the ceiling by Stripe's reported tax; without that evidence the pre-tax ceiling holds.
+    const taxCeiling = checkout.taxEnabled
+      ? taxAddedCents(checkout, reportedTaxCents ?? checkout.taxCents)
+      : 0;
     const settledCeiling = checkout.totalCents + taxCeiling;
     if (reportedTaxCents !== null && reportedTaxCents > (reportedSettledCents ?? settledCeiling)) {
       log("checkout.tax_over_total", "error", {

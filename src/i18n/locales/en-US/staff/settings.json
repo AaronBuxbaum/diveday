@@ -310,8 +310,10 @@
     },
     "tax": {
       "heading": "Sales tax & VAT",
-      "description": "Add sales tax, VAT, and similar taxes to new booking payments and staff invoices through Stripe.",
-      "checkboxLabel": "Use Stripe Tax for new booking and invoice payments"
+      "description": "Calculate sales tax, VAT and similar taxes on new booking payments and staff invoices through Stripe.",
+      "checkboxLabel": "Use Stripe Tax for new booking and invoice payments",
+      "pricesIncludeLabel": "Prices include tax",
+      "pricesIncludeDescription": "With Stripe Tax on, divers pay the price you list and Stripe works out the tax inside it. Untick to add tax on top at checkout."
     },
     "passThrough": {
       "heading": "Marine park or conservation fee",
