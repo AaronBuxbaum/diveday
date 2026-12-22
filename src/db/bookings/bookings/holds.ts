@@ -49,7 +49,7 @@ export async function expireGroupHolds(
   pageSize = 200,
 ): Promise<number> {
   let expired = 0;
-  let after: { shopId: string; tripId: string } | null = null;
+  let after: { shopId: string; tripId: string } | undefined;
   for (;;) {
     const due: { shopId: string; tripId: string }[] = await db
       .selectDistinct({ shopId: bookings.shopId, tripId: bookings.tripId })
@@ -79,6 +79,6 @@ export async function expireGroupHolds(
       });
     }
     if (due.length < pageSize) return expired;
-    after = due.at(-1) ?? null;
+    after = due.at(-1);
   }
 }
