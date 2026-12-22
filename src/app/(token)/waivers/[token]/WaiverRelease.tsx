@@ -1,4 +1,6 @@
 import type { DiverTranslator } from "@/i18n/messages";
+import type { ReleaseParagraph } from "@/lib/waivers/courtesy-copy";
+import { CourtesyCopy } from "./CourtesyCopy";
 
 /**
  * **The release, presented in full.** It reads as a document, not a widget:
@@ -10,11 +12,14 @@ import type { DiverTranslator } from "@/i18n/messages";
  */
 export function WaiverRelease({
   record,
+  paragraphs,
   t,
 }: {
   record: { templateTitle: string; templateVersion: number; templateBody: string };
+  paragraphs: readonly ReleaseParagraph[];
   t: DiverTranslator;
 }) {
+  const translated = paragraphs.some(({ courtesy }) => courtesy);
   return (
     <section className="mt-8">
       <p className="border-b border-border pb-3 text-sm font-medium text-muted">
@@ -23,6 +28,9 @@ export function WaiverRelease({
           version: record.templateVersion,
         })}
       </p>
+      {translated ? (
+        <p className="mt-4 text-sm font-medium text-muted">{t("waiver.courtesyLabel")}</p>
+      ) : null}
       {/* `wrap-anywhere`, not just `whitespace-pre-wrap`. A shop's waiver text
           is pasted in, usually out of a PDF or a word processor, and real
           releases carry runs a line break can't fall inside: a signature rule
@@ -36,7 +44,14 @@ export function WaiverRelease({
         data-waiver-template-body
         className="mt-4 wrap-anywhere whitespace-pre-wrap border-b border-border pb-8 text-base leading-7"
       >
-        {record.templateBody}
+        {translated
+          ? paragraphs.map(({ position, english, courtesy }) => (
+              <div key={position} className="mt-5 first:mt-0">
+                <p lang="en">{english}</p>
+                {courtesy ? <CourtesyCopy>{courtesy}</CourtesyCopy> : null}
+              </div>
+            ))
+          : record.templateBody}
       </div>
     </section>
   );

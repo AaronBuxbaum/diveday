@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { shops } from "@/db/schema";
+import { pricesIncludeTaxByDefault } from "@/lib/money/tax";
 import {
   SHOP_FEATURE_COLUMNS,
   type ShopFeature,
@@ -34,6 +35,7 @@ export type ShopSwitches = Partial<
     typeof shops.$inferSelect,
     | ShopFeatureColumn
     | "taxEnabled"
+    | "pricesIncludeTax"
     | "crewScheduleEnabled"
     | "hasBoatDiving"
     | "hasShoreDiving"
@@ -45,6 +47,22 @@ export type ShopSwitches = Partial<
 export type FeaturesPageWrite = ShopSwitches &
   Partial<Pick<typeof shops.$inferSelect, "replyNotes">>;
 
+async function withoutAnswerThatMatchesTheCountry(
+  db: AppDb,
+  shopId: string,
+  switches: FeaturesPageWrite,
+): Promise<FeaturesPageWrite> {
+  if (switches.pricesIncludeTax === undefined) return switches;
+  const [shop] = await db
+    .select({ addressCountry: shops.addressCountry, currency: shops.currency })
+    .from(shops)
+    .where(eq(shops.id, shopId))
+    .limit(1);
+  return shop && pricesIncludeTaxByDefault(shop) === switches.pricesIncludeTax
+    ? { ...switches, pricesIncludeTax: null }
+    : switches;
+}
+
 /**
  * Writes the Features page's switches (and, when the page drew the box, the
  * notes for AI) in one statement, so a save lands whole or not at all. A
@@ -53,6 +71,7 @@ export type FeaturesPageWrite = ShopSwitches &
  */
 export async function setShopSwitches(db: AppDb, shopId: string, switches: FeaturesPageWrite) {
   if (Object.keys(switches).length === 0) return null;
-  const [shop] = await db.update(shops).set(switches).where(eq(shops.id, shopId)).returning();
+  const written = await withoutAnswerThatMatchesTheCountry(db, shopId, switches);
+  const [shop] = await db.update(shops).set(written).where(eq(shops.id, shopId)).returning();
   return shop ?? null;
 }

@@ -1,4 +1,9 @@
 import { vi } from "vitest";
+import {
+  type OfflineTripControls,
+  type OfflineTripView,
+  offlineTripView,
+} from "@/features/boarding/manifest-deck";
 import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
 import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
 import type {
@@ -9,8 +14,6 @@ import {
   MANIFEST_TRIP_FACTS,
   SOLD_AS_DIVER,
 } from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
-import type { OfflineTripControls } from "./controls";
-import { type OfflineTripView, offlineTripView } from "./trip-view";
 
 /** One saved copy for a test that renders one section alone; whole-screen tests use `view-fixtures.test-support.ts`. */
 

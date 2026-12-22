@@ -254,6 +254,7 @@ async function moneyParts(
       orderId: orders.id,
       counterReceipt: orders.counterReceipt,
       taxCents: orders.taxCents,
+      taxInclusive: orders.taxInclusive,
       tipCents: orders.tipCents,
       passThroughCents: orders.passThroughCents,
       kind: orderLineItems.kind,

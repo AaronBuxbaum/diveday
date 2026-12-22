@@ -5,11 +5,11 @@ import { MarketingFooter, MarketingFooterFallback } from "@/components/Marketing
 import { SwitchingConcierge } from "@/components/SwitchingConcierge";
 import { LEAD_TITLE_CLASS } from "@/components/ui/typography";
 import { requestPricingOffer } from "@/features/money/pricing-offer";
+import { publicPageMetadata } from "@/features/public-site/page-metadata";
 import { diverTranslator } from "@/i18n/messages";
-import { requestLocale } from "@/i18n/request";
+import { requestLocale, requestTranslator } from "@/i18n/request";
 import type { DiverLocale } from "@/i18n/settings";
 import type { PlanTerms } from "@/lib/money/billing/pricing-plans";
-import { sharedLinkCard } from "@/lib/public-site/marketing";
 import {
   ClosingCta,
   DividedList,
@@ -34,22 +34,14 @@ export const instant = true;
  * `IMPORT_HONESTY_TABLE`. Never add an integration here that the demo cannot show.
  */
 
-const TITLE = "Keep your tools, add DiveDay — DiveDay";
-const DESCRIPTION =
-  "Run one departure in DiveDay while your booking site, register and spreadsheet keep doing their jobs. What DiveDay connects to, what it doesn’t, and how to decide what to move.";
-
-export const metadata: Metadata = {
-  title: TITLE,
-  description: DESCRIPTION,
-  alternates: { canonical: "/switching/alongside" },
-  openGraph: {
-    ...sharedLinkCard,
-    title: TITLE,
-    description: DESCRIPTION,
-    url: "/switching/alongside",
-  },
-  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await requestTranslator();
+  return publicPageMetadata({
+    path: "/switching/alongside",
+    title: t("switching.alongside.meta.title"),
+    description: t("switching.alongside.meta.description"),
+  });
+}
 
 const TOOLS = ["booking", "register", "sheet", "waivers", "agency", "website"] as const;
 const WEEK = ["one", "two", "three"] as const;

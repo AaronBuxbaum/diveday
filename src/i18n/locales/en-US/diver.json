@@ -17,6 +17,7 @@
     "deadLinkHeading": "This link no longer works",
     "deadLinkNext": "Ask the shop for a fresh link.",
     "perDiver": "per diver",
+    "perDiverInclTax": "per diver, incl. {tax, select, vat {VAT} gst {GST} other {tax}}",
     "optional": "(optional)",
     "name": "Name",
     "email": "Email",
@@ -403,6 +404,7 @@
       "gear": "Rental gear",
       "tax": "Tax",
       "taxAtCheckout": "added at checkout",
+      "taxIncluded": "Includes {tax, select, vat {VAT} gst {GST} other {tax}}.",
       "dueNow": "Due now",
       "dueAtShop": "Due at the shop",
       "deskPayment": {
@@ -410,7 +412,7 @@
         "cash": "Pay in cash when you arrive.",
         "card_and_cash": "Pay by card or cash when you arrive."
       },
-      "balanceAtDock": "{balance} at the dock on {when}",
+      "balanceAtDock": "{balance} online, or at the dock on {when}",
       "snorkelerFare": "{price} × {count, plural, one {# snorkeler} other {# snorkelers}}",
       "riderFare": "{price} × {count, plural, one {# rider} other {# riders}}"
     },
@@ -458,6 +460,7 @@
     "ticketBookedWith": "Booked with {shopName}",
     "ticketFileName": "dive-ticket",
     "paymentDepositBalance": "Your seat’s locked in. The {balance} balance is due at the dock.",
+    "paymentDepositBalancePayable": "Your seat’s locked in. Pay the {balance} balance here, or at the dock.",
     "paymentStillOpen": "Your seat is safe and payment’s still open",
     "codeUsedUp": "That code’s been used up. Your seat is safe, and you can pay the full price from your readiness page.",
     "trackReadiness": "Track everything on your readiness page →",
@@ -583,7 +586,11 @@
     "searchLabel": "Search by shop or town",
     "searchPlaceholder": "Shop or town",
     "searchSubmit": "Search",
-    "noMatch": "No shop matches that. Try fewer letters, or check the email from your booking."
+    "noMatch": "No shop matches that. Try fewer letters, or check the email from your booking.",
+    "meta": {
+      "title": "Find your booking — DiveDay",
+      "description": "Booked a dive with a shop that uses DiveDay? Pick the shop and get your booking link again."
+    }
   },
   "courtesyEmailUnsubscribe": {
     "title": "Stop these emails?",
@@ -1075,6 +1082,7 @@
     "signWaiver": "Sign your waiver",
     "freshWaiverLink": "Sign a fresh waiver",
     "payForTrip": "Pay for this trip",
+    "payTheRest": "Pay the rest now",
     "cancelledSeatReleased": "Your seat on {trip} is no longer held. If that’s a surprise, get in touch with {shop}.",
     "cancelledPartyKept": "{names} {count, plural, one {keeps their seat} other {keep their seats}} on {trip}.",
     "cancelledSeeSchedule": "See what’s coming up",
@@ -1392,7 +1400,9 @@
     "signatureNote": "Your typed name, agreement, and completion time are saved with this exact version of the waiver.",
     "saveForLater": "Save and finish later",
     "signButton": "Sign waiver",
-    "englishOnlyNotice": "This waiver and medical form are only available in English right now. If you’re not comfortable reading English legal or medical text, bring someone who can help you read it, or ask the shop first. Don’t sign anything you don’t understand.",
+    "courtesyLabel": "Courtesy translation. You sign the English text.",
+    "courtesyNotice": "You sign the English text. The translation under each part is there to help you read it. If something isn’t clear, ask the shop before you sign.",
+    "courtesyMedicalOnlyNotice": "You sign the English text. The medical questions have a courtesy translation, but parts of this release are the shop’s own words and are only in English. Bring someone who can help you read them, or ask the shop first. Don’t sign anything you don’t understand.",
     "guardianHeading": "Parent or guardian",
     "guardianIntro": "{name} is under 18, so a parent or legal guardian signs this waiver too.",
     "guardianName": "Guardian’s full name",
@@ -1444,6 +1454,7 @@
   "checkoutLine": {
     "deposit": "Deposit — {tripTitle}",
     "full": "{tripTitle}",
+    "balance": "Balance — {tripTitle}",
     "gear": "Rental gear",
     "gearForDiver": "Rental gear — {name}",
     "nitrox": "Nitrox fills",
@@ -1509,6 +1520,7 @@
     "minorPhysician": "{name}’s medical answers need a physician’s sign-off. The shop will say what it needs.",
     "claimedNeedsWaiver": "Ask them to finish their waiver from their own link.",
     "payForSeat": "Pay for this seat",
+    "payRestForSeat": "Pay the rest for this seat",
     "payingSeat": "Opening payment…",
     "payForSeatNote": "Pay online now. The seat stays theirs to claim.",
     "seatPaidNotice": "Payment received for their seat. We’re confirming it with your shop. Nothing more to do.",
@@ -4489,18 +4501,18 @@
       "waiverLink": "Sign your waiver",
       "packingHeading": "Bring",
       "moneyOnline": "Your seat: {amount}, by card online.",
-      "moneyDeposit": "Your seat: {deposit} by card online, then {balance} at the dock on {date}.",
+      "moneyDeposit": "Your seat: {deposit} by card online, then {balance} online, or at the dock on {date}.",
       "moneyAtShop": "Your seat: {amount}, due at the shop.",
       "moneyPartyOnline": "{seats, plural, one {# seat} other {# seats}}: {amount}, by card online.",
-      "moneyPartyDeposit": "{seats, plural, one {# seat} other {# seats}}: {deposit} by card online, then {balance} at the dock on {date}.",
+      "moneyPartyDeposit": "{seats, plural, one {# seat} other {# seats}}: {deposit} by card online, then {balance} online, or at the dock on {date}.",
       "moneyPartyAtShop": "{seats, plural, one {# seat} other {# seats}}: {amount}, due at the shop.",
       "course": {
         "subject": "You’re enrolled: {tripTitle}",
         "arriveNote": "Please arrive {minutes, plural, one {# minute} other {# minutes}} early. We’ll take it from there.",
         "waiverStep": "First, sign your waiver. {shopName} needs it before your first day.",
         "seeWhatsLeft": "See what’s left before your first day",
-        "moneyDeposit": "Your seat: {deposit} by card online, then {balance} at the shop on {date}.",
-        "moneyPartyDeposit": "{seats, plural, one {# seat} other {# seats}}: {deposit} by card online, then {balance} at the shop on {date}."
+        "moneyDeposit": "Your seat: {deposit} by card online, then {balance} online, or at the shop on {date}.",
+        "moneyPartyDeposit": "{seats, plural, one {# seat} other {# seats}}: {deposit} by card online, then {balance} online, or at the shop on {date}."
       },
       "partyPaid": "{seats, plural, one {Paid by card: {amount}.} other {Paid by card for # seats: {amount}.}}"
     },
@@ -4548,13 +4560,15 @@
       "weekBody": "{tripTitle} sails {when}{medical, select, yes {, and a doctor must sign off your medical answers before you dive.} other {{open, plural, =0 {.} one {, and # thing is left to finish.} other {, and # things are left to finish.}}}}",
       "weekSubjectCourse": "Your course starts this week: {tripTitle}",
       "weekBodyCourse": "{tripTitle} starts {when}{medical, select, yes {, and a doctor must sign off your medical answers before you dive.} other {{open, plural, =0 {.} one {, and # thing is left to finish.} other {, and # things are left to finish.}}}}",
+      "weekBalance": "{balance} of your fare is left to pay. Pay it now on your trip page, or at the dock.",
       "dockNote": "Please be at the dock {dock} early.",
       "daySubject": "{day, select, today {You sail today} other {You sail tomorrow}}: {tripTitle}",
-      "dayBody": "{tripTitle} sails {day, select, today {today} other {tomorrow}}; be at the dock by {when}{medical, select, yes {, and a doctor must sign off your medical answers before you dive.} other {{open, plural, =0 {.} one {, and # thing is left to finish.} other {, and # things are left to finish.}}}}",
+      "dayBody": "{tripTitle} sails {day, select, today {today} other {tomorrow}}; be at the dock by {when}.",
       "daySubjectCourse": "{day, select, today {Your course starts today} other {Your course starts tomorrow}}: {tripTitle}",
-      "dayBodyCourse": "{tripTitle} starts {day, select, today {today} other {tomorrow}} at {when}{medical, select, yes {, and a doctor must sign off your medical answers before you dive.} other {{open, plural, =0 {.} one {, and # thing is left to finish.} other {, and # things are left to finish.}}}}",
+      "dayBodyCourse": "{tripTitle} starts {day, select, today {today} other {tomorrow}} at {when}.",
       "flySafe": "Plan to fly no earlier than {count, plural, one {# hour} other {# hours}} after your last dive, and longer if you make decompression stops.",
-      "flySafeAskCrew": "Ask the crew how long to wait before flying."
+      "flySafeAskCrew": "Ask the crew how long to wait before flying.",
+      "medicalReview": "Get a doctor’s sign-off on your medical answers"
     },
     "courseMaterials": {
       "code": "Your eLearning code: {code}",
@@ -4703,6 +4717,13 @@
       "body": "You co-signed {shopName}’s liability release for {diverName} on {signedAt}. The release is {releaseTitle}, version {releaseVersion}.",
       "note": "This is your record of it. If anything about it looks wrong, contact the shop.",
       "noteMedicalReview": "This is your record of it. {shopName} still needs a physician’s sign-off on the health answers before {diverName} can dive, and will be in touch about it."
+    },
+    "signedReleaseCopy": {
+      "subject": "Your signed release: {shopName}",
+      "body": "You signed {releaseTitle}, version {releaseVersion}, for {shopName} on {signedAt}. This is your copy.",
+      "medical": "A physician must sign off your medical answers before you dive. Make the appointment now and take the form with you.",
+      "medicalForm": "Open the form for your doctor",
+      "medicalAsk": "Ask {shopName} for the form."
     },
     "waiverRequest": {
       "subject": "Complete your waiver for {tripTitle}",

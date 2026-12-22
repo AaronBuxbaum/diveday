@@ -37,7 +37,7 @@ describe("bookingConfirmationEmail for a course day", () => {
     const email = bookingConfirmationEmail(course);
     expect(email.subject).toBe("You’re enrolled: Open Water Diver, day 1");
     expect(email.text).toContain("Please arrive 30 minutes early");
-    expect(email.text).toContain("then $315.00 at the shop on");
+    expect(email.text).toContain("then $315.00 online, or at the shop on");
     expect(email.text).toContain("See what’s left before your first day");
     expect(email.text).toContain("before your first day");
   });

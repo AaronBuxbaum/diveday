@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
+import { offlineTripView } from "@/features/boarding/manifest-deck/trip-view";
 import { OfflineArrivalRefusals } from "./ArrivalRefusals";
 import { controls, view } from "./section-fixtures.test-support";
-import { offlineTripView } from "./trip-view";
 
 afterEach(cleanup);
 

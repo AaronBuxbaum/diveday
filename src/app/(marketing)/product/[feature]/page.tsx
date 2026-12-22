@@ -3,16 +3,14 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { MarketingFooter, MarketingFooterFallback } from "@/components/MarketingFooter";
 import { requestPricingOffer } from "@/features/money/pricing-offer";
-import { diverTranslator } from "@/i18n/messages";
-import { requestLocale } from "@/i18n/request";
-import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
+import { publicPageMetadata } from "@/features/public-site/page-metadata";
+import { requestLocale, requestTranslator } from "@/i18n/request";
 import {
   FEATURE_PAGE_SLUGS,
   type FeaturePageSlug,
   featurePagePath,
   getFeaturePage,
 } from "@/lib/public-site/feature-pages";
-import { sharedLinkCard } from "@/lib/public-site/marketing";
 import { FeaturePageBody } from "../_components/FeaturePageBody";
 import { FeaturePageSkeleton } from "../_components/FeaturePageSkeleton";
 
@@ -38,19 +36,10 @@ export async function generateMetadata({
   const { feature } = await params;
   const page = getFeaturePage(feature);
   if (!page) return { title: "Features — DiveDay" };
-  // Fixed to the default locale, like every marketing page's metadata: negotiating here would read
-  // request headers and cost the pages their prerendered shells.
-  const t = diverTranslator(DEFAULT_DIVER_LOCALE);
+  const { t } = await requestTranslator();
   const title = `${t(`marketing.featurePages.${page.key}.metaTitle`)} — DiveDay`;
   const description = t(`marketing.featurePages.${page.key}.metaDescription`);
-  const url = featurePagePath(page.slug);
-  return {
-    title,
-    description,
-    alternates: { canonical: url },
-    openGraph: { ...sharedLinkCard, title, description, url },
-    twitter: { card: "summary_large_image", title, description },
-  };
+  return publicPageMetadata({ path: featurePagePath(page.slug), title, description });
 }
 
 export default async function FeaturePage({ params }: { params: Promise<{ feature: string }> }) {

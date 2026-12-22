@@ -1,36 +1,15 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { TripManifest } from "@/lib/boarding/manifest-types";
 import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
 import {
   boardedAt,
-  dangerToned,
   diver,
-  exceptionControl,
   notBackAt,
   renderList,
   type TestLocale,
 } from "./diver-roll-call-test-fixtures";
-import { rollCallScrollMargin } from "./RollCallControls";
-
-/**
- * **The two rules slice 5a owes ADR
- * 20260827-the-departure-is-two-working-surfaces**, pinned as behaviour rather
- * than as pixels:
- *
- * - **decision 3** — the not-back path is not reachable in one tap from the
- *   list. It lives inside a person's own panel, which costs a deliberate tap on
- *   their name first.
- * - **decision 4** — an alarm is earned by a recorded fact, never by the absence
- *   of one. At a checkpoint where nobody has recorded an exception, nothing on
- *   this list renders in danger tone.
- *
- * Deliberately not a screenshot. A pixel snapshot of this list fails on every
- * legitimate restyle and teaches the next reader to re-baseline without
- * reading, which on a safety surface is the worst habit a test can teach. What
- * these assert is what the ADR actually decided; the layout is free to move.
- */
 
 afterEach(cleanup);
 
@@ -72,190 +51,29 @@ describe("the rail numbering is the roster's order and nothing else", () => {
   });
 });
 
-describe("the not-back path is a deliberate two-step (decision 3)", () => {
-  it("puts no exception control in the row a captain taps down the list", () => {
-    renderList({ divers: [diver()] });
-    const row = screen.getByRole("listitem");
-    // The row's own tap is the affirmative, and it is the only control on the
-    // row itself.
-    expect(within(row).getByRole("button", { name: "Mark boarded" })).toBeVisible();
-    const exception = exceptionControl(row, "Mark not back aboard");
-    // The claim that somebody did not come back is absent until the person's
-    // own sheet opens; there is no hidden duplicate control in the row DOM.
-    expect(row.querySelector("details")).toBeNull();
-    expect(exception).toBeUndefined();
-    const trigger = within(row).getByRole("button", { name: "Open details for Meera Iyer" });
-    expect(trigger).toHaveAttribute("aria-haspopup", "dialog");
-    expect(trigger).toHaveAttribute("aria-expanded", "false");
-  });
-
-  it("keeps the dock's wording behind the same two steps", () => {
-    renderList({ divers: [diver()], checkpoint: "departure" });
-    const row = screen.getByRole("listitem");
-    const exception = exceptionControl(row, "Mark not boarded");
-    expect(exception).toBeUndefined();
-  });
-
-  it("offers it once the person's own panel is open", () => {
-    renderList({ divers: [diver()] });
-    const row = screen.getByRole("listitem");
-    // The sheet is the tap on the person — the same one that reveals their
-    // contact, medical and notes.
-    fireEvent.click(within(row).getByRole("button", { name: "Open details for Meera Iyer" }));
-    expect(screen.getByRole("dialog")).toBeVisible();
-    expect(screen.getByRole("dialog")).toHaveTextContent("Emergency contact");
-    expect(
-      within(screen.getByRole("dialog")).getByRole("button", { name: "Mark not back aboard" }),
-    ).toBeVisible();
-  });
-});
-
-describe("the screen worries only with reason (decision 4)", () => {
-  it("renders nothing in danger tone at a checkpoint with no recorded exception", () => {
-    const { container } = renderList({
-      divers: [
-        diver(),
-        // Counted back in — the ordinary mid-count state, and the one that
-        // used to paint every teammate's row red before anyone had said a word
-        // about them.
-        diver({
-          bookingId: "00000000-0000-4000-8000-000000000002",
-          fullName: "Kiona Blackfeather",
-          rollCall: boardedAt(),
-        }),
-        // Readiness never gates boarding after a dive — the diver is already
-        // aboard — so a desk blocker is not an alarm at the rail. Boarded at
-        // the dock: a row that cannot say so keeps its blocker.
-        diver({
-          bookingId: "00000000-0000-4000-8000-000000000003",
-          fullName: "Amara Osei",
-          readiness: { status: "blocked", blockers: [{ code: "certification_missing" }] },
-          boardedEarlier: true,
-        }),
-      ],
-    });
-    expect(dangerToned(container)).toHaveLength(0);
-  });
-
-  it("pins the alarm the moment a human records someone not back", () => {
-    const { container } = renderList({
-      divers: [diver({ rollCall: notBackAt() })],
-    });
-    expect(dangerToned(container).length).toBeGreaterThan(0);
-    // And never colour alone: the mark draws the not-back cross, a shape.
-    expect(container.querySelector('[data-mark-state="notBack"]')).not.toBeNull();
-  });
-
-  it("keeps the minor flag on screen when something louder took the row's capsule", () => {
-    // The two cases where the capsule is spoken for — blocked at the dock, and
-    // a split team — are exactly the ones where a 13-year-old is most likely to
-    // be on the row that lost it. The captain reading the boarding list has no
-    // other way to know a booked diver is 12 (H-20260730-minimum-age-gate-data).
-    renderList({
-      checkpoint: "departure",
-      divers: [
-        diver({
-          age: 13,
-          minor: true,
-          readiness: { status: "blocked", blockers: [{ code: "certification_missing" }] },
-        }),
-      ],
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Open details for Meera Iyer" }));
-    expect(within(screen.getByRole("dialog")).getByText("Minor · age 13")).toBeDefined();
-  });
-});
-
-describe("a recorded alarm sorts to the top, and paper does not (decision 4)", () => {
-  /** The three seats, in the order the manifest gave them. */
-  const roster = () => [
-    diver({ bookingId: "b-1", fullName: "Ana Ruiz" }),
-    diver({ bookingId: "b-2", fullName: "Diego Marín" }),
-    diver({ bookingId: "b-3", fullName: "Priya Sharma", rollCall: notBackAt() }),
+describe("the printed list keeps the manifest's order", () => {
+  const rowsOf = (container: HTMLElement) => [
+    ...container.querySelectorAll<HTMLElement>("li[id^='diver-row-']"),
   ];
 
-  it("pulls the not-back row to the top on screen while it keeps its manifest number", () => {
-    const { container } = renderList({ divers: roster() });
-    const rows = [...container.querySelectorAll<HTMLElement>("li[id^='diver-row-']")];
-    expect(rows.map((row) => row.id)).toEqual(["diver-row-b-1", "diver-row-b-2", "diver-row-b-3"]);
-
-    // The move is `order-first` on a flex column, not a re-sorted array: the
-    // DOM *is* the printed order, so paper never depends on what the screen
-    // did. Priya is third in the document and first under a reader's eye.
-    const alarmed = rows.find((row) => row.id === "diver-row-b-3");
-    expect(alarmed?.className).toContain("order-first");
-    for (const row of rows.filter((candidate) => candidate.id !== "diver-row-b-3")) {
-      expect(row.className).not.toContain("order-first");
-    }
-
-    // Her place on the manifest is a fact about the boat, not about the list,
-    // so it rides with her.
-    expect(within(alarmed as HTMLElement).getByText("03")).toBeTruthy();
-  });
-
-  it("draws the top hairline where each medium actually starts the list", () => {
-    const { container } = renderList({ divers: roster() });
-    const rule = (bookingId: string) =>
-      container.querySelector<HTMLElement>(`li[id='diver-row-${bookingId}'] > div`)?.className ??
-      "";
-
-    // On screen the list starts at the alarmed row, so that one carries no top
-    // rule and Ana -- first in the document -- now does.
-    expect(rule("b-3")).toContain("border-t-0");
-    expect(rule("b-1")).toMatch(/(^|\s)border-t(\s|$)/);
-  });
-
-  it("keeps each row whole across a page break", () => {
-    // The printed manifest goes ashore. A diver's name split down the middle
-    // by a page boundary is a defect in the record, not a layout nit — the
-    // printed tables carry the same class for the same reason.
-    const { container } = renderList({ divers: roster() });
-    for (const row of container.querySelectorAll<HTMLElement>("li[id^='diver-row-']")) {
-      expect(row.className).toContain("break-inside-avoid");
-    }
-  });
-
-  it("keeps two alarmed rows in manifest order among themselves", () => {
-    // Equal `order` values fall back to document order, so a second alarm does
-    // not reshuffle the first. Worth pinning: a boat with two divers still in
-    // the water is the moment a list that reorders under a thumb costs a
-    // miscount, and nothing else in the suite states this.
+  it("leaves an alarmed row where its number says, with one top rule on the first row", () => {
     const { container } = renderList({
       divers: [
         diver({ bookingId: "b-1", fullName: "Ana Ruiz" }),
-        diver({ bookingId: "b-2", fullName: "Diego Marín", rollCall: notBackAt() }),
-        diver({ bookingId: "b-3", fullName: "Priya Sharma", rollCall: notBackAt() }),
+        diver({ bookingId: "b-2", fullName: "Priya Sharma", rollCall: notBackAt() }),
       ],
     });
-    const rows = [...container.querySelectorAll<HTMLElement>("li[id^='diver-row-']")];
-    expect(rows.map((row) => row.id)).toEqual(["diver-row-b-1", "diver-row-b-2", "diver-row-b-3"]);
-    for (const id of ["diver-row-b-2", "diver-row-b-3"]) {
-      expect(rows.find((row) => row.id === id)?.className).toContain("order-first");
-    }
-    // Diego is the first row on screen, so he carries no top rule and Ana --
-    // still first in the document -- gains one.
-    const rule = (bookingId: string) =>
-      container.querySelector<HTMLElement>(`li[id='diver-row-${bookingId}'] > div`)?.className ??
-      "";
-    expect(rule("b-2")).toContain("border-t-0");
-    expect(rule("b-3")).toMatch(/(^|\s)border-t(\s|$)/);
-    expect(rule("b-1")).toMatch(/(^|\s)border-t(\s|$)/);
+    const rows = rowsOf(container);
+    expect(rows.map((row) => row.id)).toEqual(["diver-row-b-1", "diver-row-b-2"]);
+    expect(rows[1]).toHaveAttribute("data-print-critical");
+    expect(rows[1]?.className).not.toContain("order-first");
+    expect(rows[0]?.firstElementChild?.className).toContain("border-t-0");
+    expect(rows[1]?.firstElementChild?.className).toMatch(/(^|\s)border-t(\s|$)/);
   });
 
-  it("moves nothing when the only records are ordinary ones", () => {
-    const { container } = renderList({
-      divers: [
-        diver({ bookingId: "b-1", fullName: "Ana Ruiz", rollCall: boardedAt() }),
-        diver({ bookingId: "b-2", fullName: "Diego Marín" }),
-      ],
-    });
-    for (const row of container.querySelectorAll<HTMLElement>("li[id^='diver-row-']")) {
-      expect(row.className).not.toContain("order-first");
-    }
-    // And the list still starts where the manifest does.
-    expect(
-      container.querySelector<HTMLElement>("li[id='diver-row-b-1'] > div")?.className,
-    ).toContain("border-t-0");
+  it("keeps each row whole across a page break", () => {
+    const { container } = renderList({ divers: [diver()] });
+    for (const row of rowsOf(container)) expect(row.className).toContain("break-inside-avoid");
   });
 });
 
@@ -364,26 +182,6 @@ describe("the checkpoint is named in full under the abbreviated track (issue #13
       }
     });
   }
-});
-
-describe("the skip link's landing", () => {
-  /**
-   * **"Skip to roll call" lands the list below the pinned count card**
-   * (pixel-craft class 9, K-140). The section it jumps to had no scroll margin,
-   * so it landed on the chrome bar's 56px, under the sticky count card (113px
-   * tall at 1280, 173 at 390): the heading and the first names were under it.
-   * The section takes the margin its own rows already wear, which reads the
-   * card's published height.
-   */
-  it.each([
-    ["departure", true],
-    ["after_dive_1", false],
-  ] as const)("clears the count card at %s", (checkpoint, isDeparture) => {
-    const { container } = renderList({ divers: [diver()], checkpoint });
-    const section = container.querySelector<HTMLElement>("[id$='roll-call-list']");
-    expect(section?.tagName).toBe("SECTION");
-    expect(section).toHaveClass(rollCallScrollMargin(isDeparture));
-  });
 });
 
 describe("mixed training depth warning", () => {

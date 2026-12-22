@@ -14,6 +14,7 @@ import { DEFAULT_DIVER_LOCALE, type DiverLocale } from "@/i18n/settings";
 import { guardianSignatureRequired, signingDate } from "@/lib/people/guardian";
 import { nowDate } from "@/lib/time/clock";
 import { formatDateTimeTz, formatTimeTz } from "@/lib/time/format";
+import { medicalCourtesyCopy, releaseParagraphs } from "@/lib/waivers/courtesy-copy";
 import { questionnaireForJurisdiction } from "@/lib/waivers/medical";
 import { CounterAutosave } from "./CounterAutosave";
 import { EmergencyContactSection } from "./EmergencyContactSection";
@@ -138,6 +139,8 @@ export async function waiverSigningForm({
   );
   const draftGuardian = draft?.guardian ?? null;
   const questionnaire = questionnaireForJurisdiction(shop.jurisdiction);
+  const paragraphs = releaseParagraphs(record.templateBody, { locale, shopName });
+  const wholeReleaseTranslated = paragraphs.every(({ courtesy }) => courtesy);
   const { draftResponses, primaryQuestionCount, draftAnsweredFields, draftFollowUpsRemaining } =
     medicalDraftState(questionnaire, prefillMedical ? (draft?.medicalAnswers ?? null) : null);
   // The trip this waiver is for — named on the page itself so the diver can verify what they're
@@ -234,7 +237,7 @@ export async function waiverSigningForm({
             the signature card is not here at all — its words render beside that
             control and `FieldErrorFocus` below carries the reader to them.
 
-            The English-only note is not a flash; it is a standing fact about
+            The courtesy-copy note is not a flash; it is a standing fact about
             the document underneath, so it renders alongside whatever the flash
             is saying rather than replacing it, and it is second because a
             refusal is the answer to something the diver just did. */}
@@ -253,7 +256,13 @@ export async function waiverSigningForm({
               <ShopNotice tone="success">{t("waiver.progressSaved")}</ShopNotice>
             ) : null}
             {locale !== DEFAULT_DIVER_LOCALE ? (
-              <ShopNotice tone="warning">{t("waiver.englishOnlyNotice")}</ShopNotice>
+              <ShopNotice tone={wholeReleaseTranslated ? "neutral" : "warning"}>
+                {t(
+                  wholeReleaseTranslated
+                    ? "waiver.courtesyNotice"
+                    : "waiver.courtesyMedicalOnlyNotice",
+                )}
+              </ShopNotice>
             ) : null}
           </div>
         ) : null}
@@ -272,11 +281,12 @@ export async function waiverSigningForm({
           />
         ) : null}
 
-        <WaiverRelease record={record} t={t} />
+        <WaiverRelease record={record} paragraphs={paragraphs} t={t} />
 
         <form action={completeAction} className="mt-8 flex flex-col gap-10">
           <MedicalQuestionnaireSection
             questionnaire={questionnaire}
+            courtesy={medicalCourtesyCopy(questionnaire, locale)}
             draftResponses={draftResponses}
             primaryQuestionCount={primaryQuestionCount}
             t={t}

@@ -4,7 +4,7 @@ import { z } from "zod";
 import { addPartySeat, selfCancelBooking } from "@/db/bookings/bookings";
 import { getDb } from "@/db/client";
 import { recordMoveAsk } from "@/db/messages/inbound-messages";
-import { startBookingCheckout } from "@/db/money/checkouts";
+import { startBalanceCheckout, startBookingCheckout } from "@/db/money/checkouts";
 import { isLockWaitRefusal } from "@/db/platform/lock-bounds";
 import { getShopById } from "@/db/shop-setup/shops";
 import {
@@ -48,7 +48,8 @@ export const payFromReady = defineTokenAction({
     const { token } = ctx;
     const origin = publicAppUrl();
     const customerEmail = ctx.data.person.email;
-    if (!ctx.data.canPay || !origin || !customerEmail) {
+    const paysBalance = ctx.data.payableBalanceCents !== null;
+    if (!(ctx.data.canPay || paysBalance) || !origin || !customerEmail) {
       return go(`${base(token)}?error=pay`);
     }
     const returnBase = `${origin}${base(token)}`;
@@ -58,16 +59,25 @@ export const payFromReady = defineTokenAction({
     // a deposit or the whole fare, so it asks — the caller supplies the words for
     // both branches.
     const t = diverTranslator(recipientLocale(ctx.ownLocale, ctx.data.shop.defaultLocale));
+    const page = {
+      shopId: ctx.data.shop.id,
+      customerEmail,
+      successUrl: `${returnBase}?pay=paid`,
+      cancelUrl: `${returnBase}?pay=cancelled`,
+    };
     const outcome = await recovered("trip_checkout", null, () =>
-      startBookingCheckout(ctx.db, {
-        shopId: ctx.data.shop.id,
-        tripId: ctx.data.trip.id,
-        bookingIds: [ctx.bookingId],
-        customerEmail,
-        successUrl: `${returnBase}?pay=paid`,
-        cancelUrl: `${returnBase}?pay=cancelled`,
-        describeLine: (parts) => describeCheckoutLine(t, parts),
-      }),
+      paysBalance
+        ? startBalanceCheckout(ctx.db, {
+            ...page,
+            bookingId: ctx.bookingId,
+            describeLine: (parts) => t("checkoutLine.balance", parts),
+          })
+        : startBookingCheckout(ctx.db, {
+            ...page,
+            tripId: ctx.data.trip.id,
+            bookingIds: [ctx.bookingId],
+            describeLine: (parts) => describeCheckoutLine(t, parts),
+          }),
     );
     if (outcome && !outcome.ok && outcome.reason === "hold_checkout_window")
       return go(`${base(token)}?error=hold-pay`);
@@ -221,6 +231,7 @@ export const payForPartySeatFromReady = defineTokenAction({
         successUrl: `${returnBase}?pay=seat-paid#party-seats`,
         cancelUrl: `${returnBase}?pay=cancelled#party-seats`,
         describeLine: (parts) => describeCheckoutLine(t, parts),
+        describeBalance: (parts) => t("checkoutLine.balance", parts),
       }),
     );
     if (outcome && !outcome.ok && outcome.reason === "hold_checkout_window")

@@ -138,6 +138,12 @@
       "composer": "Message",
       "replay": "Play again",
       "note": "DiveDay knows who signed, who paid, and who can’t board yet. Your crew can stop asking each other."
+    },
+    "meta": {
+      "title": "Dive shop software, from booking to roll call — DiveDay",
+      "description": "Online booking, waivers, medical forms, certification checks, check-in, and a boat manifest that works with no signal, in one app for a dive shop. Every screen runs in a live demo with no sign-up.",
+      "shareTitle": "DiveDay — dive shop software, from booking to roll call",
+      "shareDescription": "Online booking, waivers, certification checks, check-in, and the boat manifest, in one app for a dive shop."
     }
   },
   "common": {
@@ -306,12 +312,12 @@
     },
     "payments": {
       "item1": "Card payments through the shop’s own Stripe account",
-      "item2": "Deposits with the balance owed at the dock",
+      "item2": "Deposits, with the balance paid online or at the dock",
       "item3": "A free-cancellation window, with the refund automated",
       "item4": "Online card payments refunded by themselves when you call a blow-out or too few divers cancels a departure",
       "item5": "Staff-issued orders and invoices: trip, course, rental, nitrox, retail",
       "item6": "Orders as a day ledger, with refunds by role",
-      "item7": "Sales tax and VAT added through Stripe when the shop turns it on",
+      "item7": "Sales tax and VAT through Stripe, added at checkout or included in your prices",
       "item8": "A nudge to the diver who reserved a seat and never finished paying",
       "item9": "Crew tips a diver starts from their own recap page, when the shop turns them on",
       "item10": "A monthly report: revenue, bookings, seat fill, waivers, and tips, per trip",
@@ -873,7 +879,13 @@
     "whereLiveValue": "On servers in the United States, in a ZIP you can download on any day, and, if you turn it on, in a weekly copy delivered to storage your shop owns.",
     "whoAnswersLabel": "Who answers you",
     "whoAnswersValue": "One of the people who build DiveDay, at {email}.",
-    "closingTitle": "The demo is a working shop, with divers booked on today’s boat"
+    "closingTitle": "The demo is a working shop, with divers booked on today’s boat",
+    "meta": {
+      "title": "Why DiveDay exists — DiveDay",
+      "description": "The 1998 Great Barrier Reef story behind DiveDay’s roll call, the divers who build it, what every screen is held to, and how a shop gets set up.",
+      "shareTitle": "Why DiveDay exists — DiveDay",
+      "shareDescription": "The story behind DiveDay’s roll call, the divers who build it, and how a shop gets set up."
+    }
   },
   "product": {
     "eyebrow": "Features",
@@ -967,7 +979,13 @@
       "movingTitle": "Coming from another system?",
       "movingLink": "Find the guide for your system"
     },
-    "runningTheShop": "Running the shop"
+    "runningTheShop": "Running the shop",
+    "meta": {
+      "title": "Dive shop software features — DiveDay",
+      "description": "Every DiveDay feature, each with its own page: online booking, waivers, medical forms, certification checks, check-in, the boat manifest, rental gear, courses, and payments.",
+      "shareTitle": "DiveDay features, from the first booking to the roll call",
+      "shareDescription": "Each feature has its own page, with the screen that does the job and the demo opened on it."
+    }
   },
   "pricing": {
     "heroTitle": "Pricing",
@@ -1074,6 +1092,18 @@
       "guideLink": "What moving off {competitor} looks like",
       "otaFootnote": "Assumes {share} of bookings come through online travel agencies (OTAs).",
       "otaSource": "Source: Arival"
+    },
+    "meta": {
+      "title": "Pricing — one flat price per shop | DiveDay",
+      "description": "One flat price per shop location, line by line: no setup fee, no per-seat charge, no feature tiers, and no cut of your bookings.",
+      "shareTitle": "DiveDay pricing — one flat price per shop",
+      "shareDescription": "One plan, line by line. No setup fee, no per-seat charge and no cut of your bookings."
+    },
+    "metaPercent": {
+      "title": "Pricing — one plan per shop, line by line | DiveDay",
+      "description": "One plan per shop location, line by line: no setup fee, no per-seat charge and no feature tiers.",
+      "shareTitle": "DiveDay pricing — one plan per shop",
+      "shareDescription": "One plan, line by line. No setup fee, no per-seat charge and no feature tiers."
     }
   },
   "privacy": {
@@ -1180,6 +1210,12 @@
     "open": {
       "heading": "What this page does not yet say",
       "body": "DiveDay is in early access and some of this is unsettled: the retention period for waivers and medical answers, and the formal data-processing terms a shop signs. Rather than publish a policy that reads complete and is not, those are named here as open. The rest of the page describes what the code does today, and none of it is a plan."
+    },
+    "meta": {
+      "title": "How DiveDay handles data — DiveDay",
+      "description": "What DiveDay stores on a shop’s behalf, where it is processed, who else touches it, how long it is kept, and how a shop takes it back out.",
+      "shareTitle": "How DiveDay handles data",
+      "shareDescription": "What we hold, where it lives, and how it leaves."
     }
   },
   "status": {
@@ -1198,7 +1234,12 @@
       "up": "Running",
       "down": "Not answering"
     },
-    "contact": "If DiveDay is not working for you and this page says it is, write to {email} and tell us what you were doing."
+    "contact": "If DiveDay is not working for you and this page says it is, write to {email} and tell us what you were doing.",
+    "meta": {
+      "title": "DiveDay status",
+      "description": "Whether DiveDay is running right now, checked when you open the page.",
+      "shareDescription": "Whether DiveDay is running right now."
+    }
   },
   "terms": {
     "eyebrow": "Terms of use",
@@ -1263,6 +1304,12 @@
       "heading": "Asking us something",
       "body": "Write to <email>{address}</email>.",
       "operator": "DiveDay is operated by {company}, doing business as DiveDay, at {postalAddress}. {governingLaw} law governs these terms."
+    },
+    "meta": {
+      "title": "Terms of use — DiveDay",
+      "description": "How DiveDay is meant to be used, what we promise and what we deliberately do not, whose data it is, and what happens when a shop wants to leave.",
+      "shareTitle": "Terms of use",
+      "shareDescription": "What we owe each other."
     }
   },
   "featureChrome": {
@@ -1588,7 +1635,7 @@
       "step1Title": "Connect your Stripe account",
       "step1Body": "Payouts, disputes, and history stay in the shop’s own Stripe account.",
       "step2Title": "Take payment at booking",
-      "step2Body": "Charge in full or take a deposit, add sales tax or VAT through Stripe, and nudge a diver who reserved but never finished paying.",
+      "step2Body": "Charge in full or take a deposit, handle sales tax or VAT through Stripe, and nudge a diver who reserved but never finished paying.",
       "step3Title": "Read the month",
       "step3Body": "Every order sits on its day’s ledger, and the monthly report shows revenue, bookings and seat fill per trip.",
       "faq1Q": "Do you take a percentage of bookings?",

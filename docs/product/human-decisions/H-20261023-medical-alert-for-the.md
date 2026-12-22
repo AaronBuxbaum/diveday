@@ -52,6 +52,15 @@ Not in this amendment, filed as decisions for the product owner: printing the wo
 - **The Monday email** gives the total count of emergency reads, a count per reader, up to 50 lines, then "and N more". A blank diver, reader or departure name is said as a neutral stand-in and never stops the email.
 - **Cross-site.** The print with medical alerts refuses a cross-site navigation with the same 404 before it reads or records anything, and the emergency action asks the same shared same-origin rule (`isCrossSiteHeaders`), which accepts DiveDay's public origin.
 
+## Amendment, 2026-12-19: the words save by themselves (issue #5009)
+
+**Decided 2026-12-19 (Aaron Buxbaum, on issue #5009): save automatically.** This replaces "Offline words only on an explicit save" above; everything else there stands.
+
+- **What saves.** For a reader already allowed the words (the owner, a manager, or crew one of them put on the departure), on the departures of the next 48 hours, the background save on that phone also saves the medical alert words. There is no button. Why: a diver reacts at sea, and the crew's copy said an alert existed but not where the EpiPen was, because nobody had tapped Save that morning.
+- **What stays the same.** No page and no `/upcoming` answer carries the words. The phone asks `POST /api/offline-manifests/[tripId]/medical-alerts` for the seats its copy lacks, the server checks the reader again, and each diver handed out gets one `medical_alert_saved_offline` line. A copy that has the words asks for nothing, so the trail holds one line per phone and release, not one every five minutes.
+- **A diver who signs again.** The phone notices the newer release and fetches its words. The earlier words stay on the copy until the newer ones arrive.
+- **Signing out.** Still wipes the words. A save still waiting for its answer when someone signs out can no longer write it.
+
 ## What ships
 
 Glossary *Medical alert for the crew*; ADR [20260729-staffing-waiver-audit-and-localized-copy](../../architecture/decisions/20260729-staffing-waiver-audit-and-localized-copy.md), amendment of 2026-10-23 (the second conditional seal key); ADR [20260718-offline-manifest-snapshots](../../architecture/decisions/20260718-offline-manifest-snapshots.md), amendment of 2026-10-23 (medical alert words on a device copy).

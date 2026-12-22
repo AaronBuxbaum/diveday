@@ -1,12 +1,10 @@
-import { createTranslator } from "next-intl";
 import enManifest from "./locales/en-US/staff/manifest.json";
 import enShared from "./locales/en-US/staff/shared.json";
 import enWords from "./locales/en-US/words.json";
 import esManifest from "./locales/es-ES/staff/manifest.json";
 import esShared from "./locales/es-ES/staff/shared.json";
 import esWords from "./locales/es-ES/words.json";
-import { messageFallback } from "./message-fallback";
-import { translatorOnError } from "./on-error";
+import { manifestTranslatorOver } from "./manifest-translator";
 import { DEFAULT_DIVER_LOCALE, type DiverLocale, toDiverLocale } from "./settings";
 
 /**
@@ -62,8 +60,6 @@ const OFFLINE_MANIFEST_MESSAGES = {
   "es-ES": { manifest: esManifest, shared: esShared, words: esWords },
 } as const satisfies Record<DiverLocale, unknown>;
 
-type OfflineManifestMessages = (typeof OFFLINE_MANIFEST_MESSAGES)["en-US"];
-
 /**
  * A translator over those two namespaces and nothing else.
  *
@@ -73,13 +69,11 @@ type OfflineManifestMessages = (typeof OFFLINE_MANIFEST_MESSAGES)["en-US"];
  */
 export function offlineManifestTranslator(locale: string | null | undefined) {
   const resolved = toDiverLocale(locale);
-  return createTranslator({
-    locale: resolved,
-    messages: OFFLINE_MANIFEST_MESSAGES[resolved] as OfflineManifestMessages,
-    onError: translatorOnError,
-    getMessageFallback: ({ key }) =>
-      messageFallback(OFFLINE_MANIFEST_MESSAGES[DEFAULT_DIVER_LOCALE], key),
-  });
+  return manifestTranslatorOver(
+    resolved,
+    OFFLINE_MANIFEST_MESSAGES[resolved],
+    OFFLINE_MANIFEST_MESSAGES[DEFAULT_DIVER_LOCALE],
+  );
 }
 
 export type OfflineManifestTranslator = ReturnType<typeof offlineManifestTranslator>;

@@ -8,6 +8,7 @@ import {
   medicalProgress,
   medicalQuestionField,
 } from "@/lib/waivers/medical";
+import { CourtesyCopy } from "./CourtesyCopy";
 
 /**
  * Every word this component renders, resolved server-side. The waiver page has
@@ -28,11 +29,13 @@ export type MedicalQuestionnaireCopy = {
 
 function RadioQuestion({
   question,
+  courtesy,
   answer,
   copy,
   onAnswer,
 }: {
   question: MedicalQuestion;
+  courtesy: string | undefined;
   answer: boolean | undefined;
   copy: MedicalQuestionnaireCopy;
   onAnswer: (id: string, value: boolean) => void;
@@ -42,6 +45,7 @@ function RadioQuestion({
   // only opens a Box, so telling that diver "a doctor should confirm you're fit to dive" states
   // a consequence that has not happened and may never.
   const reassurance = question.referral ? copy.referralReassurance : copy.followUpReassurance;
+  const courtesyId = courtesy ? `courtesy-${question.id}` : undefined;
   // These stay uncontrolled, as a real paper-like form should: a diver can answer before its
   // JavaScript finishes loading and hydration must not erase that choice.
   return (
@@ -51,7 +55,7 @@ function RadioQuestion({
     // now rows of one list (`MedicalQuestionnaireFields` draws the rules), the
     // answers directly under the words. Not one word of the form changes; its
     // wording is counsel-gated (H-20260730-jurisdiction-waiver-text-medical, H-20260724-current-typed-name-explicit).
-    <fieldset>
+    <fieldset aria-describedby={courtesyId}>
       {/*
        * Floated on purpose. A `<legend>` that is the first child of a
        * `<fieldset>` is the *rendered legend*, which the browser draws
@@ -66,9 +70,14 @@ function RadioQuestion({
        * pretty wrap reaches paragraphs, not a legend, and a prompt ended
        * "…within the past 12 / months." (K-534): line breaks only, never words.
        */}
-      <legend className="float-start mb-2 w-full p-0 text-base font-medium text-pretty">
+      <legend lang="en" className="float-start mb-2 w-full p-0 text-base font-medium text-pretty">
         {question.prompt}
       </legend>
+      {courtesy ? (
+        <div className="clear-both pb-3">
+          <CourtesyCopy id={courtesyId}>{courtesy}</CourtesyCopy>
+        </div>
+      ) : null}
       <div className="clear-both flex gap-3">
         <ChoicePill
           type="radio"
@@ -144,10 +153,12 @@ function QuestionnaireOutcome({
 
 export function MedicalQuestionnaireFields({
   questionnaire,
+  courtesy,
   initialResponses,
   copy,
 }: {
   questionnaire: MedicalQuestionnaire;
+  courtesy?: Readonly<Record<string, string>> | null;
   initialResponses?: Readonly<Record<string, boolean>>;
   copy: MedicalQuestionnaireCopy;
 }) {
@@ -246,20 +257,25 @@ export function MedicalQuestionnaireFields({
       <li key={question.id} className="py-3" data-medical-question="">
         <RadioQuestion
           question={question}
+          courtesy={courtesy?.[question.id]}
           answer={responses[question.id]}
           copy={copy}
           onAnswer={answer}
         />
         {question.boxSection && responses[question.id] === true ? (
           <section className="mt-3 ms-1 border-s-2 border-primary/30 ps-4">
-            <h3 className="text-sm font-semibold tracking-wide text-muted">
+            <h3 lang="en" className="text-sm font-semibold tracking-wide text-muted">
               {questionnaire.boxes?.find((box) => box.section === question.boxSection)?.title}
             </h3>
+            {courtesy?.[question.boxSection] ? (
+              <CourtesyCopy>{courtesy[question.boxSection] ?? ""}</CourtesyCopy>
+            ) : null}
             <ul className="divide-y divide-border">
               {children.map((child) => (
                 <li key={child.id} className="py-3" data-medical-question="">
                   <RadioQuestion
                     question={child}
+                    courtesy={courtesy?.[child.id]}
                     answer={responses[child.id]}
                     copy={copy}
                     onAnswer={answer}

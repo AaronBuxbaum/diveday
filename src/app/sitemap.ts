@@ -7,6 +7,7 @@ import { listShopsForSitemap } from "@/db/shop-setup/shops";
 import { listDiveSitesForSitemap } from "@/db/sites/dive-sites";
 import { WATER_AREAS } from "@/features/public-site/water-areas";
 import { listActiveCoursesForSitemap } from "@/features/training/courses";
+import { languageAlternates } from "@/i18n/address-locale";
 import { publicAppUrl } from "@/lib/messages/notifications";
 import { FEATURE_PAGE_SLUGS, featurePagePath } from "@/lib/public-site/feature-pages";
 import { MIGRATION_GUIDE_SLUGS } from "@/lib/public-site/migration-guides";
@@ -69,6 +70,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: "/switching/alongside", priority: 0.8 },
     ...MIGRATION_GUIDE_SLUGS.map((slug) => ({ path: `/switching/${slug}`, priority: 0.8 })),
   ];
+  const ownPageCount = entries.length;
 
   const db = await getDb();
   const [shopRows, courseRows, siteRows] = await Promise.all([
@@ -97,8 +99,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
   }
 
-  return entries.map(({ path, priority }) => ({
-    url: path === "/" ? origin : `${origin}${path}`,
-    priority,
-  }));
+  const absolute = (path: string) => (path === "/" ? origin : `${origin}${path}`);
+  const ownPages = entries.slice(0, ownPageCount).flatMap(({ path, priority }) => {
+    const byLanguage = Object.entries(languageAlternates(path));
+    const languages = Object.fromEntries(byLanguage.map(([tag, at]) => [tag, absolute(at)]));
+    return [...new Set(Object.values(languages))].map((url) => ({
+      url,
+      priority,
+      alternates: { languages },
+    }));
+  });
+  return [
+    ...ownPages,
+    ...entries.slice(ownPageCount).map(({ path, priority }) => ({ url: absolute(path), priority })),
+  ];
 }

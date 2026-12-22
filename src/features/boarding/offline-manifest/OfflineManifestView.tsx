@@ -1,10 +1,16 @@
 "use client";
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { watchRollCallTouches } from "@/components/roll-call-touch-guard";
+import type { OfflineTripControls } from "@/features/boarding/manifest-deck";
+import {
+  DiscardedRecordsNotice,
+  liveManifestHref,
+  offlineTripView,
+  SignInToSendNotice,
+} from "@/features/boarding/manifest-deck";
 import { selectOfflineRollCallDay } from "@/features/boarding/offline";
 import { pendingOfflineEventCount } from "@/lib/boarding/offline-manifests";
-import type { OfflineTripControls } from "./controls";
+import { translatorForThisDevice } from "./device-translator";
 import { OfflineManifestList } from "./ManifestList";
 import { offlineRecorders } from "./recorders";
 import {
@@ -13,9 +19,7 @@ import {
   OfflineOpeningScreen,
   OfflineTenantVerificationScreen,
 } from "./ShellScreens";
-import { DiscardedRecordsNotice, SignInToSendNotice, translatorForThisDevice } from "./shared";
 import { OfflineTripScreen } from "./TripScreen";
-import { liveManifestHref, offlineTripView } from "./trip-view";
 import { useLiveAnswering } from "./use-live-return";
 import { useSavedManifest } from "./use-saved-manifest";
 
@@ -35,7 +39,6 @@ export function OfflineManifestView() {
 }
 
 function OfflineManifestScreen() {
-  useEffect(() => watchRollCallTouches(), []);
   // Memoized so `reconcile` and its effect stay stable; the device's language does not change mid-session.
   const { t, locale } = useMemo(() => translatorForThisDevice(), []);
   const shellVersionCopy = useMemo(

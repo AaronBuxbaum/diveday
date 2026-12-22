@@ -3,6 +3,7 @@ import { DEMO_TODAY_TRIP_ID } from "../src/db/seed/identifiers";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { MINUTE_MS } from "../src/lib/time/clock";
 import { toDateInputValue, toTimeInputValue, utcToWallTime } from "../src/lib/time/zoned";
+import { deckReceipt, focusReceiptSoItStays } from "./deck-receipt";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { offlineCopySaved, openDeckDetails, openDeckPerson, openGuestFolio } from "./helpers";
 import { E2E_FROZEN_CLOCK } from "./servers";
@@ -45,8 +46,9 @@ test.describe("isolated operational fixture", () => {
     await page
       .getByRole("button", { name: t("manifest.deck.record", { name }), exact: true })
       .click();
-    const receipt = page.locator('[data-deck-screen="receipt"]');
-    await expect(receipt.getByRole("heading", { name: name, exact: true })).toBeVisible();
+    await focusReceiptSoItStays(page);
+    const receipt = page.locator("[data-deck-receipt]");
+    await expect(deckReceipt(page, name)).toBeVisible();
     await expect(
       receipt.getByText(t("manifest.deck.pendingReceipt"), { exact: true }),
     ).toBeVisible();
@@ -73,7 +75,7 @@ test("Deck records one named person and navigation creates no aboard evidence", 
   await openDeckDetails(page);
   const deckWidth = await page.locator("#deck-flow").boundingBox();
   const detailsWidth = await page
-    .locator("#deck-flow > div:last-child > details > div")
+    .locator("#deck-flow > div:last-of-type > details > div")
     .boundingBox();
   expect(detailsWidth?.width).toBe(deckWidth?.width);
   await page
@@ -90,8 +92,9 @@ test("Deck records one named person and navigation creates no aboard evidence", 
     exact: true,
   });
   await record.dblclick();
-  const receipt = page.locator('[data-deck-screen="receipt"]');
-  await expect(receipt.getByRole("heading", { name: "Tom Okafor", exact: true })).toBeVisible();
+  await focusReceiptSoItStays(page);
+  const receipt = page.locator("[data-deck-receipt]");
+  await expect(deckReceipt(page, "Tom Okafor")).toBeVisible();
   await expect(receipt.locator("time[datetime]")).toHaveAttribute(
     "datetime",
     observed.toISOString(),
@@ -127,7 +130,7 @@ test("Deck withdraws only the named receipt and a new checkpoint starts separate
   await page
     .getByRole("button", { name: t("manifest.deck.record", { name: "Tom Okafor" }), exact: true })
     .click();
-  await expect(page.locator('[data-deck-screen="receipt"]')).toBeVisible();
+  await expect(page.locator("[data-deck-receipt]")).toBeVisible();
   await page
     .getByRole("button", { name: t("manifest.deck.undo", { name: "Tom Okafor" }), exact: true })
     .click();
@@ -136,7 +139,7 @@ test("Deck withdraws only the named receipt and a new checkpoint starts separate
   await page
     .getByRole("button", { name: t("manifest.deck.record", { name: "Tom Okafor" }), exact: true })
     .click();
-  await expect(page.locator('[data-deck-screen="receipt"]')).toBeVisible();
+  await expect(page.locator("[data-deck-receipt]")).toBeVisible();
   await page.goto(`${trip}/manifest?checkpoint=after_dive_2`);
   await expect(page.getByText(/^0 of \d+ people accounted for$/)).toBeVisible();
 });
@@ -171,7 +174,11 @@ for (const viewport of [
     expect(size?.height).toBeGreaterThanOrEqual(64);
     await fits();
     await record.click();
-    await expect(page.locator('[data-deck-screen="receipt"]')).toBeVisible();
+    await focusReceiptSoItStays(page);
+    await fits();
+    await page.getByRole("button", { name: t("manifest.deck.next"), exact: true }).click();
+    await expect(page.locator('[data-deck-screen="person"]')).toBeVisible();
+    await expect(deckReceipt(page, "Tom Okafor")).toBeVisible();
     await fits();
   });
 }

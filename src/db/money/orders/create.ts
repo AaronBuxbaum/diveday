@@ -16,7 +16,7 @@ import {
   demoShopBillingAddress,
   getShopCurrency,
   getShopStripeAccount,
-  getShopTaxEnabled,
+  getShopTax,
 } from "@/db/money/stripe-accounts";
 import { invoicingProviderFromEnvironment } from "@/db/money/stripe-providers";
 import type { Order, OrderLineItemKind, OrderStatus } from "@/db/schema";
@@ -38,6 +38,7 @@ import {
   type InvoicingProvider,
   isUsableInvoiceCustomerAddress,
 } from "@/lib/money/payments/invoicing";
+import type { ChargeTax } from "@/lib/money/tax";
 import { nowDate } from "@/lib/time/clock";
 
 export type NewOrderLineItem = {
@@ -215,13 +216,14 @@ async function invoiceTaxBasis(
   db: DbExecutor,
   shopId: string,
   supplied: InvoiceCustomerAddress | undefined,
-): Promise<{ taxEnabled: boolean; customerAddress: InvoiceCustomerAddress | undefined } | null> {
-  const taxEnabled = await getShopTaxEnabled(db, shopId);
+): Promise<{ tax: ChargeTax; customerAddress: InvoiceCustomerAddress | undefined } | null> {
+  const tax = await getShopTax(db, shopId);
   const usable = isUsableInvoiceCustomerAddress(supplied) ? supplied : undefined;
   const customerAddress =
-    usable ?? (taxEnabled ? ((await demoShopBillingAddress(db, shopId)) ?? undefined) : undefined);
-  if (taxEnabled && !isUsableInvoiceCustomerAddress(customerAddress)) return null;
-  return { taxEnabled, customerAddress };
+    usable ??
+    (tax.taxEnabled ? ((await demoShopBillingAddress(db, shopId)) ?? undefined) : undefined);
+  if (tax.taxEnabled && !isUsableInvoiceCustomerAddress(customerAddress)) return null;
+  return { tax, customerAddress };
 }
 
 /**
@@ -243,7 +245,7 @@ export async function orderPreconditions(
   | {
       ok: true;
       currency: ShopCurrency;
-      taxEnabled: boolean;
+      tax: ChargeTax;
       customerAddress: InvoiceCustomerAddress | undefined;
     }
 > {
@@ -277,7 +279,7 @@ export async function issueOrder(
 ): Promise<CreateOrderOutcome> {
   const checked = await orderPreconditions(db, input);
   if (!checked.ok) return checked;
-  const { currency, taxEnabled, customerAddress } = checked;
+  const { currency, tax, customerAddress } = checked;
 
   const account = await getShopStripeAccount(db, input.shopId);
   if (!canAcceptPayments(account)) return { ok: false, reason: "not_connected" };
@@ -330,7 +332,7 @@ export async function issueOrder(
     customerEmail,
     customerName: options.customerName ?? customer.fullName,
     currency,
-    taxEnabled,
+    ...tax,
     sendEmail: options.sendEmail,
     ...(options.daysUntilDue ? { daysUntilDue: options.daysUntilDue } : {}),
     customerAddress,
@@ -378,6 +380,7 @@ export async function issueOrder(
         currency,
         totalCents: result.totalCents,
         passThroughCents,
+        taxInclusive: tax.taxInclusive,
         taxCents: result.taxCents,
         amountPaidCents: status === "paid" ? result.totalCents : 0,
         description: input.description ?? null,

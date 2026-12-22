@@ -17,6 +17,7 @@ import {
   setTripRecapShoutout,
   unpauseTripRecapAutoSend,
 } from "@/features/after-the-dive/recap";
+import { setCrewCoverAsked } from "@/features/crew-and-boats/crew-cover";
 import {
   assignHelpRequestHelper,
   completeHelpRequest,
@@ -368,6 +369,22 @@ export const acknowledgeCrewAwayAction = defineAction({
     });
     if (outcome !== "saved") return land(home, "invalid");
     return land(home);
+  },
+});
+
+export const askForCoverAction = defineAction({
+  gate: "staff",
+  bound: z.object({ tripId: z.string(), asked: z.boolean() }),
+  run: async (ctx, _input, { tripId, asked }) => {
+    const { staff, home } = shopHome(ctx);
+    if (!uuidParam(tripId)) return land(home);
+    const outcome = await setCrewCoverAsked(ctx.db, {
+      shopId: staff.user.shopId,
+      tripId,
+      personId: staff.user.personId,
+      asked,
+    });
+    return outcome === "saved" ? land(home) : land(home, "cover-closed");
   },
 });
 

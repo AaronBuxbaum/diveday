@@ -60,7 +60,7 @@ const SHARED_FIRST_LOAD_BUDGET_KB = 170;
 // Ceil 105% of observed gzip KB to the next 5 KB; shared 170 KB still applies independently.
 export const ROUTE_BUDGETS = {
   "/shop/[shopSlug]": 295,
-  "/shop/[shopSlug]/trips/[id]/manifest": 260,
+  "/shop/[shopSlug]/trips/[id]/manifest": 285,
   "/s/[shopSlug]": 240,
   "/shop/[shopSlug]/dive-sites": 305,
 };

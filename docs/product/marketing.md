@@ -620,15 +620,22 @@ substrate:
   (the category term "dive shop software" belongs in the home title), a description in the product
   voice, a canonical URL, and Open Graph + Twitter card data — these pages get shared in shop
   owners' chat groups, and a bare link is a lost visit.
+- **Every indexed marketing page has a Spanish address, `?lang=es`** (Aaron on #5095, 2026-12-19;
+  ADR 20260812-reader-chosen-language, point 6). Its words come from the page's own `meta` keys in
+  both bundles, and `publicPageMetadata` (`src/features/public-site/page-metadata.ts`) writes the
+  canonical, the `hreflang` pair and the cards. A new page goes in `src/app/sitemap.ts` and in
+  `OWN_PAGES` (`src/i18n/address-locale.ts`); `src/app/sitemap.test.ts` fails when they disagree.
+  `/onboard` keeps static English metadata: it is `noindex`, and its `no-referrer` has to be in the
+  first bytes to keep the setup token out of referrers.
 - **Twitter-card policy (HD-25, adopted 2026-08-03).** A page uses `summary_large_image` when a
   link-preview image resolves for it, and `summary` when none does — a large-image card with no
   image unfurls worse than a small one, so the card type follows the image rather than being chosen
   page by page. Every marketing page is `summary_large_image` today because every one of them names
-  the shared card. Each page writes the block itself, restating its own `title` and `description`
+  the shared card. `publicPageMetadata` writes the block from the page's own `title` and `description`
   rather than letting the root layout's site-level words stand in, because a card is what a stranger
   reads before deciding to click; `src/app/layout.tsx` keeps `twitter.card` as the app-wide default
   so a new page can never unfurl with none, and the per-page block is what makes it *say* something.
-  A page that ever ships without an image — a bare form, a legal notice — sets `summary` in the same
+  A page that ever ships without an image — a bare form, a legal notice — passes `card: "summary"` in the same
   change that removes the image. Coverage is a test, not a habit: `e2e/marketing.spec.ts` walks every
   marketing route and asserts the OG block, the image, and the card triple on each.
 - **A page-level `openGraph` block replaces the root layout's — it does not merge into it.** Next

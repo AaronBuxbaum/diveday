@@ -7,7 +7,7 @@
  * so translating it is a sign-off decision rather than an engineering one
  * (H-20260730-jurisdiction-waiver-text-medical/H-20260724-current-typed-name-explicit in docs/product/human-decisions/).
  *
- * Locale is not part of the URL: the reader's cookie choice takes precedence
+ * Locale is not part of a shop's URL (DiveDay's own pages: `address-locale.ts`): the reader's cookie choice takes precedence
  * over `Accept-Language` and the shop default. Translators and providers receive
  * the resolved locale explicitly; there is no `[locale]` route segment.
  */

@@ -51,7 +51,7 @@
     "addItem": "Agregar otro artículo",
     "removeItem": "Eliminar artículo",
     "removeItemAria": "Eliminar artículo {number}",
-    "subtotal": "Total sin impuestos"
+    "subtotal": "Suma de los artículos"
   },
   "collection": {
     "cash": "Efectivo",

@@ -74,6 +74,43 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
     (perspective) => [confirmation(perspective)],
   ],
   ["trips/blowout-texts.ts:textBlowoutSeat", blowoutSeat],
+  [
+    "trips/trips-crew.ts:applyTripCrewChange",
+    (p) => [
+      p.shop.id,
+      p.values.tripId,
+      { operation: "assign", personId: p.values.actorPersonId, tripRole: "crew" },
+    ],
+  ],
+  [
+    "trips/trips-crew-swap.ts:swapTripCrew",
+    (p) => [
+      p.shop.id,
+      {
+        tripId: p.values.tripId,
+        onPersonId: p.values.actorPersonId,
+        offPersonId: p.values.personId,
+      },
+    ],
+  ],
+  ["money/checkouts/balance.ts:depositBalanceOf", (p) => [p.shop.id, p.values.depositBookingId]],
+  [
+    "money/checkouts/balance.ts:startBalanceCheckout",
+    (p) => [
+      {
+        shopId: p.shop.id,
+        bookingId: p.values.depositBookingId,
+        customerEmail: p.values.email,
+        successUrl: "https://example.com/swept",
+        cancelUrl: "https://example.com/swept",
+        describeLine: () => "Swept",
+      },
+    ],
+  ],
+  [
+    "money/checkouts/reads.ts:heldForSeatByCheckout",
+    (p) => [p.shop.id, p.values.checkoutBookingId, p.values.checkoutId],
+  ],
   ...WAIVER_RECORDS_HAND_FILLED,
   [
     "waivers/waivers-requests.ts:refusalHoldsSend",

@@ -46,6 +46,7 @@ import { packageGiftEmail } from "./package-gift";
 import {
   guardianReleaseCopyEmail,
   readinessLinkEmail,
+  signedReleaseCopyEmail,
   waiverRequestEmail,
 } from "./paperwork-emails";
 import { partyPaymentReceiptEmail } from "./party-payment-receipt";
@@ -251,6 +252,7 @@ function rawMessageFor(notification: Notification): NotificationEmail {
   if (notification.kind === "booking_cancelled") return bookingCancelledEmail(notification);
   if (notification.kind === "waiver_request") return waiverRequestEmail(notification);
   if (notification.kind === "guardian_release_copy") return guardianReleaseCopyEmail(notification);
+  if (notification.kind === "signed_release_copy") return signedReleaseCopyEmail(notification);
   if (notification.kind === "readiness_link") return readinessLinkEmail(notification);
   if (notification.kind === "booking_handoff") return bookingHandoffEmail(notification);
   if (notification.kind === "welcome") return welcomeEmail(notification);

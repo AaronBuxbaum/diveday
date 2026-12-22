@@ -134,6 +134,7 @@
       "cardMachine": "Card machine",
       "invoice": "Invoice",
       "tax": "Tax",
+      "includedTax": "Included tax",
       "total": "Total",
       "scan": "Scan to pay by card",
       "open": "Open payment page"

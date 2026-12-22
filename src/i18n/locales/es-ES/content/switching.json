@@ -69,7 +69,12 @@
     "closingTitle": "Prueba una salida antes de trasladar tus registros",
     "closingSupport": "Envíanos una muestra de tus registros y revisaremos el traslado contigo. También puedes escribir a {email}.",
     "alongsideTitle": "Conserva tus herramientas y suma DiveDay",
-    "alongsideDescription": "Empieza por un viaje mientras tu web de reservas, tu caja y tu hoja siguen haciendo su trabajo, y luego decide qué mover."
+    "alongsideDescription": "Empieza por un viaje mientras tu web de reservas, tu caja y tu hoja siguen haciendo su trabajo, y luego decide qué mover.",
+    "meta": {
+      "title": "Guías para cambiarte — DiveDay",
+      "description": "¿Trabajas con una hoja de cálculo, o quieres dejar {competitors}? Compara el flujo de un día de buceo, qué puede quedarse donde está y qué registros puedes traer a DiveDay.",
+      "shareDescription": "Compara el flujo de un día de buceo, qué puede quedarse donde está y qué registros puedes traer a DiveDay."
+    }
   },
   "competitor": {
     "keepOrLeaveEyebrow": "Consérvalo, o déjalo",
@@ -175,7 +180,12 @@
     "parallelRunNote": "Sigue usando la hoja todo el tiempo que quieras. Una reimportación reconoce a los buceadores por correo y los actualiza en vez de duplicarlos, así que el día que dejes de mantenerla lo eliges tú.",
     "closingTitle": "La demo es el centro en el que caería tu hoja",
     "closingDescription": "Ábrela como propietario, capitán o buceador. Sin registro, y nada de lo que hay dentro es tuyo para romperlo.",
-    "otherSystems": "Cambiar desde otro software"
+    "otherSystems": "Cambiar desde otro software",
+    "meta": {
+      "title": "Deja la hoja de cálculo en tu centro de buceo — DiveDay",
+      "description": "¿Llevas tu centro de buceo en una hoja de cálculo? DiveDay lee la hoja que ya tienes (tus buceadores, sus certificaciones y sus tallas) y agrega lo que una hoja no puede: ver en el muelle quién está listo, la lista de pendientes del día, y reservas y exenciones que tus buceadores completan solos.",
+      "shareDescription": "Trae la hoja que ya tienes (buceadores, certificaciones, tallas) y agrega lo que una hoja no puede: ver en el muelle quién está listo, la lista de pendientes del día, y reservas y exenciones que tus buceadores completan solos."
+    }
   },
   "concierge": {
     "eyebrow": "Una persona hace la importación contigo",
@@ -230,6 +240,10 @@
       }
     },
     "closingTitle": "Prueba una salida junto a lo que ya tienes",
-    "closingDescription": "Mira la demo, o mándanos una muestra de tus registros y revisamos el cambio contigo."
+    "closingDescription": "Mira la demo, o mándanos una muestra de tus registros y revisamos el cambio contigo.",
+    "meta": {
+      "title": "Conserva tus herramientas y suma DiveDay — DiveDay",
+      "description": "Lleva una salida con DiveDay mientras tu página de reservas, tu caja y tu hoja de cálculo siguen haciendo su trabajo. Con qué se conecta DiveDay, con qué no, y cómo decidir qué mover."
+    }
   }
 }

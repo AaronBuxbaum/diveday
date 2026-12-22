@@ -4,6 +4,7 @@ import { DEMO_TODAY_TRIP_ID } from "../src/db/seed/identifiers";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { OFFLINE_MANIFEST_SHELL_VERSION } from "../src/lib/boarding/offline-manifests";
 import { ROLL_CALL_PROTOCOL_HEADERS } from "../src/lib/boarding/roll-call-protocol";
+import { deckReceipt } from "./deck-receipt";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   counterPath,
@@ -25,8 +26,8 @@ async function recordDeckPerson(page: Page, name: string) {
   await page
     .getByRole("button", { name: staff("manifest.deck.record", { name }), exact: true })
     .click();
-  const receipt = page.locator('[data-deck-screen="receipt"]');
-  await expect(receipt.getByRole("heading", { name, exact: true })).toBeVisible();
+  const receipt = page.locator("[data-deck-receipt]");
+  await expect(deckReceipt(page, name)).toBeVisible();
   await expect(
     receipt.getByText(staff("manifest.deck.savedAboard"), { exact: true }),
   ).toBeVisible();

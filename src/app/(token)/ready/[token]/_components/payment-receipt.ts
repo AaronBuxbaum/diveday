@@ -1,6 +1,11 @@
 import type { getDb } from "@/db/client";
-import { getLatestCheckoutForBooking, refreshCheckoutFromStripe } from "@/db/money/checkouts";
+import {
+  depositBalanceOf,
+  getLatestCheckoutForBooking,
+  refreshCheckoutFromStripe,
+} from "@/db/money/checkouts";
 import { getBookingPayment } from "@/db/money/payments";
+import type { ReadyPageData } from "@/features/boarding/ready";
 import { tripCreditReceipt } from "@/features/money/trip-credit";
 
 /**
@@ -26,13 +31,10 @@ export async function resolvePaymentReceipt(
   bookingId: string,
   /** This request is Stripe's own return, so an open session is worth asking about. */
   returnedFromCheckout: boolean,
-  /**
-   * The full per-diver fare, for the balance still owed after a deposit. Null
-   * on an unpriced departure, which then quotes no balance rather than
-   * guessing one.
-   */
+  /** The full per-diver fare; null on an unpriced departure, which quotes no balance. */
   fullPriceCents: number | null,
-  maySeeCreditBalance = false,
+  maySeeCreditBalance: boolean,
+  loaded: Pick<ReadyPageData, "payment" | "depositBalanceCents" | "payableBalanceCents">,
 ): Promise<PaymentReceipt> {
   const receipt = async (
     settled: Awaited<ReturnType<typeof getBookingPayment>>,
@@ -49,6 +51,7 @@ export async function resolvePaymentReceipt(
             currency: settled.currency,
             isDeposit: false,
             balanceDueCents: 0,
+            balancePayableHere: false,
             tripCredit: {
               amountCents: credit.amountCents,
               balanceCents: maySeeCreditBalance ? credit.balanceCents : null,
@@ -56,28 +59,33 @@ export async function resolvePaymentReceipt(
           }
         : null;
     }
+    const known = isDeposit
+      ? (loaded.depositBalanceCents ??
+        (await depositBalanceOf(db, shopId, bookingId))?.balanceCents)
+      : undefined;
     return {
       amountCents: settled.amountCents ?? null,
       currency: settled.currency,
       isDeposit,
       balanceDueCents:
         isDeposit && fullPriceCents !== null
-          ? Math.max(0, fullPriceCents - (settled.amountCents ?? 0))
+          ? (known ?? Math.max(0, fullPriceCents - (settled.amountCents ?? 0)))
           : 0,
+      balancePayableHere: isDeposit && loaded.payableBalanceCents !== null,
     };
   };
 
-  const settled = await getBookingPayment(db, shopId, bookingId);
-  if (settled?.status === "paid" || settled?.status === "deposit_paid") return receipt(settled);
-  if (settled?.status === "waived" || !returnedFromCheckout) return null;
+  const settled = loaded.payment;
+  if (settled?.status === "paid") return receipt(settled);
+  if (settled?.status === "waived" || !returnedFromCheckout) return receipt(settled);
 
   const checkout = await getLatestCheckoutForBooking(db, shopId, bookingId);
-  if (checkout?.status !== "pending") return null;
+  if (checkout?.status !== "pending") return receipt(settled);
   // The diver may have just paid and beaten the webhook home; ask Stripe.
   const refreshed = await refreshCheckoutFromStripe(db, shopId, checkout.id);
-  return refreshed?.status === "completed"
-    ? receipt(await getBookingPayment(db, shopId, bookingId))
-    : null;
+  return receipt(
+    refreshed?.status === "completed" ? await getBookingPayment(db, shopId, bookingId) : settled,
+  );
 }
 
 /** A settled charge, as this page states it back. Null when nothing has settled. */
@@ -89,4 +97,5 @@ export type PaymentReceipt = {
   isDeposit: boolean;
   /** The per-diver balance still due after a deposit, or 0 when paid in full. */
   balanceDueCents: number;
+  balancePayableHere: boolean;
 } | null;

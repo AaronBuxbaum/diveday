@@ -28,12 +28,12 @@ export function seatListPriceCentsFromJoinedRow(input: JoinedSeatPrice): number 
  * remain independently nullable. Callers keep their joins and tenant scope.
  */
 export function seatBalanceOwedCentsFromJoinedRow(
-  input: JoinedSeatPrice & { paymentStatus: string | null; paymentAmountCents: number | null },
+  input: JoinedSeatPrice & { paymentStatus: string | null; paidTowardFareCents: number | null },
 ): number | null {
   return seatBalanceOwedCents(
     seatListPriceCentsFromJoinedRow(input),
     input.paymentStatus
-      ? { status: input.paymentStatus, amountCents: input.paymentAmountCents }
+      ? { status: input.paymentStatus, amountCents: input.paidTowardFareCents }
       : null,
   );
 }

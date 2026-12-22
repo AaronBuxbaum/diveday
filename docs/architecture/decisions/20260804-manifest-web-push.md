@@ -360,5 +360,5 @@ and if push turns out to carry more of the load than expected, it strengthens th
 holding fewer connections.
 
 **Amended 2026-12-04: the opt-in is per device per shop.** A device follows every departure its
-person crews, and an owner's follows every departure, derived at send time from the roster
+person crews, and an owner's or a manager's follows every departure, derived at send time from the roster
 ([20261204-staff-alerts-follow-the-person](20261204-staff-alerts-follow-the-person.md)).

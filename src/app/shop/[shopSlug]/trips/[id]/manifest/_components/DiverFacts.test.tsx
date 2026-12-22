@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { TripManifest } from "@/lib/boarding/manifest-types";
 import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
 import { aMedicalWaiverMark } from "@/test/manifest";
 import { DiverFacts } from "./DiverFacts";
-import { diver, renderList, t } from "./diver-roll-call-test-fixtures";
+import { diver, renderList, renderOnDeck, t } from "./diver-roll-call-test-fixtures";
 
 afterEach(cleanup);
 
@@ -29,10 +29,7 @@ describe("an unanswered referral's warning", () => {
   });
 
   it("links to the referral once, from the on-screen facts", () => {
-    renderList({ divers: [diver({ medicalWaiver: referredBefore })] });
-    // Paper carries the warning unlinked; the link is in the sheet.
-    expect(screen.queryByRole("link", { name: "View the referral" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Open details for Meera Iyer" }));
+    renderOnDeck({ divers: [diver({ medicalWaiver: referredBefore })] });
 
     const links = screen.getAllByRole("link", { name: "View the referral" });
     expect(links).toHaveLength(1);
@@ -56,14 +53,11 @@ describe("an unanswered referral's warning", () => {
         at: new Date("2026-08-20T12:00:00.000Z"),
       },
     });
-    const sheet = renderList({ divers: [diver({ medicalWaiver: refusedBefore })], paper: true });
+    const sheet = renderList({ divers: [diver({ medicalWaiver: refusedBefore })] });
     expect(sheet.container).toHaveTextContent(/A physician did not clear this person/);
     expect(within(sheet.container).queryAllByRole("link")).toHaveLength(0);
     sheet.unmount();
-    renderList({ divers: [diver({ medicalWaiver: refusedBefore })] });
-    expect(screen.queryByRole("link", { name: "View the physician’s decision" })).toBeNull();
-
-    fireEvent.click(screen.getByRole("button", { name: "Open details for Meera Iyer" }));
+    renderOnDeck({ divers: [diver({ medicalWaiver: refusedBefore })] });
     const links = screen.getAllByRole("link", { name: "View the physician’s decision" });
     expect(links).toHaveLength(1);
     expect(links[0]).toHaveAttribute(
@@ -74,7 +68,7 @@ describe("an unanswered referral's warning", () => {
   });
 
   it("links neither warning on a held seat, whose medical history is the matched person's", () => {
-    renderList({
+    renderOnDeck({
       checkpoint: "departure",
       divers: [
         diver({
@@ -91,15 +85,13 @@ describe("an unanswered referral's warning", () => {
         }),
       ],
     });
-    fireEvent.click(screen.getByRole("button", { name: "Open details for Maria" }));
     expect(screen.queryByRole("link", { name: "View the referral" })).toBeNull();
     expect(screen.queryByRole("link", { name: "View the physician’s decision" })).toBeNull();
-    expect(screen.getByRole("dialog")).not.toHaveTextContent(/physician/);
+    expect(document.body).not.toHaveTextContent(/physician/);
   });
 
   it("draws no link for a release with no referral behind it", () => {
-    renderList({ divers: [diver()] });
-    fireEvent.click(screen.getByRole("button", { name: "Open details for Meera Iyer" }));
+    renderOnDeck({ divers: [diver()] });
     expect(screen.queryByRole("link", { name: "View the referral" })).toBeNull();
   });
 });
@@ -114,8 +106,7 @@ describe("an unanswered referral's warning", () => {
  */
 describe("a held seat on the manifest", () => {
   const heldSeat = (checkpoint: RollCallCheckpoint = "departure", paper = false) =>
-    renderList({
-      paper,
+    (paper ? renderList : renderOnDeck)({
       checkpoint,
       divers: [
         diver({
@@ -181,7 +172,6 @@ describe("a held seat on the manifest", () => {
 
   it("says nothing of other holds when the identity question is the only one", () => {
     const { container } = renderList({
-      paper: true,
       checkpoint: "departure",
       divers: [
         diver({
@@ -196,20 +186,18 @@ describe("a held seat on the manifest", () => {
     expect(container.textContent).not.toContain("Other holds may still apply.");
   });
 
-  it("says the same in the person's own panel", () => {
+  it("says the same in the person's own sheet", () => {
     heldSeat("after_dive_1");
-    fireEvent.click(screen.getByRole("button", { name: "Open details for Maria" }));
-    const dialog = screen.getByRole("dialog");
-    expect(dialog).toHaveTextContent(
+    const sheet = document.querySelector("[data-person]");
+    expect(sheet).toHaveTextContent(
       "Their contact, age, and other details wait until the desk confirms who this is.",
     );
-    expect(dialog).not.toHaveTextContent("Asha Iyer");
-    expect(dialog).toHaveTextContent("Diver · not yet confirmed");
+    expect(sheet).not.toHaveTextContent("Asha Iyer");
+    expect(sheet).toHaveTextContent("Diver · not yet confirmed");
   });
 
   it("shows everything again once the desk has confirmed who this is", () => {
     const { container } = renderList({
-      paper: true,
       checkpoint: "departure",
       divers: [
         diver({
@@ -231,7 +219,6 @@ describe("a held seat on the manifest", () => {
 
   it("says it in Spanish too", () => {
     const { container } = renderList({
-      paper: true,
       locale: "es-ES",
       checkpoint: "departure",
       divers: [

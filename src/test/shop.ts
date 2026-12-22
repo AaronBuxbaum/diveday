@@ -14,6 +14,7 @@ export function aShop(overrides: Partial<Shop> = {}): Shop {
     currency: "usd",
     tripDefaults: null,
     taxEnabled: false,
+    pricesIncludeTax: null,
     passThroughFee: null,
     jurisdiction: "rstc",
     depthUnit: "meters",

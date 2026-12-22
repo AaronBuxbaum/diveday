@@ -1,13 +1,16 @@
 import { describe, expect, it } from "vitest";
+import {
+  bookingsNeedingMedicalAlertWords,
+  medicalAlertWordsOf,
+  withMedicalAlertWords,
+} from "@/lib/boarding/offline-medical-alerts";
 import { anOfflineDiver, anOfflineManifest } from "@/test/offline-manifest";
 import {
-  medicalAlertWordsOf,
   OFFLINE_FALLBACK_PARAM,
   offlineFallbackReason,
   offlineManifestMayHoldMedicalAlertWords,
   offlineManifestPayloads,
   offlineTripHref,
-  withMedicalAlertWords,
 } from "./offline-manifests";
 
 const manifestOf = (divers: Parameters<typeof anOfflineDiver>[0][]) => [
@@ -61,9 +64,12 @@ describe("the offline manifest's small pure edges", () => {
       { bookingId: "toString", medicalAlert: {} },
       { bookingId: "c", medicalAlert: undefined },
     ];
-    const [out] = withMedicalAlertWords(manifestOf(divers), { a: "asthma", b: "" });
+    const [out] = withMedicalAlertWords(manifestOf(divers), {
+      a: { text: "asthma", release: "r1" },
+      b: { text: "", release: "r1" },
+    });
     expect(out?.divers.map((diver) => diver.medicalAlert)).toEqual([
-      { text: "asthma" },
+      { text: "asthma", textRelease: "r1" },
       {},
       {},
       undefined,
@@ -72,10 +78,22 @@ describe("the offline manifest's small pure edges", () => {
 
   it("collects only the words a copy actually carries", () => {
     const manifests = manifestOf([
-      { bookingId: "a", medicalAlert: { text: "asthma" } },
+      { bookingId: "a", medicalAlert: { text: "asthma", textRelease: "r1" } },
       { bookingId: "b", medicalAlert: {} },
       { bookingId: "c" },
     ]);
-    expect(medicalAlertWordsOf(manifests)).toEqual({ a: "asthma" });
+    expect(medicalAlertWordsOf(manifests)).toEqual({ a: { text: "asthma", release: "r1" } });
+  });
+
+  it("asks again for missing words and for words from a release since replaced, once per seat", () => {
+    const divers = [
+      { bookingId: "held", medicalAlert: { release: "r1", text: "asthma", textRelease: "r1" } },
+      { bookingId: "missing", medicalAlert: { release: "r1" } },
+      { bookingId: "resigned", medicalAlert: { release: "r2", text: "asthma", textRelease: "r1" } },
+      { bookingId: "none" },
+    ];
+    expect(
+      bookingsNeedingMedicalAlertWords([...manifestOf(divers), ...manifestOf(divers)]),
+    ).toEqual(["missing", "resigned"]);
   });
 });

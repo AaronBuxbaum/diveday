@@ -9,11 +9,11 @@ import { buttonClass } from "@/components/ui/button";
 import { DisclosureRow } from "@/components/ui/disclosure";
 import { groupLabelClass } from "@/components/ui/group-label";
 import { requestPricingOffer } from "@/features/money/pricing-offer";
+import { publicPageMetadata } from "@/features/public-site/page-metadata";
 import { diverTranslator } from "@/i18n/messages";
-import { requestLocale } from "@/i18n/request";
+import { requestLocale, requestTranslator } from "@/i18n/request";
 import type { DiverLocale } from "@/i18n/settings";
 import type { PlanTerms } from "@/lib/money/billing/pricing-plans";
-import { sharedLinkCard } from "@/lib/public-site/marketing";
 import { GuideProof } from "../_components/GuideProof";
 import {
   ClosingCta,
@@ -34,30 +34,18 @@ export const instant = true;
  * market: shops running the whole day on a spreadsheet (and a clipboard).
  */
 
-export const metadata: Metadata = {
-  title: "Move your dive shop off spreadsheets — DiveDay",
-  description:
-    "Running your dive shop from a spreadsheet? DiveDay reads the sheet you already keep (your divers, their certification records, and their sizes) and adds what a spreadsheet cannot: readiness checked at the dock, the day’s blocker queue, and booking and waivers your divers do themselves.",
-  alternates: { canonical: "/switching/spreadsheet" },
-  // This page shipped without the Open Graph block every sibling guide carries,
-  // so the guide aimed at the largest under-served pool in the market was the
-  // one unfurling as a bare URL in exactly the chat groups it is written for.
-  openGraph: {
-    ...sharedLinkCard,
-    title: "Move your dive shop off spreadsheets — DiveDay",
-    description:
-      "Bring the sheet you already keep (divers, certification records, sizes) and add what a spreadsheet cannot: readiness checked at the dock, the day’s blocker queue, and booking and waivers your divers do themselves.",
-    url: "/switching/spreadsheet",
-  },
-  // `summary_large_image`: the shared link card (`sharedLinkCard`, served from `/link-card`) gives
-  // the large card an image to fill it — docs/product/marketing.md, Twitter-card policy.
-  twitter: {
-    card: "summary_large_image",
-    title: "Move your dive shop off spreadsheets — DiveDay",
-    description:
-      "Bring the sheet you already keep (divers, certification records, sizes) and add what a spreadsheet cannot: readiness checked at the dock, the day’s blocker queue, and booking and waivers your divers do themselves.",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await requestTranslator();
+  return publicPageMetadata({
+    path: "/switching/spreadsheet",
+    title: t("switching.spreadsheet.meta.title"),
+    description: t("switching.spreadsheet.meta.description"),
+    share: {
+      title: t("switching.spreadsheet.meta.title"),
+      description: t("switching.spreadsheet.meta.shareDescription"),
+    },
+  });
+}
 
 /**
  * The body renders **once**, in the reader's own language. The `<Suspense>` fallback is this

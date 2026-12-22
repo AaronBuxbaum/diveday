@@ -16,7 +16,7 @@ which was often nobody ([#5026](https://github.com/AaronBuxbaum/diveday/issues/5
   "On this phone" group. `push_subscriptions` is unique on `(shop_id, endpoint)` and carries no
   trip.
 - **Who follows a departure is derived at send time**: a device whose person crews it
-  (`trip_assignments`) or holds the owner role, while that person is live in the shop, has an
+  (`trip_assignments`) or holds the owner or manager role (managers added 2026-12-19), while that person is live in the shop, has an
   active login and still holds a staff role. A roster change moves the alerts with it; nothing is
   stored per trip.
 - **Coalescing stays per device**: one manifest-changed push a minute, claimed by the UPDATE that
@@ -35,7 +35,6 @@ which was often nobody ([#5026](https://github.com/AaronBuxbaum/diveday/issues/5
 
 ## Consequences
 
-- A manager who is not crewing and is not an owner no longer hears about a departure by opening
-  its manifest; they crew it, or an owner hears.
+- A manager running the day from shore hears a missing diver on their phone as an owner does.
 - The first-sign-in prompt on a phone is not built; the switch lives where the staffer's own
   settings are.

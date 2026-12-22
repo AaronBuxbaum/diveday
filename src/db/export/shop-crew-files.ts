@@ -27,6 +27,7 @@ export const CREW_FILES: ExportFileSpec<ShopExportContext>[] = [
       "training_plan_instructor_person_id",
       "training_plan_by_person_id",
       "training_plan_at",
+      "cover_asked_at",
     ],
     rows: ({ personName, personRolesText, tripTitle, tripStartsAt, assignmentRows }) =>
       assignmentRows.map((row) => [
@@ -42,6 +43,7 @@ export const CREW_FILES: ExportFileSpec<ShopExportContext>[] = [
         row.trainingPlanInstructorPersonId,
         row.trainingPlanByPersonId,
         row.trainingPlanAt,
+        row.coverAskedAt,
       ]),
     note: EXPORT_FILE_NOTES["trip_assignments.csv"],
   },

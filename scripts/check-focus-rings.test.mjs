@@ -160,7 +160,7 @@ describe("focusRingProblems", () => {
   });
 
   it("refuses a cut ring whose class string lost a token that frees it", () => {
-    const [file, anchor] = CUT_RINGS[0];
+    const [file, anchor] = CUT_RINGS.find(([path]) => path.endsWith("/RouteEditor.tsx"));
     const found = focusRingProblems([], (asked) =>
       asked === file ? `<i className="${anchor} focus-visible:focus-ring-inset" />` : read(asked),
     );

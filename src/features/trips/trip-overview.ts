@@ -429,6 +429,9 @@ export async function getTripOverview(
       clashes,
       awayWorking: crewAwayWorking,
       awayPersonIds,
+      coverPersonIds: crewAssignments
+        .filter((entry) => entry.coverAsked)
+        .map((entry) => entry.personId),
     },
   };
 }

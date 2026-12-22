@@ -1,0 +1,51 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b144bd04-6b0f-4649-b168-a35169cc4e94",
+  "prevIds": [
+    "836b0c24-c3d0-4f95-9907-794c84a17f34"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "cards"
+      ],
+      "writes": [
+        "s|ck|public.cards.cards_identifier_present_unless_unsighted"
+      ],
+      "reads": [
+        "n|tbl|public.cards",
+        "n|sch|public",
+        "n|col|public.cards.identifier",
+        "n|col|public.cards.self_declared_at",
+        "n|col|public.cards.status",
+        "n|col|public.cards.kind",
+        "n|col|public.cards.level",
+        "n|col|public.cards.agency_checked_at",
+        "n|col|public.cards.issued_by_shop_at",
+        "n|col|public.cards.listed_from_certification_id",
+        "e|col|public.cards.identifier",
+        "e|col|public.cards.self_declared_at",
+        "e|col|public.cards.status",
+        "e|col|public.cards.issued_by_shop_at",
+        "e|col|public.cards.kind",
+        "e|col|public.cards.level",
+        "e|col|public.cards.listed_from_certification_id"
+      ],
+      "sqlHash": "dab73fc4000f5da0"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"cards\",\"cards_identifier_present_unless_unsighted\"]",
+      "set": {
+        "value": "(\"identifier\" is not null and length(btrim(\"identifier\", E' \\t\\n\\r\\f\\v')) > 0) or (\"self_declared_at\" is not null and (\"status\" = 'pending' or (\"kind\" = 'level' and \"agency_checked_at\" is not null))) or (\"issued_by_shop_at\" is not null and (\"kind\" = 'level' or \"status\" = 'pending')) or (\"listed_from_certification_id\" is not null and \"kind\" <> 'level' and \"status\" = 'pending')"
+      }
+    }
+  ]
+}

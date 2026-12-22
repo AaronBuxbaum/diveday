@@ -457,21 +457,19 @@ export function readyMastheadFacts(data: ReadyPageData): MastheadFacts {
 
 /** The full thread and narrow booked card use the same masthead facts. */
 function ReadyThreadMasthead({
-  walletUrl,
   data,
   locale,
   t,
   dateActions,
 }: {
-  data: ReadyPageData;
-  walletUrl?: string;
+  data: ReadyPageData & { walletUrl?: string };
   locale: string;
   t: DiverTranslator;
   dateActions: ReactNode;
 }) {
   return (
     <ReadyMastheadMeta
-      facts={{ ...readyMastheadFacts(data), walletUrl }}
+      facts={{ ...readyMastheadFacts(data), walletUrl: data.walletUrl }}
       locale={locale}
       now={nowDate()}
       t={t}

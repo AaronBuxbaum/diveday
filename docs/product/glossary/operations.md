@@ -353,6 +353,11 @@
   optional note is read only by the person and by owners and managers (issue #2673); everyone else
   sees the dates. A rostered crew member away on a day a departure meets raises Today's `crew_away`
   row and reads "to be confirmed" on the diver pages (`crewAwayByTrip`, `src/features/crew-and-boats/crew-away.ts`).
+- **Needs cover** — a rostered crew member said "Can't make it" on their own week
+  (`trip_assignments.cover_asked_at`, ADR 20260902-crew-requests-and-blackouts). They stay on the
+  boat until an owner or manager approves a request from somebody who can do their job on it
+  (`canTakePlaceOf`), which swaps the two in one step (`swapTripCrew`). Anybody else approved is
+  added, and the boat still needs cover. It raises Today's `cover_needed` row and opens the departure to requests.
 - **Working it anyway** — a staffer saying an away crew member is working one departure all the
   same (`crew_away_acknowledgements`, issue #2678), tapped on Today's `crew_away` row. Per crew
   assignment, and only while the person is away on a day the departure meets; never said by the
@@ -1203,7 +1208,7 @@
   the address off the shop (H-20261014-stale-roll-call-recipients, `src/lib/safety/shore-alert-contact.ts`, `src/features/safety/shore-alert-tokens.ts`).
 - **Alerts on this phone** (following a departure) — a staffer's one switch per device per shop,
   on Me → Email and in the manifest's "On this phone" group. The device then **follows** every
-  departure its person crews, and an owner's follows every departure, read from the roster when a
+  departure its person crews, and an owner's or a manager's follows every departure, read from the roster when a
   push goes; the stale roll call, the missing-diver report, a manifest change, a diver running late
   and a day-of help request push the followers. `src/db/messages/push-subscriptions.ts`, ADR
   20261204-staff-alerts-follow-the-person.
@@ -1972,10 +1977,10 @@
   diver's trail (at most one per reader, diver and departure in ten minutes) before it returns the
   text. No page carries the words in its render or payload. Anyone else is told who can read it and
   to ask one of them. The **offline copy** carries the fact for everyone; the words reach a device
-  only when a permitted reader taps "Save the medical alerts for offline" on that departure, which
+  only through a permitted reader's own background save (departures of the next 48 hours), which
   writes `medical_alert_saved_offline` per diver on the server. The copy records who saved them,
   signing out or another person signing in on the device wipes them, and a crew member taken off
-  the boat later keeps that copy until it expires. Opening the copy at sea writes nothing. On the
+  the boat later loses the words at the next refresh with signal. Opening the copy at sea writes nothing. On the
   signed record the words are owner and manager only; a held seat shows neither. Active shop staff
   can print the departure packet with medical alerts. It prints under its own title with each diver's
   words under their row, the not-reviewed line once above them, the row numbers and names that
@@ -2082,10 +2087,16 @@
 - **Deposit** — an optional per-diver amount (`trips.deposit_cents`) a shop may take at booking
   checkout instead of the full fare. Charged now and labelled a deposit on the Stripe page; the
   booking becomes **deposit paid** (which clears the readiness payment gate) with the balance still
-  owed and collected later by a staff order or a full checkout. Off by default; only ever a *partial*
+  owed: the diver pays it online ("Pay the rest now", `startBalanceCheckout`), or the desk collects
+  it. Off by default; only ever a *partial*
   of the fare (a value at or above the price charges full). DiveDay ships no default amount — the
   value is the shop's commercial term. See
   [20260721-deposit-cancellation-policy](../../architecture/decisions/20260721-deposit-cancellation-policy.md).
+- **Prices include tax** (tax-inclusive price) — the shop's listed prices already hold the tax, so a
+  diver pays the figure they read. The default everywhere but the US and Canada, and a switch on the
+  Features page. Stripe Tax works the tax out of the price instead of adding it, and divers read
+  "incl. VAT" (or GST, or tax). It says nothing until Stripe Tax is on
+  (ADR 20260826-stripe-tax-is-opt-in-and-provider-owned).
 - **Cancellation window** — an optional count of hours before departure (`trips.cancellation_window_hours`)
   during which a diver may cancel for a refund. Shown to divers at booking and on the confirmation
   ("Free cancellation until …") and to staff as a "refund-eligible until" cue on paid seats. Off by
@@ -2109,19 +2120,20 @@
 - **Night-before brief** — the 24-hour reminder's text: the crew's plain-language conditions, a
   concrete dock-arrival time and who to text on the day, read from `src/lib/messages/notifications/night-before-brief.ts`
   and sent in full over WhatsApp. An SMS is its short form (three GSM-7 parts at most): the dock
-  time, where to meet, the trip-prep link, LATE and STOP; the link's page holds the rest. The 24-hour *email* is not the brief: since issue #2660 it is the
-  `tonight` **diver state message**, one sentence and the thread link, and the thread holds the
-  forecast, what to bring, who to text and the first-timer note. The 7-day text stays a light nudge.
+  time, where to meet, the trip-prep link, LATE and STOP; the link's page holds the rest. The 24-hour *email* is the brief too (the
+  `tonight` **diver state message**, Aaron on issue #5024): a greeting by first name, the dock time, each thing still
+  to finish by name, where to meet with a map link, the conditions, the thread link for changes, and the shop's
+  phone in the sign-off. The thread holds what to bring and the first-timer note. The 7-day text stays a light nudge.
 - **Diver state message** — every reminder email takes one shape: a subject that names the state,
-  one sentence, the one link and the shop's name as its line (the recap adds the greeting, the
+  one sentence, the one link and the shop's name as its line (`tonight` is the **night-before brief**; the recap adds the greeting, the
   thanks and the crew's highlight of the day above its fly-safe sentence) (issue #2660, decided by Aaron
   2026-10-17). A state is a notification kind, so the once-per-booking dedup rows stay exact:
   `trip_reminder_7d` is `week_out`, `trip_reminder_24h` is `tonight` and `trip_recap` is `home`.
   Booking sends one message, `booking_confirmation`, the `booked` state: the waiver rides in it as
   the thread's Sign step, `/ready/<token>/waiver` on the mail's own readiness link (UX review
-  2026-10-11, item 7; issue #2743), so there is no second booking-time email and no second link. The sentence says how many things the diver still has to finish
-  when there are any, and the recap's sentence is the fly-safe sentence when one exists. The one
-  exception is `tonight` before a diver's last boat with the shop: a second paragraph under the
+  2026-10-11, item 7; issue #2743), so there is no second booking-time email and no second link. The week-out sentence says how many things the diver still has to finish
+  when there are any, and the recap's sentence is the fly-safe sentence when one exists. On `tonight`
+  before a diver's last boat with the shop, a second paragraph under the
   dock time says the fly-safe rule in hours (H-20261022-reminder-fly-safe-in, see **Earliest flight**). The 7-day
   and 24-hour cadences and the recap's four-hour floor are unchanged. Renderer in
   `src/lib/messages/notifications/diver-state-email.ts`. The booked message still carries the Sign step,
@@ -2431,8 +2443,8 @@
   crew dock time (the shop's crew lead, or an earlier shift of their own still running at it); with
   no crew lead set and no earlier shift it reads "Divers at the dock 6:30 AM · leaves 7:00 AM",
   because the divers' call is not the crew's (`crewCallAt` in `src/lib/boarding/dock-call.ts`). A call on
-  an earlier day than the departure names its own weekday. The window is tomorrow and the six days after it in the shop's zone;
-  today's boat is already badged on the spine, including one that has already sailed. Shown to any
+  an earlier day than the departure names its own weekday. The window is what is left of today and the seven days after it in the shop's zone;
+  today's boat is badged on the spine too, and one that has left is only there. Shown to any
   reader with a crew assignment, whatever their role, at a shop that plans its crew
   (`shops.crew_schedule_enabled`), less the sessions "Your sessions" already lists (fourth review
   item 14); absent for a reader rostered on nothing. Read in `src/features/crew-and-boats/crew-week.ts`, drawn by

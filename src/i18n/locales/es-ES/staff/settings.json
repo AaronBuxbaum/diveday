@@ -310,8 +310,10 @@
     },
     "tax": {
       "heading": "Impuestos (IVA y ventas)",
-      "description": "Agrega IVA, impuestos sobre las ventas y otros impuestos similares a los nuevos pagos de reservas y facturas del personal mediante Stripe.",
-      "checkboxLabel": "Usar Stripe Tax para nuevos pagos de reservas y facturas"
+      "description": "Calcula el IVA, los impuestos sobre las ventas y otros similares en los nuevos pagos de reservas y facturas del personal mediante Stripe.",
+      "checkboxLabel": "Usar Stripe Tax para nuevos pagos de reservas y facturas",
+      "pricesIncludeLabel": "Los precios incluyen impuestos",
+      "pricesIncludeDescription": "Con Stripe Tax activado, el buceador paga el precio que publicas y Stripe calcula el impuesto que ya lleva dentro. Desmárcalo para sumar el impuesto al pagar."
     },
     "passThrough": {
       "heading": "Cuota del parque marino o de conservación",

@@ -20,7 +20,7 @@ export type MissingDiverRowActions = {
  *   "Found", which sends the owners one all-clear. The write refuses while
  *   the roll call still has them not back aboard.
  *
- * Each keyed on the checkpoint, as `RollCallButton` asks, so a refusal read
+ * Each keyed on the checkpoint, so a refusal read
  * at one checkpoint never stands under another.
  */
 export function MissingDiverControls({

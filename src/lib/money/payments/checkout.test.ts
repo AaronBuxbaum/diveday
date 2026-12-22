@@ -124,7 +124,10 @@ describe("stripe checkout provider", () => {
     expect(form.get("amount")).toBe("75000000");
   });
 
-  it("enables exclusive automatic tax on every Checkout line when requested", async () => {
+  it.each([
+    [false, "exclusive"],
+    [true, "inclusive"],
+  ])("sends taxInclusive %s as %s on every Checkout line", async (taxInclusive, behavior) => {
     const fetchImpl = vi.fn().mockResolvedValue(
       ok({
         id: "cs_taxed",
@@ -144,14 +147,15 @@ describe("stripe checkout provider", () => {
         { description: "Rental gear", unitAmountCents: 4_000, quantity: 1 },
       ],
       taxEnabled: true,
+      taxInclusive,
     });
 
     expect(result).toMatchObject({ status: "created", taxAmountCents: 2_000 });
     const form = new URLSearchParams(fetchImpl.mock.calls[0][1].body);
     expect(form.get("automatic_tax[enabled]")).toBe("true");
     expect(form.get("billing_address_collection")).toBe("required");
-    expect(form.get("line_items[0][price_data][tax_behavior]")).toBe("exclusive");
-    expect(form.get("line_items[1][price_data][tax_behavior]")).toBe("exclusive");
+    expect(form.get("line_items[0][price_data][tax_behavior]")).toBe(behavior);
+    expect(form.get("line_items[1][price_data][tax_behavior]")).toBe(behavior);
   });
 
   it("creates one Stripe line item per entry in lineItems", async () => {

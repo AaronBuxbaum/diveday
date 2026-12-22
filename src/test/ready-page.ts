@@ -125,6 +125,9 @@ export function aReadyPageData(overrides: ReadyPageDataOverrides = {}): ReadyPag
     seatReleased: false,
     canAddSeat: false,
     canPayPartySeats: false,
+    payment: null,
+    depositBalanceCents: null,
+    payableBalanceCents: null,
     runningLate: { open: false, saidAt: null },
     moveAsk: null,
     departureCancelled: false,
@@ -159,6 +162,7 @@ export function aPartySeatClaim(overrides: Partial<PartySeatClaim> = {}): PartyS
     cancelsWithLead: false,
     claim: null,
     payable: false,
+    payableBalance: false,
     ...overrides,
   };
 }

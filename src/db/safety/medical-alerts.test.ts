@@ -28,6 +28,7 @@ import {
   emergencyReadMedicalAlert,
   medicalAlertForSeat,
   medicalAlertPrefill,
+  medicalAlertsForOfflineSave,
   medicalAlertsForTrip,
   readMedicalAlertsForPrint,
   recordMedicalAlertsPrint,
@@ -78,7 +79,9 @@ describe("the medical alert on the boat (issue #2960)", () => {
     // Lift the flag and compare everything else: the alert moved nothing.
     const strip = (manifest: typeof flagged) => ({
       ...manifest,
-      divers: manifest.divers.map(({ medicalAlert: _alert, ...diver }) => diver),
+      divers: manifest.divers.map(
+        ({ medicalAlert: _alert, medicalAlertRelease: _r, ...diver }) => diver,
+      ),
     });
     await withAlert.db.update(waiverRecords).set({ medicalAlert: null });
     const unflagged = await getTripManifest(withAlert.db, withAlert.shop.id, withAlert.trip.id);
@@ -308,6 +311,25 @@ async function printMedicalAlerts(
   if (!read.ok) return read;
   return recordMedicalAlertsPrint(db, { ...input, read });
 }
+
+describe("the medical alerts a phone saves", () => {
+  it("hands over only the words whose trail line was taken", async () => {
+    const { db, shop, trip, booking, person } = await signedWith(alert);
+    const reader = await staffer(db, shop.id, ["owner"]);
+    const input = { shopId: shop.id, tripId: trip.id, readerId: reader, bookingIds: [booking.id] };
+    const refuse = vi.spyOn(operations, "recordDiverActivity").mockResolvedValue(false);
+    try {
+      const refused = await medicalAlertsForOfflineSave(db, input);
+      expect(refused.ok && refused.body.words).toEqual({});
+      expect(await trailLines(db, person.id, "medical_alert_saved_offline")).toEqual([]);
+    } finally {
+      refuse.mockRestore();
+    }
+    const saved = await medicalAlertsForOfflineSave(db, input);
+    expect(saved.ok && saved.body.words[booking.id]?.text).toBe(alert);
+    expect(await trailLines(db, person.id, "medical_alert_saved_offline")).toHaveLength(1);
+  });
+});
 
 describe("the medical alerts print", () => {
   it("reads the words and writes nothing until the print is recorded (issue #3727)", async () => {

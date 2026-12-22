@@ -1,6 +1,6 @@
 /** One read per departure of what the roster's Paid mark shows; the owed figure is what the field opens holding. */
 
-import { and, asc, eq, or } from "drizzle-orm";
+import { and, asc, eq, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
 import {
@@ -10,8 +10,10 @@ import {
 import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordShopActivityWithin } from "@/db/day/shop-activity";
+import { paidTowardFareCents } from "@/db/money/checkouts";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import {
+  bookingPaymentEvents,
   bookingPayments,
   bookings,
   courses,
@@ -43,6 +45,7 @@ export type PaymentMarkFacts = {
   /** What the seat still owes, or null when it owes nothing or names no price. */
   balanceOwedCents: number | null;
   depositUnrecorded: boolean;
+  balancePaid?: boolean;
   seatPriceCents: number | null;
   /** The last hand mark that recorded money, while it is the seat's current state. */
   mark: {
@@ -70,12 +73,14 @@ const markColumns = {
   paymentEntryId: bookingPayments.id,
   paymentStatus: bookingPayments.status,
   paymentAmountCents: bookingPayments.amountCents,
+  paidTowardFareCents,
   paymentManualHeldCents: bookingPayments.manualHeldCents,
   paymentProvider: bookingPayments.provider,
   paymentCurrency: bookingPayments.currency,
   paymentMethod: bookingPayments.method,
   recordedByName: markRecorder.fullName,
   shopCurrency: shops.currency,
+  depositCameFirst: sql<boolean>`exists (select 1 from ${bookingPaymentEvents} where ${bookingPaymentEvents.bookingId} = ${bookings.id} and ${bookingPaymentEvents.shopId} = ${bookings.shopId} and ${bookingPaymentEvents.status} = 'deposit_paid')`,
 };
 
 type MarkRow = {
@@ -91,16 +96,19 @@ type MarkRow = {
   paymentEntryId?: string | null;
   paymentStatus: (typeof bookingPayments.$inferSelect)["status"] | null;
   paymentAmountCents: number | null;
+  paidTowardFareCents: number | null;
   paymentManualHeldCents?: number | null;
   paymentProvider?: string | null;
   paymentCurrency: string | null;
   paymentMethod: ManualPaymentMethodCode | null;
   recordedByName: string | null;
   shopCurrency: string;
+  depositCameFirst?: boolean;
 };
 
 function markFacts(row: MarkRow): PaymentMarkFacts {
   return {
+    balancePaid: row.paymentStatus === "paid" && row.depositCameFirst === true,
     shopCurrency: row.shopCurrency,
     paymentEntryId: row.paymentEntryId ?? null,
     paymentCurrency: row.paymentCurrency,

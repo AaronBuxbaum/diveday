@@ -198,6 +198,16 @@ export function agencyCheckLookup(input: {
   };
 }
 
+export function declaredCardLookup(
+  input: Omit<Parameters<typeof agencyCheckLookup>[0], "identifier">,
+): ReturnType<typeof agencyCheckLookup> {
+  const { agency } = input;
+  if (!isJudgedAgency(agency) || AGENCY_CHECKS[agency].needs === "card_number") {
+    return { query: null, missing: null };
+  }
+  return agencyCheckLookup({ ...input, identifier: null });
+}
+
 /**
  * A full name as a lookup form's two boxes: the first word, and the last.
  * Null for no name at all; a one-word name has an empty last name.

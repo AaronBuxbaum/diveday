@@ -2,6 +2,7 @@ import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
 import { escapeHtml } from "@/lib/platform/html";
 import { formatDateTimeTz } from "@/lib/time/format";
+import { releaseParagraphs } from "@/lib/waivers/courtesy-copy";
 import { emailButton, type NotificationEmail } from "./email";
 import { notificationGreeting } from "./greeting";
 
@@ -128,6 +129,49 @@ export function guardianReleaseCopyEmail(input: GuardianReleaseCopyEmailInput): 
     subject: t("notifications.guardianReleaseCopy.subject", { diverName: input.diverName }),
     text: `${greeting.text}\n\n${body}\n\n${note}\n`,
     html: `<p>${greeting.html}</p><p>${bodyHtml}</p><p>${noteHtml}</p>`,
+  };
+}
+
+export function signedReleaseCopyEmail(input: {
+  locale: DiverLocale;
+  diverName: string;
+  shopName: string;
+  releaseTitle: string;
+  releaseVersion: number;
+  releaseBody: string;
+  signedAt: Date;
+  timezone: string;
+  medicalReviewPending: boolean;
+  doctorFormUrl?: string;
+}): NotificationEmail {
+  const t = diverTranslator(input.locale);
+  const greeting = notificationGreeting(t, input.diverName);
+  const body = t("notifications.signedReleaseCopy.body", {
+    shopName: input.shopName,
+    releaseTitle: input.releaseTitle,
+    releaseVersion: input.releaseVersion,
+    signedAt: formatDateTimeTz(input.signedAt, input.locale, input.timezone),
+  });
+  const medical = input.medicalReviewPending ? t("notifications.signedReleaseCopy.medical") : null;
+  const formLabel = t("notifications.signedReleaseCopy.medicalForm");
+  const ask = t("notifications.signedReleaseCopy.medicalAsk", { shopName: input.shopName });
+  const form = input.doctorFormUrl
+    ? {
+        text: `${formLabel}:\n${input.doctorFormUrl}`,
+        html: emailButton(input.doctorFormUrl, formLabel),
+      }
+    : { text: ask, html: `<p>${escapeHtml(ask)}</p>` };
+  const paragraphs = releaseParagraphs(input.releaseBody, input);
+  const courtesyLabel = paragraphs.some(({ courtesy }) => courtesy)
+    ? t("waiver.courtesyLabel")
+    : null;
+  const releaseText = paragraphs
+    .flatMap(({ english, courtesy }) => (courtesy ? [english, `> ${courtesy}`] : [english]))
+    .join("\n\n");
+  return {
+    subject: t("notifications.signedReleaseCopy.subject", { shopName: input.shopName }),
+    text: `${greeting.text}\n\n${medical ? `${medical}\n\n${form.text}\n\n` : ""}${body}\n\n${courtesyLabel ? `${courtesyLabel}\n\n` : ""}${releaseText}\n`,
+    html: `<p>${greeting.html}</p>${medical ? `<p><strong>${escapeHtml(medical)}</strong></p>${form.html}` : ""}<p>${escapeHtml(body)}</p><hr><div>${courtesyLabel ? `<p><strong>${escapeHtml(courtesyLabel)}</strong></p>` : ""}${paragraphs.map(({ english, courtesy }) => `<p>${escapeHtml(english).replaceAll("\n", "<br>")}</p>${courtesy ? `<p><em>${escapeHtml(courtesy)}</em></p>` : ""}`).join("")}</div>`,
   };
 }
 

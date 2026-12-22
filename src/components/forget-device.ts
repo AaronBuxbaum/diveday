@@ -1,5 +1,8 @@
 import { forgetRevealedMedicalAlerts } from "@/features/boarding/medical-alert-reveal";
-import { wipeOfflineMedicalAlerts } from "@/features/boarding/offline";
+import {
+  beginOfflineTenantVerificationRound,
+  wipeOfflineMedicalAlerts,
+} from "@/features/boarding/offline";
 import { forgetReadyPageCopy } from "@/lib/boarding/ready-offline";
 import { forgetAllKeptTyped } from "./KeepTypedOnRefusal";
 import { forgetAllRecents } from "./search/palette-recents";
@@ -7,6 +10,11 @@ import { announceSessionInvalidation } from "./session-invalidation";
 
 /** How long a sign-out waits for the offline wipes before it goes on regardless. */
 const WIPE_WAIT_MS = 2_000;
+
+async function endBackgroundSavesThenWipeWords(): Promise<void> {
+  await beginOfflineTenantVerificationRound().catch(() => {});
+  await wipeOfflineMedicalAlerts().catch(() => {});
+}
 
 /**
  * **A shared device keeps nothing of the last staffer** (security review F2,
@@ -34,7 +42,7 @@ export async function forgetThisDevice(): Promise<void> {
   await Promise.race([
     Promise.all([
       // A browser with no IndexedDB has no copies.
-      typeof indexedDB === "undefined" ? undefined : wipeOfflineMedicalAlerts().catch(() => {}),
+      typeof indexedDB === "undefined" ? undefined : endBackgroundSavesThenWipeWords(),
       // A diver's /ready page this browser kept: a shop tablet
       // that opened a diver's link keeps nothing of them past a sign-out.
       forgetReadyPageCopy(),

@@ -153,11 +153,6 @@ export function outlinesRemoved(source, file) {
  */
 export const CUT_RINGS = [
   [
-    "app/shop/[shopSlug]/trips/[id]/manifest/_components/RollCallControls.tsx",
-    "min-h-19",
-    ["focus-visible:focus-ring-inset", "rounded-panel"],
-  ],
-  [
     "features/boarding/offline-manifest/ManifestList.tsx",
     "p-4 transition-colors hover:bg-surface-sunken focus-visible:bg-surface-sunken",
     ["focus-visible:focus-ring-inset", "rounded-[inherit]"],

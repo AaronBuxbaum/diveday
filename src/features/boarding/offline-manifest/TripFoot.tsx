@@ -3,8 +3,8 @@ import { MilestoneHaptics } from "@/components/MilestoneHaptics";
 import { SubSurfaceRipple } from "@/components/SubSurfaceRipple";
 import { buttonClass } from "@/components/ui/button";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
-import type { OfflineTripControls } from "./controls";
-import { liveManifestHref, type OfflineTripView } from "./trip-view";
+import type { OfflineTripControls } from "@/features/boarding/manifest-deck";
+import { liveManifestHref, type OfflineTripView } from "@/features/boarding/manifest-deck";
 
 export function OfflineTripFoot({
   view,

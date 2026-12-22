@@ -10,6 +10,7 @@ import type { requireShopSurface } from "@/features/accounts/session";
 import { getFeaturesPage } from "@/features/shop-setup/features-page";
 import { requestLocale } from "@/i18n/request";
 import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
+import { shopPricesIncludeTax } from "@/lib/money/tax";
 import { type NoticeMessages, noticeFromParam } from "@/lib/platform/staff-notices";
 import { shopOffers } from "@/lib/shop-setup/shop-features";
 import { formatCalendarDate } from "@/lib/time/calendar-date";
@@ -27,7 +28,7 @@ import {
   REPLY_NOTES_ROW,
 } from "./feature-rows";
 import { ReplyNotesForm } from "./ReplyNotesForm";
-import { ROWS_FIELD, switchField } from "./save-plan";
+import { PRICES_INCLUDE_TAX_FIELD, ROWS_FIELD, switchField } from "./save-plan";
 
 function noticeMessages(t: StaffTranslator): NoticeMessages {
   return {
@@ -102,15 +103,30 @@ function switches(shop: Shop, row: FeatureRow, t: StaffTranslator) {
             description: t(`settings.main.features.${row.id}.description`),
           };
   return (
-    <ChoiceRow
-      name={switchField(row.id)}
-      type="checkbox"
-      defaultChecked={isOn(shop, row)}
-      className="text-sm"
-    >
-      <span className="block font-medium">{words.label}</span>
-      <span className="block text-xs text-muted">{words.description}</span>
-    </ChoiceRow>
+    <>
+      <ChoiceRow
+        name={switchField(row.id)}
+        type="checkbox"
+        defaultChecked={isOn(shop, row)}
+        className="text-sm"
+      >
+        <span className="block font-medium">{words.label}</span>
+        <span className="block text-xs text-muted">{words.description}</span>
+      </ChoiceRow>
+      {row.id === "tax" ? (
+        <ChoiceRow
+          name={PRICES_INCLUDE_TAX_FIELD}
+          type="checkbox"
+          defaultChecked={shopPricesIncludeTax(shop)}
+          className="text-sm"
+        >
+          <span className="block font-medium">{t("settings.main.tax.pricesIncludeLabel")}</span>
+          <span className="block text-xs text-muted">
+            {t("settings.main.tax.pricesIncludeDescription")}
+          </span>
+        </ChoiceRow>
+      ) : null}
+    </>
   );
 }
 

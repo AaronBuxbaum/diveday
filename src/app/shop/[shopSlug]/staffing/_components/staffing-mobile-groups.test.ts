@@ -46,6 +46,7 @@ describe("phone departure grouping", () => {
       startsAt: trip.startsAt,
       endsAt: trip.endsAt,
       tripId: trip.tripId,
+      cover: [],
       requests: [],
       viewerMayRequest: false,
       viewerAskWontClose: false,

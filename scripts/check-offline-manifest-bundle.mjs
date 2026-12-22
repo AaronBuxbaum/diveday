@@ -7,8 +7,12 @@ import { withoutComments } from "./source-tree.mjs";
 
 const GUARD = "offline-manifest-bundle";
 export const VIEW = "src/features/boarding/offline-manifest/OfflineManifestView.tsx";
-export const VIEW_SECTIONS = "src/features/boarding/offline-manifest";
+export const VIEW_SECTIONS = [
+  "src/features/boarding/offline-manifest",
+  "src/features/boarding/manifest-deck",
+];
 export const MODULE = "src/i18n/offline-manifest-messages.ts";
+export const TRANSLATOR = "src/i18n/manifest-translator.ts";
 export const FALLBACK = "src/i18n/message-fallback.ts";
 export const STAFF_NAMESPACES = "src/i18n/locales/en-US/staff";
 export const SHIPPED = ["manifest", "shared"];
@@ -78,7 +82,7 @@ export function bundleProblems({ viewFiles, read, exists, known }) {
   ].sort();
   if (viewKeys.join(",") !== [...SHIPPED].sort().join(","))
     problems.push(
-      `${VIEW_SECTIONS}: the view's own files read ${viewKeys.join(", ") || "no namespace"}, expected ${SHIPPED.join(", ")}.`,
+      `${VIEW_SECTIONS.join(" and ")}: the view's own files read ${viewKeys.join(", ") || "no namespace"}, expected ${SHIPPED.join(", ")}.`,
     );
   for (const file of viewFiles) {
     const source = read(file);
@@ -92,8 +96,16 @@ export function bundleProblems({ viewFiles, read, exists, known }) {
     problems.push(
       `${MODULE}:${lineOf(module, "./staff-messages")}: imports the full staff bundle. Import the shipped namespaces' JSON directly.`,
     );
-  if (!module.includes('from "./message-fallback"'))
-    problems.push(`${MODULE}: no longer imports ./message-fallback.`);
+  if (!module.includes('from "./manifest-translator"'))
+    problems.push(`${MODULE}: no longer imports ./manifest-translator.`);
+  const translator = read(TRANSLATOR);
+  if (!translator.includes('from "./message-fallback"'))
+    problems.push(`${TRANSLATOR}: no longer imports ./message-fallback.`);
+  const wording = translator.match(/^import (?!type ).*from "\.\/(?:locales\/|staff-messages)/m);
+  if (wording)
+    problems.push(
+      `${TRANSLATOR}:${lineAt(translator, wording.index ?? 0)}: imports wording, which every manifest page would then download in both languages. Import its type only.`,
+    );
   const fallback = read(FALLBACK);
   const fallbackImport = fallback.match(/^\s*import\s/m);
   if (fallbackImport)
@@ -112,9 +124,11 @@ function main() {
   const root = process.cwd();
   const read = (file) => readFileSync(path.join(root, file), "utf8");
   const exists = (file) => existsSync(path.join(root, file));
-  const sections = readdirSync(path.join(root, VIEW_SECTIONS))
-    .filter((file) => isViewFile(file))
-    .map((file) => `${VIEW_SECTIONS}/${file}`);
+  const sections = VIEW_SECTIONS.flatMap((folder) =>
+    readdirSync(path.join(root, folder))
+      .filter((file) => isViewFile(file))
+      .map((file) => `${folder}/${file}`),
+  );
   const known = readdirSync(path.join(root, STAFF_NAMESPACES))
     .filter((file) => file.endsWith(".json"))
     .map((file) => file.replace(/\.json$/, ""));

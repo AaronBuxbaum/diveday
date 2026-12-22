@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "836b0c24-c3d0-4f95-9907-794c84a17f34",
+  "prevIds": [
+    "d40e785a-ecf3-4e66-8d60-e4d809996a54"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "trip_assignments",
+        "cover_asked_at"
+      ],
+      "writes": [
+        "s|col|public.trip_assignments.cover_asked_at",
+        "n|col|public.trip_assignments.cover_asked_at",
+        "e|col|public.trip_assignments.cover_asked_at"
+      ],
+      "reads": [
+        "n|tbl|public.trip_assignments",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trip_assignments",
+        "name": "cover_asked_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

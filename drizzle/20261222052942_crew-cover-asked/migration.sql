@@ -1,0 +1,1 @@
+ALTER TABLE "trip_assignments" ADD COLUMN "cover_asked_at" timestamp with time zone;

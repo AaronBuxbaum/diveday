@@ -11,34 +11,29 @@ import {
   COMPANY_LEGAL_NAME,
   COMPANY_POSTAL_ADDRESS,
 } from "@/features/public-site/company-identity";
+import { publicPageMetadata } from "@/features/public-site/page-metadata";
 import { diverTranslator } from "@/i18n/messages";
-import { requestLocale } from "@/i18n/request";
+import { requestLocale, requestTranslator } from "@/i18n/request";
 import type { DiverLocale } from "@/i18n/settings";
 import { type PlanTerms, termsFor } from "@/lib/money/billing/pricing-plans";
 import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
-import { openGraphSite } from "@/lib/public-site/site-metadata";
 
 // `instant = true` — see the note on `/privacy`, and ADR 20260804-instant-navigation.
 export const instant = true;
 
-export const metadata: Metadata = {
-  title: "Terms of use — DiveDay",
-  description:
-    "How DiveDay is meant to be used, what we promise and what we deliberately do not, whose data it is, and what happens when a shop wants to leave.",
-  alternates: { canonical: "/terms" },
-  openGraph: {
-    // Site-level fields only, no marketing card — same reasoning as `/privacy`.
-    ...openGraphSite,
-    title: "Terms of use",
-    description: "What we owe each other.",
-    url: "/terms",
-  },
-  twitter: {
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await requestTranslator();
+  return publicPageMetadata({
+    path: "/terms",
+    title: t("marketing.terms.meta.title"),
+    description: t("marketing.terms.meta.description"),
+    share: {
+      title: t("marketing.terms.meta.shareTitle"),
+      description: t("marketing.terms.meta.shareDescription"),
+    },
     card: "summary",
-    title: "Terms of use",
-    description: "What we owe each other.",
-  },
-};
+  });
+}
 
 /**
  * The terms page, beside `/privacy` (FU-20260812-no-privacy-or-terms-page).

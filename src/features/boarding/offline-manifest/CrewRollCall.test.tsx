@@ -2,6 +2,7 @@
 
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { DeckCrewRows } from "@/features/boarding/manifest-deck/CrewRollCall";
 import {
   appendOfflineRollCall,
   loadOfflineManifest,
@@ -10,7 +11,6 @@ import {
 import { staffTranslator } from "@/i18n/staff-messages";
 import { navigateTo } from "@/test/client-navigation";
 import { withSavedMark } from "@/test/saved-roll-call-evidence";
-import { OfflineCrewRollCall } from "./CrewRollCall";
 import { OfflineManifestView } from "./OfflineManifestView";
 import { controls as sectionControls, view as sectionView } from "./section-fixtures.test-support";
 import { FROZEN_MS, identityResponse, richEnvelope, setOnline } from "./view-fixtures.test-support";
@@ -333,10 +333,10 @@ describe("OfflineManifestView — the crew panel tells apart 'still to call' fro
   });
 });
 
-describe("OfflineCrewRollCall, drawn alone", () => {
+describe("DeckCrewRows, drawn alone", () => {
   it("draws the crew half under its own heading", () => {
     const { container } = render(
-      <OfflineCrewRollCall view={sectionView()} controls={sectionControls()} />,
+      <DeckCrewRows view={sectionView()} controls={sectionControls()} />,
     );
     expect(container.querySelector("#offline-crew-heading")).not.toBeNull();
     expect(container.textContent).toContain("Dana Divemaster");
@@ -349,7 +349,7 @@ describe("OfflineCrewRollCall, drawn alone", () => {
    */
   it("gives a crew member the passenger row's shape: a bold name, then one status line", () => {
     const { container } = render(
-      <OfflineCrewRollCall view={sectionView()} controls={sectionControls()} />,
+      <DeckCrewRows view={sectionView()} controls={sectionControls()} />,
     );
     const name = within(container).getByRole("heading", { level: 3, name: "Dana Divemaster" });
     const status = name.nextElementSibling;

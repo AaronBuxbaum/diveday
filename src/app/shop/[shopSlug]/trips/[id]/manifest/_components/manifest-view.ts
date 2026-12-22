@@ -14,7 +14,6 @@ import { printedBoatProcedureCopy, printedKitRegister } from "./PrintedBoatProce
 import { manifestPaperIdentity } from "./paper-identity";
 import { personTrailIndex } from "./person-trail";
 import { preDepartureCheckView } from "./pre-departure-check-view";
-import { rollCallCopies } from "./roll-call-copy";
 import { manifestRollCallProps } from "./roll-call-props";
 import { manifestNoteThreads } from "./StaffNotes";
 import { stageStripProps } from "./stage-strip-props";
@@ -109,7 +108,6 @@ export async function readManifestView({
     todayTrailBySubject,
     rollCallClosed: read.cancelled === "closed",
     actions,
-    copies: rollCallCopies(t, shopSlug, tripId),
     buddyTeamLabel: buddy.buddyTeamLabel,
     shopName: shop.name,
     diveParticipation: read.diveParticipation,

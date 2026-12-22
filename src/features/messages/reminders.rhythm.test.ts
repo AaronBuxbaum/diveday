@@ -163,7 +163,29 @@ describe("sendDueReminders and the reminder rhythm", () => {
     await pass(ctx.db, dockDay, email);
 
     expect(emailsFor(email, ctx.bookingId)).toHaveLength(1);
-    expect(emailsFor(email, ctx.bookingId)[0].kind).toBe("trip_reminder_24h");
+    const [reminder] = emailsFor(email, ctx.bookingId);
+    expect(reminder).toMatchObject({
+      kind: "trip_reminder_24h",
+      outstanding: [],
+      diverName: expect.any(String),
+      meetingPoint: { label: expect.any(String) },
+    });
+  });
+
+  it("names each thing left in the 24-hour email, and the crew's conditions", async () => {
+    const ctx = await reminderContext();
+    await ctx.db
+      .update(tripsWithDeleted)
+      .set({ conditionsSummary: "Calm all day" })
+      .where(eq(tripsWithDeleted.id, ctx.reef.id));
+    const email = fakeEmail();
+
+    await pass(ctx.db, new Date(ctx.reef.startsAt.getTime() - 6 * 60 * 60 * 1000), email);
+
+    const [reminder] = emailsFor(email, ctx.bookingId);
+    if (reminder?.kind !== "trip_reminder_24h") throw new Error("no night-before reminder");
+    expect(reminder.outstanding).toContain("certification_missing");
+    expect(reminder.forecast).toMatch(/^Calm all day\./);
   });
 
   it("counts a settled diver with no reachable channel as settled, never as failed", async () => {

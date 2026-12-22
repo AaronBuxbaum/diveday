@@ -9,37 +9,28 @@ import { FrontDeskReadinessFallback } from "@/components/MarketingScreenFallback
 import { FeatureDirectory, MarketingMockup } from "@/components/MarketingSections";
 import { DISPLAY_TITLE_CLASS } from "@/components/ui/typography";
 import { requestPricingOffer } from "@/features/money/pricing-offer";
+import { publicPageMetadata } from "@/features/public-site/page-metadata";
 import { diverTranslator } from "@/i18n/messages";
-import { requestLocale } from "@/i18n/request";
+import { requestLocale, requestTranslator } from "@/i18n/request";
 import type { DiverLocale } from "@/i18n/settings";
 import type { PlanTerms } from "@/lib/money/billing/pricing-plans";
-import { sharedLinkCard } from "@/lib/public-site/marketing";
 import { OneListBand } from "./_components/OneListBand";
 
 // `instant = true`: navigating here paints immediately. See ADR 20260804-instant-navigation.
 export const instant = true;
 
-export const metadata: Metadata = {
-  title: "Dive shop software features — DiveDay",
-  description:
-    "Every DiveDay feature for dive shops, each with its own page: online booking, waivers, medical forms, certification checks, check-in, the boat manifest, rental gear, courses, and payments.",
-  alternates: { canonical: "/product" },
-  openGraph: {
-    ...sharedLinkCard,
-    title: "DiveDay features, from the first booking to the roll call",
-    description:
-      "Each feature has its own page, with the screen that does the job and the demo opened on it.",
-    url: "/product",
-  },
-  // `summary_large_image`: the shared link card (`sharedLinkCard`, served from `/link-card`) gives
-  // the large card an image to fill it (docs/product/marketing.md, Twitter-card policy).
-  twitter: {
-    card: "summary_large_image",
-    title: "DiveDay features, from the first booking to the roll call",
-    description:
-      "Each feature has its own page, with the screen that does the job and the demo opened on it.",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await requestTranslator();
+  return publicPageMetadata({
+    path: "/product",
+    title: t("marketing.product.meta.title"),
+    description: t("marketing.product.meta.description"),
+    share: {
+      title: t("marketing.product.meta.shareTitle"),
+      description: t("marketing.product.meta.shareDescription"),
+    },
+  });
+}
 
 /**
  * The body renders **once**, in the reader's own language. The `<Suspense>` fallback is this

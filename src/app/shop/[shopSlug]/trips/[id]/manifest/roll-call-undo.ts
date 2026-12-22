@@ -1,6 +1,6 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import type { RollCallResult } from "@/app/shop/[shopSlug]/trips/[id]/_components/RollCallButton";
+import type { RollCallResult } from "@/features/boarding/manifest-deck";
 import { RETRACTION_SUPERSEDED } from "@/lib/boarding/roll-call";
 
 /**

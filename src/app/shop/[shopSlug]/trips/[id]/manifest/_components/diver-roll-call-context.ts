@@ -1,7 +1,3 @@
-import type {
-  RollCallAction,
-  RollCallButtonCopy,
-} from "@/app/shop/[shopSlug]/trips/[id]/_components/RollCallButton";
 import type { PrivateNoteAction } from "@/components/PrivateNoteForm";
 import type { PrintedMedicalAlerts } from "@/db/safety/medical-alerts";
 import type { MedicalAlertResult } from "@/features/boarding/medical-alert-reveal";
@@ -12,7 +8,7 @@ import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
 import type { DiveParticipationAction } from "./DiveParticipationControl";
 import type { EmergencyTextFacts } from "./emergency-text";
 import type { MissingDiverRowActions } from "./missing-diver-controls";
-import type { PersonTrailEntry } from "./PersonSheet";
+import type { PersonTrailEntry } from "./person-trail";
 import type { ManifestNote } from "./StaffNotes";
 
 /**
@@ -38,7 +34,6 @@ export type DiverRollCallContext = {
   notesByBooking: ReadonlyMap<string, ReadonlyArray<ManifestNote>>;
   /** The non-implied roll-call events for this diver across today's checkpoints. */
   todayTrailByBooking?: ReadonlyMap<string, readonly PersonTrailEntry[]>;
-  rollCallAction: RollCallAction;
   /**
    * The departure is cancelled and nobody was counted before it was:
    * every roll-call write is refused, so no row or sheet draws a roll-call
@@ -59,13 +54,6 @@ export type DiverRollCallContext = {
    * write re-checks.
    */
   missingDiver?: MissingDiverRowActions;
-  /**
-   * One `RollCallButtonCopy` per diver: the "not ready" refusal embeds a rich
-   * link to that diver's own Guests anchor, so it is built by the page
-   * (server-side, with `t.rich`) rather than reassembled from string fragments
-   * in the Client Component — see the note on `RollCallButtonCopy`.
-   */
-  rollCallButtonCopy: (bookingId: string) => RollCallButtonCopy;
   buddyTeamLabel: (teams: ReadonlyArray<ManifestBuddyTeam>) => string | null;
   /**
    * One seat's "Show the alert", bound only for a reader allowed
@@ -86,12 +74,6 @@ export type DiverRollCallContext = {
    * (`TripPacket`); absent on the screen and on every other print.
    */
   printedMedicalAlerts?: PrintedMedicalAlerts;
-  /**
-   * Composed as the trip packet's paper (`TripPacket`, B03): each row is
-   * its name line and its printed facts, with no sheet behind the name and no
-   * mark to tap. Absent on the live manifest.
-   */
-  paper?: boolean;
   /** The departure's facts for "Draft a text" under each emergency contact on the person sheet. */
   emergencyText?: EmergencyTextFacts;
   t: StaffTranslator;

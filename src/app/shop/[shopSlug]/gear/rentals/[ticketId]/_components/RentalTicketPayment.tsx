@@ -69,7 +69,13 @@ export function RentalTicketPayment({
           ))}
           {order.taxCents > 0 ? (
             <li className="flex items-baseline gap-3 py-2">
-              <span className="flex-1 text-muted">{t("counterRentals.ticket.payment.tax")}</span>
+              <span className="flex-1 text-muted">
+                {t(
+                  order.taxInclusive
+                    ? "counterRentals.ticket.payment.includedTax"
+                    : "counterRentals.ticket.payment.tax",
+                )}
+              </span>
               <span className="tabular-nums">{money(order.taxCents)}</span>
             </li>
           ) : null}

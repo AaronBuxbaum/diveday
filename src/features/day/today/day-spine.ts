@@ -216,6 +216,10 @@ export function weekCrewAway(rows: readonly TodayAction[]): number {
   return people.size;
 }
 
+export function weekBoatsNeedingCover(rows: readonly TodayAction[]): number {
+  return rows.filter((row) => row.kind === "cover_needed").length;
+}
+
 export function spineJobCount(spine: DaySpine): number {
   return (
     spine.stations.reduce((total, station) => total + station.rows.filter(countsAsJob).length, 0) +

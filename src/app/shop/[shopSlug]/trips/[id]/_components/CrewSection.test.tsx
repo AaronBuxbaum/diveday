@@ -4,6 +4,8 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { INSET_NOTE_BOX, INSET_NOTE_CLASS } from "@/components/ui/card";
+import { staffTranslator } from "@/i18n/staff-messages";
+import { renderStaff } from "@/test/staff-intl";
 import { aStaffMember } from "@/test/staff-member";
 import { CrewSection, type CrewSectionCopy } from "./CrewSection";
 import type { StaffList } from "./types";
@@ -579,4 +581,23 @@ it("warns about a day off before assignment and retains the warning on assigned 
   view.unmount();
   render(<CrewSection {...props} crewIds={["away"]} />);
   expect(screen.getByText("Day off during this trip — resolve with crew")).toBeVisible();
+});
+
+it("marks the crew member who asked to be covered, and nobody else", () => {
+  renderStaff(
+    <CrewSection
+      tripId="trip"
+      shopSlug="blue-mantis"
+      staff={[staffMember("asked", "Ana Cruz"), staffMember("staying", "Sal Moretti")]}
+      crewIds={["asked", "staying"]}
+      crewRoles={{}}
+      onShiftIds={null}
+      coverPersonIds={["asked"]}
+      crewGapCode="none"
+      updateCrewAction={vi.fn(async () => ({ ok: true }))}
+      copy={COPY}
+    />,
+  );
+  const warning = screen.getByText(staffTranslator("en-US")("trips.crew.coverWarning"));
+  expect(warning.closest("li")).toHaveTextContent("Ana Cruz");
 });

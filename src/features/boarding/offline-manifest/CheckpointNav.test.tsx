@@ -2,13 +2,13 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { boatSegmentClass } from "@/components/boat-segments";
+import { offlineTripView } from "@/features/boarding/manifest-deck/trip-view";
 import type {
   OfflineManifestEnvelope,
   OfflineRollCallEvent,
 } from "@/lib/boarding/offline-manifests";
 import { OfflineCheckpointNav } from "./CheckpointNav";
 import { controls, savedCopy } from "./section-fixtures.test-support";
-import { offlineTripView } from "./trip-view";
 
 /**
  * **The offline checkpoint switch asks before it goes on**: the
