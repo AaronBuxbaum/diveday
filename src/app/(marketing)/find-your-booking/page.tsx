@@ -7,19 +7,24 @@ import { SearchField } from "@/components/ui/search-field";
 import { SHELL_TITLE_CLASS } from "@/components/ui/typography";
 import { getDb } from "@/db/client";
 import { listShopsForDiverPicker } from "@/db/shop-setup/shops";
+import { publicPageMetadata } from "@/features/public-site/page-metadata";
 import { diverTranslator } from "@/i18n/messages";
-import { requestLocale } from "@/i18n/request";
-import { publicFindMyBookingPath } from "@/lib/public-site/public-routes";
+import { requestLocale, requestTranslator } from "@/i18n/request";
+import { FIND_YOUR_BOOKING_PATH, publicFindMyBookingPath } from "@/lib/public-site/public-routes";
 
 // `instant = true`: the frame paints from the static shell while the locale and the shop list
 // stream in behind this segment's `loading.tsx` (ADR 20260804-instant-navigation).
 export const instant = true;
 
-export const metadata: Metadata = {
-  title: "Find your booking — DiveDay",
-  description:
-    "Booked a dive with a shop that uses DiveDay? Pick the shop and get your booking link again.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await requestTranslator();
+  return publicPageMetadata({
+    path: FIND_YOUR_BOOKING_PATH,
+    title: t("findYourBooking.meta.title"),
+    description: t("findYourBooking.meta.description"),
+    card: "summary",
+  });
+}
 
 /**
  * **DiveDay's door for a diver**. Every shop footer says "Bookings by DiveDay" and links home, so a

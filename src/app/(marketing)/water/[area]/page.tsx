@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { MarketingFooter } from "@/components/MarketingFooter";
 import { FIGURE_CLASS, SECTION_TITLE_CLASS, SHELL_TITLE_CLASS } from "@/components/ui/typography";
 import { getDb } from "@/db/client";
+import { publicPageMetadata } from "@/features/public-site/page-metadata";
 import { WATER_AREAS, type WaterArea, waterArea } from "@/features/public-site/water-areas";
 import { type AreaOpenBoat, readWaterToday } from "@/features/public-site/water-today";
 import { type DiverTranslator, diverTranslator } from "@/i18n/messages";
@@ -16,7 +17,6 @@ import {
   publicTripPath,
   waterAreaPath,
 } from "@/lib/public-site/public-routes";
-import { openGraphSite } from "@/lib/public-site/site-metadata";
 import type { DepthUnit } from "@/lib/sites/depth-units";
 import { type AutomatedMarineForecast, seaStateReading } from "@/lib/sites/marine-forecast";
 import type { TemperatureUnit } from "@/lib/sites/temperature-units";
@@ -40,13 +40,12 @@ export async function generateMetadata({
   const t = diverTranslator(await requestLocale());
   const title = `${t("waterToday.title")}: ${area.name} — DiveDay`;
   const description = t("waterToday.areaDescription", { area: area.name });
-  const canonical = waterAreaPath(area.slug);
-  return {
+  return publicPageMetadata({
+    path: waterAreaPath(area.slug),
     title,
     description,
-    alternates: { canonical },
-    openGraph: { ...openGraphSite, title, description, url: canonical },
-  };
+    card: "summary",
+  });
 }
 
 /** The reader's units: their region's when the browser names one, else the language's. */

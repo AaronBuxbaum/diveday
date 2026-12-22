@@ -18,11 +18,12 @@ import { MarketingMockup } from "@/components/MarketingSections";
 import { buttonClass } from "@/components/ui/button";
 import { BANNER_TITLE_CLASS, LEAD_TITLE_CLASS } from "@/components/ui/typography";
 import { requestPricingOffer } from "@/features/money/pricing-offer";
+import { publicPageMetadata } from "@/features/public-site/page-metadata";
 import { diverTranslator } from "@/i18n/messages";
-import { requestLocale } from "@/i18n/request";
+import { requestLocale, requestTranslator } from "@/i18n/request";
 import type { DiverLocale } from "@/i18n/settings";
 import { featurePagePath, getFeaturePage } from "@/lib/public-site/feature-pages";
-import { midSeasonCutover, sharedLinkCard } from "@/lib/public-site/marketing";
+import { midSeasonCutover } from "@/lib/public-site/marketing";
 import { switchingHref } from "@/lib/reports/funnel";
 
 // `instant = true`: navigating here paints immediately. Every request-scoped
@@ -35,27 +36,18 @@ import { switchingHref } from "@/lib/reports/funnel";
 // audits the claim either way.
 export const instant = true;
 
-export const metadata: Metadata = {
-  title: "Dive shop software, from booking to roll call — DiveDay",
-  description:
-    "Online booking, waivers, medical forms, certification checks, check-in, and a boat manifest that works with no signal, in one app for dive shops. Every screen runs in a live demo with no sign-up.",
-  alternates: { canonical: "/" },
-  openGraph: {
-    ...sharedLinkCard,
-    title: "DiveDay — dive shop software, from booking to roll call",
-    description:
-      "Online booking, waivers, certification checks, check-in, and the boat manifest, in one app for dive shops.",
-    url: "/",
-  },
-  // `summary_large_image`: the shared link card is its own route handler, which keeps `next/og`
-  // out of every page entry, so there is nothing to inherit (docs/product/marketing.md).
-  twitter: {
-    card: "summary_large_image",
-    title: "DiveDay — dive shop software, from booking to roll call",
-    description:
-      "Online booking, waivers, certification checks, check-in, and the boat manifest, in one app for dive shops.",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await requestTranslator();
+  return publicPageMetadata({
+    path: "/",
+    title: t("marketing.home.meta.title"),
+    description: t("marketing.home.meta.description"),
+    share: {
+      title: t("marketing.home.meta.shareTitle"),
+      description: t("marketing.home.meta.shareDescription"),
+    },
+  });
+}
 
 export default function Home() {
   return (

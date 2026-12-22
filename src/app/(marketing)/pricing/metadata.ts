@@ -1,54 +1,22 @@
 import type { Metadata } from "next";
 import { requestPricingOffer } from "@/features/money/pricing-offer";
-import { sharedLinkCard } from "@/lib/public-site/marketing";
-
-/** /pricing's metadata, for the configured offer; kept beside the page so the route file stays under its baseline. */
-const flatMetadata: Metadata = {
-  title: "Pricing — one flat price per shop | DiveDay",
-  description:
-    "One flat price per shop location, line by line: no setup fee, no per-seat charge, no feature tiers, and no cut of your bookings.",
-  alternates: { canonical: "/pricing" },
-  openGraph: {
-    ...sharedLinkCard,
-    title: "DiveDay pricing — one flat price per shop",
-    description:
-      "One plan, line by line. No setup fee, no per-seat charge and no cut of your bookings.",
-    url: "/pricing",
-  },
-  // `summary_large_image`: the shared link card (`sharedLinkCard`, served from `/link-card`) gives
-  // the large card an image to fill it — docs/product/marketing.md, Twitter-card policy.
-  twitter: {
-    card: "summary_large_image",
-    title: "DiveDay pricing — one flat price per shop",
-    description:
-      "One plan, line by line. No setup fee, no per-seat charge and no cut of your bookings.",
-  },
-};
+import { publicPageMetadata } from "@/features/public-site/page-metadata";
+import { requestTranslator } from "@/i18n/request";
 
 /**
- * The percentage offer’s metadata (ADR 20261108-configured-pricing): the monthly-only offer’s
- * "one flat price" and "no cut of your bookings" are not true of it, so it
- * says what both arms share and names no figure, like the monthly-only offer’s.
+ * The percentage offer (ADR 20261108-configured-pricing) has words of its own: "one flat price" and
+ * "no cut of your bookings" are not true of it.
  */
-const percentMetadata: Metadata = {
-  title: "Pricing — one plan per shop, line by line | DiveDay",
-  description:
-    "One plan per shop location, line by line: no setup fee, no per-seat charge and no feature tiers.",
-  alternates: { canonical: "/pricing" },
-  openGraph: {
-    ...sharedLinkCard,
-    title: "DiveDay pricing — one plan per shop",
-    description: "One plan, line by line. No setup fee, no per-seat charge and no feature tiers.",
-    url: "/pricing",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "DiveDay pricing — one plan per shop",
-    description: "One plan, line by line. No setup fee, no per-seat charge and no feature tiers.",
-  },
-};
-
-/** Metadata follows the configured offer without reading visitor state. */
 export async function generateMetadata(): Promise<Metadata> {
-  return (await requestPricingOffer()).basisPoints > 0 ? percentMetadata : flatMetadata;
+  const [{ t }, offer] = await Promise.all([requestTranslator(), requestPricingOffer()]);
+  const words = offer.basisPoints > 0 ? "metaPercent" : "meta";
+  return publicPageMetadata({
+    path: "/pricing",
+    title: t(`marketing.pricing.${words}.title`),
+    description: t(`marketing.pricing.${words}.description`),
+    share: {
+      title: t(`marketing.pricing.${words}.shareTitle`),
+      description: t(`marketing.pricing.${words}.shareDescription`),
+    },
+  });
 }

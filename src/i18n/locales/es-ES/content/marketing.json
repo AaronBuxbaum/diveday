@@ -138,6 +138,12 @@
       "composer": "Mensaje",
       "replay": "Ver de nuevo",
       "note": "DiveDay sabe quién firmó, quién pagó y quién aún no puede embarcar. Tu equipo puede dejar de preguntarse entre sí."
+    },
+    "meta": {
+      "title": "Software para centros de buceo, de la reserva al pase de lista — DiveDay",
+      "description": "Reservas por internet, exenciones, formularios médicos, certificaciones verificadas, check-in y un manifiesto de barco que funciona sin señal, en una sola aplicación para centros de buceo. Prueba cada pantalla en una demostración, sin registrarte.",
+      "shareTitle": "DiveDay: software para centros de buceo, de la reserva al pase de lista",
+      "shareDescription": "Reservas por internet, exenciones, certificaciones verificadas, check-in y el manifiesto del barco, en una sola aplicación para centros de buceo."
     }
   },
   "common": {
@@ -873,7 +879,13 @@
     "whereLiveValue": "En servidores en Estados Unidos, en un ZIP que puedes descargar cualquier día y, si la activas, en una copia semanal entregada al almacenamiento que tu centro controla.",
     "whoAnswersLabel": "Quién te responde",
     "whoAnswersValue": "Una de las personas que construyen DiveDay, en {email}.",
-    "closingTitle": "La demo es un centro en marcha, con buceadores en el barco de hoy"
+    "closingTitle": "La demo es un centro en marcha, con buceadores en el barco de hoy",
+    "meta": {
+      "title": "Por qué existe DiveDay — DiveDay",
+      "description": "La historia de 1998 en la Gran Barrera de Coral que hay detrás del pase de lista de DiveDay, los buceadores que lo construyen, lo que le exigimos a cada pantalla y cómo se prepara un centro.",
+      "shareTitle": "Por qué existe DiveDay — DiveDay",
+      "shareDescription": "La historia que hay detrás del pase de lista de DiveDay, los buceadores que lo construyen y cómo se prepara un centro."
+    }
   },
   "product": {
     "eyebrow": "Funciones",
@@ -967,7 +979,13 @@
       "movingTitle": "¿Vienes de otro sistema?",
       "movingLink": "Encuentra la guía de tu sistema"
     },
-    "runningTheShop": "Llevar el centro"
+    "runningTheShop": "Llevar el centro",
+    "meta": {
+      "title": "Funciones de DiveDay para tu centro de buceo",
+      "description": "Cada función de DiveDay, con su propia página: reservas, exenciones, formularios médicos, revisión de certificaciones, check-in, manifiesto del barco, equipo de alquiler, cursos y pagos.",
+      "shareTitle": "Las funciones de DiveDay, de la primera reserva al pase de lista",
+      "shareDescription": "Cada función tiene su propia página, con la pantalla que hace el trabajo y la demostración abierta en ella."
+    }
   },
   "pricing": {
     "heroTitle": "Precios",
@@ -1074,6 +1092,18 @@
       "guideLink": "Cómo es dejar {competitor}",
       "otaFootnote": "Supone que el {share} de las reservas llega por agencias de viaje en línea (OTA).",
       "otaSource": "Fuente: Arival"
+    },
+    "meta": {
+      "title": "Precios: una tarifa fija por centro | DiveDay",
+      "description": "Una tarifa fija por cada sede, línea por línea: sin cuota de instalación, sin cobro por usuario, sin niveles de funciones y sin comisión por tus reservas.",
+      "shareTitle": "Precios de DiveDay: una tarifa fija por centro",
+      "shareDescription": "Un solo plan, línea por línea. Sin cuota de instalación, sin cobro por usuario y sin comisión por tus reservas."
+    },
+    "metaPercent": {
+      "title": "Precios: un solo plan por centro, línea por línea | DiveDay",
+      "description": "Un solo plan por cada sede, línea por línea: sin cuota de instalación, sin cobro por usuario y sin niveles de funciones.",
+      "shareTitle": "Precios de DiveDay: un solo plan por centro",
+      "shareDescription": "Un solo plan, línea por línea. Sin cuota de instalación, sin cobro por usuario y sin niveles de funciones."
     }
   },
   "privacy": {
@@ -1180,6 +1210,12 @@
     "open": {
       "heading": "Lo que esta página todavía no dice",
       "body": "DiveDay está en acceso anticipado y parte de esto está sin cerrar: el plazo de conservación de exenciones y respuestas médicas, y los términos formales de tratamiento de datos que firma un centro. En vez de publicar una política que parezca completa sin serlo, aquí se nombran como abiertas. El resto de la página describe lo que hace el código hoy, y nada de ello es un plan."
+    },
+    "meta": {
+      "title": "Cómo trata los datos DiveDay — DiveDay",
+      "description": "Qué guarda DiveDay por encargo de un centro, dónde se procesa, quién más lo toca, cuánto tiempo se conserva y cómo lo recupera el centro.",
+      "shareTitle": "Cómo trata los datos DiveDay",
+      "shareDescription": "Qué guardamos, dónde vive y cómo sale."
     }
   },
   "status": {
@@ -1198,7 +1234,12 @@
       "up": "Funcionando",
       "down": "Sin respuesta"
     },
-    "contact": "Si DiveDay no te funciona y esta página dice que sí, escríbenos a {email} y cuéntanos qué estabas haciendo."
+    "contact": "Si DiveDay no te funciona y esta página dice que sí, escríbenos a {email} y cuéntanos qué estabas haciendo.",
+    "meta": {
+      "title": "Estado de DiveDay",
+      "description": "Si DiveDay está funcionando ahora mismo, verificado al abrir la página.",
+      "shareDescription": "Si DiveDay está funcionando ahora mismo."
+    }
   },
   "terms": {
     "eyebrow": "Condiciones de uso",
@@ -1263,6 +1304,12 @@
       "heading": "Preguntarnos algo",
       "body": "Escribe a <email>{address}</email>.",
       "operator": "DiveDay es un servicio de {company}, que opera con el nombre comercial DiveDay, con domicilio en {postalAddress}. Estas condiciones se rigen por las leyes de {governingLaw}."
+    },
+    "meta": {
+      "title": "Condiciones de uso — DiveDay",
+      "description": "Cómo se debe usar DiveDay, qué prometemos y qué no a propósito, de quién son los datos y qué pasa cuando un centro quiere irse.",
+      "shareTitle": "Condiciones de uso",
+      "shareDescription": "Qué nos debemos."
     }
   },
   "featureChrome": {
