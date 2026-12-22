@@ -49,12 +49,27 @@ describe("check-uuid-segments", () => {
     expect(stderr).not.toContain("[bookingId] reaches");
   });
 
-  it("leaves segments that are not ids, and files that are not pages, alone", () => {
+  it("refuses a route handler that reads its id unguarded", () => {
+    const file = "src/app/s/[shopSlug]/trips/[id]/calendar/route.ts";
+    const { status, stderr } = run({ [file]: "const { shopSlug, id } = await params;\n" });
+    expect(status).toBe(1);
+    expect(stderr).toContain(`${file}: [id] reaches a query unguarded`);
+  });
+
+  it.each(["if (!uuidParam(params.id)) return null;", "const { id } = params; isUuid(id);"])(
+    "passes a route handler that narrows it: %s",
+    (body) => {
+      expect(run({ "src/app/x/[id]/route.ts": `${body}\n` }).status).toBe(0);
+    },
+  );
+
+  it("leaves segments that are not ids, routes that read no param, and asset names, alone", () => {
     expect(
       run({
         "src/app/s/[shopSlug]/page.tsx": "export default function P() {}\n",
         "src/app/s/[shopSlug]/[token]/page.tsx": "export default function P() {}\n",
         "src/app/x/[id]/route.ts": "export function GET() {}\n",
+        "src/app/x/[assetId]/route.ts": "const { assetId } = await params;\n",
       }).status,
     ).toBe(0);
   });

@@ -7,6 +7,7 @@ import { withLocalizedTemplateCopy } from "@/features/training/course-template-l
 import { courseCalendarFile, tripCalendarFile } from "@/features/trips/trip-calendar";
 import { requestTranslator } from "@/i18n/request";
 import { courseDepthFormat } from "@/i18n/unit-labels";
+import { isUuid } from "@/lib/platform/uuid";
 import { publicTripPath } from "@/lib/public-site/public-routes";
 import { formatTime } from "@/lib/time/format";
 import { resolveCourseContentDepths } from "@/lib/training/courses";
@@ -24,10 +25,9 @@ export const GET = publicRoute({
     const { shopSlug, id } = await params;
     const db = await getDb();
     const shop = await getShopBySlug(db, shopSlug);
-    if (!shop) return new NextResponse("Not found", { status: 404 });
-    const trip = await getTripWithBooked(db, shop.id, id);
+    const trip = shop && isUuid(id) ? await getTripWithBooked(db, shop.id, id) : null;
     // A rehearsal has no public URL (ADR 20261012-rehearsal-departures), so no file either.
-    if (trip?.status !== "scheduled" || trip.isRehearsal) {
+    if (!shop || trip?.status !== "scheduled" || trip.isRehearsal) {
       return new NextResponse("Not found", { status: 404 });
     }
 
