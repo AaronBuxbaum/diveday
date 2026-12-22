@@ -7,6 +7,7 @@ import { tapTargetLinkClass } from "@/components/ui/button";
 import { LedgerGroup } from "@/components/ui/ledger";
 import type { DiveDaySession } from "@/db/accounts/auth";
 import type { AppDb } from "@/db/client";
+import { SETTLEMENT_AFTER_FINAL_STATE } from "@/db/money/payment-operations";
 import {
   bookingPayments,
   bookings,
@@ -139,6 +140,23 @@ describe("the stuck-payment-operations panel", () => {
     // Reading the orders index stays open to every staff role — this panel does not, which is the
     // one thing that could have gone wrong in moving a gated section onto an ungated page.
     expect(ariaLabelsIn(await renderOrders("divemaster", stickAnOperation))).not.toContain(PANEL);
+  });
+});
+
+describe("Mark handled on held money", () => {
+  const holdMoney = (db: AppDb, session: DiveDaySession) =>
+    db
+      .insert(paymentOperationIntents)
+      .values({
+        shopId: session.user.shopId,
+        kind: "refund",
+        errorMessage: SETTLEMENT_AFTER_FINAL_STATE,
+      })
+      .then(() => undefined);
+
+  it("is offered on a hold and not on an operation Stripe may still finish", async () => {
+    expect(textIn(await renderOrders("owner", stickAnOperation))).not.toContain("Mark handled");
+    expect(textIn(await renderOrders("owner", holdMoney))).toContain("Mark handled");
   });
 });
 

@@ -16,6 +16,7 @@ import {
 } from "@/features/money/unattributed-refunds";
 import { unseededTestDb } from "@/test/db";
 import { recordCheckoutCollection } from "../collection-ledger";
+import { markReconciliationHoldHandled } from "../payment-operations";
 import { getBookingPayment, setBookingPayment, setBookingPaymentIfNotFinal } from "../payments";
 import { recordStripeChargeRefund } from "./external";
 
@@ -193,7 +194,7 @@ describe("a dashboard refund on a party checkout whose companion was canceled be
     expect(await getBookingPayment(f.db, f.shop.id, f.boarding.id)).toMatchObject(
       boardingStillPaid,
     );
-    expect(await f.companionHold()).toEqual([{ status: "succeeded", amountCents: 10_000 }]);
+    expect(await f.companionHold()).toEqual([{ status: "succeeded", amountCents: 0 }]);
     expect(await f.parked()).toEqual([]);
   });
 
@@ -203,7 +204,7 @@ describe("a dashboard refund on a party checkout whose companion was canceled be
     expect(await f.refund(6_000)).toEqual({ status: "checkout_refunded" });
     expect(await f.refund(10_000)).toEqual({ status: "checkout_refunded" });
 
-    expect(await f.companionHold()).toEqual([{ status: "succeeded", amountCents: 4_000 }]);
+    expect(await f.companionHold()).toEqual([{ status: "succeeded", amountCents: 0 }]);
     expect(await getBookingPayment(f.db, f.shop.id, f.boarding.id)).toMatchObject(
       boardingStillPaid,
     );
@@ -314,6 +315,42 @@ describe("a parked dashboard refund on a party with two companions canceled befo
     expect(amounts(await f.companionHold())).toEqual([10_000, 4_000]);
   });
 
+  it("matches a one-cent refund to a canceled seat's hold", async () => {
+    const f = await partyWithCancelledCompanions(2);
+    await f.refund(1);
+    const [parked] = await f.queue();
+    expect(await f.matchTo({ holdId: parked?.cancelledSeats[0]?.holdId ?? "" })).toEqual({
+      status: "attributed",
+      remainingCents: 0,
+    });
+    expect(amounts(await f.companionHold())).toEqual([10_000, 9_999]);
+  });
+
+  it("keeps the last cent on a live seat, then takes it, then finds nothing held", async () => {
+    const f = await partyWithCancelledCompanions(2);
+    const bookingId = f.boarding.id;
+    await f.refund(9_999);
+    await f.matchTo({ bookingId });
+    expect(await getBookingPayment(f.db, f.shop.id, bookingId)).toMatchObject({
+      status: "partly_refunded",
+      amountCents: 1,
+    });
+    await f.refund(15_000);
+    expect(await f.matchTo({ bookingId })).toEqual({ status: "attributed", remainingCents: 5_000 });
+    expect(await f.matchTo({ bookingId })).toEqual({ status: "nothing_held" });
+  });
+
+  it("still offers a hold with one cent left on it", async () => {
+    const f = await partyWithCancelledCompanions(2);
+    await f.refund(9_999);
+    const [parked] = await f.queue();
+    const holdId = parked?.cancelledSeats[0]?.holdId ?? "";
+    await f.matchTo({ holdId });
+    await f.refund(20_000);
+    const [again] = await f.queue();
+    expect(again?.cancelledSeats).toContainEqual(expect.objectContaining({ holdId, heldCents: 1 }));
+  });
+
   it("keeps the rest of a larger refund waiting, and never spends a closed hold twice", async () => {
     const f = await partyWithCancelledCompanions(2);
     await f.refund(15_000);
@@ -362,5 +399,44 @@ describe("a parked dashboard refund on a party with two companions canceled befo
       "succeeded",
     ]);
     expect(await f.parked()).toEqual([]);
+  });
+});
+
+describe("a dashboard refund after the desk marked a canceled seat's held money handled", () => {
+  const handled = async (cancelled: number) => {
+    const f = await partyWithCancelledCompanions(cancelled);
+    const [row] = await listUnfinished(f.db, f.shop.id, "payment_operation", { olderThan: null });
+    if (!row) throw new Error("no hold");
+    await markReconciliationHoldHandled(f.db, {
+      shopId: f.shop.id,
+      holdId: row.intent.id,
+      actorPersonId: f.boarding.personId,
+    });
+    return { ...f, holdId: row.intent.id };
+  };
+
+  it("asks the desk which seat it was for, and never refunds the boarding diver by itself", async () => {
+    const f = await handled(1);
+    expect(await f.heldOnToday()).toEqual([]);
+    expect(await f.refund(10_000)).toEqual({ status: "checkout_unattributed" });
+    expect(await getBookingPayment(f.db, f.shop.id, f.boarding.id)).toMatchObject(
+      boardingStillPaid,
+    );
+    expect((await f.queue())[0]?.cancelledSeats.map((seat) => seat.holdId)).toEqual([f.holdId]);
+
+    expect(await f.matchTo({ holdId: f.holdId })).toEqual({
+      status: "attributed",
+      remainingCents: 0,
+    });
+    expect(await f.companionHold()).toEqual([{ status: "succeeded", amountCents: 0 }]);
+    expect(await f.queue()).toEqual([]);
+  });
+
+  it("draws it down directly when no other seat holds money, and never puts it back in the queue", async () => {
+    const f = await handled(1);
+    await f.cancelBoarding();
+    expect(await f.refund(6_000)).toEqual({ status: "checkout_refunded" });
+    expect(await f.companionHold()).toEqual([{ status: "succeeded", amountCents: 4_000 }]);
+    expect(await f.heldOnToday()).toEqual([]);
   });
 });

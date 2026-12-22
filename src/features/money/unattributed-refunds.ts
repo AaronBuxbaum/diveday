@@ -1,11 +1,11 @@
-import { and, asc, eq, gt, inArray } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, sql } from "drizzle-orm";
 import { lockSeatsInOrder } from "@/db/bookings/seat-locks";
 import type { AppDb, AppTransaction } from "@/db/client";
 import { recordShopActivityWithin } from "@/db/day/shop-activity";
 import {
+  cancelledSeatHoldWithMoney,
   drawDownCancelledSeatHold,
   heldUnattributedRefund,
-  openCancelledSeatHold,
 } from "@/db/money/payment-operations";
 import { setBookingPayment } from "@/db/money/payments";
 import type { PaymentOperationIntent } from "@/db/schema";
@@ -149,7 +149,7 @@ export async function listUnattributedRefunds(
       checkoutId: paymentOperationIntents.checkoutId,
       holdId: paymentOperationIntents.id,
       diverName: peopleWithRemoved.fullName,
-      heldCents: paymentOperationIntents.amountCents,
+      heldCents: sql<number>`coalesce(${paymentOperationIntents.amountCents}, 0)`,
     })
     .from(paymentOperationIntents)
     .innerJoin(
@@ -170,7 +170,7 @@ export async function listUnattributedRefunds(
       and(
         eq(paymentOperationIntents.shopId, shopId),
         inArray(paymentOperationIntents.checkoutId, checkoutIds),
-        openCancelledSeatHold(),
+        cancelledSeatHoldWithMoney(),
         gt(paymentOperationIntents.amountCents, 0),
       ),
     )
@@ -200,11 +200,7 @@ export async function listUnattributedRefunds(
       })),
     cancelledSeats: holdRows
       .filter((hold) => hold.checkoutId === row.checkoutId)
-      .map(({ holdId, diverName, heldCents }) => ({
-        holdId,
-        diverName,
-        heldCents: heldCents ?? 0,
-      })),
+      .map(({ holdId, diverName, heldCents }) => ({ holdId, diverName, heldCents })),
   }));
 }
 
@@ -266,7 +262,7 @@ export async function attributeUnattributedRefund(
       "holdId" in target
         ? await takeFromCancelledSeatHold(tx, shopId, target.holdId, refund)
         : await takeFromSeat(tx, shopId, bookingId, checkout.stripeSessionId, refund);
-    if (takenCents <= 0) return { status: "nothing_held" };
+    if (takenCents === null) return { status: "nothing_held" };
 
     const remainingCents = refund.amountCents - takenCents;
     await tx
@@ -292,7 +288,7 @@ async function coveredBooking(
   shopId: string,
   checkoutId: string,
   target: { bookingId: string } | { holdId: string },
-): Promise<string | null> {
+): Promise<string | null | undefined> {
   if ("holdId" in target) {
     const [hold] = await tx
       .select({ bookingId: paymentOperationIntents.bookingId })
@@ -303,9 +299,8 @@ async function coveredBooking(
           eq(paymentOperationIntents.shopId, shopId),
           eq(paymentOperationIntents.checkoutId, checkoutId),
         ),
-      )
-      .limit(1);
-    return hold?.bookingId ?? null;
+      );
+    return hold?.bookingId;
   }
   const [covered] = await tx
     .select({ bookingId: checkoutBookingsOfEitherPurpose.bookingId })
@@ -316,9 +311,8 @@ async function coveredBooking(
         eq(checkoutBookingsOfEitherPurpose.checkoutId, checkoutId),
         eq(checkoutBookingsOfEitherPurpose.bookingId, target.bookingId),
       ),
-    )
-    .limit(1);
-  return covered?.bookingId ?? null;
+    );
+  return covered?.bookingId;
 }
 
 async function takeFromCancelledSeatHold(
@@ -326,7 +320,7 @@ async function takeFromCancelledSeatHold(
   shopId: string,
   holdId: string,
   refund: HeldRefund,
-): Promise<number> {
+): Promise<number | null> {
   const [hold] = await tx
     .select({ amountCents: paymentOperationIntents.amountCents })
     .from(paymentOperationIntents)
@@ -334,14 +328,18 @@ async function takeFromCancelledSeatHold(
       and(
         eq(paymentOperationIntents.id, holdId),
         eq(paymentOperationIntents.shopId, shopId),
-        openCancelledSeatHold(),
+        cancelledSeatHoldWithMoney(),
       ),
     )
     .for("update");
-  const heldCents = hold?.amountCents ?? 0;
-  const takenCents = Math.min(heldCents, refund.amountCents);
-  if (takenCents > 0)
-    await drawDownCancelledSeatHold(tx, shopId, { id: holdId, amountCents: heldCents }, takenCents);
+  if (!hold?.amountCents) return null;
+  const takenCents = Math.min(hold.amountCents, refund.amountCents);
+  await drawDownCancelledSeatHold(
+    tx,
+    shopId,
+    { id: holdId, amountCents: hold.amountCents },
+    takenCents,
+  );
   return takenCents;
 }
 
@@ -351,9 +349,15 @@ async function takeFromSeat(
   bookingId: string,
   stripeSessionId: string,
   refund: HeldRefund,
-): Promise<number> {
+): Promise<number | null> {
   const [payment] = await tx
-    .select()
+    .select({
+      manualHeldCents: bookingPayments.manualHeldCents,
+      heldCents: sql<number>`${bookingPayments.amountCents} - ${bookingPayments.manualHeldCents}`,
+      method: bookingPayments.method,
+      currency: bookingPayments.currency,
+      provider: bookingPayments.provider,
+    })
     .from(bookingPayments)
     .where(
       and(
@@ -361,13 +365,12 @@ async function takeFromSeat(
         eq(bookingPayments.bookingId, bookingId),
         eq(bookingPayments.providerRef, stripeSessionId),
         inArray(bookingPayments.status, [...capturedPaymentStatuses]),
+        gt(bookingPayments.amountCents, bookingPayments.manualHeldCents),
       ),
-    )
-    .limit(1);
-  const manualHeldCents = payment?.manualHeldCents ?? 0;
-  const heldCents = Math.max(0, (payment?.amountCents ?? 0) - manualHeldCents);
-  if (!payment || heldCents <= 0) return 0;
+    );
+  if (!payment) return null;
 
+  const { heldCents, manualHeldCents } = payment;
   const takenCents = Math.min(heldCents, refund.amountCents);
   const keptCents = heldCents - takenCents + manualHeldCents;
   await setBookingPayment(tx, {

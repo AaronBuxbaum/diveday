@@ -11,8 +11,10 @@ import {
   notInArray,
   or,
   type SQL,
+  sql,
 } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
+import { recordShopActivityWithin } from "@/db/day/shop-activity";
 import type { PaymentOperationIntent, PaymentOperationKind } from "@/db/schema";
 import { bookings, paymentOperationIntents } from "@/db/schema";
 import { seatHeld } from "@/db/trips/trips-queries";
@@ -37,11 +39,57 @@ export function notAHeldSettlement(): SQL {
   ) as SQL;
 }
 
-export function openCancelledSeatHold(): SQL {
+export function isReconciliationHold(intent: PaymentOperationIntent): boolean {
+  return (
+    intent.status === "started" &&
+    intent.errorMessage !== null &&
+    HELD_SETTLEMENTS.includes(intent.errorMessage)
+  );
+}
+
+export async function markReconciliationHoldHandled(
+  db: AppDb,
+  input: { shopId: string; holdId: string; actorPersonId: string },
+): Promise<"handled" | "not_found"> {
+  return db.transaction(async (tx) => {
+    const [handled] = await tx
+      .update(paymentOperationIntents)
+      .set({
+        status: "succeeded",
+        resolvedAt: nowDate(),
+        markedHandledByPersonId: input.actorPersonId,
+      })
+      .where(
+        and(
+          eq(paymentOperationIntents.id, input.holdId),
+          eq(paymentOperationIntents.shopId, input.shopId),
+          eq(paymentOperationIntents.status, "started"),
+          inArray(paymentOperationIntents.errorMessage, HELD_SETTLEMENTS),
+        ),
+      )
+      .returning({ bookingId: paymentOperationIntents.bookingId });
+    if (!handled) return "not_found";
+    if (handled.bookingId)
+      await recordShopActivityWithin(tx, {
+        shopId: input.shopId,
+        actorPersonId: input.actorPersonId,
+        write: { code: "payment_hold_handled", bookingId: handled.bookingId },
+      });
+    return "handled";
+  });
+}
+
+export function cancelledSeatHoldWithMoney(): SQL {
   return and(
     eq(paymentOperationIntents.kind, "refund"),
-    eq(paymentOperationIntents.status, "started"),
     eq(paymentOperationIntents.errorMessage, SETTLEMENT_ON_CANCELLED_SEAT),
+    or(
+      eq(paymentOperationIntents.status, "started"),
+      and(
+        isNotNull(paymentOperationIntents.markedHandledByPersonId),
+        gt(paymentOperationIntents.amountCents, 0),
+      ),
+    ),
   ) as SQL;
 }
 
@@ -53,11 +101,11 @@ export async function finishRefundedSettlementHolds(
 ): Promise<void> {
   await db
     .update(paymentOperationIntents)
-    .set({ status: "succeeded", resolvedAt: nowDate() })
+    .set({ status: "succeeded", resolvedAt: resolvedAtOnce() })
     .where(
       and(
         eq(paymentOperationIntents.shopId, shopId),
-        openCancelledSeatHold(),
+        cancelledSeatHoldWithMoney(),
         "orderId" in source
           ? eq(paymentOperationIntents.orderId, source.orderId)
           : eq(paymentOperationIntents.checkoutId, source.checkoutId),
@@ -66,18 +114,26 @@ export async function finishRefundedSettlementHolds(
     );
 }
 
-export async function openCancelledSeatHolds(
+function resolvedAtOnce(): SQL {
+  return sql`coalesce(${paymentOperationIntents.resolvedAt}, ${nowDate().toISOString()}::timestamptz)`;
+}
+
+export async function cancelledSeatHoldsWithMoney(
   db: DbExecutor,
   shopId: string,
   checkoutId: string,
-): Promise<Pick<PaymentOperationIntent, "id" | "amountCents">[]> {
+): Promise<(Pick<PaymentOperationIntent, "id" | "status"> & { amountCents: number })[]> {
   return db
-    .select({ id: paymentOperationIntents.id, amountCents: paymentOperationIntents.amountCents })
+    .select({
+      id: paymentOperationIntents.id,
+      amountCents: sql<number>`coalesce(${paymentOperationIntents.amountCents}, 0)`,
+      status: paymentOperationIntents.status,
+    })
     .from(paymentOperationIntents)
     .where(
       and(
         eq(paymentOperationIntents.shopId, shopId),
-        openCancelledSeatHold(),
+        cancelledSeatHoldWithMoney(),
         eq(paymentOperationIntents.checkoutId, checkoutId),
       ),
     );
@@ -95,13 +151,13 @@ export async function drawDownCancelledSeatHold(
     .set(
       stillHeldCents > 0
         ? { amountCents: stillHeldCents }
-        : { status: "succeeded", resolvedAt: nowDate() },
+        : { amountCents: 0, status: "succeeded", resolvedAt: resolvedAtOnce() },
     )
     .where(
       and(
         eq(paymentOperationIntents.shopId, shopId),
         eq(paymentOperationIntents.id, hold.id),
-        openCancelledSeatHold(),
+        cancelledSeatHoldWithMoney(),
         eq(paymentOperationIntents.amountCents, hold.amountCents),
       ),
     );
